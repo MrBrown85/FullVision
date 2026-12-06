@@ -131,7 +131,7 @@ test.describe('the student page moves (phone)', () => {
     const parts = await moving(page);
     expect(parts).toEqual(expect.arrayContaining(['div.sp-sheet.sp-logout', 'button.sp-sheet-back.sp-set-back']));
     await settled(page);
-    // Log Out? ignores presses for its first 400 ms (s/app.js, LOGOUT_SETTLE_MS).
+    // Sign Out? ignores presses for its first 400 ms (s/app.js, LOGOUT_SETTLE_MS).
     await page.waitForTimeout(450);
     await page.locator('.sp-logout [data-act="logout-cancel"]').click();
     await expect(page.locator('.sp-logout')).toHaveCount(0);

@@ -35,7 +35,7 @@
    the tab, go when the save lands, and go at every sign-out
    (StudentQuizModel.wipeKept). A quiz answered in Demo Mode is the sample's,
    never sent anywhere, and kept in localStorage under `gb-student-quiz-demo`,
-   so a reload keeps it; Log Out, Reset Demo Data and leaving Demo Mode clear
+   so a reload keeps it; Sign Out, Reset Demo Data and leaving Demo Mode clear
    it. The teacher's Demo Mode answer key is not read by anything on the
    student's page.
 
@@ -55,7 +55,7 @@
    returns it (demoReturn): the sample's own confirmed try, kept on the device with the rest
    of the sample's progress, answered by demoResult under the same `shows`.
 
-   An answer still waiting is never lost silently: the Log Out sheet says so
+   An answer still waiting is never lost silently: the Sign Out sheet says so
    and offers Wait (StudentPage.quizWaiting), and closing the tab asks first
    (beforeunload), only while a save is waiting. */
 (function () {
@@ -71,7 +71,7 @@
   var NETWORK = 'Couldn’t reach FullVision. Check your internet and try again.';
   var DEMO_TRIES = 2;
   var DEMO_AID = 'demo-quiz-check';
-  // Demo Mode's progress: a gb- key, so Log Out, Reset Demo Data and leaving Demo Mode all clear it.
+  // Demo Mode's progress: a gb- key, so Sign Out, Reset Demo Data and leaving Demo Mode all clear it.
   var DEMO_KEY = 'gb-student-quiz-demo';
   /** @type {Record<string, any> | null} */
   var list = null; // quiz-list's answer for the student on screen: { student, items: { assessment id: item } }
@@ -1041,8 +1041,8 @@
       return n + s.waiting();
     }, 0);
   }
-  // The Log Out sheet (s/assignments.js): how many answers have not reached the teacher yet.
-  /* The Log Out and Switch Class sheets say an answer is still waiting, and their words are drawn when they open:
+  // The Sign Out sheet (s/assignments.js): how many answers have not reached the teacher yet.
+  /* The Sign Out and Switch Class sheets say an answer is still waiting, and their words are drawn when they open:
      drawn again whenever the number waiting changes, so they never go on warning after the save has landed. */
   var shown = 0;
   function sheetWords() {

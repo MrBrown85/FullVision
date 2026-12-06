@@ -12,9 +12,10 @@
    size. With Reactions on, three words, one tap, the student's own choice
    shown; nothing about classmates is ever in the view.
 
-   One drawing for two places, as s/page-view.js is: the student page
-   (s/bulletins.js builds the view's `bulletins`) and the teacher's Preview as
-   Student (teacher/preview-student.js). Two halves, as s/page-carousel.js:
+   One drawing for three places: the student page (s/bulletins.js builds the
+   view's `bulletins`), the teacher's Preview as Student
+   (teacher/preview-student.js) and the teacher's phone, a bubble at a time
+   (teacher-mobile/bulletins-bubbles.js). Two halves, as s/page-carousel.js:
      body(view, ui)  pure: the tab's HTML, every word through esc
                      (shared/html.js); a teacher's words are text, never HTML
      press(next, view, act, el, ui)  what a press on the tab changes
@@ -33,7 +34,6 @@
   'use strict';
   /* In bulletins-tabs.js (moved 2026-12-06). */
   var fitTabs = StudentBulletinsTabs.fitTabs;
-  var wordEms = StudentBulletinsTabs.wordEms;
 
   /** @type {any} */
   var w = window;
@@ -82,7 +82,7 @@
     var t = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     return Math.round((t - a) / 86400000);
   }
-  // The heading a bulletin sits under: Today, Yesterday, a weekday for the last six days, else the date.
+  // The heading a bulletin sits under: Today, Yesterday, a weekday for the last six days, else the date ("Fri, Dec 4").
   function dayHeading(iso, now) {
     var at = dateOf(iso);
     if (!at) return '';
@@ -91,12 +91,8 @@
     if (back === 0) return 'Today';
     if (back === 1) return 'Yesterday';
     if (back > 1 && back < 7) return DAY_NAMES[at.getDay()];
-    return (
-      MONTHS[at.getMonth()] +
-      ' ' +
-      at.getDate() +
-      (at.getFullYear() !== today.getFullYear() ? ', ' + at.getFullYear() : '')
-    );
+    var year = at.getFullYear() !== today.getFullYear() ? ', ' + at.getFullYear() : '';
+    return DAYS[at.getDay()] + ', ' + MONTHS[at.getMonth()] + ' ' + at.getDate() + year;
   }
   // The time on a bulletin, on the device's clock: "8:42 a.m." (the day is its heading's).
   function timeOf(iso) {
@@ -750,18 +746,18 @@
   return {
     body: body,
     fitTabs: fitTabs,
-    wordEms: wordEms,
     placeAsk: placeAsk,
     fitViewer: fitViewer,
     press: press,
     attach: attach,
     count: count,
-    put: put,
     linkOf: linkOf,
     dayHeading: dayHeading,
     timeOf: timeOf,
-    kindLabel: kindLabel,
-    WORDS: WORDS,
     PAGE_URL: PAGE_URL,
+    // One bubble and the reminder's bar, for the teacher's phone (teacher-mobile/bulletins-bubbles.js).
+    bubble: bubbleHtml,
+    pinBar: pinBarHtml,
+    pinned: pinnedReminder,
   };
 })();

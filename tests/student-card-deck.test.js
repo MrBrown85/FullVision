@@ -348,7 +348,7 @@ describe('what a press changes is decided in one place, for the page and the pre
     expect(press(page, {}, 'text-size', { 'data-size': 'large' })).toBeNull();
     expect(press(page, { settings: true }, 'text-size', { 'data-size': 'huge' })).toBeNull();
     // Settings opens over what is showing (a piece's feedback stays), slides in once, and its
-    // closes, Log Out?'s Cancel included, give the focus back to the gear without scrolling.
+    // closes, Sign Out?'s Cancel included, give the focus back to the gear without scrolling.
     const opened = press(page, { tab: 'learning', feedback: 'p1', whole: true }, 'settings-open');
     expect(opened).toMatchObject({ focus: '#sp-set-title', stay: true, slide: true });
     expect(opened.ui).toMatchObject({ settings: true, feedback: 'p1', whole: true });

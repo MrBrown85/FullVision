@@ -2,9 +2,9 @@
  * A quiz answer still waiting to be saved is never lost silently, and never left behind on a shared device
  * (docs/plans/quizzes-plan.md Q3b). Students share Chromebooks and iPads, so every way a student leaves
  * clears that student's unsent answers from sessionStorage (and localStorage holds nothing of a quiz for a
- * real sign-in): Log Out, Done in another tab, the 15-minute idle sign-out, the midnight end and Switch
+ * real sign-in): Sign Out, Done in another tab, the 15-minute idle sign-out, the midnight end and Switch
  * Class. Each test types an answer with `quiz-save` failing, so it waits, leaves by that route, and reads
- * everything the device holds. Where the page asks first (Log Out, Switch Class) the answer goes only after
+ * everything the device holds. Where the page asks first (Sign Out, Switch Class) the answer goes only after
  * the student chooses to leave. Also: closing the tab asks while a save waits; Try Again is not offered after
  * quiz_closed or no_tries_left; a closed quiz with a sent try reads See Your Quiz, its closed date inside.
  */
@@ -144,13 +144,13 @@ describe('every way a student leaves clears their unsent quiz answers', () => {
     expect(Object.keys(page.store).filter(k => /quiz/i.test(k) && k !== 'fv-build-quizzes')).toEqual([]);
   });
 
-  it('Log Out: asks first, says an answer has not reached the teacher, clears only when they log out anyway', async () => {
+  it('Sign Out: asks first, says an answer has not reached the teacher, clears only when they log out anyway', async () => {
     const page = await waiting(world());
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
     const sheet = page.root().querySelector('.sp-logout');
     expect(sheet.textContent).toContain('hasn’t reached your teacher yet');
-    expect(sheet.textContent).toContain('Log Out Anyway');
+    expect(sheet.textContent).toContain('Sign Out Anyway');
     page.advance(500);
     // Wait keeps the answer.
     await page.click('[data-act="logout-cancel"]');
@@ -229,7 +229,7 @@ describe('an answer waiting is not lost silently', () => {
     page.fire('beforeunload', { preventDefault: () => (prevented += 1) });
     expect(prevented).toBe(1);
   });
-  it('the Log Out sheet is the plain one when nothing waits', async () => {
+  it('the Sign Out sheet is the plain one when nothing waits', async () => {
     const w = world();
     w.db.saveFails = false;
     const page = await signIn(w);
@@ -347,7 +347,7 @@ describe('leaving while still on the quiz screen (nothing tapped back first)', (
   }
 });
 
-describe('the Log Out sheet follows the waiting count', () => {
+describe('the Sign Out sheet follows the waiting count', () => {
   it('stops warning once the waiting save lands, and Switch Class closes', async () => {
     const w = world();
     const page = await waiting(w);
@@ -362,6 +362,6 @@ describe('the Log Out sheet follows the waiting count', () => {
     const sheet = page.root().querySelector('.sp-logout');
     expect(sheet.textContent).toContain('You’ll need your card');
     expect(sheet.textContent).not.toContain('lose it');
-    expect(sheet.textContent).not.toContain('Log Out Anyway');
+    expect(sheet.textContent).not.toContain('Sign Out Anyway');
   });
 });

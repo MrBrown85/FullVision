@@ -153,7 +153,7 @@ test('Grade Only shows no questions at all, and stops after the teacher’s comm
   expect(await page.locator('.sp-quiz').innerHTML()).not.toMatch(/sp-quiz-ra|Prompt|plants need/i);
 });
 
-test('nothing of the result stays on the device after Log Out', async ({ page }) => {
+test('nothing of the result stays on the device after Sign Out', async ({ page }) => {
   await demo(page);
   await takenAndReturned(page, { shows: 'answers' });
   await openReturned(page);
@@ -161,9 +161,9 @@ test('nothing of the result stays on the device after Log Out', async ({ page })
   await page.locator('[data-act="feedback-close"]').locator('visible=true').first().click();
   await page.locator('.sp-gear').locator('visible=true').first().click();
   await page.locator('.sp-set-out').click();
-  await page.waitForTimeout(500); // Log Out? takes no press for 400 ms
+  await page.waitForTimeout(500); // Sign Out? takes no press for 400 ms
   await page
-    .getByRole('button', { name: /^Log Out$/ })
+    .getByRole('button', { name: /^Sign Out$/ })
     .last()
     .click();
   const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));

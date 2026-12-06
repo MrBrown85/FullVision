@@ -54,9 +54,9 @@ describe('Demo Mode pill', () => {
     expect(out.querySelector('.m-tabbar-demo')).toBeNull();
     var inDemo = withDemo(true, () => bar(MComponents.tabBar('c1', { id: 'x' })));
     expect(inDemo.querySelector('.m-tabbar-demo').getAttribute('data-action')).toBe('m-demo-menu');
-    // At the left of the class name, which is before the sync dot and the menu.
+    // After the class name at the left, as the student page's header has it; then the sync dot and the menu.
     var kids = [...inDemo.querySelector('.m-tabbar-inner').children].map(n => n.className);
-    expect(kids[0]).toBe('m-tabbar-demo');
+    expect(kids.slice(0, 2)).toEqual(['m-tabbar-class', 'm-tabbar-demo']);
     var src = readFileSync(resolve(root, 'teacher-mobile/shell.js'), 'utf8');
     expect(src).toContain('Demo Mode');
     expect(src).toContain("'/login.html#signup'");

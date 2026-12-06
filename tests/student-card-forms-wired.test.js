@@ -12,7 +12,7 @@
  *   no token, and shows Sent (already_sent too); a refusal says why.
  * - The phone reports `forms` also lists are not on the card's page
  *   (Colin, 2026-11-14): no Reports tab, and `report` is never asked.
- * - Nothing outlasts the session: Log Out, then the next student is asked
+ * - Nothing outlasts the session: Sign Out, then the next student is asked
  *   their own `forms`, and this tab keeps no draft.
  * The stand-in answers only these routes; the rest of the function is the
  * real handler over the stand-in database.
@@ -244,7 +244,7 @@ describe('a phone report', () => {
 });
 
 describe('nothing outlasts the session', () => {
-  it('Log Out, then another student signs in and is asked their own `forms`; no draft is left', async () => {
+  it('Sign Out, then another student signs in and is asked their own `forms`; no draft is left', async () => {
     const page = await signIn(school({}));
     await openQuestions(page);
     page.type('#q-q1', 'Half an answer');
@@ -253,7 +253,7 @@ describe('nothing outlasts the session', () => {
     await page.click('[data-act="back"]');
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(page.tab).toEqual({});

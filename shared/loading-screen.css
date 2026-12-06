@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   gap: 14px;
-  background: var(--bg, var(--sp-bg, #f5f5f7));
+  background: var(--bg);
   transition: opacity 0.2s ease;
 }
 /* Inside a page's own screen rather than over the whole window. */
@@ -64,14 +64,14 @@
   font-size: var(--text-2xl, 1.5rem);
   font-weight: 700;
   letter-spacing: -0.02em;
-  color: var(--text, var(--sp-text, #1d1d1f));
+  color: var(--text);
 }
 .app-loading-text {
   min-height: 1.4em;
   font-family: var(--font-base);
   font-size: var(--text-sm, 0.8125rem);
   font-weight: 500;
-  color: var(--text-3, var(--sp-text-2, #58585d));
+  color: var(--text-3);
   transition: opacity 0.2s ease;
 }
 .app-loading-text.is-swapping {

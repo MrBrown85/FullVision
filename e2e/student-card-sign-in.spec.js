@@ -17,7 +17,7 @@ import {
 } from './student-card-fake.js';
 
 /* The rest of the student's sign-in screens (S3-F3), against the built site
-   with the live site's CSP: After Done (Log Out), Switching Classes (Your Classes and
+   with the live site's CSP: After Done (Sign Out), Switching Classes (Your Classes and
    Add Another Card), Is This You? on a Chromebook, and Scan the Code With
    the Camera. The student-submit function is answered in the test by its
    own handler and routes over a stand-in database, as in
@@ -139,7 +139,7 @@ for (const size of [
       expect((await stored(page)).local[KEY]).toBeTruthy();
     });
 
-    test('After Done: Log Out, and Log Out on its sheet', async ({ page }) => {
+    test('After Done: Sign Out, and Sign Out on its sheet', async ({ page }) => {
       await serve(page, twoClasses());
       await signIn(page);
       await logOut(page);

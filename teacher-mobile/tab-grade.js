@@ -380,7 +380,7 @@ window.MGrade = (function () {
         (holds ? ' aria-pressed="' + active + '"' : '') +
         ' aria-label="To Grade, ' +
         n +
-        '">To Grade<span class="m-seg-count m-seg-count-tograde" aria-hidden="true">' +
+        '">To Grade<span class="m-seg-count" aria-hidden="true">' +
         n +
         '</span></button>'
       );

@@ -50,15 +50,9 @@ window.MObserve = (function () {
       .join('');
   }
 
-  /* "Today", "Yesterday", else "Fri, Oct 16". */
+  /* "Today", "Yesterday", the weekday within the week, else "Fri, Oct 16", as the Bulletins tab words a day. */
   function dayLabel(ymd) {
-    var g = MC.dateGroupLabel(ymd);
-    if (g === 'Today' || g === 'Yesterday') return g;
-    var d = new Date(ymd + 'T12:00:00');
-    /** @type {Intl.DateTimeFormatOptions} */
-    var o = { weekday: 'short', month: 'short', day: 'numeric' };
-    if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
-    return d.toLocaleDateString('en-CA', o);
+    return /** @type {any} */ (window).MBulletinsModel.dayLabel(ymd + 'T12:00:00');
   }
 
   /* One observation card, as the desktop feed draws it (shared/obs-card.js):

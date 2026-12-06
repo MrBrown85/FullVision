@@ -446,6 +446,7 @@
   function _switchTab(tab) {
     if (tab === _activeTab) return;
     MGradeLook.flush(); // a return held for Undo goes now
+    var slide = MTabSlide.take(_activeTab, tab); // the page leaving, before the new tab is drawn
     _tabState[_activeTab] = _captureTabState();
     _activeTab = tab;
     _gradeReturnSid = null;
@@ -454,19 +455,7 @@
     _renderTab(tab);
     _restoreTabState(_tabState[tab]);
     _tabState[tab] = null;
-
-    // The tab fades in rather than cutting.
-    var root = /** @type {HTMLElement} */ (document.querySelector('#m-nav-stack .m-screen'));
-    if (root) {
-      root.classList.add('m-tab-enter');
-      requestAnimationFrame(function () {
-        root.classList.add('m-tab-enter-active');
-        root.classList.remove('m-tab-enter');
-        setTimeout(function () {
-          root.classList.remove('m-tab-enter-active');
-        }, 220);
-      });
-    }
+    MTabSlide.play(slide); // the page slides the way the tab lies in the bar (tab-slide.js)
   }
 
   // The active tab, drawn again from the data, in the same place.
@@ -696,7 +685,7 @@
         // Setup scroll for new screen
         var navBar = newScreen.querySelector('.m-nav-bar');
         if (navBar) MC.setupScrollTitle(newScreen, navBar.id);
-      }, 360);
+      }, 240);
     });
   }
 
@@ -724,7 +713,7 @@
       below.classList.add('m-pop-enter-active');
       setTimeout(function () {
         _finishPop(top, below, fromHistory);
-      }, 360);
+      }, 240);
     });
   }
 
@@ -785,7 +774,7 @@
       setTimeout(function () {
         top.remove();
         screen.classList.remove('m-pop-enter-active');
-      }, 360);
+      }, 240);
     });
   }
 
@@ -888,7 +877,7 @@
           b.classList.add('m-pop-enter-active');
           setTimeout(function () {
             _finishPop(t, b, false);
-          }, 360);
+          }, 240);
         } else {
           t.classList.add('m-swipe-settle');
           b.classList.add('m-swipe-settle');

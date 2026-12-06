@@ -3,7 +3,7 @@
    answers it): the parts that are not the session's. Text Size's words and
    the classes on <html> that draw the page at that size (s/student.css),
    the App Icon Count's row (s/icon-count.js answers it), and the keys for
-   Settings and Log Out? over the page. Nothing here is stored or sent: the
+   Settings and Sign Out? over the page. Nothing here is stored or sent: the
    size and the switch are kept with the session, in s/app.js. */
 window.StudentSettings = (function () {
   'use strict';
@@ -21,7 +21,7 @@ window.StudentSettings = (function () {
     html.toggle('sp-size-larger', size === 'larger');
   }
 
-  /* Settings, and Log Out? from it: Escape closes it (Log Out? as Cancel
+  /* Settings, and Sign Out? from it: Escape closes it (Sign Out? as Cancel
      does) and gives the focus back to the gear, and Tab goes round inside
      it. A set of choices is one Tab stop (student.js). `state()` is the
      page's state; `press(act)` answers as that button would. */

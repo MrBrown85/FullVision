@@ -99,16 +99,16 @@ test('every target is 44 px and nothing is cut off at 200% zoom', async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('Log Out leaves nothing of the answers on the device', async ({ page }) => {
+test('Sign Out leaves nothing of the answers on the device', async ({ page }) => {
   await demo(page);
   await start(page).click();
   await answer(page, page.locator('.sp-quiz-q').first());
   await page.locator('[data-act="quiz-back"]').click();
   await page.locator('.sp-gear').click();
   await page.locator('.sp-set-out').click();
-  await page.waitForTimeout(500); // Log Out? takes no press for 400 ms
+  await page.waitForTimeout(500); // Sign Out? takes no press for 400 ms
   await page
-    .getByRole('button', { name: /^Log Out$/ })
+    .getByRole('button', { name: /^Sign Out$/ })
     .last()
     .click();
   const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
@@ -116,7 +116,7 @@ test('Log Out leaves nothing of the answers on the device', async ({ page }) => 
   expect(kept.replace('fv-build-quizzes', '')).not.toMatch(/quiz/i);
 });
 
-test('Demo Mode keeps the sample progress on the device across a reload, and Log Out clears it', async ({ page }) => {
+test('Demo Mode keeps the sample progress on the device across a reload, and Sign Out clears it', async ({ page }) => {
   await demo(page);
   await start(page).click();
   await answer(page, page.locator('.sp-quiz-q').first());
@@ -132,9 +132,9 @@ test('Demo Mode keeps the sample progress on the device across a reload, and Log
   await page.locator('[data-act="quiz-back"]').click();
   await page.locator('.sp-gear').click();
   await page.locator('.sp-set-out').click();
-  await page.waitForTimeout(500); // Log Out? takes no press for 400 ms
+  await page.waitForTimeout(500); // Sign Out? takes no press for 400 ms
   await page
-    .getByRole('button', { name: /^Log Out$/ })
+    .getByRole('button', { name: /^Sign Out$/ })
     .last()
     .click();
   const left = await page.evaluate(() =>

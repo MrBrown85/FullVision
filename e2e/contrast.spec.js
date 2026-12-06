@@ -203,7 +203,7 @@ for (const colorScheme of ['light', 'dark']) {
       await page.emulateMedia({ reducedMotion: 'reduce' });
       await enterDemo(page, { phone: true });
       await page.locator('.m-tab-item[data-tab="bulletins"]').click();
-      await expect(page.locator('.m-bulletin-card').first()).toBeVisible();
+      await expect(page.locator('.m-bubble-item').first()).toBeVisible();
       await expectReadable(page);
       await page.locator('[data-m-bulletin="write"]').click();
       await expect(page.locator('#m-bulletin-write')).toBeVisible();

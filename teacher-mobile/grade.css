@@ -32,9 +32,7 @@
   padding: 12px 6px 16px 16px;
   border-radius: 16px;
   background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 2px 10px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
@@ -78,18 +76,17 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 14px;
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--active-fill);
   color: #fff;
   font-size: 16px;
   font-weight: 700;
 }
+/* "20 Not In": a word in amber, not a chip, as the student page's statuses
+   are (a state must not look like a button: docs/design.md). */
 .m-tg-notin {
-  padding: 5px 12px;
-  border-radius: 14px;
-  background: var(--score-2-bg);
   color: var(--score-2-text);
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
 }
 .m-tg-done {
@@ -319,9 +316,7 @@
 .m-grade-marks {
   border-radius: 20px;
   background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 .m-work {
   position: relative;
@@ -1242,7 +1237,7 @@ button.m-grade-chip:focus-visible {
 /* ── The bottom bar: For Revision, Return and Next ───────────── */
 .m-grade-return {
   flex: none;
-  padding: 0 16px calc(49px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px var(--m-tab-under);
   background: var(--bg);
 }
 .m-grade-return-state {
@@ -1282,9 +1277,6 @@ button.m-grade-chip:focus-visible {
   flex: 1 1 0;
   background: var(--active-fill);
   color: #fff;
-}
-.m-grade-return-btn:active:not(:disabled) {
-  opacity: 0.8;
 }
 .m-grade-return-btn:disabled {
   background: var(--surface-2);
@@ -1478,7 +1470,7 @@ button.m-grade-chip:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px calc(49px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 16px var(--m-tab-under);
   background: var(--bg);
 }
 .m-grade-done-card {
@@ -1492,9 +1484,7 @@ button.m-grade-chip:focus-visible {
   padding: 32px 20px 20px;
   border-radius: 20px;
   background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
   text-align: center;
 }
 .m-grade-done-tick {
@@ -1714,12 +1704,13 @@ button.m-grade-chip:focus-visible {
 /* "Returned to Maya · Undo" lies over the tab bar for its seven seconds:
    the one strip of the grading screen the next student is not graded with. */
 .m-toast-low {
-  bottom: calc(1px + env(safe-area-inset-bottom, 0px));
-  left: 8px;
-  right: 8px;
+  bottom: var(--m-tab-gap);
+  left: 12px;
+  right: 12px;
 }
 .m-toast-low .m-toast-item {
-  min-height: 47px;
+  min-height: 56px;
+  border-radius: 30px;
   padding: 1.5px 6px 1.5px 16px;
 }
 .m-toast-low .m-toast-undo {
@@ -1744,6 +1735,7 @@ button.m-grade-chip:focus-visible {
   }
   .m-work {
     position: sticky;
+    /* The grader keeps its bar above its cards (styles.css), so the paper sticks to the card's own top. */
     top: 0;
     max-height: calc(100vh - 150px);
     overflow-y: auto;

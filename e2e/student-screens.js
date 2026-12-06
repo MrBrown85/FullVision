@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
    mark only that screen has (`marker`): a step that does not reach its
    screen fails, so a screen is never checked by mistake on the one before.
    Used by e2e/student-text-size-sweep.spec.js. The steps also work on the
-   page before Settings (the class picker and the header's Log Out), so a
+   page before Settings (the class picker and the header's Sign Out), so a
    copy of `main` can be photographed screen for screen beside this one.
 
    go(page, { base, desk, size }): base is '' under Playwright's own server;

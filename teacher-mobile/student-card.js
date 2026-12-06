@@ -45,9 +45,10 @@
     return (
       '<div class="m-sc-level l' +
       (grade.level || lv) +
-      '"><span class="m-sc-word">' +
+      // Drawn as the student's My Learning headline (s/page-view.js overallHtml): a quiet line over the word.
+      '"><span class="m-sc-at"><span class="m-sc-lead">This Year So Far</span><span class="m-sc-word">' +
       esc(word) +
-      '</span>' +
+      '</span></span>' +
       (bars ? '<span class="m-sc-bars" aria-hidden="true">' + bars + '</span>' : '') +
       '</div>'
     );

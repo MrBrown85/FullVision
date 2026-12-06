@@ -25,7 +25,7 @@
   min-height: 44px;
   border: 0;
   background: transparent;
-  color: var(--sp-blue);
+  color: var(--active);
 }
 .sp-wr-title {
   flex: 1;
@@ -33,7 +33,7 @@
   margin: 0;
   font-size: 17px;
   font-weight: 600;
-  color: var(--sp-text);
+  color: var(--text);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -59,7 +59,7 @@
   min-width: 72px;
   text-align: right;
   font-size: 14px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 
 /* One toolbar of icon buttons, grouped. It stays at the top of the screen while the page scrolls under it, so on
@@ -73,10 +73,10 @@
   gap: 2px;
   padding: 4px;
   overflow-x: auto;
-  background: var(--sp-card);
-  border: 1px solid var(--sp-line);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   scrollbar-width: none;
 }
 .sp-wr-tools::-webkit-scrollbar {
@@ -92,18 +92,18 @@
   border: 0;
   border-radius: 8px;
   background: transparent;
-  color: var(--sp-text);
+  color: var(--text);
   cursor: pointer;
 }
 .sp-wr-tool:hover {
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-wr-tool[aria-pressed='true'] {
-  background: var(--sp-blue-fill, rgba(0, 122, 255, 0.12));
-  color: var(--sp-blue-text, #0058d0);
+  background: var(--active-fill, rgba(0, 122, 255, 0.12));
+  color: var(--link, #0058d0);
 }
 .sp-wr-tool:focus-visible {
-  outline: 2px solid var(--sp-blue);
+  outline: 2px solid var(--active);
   outline-offset: -2px;
 }
 .sp-wr-gap {
@@ -111,7 +111,7 @@
   width: 1px;
   height: 24px;
   margin: 0 4px;
-  background: var(--sp-line);
+  background: var(--border);
 }
 
 .sp-wr-msg,
@@ -120,10 +120,10 @@
   font-size: 14px;
 }
 .sp-wr-msg {
-  color: var(--sp-red-text, #c4000b);
+  color: var(--red-text, #c4000b);
 }
 .sp-wr-count {
-  color: var(--sp-text-2);
+  color: var(--text-2);
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -142,10 +142,10 @@
   min-height: 60vh;
   padding: 24px 20px;
   background: #fff;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: var(--sp-shadow);
-  color: var(--sp-text);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
   font-size: 17px;
   line-height: 1.55;
   overflow-wrap: anywhere;
@@ -154,7 +154,7 @@
   outline: none;
 }
 .sp-wr-sheet:focus-visible {
-  border-color: var(--sp-blue);
+  border-color: var(--active);
 }
 .sp-wr-sheet > :first-child {
   margin-top: 0;
@@ -187,21 +187,21 @@
 }
 .sp-wr-sheet td {
   padding: 6px 8px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   vertical-align: top;
 }
 /* A link shows as text, never as something to follow (decision 2). */
 .sp-wr-sheet .wm-link {
   text-decoration: underline;
-  text-decoration-color: var(--sp-line);
+  text-decoration-color: var(--border);
 }
 
 /* Keep This One or Use the Other One. */
 .sp-wr-ask {
   padding: 16px;
   border-radius: 12px;
-  background: var(--sp-amber-soft, #fff4e0);
-  border: 1px solid var(--sp-amber-line, #f5c26b);
+  background: var(--amber-soft, #fff4e0);
+  border: 1px solid var(--amber-line, #f5c26b);
 }
 .sp-wr-ask-title {
   margin: 0 0 4px;
@@ -211,7 +211,7 @@
 .sp-wr-ask-words {
   margin: 0 0 12px;
   font-size: 15px;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-wr-ask-btns {
   display: flex;
@@ -229,9 +229,9 @@
   gap: 12px;
   padding: 14px 16px;
   background: #fff;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
 }
 .sp-wr-card-words {
   flex: 1;
@@ -248,7 +248,7 @@
 .sp-wr-card-lines {
   margin: 4px 0 0;
   font-size: 14px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -257,7 +257,7 @@
 .sp-wr-card-saving {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-wr-edit {
   flex: none;
@@ -373,7 +373,7 @@
   margin: 4px 0 8px;
   font-size: 16px;
   font-weight: 600;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-wr-tc-list {
   margin: 0;
@@ -383,7 +383,7 @@
 .sp-wr-tc-quote {
   display: block;
   margin-bottom: 4px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   font-style: italic;
   quotes: '“' '”';
 }
@@ -424,11 +424,11 @@
     width: auto;
   }
   .sp-wr-sheet tr {
-    border: 1px solid var(--sp-line);
+    border: 1px solid var(--border);
     border-bottom: 0;
   }
   .sp-wr-sheet tr:last-child {
-    border-bottom: 1px solid var(--sp-line);
+    border-bottom: 1px solid var(--border);
   }
   .sp-wr-sheet td {
     border: 0;

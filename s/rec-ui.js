@@ -141,7 +141,7 @@ window.RecUi = (function () {
     return out;
   }
 
-  /** "Today", "Yesterday" or "Dec 4". @param {string} iso */
+  /** "Today", "Yesterday", the weekday within the week, else "Fri, Dec 4". @param {string} iso */
   function day(iso) {
     var t = new Date(iso);
     if (isNaN(+t)) return '';
@@ -151,7 +151,8 @@ window.RecUi = (function () {
     var diff = Math.round((d0 - d1) / 86400000);
     if (diff === 0) return 'Today';
     if (diff === 1) return 'Yesterday';
-    return t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    if (diff > 1 && diff < 7) return t.toLocaleDateString('en-CA', { weekday: 'long' });
+    return t.toLocaleDateString('en-CA', { weekday: 'short', month: 'short', day: 'numeric' });
   }
 
   /** Who made a part, in the student's words: You, Your Partner, or a first name. @param {any} rec @param {string} id */

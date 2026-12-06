@@ -81,13 +81,13 @@ async function openSent(page, title) {
   expect(page.T.state().card).toBe(idOf(page, title));
   expect(has(page, '.sp-ml-card-open .sp-piece[data-piece="' + idOf(page, title) + '"]')).toBe(true);
 }
-// Log Out, then Log Out again on the sheet that asks.
+// Sign Out, then Sign Out again on the sheet that asks.
 async function logOut(page) {
   await page.click('[data-act="settings-open"]');
   await page.click('.sp-set [data-act="logout-ask"]');
-  // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+  // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
   page.advance(500);
-  expect(text(page, '#sp-logout-title')).toBe('Log Out?');
+  expect(text(page, '#sp-logout-title')).toBe('Sign Out?');
   await page.click('.sp-logout [data-act="card-done"]');
 }
 async function choose(page, files) {
@@ -646,7 +646,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     );
   });
 
-  it('Log Out forgets what the sample sent and lets go of its photos', async () => {
+  it('Sign Out forgets what the sample sent and lets go of its photos', async () => {
     const { page } = await sentFair();
     await logOut(page);
     expect(page.T.state().demoSent).toEqual({});

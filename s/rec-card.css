@@ -14,7 +14,7 @@
   gap: 8px;
   padding: 12px;
   border-radius: 12px;
-  background: var(--sp-bg);
+  background: var(--bg);
 }
 .sp-rc-row {
   display: flex;
@@ -68,27 +68,27 @@
   padding: 12px;
   border: 0;
   border-radius: 12px;
-  background: var(--sp-said);
-  color: var(--sp-text);
+  background: var(--said);
+  color: var(--text);
   text-align: left;
   font: inherit;
 }
 .sp-rc-news-ok {
-  background: var(--sp-green-tint);
+  background: var(--green-tint);
 }
 .sp-rc-dot {
   width: 36px;
   height: 36px;
   flex: none;
   border-radius: 50%;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .sp-rc-news-ok .sp-rc-dot {
-  background: var(--sp-green-deep);
+  background: var(--green-deep);
 }
 .sp-rc-news-words {
   flex: 1;
@@ -100,10 +100,10 @@
 .sp-rc-news-h {
   font-size: 16px;
   font-weight: 700;
-  color: var(--sp-said-text);
+  color: var(--said-text);
 }
 .sp-rc-news-ok .sp-rc-news-h {
-  color: var(--sp-green-deep);
+  color: var(--green-deep);
 }
 .sp-rc-news-s {
   font-size: 14px;
@@ -184,9 +184,9 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--sp-amber-soft);
+  background: var(--amber-soft);
   box-shadow: inset 0 0 0 1px #f5c88a;
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
   font-size: 15px;
   font-weight: 700;
 }
@@ -218,15 +218,15 @@
   padding: 16px 18px;
   border: 0;
   border-radius: 16px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
-  color: var(--sp-text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
   text-align: left;
   font: inherit;
 }
 .sp-rcf-card > svg:first-child {
   flex: none;
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-rcf-card > svg:last-child {
   flex: none;
@@ -242,7 +242,7 @@
 .sp-rcf-h {
   font-size: 16px;
   font-weight: 700;
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-rcf-s {
   font-size: 15px;
@@ -282,7 +282,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--sp-blue-text);
+  color: var(--link);
   font: inherit;
   font-size: 17px;
 }
@@ -302,8 +302,8 @@
   gap: 14px;
   padding: 18px;
   border-radius: 16px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .sp-rcl-strip {
   display: flex;
@@ -332,7 +332,7 @@
   margin-left: -8px;
   border: 3px solid #fff;
   border-radius: 50%;
-  box-shadow: 0 0 0 1px var(--sp-blue-fill);
+  box-shadow: 0 0 0 1px var(--active-fill);
   font-size: 0;
   line-height: 0;
   overflow: visible;
@@ -353,7 +353,7 @@
   flex: none;
   border: 0;
   border-radius: 50%;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
   display: flex;
   align-items: center;
@@ -382,8 +382,8 @@
   padding: 0 12px;
   border: 0;
   border-radius: 22px;
-  background: var(--sp-fill);
-  color: var(--sp-text);
+  background: var(--surface-2);
+  color: var(--text);
   font: inherit;
   font-size: 14px;
   font-weight: 700;
@@ -401,20 +401,20 @@
   padding: 14px 16px;
   border: 0;
   border-radius: 18px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
-  color: var(--sp-text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
   text-align: left;
   font: inherit;
   width: 100%;
 }
 .sp-rcl-comment.is-on {
-  background: var(--sp-said);
-  box-shadow: inset 0 0 0 2px var(--sp-blue-fill);
+  background: var(--said);
+  box-shadow: inset 0 0 0 2px var(--active-fill);
 }
 .sp-rcr-comment {
   padding: 12px 14px;
-  background: var(--sp-said);
+  background: var(--said);
   box-shadow: none;
 }
 .sp-rcl-head {
@@ -425,7 +425,7 @@
 .sp-rcl-t {
   padding: 2px 7px;
   border-radius: 6px;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
   font-size: 13px;
   font-weight: 700;
@@ -434,13 +434,13 @@
 .sp-rcl-crit {
   font-size: 14px;
   font-weight: 700;
-  color: var(--sp-said-text);
+  color: var(--said-text);
 }
 .sp-rcl-now {
   margin-left: auto;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sp-said-text);
+  color: var(--said-text);
 }
 .sp-rcl-text {
   font-size: 15px;
@@ -460,9 +460,9 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--sp-amber-soft);
+  background: var(--amber-soft);
   box-shadow: inset 0 0 0 1px #f5c88a;
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-rcr-notice > svg {
   flex: none;
@@ -495,8 +495,8 @@
   gap: 12px;
   padding: 14px;
   border-radius: 16px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .sp-rcr-top {
   display: flex;
@@ -521,8 +521,8 @@
 .sp-rcr-redone {
   padding: 2px 7px;
   border-radius: 6px;
-  background: var(--sp-green-tint);
-  color: var(--sp-green-deep);
+  background: var(--green-tint);
+  color: var(--green-deep);
   font-size: 12px;
   font-weight: 700;
 }
@@ -538,8 +538,8 @@
 .sp-rcr-count.is-some {
   padding: 4px 8px;
   border-radius: 8px;
-  background: var(--sp-said);
-  color: var(--sp-said-text);
+  background: var(--said);
+  color: var(--said-text);
   font-weight: 700;
 }
 .sp-rcr-lock {
@@ -555,6 +555,6 @@
 
 /* Page-view.css gives every .sp-btn in a card no border; Unsend keeps its line (artboard 20). */
 .sp-view .sp-rc .sp-btn-line {
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   background: #fff;
 }

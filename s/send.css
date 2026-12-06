@@ -14,7 +14,7 @@
 .sp-send-piece-head {
   font-size: 16px;
   font-weight: 600;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-main.sp-send > .sp-fine {
   margin-top: 0;
@@ -74,9 +74,9 @@
   gap: 10px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--sp-amber-soft);
+  background: var(--amber-soft);
   box-shadow: inset 0 0 0 1px #f5c88a;
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-send-late-panel svg {
   flex: none;
@@ -104,7 +104,7 @@
   justify-content: center;
   gap: 6px;
   padding: 6px;
-  border: 2px dashed var(--sp-field);
+  border: 2px dashed var(--border-2);
   border-radius: 10px;
   color: #0060c8;
   font-size: 13px;
@@ -113,7 +113,7 @@
   cursor: pointer;
 }
 .sp-send-add-tile:focus-within {
-  outline: 3px solid var(--sp-blue);
+  outline: 3px solid var(--active);
   outline-offset: 2px;
 }
 .sp-send-page {
@@ -124,7 +124,7 @@
   aspect-ratio: 3 / 4;
   object-fit: cover;
   border-radius: 10px;
-  border: 1px solid var(--sp-line, #d1d1d6);
+  border: 1px solid var(--border, #d1d1d6);
   background: #e5e5ea;
   display: block;
 }
@@ -144,7 +144,7 @@
   height: 78px;
   object-fit: cover;
   border-radius: 6px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   background: #fff;
 }
 .sp-send-mini-waiting .sp-send-mini-img {
@@ -153,7 +153,7 @@
   opacity: 0.6;
 }
 .sp-send-page-failed .sp-send-mini-img {
-  border: 2px solid var(--sp-red);
+  border: 2px solid var(--red);
   opacity: 0.6;
 }
 .sp-send-mark {
@@ -171,10 +171,10 @@
   font-weight: 800;
 }
 .sp-send-mark-ok {
-  background: var(--sp-green-line);
+  background: var(--green-line);
 }
 .sp-send-mark-bad {
-  background: var(--sp-red);
+  background: var(--red);
 }
 .sp-send-page-n {
   position: absolute;
@@ -234,7 +234,7 @@
   overflow: hidden;
 }
 label.sp-btn:focus-within {
-  outline: 3px solid var(--sp-blue);
+  outline: 3px solid var(--active);
   outline-offset: 2px;
 }
 .sp-send-hint,
@@ -252,7 +252,7 @@ label.sp-btn:focus-within {
   box-sizing: border-box;
   /* Six lines to start; it grows with the writing (StudentPage.grow), so a long note is read whole. */
   min-height: 160px;
-  border: 1px solid var(--sp-line, #d1d1d6);
+  border: 1px solid var(--border, #d1d1d6);
   border-radius: 12px;
   padding: 12px 14px;
   font: inherit;
@@ -306,7 +306,7 @@ label.sp-btn:focus-within {
 .sp-send-center > .sp-send-piece {
   font-size: 16px;
   font-weight: 600;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-send-center > .sp-send-col,
 .sp-send-center > .sp-btn {
@@ -321,20 +321,20 @@ label.sp-btn:focus-within {
   border-radius: 42px;
 }
 .sp-send-big-done {
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
 }
 .sp-send-big-wait {
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
 }
 .sp-send-big-bad {
-  background: var(--sp-red-soft);
-  color: var(--sp-red);
+  background: var(--red-soft);
+  color: var(--red);
 }
 .sp-send-grey {
-  background: var(--sp-fill);
-  color: var(--sp-text);
+  background: var(--surface-2);
+  color: var(--text);
 }
 .sp-send-center .sp-send-col,
 .sp-send-center .sp-btn {
@@ -356,7 +356,7 @@ label.sp-btn:focus-within {
   height: 96px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid var(--sp-line, #d1d1d6);
+  border: 1px solid var(--border, #d1d1d6);
 }
 /* Blurry Photo, Retake: a dark camera screen (the board). */
 .sp-app:has(> .sp-send-dark) {
@@ -421,7 +421,7 @@ label.sp-btn:focus-within {
   padding: 14px;
   border-radius: 14px;
   background: #fff8e1;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-send-panel svg {
   flex: none;
@@ -467,7 +467,7 @@ label.sp-btn:focus-within {
   gap: 6px;
   padding: 18px 16px 0;
   border-radius: 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   text-align: center;
 }
 .sp-send-ask-card .sp-sheet-title {
@@ -484,16 +484,16 @@ label.sp-btn:focus-within {
   border-top: 0.5px solid rgba(0, 0, 0, 0.12);
   border-radius: 0 0 16px 16px;
   background: transparent;
-  color: var(--sp-blue);
+  color: var(--active);
 }
 .sp-send-ask .sp-send-ask-danger {
-  color: var(--sp-red-text);
+  color: var(--red-text);
 }
 .sp-send-ask .sp-send-ask-no {
   min-height: 56px;
   border-radius: 16px;
-  background: var(--sp-card);
-  color: var(--sp-blue);
+  background: var(--surface);
+  color: var(--active);
 }
 .sp-send-ask .sp-btn:disabled {
   opacity: 0.6;
@@ -506,7 +506,7 @@ label.sp-btn:focus-within {
   min-height: 44px;
   border: 0;
   background: transparent;
-  color: var(--sp-blue, #007aff);
+  color: var(--active, #007aff);
 }
 
 /* A Word file becomes writing (s/send-word.js, s/send-word-view.js, s/send-word-from.js; the board's row
@@ -528,9 +528,9 @@ label.sp-btn:focus-within {
 section.sp-wd-file,
 .sp-wd-cant {
   padding: 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 16px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
 }
 .sp-wd-cant {
   display: flex;
@@ -546,14 +546,14 @@ section.sp-wd-file,
   width: 44px;
   height: 52px;
   border-radius: 8px;
-  background: var(--sp-said);
-  color: var(--sp-said-text);
+  background: var(--said);
+  color: var(--said-text);
   font-size: 13px;
   font-weight: 800;
 }
 .sp-wd-badge-cant {
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
 }
 .sp-wd-file-words {
   flex: 1;
@@ -569,11 +569,11 @@ section.sp-wd-file,
 }
 .sp-wd-file-what {
   font-size: 15px;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-wd-cant-what {
   font-weight: 600;
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-wd-cant-how {
   margin: 0;
@@ -597,22 +597,22 @@ section.sp-wd-file,
   margin: 0;
   font-size: 14px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-wd-status-ok {
-  color: var(--sp-green-line);
+  color: var(--green-line);
 }
 .sp-wd-status-off {
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-wd-said {
   display: flex;
   flex-direction: column;
   gap: 8px;
   padding: 12px 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 14px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   font-size: 15px;
 }
 .sp-wd-warn {
@@ -623,8 +623,8 @@ section.sp-wd-file,
   margin: 0 -6px;
   padding: 8px 10px;
   border-radius: 10px;
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
 }
 .sp-wd-warn-words {
   flex: 1 1 160px;
@@ -648,11 +648,11 @@ section.sp-wd-file,
 }
 .sp-wd-more summary > svg {
   flex: none;
-  color: var(--sp-green-line);
+  color: var(--green-line);
 }
 .sp-wd-more-link {
   margin-left: auto;
-  color: var(--sp-blue-text);
+  color: var(--link);
   font-weight: 600;
   white-space: nowrap;
 }
@@ -671,7 +671,7 @@ section.sp-wd-file,
 }
 .sp-wd-teacher {
   margin: 0;
-  color: var(--sp-text);
+  color: var(--text);
 }
 /* The writing as it came across: as tall as its words, not the editor's empty page. */
 .sp-wr-sheet.sp-wd-sheet-words {
@@ -697,7 +697,7 @@ section.sp-wd-file,
   height: 88px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
 }
 .sp-wd-foot {
   display: flex;
@@ -737,7 +737,7 @@ section.sp-wd-file,
   display: flex;
   flex-direction: column;
   gap: 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 20px 20px 0 0;
 }
 .sp-wd-sheet-head {
@@ -761,14 +761,14 @@ section.sp-wd-file,
   height: 44px;
   border: 0;
   border-radius: 50%;
-  background: var(--sp-fill);
-  color: var(--sp-text);
+  background: var(--surface-2);
+  color: var(--text);
 }
 .sp-wd-tabs {
   display: flex;
   padding: 2px;
   border-radius: 9px;
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-wd-tab {
   flex: 1;
@@ -776,12 +776,12 @@ section.sp-wd-file,
   border: 0;
   border-radius: 7px;
   background: none;
-  color: var(--sp-text);
+  color: var(--text);
   font-size: 15px;
 }
 .sp-wd-tab[aria-selected='true'] {
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
   font-weight: 600;
 }
 .sp-wd-way {
@@ -789,7 +789,7 @@ section.sp-wd-file,
   flex-direction: column;
   gap: 12px;
   padding: 16px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 14px;
 }
 .sp-wd-way-title {
@@ -819,7 +819,7 @@ section.sp-wd-file,
   flex-direction: column;
   gap: 12px;
   padding: 20px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 16px;
 }
 .sp-wd-ask-title {

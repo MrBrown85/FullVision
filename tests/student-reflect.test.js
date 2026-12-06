@@ -276,7 +276,7 @@ describe('answers that arrive late, or wrong', () => {
     expect(q(page, '#sp-reflect-msg')).toBeNull();
   });
 
-  it('a send that lands after Log Out draws nothing', async () => {
+  it('a send that lands after Sign Out draws nothing', async () => {
     const page = await demo();
     const h = held();
     page.T.setFeedbackAnswer(() => h.promise);
@@ -284,7 +284,7 @@ describe('answers that arrive late, or wrong', () => {
     await page.click('[data-act="reflect-sense"][data-value="yes"]');
     page.type('#sp-reflect-plan', 'A plan.');
     await page.click('[data-act="reflect-send"]');
-    // Log Out, as the Log Out? sheet's button sends it.
+    // Sign Out, as the Sign Out? sheet's button sends it.
     const done = page.root().ownerDocument.createElement('button');
     done.setAttribute('data-act', 'card-done');
     page.root().appendChild(done);

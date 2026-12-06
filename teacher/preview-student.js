@@ -21,7 +21,7 @@
    the phone (StudentPageView.press); what the student chose to look at is
    kept while the preview is open. Settings (the gear) opens as it does
    on the phone, and its Text Size draws the page bigger here too; nothing
-   that would reach the network (Log Out, Add Another Card) does anything
+   that would reach the network (Sign Out, Add Another Card) does anything
    here, and Switch Class is not listed (a preview is one class).
 
    Not ready: a signed-in class whose Draft and Returned rows have not
@@ -457,7 +457,7 @@ window.PreviewStudent = (function () {
       '<div class="ps-body">' +
       '<div class="ps-stage"><div class="ps-device ps-device-' +
       device +
-      '"><div class="ps-screen" aria-label="' +
+      '"><div class="ps-screen fv-light" aria-label="' +
       esc(first + '’s page') +
       '" role="region">' +
       screen +
@@ -546,7 +546,7 @@ window.PreviewStudent = (function () {
         if (document.querySelector('.sp-bulletin-ask')) return;
         e.preventDefault();
         e.stopPropagation();
-        // Escape over the student page's Settings or Log Out? closes that, as on the student's device.
+        // Escape over the student page's Settings or Sign Out? closes that, as on the student's device.
         var ui = _open.ui || {};
         if (ui.logout || ui.settings) return _press(ui.logout ? 'logout-cancel' : 'settings-close', null);
         // Escape over Save or Print closes the sheet, not the preview.
