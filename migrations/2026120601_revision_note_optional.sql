@@ -1,4 +1,4 @@
--- What to Fix may be left empty on a Return for Revision (2026-12-06). NOT APPLIED.
+-- What to Fix may be left empty on a Return for Revision (2026-12-06). Applied to live Dec 6 2026, on Colin's OK.
 -- Colin's call, Dec 6: docs/decisions/2026-12-06-revision-note-optional.md (it lands with the app's change).
 --
 -- THIS FILE DELETES NOTHING AND CHANGES NO ROW. It loosens one check on the table and the same check in two

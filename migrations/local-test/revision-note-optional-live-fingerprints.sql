@@ -1,5 +1,5 @@
--- Read-only fingerprint check for migrations/2026120601_revision_note_optional.sql (2026-12-06). Not yet run on
--- gradebook-prod as a file; the same md5s were read there on Dec 6 (all matched).
+-- Read-only fingerprint check for migrations/2026120601_revision_note_optional.sql (2026-12-06). Run on
+-- gradebook-prod Dec 6 before the apply: no rows.
 -- ONE select, catalog only (pg_proc and pg_get_functiondef; no row of any table is read). It returns ONLY the
 -- functions whose live definition differs from the one the file was built and tested against: no rows means every
 -- one matches, byte for byte. The first two are the ones the file patches; the rest read what_to_fix and pass it
