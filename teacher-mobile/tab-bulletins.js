@@ -79,19 +79,6 @@ window.MBulletins = (function () {
     return typeof W.isDemoMode === 'function' && !!W.isDemoMode();
   }
 
-  /** @param {string} cid @param {string} id */
-  function _student(cid, id) {
-    var list = (typeof W.getStudents === 'function' && W.getStudents(cid)) || [];
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
-    return null;
-  }
-
-  /** @param {string} cid @param {string} id */
-  function _name(cid, id) {
-    var st = _student(cid, id);
-    return st ? W.displayName(st) : 'A student';
-  }
-
   /** @param {string} cid */
   function _offered(cid) {
     if (_isDemo()) return true;
@@ -297,103 +284,21 @@ window.MBulletins = (function () {
     });
   }
 
-  /** @param {string} cid @param {string[]} ids */
-  function _cellsHtml(cid, ids) {
-    return (
-      '<div class="m-list m-bulletin-names">' +
-      ids
-        .map(function (id) {
-          var st = _student(cid, id);
-          var initials = st ? MC.avatarInitials(st) : '';
-          return (
-            '<div class="m-cell"><div class="m-cell-avatar" style="background:' +
-            esc(MC.avatarColor(id)) +
-            '">' +
-            esc(initials) +
-            '</div><div class="m-cell-body"><div class="m-cell-title">' +
-            esc(_name(cid, id)) +
-            '</div></div></div>'
-          );
-        })
-        .join('') +
-      '</div>'
-    );
-  }
-
-  /**
-   * Under who has not seen it: with Reactions on, who answered what, under the desktop's words ("Have a Question",
-   * the question first); then the students not counted, by name (Page Paused, No Card Yet). Headings and names,
-   * no counts and no grey lines (Colin, Dec 6 2026, the text audit). html-safe: names and words through esc.
-   * @param {string} cid @param {any} b @param {any} d
-   */
-  function _answersHtml(cid, b, d) {
-    const out = !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
-    const groups = out.map(w => [W.BULLETIN_REACTION_WORDS[w], d.reactions[w] || []]);
-    groups.push(['Page Paused', d.paused], ['No Card Yet', d.no_card]);
-    return groups
-      .map(([head, ids]) =>
-        ids.length ? '<h3 class="m-bulletin-sec">' + esc(head) + '</h3>' + _cellsHtml(cid, ids) : '',
-      )
-      .join('');
-  }
-
-  /** "Darius Thompson and Caleb Firth", for a screen reader's label on a button the names sit above.
-   * @param {string} cid @param {string[]} ids */
-  function _names(cid, ids) {
-    const all = ids.map(id => _name(cid, id));
-    return all.length < 3 ? all.join(' and ') : all.slice(0, -1).join(', ') + ' and ' + all[all.length - 1];
-  }
-
-  /** html-safe: names and words go through esc. */
+  /** The Seen sheet, drawn from teacher-mobile/bulletins-seen.js. */
   function _drawSeen() {
     var box = document.getElementById('m-bulletin-seen-sheet');
-    if (!box || !_seen) return;
-    var cid = _seen.cid;
-    var b = _bulletinOf(cid, _seen.id);
-    if (!b) return;
-    var line = seenLine(b);
-    var head =
-      '<div class="m-bulletin-sheet-head"><h2 class="m-bulletin-sheet-title" id="m-bulletin-seen-title">' +
-      esc(line.main) +
-      '</h2><button type="button" class="m-bulletin-head-btn" data-m-bulletin="close">Done</button></div>';
-    var d = _seen.data;
-    var body;
-    if (!d) body = '<p class="m-bulletin-hint">Loading…</p>';
-    else if (!d.ok) body = '<p class="m-bulletin-hint">This shows once you’re back online.</p>';
-    else {
-      body =
-        (d.not_seen.length
-          ? '<h3 class="m-bulletin-sec">Not Seen Yet</h3>' +
-            _cellsHtml(cid, d.not_seen) +
-            '<div class="m-bulletin-acts">' +
-            '<button type="button" class="m-bulletin-btn m-bulletin-btn-main" data-m-bulletin="again"' +
-            (_seen.again ? ' disabled' : ' aria-label="' + esc('Show It Again to ' + _names(cid, d.not_seen)) + '"') +
-            '>' +
-            (_seen.again ? 'Shown Again' : 'Show It Again') +
-            '</button>' +
-            '<button type="button" class="m-bulletin-btn" data-m-bulletin="observe-these" aria-label="' +
-            esc('Record an Observation for ' + _names(cid, d.not_seen)) +
-            '">Record an Observation</button></div>'
-          : '') +
-        _answersHtml(cid, b, d) +
-        (d.seen.length
-          ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="show-seen" aria-expanded="' +
-            (_seen.open ? 'true' : 'false') +
-            '">' +
-            'Show Who Has Seen It' +
-            '</button>' +
-            (_seen.open ? _cellsHtml(cid, d.seen) : '')
-          : '');
-    }
-    // A wrong photo can be removed from the phone that posted it.
-    body +=
-      '<button type="button" class="m-bulletin-text-btn m-bulletin-delete" data-m-bulletin="delete" data-id="' +
-      esc(b.id) +
-      '">Delete This Bulletin</button>';
+    var b = _seen && _bulletinOf(_seen.cid, _seen.id);
+    if (!box || !_seen || !b) return;
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-labelledby', 'm-bulletin-seen-title');
-    // html-safe: head and body escape every word and name with esc; the rest is fixed markup.
-    box.innerHTML = head + body;
+    // html-safe: MBulletinsSeen.html escapes every word and name; the rest is fixed markup.
+    box.innerHTML = W.MBulletinsSeen.html(_seen.cid, b, _seen);
+  }
+
+  /** Show Who Has Seen It opens and closes the list. */
+  function _toggleSeen() {
+    if (_seen) _seen.open = !_seen.open;
+    _drawSeen();
   }
 
   /** An observation started on the students who have not seen it. */
@@ -1090,6 +995,16 @@ window.MBulletins = (function () {
   /** @type {Record<string, string>} */
   var _notes = {}; // bulletin id → the plain sentence of a refused delete (or a Take It Back that could not be done), on its card
 
+  /** Pin or unpin from the Seen sheet; the feed and the sheet redraw on the change (_onChanged). A refusal's
+   * sentence goes on the card, as a refused delete's does. @param {string} cid @param {string} id @param {boolean} on */
+  function _pinNow(cid, id, on) {
+    delete _notes[id];
+    Promise.resolve(W.setBulletinPinned(cid, id, on)).then((/** @type {any} */ out) => {
+      if (out && !out.ok && out.message) _notes[id] = out.message;
+      if (cid === _cid) _drawFeed();
+    });
+  }
+
   /** Delete a sent bulletin: gone from the feed at once (and while it waits in the outbox); a refusal brings it back with its sentence. @param {string} cid @param {string} id */
   function _deleteNow(cid, id) {
     delete _notes[id];
@@ -1157,10 +1072,7 @@ window.MBulletins = (function () {
     if (what === 'close') return MC.dismissSheet();
     if (what === 'again') return _showAgain();
     if (what === 'observe-these') return _observeThese();
-    if (what === 'show-seen') {
-      if (_seen) _seen.open = !_seen.open;
-      return _drawSeen();
-    }
+    if (what === 'show-seen') return _toggleSeen();
     if (what === 'kind') {
       _readWrite();
       var d = _draft(_cid);
@@ -1190,6 +1102,8 @@ window.MBulletins = (function () {
       return _drawWrite();
     }
     if (what === 'take-back') return _askTakeBack(cid, el.getAttribute('data-key') || '', tap);
+    if (what === 'pin')
+      return _pinNow(cid, el.getAttribute('data-id') || '', el.getAttribute('data-pinned') !== 'true');
     if (what === 'delete') {
       var id = el.getAttribute('data-id') || '';
       return _confirm(

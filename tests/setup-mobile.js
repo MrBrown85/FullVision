@@ -164,5 +164,6 @@ load('teacher-mobile/bulletins-model.js');
 load('s/bulletins-tabs.js');
 load('s/bulletins-view.js');
 load('teacher-mobile/bulletins-bubbles.js');
+load('teacher-mobile/bulletins-seen.js');
 load('teacher-mobile/tab-bulletins.js');
 // NOTE: shell.js auto-boots — we test its logic through the modules instead

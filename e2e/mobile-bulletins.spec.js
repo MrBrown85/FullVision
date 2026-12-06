@@ -411,6 +411,27 @@ test('Write a Bulletin and Post a Photo say nothing of where they post; Let Stud
   await expect(page.locator('#m-bulletin-camera')).not.toContainText('Posts to');
 });
 
+test('Unpin on the sheet takes the reminder’s bar away, and Pin puts it back', async ({ page }) => {
+  await openPhone(page);
+  await openTab(page);
+  const bar = page.locator('#m-screen-bulletins .sp-bulletin-pinbar');
+  await expect(bar).toHaveCount(1);
+  const id = await page.evaluate(
+    () => getBulletins(getActiveCourse()).filter(b => b.pinned && b.kind === 'reminder')[0].id,
+  );
+  await page.evaluate(id => MBulletins.openSeen(id), id);
+  const sheet = page.locator('#m-bulletin-seen-sheet');
+  const pin = sheet.locator('[data-m-bulletin="pin"]');
+  await expect(pin).toHaveText('Unpin');
+  await pin.click();
+  await expect(bar).toHaveCount(0);
+  await expect(pin).toHaveText('Pin');
+  expect(await page.evaluate(id => getBulletins(getActiveCourse()).filter(b => b.id === id)[0].pinned, id)).toBe(false);
+  await pin.click();
+  await expect(bar).toHaveCount(1);
+  await expect(pin).toHaveText('Unpin');
+});
+
 test('the students not counted are named under Page Paused and No Card Yet, with no grey lines or counts', async ({
   page,
 }) => {
