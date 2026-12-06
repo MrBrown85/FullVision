@@ -189,8 +189,7 @@
 }
 .sp-view .sp-bulletin-piece .sp-band {
   margin: 0;
-  border-radius: 0;
-  padding: 7px 12px;
+  padding: 10px 12px 0;
 }
 .sp-view .sp-bulletin-piece-title {
   display: block;
