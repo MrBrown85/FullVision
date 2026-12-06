@@ -1588,6 +1588,9 @@ button.m-grade-chip:focus-visible {
   inset: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  /* The paper runs on under the white bar; its last lines scroll up above it
+     (grade-reader.js _keepRoomForBar). */
+  padding-bottom: calc(var(--m-reader-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + 16px);
 }
 .m-reader-sheet {
   position: relative;
@@ -1600,15 +1603,20 @@ button.m-grade-chip:focus-visible {
   background: #1c1c1e;
 }
 .m-reader-count {
-  bottom: 12px;
+  bottom: calc(var(--m-reader-bar-h, 0px) + env(safe-area-inset-bottom, 0px) + 24px);
 }
+/* The white bar floats over the paper, with no black band behind it. */
 .m-reader-bar {
-  flex: none;
-  margin: 8px 8px calc(env(safe-area-inset-bottom, 0px) + 8px);
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  z-index: 1;
   padding: 18px 14px 12px;
   border-radius: 20px;
   background: var(--surface);
   color: var(--text);
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 .m-reader-bar[hidden] {
   display: none;

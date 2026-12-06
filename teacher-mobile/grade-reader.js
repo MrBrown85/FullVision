@@ -240,6 +240,7 @@
     document.body.appendChild(root);
     _draw();
     W.MGradePhotos.hydrate(root, cid);
+    _keepRoomForBar(root);
     var close_ = root.querySelector('[data-action="m-reader-close"]');
     if (close_ && typeof (/** @type {any} */ (close_).focus) === 'function')
       /** @type {any} */ (close_).focus({ preventScroll: true });
@@ -261,6 +262,22 @@
         },
         { passive: true },
       );
+  }
+
+  /* The paper runs to the bottom of the screen, under the white bar (Colin,
+     Dec 6 2026: "make the black square that the rubric sits over top of
+     transparent, so that the entire screen is actually usable"). The bar's
+     height is kept in --m-reader-bar-h, so the paper's last lines can still
+     scroll up above it and the page count sits just over it.
+     @param {HTMLElement} root */
+  function _keepRoomForBar(root) {
+    const bar = /** @type {HTMLElement | null} */ (root.querySelector('.m-reader-bar'));
+    if (!bar) return;
+    const set = function () {
+      root.style.setProperty('--m-reader-bar-h', (bar.hidden ? 0 : bar.offsetHeight) + 'px');
+    };
+    set();
+    if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(bar);
   }
 
   function close() {
