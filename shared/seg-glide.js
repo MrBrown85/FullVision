@@ -7,7 +7,12 @@
    the Sentences sheet's parts (.qn-browse-tab), the rubric's scope
    (.rb-scope-btn), and the student page's tabs on a Chromebook and its
    To Do and Coming Up (.sp-tab, .sp-segment), and the teacher phone's tab
-   bar (.m-tab-item) (KINDS). The tabs along the
+   bar (.m-tab-item) (KINDS). Also (Colin, Dec 6 2026: "make sure all the
+   sliders have the same animations"): Work Together's choices
+   (.team-seg-btn), the quiz maker's (.qz-seg-btn), a group recording's
+   (.sp-rec-seg-b), the writing and Word tabs (.sp-wr-tab, .sp-wd-tab), a
+   questionnaire's one-of-three answers (.sp-seg-btn) and the phone grader's
+   row of a student's work (.m-work-tab). The tabs along the
    bottom of the student's phone glide too, but s/motion.js plays that, in
    step with the page, since a swipe turns the tab as well (SKIP). When the lit
    button changes, a copy of its pill slides from the old place to the new
@@ -37,6 +42,13 @@ window.SegGlide = (function () {
     'sp-tab',
     'sp-segment',
     'm-tab-item',
+    'team-seg-btn',
+    'qz-seg-btn',
+    'sp-rec-seg-b',
+    'sp-wr-tab',
+    'sp-wd-tab',
+    'sp-seg-btn',
+    'm-work-tab',
   ];
   const SKIP = '.sp-tabs-bottom';
   var BTN = KINDS.map(function (k) {
