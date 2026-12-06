@@ -66,9 +66,9 @@
       (open
         ? '<span class="sp-work-pop ' +
           (y > 45 ? 'sp-work-pop-above' : 'sp-work-pop-below') +
-          '" role="status" style="left:clamp(132px,' +
+          '" role="status" style="left:clamp(min(132px,50%),' +
           x +
-          '%,calc(100% - 132px));top:' +
+          '%,calc(100% - min(132px,50%)));top:' +
           y +
           '%">' +
           esc(words) +
