@@ -1715,3 +1715,37 @@ img.fv-img-broken {
 .sp-foot-row.sp-foot-one {
   grid-template-columns: minmax(0, 1fr);
 }
+
+/* Typing on a phone: the bars pinned to the bottom of the screen (the tabs,
+   and the Back, Next and Send rows under a form) stop following the screen
+   while a text field has the focus, and sit where they belong, after the
+   page's last line. With the on-screen keyboard up, Safari keeps a pinned bar
+   on the full-height screen behind the keyboard, and it jumps over the
+   keyboard or the field as the student scrolls; native apps keep such bars
+   out of the way while typing. Where a bar can be seen, at the page's end, it
+   is already in its own place, so it does not move when the keyboard closes
+   under a finger tapping it. Only on a touch screen: on a Chromebook or a
+   computer, clicking a field leaves the bars where they are. Ticks, choices,
+   buttons and lists do not count as typing. */
+@media (hover: none) and (pointer: coarse) {
+  html:has(
+      :is(
+        input:not(
+          [type='checkbox'],
+          [type='radio'],
+          [type='range'],
+          [type='button'],
+          [type='submit'],
+          [type='reset'],
+          [type='file'],
+          [type='color'],
+          [type='image']
+        ),
+        textarea,
+        [contenteditable]:not([contenteditable='false'])
+      ):focus
+    )
+    :is(.sp-tabs, .sp-foot, .sp-reflect-foot, .sp-quiz-foot, .sp-rec-foot, .sp-rec-foot-plain) {
+    position: static;
+  }
+}
