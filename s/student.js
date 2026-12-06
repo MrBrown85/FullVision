@@ -189,7 +189,7 @@ var StudentPage = (function () {
       segment: 'outstanding', // the Assignments tab: outstanding | upcoming
       pick: '', // the Assignments tab: the card picked
       card: '', // My Learning: the card of a piece sent, open
-      logout: false, // Log Out? is asking
+      logout: false, // Sign Out? is asking
       feedback: '', // the piece Your Feedback is open on
       whole: false, // The Whole Rubric is showing for that piece
       work: '', // Your Feedback: See Your Work is open on this piece (s/feedback.js, S9-F3)

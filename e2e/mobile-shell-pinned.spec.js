@@ -1,7 +1,7 @@
 /**
  * The phone app stays put like an app: the page itself never scrolls (only
- * each screen's content does), the tab bar sits on the screen's bottom edge
- * with nothing under it, a scrolled page (as iOS leaves it after a reload or
+ * each screen's content does), the tab bar floats its gap above the screen's
+ * bottom edge (docs/decisions/2026-12-06-teacher-tab-bar-glass.md), a scrolled page (as iOS leaves it after a reload or
  * the keyboard) goes back to the top, and the large title scrolls away with
  * the content instead of collapsing. Runs in Demo Mode.
  *
@@ -31,6 +31,8 @@ const shell = page =>
       appTop: app.top,
       appBottom: app.bottom,
       barBottom: bar.bottom,
+      // The floating bar's gap: 8 px here, where Playwright has no Home bar.
+      gap: parseFloat(getComputedStyle(document.getElementById('m-tab-bar')).bottom),
     };
   });
 
@@ -45,7 +47,8 @@ for (const size of [
     expect(s.scrollHeight).toBeLessThanOrEqual(s.innerHeight);
     expect(s.appTop).toBe(0);
     expect(s.appBottom).toBe(s.innerHeight);
-    expect(s.barBottom).toBe(s.innerHeight);
+    expect(s.gap).toBe(8);
+    expect(s.barBottom).toBe(s.innerHeight - s.gap);
   });
 }
 
@@ -62,7 +65,7 @@ test('a scrolled page goes back to the top; a screen still scrolls in itself', a
   });
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
   const s = await shell(page);
-  expect(s.barBottom).toBe(s.innerHeight);
+  expect(s.barBottom).toBe(s.innerHeight - s.gap);
 });
 
 // The new look has no large title on Bulletins (the tab names it): the list scrolls without a jump.

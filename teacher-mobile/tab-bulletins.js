@@ -44,8 +44,6 @@ window.MBulletins = (function () {
   var _booted = false;
   /** @type {Record<string, any>} */
   var _drafts = {}; // cid → Write a Bulletin's words, kept while the app is open
-  /** @type {{ url: string, release: () => void }[]} */
-  var _pictures = []; // the waiting bulletins' photos from the device, let go when the tab is left
   /** @type {any} */
   var _cam = null; // Post a Photo, while it is open
   /** @type {any} */
@@ -124,12 +122,13 @@ window.MBulletins = (function () {
       '<div class="m-screen" id="m-screen-bulletins">' +
       nav +
       '<div class="m-screen-content m-bulletin-content">' +
+      // The bubbles are drawn by shown() (_drawFeed), each known and changed in place; the newest is last,
+      // with Post a Photo and Write a Bulletin under it, as a message is written under the last one.
+      '<div class="sp-view m-bubbles"><div class="sp-bulletin-tab">' +
+      '<div id="m-bulletin-feed" class="sp-bulletin-feed m-bulletin-feed" aria-live="polite"></div></div></div>' +
       '<div id="m-bulletin-head">' +
       _drawnHead +
-      '</div>' +
-      // The cards are drawn by shown() (_drawFeed), so each is known and updated in place.
-      '<div id="m-bulletin-feed" class="m-bulletin-feed" aria-live="polite"></div>' +
-      '</div></div>'
+      '</div></div></div>'
     );
   }
 
@@ -153,276 +152,40 @@ window.MBulletins = (function () {
     );
   }
 
-  /**
-   * A card's parts, each drawn on its own, so a changed Seen count changes
-   * that line only and a photo already shown is never fetched again.
-   * html-safe: every word, title and name goes through esc; the rest is fixed markup.
-   * @param {any} c @returns {Record<string, string>}
-   */
-  function _cardParts(c) {
-    var allSeen = !c.seen.waiting && !c.seen.rest && /^Seen by All/.test(c.seen.main);
-    var seen = c.seen.waiting
-      ? '<div class="m-bulletin-seen-row"><span class="m-bulletin-seen is-waiting">Not Sent Yet</span>' +
-        (c.key && W.bulletinCanTakeBack(_cid, c.key)
-          ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="take-back" data-key="' +
-            esc(c.key) +
-            '">Take It Back</button>'
-          : '') +
-        '</div>'
-      : // "8 Not Seen" or "All Seen" is all the card says; the full count is read out ("Seen by 19 of 27").
-        '<button type="button" class="m-bulletin-seen' +
-        (allSeen ? ' is-all' : '') +
-        '" data-m-bulletin="seen" data-id="' +
-        esc(c.id) +
-        '" aria-label="' +
-        esc(c.seen.text) +
-        '">' +
-        (allSeen
-          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>All Seen'
-          : esc(c.seen.rest || c.seen.main)) +
-        '</button>';
-    return {
-      // The day is the heading above the card; only a reminder says what it is.
-      head: c.reminder ? '<div class="m-bulletin-reminder">' + esc(c.kind) + '</div>' : '',
-      words: c.body ? '<div class="m-bulletin-words">' + esc(c.body) + '</div>' : '',
-      photo: c.photo
-        ? '<div class="m-bulletin-photo"><img alt="' +
-          esc(c.kind === 'Photo of the Board' ? 'Photo of the board' : 'Photo') +
-          '" data-m-bulletin-img="' +
-          esc(c.id) +
-          '" data-file="' +
-          esc(c.photo.id) +
-          '" data-key="' +
-          esc(c.key) +
-          '"></div>'
-        : '',
-      files: c.pdfs
-        .map(function (/** @type {any} */ f) {
-          return (
-            '<div class="m-bulletin-tile"><span class="m-bulletin-tile-title">' +
-            esc(f.title) +
-            '</span><span class="m-bulletin-tile-sub">' +
-            esc('PDF · ' + f.pages + (f.pages === 1 ? ' Page' : ' Pages')) +
-            '</span></div>'
-          );
-        })
-        .join(''),
-      link: c.link
-        ? '<div class="m-bulletin-tile"><span class="m-bulletin-tile-title">' +
-          esc(c.link.title) +
-          '</span><span class="m-bulletin-tile-sub">' +
-          esc(c.link.host) +
-          '</span></div>'
-        : '',
-      seen: _notes[c.id] ? seen + '<p class="m-bulletin-note-line" role="status">' + esc(_notes[c.id]) + '</p>' : seen,
-    };
-  }
-
-  var PARTS = ['head', 'words', 'photo', 'files', 'link', 'seen'];
-
-  /** html-safe: the parts are _cardParts', escaped there. @param {any} c @param {Record<string, string>} parts */
-  function _cardHtml(c, parts) {
-    return (
-      '<article class="m-bulletin-card' +
-      (c.waiting ? ' is-waiting' : '') +
-      '" data-id="' +
-      esc(c.id) +
-      '">' +
-      PARTS.map(function (k) {
-        return '<div class="m-bulletin-part" data-part="' + k + '">' + parts[k] + '</div>';
-      }).join('') +
-      '</article>'
-    );
-  }
-
-  /** @type {IntersectionObserver | null} */
-  var _io = null;
-  /** @type {WeakMap<Element, Record<string, string>>} */
-  var _drawn = new WeakMap(); // card → the parts it shows
-
+  /** The waiting bulletins' photos and the server's, let go (shared/data-bulletins.js holds them). */
   function _releasePictures() {
-    if (_io) _io.disconnect();
-    _io = null;
-    _pictures.forEach(function (p) {
-      try {
-        p.release();
-      } catch (e) {
-        /* already let go */
-      }
-    });
-    _pictures = [];
-    // The server's pictures, held as blob: addresses (shared/data-bulletins.js), and the device's.
+    W.MBulletinBubbles.release();
     if (typeof W.releaseBulletinPictures === 'function') W.releaseBulletinPictures();
     if (typeof W.releaseBulletinWaitingPictures === 'function') W.releaseBulletinWaitingPictures();
   }
 
-  /** One card's photo: from the device for one waiting, else from the server (or the device in Demo Mode). @param {HTMLImageElement} img */
-  function _loadPicture(img) {
-    var cid = _cid;
-    var id = img.getAttribute('data-m-bulletin-img') || '';
-    var b = W.getBulletins(cid).filter(function (/** @type {any} */ x) {
-      return x.id === id;
-    })[0];
-    if (!b || img.getAttribute('data-asked')) return;
-    img.setAttribute('data-asked', '1');
-    var ask;
-    if (b.waiting && b.key) ask = W.getBulletinWaitingPicture(b.key);
-    else {
-      var f = (b.files || []).filter(function (/** @type {any} */ x) {
-        return x.id === img.getAttribute('data-file');
-      })[0];
-      ask = f ? W.getBulletinPage(cid, f, 0) : Promise.resolve(null);
-    }
-    Promise.resolve(ask).then(function (/** @type {any} */ pic) {
-      if (!pic || cid !== _cid || !img.isConnected) return;
-      img.src = pic.url;
-      _pictures.push(pic);
-    });
-  }
-
-  /** Photos are fetched as they come near the screen. */
-  function _watchPictures() {
-    var imgs = /** @type {HTMLImageElement[]} */ (
-      Array.prototype.slice.call(
-        document.querySelectorAll('#m-bulletin-feed img[data-m-bulletin-img]:not([data-asked])'),
-      )
-    );
-    if (typeof IntersectionObserver !== 'function') return imgs.forEach(_loadPicture);
-    if (!_io) {
-      _io = new IntersectionObserver(
-        function (entries) {
-          entries.forEach(function (en) {
-            if (!en.isIntersecting) return;
-            if (_io) _io.unobserve(en.target);
-            _loadPicture(/** @type {HTMLImageElement} */ (en.target));
-          });
-        },
-        { rootMargin: '400px 0px' },
-      );
-    }
-    imgs.forEach(function (img) {
-      if (_io) _io.observe(img);
-    });
-  }
-
-  /** Reduce Motion is on: a card that moved or came in fades up where it is. */
-  function _calm() {
-    return typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  }
-
-  /**
-   * The feed drawn again in place: a card that did not change is left as it
-   * is, a changed one changes only its changed parts, and cards that moved
-   * glide to their new places (FLIP, 200 ms); a new one glides in. Nothing
-   * fades, except under Reduce Motion, which moves nothing and fades them.
-   */
+  /* The feed, drawn again in place as the students' bubbles (teacher-mobile/bulletins-bubbles.js). */
   function _drawFeed() {
     if (!_cid) return;
     var head = document.getElementById('m-bulletin-head');
-    var found = document.getElementById('m-bulletin-feed');
-    if (!found) return;
-    /** @type {HTMLElement} */
-    var feed = found;
     var headHtml = _headHtml(_cid);
     // html-safe: _headHtml is fixed markup and one fixed sentence.
     if (head && _drawnHead !== headHtml) {
       head.innerHTML = headHtml;
       _drawnHead = headHtml;
     }
-    var cards = _offered(_cid) ? feedModel(W.getBulletins(_cid)) : [];
+    var cid = _cid;
+    var list = _offered(cid) ? W.getBulletins(cid) : [];
     _adoptDeleteRefusals(
-      cards.map(function (c) {
-        return c.id;
+      list.map(function (/** @type {any} */ b) {
+        return String(b.id);
       }),
     );
-    if (!cards.length) {
-      var none = _offered(_cid) ? '<p class="m-bulletin-empty">Nothing Posted Yet</p>' : '';
-      // html-safe: fixed markup.
-      if (feed.innerHTML !== none) feed.innerHTML = none;
-      return;
-    }
-    var empty = feed.querySelector('.m-bulletin-empty');
-    if (empty) empty.remove();
-    /** @type {Record<string, HTMLElement>} */
-    var had = {};
-    /** @type {Record<string, number>} */
-    var was = {};
-    Array.prototype.forEach.call(
-      feed.querySelectorAll(':scope > .m-bulletin-card'),
-      function (/** @type {HTMLElement} */ n) {
-        had[n.getAttribute('data-id') || ''] = n;
-        was[n.getAttribute('data-id') || ''] = n.getBoundingClientRect().top;
+    W.MBulletinBubbles.draw({
+      cid: cid,
+      list: list,
+      offered: _offered(cid),
+      noteOf: function (/** @type {string} */ id) {
+        return _notes[id] || '';
       },
-    );
-    const calm = _calm();
-    /** @type {HTMLElement[]} */
-    var fresh = [];
-    cards.forEach(function (c) {
-      var parts = _cardParts(c);
-      var node = had[c.id];
-      if (!node) {
-        var tmp = document.createElement('div');
-        // html-safe: _cardHtml's parts are escaped in _cardParts.
-        tmp.innerHTML = _cardHtml(c, parts);
-        node = /** @type {HTMLElement} */ (tmp.firstElementChild);
-        fresh.push(node);
-      } else {
-        delete had[c.id];
-        node.classList.toggle('is-waiting', !!c.waiting);
-        var before = _drawn.get(node) || {};
-        PARTS.forEach(function (k) {
-          var part = /** @type {HTMLElement | null} */ (node && node.querySelector('[data-part="' + k + '"]'));
-          // html-safe: one part from _cardParts, escaped there.
-          if (part && before[k] !== parts[k]) part.innerHTML = parts[k];
-        });
-      }
-      _drawn.set(node, parts);
-      feed.appendChild(node); // in order: a node already there moves, it is not drawn again
-    });
-    Object.keys(had).forEach(function (id) {
-      had[id].remove();
-    });
-    _drawDays(feed, cards);
-    Array.prototype.forEach.call(
-      feed.querySelectorAll(':scope > .m-bulletin-card'),
-      function (/** @type {HTMLElement} */ n) {
-        var id = n.getAttribute('data-id') || '';
-        const from = id in was ? was[id] - n.getBoundingClientRect().top : fresh.indexOf(n) >= 0 ? -12 : 0;
-        if (!from) return;
-        if (calm) return void (W.MotionSafety && W.MotionSafety.fade(n));
-        n.style.transition = 'none';
-        n.style.transform = 'translateY(' + from + 'px)';
-        requestAnimationFrame(function () {
-          n.style.transition = 'transform 200ms ease-out';
-          n.style.transform = '';
-        });
+      canTakeBack: function (/** @type {string} */ key) {
+        return !!W.bulletinCanTakeBack(cid, key);
       },
-    );
-    _watchPictures();
-  }
-
-  /**
-   * A heading ("Today", "Sunday") before the first card of each day. The
-   * headings are small: they are drawn again each time, the cards are not.
-   * @param {HTMLElement} feed @param {any[]} cards
-   */
-  function _drawDays(feed, cards) {
-    Array.prototype.forEach.call(
-      feed.querySelectorAll(':scope > .m-bulletin-day'),
-      function (/** @type {Element} */ h) {
-        h.remove();
-      },
-    );
-    var last = '';
-    cards.forEach(function (c) {
-      if (!c.day || c.day === last) return;
-      last = c.day;
-      var node = feed.querySelector(':scope > .m-bulletin-card[data-id="' + c.id.replace(/["\\]/g, '') + '"]');
-      if (!node) return;
-      var h = document.createElement('h2');
-      h.className = 'm-bulletin-day';
-      h.textContent = c.day;
-      feed.insertBefore(h, node);
     });
   }
 
@@ -559,6 +322,32 @@ window.MBulletins = (function () {
     );
   }
 
+  /**
+   * Under who has not seen it: with Reactions on, who answered what, under the desktop's words ("Have a Question
+   * · 2", the question first); then the students not counted. html-safe: names and words through esc.
+   * @param {string} cid @param {any} b @param {any} d
+   */
+  function _answersHtml(cid, b, d) {
+    var out = !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
+    var paused = pausedText(
+      d.paused.map(function (/** @type {string} */ id) {
+        return _name(cid, id);
+      }),
+    );
+    return (
+      out
+        .map(function (w) {
+          var ids = d.reactions[w] || [];
+          if (!ids.length) return '';
+          var head = esc(W.BULLETIN_REACTION_WORDS[w] + ' · ' + ids.length);
+          return '<h3 class="m-bulletin-sec">' + head + '</h3>' + _cellsHtml(cid, ids);
+        })
+        .join('') +
+      (paused ? '<p class="m-bulletin-hint">' + esc(paused) + '</p>' : '') +
+      (d.no_card.length ? '<p class="m-bulletin-hint">' + esc(noCardText(d.no_card.length)) + '</p>' : '')
+    );
+  }
+
   /** html-safe: names and words go through esc. */
   function _drawSeen() {
     var box = document.getElementById('m-bulletin-seen-sheet');
@@ -581,11 +370,6 @@ window.MBulletins = (function () {
     if (!d) body = '<p class="m-bulletin-hint">Loading…</p>';
     else if (!d.ok) body = '<p class="m-bulletin-hint">Who has seen it shows when the phone is back online.</p>';
     else {
-      var paused = pausedText(
-        d.paused.map(function (/** @type {string} */ id) {
-          return _name(cid, id);
-        }),
-      );
       body =
         (d.not_seen.length
           ? '<h3 class="m-bulletin-sec">' +
@@ -603,12 +387,11 @@ window.MBulletins = (function () {
                     (d.not_seen.length === 1 ? 'This Phone' : 'These ' + d.not_seen.length + ' Phones'),
             ) +
             '</button>' +
-            '<button type="button" class="m-bulletin-btn m-bulletin-btn-soft" data-m-bulletin="observe-these">' +
+            '<button type="button" class="m-bulletin-btn" data-m-bulletin="observe-these">' +
             esc(d.not_seen.length === 1 ? 'Observe This One' : 'Observe These ' + d.not_seen.length) +
             '</button></div>'
           : '<p class="m-bulletin-hint">Everyone who can see it has seen it.</p>') +
-        (paused ? '<p class="m-bulletin-hint">' + esc(paused) + '</p>' : '') +
-        (d.no_card.length ? '<p class="m-bulletin-hint">' + esc(noCardText(d.no_card.length)) + '</p>' : '') +
+        _answersHtml(cid, b, d) +
         (d.seen.length
           ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="show-seen" aria-expanded="' +
             (_seen.open ? 'true' : 'false') +
@@ -1367,6 +1150,7 @@ window.MBulletins = (function () {
     if (_bound) return;
     _bound = true;
     document.addEventListener('click', _onClick);
+    document.addEventListener('click', _onBubbleTap);
     document.addEventListener('change', _onChange);
     document.addEventListener('visibilitychange', _onVisibility);
     document.addEventListener('fv:bulletins-changed', _onChanged);
@@ -1436,6 +1220,12 @@ window.MBulletins = (function () {
         true,
       );
     }
+  }
+
+  /** A tap on a bubble or its full-size page: the reminder's bar, a page, a link (bulletins-bubbles.js). @param {any} e */
+  function _onBubbleTap(e) {
+    var el = e.target && e.target.closest ? e.target.closest('.m-bubbles [data-act]') : null;
+    if (el && !el.disabled && W.MBulletinBubbles.press(el)) e.preventDefault();
   }
 
   /** @param {any} e */

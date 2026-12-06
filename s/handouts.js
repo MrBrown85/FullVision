@@ -15,7 +15,7 @@
    page, url } ] }, each url a link signed for 60 seconds. A page is fetched
    when it is wanted and shown from a blob: address (the Content Security
    Policy allows blob: and not the storage host); the addresses are let go
-   on Log Out, another class or another card. Demo Mode's sample handouts
+   on Sign Out, another class or another card. Demo Mode's sample handouts
    are the site's own pictures, so they ask nothing.
 
    Every answer is checked against the screen that asked before it draws:
@@ -27,7 +27,7 @@
    bytes, title, url }, one link signed for 60 seconds; the file is fetched
    and opened over the page by shared/handout-viewer.js, a web page or a
    book only in its sealed frame. A file fetched is kept for the session,
-   like a handout's pages, and let go on Log Out, another class or another
+   like a handout's pages, and let go on Sign Out, another class or another
    card. */
 (function () {
   'use strict';

@@ -261,7 +261,7 @@ describe('before the page knows whether a code is a card or a slip, it speaks as
     const first = await signIn(dev);
     await first.click('[data-act="settings-open"]');
     await first.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     first.advance(500);
     await first.click('[data-act="card-done"]');
     await first.click('[data-act="card-restart"]');
@@ -409,7 +409,7 @@ describe('a reply for a card or a session that is no longer the current one is d
     expect(text(tab)).not.toContain('Checking');
   });
 
-  it('Try Again on results, then Log Out: the signed-out screen is not drawn again when the results arrive', async () => {
+  it('Try Again on results, then Sign Out: the signed-out screen is not drawn again when the results arrive', async () => {
     const dev = school();
     const page = dev.tab();
     page.net.fail = src => /calc\.js$/.test(src);
@@ -421,10 +421,10 @@ describe('a reply for a card or a session that is no longer the current one is d
     expect(page.root().querySelector('[data-act="grades-retry"]')).toBeTruthy();
     page.net.fail = () => false;
     page.tap('[data-act="grades-retry"]');
-    // Log Out, and Log Out on its sheet, before the results are in.
+    // Sign Out, and Sign Out on its sheet, before the results are in.
     page.tap('[data-act="settings-open"]');
     page.tap('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     page.tap('[data-act="card-done"]');
     const shown = page.root().firstElementChild;
@@ -1078,7 +1078,7 @@ describe('"opened" means the row was on screen in a visible tab', () => {
     page.onScreen(() => true);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     page.advance(800);

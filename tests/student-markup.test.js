@@ -262,14 +262,14 @@ describe('answers that arrive late, or wrong', () => {
     expect(q(page, '.sp-work')).toBeNull();
   });
 
-  it('an answer that lands after Log Out draws nothing', async () => {
+  it('an answer that lands after Sign Out draws nothing', async () => {
     const page = await demo();
     const h = held();
     page.T.setFeedbackAnswer(() => h.promise);
     await openWork(page);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('.sp-logout [data-act="card-done"]');
     h.settle({ ok: true, files: [] });

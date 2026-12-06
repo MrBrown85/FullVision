@@ -38,7 +38,14 @@ window.MBulletinsModel = (function () {
     if (back <= 0) return 'Today';
     if (back === 1) return 'Yesterday';
     if (back < 7) return WEEKDAYS[at.getDay()];
-    return DAYS[at.getDay()] + ', ' + MONTHS[at.getMonth()] + ' ' + at.getDate();
+    return (
+      DAYS[at.getDay()] +
+      ', ' +
+      MONTHS[at.getMonth()] +
+      ' ' +
+      at.getDate() +
+      (at.getFullYear() !== t.getFullYear() ? ', ' + at.getFullYear() : '')
+    );
   }
 
   /** Announcement, Reminder · Until Thu, Nov 19, or Photo of the Board. @param {any} b */

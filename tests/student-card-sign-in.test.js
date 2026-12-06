@@ -99,12 +99,12 @@ async function addCard(page, code) {
 }
 
 describe('After Done', () => {
-  it('Log Out, then Log Out on its sheet, shows After Done: the board’s words, nothing of the student, and Scan a Card', async () => {
+  it('Sign Out, then Sign Out on its sheet, shows After Done: the board’s words, nothing of the student, and Scan a Card', async () => {
     const dev = school();
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(page.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
@@ -121,7 +121,7 @@ describe('After Done', () => {
     expect(page.root().querySelector('.sp-msg')).toBeNull();
   });
 
-  it('only Log Out shows it: midnight and fifteen idle minutes still say so on the card’s first screen', async () => {
+  it('only Sign Out shows it: midnight and fifteen idle minutes still say so on the card’s first screen', async () => {
     const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     const ends = Date.parse(JSON.parse(dev.store[KEY]).x);
@@ -130,7 +130,7 @@ describe('After Done', () => {
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
   });
 
-  it('Demo Mode: Log Out shows After Done, and Scan a Card starts the sample again with nothing sent', async () => {
+  it('Demo Mode: Sign Out shows After Done, and Scan a Card starts the sample again with nothing sent', async () => {
     const demo = openStudentPage();
     await demo.start('#demo-card');
     await demo.submit('form[data-form="card"]');
@@ -138,7 +138,7 @@ describe('After Done', () => {
     await demo.click('[data-act="card-yes"]');
     await demo.click('[data-act="settings-open"]');
     await demo.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     demo.advance(500);
     await demo.click('[data-act="card-done"]');
     expect(demo.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
@@ -658,14 +658,14 @@ describe('Demo Mode: Switching Classes on the device', () => {
   });
 });
 
-describe('Settings: Text Size and Log Out (Colin, 2026-11-17: the gear)', () => {
+describe('Settings: Text Size and Sign Out (Colin, 2026-11-17: the gear)', () => {
   const sizeOn = page => page.root().querySelector('.sp-set-size[aria-checked="true"]').getAttribute('data-size');
   const viewSize = page => {
     const v = page.root().querySelector('.sp-view').classList;
     return v.contains('sp-text-larger') ? 'larger' : v.contains('sp-text-large') ? 'large' : 'normal';
   };
 
-  it('Settings names the student, holds Text Size and Add Another Card, and Log Out last', async () => {
+  it('Settings names the student, holds Text Size and Add Another Card, and Sign Out last', async () => {
     const dev = school();
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
@@ -684,10 +684,10 @@ describe('Settings: Text Size and Log Out (Colin, 2026-11-17: the gear)', () => 
       'Larger',
     ]);
     expect(sizeOn(page)).toBe('normal');
-    // Log Out is the last button, and only asks.
+    // Sign Out is the last button, and only asks.
     const buttons = [...set.querySelectorAll('button')];
     expect(buttons[buttons.length - 1].getAttribute('data-act')).toBe('logout-ask');
-    expect(buttons[buttons.length - 1].textContent).toBe('Log Out');
+    expect(buttons[buttons.length - 1].textContent).toBe('Sign Out');
     const asked = page.calls.length;
     await page.click('.sp-set-done');
     expect(has(page, '.sp-set')).toBe(false);
@@ -725,7 +725,7 @@ describe('Settings: Text Size and Log Out (Colin, 2026-11-17: the gear)', () => 
     expect(JSON.parse(dev.store[KEY]).z).toBeUndefined();
   });
 
-  it('a Text Size stays when the student switches class, and goes with Log Out: the next student starts at Normal', async () => {
+  it('a Text Size stays when the student switches class, and goes with Sign Out: the next student starts at Normal', async () => {
     const dev = school();
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
@@ -740,10 +740,10 @@ describe('Settings: Text Size and Log Out (Colin, 2026-11-17: the gear)', () => 
     expect(head(page)).toBe('Science 8 · Block B');
     expect(viewSize(page)).toBe('large');
     expect(JSON.parse(dev.store[KEY]).z).toBe('large');
-    // Log Out takes the session and the size with it.
+    // Sign Out takes the session and the size with it.
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(dev.store).toEqual({});
@@ -811,12 +811,12 @@ describe('Settings: Text Size and Log Out (Colin, 2026-11-17: the gear)', () => 
     expect(JSON.parse(dev.store[KEY]).z).toBe('larger');
   });
 
-  it('Log Out? takes no press for its first moment: a double tap on Log Out is not a yes', async () => {
+  it('Sign Out? takes no press for its first moment: a double tap on Sign Out is not a yes', async () => {
     const dev = school();
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // The second tap, at once: on Log Out or on Cancel, it does nothing.
+    // The second tap, at once: on Sign Out or on Cancel, it does nothing.
     await page.click('[data-act="card-done"]');
     await page.click('.sp-logout [data-act="logout-cancel"]');
     expect(has(page, '.sp-logout')).toBe(true);

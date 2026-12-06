@@ -175,7 +175,7 @@
         go,
         opener,
       );
-    }, 360);
+    }, 240);
   }
   function _back(
     /** @type {string} */ cid,

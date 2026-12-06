@@ -16,8 +16,8 @@ describe('day headings and times', () => {
     expect(H.dayHeading(new Date(2026, 10, 17, 9, 58).toISOString(), now)).toBe('Today');
     expect(H.dayHeading(new Date(2026, 10, 16, 9, 58).toISOString(), now)).toBe('Yesterday');
     expect(H.dayHeading(new Date(2026, 10, 15, 8, 42).toISOString(), now)).toBe('Sunday');
-    expect(H.dayHeading(new Date(2026, 10, 9, 8, 42).toISOString(), now)).toBe('Nov 9');
-    expect(H.dayHeading(new Date(2025, 11, 9, 8, 42).toISOString(), now)).toBe('Dec 9, 2025');
+    expect(H.dayHeading(new Date(2026, 10, 9, 8, 42).toISOString(), now)).toBe('Mon, Nov 9');
+    expect(H.dayHeading(new Date(2025, 11, 9, 8, 42).toISOString(), now)).toBe('Tue, Dec 9, 2025');
     expect(H.dayHeading('nonsense', now)).toBe('');
   });
 
@@ -132,6 +132,6 @@ describe.each(Object.keys(ZONES))('day headings and times in %s', zone => {
     expect(H.returnedWhen(at(5, 9, 12, 17).toISOString(), at(5, 10, 18, 0))).toBe('yesterday at 12:17 p.m.');
     // June 8, 2026 is a Monday.
     expect(H.returnedWhen(at(5, 8, 12, 17).toISOString(), at(5, 10, 18, 0))).toBe('Monday at 12:17 p.m.');
-    expect(H.returnedWhen(at(4, 1, 12, 17).toISOString(), at(5, 10, 18, 0))).toBe('May 1 at 12:17 p.m.');
+    expect(H.returnedWhen(at(4, 1, 12, 17).toISOString(), at(5, 10, 18, 0))).toBe('Fri, May 1 at 12:17 p.m.');
   });
 });

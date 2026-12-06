@@ -1,0 +1,366 @@
+/* The house tokens: every colour, type size, corner, spacing step, shadow,
+   layer and motion value, for the desktop app, the teacher's phone app and
+   the student page alike (docs/design.md, "The look"). Every page links this
+   first, after shared/fonts.css. A stylesheet may set a token again for print
+   or a narrow window (teacher/styles.css does), but never names a colour of
+   its own where a token says it.
+
+   .fv-light marks what is always drawn light, whatever the system says: the
+   student page (its <html>) and the teacher's views of it (Preview as
+   Student, Preview Send), so the teacher sees what the student sees. It
+   takes the light values below again, and the standard-resolution and dark
+   blocks pass it by. */
+
+:root,
+.fv-light {
+  /* Proficiency score colors — used across all pages */
+  --score-0: #bbb; /* Not Assessed */
+  --score-1: #d32f2f; /* Emerging */
+  --score-2: #c07a00; /* Developing */
+  --score-3: #2e7d32; /* Proficient */
+  --score-4: #1565c0; /* Extending */
+
+  /* Semantic tinted score badge backgrounds */
+  --score-1-bg: #fee2e2;
+  --score-1-text: #991b1b;
+  --score-2-bg: #fef3c7;
+  --score-2-text: #92400e;
+  --score-3-bg: #bbf7d0;
+  --score-3-text: #166534;
+  --score-4-bg: #dbeafe;
+  --score-4-text: #1e40af;
+
+  /* Students' own Core Competency steps (Beginning, Growing, Confident,
+     Leading: CONFIDENCE_LABELS), light to dark blue. Never the level
+     colours: a student's "Beginning" is honest, not a low grade. */
+  --self-1: #bfd6f6;
+  --self-2: #7fadea;
+  --self-3: #3c7fd6;
+  --self-4: #174f9c;
+
+  /* The Note observation type: yellow, beside the three proficiency colours
+     the other types use. Solid blocks, tabs and marks fill with --obs-note
+     and take --obs-note-on text (white on yellow fails contrast). Yellow
+     text on the surface uses --obs-note-text. Small marks get a 1 px
+     --obs-note-edge so they hold their shape on white. */
+  --obs-note: #f2c200;
+  --obs-note-on: #1d1d1f;
+  --obs-note-text: #7a5900;
+  --obs-note-edge: #a88600;
+
+  /* Font stacks. --font-base (Inter, then the system's own) is set in
+     shared/fonts.css, which every page links before this one. */
+  --font-mono: 'SF Mono', ui-monospace, 'Menlo', monospace;
+
+  /* Apple System Colors */
+  --bg: #f5f5f7;
+  --bg-secondary: #ececf0;
+  --surface: #ffffff;
+  --surface-2: #e5e5ea;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --border: #d1d1d6;
+  --border-2: #c7c7cc;
+  --text: #1d1d1f;
+  --text-2: #636366;
+  --text-3: #58585d;
+  --active: #007aff;
+  --active-light: rgba(0, 122, 255, 0.08);
+  /* The blue under white words: filled buttons, chosen chips, count badges.
+     White on --active is 4.02:1, under the 4.5:1 that words need; white on
+     this is 5.57:1. Anything that is not under words (focus rings, borders,
+     switches, dots, bars) stays --active. */
+  --active-fill: #0066cc;
+  /* Blue for text (links, "→" actions, blue labels and counts). --active stays
+     for fills, focus rings, selected states and icons; as text it is under
+     4.5:1. --link is the nearest shade that passes on --surface, --bg and
+     --active-light; --link-inverse is for blue text on a dark toast. */
+  --link: #0066cc;
+  --link-inverse: #5ca9ff;
+  /* The second button beside a filled one: blue-tinted (docs/design.md),
+     its words 5.4:1 on the tint over white. Both apps use it. */
+  --btn-tint: rgba(0, 122, 255, 0.12);
+  --btn-tint-text: #0052c4; /* 4.5:1 or more on the tint over a grey page */
+  --late: #ff9500;
+  /* The Demo Mode pill: amber, dark text. */
+  --demo-pill-bg: #ffe2b8;
+  --demo-pill-text: #5c3600;
+  --priority: #ff3b30;
+  --priority-light: rgba(255, 59, 48, 0.08);
+
+  /* Interactive states */
+  --btn-hover-blue: #0052a3; /* white on it: 7.68:1; 1.38 darker than --active-fill */
+  --toggle-hover-dark: #1a1a2e;
+
+  /* Status badges */
+  --danger: #c62828;
+  --iep-badge: #e08600;
+  --mod-badge: #5856d6;
+
+  /* Overlay / divider scale */
+  --overlay-hover: rgba(0, 0, 0, 0.04);
+  --overlay-pressed: rgba(0, 0, 0, 0.08);
+  --divider-subtle: rgba(0, 0, 0, 0.06);
+  --divider-medium: rgba(0, 0, 0, 0.09);
+  --divider-strong: rgba(0, 0, 0, 0.12);
+  --divider-heavy: rgba(0, 0, 0, 0.14);
+
+  /* Segmented control (.seg): the track and the selected segment */
+  --seg-track: rgba(118, 118, 128, 0.12);
+  --seg-thumb: #ffffff;
+
+  /* Accent / UI colors (used in assignments, reports, toasts) */
+  --score-1-dark: #b71c1c;
+  --score-2-dark: #a06800;
+  --score-3-dark: #1b5e20;
+  --score-4-dark: #0d47a1;
+  --focus-banner-bg: #e8f0fe;
+  --focus-banner-border: #c4d7f2;
+  --section-hover: #f0ede4;
+  --accent-purple: #7b1fa2;
+  --accent-purple-light: rgba(142, 68, 173, 0.1);
+  --report-block-bg: #f5f3ef;
+  --report-callout-bg: #fef9f0;
+  --report-callout-border: #e8d5a8;
+  --toast-error: #c0392b;
+  --toast-success: #1a7a34;
+  /* Import Roster: a row or column that needs a look (amber), and a file
+     read in full or an import done (green). Not the level colours. */
+  --notice-bg: #fff6e8;
+  --notice-text: #8a4b00;
+  --notice-edge: #e0b875;
+  --ok-bg: #e9f7ee;
+  --ok-text: #14532d;
+
+  /* Status words and their tints: green for done (Handed In, Returned),
+     amber for waiting or not yet, red for missing or recording, and the
+     blue of what a student said or wrote. Light only so far: only the
+     student page uses them, and it is always light. A teacher screen that
+     takes them up gives them dark values below first. */
+  --green: #166534;
+  --green-soft: #bbf7d0;
+  --green-line: #2e7d32;
+  --green-deep: #1b5e20;
+  --green-tint: #eef7ef;
+  --amber: #b45309;
+  --amber-soft: #fff1db;
+  --amber-tint: #fff7e8;
+  --amber-line: #c07a00;
+  --amber-text: #8a4b00;
+  --red: #b91c1c;
+  --red-soft: #fee2e2;
+  --red-text: #c62828;
+  --said: #e8f1ff;
+  --said-text: #0058d0;
+
+  /* Z-index scale — use these instead of magic numbers */
+  --z-navbar: 50; /* fixed nav bars */
+  --z-fab: 100; /* FABs, dropdowns, tooltips, tab nav */
+  --z-modal: 200; /* modal overlays */
+  --z-sheet: 210; /* bottom sheets (above modal backdrop) */
+  --z-toast: 300; /* toast notifications */
+  --z-banner: 500; /* top banner notices */
+  --z-popover: 1000; /* popovers (gb-tooltip) */
+  --z-skip: 9000; /* skip-to-content links */
+  --z-loading: 9500; /* loading overlays, pull-to-refresh */
+  --z-top: 9900; /* top-level modals (edit student) */
+
+  /* Elevation shadows */
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.04);
+
+  /* ── Type Scale (Apple HIG-aligned) ──────────────────────── */
+  /* Nothing on screen is under 12px; body text is 14px (UI/UX sweep,
+     2026-10-19). --text-2xs and --text-xs are both the 12px floor. */
+  --text-2xs: 0.75rem; /* 12px — minimum: chips, captions */
+  --text-xs: 0.75rem; /* 12px — minimum: secondary labels */
+  --text-sm: 0.8125rem; /* 13px — secondary labels, badges */
+  --text-base: 0.875rem; /* 14px — standard UI text */
+  --text-md: 0.9375rem; /* 15px — card titles, descriptions */
+  --text-lg: 1rem; /* 16px — section headings */
+  --text-xl: 1.125rem; /* 18px — page headings */
+  --text-2xl: 1.5rem; /* 24px — large display numbers */
+  --text-3xl: 1.75rem; /* 28px — hero stat values */
+
+  /* ── Border Radius ───────────────────────────────────────── */
+  /* Down chevron for every custom dropdown (class picker, term, sort).
+     Drawn by us, not the browser, so it looks the same on every system. */
+  --select-chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%2358585d' stroke-width='1.5' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+
+  /* ── Spacing ─────────────────────────────────────────────── */
+  /* Every padding, margin and gap on a screen is one of these steps, so
+     gaps match from page to page (Colin, Nov 29 2026: "a professionally
+     designed looking app"; docs/design.md, "Spacing"). --space-N is N x 4 px.
+     Hairlines (1-2 px) and print sheets are outside the scale. */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* ── Animation ───────────────────────────────────────────── */
+  --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --duration-micro: 0.15s;
+  --duration-fast: 0.25s;
+  --duration-normal: 0.35s;
+  /* Motion (one set for every screen; docs/design.md, "Motion"). Nothing moves
+     under Reduce Motion (it fades), on a page draw, or in print. */
+  --motion-fast: 150ms;
+  --motion-base: 220ms;
+  --motion-panel: 240ms;
+  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --motion-ease-in: cubic-bezier(0.4, 0, 1, 1);
+  /* How far things move: 1, and 0 under Reduce Motion (the block after this one). A slide's distance, a pop's scale and a
+     glide's length are multiplied by it, so with it at 0 the opacity half of the same animation is all
+     that is left: a fade. */
+  --move: 1;
+
+  /* ── Letter Spacing ──────────────────────────────────────── */
+  --tracking-tight: -0.01em;
+  --tracking-wide: 0.04em;
+}
+
+/* Reduce Motion: nothing moves, each slide, scale and glide fades instead
+   (docs/design.md, "Motion"). */
+@media (prefers-reduced-motion: reduce) {
+  :root,
+  .fv-light {
+    --move: 0;
+  }
+}
+
+/* ── Standard-resolution screens ───────────────────────────── */
+/* A school Dell's panel is dim and low in contrast: white cards on the
+   #f5f5f7 page and the 4–14% hairlines that edge them melt into one grey,
+   so the screen reads as one flat sheet (the older Dell audit, Nov 28
+   2026). On a screen under 2x (a Windows laptop at 100, 125 or 150%, or a
+   plain external monitor), in light mode, the page is a shade darker and
+   the hairlines and small shadows firmer, so each card stands off the page
+   as it does on a Retina Mac. A Retina screen, dark mode and print keep
+   their own values. --text-2 is a step darker to match, so grey labels on
+   the darker tracks still pass 4.5:1 (the phone's segmented control 4.8:1;
+   --link on the page 4.8:1). */
+@media screen and (max-resolution: 1.99dppx) and (prefers-color-scheme: light) {
+  :root:not(.fv-light) {
+    --bg: #eeeff2;
+    --bg-secondary: #e5e6eb;
+    --text-2: #5c5c61;
+    --overlay-hover: rgba(0, 0, 0, 0.06);
+    --divider-subtle: rgba(0, 0, 0, 0.09);
+    --divider-medium: rgba(0, 0, 0, 0.12);
+    --divider-strong: rgba(0, 0, 0, 0.15);
+    --divider-heavy: rgba(0, 0, 0, 0.18);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.12), 0 1px 2px rgba(0, 0, 0, 0.06);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.12), 0 2px 4px rgba(0, 0, 0, 0.06);
+  }
+  /* The phone app keeps the Retina values: phones are 2x and over, and its
+     blue-tinted buttons are tuned to the lighter page. */
+  body.mobile-mode {
+    --bg: #f5f5f7;
+    --bg-secondary: #ececf0;
+    --text-2: #636366;
+    --overlay-hover: rgba(0, 0, 0, 0.04);
+    --divider-subtle: rgba(0, 0, 0, 0.06);
+    --divider-medium: rgba(0, 0, 0, 0.09);
+    --divider-strong: rgba(0, 0, 0, 0.12);
+    --divider-heavy: rgba(0, 0, 0, 0.14);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+  }
+}
+
+/* ── Dark Mode ─────────────────────────────────────────────── */
+@media (prefers-color-scheme: dark) {
+  :root:not(.fv-light) {
+    --bg: #1c1c1e;
+    --bg-secondary: #151516;
+    --surface: #2c2c2e;
+    --surface-2: #3a3a3c;
+    --surface-glass: rgba(44, 44, 46, 0.82);
+    --border: #48484a;
+    --border-2: #3a3a3c;
+    --text: #f5f5f7;
+    --text-2: #aeaeb2;
+    --text-3: #98989d;
+    --active: #0a84ff;
+    --active-light: rgba(10, 132, 255, 0.18);
+    /* White on --active here is 3.65:1; white on this is 4.64:1, and it is 3.00:1
+       against --surface, so a chosen pill still stands out from an unchosen one.
+       The hover is darker, like the app's other hovers. */
+    --active-fill: #0072e4;
+    --link: #5ca9ff;
+    --btn-tint: rgba(10, 132, 255, 0.22);
+    --btn-tint-text: #6cb4ff;
+    --priority: #ff453a;
+    --priority-light: rgba(255, 69, 58, 0.18);
+    --late: #ff9f0a;
+    --demo-pill-bg: rgba(255, 159, 10, 0.24);
+    --demo-pill-text: #ffc266;
+    --score-0: #636366;
+    --score-1: #ff453a;
+    --score-2: #ff9f0a;
+    --score-3: #30d158;
+    --score-4: #0a84ff;
+    --score-1-bg: rgba(255, 69, 58, 0.2);
+    --score-1-text: #ff6961;
+    --score-2-bg: rgba(255, 159, 10, 0.2);
+    --score-2-text: #ffb340;
+    --score-3-bg: rgba(48, 209, 88, 0.2);
+    --score-3-text: #4ade80;
+    --score-4-bg: rgba(10, 132, 255, 0.2);
+    --score-4-text: #64b5f6;
+    /* Dim to bright on the dark surface, so the higher step still stands out more. */
+    --self-1: #2b4a72;
+    --self-2: #3f72b5;
+    --self-3: #5b9cf0;
+    --self-4: #9cc8ff;
+    --obs-note: #ffd60a;
+    --obs-note-on: #1d1d1f;
+    --obs-note-text: #ffd60a;
+    --obs-note-edge: #ffd60a;
+    --btn-hover-blue: #005ac0; /* white on it: 6.51:1 */
+    --toggle-hover-dark: #4a4a4e;
+    --danger: #ff453a;
+    --iep-badge: #ff9f0a;
+    --mod-badge: #7d7aff;
+    --overlay-hover: rgba(255, 255, 255, 0.06);
+    --overlay-pressed: rgba(255, 255, 255, 0.1);
+    --divider-subtle: rgba(255, 255, 255, 0.06);
+    --seg-track: rgba(118, 118, 128, 0.24);
+    --seg-thumb: #636366;
+    --divider-medium: rgba(255, 255, 255, 0.1);
+    --divider-strong: rgba(255, 255, 255, 0.15);
+    --divider-heavy: rgba(255, 255, 255, 0.2);
+    --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
+    --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.3), 0 2px 4px rgba(0, 0, 0, 0.2);
+    --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4), 0 4px 8px rgba(0, 0, 0, 0.2);
+    --score-1-dark: #ff453a;
+    --score-2-dark: #ff9f0a;
+    --score-3-dark: #30d158;
+    --score-4-dark: #0a84ff;
+    --focus-banner-bg: rgba(10, 132, 255, 0.12);
+    --focus-banner-border: rgba(10, 132, 255, 0.25);
+    --section-hover: rgba(255, 255, 255, 0.06);
+    --accent-purple: #7d7aff;
+    --accent-purple-light: rgba(125, 122, 255, 0.15);
+    --report-block-bg: #2c2c2e;
+    --report-callout-bg: rgba(255, 159, 10, 0.1);
+    --report-callout-border: rgba(255, 159, 10, 0.25);
+    --toast-error: #b52a20;
+    --toast-success: #166534;
+    --notice-bg: rgba(255, 159, 10, 0.12);
+    --notice-text: #ffb340;
+    --notice-edge: rgba(255, 159, 10, 0.35);
+    --ok-bg: rgba(48, 209, 88, 0.12);
+    --ok-text: #6fdc8c;
+  }
+}

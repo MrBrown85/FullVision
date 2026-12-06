@@ -1,6 +1,6 @@
 # How FullVision looks and behaves
 
-The design rules every screen follows, and how a designed screen is built. Colours, type sizes and radii are CSS variables in `teacher/styles.css` (`:root`); use them rather than new values. Wording rules for labels are also CLAUDE.md rule 9.
+The design rules every screen follows, and how a designed screen is built. Colours, type sizes, radii, spacing, shadows and motion are CSS variables in `shared/tokens.css`, which the desktop app, the teacher's phone app and the student page all load first; use them rather than new values. The student page is always light: it and the teacher's preview of it carry `.fv-light`, which the dark and standard-resolution values pass by. Wording rules for labels are also CLAUDE.md rule 9.
 
 ## Who it is for
 
@@ -62,7 +62,7 @@ How to build one that follows the rule:
 
 The grader grows out of what was pressed to open it (`shared/open-glide.js`): a plain card with the dialog's colour, corners and shadow grows from the cell, row or button to the dialog in 220 ms, while the dialog is already drawn in its place, out of sight and taking clicks, so nothing waits on the glide. Another dialog joins by adding its overlay to that file's list.
 
-The student page moves like an app its students already know (`docs/decisions/2026-12-04-student-page-motion.md`): a tab slides the page and a swipe moves between tabs on a phone, a screen opened from a card slides in from the right and Back slides it out, a sheet rises, a button dips when pressed. The screen leaving is a copy (`s/motion.js`) and the new one is real from the first frame. The tab bar along the bottom never slides; its lit tab changes colour, and a tab dips when pressed. With Reduce Motion the screen leaving fades out and the one coming fades in (150 ms), a sheet fades in, and a swipe does not move the page.
+The student page moves like an app its students already know (`docs/decisions/2026-12-04-student-page-motion.md`): a tab slides the page and a swipe moves between tabs on a phone, a screen opened from a card slides in from the right and Back slides it out, a sheet rises, a button dips when pressed. The screen leaving is a copy (`s/motion.js`) and the new one is real from the first frame. The tab bar along the bottom never slides; its lit tab changes colour, and a tab dips when pressed. With Reduce Motion the screen leaving fades out and the one coming fades in (150 ms), a sheet fades in, and a swipe does not move the page. The teacher's phone moves the same way on a tap (`teacher-mobile/tab-slide.js`, `docs/decisions/2026-12-06-phone-apps-one-family.md`), with no swipe between tabs: there a sideways swipe means the next student.
 
 Decoration never hides a working screen. If the page's animation clock stalls (an embedded browser view has done it), an entrance that starts at opacity 0 or off screen would hold a dialog, menu, sheet or toast invisible for good, and no animation event fires to say so. `shared/motion-safety.js` (loaded first on the desktop, phone and student pages) gives every finite animation and transition one plain timer, its own end plus a small margin, and finishes it if it has not ended and the clock has not moved. A running clock is never touched, so a new entrance needs nothing from this file; it only has to be an ordinary CSS animation, transition or `Element.animate`.
 

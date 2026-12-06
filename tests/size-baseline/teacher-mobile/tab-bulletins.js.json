@@ -1,9 +1,7 @@
 {
-  "lines": 1476,
+  "lines": 1266,
   "functions": {
-    "_cardParts": 58,
-    "_drawFeed": 84,
-    "_drawSeen": 68,
+    "_drawSeen": 62,
     "_drawWrite": 114,
     "_onClick": 58,
     "addFile": 53

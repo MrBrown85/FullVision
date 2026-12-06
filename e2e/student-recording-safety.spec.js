@@ -212,7 +212,7 @@ test('a page killed mid-recording opens again on Recording Stopped, at the lengt
   const errors = await start(page);
   await recordFor(page, 10);
   const at = await seconds(page);
-  // A refresh keeps the sample signed in until Log Out (Colin, Dec 5 2026).
+  // A refresh keeps the sample signed in until Sign Out (Colin, Dec 5 2026).
   await page.reload();
   await toComingUp(page);
   await openPiece(page);

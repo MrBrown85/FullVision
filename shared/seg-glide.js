@@ -6,7 +6,8 @@
    student preview's .ps-seg-btn, Add Work's .awc-seg-btn and .awc-choice,
    the Sentences sheet's parts (.qn-browse-tab), the rubric's scope
    (.rb-scope-btn), and the student page's tabs on a Chromebook and its
-   To Do and Coming Up (.sp-tab, .sp-segment) (KINDS). The tabs along the
+   To Do and Coming Up (.sp-tab, .sp-segment), and the teacher phone's tab
+   bar (.m-tab-item) (KINDS). The tabs along the
    bottom of the student's phone glide too, but s/motion.js plays that, in
    step with the page, since a swipe turns the tab as well (SKIP). When the lit
    button changes, a copy of its pill slides from the old place to the new
@@ -35,6 +36,7 @@ window.SegGlide = (function () {
     'rb-scope-btn',
     'sp-tab',
     'sp-segment',
+    'm-tab-item',
   ];
   const SKIP = '.sp-tabs-bottom';
   var BTN = KINDS.map(function (k) {

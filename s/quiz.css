@@ -15,8 +15,8 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
-  background: var(--sp-bg, #f5f5f7);
-  color: var(--sp-text, #1d1d1f);
+  background: var(--bg, #f5f5f7);
+  color: var(--text, #1d1d1f);
   font-family: inherit;
   line-height: 1.35;
 }
@@ -35,8 +35,8 @@
 
 /* Header: back, the class and the due day, the title */
 .sp-quiz-head {
-  background: var(--sp-card, #fff);
-  border-bottom: 1px solid var(--sp-line, #d1d1d6);
+  background: var(--surface, #fff);
+  border-bottom: 1px solid var(--border, #d1d1d6);
   padding: 4px 16px 10px;
 }
 .sp-quiz-back {
@@ -49,14 +49,14 @@
   padding: 0 8px 0 0;
   border: 0;
   background: none;
-  color: var(--sp-blue-text, #0066cc);
+  color: var(--link, #0066cc);
   font-size: 15px;
   text-align: left;
 }
 .sp-quiz-class {
   margin: 0;
   font-size: 12px;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
   overflow-wrap: anywhere;
 }
 .sp-quiz-title {
@@ -94,13 +94,13 @@
   margin-top: 4px;
   overflow: hidden;
   border-radius: 2px;
-  background: var(--sp-line, #d1d1d6);
+  background: var(--border, #d1d1d6);
 }
 .sp-quiz-bar i {
   display: block;
   height: 100%;
   border-radius: 2px;
-  background: var(--sp-blue, #007aff);
+  background: var(--active, #007aff);
   transition: width 200ms var(--motion-ease);
 }
 .sp-quiz-link {
@@ -110,7 +110,7 @@
   padding: 0 4px;
   border: 0;
   background: none;
-  color: var(--sp-blue-text, #0066cc);
+  color: var(--link, #0066cc);
   font-size: 15px;
   text-align: left;
 }
@@ -136,8 +136,8 @@
   /* Under the sticky count when a question is scrolled to. */
   scroll-margin-top: 64px;
   border-radius: 14px;
-  background: var(--sp-card, #fff);
-  box-shadow: var(--sp-shadow, 0 1px 3px rgba(0, 0, 0, 0.08));
+  background: var(--surface, #fff);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
 }
 .sp-quiz-qn {
   display: flex;
@@ -146,10 +146,10 @@
   gap: 2px 8px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--sp-text-2, #636366);
+  color: var(--text-2, #636366);
 }
 .sp-quiz-todo .sp-quiz-st {
-  color: var(--sp-amber-text, #8a4b00);
+  color: var(--amber-text, #8a4b00);
 }
 .sp-quiz .sp-q {
   display: block;
@@ -171,10 +171,10 @@
   min-width: 0;
   min-height: 46px;
   padding: 8px 12px;
-  border: 1px solid var(--sp-field, #c7c7cc);
+  border: 1px solid var(--border-2, #c7c7cc);
   border-radius: 10px;
   background: #fff;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
   font-size: 15px;
   text-align: left;
   overflow-wrap: anywhere;
@@ -216,7 +216,7 @@
   border: 1px solid #8e8e93;
   border-radius: 10px;
   background: #fff;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
   font: inherit;
   font-size: 16px;
 }
@@ -230,7 +230,7 @@
 .sp-quiz-hint {
   margin: 0;
   font-size: 13px;
-  color: var(--sp-red, #b91c1c);
+  color: var(--red, #b91c1c);
 }
 .sp-quiz-hint:empty {
   display: none;
@@ -244,19 +244,19 @@
   display: grid;
   gap: 6px;
   padding: 8px 14px calc(14px + env(safe-area-inset-bottom));
-  border-top: 1px solid var(--sp-line, #d1d1d6);
-  background: var(--sp-card, #fff);
+  border-top: 1px solid var(--border, #d1d1d6);
+  background: var(--surface, #fff);
 }
 .sp-quiz-saved {
   margin: 0;
   font-size: 12px;
   text-align: center;
-  color: var(--sp-text-2, #636366);
+  color: var(--text-2, #636366);
 }
 .sp-quiz-msg {
   margin: 0;
   font-size: 14px;
-  color: var(--sp-red, #b91c1c);
+  color: var(--red, #b91c1c);
 }
 .sp-quiz-msg:focus {
   outline: none;
@@ -268,19 +268,19 @@
   width: 100%;
   min-height: 48px;
   padding: 12px;
-  border: 1.5px solid var(--sp-blue-fill, #0066cc);
+  border: 1.5px solid var(--active-fill, #0066cc);
   border-radius: 12px;
   font-size: 16px;
   font-weight: 600;
   text-align: center;
 }
 .sp-quiz-primary {
-  background: var(--sp-blue-fill, #0066cc);
+  background: var(--active-fill, #0066cc);
   color: #fff;
 }
 .sp-quiz-quiet {
   background: #fff;
-  color: var(--sp-blue-text, #0066cc);
+  color: var(--link, #0066cc);
 }
 .sp-quiz-btn[disabled] {
   opacity: 0.6;
@@ -300,8 +300,8 @@
   min-width: 0;
   padding: 14px;
   border-radius: 14px;
-  background: var(--sp-card, #fff);
-  box-shadow: var(--sp-shadow, 0 1px 3px rgba(0, 0, 0, 0.08));
+  background: var(--surface, #fff);
+  box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
 }
 .sp-quiz-h2 {
   margin: 0;
@@ -322,7 +322,7 @@
 .sp-quiz-note {
   margin: 0;
   font-size: 14px;
-  color: var(--sp-text-2, #636366);
+  color: var(--text-2, #636366);
   overflow-wrap: anywhere;
 }
 .sp-quiz-actions {
@@ -350,7 +350,7 @@
   border-top: 0;
 }
 .sp-quiz-ans-q {
-  color: var(--sp-text-2, #636366);
+  color: var(--text-2, #636366);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -360,14 +360,14 @@
 }
 .sp-quiz-none {
   font-weight: 400;
-  color: var(--sp-text-2, #636366);
+  color: var(--text-2, #636366);
 }
 .sp-quiz-fine {
   margin: 0;
   padding: 8px 16px 16px;
   font-size: 12px;
   text-align: center;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
 }
 
 /* When it comes back (slice Q5b): the page's own Your Result and comment, then each question, marked with a
@@ -408,7 +408,7 @@
   min-height: 44px;
 }
 .sp-quiz-ras {
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-ra {
   display: grid;
@@ -476,7 +476,7 @@
   display: block;
   font-size: 12px;
   font-weight: 700;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-ra-is-y .sp-quiz-ra-n {
   color: #166534;
@@ -489,7 +489,7 @@
 }
 .sp-quiz-ra-yours {
   font-size: 13px;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-ra-key {
   font-size: 13px;
@@ -498,15 +498,15 @@
 }
 .sp-quiz-ra-why {
   font-size: 13px;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-ra-note {
   font-size: 13px;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-ra-by {
   display: block;
   font-size: 12px;
   font-weight: 700;
-  color: var(--sp-text, #1d1d1f);
+  color: var(--text, #1d1d1f);
 }

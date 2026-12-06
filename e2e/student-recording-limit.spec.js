@@ -181,7 +181,7 @@ test.describe('Record Here with a Maximum Length', () => {
     await expect(timer(page)).toHaveClass(/is-over/);
     const over = await timerColour(page);
     expect(over.color).not.toBe(before.color);
-    expect(over.color).toBe('rgb(180, 83, 9)'); // --sp-amber
+    expect(over.color).toBe('rgb(180, 83, 9)'); // --amber
     expect(over.ratio).toBeGreaterThanOrEqual(4.5);
     await contrast(page);
 
@@ -244,7 +244,7 @@ test.describe('Record Here with a Maximum Length', () => {
     const navTimer = page.locator('.sp-rec-nav [data-rtime]');
     await expect(navTimer).toHaveClass(/is-over/);
     const navOver = await timerColour(page, navTimer);
-    expect(navOver.color).toBe('rgb(180, 83, 9)'); // --sp-amber
+    expect(navOver.color).toBe('rgb(180, 83, 9)'); // --amber
     expect(navOver.ratio).toBeGreaterThanOrEqual(4.5);
     await expect(limit).toHaveText('You reached 8 min. You can keep going.');
     const sw = await page.getByRole('switch', { name: 'Show My Script' }).boundingBox();

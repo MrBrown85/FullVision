@@ -746,7 +746,7 @@ describe('Demo Mode', () => {
     expect(page.calls).toEqual([]);
   });
 
-  it('Log Out leaves nothing of the sample Seen and reactions in this tab', async () => {
+  it('Sign Out leaves nothing of the sample Seen and reactions in this tab', async () => {
     const page = await demo();
     page.onScreen(() => true);
     page.advance(700);

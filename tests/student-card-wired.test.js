@@ -194,7 +194,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     await scrollThroughAll(page);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(routes(page)).toEqual([
@@ -413,7 +413,7 @@ describe('a card that won’t open says why', () => {
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     await page.click('[data-act="card-restart"]');
@@ -590,16 +590,16 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
   });
 
-  it('Log Out ends it: the server is told, the token is gone, and nothing of the student is left on the page', async () => {
+  it('Sign Out ends it: the server is told, the token is gone, and nothing of the student is left on the page', async () => {
     const dev = school();
     const page = await signIn(dev);
     const token = JSON.parse(dev.store[KEY]).t;
-    // Log Out is in Settings, behind the gear, not in the header.
+    // Sign Out is in Settings, behind the gear, not in the header.
     expect(page.root().querySelector('[data-act="logout-ask"]')).toBeNull();
     await page.click('[data-act="settings-open"]');
-    expect(page.root().querySelector('.sp-set [data-act="logout-ask"]').textContent).toBe('Log Out');
+    expect(page.root().querySelector('.sp-set [data-act="logout-ask"]').textContent).toBe('Sign Out');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(page.calls[page.calls.length - 1].body).toEqual({ route: 'done', session: token });
@@ -637,7 +637,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     };
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(dev.store).toEqual({});
@@ -685,7 +685,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(second.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
     await second.click('[data-act="settings-open"]');
     await second.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     second.advance(500);
     await second.click('[data-act="card-done"]');
     first.T.checkSession();
@@ -693,7 +693,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(first.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
   });
 
-  it('in a private window nothing can be kept: the page still opens, for this tab, and Log Out still ends it', async () => {
+  it('in a private window nothing can be kept: the page still opens, for this tab, and Sign Out still ends it', async () => {
     const dev = school();
     const page = openStudentPage({ noStorage: true });
     page.server = body => dev.fn.handle(body);
@@ -718,7 +718,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     await again.click('[data-act="card-yes"]');
     await again.click('[data-act="settings-open"]');
     await again.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     again.advance(500);
     await again.click('[data-act="card-done"]');
     expect(again.calls[again.calls.length - 1].body.route).toBe('done');
@@ -1318,7 +1318,7 @@ describe('Demo Mode and a real card cannot drift', () => {
     // Done shows After Done, and Scan a Card starts the sample again; nothing is kept.
     await demo.click('[data-act="settings-open"]');
     await demo.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     demo.advance(500);
     await demo.click('[data-act="card-done"]');
     expect(demo.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
@@ -1342,7 +1342,7 @@ describe('Demo Mode and a real card cannot drift', () => {
     await demo.click('[data-act="card-yes"]');
     await demo.click('[data-act="settings-open"]');
     await demo.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     demo.advance(500);
     await demo.click('[data-act="card-done"]');
     expect(demo.calls).toEqual([]);
@@ -1364,7 +1364,7 @@ describe('the page sends nothing anywhere else', () => {
       // to one tab, and on a Chromebook the camera (Scan the Code With the
       // Camera), whose picture is read on the device and never sent.
       // And Demo Mode's one word in this tab's sessionStorage: which sample is signed in, so a refresh keeps
-      // it until Log Out (Colin, Dec 5 2026). No student's data; nothing in the device's own storage.
+      // it until Sign Out (Colin, Dec 5 2026). No student's data; nothing in the device's own storage.
       const kept = src.replace(/sessionStorage\.(getItem|setItem|removeItem)\(DEMO_IN_KEY\b/g, '');
       expect(kept.replace(/navigator\.(locks|mediaDevices)\b/g, ''), f).not.toMatch(
         /Sentry|sendBeacon|navigator\.|document\.cookie|indexedDB|sessionStorage/,
@@ -1373,7 +1373,7 @@ describe('the page sends nothing anywhere else', () => {
     }
     // One key in localStorage, written in one place: the session, and beside it the Text Size
     // chosen in Settings (`z`, one of two words) and the App Icon Count turned on or off in this
-    // session (`b`, true or false), so Log Out takes them all.
+    // session (`b`, true or false), so Sign Out takes them all.
     const app = read('s/app.js');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
     expect(app.match(/sessionStorage\./g)).toHaveLength(3);

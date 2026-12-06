@@ -23,7 +23,7 @@ import {
 /* The card session's rules in a real browser (S0-W1, after PR 998's review
    and the owner's rulings of Nov 10): who is signed out by a scanned card,
    what the page says before it knows whether a code is a card or a slip,
-   replies that arrive too late, the session's end (midnight, Log Out, fifteen
+   replies that arrive too late, the session's end (midnight, Sign Out, fifteen
    idle minutes) checked before the list can be seen again, and what counts
    as a piece being opened. tests/student-card-session.test.js has each
    rule's cases; this is the browser's own events, layout and clock.
@@ -329,7 +329,7 @@ test.describe('the session’s end is checked before the list can be seen again'
       await expect(page.locator(LIST)).toHaveCount(0);
       expect(await page.locator('body').innerText()).not.toMatch(/Cece|Extending|8 \/ 10/);
       expect((await stored(page)).local).toEqual({});
-      // Idle ends it as Log Out does; a session past its midnight is already over on the server.
+      // Idle ends it as Sign Out does; a session past its midnight is already over on the server.
       await page.waitForTimeout(300);
       expect(posts.filter(p => p.body.route === 'done')).toHaveLength(name === 'past its midnight' ? 0 : 1);
     });
@@ -368,7 +368,7 @@ test.describe('the session’s end is checked before the list can be seen again'
 test.describe('fifteen minutes with no activity', () => {
   test.use(CHROMEBOOK);
 
-  test('fourteen minutes stays; fifteen signs out as Log Out does, and the server is told once', async ({ page }) => {
+  test('fourteen minutes stays; fifteen signs out as Sign Out does, and the server is told once', async ({ page }) => {
     await page.clock.install();
     const fn = school();
     const posts = await serve(page, fn);
@@ -455,7 +455,7 @@ test.describe('fifteen minutes with no activity', () => {
     await expect(page.getByLabel('Card Code')).toBeVisible();
     await page.waitForTimeout(300);
     expect(await drewTheList(page)).toBe(false);
-    // The server is told, as Log Out tells it, and the page is not asked for.
+    // The server is told, as Sign Out tells it, and the page is not asked for.
     await expect.poll(() => posts.map(p => p.body)).toEqual([{ route: 'done', session: token }]);
     expect((await stored(page)).local).toEqual({});
     expect(fn.state.sessions).toEqual({});
@@ -597,7 +597,7 @@ test.describe('"opened" means the row was on screen', () => {
     await expect.poll(() => sent(fn, posts).flat()).toContain('Piece 39');
     const done = sent(fn, posts).flat();
     expect(new Set(done).size).toBe(done.length);
-    // Settings, with Log Out in it, stays in reach all the way down.
+    // Settings, with Sign Out in it, stays in reach all the way down.
     await expect(page.getByRole('button', { name: 'Settings' })).toBeInViewport();
   });
 
