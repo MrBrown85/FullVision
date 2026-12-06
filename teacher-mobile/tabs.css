@@ -203,7 +203,7 @@ button.m-tabbar-class {
 /* The new-observation button, over the tab bar. */
 .m-fab {
   position: fixed;
-  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--m-tab-space) + 11px);
   right: 16px;
   display: flex;
   align-items: center;

@@ -1242,7 +1242,7 @@ button.m-grade-chip:focus-visible {
 /* ── The bottom bar: For Revision, Return and Next ───────────── */
 .m-grade-return {
   flex: none;
-  padding: 0 16px calc(49px + env(safe-area-inset-bottom, 0px));
+  padding: 0 16px var(--m-tab-space);
   background: var(--bg);
 }
 .m-grade-return-state {
@@ -1478,7 +1478,7 @@ button.m-grade-chip:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px 16px calc(49px + env(safe-area-inset-bottom, 0px));
+  padding: 24px 16px var(--m-tab-space);
   background: var(--bg);
 }
 .m-grade-done-card {
@@ -1714,12 +1714,13 @@ button.m-grade-chip:focus-visible {
 /* "Returned to Maya · Undo" lies over the tab bar for its seven seconds:
    the one strip of the grading screen the next student is not graded with. */
 .m-toast-low {
-  bottom: calc(1px + env(safe-area-inset-bottom, 0px));
-  left: 8px;
-  right: 8px;
+  bottom: var(--m-tab-gap);
+  left: 12px;
+  right: 12px;
 }
 .m-toast-low .m-toast-item {
-  min-height: 47px;
+  min-height: 56px;
+  border-radius: 30px;
   padding: 1.5px 6px 1.5px 16px;
 }
 .m-toast-low .m-toast-undo {

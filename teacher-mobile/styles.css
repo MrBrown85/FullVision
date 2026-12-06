@@ -87,54 +87,129 @@ body.fv-switching-course::after {
 }
 
 /* ── Tab Bar (iOS style) ───────────────────────────────────── */
-/* The bar lies over the content. It is solid --surface, the colour its old
-   82% glass and 20px blur gave over the page: a blur on every scroll frame
-   cost old phones the most (speed, P8). The nav bar, the grader's strip
-   and the piece tabs below are solid the same way. */
+/* A floating glass bar, as iOS 26 draws its tab bar, the same as the student
+   page's (s/page-view.css; Colin, Dec 6 2026: "make the same changes to the
+   teacher app tray"). It floats 12px in from the sides and lifted clear of
+   the Home bar, and the content runs under it. This brings back the blur
+   that speed P8 took off for old phones. --m-tab-space is what the content
+   leaves clear at the bottom for it. */
+body.mobile-mode {
+  --m-tab-gap: max(8px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+  --m-tab-space: calc(56px + var(--m-tab-gap));
+}
 #m-tab-bar {
   position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  left: 12px;
+  right: 12px;
+  bottom: var(--m-tab-gap);
   display: flex;
   align-items: center;
-  justify-content: space-around;
-  height: calc(49px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--surface);
-  border-top: 0.5px solid var(--divider-medium);
+  padding: 4px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
   flex-shrink: 0;
   z-index: var(--z-fab);
 }
 .m-screen-content {
-  padding-bottom: calc(49px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--m-tab-space);
 }
 
 .m-tab-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   flex: 1;
-  padding: 4px 0 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 2px;
+  border-radius: 26px;
   background: none;
   border: none;
   color: var(--text-3);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s;
+  transition:
+    color 0.15s,
+    transform var(--motion-base) var(--motion-ease);
 }
 .m-tab-item.m-tab-active {
   color: var(--link);
 }
+.m-tab-item.m-tab-active .m-tab-label {
+  font-weight: 600;
+}
 /* Pressed: icon and text controls dim, pills and chips darken. */
-.m-tab-item:active,
 .m-nav-bar-action:active,
 .m-nav-bar-back:active,
 .m-edit-cancel:active,
 .m-edit-save:active {
   opacity: 0.5;
+}
+
+/* Liquid Glass, as on the student page: the specular rim, a 1.5px edge lit
+   from -60 degrees on two opposite corners, drawn as a masked gradient ring
+   on the bar and on the lit tab; the lit tab as a white lens that swells when
+   pressed. */
+#m-tab-bar::before,
+#m-tab-bar .m-tab-active::before,
+#m-tab-bar .seg-glide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.55) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+#m-tab-bar .m-tab-active {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    inset 0 -6px 12px rgba(0, 102, 204, 0.06);
+}
+#m-tab-bar .m-tab-item:active {
+  transform: scale(1.08);
+}
+/* Turning the tab, the lit pill glides to it (shared/seg-glide.js): while
+   its copy slides, with the same rim, the real pill is hidden. */
+#m-tab-bar.seg-gliding > .m-tab-active::before {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #m-tab-bar .m-tab-item:active {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #m-tab-bar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 .m-seg-btn:active:not(.m-seg-active),
@@ -1390,7 +1465,7 @@ body.fv-switching-course::after {
 /* Above the tab bar, which the content now runs under. */
 .m-toast {
   position: fixed;
-  bottom: calc(61px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--m-tab-space) + 12px);
   left: 16px;
   right: 16px;
   z-index: var(--z-toast);
