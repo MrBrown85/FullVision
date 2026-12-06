@@ -83,6 +83,25 @@
     });
     return c;
   }
+  /** The fixed parts of a copy (Observe's + button) keep their place on screen. In a moving copy, fixed measures from
+   * the copy, not the screen, so the button sat low in the tab bar until the move ended and then jumped up (Colin,
+   * Dec 6 2026: it "starts clipped into the bottom menu bar then jumps above it"). @param {HTMLElement} from
+   * @param {HTMLElement} copy */
+  function pinFixed(from, copy) {
+    const at = from.getBoundingClientRect();
+    const a = from.querySelectorAll('*');
+    const b = copy.querySelectorAll('*');
+    for (let i = 0; i < a.length && i < b.length; i++) {
+      if (getComputedStyle(a[i]).position !== 'fixed') continue;
+      const r = a[i].getBoundingClientRect();
+      const s = /** @type {HTMLElement} */ (b[i]).style;
+      s.position = 'absolute';
+      s.top = r.top - at.top + 'px';
+      s.left = r.left - at.left + 'px';
+      s.right = s.bottom = 'auto';
+    }
+  }
+
   /** Put the copies' scroll where the page's was. @param {HTMLElement} from @param {HTMLElement} to */
   function keepScroll(from, to) {
     const a = from.querySelectorAll('*');
@@ -111,6 +130,7 @@
     const tabBar = !!screen.querySelector(':scope > .m-tabbar');
     const copy = still(screen);
     copy.classList.add('m-tab-ghost');
+    pinFixed(screen, copy);
     return { dir: b > a ? 1 : -1, copy: copy, tabBar: tabBar, from: screen };
   }
 
@@ -132,6 +152,7 @@
     if (keepBar) hideBar(leaving);
     box.appendChild(leaving);
     const coming = calm() ? null : still(screen);
+    if (coming) pinFixed(screen, coming);
     const anims = moves(box, leaving, coming, keepBar ? screen : null, m.dir * r.width);
     const into = ensureHost();
     if (!into) return;
