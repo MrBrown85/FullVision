@@ -46,6 +46,7 @@
    */
   function nodesOf(html) {
     const t = document.createElement('template');
+    // html-safe: every caller's markup escapes its words (underHtml here, s/bulletins-view.js for the rest).
     t.innerHTML = html;
     return t.content;
   }
