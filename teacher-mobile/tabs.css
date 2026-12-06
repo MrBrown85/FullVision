@@ -920,8 +920,9 @@ div.m-set-row {
   cursor: default;
 }
 /* App Icon Count (shared/app-badge-teacher.js): the installed app only. Its
-   name and what it does on the left, the switch on the right; the line
-   under it says why it is off, when it is. */
+   name on the left, the switch on the right, and no grey sentence saying
+   what it does (design.md, "No grey helper text"; Colin, Dec 6 2026); the
+   line under it says why it is off, when it is. */
 .m-badge-row {
   gap: 12px;
 }
@@ -932,10 +933,6 @@ div.m-set-row {
   gap: 2px;
   padding: 6px 0;
   min-width: 0;
-}
-.m-badge-row small {
-  font-size: 13px;
-  color: var(--text-2);
 }
 .m-badge-row input[type='checkbox'] {
   appearance: none;

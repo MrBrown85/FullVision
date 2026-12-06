@@ -44,7 +44,6 @@
   var SENT_KEY = 'fv-app-badge-sent'; // the subscription the server last accepted: endpoint and keys
   var SOON_MS = 1500;
   var EVERY_MS = 60000;
-  var HINT = 'Shows how much is waiting to grade on your home-screen icon.';
   var timer = 0;
 
   function kept() {
@@ -125,9 +124,7 @@
     return (
       '<label class="' +
       cls +
-      '"><span class="fv-badge-words"><span>App Icon Count</span><small>' +
-      w.esc(HINT) +
-      '</small></span><input type="checkbox" role="switch" data-app-badge="teacher"' +
+      '"><span class="fv-badge-words"><span>App Icon Count</span></span><input type="checkbox" role="switch" data-app-badge="teacher"' +
       (on() ? ' checked' : '') +
       '></label><p class="fv-badge-line" data-app-badge-line role="status"' +
       (said ? '' : ' hidden') +
@@ -281,6 +278,5 @@
     signingOut: signingOut,
     KEY: KEY,
     SENT_KEY: SENT_KEY,
-    HINT: HINT,
   };
 })();
