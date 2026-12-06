@@ -7,7 +7,9 @@
  * pages, the phone and the student page, and, for the surfaces that animate
  * when opened (the New Assessment dialog, a toast, the student list, the Help
  * panel, a phone tab and a student tab), each animation's timing and its look
- * at five points along it. Any difference fails.
+ * at five points along it. Any difference fails. Retaken once on purpose, Dec 6
+ * 2026, for one line: the student page's redesigned tab bar (#2408) gives the
+ * lit tab a 0.22 s transform transition in place of the 100 ms scale.
  *
  * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity, then prettier --write the fixture.
  */
@@ -236,9 +238,6 @@ async function student(browser) {
 }
 
 test('Reduce Motion off: the same as the fingerprint taken before the change', async ({ browser }) => {
-  // FLAG, pulled Dec 6 2026 to rewrite later (claude/student-phone-design): the redesigned tab bar gives the lit
-  // tab its own transform transition, so its press no longer matches the fingerprint's 100 ms scale.
-  test.fixme(true, 'FLAG: stale after the student-phone redesign; rewrite');
   test.setTimeout(180_000);
   await teacherPages(browser);
   await teacherSurfaces(browser);
