@@ -1,3 +1,5 @@
 # The Phone's New Look
 
 The phone's new look (`docs/plans/phone-look-plan.md`, DECISIONS "The phone's new look") is the phone's only layout since Nov 25, drawn natively: the grader and Grade list (`grade.css`, `grade-look.js`, `grade-reader.js`), the Students card and profile (`student-card.js`, `student-detail.js`, `students.css`), Observe, Bulletins and the top bar (`tabs.css`, `MC.tabBar`). Browser tests reach a student through the class list (`e2e/phone-jump.js`). Not built: Remind These 8, the squared-up board photo, a card made on the spot; the help pictures still show the old screens.
+
+One family with the student page (Dec 6 2026, `docs/decisions/2026-12-06-phone-apps-one-family.md`): one token file (`shared/tokens.css`) for all three surfaces, buttons by role, coloured-word statuses, shadow-only cards, one Settings sheet, one day wording, the class name at the left of each tab's top bar, and a slide between tabs on a tap (`teacher-mobile/tab-slide.js`). Bulletins is drawn as the students' bubbles (`teacher-mobile/bulletins-bubbles.js`). Released in #2422. Not built: the student page's body text at 17 px, the plan's last step.
