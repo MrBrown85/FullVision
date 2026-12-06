@@ -436,12 +436,13 @@ body.mobile-mode {
 }
 
 /* ── Navigation Bar (iOS Large Title) ──────────────────────── */
-/* Glass, as the student page's header is (Colin, Dec 6 2026, asked what the
-   student page does up here): the bar lies over the top of the screen's
-   content, which scrolls on under it, blurred. Opened from the Home Screen
-   the page runs up under the clock (index.html, black-translucent) and the
-   glass runs up with it. --m-nav-space is the bar's height, which the
-   content leaves clear at its top: 44 px and its half-point edge. */
+/* Solid (Colin, Dec 6 2026, from the Home Screen app: the frosted top was
+   "blurring the text and graphics on the top bar"; it wasn't like that
+   before). The bar lies over the top of the screen's content, which scrolls
+   on under it out of sight. Opened from the Home Screen the page runs up
+   under the clock (index.html, black-translucent) and the bar runs up with
+   it. --m-nav-space is the bar's height, which the content leaves clear at
+   its top: 44 px and its half-point edge. */
 body.mobile-mode {
   --m-nav-space: calc(44.5px + env(safe-area-inset-top, 0px));
 }
@@ -449,9 +450,7 @@ body.mobile-mode {
   position: sticky;
   top: 0;
   z-index: var(--z-navbar);
-  background: color-mix(in srgb, var(--surface) 72%, transparent);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
+  background: var(--surface);
   padding-top: env(safe-area-inset-top, 0px);
   border-bottom: 0.5px solid transparent;
   transition: border-color 0.2s;
@@ -524,13 +523,6 @@ body.mobile-mode {
 /* Under a compact bar the content starts a little way down. */
 .m-screen > .m-nav-bar-compact + .m-screen-content {
   padding-top: calc(var(--m-nav-space) + 12px);
-}
-@media (prefers-reduced-transparency: reduce) {
-  .m-nav-bar {
-    background: var(--surface);
-    -webkit-backdrop-filter: none;
-    backdrop-filter: none;
-  }
 }
 /* The grading screen has no large title and never scrolls its bar, so its
    title (the assessment and "N of 27") always shows. */
