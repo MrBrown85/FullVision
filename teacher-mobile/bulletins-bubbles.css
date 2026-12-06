@@ -102,6 +102,9 @@
 .m-bulletin-content:has(> .m-bubbles) {
   display: flex;
   flex-direction: column;
+  /* No rubber band at either end, so Post a Photo and Write a Bulletin stay
+     still (Colin, Dec 6 2026: "photo and bulletin buttons shouldn't bounce"). */
+  overscroll-behavior-y: none;
 }
 .m-bulletin-content:has(> .m-bubbles) > * {
   flex-shrink: 0;
