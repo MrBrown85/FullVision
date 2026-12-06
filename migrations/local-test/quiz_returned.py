@@ -9,6 +9,10 @@ only the hash of a token the function made).
     FV_NONSUPER=<role>       every scenario as a role that is not a superuser, with live's default privileges
     FV_ICU_DB, FV_C_DB       the two templates scenario collations uses (ICU en-US as live, and C)
 
+History since 2026120501: a quiz's key now keeps accepted answers, which this file's quizzes do not send back, so its
+own scenarios stop at bad_quiz. It stays as the world and the student's calls quiz_overrides.py and the later quiz
+harnesses build on; they test quiz_result as it is now.
+
 Never against gradebook-prod: a throwaway PostgreSQL 17 only. Scores are written with the teacher's own
 upsert_tag_score, returned with return_grades, marked Missing and Excused with set_score_status, and a marking is
 stored with confirm_quiz, in each order the app's outbox can deliver them (it sends a score and a marking side by side).
