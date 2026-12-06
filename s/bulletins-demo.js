@@ -6,7 +6,10 @@
   'use strict';
 
   /* Handed over by s/bulletins.js (configure). */
-  var demoMemory, w, has;
+  /** @type {any} */ let demoMemory;
+  /** @type {any} */ let w;
+  /** @type {any} */ let has;
+  /** @param {any} h */
   function configure(h) {
     if ('demoMemory' in h) demoMemory = h.demoMemory;
     if ('w' in h) w = h.w;
@@ -15,20 +18,23 @@
 
   /* ── Demo Mode: answered on this device ────────────────────── */
 
+  /** @param {number} daysBack @param {number} hour @param {number} minute */
   function isoAt(daysBack, hour, minute) {
-    var d = new Date();
+    let d = new Date();
     d.setDate(d.getDate() - daysBack);
     d.setHours(hour, minute, 0, 0);
     // Never in the future: a sample "today at 10:15" read at 8 a.m. is five minutes ago.
     return new Date(Math.min(d.getTime(), Date.now() - 5 * 60000)).toISOString();
   }
+  /** @param {number} ahead */
   function isoDay(ahead) {
-    var d = new Date();
+    let d = new Date();
     d.setDate(d.getDate() + ahead);
     return (
       d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
     );
   }
+  /** @param {number} n @param {any} more */
   function sample(n, more) {
     return Object.assign(
       {
@@ -102,35 +108,38 @@
     ];
   }
   // The sample class's bulletins (the second sample class has none, so it opens on Assignments).
+  /** @param {string} student @returns {any[]} */
   function demoList(student) {
     if (student !== 'demo-cece') return [];
     /** @type {any} */
-    var kept = null;
+    let kept = null;
     try {
       kept = w.StudentData && w.StudentData.demoBulletins ? w.StudentData.demoBulletins(localStorage) : null;
     } catch (e) {
       kept = null;
     }
-    return (kept && kept.length ? kept : demoSamples()).map(function (b) {
-      var out = Object.assign({}, b);
+    return (kept && kept.length ? kept : demoSamples()).map(function (/** @type {any} */ b) {
+      let out = Object.assign({}, b);
       if (has(demoMemory.seen, b.id)) out.seen_at = demoMemory.seen[b.id];
       if (has(demoMemory.reactions, b.id)) out.reaction = demoMemory.reactions[b.id];
       return out;
     });
   }
+  /** @param {string} student @param {string} fid */
   function demoFile(student, fid) {
     /** @type {any} */
-    var f = null;
+    let f = null;
     demoList(student).forEach(function (b) {
-      (b.files || []).forEach(function (x) {
+      (b.files || []).forEach(function (/** @type {any} */ x) {
         if (x.id === fid) f = x;
       });
     });
     return f;
   }
+  /** @param {string} route @param {any} body @param {string} student */
   function demoAnswer(route, body, student) {
     if (route === 'bulletins') {
-      var unseen = function (who) {
+      let unseen = function (/** @type {string} */ who) {
         return demoList(who).filter(function (b) {
           return !b.seen_at;
         }).length;
@@ -145,7 +154,7 @@
       };
     }
     if (route === 'bulletin-seen') {
-      (body.bulletin_ids || []).forEach(function (id) {
+      (body.bulletin_ids || []).forEach(function (/** @type {string} */ id) {
         if (!has(demoMemory.seen, id)) demoMemory.seen[id] = new Date().toISOString();
       });
       return { ok: true, seen: (body.bulletin_ids || []).length };

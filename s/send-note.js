@@ -155,7 +155,7 @@
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') drafts = {};
     // Back from a handout opened here: Check and Hand In again, where the student was (Colin, Dec 5 2026:
     // "i back out, and it takes me out to this other screen and i have to find where i was again").
-    var from = S.handoutFrom;
+    const from = S.handoutFrom;
     if (from && act === 'handout-close') {
       S.handoutFrom = null;
       kept(from.send.student, from.send.id, from.send.replace);
@@ -165,7 +165,7 @@
       S.handoutMenu = false;
       S.handoutPiece = '';
       S.handoutPage = 0;
-      var SP = /** @type {any} */ (window).StudentPage;
+      const SP = /** @type {any} */ (window).StudentPage;
       SP.paint('[data-act="send-handout"][data-resource="' + String(from.resource).replace(/["\\]/g, '') + '"]');
       if (typeof window.scrollTo === 'function') window.scrollTo(0, from.y);
       return true;

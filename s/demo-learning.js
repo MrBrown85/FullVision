@@ -6,7 +6,9 @@
   'use strict';
 
   /* Handed over by s/app.js (configure). */
-  var DEMO_TAGS, demoCategoryId;
+  /** @type {any} */ let DEMO_TAGS;
+  /** @type {any} */ let demoCategoryId;
+  /** @param {any} h */
   function configure(h) {
     if ('DEMO_TAGS' in h) DEMO_TAGS = h.DEMO_TAGS;
     if ('demoCategoryId' in h) demoCategoryId = h.demoCategoryId;
@@ -14,7 +16,8 @@
 
   /* The Next Step sentences of the sample's competencies, as the class's
      comment bank holds them (learning.next_steps). */
-  var DEMO_STEPS = {
+  /** @type {Record<string, any>} */
+  let DEMO_STEPS = {
     'demo-qp': {
       Emerging: 'write one question you could test with a simple experiment',
       Developing: 'say what you think will happen and why before you start',
@@ -54,14 +57,17 @@
      my-learning-contract.md): the class's calculation settings, its
      categories, and its learning map, in get_class_bundle's own shapes,
      as the server sends them when Show My Learning is on. */
+  /** @param {any} cls @param {string} system */
   function demoLearning(cls, system) {
-    var tagIds = [];
-    cls.work.forEach(function (w) {
-      (w.tag_ids || []).forEach(function (id) {
+    /** @type {string[]} */
+    let tagIds = [];
+    cls.work.forEach(function (/** @type {any} */ w) {
+      (w.tag_ids || []).forEach(function (/** @type {string} */ id) {
         if (DEMO_TAGS[id] && tagIds.indexOf(id) < 0) tagIds.push(id);
       });
     });
-    var steps = {};
+    /** @type {Record<string, any>} */
+    let steps = {};
     tagIds.forEach(function (id) {
       if (DEMO_STEPS[id]) steps['bank-' + id] = DEMO_STEPS[id];
     });
@@ -83,7 +89,7 @@
         courses_count_equally: false,
         grade_level: '8',
       },
-      categories: (cls.categories || []).map(function (c, i) {
+      categories: (cls.categories || []).map(function (/** @type {any} */ c, /** @type {number} */ i) {
         return { id: demoCategoryId(c.name), name: c.name, weight: c.weight, display_order: i, calc_mode: 'points' };
       }),
       competency_groups: [],

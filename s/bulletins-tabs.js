@@ -12,9 +12,10 @@
   /* How wide a label's longest word is, in ems, in the widest face it may be
      drawn in (Verdana or DejaVu Sans, bold when its tab is on): 0.69 em a
      letter, "Assignments" 7.6 em (s/page-view.css measured 7.3 and kept 7.6). */
-  var EM_A_LETTER = 0.69;
+  let EM_A_LETTER = 0.69;
+  /** @param {string} label */
   function wordEms(label) {
-    var longest = 0;
+    let longest = 0;
     String(label || '')
       .split(/\s+/)
       .forEach(function (w) {
@@ -35,45 +36,46 @@
      width and zoom, so it holds in the student's page and in the preview's
      phone frame at every Text Size. A bar without Bulletins is left as
      s/page-view.css draws it. */
+  /** @param {any} root */
   function fitTabs(root) {
     if (!root || !root.querySelectorAll) return;
     Array.prototype.forEach.call(root.querySelectorAll('.sp-tabs-bottom'), function (bar) {
       if (!bar.querySelector(':scope > .sp-tab[data-tab="bulletins"]')) return;
-      var tabs = Array.prototype.slice.call(bar.querySelectorAll(':scope > .sp-tab'));
-      var r = bar.getBoundingClientRect();
-      var icon = bar.querySelector('.sp-tab-icon');
-      var ir = icon ? icon.getBoundingClientRect() : null;
+      let tabs = Array.prototype.slice.call(bar.querySelectorAll(':scope > .sp-tab'));
+      let r = bar.getBoundingClientRect();
+      let icon = bar.querySelector('.sp-tab-icon');
+      let ir = icon ? icon.getBoundingClientRect() : null;
       if (!r.width || !ir || !ir.width || !tabs.length) return;
       // Screen pixels per CSS pixel: the icon is drawn 22 CSS px wide.
-      var z = ir.width / 22;
-      var ems = tabs.map(function (t) {
-        var l = t.querySelector('.sp-tab-label');
+      let z = ir.width / 22;
+      let ems = tabs.map(function (t) {
+        let l = t.querySelector('.sp-tab-label');
         return wordEms(l ? l.textContent : '');
       });
       // A tab's width less 2 px a side on the screen, in the page's pixels:
       // the room an end label has, and two neighbours share.
-      var room = r.width / z / tabs.length - 4 / z;
-      var font = Math.min(12, room / ems[0], room / ems[ems.length - 1]);
-      for (var k = 0; k + 1 < ems.length; k++) font = Math.min(font, (2 * room) / (ems[k] + ems[k + 1]));
+      let room = r.width / z / tabs.length - 4 / z;
+      let font = Math.min(12, room / ems[0], room / ems[ems.length - 1]);
+      for (let k = 0; k + 1 < ems.length; k++) font = Math.min(font, (2 * room) / (ems[k] + ems[k + 1]));
       bar.classList.add('sp-bulletin-tabs');
       bar.style.setProperty('--sp-bulletin-tab-font', font + 'px');
       bar.style.setProperty('--sp-bulletin-tab-pad', 2 / z + 'px');
-      var widths = ems.map(function (e) {
+      let widths = ems.map(function (e) {
         return e * font;
       });
       tabs.forEach(function (t, i) {
         t.style.flexGrow = '';
-        var l = t.querySelector('.sp-tab-label');
+        let l = t.querySelector('.sp-tab-label');
         if (l) l.style.width = widths[i] + 'px';
       });
       // A label of two words ("My Learning") stays on one line where it
       // fits whole, as drawn, beside its neighbours and on the bar.
       tabs.forEach(function (t, i) {
-        var l = t.querySelector('.sp-tab-label');
+        let l = t.querySelector('.sp-tab-label');
         if (!l || !/\s/.test(l.textContent.trim())) return;
         l.style.width = 'max-content';
-        var whole = Math.ceil(l.getBoundingClientRect().width / z) + 1;
-        var fits =
+        let whole = Math.ceil(l.getBoundingClientRect().width / z) + 1;
+        let fits =
           whole <= (i === 0 || i === tabs.length - 1 ? room : 2 * room) &&
           (i === 0 || (whole + widths[i - 1]) / 2 <= room) &&
           (i === tabs.length - 1 || (whole + widths[i + 1]) / 2 <= room);
