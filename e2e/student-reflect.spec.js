@@ -66,6 +66,9 @@ for (const [where, device] of [
       await expect(plan).toBeFocused();
       await plan.pressSequentially('label every part before I colour it.');
       // Send pinned at the bottom; on a Chromebook the teacher's words sit left of the steps (the boards).
+      // On a phone the row is pinned again once the keyboard's Done lets go of the field
+      // (s/student.css, typing on a phone; e2e/student-keyboard-unpin.spec.js).
+      if (where === 'on a phone') await plan.blur();
       await expect(page.getByRole('button', { name: 'Send Reflection' })).toBeInViewport();
       if (where === 'on a Chromebook') {
         const said = await page.locator('.sp-reflect-said').boundingBox();
