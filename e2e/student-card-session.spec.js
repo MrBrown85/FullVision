@@ -187,11 +187,13 @@ test.describe('before the page knows whether a code is a card', () => {
     await expect(page.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
   });
 
-  test('Is This You? opens with the first field in focus, and a wrong answer is read out from it', async ({ page }) => {
+  test('Is This You? on a phone leaves the pickers shut, and a wrong answer is read out from it', async ({ page }) => {
     const fn = school();
     await serve(page, fn);
     await page.goto('/s/#P3R8-WDK4');
-    await expect(page.getByLabel('Month')).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
+    // A focused picker opens by itself on a phone and covers the screen (Dec 5 2026).
+    await expect(page.getByLabel('Month')).not.toBeFocused();
     await page.getByLabel('Student Number').fill('999');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
     await expect(page.getByRole('alert')).toContainText('4 tries left.');
@@ -206,14 +208,14 @@ test.describe('before the page knows whether a code is a card', () => {
     await expect(page.getByLabel('Student Number')).toHaveValue('0000000');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
     await expect(page.getByRole('alert')).toContainText('3 tries left.');
-    // A birthday that is wrong: the focus goes to the first picker.
+    // A birthday that is wrong: read out, and the picker is not opened over it.
     await page.getByLabel('Student Number').fill('');
     await page.getByLabel('Month').selectOption('1');
     await page.getByLabel('Day').selectOption('1');
     await page.getByLabel('Year').selectOption('2012');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
     await expect(page.getByRole('alert')).toContainText('2 tries left.');
-    await expect(page.getByLabel('Month')).toBeFocused();
+    await expect(page.getByLabel('Month')).not.toBeFocused();
     // A picker holds one choice: choosing again replaces it.
     await page.getByLabel('Month').selectOption('5');
     await page.getByLabel('Day').selectOption('15');
