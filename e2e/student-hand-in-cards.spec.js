@@ -68,15 +68,14 @@ for (const wide of [false, true]) {
     test('To Do and Coming Up; Not Handed In Yet in grey; Hand In My Work with the upload icon; the Description under the handout', async ({
       page,
     }) => {
-      // FLAG, pulled Dec 6 2026 to rewrite later (claude/student-phone-design): the status bands are solid and
-      // bright now (8acd2b529), so the colours this checks are the old ones.
-      test.fixme(true, 'FLAG: stale after the student-phone redesign; rewrite');
       const errors = await demo(page, wide);
       const poster = card(page, 'Disease Research Poster');
       const band = poster.locator('.sp-band');
       await expect(band.locator('.sp-flag')).toHaveText('Not Handed In Yet');
       await expect(band.locator('.sp-band-when')).toHaveText(/^Was due \w{3} \d+$/);
-      await expect(band).toHaveCSS('background-color', 'rgb(236, 236, 240)');
+      // Every band is solid and bright (Colin, Dec 5 2026): Not Handed In Yet is solid grey with white words.
+      await expect(band).toHaveCSS('background-color', 'rgb(99, 99, 102)');
+      await expect(band).toHaveCSS('color', 'rgb(255, 255, 255)');
       expect(await band.locator('.sp-pill-icon circle').getAttribute('stroke-dasharray')).toBe('3.2 3.2');
       const btn = poster.getByRole('button', { name: 'Hand In My Work' });
       await expect(btn).toBeVisible();
@@ -96,9 +95,6 @@ for (const wide of [false, true]) {
     test('handed in: the card folds into its Handed In card, not counted; See or Change It opens it; Unsend puts it back', async ({
       page,
     }) => {
-      // FLAG, pulled Dec 6 2026 to rewrite later (claude/student-phone-design): the status bands are solid and
-      // bright now (8acd2b529), so the colours this checks are the old ones.
-      test.fixme(true, 'FLAG: stale after the student-phone redesign; rewrite');
       const errors = await demo(page, wide);
       await watchFolds(page);
       await handIn(page);
@@ -110,7 +106,9 @@ for (const wide of [false, true]) {
       await expect(fair).toHaveClass(/sp-piece-handed/);
       await expect(page.getByRole('button', { name: 'Coming Up 0' })).toBeVisible();
       await expect(fair.locator('.sp-band-sent .sp-flag')).toHaveText('Handed In');
-      await expect(fair.locator('.sp-band-sent')).toHaveCSS('background-color', 'rgb(230, 240, 255)');
+      // Handed In is solid teal with white words.
+      await expect(fair.locator('.sp-band-sent')).toHaveCSS('background-color', 'rgb(14, 116, 144)');
+      await expect(fair.locator('.sp-band-sent')).toHaveCSS('color', 'rgb(255, 255, 255)');
       // en-CA's time: "p.m." in Chromium, "PM" in WebKit (the same toLocaleTimeString as My Learning's Sent row).
       await expect(fair.locator('.sp-band-when')).toHaveText(/^\w{3} \d{1,2}, \d{1,2}:\d\d ([ap]\.m\.|[AP]M)$/);
       await expect(fair.locator('.sp-piece-unit')).toHaveText('Unit 2: Body Systems');
