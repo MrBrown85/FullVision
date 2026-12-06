@@ -155,11 +155,23 @@ test.describe('on a phone, 390 px', () => {
     expect(line.y - (pin.y + pin.height)).toBeLessThan(24);
     // The reminder carries its assignment's band, and opens its card.
     await expect(page.locator('.sp-bulletin-piece .sp-band')).toContainText('In 4 Days');
-    await page.locator('.sp-bulletin-pinbar').click();
+    await page.locator('.sp-bulletin-pinbar-open').click();
     await expect(page.locator('.sp-bulletin-reminder')).toBeInViewport();
     await page.locator('.sp-bulletin-piece').click();
     await expect(bar(page).locator('[data-tab="assignments"]')).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.sp-picked .sp-piece-title')).toHaveText('Science Fair Proposal');
+    expect(posts).toEqual([]);
+  });
+
+  test('the reminder’s tick hides the bar on this device; the reminder stays in the feed; nothing sent', async ({
+    page,
+  }) => {
+    const posts = await open(page);
+    const tick = page.getByRole('button', { name: 'Hide This Reminder' });
+    await tick.click();
+    await expect(page.locator('.sp-bulletin-pinbar')).toHaveCount(0);
+    await expect(page.locator('.sp-bulletin-reminder')).toHaveCount(1);
+    await expect(page.locator('.sp-page-title')).toBeFocused();
     expect(posts).toEqual([]);
   });
 

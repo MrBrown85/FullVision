@@ -331,7 +331,7 @@ SCREENS.push(
     marker: '.sp-bulletin-reminder',
     go: async (p, c) => {
       await bulletinsDemo(p, c);
-      await p.locator('.sp-bulletin-pinbar').click();
+      await p.locator('.sp-bulletin-pinbar-open').click();
       await expect(p.locator('.sp-bulletin-pinbar')).toBeInViewport();
       await expect(p.locator('.sp-bulletin-reminder')).toBeInViewport();
     },

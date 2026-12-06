@@ -77,6 +77,10 @@
   var watcher = null; // StudentSeenWatch's, on the Bulletins tab
   /** @type {{ seen: Record<string, string>, reactions: Record<string, any> }} */
   var demoMemory = { seen: {}, reactions: {} }; // Demo Mode's Seen and reactions: this tab's memory only
+  /* Reminders the student ticked off the bar: hidden from the bar on this device, still in the feed. Nothing
+     is sent (Colin, Dec 5 2026: "use a checkbox or an x"). Demo Mode keeps them in this tab only. */
+  var PINS_KEY = 'fv-s-pins-done';
+  var demoPins = {};
 
   function on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('bulletins');
@@ -138,6 +142,12 @@
   function forgetAll() {
     forget();
     demoMemory = { seen: {}, reactions: {} };
+    demoPins = {};
+    try {
+      localStorage.removeItem(PINS_KEY);
+    } catch (e) {
+      /* storage off: nothing kept */
+    }
     kept = {};
   }
 
@@ -597,6 +607,92 @@
     });
   }
 
+  /* ── The reminder's tick ───────────────────────────────────── */
+
+  function pinsDone() {
+    if (S && S.demo) return demoPins;
+    try {
+      var v = JSON.parse(localStorage.getItem(PINS_KEY) || '{}');
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function keepPinDone(id) {
+    if (S && S.demo) {
+      demoPins[id] = 1;
+      return;
+    }
+    var all = pinsDone();
+    all[id] = 1;
+    // The newest 200 are plenty: an old reminder has unpinned itself long since.
+    var ids = Object.keys(all).slice(-200);
+    try {
+      localStorage.setItem(
+        PINS_KEY,
+        JSON.stringify(
+          ids.reduce(function (o, k) {
+            return ((o[k] = 1), o);
+          }, {}),
+        ),
+      );
+    } catch (e) {
+      /* storage off: hidden until the page is opened again */
+    }
+  }
+
+  /* Ticked: the circle fills, the bar fades away, and the next reminder (or none) is drawn in its place. The
+     feed under it stays where it is on screen. With Reduce Motion it only fades. */
+  function pinDone(el) {
+    if (!showing()) return;
+    var id = (el && el.getAttribute('data-bulletin')) || '';
+    var b = B.list.filter(function (x) {
+      return x.id === id && x.kind === 'reminder' && x.pinned;
+    })[0];
+    if (!b || has(pinsDone(), id)) return;
+    keepPinDone(id);
+    var bar = el.closest ? el.closest('.sp-bulletin-pinbar') : null;
+    var feed = function () {
+      var f = document.querySelector('#app .sp-bulletin-feed');
+      return f && f.getBoundingClientRect ? f.getBoundingClientRect().top : null;
+    };
+    var after = function () {
+      var was = feed();
+      redraw();
+      var now = feed();
+      if (was !== null && now !== null && now !== was && typeof window.scrollBy === 'function')
+        window.scrollBy(0, now - was);
+      var next = /** @type {HTMLElement | null} */ (document.querySelector('#app .sp-bulletin-pinbar-tick'));
+      var title = /** @type {HTMLElement | null} */ (document.querySelector('#app .sp-page-title'));
+      if (next && next.focus) next.focus({ preventScroll: true });
+      else if (title && title.focus) title.focus({ preventScroll: true });
+    };
+    if (!bar) return after();
+    bar.classList.add('sp-bulletin-pinbar-ticked');
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof bar.animate !== 'function') return after();
+    var ran = false;
+    var once = function () {
+      if (ran) return;
+      ran = true;
+      after();
+    };
+    var a = bar.animate(
+      calm
+        ? [{ opacity: 1 }, { opacity: 0 }]
+        : [
+            { opacity: 1, transform: 'scale(1)' },
+            { opacity: 1, transform: 'scale(1)', offset: 0.45 },
+            { opacity: 0, transform: 'scale(0.96)' },
+          ],
+      { duration: calm ? 150 : 380, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+    );
+    a.onfinish = once;
+    a.oncancel = once;
+    setTimeout(once, 700);
+  }
+
   /* ── Reactions ─────────────────────────────────────────────── */
 
   // The group's buttons put right in place, as the student chose.
@@ -852,9 +948,10 @@
   SP.bulletinsOf = function (state) {
     if (!on() || !state || !state.page || !B || B.student !== state.page.student.id || B.state !== 'ok') return null;
     var drawn = B.drawn;
+    var done = pinsDone();
     return {
       list: B.list.map(function (b) {
-        return Object.assign({}, b, { glide: !!drawn && !has(drawn, b.id) });
+        return Object.assign({}, b, { glide: !!drawn && !has(drawn, b.id), pin_done: has(done, b.id) });
       }),
       pictures: B.pictures,
       now: Date.now(),
@@ -880,6 +977,7 @@
     if (!on()) return;
     if (act === 'bulletin-link') return askLink(el);
     if (act === 'bulletin-react') return react(el);
+    if (act === 'bulletin-pin-done') return pinDone(el);
     if (act === 'tab' && showing()) {
       // Bulletins pressed (app.js has drawn it): asked again when what is here is old; opened at the New line.
       if (Date.now() - B.at >= FRESH_MS && !S.demo) read(B.student);

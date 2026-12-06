@@ -69,6 +69,52 @@
   font-weight: 700;
   text-align: left;
 }
+/* The words take a press that brings the reminder into view; the tick at the end hides it from the bar. */
+.sp-view .sp-bulletin-pinbar-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+}
+.sp-view .sp-bulletin-pinbar-tick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #2b1d00;
+}
+.sp-view .sp-bulletin-pinbar-tick-icon circle {
+  fill: rgba(255, 255, 255, 0.35);
+  transition:
+    fill 150ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    stroke 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.sp-view .sp-bulletin-pinbar-tick-icon path {
+  opacity: 0;
+  transition: opacity 150ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* Ticked: the circle fills dark and the check shows white, then the bar fades away (s/bulletins.js). */
+.sp-view .sp-bulletin-pinbar-ticked .sp-bulletin-pinbar-tick-icon circle {
+  fill: #2b1d00;
+}
+.sp-view .sp-bulletin-pinbar-ticked .sp-bulletin-pinbar-tick-icon path {
+  opacity: 1;
+  stroke: #ffd12e;
+}
 .sp-view .sp-bulletin-pinbar-words {
   flex: 1;
   min-width: 0;

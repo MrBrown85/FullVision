@@ -145,12 +145,20 @@
       return b && !b.seen;
     }).length;
   }
-  // The active reminder: the newest one pinned now.
+  /* The reminder on the bar: of those pinned now and not ticked off on this device, the one due soonest
+     (a reminder with no Until date after those with one), the newest of a tie. Ticked, the next one takes
+     its place. */
   function pinnedReminder(list) {
     var on = list.filter(function (b) {
-      return b.kind === 'reminder' && b.pinned;
+      return b.kind === 'reminder' && b.pinned && !b.pin_done;
     });
-    return on.length ? on[on.length - 1] : null;
+    if (!on.length) return null;
+    return on.slice().sort(function (a, b) {
+      var x = a.pinned_until || '9999-12-31';
+      var y = b.pinned_until || '9999-12-31';
+      if (x !== y) return x < y ? -1 : 1;
+      return String(b.posted_at || '') < String(a.posted_at || '') ? -1 : 1;
+    })[0];
   }
   function cssId(id) {
     return String(id).replace(/[^A-Za-z0-9_-]/g, '');
@@ -331,7 +339,13 @@
     return line.slice(0, cut > 20 ? cut : 48).replace(/[\s,.;:]+$/, '') + '…';
   }
 
-  function pinBarHtml(b) {
+  // The tick at the end of the bar: an empty circle that fills with a check when pressed (s/bulletins.css).
+  var TICK =
+    '<svg class="sp-bulletin-pinbar-tick-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+
+  /* The bar: a press on the words brings the reminder into view; the tick hides it from the bar on this
+     device (s/bulletins.js). Preview as Student shows the bar without the tick: it keeps nothing. */
+  function pinBarHtml(b, preview) {
     if (!b) return '';
     var d = dayOf(b.pinned_until);
     var words =
@@ -341,7 +355,8 @@
           .trim(),
       ) || 'Reminder';
     return (
-      '<button type="button" class="sp-bulletin-pinbar" data-act="bulletin-pin" data-bulletin="' +
+      '<div class="sp-bulletin-pinbar">' +
+      '<button type="button" class="sp-bulletin-pinbar-open" data-act="bulletin-pin" data-bulletin="' +
       esc(b.id) +
       '">' +
       PIN +
@@ -349,7 +364,15 @@
       esc(words) +
       '</span>' +
       (d ? '<span class="sp-bulletin-pinbar-until">' + esc('Until ' + DAYS[d.getDay()]) + '</span>' : '') +
-      '</button>'
+      '</button>' +
+      (preview
+        ? ''
+        : '<button type="button" class="sp-bulletin-pinbar-tick" data-act="bulletin-pin-done" data-bulletin="' +
+          esc(b.id) +
+          '" aria-label="Hide This Reminder">' +
+          TICK +
+          '</button>') +
+      '</div>'
     );
   }
 
@@ -450,7 +473,7 @@
     return (
       '<div class="sp-bulletin-tab">' +
       '<h1 class="sp-page-title sp-hidden-title" tabindex="-1">Bulletins</h1>' +
-      pinBarHtml(pinnedReminder(list)) +
+      pinBarHtml(pinnedReminder(list), !!(model && model.preview)) +
       '<div class="sp-bulletin-feed">' +
       feed +
       '</div></div>'
