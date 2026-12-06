@@ -151,11 +151,11 @@ test.describe('phone', () => {
     const pill = page.locator('.m-screen .m-tabbar-demo');
     await expect(pill).toHaveCount(1);
     await expect(pill).toBeVisible();
-    // It is at the left of the bar, before the class name.
+    // The class name at the left, as on the student page's header, and the pill right after it.
     const bar = await page.locator('.m-tabbar-inner').first().boundingBox();
     const p = await pill.boundingBox();
     const name = await page.locator('.m-screen .m-tabbar-class').first().boundingBox();
-    expect(p.x).toBeLessThan(name.x);
+    expect(name.x).toBeLessThan(p.x);
     expect(p.x + p.width).toBeLessThanOrEqual(bar.x + bar.width);
 
     for (const tab of ['observe', 'grade', 'students']) {

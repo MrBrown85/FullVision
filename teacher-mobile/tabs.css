@@ -3,21 +3,21 @@
    Colours and sizes come from the tokens in teacher/styles.css. */
 
 /* ── The top bar ──────────────────────────────────────────────
-   The Demo pill at the left (Demo Mode only), the class's name and a chevron
-   in the middle (a tap lists the classes), the sync dot and ⋯ at the right.
+   As the student page's header (s/page-view.css .sp-head): the class's name
+   at the left, its words 18 px in, with a chevron (a tap lists the classes),
+   the Demo pill after it (Demo Mode only), the sync dot and ⋯ at the right.
    Every control is 44 px to a finger; the Demo pill is drawn 26 px tall in
    transparent bands that take the taps. */
 .m-tabbar-inner {
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  display: flex;
   align-items: center;
+  gap: 4px;
   height: 44px;
-  padding: 0 6px;
+  padding: 0 6px 0 10px;
 }
 .m-tabbar-demo {
-  justify-self: start;
+  flex: none;
   height: 44px;
-  margin-left: 6px;
   padding: 0 9px;
   border: 0;
   border-block: 9px solid transparent;
@@ -32,11 +32,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 .m-tabbar-class {
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  max-width: 100%;
   height: 44px;
   margin: 0;
   padding: 0 8px;
@@ -63,7 +63,8 @@ button.m-tabbar-class {
   text-overflow: ellipsis;
 }
 .m-tabbar-right {
-  justify-self: end;
+  flex: none;
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 4px;

@@ -446,6 +446,7 @@
   function _switchTab(tab) {
     if (tab === _activeTab) return;
     MGradeLook.flush(); // a return held for Undo goes now
+    var slide = MTabSlide.take(_activeTab, tab); // the page leaving, before the new tab is drawn
     _tabState[_activeTab] = _captureTabState();
     _activeTab = tab;
     _gradeReturnSid = null;
@@ -454,19 +455,7 @@
     _renderTab(tab);
     _restoreTabState(_tabState[tab]);
     _tabState[tab] = null;
-
-    // The tab fades in rather than cutting.
-    var root = /** @type {HTMLElement} */ (document.querySelector('#m-nav-stack .m-screen'));
-    if (root) {
-      root.classList.add('m-tab-enter');
-      requestAnimationFrame(function () {
-        root.classList.add('m-tab-enter-active');
-        root.classList.remove('m-tab-enter');
-        setTimeout(function () {
-          root.classList.remove('m-tab-enter-active');
-        }, 220);
-      });
-    }
+    MTabSlide.play(slide); // the page slides the way the tab lies in the bar (tab-slide.js)
   }
 
   // The active tab, drawn again from the data, in the same place.

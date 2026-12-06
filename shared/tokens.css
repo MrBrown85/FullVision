@@ -79,7 +79,7 @@
   /* The second button beside a filled one: blue-tinted (docs/design.md),
      its words 5.4:1 on the tint over white. Both apps use it. */
   --btn-tint: rgba(0, 122, 255, 0.12);
-  --btn-tint-text: #0058d0;
+  --btn-tint-text: #0052c4; /* 4.5:1 or more on the tint over a grey page */
   --late: #ff9500;
   /* The Demo Mode pill: amber, dark text. */
   --demo-pill-bg: #ffe2b8;

@@ -94,10 +94,11 @@ body.fv-switching-course::after {
    teacher app tray"). It floats 12px in from the sides and lifted clear of
    the Home bar, and the content runs under it. This brings back the blur
    that speed P8 took off for old phones. --m-tab-space is what the content
-   leaves clear at the bottom for it. */
+   leaves clear at the bottom for it: the bar's 58px (48 px tabs, 4 px
+   padding and a 1 px rim, top and bottom) and its gap. */
 body.mobile-mode {
   --m-tab-gap: max(8px, calc(env(safe-area-inset-bottom, 0px) - 8px));
-  --m-tab-space: calc(56px + var(--m-tab-gap));
+  --m-tab-space: calc(58px + var(--m-tab-gap));
   /* The same, measured from the page's bottom, which runs on under Safari's
      toolbar: what a screen's own content leaves clear. */
   --m-tab-under: calc(var(--m-tab-space) + 100lvh - 100svh);
@@ -249,7 +250,9 @@ body.mobile-mode {
       rgba(255, 255, 255, 0.15) 100%
     );
   }
+  /* The lit tab's blue, lighter on the grey lens: 5.4:1 (the link blue is 4.0:1 there). */
   #m-tab-bar .m-tab-active {
+    color: #8ac4ff;
     background: rgba(255, 255, 255, 0.12);
     box-shadow:
       0 1px 3px rgba(0, 0, 0, 0.3),
@@ -375,12 +378,19 @@ body.mobile-mode {
 }
 
 /* A tab switch fades the new tab in. */
-.m-screen.m-tab-enter {
-  opacity: 0;
+/* A tab change: copies of the page leaving and the page coming slide over the real one (tab-slide.js), under the
+   tab bar; the top bar's copy stays still over them. */
+.m-tab-ghosts {
+  position: fixed;
+  z-index: var(--z-navbar);
+  overflow: hidden;
+  pointer-events: none;
 }
-.m-screen.m-tab-enter-active {
-  opacity: 1;
-  transition: opacity 0.18s ease-out;
+.m-tab-ghost-bar {
+  position: absolute !important;
+  top: 0;
+  left: 0;
+  right: 0;
 }
 
 /* Reduce Motion: nothing slides. A pushed screen fades in over the one it covers, a screen going back fades out,
@@ -430,9 +440,9 @@ body.mobile-mode {
    content, which scrolls on under it, blurred. Opened from the Home Screen
    the page runs up under the clock (index.html, black-translucent) and the
    glass runs up with it. --m-nav-space is the bar's height, which the
-   content leaves clear at its top. */
+   content leaves clear at its top: 44 px and its half-point edge. */
 body.mobile-mode {
-  --m-nav-space: calc(44px + env(safe-area-inset-top, 0px));
+  --m-nav-space: calc(44.5px + env(safe-area-inset-top, 0px));
 }
 .m-nav-bar {
   position: sticky;
@@ -1520,6 +1530,12 @@ body.mobile-mode .m-sheet-handle {
     color 0.2s,
     box-shadow 0.2s;
 }
+/* In dark mode --text-3 is the dimmer grey: the words stay 4.5:1 on the track. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.fv-light) .m-seg-btn:not(.m-seg-active) {
+    color: var(--text-2);
+  }
+}
 .m-seg-btn.m-seg-active {
   background: var(--seg-thumb);
   color: var(--text);
@@ -2437,6 +2453,7 @@ body.mobile-mode .m-sheet-handle {
 }
 .m-sweep-panel {
   margin: 16px 16px 0;
+  scroll-margin-top: 8px;
   padding: 16px;
   border-radius: 14px;
   background: var(--surface);
