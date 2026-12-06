@@ -101,6 +101,36 @@ window.SegGlide = (function () {
     });
   }
 
+  /** While the copy slides, no button's own fade runs on its colour, background or shadow: the pill left behind
+   * would fade out under the copy, and the new lit one would read as clear at the start of its fade-in, so the copy
+   * took that clear colour and nothing showed slide, then the pill popped in at the end (Colin, Dec 6 2026: "they
+   * both slide and flash"). Its other moves (a press's dip) keep theirs. _settle gives the buttons their own back.
+   * @param {HTMLElement} b */
+  function _still(b) {
+    const cs = getComputedStyle(b);
+    const at = (/** @type {string} */ list, /** @type {number} */ i) => {
+      const all = list.split(/,(?![^(]*\))/);
+      return all[i % all.length].trim();
+    };
+    const keep = cs.transitionProperty
+      .split(',')
+      .map((p, i) => [
+        p.trim(),
+        at(cs.transitionDuration, i),
+        at(cs.transitionTimingFunction, i),
+        at(cs.transitionDelay, i),
+      ])
+      .filter(t => !/^(all|color|background|background-color|box-shadow)$/.test(t[0]));
+    b.style.transition = keep.length ? keep.map(t => t.join(' ')).join(', ') : 'none';
+  }
+
+  /** The lit button's own look, once every button in the slider is still (_still): its colours as they end, not as a
+   * fade begins. @param {HTMLElement} track @param {HTMLElement} on */
+  function _litStyle(track, on) {
+    _buttons(track).forEach(_still);
+    return getComputedStyle(on);
+  }
+
   /** The lit pill slides from `from` to `to` (rects in the window).
    * @param {HTMLElement} track @param {{ left: number, width: number }} from
    * @param {DOMRect} to @param {number} [ms] */
@@ -110,7 +140,7 @@ window.SegGlide = (function () {
     if (!on) return;
     var t = /** @type {any} */ (track);
     if (t._fvGlide) t._fvGlide.remove();
-    var cs = getComputedStyle(on);
+    var cs = _litStyle(track, on);
     var box = track.getBoundingClientRect();
     var glide = document.createElement('span');
     glide.className = 'seg-glide';
