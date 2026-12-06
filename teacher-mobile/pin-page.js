@@ -39,18 +39,18 @@
      lifts and fits .m-sheet by them, and the field being typed in is brought
      into sight inside the sheet. */
   function _sheetOverKeyboard() {
-    var vv = window.visualViewport;
+    const vv = window.visualViewport;
     if (!vv) return;
-    var view = vv;
-    var root = document.documentElement;
-    var raf = 0;
+    const view = vv;
+    const root = document.documentElement;
+    let raf = 0;
     function measure() {
       raf = 0;
-      var kb = Math.max(0, Math.round(root.clientHeight - (view.offsetTop + view.height)));
+      const kb = Math.max(0, Math.round(root.clientHeight - (view.offsetTop + view.height)));
       root.style.setProperty('--m-kb', kb + 'px');
       root.style.setProperty('--m-vvh', Math.round(view.height) + 'px');
       root.classList.toggle('m-kb-up', kb > 80);
-      var a = document.activeElement;
+      const a = document.activeElement;
       if (kb > 80 && a instanceof HTMLElement && a.closest('.m-sheet')) a.scrollIntoView({ block: 'nearest' });
     }
     function later() {
