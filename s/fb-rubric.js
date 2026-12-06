@@ -304,7 +304,9 @@
       );
     };
     return (
-      '<div class="sp-segments sp-fbr-switch" role="group" aria-label="Your Work or Your Rubric">' +
+      '<div class="sp-segments sp-fbr-switch" data-piece="' +
+      esc(p.id) +
+      '" role="group" aria-label="Your Work or Your Rubric">' +
       btn(work, 'work', PAGE_ICON, 'Your Work') +
       btn(!work, 'fb-rubric', GRID_ICON, 'Your Rubric') +
       '</div>'
@@ -354,7 +356,24 @@
     return { ui: next, focus: '#sp-fb-title', work: next.work || '' };
   }
 
+  /* Your Work's pages came in (s/feedback.js): drawn again with the focus where it was when Your Work is a half
+     of Your Feedback (or always, `keep`: the writing sent with it came in), or on See Your Work's title when it is a
+     screen of its own. */
+  /** @param {string} id @param {boolean} [keep] */
+  function paintWork(id, keep) {
+    const inline = document.querySelector('.sp-fbr-switch[data-piece="' + id + '"]');
+    if (!inline && !keep) return StudentPage.paint('#sp-work-title');
+    const el = /** @type {HTMLElement | null} */ (document.activeElement);
+    const attr = (/** @type {string} */ n) => (el && el.getAttribute && el.getAttribute(n)) || '';
+    const same = ['data-act', 'data-piece', 'data-note', 'data-key', 'data-page']
+      .filter(attr)
+      .map(n => '[' + n + '="' + attr(n).replace(/["\\]/g, '') + '"]')
+      .join('');
+    StudentPage.paint(el && el.id ? '#' + el.id : same);
+  }
+
   /** @type {any} */ (window).FbRubric = {
+    paintWork: paintWork,
     workOpened: workOpened,
     feedbackOpened: feedbackOpened,
     html: html,

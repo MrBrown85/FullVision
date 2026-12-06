@@ -1032,7 +1032,7 @@
     var mine = asked;
     var student = S.page.student.id;
     S.workPages = { id: id, state: 'loading', pages: [], asked: mine };
-    StudentPage.paint('#sp-work-title');
+    FbRubric.paintWork(id);
     var body = { enrollment_id: student, assessment_id: id };
     // The group's pages for a piece sent as One per Group (S12-W1); the student's own for any other.
     var links = !S.demo && groupPiece(S, id) ? 'group-links' : 'file-links';
@@ -1050,7 +1050,7 @@
         Array.isArray(marks.files);
       if (!ok) {
         S.workPages = { id: id, state: 'failed', pages: [], asked: mine };
-        return StudentPage.paint('#sp-work-title');
+        return FbRubric.paintWork(id);
       }
       var want = pagesFrom(links, marks);
       return StudentPage.whileCurrent(picturesOf(want)).then(function (pages) {
@@ -1060,7 +1060,7 @@
           want.length && !pages.length
             ? { id: id, state: 'failed', pages: [], asked: mine }
             : { id: id, state: 'ready', pages: pages, asked: mine };
-        StudentPage.paint('#sp-work-title');
+        FbRubric.paintWork(id);
       });
     });
   }

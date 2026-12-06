@@ -53,7 +53,7 @@
   /** @param {any} row */
   function saidHtml(row) {
     let whose = window.RowOwner ? RowOwner.lineHtml(row) : '';
-    if (!row.comment && !row.own) return '';
+    if (!row.comment && !row.own) return whose;
     return (
       whose +
       (row.comment ? '<p class="sp-fbr-note">' + esc(row.comment) + '</p>' : '') +
