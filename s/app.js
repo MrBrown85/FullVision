@@ -306,9 +306,9 @@
     if (state.data.check === 'password')
       return 'This is Demo Mode. The password on the sample card is ' + DEMO.password + '.';
     return (
-      'This is Demo Mode. Cece’s birthday is ' +
+      'This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, ' +
       fmtDate(demoBirthday(), { month: 'long', day: 'numeric', year: 'numeric' }) +
-      ' and her student number is ' +
+      ', or her student number, ' +
       DEMO.number +
       '.'
     );
@@ -1124,14 +1124,17 @@
     };
   }
 
-  /* Five wrong tries lock the card, as the server does. From the start
+  /* Nothing typed goes in: Demo Mode skips the check. Five wrong tries
+     lock the card, as the server does. From the start
      screen a right answer starts a new session; Add Another Card (`add`)
      joins the one sent and gives back no new token. */
   function demoVerify(body, add) {
     var right =
       pageState.demo.check === 'password'
         ? body.password === DEMO.password
-        : body.birthday === demoBirthday() || body.student_number === DEMO.number;
+        : (!body.birthday && !body.student_number) ||
+          body.birthday === demoBirthday() ||
+          body.student_number === DEMO.number;
     if (right) {
       var cls = add ? demoSecondClass() : demoClass();
       var e = cls.student.enrollment_id;

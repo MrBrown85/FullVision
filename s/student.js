@@ -1002,7 +1002,8 @@ var StudentPage = (function () {
       if (m && dd && y) ident.birthday = y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
       if (typed) ident.student_number = typed;
       if (typed && S.data.also_password && typed.length <= 16) ident.password = typed;
-      if (!some && !typed) {
+      // Demo Mode's sample card goes in with nothing typed (app.js, demoVerify).
+      if (!some && !typed && !(card && S.demo)) {
         S.message = 'Choose your birthday or type your student number.';
         paint(back);
         return Promise.resolve();
