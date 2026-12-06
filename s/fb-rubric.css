@@ -33,21 +33,23 @@
     inset 4px 0 0 #7e22ce,
     var(--sp-shadow);
 }
+/* The name and the level side by side; when a long name and a wide font do not fit, the level drops under the
+   name rather than breaking a word of it. */
 .sp-view .sp-fbr-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 4px 10px;
   padding: 14px 16px 8px;
 }
 .sp-view .sp-fbr-name {
-  flex: 1;
-  min-width: 0;
+  flex: 1 1 auto;
   margin: 0;
   font-size: 17px;
   font-weight: 700;
   line-height: 1.3;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .sp-view .sp-fbr-corner {
   display: flex;
@@ -55,7 +57,7 @@
   align-items: flex-end;
   gap: 3px;
   flex: none;
-  max-width: 50%;
+  margin-left: auto;
   text-align: right;
 }
 .sp-view .sp-fbr-given {
