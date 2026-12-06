@@ -1692,7 +1692,6 @@ window.StudentPageView = (function () {
             lvClass(st.level) +
             (on ? ' sp-ml-step-on' : '') +
             '">' +
-            (on ? '<span class="sp-ml-you">You</span>' : '') +
             '<span class="sp-ml-bar' +
             (st.level <= at ? ' sp-ml-bar-on' : '') +
             '"></span>' +

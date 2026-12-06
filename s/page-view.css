@@ -1300,7 +1300,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 
 /* The ladder: four rising steps, those reached in the student's level's
-   colour, You outlined. */
+   colour, theirs outlined; no You tag, they know (Colin, Dec 5 2026). */
 .sp-view .sp-ml-ladder {
   display: grid;
   grid-template-columns: repeat(4, 24px);
@@ -1353,15 +1353,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   box-shadow:
     0 0 0 2px var(--sp-card),
     0 0 0 4px var(--sp-ml-at);
-}
-.sp-view .sp-ml-you {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--sp-text);
-  color: var(--sp-card);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
 }
 .sp-view .sp-ml-ladder-named {
   grid-template-columns: repeat(4, 1fr);

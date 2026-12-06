@@ -44,42 +44,45 @@
   min-width: 0;
 }
 
-/* The active reminder: a glass bar under the header, of a piece with it;
-   the pin and the date in amber. */
+/* The active reminder: a solid amber card held under the header, as bright
+   as the assignment bands, so no student scrolls past it (Colin, Dec 5 2026). */
 .sp-view .sp-bulletin-pinbar {
   position: sticky;
-  top: var(--sp-bulletin-under, 69px);
+  top: calc(var(--sp-bulletin-under, 69px) + 6px);
   z-index: 1;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   width: auto;
-  min-height: 44px;
-  margin: -16px -16px 0;
-  padding: 0 16px;
+  min-height: 52px;
+  margin: -6px -4px 0;
+  padding: 0 14px;
   border: 0;
-  border-bottom: 0.5px solid rgba(0, 0, 0, 0.12);
-  background: rgba(255, 255, 255, 0.72);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  color: var(--sp-text);
-  font-size: 14px;
-  font-weight: 600;
+  border-radius: 16px;
+  background: #ffc400;
+  box-shadow: 0 6px 18px rgba(120, 80, 0, 0.28);
+  color: #2b1d00;
+  font-size: 15px;
+  font-weight: 700;
   text-align: left;
 }
 .sp-view .sp-bulletin-pinbar-words {
   flex: 1;
   min-width: 0;
-  padding: 6px 0;
+  padding: 8px 0;
   overflow-wrap: break-word;
 }
 .sp-view .sp-bulletin-pinbar-until {
   flex: none;
-  color: #8a4b00;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(43, 29, 0, 0.12);
+  font-size: 13px;
 }
 .sp-view .sp-bulletin-pin-icon {
   flex: none;
-  color: #c27a00;
+  width: 20px;
+  height: 20px;
 }
 
 .sp-view .sp-bulletin-feed {
@@ -174,6 +177,10 @@
 }
 .sp-view .sp-bulletin-kind-reminder {
   color: #8a4b00;
+}
+/* A reminder's bubble in the feed: pale amber, the pinned card's colour. */
+.sp-view .sp-bulletin-reminder {
+  background: #fff1c2;
 }
 .sp-view .sp-bulletin-words {
   margin: 0;
