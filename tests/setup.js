@@ -341,6 +341,7 @@ load('s/page-view.js');
 // A handout's pages on a card still to do, to swipe through.
 load('s/page-carousel.js');
 // Bulletins on the student's page, as teacher/app.html loads it for Preview as Student (B1d).
+load('s/bulletins-tabs.js');
 load('s/bulletins-view.js');
 // The recording cards' dates, states and comment marks (student page, slice A4).
 load('s/rec-card-model.js');

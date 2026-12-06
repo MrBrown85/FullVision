@@ -43,6 +43,11 @@ async function signIn(page) {
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
+  await toComingUp(page);
+}
+
+// Coming Up on Assignments, where the recording piece is.
+async function toComingUp(page) {
   await page.locator('.sp-tab[data-tab="assignments"]').locator('visible=true').first().click();
   await page.getByRole('button', { name: /Coming Up/ }).click();
 }
@@ -207,8 +212,9 @@ test('a page killed mid-recording opens again on Recording Stopped, at the lengt
   const errors = await start(page);
   await recordFor(page, 10);
   const at = await seconds(page);
+  // A refresh keeps the sample signed in until Log Out (Colin, Dec 5 2026).
   await page.reload();
-  await signIn(page);
+  await toComingUp(page);
   await openPiece(page);
   const back = await stoppedAt(page);
   // Pieces are kept every 3 seconds: at most the last few are lost.

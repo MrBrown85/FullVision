@@ -84,9 +84,9 @@ test.describe('the student page moves (phone)', () => {
     await expect(page.locator('.sp-ml-work')).toBeVisible();
     // The copy of Assignments is in no locator's reach while it slides away.
     await expect(page.locator('.sp-deck')).toHaveCount(0);
-    expect(await moving(page)).toEqual(expect.arrayContaining(['main.sp-page']));
-    // The bar along the bottom has no pill to glide.
-    await expect(page.locator('.sp-tabs-bottom .seg-glide')).toHaveCount(0);
+    // The lit pill in the bar along the bottom glides with it (docs/decisions/2026-12-05-tab-bar-glide.md).
+    expect(await moving(page)).toEqual(expect.arrayContaining(['main.sp-page', 'span.seg-glide']));
+    await expect(page.locator('.sp-tabs-bottom .seg-glide')).toHaveCount(1);
     await settled(page);
     expect(await page.locator('.sp-view > main').evaluate(el => el.style.transform)).toBe('');
     // A row on the new page takes a tap.

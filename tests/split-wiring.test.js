@@ -43,11 +43,16 @@ function walk(node, visit, parents = []) {
   }
 }
 
-/* `window.Name = (function () { … })();`, with or without a cast around window. */
+/* `window.Name = (function () { … })();`, with or without a cast around window; or a page file's own
+   `(function () { … })();` (s/app.js, s/bulletins.js), which hands to its pieces and is none itself. */
 function closuresOf(ast) {
   const out = [];
   for (const st of ast.body) {
     const e = st.type === 'ExpressionStatement' ? st.expression : null;
+    if (e && e.type === 'CallExpression' && e.callee.type === 'FunctionExpression') {
+      out.push({ global: null, fn: e.callee });
+      continue;
+    }
     if (!e || e.type !== 'AssignmentExpression' || e.left.type !== 'MemberExpression') continue;
     const call = e.right;
     if (call.type !== 'CallExpression' || call.callee.type !== 'FunctionExpression') continue;
@@ -106,7 +111,7 @@ function check(sources) {
     for (const c of p.closures) {
       const configure = c.fn.body.body.find(st => st.type === 'FunctionDeclaration' && st.id.name === 'configure');
       const names = configure && received(configure);
-      if (!names) continue;
+      if (!names || !c.global) continue;
       const scope = p.manager.acquire(c.fn);
       const breaches = [];
       for (const name of names) {

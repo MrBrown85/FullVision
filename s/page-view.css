@@ -60,10 +60,20 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 12px 10px 12px 18px;
-  background: var(--sp-card);
+  padding: 2px 6px 2px 18px;
+  /* Glass: the page shows through, blurred, as it scrolls under. */
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   border: 0;
-  border-bottom: 1px solid var(--sp-line);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.12);
+}
+/* Opened from the Home Screen the page runs up under the clock
+   (index.html, black-translucent): the header's glass runs up with it. */
+@media (display-mode: standalone) {
+  .sp-view .sp-head {
+    padding-top: calc(2px + env(safe-area-inset-top));
+  }
 }
 /* The class's name and block: plain text, so a student in two classes
    always sees which one this is. Switch Class is in Settings. */
@@ -109,10 +119,8 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-pill {
   flex: none;
   font-size: 13px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--sp-fill);
   color: #58585d;
+  font-weight: 500;
 }
 .sp-view .sp-head-gap {
   flex: 1;
@@ -359,54 +367,40 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-flag {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--sp-fill);
+  font-size: 13px;
+  font-weight: 600;
   color: #3a3a3c;
 }
 .sp-view .sp-flag-due {
-  background: #fff1db;
   color: #8a4b00;
 }
 .sp-view .sp-flag-missing {
-  background: #fde8d7;
   color: #8a3b00;
 }
 .sp-view .sp-flag-back {
-  background: var(--sp-green-soft);
   color: var(--sp-green);
 }
 .sp-view .sp-flag-new {
-  background: rgba(0, 122, 255, 0.1);
   color: #0058d0;
 }
 
 .sp-view .sp-level {
   flex: none;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--sp-fill);
+  font-size: 13px;
+  font-weight: 600;
   color: var(--sp-text);
   font-variant-numeric: tabular-nums;
 }
 .sp-view .sp-lv-1 {
-  background: #fde2e1;
   color: #8a1c1c;
 }
 .sp-view .sp-lv-2 {
-  background: #fef3c7;
   color: #92400e;
 }
 .sp-view .sp-lv-3 {
-  background: var(--sp-green-soft);
   color: var(--sp-green);
 }
 .sp-view .sp-lv-4 {
-  background: #dbeafe;
   color: #1e40af;
 }
 
@@ -820,14 +814,14 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-fb-you .sp-fb-whole-words {
   color: var(--sp-text);
 }
+/* "You" is for a screen reader only: the outline shows it (Colin, Dec 5 2026). */
 .sp-view .sp-fb-you-tag {
-  display: inline-block;
-  padding: 0 7px;
-  border-radius: 8px;
-  background: var(--sp-text);
-  color: #fff;
-  font-size: 12px;
-  line-height: 18px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* On a phone, Your Feedback is a screen of its own: no class header, no
@@ -853,7 +847,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 0 16px;
+  padding: 0;
 }
 .sp-view .sp-form-card {
   display: flex;
@@ -862,11 +856,28 @@ html.sp-size-larger .sp-view .sp-head-class {
   gap: 10px;
   padding: 16px;
   background: var(--sp-card);
-  border-radius: 18px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  border-radius: 20px;
+  box-shadow: var(--sp-shadow);
 }
 .sp-view .sp-form-card .sp-btn-big {
   align-self: stretch;
+}
+/* One strong button on the screen: the first open reflection's Start is
+   filled, the rest are tinted. */
+.sp-view .sp-forms-phone .sp-form-card ~ .sp-form-card .sp-btn-primary {
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+}
+/* The tab bar already says Reflect. */
+@container sp-view (max-width: 759px) {
+  .sp-view .sp-page-title:has(+ .sp-forms) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    margin: 0;
+  }
 }
 .sp-view .sp-form-title {
   margin: 0;
@@ -908,7 +919,6 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 
 .sp-view .sp-flag-updated {
-  background: #dbeafe;
   color: #1e40af;
 }
 .sp-view .sp-was-wrap {
@@ -947,13 +957,24 @@ html.sp-size-larger .sp-view .sp-head-class {
    Chromebook instead. */
 .sp-view .sp-tabs {
   position: sticky;
-  bottom: 0;
+  /* Stuck, a sticky bar ignores its margin: lift it clear of the Home bar
+     itself, about where iOS 26 floats its own tab bar (opened from the Home
+     Screen the inset is 34px; in Safari, 0). */
+  bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px));
   z-index: 3;
   display: flex;
-  margin: 0;
-  background: var(--sp-card);
-  border-top: 1px solid rgba(0, 0, 0, 0.09);
-  padding: 6px 0 calc(16px + env(safe-area-inset-bottom));
+  /* A floating glass bar, as iOS 26 draws its tab bar. */
+  margin: 0 12px max(8px, calc(env(safe-area-inset-bottom) - 8px));
+  padding: 4px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 .sp-view .sp-tabs-top {
   display: none;
@@ -977,6 +998,84 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-tab-on {
   color: var(--sp-blue-text);
   font-weight: 600;
+}
+.sp-view .sp-tabs-bottom .sp-tab {
+  border-radius: 26px;
+}
+/* The lit tab's icon is filled, as iOS draws it: each icon's first shape
+   is its body (s/page-view.js TABS), the rest its lines, drawn white. */
+.sp-view .sp-tab-on .sp-tab-icon > :first-child {
+  fill: currentColor;
+}
+.sp-view .sp-tab-on .sp-tab-icon > :not(:first-child) {
+  stroke: #fff;
+}
+
+/* Liquid Glass, adapted from kube's SVG demo for Safari: its refraction
+   (backdrop-filter: url(#svg)) does not run in Safari, so every iPhone and
+   iPad would miss it (kube.io/blog/liquid-glass-css-svg: Chrome only).
+   Kept: the specular rim, a 1.5px edge lit from −60° on two opposite corners, drawn as a masked gradient ring; a stronger
+   saturate in the blur; the lit tab as a lens that swells when pressed. */
+.sp-view .sp-tabs-bottom {
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+}
+.sp-view .sp-tabs-bottom::before,
+.sp-view .sp-tabs-bottom .sp-tab-on::before,
+.sp-view .sp-tabs-bottom .seg-glide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.55) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.sp-view .sp-tabs-bottom .sp-tab-on {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    inset 0 -6px 12px rgba(0, 102, 204, 0.06);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.sp-view .sp-tabs-bottom .sp-tab:active {
+  transform: scale(1.08);
+}
+/* Turning the tab, the lit pill glides to it (s/motion.js, shared/seg-glide.js): while its copy slides, with
+   the same rim, the real pill is hidden. */
+.sp-view .sp-tabs-bottom.seg-gliding > .sp-tab-on {
+  background: transparent;
+  box-shadow: none;
+}
+.sp-view .sp-tabs-bottom.seg-gliding > .sp-tab-on::before {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-view .sp-tabs-bottom .sp-tab:active {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sp-view .sp-head,
+  .sp-view .sp-tabs-bottom {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @container sp-view (min-width: 760px) {
@@ -1159,9 +1258,19 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-ml-card-title {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--sp-text-2);
+  color: var(--sp-text);
+}
+/* A result on My Learning: the word in its level's colour, in one column
+   that lines up down the list, not a pastel capsule sized to its text. */
+.sp-view .sp-ml-rows .sp-level {
+  min-width: 96px;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
 }
 .sp-view .sp-ml-icon {
   flex: none;
@@ -1189,9 +1298,9 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-ml-period {
   margin: 0;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--sp-text-2);
+  color: var(--sp-text);
 }
 .sp-view .sp-ml-overall-row {
   display: flex;
@@ -1265,7 +1374,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 
 /* The ladder: four rising steps, those reached in the student's level's
-   colour, You outlined. */
+   colour, theirs outlined; no You tag, they know (Colin, Dec 5 2026). */
 .sp-view .sp-ml-ladder {
   display: grid;
   grid-template-columns: repeat(4, 24px);
@@ -1318,15 +1427,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   box-shadow:
     0 0 0 2px var(--sp-card),
     0 0 0 4px var(--sp-ml-at);
-}
-.sp-view .sp-ml-you {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--sp-text);
-  color: var(--sp-card);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
 }
 .sp-view .sp-ml-ladder-named {
   grid-template-columns: repeat(4, 1fr);
@@ -1438,7 +1538,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: var(--sp-blue);
 }
 .sp-view .sp-flag-sent {
-  background: rgba(0, 122, 255, 0.1);
   color: var(--sp-blue-text);
 }
 .sp-view .sp-send-closed-line,
@@ -1862,7 +1961,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: #c2410c;
 }
 .sp-view .sp-flag-revise {
-  background: #ffedd5;
   color: #9a3412;
 }
 
@@ -2023,7 +2121,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: block;
 }
 .sp-view .sp-flag-closed {
-  background: var(--sp-fill);
   color: #3a3a3c;
 }
 
@@ -2086,7 +2183,6 @@ html.sp-size-larger .sp-view .sp-head-class {
 
 /* Needs Revision: the teacher's words in a blue-tinted block; Revise By is the amber pill under the title. */
 .sp-view .sp-flag-revise {
-  background: #fff1db;
   color: #8a4b00;
 }
 .sp-view .sp-revise {
@@ -2129,11 +2225,9 @@ html.sp-size-larger .sp-view .sp-head-class {
 /* A list's heading: Reflections' Open Now, Done and Coming Up. */
 .sp-view .sp-list-head {
   margin: 14px 4px 6px;
-  font-size: 12px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--sp-text-2);
+  color: var(--sp-text);
 }
 .sp-view .sp-list + .sp-list {
   margin-top: 12px;
@@ -2348,13 +2442,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   align-items: center;
   column-gap: 6px;
   row-gap: 2px;
-  min-height: 34px;
+  min-height: 38px;
   margin: -14px -16px 0;
-  padding: 7px 16px;
+  padding: 8px 16px;
   border-radius: 16px 16px 0 0;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.3;
+  color: #fff;
 }
 .sp-view .sp-band .sp-flag {
   gap: 6px;
@@ -2367,41 +2462,37 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-band-when {
   margin-left: auto;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
+/* Every band is solid and bright, so a student scrolling past sees it
+   (Colin, Dec 5 2026). White words pass 4.5:1 on each; Due Soon is the
+   one yellow, with dark words. */
 .sp-view .sp-band-later {
-  background: #e8f0fe;
-  color: #1a56b8;
+  background: #0066cc;
 }
 .sp-view .sp-band-due {
-  background: #fff1db;
-  color: #8a4b00;
+  background: #ffc400;
+  color: #2b1d00;
 }
 .sp-view .sp-band-waiting,
 .sp-view .sp-band-closed {
-  background: #ececf0;
-  color: #3a3a3c;
+  background: #636366;
 }
 .sp-view .sp-band-missing {
   background: #c62828;
-  color: #fff;
 }
 .sp-view .sp-band-revise {
-  background: #f1e8ff;
-  color: #6b21a8;
+  background: #7e22ce;
 }
 .sp-view .sp-band-sent,
 .sp-view .sp-band-updated {
-  background: #e6f0ff;
-  color: #0058d0;
+  background: #0e7490;
 }
 .sp-view .sp-band-back {
-  background: #dcfce7;
-  color: #166534;
+  background: #15803d;
 }
 .sp-view .sp-flag-late {
-  background: #fde2e1;
   color: #9b1c1c;
 }
 .sp-view .sp-rubric-link {
@@ -2427,11 +2518,9 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: #007aff;
 }
 .sp-view .sp-lv-0 {
-  background: var(--sp-fill);
   color: #3a3a3c;
 }
 .sp-view .sp-lv-missing {
-  background: #fde2e1;
   color: #9b1c1c;
 }
 .sp-view .sp-ml {
@@ -2852,7 +2941,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   .sp-view .sp-set,
   .sp-view .sp-logout {
     top: 58px;
-    right: 10px;
+    /* Its right edge at the gear's: the header's right padding (.sp-head). */
+    right: 6px;
     bottom: auto;
     left: auto;
     width: 340px;

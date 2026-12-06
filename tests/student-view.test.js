@@ -1191,11 +1191,11 @@ describe.each(STYLES)('a %s class: Preview as Student and the real page draw the
 describe('the parts the server now sends, drawn (S4-W1)', () => {
   beforeEach(() => seed('letter'));
 
-  it('no teacher’s name anywhere, from Preview or from a reply that carries one (Colin’s ruling 112)', () => {
+  it('no teacher’s name outside Bulletins, from Preview or from a reply that carries one (was ruling 112; Bulletins names the teacher, Dec 5 2026)', () => {
     // The teacher has a name on this device (displayName is TEACHER).
     expect(StudentView.reply(CID, S1).course).not.toHaveProperty('teacher_name');
     const { view } = StudentView.fromCache(CID, S1);
-    expect(view.course).not.toHaveProperty('teacherName');
+    expect(view.course.teacherName).toBe(''); // Preview's reply carries no name
     UIS.forEach(ui => expect(StudentPageView.html(view, ui)).not.toContain('Colin'));
     // A reply that carries teacher_name, as the database may send it: the
     // phone draws exactly what it draws without it, and never the name.

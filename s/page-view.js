@@ -80,8 +80,8 @@ window.StudentPageView = (function () {
     return /^[A-Za-z0-9]{1,2}$/.test(b) ? 'Block ' + b.toUpperCase() : b;
   }
 
-  /* The page never names the teacher (Colin's ruling 112, "Leave the
-     name off."): it says "your teacher". */
+  /* Only Bulletins names the teacher (Dec 5 2026; was ruling 112, "Leave
+     the name off."): elsewhere it says "your teacher". */
 
   /* ── One row ───────────────────────────────────────────────── */
 
@@ -1554,7 +1554,7 @@ window.StudentPageView = (function () {
   }
 
   /* The Whole Rubric: every criterion with each of its levels, the level
-     given marked "You". A Single-Point Rubric has only its goal. */
+     given outlined. A Single-Point Rubric has only its goal. */
   function wholeHtml(view, p) {
     var cards = StudentRubric.cards(p);
     var back = hasFeedback(p) ? 'Your Feedback' : 'Assignments';
@@ -1692,7 +1692,6 @@ window.StudentPageView = (function () {
             lvClass(st.level) +
             (on ? ' sp-ml-step-on' : '') +
             '">' +
-            (on ? '<span class="sp-ml-you">You</span>' : '') +
             '<span class="sp-ml-bar' +
             (st.level <= at ? ' sp-ml-bar-on' : '') +
             '"></span>' +

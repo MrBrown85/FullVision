@@ -474,7 +474,7 @@ describe('the My Learning screens (s/page-view.js)', () => {
     expect(box.textContent).not.toContain('a month ago');
   });
 
-  it('the ladder: every step reached in the student’s own level’s colour, You on theirs', () => {
+  it('the ladder: every step reached in the student’s own level’s colour, theirs outlined, no You tag', () => {
     seed('proficiency', { show: true });
     const view = viewOf();
     const at = view.learning.overall.level;
@@ -482,7 +482,7 @@ describe('the My Learning screens (s/page-view.js)', () => {
     const ladder = drawn(view).querySelector('.sp-ml-overall .sp-ml-ladder');
     expect(ladder.classList.contains('sp-ml-at-' + at)).toBe(true);
     expect(ladder.querySelectorAll('.sp-ml-bar-on')).toHaveLength(at);
-    expect(ladder.querySelectorAll('.sp-ml-you')).toHaveLength(1);
+    expect(ladder.textContent).not.toContain('You');
     expect(ladder.querySelector('.sp-ml-step-on').classList.contains('sp-ml-step-' + at)).toBe(true);
   });
 

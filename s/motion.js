@@ -15,17 +15,13 @@
                    a recording, Your Feedback and the rest): it slides in from
                    the right over the page (220 ms); Back slides it out again;
      - a sheet:    it rises from the bottom and its scrim fades in (220 ms).
-   What moves are copies (s/motion-ghost.js): of the screen leaving and of
-   the one coming, drawn in a closed shadow root, inert and hidden from
-   screen readers and tests, and removed when the move ends. The new screen
-   is the real one from the first frame, in its own place: unseen while its
-   copy moves (as shared/open-glide.js does the grader), it takes taps,
-   focus and typing at once and never moves under a finger or a measure, so
-   nothing waits on an animation. Each move is an ordinary Element.animate
-   (shared/motion-safety.js finishes it if the page's clock stalls). With
-   Reduce Motion nothing slides: the screen leaving fades out and the one
-   coming fades in, over 150 ms, and a swipe does not move the page. Nothing
-   moves in print or in a hidden tab.
+   What moves are copies (s/motion-ghost.js): of the screen leaving and of the one coming, drawn in a closed shadow
+   root, inert and hidden from screen readers and tests, and removed when the move ends. The new screen is the real
+   one from the first frame, in its own place: unseen while its copy moves (as shared/open-glide.js does the grader),
+   it takes taps, focus and typing at once and never moves under a finger or a measure, so nothing waits on an
+   animation. Each move is an ordinary Element.animate (shared/motion-safety.js finishes it if the page's clock
+   stalls). With Reduce Motion nothing slides: the screen leaving fades out and the one coming fades in, over 150 ms,
+   and a swipe does not move the page. Nothing moves in print or in a hidden tab.
 
    Which screen is "deeper" is read from the page's state, not from what a
    screen holds: a screen not seen since the list is opened over it, one
@@ -182,6 +178,7 @@ window.StudentMotion = (function () {
     let next = keyOf(S);
     let kind = kindOf(last, next);
     last = next;
+    window.StudentMotionPill.before(root, kind === 'tab');
     if (!kind || !root || !motionOK(true)) return null;
     let dir = kind === 'tab' ? tabTurn(next) : kind === 'segment' ? segTurn(next) : 1;
     if (!dir) return null;
@@ -346,6 +343,7 @@ window.StudentMotion = (function () {
 
   function after(/** @type {any} */ m) {
     sheetsIn();
+    window.StudentMotionPill.glide(root, TAB_MS);
     if (m) start(m);
     // Drawn again while a move plays (an answer from the server): the new parts stay unseen until it ends.
     else if (run && root) hideParts(partsOf(run.kind, root));

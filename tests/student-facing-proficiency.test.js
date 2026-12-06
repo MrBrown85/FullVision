@@ -193,12 +193,18 @@ const DRAWN = ['st1', 'st2', 'st3', 'st4', 'st5', 'st6'];
    grade. Put back as they were, the fingerprints still compare every word
    and figure a student reads. What the Levels Mean came off the student page
    (2026-12-04) and its four level names with it, also not a grade: put back
-   as they were too. */
+   as they were too. The course's empty teacherName (Bulletins, 2026-12-05) is left out the same way. */
 function asBefore(view) {
   if (!view) return null;
   const out = {};
   Object.keys(view).forEach(k => {
     if (k === 'today') return;
+    // The teacher's name for Bulletins (Dec 5 2026): a name, not a grade; Preview sends none.
+    if (k === 'course' && view.course.teacherName === '') {
+      out.course = Object.assign({}, view.course);
+      delete out.course.teacherName;
+      return;
+    }
     if (k === 'questionnaires' && !('levels' in view))
       out.levels = [1, 2, 3, 4].map(l => ({ level: l, name: scoreLevelText(l, 0) }));
     out[k] = view[k];

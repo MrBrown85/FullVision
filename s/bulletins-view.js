@@ -31,6 +31,9 @@
    before the first one). Nothing here is a grade (plan rule 14). */
 /** @type {any} */ (window).StudentBulletinsView = (function () {
   'use strict';
+  /* In bulletins-tabs.js (moved 2026-12-06). */
+  var fitTabs = StudentBulletinsTabs.fitTabs;
+  var wordEms = StudentBulletinsTabs.wordEms;
 
   /** @type {any} */
   var w = window;
@@ -145,12 +148,20 @@
       return b && !b.seen;
     }).length;
   }
-  // The active reminder: the newest one pinned now.
+  /* The reminder on the bar: of those pinned now and not ticked off on this device, the one due soonest
+     (a reminder with no Until date after those with one), the newest of a tie. Ticked, the next one takes
+     its place. */
   function pinnedReminder(list) {
     var on = list.filter(function (b) {
-      return b.kind === 'reminder' && b.pinned;
+      return b.kind === 'reminder' && b.pinned && !b.pin_done;
     });
-    return on.length ? on[on.length - 1] : null;
+    if (!on.length) return null;
+    return on.slice().sort(function (a, b) {
+      var x = a.pinned_until || '9999-12-31';
+      var y = b.pinned_until || '9999-12-31';
+      if (x !== y) return x < y ? -1 : 1;
+      return String(b.posted_at || '') < String(a.posted_at || '') ? -1 : 1;
+    })[0];
   }
   function cssId(id) {
     return String(id).replace(/[^A-Za-z0-9_-]/g, '');
@@ -331,7 +342,13 @@
     return line.slice(0, cut > 20 ? cut : 48).replace(/[\s,.;:]+$/, '') + '…';
   }
 
-  function pinBarHtml(b) {
+  // The tick at the end of the bar: an empty circle that fills with a check when pressed (s/bulletins.css).
+  var TICK =
+    '<svg class="sp-bulletin-pinbar-tick-icon" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>';
+
+  /* The bar: a press on the words brings the reminder into view; the tick hides it from the bar on this
+     device (s/bulletins.js). Preview as Student shows the bar without the tick: it keeps nothing. */
+  function pinBarHtml(b, preview) {
     if (!b) return '';
     var d = dayOf(b.pinned_until);
     var words =
@@ -341,15 +358,25 @@
           .trim(),
       ) || 'Reminder';
     return (
-      '<button type="button" class="sp-bulletin-pinbar" data-act="bulletin-pin" data-bulletin="' +
+      '<div class="sp-bulletin-pinbar">' +
+      '<button type="button" class="sp-bulletin-pinbar-open" data-act="bulletin-pin" data-bulletin="' +
       esc(b.id) +
       '">' +
       PIN +
-      '<span class="sp-bulletin-pinbar-words">' +
+      // The words, and Until under them, so the words keep the bar's width at every Text Size.
+      '<span class="sp-bulletin-pinbar-text"><span class="sp-bulletin-pinbar-words">' +
       esc(words) +
       '</span>' +
       (d ? '<span class="sp-bulletin-pinbar-until">' + esc('Until ' + DAYS[d.getDay()]) + '</span>' : '') +
-      '</button>'
+      '</span></button>' +
+      (preview
+        ? ''
+        : '<button type="button" class="sp-bulletin-pinbar-tick" data-act="bulletin-pin-done" data-bulletin="' +
+          esc(b.id) +
+          '" aria-label="Hide This Reminder">' +
+          TICK +
+          '</button>') +
+      '</div>'
     );
   }
 
@@ -428,6 +455,8 @@
       );
     }
     var now = nowOf(model);
+    var name = (view.course && view.course.teacherName) || '';
+    var from = name ? '<p class="sp-bulletin-from">' + esc(name) + '</p>' : '';
     var lastDay = '';
     var newDrawn = false;
     var feed = list
@@ -439,7 +468,8 @@
           out += '<p class="sp-bulletin-new" id="sp-bulletin-new"><span>New</span></p>';
         }
         var day = dayHeading(b.posted_at, now);
-        if (day && day !== lastDay) out += '<h2 class="sp-bulletin-day">' + esc(day) + '</h2>';
+        // A day's first bubble: the day, and the teacher's name, as Messages names a sender.
+        if (day && day !== lastDay) out += '<h2 class="sp-bulletin-day">' + esc(day) + '</h2>' + from;
         lastDay = day;
         return out + bubbleHtml(view, model, b);
       })
@@ -447,7 +477,7 @@
     return (
       '<div class="sp-bulletin-tab">' +
       '<h1 class="sp-page-title sp-hidden-title" tabindex="-1">Bulletins</h1>' +
-      pinBarHtml(pinnedReminder(list)) +
+      pinBarHtml(pinnedReminder(list), !!(model && model.preview)) +
       '<div class="sp-bulletin-feed">' +
       feed +
       '</div></div>'
@@ -715,82 +745,6 @@
     var start = fr.top + scrolled;
     var room = floor - 8 * z - under - start;
     img.style.maxHeight = Math.max(80, Math.floor(room / z)) + 'px';
-  }
-
-  /* ── The tab bar with Bulletins in it ──────────────────────── */
-
-  /* How wide a label's longest word is, in ems, in the widest face it may be
-     drawn in (Verdana or DejaVu Sans, bold when its tab is on): 0.69 em a
-     letter, "Assignments" 7.6 em (s/page-view.css measured 7.3 and kept 7.6). */
-  var EM_A_LETTER = 0.69;
-  function wordEms(label) {
-    var longest = 0;
-    String(label || '')
-      .split(/\s+/)
-      .forEach(function (w) {
-        longest = Math.max(longest, w.length);
-      });
-    return Math.max(1, longest) * EM_A_LETTER;
-  }
-
-  /* Sizes the bottom bar that has Bulletins in it, from the bar as drawn.
-     The tabs are equal, so the icons are evenly spaced (Colin, Nov 24 2026:
-     they sat off-centre when each tab was as wide as its label's longest
-     word). Each label is as wide as its longest word and centred under its
-     icon; it may reach past its tab into a neighbour's room, never into the
-     neighbour's label or off the bar. One label size for all, the largest
-     that keeps every two neighbours apart (2 px each side of every tab, on
-     the screen) and the end labels on the bar, 12 px at most. Counts the
-     tabs that are there (three, four, five), and measures the bar's own
-     width and zoom, so it holds in the student's page and in the preview's
-     phone frame at every Text Size. A bar without Bulletins is left as
-     s/page-view.css draws it. */
-  function fitTabs(root) {
-    if (!root || !root.querySelectorAll) return;
-    Array.prototype.forEach.call(root.querySelectorAll('.sp-tabs-bottom'), function (bar) {
-      if (!bar.querySelector(':scope > .sp-tab[data-tab="bulletins"]')) return;
-      var tabs = Array.prototype.slice.call(bar.querySelectorAll(':scope > .sp-tab'));
-      var r = bar.getBoundingClientRect();
-      var icon = bar.querySelector('.sp-tab-icon');
-      var ir = icon ? icon.getBoundingClientRect() : null;
-      if (!r.width || !ir || !ir.width || !tabs.length) return;
-      // Screen pixels per CSS pixel: the icon is drawn 22 CSS px wide.
-      var z = ir.width / 22;
-      var ems = tabs.map(function (t) {
-        var l = t.querySelector('.sp-tab-label');
-        return wordEms(l ? l.textContent : '');
-      });
-      // A tab's width less 2 px a side on the screen, in the page's pixels:
-      // the room an end label has, and two neighbours share.
-      var room = r.width / z / tabs.length - 4 / z;
-      var font = Math.min(12, room / ems[0], room / ems[ems.length - 1]);
-      for (var k = 0; k + 1 < ems.length; k++) font = Math.min(font, (2 * room) / (ems[k] + ems[k + 1]));
-      bar.classList.add('sp-bulletin-tabs');
-      bar.style.setProperty('--sp-bulletin-tab-font', font + 'px');
-      bar.style.setProperty('--sp-bulletin-tab-pad', 2 / z + 'px');
-      var widths = ems.map(function (e) {
-        return e * font;
-      });
-      tabs.forEach(function (t, i) {
-        t.style.flexGrow = '';
-        var l = t.querySelector('.sp-tab-label');
-        if (l) l.style.width = widths[i] + 'px';
-      });
-      // A label of two words ("My Learning") stays on one line where it
-      // fits whole, as drawn, beside its neighbours and on the bar.
-      tabs.forEach(function (t, i) {
-        var l = t.querySelector('.sp-tab-label');
-        if (!l || !/\s/.test(l.textContent.trim())) return;
-        l.style.width = 'max-content';
-        var whole = Math.ceil(l.getBoundingClientRect().width / z) + 1;
-        var fits =
-          whole <= (i === 0 || i === tabs.length - 1 ? room : 2 * room) &&
-          (i === 0 || (whole + widths[i - 1]) / 2 <= room) &&
-          (i === tabs.length - 1 || (whole + widths[i + 1]) / 2 <= room);
-        if (fits) widths[i] = Math.max(widths[i], whole);
-        l.style.width = widths[i] + 'px';
-      });
-    });
   }
 
   return {

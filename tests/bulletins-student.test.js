@@ -475,6 +475,7 @@ describe('what the page reads from an answer', () => {
 
 function runView() {
   globalThis.window.StudentPageView = globalThis.window.StudentPageView || {};
+  runInThisContext(readFileSync('s/bulletins-tabs.js', 'utf-8'), { filename: 's/bulletins-tabs.js' });
   runInThisContext(readFileSync('s/bulletins-view.js', 'utf-8'), { filename: 's/bulletins-view.js' });
   return window.StudentBulletinsView;
 }
@@ -676,6 +677,14 @@ describe('Demo Mode', () => {
     expect(badge(page, 'bulletins')).toBe('2');
     expect(page.root().querySelector('.sp-bulletin-pinbar')).not.toBeNull();
     expect(page.root().querySelector('.sp-bulletin-link-host').textContent).toBe('youtube.com');
+    // The teacher's name under each day heading, as Messages names a sender (Dec 5 2026).
+    const days = page.root().querySelectorAll('.sp-bulletin-day');
+    const names = [...page.root().querySelectorAll('.sp-bulletin-from')];
+    expect(names.length).toBe(days.length);
+    names.forEach(n => {
+      expect(n.textContent).toBe('Ms. Rivera');
+      expect(n.previousElementSibling.className).toBe('sp-bulletin-day');
+    });
     page.onScreen(() => true);
     page.advance(700);
     await page.T.tellBulletinsSeen();

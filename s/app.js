@@ -74,6 +74,9 @@
    * @property {number} gradeTries
    */
   var pageState = /** @type {StudentAppState} */ (/** @type {unknown} */ ({})); // each field is set below, before the page uses it
+  /* In demo-learning.js (moved 2026-12-06). */
+  var demoLearning = StudentDemoLearning.demoLearning;
+  StudentDemoLearning.configure({ demoCategoryId: demoCategoryId });
 
   if (typeof StudentPage === 'undefined' || !StudentPage.addScreens) return;
 
@@ -306,9 +309,9 @@
     if (state.data.check === 'password')
       return 'This is Demo Mode. The password on the sample card is ' + DEMO.password + '.';
     return (
-      'This is Demo Mode. Cece’s birthday is ' +
+      'This is Demo Mode. Tap Yes to go in, or try Cece’s birthday, ' +
       fmtDate(demoBirthday(), { month: 'long', day: 'numeric', year: 'numeric' }) +
-      ' and her student number is ' +
+      ', or her student number, ' +
       DEMO.number +
       '.'
     );
@@ -436,6 +439,26 @@
 
   // The sample card's code is a card's eight characters, shown P3R8-WDK4.
   var DEMO = { code: 'P3R8WDK4', number: '1234567', password: '4821', tries: 5 };
+  /* Demo Mode stays signed in across a refresh until Log Out (Colin, Dec 5 2026: "it should stay logged in
+     until we manually log out of it"): the sample’s address is kept in this tab only, and opening
+     that address again goes straight to Cece's page. Only the address: what was seen, reacted or sent starts
+     again, and the device's own storage keeps nothing, as Demo Mode always has. Closing the tab ends it. */
+  var DEMO_IN_KEY = 'fv-s-demo-in';
+  function demoKept() {
+    try {
+      return sessionStorage.getItem(DEMO_IN_KEY) || '';
+    } catch (e) {
+      return '';
+    }
+  }
+  function keepDemo(hash) {
+    try {
+      if (hash) sessionStorage.setItem(DEMO_IN_KEY, hash);
+      else sessionStorage.removeItem(DEMO_IN_KEY);
+    } catch (e) {
+      /* storage off: the sample signs in again after a refresh */
+    }
+  }
   // Which demo is running: { hash, check, system, wrong, seen }. Null outside Demo Mode.
   // Null outside Demo Mode; the demo routes run only after the demo address has set it.
   pageState.demo = /** @type {StudentAppDemo} */ (/** @type {unknown} */ (null));
@@ -518,7 +541,7 @@
     }
     return {
       student: { enrollment_id: 'demo-cece', first_name: 'Cece' },
-      // teacher_name as the server may send it: the page never shows it (Colin's ruling 112).
+      // teacher_name as the server sends it: named over bulletins (Dec 5 2026).
       course: { id: 'demo-science-8', name: 'Science 8', block: 'B', grading_scale: null, teacher_name: 'Ms. Rivera' },
       // The class's categories and what each weighs (category_percent is worked out from them as the server does).
       categories: [
@@ -744,6 +767,7 @@
       i_can: ['I can use evidence from sources to back up what I say.'],
     },
   };
+  StudentDemoLearning.configure({ DEMO_TAGS: DEMO_TAGS });
 
   // The Core Competencies by the names the server sends (shared/constants.js's labels, in its order).
   var DEMO_CORE = [
@@ -922,113 +946,6 @@
     );
   }
 
-  /* The Next Step sentences of the sample's competencies, as the class's
-     comment bank holds them (learning.next_steps). */
-  var DEMO_STEPS = {
-    'demo-qp': {
-      Emerging: 'write one question you could test with a simple experiment',
-      Developing: 'say what you think will happen and why before you start',
-      Proficient: 'change one thing at a time so your test is fair',
-    },
-    'demo-pc': {
-      Emerging: 'list the steps of your test in order',
-      Developing: 'check your steps would let someone else repeat your test',
-      Proficient: 'plan how many times to repeat each trial',
-    },
-    'demo-pa': {
-      Emerging: 'put your results in a table',
-      Developing: 'look for a pattern in your table and name it',
-      Proficient: 'explain what the pattern in your data shows',
-    },
-    'demo-com': {
-      Emerging: 'label every part of your diagrams',
-      Developing: 'use a diagram and words together to explain one idea',
-      Proficient: 'explain your results to someone who was not there',
-    },
-    'demo-hum-evidence': {
-      Emerging: 'name one source that backs up your idea',
-      Developing: 'quote or point to the part of the source you mean',
-      Proficient: 'explain how your evidence supports your point',
-    },
-  };
-
-  function deviceZone() {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Vancouver';
-    } catch (e) {
-      return 'America/Vancouver';
-    }
-  }
-
-  /* What My Learning needs for a sample class (Batch E E9,
-     my-learning-contract.md): the class's calculation settings, its
-     categories, and its learning map, in get_class_bundle's own shapes,
-     as the server sends them when Show My Learning is on. */
-  function demoLearning(cls, system) {
-    var tagIds = [];
-    cls.work.forEach(function (w) {
-      (w.tag_ids || []).forEach(function (id) {
-        if (DEMO_TAGS[id] && tagIds.indexOf(id) < 0) tagIds.push(id);
-      });
-    });
-    var steps = {};
-    tagIds.forEach(function (id) {
-      if (DEMO_STEPS[id]) steps['bank-' + id] = DEMO_STEPS[id];
-    });
-    return {
-      course: {
-        grading_system: system,
-        calc_method: 'mostRecent',
-        decay_weight: 0.65,
-        recent_score_limit: null,
-        grading_scale: null,
-        category_weights: null,
-        round_percent: true,
-        level_order: 'desc',
-        reporting_terms: [],
-        // The device's own zone: the samples are dated from this device's today (isoDay), so the
-        // page's today is the same day wherever the device is (a test runner on UTC included).
-        timezone: deviceZone(),
-        folders_count_as_one: false,
-        courses_count_equally: false,
-        grade_level: '8',
-      },
-      categories: (cls.categories || []).map(function (c, i) {
-        return { id: demoCategoryId(c.name), name: c.name, weight: c.weight, display_order: i, calc_mode: 'points' };
-      }),
-      competency_groups: [],
-      subjects: [
-        {
-          id: 'demo-subject-' + cls.course.id,
-          name: cls.course.name,
-          display_order: 0,
-          sections: tagIds.map(function (id, i) {
-            return {
-              id: 'demo-sec-' + id,
-              name: DEMO_TAGS[id].label,
-              display_order: i,
-              competency_group_id: null,
-              tags: [
-                {
-                  id: id,
-                  code: DEMO_TAGS[id].code,
-                  label: DEMO_TAGS[id].label,
-                  i_can_text: '',
-                  i_can_statements: DEMO_TAGS[id].i_can,
-                  bank_id: DEMO_STEPS[id] ? 'bank-' + id : null,
-                  display_order: 0,
-                },
-              ],
-            };
-          }),
-        },
-      ],
-      section_overrides: {},
-      next_steps: steps,
-      rubric_tags: {},
-    };
-  }
-
   /* The `page` reply for the sample class, in the server's shape
      (student_submit.page). A draft is in none of it. `system`:
      proficiency, letter or both. The one thing here the server does not
@@ -1124,14 +1041,17 @@
     };
   }
 
-  /* Five wrong tries lock the card, as the server does. From the start
+  /* Nothing typed goes in: Demo Mode skips the check. Five wrong tries
+     lock the card, as the server does. From the start
      screen a right answer starts a new session; Add Another Card (`add`)
      joins the one sent and gives back no new token. */
   function demoVerify(body, add) {
     var right =
       pageState.demo.check === 'password'
         ? body.password === DEMO.password
-        : body.birthday === demoBirthday() || body.student_number === DEMO.number;
+        : (!body.birthday && !body.student_number) ||
+          body.birthday === demoBirthday() ||
+          body.student_number === DEMO.number;
     if (right) {
       var cls = add ? demoSecondClass() : demoClass();
       var e = cls.student.enrollment_id;
@@ -1408,6 +1328,7 @@
      pressed Done) draws After Done instead, in Demo Mode too. */
   function leave(message, stored, done) {
     var hash = pageState.demo && pageState.demo.hash;
+    if (pageState.S.demo) keepDemo('');
     // Demo Mode keeps nothing, and leaves a real session on the device alone.
     forget(pageState.S.demo ? false : stored);
     StudentPage.reset();
@@ -2440,6 +2361,7 @@
       return Promise.resolve();
     }
     if (!pageState.S.demo) keep(pageState.session);
+    else if (pageState.demo) keepDemo(pageState.demo.hash);
     return openPage();
   }
 
@@ -2498,16 +2420,17 @@
   }
 
   function startDemo(hash) {
-    // #demo-card-send: the sample class with Send Work on (S5-F2); off, as in every class, otherwise.
-    // #demo-card-reflect: Send Work and Reflect on Feedback both on (S10).
-    // #demo-card-group: Send Work on, and a piece sent as One per Group (S12-F1).
+    // #demo-card and #demo-card-send: the sample class with Send Work on (S5-F2; Colin, Dec 5 2026: the plain
+    // demo shows Hand In too). #demo-card-no-send: the same with Send Work off, as every class starts; the other
+    // samples keep it off too.
+    // #demo-card-reflect: Send Work and Reflect on Feedback on (S10). #demo-card-group: a piece sent as One per Group (S12-F1).
     // #demo-card-revise: Send Work on, a piece returned for revision and a revision returned (S11-F2),
     // in a class graded by both, so Before and After shows the board's "2.7 · 67%" and "3.0 · 75%".
     // #demo-card-no-learning: Show My Learning off, so My Learning lists the work without the grade.
     // #demo-card-feed: a long list still to do, the last card with a handout (s/page-carousel.js).
     // #demo-card-split: one more piece, a returned pair piece whose rows say You or Your Group (s/row-owner-demo.js).
     var m =
-      /^demo-card(?:-(password|letter|both|send|reflect|group|revise|no-learning|feed|split|rec(?:-[a-z]+)?))?$/i.exec(
+      /^demo-card(?:-(password|letter|both|no-send|send|reflect|group|revise|no-learning|feed|split|rec(?:-[a-z]+)?))?$/i.exec(
         hash || '',
       );
     if (!m) return false;
@@ -2526,7 +2449,7 @@
     };
     pageState.adding = null;
     pageState.S.demo = true;
-    pageState.S.demoSend = kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
+    pageState.S.demoSend = !kind || kind === 'send' || kind === 'reflect' || kind === 'group' || kind === 'revise';
     // #demo-card-rec[-preset]: one more piece that takes a recording, Send Work on (s/rec.js).
     if (window.RecStudent)
       pageState.S.demoSend = window.RecStudent.demoStart(pageState.S, kind) || pageState.S.demoSend;
@@ -2537,6 +2460,12 @@
     pageState.S.typed = prettyCode(DEMO.code);
     pageState.S.screen = 'cardstart';
     setTitle();
+    // Signed in to this sample before, and not logged out: back to the page, past the card's screens.
+    if (hash && demoKept() === hash && !StudentData.demoPaused(localStorage)) {
+      pageState.S.data = demoCard();
+      signedIn(demoVerify({}, false));
+      return true;
+    }
     paint();
     return true;
   }

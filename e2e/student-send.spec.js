@@ -160,3 +160,31 @@ test.describe('on a Chromebook, a PDF', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test.describe('on a phone, a handout under See the Assignment', () => {
+  test.use(PHONE);
+
+  test('Back from the handout comes to Check and Hand In again, the assignment open and the page where it was', async ({
+    page,
+  }) => {
+    const { errors } = await demo(page);
+    await page.getByRole('button', { name: 'Coming Up 1' }).click();
+    const fair = page.locator('.sp-piece', { hasText: 'Science Fair Proposal' });
+    await fair.getByRole('button', { name: 'Hand In My Work' }).click();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
+    await page.getByRole('button', { name: 'See the Assignment' }).click();
+    const row = page.locator('[data-act="send-handout"]').first();
+    await row.scrollIntoViewIfNeeded();
+    await page.evaluate(() => window.scrollBy(0, 40));
+    const was = await page.evaluate(() => window.scrollY);
+    const resource = await row.getAttribute('data-resource');
+    await row.click();
+    await expect(page.locator('#sp-handout-title')).toBeVisible();
+    await page.locator('[data-act="handout-close"]').click();
+    await expect(page.getByRole('heading', { name: 'Check and Hand In' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Hide the Assignment' })).toBeVisible();
+    await expect(page.locator(`[data-act="send-handout"][data-resource="${resource}"]`)).toBeFocused();
+    expect(Math.abs((await page.evaluate(() => window.scrollY)) - was)).toBeLessThan(2);
+    expect(errors).toEqual([]);
+  });
+});
