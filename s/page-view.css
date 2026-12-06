@@ -68,6 +68,13 @@
   border: 0;
   border-bottom: 0.5px solid rgba(0, 0, 0, 0.12);
 }
+/* Opened from the Home Screen the page runs up under the clock
+   (index.html, black-translucent): the header's glass runs up with it. */
+@media (display-mode: standalone) {
+  .sp-view .sp-head {
+    padding-top: calc(2px + env(safe-area-inset-top));
+  }
+}
 /* The class's name and block: plain text, so a student in two classes
    always sees which one this is. Switch Class is in Settings. */
 .sp-view .sp-head-class {
@@ -950,11 +957,14 @@ html.sp-size-larger .sp-view .sp-head-class {
    Chromebook instead. */
 .sp-view .sp-tabs {
   position: sticky;
-  bottom: 0;
+  /* Stuck, a sticky bar ignores its margin: lift it clear of the Home bar
+     itself, about where iOS 26 floats its own tab bar (opened from the Home
+     Screen the inset is 34px; in Safari, 0). */
+  bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px));
   z-index: 3;
   display: flex;
   /* A floating glass bar, as iOS 26 draws its tab bar. */
-  margin: 0 12px calc(8px + env(safe-area-inset-bottom));
+  margin: 0 12px max(8px, calc(env(safe-area-inset-bottom) - 8px));
   padding: 4px;
   border-radius: 30px;
   background: rgba(255, 255, 255, 0.7);
