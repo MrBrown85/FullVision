@@ -1,7 +1,6 @@
 {
-  "lines": 491,
+  "lines": 481,
   "functions": {
-    "_graderOpenRevisionSheet": 109,
-    "_graderOpenRevisionSheet > send": 52
+    "_graderOpenRevisionSheet": 104
   }
 }

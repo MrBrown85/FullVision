@@ -9952,11 +9952,6 @@ button.grader-member-name {
   font-size: 18px;
   font-weight: 700;
 }
-.grader-sheet-sub {
-  margin: 2px 0 12px;
-  font-size: 13px;
-  color: var(--text-2);
-}
 .grader-sheet-label {
   display: block;
   margin: 12px 0 4px;
@@ -9979,10 +9974,6 @@ button.grader-member-name {
 }
 .grader-sheet-fix {
   resize: vertical;
-}
-.grader-sheet-keep {
-  margin: 0;
-  font-size: 14px;
 }
 .grader-sheet-msg {
   margin: 4px 0 0;

@@ -380,7 +380,7 @@
             .map(function (c) {
               var on = picked.indexOf(c) >= 0;
               return (
-                '<button type="button" role="radio" aria-checked="' +
+                '<button type="button" class="sp-seg-btn" role="radio" aria-checked="' +
                 on +
                 '" data-act="choice" data-q="' +
                 q.id +

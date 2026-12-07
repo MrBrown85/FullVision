@@ -75,20 +75,6 @@ window.MBulletinsModel = (function () {
     };
   }
 
-  /** "Jordan Kim Not Counted (Page Paused)", or a count past two names. @param {string[]} names */
-  function pausedText(names) {
-    var list = (names || []).filter(Boolean);
-    if (!list.length) return '';
-    if (list.length <= 2) return list.join(' and ') + ' Not Counted (Page Paused)';
-    return list.length + ' Not Counted (Page Paused)';
-  }
-
-  /** @param {number} n */
-  function noCardText(n) {
-    if (!(n > 0)) return '';
-    return n === 1 ? '1 Has No Card Yet' : n + ' Have No Card Yet';
-  }
-
   /**
    * The feed: one card per bulletin, newest first, as the screen draws it.
    * @param {any[]} list getBulletins' answer @param {Date} [now]
@@ -138,8 +124,6 @@ window.MBulletinsModel = (function () {
     dayLabel: dayLabel,
     kindLabel: kindLabel,
     seenLine: seenLine,
-    pausedText: pausedText,
-    noCardText: noCardText,
     feedModel: feedModel,
   };
 })();

@@ -4,14 +4,15 @@
    2026; docs/decisions/2026-12-06-teacher-bulletins-bubbles.md).
 
    Each bulletin is drawn by the student page's own code (s/bulletins-view.js),
-   as Preview as Student draws it: every one seen, the reaction buttons the
-   students' and pressed by nobody. Oldest at the top under day headings, the
-   active reminder's amber bar held under the top bar, as on the student page.
-   Under each bubble is the teacher's own line: "8 Not Seen" (a tap opens who
-   has seen it, teacher-mobile/tab-bulletins.js) and, with Reactions on, the
-   desktop's words for the counts ("14 Got It · 2 Have a Question",
-   bulletinReactionText). One still on this phone says Not Sent Yet, with Take
-   It Back. Nothing about one student is ever drawn on a bubble.
+   as Preview as Student draws it: every one seen. The students' reaction
+   buttons are not drawn (Colin, Dec 6 2026: "teachers don't need to see these
+   buttons, either"). Oldest at the top under day headings, the active
+   reminder's amber bar held under the top bar, as on the student page. Under
+   each bubble is the teacher's own line, "8 Not Seen" or "All Seen", and no
+   grey counts (Colin, Dec 6: "help text slop"); a tap on it opens who has seen
+   it and who answered what (teacher-mobile/tab-bulletins.js). One still on
+   this phone says Not Sent Yet, with Take It Back. Nothing about one student
+   is ever drawn on a bubble.
 
    Drawn in place: a bubble that did not change is left as it is, so its
    pictures stay; the line under it changes alone; one that came in glides up
@@ -79,7 +80,7 @@
           pinned: !b.waiting && !!b.pinned,
           pinned_until: b.pinned_until,
           assessment_id: b.assessment_id,
-          reactions_on: !!b.reactions_on,
+          reactions_on: false, // the students' buttons are theirs; the answers are in the Seen sheet
           posted_at: timeOf(b),
           edited_at: b.edited_at,
           files: (b.files || [])
@@ -105,7 +106,6 @@
   function underHtml(b, note, canTakeBack) {
     const line = MM.seenLine(b);
     const allSeen = !line.waiting && !line.rest && /^Seen by All/.test(line.main);
-    const react = b.waiting ? '' : W.bulletinReactionText(b);
     const seen = line.waiting
       ? '<span class="m-bulletin-seen is-waiting">Not Sent Yet</span>' +
         (canTakeBack
@@ -125,11 +125,7 @@
           ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>All Seen'
           : esc(line.rest || line.main)) +
         '</button>';
-    return (
-      seen +
-      (react ? '<span class="m-bubble-reacts">' + esc(react) + '</span>' : '') +
-      (note ? '<p class="m-bulletin-note-line" role="status">' + esc(note) + '</p>' : '')
-    );
+    return seen + (note ? '<p class="m-bulletin-note-line" role="status">' + esc(note) + '</p>' : '');
   }
 
   function model() {
@@ -267,11 +263,12 @@
     _drawn.set(node, parts);
   }
 
-  /** The active reminder's bar, first in the tab, as the student page has it. @param {HTMLElement} feed */
+  /** The active reminder's bar, first in the tab, with the tick that clears it from this phone, as the student page
+   * has it (bulletins-pin-done.js). @param {HTMLElement} feed */
   function drawPin(feed) {
     const tab = feed.parentElement;
     if (!tab) return;
-    const html = V.pinBar(V.pinned(_items), true);
+    const html = V.pinBar(V.pinned(W.MBulletinPinDone.mark(_items)), false);
     const now = /** @type {HTMLElement | null} */ (tab.querySelector(':scope > .sp-bulletin-pinbar'));
     if (now && _pinHtml === html) return;
     if (now) now.remove();
@@ -326,6 +323,11 @@
       const at = document.querySelector('.m-bubble-item[data-id="' + id.replace(/["\\]/g, '') + '"]');
       const calm = typeof W.matchMedia === 'function' && W.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (at) at.scrollIntoView({ block: 'center', behavior: calm ? 'auto' : 'smooth' });
+      return true;
+    }
+    if (act === 'bulletin-pin-done') {
+      const feed = document.getElementById('m-bulletin-feed');
+      if (feed) W.MBulletinPinDone.play(el, () => drawPin(feed), scroller(feed));
       return true;
     }
     if (act === 'bulletin-page')

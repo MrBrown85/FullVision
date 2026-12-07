@@ -74,14 +74,11 @@ for (const width of [320, 375, 390]) {
         // Each bubble and the line under it stay inside the feed, and the Seen button is a finger wide.
         const feed = document.getElementById('m-bulletin-feed').getBoundingClientRect();
         document.querySelectorAll('#m-bulletin-feed .m-bubble-item').forEach(item => {
-          item
-            .querySelectorAll('.sp-bulletin, .sp-bulletin-link, .sp-bulletin-react, .m-bulletin-seen, .m-bubble-reacts')
-            .forEach(e => {
-              const r = e.getBoundingClientRect();
-              if (r.width > 0 && (r.right > feed.right + 0.6 || r.left < feed.left - 0.6))
-                bad.push(String(e.className));
-              if (e.matches('.m-bulletin-seen') && r.height < 43.5) bad.push('Seen button under 44 px');
-            });
+          item.querySelectorAll('.sp-bulletin, .sp-bulletin-link, .sp-bulletin-react, .m-bulletin-seen').forEach(e => {
+            const r = e.getBoundingClientRect();
+            if (r.width > 0 && (r.right > feed.right + 0.6 || r.left < feed.left - 0.6)) bad.push(String(e.className));
+            if (e.matches('.m-bulletin-seen') && r.height < 43.5) bad.push('Seen button under 44 px');
+          });
         });
         document.querySelectorAll('.m-bulletin-btn').forEach(b => {
           if (b.scrollWidth > b.clientWidth + 1) bad.push('button text cut: ' + b.textContent);

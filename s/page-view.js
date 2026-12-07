@@ -617,27 +617,24 @@ window.StudentPageView = (function () {
     var r = p.revision;
     if (!r || p.kind !== 'revise') return '';
     // The Needs Revision board: the teacher's words in a blue-tinted block, the first version under it, then the one button.
-    return (
-      '<section class="sp-revise sp-revise-' +
-      where +
-      '" aria-label="Needs Revision"><div class="sp-revise-said"><p class="sp-revise-who">Your Teacher</p><p class="sp-revise-fix">' +
-      esc(r.whatToFix) +
-      '</p>' +
+    // No words from the teacher, no block: the feedback may be in the work itself (Colin, Dec 6 2026).
+    const said =
+      (r.whatToFix.trim()
+        ? '<p class="sp-revise-who">Your Teacher</p><p class="sp-revise-fix">' + esc(r.whatToFix) + '</p>'
+        : '') +
       (r.criteria.length
         ? '<p class="sp-revise-crit"><span class="sp-revise-crit-title">Revise</span>' +
-          r.criteria
-            .map(function (name) {
-              return '<span class="sp-revise-crit-name">' + esc(name) + '</span>';
-            })
-            .join('') +
+          r.criteria.map(name => '<span class="sp-revise-crit-name">' + esc(name) + '</span>').join('') +
           '</p>'
-        : '') +
-      '</div>' +
+        : '');
+    const inner =
+      (said ? '<div class="sp-revise-said">' + said + '</div>' : '') +
       (r.firstThumbs.length
         ? '<p class="sp-revise-first">Your First Version</p>' + thumbsHtml(r.firstThumbs, 'First version, page')
         : '') +
-      (where === 'card' ? '' : reviseButtonHtml(p)) +
-      '</section>'
+      (where === 'card' ? '' : reviseButtonHtml(p));
+    return (
+      inner && '<section class="sp-revise sp-revise-' + where + '" aria-label="Needs Revision">' + inner + '</section>'
     );
   }
   function reviseButtonHtml(p) {
@@ -649,6 +646,13 @@ window.StudentPageView = (function () {
       pillIcon('upload', 20) +
       'Hand In My Revision</button>'
     );
+  }
+
+  /** One side's words on Before and After; none when the teacher wrote none. @param {string} title @param {string} words @param {string} cls */
+  function saidHtml(title, words, cls) {
+    if (!String(words || '').trim()) return '';
+    const head = '<div class="sp-ba-said' + cls + '"><h3 class="sp-ba-said-title">' + title + '</h3>';
+    return head + '<p class="sp-ba-words">' + esc(words) + '</p></div>';
   }
 
   // A returned revision's card opens Before and After.
@@ -726,14 +730,9 @@ window.StudentPageView = (function () {
           '</ul>'
         : '') +
       '</div></div>' +
-      '<div class="sp-ba-saids"><div class="sp-ba-said"><h3 class="sp-ba-said-title">Your Teacher Asked</h3><p class="sp-ba-words">' +
-      esc(r.whatToFix) +
-      '</p></div>' +
-      (r.note
-        ? '<div class="sp-ba-said sp-ba-did"><h3 class="sp-ba-said-title">You Did</h3><p class="sp-ba-words">' +
-          esc(r.note) +
-          '</p></div>'
-        : '') +
+      '<div class="sp-ba-saids">' +
+      saidHtml('Your Teacher Asked', r.whatToFix, '') +
+      saidHtml('You Did', r.note, ' sp-ba-did') +
       '</div></div>' +
       // With Reflect on Feedback the board makes it the primary button and See Your Feedback the quieter one.
       '<div class="sp-ba-actions"><button type="button" class="sp-btn ' +
