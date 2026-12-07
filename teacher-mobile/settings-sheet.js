@@ -47,9 +47,6 @@
       '</button>' +
       '</div>' +
       '<button type="button" class="m-btn-primary m-set-signout" data-action="m-sign-out">Sign Out</button>' +
-      '<div class="m-set-version">FullVision v' +
-      MC.esc(o.version) +
-      '</div>' +
       '</div>'
     );
   }

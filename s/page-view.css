@@ -1283,12 +1283,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex-direction: column;
   gap: 10px;
 }
-.sp-view .sp-ml-period {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text);
-}
 .sp-view .sp-ml-overall-row {
   display: flex;
   flex-wrap: wrap;
@@ -2786,6 +2780,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 100%;
   min-height: 48px;
   margin: 14px 0 0;
+  /* Brought into view (a focus, a scroll to it), it comes up whole, over the sheet's bottom padding. */
+  scroll-margin-bottom: calc(24px + env(safe-area-inset-bottom));
   padding: 0 14px;
   border: 0;
   border-radius: 14px;

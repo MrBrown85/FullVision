@@ -1719,7 +1719,6 @@ window.StudentPageView = (function () {
       var ie = o.letter.grade === 'IE';
       return (
         '<section class="sp-ml-card sp-ml-overall sp-ml-overall-letter">' +
-        PERIOD +
         '<div class="sp-ml-overall-row"><span class="sp-ml-letter sp-lv-' +
         lvClass(o.level) +
         '" role="img" aria-label="' +
@@ -1739,7 +1738,6 @@ window.StudentPageView = (function () {
     if (!o.word) return '';
     return (
       '<section class="sp-ml-card sp-ml-overall">' +
-      PERIOD +
       '<div class="sp-ml-overall-row"><div class="sp-ml-overall-text"><p class="sp-ml-at"><span class="sp-ml-at-lead">You’re at</span>' +
       '<span class="sp-ml-at-word sp-ml-ink-' +
       lvClass(o.level) +
@@ -1753,9 +1751,6 @@ window.StudentPageView = (function () {
       '</section>'
     );
   }
-
-  // What the grade covers: the year so far (DECISIONS, "Year-to-date grading", 2026-11-03).
-  var PERIOD = '<p class="sp-ml-period">This Year So Far</p>';
 
   // What Makes Up Your Grade, in a Letter or Both class: each category, what it counts, the student's letter and %.
   function categoriesHtml(l) {
@@ -2151,7 +2146,7 @@ window.StudentPageView = (function () {
       PLUS +
       '<span>Add Another Card</span></button>' +
       '<h3 class="sp-set-label" id="sp-set-size-label">Text Size</h3>' +
-      '<div class="sp-set-sizes" role="radiogroup" aria-labelledby="sp-set-size-label" aria-describedby="sp-set-size-hint">' +
+      '<div class="sp-set-sizes" role="radiogroup" aria-labelledby="sp-set-size-label">' +
       TEXT_SIZES.map(function (t) {
         var on = t.id === size;
         return (
@@ -2168,7 +2163,6 @@ window.StudentPageView = (function () {
         );
       }).join('') +
       '</div>' +
-      '<p class="sp-set-hint" id="sp-set-size-hint">Makes everything on your page bigger on this device.</p>' +
       (ui.iconCount ? /** @type {any} */ (window).StudentSettings.iconCountHtml(ui.iconCount) : '') +
       '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Sign Out</button>' +
       '</div>'

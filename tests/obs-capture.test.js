@@ -653,28 +653,21 @@ describe('capture strip', () => {
     expect(cap.getState().flagOffer).toEqual([]);
   });
 
-  it('a competency and its level go with the observation; Level is offered only after a competency', () => {
+  it('a competency goes with the observation, and no Level is offered (Colin, Dec 6 2026)', () => {
     const cap = mount({ students: ['s1'] });
-    expect(cap.el.querySelector('#level-btn')).toBeNull();
     click(cap.el.querySelector('#link-btn'));
     click(cap.el.querySelector('#competency-btn'));
     const menu = cap.el.querySelector('[data-menu="competency"]');
     expect(menu.textContent).toContain('Planning and conducting');
     click(menu.querySelector('[data-value="t2"]'));
     expect(cap.el.textContent).toContain('Competency: Collect data safely');
-    click(cap.el.querySelector('#level-btn'));
-    const levels = Array.from(cap.el.querySelectorAll('[data-menu="level"] .obsc-item-label')).map(e => e.textContent);
-    // In the class's Rubric Levels order; Extending first is the default.
-    expect(levels).toEqual(['Extending', 'Proficient', 'Developing', 'Emerging', 'No level']);
-    expect(cap.el.querySelector('[data-menu="level"]').textContent).toContain('never changes a grade');
-    click(cap.el.querySelector('[data-menu="level"] [data-value="3"]'));
-    expect(cap.el.querySelector('#level-btn').textContent).toBe('Level: looks Proficient');
+    expect(cap.el.querySelector('#level-btn')).toBeNull();
+    expect(cap.el.textContent).not.toContain('Level');
     type(cap, 'Set up the equipment safely');
     cap.submit();
-    expect(added[0].link).toEqual({ competencyId: 't2', level: 3 });
+    expect(added[0].link).toEqual({ competencyId: 't2', level: null });
     // Cleared after Add unless Keep tags is on.
     expect(cap.getState().competencyId).toBeNull();
-    expect(cap.getState().level).toBeNull();
   });
 
   it('the Context menu lists the five contexts with None last; None clears', () => {
@@ -700,15 +693,6 @@ describe('capture strip', () => {
     click(locked.el.querySelector('#link-btn'));
     items = Array.from(locked.el.querySelectorAll('#link-dropdown .obsc-item-label')).map(e => e.textContent);
     expect(items).toEqual(['+ Competency']);
-  });
-
-  it('clearing the competency clears its level', () => {
-    const cap = mount({ students: ['s1'], competencyId: 't1' });
-    click(cap.el.querySelector('#level-btn'));
-    click(cap.el.querySelector('[data-menu="level"] [data-value="2"]'));
-    expect(cap.getState().level).toBe(2);
-    click(cap.el.querySelector('[data-obsc="clearCompetency"]'));
-    expect(cap.getState().level).toBeNull();
   });
 
   it('the tag menu offers dispositions, Core Competencies and custom tags', () => {
@@ -760,10 +744,11 @@ describe('capture strip', () => {
     expect(other.getText()).toBe('');
   });
 
-  it('linkPillsHtml shows the competency and "Looks <level>"', () => {
+  it('linkPillsHtml shows the competency and never a level, even one saved before (Colin, Dec 6 2026)', () => {
     const html = ObsCapture.linkPillsHtml(CID, { competencyId: 't1', level: 4 });
     expect(html).toContain('Make observations');
-    expect(html).toContain('Looks Extending');
+    expect(html).not.toContain('Looks');
+    expect(html).not.toContain('Extending');
     expect(ObsCapture.linkPillsHtml(CID, { level: 4 })).toBe('');
   });
 });

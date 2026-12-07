@@ -246,26 +246,6 @@ describe('what you’ve noticed', () => {
   });
 });
 
-describe('the student’s own words over a new note', () => {
-  it('quotes what is hard right now, else what they are good at, else outside school', () => {
-    voice([
-      aboutMe([
-        { q: q('Good at', { repeated_key: 'good_at' }), v: { text: 'Drawing' } },
-        { q: q('Hard', { repeated_key: 'hard' }), v: { text: 'Finishing write-ups' } },
-      ]),
-    ]);
-    expect(MStudentDetail.wordsFor(CID, 'stu1')).toEqual({
-      label: 'Hard Right Now',
-      day: 'Sep 16',
-      text: 'Finishing write-ups',
-    });
-    voice([aboutMe([{ q: q('Good at', { repeated_key: 'good_at' }), v: { text: 'Drawing' } }])]);
-    expect(MStudentDetail.wordsFor(CID, 'stu1').label).toBe('Good At');
-    voice([]);
-    expect(MStudentDetail.wordsFor(CID, 'stu1')).toBeNull();
-  });
-});
-
 describe('an open concern, closed in one tap', () => {
   const concern = { id: 'c1', text: 'Missed two deadlines', created: '2026-11-20T10:00:00Z', sentiment: 'concern' };
 

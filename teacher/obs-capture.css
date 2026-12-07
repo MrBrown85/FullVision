@@ -184,8 +184,7 @@ span.obsc-chip-label {
   color: var(--text-2);
 }
 .obsc-chip-competency,
-.obsc-chip-assessment,
-.obsc-chip-level.is-on {
+.obsc-chip-assessment {
   border-color: transparent;
   background: var(--active-light);
   color: var(--link);
@@ -466,9 +465,6 @@ span.obsc-chip-label {
   max-width: 260px;
   overflow: hidden;
   text-overflow: ellipsis;
-}
-.obsc-pill-level {
-  color: var(--text-2);
 }
 
 /* ── Sheet layout (phone, dialogs): menus in the flow ────── */

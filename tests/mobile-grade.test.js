@@ -97,7 +97,7 @@ describe('MGrade.renderPicker', () => {
     expect(html).toContain('m-type-formative');
   });
 
-  it('shows progress bars with graded count', () => {
+  it('shows a progress bar for what is graded, with no grey count beside it (Colin, Dec 6 2026)', () => {
     mockDataLayer({
       getScores: () => ({
         stu1: [{ assessmentId: 'a1', tagId: 't1', score: 3, type: 'summative', date: '2025-03-20' }],
@@ -105,7 +105,8 @@ describe('MGrade.renderPicker', () => {
     });
     const html = MGrade.renderPicker(CID);
     expect(html).toContain('m-progress-bar');
-    expect(html).toContain('1/3 graded');
+    expect(html).toContain('33%');
+    expect(html).not.toContain('graded</span>');
   });
 
   it('clamps progress percentage to 0-100', () => {
@@ -814,13 +815,14 @@ describe('Assessment picker edge cases', () => {
     expect(html).toContain('3 competencies');
   });
 
-  it('shows 0/N graded for ungraded assessments', () => {
+  it('shows an empty progress bar and no count for ungraded assessments', () => {
     mockDataLayer({
       getAssessments: () => [{ id: 'a1', title: 'Test', type: 'summative', date: '2025-03-20', tagIds: ['t1'] }],
       getScores: () => ({}),
     });
     const html = MGrade.renderPicker(CID);
-    expect(html).toContain('0/3 graded');
+    expect(html).toContain('0%');
+    expect(html).not.toContain('0/3 graded');
   });
 
   it('shows category badges for assessments', () => {

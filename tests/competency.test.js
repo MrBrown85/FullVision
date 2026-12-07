@@ -445,8 +445,9 @@ describe('competency-evidence', () => {
       expect(o1.querySelector('.obs-pill-type').textContent).toBe('Strength');
       expect(o1.querySelector('.ced-obs-first').textContent).toBe('Recorded every reading');
       expect(o1.getAttribute('title')).toBe('Recorded every reading\nThen compared with a partner');
-      expect(o1.querySelector('.obsc-pill-level').textContent).toBe('Looks Proficient');
-      expect($('.ced-obs-row[data-obid="o-old"] .obsc-pill-level')).toBeNull();
+      // No level on an observation, even one saved before (Colin, Dec 6 2026).
+      expect(o1.querySelector('.obsc-pill-level')).toBeNull();
+      expect(o1.textContent).not.toContain('Looks');
       expect($('.ced-explain').textContent).toBe('Competency level: Most recent score.');
     });
 
@@ -506,21 +507,21 @@ describe('competency-evidence', () => {
       expect(strip.textContent).toContain('Competency: Make observations');
       expect(strip.querySelector('#ced-student-btn')).toBeNull();
 
-      // Pick a level well above the scores: Extending.
-      strip.querySelector('#ced-level-btn').click();
-      strip.querySelector('[data-obsc="setLevel"][data-value="4"]').click();
+      // No Level is offered (Colin, Dec 6 2026).
+      expect(strip.querySelector('#ced-level-btn')).toBeNull();
       const input = strip.querySelector('textarea');
       input.value = 'Planned a fair test on her own';
       input.dispatchEvent(new dom.window.Event('input', { bubbles: true }));
       strip.querySelector('[data-obsc="add"]').click();
 
       const added = observations[SID].find(o => o.text === 'Planned a fair test on her own');
-      expect(added).toMatchObject({ competencyId: 't1', level: 4 });
+      expect(added).toMatchObject({ competencyId: 't1' });
+      expect(added.level == null).toBe(true);
       expect(onAdd).toHaveBeenCalledTimes(1);
       expect($('.dash-tag-evidence').textContent).toBe('3 scores · 3 observations');
       const row = $('.ced-obs-row[data-obid="' + added.id + '"]');
       expect(row).toBeTruthy();
-      expect(row.querySelector('.obsc-pill-level').textContent).toBe('Looks Extending');
+      expect(row.querySelector('.obsc-pill-level')).toBeNull();
 
       expect(grades()).toEqual(before);
     });

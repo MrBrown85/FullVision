@@ -1,12 +1,12 @@
 {
-  "lines": 1877,
+  "lines": 1831,
   "functions": {
-    "create": 1360,
-    "create > menuHtml": 96,
-    "create > onClick": 87,
+    "create": 1330,
+    "create > menuHtml": 81,
+    "create > onClick": 84,
     "create > onKeydown": 81,
     "create > openSaveStarter": 127,
-    "create > renderLinks": 80,
+    "create > renderLinks": 71,
     "create > submit": 74,
     "create > suggestHtml": 53,
     "openDialog": 63
