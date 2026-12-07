@@ -1,0 +1,12 @@
+# A Student's Card Stays Signed In Until Log Out (2026-12-07)
+
+Colin, Dec 7 2026, after students said their cards sign them out too often: students use only their own phones and laptops, never shared Chromebooks, so a student's card stays signed in until the student taps Log Out. No 15-minute idle sign-out and no midnight sign-out. It is the same reasoning as the teachers' ruling in `DECISIONS.md`, "Staying signed in (2026-11-02)" ("teachers aren't using shared computers").
+
+1. **A card's session has no end.** It lasts until the student taps Log Out on that device, or another card is recognised on it (Colin, Nov 9: any recognised card signs the last student out, which stays). Nothing on the device ends it: not time, not the page being left open, not the device sleeping.
+2. **The server gives no end.** `student_submit.verify_card` starts a session with `expires_at` null, and `_device_session` reads a null end as live (`migrations/2026120701_card_session_until_log_out.sql`). Sessions live when it is applied lose their end, so nobody is signed out by the change.
+3. **A card stopped or reprinted still ends it.** The card's refusals are unchanged: a stopped or replaced card, a withdrawn student, a deleted class, a page turned off, and a card past its last day are refused on the next read, and the page then signs itself out. Replace Card is how a teacher signs out a lost device. One card scan in fifty deletes the sessions none of whose cards opens any more.
+4. **The page reads both kinds.** A session with an end (from a server before the migration) still ends at it; a stored entry with no end is kept and read back. Demo Mode's sessions have no end, as live ones.
+
+It supersedes `DECISIONS.md`, "Student page build rulings (2026-11-10, later)" 4 (the page signs itself out after 15 minutes with no activity), and "Student page build answers" 11 and the plan's Q11 (`docs/plans/student-page-build-plan.md`: a device stays signed in until midnight or Done). Those entries are left as they were.
+
+It does not change: Log Out still asks first and ends the session on the server; a card recognised from the start screen still signs the last student out; Add Another Card still joins the session; a questionnaire slip and its own expiry are untouched. What a signed-in device can see and do is unchanged. What it accepts: a lost or stolen device stays signed in until someone taps Log Out on it, the teacher replaces or stops the card, or the card's last day passes.
