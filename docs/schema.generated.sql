@@ -2123,7 +2123,7 @@ table student_submit.device_session (rls on)
   id uuid not null default gen_random_uuid()
   token_hash text not null
   created_at timestamp with time zone not null default now()
-  expires_at timestamp with time zone not null
+  expires_at timestamp with time zone
   constraint device_session_pkey PRIMARY KEY (id)
   constraint device_session_token_hash_key UNIQUE (token_hash)
   CREATE INDEX device_session_expires ON student_submit.device_session USING btree (expires_at)

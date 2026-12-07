@@ -405,11 +405,11 @@ student_submit._bulletin_session_enrollments(p_session_id uuid) dae16e59257af244
 student_submit._bulletin_visible(p_bulletin_id uuid, p_enrollment_id uuid) cab9dc514218ac1839b112895e2baa11 632
 student_submit._card_key_seen(p_key_id text) 455da128c868ae4c67f9ef1ee2c0a125 634
 student_submit._card_listed(p_questionnaire_id uuid, p_enrollment_id uuid) b594802f9fa517b4b5391cab24e31d03 439
-student_submit._card_lookup(p_code_hmac text, p_key_id text, p_ip_hash text) b35a926e60a39330f8851d368acec7e6 2517
+student_submit._card_lookup(p_code_hmac text, p_key_id text, p_ip_hash text) aa8e522d1d61d8acfe921fb798bb9792 3221
 student_submit._card_refusal(p_card_id uuid) 4b982e451dbd5c9c68916c99d29d2d37 861
 student_submit._clean_answer(p_kind text, p_options jsonb, p_core_ids text[], p_value jsonb) b944ef1d218b55c811e41973ebe5126f 10116
 student_submit._closed_reason(p_q public.questionnaire, p_tz text) db4f81177cf63a1d0aa0fd0e1752d9df 578
-student_submit._device_session(p_token text) 86d4747f0dd055fa4a61945046ca64d3 389
+student_submit._device_session(p_token text) f3ad74df476d323788b324739fea6aa7 415
 student_submit._grading_started(p_enrollment_id uuid, p_assessment_id uuid) 059a3ce924808dc33421cee5912b0066 1727
 student_submit._group_members(p_assessment_id uuid, p_enrollment_id uuid) b38b1af6f2dc142c94ce1cca454fd0fb 1155
 student_submit._kept_room(p_course_id uuid, p_enrollment_id uuid, p_assessment_id uuid, p_bytes bigint) fd0fdede08ca709edea71d98992a1308 1706
@@ -536,7 +536,7 @@ student_submit.team_leave(p_session_token text, p_enrollment_id uuid, p_assessme
 student_submit.team_remove(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_member_id uuid, p_ip_hash text) 1922166c1105ae2651d30ac53193e1c3 1634
 student_submit.team_start(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) f1499748c80ef8c51f04daaeee7f4ba3 974
 student_submit.unsend(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 697fc569e89c9ec421c00e349fdd853d 4878
-student_submit.verify_card(p_code_hmac text, p_key_id text, p_birthday text, p_student_number text, p_password_hmac text, p_session_token text, p_ip_hash text, p_add boolean, p_new_session_hash text) b08667fa6b3986c883e8250aa6289da2 5350
+student_submit.verify_card(p_code_hmac text, p_key_id text, p_birthday text, p_student_number text, p_password_hmac text, p_session_token text, p_ip_hash text, p_add boolean, p_new_session_hash text) 74941e17ae9e0e84fa109e7e30a1617f 5444
 student_submit.work(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 89bd4942f234874ffa251267729d8cb3 5577
 student_submit.writing(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) ded44bf06f5ca15e344c07cfa1a316a1 2709
 student_submit.writing_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_body jsonb, p_base_rev integer, p_ip_hash text) be98cfa8f342ffb87d3453ca39d6bd6c 4975
