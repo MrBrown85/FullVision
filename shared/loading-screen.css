@@ -59,15 +59,20 @@
   border-radius: 50%;
   background: var(--overlay-pressed, rgba(0, 0, 0, 0.08));
 }
+/* The title and the line under it have set line heights, so the logo sits at the same height in every browser
+   and every font, and the Home Screen's launch picture (scripts/launch-images.mjs, drawn in Chromium) gives way
+   to this screen in Safari without the logo moving (Colin, Dec 6 2026: the launch logo sat lower than this one). */
 .app-loading-title {
   font-family: var(--font-base);
   font-size: var(--text-2xl, 1.5rem);
+  line-height: 32px;
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text);
 }
 .app-loading-text {
-  min-height: 1.4em;
+  min-height: 18px;
+  line-height: 18px;
   font-family: var(--font-base);
   font-size: var(--text-sm, 0.8125rem);
   font-weight: 500;
