@@ -423,7 +423,8 @@ describe('the My Learning screens (s/page-view.js)', () => {
     const l = view.learning;
     let box = drawn(view);
     const card = box.querySelector('.sp-ml-overall');
-    expect(words(card.querySelector('.sp-ml-period'))).toBe('This Year So Far');
+    // No "This Year So Far" line over the grade (Colin, Dec 6 2026: "unnecessary").
+    expect(card.textContent).not.toContain('This Year So Far');
     // The heading is for a screen reader once the grade is there.
     expect(box.querySelector('.sp-ml-title').classList.contains('sp-hidden-title')).toBe(true);
     if (system === 'proficiency') {

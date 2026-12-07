@@ -1283,12 +1283,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex-direction: column;
   gap: 10px;
 }
-.sp-view .sp-ml-period {
-  margin: 0;
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text);
-}
 .sp-view .sp-ml-overall-row {
   display: flex;
   flex-wrap: wrap;

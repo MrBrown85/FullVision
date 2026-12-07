@@ -75,17 +75,12 @@
   gap: 12px;
   margin: 14px 0 16px;
 }
-/* The headline as the student's My Learning draws it (s/page-view.css .sp-ml-at):
-   a 14 px quiet line, then the word at 30 px. */
+/* The headline as the student's My Learning draws it (s/page-view.css .sp-ml-at): the word at 30 px, with no line
+   over it (Colin, Dec 6 2026: "this year so far" is "unnecessary"). */
 .m-sc-at {
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-.m-sc-lead {
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-2);
 }
 .m-sc-word {
   font-size: 30px;
