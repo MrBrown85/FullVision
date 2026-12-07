@@ -2146,7 +2146,7 @@ window.StudentPageView = (function () {
       PLUS +
       '<span>Add Another Card</span></button>' +
       '<h3 class="sp-set-label" id="sp-set-size-label">Text Size</h3>' +
-      '<div class="sp-set-sizes" role="radiogroup" aria-labelledby="sp-set-size-label" aria-describedby="sp-set-size-hint">' +
+      '<div class="sp-set-sizes" role="radiogroup" aria-labelledby="sp-set-size-label">' +
       TEXT_SIZES.map(function (t) {
         var on = t.id === size;
         return (
@@ -2163,7 +2163,6 @@ window.StudentPageView = (function () {
         );
       }).join('') +
       '</div>' +
-      '<p class="sp-set-hint" id="sp-set-size-hint">Makes everything on your page bigger on this device.</p>' +
       (ui.iconCount ? /** @type {any} */ (window).StudentSettings.iconCountHtml(ui.iconCount) : '') +
       '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Sign Out</button>' +
       '</div>'

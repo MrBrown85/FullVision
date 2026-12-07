@@ -239,10 +239,8 @@ test('Grade tab uses the desktop words', async ({ page }) => {
     'Missing',
     'Excused',
   ]);
-  // The hint shows exactly when Missing can't be picked.
-  const ns = page.locator('#m-sheet-container .m-status-pill[data-val="NS"]');
-  const locked = await ns.isDisabled();
-  await expect(page.locator('#m-sheet-container .m-more-hint')).toHaveCount(locked ? 1 : 0);
+  // No grey sentence when Missing can't be picked because of a score (Colin, Dec 6 2026, the grey text audit).
+  await expect(page.locator('#m-sheet-container .m-more-hint')).toHaveCount(0);
   await page.evaluate(() => MComponents.dismissSheet());
   // The level words stay out of the track (its codes), and are read out whole.
   await expect(card.locator('.m-score-btn[data-score="3"]').first()).toHaveAttribute(

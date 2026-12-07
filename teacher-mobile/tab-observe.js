@@ -228,14 +228,7 @@ window.MObserve = (function () {
   // html-safe: fixed words and numbers.
   function _feedMoreHtml(shown, total) {
     if (shown >= total) return '';
-    return (
-      '<div class="m-obs-more-wrap"><button type="button" class="m-obs-more">Show More</button>' +
-      '<div class="m-obs-more-count">Showing ' +
-      shown +
-      ' of ' +
-      total +
-      '.</div></div>'
-    );
+    return '<div class="m-obs-more-wrap"><button type="button" class="m-obs-more">Show More</button></div>';
   }
 
   // html-safe: the empty state is fixed markup; the rest is _feedCardsHtml and _feedMoreHtml.
