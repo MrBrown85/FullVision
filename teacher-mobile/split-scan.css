@@ -251,7 +251,7 @@
   width: 51px;
   height: 31px;
   border-radius: 16px;
-  background: var(--surface-2);
+  background: var(--border-2);
   transition: background 200ms ease-out;
 }
 .m-ss-switch-knob {
@@ -266,7 +266,7 @@
   transition: transform 200ms ease-out;
 }
 .m-ss-switch[aria-checked='true'] .m-ss-switch-track {
-  background: #34c759;
+  background: var(--active);
 }
 .m-ss-switch[aria-checked='true'] .m-ss-switch-knob {
   transform: translateX(20px);

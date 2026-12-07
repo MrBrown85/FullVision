@@ -446,6 +446,22 @@ body.mobile-mode {
 body.mobile-mode {
   --m-nav-space: calc(44.5px + env(safe-area-inset-top, 0px));
 }
+/* Under the clock, from the Home Screen: a solid strip of the bar's colour, fixed to the top edge. iOS 26 lays a
+   soft blur and fade over a web app's top edge unless the page holds a fixed, solid bar there, whose colour it
+   extends instead; the top bars here sit inside each screen, not fixed, so iOS blurred the class's name and the
+   bar's buttons (Colin, Dec 6 2026: "you didn't solve the frosting issue"). In Safari the strip has no height.
+   Sheets and Full Screen lie over it. */
+body.mobile-mode::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top, 0px);
+  background: var(--surface);
+  z-index: var(--z-navbar);
+  pointer-events: none;
+}
 .m-nav-bar {
   position: sticky;
   top: 0;
@@ -2563,20 +2579,31 @@ body.mobile-mode .m-sheet-handle {
   font-size: 13px;
   color: var(--text-2);
 }
-.m-edit-switch input[type='checkbox'] {
+.m-edit-switch input[type='checkbox'],
+.m-badge-row input[type='checkbox'],
+.m-bulletin-switch input {
+  /* The phone's one switch, FullVision's blue when on, as the desktop's are (design.md: --active is for
+     switches; Colin, Dec 6 2026, of App Icon Count's: "that's not FullVision design and looks janky"). The
+     form row's 44 px input height does not apply: the row is the target, the switch stays 51 by 31. */
   appearance: none;
   -webkit-appearance: none;
   position: relative;
-  flex-shrink: 0;
+  flex: none;
   width: 51px;
   height: 31px;
+  min-height: 0;
+  max-width: none;
   margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 16px;
-  background: var(--divider-medium);
+  background: var(--border-2);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color 0.15s;
 }
-.m-edit-switch input[type='checkbox']::after {
+.m-edit-switch input[type='checkbox']::after,
+.m-badge-row input[type='checkbox']::after,
+.m-bulletin-switch input::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -2588,13 +2615,19 @@ body.mobile-mode .m-sheet-handle {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: transform 0.15s;
 }
-.m-edit-switch input[type='checkbox']:checked {
-  background: #34c759;
+.m-edit-switch input[type='checkbox']:checked,
+.m-badge-row input[type='checkbox']:checked,
+.m-bulletin-switch input:checked {
+  background: var(--active);
 }
-.m-edit-switch input[type='checkbox']:checked::after {
+.m-edit-switch input[type='checkbox']:checked::after,
+.m-badge-row input[type='checkbox']:checked::after,
+.m-bulletin-switch input:checked::after {
   transform: translateX(20px);
 }
-.m-edit-switch input[type='checkbox']:focus-visible {
+.m-edit-switch input[type='checkbox']:focus-visible,
+.m-badge-row input[type='checkbox']:focus-visible,
+.m-bulletin-switch input:focus-visible {
   outline: 2px solid var(--active);
   outline-offset: 2px;
 }
