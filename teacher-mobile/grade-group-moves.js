@@ -229,7 +229,7 @@
     };
     if (isLinkedGroupMember(cid, a.id, sid) && R.blocked(cid, a))
       return say(R.NOT_LOADED.split(',')[0] + ', so Missing and Excused can’t be set yet.');
-    if (single) return say('Clear the score and comment to mark Missing or Excused.');
+    if (single) return ''; // no grey sentence: Missing and Excused are greyed out while a score or comment is there
     // G1's answer decides; the sentence names the member's own rows that hold something.
     if (!_ownGroupRowsHeld(cid, a.id, sid)) return '';
     var first = R._first(R._st(cid, sid));

@@ -431,6 +431,55 @@ test('the tick clears the reminder’s bar from this phone only, as a student’
   await expect(bar).toHaveCount(0);
 });
 
+test('the Seen sheet opens with its names in, never a Loading line; a slow read opens it empty and fills it', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const id = await page.locator('.m-bulletin-seen').first().getAttribute('data-id');
+  const ids = await page.evaluate(() => sortStudents(getStudents(getActiveCourse()), 'alpha').map(s => s.id));
+  const answer = { ok: true, seen: ids.slice(2), not_seen: ids.slice(0, 2), paused: [], no_card: [] };
+  const sheet = page.locator('#m-bulletin-seen-sheet');
+  for (const ms of [200, 1500]) {
+    await page.evaluate(
+      ([ms, answer]) => {
+        window.__sheets = [];
+        new MutationObserver(() => {
+          const s = document.getElementById('m-bulletin-seen-sheet');
+          if (s) window.__sheets.push(s.textContent);
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        window.getBulletinSeen = () => new Promise(r => setTimeout(() => r(answer), ms));
+      },
+      [ms, answer],
+    );
+    // A new bulletin each time, so nothing read before is kept.
+    await page.evaluate(
+      id => MBulletins.openSeen(id),
+      ms === 200 ? id : await page.locator('.m-bulletin-seen').nth(1).getAttribute('data-id'),
+    );
+    await expect(sheet.locator('.m-bulletin-names').first().locator('.m-cell')).toHaveCount(2);
+    expect((await page.evaluate(() => window.__sheets)).some(t => /Loading/.test(t))).toBe(false);
+    await sheet.locator('[data-m-bulletin="close"]').click();
+    await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+  }
+});
+
+test('the space under the clock is a real fixed element the width of the screen, which iOS finds by touch', async ({
+  page,
+}) => {
+  await openPhone(page);
+  const cover = await page.locator('#m-top-cover').evaluate(el => {
+    const cs = getComputedStyle(el);
+    return {
+      position: cs.position,
+      top: cs.top,
+      full: el.getBoundingClientRect().width === innerWidth,
+      events: cs.pointerEvents,
+    };
+  });
+  expect(cover).toEqual({ position: 'fixed', top: '0px', full: true, events: 'auto' });
+});
+
 test('the students not counted are named under Page Paused and No Card Yet, with no grey lines or counts', async ({
   page,
 }) => {

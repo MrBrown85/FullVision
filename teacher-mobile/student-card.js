@@ -45,8 +45,8 @@
     return (
       '<div class="m-sc-level l' +
       (grade.level || lv) +
-      // Drawn as the student's My Learning headline (s/page-view.js overallHtml): a quiet line over the word.
-      '"><span class="m-sc-at"><span class="m-sc-lead">This Year So Far</span><span class="m-sc-word">' +
+      // The word alone, as the student's My Learning headline has it: no line over it (Colin, Dec 6 2026).
+      '"><span class="m-sc-at"><span class="m-sc-word">' +
       esc(word) +
       '</span></span>' +
       (bars ? '<span class="m-sc-bars" aria-hidden="true">' + bars + '</span>' : '') +

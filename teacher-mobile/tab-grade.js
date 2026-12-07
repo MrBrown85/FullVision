@@ -422,11 +422,7 @@ window.MGrade = (function () {
           dateStr +
           '</span>' +
           (takes ? '' : '<span>' + tagCount + (tagCount !== 1 ? ' competencies' : ' competency') + '</span>') +
-          '<span>' +
-          gradedCount +
-          '/' +
-          total +
-          ' graded</span></div>';
+          '</div>';
       }
       return (
         '<div class="m-tg-row" data-action="m-grade-assess" data-aid="' +
@@ -510,13 +506,12 @@ window.MGrade = (function () {
       if (!a) return;
       var waiting = MGradePhotos.toGrade(cid, a);
       var students = getStudents(cid);
-      var graded = _gradedCountFor(a, students, getScores(cid));
       var dateStr = a.date
         ? parseLocalDate(a.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
         : 'No Date';
       var meta = [];
       if (showsCategoryBadge(cid, a)) meta.push(getAssessmentCategoryName(cid, a));
-      meta.push(dateStr, graded + '/' + students.length + ' graded');
+      meta.push(dateStr); // no "27/27 graded" count (Colin, Dec 6 2026, the grey text audit)
       var firstSt = waiting.length
         ? students.find(function (st) {
             return st.id === waiting[0];

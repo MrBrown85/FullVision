@@ -169,6 +169,8 @@
     <script src="../shared/build-flags.js"></script>
   </head>
   <body class="mobile-mode">
+    <!-- The space under the clock, solid and fixed, so iOS does not blur the top bar (styles.css, #m-top-cover). -->
+    <div id="m-top-cover" aria-hidden="true"></div>
     <!-- Mobile login screen (hidden once authenticated) -->
     <div id="m-auth" class="m-auth">
       <div class="m-auth-card">

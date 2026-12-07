@@ -89,7 +89,8 @@
   function html(cid, b, seen) {
     const d = seen.data;
     let body;
-    if (!d) body = '<p class="m-bulletin-hint">Loading…</p>';
+    if (!d)
+      body = ''; // the names are on their way (whenRead): no Loading line
     else if (!d.ok) body = '<p class="m-bulletin-hint">This shows once you’re back online.</p>';
     else
       body =
@@ -113,5 +114,69 @@
     );
   }
 
-  return { html: html };
+  /* Who has seen a bulletin, read ahead and kept a while, so the sheet opens with its names and never a Loading
+     line (Colin, Dec 6 2026: "'just loading' is quick but janky for users"). Pressing "N Not Seen" starts the
+     read before the tap lands; the sheet waits for it up to WAIT ms, and a sheet opened again shows what was read
+     while it reads again. */
+  const WAIT = 450;
+  const FRESH = 15000;
+  /** @type {Map<string, { at: number, data: any, wait: Promise<any> | null }>} */
+  const reads = new Map();
+
+  /** @param {string} cid @param {string} id */
+  function read(cid, id) {
+    let r = reads.get(cid + '|' + id);
+    if (r && (r.wait || Date.now() - r.at < FRESH)) return r;
+    const me = { at: Date.now(), data: r ? r.data : null, wait: /** @type {Promise<any> | null} */ (null) };
+    me.wait = Promise.resolve(W.getBulletinSeen(cid, id)).then((/** @type {any} */ d) => {
+      if ((d && d.ok) || !me.data) me.data = d;
+      me.at = Date.now();
+      me.wait = null;
+      return me.data;
+    });
+    reads.set(cid + '|' + id, me);
+    return me;
+  }
+
+  /**
+   * `show(data)` once the names are in, or with null after WAIT ms; `update(data)` when a read lands after that.
+   * @param {string} cid @param {string} id @param {(d: any) => void} show @param {(d: any) => void} update
+   */
+  function whenRead(cid, id, show, update) {
+    const r = read(cid, id);
+    if (r.data) {
+      show(r.data);
+      if (r.wait) r.wait.then(update);
+      return;
+    }
+    let shown = false;
+    const late = setTimeout(() => {
+      shown = true;
+      show(null);
+    }, WAIT);
+    if (r.wait)
+      r.wait.then(d => {
+        if (shown) return update(d);
+        clearTimeout(late);
+        shown = true;
+        show(d);
+      });
+  }
+
+  // A finger on "N Not Seen" starts the read, a tenth of a second or so before the tap opens the sheet.
+  document.addEventListener(
+    'pointerdown',
+    e => {
+      const el = e.target instanceof Element ? e.target.closest('.m-bulletin-seen[data-id]') : null;
+      if (el && typeof W.getActiveCourse === 'function') read(W.getActiveCourse(), el.getAttribute('data-id') || '');
+    },
+    { capture: true, passive: true },
+  );
+
+  /** The sheet's frame, empty until tab-bulletins.js draws it. @param {() => void} onClose */
+  function present(onClose) {
+    W.MComponents.presentSheet('<div class="m-bulletin-sheet" id="m-bulletin-seen-sheet"></div>', { onClose: onClose });
+  }
+
+  return { html: html, whenRead: whenRead, present: present };
 })();

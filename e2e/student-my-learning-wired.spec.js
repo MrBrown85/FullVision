@@ -88,7 +88,7 @@ test('with Show My Learning on, the My Learning tab draws the grade from the pag
   const errors = await open(page, true);
   const overall = page.locator('.sp-ml-overall');
   await expect(overall).toBeVisible();
-  await expect(overall.locator('.sp-ml-period')).toHaveText('This Year So Far');
+  await expect(overall.locator('.sp-ml-period')).toHaveCount(0);
   await expect(overall.locator('.sp-ml-at-word')).toHaveText(/^(Emerging|Developing|Proficient|Extending)$/);
   await expect(page.locator('.sp-ml-work').getByRole('heading', { name: 'Your Work' })).toBeVisible();
   // Missing first, then what came back, newest first.
