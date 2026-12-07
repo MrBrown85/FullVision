@@ -33,13 +33,13 @@
 
    The session. A right answer to Is This You? starts one; the function
    gives back a token, and that token is the only thing this page keeps on
-   the device (localStorage, with the time it ends, the id of the class it
-   opens and the time the student last touched the page: no name, code,
-   birthday or grade). It lasts until midnight where the class is, until
-   Done, or until fifteen minutes pass with no activity (Colin, Nov 10).
-   While it lasts, opening the page again opens the student's page without
-   the card. Any card recognised on the device signs the last student out
-   first (Colin, Nov 9: "start fresh"), so two students on one Chromebook
+   the device (localStorage, with the id of the class it opens and any end
+   the server gave it: no name, code, birthday or grade). It lasts until
+   the student taps Log Out (Colin, Dec 7: students use their own phones
+   and laptops; docs/decisions/2026-12-07-card-stays-signed-in.md). While
+   it lasts, opening the page again opens the student's page without the
+   card. Any card recognised on the device signs the last student out
+   first (Colin, Nov 9: "start fresh"), so two students on one device
    never share a session. The card's code leaves the address as soon as
    the card is recognised.
 
@@ -53,7 +53,7 @@
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
   /** @typedef {{ hash: string, check: string, system: string, wrong: number, seen: Object<string, string>, classes: string[], group: boolean, revise: boolean, noLearning: boolean, feed: boolean }} StudentAppDemo */
-  /** @typedef {{ token: string, expires: string, enrollment: string, active: number, kept: boolean, size?: string, badge?: boolean }} StudentAppSession */
+  /** @typedef {{ token: string, expires: string, enrollment: string, kept: boolean, size?: string, badge?: boolean }} StudentAppSession */
   /**
    * @typedef {Object} StudentAppState
    * @property {StudentPageState} S
@@ -64,7 +64,6 @@
    * @property {{ from: string } | null} adding
    * @property {number} timer
    * @property {number} tick
-   * @property {number} wrote
    * @property {{ stop: Function, lookAgain: Function, tell: Function } | null} watching
    * @property {number} logoutAt
    * @property {number} formsAsked
@@ -929,13 +928,6 @@
     };
   }
 
-  // The next midnight on this device: when a session ends.
-  function nextMidnight() {
-    var t = new Date();
-    t.setHours(24, 0, 0, 0);
-    return t.toISOString();
-  }
-
   // A sample category's id, from its name: "Labs and Investigations" is demo-cat-labs-and-investigations.
   function demoCategoryId(name) {
     return (
@@ -966,7 +958,7 @@
       // Show My Learning is on in Demo Mode (#demo-card-no-learning: off), so My Learning shows the grade.
       show_my_learning: learning,
       learning: learning ? demoLearning(cls, system || 'proficiency') : null,
-      expires_at: nextMidnight(),
+      expires_at: null, // no end, as a live session (2026120701)
       student: cls.student,
       course: Object.assign({}, cls.course, {
         grading_system: system || 'proficiency',
@@ -1060,7 +1052,7 @@
       return {
         ok: true,
         session_token: add ? null : 'demo',
-        expires_at: nextMidnight(),
+        expires_at: null,
         enrollment_id: e,
         classes: demoClasses(),
       };
@@ -1156,13 +1148,13 @@
 
   /* ── The session on this device ────────────────────────────── */
 
-  /* { token, expires, enrollment, active, size, badge, kept }: the session this tab is showing. `active`
-     is when the student last touched the page; `size` the Text Size and `badge` the App Icon Count chosen
-     in Settings, which go with the session. `kept` is true once it is in localStorage, where the next
-     visit and the device's other tabs read it. Nothing else of the card path is stored. */
+  /* { token, expires, enrollment, size, badge, kept }: the session this tab is showing. `expires` is
+     its end as the server gave it, or '' for none: a card stays signed in until the student taps Log Out
+     (Colin, Dec 7; docs/decisions/2026-12-07-card-stays-signed-in.md). An end comes only from a server
+     from before that. `size` is the Text Size and `badge` the App Icon Count chosen in Settings, which
+     go with the session. `kept` is true once it is in localStorage, where the next visit and the
+     device's other tabs read it. Nothing else of the card path is stored. */
   var SESSION_KEY = 'fv-s-session';
-  // No touch, key, pointer or scroll for this long ends the session, as Done does (Colin, Nov 10).
-  var IDLE_MS = 15 * 60 * 1000;
   pageState.session = null;
   // The last student's token: sent with the next check, so the server ends it.
   pageState.ending = '';
@@ -1172,16 +1164,15 @@
      joins this session (`add-card`) instead of starting a new one. */
   pageState.adding = null;
   pageState.timer = 0;
-  /* A timer counts time the device was awake. A Chromebook that slept with
-     the list open wakes with its timer still far from done, and nothing
-     tells the page it slept. So beside the timer there is a tick: once a
-     second, while a card's page is up, the real time is compared with the
-     session's end and with the last activity, and the list comes down the
-     moment either has passed, with nobody touching anything. */
+  /* A session with an end (one a server from before Dec 7 gave) is watched
+     for it. A timer counts time the device was awake: a laptop that slept
+     with the list open wakes with its timer still far from done, and
+     nothing tells the page it slept. So beside the timer there is a tick:
+     once a second, while a card's page is up, the real time is compared
+     with the session's end, and the list comes down the moment it has
+     passed. A session with no end needs neither. */
   var TICK_MS = 1000;
   pageState.tick = 0;
-  // When this tab last wrote the time of the last activity.
-  pageState.wrote = 0;
 
   function clock(now) {
     return now == null ? Date.now() : now;
@@ -1191,7 +1182,7 @@
     try {
       var v = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
       if (!v || !/^[0-9a-f]{64}$/.test(String(v.t || '')) || typeof v.e !== 'string' || !v.e) return null;
-      var stored = { token: v.t, expires: String(v.x || ''), enrollment: v.e, active: Number(v.a) || 0, kept: true };
+      var stored = { token: v.t, expires: String(v.x || ''), enrollment: v.e, kept: true };
       stored.size = sizeOf(v.z);
       stored.badge = typeof v.b === 'boolean' ? v.b : undefined;
       return endsAt(stored) == null ? null : stored;
@@ -1200,35 +1191,25 @@
     }
   }
 
-  // When a session ends (its midnight), in milliseconds, or null if unreadable.
+  /* When a session ends, in milliseconds: Infinity for a session with no
+     end (it lasts until Log Out), null for an end this page cannot read. */
   function endsAt(s) {
+    if (!s.expires) return Infinity;
     var t = Date.parse(String(s.expires).replace(/(\.\d{3})\d+/, '$1'));
     return isFinite(t) ? t : null;
   }
 
-  /* When the student last touched the page: in this tab, or in another tab
-     on this device showing the same session. */
-  function lastActive(s, now) {
-    var stored = s.kept ? readStored() : null;
-    // A time ahead of the clock (the clock was set back, or the entry was
-    // edited) is not believed: it counts as no activity at all.
-    function believed(t) {
-      return t > clock(now) + 60 * 1000 ? 0 : t || 0;
-    }
-    return Math.max(believed(s.active), stored && stored.token === s.token ? believed(stored.active) : 0);
-  }
-
-  /* Why a session is over at `now`: 'ended' (its midnight has come), 'idle'
-     (fifteen minutes with no activity), or '' while it is live. The one
-     place that decides it: the timer, the page being shown again and the
-     page being opened again all ask here. */
+  /* Why a session is over at `now`: 'ended' (the end a server gave it has
+     come), or '' while it is live. Nothing on the device ends a session
+     with no end: only Log Out, another card recognised, or the server
+     refusing it. The one place that decides it: the timer, the page being
+     shown again and the page being opened again all ask here. */
   function over(s, now) {
     var end = endsAt(s);
-    if (end != null && end <= clock(now)) return 'ended';
-    return clock(now) - lastActive(s, now) >= IDLE_MS ? 'idle' : '';
+    return end != null && end <= clock(now) ? 'ended' : '';
   }
 
-  // Kept only with an end this page can read, so nothing stays past its midnight.
+  // Kept with no end, or with one this page can read that is still ahead.
   function keep(s) {
     var end = endsAt(s);
     s.kept = false;
@@ -1245,9 +1226,8 @@
   function write(s) {
     // Normal is no entry at all: a session at Normal is kept exactly as before Text Size.
     var z = sizeOf(s.size) || undefined;
-    var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };
+    var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };
     localStorage.setItem(SESSION_KEY, JSON.stringify(kept));
-    pageState.wrote = s.active || 0;
   }
 
   // `stored` false leaves another student's session, kept by another tab, where it is.
@@ -1278,8 +1258,8 @@
   }
 
   /* Done on the server, told once however many tabs have the page open.
-     Two tabs that go idle do so at the same moment, and each would tell the
-     server. The browser's own lock decides between them: the first tab to
+     Two tabs that sign out at the same moment would each tell the server.
+     The browser's own lock decides between them: the first tab to
      ask for the session's lock tells the server and keeps the lock, and
      the others, finding it taken, say nothing. A browser without locks
      tells the server from each tab, which the server takes as one. */
@@ -1348,7 +1328,7 @@
   }
 
   /* The session ends here, as Done ends it: the server is told, then the
-     device forgets. Done and fifteen idle minutes both come this way. With
+     device forgets. Done comes this way. With
      the page open in two tabs, the tab that still finds the token on the
      device is the one that tells the server, so it is told once. */
   function signOut(message, done) {
@@ -1366,7 +1346,7 @@
   function showing() {
     return (
       pageState.S.screen === 'assignments' ||
-      // The quiz screen is the signed-in student's page too: idle, midnight and Done elsewhere end it (s/quiz.js).
+      // The quiz screen is the signed-in student's page too: Done elsewhere, or an end the server gave, ends it (s/quiz.js).
       pageState.S.screen === 'quiz' ||
       (pageState.S.screen === 'cardmessage' && !!pageState.S.again) ||
       (pageState.S.screen === 'loading' && pageState.S.heading === TITLE) ||
@@ -1376,7 +1356,7 @@
   var ADDING_SCREENS = { cardstart: 1, cardscan: 1, cardcheck: 1, cardnotme: 1, cardmessage: 1, loading: 1 };
 
   /* Is the session this tab shows still the device's, and still live?
-     Asked when its end or its idle limit comes due, and before the page is
+     Asked when an end it has comes due, and before the page is
      shown again (the lid opened, the tab switched to, the Back button), so
      a list whose session is over is never drawn or uncovered. */
   function checkSession(now) {
@@ -1389,9 +1369,7 @@
       // A Text Size chosen in another tab of this session.
       adoptSize(stored);
     }
-    var why = over(pageState.session, now);
-    if (why === 'ended') return leave(MESSAGES.signed_out);
-    if (why === 'idle') return signOut(MESSAGES.signed_out);
+    if (over(pageState.session, now)) return leave(MESSAGES.signed_out);
     return arm(now);
   }
 
@@ -1402,19 +1380,24 @@
     pageState.tick = 0;
   }
 
-  /* One timer, set for whichever comes first: the session's end or the idle
-     limit. And the tick, for a device whose timers stood still. */
+  /* A session with an end: one timer, set for it, and the tick, for a
+     device whose timers stood still. A session with no end: neither. */
   function arm(now) {
     if (pageState.timer) clearTimeout(pageState.timer);
     pageState.timer = 0;
     if (!pageState.session || pageState.S.demo) return;
+    var end = endsAt(pageState.session);
+    if (end === Infinity) {
+      if (pageState.tick && typeof clearInterval === 'function') clearInterval(pageState.tick);
+      pageState.tick = 0;
+      return;
+    }
     if (!pageState.tick && typeof setInterval === 'function') {
       pageState.tick = setInterval(function () {
         checkSession();
       }, TICK_MS);
     }
-    var end = endsAt(pageState.session);
-    var due = Math.min(end == null ? Infinity : end, lastActive(pageState.session, now) + IDLE_MS) - clock(now);
+    var due = (end == null ? 0 : end) - clock(now);
     pageState.timer = setTimeout(
       function () {
         pageState.timer = 0;
@@ -1422,40 +1405,6 @@
       },
       Math.min(Math.max(due, 0) + 50, 0x7fffffff),
     );
-  }
-
-  /* The student touched the page. Counted for the card's session only, at
-     most once a second; written beside the token every few seconds, so the
-     device's other tabs see it. A touch after the limit does not bring the
-     session back: it is checked first. */
-  function active(now) {
-    // Writing on the student's own form is activity too, though the form is not watched (showing): a
-    // reflection opened from the page (S.back), Hand In My Work, Reflect on Feedback. It was not counted, so
-    // a student who wrote for more than fifteen minutes was signed out, the answers deleted, on going back.
-    // (Asked only once there is a session: before the page starts there is no S to read.)
-    if (
-      !pageState.session ||
-      pageState.S.demo ||
-      !(showing() || pageState.S.screen === 'send' || pageState.S.screen === 'reflect' || pageState.S.back)
-    )
-      return;
-    var at = clock(now);
-    if (at - (pageState.session.active || 0) < 1000) return;
-    if (over(pageState.session, at)) {
-      checkSession(at);
-      return;
-    }
-    pageState.session.active = at;
-    if (!pageState.session.kept || at - pageState.wrote < 5000) return;
-    var stored = readStored();
-    if (!stored || stored.token !== pageState.session.token) return;
-    // The size as the device has it now: another tab may have chosen one since this tab read it.
-    adoptSize(stored);
-    try {
-      write(pageState.session);
-    } catch (e) {
-      /* this tab only */
-    }
   }
 
   /* While the tab is hidden the page is covered (student.css, .sp-away),
@@ -2216,9 +2165,9 @@
         pageRefused(res && res.ok ? { ok: false, error: 'network' } : res);
         return;
       }
-      // The session's end as the server has it now.
-      if (res.expires_at && String(res.expires_at) !== mine.expires) {
-        mine.expires = String(res.expires_at);
+      // The session's end as the server has it now: none (null) since Dec 7, so an end a session had goes.
+      if ('expires_at' in res && String(res.expires_at || '') !== mine.expires) {
+        mine.expires = String(res.expires_at || '');
         if (mine.kept) keep(mine);
       }
       /* A class opened afresh starts on Assignments, To Do; with Bulletins on, on Bulletins when the
@@ -2350,7 +2299,6 @@
       token: String(res.session_token || ''),
       expires: String(res.expires_at || ''),
       enrollment: String(res.enrollment_id || ''),
-      active: Date.now(),
       kept: false,
     };
     // A new session starts at Normal: a Text Size chosen before is the last student's.
@@ -2384,14 +2332,12 @@
         token: String(res.session_token),
         expires: '',
         enrollment: e,
-        active: Date.now(),
         kept: false,
       };
       Object.assign(pageState.session, chose);
     }
     pageState.session.enrollment = e;
-    if (res.expires_at) pageState.session.expires = String(res.expires_at);
-    pageState.session.active = Date.now();
+    if ('expires_at' in res) pageState.session.expires = String(res.expires_at || '');
     if (!pageState.S.demo) keep(pageState.session);
     pageState.S.page = null;
     pageState.S.reply = null;
@@ -2471,11 +2417,10 @@
   }
 
   /* The page opened with no code in its address. A device that is signed
-     in opens the student's page again; one whose session is over (its
-     midnight has passed, or nobody touched it for fifteen minutes) says so
-     on the card's first screen, and the list is never drawn. Opening the
-     page is not activity. Anything else is left to student.js (the slip's
-     first screen). */
+     in opens the student's page again, however long since; one whose
+     session is over (an end a server gave it has passed) says so on the
+     card's first screen, and the list is never drawn. Anything else is
+     left to student.js (the slip's first screen). */
   function resume() {
     var stored = readStored();
     if (!stored) {
@@ -2484,10 +2429,7 @@
       return false;
     }
     setTitle();
-    var why = over(stored);
-    if (why) {
-      // Idle ends it as Done does: the server is told first.
-      if (why === 'idle') endOnce(stored.token);
+    if (over(stored)) {
       leave(MESSAGES.signed_out);
       return true;
     }
@@ -2583,8 +2525,8 @@
   }
 
   /* The window's events. A tab shown again may be showing a session that
-     has since ended: after midnight, after fifteen idle minutes, after Done
-     in another tab, or brought back by the Back button. Each of these
+     has since ended: after Log Out in another tab, another card recognised
+     there, an end a server gave it, or brought back by the Back button. Each of these
      checks the session before the page is uncovered. */
   if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') {
     document.addEventListener('visibilitychange', function () {
@@ -2616,16 +2558,6 @@
         showPart(act, null);
       },
     );
-    // What counts as activity: a touch, a key, the pointer, a scroll.
-    ['pointerdown', 'pointermove', 'keydown', 'touchstart', 'wheel', 'scroll'].forEach(function (name) {
-      window.addEventListener(
-        name,
-        function () {
-          active();
-        },
-        { capture: true, passive: true },
-      );
-    });
   }
 
   StudentPage.demoForms = demoForms;
@@ -2695,7 +2627,6 @@
       openCard: openCard,
       checkCard: checkCard,
       checkSession: checkSession,
-      active: active,
       tellSeen: tellSeen,
       loadForms: loadForms,
       formsOf: formsOf,
@@ -2708,7 +2639,6 @@
       },
       SCAN_EVERY_MS: SCAN_EVERY_MS,
       SESSION_KEY: SESSION_KEY,
-      IDLE_MS: IDLE_MS,
       DEMO: DEMO,
     },
   });

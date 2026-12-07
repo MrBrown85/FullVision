@@ -365,7 +365,7 @@ describe('S5-F2: Hand In My Work, Check and Send, Sent, Sending Late, Closed', (
     expect(page.run('window.__paints')).toBe(0);
     expect(page.T.state().send).toBeNull();
     expect(page.T.state().screen).toBe('assignments');
-    // Signed out (Done, fifteen idle minutes, midnight all move the page's turn on) while shrinking.
+    // Signed out (Log Out, another tab, an end a server gave: all move the page's turn on) while shrinking.
     await openSend(page, 'Science Fair Proposal');
     going = page.T.sendFiles([{ name: 'a.jpg' }], -1);
     await page.settle();

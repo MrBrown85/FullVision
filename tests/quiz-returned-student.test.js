@@ -56,6 +56,7 @@ function resultFor(shows, total) {
 function world(opts = {}) {
   const fn = fakeStudentSubmit({
     cards: [sampleCard(TODAY, opts.system ? { page: samplePage(TODAY, opts.system) } : undefined)],
+    lasts: opts.lasts,
   });
   const extra = [];
   for (let i = 0; i < (opts.many || 0); i++) extra.push(id(200 + i));
@@ -309,14 +310,25 @@ describe('nothing of it is kept', () => {
     gone(page);
   });
 
-  it('the fifteen idle minutes', async () => {
-    const page = await open(world());
-    page.advance(16 * MIN);
+  it('an end a server gave the session (before Dec 7)', async () => {
+    const page = await open(world({ lasts: 10 * MIN }));
+    page.advance(11 * MIN);
     page.fire('pageshow');
     page.hide();
     page.show();
     await page.settle();
     gone(page);
+  });
+
+  it('a day untouched ends nothing (Colin, Dec 7: until Log Out): the quiz is still open', async () => {
+    const page = await open(world());
+    page.advance(24 * 60 * MIN);
+    page.runTicks();
+    page.fire('pageshow');
+    page.hide();
+    page.show();
+    await page.settle();
+    expect(words(q(page, '.sp-quiz'))).toContain('Grass');
   });
 
   it('a sign-out of the page itself (reset), and the screen open on it', async () => {
