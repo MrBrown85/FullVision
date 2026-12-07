@@ -1054,6 +1054,10 @@ window.MObserve = (function () {
       '</div><button type="button" class="m-edit-cancel m-quick-cancel" data-action="m-sheet-cancel">Cancel</button></div>' +
       '<div class="m-quick-rows" role="list" aria-labelledby="m-quick-title">';
 
+    html += // Write Your Own first, then the one-tap starters (Colin, Dec 6 2026)
+      '<button class="m-quick-row m-quick-own" data-action="m-obs-quick-compose" data-sid="' +
+      sid +
+      '"><span class="m-quick-row-text">Write Your Own\u2026</span><span class="m-quick-row-car" aria-hidden="true">\u203a</span></button>';
     var starters = quickStarters();
     starters.items.forEach(function (tmpl) {
       html +=
@@ -1068,11 +1072,7 @@ window.MObserve = (function () {
         // One tap posts it: the row says Post, not a › that opens something.
         '</span><span class="m-quick-row-post" aria-hidden="true">Post</span></button>';
     });
-    html +=
-      '<button class="m-quick-row m-quick-own" data-action="m-obs-quick-compose" data-sid="' +
-      sid +
-      '"><span class="m-quick-row-text">Write Your Own\u2026</span><span class="m-quick-row-car" aria-hidden="true">\u203a</span></button>' +
-      '</div>';
+    html += '</div>';
     if (starters.suggested) {
       html +=
         '<div class="m-quick-note">To keep one of your own, turn on Also Save as Starter when you write it.</div>';
