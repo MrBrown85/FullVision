@@ -8,6 +8,13 @@ import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true });
 
+const SLOW = Number(process.env.FV_SLOW) || 0; // FV_SLOW=4 runs it with the CPU slowed four times (docs/testing.md, Timing)
+async function slow(page) {
+  if (!SLOW || test.info().project.use.browserName !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+}
+
 test('Observe’s + button slides in at its own height above the tab bar', async ({ page }) => {
   await page.addInitScript(() => {
     const attach = Element.prototype.attachShadow;
@@ -17,6 +24,7 @@ test('Observe’s + button slides in at its own height above the tab bar', async
       return root;
     };
   });
+  await slow(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();

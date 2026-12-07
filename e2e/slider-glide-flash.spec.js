@@ -8,6 +8,13 @@ import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true });
 
+const SLOW = Number(process.env.FV_SLOW) || 0; // FV_SLOW=4 runs it with the CPU slowed four times (docs/testing.md, Timing)
+async function slow(page) {
+  if (!SLOW || test.info().project.use.browserName !== 'chromium') return;
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: SLOW });
+}
+
 /** Each frame while a glide runs in `track`: the copy's colour and every real button's. */
 function watch(page, track) {
   return page.evaluate(track => {
@@ -36,6 +43,7 @@ function onlySlid(frames) {
 }
 
 test('the phone’s Observe filter: the pill only slides', async ({ page }) => {
+  await slow(page);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
