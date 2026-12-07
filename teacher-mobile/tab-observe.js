@@ -355,8 +355,8 @@ window.MObserve = (function () {
     return a ? a.title || 'Assessment' : '';
   }
 
-  /* The rows only a new note has: Student first; Assessment, Competency
-     and its Level last (they were + Link on the strip). */
+  /* The rows only a new note has: Student first; Assessment and Competency last (they were + Link on the strip).
+     No Level (Colin, Dec 6 2026). */
   function _studentRowHtml() {
     return _rowHtml('m-obs-stu-row', 'students', 'Student', _studentRowValue());
   }
@@ -369,10 +369,6 @@ window.MObserve = (function () {
         'Competency',
         _selectedCompetency ? ObsCapture.competencyLabel(cid, _selectedCompetency) || 'Competency' : '',
       );
-    if (_selectedCompetency) {
-      var lv = ObsCapture.levelLabel(_selectedLevel);
-      h += _rowHtml('m-obs-level-row', 'level', 'Level', lv ? 'Looks ' + lv : '');
-    }
     return '<div id="m-obs-link-rows">' + h + '</div>';
   }
 
@@ -482,7 +478,6 @@ window.MObserve = (function () {
     students: 'Students',
     assessment: 'Assessment',
     competency: 'Competency',
-    level: 'Level',
   };
   /* Several can be picked in these; the others close on a tap. */
   var PICKER_MULTI = { tags: true, students: true };
@@ -556,11 +551,6 @@ window.MObserve = (function () {
         else if (!twice) rows += '<div class="m-pick-section">' + MC.esc(c.label) + '</div>';
       });
       rows += _pickRow(kind, '', 'None', !_selectedCompetency, { none: true });
-    } else if (kind === 'level') {
-      levelOrderFor(cid).forEach(function (n) {
-        rows += _pickRow(kind, String(n), ObsCapture.levelLabel(n), _selectedLevel === n);
-      });
-      rows += _pickRow(kind, '', 'No Level', !_selectedLevel, { none: true });
     }
     return rows;
   }
@@ -607,8 +597,7 @@ window.MObserve = (function () {
     else if (kind === 'competency') {
       if (_selectedCompetency !== (val || null)) _selectedLevel = null;
       _selectedCompetency = val || null;
-    } else if (kind === 'level') _selectedLevel = val ? Number(val) : null;
-    else if (kind === 'tags') toggleDim(val);
+    } else if (kind === 'tags') toggleDim(val);
     else if (kind === 'students') {
       var i = _selectedStudents.indexOf(val);
       if (i >= 0) _selectedStudents.splice(i, 1);
