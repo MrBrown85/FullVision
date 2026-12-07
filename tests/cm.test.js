@@ -1360,7 +1360,7 @@ describe('cm-student-page-my-learning', () => {
       // The grade for the class, from the returned essay only, above Your Work.
       const learning = StudentView.fromCache(CID, S1).view.learning;
       expect(learning).toBeTruthy();
-      expect(text(screen.querySelector('.sp-ml-overall .sp-ml-period'))).toBe('This Year So Far');
+      expect(text(screen.querySelector('.sp-ml-overall'))).not.toContain('This Year So Far');
       expect(text(screen.querySelector('.sp-ml-letter'))).toBe(learning.overall.letter.grade);
       expect(text(screen.querySelector('.sp-ml-pct'))).toBe(learning.overall.letter.pct);
       const html = screen.innerHTML;

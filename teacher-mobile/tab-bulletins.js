@@ -270,18 +270,18 @@ window.MBulletins = (function () {
     var cid = _cid;
     var b = _bulletinOf(cid, id);
     if (!b || b.waiting) return;
-    _seen = { cid: cid, id: id, data: null, again: false, open: false };
-    MC.presentSheet('<div class="m-bulletin-sheet" id="m-bulletin-seen-sheet"></div>', {
-      onClose: function () {
-        _seen = null;
+    const seen = (_seen = { cid: cid, id: id, data: null, again: false, open: false });
+    const draw = (/** @type {any} */ d) => _seen === seen && ((seen.data = d), _drawSeen());
+    // The sheet opens with the names in, not a Loading line (bulletins-seen.js whenRead).
+    W.MBulletinsSeen.whenRead(
+      cid,
+      id,
+      (/** @type {any} */ d) => {
+        if (_seen === seen) W.MBulletinsSeen.present(() => (_seen = null));
+        draw(d);
       },
-    });
-    _drawSeen();
-    W.getBulletinSeen(cid, id).then(function (/** @type {any} */ data) {
-      if (!_seen || _seen.id !== id) return;
-      _seen.data = data;
-      _drawSeen();
-    });
+      draw,
+    );
   }
 
   /** The Seen sheet, drawn from teacher-mobile/bulletins-seen.js. */

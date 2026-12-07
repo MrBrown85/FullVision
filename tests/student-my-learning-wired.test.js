@@ -195,7 +195,7 @@ describe('My Learning on a real card', () => {
     page.run('StudentData.use')(read);
     const on = page.T.render({ screen: 'assignments', page: read, reply, tab: 'learning', demo: false });
     expect(on).toContain('sp-ml-overall');
-    expect(on).toContain('This Year So Far');
+    expect(on).not.toContain('This Year So Far');
     expect(on).toContain('sp-ml-work');
     const plain = plainPage(page, 'proficiency');
     const off = page.run('StudentData.fromServer')(plain);
@@ -224,7 +224,8 @@ describe('My Learning on a real card', () => {
     };
     const on = await shown('#demo-card');
     expect(on.T.state().reply.show_my_learning).toBe(true);
-    expect(on.root().querySelector('.sp-ml-overall .sp-ml-period').textContent).toBe('This Year So Far');
+    expect(on.root().querySelector('.sp-ml-overall')).not.toBeNull();
+    expect(on.root().querySelector('.sp-ml-overall').textContent).not.toContain('This Year So Far');
     const off = await shown('#demo-card-no-learning');
     expect(off.T.state().reply.show_my_learning).toBe(false);
     expect(off.T.state().reply.learning).toBeNull();

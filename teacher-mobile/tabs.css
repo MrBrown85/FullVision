@@ -252,11 +252,6 @@ button.m-tabbar-class {
 .m-obs-more:active {
   background: var(--active-light);
 }
-.m-obs-more-count {
-  padding-top: 6px;
-  font-size: 13px;
-  color: var(--text-3);
-}
 .m-obs-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 14px;
@@ -919,10 +914,4 @@ div.m-set-row {
   margin-top: 16px;
   background: var(--score-1-bg);
   color: var(--score-1-text);
-}
-.m-set-version {
-  padding: 12px 0 4px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-3);
 }

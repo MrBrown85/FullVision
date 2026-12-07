@@ -136,13 +136,13 @@ test('a step that is not Resolved leaves the concern open', async ({ page }) => 
   await expect(profile(page).locator('[data-sp-action="concerns"]')).toHaveCount(1);
 });
 
-test('+ Observe starts a note with the student’s own words quoted', async ({ page }) => {
+test('+ Observe opens the quick menu, as on the Students card, with no quote of the student’s own words', async ({
+  page,
+}) => {
   await openProfile(page);
   await profile(page).locator('.m-sp-observe').click();
-  const quote = page.locator('#m-sheet-container .m-sp-words');
-  await expect(quote.locator('figcaption')).toHaveText(/^Hard Right Now · /);
-  await expect(quote.locator('blockquote')).not.toHaveText('');
-  await expect(page.locator('#m-sheet-container #m-obs-text')).toBeVisible();
+  await expect(page.locator('#m-sheet-container .m-quick-title')).toBeVisible();
+  await expect(page.locator('#m-sheet-container')).not.toContainText('Hard Right Now');
 });
 
 for (const width of [375, 320]) {

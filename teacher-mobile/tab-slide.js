@@ -73,15 +73,13 @@
     return null;
   }
 
-  /** A still copy of `el`: no ids (the sync dot's is looked up by id), its scroll kept.
-   * @param {HTMLElement} el @returns {HTMLElement} */
+  /** A still copy of `el`, ids and all: the copies live in the closed shadow root, where no getElementById
+   * reaches, and the page's rules that name an id must match them too. Without its ids the Bulletins copy lost
+   * #m-bulletin-head's place at the bottom, and Post a Photo and Write a Bulletin slid in at the top before the feed
+   * had loaded (Colin, Dec 6 2026: "when i open bulletins page before they load the buttons are at the top.
+   * jarring"). @param {HTMLElement} el @returns {HTMLElement} */
   function still(el) {
-    const c = /** @type {HTMLElement} */ (el.cloneNode(true));
-    c.removeAttribute('id');
-    c.querySelectorAll('[id]').forEach(function (n) {
-      n.removeAttribute('id');
-    });
-    return c;
+    return /** @type {HTMLElement} */ (el.cloneNode(true));
   }
   /** The fixed parts of a copy (Observe's + button) keep their place on screen. In a moving copy, fixed measures from
    * the copy, not the screen, so the button sat low in the tab bar until the move ended and then jumped up (Colin,

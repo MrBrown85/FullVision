@@ -447,12 +447,14 @@ body.mobile-mode {
   --m-nav-space: calc(44.5px + env(safe-area-inset-top, 0px));
 }
 /* Under the clock, from the Home Screen: a solid strip of the bar's colour, fixed to the top edge. iOS 26 lays a
-   soft blur and fade over a web app's top edge unless the page holds a fixed, solid bar there, whose colour it
-   extends instead; the top bars here sit inside each screen, not fixed, so iOS blurred the class's name and the
-   bar's buttons (Colin, Dec 6 2026: "you didn't solve the frosting issue"). In Safari the strip has no height.
+   soft blur and fade over a web app's top edge unless it finds a fixed, solid element there, whose colour it
+   extends instead. The top bars here sit inside each screen, not fixed, and the page has been in the flow, not
+   fixed, since Dec 6, so iOS blurred the class's name and the bar's buttons (Colin, Dec 6 2026: "header is still
+   'white frosted' at the top. it wasn't like that before. only looks like that in the 'web app'"). A first try,
+   a ::before with pointer-events off, was not found: iOS looks for the element by hit-testing the edge, so this
+   is a real element that takes taps (there are none to take under the clock). In Safari it has no height.
    Sheets and Full Screen lie over it. */
-body.mobile-mode::before {
-  content: '';
+#m-top-cover {
   position: fixed;
   top: 0;
   left: 0;
@@ -460,7 +462,6 @@ body.mobile-mode::before {
   height: env(safe-area-inset-top, 0px);
   background: var(--surface);
   z-index: var(--z-navbar);
-  pointer-events: none;
 }
 .m-nav-bar {
   position: sticky;

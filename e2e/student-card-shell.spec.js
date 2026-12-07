@@ -78,7 +78,7 @@ for (const size of [
       // My Learning: the grade, then Your Work with each result.
       await nav.getByRole('button', { name: 'My Learning' }).click();
       await expect(nav.getByRole('button', { name: 'My Learning' })).toHaveAttribute('aria-current', 'page');
-      await expect(page.locator('.sp-ml-overall .sp-ml-period')).toHaveText('This Year So Far');
+      await expect(page.locator('.sp-ml-overall .sp-ml-period')).toHaveCount(0);
       await expect(page.locator('.sp-ml-overall .sp-ml-at-word')).toHaveText('Proficient');
       await expect(page.locator('.sp-ml-work .sp-ml-card-title')).toHaveText('Your Work');
       await expect(page.locator('.sp-ml-work .sp-ml-row')).toHaveCount(7);

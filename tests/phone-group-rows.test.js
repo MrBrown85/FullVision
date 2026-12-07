@@ -217,9 +217,7 @@ describe('why Missing and Excused cannot be picked', () => {
     expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe(
       '<div class="m-more-hint">Clear Kid1’s Notes and Highlights and Simulation to mark Missing or Excused.</div>',
     );
-    expect(MGroupMoves.statusHint(CID, a(LAB), S4, true)).toBe(
-      '<div class="m-more-hint">Clear the score and comment to mark Missing or Excused.</div>',
-    );
+    expect(MGroupMoves.statusHint(CID, a(LAB), S4, true)).toBe(''); // one student's score: no grey sentence
     seed();
     expect(MGroupMoves.statusHint(CID, a(LAB), S2, false)).toBe('');
     seed({ eachStudent: [NOTES] });

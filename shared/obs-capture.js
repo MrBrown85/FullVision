@@ -11,7 +11,7 @@
    until picked), the note box, then one row:
    + Starter, Tags (+ Add Tag: dispositions, Core Competencies, custom
    tags), the Context menu, + Link (an assessment, or one learning-map
-   competency with an optional Level), and Add. After Add the next note
+   competency), and Add. After Add the next note
    starts empty: no students, type, context, tags or links, except what the
    host fixed (a locked student or assessment, a pre-filled competency).
    Shorthand in the box: @name, #tag, !strength|growth|concern|note, /starter.
@@ -24,8 +24,9 @@
    observation remembers the starter so Times Used counts it. Save as
    Starter keeps what is in the box as a new one.
 
-   The level is evidence only. Nothing here or in calc.js turns it into a
-   grade. */
+   No level is offered or shown on an observation (Colin, Dec 6 2026: "what's this 'looks proficient'? i don't
+   remember adding that to the plan", then "Yes, take it off"); a level saved before stays as it is on its
+   observation and is never a grade. */
 window.ObsCapture = (function () {
   'use strict';
 
@@ -362,29 +363,12 @@ window.ObsCapture = (function () {
 
   /* ── Pills on observation cards ─────────────────────────── */
 
-  /* Competency and level pills for a card. `pillClass` lets the phone use
-     its own pill class. */
+  /* The competency pill for a card. `pillClass` lets the phone use its own pill class. */
   function linkPillsHtml(cid, ob, pillClass) {
     if (!ob || !ob.competencyId) return '';
     var cls = pillClass || 'obs-pill';
     var label = competencyLabel(cid, ob.competencyId) || 'Competency';
-    var lvl = levelLabel(ob.level);
-    return (
-      '<span class="' +
-      cls +
-      ' obsc-pill-competency" title="Linked competency">' +
-      esc(label) +
-      '</span>' +
-      (lvl
-        ? '<span class="' +
-          cls +
-          ' obsc-pill-level" data-level="' +
-          ob.level +
-          '" title="Looks like this level. Evidence only, not a grade.">Looks ' +
-          esc(lvl) +
-          '</span>'
-        : '')
-    );
+    return '<span class="' + cls + ' obsc-pill-competency" title="Linked competency">' + esc(label) + '</span>';
   }
 
   /* ── The strip ──────────────────────────────────────────── */
@@ -625,15 +609,6 @@ window.ObsCapture = (function () {
           plain: 'competency ' + cl,
           cls: 'obsc-chip-competency',
         });
-        var lv = levelLabel(state.level);
-        h += chip('menu', lv ? 'Level: looks ' + esc(lv) : 'Level', {
-          value: 'level',
-          menu: 'level',
-          on: !!lv,
-          cls: 'obsc-chip-level' + (lv ? '' : ' obs-add obsc-chip-add'),
-          id: p + 'level-btn',
-          attrs: ' title="Evidence only. It never changes a grade."',
-        });
       }
       if (linkChoices().length) {
         h += chip('menu', '+ Link<span class="obs-menu-car" aria-hidden="true">▾</span>', {
@@ -711,7 +686,6 @@ window.ObsCapture = (function () {
       tags: 'links',
       assessment: 'links',
       competency: 'links',
-      level: 'links',
     };
     var MENU_LABEL = {
       starters: 'Sentence starters',
@@ -720,7 +694,6 @@ window.ObsCapture = (function () {
       tags: 'Tags',
       assessment: 'Assessments',
       competency: 'Competencies',
-      level: 'Level',
     };
     var MENU_TRIGGER = {
       starters: 'starter-btn',
@@ -730,7 +703,6 @@ window.ObsCapture = (function () {
       tags: 'tag-btn',
       assessment: 'link-btn',
       competency: 'link-btn',
-      level: 'level-btn',
     };
 
     function item(action, value, label, o) {
@@ -912,21 +884,6 @@ window.ObsCapture = (function () {
               search: c.label + ' ' + c.section,
             });
         });
-        h += '</div>';
-      } else if (name === 'level') {
-        h +=
-          '<div class="obsc-menu-note">What level does this look like? Evidence only; it never changes a grade.</div><div class="obsc-menu-list">';
-        // Each level's descriptor for the competency picked (Nov 2 mockup,
-        // batch 2), by the printed rubric's rule (CompetencyWording).
-        var lvTag = state.competencyId && typeof getTagById === 'function' ? getTagById(cid, state.competencyId) : null;
-        var lvFirst = lvTag && window.CompetencyWording ? CompetencyWording.lines(lvTag, 1) : null;
-        // A bank competency's wording loads for the next time the menu opens.
-        if (lvFirst && !lvFirst.ready && window.RubricPrint && RubricPrint.loadBankLevels) RubricPrint.loadBankLevels();
-        levelOrderFor(cid).forEach(function (n) {
-          var w = lvTag && window.CompetencyWording ? CompetencyWording.lines(lvTag, n) : null;
-          h += item('setLevel', n, levelLabel(n), { on: state.level === n, desc: w ? w.descriptor : '' });
-        });
-        h += item('setLevel', '', 'No level', { on: !state.level });
         h += '</div>';
       }
       var multi = name === 'students' || name === 'tags' ? ' aria-multiselectable="true"' : '';
@@ -1529,9 +1486,6 @@ window.ObsCapture = (function () {
         state.competencyId = null;
         state.level = null;
         render();
-      } else if (act === 'setLevel') {
-        state.level = val ? Number(val) : null;
-        closeMenu(true);
       } else if (act === 'pickSuggest') pickSuggest(Number(val));
       else if (act === 'pickStarter') useStarter(val, null);
       else if (act === 'saveStarter') openSaveStarter();
