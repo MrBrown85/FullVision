@@ -557,12 +557,17 @@ describe('Missing, Excused and Late', () => {
 });
 
 describe('the request’s words, and sending', () => {
+  it('What to Fix may be left empty: the feedback can be in the work itself (Colin, Dec 6 2026)', async () => {
+    gradeFirstVersion();
+    const made = await returnForRevision(CID, JORDAN, PIECE, ask({ what_to_fix: '   ' }), key());
+    expect(made.result).toBe('made');
+    expect(made.request.what_to_fix).toBe('');
+  });
+
   it('refuses a wrong request, a missing key, a student or piece not in the class', async () => {
     gradeFirstVersion();
     const bad = [
       null,
-      ask({ what_to_fix: '' }),
-      ask({ what_to_fix: '   ' }),
       ask({ what_to_fix: 'x'.repeat(2001) }),
       ask({ revise_by: 'Tue, Nov 10' }),
       ask({ revise_by: '2026-13-45' }),
@@ -619,7 +624,7 @@ describe('the request’s words, and sending', () => {
     expect(saved.result).toBe('saved');
     expect(saved.request.revise_by).toBe('2026-11-12');
     expect(saved.request.what_to_fix).toBe(FIX);
-    for (const bad of [{}, { keep_grade: false }, { what_to_fix: '' }, null]) {
+    for (const bad of [{}, { keep_grade: false }, { what_to_fix: 7 }, null]) {
       expect(await setRevisionRequest(CID, made.request.id, bad, key())).toEqual({ result: 'invalid' });
     }
     expect(await setRevisionRequest(CID, 'nope', { revise_by: null }, key())).toEqual({ result: 'not_found' });

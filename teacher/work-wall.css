@@ -944,3 +944,40 @@ body:not(.mobile-mode) .ww-by-row {
 .wr-card.is-tight .wr-mark {
   font-size: 10.5px;
 }
+
+/* ── Mark Up's marks over a page wherever it is shown ─────────────────
+   shared/markup-draw.js paint(): the layer right after the page's img, in a
+   positioned parent the img's own size (Colin, Dec 6 2026: marks show "from
+   all other views, too"). On the phone's grading card, its Full Screen and
+   its peek, and the work viewer. */
+.markup-over {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.markup-over .markup-layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.markup-over .markup-pin circle {
+  fill: #d93025;
+  stroke: #fff;
+  stroke-width: 3;
+}
+.markup-over .markup-pin text {
+  fill: #fff;
+  font-weight: 700;
+  font-family: inherit;
+}
+.wv-page {
+  position: relative;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.wv-page:has(> .wv-img[hidden]) {
+  display: none;
+}

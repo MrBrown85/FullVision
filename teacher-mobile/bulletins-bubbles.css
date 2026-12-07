@@ -73,12 +73,6 @@
 .m-bubble-under .m-bulletin-seen.is-waiting {
   padding: 0 2px;
 }
-.m-bubble-reacts {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--text-2);
-  overflow-wrap: anywhere;
-}
 .m-bubble-under .m-bulletin-note-line {
   flex-basis: 100%;
   margin: 0;
@@ -108,6 +102,9 @@
 .m-bulletin-content:has(> .m-bubbles) {
   display: flex;
   flex-direction: column;
+  /* No rubber band at either end, so Post a Photo and Write a Bulletin stay
+     still (Colin, Dec 6 2026: "photo and bulletin buttons shouldn't bounce"). */
+  overscroll-behavior-y: none;
 }
 .m-bulletin-content:has(> .m-bubbles) > * {
   flex-shrink: 0;

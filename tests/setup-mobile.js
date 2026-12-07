@@ -153,6 +153,7 @@ load('teacher-mobile/revision-sheet.js');
 load('teacher-mobile/settings-sheet.js');
 load('teacher-mobile/grade-look.js');
 load('teacher-mobile/grade-reader.js');
+load('teacher-mobile/grade-reader-bar.js');
 load('teacher/team-teacher-model.js');
 load('teacher-mobile/team-phone.js');
 load('teacher-mobile/team-phone-change.js');
@@ -162,6 +163,8 @@ load('teacher-mobile/level-sheet.js');
 load('teacher-mobile/bulletins-model.js');
 load('s/bulletins-tabs.js');
 load('s/bulletins-view.js');
+load('teacher-mobile/bulletins-pin-done.js');
 load('teacher-mobile/bulletins-bubbles.js');
+load('teacher-mobile/bulletins-seen.js');
 load('teacher-mobile/tab-bulletins.js');
 // NOTE: shell.js auto-boots — we test its logic through the modules instead

@@ -66,8 +66,6 @@ window.MBulletins = (function () {
   var dayLabel = MM.dayLabel;
   var kindLabel = MM.kindLabel;
   var seenLine = MM.seenLine;
-  var pausedText = MM.pausedText;
-  var noCardText = MM.noCardText;
   var feedModel = MM.feedModel;
 
   /* ── Small helpers ──────────────────────────────────────────── */
@@ -79,19 +77,6 @@ window.MBulletins = (function () {
 
   function _isDemo() {
     return typeof W.isDemoMode === 'function' && !!W.isDemoMode();
-  }
-
-  /** @param {string} cid @param {string} id */
-  function _student(cid, id) {
-    var list = (typeof W.getStudents === 'function' && W.getStudents(cid)) || [];
-    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
-    return null;
-  }
-
-  /** @param {string} cid @param {string} id */
-  function _name(cid, id) {
-    var st = _student(cid, id);
-    return st ? W.displayName(st) : 'A student';
   }
 
   /** @param {string} cid */
@@ -299,117 +284,21 @@ window.MBulletins = (function () {
     });
   }
 
-  /** @param {string} cid @param {string[]} ids */
-  function _cellsHtml(cid, ids) {
-    return (
-      '<div class="m-list m-bulletin-names">' +
-      ids
-        .map(function (id) {
-          var st = _student(cid, id);
-          var initials = st ? MC.avatarInitials(st) : '';
-          return (
-            '<div class="m-cell"><div class="m-cell-avatar" style="background:' +
-            esc(MC.avatarColor(id)) +
-            '">' +
-            esc(initials) +
-            '</div><div class="m-cell-body"><div class="m-cell-title">' +
-            esc(_name(cid, id)) +
-            '</div></div></div>'
-          );
-        })
-        .join('') +
-      '</div>'
-    );
-  }
-
-  /**
-   * Under who has not seen it: with Reactions on, who answered what, under the desktop's words ("Have a Question
-   * · 2", the question first); then the students not counted. html-safe: names and words through esc.
-   * @param {string} cid @param {any} b @param {any} d
-   */
-  function _answersHtml(cid, b, d) {
-    var out = !b.reactions_on || !d.reactions ? [] : ['question', 'got_it', 'done'];
-    var paused = pausedText(
-      d.paused.map(function (/** @type {string} */ id) {
-        return _name(cid, id);
-      }),
-    );
-    return (
-      out
-        .map(function (w) {
-          var ids = d.reactions[w] || [];
-          if (!ids.length) return '';
-          var head = esc(W.BULLETIN_REACTION_WORDS[w] + ' · ' + ids.length);
-          return '<h3 class="m-bulletin-sec">' + head + '</h3>' + _cellsHtml(cid, ids);
-        })
-        .join('') +
-      (paused ? '<p class="m-bulletin-hint">' + esc(paused) + '</p>' : '') +
-      (d.no_card.length ? '<p class="m-bulletin-hint">' + esc(noCardText(d.no_card.length)) + '</p>' : '')
-    );
-  }
-
-  /** html-safe: names and words go through esc. */
+  /** The Seen sheet, drawn from teacher-mobile/bulletins-seen.js. */
   function _drawSeen() {
     var box = document.getElementById('m-bulletin-seen-sheet');
-    if (!box || !_seen) return;
-    var cid = _seen.cid;
-    var b = _bulletinOf(cid, _seen.id);
-    if (!b) return;
-    var line = seenLine(b);
-    var words = String(b.body || '').trim();
-    var hint = words.length > 80 ? words.slice(0, 79) + '…' : words || kindLabel(b);
-    var head =
-      '<div class="m-bulletin-sheet-head"><h2 class="m-bulletin-sheet-title" id="m-bulletin-seen-title">' +
-      esc(line.main) +
-      '</h2><button type="button" class="m-bulletin-head-btn" data-m-bulletin="close">Done</button></div>' +
-      '<p class="m-bulletin-hint">' +
-      esc(hint) +
-      '</p>';
-    var d = _seen.data;
-    var body;
-    if (!d) body = '<p class="m-bulletin-hint">Loading…</p>';
-    else if (!d.ok) body = '<p class="m-bulletin-hint">Who has seen it shows when the phone is back online.</p>';
-    else {
-      body =
-        (d.not_seen.length
-          ? '<h3 class="m-bulletin-sec">' +
-            esc('Not Seen Yet · ' + d.not_seen.length) +
-            '</h3>' +
-            _cellsHtml(cid, d.not_seen) +
-            '<div class="m-bulletin-acts">' +
-            '<button type="button" class="m-bulletin-btn m-bulletin-btn-main" data-m-bulletin="again"' +
-            (_seen.again ? ' disabled' : '') +
-            '>' +
-            esc(
-              _seen.again
-                ? 'Shown Again'
-                : 'Show It Again on ' +
-                    (d.not_seen.length === 1 ? 'This Phone' : 'These ' + d.not_seen.length + ' Phones'),
-            ) +
-            '</button>' +
-            '<button type="button" class="m-bulletin-btn" data-m-bulletin="observe-these">' +
-            esc(d.not_seen.length === 1 ? 'Observe This One' : 'Observe These ' + d.not_seen.length) +
-            '</button></div>'
-          : '<p class="m-bulletin-hint">Everyone who can see it has seen it.</p>') +
-        _answersHtml(cid, b, d) +
-        (d.seen.length
-          ? '<button type="button" class="m-bulletin-text-btn" data-m-bulletin="show-seen" aria-expanded="' +
-            (_seen.open ? 'true' : 'false') +
-            '">' +
-            esc('Show Who Has Seen It (' + d.seen.length + ')') +
-            '</button>' +
-            (_seen.open ? _cellsHtml(cid, d.seen) : '')
-          : '');
-    }
-    // A wrong photo can be removed from the phone that posted it.
-    body +=
-      '<button type="button" class="m-bulletin-text-btn m-bulletin-delete" data-m-bulletin="delete" data-id="' +
-      esc(b.id) +
-      '">Delete This Bulletin</button>';
+    var b = _seen && _bulletinOf(_seen.cid, _seen.id);
+    if (!box || !_seen || !b) return;
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-labelledby', 'm-bulletin-seen-title');
-    // html-safe: head and body escape every word and name with esc; the rest is fixed markup.
-    box.innerHTML = head + body;
+    // html-safe: MBulletinsSeen.html escapes every word and name; the rest is fixed markup.
+    box.innerHTML = W.MBulletinsSeen.html(_seen.cid, b, _seen);
+  }
+
+  /** Show Who Has Seen It opens and closes the list. */
+  function _toggleSeen() {
+    if (_seen) _seen.open = !_seen.open;
+    _drawSeen();
   }
 
   /** An observation started on the students who have not seen it. */
@@ -1173,10 +1062,7 @@ window.MBulletins = (function () {
     if (what === 'close') return MC.dismissSheet();
     if (what === 'again') return _showAgain();
     if (what === 'observe-these') return _observeThese();
-    if (what === 'show-seen') {
-      if (_seen) _seen.open = !_seen.open;
-      return _drawSeen();
-    }
+    if (what === 'show-seen') return _toggleSeen();
     if (what === 'kind') {
       _readWrite();
       var d = _draft(_cid);
@@ -1260,7 +1146,5 @@ window.MBulletins = (function () {
     seenLine: seenLine,
     dayLabel: dayLabel,
     dayText: dayText,
-    pausedText: pausedText,
-    noCardText: noCardText,
   };
 })();

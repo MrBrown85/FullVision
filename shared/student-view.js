@@ -890,7 +890,7 @@ window.StudentView = (function () {
   var REVISION_STATES = { open: 'open', sent: 'sent', returned: 'returned' };
   var REVISION_PAGE = /^(blob:|data:image\/jpeg|\/assets\/sample-work\/|\.\.\/assets\/sample-work\/)[^"'<>\s]*$/;
   function revisionOf(r) {
-    if (!r || typeof r !== 'object' || !REVISION_STATES[r.state] || !text(r.what_to_fix).trim()) return null;
+    if (!r || typeof r !== 'object' || !REVISION_STATES[r.state]) return null; // no words from the teacher is fine
     var pages = function (v) {
       return list(v).filter(function (u) {
         return typeof u === 'string' && REVISION_PAGE.test(u);

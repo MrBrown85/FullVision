@@ -1520,12 +1520,7 @@ window.MGrade = (function () {
       var say = function (text) {
         sheet.querySelector('.m-revision-msg').textContent = text;
       };
-      var fix = sheet.querySelector('.m-revision-fix');
-      if (!fix.value.trim()) {
-        say('Write what to fix first.');
-        fix.focus();
-        return;
-      }
+      var fix = sheet.querySelector('.m-revision-fix'); // may be empty: the feedback can be in the work itself
       var crit = sheet.querySelector('.m-revision-crit');
       var request = {
         what_to_fix: fix.value.slice(0, 2000),

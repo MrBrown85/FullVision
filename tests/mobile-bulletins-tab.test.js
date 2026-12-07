@@ -76,16 +76,6 @@ describe('the feed’s model', () => {
     expect(MB.seenLine(bulletin({ waiting: true, key: 'k' }))).toMatchObject({ waiting: true, text: 'Not Sent Yet' });
   });
 
-  it('the students not counted, named when one or two', () => {
-    expect(MB.pausedText([])).toBe('');
-    expect(MB.pausedText(['Jordan Kim'])).toBe('Jordan Kim Not Counted (Page Paused)');
-    expect(MB.pausedText(['Jordan Kim', 'Ava Li'])).toBe('Jordan Kim and Ava Li Not Counted (Page Paused)');
-    expect(MB.pausedText(['A', 'B', 'C'])).toBe('3 Not Counted (Page Paused)');
-    expect(MB.noCardText(0)).toBe('');
-    expect(MB.noCardText(1)).toBe('1 Has No Card Yet');
-    expect(MB.noCardText(4)).toBe('4 Have No Card Yet');
-  });
-
   it('is newest first, a waiting bulletin by when it was made; a pinned reminder is not lifted above it', () => {
     const cards = MB.feedModel(
       [
@@ -215,8 +205,9 @@ describe('the feed as the students’ bubbles (Teacher Bulletins Board, B)', () 
     expect(b.pinned).toBe(false);
     expect('seen_count' in b || 'reactions' in b || 'can_see' in b).toBe(false);
     const html = globalThis.StudentBulletinsView.bubble({ work: [] }, { list: [b], pictures: {}, preview: true }, b);
-    // The students' three buttons, pressed by nobody and with no count.
-    expect(html.match(/aria-pressed="false"/g)).toHaveLength(3);
+    // No reaction buttons for the teacher (Colin, Dec 6 2026), and no count.
+    expect(b.reactions_on).toBe(false);
+    expect(html).not.toContain('aria-pressed');
     expect(html).not.toMatch(/>\s*\d+\s*</);
   });
 
@@ -241,7 +232,7 @@ describe('the feed as the students’ bubbles (Teacher Bulletins Board, B)', () 
     expect(p.files.map(f => f.id)).toEqual(['f3']);
   });
 
-  it('the line under a bubble: "8 Not Seen", All Seen, Not Sent Yet with Take It Back, and the counts in the desktop’s words', () => {
+  it('the line under a bubble: "8 Not Seen", All Seen, Not Sent Yet with Take It Back, and no grey counts', () => {
     const open = MBB.underHtml(
       bulletin({ reactions_on: true, reactions: { got_it: 14, done: 0, question: 2 } }),
       '',
@@ -250,10 +241,8 @@ describe('the feed as the students’ bubbles (Teacher Bulletins Board, B)', () 
     expect(open).toContain('data-m-bulletin="seen"');
     expect(open).toContain('>8 Not Seen<');
     expect(open).toContain('aria-label="Seen by 18 of 26 · 8 Not Seen"');
-    expect(open).toContain('14 Got It · 2 Have a Question');
-    expect(
-      MBB.underHtml(bulletin({ reactions_on: false, reactions: { got_it: 14, done: 0, question: 0 } }), '', false),
-    ).not.toContain('Got It');
+    expect(open).not.toContain('Got It');
+    expect(open).not.toContain('m-bubble-reacts');
     expect(MBB.underHtml(bulletin({ seen: 26 }), '', false)).toContain('All Seen');
     const wait = MBB.underHtml(bulletin({ waiting: true, key: 'k1' }), '', true);
     expect(wait).toContain('Not Sent Yet');

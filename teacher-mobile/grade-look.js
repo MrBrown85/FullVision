@@ -139,9 +139,9 @@
       _esc(sid) +
       '" data-aid="' +
       _esc(_aid) +
-      '"><img alt="' +
+      '"><div class="m-peek-sheet"><img alt="' +
       _esc(unitName(_cid, unit) + '’s paper') +
-      '" data-work-pic data-work-which="page" data-fv-page="0"></div>';
+      '" data-work-pic data-work-which="page" data-fv-page="0"></div></div>';
     document.body.appendChild(el);
     W.MGradePhotos.hydrate(el, _cid);
   }

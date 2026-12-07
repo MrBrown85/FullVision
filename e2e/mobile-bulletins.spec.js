@@ -158,11 +158,17 @@ test('who has seen it: the sheet lists the students not seen first, with Show It
   await seen.click();
   const sheet = page.locator('#m-bulletin-seen-sheet');
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator('.m-bulletin-sec').first()).toHaveText('Not Seen Yet · ' + n);
+  // Headings and names, no counts and no grey lines (Colin, Dec 6 2026, the text audit).
+  await expect(sheet.locator('.m-bulletin-hint')).toHaveCount(0);
+  await expect(sheet.locator('.m-bulletin-sec').first()).toHaveText('Not Seen Yet');
   await expect(sheet.locator('.m-bulletin-names').first().locator('.m-cell')).toHaveCount(n);
-  await expect(sheet.locator('[data-m-bulletin="again"]')).toHaveText('Show It Again on These ' + n + ' Phones');
-  await expect(sheet.locator('[data-m-bulletin="observe-these"]')).toHaveText('Observe These ' + n);
-  await expect(sheet.locator('[data-m-bulletin="show-seen"]')).toHaveText(/^Show Who Has Seen It \(\d+\)$/);
+  const names = await sheet.locator('.m-bulletin-names').first().locator('.m-cell-title').allTextContents();
+  const again = sheet.locator('[data-m-bulletin="again"]');
+  await expect(again).toHaveText('Show It Again');
+  // A screen reader hears whom it is for.
+  await expect(again).toHaveAttribute('aria-label', new RegExp('^Show It Again to ' + names[0]));
+  await expect(sheet.locator('[data-m-bulletin="observe-these"]')).toHaveText('Record an Observation');
+  await expect(sheet.locator('[data-m-bulletin="show-seen"]')).toHaveText('Show Who Has Seen It');
   await sheet.locator('[data-m-bulletin="again"]').click();
   await expect(sheet.locator('[data-m-bulletin="again"]')).toBeDisabled();
   await sheet.locator('[data-m-bulletin="close"]').click();
@@ -320,9 +326,9 @@ test('the tab as the board draws it (B): the students’ bubbles, oldest first, 
     .locator('#m-bulletin-feed .sp-bulletin time')
     .evaluateAll(ts => ts.map(t => Date.parse(t.getAttribute('datetime'))));
   expect(times).toEqual([...times].sort((a, b) => a - b));
-  // The active reminder's bar, held under the top bar, as students have it, with no tick to hide it.
+  // The active reminder's bar, held under the top bar, as students have it, with their tick (bulletins-pin-done.js).
   await expect(page.locator('.m-bubbles .sp-bulletin-pinbar')).toBeVisible();
-  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar-tick')).toHaveCount(0);
+  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar-tick')).toHaveAttribute('aria-label', 'Hide This Reminder');
   // Opened at the newest, with Post a Photo and Write a Bulletin under it.
   const feed = page.locator('#m-screen-bulletins .m-screen-content');
   await expect.poll(() => feed.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
@@ -347,19 +353,21 @@ test('the tab as the board draws it (B): the students’ bubbles, oldest first, 
   expect(pinned.photo).toBe('photo');
   expect(pinned.bubbleBetween).toBe(false);
   await feed.evaluate(el => el.scrollTo(0, el.scrollHeight));
-  // The students' reaction buttons, pressed by nobody and not pressable here.
-  const reacts = page.locator('.m-bubbles .sp-bulletin-react');
-  await expect(reacts.first()).toBeDisabled();
-  await expect(page.locator('.m-bubbles .sp-bulletin-react-on')).toHaveCount(0);
-  // Under a bubble: "8 Not Seen" as one button (read out in full), or "All Seen"; and the answers, as the desktop words them.
+  // No reaction buttons for the teacher, and no grey counts under a bubble (Colin, Dec 6 2026).
+  await expect(page.locator('.m-bubbles .sp-bulletin-react')).toHaveCount(0);
+  await expect(page.locator('.m-bubble-under', { hasText: /Got It|Have a Question/ })).toHaveCount(0);
+  // Under a bubble: "8 Not Seen" as one button (read out in full), or "All Seen".
   const open = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).last();
   await expect(open).toHaveText(/^\d+ Not Seen$/);
   await expect(open).toHaveAttribute('aria-label', /^Seen by \d+ of \d+ · \d+ Not Seen$/);
   await expect(page.locator('.m-bulletin-seen.is-all').first()).toHaveText('All Seen');
-  const answers = page.locator('.m-bubble-reacts').first();
-  await expect(answers).toHaveText(/^\d+ Got It( · \d+ Done)?( · \d+ Have a Question)?$/);
   // Who answered what is in the Seen sheet, the question first.
-  await answers.locator('xpath=..').locator('.m-bulletin-seen').click();
+  const asked = await page.evaluate(() => {
+    const b = getBulletins(getActiveCourse()).find(x => x.reactions_on && x.reactions && x.reactions.question > 0);
+    return b ? String(b.id) : '';
+  });
+  expect(asked).not.toBe('');
+  await page.locator('.m-bulletin-seen[data-id="' + asked + '"]').click();
   const sheet = page.locator('#m-bulletin-seen-sheet');
   await expect(sheet.locator('.m-bulletin-sec', { hasText: 'Have a Question' })).toHaveCount(1);
   const heads = await sheet.locator('.m-bulletin-sec').allInnerTexts();
@@ -403,7 +411,52 @@ test('Write a Bulletin and Post a Photo say nothing of where they post; Let Stud
   await expect(page.locator('#m-bulletin-camera')).not.toContainText('Posts to');
 });
 
-test('8 Not Seen: Observe These starts one observation on the students who have not seen it', async ({ page }) => {
+test('the tick clears the reminder’s bar from this phone only, as a student’s does, and it stays gone', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const bar = page.locator('.m-bubbles .sp-bulletin-pinbar');
+  const id = await bar.locator('.sp-bulletin-pinbar-tick').getAttribute('data-bulletin');
+  await bar.locator('.sp-bulletin-pinbar-tick').click();
+  await expect(bar).toHaveCount(0);
+  // Still pinned for the students, and still in the feed.
+  expect(await page.evaluate(id => getBulletins(getActiveCourse()).filter(b => b.id === id)[0].pinned, id)).toBe(true);
+  await expect(page.locator('.m-bubble-item[data-id="' + id + '"]')).toHaveCount(1);
+  // Kept on this phone: opened again, the bar stays gone.
+  await page.reload();
+  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await openTab(page);
+  await expect(page.locator('.m-bubbles .sp-bulletin-item, #m-bulletin-feed .sp-bulletin').first()).toBeVisible();
+  await expect(bar).toHaveCount(0);
+});
+
+test('the students not counted are named under Page Paused and No Card Yet, with no grey lines or counts', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const id = await page.locator('.m-bulletin-seen').first().getAttribute('data-id');
+  const ids = await page.evaluate(() => sortStudents(getStudents(getActiveCourse()), 'alpha').map(s => s.id));
+  await page.evaluate(
+    ([id, ids]) => {
+      window.getBulletinSeen = () =>
+        Promise.resolve({ ok: true, seen: ids.slice(3), not_seen: [], paused: [ids[0]], no_card: ids.slice(1, 3) });
+      MBulletins.openSeen(id);
+    },
+    [id, ids],
+  );
+  const sheet = page.locator('#m-bulletin-seen-sheet');
+  await expect(sheet.locator('.m-bulletin-sec')).toHaveText(['Page Paused', 'No Card Yet']);
+  await expect(sheet.locator('.m-bulletin-names').nth(0).locator('.m-cell')).toHaveCount(1);
+  await expect(sheet.locator('.m-bulletin-names').nth(1).locator('.m-cell')).toHaveCount(2);
+  await expect(sheet.locator('.m-bulletin-hint')).toHaveCount(0);
+  await expect(sheet).not.toContainText('Everyone');
+});
+
+test('8 Not Seen: Record an Observation starts one observation on the students who have not seen it', async ({
+  page,
+}) => {
   await openPhone(page);
   await openTab(page);
   const seen = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).last();
