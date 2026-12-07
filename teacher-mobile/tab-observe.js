@@ -696,10 +696,13 @@ window.MObserve = (function () {
       },
     });
     _updateSubmitState();
-    setTimeout(function () {
-      var ta = document.getElementById('m-obs-text');
-      if (ta) ta.focus();
-    }, 400);
+    _focusWords();
+  }
+
+  // The words box takes the cursor inside the tap, as the sheet rises: 400 ms later iOS moved the sheet a second time.
+  function _focusWords() {
+    var ta = document.getElementById('m-obs-text');
+    if (ta && ta.focus) ta.focus({ preventScroll: true });
   }
 
   /* ── Edit Observation Sheet ──────────────────────────────────── */
@@ -726,10 +729,7 @@ window.MObserve = (function () {
     });
     var quoted = ObsCard.parts(full, ObsCard.context(cid)).quoted;
     MC.presentSheet(_editSheetHtml(cid, full, student, quoted), { onClose: resetSheetState });
-    setTimeout(function () {
-      var ta = document.getElementById('m-obs-text');
-      if (ta) ta.focus();
-    }, 400);
+    _focusWords();
   }
 
   /* ── Sheet state management ─────────────────────────────────── */
