@@ -1387,11 +1387,7 @@
     pageState.timer = 0;
     if (!pageState.session || pageState.S.demo) return;
     var end = endsAt(pageState.session);
-    if (end === Infinity) {
-      if (pageState.tick && typeof clearInterval === 'function') clearInterval(pageState.tick);
-      pageState.tick = 0;
-      return;
-    }
+    if (end === Infinity) return stopClocks();
     if (!pageState.tick && typeof setInterval === 'function') {
       pageState.tick = setInterval(function () {
         checkSession();
