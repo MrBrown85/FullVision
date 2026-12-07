@@ -24,7 +24,7 @@
       root.style.setProperty('--m-reader-bar-h', (bar.hidden ? 0 : bar.offsetHeight) + 'px');
     };
     set();
-    if (typeof ResizeObserver === 'function') new ResizeObserver(set).observe(bar);
+    if (window.ResizeObserver) new ResizeObserver(set).observe(bar);
   }
 
   /** The criterion now on the bar comes in from the side it was swiped from. @param {HTMLElement} bar @param {number} dir */

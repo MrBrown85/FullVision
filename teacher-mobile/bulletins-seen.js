@@ -17,10 +17,7 @@
 
   /** The student with this id in the class, or null. @param {string} cid @param {string} id */
   function studentIn(cid, id) {
-    return (
-      ((typeof W.getStudents === 'function' && W.getStudents(cid)) || []).find((/** @type {any} */ s) => s.id === id) ||
-      null
-    );
+    return (W.getStudents(cid) || []).find((/** @type {any} */ s) => s.id === id) || null;
   }
 
   /** @param {string} cid @param {string} id */
