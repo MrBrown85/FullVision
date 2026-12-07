@@ -580,25 +580,6 @@
    concern's one-tap follow-ups (the boards "Surprise Words" and
    "Surprise Concern")
    ═══════════════════════════════════════════════════════════════ */
-.m-sp-words {
-  margin: 0 0 12px;
-}
-.m-sp-words figcaption {
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.m-sp-words blockquote {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 16px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
 .m-sp-concerns {
   padding-bottom: 8px;
 }

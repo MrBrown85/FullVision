@@ -358,25 +358,6 @@ window.MStudentDetail = (function () {
     return it && it.v ? _answerText(it.q, it.v) : '';
   }
 
-  /* The student's own words an observation can start from, by priority: what
-     is hard right now, what they are good at, what they do outside school.
-     { label, day, text } or null. */
-  function wordsFor(cid, sid) {
-    if (typeof StudentVoice === 'undefined' || !StudentVoice.loaded(cid)) return null;
-    var a = StudentVoice.profile(StudentVoice.entries(cid, sid)).about;
-    if (!a) return null;
-    var picks = [
-      ['Hard Right Now', a.hard],
-      ['Good At', a.goodAt],
-      ['Outside School', a.outside],
-    ];
-    for (var i = 0; i < picks.length; i++) {
-      var t = _ans(picks[i][1]);
-      if (t) return { label: picks[i][0], day: _voiceDay(a.at), text: t };
-    }
-    return null;
-  }
-
   // The reflections a class has on and a student has not answered.
   function _unanswered(cid, answeredIds) {
     if (typeof Questionnaires === 'undefined') return [];
@@ -782,11 +763,10 @@ window.MStudentDetail = (function () {
      start it), and an open concern's follow-up. One listener, since a
      concern's buttons sit in a sheet, outside the screen. */
 
-  // + Observe: a new note with a quote of the student's own words, else the quick menu.
+  // + Observe: the quick menu, as on the Students card. No quote of the student's own words over the note (Colin,
+  // Dec 6 2026: "why does that pop up when i'm recording an observation about a student?").
   function observeFrom(cid, sid) {
-    var words = wordsFor(cid, sid);
-    if (words && window.MObserve && MObserve.presentNewObsSheet) MObserve.presentNewObsSheet(cid, sid, words);
-    else if (window.MObserve) MObserve.presentQuickMenu(cid, sid);
+    if (window.MObserve) MObserve.presentQuickMenu(cid, sid);
   }
 
   // The open concerns, each with its one-tap follow-ups, in a sheet.
@@ -880,7 +860,6 @@ window.MStudentDetail = (function () {
     opened: opened,
     refreshEvidence: refreshEvidence,
     refreshPanels: refreshPanels,
-    wordsFor: wordsFor,
     concernsSheetHtml: concernsSheetHtml,
     followUp: followUp,
   };
