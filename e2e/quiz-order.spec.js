@@ -88,6 +88,8 @@ test.describe('the student’s Ordering', () => {
         }
         await expect.poll(() => words(card)).toEqual(STEPS);
         await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
+        // Measured at rest, once the last move's glide has landed.
+        await card.evaluate(el => Promise.all(el.getAnimations({ subtree: true }).map(a => a.finished)));
         for (const width of [390, 246]) {
           await page.setViewportSize({ width, height: 844 });
           expect(
@@ -128,28 +130,37 @@ test.describe('the student’s Ordering', () => {
       });
     }
 
-  test('a move glides from where the items were; with Reduce Motion it fades in place', async ({ page }) => {
+  test('a move glides each of the two items from where it was; with Reduce Motion they fade in place', async ({
+    page,
+    browserName,
+  }) => {
     await sampleOn(page, false);
     await openDemo(page, {}, 'demo-card');
     await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
     const card = page.locator('.sp-quiz-q', { hasText: PROMPT });
-    const start = await words(card);
-    const frames = async () =>
-      card.evaluate(el =>
-        el
-          .getAnimations({ subtree: true })
-          .map(a => a.effect.getKeyframes().map(k => k.transform || 'opacity ' + k.opacity))
-          .flat(),
-      );
-    await card.getByRole('button', { name: 'Move ' + start[0] + ' down' }).click();
-    const glide = await frames();
-    expect(glide.some(t => /translateY/.test(t))).toBe(true);
+    // In Chromium with the CPU slowed six times, as a school Chromebook can be; the press and the read in one task.
+    const cdp = browserName === 'chromium' ? await page.context().newCDPSession(page) : null;
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 6 });
+    const press = () =>
+      card.evaluate(el => {
+        const rows = Array.from(el.querySelectorAll('.sp-quiz-ord'));
+        const gap = rows[1].getBoundingClientRect().top - rows[0].getBoundingClientRect().top;
+        rows[0].querySelector('[data-d="1"]').click();
+        const moves = el.getAnimations({ subtree: true }).map(a => a.effect.getKeyframes()[0]);
+        return { gap, moves: moves.map(k => k.transform || 'opacity ' + k.opacity) };
+      });
+    const glide = await press();
+    // The first item starts a row up from where it lands, the second a row down: each from where it was.
+    expect(glide.moves.map(t => Math.round(Number((/translateY\((-?[\d.]+)px\)/.exec(t) || [])[1])))).toEqual([
+      -Math.round(glide.gap),
+      Math.round(glide.gap),
+    ]);
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.waitForTimeout(300);
-    await card.getByRole('button', { name: 'Move ' + start[0] + ' down' }).click();
-    const calm = await frames();
-    expect(calm.some(t => /translateY/.test(t))).toBe(false);
-    expect(calm.some(t => /^opacity/.test(t))).toBe(true);
+    const calm = await press();
+    expect(calm.moves.some(t => /translateY/.test(t))).toBe(false);
+    expect(calm.moves).toEqual(['opacity 0.45', 'opacity 0.45']);
+    if (cdp) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
 
   test('a jump to an unanswered ordering takes the focus to its first Move button that moves', async ({ page }) => {

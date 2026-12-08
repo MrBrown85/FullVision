@@ -1,0 +1,9 @@
+# Quiz Ordering
+
+An Ordering question (slice T4 of `docs/plans/quiz-board-build-plan.md`, Stage 4; artboard Types2), behind the `quizTypes` build switch, which is off. In a pull request, not merged; it stacks on T3 Matching (#2461), T2 Fill in the Blanks (#2459) and #2457. No migration: `2026120506_quiz_types.sql` already stores it (`docs/decisions/2026-12-05-quiz-type-storage.md` 5). The `student-submit` edge function changes (it passes an order question on) and must be deployed before the switch turns on.
+
+- **The Quiz Creator** (`teacher/quiz-creator-order.js`): Right Order, each item with Move Up, Move Down and Remove; Add Item; Scoring, Partial Credit or All or Nothing. Once answered, an item can be moved or reworded but not added or removed, and a move that changes scores is named on the Undo bar. Preview as a Student shows the items mixed.
+- **Marking** (`shared/calc.js`, `quizOrderRight`): Partial Credit shares the question's points equally among the right order's neighbouring pairs, one fewer than the items, for each pair the student also has next to each other in that order; All or Nothing gives the points only for the right order. Count As Right takes a whole order. Colin's review: grade math.
+- **The student page** (`s/quiz-order.js`): the items start in the try's order (the server's md5 draw, so the right order turns up only by chance), each row with Move Up and Move Down (44 px, keyboard, the new place said to a screen reader, a glide or a fade under Reduce Motion). The order is not an answer until the first move.
+- **The card and Class Results**: By Question folds the same order into one row, read place by place; Class Results names the wrong neighbour placed most.
+- **Demo Mode**: the student page's sample quiz has a ninth question, "Put the steps of a fair test in order."; the teacher's sample class has How We See Check, two orderings and a choice, answered by six students.
