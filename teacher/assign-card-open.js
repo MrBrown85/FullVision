@@ -120,20 +120,16 @@
 
   /* The cards' header counts and the bar's To Grade as they are now: what opening or closing a card brings up to date,
      and what grading inside a quiz's card moves (a Confirm, an Update, a Return or an Undo; teacher/quiz-card-grade.js). */
+  /** @param {Record<string, any>} [byId] @param {any[]} [students] */
   function refreshCounts(byId, students) {
-    var cid = pageState && pageState.activeCourse;
+    const cid = pageState && pageState.activeCourse;
     if (!cid || !COURSES[cid] || !document.querySelector('#main .assess-card')) return;
-    if (!byId) {
-      byId = {};
-      getAssessments(cid).forEach(function (a) {
-        byId[a.id] = a;
-      });
-    }
-    students = students || sortStudents(getStudents(cid), 'lastName');
-    var ids = students.map(function (st) {
-      return st.id;
-    });
-    _refreshCardCounts(cid, byId, students, pageState.focusStudentId ? [pageState.focusStudentId] : ids);
+    /** @type {Record<string, any>} */
+    const pieces = byId || {};
+    if (!byId) getAssessments(cid).forEach((/** @type {any} */ a) => (pieces[a.id] = a));
+    const list = students || sortStudents(getStudents(cid), 'lastName');
+    const ids = pageState.focusStudentId ? [pageState.focusStudentId] : list.map((/** @type {any} */ st) => st.id);
+    _refreshCardCounts(cid, pieces, list, ids);
   }
 
   function toggleAssess(aid) {

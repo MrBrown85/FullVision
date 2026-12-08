@@ -308,33 +308,8 @@ function _quizKeysLoad(cid) {
   return _plainObject(kept) ? kept : {};
 }
 
-/* Demo Mode's quiz stores read without a change: parsed once while the text kept under `key` stays the same. To Grade
-   and the Return counts ask every piece of the class whether it is a quiz on each draw, and Assignments counts
-   Returns after every click and key, so with the quizCard switch on each read parsed the class's quizzes and tries
-   again (G8: building a quiz by the keyboard took three times as long). The answer is shared: read it, never change
-   it; a save loads its own copy (_quizDemoLoad, _qtLoad). */
-/** @type {Record<string, { raw: string | null, value: any }>} */
-var _quizReadSeen = {};
-/** @param {string} key @param {() => any} load */
-function _quizStoreRead(key, load) {
-  /** @type {string | null} */
-  var raw = null;
-  try {
-    raw = localStorage.getItem(key);
-  } catch (e) {
-    raw = null;
-  }
-  var seen = _quizReadSeen[key];
-  if (seen && seen.raw === raw) return seen.value;
-  var value = load();
-  _quizReadSeen[key] = { raw: raw, value: value };
-  return value;
-}
-
-/**
- * The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
- * @param {string} cid @param {string} aid @returns {QuizReply}
- */
+/** The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
+ * @param {string} cid @param {string} aid @returns {QuizReply} */
 function _quizDemoReply(cid, aid) {
   var one = _quizStoreRead(_quizDemoKey(cid), () => _quizDemoLoad(cid)).quizzes[aid];
   if (!one || !_plainObject(one.quiz)) return { quiz: null, questions: [], archived: [] };
@@ -355,7 +330,7 @@ function _quizDemoReply(cid, aid) {
       });
     },
   );
-  var quiz = Object.assign({ assessment_id: aid }, JSON.parse(JSON.stringify(one.quiz)));
+  const quiz = Object.assign({ assessment_id: aid }, JSON.parse(JSON.stringify(one.quiz)));
   return { quiz: quiz, questions: _qoExtras(cid, questions), archived: [] };
 }
 

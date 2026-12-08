@@ -401,7 +401,7 @@ window.MGrade = (function () {
       var pct = total > 0 ? Math.min(100, Math.max(0, Math.round((gradedCount / total) * 100))) : 0;
       var takes = MGradePhotos.on(cid);
       // GraderWork's counts (grade-photos.js): a group graded together is one to grade; a quiz's, grade-quiz.js.
-      var quiz = MGradeQuiz.waiting(cid, a);
+      const quiz = MGradeQuiz.waiting(cid, a);
       var waiting = quiz || (takes ? MGradePhotos.toGradeCount(cid, a) : 0);
       var out = takes ? MGradePhotos.notIn(cid, a).length : 0;
       var counts = TeamPhone.pill(cid, a);

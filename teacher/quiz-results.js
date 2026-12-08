@@ -94,8 +94,7 @@ var QuizResults = (function () {
   function model(cid, aid, changes, swap) {
     var a = _piece(cid, aid);
     var quiz = a && !!G.QuizData ? G.QuizData.get(cid, aid) : null;
-    // Not a quiz: its tries are not read (asked of every piece on each count).
-    var tries = quiz && quiz.quiz && !!G.QuizTries ? G.QuizTries.get(cid, aid) : null;
+    var tries = quiz && quiz.quiz && !!G.QuizTries ? G.QuizTries.get(cid, aid) : null; // none read for a non-quiz
     if (!a || !quiz || !quiz.quiz || !tries) return null;
     var points = isPointsScored(a);
     var questions = swap || quiz.questions || [];
