@@ -254,6 +254,11 @@ begin
             execute 'insert into public.quiz_review (attempt_id, question_id, assessment_id, reason, note) values ($1, $2, $3, ''out'', $4)'
                using qa, qz, a_pts, p_mark || ' Quiz note';
         end if;
+        -- A Writes Later day, once 2026120801 is applied (until then the table is missing).
+        if to_regclass('public.quiz_write_later') is not null then
+            execute 'insert into public.quiz_write_later (assessment_id, enrollment_id, course_id, write_on) values ($1, $2, $3, current_date + 3)'
+               using a_pts, e1, c;
+        end if;
     end if;
     -- A bulletin with a file, seen and reacted to, once 2026111801 is applied (until then the tables are missing).
     if to_regclass('public.bulletin') is not null then

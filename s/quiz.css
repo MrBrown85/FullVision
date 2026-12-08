@@ -510,3 +510,30 @@
   font-weight: 700;
   color: var(--text, #1d1d1f);
 }
+
+/* Writes Later (quiz slice H2, s/quiz-later.js): a quiz given back while a classmate still has to write it shows the
+   student's own answers, with this line above them and no mark beside each (the board's PhoneHeld). */
+.sp-quiz-held {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.08);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text, #1d1d1f);
+}
+.sp-quiz-held-ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+.sp-quiz-held + .sp-quiz-ras .sp-quiz-ra {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sp-quiz-held + .sp-quiz-ras .sp-quiz-mk {
+  display: none;
+}
