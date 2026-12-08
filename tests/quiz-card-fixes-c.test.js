@@ -83,8 +83,9 @@ describe('Demo Mode’s sample quizzes when the phone turned the student page on
       [PLANT, 18],
       ['sci8-quiz-journal-check', 5],
       [WORDS, 6],
-      // Fill in the Blanks (T2) and Matching (T3), made with quizTypes on, each answered by six students.
+      // Fill in the Blanks (T2): six students' answers, all marked by the key, wait for Confirm.
       ['sci8-quiz-plant-cells', 6],
+      // Matching (T3): six students' answers, all marked by the key, wait for Confirm.
       ['sci8-quiz-cell-parts', 6],
     ]);
     [LIGHT, POINTS].forEach(aid => {

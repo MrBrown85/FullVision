@@ -266,7 +266,7 @@ function assessment(v: unknown, withCategory: boolean): Json {
     tag_ids: ids(a.tag_ids),
     ...(withCategory ? typed(a, ['category_id'], idOrNull) : {}),
     ...typed(a, ['description', 'module_name', 'category_name'], textOrNull),
-    ...typed(a, ['category_percent'], numberOrNull),
+    ...typed(a, ['category_percent', 'quiz_dropped_points'], numberOrNull),
     ...typed(a, ['core_competencies'], named),
     ...typed(a, ['resources'], resources),
     ...(withGrade ? typed(a, ['row_owner'], rowOwner) : {}),
