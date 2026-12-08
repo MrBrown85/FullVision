@@ -95,8 +95,15 @@ test.describe('the Quiz Creator’s Ordering', () => {
     await page.locator('[data-qc="preview"]').click();
     const q1 = page.locator('.qz-pv-q').first();
     const shown = await q1.locator('.qz-pv-ord-t').allTextContents();
+    // The items as a try draws them (md5 of the seed and each id, shared/quiz-try-rules.js), not the teacher's order;
+    // the demo's ids are new each load, so the draw is read for them rather than written here.
+    const drawn = await page.evaluate(() => {
+      const c = QuizBuilder._payload().questions[0].choices;
+      const ids = c.map(x => x.id);
+      return quizItemOrder(ids, [], 'preview').map(id => c[ids.indexOf(id)].text);
+    });
     expect(shown.slice().sort()).toEqual(STEPS.slice().sort());
-    expect(shown).not.toEqual(STEPS);
+    expect(shown).toEqual(drawn);
     await expect(q1.locator('.qz-pv-ord li')).toHaveCount(5);
     if (process.env.QUIZ_SHOTS) await q1.screenshot({ path: `${process.env.QUIZ_SHOTS}/creator-order-preview.png` });
     expect(errors).toEqual([]);
@@ -173,8 +180,14 @@ test.describe('the Quiz Creator’s Ordering', () => {
     await screen.locator('[data-act="quiz-open"][data-piece="' + AID + '"]').click();
     const card = screen.locator('.sp-quiz-q', { hasText: 'Put the steps of how we see an object in order.' });
     const start = await card.locator('.sp-quiz-ord-t').allTextContents();
+    // A new try's order, drawn from the preview's seed and each item's id, as the server draws a try's.
+    const drawn = await page.evaluate(aid => {
+      const c = QuizData.get('sci8', aid).questions[0].choices;
+      const ids = c.map(x => x.id);
+      return quizItemOrder(ids, [], 'preview' + aid).map(id => c[ids.indexOf(id)].text);
+    }, AID);
     expect(start.slice().sort()).toEqual(STEPS.slice().sort());
-    expect(start).not.toEqual(STEPS);
+    expect(start).toEqual(drawn);
     await card.getByRole('button', { name: 'Move ' + start[0] + ' down' }).click();
     await expect(card.locator('.sp-quiz-ord-t').first()).toHaveText(start[1]);
     await expect(card.locator('.sp-quiz-said')).toHaveText(start[0] + ' moved to 2 of 5.');

@@ -38,10 +38,12 @@ function quizNumberUnit(s) {
     .replace(/\.$/, '');
 }
 
-/** A number as the Quiz Creator and the read-back write it: at most four decimal places, a point, no zeros after.
-   @param {number} n */
-function quizNumberFigure(n) {
-  return String(Math.round(n * 1e4) / 1e4);
+/** A number with a point and no zeros after, to at most `places` decimal places: four in the Quiz Creator's chip (the
+   teacher's own right answer), two in the student's read-back, as the board draws it. @param {number} n
+   @param {number} [places] */
+function quizNumberFigure(n, places = 4) {
+  const k = 10 ** places;
+  return String(Math.round(n * k) / k);
 }
 
 /** The fractions a number is, over 2 to 16, as Fractions Accepted takes them: { improper: '9/4', mixed: '2 1/4' }, the
@@ -59,12 +61,13 @@ function quizNumberFractions(n) {
   return null;
 }
 
-/** What the student sees under the box as they type: "= 2.25" for a fraction, "Not a Number" when it is not one this
-   question takes, nothing for a plain number or an empty box. @param {unknown} text @param {any} body */
+/** What the student sees under the box as they type: "= 2.25" for a fraction (to two decimal places, "1/3" reads
+   "= 0.33"), "Not a Number" when it is not one this question takes, nothing for a plain number or an empty box.
+   @param {unknown} text @param {any} body */
 function quizNumberReadBack(text, body) {
   if (!quizAnswerText(text)) return '';
   const r = quizNumberRead(text, body);
-  return !r ? 'Not a Number' : r.fraction ? '= ' + quizNumberFigure(r.value) : '';
+  return !r ? 'Not a Number' : r.fraction ? '= ' + quizNumberFigure(r.value, 2) : '';
 }
 
 /** A number answer as words: the text as typed, or a number with the question's unit after it ("2.25 cups").
