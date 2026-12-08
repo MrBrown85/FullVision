@@ -96,6 +96,7 @@ grant delete, insert, select, update on table public.questionnaire_template to a
 revoke all on table public.quiz from public;
 revoke all on table public.quiz_answer from public;
 revoke all on table public.quiz_attempt from public;
+revoke all on table public.quiz_fix from public;
 revoke all on table public.quiz_key from public;
 revoke all on table public.quiz_passage from public;
 revoke all on table public.quiz_question from public;
@@ -1180,6 +1181,8 @@ revoke all on routine student_submit.page(p_session_token text, p_enrollment_id 
 grant execute on routine student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) to service_role;
 revoke all on routine student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) from public;
 grant execute on routine student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) to service_role;
+revoke all on routine student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text) from public;
+grant execute on routine student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text) to service_role;
 revoke all on routine student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) from public;
 grant execute on routine student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) to service_role;
 revoke all on routine student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) from public;

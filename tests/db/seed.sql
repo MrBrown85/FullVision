@@ -259,6 +259,11 @@ begin
             execute 'insert into public.quiz_write_later (assessment_id, enrollment_id, course_id, write_on) values ($1, $2, $3, current_date + 3)'
                using a_pts, e1, c;
         end if;
+        -- A fix of that answer, once 2026120802 is applied (until then the table is missing).
+        if to_regclass('public.quiz_fix') is not null then
+            execute 'insert into public.quiz_fix (attempt_id, question_id, assessment_id, answer, why) values ($1, $2, $3, to_jsonb($4::text), $5)'
+               using qa, qz, a_pts, p_mark || ' Quiz fix', p_mark || ' What went wrong';
+        end if;
     end if;
     -- A bulletin with a file, seen and reacted to, once 2026111801 is applied (until then the tables are missing).
     if to_regclass('public.bulletin') is not null then

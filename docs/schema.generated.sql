@@ -1041,9 +1041,11 @@ table public.quiz (rls on)
   accept_until date
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
+  corrections text
   constraint quiz_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
   constraint quiz_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'stop'::text, 'until'::text, 'term'::text])))
   constraint quiz_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
+  constraint quiz_corrections_check CHECK ((corrections = ANY (ARRAY['none'::text, 'half'::text, 'all'::text])))
   constraint quiz_counts_check CHECK ((counts = ANY (ARRAY['best'::text, 'latest'::text])))
   constraint quiz_pkey PRIMARY KEY (assessment_id)
   constraint quiz_shows_check CHECK ((shows = ANY (ARRAY['grade'::text, 'right'::text, 'answers'::text])))
@@ -1098,6 +1100,20 @@ table public.quiz_attempt (rls on)
   CREATE UNIQUE INDEX quiz_attempt_pkey ON public.quiz_attempt USING btree (id)
   CREATE UNIQUE INDEX quiz_attempt_try_key ON public.quiz_attempt USING btree (assessment_id, enrollment_id, try)
   CREATE TRIGGER quiz_attempt_same_class BEFORE INSERT OR UPDATE OF assessment_id, enrollment_id ON public.quiz_attempt FOR EACH ROW EXECUTE FUNCTION public._quiz_attempt_same_class()
+table public.quiz_fix (rls on)
+  attempt_id uuid not null
+  question_id uuid not null
+  assessment_id uuid not null
+  answer jsonb not null
+  why text
+  sent_at timestamp with time zone not null default now()
+  constraint quiz_fix_answer_check CHECK (((jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text, 'object'::text])) OR ((jsonb_typeof(answer) = 'string'::text) AND (char_length((answer #>> '{}'::text[])) <= 5000))))
+  constraint quiz_fix_attempt_fkey FOREIGN KEY (attempt_id, assessment_id) REFERENCES public.quiz_attempt(id, assessment_id) ON DELETE CASCADE
+  constraint quiz_fix_pkey PRIMARY KEY (attempt_id, question_id)
+  constraint quiz_fix_question_fkey FOREIGN KEY (question_id, assessment_id) REFERENCES public.quiz_question(id, assessment_id) ON DELETE CASCADE
+  constraint quiz_fix_why_check CHECK (((char_length(why) >= 1) AND (char_length(why) <= 500)))
+  CREATE UNIQUE INDEX quiz_fix_pkey ON public.quiz_fix USING btree (attempt_id, question_id)
+  CREATE INDEX quiz_fix_question_idx ON public.quiz_fix USING btree (question_id)
 table public.quiz_key (rls on)
   question_id uuid not null
   answer jsonb
@@ -2644,6 +2660,7 @@ function student_submit.original_start(p_session_token text, p_enrollment_id uui
 function student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) returns jsonb security definer
+function student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text) returns jsonb security definer

@@ -10374,7 +10374,12 @@ begin
                                       select jsonb_agg(jsonb_build_object('question_id', v.question_id, 'reason', v.reason, 'points', v.points,
                                                                           'note', v.note, 'note_only_me', v.note_only_me,
                                                                           'updated_at', v.updated_at) order by v.question_id)
-                                        from quiz_review v where v.attempt_id = t.id), '[]'::jsonb))
+                                        from quiz_review v where v.attempt_id = t.id), '[]'::jsonb),
+                                  -- 2026120802: the student's fixes of this try's answers (quiz_fix).
+                                  'fixes', coalesce((
+                                      select jsonb_agg(jsonb_build_object('question_id', f.question_id, 'answer', f.answer, 'why', f.why,
+                                                                          'sent_at', f.sent_at) order by f.question_id)
+                                        from quiz_fix f where f.attempt_id = t.id), '[]'::jsonb))
                               order by t.try)
                          from quiz_attempt t
                         where t.assessment_id = x.id and t.enrollment_id = e.id and t.sent_at is not null), '[]'::jsonb))
@@ -12288,7 +12293,7 @@ begin
     end if;
     -- 2026120506: passages may be left out (none).
     if (case when jsonb_typeof(p_quiz) <> 'object' then true
-             else (select array_agg(k order by k collate "C") from jsonb_object_keys(p_quiz - 'passages') k) is distinct from
+             else (select array_agg(k order by k collate "C") from jsonb_object_keys(p_quiz - 'passages' - 'corrections') k) is distinct from
                   array['accept_until', 'add_total', 'after_due', 'counts', 'questions', 'shows', 'shuffle_choices', 'shuffle_questions',
                         'tries', 'updated_at'] end) then
         _bad := 'The quiz must have exactly its settings, updated_at and questions, and may have passages.';
@@ -12314,6 +12319,10 @@ begin
                      or not pg_input_is_valid(p_quiz->>'accept_until', 'date')
                 else jsonb_typeof(p_quiz->'accept_until') <> 'null' end) then
         _bad := 'The last day must be a date (YYYY-MM-DD) with until, and null otherwise.';
+    -- 2026120802: Corrections may be left out (the quiz keeps what it has); null is off.
+    elsif coalesce(jsonb_typeof(p_quiz->'corrections'), 'null') not in ('string', 'null')
+       or (jsonb_typeof(p_quiz->'corrections') = 'string' and p_quiz->>'corrections' not in ('none', 'half', 'all')) then
+        _bad := 'Corrections must be none, half or all, or null for off.';
     elsif jsonb_typeof(p_quiz->'questions') <> 'array' then
         _bad := 'Questions must be a list.';
     elsif jsonb_typeof(_passages) <> 'array' or jsonb_array_length(_passages) > 50
@@ -12350,7 +12359,9 @@ begin
     update quiz set shuffle_questions = (p_quiz->>'shuffle_questions')::boolean, shuffle_choices = (p_quiz->>'shuffle_choices')::boolean,
                     tries = (p_quiz->>'tries')::smallint, counts = p_quiz->>'counts', shows = p_quiz->>'shows',
                     add_total = (p_quiz->>'add_total')::boolean, after_due = p_quiz->>'after_due',
-                    accept_until = (p_quiz->>'accept_until')::date, updated_at = now()
+                    accept_until = (p_quiz->>'accept_until')::date,
+                    corrections = case when p_quiz ? 'corrections' then p_quiz->>'corrections' else corrections end,
+                    updated_at = now()
      where assessment_id = p_assessment_id;
     -- 2026120506: the passages, each this quiz's own.
     insert into quiz_passage (id, assessment_id, title, text)
@@ -18723,6 +18734,117 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+declare
+    _s     jsonb := student_submit._session_class(p_session_token, p_enrollment_id);
+    _r     jsonb;
+    _t     uuid;
+    _it    jsonb;
+    _q     quiz_question%rowtype;
+    _a     jsonb;
+    _why   text;
+    _rows  jsonb := '[]'::jsonb;
+    _no    jsonb;
+    _at    timestamptz;
+    -- What is trimmed from both ends of What Went Wrong: ASCII white space and the no-break spaces 160 and 8239, as
+    -- every typed answer is (quiz_save, fv_private.quiz_answer_of).
+    _edges constant text := chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239);
+begin
+    if _s ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _s->>'error');
+    end if;
+    -- The quiz for key share, then this student's quiz lock, as quiz_send takes them. No class lock: nothing here
+    -- writes a grade or the grade's copy.
+    perform 1 from quiz z where z.assessment_id = p_assessment_id
+       and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
+    if not found then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    perform pg_advisory_xact_lock(hashtext('fv.quiz'), hashtext(p_assessment_id::text || ':' || p_enrollment_id::text));
+    -- What this student is shown now, read after the locks: an answer is fixed only where that view offers it.
+    _r := student_submit.quiz_result(p_session_token, p_enrollment_id, p_assessment_id, p_ip_hash);
+    if not coalesce((_r->>'ok')::boolean, false) then
+        return jsonb_build_object('ok', false, 'error', coalesce(_r->>'error', 'not_found'));
+    end if;
+    if not coalesce((_r->>'returned')::boolean, false) or jsonb_typeof(_r->'corrections') is distinct from 'object' then
+        return jsonb_build_object('ok', false, 'error', 'not_fixable');
+    end if;
+    -- The try that was returned, as quiz_result reads it: the returned copy while a draft waits, else the grade's.
+    select ((case when g.is_draft then g.returned_copy else public._grade_copy(p_enrollment_id, p_assessment_id) end)->'quiz'->>'try')::uuid
+      into _t
+      from grade_return g where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id;
+    -- Sent already: the fixes stand, and the same call again answers as the first did.
+    if coalesce((_r->'corrections'->>'sent')::boolean, false) then
+        return jsonb_build_object('ok', true, 'sent_at', (select max(f.sent_at) from quiz_fix f where f.attempt_id = _t));
+    end if;
+    if _t is null or jsonb_typeof(p_fixes) is distinct from 'array' or jsonb_array_length(p_fixes) not between 1 and 100 then
+        return jsonb_build_object('ok', false, 'error', case when _t is null then 'not_fixable' else 'bad_fixes' end);
+    end if;
+    for _it in select v from jsonb_array_elements(p_fixes) v loop
+        if (case when jsonb_typeof(_it) <> 'object' then true
+                 else _it - 'question_id' - 'answer' - 'why' <> '{}'::jsonb or not (_it ? 'question_id' and _it ? 'answer')
+                      or jsonb_typeof(_it->'question_id') <> 'string' or not pg_input_is_valid(_it->>'question_id', 'uuid')
+                      or coalesce(jsonb_typeof(_it->'why'), 'null') not in ('string', 'null') end) then
+            return jsonb_build_object('ok', false, 'error', 'bad_fixes');
+        end if;
+        -- A question the view offers to fix, named once.
+        if not exists (select 1 from jsonb_array_elements(_r->'questions') x
+                        where x->>'id' = lower(_it->>'question_id') and (x->>'can_fix')::boolean)
+           or exists (select 1 from jsonb_array_elements(_rows) y where y->>'question_id' = lower(_it->>'question_id')) then
+            return jsonb_build_object('ok', false, 'error', 'not_fixable');
+        end if;
+        select * into _q from quiz_question x
+         where x.id = (_it->>'question_id')::uuid and x.assessment_id = p_assessment_id and x.archived_at is null;
+        if not found then
+            return jsonb_build_object('ok', false, 'error', 'not_fixable');
+        end if;
+        -- The answer's shape for its kind, as quiz_save checks it. A fix is an answer: none is refused.
+        _a := null;
+        if _q.kind = 'choice' then
+            if jsonb_typeof(_it->'answer') = 'array'
+               and jsonb_array_length(_it->'answer') between 1 and (case when _q.multiple then 20 else 1 end)
+               and not exists (select 1 from jsonb_array_elements(_it->'answer') r
+                                where not exists (select 1 from jsonb_array_elements(_q.choices) c where c->'id' = r))
+               and (select count(distinct r) from jsonb_array_elements(_it->'answer') r) = jsonb_array_length(_it->'answer') then
+                select jsonb_agg(r order by (r #>> '{}') collate "C") into _a from jsonb_array_elements(_it->'answer') r;
+            end if;
+        elsif _q.kind = 'true_false' then
+            if jsonb_typeof(_it->'answer') = 'boolean' then
+                _a := _it->'answer';
+            end if;
+        elsif _q.kind in ('short', 'blanks', 'match', 'order') or (_q.kind = 'number' and jsonb_typeof(_it->'answer') = 'string') then
+            _a := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, _it->'answer');
+        elsif _q.kind = 'number' then
+            if jsonb_typeof(_it->'answer') = 'number' and abs((_it->'answer' #>> '{}')::numeric) <= 1e12 then
+                _a := _it->'answer';
+            end if;
+        end if;
+        if _a is null then
+            return jsonb_build_object('ok', false, 'error', 'bad_answer', 'question_id', _q.id);
+        end if;
+        _why := nullif(btrim(_it->>'why', _edges), '');
+        if char_length(_why) > 500 then
+            return jsonb_build_object('ok', false, 'error', 'bad_fixes');
+        end if;
+        _rows := _rows || jsonb_build_object('question_id', _q.id, 'answer', _a, 'why', _why);
+    end loop;
+    _no := student_submit._write_limit((_s->>'card_id')::uuid, 'quiz', 600);
+    if _no is not null then
+        return _no;
+    end if;
+    _at := clock_timestamp();
+    insert into quiz_fix (attempt_id, question_id, assessment_id, answer, why, sent_at)
+    select _t, (y->>'question_id')::uuid, p_assessment_id, y->'answer', y->>'why', _at
+      from jsonb_array_elements(_rows) y;
+    return jsonb_build_object('ok', true, 'sent_at', _at);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -18777,6 +18899,10 @@ declare
     _at    timestamptz;
     _q     jsonb;
     _left  int;
+    -- 2026120802: Corrections: the questions this student may fix, and when the fixes were sent.
+    _fixable uuid[];
+    _fixed   timestamptz;
+    _hide    boolean := false;
 begin
     if _s ? 'error' then
         return jsonb_build_object('ok', false, 'error', _s->>'error');
@@ -18847,8 +18973,25 @@ begin
                      from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) with ordinality q(e, n)),
                    '[]'::jsonb));
     end if;
+    -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
+    -- returned marking has Not Right (not a Text answer), once; until the fixes are sent no question carries the right
+    -- answer, why or the accepted answers (call 7), unless there is nothing to fix.
+    if _z.corrections is not null and _z.shows in ('right', 'answers') then
+        select coalesce(array_agg((q.e->>'id')::uuid), '{}') into _fixable
+          from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) q(e)
+         where q.e->>'kind' <> 'text'
+           and exists (select 1 from jsonb_each(case when jsonb_typeof(_t.marked->'questions') = 'object'
+                                                     then _t.marked->'questions' end) x(k, v)
+                        where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
+                          and x.v->>'result' = 'wrong');
+        select max(f.sent_at) into _fixed from quiz_fix f where f.attempt_id = _t.id;
+        _hide := _fixed is null and cardinality(_fixable) > 0;
+    end if;
     -- 4. What the quiz shows.
     return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows)
+        || case when _fixable is not null
+                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null))
+                else '{}'::jsonb end
         || case when _z.add_total
                 then jsonb_build_object('total', jsonb_build_object('earned', _t.marked->'earned', 'possible', _t.marked->'possible'))
                 else '{}'::jsonb end
@@ -18858,9 +19001,16 @@ begin
                                  'your_answer', (select n.answer from quiz_answer n
                                                   where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid),
                                  'result', m.result)
+                          -- 2026120802: Corrections: whether this answer may be fixed now, and the fix once sent.
+                          || case when _fixable is not null
+                                  then jsonb_build_object('can_fix', _fixed is null and (q.e->>'id')::uuid = any (_fixable),
+                                                          'fix', (select jsonb_build_object('answer', f.answer, 'why', f.why)
+                                                                    from quiz_fix f
+                                                                   where f.attempt_id = _t.id and f.question_id = (q.e->>'id')::uuid))
+                                  else '{}'::jsonb end
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
                           || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
-                          || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
+                          || case when _z.shows = 'answers' and not _hide then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
                           order by q.n)
