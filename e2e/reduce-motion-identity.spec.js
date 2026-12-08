@@ -137,6 +137,9 @@ async function teacherDemo(page, route) {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
   await page.locator('.page-main').waitFor();
+  // The start-up screen goes once the first page is drawn; it is no part of a page's fingerprint. With the quizCard
+  // switch on, a GitHub runner drew the first page late enough that /gradebook's dump still held it, fading.
+  await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 15000 });
   await page.waitForTimeout(1500);
 }
 

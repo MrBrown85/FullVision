@@ -98,7 +98,8 @@
     var list = lines(kind);
     var i = Math.max(0, list.indexOf(el.textContent));
     var timer = setInterval(function () {
-      if (!el.isConnected) return clearInterval(timer);
+      // A screen that is done (fading, or kept hidden as the phone keeps its own) shows no new line.
+      if (!el.isConnected || (el.closest && el.closest('.is-done'))) return clearInterval(timer);
       el.classList.add('is-swapping');
       setTimeout(function () {
         i = (i + 1) % list.length;
