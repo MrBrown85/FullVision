@@ -785,11 +785,11 @@ function quizGivenPoints(/** @type {number} */ n, /** @type {any} */ worth) {
   return Math.min(Number(worth) || 0, Math.max(0, Math.round(n * 2) / 2));
 }
 
-/** A Short Answer as its key's Spelling switches read it (2026120506): capitals, extra spaces and accents ignored
-   when they say so. @param {string} s @param {any} rules */
+/** A Short Answer as its key's Spelling switches read it (2026120506): capitals, extra spaces (each run one space,
+   the ends trimmed by quizAnswerText) and accents ignored when they say so. @param {string} s @param {any} rules */
 function quizSpelled(s, rules) {
   let x = String(s).normalize('NFC');
-  if (rules.ignore_spaces) x = x.trim().replace(/\s+/g, ' ');
+  if (rules.ignore_spaces) x = quizAnswerText(x.replace(/\s+/g, ' '));
   if (rules.ignore_caps) x = x.toLowerCase();
   if (rules.ignore_accents) x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return x;
@@ -933,10 +933,10 @@ function quizShortResult(key, a) {
   return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: a }, null, key).result;
 }
 
-/** An answer left blank: none, or nothing in it. @param {any} a */
+/** An answer left blank: none, or nothing in it once trimmed by quizAnswerText. @param {any} a */
 function _quizBlank(a) {
   const x = a ? a.answer : null;
-  return x == null || (typeof x === 'string' && !x.trim()) || (Array.isArray(x) && !x.length);
+  return x == null || (typeof x === 'string' && !quizAnswerText(x)) || (Array.isArray(x) && !x.length);
 }
 
 /** One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out

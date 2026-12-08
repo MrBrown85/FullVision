@@ -397,6 +397,84 @@
   width: 14px;
   height: 14px;
 }
+/* Writes Later (quiz slice H2, teacher/quiz-card-later.js): the third segment, filled blue when on, and its day. */
+.grader-status-btn.is-later {
+  background: var(--active-fill);
+}
+.quiz-grade-later {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.quiz-grade-date {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 10px;
+  background: var(--input-bg, rgba(0, 0, 0, 0.05));
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.quiz-grade-date:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 0;
+}
+/* Answers Wait for Ethan, on the bar while a classmate may still write it: a button that opens what releases the
+   answers (the menu's look is the card's own ⋯ menu, .assess-menu). */
+.quiz-grade-wait-wrap {
+  position: relative;
+  display: inline-flex;
+  /* The chip gives way, not the buttons beside it: in a tight bar its words end in an ellipsis (the whole line is its
+     title) and Confirm keeps one line. */
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.quiz-grade-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: none;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+.quiz-grade-wait:hover,
+.quiz-grade-wait[aria-expanded='true'] {
+  background: rgba(0, 0, 0, 0.1);
+}
+.quiz-grade-wait:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+.quiz-grade-wait > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quiz-grade-bar-end:has(.quiz-grade-wait-wrap) > :not(.quiz-grade-wait-wrap) {
+  flex-shrink: 0;
+}
+.quiz-grade-wait-menu {
+  left: 0;
+  right: auto;
+}
+.quiz-grade-wait .quiz-grade-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
 
 /* The answers. Each sits in a box the width of the list, tinted while it is pointed at, being assessed or having its
    points changed; its links sit to the right of the answer (the board's Letter artboard). */

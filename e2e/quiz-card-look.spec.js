@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { quizCardOn } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 /* How a quiz's card looks (Quiz Answers Board, batch C of the card fixes; the Letter artboard), in Demo Mode with the
@@ -13,11 +14,11 @@ const PLANT = 'sci8-quiz-plant-growth';
 
 async function openCard(page, width, font) {
   await page.setViewportSize({ width: width, height: 1000 });
+  await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
-    localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true, 'on_return');
   });
   await page.goto('/assignments?course=sci8');

@@ -490,7 +490,7 @@ var StudentQuizModel = (function () {
 
   /**
    * @param {any} res
-   * @returns {{ shows: string, total: { earned: number, possible: number } | null, questions: any[] } | null}
+   * @returns {{ shows: string, total: { earned: number, possible: number } | null, questions: any[], wait: boolean } | null}
    */
   function resultFrom(res) {
     if (!res || typeof res !== 'object' || res.ok !== true || res.returned !== true) return null;
@@ -538,7 +538,7 @@ var StudentQuizModel = (function () {
         });
       }
     }
-    return { shows: shows, total: total, questions: questions };
+    return { shows: shows, total: total, questions: questions, wait: res.wait === true }; // wait: Writes Later
   }
 
   /** A quiz total's number as words ("7", "7.5"): as constants.js's formatPoints writes it. @param {number} n */

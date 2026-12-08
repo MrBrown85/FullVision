@@ -7,6 +7,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { gradeSampleQuizzes } from './demo-quizzes.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -24,7 +25,7 @@ async function openDemo(page, { on = true, clear = [] } = {}) {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');
   });
-  return page.evaluate(
+  await page.evaluate(
     async ({ on, clear, LAB }) => {
       const cid = getActiveCourse();
       const a = getAssessments(cid).find(x => x.id === LAB);
@@ -52,10 +53,15 @@ async function openDemo(page, { on = true, clear = [] } = {}) {
         work.course.send_work = true;
         saveDemoStudentWork(cid, work);
       }
-      return { cid, total: GraderWork.classWorkCounts(cid).tograde };
     },
     { on, clear, LAB },
   );
+  // The sample quizzes the quizCard switch counts are set aside the same way: graded and returned.
+  await gradeSampleQuizzes(page);
+  return page.evaluate(() => ({
+    cid: getActiveCourse(),
+    total: GraderWork.classWorkCounts(getActiveCourse()).tograde,
+  }));
 }
 
 test('Send Work off: no To Grade anywhere', async ({ page }) => {

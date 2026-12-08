@@ -175,6 +175,9 @@ describe('Return leaves out and names the students the bundle says have an answe
   });
 
   it('with the switches off, every draft is returned as before', () => {
+    // quizCard is turned off here, not left to its default, which turns on with G8.
+    realOn = BuildFlags.on;
+    BuildFlags.on = name => name !== 'quizCard' && realOn(name);
     drafts();
     expect(GraderWork.draftsIn(CID, QUIZ, [ADA, ALAN])).toEqual([ADA, ALAN]);
     expect(QuizPiece.leftOut(CID, QUIZ, [ADA, ALAN])).toBe('');

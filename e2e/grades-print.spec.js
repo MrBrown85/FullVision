@@ -9,6 +9,7 @@
  * Letter or Legal pages at Normal size, 2 at Compact, all time.
  */
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { mockAuth, seedCourse, seedStudents, gotoApp, clickToolbarItem } from './helpers.js';
 
 const STUDENTS = 27;
@@ -24,6 +25,8 @@ function pageBoxes(pdf) {
 }
 
 async function openDemoGradebook(page) {
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.evaluate(r => window.Router.navigate(r), '/gradebook');
