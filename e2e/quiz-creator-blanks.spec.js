@@ -11,6 +11,11 @@ import { FONTS, useFont } from './wide-font.js';
 const AID = 'sci8-quiz-plant-cells';
 
 async function teacherDemo(page) {
+  // FV_CPU=4 runs the page on a CPU slowed four times (docs/testing.md, Timing): the list redrawn as the sentence is typed.
+  if (process.env.FV_CPU) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU) });
+  }
   // The switches before the first page, so Demo Mode's class is made with the sample quiz.
   await page.addInitScript(() =>
     ['quizzes', 'quizCreator2', 'quizTypes'].forEach(f => localStorage.setItem('fv-build-' + f, '1')),

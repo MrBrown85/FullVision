@@ -410,7 +410,7 @@
         points: q.points,
         multiple: q.multiple,
         choices: q.choices,
-        body: q.body,
+        body: /** @type {any} */ (q).body,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
         note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,

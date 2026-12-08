@@ -51,7 +51,7 @@
 
    quizTypes (More Question Types, docs/plans/quiz-board-build-plan.md
    Stage 4) is off until T8 turns it on: the Quiz Creator offers Short
-   Answer only behind it.
+   Answer and Fill in the Blanks only behind it.
 
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so

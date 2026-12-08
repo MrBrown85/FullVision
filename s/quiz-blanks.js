@@ -5,7 +5,7 @@
    out, and with every box empty there is no answer. s/quiz-model.js reads the reply through bodyFrom and kept,
    s/question-kinds.js draws through body, s/quiz-view.js reads the boxes through value. Text reaches the HTML only
    through esc. */
-var StudentQuizBlanks = (function () {
+window.StudentQuizBlanks = (function () {
   'use strict';
 
   const PART_MAX = 1000;
@@ -58,10 +58,8 @@ var StudentQuizBlanks = (function () {
     const out = {};
     quizBlankIds(q.body).forEach(id => {
       const w = said[id];
-      if (
-        typeof w === 'string' ? quizAnswerText(w) : Array.isArray(w) && w.length && w.every(x => typeof x === 'string')
-      )
-        out[id] = w;
+      if (typeof w === 'string' && quizAnswerText(w)) out[id] = w;
+      else if (Array.isArray(w) && w.length && w.every(x => typeof x === 'string')) out[id] = w;
     });
     return Object.keys(out).length ? out : undefined;
   }

@@ -7,15 +7,11 @@
    rules the three Spelling switches. A blank keeps its id while the sentence is edited, matched by its word, then by
    its place. Part of the open question (teacher/quiz-creator-edit.js); its clicks come through
    teacher/quiz-creator-keys.js and its typing through the builder. Typed words reach the HTML only through esc. */
-var QuizCreatorBlanks = (function () {
+window.QuizCreatorBlanks = (function () {
   'use strict';
 
-  /** @type {any} */
-  let api = null; // the builder's readers
-  /** @type {any} */
-  let I = {}; // the board's icons
-  /** @type {any} */
-  let P = null; // the drawing's shared pieces
+  /** @type {{ api: any, I: any, P: any }} */
+  let K = { api: null, I: {}, P: null }; // the builder's readers, the board's icons, the drawing's shared pieces
 
   const PART_MAX = 1000;
   const SENTENCE_MAX = 4000;
@@ -25,7 +21,7 @@ var QuizCreatorBlanks = (function () {
 
   /** @param {{ api: any, I: any, P: any }} kit */
   function bind(kit) {
-    ({ api, I, P } = kit);
+    K = kit;
   }
 
   /** The sentence in pieces: text, and each blank's word with its place. @param {string} s
@@ -112,7 +108,7 @@ var QuizCreatorBlanks = (function () {
     const say = (/** @type {string} */ field, /** @type {string} */ text) => list.push({ field: field, text: text });
     if (!words.length) say('sentence', 'Make a blank: put its answer in brackets, like [photosynthesis].');
     else if (words.some(w => !w)) say('sentence', 'Write the answer inside each pair of brackets.');
-    else if (words.length > api.limits().blanks) say('sentence', 'A sentence can have up to 20 blanks.');
+    else if (words.length > K.api.limits().blanks) say('sentence', 'A sentence can have up to 20 blanks.');
     else if (words.some(w => [...w].length > 200)) say('sentence', 'A blank’s answer can be up to 200 characters.');
     else if (_pieces(q.sentence).some(p => /[[\]]/.test(p.text || '')))
       say('sentence', 'Use brackets only round a blank’s answer.');
@@ -151,7 +147,7 @@ var QuizCreatorBlanks = (function () {
   /** "1 Point per Blank", "0.67 Points per Blank". @param {any} q */
   function _per(q) {
     const n = _words(q).length;
-    const each = formatPoints((api.pts(q) || 0) / Math.max(1, n));
+    const each = formatPoints((K.api.pts(q) || 0) / Math.max(1, n));
     return each + (each === '1' ? ' Point' : ' Points') + ' per Blank';
   }
 
@@ -168,13 +164,13 @@ var QuizCreatorBlanks = (function () {
           `<li class="qz-blank-row"><span class="qz-blank-n">${i + 1}</span><span class="qz-blank-word">` +
           `${esc(w || 'Empty')}</span><label class="qz-also"><span class="qz-label">Also Accept</span>` +
           `<input type="text" class="qz-field" maxlength="${ALSO_MAX}" data-quiz-f="alt" ` +
-          `data-k="${k}" data-j="${i}" value="${esc(q.alts[i] || '')}"${i === 0 ? P.bad(q, 'alt') : ''}></label></li>`,
+          `data-k="${k}" data-j="${i}" value="${esc(q.alts[i] || '')}"${i === 0 ? K.P.bad(q, 'alt') : ''}></label></li>`,
       )
       .join('');
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-bl-${k}">Blanks</span>` +
       `<ul class="qz-blank-list" aria-labelledby="qz-bl-${k}">${rows}</ul>` +
-      `<div><span class="qz-chip" id="qz-per-${k}">${_per(q)}</span></div>${P.err(q, 'alt')}</div>`
+      `<div><span class="qz-chip" id="qz-per-${k}">${_per(q)}</span></div>${K.P.err(q, 'alt')}</div>`
     );
   }
 
@@ -185,10 +181,10 @@ var QuizCreatorBlanks = (function () {
     const k = q.k;
     return (
       `<div class="qz-fld"><span class="qz-sub"><span class="qz-label" id="qz-s-${k}">Sentence</span>` +
-      `<button type="button" class="qz-quiet qz-make" data-qc="makeBlank" data-k="${k}">${I.blanks}Make a Blank` +
+      `<button type="button" class="qz-quiet qz-make" data-qc="makeBlank" data-k="${k}">${K.I.blanks}Make a Blank` +
       `</button></span><textarea class="qz-field qz-sentence" rows="2" maxlength="${SENTENCE_MAX}" ` +
-      `data-quiz-f="sentence" data-k="${k}" aria-labelledby="qz-s-${k}"${P.bad(q, 'sentence')}>` +
-      `${esc(q.sentence)}</textarea>${P.err(q, 'sentence')}</div>` +
+      `data-quiz-f="sentence" data-k="${k}" aria-labelledby="qz-s-${k}"${K.P.bad(q, 'sentence')}>` +
+      `${esc(q.sentence)}</textarea>${K.P.err(q, 'sentence')}</div>` +
       `<div class="qz-blanks" id="qz-blanks-${k}">${_list(q)}</div>` +
       `<div class="qz-rules">${QuizCreatorShort.spelling(q)}<div class="qz-line">` +
       `<span class="qz-line-name" id="qz-bank-${k}">Word Bank</span><button type="button" class="qz-switch" ` +
@@ -239,9 +235,7 @@ var QuizCreatorBlanks = (function () {
     if (f === 'alt') q.alts[Number(el.dataset.j)] = v;
     if (f === 'sentence') {
       _resentence(q, v);
-      const list = document.getElementById('qz-blanks-' + q.k);
-      // html-safe: _list escapes every word
-      if (list) list.innerHTML = _list(q);
+      K.api.redrawBelow(q.k, '#qz-blanks-' + q.k);
     }
     const per = document.getElementById('qz-per-' + q.k);
     if (per && f === 'points') per.textContent = _per(q);

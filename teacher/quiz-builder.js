@@ -184,7 +184,7 @@ var QuizBuilder = (function () {
       if (r.kind === 'number') answer = typeof answer === 'number' ? String(answer) : '';
       if (r.kind === 'choice') answer = Array.isArray(answer) ? answer.slice() : [];
       if (r.kind === 'true_false') answer = answer === true || answer === false ? answer : null;
-      var q = {
+      const q = {
         k: 'n' + S.seq,
         id: r.id || null,
         kind: r.kind,
@@ -463,6 +463,7 @@ var QuizBuilder = (function () {
     draw: _draw,
     newQ: _newQ,
     shapeFor: _shapeFor,
+    redrawBelow: _redrawBelowBar,
     accepted: _accepted,
     kinds: _kinds,
     tags: _tags,
@@ -900,8 +901,8 @@ var QuizBuilder = (function () {
 
   /* A new type redraws the open question under its bar only: the type picker
      keeps the focus and its type-to-find, so "Te" reaches Text past True or False. */
-  /** @param {string} k */
-  function _redrawBelowBar(k) {
+  /** @param {string} k @param {string} [part] */
+  function _redrawBelowBar(k, part) {
     var mount = $('quiz-mount');
     var now = mount && mount.querySelector('.quiz-edit[data-k="' + k + '"]');
     if (!mount || !now) return _draw();
@@ -910,6 +911,9 @@ var QuizBuilder = (function () {
     tpl.innerHTML = D.mountInner();
     var fresh = tpl.querySelector('.quiz-edit[data-k="' + k + '"]');
     if (!fresh) return _draw();
+    // Only that part (Fill in the Blanks' list while its sentence is typed), so the box typed in keeps its focus.
+    const was = part ? now.querySelector(part) : null;
+    if (part && was) return was.replaceWith(fresh.querySelector(part) || '');
     var into = now;
     Array.from(into.children).forEach(function (c) {
       if (!c.classList.contains('rb-q-bar')) c.remove();

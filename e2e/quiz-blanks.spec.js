@@ -11,6 +11,11 @@ const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
 async function sampleOn(page, wide) {
+  // FV_CPU=4 runs the page on a CPU slowed four times (docs/testing.md, Timing): typing saves after a pause.
+  if (process.env.FV_CPU && page.context().browser().browserType().name() === 'chromium') {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_CPU) });
+  }
   await page.addInitScript(
     ([css, on]) => {
       try {
