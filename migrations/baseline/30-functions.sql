@@ -15430,9 +15430,20 @@ begin
     perform _card_key_seen(p_key_id);
 
     -- Housekeeping on every scan, each an index range that is nearly always
-    -- empty: sessions past their midnight, and log rows past 30 days (a
+    -- empty: sessions past an end (none has one since 2026120701), and log rows past 30 days (a
     -- slip's open() does the same for the log, one scan in fifty).
     delete from device_session where expires_at < now();
+    -- A session has no end (2026120701). One scan in fifty also deletes the
+    -- sessions none of whose cards opens any more: each stopped (reprinted
+    -- or turned off) or more than a day past its last day. The UTC day less
+    -- one, so no class is still on its card's last day anywhere.
+    if random() < 0.02 then
+        delete from device_session d
+         where not exists (select 1 from device_session_enrollment x
+                             join student_card k on k.id = x.card_id
+                            where x.session_id = d.id and k.stopped_at is null
+                              and k.works_until >= (now() at time zone 'UTC')::date - 1);
+    end if;
     delete from attempt where at < now() - interval '30 days';
 
     -- A school's students share one address, so the limit is generous and
@@ -15698,7 +15709,7 @@ AS $function$
     select d.* from device_session d
      where coalesce(p_token, '') ~ '^[0-9a-f]{64}$'
        and d.token_hash = p_token
-       and d.expires_at > now();
+       and (d.expires_at is null or d.expires_at > now());
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._grading_started(p_enrollment_id uuid, p_assessment_id uuid)
@@ -21085,7 +21096,7 @@ begin
     -- Matched. From the start screen that is a fresh session: whoever was
     -- signed in on this device is signed out. Only Add Another Card (p_add)
     -- joins the session the device has.
-    _ends := _midnight(_course.timezone);
+    _ends := null;  -- no end: a card's session lasts until Log Out (2026120701)
     select * into _session from _device_session(p_session_token);
     if _session.id is not null and not coalesce(p_add, false) then
         delete from device_session where id = _session.id;
@@ -21096,7 +21107,7 @@ begin
         values (p_new_session_hash, _ends)
         returning * into _session;
         _new := true;
-    elsif _ends < _session.expires_at then
+    elsif _session.expires_at is not null then  -- a session from before 2026120701 loses its end
         update device_session set expires_at = _ends where id = _session.id returning * into _session;
     end if;
     insert into device_session_enrollment (session_id, enrollment_id, card_id)

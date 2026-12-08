@@ -30,7 +30,7 @@ import {
    handler's checks and its replies have been through the allow-list.
 
    The shared pieces are in e2e/student-card-fake.js; the session's rules
-   (idle, what counts as opened, races) are in
+   (no end until Log Out, what counts as opened, races) are in
    e2e/student-card-session.spec.js. */
 
 for (const size of [
@@ -147,10 +147,11 @@ for (const size of [
         'ok',
       ]);
 
-      // On the device: the session's token, when it ends and the class it opens. Nothing else.
+      // On the device: the session's token, its end (none: until Log Out) and the class it opens. Nothing else.
       const kept = await stored(page);
       expect(Object.keys(kept.local)).toEqual([KEY]);
-      expect(Object.keys(JSON.parse(kept.local[KEY])).sort()).toEqual(['a', 'e', 't', 'x']);
+      expect(Object.keys(JSON.parse(kept.local[KEY])).sort()).toEqual(['e', 't', 'x']);
+      expect(JSON.parse(kept.local[KEY]).x).toBe('');
       expect(JSON.parse(kept.local[KEY]).e).toBe(CECE);
       expect(kept.tab).toEqual({});
       expect(JSON.stringify(kept)).not.toMatch(/Cece|Science|P3R|0123456|2012-05|Extending/);
@@ -670,10 +671,10 @@ test.describe('a real card: a shared Chromebook', () => {
     expect(await page.locator('body').innerText()).not.toMatch(/Cece|Extending|Cell Structure Quiz/);
   });
 
-  test('at its midnight an open page is taken down, and the device then says the student is signed out', async ({
+  test('at an end a server gave (before Dec 7) an open page is taken down, and the device then says the student is signed out', async ({
     page,
   }) => {
-    // A session three seconds long stands in for one that ends at midnight.
+    // A session three seconds long stands in for one a server from before 2026120701 ended at midnight.
     const fn = school(null, { lasts: 3000 });
     const posts = await serve(page, fn);
     await signIn(page);
@@ -695,7 +696,7 @@ test.describe('a real card: a shared Chromebook', () => {
     await expect(page.locator('.sp-ml-row, .sp-piece')).toHaveCount(0);
   });
 
-  test('a device that kept a token past its midnight opens nothing and asks nothing', async ({ page }) => {
+  test('a device that kept a token past an end a server gave opens nothing and asks nothing', async ({ page }) => {
     const fn = school();
     const posts = await serve(page, fn);
     await page.goto('/login.html');

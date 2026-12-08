@@ -32,18 +32,8 @@ window.RecFlow = (function () {
   function clear(live) {
     if (!live) return;
     clearInterval(live.timer);
-    clearInterval(live.ping);
     if (/** @type {any} */ (window).RecReady) /** @type {any} */ (window).RecReady.stop(live);
     window.RecScript.stop();
-  }
-
-  /** A long recording with nobody touching the page must not end the session: the page's idle timer listens for the pointer. */
-  function ping() {
-    try {
-      window.dispatchEvent(new Event('pointermove'));
-    } catch (e) {
-      /* fine */
-    }
   }
 
   /** A saved take from the device, ready to listen to or keep. @param {any} saved @param {string} key */
@@ -114,7 +104,7 @@ window.RecFlow = (function () {
     });
   }
 
-  /** Recording starts on the open microphone: timer and ping running. Called once Get Ready's count is done. @param {any} S @param {any} R @param {any} live */
+  /** Recording starts on the open microphone: timer running. Called once Get Ready's count is done. @param {any} S @param {any} R @param {any} live */
   function go(S, R, live) {
     if (R.live !== live || live.state !== 'ready' || !live.handle) return;
     if (live.handle.go) live.handle.go(); // a recorder that has no go() is already recording
@@ -132,7 +122,6 @@ window.RecFlow = (function () {
     }
     live.handle = handle;
     live.state = 'ready';
-    live.ping = setInterval(ping, 60000);
     window.RecStudent.paint('#sp-rec-title');
   }
 
@@ -155,7 +144,6 @@ window.RecFlow = (function () {
       quiet: false,
       hist: [],
       timer: 0,
-      ping: 0,
       lines: window.RecScript.linesOf(S, R),
       script: window.RecScript.fresh(),
     };

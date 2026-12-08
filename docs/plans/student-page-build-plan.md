@@ -137,7 +137,7 @@ Card codes are unreadable to the database (`docs/DECISIONS.md`, "Card codes the 
 
 No teacher's screen ever shows a code. A code is on screen only in the browser's print dialog while it is open. A lost card is replaced, never shown again: Print New Card stops the old card and makes a new one, and New Codes for This Class does that for every student. A replaced card tells the student "This card has been replaced. Ask your teacher for your new card." Changing the key stops every card; Colin keeps a copy of the key in his password manager only so a lost key can be put back without a reprint.
 
-- **A device stays signed in until midnight (Pacific time) or until the student taps Done**, whichever comes first (Q11), and signs out after 15 minutes with no activity. A shared Chromebook still signs out on Done.
+- **A device stays signed in until midnight (Pacific time) or until the student taps Done**, whichever comes first (Q11), and signs out after 15 minutes with no activity. A shared Chromebook still signs out on Done. _Superseded 2026-12-07: a card stays signed in until Log Out, with no idle or midnight sign-out (`docs/decisions/2026-12-07-card-stays-signed-in.md`)._
 - **Today Only codes are not built** (Q12); they wait with Family Codes.
 
 ### 1.6 Submissions, Mark Up, reflections, revisions

@@ -18,6 +18,7 @@ labels:
   - Backup File
   - Class Name
   - Restore
+  - Replace Card
 next:
   - create-a-class
   - glossary
@@ -39,6 +40,10 @@ All teacher and student information is stored by Supabase in its Montreal data c
 FullVision keeps a copy of the teacher's classes in the browser so it works offline, along with changes waiting to be saved. Choosing **Sign Out** removes this copy, saved printed report copies and the sign-in from this device. If some changes have not reached the server yet, FullVision asks before signing out. Signing out of one device leaves other devices signed in.
 
 Demo Mode keeps everything on the device it runs on. Nothing in Demo Mode is sent to an account.
+
+## A Student's Device
+
+The Student Page keeps one thing on a student's phone or laptop: the sign-in from their card, with no name, code or grade. It stays signed in until the student taps Log Out on that device, or another card is scanned on it. A student who loses a device that is still signed in should tell you: **Replace Card** stops the old card, and the lost device is signed out the next time it opens the page.
 
 ## Error Reports
 
