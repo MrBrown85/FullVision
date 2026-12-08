@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { gotoApp, clickAction } from './helpers.js';
 
 /* Class Settings › Grading › Points and Proficiency stays locked until Edit
@@ -17,6 +18,8 @@ const left = (page, key) =>
 
 async function openGrading(page, { letter = true, width = 1440 } = {}) {
   await page.setViewportSize({ width, height: 1100 });
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);

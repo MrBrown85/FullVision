@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { quizzesWaiting } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 /* The quiz card's fixes before it turns on (batches A and A2 of the Dec 5 QA), in Demo Mode with the quizCard switch
@@ -14,14 +15,13 @@ const LEVELS = 'sci8-quiz-light-review';
 const POINTS = 'sci8-quiz-points-check';
 
 async function demo(page) {
+  // Grades the sample quizzes from the start: Demo Mode's one-time confirm and return of two of them is done.
+  await quizzesWaiting(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
-    localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true);
-    // Grades the sample quizzes from the start: Demo Mode's one-time confirm and return of two of them is done.
-    localStorage.setItem('gb-demo-quiz-returned', '1');
     saveReturnSettings('sci8', { return_grades: 'on_return' });
   });
   await page.goto('/assignments?course=sci8');

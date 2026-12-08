@@ -100,7 +100,8 @@ test('the stacks match the queue, and the top bar and the Inbox give one To Grad
   });
   expect(got.shown.length).toBeGreaterThan(0);
   expect(got.shown).toEqual(got.queue);
-  expect(got.shown[0].aid).toBe(LIGHT);
+  // The newest work first; a sample quiz still waiting (the quizCard switch) is a stack of its own among them.
+  expect(got.shown.filter(s => !/^sci8-quiz-/.test(s.aid))[0].aid).toBe(LIGHT);
   expect(got.sum).toBe(got.topBar);
   expect(got.sum).toBe(got.classCount);
   expect(got.topBar).toBeGreaterThan(0);

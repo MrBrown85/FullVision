@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { gotoApp, clickAction, getText } from './helpers.js';
 
 /* Pins what Class Settings > Grading does today in Demo Mode (Science 8,
@@ -9,6 +10,8 @@ import { gotoApp, clickAction, getText } from './helpers.js';
    after a reload. Demo data lives in localStorage, so it survives one. */
 
 async function enterDemo(page) {
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
