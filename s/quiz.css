@@ -75,9 +75,10 @@
   top: 0;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  column-gap: 12px;
   min-height: 52px;
   padding: 0 16px;
   background: rgba(245, 245, 247, 0.97);
@@ -114,9 +115,12 @@
   font-size: 15px;
   text-align: left;
 }
+/* Next Unanswered keeps its words whole: where the line is too narrow for it beside the count (246 px in a wide
+   font at Larger), it takes a line of its own, at the right, rather than pushing the page wider. */
 .sp-quiz-progress .sp-quiz-link {
-  flex: 0 0 auto;
-  max-width: 50%;
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin-left: auto;
   text-align: right;
 }
 

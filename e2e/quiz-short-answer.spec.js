@@ -53,11 +53,17 @@ test.describe('the student’s Short Answer', () => {
         await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 6 answered');
         await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
         expect((await box.boundingBox()).height).toBeGreaterThanOrEqual(44);
-        // Its card and the box in it stay on the screen. (At 246 px in a wide font at Larger, WebKit pushes the page
-        // 10 px wider from the bar's Next Unanswered, with or without this question.)
+        // Its card and the box in it stay on the screen, and so does the page: the bar's Next Unanswered once pushed
+        // it 10 px wider at 246 px in a wide font at Larger, in WebKit.
         const card = page.locator('.sp-quiz-q', { has: box });
         for (const width of [390, 246]) {
           await page.setViewportSize({ width, height: 844 });
+          expect(
+            await page.evaluate(() => document.documentElement.scrollWidth),
+            'the page at ' + width,
+          ).toBeLessThanOrEqual(width);
+          const next = await page.locator('#sp-quiz-next').boundingBox();
+          expect(next.x + next.width, 'Next Unanswered at ' + width).toBeLessThanOrEqual(width + 1);
           for (const el of [card, box]) {
             const r = await el.boundingBox();
             expect(r.x >= 0 && r.x + r.width <= width + 1, el + ' at ' + width + ' px').toBe(true);
