@@ -16,7 +16,7 @@ const SAMPLE_WORDS = /^Bar graph of the bean plants after three weeks/;
 async function teacherDemo(page, more = []) {
   await page.addInitScript(
     flags => flags.forEach(f => localStorage.setItem('fv-build-' + f, '1')),
-    ['quizzes', 'quizCreator2', 'quizTypes', ...more],
+    ['quizzes', 'quizCreator2', 'quizTypes', 'quizCard', ...more],
   );
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
