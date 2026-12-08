@@ -33,16 +33,8 @@ var QuizCreatorDraw = (function () {
     return QuizCardDraw.plural(n, one, many);
   }
 
-  /* The board's icons: 16 px line drawings, hidden from screen readers. */
-  /** @param {string} body */
-  function _svg(body) {
-    return (
-      '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-      'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-      body +
-      '</svg>'
-    );
-  }
+  /* The board's icons: 16 px line drawings, hidden from screen readers (shared/html.js icon16). */
+  const _svg = icon16;
   let DOT = 'r=".9" fill="currentColor"></circle>';
   let I = {
     warn: _svg('<path d="M8 2.5 14.5 13.5h-13z"></path><path d="M8 6.8v3"></path><path d="M8 11.6v.1"></path>'),

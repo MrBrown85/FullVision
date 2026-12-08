@@ -10,17 +10,8 @@ window.StudentQuizOrder = (function () {
   'use strict';
 
   const GLIDE_MS = 220;
-  const svg = (/** @type {string} */ d) =>
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-    `stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="${d}"></path></svg>`;
-  const UP = svg('M8 13V3M4 7l4-4 4 4');
-  const DOWN = svg('M8 3v10M4 9l4 4 4-4');
-  const GRIP =
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">' +
-    [4, 8, 12]
-      .map(y => `<circle cx="6" cy="${y}" r="1.1"></circle><circle cx="10" cy="${y}" r="1.1"></circle>`)
-      .join('') +
-    '</svg>';
+  const UP = icon16('<path d="M8 13V3M4 7l4-4 4 4"></path>');
+  const DOWN = icon16('<path d="M8 3v10M4 9l4 4 4-4"></path>');
 
   /** Every item once, in an order: the answer this question can hold. @param {any} q @param {unknown} v
    * @returns {string[] | undefined} */
@@ -48,7 +39,7 @@ window.StudentQuizOrder = (function () {
       `data-d="${d}" aria-label="${esc('Move ' + t + (d < 0 ? ' up' : ' down'))}" aria-disabled="${end}">` +
       `${d < 0 ? UP : DOWN}</button>`;
     return (
-      `<li class="sp-quiz-ord" data-i="${esc(id)}"><span class="sp-quiz-grip">${GRIP}</span>` +
+      `<li class="sp-quiz-ord" data-i="${esc(id)}"><span class="sp-quiz-grip">${ICON16_GRIP}</span>` +
       `<span class="sp-quiz-ord-t">${esc(t)}</span><span class="sp-quiz-mvs">${btn(-1, i === 0)}${btn(1, i === n - 1)}</span></li>`
     );
   }

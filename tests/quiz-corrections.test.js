@@ -414,6 +414,90 @@ describe('the student’s page', () => {
     }
   });
 
+  it('a Number With a Unit’s fix is read and marked as its answer is: the unit, Unit Required, Missing Unit, fractions', () => {
+    const N = { id: 'q', kind: 'number', points: 2, body: { unit: 'cups', fractions: true } };
+    const key = rules => ({ answer: 2.25, tolerance: null, rules: rules });
+    const set = { tries: 1, scoring: 'points', back: 'all' };
+    /** How calc.js counts one fix on an answer marked Not Right, and what the student page draws and keeps for it. */
+    const fixed = (rules, fix, q = N) =>
+      quizSuggestions(
+        [q],
+        { q: key(rules) },
+        [
+          {
+            attempt_id: 't',
+            try: 1,
+            sent_at: 'x',
+            answers: [{ question_id: 'q', answer: '3 cups' }],
+            fixes: [{ question_id: 'q', answer: fix }],
+          },
+        ],
+        set,
+      ).counted;
+    const required = { unit_required: true, missing_unit: 'wrong' };
+    expect(fixed(required, '2.25 cups').fixed.q).toBe('back');
+    expect(fixed(required, '2.25 cups').questions.q).toEqual({ earned: 2, result: 'right' });
+    expect(fixed(required, '9/4 cups').fixed.q).toBe('back');
+    expect(fixed(required, '2 1/4 Cups.').fixed.q).toBe('back');
+    // Unit Required: a right number with no unit, or another one, is no right fix; nor one that would wait To Assess.
+    expect(fixed(required, '2.25').fixed.q).toBe('not_right');
+    expect(fixed(required, '2.25 mL').fixed.q).toBe('not_right');
+    expect(fixed({ unit_required: true, missing_unit: 'assess' }, '2.25').fixed.q).toBe('not_right');
+    // Without it the unit is not marked; without Fractions a fraction is not a number the question takes.
+    expect(fixed({ unit_required: false, missing_unit: 'assess' }, '2.25').fixed.q).toBe('back');
+    expect(fixed(required, '9/4 cups', { ...N, body: { unit: 'cups' } }).fixed.q).toBe('not_right');
+    // Given points by hand (To Assess, then 0): the server offers no fix there, and calc.js counts none.
+    const byHand = quizSuggestions(
+      [N],
+      { q: key({ unit_required: true, missing_unit: 'assess' }) },
+      [
+        {
+          attempt_id: 't',
+          try: 1,
+          sent_at: 'x',
+          answers: [{ question_id: 'q', answer: '2.25', given_points: 0 }],
+          fixes: [{ question_id: 'q', answer: '2.25 cups' }],
+        },
+      ],
+      set,
+    ).counted;
+    expect(byHand.fixed.q).toBeUndefined();
+    expect(byHand.questions.q.earned).toBe(0);
+    const view = { ok: true, returned: true, shows: 'answers', questions: [{ ...N, result: 'wrong' }] };
+    const row = { answers: [{ question_id: 'q', given_points: 0 }] };
+    expect(StudentQuizFixDemo.demo(view, { corrections: 'half' }, row, [N]).questions[0].can_fix).toBe(false);
+  });
+
+  it('Fix It on a Number With a Unit: the unit beside the box, the read-back, and the text kept as typed', () => {
+    const NQ = Q('q2', 'number', 'wrong', { your_answer: '3 cups', body: { unit: 'cups', fractions: true } });
+    const one = { ...RETURNED, questions: [NQ] };
+    const b = StudentQuizModel.resultFrom(StudentQuizFixDemo.demo(one, { corrections: 'half' }, { fixes: [] }));
+    const html = StudentQuizView.html({ mode: 'returned', title: 'Plant Check', back: b });
+    const { document: doc } = parseHTML('<!DOCTYPE html><html><body>' + html + '</body></html>');
+    const box = doc.querySelector('[data-fix-box="q2"] input[data-fix-q="q2"]');
+    expect(box.getAttribute('inputmode')).toBe('text');
+    expect(box.getAttribute('aria-describedby')).toBe('fx-q2-u');
+    // No Fractions: still the full keyboard, since the fix may be typed with its unit.
+    const noFrac = StudentQuizModel.resultFrom(
+      StudentQuizFixDemo.demo(
+        { ...RETURNED, questions: [{ ...NQ, body: { unit: 'cups' } }] },
+        { corrections: 'half' },
+        { fixes: [] },
+      ),
+    );
+    expect(StudentQuizFix.item(noFrac.questions[0])).toContain('inputmode="text"');
+    expect(doc.querySelector('#fx-q2-u').textContent).toBe('cups');
+    expect(doc.querySelector('#fx-q2-hint').textContent).toBe('');
+    // A fix written before a redraw is drawn again as typed, with what it reads as.
+    b.questions[0].fixDraft = { answer: '9/4 cups', typed: '9/4 cups', why: '' };
+    const again = parseHTML('<body>' + StudentQuizFix.item(b.questions[0]) + '</body>').document;
+    expect(again.querySelector('input[data-fix-q="q2"]').getAttribute('value')).toBe('9/4 cups');
+    expect(again.querySelector('#fx-q2-hint').textContent).toBe('= 2.25');
+    // Sent, the fix reads in words as the answer does.
+    b.questions[0].fix = { answer: '9/4 cups', why: '' };
+    expect(StudentQuizFix.item(b.questions[0])).toContain('Your fix: 9/4 cups');
+  });
+
   it('demoSend: once, only for what can be fixed; then the view has the fixes and the key', () => {
     const kept = {};
     const view = StudentQuizFixDemo.demo(RETURNED, { corrections: 'half' }, { fixes: [] });
