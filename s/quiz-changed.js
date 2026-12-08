@@ -1,0 +1,286 @@
+// @ts-check
+/* A question the teacher changed while the student writes (Quiz Answers Board, Stage 3, artboard PhoneChanged;
+   docs/decisions/2026-12-09-quiz-changed-while-writing.md).
+
+   The server counts what the student sees of each question (its version, migrations/2026120901) and keeps with each
+   answer the version the page showed when it was given. The `quiz` route sends `versions` (each question's, by id)
+   and `changed` (the questions this open try answered before their latest change); `quiz-save` takes the `version`
+   shown and answers the question's version now and the try's `changed` list again.
+
+   What the student sees: on a question in `changed`, "Changed" where Answered stands, and under the question "Your
+   teacher changed this question. Check your answer." Their answer stays as it was: nothing here clears or resets it.
+   The notice goes when they answer it again (the save lands to the version shown) or send the quiz.
+
+   How the page learns of a change while it is open: at the next save. A save whose question has moved on, or whose
+   `changed` names a question this page has not marked, asks `quiz` again quietly and draws each card whose words
+   changed in place, never the one being typed in (that one waits until focus leaves it), with no repaint, no scroll
+   and nothing else said. A question the teacher added or took off is left to the next open, as before.
+
+   Demo Mode: the sample keeps each question's version and each answer's on the device, and the demo teacher changes
+   a question with StudentPage._test.quizDemoChange (a test or a tour), so the same screen shows.
+
+   Behind the build switch quizBlocks (Stage 3). The key never comes this way: a key change moves no version. */
+var StudentQuizChanged = (function () {
+  'use strict';
+
+  const NOTE = 'Your teacher changed this question. Check your answer.';
+  const CHIP = '<span class="sp-quiz-chg">Changed</span>';
+  const NOTE_HTML = '<p class="sp-quiz-chg-note">' + esc(NOTE) + '</p>';
+  /** @type {{ ask: (route: string, body: any, student?: string) => Promise<any>, live: (q: any) => boolean, root: () => Element | null, paint: () => void, free: (run: () => void) => void }} */
+  let env = {
+    ask: () => Promise.resolve(null),
+    live: () => false,
+    root: () => null,
+    paint: () => {},
+    free: run => run(),
+  };
+
+  function on() {
+    return BuildFlags.on('quizBlocks');
+  }
+  /** @param {unknown} n */
+  function whole(n) {
+    return typeof n === 'number' && Number.isInteger(n) && n >= 1 ? n : 0;
+  }
+  /** @param {unknown} v @returns {Record<string, number>} */
+  function versionsOf(v) {
+    /** @type {Record<string, number>} */
+    const out = {};
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
+    Object.keys(v).forEach(k => {
+      const n = whole(/** @type {any} */ (v)[k]);
+      if (n) out[k] = n;
+    });
+    return out;
+  }
+  /** @param {unknown} v @returns {Record<string, true>} */
+  function setOf(v) {
+    /** @type {Record<string, true>} */
+    const out = {};
+    (Array.isArray(v) ? v : []).forEach(id => {
+      if (typeof id === 'string' && id) out[id] = true;
+    });
+    return out;
+  }
+  /** @param {string} id */
+  function sel(id) {
+    return '[data-qbox="' + String(id).replace(/["\\]/g, '') + '"]';
+  }
+
+  /** The page's own ask and checks, once (s/quiz.js). @param {typeof env} e */
+  function use(e) {
+    env = e;
+  }
+
+  /** A `quiz` reply's versions and changed, onto the quiz open. @param {any} q @param {any} res */
+  function adopt(q, res) {
+    q.versions = versionsOf(res && res.versions);
+    q.changed = on() ? setOf(res && res.changed) : {};
+  }
+
+  /** Is this question shown as changed? @param {Record<string, true> | undefined} changed @param {any} qu */
+  function is(changed, qu) {
+    return on() && !!changed && changed[qu.id] === true;
+  }
+  /** Where Answered stands on a card (s/quiz-view.js): "Changed" for a changed question.
+   * @param {Record<string, true> | undefined} changed @param {any} qu @param {boolean} done */
+  function head(changed, qu, done) {
+    if (is(changed, qu)) return CHIP;
+    return '<span class="sp-quiz-st" aria-live="off">' + (done ? 'Answered' : 'Not Answered') + '</span>';
+  }
+  /** A card's body with its picture under the question's words (s/quiz-picture.js) and, on a changed question, the
+   * note just under the words: every kind's card starts with them in an element of class sp-q, whose text is escaped.
+   * @param {Record<string, true> | undefined} changed @param {any} qu @param {string} html */
+  function body(changed, qu, html) {
+    const shown = StudentQuizPicture.under(html, qu.picture);
+    if (!is(changed, qu)) return shown;
+    const m = /<(label|div) class="sp-q"[^>]*>/.exec(shown);
+    const end = m ? shown.indexOf('</' + m[1] + '>', m.index) : -1;
+    if (!m || end < 0) return NOTE_HTML + shown;
+    const at = end + m[1].length + 3;
+    return shown.slice(0, at) + NOTE_HTML + shown.slice(at);
+  }
+
+  /** One `quiz-save`, with the version the page showed; what comes back is read here, then handed on.
+   * @param {any} q @param {string} qid @param {any} answer */
+  function save(q, qid, answer) {
+    /** @type {any} */
+    const body = { assessment_id: q.aid, question_id: qid, answer: answer };
+    const shown = q.versions && q.versions[qid];
+    if (shown) body.version = shown;
+    return env.ask('quiz-save', body, q.student).then(res => {
+      if (res && res.ok === true && on()) heard(q, qid, res);
+      return res;
+    });
+  }
+
+  /** A landed save: a question answered again to the version shown leaves the notice at once; a question moved on, or
+   * newly changed, has its words fetched again. @param {any} q @param {string} qid @param {any} res */
+  function heard(q, qid, res) {
+    if (!Array.isArray(res.changed)) return;
+    const now = setOf(res.changed);
+    const was = q.changed || {};
+    const behind = whole(res.version) && q.versions && q.versions[qid] && whole(res.version) !== q.versions[qid];
+    q.changed = Object.assign({}, now);
+    Object.keys(was).forEach(id => {
+      if (!now[id]) unmark(q, id);
+    });
+    if (behind || Object.keys(now).some(id => !was[id])) fetchAgain(q);
+  }
+
+  /** The quiz asked again, quietly. Cards whose words changed are drawn again with the rest of the page (the page's
+   * own paint, keeping the caret), but not while a box is being typed in: then once focus leaves it. A card whose
+   * words are the same is only marked or unmarked. @param {any} q */
+  function fetchAgain(q) {
+    if (q.asking) {
+      q.askAgain = true;
+      return;
+    }
+    q.asking = true;
+    env.ask('quiz', { assessment_id: q.aid }, q.student).then(res => {
+      q.asking = false;
+      const m = res && res.ok === true && env.live(q) && q.m ? StudentQuizModel.fromReply(res) : null;
+      if (m && m.canAnswer && !m.sent) {
+        adopt(q, res);
+        const fresh = /** @type {Record<string, any>} */ ({});
+        m.questions.forEach((/** @type {any} */ x) => (fresh[x.id] = x));
+        let words = false;
+        q.m.questions = q.m.questions.map((/** @type {any} */ old) => {
+          const x = fresh[old.id];
+          const same =
+            !x ||
+            JSON.stringify(Object.assign({}, x, { number: 0 })) ===
+              JSON.stringify(Object.assign({}, old, { number: 0 }));
+          words = words || !same;
+          if (is(q.changed, old)) mark(old.id);
+          else unmark(q, old.id);
+          return same ? old : Object.assign(x, { number: old.number });
+        });
+        if (words) repaint(q);
+      }
+      if (q.askAgain) {
+        q.askAgain = false;
+        fetchAgain(q);
+      }
+    });
+  }
+
+  /** The page drawn again for new words (the page's own paint, which keeps a text box's caret), not while a finger is
+   * down, nor while a box with no caret kept is being typed in (then once it loses focus); a button pressed keeps its
+   * focus. @param {any} q */
+  function repaint(q) {
+    const el = /** @type {HTMLElement | null} */ (document.activeElement);
+    const typing = !!el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) && !!el.closest('.sp-quiz-list');
+    if (el && typing && !(el.tagName === 'TEXTAREA' && el.id)) {
+      el.addEventListener('blur', () => env.live(q) && repaint(q), { once: true });
+      return;
+    }
+    const key = el && !typing ? focusKey(el) : '';
+    env.free(() => {
+      if (!env.live(q)) return;
+      env.paint();
+      const back = key ? /** @type {HTMLElement | null} */ (document.querySelector(key)) : null;
+      if (back) back.focus({ preventScroll: true });
+    });
+  }
+  /** A selector for a pressed control of the quiz that a repaint draws again. @param {Element} el */
+  function focusKey(el) {
+    const q = el.getAttribute('data-q');
+    const v = el.getAttribute('data-value');
+    const act = el.getAttribute('data-act');
+    if (!act || !q) return '';
+    const attr = (/** @type {string} */ n, /** @type {string} */ x) => '[' + n + '="' + x.replace(/["\\]/g, '') + '"]';
+    return attr('data-act', act) + attr('data-q', q) + (v ? attr('data-value', v) : '');
+  }
+
+  /** A card's status, or the Changed chip, as a node. @param {boolean} chg @param {boolean} done */
+  function statusNode(chg, done) {
+    const span = document.createElement('span');
+    span.className = chg ? 'sp-quiz-chg' : 'sp-quiz-st';
+    if (!chg) span.setAttribute('aria-live', 'off');
+    span.textContent = chg ? 'Changed' : done ? 'Answered' : 'Not Answered';
+    return span;
+  }
+  /** The chip and the note put on a card already drawn. @param {string} id */
+  function mark(id) {
+    const root = env.root();
+    const card = root ? root.querySelector(sel(id)) : null;
+    if (!card || card.querySelector('.sp-quiz-chg')) return;
+    const st = card.querySelector('.sp-quiz-st');
+    if (st) st.replaceWith(statusNode(true, true));
+    const words = card.querySelector('.sp-q');
+    const p = document.createElement('p');
+    p.className = 'sp-quiz-chg-note';
+    p.textContent = NOTE;
+    if (words) words.after(p);
+  }
+  /** The chip and the note taken off a card, its status back. @param {any} q @param {string} id */
+  function unmark(q, id) {
+    const root = env.root();
+    const card = root ? root.querySelector(sel(id)) : null;
+    const chip = card ? card.querySelector('.sp-quiz-chg') : null;
+    if (!card || !chip) return;
+    const qu = (q.m ? q.m.questions : []).filter((/** @type {any} */ x) => x.id === id)[0];
+    chip.replaceWith(statusNode(false, !!qu && StudentQuizModel.isAnswered(qu, (q.answers || {})[id])));
+    const n = card.querySelector('.sp-quiz-chg-note');
+    if (n) n.remove();
+  }
+
+  /* ── Demo Mode ───────────────────────────────────────────────
+     The sample's versions (st.versions, by question) and the words the demo teacher gave a question (st.reworded)
+     are kept with the rest of the sample's progress; each answer's version in its try (last.seen). */
+
+  /** The sample's words for one question as the demo teacher left them. @param {any} st @param {any} qu */
+  function demoQuestion(st, qu) {
+    const w = st.reworded && st.reworded[qu.id];
+    return w ? Object.assign({}, qu, { prompt: w }) : qu;
+  }
+  /** @param {any} st @param {string} id */
+  function demoVersion(st, id) {
+    return (st.versions && whole(st.versions[id])) || 1;
+  }
+  /** @param {any} st @param {any} last */
+  function demoChanged(st, last) {
+    if (!last || last.sentAt) return [];
+    return Object.keys(last.answers || {})
+      .filter(id => ((last.seen && whole(last.seen[id])) || 1) < demoVersion(st, id))
+      .sort();
+  }
+  /** The `quiz` reply with the sample's words, versions and changed. @param {any} st @param {any} last @param {any} reply */
+  function demoReply(st, last, reply) {
+    reply.questions = reply.questions.map((/** @type {any} */ x) => demoQuestion(st, x));
+    reply.versions = {};
+    reply.questions.forEach((/** @type {any} */ x) => (reply.versions[x.id] = demoVersion(st, x.id)));
+    reply.changed = demoChanged(st, last);
+    return reply;
+  }
+  /** A save in Demo Mode keeps the version shown, as quiz_save does. @param {any} st @param {any} last @param {any} body @param {any} reply */
+  function demoSave(st, last, body, reply) {
+    const now = demoVersion(st, body.question_id);
+    last.seen = last.seen || {};
+    if (body.answer == null) delete last.seen[body.question_id];
+    else last.seen[body.question_id] = whole(body.version) && body.version <= now ? body.version : now;
+    return Object.assign(reply, { version: now, changed: demoChanged(st, last) });
+  }
+  /** The demo teacher changes a question's words while the student writes. @param {any} st @param {string} id @param {string} words */
+  function demoChange(st, id, words) {
+    st.versions = st.versions || {};
+    st.reworded = st.reworded || {};
+    st.versions[id] = demoVersion(st, id) + 1;
+    st.reworded[id] = String(words || '').trim() || st.reworded[id] || '';
+    if (!st.reworded[id]) delete st.reworded[id];
+    return true;
+  }
+
+  return {
+    use: use,
+    adopt: adopt,
+    is: is,
+    head: head,
+    body: body,
+    save: save,
+    demoReply: demoReply,
+    demoSave: demoSave,
+    demoChange: demoChange,
+  };
+})();
