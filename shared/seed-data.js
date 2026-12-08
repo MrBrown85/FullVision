@@ -5624,10 +5624,11 @@ function seedDemoQuizReturned() {
 }
 
 /* Corrections (quiz slice H3): once Light and Growth Review is returned, it has Corrections on with Half points back
-   (call 6), and two students have sent fixes: Cece fixed Question 7 right (Half Back) and Question 9 to another wrong
-   choice (Fix Not Right); Marcus fixed Questions 1 and 7 right and said what went wrong. Their suggestions move from
-   what was confirmed, so the card says "2 Sent Fixes" and Update and Return 2. Nothing is written to a grade: a fix
-   only moves a suggestion until the teacher updates. Behind the quizBlocks switch, as Corrections is. */
+   (call 6), and three students have sent fixes: Cece fixed Question 7 right (Half Back) and Question 9 to another
+   wrong choice (Fix Not Right); Marcus fixed Questions 1 and 7 right and said what went wrong; Sam fixed Question 6 to
+   another wrong choice, which moves nothing. The teacher has already updated and returned the quiz with them, as
+   Update and Return does, so the card says "3 Sent Fixes" with each fix on its answer, and To Grade is unchanged.
+   Behind the quizBlocks switch, as Corrections is. */
 const DEMO_QUIZ_FIXES = {
   Cece: [
     [7, true, ''],
@@ -5637,6 +5638,7 @@ const DEMO_QUIZ_FIXES = {
     [1, true, 'I picked the pie chart because it looked nicer. A line graph shows change over the weeks.'],
     [7, true, 'I only looked at the tray with the most light.'],
   ],
+  Sam: [[6, false, 'I guessed.']],
 };
 function _seedDemoQuizFixes() {
   if (!BuildFlags.on('quizBlocks')) return;
@@ -5662,4 +5664,15 @@ function _seedDemoQuizFixes() {
     });
   });
   _safeLSSet('gb-quiz-tries-sci8', JSON.stringify(all));
+  // The teacher has already taken the fixes in (Update and Return), so To Grade is the few G8 settled on.
+  Grader.confirmQuiz(
+    'sci8',
+    aid,
+    GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+  );
+  Grader.returnGrades(
+    'sci8',
+    aid,
+    students.map(s => s.id),
+  );
 }

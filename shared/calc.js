@@ -855,16 +855,19 @@ const QUIZ_POINTS_BACK = /** @type {Record<string, number>} */ ({ none: 0, half:
 /** Corrections (H3 of docs/plans/quiz-board-build-plan.md; docs/decisions/2026-12-08-quiz-corrections.md): an answer
    the student fixed after the quiz came back. A right fix (the key's answer or one of its accepted answers, as an answer
    is marked) earns back None, Half or All of the points the answer missed: on a 2-point question marked Not Right,
-   Half gives 1. A fix that is not right changes nothing. Only what the key marked can be fixed: never a Text answer,
-   one that does not count, one already full, one waiting to be assessed, Change Points or Count As Right for this
-   student, or Full Points for Everyone, which stand as the teacher set them. Points back are on paper and never above
-   what the question is worth. The mark, { earned, result }, and how the fix went, 'back' or 'not_right'; null when
-   no fix applies. @param {any} q @param {any} mark @param {any} fix @param {any} v @param {any} k @param {any} back */
-function _quizFixed(q, mark, fix, v, k, back) {
+   Half gives 1. A fix that is not right changes nothing. Only what the key marked can be fixed: never a Text answer
+   or a Short Answer given points by hand, one that does not count, one already full, one waiting to be assessed,
+   Change Points or Count As Right for this student, or Full Points for Everyone, which stand as the teacher set them.
+   The server offers a fix by the same rule (quiz_result's can_fix, 2026120802). Points back are on paper and never
+   above what the question is worth. The mark, { earned, result }, and how the fix went, 'back' or 'not_right'; null
+   when no fix applies.
+   @param {any} q @param {any} mark @param {any} fix @param {any} a the answer @param {any} v @param {any} k @param {any} back */
+function _quizFixed(q, mark, fix, a, v, k, back) {
   const share = QUIZ_POINTS_BACK[back];
   const why = v ? v.reason : null;
   const worth = _quizWorth(q);
   if (!fix || share === undefined || q.kind === 'text' || why === 'changed' || why === 'right') return null;
+  if (q.kind === 'short' && a && a.given_points != null) return null;
   if (q.for_everyone === 'full_points' || mark.result === 'out' || mark.result === 'waiting') return null;
   if (!(mark.earned < worth)) return null;
   if (!_quizRightAnswer(q, fix.answer, k)) return { mark: mark, how: 'not_right' };
@@ -894,7 +897,7 @@ function _quizMarkTry(qs, key, t, complete, back) {
   qs.forEach(q => {
     const k = (key && key[q.id]) || q.key || {};
     got[q.id] = _quizMarkAnswer(q, by[q.id], said[q.id], k);
-    const fix = _quizFixed(q, got[q.id], fixes[q.id], said[q.id], k, back);
+    const fix = _quizFixed(q, got[q.id], fixes[q.id], by[q.id], said[q.id], k, back);
     if (!fix) return;
     got[q.id] = fix.mark;
     fixed[q.id] = fix.how;

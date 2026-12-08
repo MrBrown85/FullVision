@@ -137,7 +137,7 @@ describe('the routes', () => {
       wait: ['wait'],
       held: ['your_answer'],
       corrections: ['corrections'],
-      fixState: ['back', 'sent'],
+      fixState: ['back', 'sent', 'closed'],
       canFix: ['can_fix', 'fix'],
       fixed: ['answer', 'why'],
       fixSent: ['ok', 'sent_at'],
@@ -929,7 +929,7 @@ describe('corrections', () => {
     ok: true,
     returned: true,
     shows: 'answers',
-    corrections: { back: 'half', sent: false },
+    corrections: { back: 'half', sent: false, closed: false },
     questions: [
       Q({ can_fix: true, fix: null }, 0),
       Q({ your_answer: 3, can_fix: true, fix: null }, 1),
@@ -938,7 +938,7 @@ describe('corrections', () => {
   };
   const AFTER = {
     ...BEFORE,
-    corrections: { back: 'half', sent: true },
+    corrections: { back: 'half', sent: true, closed: false },
     questions: [
       Q(
         { can_fix: false, fix: { answer: [C1], why: 'I misread it.' }, answer: [C1], why: KEY_MARK, accepted: null },
@@ -1001,6 +1001,18 @@ describe('corrections', () => {
     expect(Object.keys(r.questions[0].fix)).toEqual(SENT.fixed);
   });
 
+  it('Show Answers to Everyone: closed passes on, nothing to fix, and the key as the database sends it', async () => {
+    const ended = {
+      ...AFTER,
+      corrections: { back: 'half', sent: false, closed: true },
+      questions: AFTER.questions.map(q => ({ ...q, can_fix: false, fix: null })),
+    };
+    const r = (await setup(() => ended).send(ASK)).body;
+    expect(r.corrections).toEqual({ back: 'half', sent: false, closed: true });
+    expect(r.questions[0].answer).toEqual([C1]);
+    expect(r.questions.every(q => q.can_fix === false)).toBe(true);
+  });
+
   it('values are copied only as their kind; a made-up key at any level stays behind', async () => {
     const odd = {
       ...BEFORE,
@@ -1008,7 +1020,7 @@ describe('corrections', () => {
       questions: [{ ...BEFORE.questions[0], can_fix: 'true', fix: { answer: { x: 1 }, why: 3, made_up: 'LEAK' } }],
     };
     const r = (await setup(() => odd).send(ASK)).body;
-    expect(r.corrections).toEqual({ back: null, sent: false });
+    expect(r.corrections).toEqual({ back: null, sent: false, closed: false });
     expect(r.questions[0].can_fix).toBe(false);
     expect(r.questions[0].fix).toBeNull();
     expect(JSON.stringify(r)).not.toMatch(/LEAK|made_up/);

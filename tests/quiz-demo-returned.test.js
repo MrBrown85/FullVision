@@ -25,11 +25,10 @@ describe('Demo Mode’s sample quizzes with the quizCard switch on', () => {
     localStorage.clear();
   });
 
-  it('only Plant Growth, the Growth Journal and Light Review’s two fixes (Corrections, H3) still wait', () => {
+  it('only Plant Growth and the Growth Journal still wait', () => {
     const pieces = GraderWork.classWorkCounts(cid).pieces.filter(p => /^sci8-quiz-/.test(p.aid));
     expect(pieces.map(p => [p.aid, p.tograde])).toEqual([
       ['sci8-quiz-plant-growth', 18],
-      ['sci8-quiz-light-review', 2],
       ['sci8-quiz-journal-check', 5],
     ]);
   });
@@ -42,17 +41,13 @@ describe('Demo Mode’s sample quizzes with the quizCard switch on', () => {
     expect(work.n['sci8-quiz-plant-growth']).toBe(18);
   });
 
-  it('the other two are confirmed, with every student who sent one returned, but the two who sent fixes', () => {
+  it('the other two are confirmed, with every student who sent one returned', () => {
     ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
       const m = QuizResults.model(cid, aid);
       const sent = m.students.filter(s => s.sug.tries.length && s.status !== 'EXC');
       expect(sent.length).toBeGreaterThan(10);
       expect(sent.every(s => s.confirmed)).toBe(true);
-      // Corrections (H3): on Light Review Cece and Marcus sent fixes after it came back, so their suggestions moved
-      // from what was confirmed and they wait to be updated and returned again.
-      const fixed = sent.filter(s => s.changedSince).map(s => s.first);
-      expect(fixed).toEqual(aid === 'sci8-quiz-light-review' ? ['Cece', 'Marcus'] : []);
-      expect(GraderWork.workCounts(cid, aid).returned).toBe(sent.length - fixed.length);
+      expect(GraderWork.workCounts(cid, aid).returned).toBe(sent.length);
     });
   });
 

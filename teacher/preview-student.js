@@ -315,7 +315,7 @@ window.PreviewStudent = (function () {
         return item;
       });
     }
-    const fixed = window.StudentQuizFix ? window.StudentQuizFix.demo(out, q.corrections, counted.fixes) : out; // Corrections
+    const fixed = window.StudentQuizFixDemo ? window.StudentQuizFixDemo.demo(out, q, counted, held.questions) : out; // Corrections
     return StudentQuizModel.resultFrom(quizLaterHold(cid, aid, sid, fixed)); // the answers wait (Writes Later)
   }
 

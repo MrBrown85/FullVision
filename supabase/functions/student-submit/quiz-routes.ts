@@ -39,7 +39,8 @@
 //           question with the student's own answer only: no result, note,
 //           answer, why or accepted. Since 2026120802 (Corrections), a quiz
 //           with Corrections on that shows which were right also carries
-//           corrections { back, sent } and, on each question, can_fix and fix
+//           corrections { back, sent, closed } (closed: the teacher ended
+//           fixing, Show Answers to Everyone) and, on each question, can_fix and fix
 //           ({ answer, why } once sent, else null); while a question can be
 //           fixed and the fixes are not sent, no question carries answer, why
 //           or accepted.
@@ -158,7 +159,7 @@ export const SENT = {
   // 2026120802 (Corrections): the quiz's corrections, whether each answer may be fixed and its fix once sent, and
   // Send Fixes' answer.
   corrections: ['corrections'],
-  fixState: ['back', 'sent'],
+  fixState: ['back', 'sent', 'closed'],
   canFix: ['can_fix', 'fix'],
   fixed: ['answer', 'why'],
   fixSent: ['ok', 'sent_at'],
@@ -317,7 +318,11 @@ export function resultReply(r: Json): Json {
   const sent = fixing && (r.corrections as Json).sent === true;
   if (fixing) {
     const c = r.corrections as Json;
-    out.corrections = { back: typeof c.back === 'string' && BACKS.includes(c.back) ? c.back : null, sent };
+    out.corrections = {
+      back: typeof c.back === 'string' && BACKS.includes(c.back) ? c.back : null,
+      sent,
+      closed: bool(c.closed),
+    };
   }
   const held = fixing && !sent && all.some(q => isObject(q) && q.can_fix === true);
   out.questions = all.map(q => {

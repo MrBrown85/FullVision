@@ -377,7 +377,7 @@
       counted_try: counted.number,
       at: new Date().toISOString(),
       wait: o.wait === true, // a classmate still writes it (Writes Later)
-      corrections: o.corrections || null, // Corrections' Points Back, or off (s/quiz-fix.js)
+      quizFix: { corrections: o.corrections || null, fixes_closed_at: o.closed ? new Date().toISOString() : null }, // Corrections
     };
     demoKeep();
     return true;
@@ -419,7 +419,7 @@
       }
       return item;
     });
-    const fixed = w.StudentQuizFix ? w.StudentQuizFix.demo(out, r.corrections, r.fixes) : out; // Corrections
+    const fixed = w.StudentQuizFixDemo ? w.StudentQuizFixDemo.demo(out, r.quizFix || {}, { fixes: r.fixes }) : out; // Corrections
     return w.StudentQuizLater ? w.StudentQuizLater.demo(fixed, r.wait) : fixed;
   }
   /** @param {any} map @param {string} key */
@@ -450,7 +450,7 @@
       return demoReply(st);
     }
     if (route === 'quiz-result') return demoResult(st);
-    if (route === 'quiz-fix' && w.StudentQuizFix) return w.StudentQuizFix.demoSend(st.returned, demoResult(st), body);
+    if (route === 'quiz-fix') return w.StudentQuizFixDemo.demoSend(st.returned, demoResult(st), body);
     if (!last) return { ok: false, error: 'not_found' };
     if (last.sentAt) return { ok: false, error: 'sent' };
     if (route === 'quiz-save') {

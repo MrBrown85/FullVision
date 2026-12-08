@@ -3,9 +3,8 @@ import { quizCardOn } from './demo-quizzes.js';
 import { quizCardOff } from './quiz-card-off.js';
 
 /* Demo Mode with the quizCard switch on (Quiz Answers Board, batch D): most sample quizzes are already confirmed
-   and returned, so To Grade is the class's 7 plus Plant Growth's 18, the Growth Journal's 5 and Light Review's 2 (two
-   students sent fixes after it came back: Corrections, slice H3), and the Dashboard, the gradebook and Assignments
-   say the same number. With the switch off it stays 7. */
+   and returned, so To Grade is the class's 7 plus Plant Growth's 18 and the Growth Journal's 5, and the Dashboard,
+   the gradebook and Assignments say the same number. With the switch off it stays 7. */
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1366, height: 900 } });
 
@@ -21,7 +20,7 @@ async function demo(page, on) {
 
 for (const [on, total] of [
   [false, 7],
-  [true, 32],
+  [true, 30],
 ]) {
   test(
     'switch ' + (on ? 'on' : 'off') + ': To Grade is ' + total + ' on the Dashboard, gradebook and Assignments',

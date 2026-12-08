@@ -9,8 +9,8 @@
    `quiz-result` again and shows each fix, What Went Wrong and, where the quiz shows them, the right answers.
 
    - from: quiz-result's corrections read onto the returned view (StudentQuizModel.resultFrom calls it).
-   - demo, demoSend: what quiz_result and quiz_fix answer, for Demo Mode's sample (s/quiz.js) and the teacher's Preview
-     as a Student (teacher/preview-student.js), where no server is asked.
+   - What quiz_result and quiz_fix answer where no server is asked (Demo Mode, Preview as a Student) is
+     s/quiz-fix-demo.js's.
    - lead, item, foot: drawn into the returned view by s/quiz-view.js.
    - The presses and typing are this file's own screen file on the student page; s/quiz.js hands over the quiz open
      (StudentPage.quizHost). A fix being written is kept on the returned view in memory only, and goes with it.
@@ -38,7 +38,7 @@ window.StudentQuizFix = (function () {
     const c = res && res.corrections;
     if (!out || out.wait || !c || typeof c !== 'object' || BACKS.indexOf(c.back) < 0) return out;
     const sent = c.sent === true;
-    out.corrections = { back: c.back, sent: sent };
+    out.corrections = { back: c.back, sent: sent, closed: c.closed === true };
     (out.questions || []).forEach((/** @type {any} */ q, /** @type {number} */ i) => {
       const raw = (res.questions || [])[i] || {};
       q.canFix = !sent && raw.can_fix === true && KINDS.indexOf(q.kind) >= 0;
@@ -48,55 +48,6 @@ window.StudentQuizFix = (function () {
         kept === undefined ? null : { answer: kept, why: typeof f.why === 'string' ? f.why.slice(0, WHY_MAX) : '' };
     });
     return out;
-  }
-
-  /** Whether a question as quiz_result marks it may be fixed: Not Right, of a kind the page takes a fix for. @param {any} q */
-  const fixable = q => q.result === 'wrong' && KINDS.indexOf(q.kind) >= 0;
-
-  /** What quiz_result answers with Corrections on (2026120802), from a returned view built where no server is asked:
-   * corrections, can_fix and fix on each question, and while any can still be fixed, no right answer, why or accepted.
-   * @param {any} out quiz_result's shape @param {any} back the quiz's corrections @param {any[]} [fixes] those sent */
-  function demo(out, back, fixes) {
-    if (!out || out.returned !== true || out.wait || BACKS.indexOf(back) < 0 || !Array.isArray(out.questions))
-      return out;
-    /** @type {Record<string, any>} */
-    const by = {};
-    (fixes || []).forEach(f => (by[f.question_id] = f));
-    const sent = (fixes || []).length > 0;
-    const hide = !sent && out.questions.some(fixable);
-    return Object.assign({}, out, {
-      corrections: { back: back, sent: sent },
-      questions: out.questions.map((/** @type {any} */ q) => {
-        const f = by[q.id];
-        const one = Object.assign({}, q, {
-          can_fix: !sent && fixable(q),
-          fix: f ? { answer: f.answer, why: f.why || null } : null,
-        });
-        if (hide) ['answer', 'why', 'accepted'].forEach(k => delete one[k]);
-        return one;
-      }),
-    });
-  }
-
-  /** What quiz_fix answers for Demo Mode's sample: the fixes kept on `kept` (its returned record), once, for the
-   * questions the view offers to fix. @param {any} kept @param {any} view quiz_result's answer (demo) @param {any} body */
-  function demoSend(kept, view, body) {
-    if (!kept || !view || !view.corrections) return { ok: false, error: 'not_fixable' };
-    if (view.corrections.sent) return { ok: true, sent_at: kept.fixedAt };
-    const open = (view.questions || []).filter((/** @type {any} */ q) => q.can_fix).map((/** @type {any} */ q) => q.id);
-    const list = Array.isArray(body && body.fixes) ? body.fixes : [];
-    if (!list.length || list.some((/** @type {any} */ f) => !f || open.indexOf(f.question_id) < 0))
-      return { ok: false, error: 'not_fixable' };
-    kept.fixes = list.map((/** @type {any} */ f) => ({
-      question_id: f.question_id,
-      answer: f.answer,
-      why:
-        String(f.why || '')
-          .trim()
-          .slice(0, WHY_MAX) || null,
-    }));
-    kept.fixedAt = new Date().toISOString();
-    return { ok: true, sent_at: kept.fixedAt };
   }
 
   /* ── Drawing ───────────────────────────────────────────── */
@@ -394,5 +345,5 @@ window.StudentQuizFix = (function () {
     });
   }
 
-  return { from: from, demo: demo, demoSend: demoSend, lead: lead, item: item, foot: foot, KINDS: KINDS };
+  return { from: from, lead: lead, item: item, foot: foot, KINDS: KINDS, BACKS: BACKS, WHY_MAX: WHY_MAX };
 })();

@@ -143,3 +143,42 @@ for (const width of [320, 390]) {
     }
   }
 }
+
+/* Show Answers to Everyone: the demo teacher returns it with Corrections on and fixing already ended. Nothing to fix,
+   no Send Fixes, and the right answers are there. */
+test('390 px, fixing ended: no Fix It, no Send Fixes, the right answers', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await openDemo(page, {}, 'demo-card');
+  await start(page).click();
+  for (const q of await page.locator('.sp-quiz-q').all()) {
+    if (await q.locator('input[data-kind="number"]').count()) await q.locator('input').fill('10');
+    else if (await q.locator('input[data-kind="short"]').count()) await q.locator('input').fill('Centimetres');
+    else if (await q.locator('textarea').count()) await q.locator('textarea').fill('The line goes up each week.');
+    else await q.locator('[data-act="quiz-pick"]').first().click();
+  }
+  await page.locator('[data-act="quiz-send-ask"]').click();
+  await page.locator('[data-act="quiz-send"]').click();
+  await expect(page.locator('#sp-quiz-sent')).toBeVisible();
+  expect(
+    await page.evaluate(() =>
+      StudentPage._test.quizDemoReturn({ shows: 'answers', corrections: 'half', closed: true }),
+    ),
+  ).toBe(true);
+  await openDemo(page, {}, 'demo-card');
+  await page.locator('.sp-tab[data-tab="learning"]').locator('visible=true').first().click();
+  await page
+    .locator('.sp-ml-row[data-act="feedback"][data-piece="demo-quiz-check"]')
+    .locator('visible=true')
+    .first()
+    .click();
+  await start(page).click();
+  const view = page.locator('.sp-quiz[data-quiz-mode="returned"]');
+  await expect(view).toBeVisible();
+  await expect(page.locator('.sp-quiz-fix')).toHaveCount(0);
+  await expect(page.locator('[data-act="quiz-fix-send"]')).toHaveCount(0);
+  await expect(page.locator('.sp-quiz-fix-lead')).toHaveCount(0);
+  expect(await view.innerText()).toContain('Right Answer: False');
+  expect(errors).toEqual([]);
+});

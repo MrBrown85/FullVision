@@ -830,8 +830,14 @@ describe('quiz-fix: the route copies exactly the keys the SQL builds', () => {
   it('quiz_result holds the key back while an answer can still be fixed', () => {
     const text = body('student_submit.quiz_result');
     expect(text).toMatch(/_hide := _fixed is null and cardinality\(_fixable\) > 0;/);
-    expect(text).toMatch(/where q\.e->>'kind' in \('choice', 'true_false', 'number', 'short'\)/);
-    expect(text).toMatch(/and x\.v->>'result' = 'wrong'\);/);
+    expect(text).toMatch(
+      /where _z\.fixes_closed_at is null\s+and q\.e->>'kind' in \('choice', 'true_false', 'number', 'short'\)/,
+    );
+    // The rule calc.js's _quizFixed keeps: not an answer the teacher decided for this student.
+    expect(text).toMatch(/v\.reason in \('changed', 'right'\)/);
+    expect(text).toMatch(/n\.given_points is not null/);
+    expect(text).toMatch(/x\.for_everyone is not null/);
+    expect(text).toMatch(/and x\.v->>'result' = 'wrong'\)/);
   });
 });
 

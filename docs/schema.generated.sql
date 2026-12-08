@@ -1042,6 +1042,7 @@ table public.quiz (rls on)
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
   corrections text
+  fixes_closed_at timestamp with time zone
   constraint quiz_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
   constraint quiz_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'stop'::text, 'until'::text, 'term'::text])))
   constraint quiz_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
@@ -2356,6 +2357,7 @@ function public.clear_data() returns jsonb
 function public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid) returns integer
 function public.clear_score(p_enrollment_id uuid, p_assessment_id uuid) returns void
 function public.clear_section_override(p_enrollment_id uuid, p_section_id uuid) returns void
+function public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.confirm_quiz(p_assessment_id uuid, p_marks jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.course_draft_count(p_course_id uuid) returns integer
 function public.create_assessment(p_course_id uuid, p_title text, p_category_id uuid, p_description text, p_date_assigned date, p_due_date date, p_score_mode text, p_max_points numeric, p_weight numeric, p_evidence_type text, p_rubric_id uuid, p_module_id uuid, p_tag_ids uuid[], p_copy_group uuid, p_core_competency_ids text[], p_idempotency_key uuid, p_is_draft boolean, p_students_see_factored boolean) returns uuid

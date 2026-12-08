@@ -1,10 +1,15 @@
--- Undo for migrations/2026120802_quiz_corrections.sql (2026-12-08). It puts save_quiz, list_quiz_tries and the
--- student's quiz_result back byte for byte (their live md5s, read on gradebook-prod on 2026-12-08) by taking the
--- file's edits out, and drops quiz_fix (the function and the table) and the column quiz.corrections. Dropping the
--- table deletes every fix a student sent; dropping the column deletes every quiz's Corrections setting: each quiz is
--- then as before the file, with no corrections and its answers shown as its Shown on Return says. A grade an Update
--- and Return wrote from a fix stays as it was written. Safe to run twice, and on a database the file never touched.
--- It stops with nothing changed if any of the three is neither live's nor as the file leaves it.
+-- Undo for migrations/2026120802_quiz_corrections.sql (2026-12-08).
+--
+-- REVERT THE APP FIRST. The app the pull request releases always sends corrections in a quiz save, which the undone
+-- save_quiz refuses ("bad_quiz"): with the app still out, every quiz save would wait in the teacher's outbox.
+--
+-- IT DELETES EVERY FIX A STUDENT SENT: it drops the table quiz_fix. It also drops the columns quiz.corrections and
+-- quiz.fixes_closed_at (every quiz's Corrections setting and Show Answers to Everyone), and the functions quiz_fix and
+-- close_quiz_fixes. It puts save_quiz, list_quiz_tries and the student's quiz_result back byte for byte (their live
+-- md5s, read on gradebook-prod on 2026-12-08) by taking the file's edits out. Each quiz is then as before the file: no
+-- corrections, and its answers shown as its Shown on Return says. A grade an Update and Return wrote stays as it was
+-- written. Safe to run twice, and on a database the file never touched. It stops with nothing changed if any of the
+-- three is neither live's nor as the file leaves it.
 begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
@@ -19,7 +24,7 @@ begin
             -- FINGERPRINTS-BEGIN undo
             ('public.save_quiz(uuid,jsonb,uuid)', '450b803d67b609db84966c21a7af3fe7', '7451c53dc2ab32a435431866e8b27353'),
             ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e', '39e2c292575b577a47640efe4414a681'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'c31284d0421e63a483337066d27f7260')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'ecc3e88eade09b1196ca0dafb2e94c6b')
             -- FINGERPRINTS-END
         ) as v(fn, live, becomes)
     loop
@@ -33,6 +38,7 @@ $guard$;
 
 -- The function first: it reads the table and the column.
 drop function if exists student_submit.quiz_fix(text, uuid, uuid, jsonb, text);
+drop function if exists public.close_quiz_fixes(uuid, uuid);
 
 -- The three, with the file's edits taken out, last first (a variable goes after what reads it).
 do $undo$
@@ -59,7 +65,8 @@ begin
             ('student_submit.quiz_result(text,uuid,uuid,text)',
              $b$    return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows)
         || case when _fixable is not null
-                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null))
+                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null,
+                                                                          'closed', _z.fixes_closed_at is not null))
                 else '{}'::jsonb end
         || case when _z.add_total$b$,
              $a$    return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows)
@@ -67,16 +74,25 @@ begin
             ('student_submit.quiz_result(text,uuid,uuid,text)',
              $b$    -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
     -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
-    -- kinds come with their own slices). Until the fixes are sent no question carries the right answer, why or the
-    -- accepted answers (call 7), unless there is nothing to fix.
+    -- kinds come with their own slices), and only one the key marks: not one the teacher decided for this student
+    -- (Change Points, Count As Right), a Short Answer given points by hand, or a question Dropped or given Full Points
+    -- for everyone, the rule shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
+    -- answer, why or the accepted answers (call 7), unless there is nothing to fix, or the teacher has ended fixing
+    -- (Show Answers to Everyone, fixes_closed_at).
     if _z.corrections is not null and _z.shows in ('right', 'answers') then
         select coalesce(array_agg((q.e->>'id')::uuid), '{}') into _fixable
           from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) q(e)
-         where q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
+         where _z.fixes_closed_at is null
+           and q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
            and exists (select 1 from jsonb_each(case when jsonb_typeof(_t.marked->'questions') = 'object'
                                                      then _t.marked->'questions' end) x(k, v)
                         where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
-                          and x.v->>'result' = 'wrong');
+                          and x.v->>'result' = 'wrong')
+           and not exists (select 1 from quiz_review v where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
+                              and v.reason in ('changed', 'right'))
+           and not exists (select 1 from quiz_answer n where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid
+                              and n.given_points is not null)
+           and not exists (select 1 from quiz_question x where x.id = (q.e->>'id')::uuid and x.for_everyone is not null);
         select max(f.sent_at) into _fixed from quiz_fix f where f.attempt_id = _t.id;
         _hide := _fixed is null and cardinality(_fixable) > 0;
     end if;
@@ -150,5 +166,6 @@ $check$;
 drop table if exists public.quiz_fix;
 alter table public.quiz drop constraint if exists quiz_corrections_check;
 alter table public.quiz drop column if exists corrections;
+alter table public.quiz drop column if exists fixes_closed_at;
 
 commit;

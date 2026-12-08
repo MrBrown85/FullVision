@@ -411,6 +411,7 @@ load('shared/data-quizzes.js');
 load('shared/data-quiz-tries.js');
 load('shared/data-quiz-overrides.js');
 load('shared/data-quiz-later.js');
+load('shared/data-quiz-fix.js');
 load('teacher/quiz-card-draw.js');
 load('teacher/quiz-creator.js');
 load('teacher/quiz-creator-keys.js');

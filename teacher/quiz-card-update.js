@@ -153,11 +153,12 @@ window.QuizCardUpdate = (function () {
   /** The list's "N Changed Students" line with Show All, while the filter is on. @param {any} v */
   function only(v) {
     const f = _f(v.m.aid);
-    const n = v.split.changed.length;
+    const list = G.QuizCardFix.listed(v.m, v.split.changed); // the changed grades and who sent fixes
+    const n = list.length;
     if (!f.only || !n) return '';
     return (
       '<li class="quiz-grade-only"><span>' +
-      esc(G.QuizCardFix.onlyWords(v.m, v.split.changed)) + // N Changed Students, or N Students Sent Fixes
+      esc(G.QuizCardFix.onlyWords(v.m, list)) + // N Changed Students, or N Students Sent Fixes
       '</span><button type="button" class="quiz-grade-link" data-qu="all">' +
       G.QuizCardGradeDraw.kit.icons.list +
       'Show All</button></li>'
@@ -167,7 +168,7 @@ window.QuizCardUpdate = (function () {
   /** The students the list shows: the card's (QuizCardKit.listed), or the changed ones among them. @param {any} v */
   function shown(v) {
     const f = _f(v.m.aid);
-    const ch = v.split.changed;
+    const ch = G.QuizCardFix.listed(v.m, v.split.changed);
     return f.only && ch.length ? v.list.filter((/** @type {any} */ s) => ch.indexOf(s.sid) >= 0) : v.list;
   }
 
@@ -359,7 +360,7 @@ window.QuizCardUpdate = (function () {
     const aid = el.dataset.aid || '';
     const v = G.QuizCardGrade.read(el.dataset.cid || '', aid);
     if (!v) return;
-    const first = v.split.changed[0];
+    const first = G.QuizCardFix.listed(v.m, v.split.changed)[0];
     const st = G.QuizCardGrade.state(aid);
     st.view = 'student';
     if (first) st.sid = first;

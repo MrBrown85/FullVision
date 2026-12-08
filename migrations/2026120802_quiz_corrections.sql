@@ -2,8 +2,8 @@
 -- the Quiz Answers Board build (docs/plans/quiz-board-build-plan.md, Stage 3; decision
 -- docs/decisions/2026-12-08-quiz-corrections.md). After 2026120801 (Writes Later): apply that one first.
 --
--- THIS FILE DELETES NOTHING AND CHANGES NO EXISTING ROW. It adds one column (empty: every quiz stays as it is), one
--- table (empty) and one student function, and patches three functions in place.
+-- THIS FILE DELETES NOTHING AND CHANGES NO EXISTING ROW. It adds two columns (empty: every quiz stays as it is), one
+-- table (empty), one student function and one teacher function, and patches three functions in place.
 --
 -- == What it is for ==
 -- With Corrections on (Quiz Settings, Corrections), a student whose quiz comes back with answers Not Right fixes them:
@@ -17,7 +17,12 @@
 -- == What it adds ==
 --   public.quiz.corrections   null (off, every quiz now) or the Points Back: 'none', 'half' or 'all'. Written by
 --                             save_quiz only, read by quiz_result through the quiz row and by the teacher's app
---                             through list_quiz (to_jsonb of the row).
+--                             through list_quiz (to_jsonb of the row, so list_quiz now carries "corrections": null
+--                             and "fixes_closed_at": null for every quiz; the app that teachers run now reads only
+--                             the settings it knows, by name).
+--   public.quiz.fixes_closed_at   null, or when the teacher ended fixing for the quiz (Show Answers to Everyone).
+--                             From then nothing more can be fixed and every student is given the right answers as the
+--                             quiz shows them; the fixes already sent keep counting. Written by close_quiz_fixes only.
 --   public.quiz_fix           (attempt_id, question_id) -> the student's fix: answer (a raw answer, as quiz_answer
 --                             keeps one), why (What Went Wrong, or null) and sent_at. One row a fixed question of the
 --                             try that was returned. Row security on, no policy, no grant: only quiz_fix (below) writes
@@ -27,21 +32,30 @@
 --                             view exactly as quiz_result gives it to this student, after its locks, and takes a fix
 --                             only for a question that view offers (can_fix): the quiz returned to them with
 --                             Corrections on and which were right shown, not waiting on a classmate (Writes Later),
---                             fixes not yet sent, the question marked Not Right in the returned marking, and of a
---                             kind the student page can take a fix for: a choice, True or False, a number or a Short
---                             Answer (never a Text answer; the kinds Stage 4 adds come with their own slices). Each answer is checked as quiz_save checks an answer of its kind. Once sent the
+--                             fixes not yet sent, fixing not ended, the question marked Not Right in the returned
+--                             marking, of a kind the student page can take a fix for (a choice, True or False, a
+--                             number or a Short Answer; never Text; the kinds Stage 4 adds come with their own
+--                             slices), and marked by the key: not one the teacher decided for this student (Change
+--                             Points, Count As Right), a Short Answer given points by hand, or a question Dropped or
+--                             given Full Points for everyone. The same rule shared/calc.js's _quizFixed keeps, so a
+--                             fix offered is a fix that can earn points back. Each answer is checked as quiz_save checks an answer of its kind. Once sent the
 --                             fixes stand: the same call again answers ok with the first sent_at and writes nothing
 --                             (safe to repeat; the edge function's retry and a double tap are the same). For the
 --                             student-submit edge function only: service_role, and fv_student_submit where it exists.
 --                             Errors: not_found (as quiz_result), not_fixable, bad_fixes, bad_answer (with question_id),
 --                             too_many (the write limit quiz_save and quiz_send share).
+--   public.close_quiz_fixes(p_assessment_id, p_idempotency_key)
+--                             Show Answers to Everyone, the teacher's: sets fixes_closed_at once; the same call again,
+--                             or the same key, answers when it was. Idempotent (fv_idem_check). Takes the piece (key
+--                             share) and its quiz for update, as save_quiz does; no class lock (no grade moves).
 --
 -- == What it changes that exists ==
 -- Each is one or more exact edits, behind its md5 (as live has it after 2026120801, or as this file leaves it):
 --   public.save_quiz              p_quiz may carry corrections (null, none, half or all); left out, the quiz keeps what
 --                                 it has, so the app teachers' browsers run now saves exactly as before.
 --   public.list_quiz_tries        each try gains fixes: [{question_id, answer, why, sent_at}].
---   student_submit.quiz_result    with Corrections on and a quiz that shows which were right: corrections {back, sent},
+--   student_submit.quiz_result    with Corrections on and a quiz that shows which were right: corrections {back, sent,
+--                                 closed},
 --                                 and on each question can_fix and fix ({answer, why} once sent, else null). While a
 --                                 question can still be fixed (fixes not sent, one or more Not Right), no question
 --                                 carries answer, why or accepted, whatever the quiz shows. With Corrections off,
@@ -51,19 +65,21 @@
 -- before and offers no fixes. Deploy it after the apply.
 --
 -- == What it does to existing rows ==
--- Nothing. The column starts null (Corrections off) on all 25 quizzes live has (2026-12-08), the table starts empty,
+-- Nothing. The columns start null (Corrections off, fixing not ended) on all 25 quizzes live has (2026-12-08), the
+-- table starts empty,
 -- and every function answers exactly as before for a quiz with Corrections off.
 --
 -- == What applying it accepts ==
 -- A student may send fixes once for each returned try of a quiz with Corrections on; they are kept with the try and
 -- shown to the teacher. On such a quiz the right answers reach a student only after they send their fixes (or when
--- nothing they answered was Not Right). Points back are a suggestion the teacher confirms with Update and Return.
+-- nothing they answered could be fixed, or the teacher ends fixing). Points back are a suggestion the teacher
+-- confirms with Update and Return.
 --
 -- == The checks it makes first ==
 -- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the quiz table and what it
 -- patches; each of the three functions it patches is the one it was written against, or as this file leaves it (a
--- second run); the functions it calls are live's; the new function and table are absent or this file's; the columns
--- it reads are there. Its last step checks every md5, the grants and the table's row security.
+-- second run); the functions it calls are live's; the new functions and table are absent or this file's; a column it
+-- adds is absent or of its type; the columns it reads are there. Its last step checks every md5, the grants and the table's row security.
 --
 -- == What it does not depend on ==
 -- Collation and locale: nothing is sorted by text. Time zone: no day is worked out here. Version: the guard stops on
@@ -78,7 +94,9 @@
 -- advisory lock quiz_save, quiz_send, reopen_quiz and confirm_quiz take for one student), and then writes its rows
 -- (which take key share on the try and the question). It never takes the class's lock, so the order every writer keeps
 -- (the piece, the quiz, the class's lock, then one student's rows) holds: a teacher's call that holds the class's lock
--- and waits for the student's lock (confirm_quiz) is never waited on by quiz_fix.
+-- and waits for the student's lock (confirm_quiz) is never waited on by quiz_fix. close_quiz_fixes takes the piece
+-- (key share) and the quiz for update, the first two of save_quiz's, and nothing after: a Send Fixes in flight finishes
+-- first, and one that starts after it waits and then finds fixing ended.
 --
 -- == How to apply ==
 -- Only on the owner's OK, after 2026120801. Tested on a throwaway PostgreSQL 17, ICU en-US and C
@@ -89,8 +107,11 @@
 --   3. local-test/quiz-corrections-live-postcheck.sql. Every row ok.
 --   4. After this pull request merges, deploy the student-submit edge function from main.
 --   5. migrations/baseline/ and docs/schema.generated.sql in this pull request are as live will be after the apply.
--- Undo: local-test/quiz-corrections-undo.sql. It puts the three functions back byte for byte, drops quiz_fix (the
--- function and the table, and with it every fix a student sent) and the column (every quiz's Corrections setting).
+-- Undo: local-test/quiz-corrections-undo.sql. Revert the app first: the app this pull request releases always sends
+-- corrections, which the undone save_quiz refuses, so every quiz save would wait in the outbox. The undo puts the three
+-- functions back byte for byte, drops quiz_fix and close_quiz_fixes, the table quiz_fix (DELETING EVERY FIX A STUDENT
+-- SENT) and both columns (every quiz's Corrections setting and Show Answers to Everyone). A grade an Update and Return
+-- wrote stays as it was written.
 --
 -- One transaction: all or nothing. Safe to run twice.
 begin;
@@ -128,7 +149,9 @@ begin
             ('student_submit._quiz_window(uuid,uuid,uuid)', '0fc4098c7606df2810d9d8b2c576574f'),
             ('public._grade_copy(uuid,uuid)', 'bdb136d271ad936d633d7029fae91642'),
             ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '4adcd313f4839af851fc514729ff7e96'),
-            ('public.fv_owns_assessment(uuid)', '9f4c680c35f9f3ac32e8290824707673')
+            ('public.fv_owns_assessment(uuid)', '9f4c680c35f9f3ac32e8290824707673'),
+            ('public.fv_idem_check(uuid,text)', '1c7b546434bee4b774557e0e6b16024f'),
+            ('public.fv_idem_store(uuid,text,jsonb)', '6d0b48c458d273a332db39e1a4b68626')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -143,7 +166,7 @@ begin
             -- FINGERPRINTS-BEGIN replaces
             ('public.save_quiz(uuid,jsonb,uuid)', '450b803d67b609db84966c21a7af3fe7', '7451c53dc2ab32a435431866e8b27353'),
             ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e', '39e2c292575b577a47640efe4414a681'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'c31284d0421e63a483337066d27f7260')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'ecc3e88eade09b1196ca0dafb2e94c6b')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -156,7 +179,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', '2046b1f068dec7c99c2f1e5a01b9431b')
+            ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', '2046b1f068dec7c99c2f1e5a01b9431b'),
+            ('public.close_quiz_fixes(uuid,uuid)', 'e99eed3877efcaaa940e228a18f8f21a')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -166,8 +190,9 @@ begin
         end if;
     end loop;
     if exists (select 1 from pg_proc p
-                where p.proname = 'quiz_fix' and p.oid <> coalesce(to_regprocedure('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)'), 0)) then
-        raise exception 'A function named quiz_fix is there with other arguments. Nothing was changed.';
+                where (p.proname = 'quiz_fix' and p.oid <> coalesce(to_regprocedure('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)'), 0))
+                   or (p.proname = 'close_quiz_fixes' and p.oid <> coalesce(to_regprocedure('public.close_quiz_fixes(uuid,uuid)'), 0))) then
+        raise exception 'A function named quiz_fix or close_quiz_fixes is there with other arguments. Nothing was changed.';
     end if;
     if to_regclass('public.quiz_fix') is not null
        and (select relowner from pg_class where oid = to_regclass('public.quiz_fix')) is distinct from _me then
@@ -177,13 +202,19 @@ begin
                   and atttypid <> 'text'::regtype) then
         raise exception 'quiz.corrections is there and is not text. Nothing was changed.';
     end if;
+    if exists (select 1 from pg_attribute where attrelid = to_regclass('public.quiz') and attname = 'fixes_closed_at' and not attisdropped
+                  and atttypid <> 'timestamptz'::regtype) then
+        raise exception 'quiz.fixes_closed_at is there and is not a timestamptz. Nothing was changed.';
+    end if;
     -- The columns the new code reads.
     for _f in
         select * from (values
             ('public.quiz', array['assessment_id', 'shows', 'add_total', 'tries']),
             ('public.assessment', array['id', 'course_id']),
             ('public.quiz_attempt', array['id', 'assessment_id', 'enrollment_id', 'sent_at', 'marked', 'question_order']),
-            ('public.quiz_question', array['id', 'assessment_id', 'kind', 'choices', 'multiple', 'body', 'archived_at']),
+            ('public.quiz_question', array['id', 'assessment_id', 'kind', 'choices', 'multiple', 'body', 'archived_at', 'for_everyone']),
+            ('public.quiz_review', array['attempt_id', 'question_id', 'reason']),
+            ('public.quiz_answer', array['attempt_id', 'question_id', 'given_points']),
             ('public.grade_return', array['enrollment_id', 'assessment_id', 'is_draft', 'returned_copy'])
         ) as v(tbl, cols)
     loop
@@ -207,6 +238,11 @@ end
 $check$;
 comment on column public.quiz.corrections is
     'Corrections (2026120802): null is off; on, the points a right fix earns back: none, half or all. Written by save_quiz; read by quiz_result, quiz_fix and the teacher''s app (list_quiz).';
+-- When the teacher ended fixing for the quiz (Show Answers to Everyone): from then nothing more can be fixed, every
+-- student is given the right answers as the quiz shows them, and the fixes already sent keep counting.
+alter table public.quiz add column if not exists fixes_closed_at timestamptz;
+comment on column public.quiz.fixes_closed_at is
+    'Corrections (2026120802): when the teacher ended fixing (Show Answers to Everyone), or null. Written by close_quiz_fixes only; read by quiz_result and the teacher''s app (list_quiz).';
 
 -- == 3. The table: one student's fix of one answer ==
 create table if not exists public.quiz_fix (
@@ -277,16 +313,25 @@ begin$b$),
              $a$    -- 4. What the quiz shows.$a$,
              $b$    -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
     -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
-    -- kinds come with their own slices). Until the fixes are sent no question carries the right answer, why or the
-    -- accepted answers (call 7), unless there is nothing to fix.
+    -- kinds come with their own slices), and only one the key marks: not one the teacher decided for this student
+    -- (Change Points, Count As Right), a Short Answer given points by hand, or a question Dropped or given Full Points
+    -- for everyone, the rule shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
+    -- answer, why or the accepted answers (call 7), unless there is nothing to fix, or the teacher has ended fixing
+    -- (Show Answers to Everyone, fixes_closed_at).
     if _z.corrections is not null and _z.shows in ('right', 'answers') then
         select coalesce(array_agg((q.e->>'id')::uuid), '{}') into _fixable
           from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) q(e)
-         where q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
+         where _z.fixes_closed_at is null
+           and q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
            and exists (select 1 from jsonb_each(case when jsonb_typeof(_t.marked->'questions') = 'object'
                                                      then _t.marked->'questions' end) x(k, v)
                         where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
-                          and x.v->>'result' = 'wrong');
+                          and x.v->>'result' = 'wrong')
+           and not exists (select 1 from quiz_review v where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
+                              and v.reason in ('changed', 'right'))
+           and not exists (select 1 from quiz_answer n where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid
+                              and n.given_points is not null)
+           and not exists (select 1 from quiz_question x where x.id = (q.e->>'id')::uuid and x.for_everyone is not null);
         select max(f.sent_at) into _fixed from quiz_fix f where f.attempt_id = _t.id;
         _hide := _fixed is null and cardinality(_fixable) > 0;
     end if;
@@ -296,7 +341,8 @@ begin$b$),
         || case when _z.add_total$a$,
              $b$    return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows)
         || case when _fixable is not null
-                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null))
+                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null,
+                                                                          'closed', _z.fixes_closed_at is not null))
                 else '{}'::jsonb end
         || case when _z.add_total$b$),
             ('student_submit.quiz_result(text,uuid,uuid,text)',
@@ -448,7 +494,42 @@ begin
 end
 $grant$;
 
--- == 6. The last check: everything as written ==
+-- == 6. The teacher's: Show Answers to Everyone ==
+CREATE OR REPLACE FUNCTION public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'close_quiz_fixes');
+    if _cached is not null then
+        return _cached;
+    end if;
+    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- The piece, then its quiz for update, as save_quiz takes them: a Send Fixes in flight (it holds the quiz for key
+    -- share) finishes first, and one that starts after waits, then finds fixing ended. No class lock: no grade moves.
+    perform 1 from assessment where id = p_assessment_id for key share;
+    select z.fixes_closed_at into _at from quiz z where z.assessment_id = p_assessment_id for update;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- Once ended it stays ended: the same call again answers when it was.
+    if _at is null then
+        update quiz set fixes_closed_at = now() where assessment_id = p_assessment_id returning fixes_closed_at into _at;
+    end if;
+    _out := jsonb_build_object('fixes_closed_at', _at);
+    perform fv_idem_store(p_idempotency_key, 'close_quiz_fixes', _out);
+    return _out;
+end;
+$function$;
+revoke all on function public.close_quiz_fixes(uuid,uuid) from public, anon, service_role;
+grant execute on function public.close_quiz_fixes(uuid,uuid) to authenticated;
+
+-- == 7. The last check: everything as written ==
 do $final$
 declare
     _f    record;
@@ -460,8 +541,9 @@ begin
             -- FINGERPRINTS-BEGIN after
             ('public.save_quiz(uuid,jsonb,uuid)', '7451c53dc2ab32a435431866e8b27353'),
             ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'c31284d0421e63a483337066d27f7260'),
-            ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', '2046b1f068dec7c99c2f1e5a01b9431b')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'ecc3e88eade09b1196ca0dafb2e94c6b'),
+            ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', '2046b1f068dec7c99c2f1e5a01b9431b'),
+            ('public.close_quiz_fixes(uuid,uuid)', 'e99eed3877efcaaa940e228a18f8f21a')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop
@@ -478,6 +560,10 @@ begin
     if exists (select 1 from pg_roles where rolname = 'fv_student_submit')
        and not has_function_privilege('fv_student_submit', 'student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', 'execute') then
         _bad := _bad || 'grant: fv_student_submit cannot run quiz_fix'::text;
+    end if;
+    if not has_function_privilege('authenticated', 'public.close_quiz_fixes(uuid,uuid)', 'execute')
+       or has_function_privilege('anon', 'public.close_quiz_fixes(uuid,uuid)', 'execute') then
+        _bad := _bad || 'grant: close_quiz_fixes is not run by a teacher alone'::text;
     end if;
     if not has_function_privilege('authenticated', 'public.save_quiz(uuid,jsonb,uuid)', 'execute')
        or not has_function_privilege('authenticated', 'public.list_quiz_tries(uuid)', 'execute')

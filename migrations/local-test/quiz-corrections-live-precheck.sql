@@ -5,6 +5,8 @@ with want(sig, md5) as (values
     -- FINGERPRINTS-BEGIN precheck
     ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '4adcd313f4839af851fc514729ff7e96'),
     ('public._grade_copy(uuid,uuid)', 'bdb136d271ad936d633d7029fae91642'),
+    ('public.fv_idem_check(uuid,text)', '1c7b546434bee4b774557e0e6b16024f'),
+    ('public.fv_idem_store(uuid,text,jsonb)', '6d0b48c458d273a332db39e1a4b68626'),
     ('public.fv_owns_assessment(uuid)', '9f4c680c35f9f3ac32e8290824707673'),
     ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e'),
     ('public.save_quiz(uuid,jsonb,uuid)', '450b803d67b609db84966c21a7af3fe7'),
@@ -26,12 +28,12 @@ checks(check_name, value) as (
     select 'a table named quiz_fix is already there', 'quiz_fix'
      where to_regclass('public.quiz_fix') is not null
     union all
-    select 'quiz already has a column named corrections', 'corrections'
-     where exists (select 1 from pg_attribute where attrelid = 'public.quiz'::regclass and attname = 'corrections' and not attisdropped)
+    select 'quiz already has a column the file adds', a.attname::text
+      from pg_attribute a where a.attrelid = 'public.quiz'::regclass and a.attname in ('corrections', 'fixes_closed_at') and not a.attisdropped
     union all
     select 'a function the file makes is already there', p.oid::regprocedure::text
       from pg_proc p
-     where p.proname = 'quiz_fix'
+     where p.proname in ('quiz_fix', 'close_quiz_fixes')
     union all
     select 'PostgreSQL major version', current_setting('server_version_num')
      where current_setting('server_version_num')::int / 10000 <> 17

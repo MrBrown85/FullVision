@@ -10,10 +10,17 @@ select check_name, case when good then 'ok' else 'NOT OK' end as result
     ('public.list_quiz_tries(uuid) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('public.list_quiz_tries(uuid)'))) = '39e2c292575b577a47640efe4414a681'),
     ('student_submit.quiz_result(text,uuid,uuid,text) is as the file leaves it',
-     md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_result(text,uuid,uuid,text)'))) = 'c31284d0421e63a483337066d27f7260'),
+     md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_result(text,uuid,uuid,text)'))) = 'ecc3e88eade09b1196ca0dafb2e94c6b'),
     ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)'))) = '2046b1f068dec7c99c2f1e5a01b9431b'),
+    ('public.close_quiz_fixes(uuid,uuid) is as the file leaves it',
+     md5(pg_get_functiondef(to_regprocedure('public.close_quiz_fixes(uuid,uuid)'))) = 'e99eed3877efcaaa940e228a18f8f21a'),
     -- FINGERPRINTS-END
+    ('close_quiz_fixes is run by a teacher and no visitor', has_function_privilege('authenticated', 'public.close_quiz_fixes(uuid,uuid)', 'execute')
+        and not has_function_privilege('anon', 'public.close_quiz_fixes(uuid,uuid)', 'execute')),
+    ('quiz.fixes_closed_at is a timestamptz', exists (
+        select 1 from pg_attribute where attrelid = 'public.quiz'::regclass and attname = 'fixes_closed_at'
+           and atttypid = 'timestamptz'::regtype and not attisdropped)),
     ('quiz_fix is run by the edge function', has_function_privilege('service_role', 'student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', 'execute')),
     ('quiz_fix is run by no visitor or teacher', not exists (
         select 1 from pg_proc p cross join lateral aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a

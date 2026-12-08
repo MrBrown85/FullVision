@@ -24,8 +24,15 @@ template that already carries this file is taken back by its undo first.
             shape, What Went Wrong over 500); not_found for another class's piece; a session that is not hers; too_many at
             the write limit. A try reopened, sent, confirmed and returned again may be fixed again. Removing the question
             takes its fix; a teacher cannot read or write the table.
+  rule      the server offers a fix by calc.js's rule: not an answer the teacher decided for the student (Change
+            Points, Count As Right), a Short Answer given points by hand, or a question with Full Points or Dropped for
+            everyone; a Short Answer the key marks is offered; quiz_fix refuses what is not offered.
+  close     close_quiz_fixes (Show Answers to Everyone): sets fixes_closed_at once; the same call and the same key answer
+            the first time; refused for another teacher, a piece with no quiz, no sign-in and a visitor; then nothing
+            can be fixed, every right answer is given, corrections says closed, the fixes sent before still listed and
+            kept; a save does not touch it.
   race      quiz_fix against confirm_quiz, save_quiz, mark_quiz_answer, review_quiz_answer, note_quiz_answer,
-            set_quiz_write_later, update_assessment (a new due date and title) and reopen_quiz, in both orders, while another
+            set_quiz_write_later, update_assessment (a new due date and title), reopen_quiz and close_quiz_fixes, in both orders, while another
             session holds the student's quiz lock, the quiz row or the class's lock: every call ends, none with a
             deadlock. Written with the class's lock taken after the student's quiz lock, quiz_fix deadlocks with
             confirm_quiz (40P01).
@@ -176,7 +183,7 @@ def scen_result():
     w = world('result'); d = w.d
     a, qs_, t = returned(w, 'Fix Me', back='half', add_total=True)
     r = qr.R(w, a=a); q = by_id(r)
-    ok('result: returned with corrections half, not sent', r['returned'] and r['corrections'] == {'back': 'half', 'sent': False}, r.get('corrections'))
+    ok('result: returned with corrections half, not sent', r['returned'] and r['corrections'] == {'back': 'half', 'sent': False, 'closed': False}, r.get('corrections'))
     ok('result: can_fix on the choice and the number marked Not Right, on no other',
        [x['id'] for x in r['questions'] if x['can_fix']] == [x['id'] for x in r['questions'] if x['id'] in (qs_[0]['id'], qs_[2]['id'])]
        and q[qs_[0]['id']]['can_fix'] and q[qs_[2]['id']]['can_fix'] and not q[qs_[3]['id']]['can_fix']
@@ -200,7 +207,7 @@ def scen_result():
        sum(1 for x in r['questions'] if x['can_fix']) == 2 and keyless(r), [x.get('result') for x in r['questions']])
     qr.give_back(w, a, w.cece)
     r = qr.R(w, a=a)
-    ok('result: returned all right: nothing to fix, the key as before', r['corrections'] == {'back': 'half', 'sent': False}
+    ok('result: returned all right: nothing to fix, the key as before', r['corrections'] == {'back': 'half', 'sent': False, 'closed': False}
        and not any(x['can_fix'] for x in r['questions']) and all('answer' in x for x in r['questions']), r['questions'][0])
     b, qb, tb = returned(w, 'Fix Later', back='all')
     d.run("insert into quiz_write_later (assessment_id, enrollment_id, course_id, write_on) values (:a, :e, :c, current_date + 3)", a=b, e=w.dev, c=w.c)
@@ -257,7 +264,7 @@ def scen_fix():
     r = FX(w, [{'question_id': c0['id'], 'answer': [c0['choices'][2]['id']]}], a=a)
     ok('fix: the same call again answers the first sent_at and writes nothing', r == {'ok': True, 'sent_at': at} and fixes_of(d, t) == rows, r)
     r = qr.R(w, a=a); q = by_id(r)
-    ok('fix: the result says sent, each fix, no can_fix, and the key now', r['corrections'] == {'back': 'half', 'sent': True}
+    ok('fix: the result says sent, each fix, no can_fix, and the key now', r['corrections'] == {'back': 'half', 'sent': True, 'closed': False}
        and q[c0['id']]['fix'] == {'answer': [c0['choices'][0]['id']], 'why': 'I picked the one that ' + chr(160) + ' looked right.'}
        and q[n0['id']]['fix'] == {'answer': 3.4, 'why': None} and q[qs_[4]['id']]['fix'] is None
        and not any(x['can_fix'] for x in r['questions']) and all('answer' in x and 'why' in x for x in r['questions']), r['questions'][0])
@@ -310,6 +317,74 @@ def scen_fix():
     d.run("insert into student_submit.write_log (card_id, kind) select :k, 'quiz' from generate_series(1, 600)", k=card)
     r = FX(w, [{'question_id': qf[0]['id'], 'answer': [qf[0]['choices'][0]['id']]}], a=f, e=w.eli)
     ok('fix: at the write limit: too_many, nothing written', r['ok'] is False and r['error'] == 'too_many' and fixes_of(d, tf_) == [], r)
+    d.close()
+
+# == rule: the server offers a fix only where calc.js would count one ==
+def scen_rule():
+    w = world('rule'); d = w.d
+    short = {'kind': 'short', 'prompt': 'Height is measured in?', 'points': 1, 'tag_id': None,
+             'key': {'answer': ['cm'], 'rules': {'ignore_caps': True, 'ignore_spaces': True, 'ignore_accents': False, 'others': 'assess'}}}
+    a = str(T(d, "create_assessment(:c, 'Rule', p_tag_ids => cast(:g as uuid[]), p_is_draft => false)", c=w.c, g=list(w.t)))
+    r = tsave(w, a, payload([choice(), choice('Which eats plants?', texts=('Deer', 'Hawk')), qs.num(), dict(short), dict(short, prompt='Mass is measured in?')],
+                            shows='answers', corrections='half', shuffle_questions=False, shuffle_choices=False))
+    q = r['questions']
+    Q(w, a=a)
+    SV(w, q[0]['id'], [q[0]['choices'][1]['id']], a=a); SV(w, q[1]['id'], [q[1]['choices'][1]['id']], a=a)
+    SV(w, q[2]['id'], 3.0, a=a); SV(w, q[3]['id'], 'inch', a=a); SV(w, q[4]['id'], 'gram', a=a)
+    SD(w, a=a)
+    t = qr.try_id(d, a, w.cece)
+    T(d, "review_quiz_answer(cast(:t as uuid), cast(:q as uuid), 'changed', 0, null)", t=t, q=q[0]['id'])
+    T(d, 'mark_quiz_answer(cast(:t as uuid), cast(:q as uuid), 0, null, null)', t=t, q=q[3]['id'])
+    T(d, "set_quiz_question_for_everyone(cast(:q as uuid), 'full_points', null)", q=q[1]['id'])
+    marked = {'earned': 0, 'possible': 6, 'questions': {x['id']: {'earned': 0, 'result': 'wrong'} for x in q}}
+    qr.confirm(w, a, [(t, marked)]); qr.levels(w, a, w.cece, [2, 2, 2]); qr.give_back(w, a, w.cece)
+    v = by_id(qr.R(w, a=a))
+    ok('rule: Change Points for her, a Short Answer given points by hand, Full Points for everyone: not offered',
+       not v[q[0]['id']]['can_fix'] and not v[q[3]['id']]['can_fix'] and not v[q[1]['id']]['can_fix'], {k: x['can_fix'] for k, x in v.items()})
+    ok('rule: the number and the Short Answer the key marks: offered', v[q[2]['id']]['can_fix'] and v[q[4]['id']]['can_fix'])
+    for x, ans in ((q[0], [q[0]['choices'][0]['id']]), (q[3], 'cm'), (q[1], [q[1]['choices'][0]['id']])):
+        r = FX(w, [{'question_id': x['id'], 'answer': ans}], a=a)
+        ok('rule: a fix of "%s" is not_fixable' % x['prompt'], r == {'ok': False, 'error': 'not_fixable'}, r)
+    T(d, "review_quiz_answer(cast(:t as uuid), cast(:q as uuid), 'right', null, null)", t=t, q=q[2]['id'])
+    ok('rule: Count As Right for her takes the number off too', not by_id(qr.R(w, a=a))[q[2]['id']]['can_fix'])
+    r = FX(w, [{'question_id': q[4]['id'], 'answer': 'g'}], a=a)
+    ok('rule: the Short Answer the key marks is fixed', r['ok'] and fixes_of(d, t) == [[q[4]['id'], 'g', None]], r)
+    d.close()
+
+# == close: Show Answers to Everyone ==
+def close(w, a, key=None, uid=A):
+    return T(w.d, 'close_quiz_fixes(:a, cast(:k as uuid))', uid, a=a, k=key)
+def scen_close():
+    w = world('close'); d = w.d
+    a, qs_, t = returned(w, 'Close', back='half')
+    dev_a = a
+    FX(w, [{'question_id': qs_[0]['id'], 'answer': [qs_[0]['choices'][0]['id']]}], a=a)
+    sent = fixes_of(d, t)
+    qr.answer_all(w, a, qs_, e=w.dev); td = qr.try_id(d, a, w.dev)
+    qr.confirm(w, a, [(td, qr.M1(qs_))]); qr.levels(w, a, w.dev, [3, 2, 2]); qr.give_back(w, a, w.dev)
+    r = qr.R(w, a=a, e=w.dev)
+    ok('close: before, Dev has two to fix and no key', sum(1 for x in r['questions'] if x['can_fix']) == 2 and keyless(r))
+    ok('close: refused for another teacher', refusal(lambda: close(w, a, uid=B)) == 'P0002')
+    ok('close: refused on a piece with no quiz', refusal(lambda: close(w, w.plain)) == 'P0002')
+    ok('close: refused with no sign-in', refusal(lambda: T(d, 'close_quiz_fixes(:a, null)', '', a=a)) is not None)
+    ok('close: refused to a visitor', refusal(lambda: d.role('anon', 'select close_quiz_fixes(cast(:a as uuid), null)', a=a)) == '42501')
+    k = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
+    first = close(w, a, key=k)
+    at = d.one('select fixes_closed_at::text from quiz where assessment_id = :a', a=a)
+    ok('close: it answers when, and keeps it', first['fixes_closed_at'] is not None and at is not None, first)
+    ok('close: the same call again answers the first time', close(w, a) == first and close(w, a, key=k) == first
+       and d.one('select fixes_closed_at::text from quiz where assessment_id = :a', a=a) == at)
+    r = qr.R(w, a=a, e=w.dev)
+    ok('close: Dev now has nothing to fix, every right answer, and corrections says closed',
+       r['corrections'] == {'back': 'half', 'sent': False, 'closed': True} and not any(x['can_fix'] for x in r['questions'])
+       and all('answer' in x for x in r['questions']), r.get('corrections'))
+    r = FX(w, [{'question_id': qs_[0]['id'], 'answer': [qs_[0]['choices'][0]['id']]}], a=a, e=w.dev)
+    ok('close: his Send Fixes is not_fixable', r == {'ok': False, 'error': 'not_fixable'}, r)
+    ok('close: Cece\'s fix sent before is kept and listed', fixes_of(d, t) == sent and any(
+        f for s_ in T(d, 'list_quiz_tries(:a)', a=a)['students'] for x in s_['tries'] for f in x['fixes']))
+    ok('close: list_quiz says when', T(d, 'list_quiz(:a)', a=a)['quiz']['fixes_closed_at'] is not None)
+    corrections(w, a, 'all')
+    ok('close: a save of the quiz keeps it', d.one('select fixes_closed_at::text from quiz where assessment_id = :a', a=a) == at)
     d.close()
 
 # == race ==
@@ -378,8 +453,10 @@ def scen_race():
             return ('teacher', "update_assessment(cast(:a as uuid), jsonb_build_object('due_date', (current_date + 5)::text, 'title', 'Moved'), null)", dict(a=a))
         if name == 'reopen_quiz':
             return ('teacher', 'reopen_quiz(cast(:a as uuid), cast(:e as uuid), null)', dict(a=a, e=w.cece))
+        if name == 'close_quiz_fixes':
+            return ('teacher', 'close_quiz_fixes(cast(:a as uuid), null)', dict(a=a))
     names = ('confirm_quiz', 'save_quiz', 'mark_quiz_answer', 'review_quiz_answer', 'note_quiz_answer', 'set_quiz_write_later',
-             'update_assessment', 'reopen_quiz')
+             'update_assessment', 'reopen_quiz', 'close_quiz_fixes')
     def holds(a):
         return {
             'the student\'s quiz lock': ("pg_advisory_xact_lock(hashtext('fv.quiz'), hashtext(cast(:a as text) || ':' || cast(:e as text)))", dict(a=a, e=w.cece)),
@@ -431,6 +508,9 @@ def scen_apply():
     d.run('create function student_submit.quiz_fix(int) returns int language sql as $$ select 1 $$'); c1 = catalog(d.c)
     r = d.file(FILE); ok('apply: the guard stops on another quiz_fix, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
     d.run('drop function student_submit.quiz_fix(int)')
+    d.run('alter table quiz add column fixes_closed_at date'); c1 = catalog(d.c)
+    r = d.file(FILE); ok('apply: the guard stops on a fixes_closed_at column that is not a timestamptz, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
+    d.run('alter table quiz drop column fixes_closed_at')
     d.run('alter table quiz add column corrections int'); c1 = catalog(d.c)
     r = d.file(FILE); ok('apply: the guard stops on a corrections column that is not text, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
     d.run('alter table quiz drop column corrections')
@@ -438,7 +518,7 @@ def scen_apply():
     rows0 = row_checksums(d.c); cols0 = table_columns(d.c)
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = differences(cat0, catalog(d.c))
-    names = ('save_quiz', 'list_quiz_tries', 'quiz_result', 'quiz_fix', 'corrections', 'depends ',
+    names = ('save_quiz', 'list_quiz_tries', 'quiz_result', 'quiz_fix', 'corrections', 'close_quiz_fixes', 'fixes_closed_at', 'depends ',
              'internal triggers quiz_attempt ', 'internal triggers quiz_question ', 'comments on pg_class ', 'comments on pg_attribute ')
     ok('apply: only the column, the table (its keys, index and comment), quiz_fix and the three functions change',
        came and all(any(x in l for x in names) or l.startswith('dropped columns public.quiz ') for l in gone + came),
@@ -453,7 +533,7 @@ def scen_apply():
     cat1 = catalog(d.c)
     r = d.file(FILE); ok('apply: a second run changes nothing', r == 'ok' and catalog(d.c) == cat1, r)
     r = d.file(POST); post = d.rows
-    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 11 and all(x[1] == 'ok' for x in post), post)
+    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 14 and all(x[1] == 'ok' for x in post), post)
     for f in FILES:
         raw = text_of(f); ok('apply: %s is plain ASCII, no backslash' % f, all(ord(ch) < 128 for ch in raw) and '\\' not in raw)
     d.close()
@@ -514,7 +594,8 @@ def scen_collations():
         d.close()
     ok('collations: the same md5s, post-check rows and answers under ICU en-US and under C', seen['icu'] == seen['c'], seen)
 
-SCENARIOS = {'off': scen_off, 'save': scen_save, 'result': scen_result, 'fix': scen_fix, 'race': scen_race,
+SCENARIOS = {'off': scen_off, 'save': scen_save, 'result': scen_result, 'fix': scen_fix, 'rule': scen_rule, 'close': scen_close,
+             'race': scen_race,
              'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
 if __name__ == '__main__':
     for name in (sys.argv[1:] or SCENARIOS):

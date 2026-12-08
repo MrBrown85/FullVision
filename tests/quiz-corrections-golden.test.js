@@ -120,7 +120,7 @@ describe('Corrections: a right fix earns back None, Half or All of what the answ
     expect(s.counted.questions.n1).toEqual({ earned: 1, result: 'partly' });
   });
 
-  it('Points for This Answer gave 0.5 of 2, then a right fix under Half: 0.5 + 1.5 x 0.5 = 1.25', () => {
+  it('Points for This Answer gave 0.5 of 2 after the fix was sent, and the fix was right, under Half: 0.5 + 1.5 x 0.5 = 1.25', () => {
     const s = sug([sent(SEVEN(), [fx('n1', 12.5)], [rv('n1', 'answer', 0.5)])], POINTS, 'half');
     expect(q(s, 'n1')).toEqual({ earned: 1.25, result: 'partly' });
   });
@@ -161,6 +161,27 @@ describe('what a fix never moves', () => {
     const right = sug([sent(SEVEN(), [fx('n1', 13)], [rv('n1', 'right')])], POINTS, 'all');
     expect(q(right, 'n1')).toEqual({ earned: 2, result: 'right' });
     expect(right.counted.fixed).toEqual({});
+  });
+
+  it('a Short Answer given points by hand is the teacher’s, as a Text answer is (the server offers no fix for it)', () => {
+    const sq = {
+      id: 's1',
+      kind: 'short',
+      tag_id: T2,
+      points: 2,
+      key: { answer: ['cm'], rules: { ignore_caps: true } },
+    };
+    const by = (given, fix) =>
+      quizSuggestions([sq], null, [sent([a('s1', 'cn', given)], fix ? [fx('s1', 'cm')] : [])], {
+        ...POINTS,
+        back: 'all',
+      });
+    expect(by(0, true).counted.questions.s1).toEqual({ earned: 0, result: 'wrong' });
+    expect(by(0, true).counted.fixed).toEqual({});
+    // Marked by the key (Other Answers Wrong), it is fixed like any other.
+    const keyed = { ...sq, key: { ...sq.key, rules: { ignore_caps: true, others: 'wrong' } } };
+    const s = quizSuggestions([keyed], null, [sent([a('s1', 'cn')], [fx('s1', 'cm')])], { ...POINTS, back: 'all' });
+    expect(s.counted.questions.s1).toEqual({ earned: 2, result: 'right' });
   });
 
   it('a question that does not count, Full Points for Everyone, and an answer already right', () => {

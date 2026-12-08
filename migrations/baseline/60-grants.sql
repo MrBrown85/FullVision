@@ -463,6 +463,8 @@ grant execute on routine public.clear_score(p_enrollment_id uuid, p_assessment_i
 revoke all on routine public.clear_section_override(p_enrollment_id uuid, p_section_id uuid) from public;
 grant execute on routine public.clear_section_override(p_enrollment_id uuid, p_section_id uuid) to authenticated;
 grant execute on routine public.clear_section_override(p_enrollment_id uuid, p_section_id uuid) to service_role;
+revoke all on routine public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid) from public;
+grant execute on routine public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.confirm_quiz(p_assessment_id uuid, p_marks jsonb, p_idempotency_key uuid) from public;
 grant execute on routine public.confirm_quiz(p_assessment_id uuid, p_marks jsonb, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.course_draft_count(p_course_id uuid) from public;

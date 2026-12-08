@@ -5106,6 +5106,38 @@ begin
     delete from section_override where enrollment_id = p_enrollment_id and section_id = p_section_id;
 end; $function$;
 
+CREATE OR REPLACE FUNCTION public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'close_quiz_fixes');
+    if _cached is not null then
+        return _cached;
+    end if;
+    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- The piece, then its quiz for update, as save_quiz takes them: a Send Fixes in flight (it holds the quiz for key
+    -- share) finishes first, and one that starts after waits, then finds fixing ended. No class lock: no grade moves.
+    perform 1 from assessment where id = p_assessment_id for key share;
+    select z.fixes_closed_at into _at from quiz z where z.assessment_id = p_assessment_id for update;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- Once ended it stays ended: the same call again answers when it was.
+    if _at is null then
+        update quiz set fixes_closed_at = now() where assessment_id = p_assessment_id returning fixes_closed_at into _at;
+    end if;
+    _out := jsonb_build_object('fixes_closed_at', _at);
+    perform fv_idem_store(p_idempotency_key, 'close_quiz_fixes', _out);
+    return _out;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.confirm_quiz(p_assessment_id uuid, p_marks jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -18975,23 +19007,33 @@ begin
     end if;
     -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
     -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
-    -- kinds come with their own slices). Until the fixes are sent no question carries the right answer, why or the
-    -- accepted answers (call 7), unless there is nothing to fix.
+    -- kinds come with their own slices), and only one the key marks: not one the teacher decided for this student
+    -- (Change Points, Count As Right), a Short Answer given points by hand, or a question Dropped or given Full Points
+    -- for everyone, the rule shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
+    -- answer, why or the accepted answers (call 7), unless there is nothing to fix, or the teacher has ended fixing
+    -- (Show Answers to Everyone, fixes_closed_at).
     if _z.corrections is not null and _z.shows in ('right', 'answers') then
         select coalesce(array_agg((q.e->>'id')::uuid), '{}') into _fixable
           from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) q(e)
-         where q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
+         where _z.fixes_closed_at is null
+           and q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
            and exists (select 1 from jsonb_each(case when jsonb_typeof(_t.marked->'questions') = 'object'
                                                      then _t.marked->'questions' end) x(k, v)
                         where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
-                          and x.v->>'result' = 'wrong');
+                          and x.v->>'result' = 'wrong')
+           and not exists (select 1 from quiz_review v where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
+                              and v.reason in ('changed', 'right'))
+           and not exists (select 1 from quiz_answer n where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid
+                              and n.given_points is not null)
+           and not exists (select 1 from quiz_question x where x.id = (q.e->>'id')::uuid and x.for_everyone is not null);
         select max(f.sent_at) into _fixed from quiz_fix f where f.attempt_id = _t.id;
         _hide := _fixed is null and cardinality(_fixable) > 0;
     end if;
     -- 4. What the quiz shows.
     return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows)
         || case when _fixable is not null
-                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null))
+                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null,
+                                                                          'closed', _z.fixes_closed_at is not null))
                 else '{}'::jsonb end
         || case when _z.add_total
                 then jsonb_build_object('total', jsonb_build_object('earned', _t.marked->'earned', 'possible', _t.marked->'possible'))

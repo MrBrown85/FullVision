@@ -10,6 +10,8 @@ select v.sig, v.expected, coalesce(md5(pg_get_functiondef(to_regprocedure(v.sig)
     -- FINGERPRINTS-BEGIN live
     ('fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)', '4adcd313f4839af851fc514729ff7e96'),
     ('public._grade_copy(uuid,uuid)', 'bdb136d271ad936d633d7029fae91642'),
+    ('public.fv_idem_check(uuid,text)', '1c7b546434bee4b774557e0e6b16024f'),
+    ('public.fv_idem_store(uuid,text,jsonb)', '6d0b48c458d273a332db39e1a4b68626'),
     ('public.fv_owns_assessment(uuid)', '9f4c680c35f9f3ac32e8290824707673'),
     ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e'),
     ('public.save_quiz(uuid,jsonb,uuid)', '450b803d67b609db84966c21a7af3fe7'),
