@@ -120,7 +120,8 @@ window.QuizCreatorBlanks = (function () {
       say('alt', 'Each blank can accept up to 20 answers of up to 200 characters.');
   }
 
-  /* As save_quiz takes it: the body, the key's answer and its rules. */
+  /* As save_quiz takes it: the body, the key's answer and its rules, into the question given, which it returns (a card
+     question as calc.js reads it, for the Undo bar's count of scores that change). */
   /** @param {any} q @param {any} into */
   function toSave(q, into) {
     const words = _words(q);
@@ -134,14 +135,7 @@ window.QuizCreatorBlanks = (function () {
     const answer = {};
     words.forEach((w, i) => (answer[q.ids[i]] = _accepts(q, i)));
     Object.assign(into.key, { answer: answer, why: null, rules: q.rules });
-  }
-
-  /* A card question as calc.js reads it (the Undo bar's count of scores that change). */
-  /** @param {any} q */
-  function asSaved(q) {
-    const o = { key: {} };
-    toSave(q, o);
-    return o;
+    return into;
   }
 
   /** "1 Point per Blank", "0.67 Points per Blank". @param {any} q */
@@ -276,7 +270,6 @@ window.QuizCreatorBlanks = (function () {
     fromSaved: fromSaved,
     problems: problems,
     toSave: toSave,
-    asSaved: asSaved,
     body: body,
     edit: edit,
     typed: typed,

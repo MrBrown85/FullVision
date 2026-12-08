@@ -11,7 +11,7 @@ window.QuizCreatorMatch = (function () {
   'use strict';
 
   /** @type {{ api: any, I: any, P: any }} */
-  let K = { api: null, I: {}, P: null }; // the builder's readers, the board's icons, the drawing's shared pieces
+  const K = { api: null, I: {}, P: null }; // the builder's readers, the board's icons, the drawing's shared pieces
 
   const TEXT_MAX = 300;
   const PAIRS_MAX = 20;
@@ -23,7 +23,7 @@ window.QuizCreatorMatch = (function () {
 
   /** @param {{ api: any, I: any, P: any }} kit */
   function bind(kit) {
-    K = kit;
+    Object.assign(K, kit);
   }
 
   const newId = () => /** @type {any} */ (window).QuizData.newId();
@@ -80,27 +80,29 @@ window.QuizCreatorMatch = (function () {
   /* What is wrong, beside the field it is about. */
   /** @param {any} q @param {{ field: string, text: string }[]} list */
   function problems(q, list) {
-    const say = (/** @type {string} */ field, /** @type {string} */ text) => list.push({ field: field, text: text });
+    const pairs = (/** @type {string} */ text) => list.push({ field: 'pairs', text: text });
+    const decoys = (/** @type {string} */ text) => list.push({ field: 'decoys', text: text });
     const rights = q.pairs.map((/** @type {any} */ p) => quizTrim(p.r));
     const extras = q.decoys.map((/** @type {any} */ d) => quizTrim(d.text));
     const long = (/** @type {string} */ t) => [...t].length > TEXT_MAX;
     if (q.pairs.some((/** @type {any} */ p) => !quizTrim(p.l) || !quizTrim(p.r)))
-      say('pairs', 'Write each prompt and its match.');
+      pairs('Write each prompt and its match.');
     else if (q.pairs.some((/** @type {any} */ p) => long(quizTrim(p.l))) || rights.some(long))
-      say('pairs', 'A prompt or a match can be up to 300 characters.');
+      pairs('A prompt or a match can be up to 300 characters.');
     else if (!q.reuse && rights.some((/** @type {string} */ t, /** @type {number} */ i) => rights.indexOf(t) !== i))
-      say('pairs', 'Each match is used once. Turn on Matches Can Repeat to use one for two prompts.');
+      pairs('Each match is used once. Turn on Matches Can Repeat to use one for two prompts.');
     else if (q.answered && _ids(q) !== q.saved)
-      say('pairs', 'Students have answered this question, so a pair or a match can’t be added or removed.');
-    if (extras.some((/** @type {string} */ t) => !t)) say('decoys', 'Write each extra match, or remove it.');
-    else if (extras.some(long)) say('decoys', 'An extra match can be up to 300 characters.');
+      pairs('Students have answered this question, so a pair or a match can’t be added or removed.');
+    if (extras.some((/** @type {string} */ t) => !t)) decoys('Write each extra match, or remove it.');
+    else if (extras.some(long)) decoys('An extra match can be up to 300 characters.');
     else if (extras.some((/** @type {string} */ t) => rights.indexOf(t) >= 0))
-      say('decoys', 'An extra match can’t be the same as a match.');
+      decoys('An extra match can’t be the same as a match.');
     else if (_matches(q).list.length > MATCHES_MAX)
-      say('decoys', 'A question can have up to 20 matches, extra matches included.');
+      decoys('A question can have up to 20 matches, extra matches included.');
   }
 
-  /* As save_quiz takes it: the matches, the body, the key's answer and its rules. */
+  /* As save_quiz takes it: the matches, the body, the key's answer and its rules, into the question given, which it
+     returns (a card question as calc.js reads it, for the Undo bar). */
   /** @param {any} q @param {any} into */
   function toSave(q, into) {
     const m = _matches(q);
@@ -110,14 +112,7 @@ window.QuizCreatorMatch = (function () {
       reuse: !!q.reuse,
     };
     Object.assign(into.key, { answer: m.answer, why: null, rules: { score: q.score } });
-  }
-
-  /* A card question as calc.js reads it (the Undo bar's count of scores that change). */
-  /** @param {any} q */
-  function asSaved(q) {
-    const o = { key: {} };
-    toSave(q, o);
-    return o;
+    return into;
   }
 
   /** "0.5 Points per Pair", or nothing with All or Nothing. @param {any} q */
@@ -263,7 +258,6 @@ window.QuizCreatorMatch = (function () {
     fromSaved: fromSaved,
     problems: problems,
     toSave: toSave,
-    asSaved: asSaved,
     body: body,
     edit: edit,
     typed: typed,

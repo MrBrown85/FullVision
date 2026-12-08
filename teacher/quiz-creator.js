@@ -105,8 +105,7 @@ var QuizCreator = (function () {
   function _asSaved(x) {
     let key = { answer: x.answer, tolerance: /** @type {number | null} */ (null), rules: x.rules };
     if (x.kind === 'short') key.answer = api.accepted(x);
-    if (_own(x))
-      return Object.assign({ id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag }, _own(x).asSaved(x));
+    if (_own(x)) return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} });
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
       key.tolerance = String(x.within).trim() ? Number(String(x.within).trim()) : null;
