@@ -16,8 +16,8 @@
    order the student saw (quizTryChoices) and Demo Mode's tries follow the same rule.
 
    quizNewQuestionOrder and quizKeepPassages: a passage's questions stay together and in their order (Quiz Answers
-   Board, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md 7), as _quiz_new_order makes a try's order and as
-   the student sees it. */
+   Board, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md 7), as _quiz_new_order makes a try's order and
+   _quiz_questions lists it (2026120805), and as the student sees it. */
 /** @param {unknown} v @returns {string} */
 function quizAnswerText(v) {
   return typeof v === 'string' ? v.replace(/^[\t\n\v\f\r   ]+|[\t\n\v\f\r   ]+$/g, '') : '';
@@ -96,8 +96,8 @@ function quizItemOrder(ids, named, seed) {
 
 /**
  * A question's choices in the order a try shows them, as _quiz_questions lists them: a matching question's matches
- * and an ordering question's items by quizItemOrder; a choice question's choices those the order names, as it names
- * them, then any added since, in the teacher's order.
+ * and an ordering question's items by quizItemOrder (an ordering the try names none of never in the right order); a
+ * choice question's choices those the order names, as it names them, then any added since, in the teacher's order.
  * @template {{ id: string }} C
  * @param {{ id: string, kind: string, choices?: C[] | null }} q @param {any} order the try's question_order
  * @returns {C[] | null}
@@ -108,42 +108,55 @@ function quizTryChoices(q, order) {
   const named = /** @type {string[]} */ ((order && order.choices && order.choices[q.id]) || []);
   if (q.kind === 'match' || q.kind === 'order') {
     const ids = all.map(c => c.id);
-    return quizItemOrder(ids, named, quizTrySeed(order)).map(id => all[ids.indexOf(id)]);
+    const seed = quizTrySeed(order);
+    const right = (/** @type {string[]} */ x) => x.every((id, i) => id === ids[i]);
+    let out = quizItemOrder(ids, named, seed);
+    // An ordering question the try's order names none of never shows in the right order (its items are saved in that
+    // order): mixed so, it is mixed again by the seed followed by #1, #2 ... #11, the first that is not the right
+    // order, so every other order is as likely; twelve right orders running are moved on by one, the first item last.
+    // As _quiz_questions does (2026120805). One the order names keeps the order the try has.
+    if (q.kind === 'order' && ids.length > 1 && !named.some(id => ids.indexOf(id) >= 0) && right(out)) {
+      for (let n = 1; n <= 11 && right(out); n++) out = quizItemOrder(ids, [], seed + '#' + n);
+      if (right(out)) out = out.slice(1).concat(out[0]);
+    }
+    return out.map(id => all[ids.indexOf(id)]);
   }
   const at = (/** @type {C} */ c) => (named.indexOf(c.id) < 0 ? named.length + all.indexOf(c) : named.indexOf(c.id));
   return all.slice().sort((x, y) => at(x) - at(y));
 }
 
 /**
- * The questions' ids in the order a new try shows them, as _quiz_new_order (2026120506) makes it: when the quiz
- * shuffles, each question draws a number, and a passage's questions take the highest of theirs and go together; then
- * by the place of a group's first question, then by place. A question under no passage is a group of its own, so a
- * quiz with no passage shuffles as it always did. Demo Mode starts its tries by it.
+ * The questions' ids in the order a new try shows them, as _quiz_new_order (2026120805) makes it: when the quiz
+ * shuffles, each block (a passage's questions, or a question under none) draws one number, so a passage is as likely
+ * to come first as a single question; the blocks go by their draws, then by the place of their first question, and a
+ * passage's questions stay together in their order. A quiz with no passage shuffles as it always did. Demo Mode
+ * starts its tries by it.
  * @param {{ id: string, passage_id?: string | null }[]} qs the questions, in the teacher's order
  * @param {boolean} shuffle @param {() => number} [rand]
  * @returns {string[]}
  */
 function quizNewQuestionOrder(qs, shuffle, rand) {
-  const draw = qs.map(() => (shuffle ? (rand || Math.random)() : 0));
   const group = (/** @type {number} */ i) => qs[i].passage_id || qs[i].id;
   /** @type {Record<string, number>} */
-  const top = {};
+  const draw = {};
   /** @type {Record<string, number>} */
   const first = {};
   qs.forEach((_, i) => {
     const g = group(i);
-    top[g] = g in top ? Math.max(top[g], draw[i]) : draw[i];
-    if (!(g in first)) first[g] = i;
+    if (g in first) return;
+    first[g] = i;
+    draw[g] = shuffle ? (rand || Math.random)() : 0;
   });
   const at = qs.map((_, i) => i);
-  at.sort((a, b) => top[group(a)] - top[group(b)] || first[group(a)] - first[group(b)] || a - b);
+  at.sort((a, b) => draw[group(a)] - draw[group(b)] || first[group(a)] - first[group(b)] || a - b);
   return at.map(i => qs[i].id);
 }
 
 /**
  * The questions as a try shows them: each passage's questions together, where the first of them is, the rest in the
  * order given. A try's order already keeps them so (quizNewQuestionOrder), and then nothing moves; a question added
- * under a passage after the try started, which _quiz_questions lists last, comes under its passage.
+ * under a passage after the try started comes under its passage, as _quiz_questions lists it since 2026120805 (it
+ * listed it last before).
  * @template {{ passage?: { id: string } | null }} Q
  * @param {Q[]} list @returns {Q[]}
  */

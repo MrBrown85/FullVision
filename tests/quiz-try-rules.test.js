@@ -172,4 +172,53 @@ describe('an item added during a try takes a fair place', () => {
     expect(new Set([0, 1, 2, 3, 4, 5, 6, 7].map(n => R.itemOrder(steps, [], 'w' + n)[0])).size).toBeGreaterThan(1);
     expect(R.itemOrder(['s1', 's2', 's3'], ['gone', 's3', 's3', 's2', 's1'], 'x')).toEqual(['s3', 's2', 's1']);
   });
+
+  it('an ordering question the try names none of never shows in the right order: mixed again by the next seed (2026120805)', () => {
+    const c = ids => ids.map(id => ({ id, text: id }));
+    for (const n of [2, 3, 5]) {
+      const ids = Array.from({ length: n }, (_, i) => 'o' + i);
+      const q = { id: 'q', kind: 'order', choices: c(ids) };
+      let again = 0;
+      for (let k = 0; k < 400; k++) {
+        const seed = 'seed-' + n + '-' + k;
+        const got = globalThis.quizTryChoices(q, { seed }).map(x => x.id);
+        expect(got.join(), seed).not.toBe(ids.join());
+        expect([...got].sort()).toEqual(ids);
+        let want = R.itemOrder(ids, [], seed);
+        if (want.join() === ids.join()) {
+          again++;
+          for (let m = 1; m <= 11 && want.join() === ids.join(); m++) want = R.itemOrder(ids, [], seed + '#' + m);
+        }
+        expect(got, seed).toEqual(want);
+      }
+      if (n < 5) expect(again, n + ' items').toBeGreaterThan(0);
+    }
+    // Three items: each of the five other orders about as often (a move by one made one of them twice as likely).
+    const ids = ['o0', 'o1', 'o2'];
+    /** @type {Record<string, number>} */
+    const seen = {};
+    for (let k = 0; k < 6000; k++) {
+      const got = globalThis
+        .quizTryChoices({ id: 'q', kind: 'order', choices: c(ids) }, { seed: 'd' + k })
+        .map(x => x.id);
+      seen[got.join()] = (seen[got.join()] || 0) + 1;
+    }
+    expect(Object.keys(seen).sort()).toEqual(['o0,o2,o1', 'o1,o0,o2', 'o1,o2,o0', 'o2,o0,o1', 'o2,o1,o0']);
+    for (const v of Object.values(seen)) {
+      expect(v).toBeGreaterThan(1050);
+      expect(v).toBeLessThan(1350);
+    }
+    // Two items always start the wrong way round.
+    expect(
+      globalThis.quizTryChoices({ id: 'q', kind: 'order', choices: c(['a', 'b']) }, { seed: 's' }).map(x => x.id),
+    ).toEqual(['b', 'a']);
+    // A try that names the items keeps its order, the right one included; a matching question is not moved.
+    const named = { seed: 's', choices: { q: ['o0', 'o1', 'o2'] } };
+    expect(
+      globalThis.quizTryChoices({ id: 'q', kind: 'order', choices: c(['o0', 'o1', 'o2']) }, named).map(x => x.id),
+    ).toEqual(['o0', 'o1', 'o2']);
+    const m = ['m0', 'm1'];
+    const seed = Array.from({ length: 50 }, (_, k) => 'm' + k).find(x => R.itemOrder(m, [], x).join() === m.join());
+    expect(globalThis.quizTryChoices({ id: 'q', kind: 'match', choices: c(m) }, { seed }).map(x => x.id)).toEqual(m);
+  });
 });

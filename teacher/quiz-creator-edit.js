@@ -341,7 +341,7 @@ var QuizCreatorEdit = (function () {
                     .join('') +
                   '</ul>'
                 : '<div class="qz-pv-line"><div class="qz-pv-box"></div>' +
-                  (q.kind === 'number' && quizTrim(q.unit)
+                  (q.kind === 'number' && quizTrim(q.unit) && !q.unitReq // Unit Required: the student types it
                     ? '<span class="qz-pv-unit">' + esc(quizTrim(q.unit)) + '</span>'
                     : '') +
                   '</div>';

@@ -39,21 +39,29 @@ describe('a try’s order, as _quiz_new_order makes it', () => {
     expect(quizNewQuestionOrder(apart, false)).toEqual(['b', 'c', 'a']);
   });
 
-  it('shuffled: each passage’s questions together and in their order, the group placed by the highest draw', () => {
-    // a .5, b .1, c .9 (P1 takes .9), d .3, e .7, f .2 (P2 takes .7).
-    expect(quizNewQuestionOrder(QS, true, draws([0.5, 0.1, 0.9, 0.3, 0.7, 0.2]))).toEqual([
-      'd',
-      'a',
-      'e',
-      'f',
-      'b',
-      'c',
-    ]);
+  it('shuffled: each passage’s questions together and in their order, the block placed by its one draw', () => {
+    // One draw a block, in the order the blocks are first met: a .5, P1 .1, d .3, P2 .7.
+    expect(quizNewQuestionOrder(QS, true, draws([0.5, 0.1, 0.3, 0.7]))).toEqual(['b', 'c', 'd', 'a', 'e', 'f']);
     for (let n = 0; n < 200; n++) {
       const out = quizNewQuestionOrder(QS, true);
       expect(out.indexOf('c') - out.indexOf('b')).toBe(1);
       expect(out.indexOf('f') - out.indexOf('e')).toBe(1);
       expect(out.slice().sort()).toEqual(['a', 'b', 'c', 'd', 'e', 'f']);
+    }
+  });
+
+  it('shuffled: a passage of four is as likely to come first as a single question, not pushed late (2026120805)', () => {
+    const qs = [{ id: 's1' }, ...['p1', 'p2', 'p3', 'p4'].map(id => ({ id, passage_id: P1 })), { id: 's2' }];
+    qs.push({ id: 's3' }, { id: 's4' });
+    let seed = 11;
+    const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const firsts = { s1: 0, p1: 0, s2: 0, s3: 0, s4: 0 };
+    for (let n = 0; n < 5000; n++)
+      firsts[/** @type {keyof typeof firsts} */ (quizNewQuestionOrder(qs, true, rand)[0])]++;
+    // Five blocks: each first about 1 time in 5. Taking the highest of four draws, the passage was first 1 in 70.
+    for (const v of Object.values(firsts)) {
+      expect(v).toBeGreaterThan(800);
+      expect(v).toBeLessThan(1200);
     }
   });
 
@@ -66,9 +74,12 @@ describe('a try’s order, as _quiz_new_order makes it', () => {
     const p = { id: P1, title: 'T', text: 'x' };
     const listed = [{ id: 'a' }, { id: 'b', passage: p }, { id: 'c', passage: p }, { id: 'd' }];
     expect(quizKeepPassages(listed)).toEqual(listed);
-    // _quiz_questions lists a question added since the try started last.
+    // A question added since the try started: before 2026120805 _quiz_questions listed it last; it lists it under
+    // its passage now, and the page shows either list the same way.
     const added = [listed[0], listed[1], listed[2], listed[3], { id: 'e', passage: p }];
     expect(quizKeepPassages(added).map(x => x.id)).toEqual(['a', 'b', 'c', 'e', 'd']);
+    const server = [listed[0], listed[1], listed[2], added[4], listed[3]];
+    expect(quizKeepPassages(server)).toEqual(server);
     const none = [{ id: 'x' }, { id: 'y' }];
     expect(quizKeepPassages(none)).toEqual(none);
   });

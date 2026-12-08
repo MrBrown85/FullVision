@@ -1733,6 +1733,16 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     expect(pv.querySelectorAll('button, input')).toHaveLength(0);
   });
 
+  it('Preview as a Student with Unit Required: the box with no unit, which the student types (2026120805)', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    expect(pv.querySelector('.qz-pv-line .qz-pv-box')).not.toBeNull();
+    expect(pv.querySelector('.qz-pv-unit')).toBeNull();
+  });
+
   it('no grey helper text, Title Case labels, and the Missing Unit choices as drawn', async () => {
     const k = await unitQuiz();
     click(edit(k).querySelector('[data-qc="unitReq"]'));

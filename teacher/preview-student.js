@@ -213,7 +213,7 @@ window.PreviewStudent = (function () {
           multiple: !!q.multiple,
           // A new try's order: a matching's matches and an ordering's items mixed as a try mixes them, the rest as set.
           choices: quizTryChoices(q, { seed: 'preview' + aid })?.map(c => ({ id: c.id, text: c.text })) ?? null,
-          body: q.body || null,
+          body: quizStudentBody(q), // as the student is sent it: no unit with Unit Required
           passage: quizPassageOf(held, q),
         };
       }),
@@ -295,7 +295,7 @@ window.PreviewStudent = (function () {
           points: qu.points,
           multiple: !!qu.multiple,
           choices: choices,
-          body: qu.body || null,
+          body: quizStudentBody(qu),
           passage: quizPassageOf(held, qu),
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
