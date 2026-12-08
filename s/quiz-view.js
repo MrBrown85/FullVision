@@ -425,7 +425,9 @@ var StudentQuizView = (function () {
               '</button>'
             : '') +
           (b.questions.length
-            ? '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2" id="sp-quiz-returned">Your Answers</h2><ol class="sp-quiz-answers sp-quiz-ras">' +
+            ? '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2" id="sp-quiz-returned">Your Answers</h2>' +
+              (window.StudentQuizLater ? window.StudentQuizLater.held(b) : '') + // the answers wait (Writes Later)
+              '<ol class="sp-quiz-answers sp-quiz-ras">' +
               StudentQuizPassage.group(b.questions, returnedAnswerHtml, 'li') +
               '</ol></section>'
             : '')) +

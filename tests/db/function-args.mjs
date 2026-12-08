@@ -170,6 +170,8 @@ export const VALUES = {
   set_quiz_accepted: { p_answer: "'true'::jsonb", p_accept: 'true' },
   // Quiz types (2026120506). The seed's Text question has no levels, so level_quiz_answer is refused (not_level).
   level_quiz_answer: { p_level: '2' },
+  // Writes Later (2026120801): a day for one student.
+  set_quiz_write_later: { p_write_on: 'current_date + 1' },
   update_course: { p_patch: { name: 'rls test' } },
   update_assessment: { p_patch: { title: 'rls test' } },
   update_enrollment: { p_patch: { is_flagged: true } },

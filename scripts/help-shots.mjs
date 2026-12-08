@@ -113,6 +113,12 @@ try {
         viewport: { width: Number(shot.width) || 1440, height: Number(shot.height) || 900 },
         deviceScaleFactor: 2,
       });
+      // flags: build flags (shared/build-flags.js) to turn on for this picture, for work still behind one.
+      const flags = [].concat(shot.flags || []);
+      if (flags.length)
+        await context.addInitScript(names => {
+          for (const n of names) localStorage.setItem('fv-build-' + n, '1');
+        }, flags);
       const page = await context.newPage();
       page.on('dialog', d => d.accept());
       try {

@@ -8,6 +8,7 @@
  * each keeps what the teacher gave it.
  */
 import { test, expect } from '@playwright/test';
+import { dropSampleQuizzes } from './demo-quizzes.js';
 
 test.use({ viewport: { width: 1366, height: 900 } });
 
@@ -39,6 +40,9 @@ async function openDemo(page) {
     work.course.send_work = true;
     saveDemoStudentWork(cid, work);
   });
+  // The work pieces: a quiz's card lists the whole class By Student whatever Show says (its own board), and the
+  // quizCard switch puts the sample quizzes under To Grade. e2e/quiz-card*.spec.js hold the quiz's card.
+  await dropSampleQuizzes(page);
   await page.goto('/assignments');
   await expect(page.locator('.atb-show')).toBeVisible();
   // Per assessment, the students each mode counts, as GraderWork counts them on this page.

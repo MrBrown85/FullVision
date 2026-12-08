@@ -370,8 +370,10 @@ for (const wide of [false, true])
     await demo(page);
     if (wide) await page.addStyleTag({ content: WIDE });
     const before = await layout(page);
-    // A real click on the bar the review named: Plate Boundaries Explainer.
-    await page.locator('.acal-bar', { hasText: 'Plate Boundaries Explainer' }).first().click();
+    // A real click on the bar the review named, Plate Boundaries Explainer, where it is drawn: the sample quizzes the
+    // quizCard switch adds can fold it into + N More at 640 tall, and then the first bar drawn is clicked.
+    const named = page.locator('.acal-bar:visible', { hasText: 'Plate Boundaries Explainer' });
+    await ((await named.count()) ? named.first() : page.locator('.acal-bar:visible').first()).click();
     await expect(page.locator('.acal-selbar')).toBeVisible();
     expect(await layout(page)).toEqual(before);
     await page.keyboard.press('Escape');

@@ -187,6 +187,7 @@ window.PreviewStudent = (function () {
       if (p.kind !== 'due' && p.kind !== 'missing') return;
       var held = getQuiz(cid, p.id);
       if (held && held.quiz && (held.questions || []).length) p.quiz = true;
+      if (p.quiz && window.StudentQuizLater) window.StudentQuizLater.mark(p, quizLaterItem(cid, p.id, sid)); // Writes Later
     });
   }
 
@@ -309,7 +310,7 @@ window.PreviewStudent = (function () {
         return item;
       });
     }
-    return StudentQuizModel.resultFrom(out);
+    return StudentQuizModel.resultFrom(quizLaterHold(cid, aid, sid, out)); // the answers wait (Writes Later)
   }
 
   function _quizCtx(view, quiz) {

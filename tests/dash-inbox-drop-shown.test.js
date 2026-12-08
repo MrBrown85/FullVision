@@ -12,6 +12,7 @@ import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { dropSampleQuizzes } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LIGHT = 'sci8a21';
@@ -78,6 +79,7 @@ beforeEach(() => {
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
   seedIfNeeded();
+  dropSampleQuizzes('sci8');
   sendWorkOn();
 });
 afterEach(() => {
@@ -122,6 +124,7 @@ describe('the piece shown is the piece used', () => {
     Object.keys(COURSES).forEach(cid => _clearCourseLocalState(cid));
     localStorage.clear();
     seedIfNeeded();
+    dropSampleQuizzes('sci8');
     sendWorkOn();
   });
 

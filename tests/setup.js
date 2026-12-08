@@ -311,6 +311,8 @@ load('shared/data-demo.js');
 load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
 load('shared/overwrite-count.js');
+// One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
+load('shared/quiz-try-rules.js');
 load('shared/calc.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
@@ -405,8 +407,7 @@ load('shared/questionnaire-templates.js');
 load('shared/questionnaires.js');
 load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
-// One trim rule for typed answers, and an added item's place in a try (migration 2026120702).
-load('shared/quiz-try-rules.js');
+// Fill in the Blanks: its answer read one way (shared), and the student page's blanks.
 load('shared/quiz-blanks.js');
 load('s/quiz-blanks.js');
 load('shared/quiz-match.js');
@@ -421,6 +422,7 @@ load('shared/data-quiz-passages.js');
 load('shared/data-quizzes.js');
 load('shared/data-quiz-tries.js');
 load('shared/data-quiz-overrides.js');
+load('shared/data-quiz-later.js');
 load('teacher/quiz-card-draw.js');
 load('teacher/quiz-creator.js');
 load('teacher/quiz-creator-keys.js');
@@ -442,6 +444,7 @@ load('teacher/quiz-card-grade-draw.js');
 load('teacher/quiz-card-kit.js');
 load('teacher/quiz-card-grade-answers.js');
 load('teacher/quiz-card-grade.js');
+load('teacher/quiz-card-later.js');
 load('teacher/quiz-card-groups.js');
 load('teacher/quiz-card-override.js');
 load('teacher/quiz-card-question-draw.js');

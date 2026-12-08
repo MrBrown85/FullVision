@@ -16,6 +16,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
+import { phoneReadsNoQuiz } from './helpers/phone-no-quiz.js';
 import { answerDemoGroups } from './helpers/demo-groups-answered.js';
 
 const CID = 'sci8';
@@ -76,6 +77,7 @@ function grading(opts) {
   return stack();
 }
 
+phoneReadsNoQuiz();
 beforeAll(() => {
   wasDemo = window.isDemoMode;
   runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
