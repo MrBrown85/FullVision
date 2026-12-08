@@ -435,8 +435,21 @@
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
+  /* The chip gives way, not the buttons beside it: in a tight bar its words end in an ellipsis (the whole line is its
+     title) and Confirm keeps one line. */
+  min-width: 0;
+  overflow: hidden;
+  flex: 0 1 auto;
+}
+.quiz-grade-wait > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quiz-grade-bar-end:has(.quiz-grade-wait) > :not(.quiz-grade-wait) {
+  flex-shrink: 0;
 }
 .quiz-grade-wait .quiz-grade-icon {
+  flex: none;
   width: 12px;
   height: 12px;
 }

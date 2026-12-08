@@ -82,7 +82,8 @@ window.QuizCardLater = (function () {
       .map((/** @type {any} */ x) => x.first);
     if (!who.length) return '';
     const names = who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : who[0];
-    return '<span class="quiz-grade-wait">' + CLOCK + esc('Answers Wait for ' + names) + '</span>';
+    const words = esc('Answers Wait for ' + names);
+    return '<span class="quiz-grade-wait" title="' + words + '">' + CLOCK + '<span>' + words + '</span></span>';
   }
 
   /* ── Acting ────────────────────────────────────────────────── */

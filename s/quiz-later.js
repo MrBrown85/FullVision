@@ -59,5 +59,23 @@ window.StudentQuizLater = (function () {
     );
   }
 
-  return { mark: mark, opensWords: opensWords, held: held };
+  /** Demo Mode's sample given back while a classmate still writes it: as quiz_result answers then, wait and each question
+   * with the student's own answer alone. @param {any} out the returned view @param {boolean} wait */
+  function demo(out, wait) {
+    if (!wait || !out.questions) return out;
+    var keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
+    return Object.assign({}, out, {
+      wait: true,
+      questions: out.questions.map(function (/** @type {any} */ q) {
+        /** @type {Record<string, any>} */
+        var one = {};
+        keep.forEach(function (k) {
+          one[k] = q[k];
+        });
+        return one;
+      }),
+    });
+  }
+
+  return { mark: mark, opensWords: opensWords, held: held, demo: demo };
 })();

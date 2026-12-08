@@ -327,7 +327,7 @@
      class's other returned grades are: Cece's try with these answers, marked as below, 6 of 10, Developing. Nothing here
      works out a grade (right and wrong are decided in calc.js, which the student page never names for a quiz). The try keeps
      the order the student's own last sent try was shown in. Kept on the device with the rest of the sample's progress.
-     @param {{ shows?: string, addTotal?: boolean }} [opts] */
+     @param {{ shows?: string, addTotal?: boolean, wait?: boolean }} [opts] */
   var DEMO_TRY = {
     answers: {
       dq1: ['dq1-a'],
@@ -376,6 +376,7 @@
       marked: demoMarked(o.out),
       counted_try: counted.number,
       at: new Date().toISOString(),
+      wait: o.wait === true, // a classmate still writes it (Writes Later)
     };
     demoKeep();
     return true;
@@ -417,7 +418,7 @@
       }
       return item;
     });
-    return out;
+    return w.StudentQuizLater ? w.StudentQuizLater.demo(out, r.wait) : out;
   }
   /** @param {any} map @param {string} key */
   function has(map, key) {
