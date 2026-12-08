@@ -41,7 +41,7 @@ window.QuizCardQuestionDraw = (function () {
             ? 'Dropped'
             : x.full
               ? 'Full Points'
-              : x.wait
+              : x.wait || x.level
                 ? ''
                 : x.done
                   ? x.right + ' / ' + x.done
@@ -152,19 +152,24 @@ window.QuizCardQuestionDraw = (function () {
     const max = Number(q.points) || 0;
     const key = x.attempt + '|' + q.id;
     const open = !!z.opened[key] || !!(x.v && x.v.note);
+    const lv = quizByLevel(q);
     return (
       '<li class="qq-colrow' +
       (r.e == null ? ' quiz-grade-ask' : '') +
       '" data-sids="' +
       esc(x.s.sid) +
       '">' +
-      _mark(r, max) +
+      (lv && !r.out ? G.QuizCardLevel.mark(x.r) : _mark(r, max)) +
       '<button type="button" class="qq-who" data-qq="student" data-sid="' +
       esc(x.s.sid) +
       '">' +
       esc(x.s.name) +
       '</button>' +
-      _pts(_attrs(q.id, r.id), r.e, max, 'Points for ' + x.s.name, z.at + 1) +
+      (lv
+        ? x.a && !r.out
+          ? G.QuizCardLevel.pick(x.attempt, q, x.a, 'Level for ' + x.s.name + ' on Question ' + (z.at + 1))
+          : ''
+        : _pts(_attrs(q.id, r.id), r.e, max, 'Points for ' + x.s.name, z.at + 1)) +
       '<div class="quiz-yours">' +
       esc(r.text) +
       (r.accept ? ' ' + G.QuizCardQuestionOpen.accept(q, r) : '') +
@@ -189,7 +194,7 @@ window.QuizCardQuestionDraw = (function () {
   /** The bar over the answers: how many of those assessed are right. @param {any} z */
   function _meter(z) {
     const l = z.layout;
-    return z.q.for_everyone
+    return z.q.for_everyone || quizByLevel(z.q)
       ? ''
       : l.done
         ? '<div class="qq-meter"><span class="quiz-track" role="img" aria-label="' +
@@ -219,7 +224,7 @@ window.QuizCardQuestionDraw = (function () {
       );
     return (
       '<div class="qq-acts">' +
-      _btn('quiz-grade-btn is-quiet', 'data-qq="full"', 'check', 'Give Everyone Full Points') +
+      (quizByLevel(q) ? '' : _btn('quiz-grade-btn is-quiet', 'data-qq="full"', 'check', 'Give Everyone Full Points')) +
       _btn('quiz-grade-btn is-quiet', 'data-qq="drop"', 'drop', 'Drop This Question') +
       '</div>'
     );

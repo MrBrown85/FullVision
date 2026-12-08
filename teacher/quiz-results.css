@@ -487,3 +487,47 @@ table.quiz-rt tr.is-selected > * {
     background-color 150ms ease,
     border-color 150ms ease;
 }
+
+/* Text Assessed by Level (slice T8): a level-assessed answer's mark is a dot in its level's colour, named by it, and
+   its level a chip where points would be. */
+.quiz-mk.is-level {
+  background: var(--text-3);
+}
+.quiz-mk.is-level.l1 {
+  background: var(--score-1);
+}
+.quiz-mk.is-level.l2 {
+  background: var(--score-2);
+}
+.quiz-mk.is-level.l3 {
+  background: var(--score-3);
+}
+.quiz-mk.is-level.l4 {
+  background: var(--score-4);
+}
+.quiz-lv {
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.quiz-lv.l1 {
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+.quiz-lv.l2 {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.quiz-lv.l3 {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+.quiz-lv.l4 {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}

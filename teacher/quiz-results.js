@@ -513,6 +513,7 @@ var QuizResults = (function () {
       partly: ['is-partly', '½', 'Partly Right'],
       waiting: ['is-waiting', '?', 'Not Assessed Yet'],
     };
+    if (result === 'level') return '<span class="quiz-mk is-level" role="img" aria-label="Given a Level"></span>';
     var x = M[/** @type {'right'} */ (result)] || M.wrong;
     return '<span class="quiz-mk ' + x[0] + '" role="img" aria-label="' + x[2] + '">' + x[1] + '</span>';
   }
@@ -523,6 +524,7 @@ var QuizResults = (function () {
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {any} q @param {any} t @param {any} a @param {string} label */
   function _assessHtml(q, t, a, label) {
+    if (quizByLevel(q)) return G.QuizCardLevel.chip(G.QuizCardLevel.given(a)); // given in the quiz's card (T8)
     var worth = Number(q.points) || 0;
     var given = a && a.given_points != null ? Number(a.given_points) : null;
     var over = given != null && given > worth;
@@ -686,7 +688,9 @@ var QuizResults = (function () {
           esc(
             r.result === 'waiting'
               ? 'To assess'
-              : _pts(r.earned) + ' of ' + _n(Number(q.points) || 0, 'point', 'points'),
+              : r.result === 'level'
+                ? 'By Level'
+                : _pts(r.earned) + ' of ' + _n(Number(q.points) || 0, 'point', 'points'),
           ) +
           '</span></div>' +
           extra +

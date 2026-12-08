@@ -206,6 +206,11 @@ window.QuizCardGroups = (function () {
     });
     const row = (/** @type {any} */ b, /** @type {any} */ extra) =>
       _answerRow(b.k, q, b.who, b.texts, Object.assign({ form: b.form }, extra || {}));
+    // Assessed by level (T8): each student's answer is its own row, as each is given its own level.
+    if (quizByLevel(q)) {
+      out.once = es.map(x => _answerRow('l:' + x.attempt, q, [x], { [wordsOf(q, x.a) || 'No Answer']: 1 }));
+      return out;
+    }
     if (q.kind === 'text') {
       buckets.sort((x, y) => y.who.length - x.who.length);
       out.rows = buckets.filter(b => b.who.length > 1).map(b => row(b, null));

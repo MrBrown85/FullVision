@@ -160,3 +160,17 @@
 .crq-ps svg {
   flex: none;
 }
+
+/* Text Assessed by Level (slice T8): the bar and the counts by level. */
+.crq-bar .is-level.l1 {
+  background: var(--score-1);
+}
+.crq-bar .is-level.l2 {
+  background: var(--score-2);
+}
+.crq-bar .is-level.l3 {
+  background: var(--score-3);
+}
+.crq-bar .is-level.l4 {
+  background: var(--score-4);
+}

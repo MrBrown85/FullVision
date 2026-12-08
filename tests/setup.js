@@ -442,6 +442,7 @@ load('teacher/quiz-results.js');
 load('teacher/quiz-card-line.js');
 load('teacher/quiz-card-grade-draw.js');
 load('teacher/quiz-card-kit.js');
+load('teacher/quiz-card-level.js');
 load('teacher/quiz-card-grade-answers.js');
 load('teacher/quiz-card-grade.js');
 load('teacher/quiz-card-later.js');

@@ -29,11 +29,12 @@ window.ClassResultsQuiz = (function () {
         x.r = G.QuizResults.markPlain(q, tries);
       });
     }
-    const n = { right: 0, partly: 0, wrong: 0, waiting: 0 };
+    const n = { right: 0, partly: 0, wrong: 0, waiting: 0, levels: [0, 0, 0, 0] };
     lay.es.forEach(function (/** @type {any} */ x) {
       const r = /** @type {string} */ (x.r.result);
       if (r === 'out') return;
-      n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
+      if (r === 'level') n.levels[x.r.level - 1]++;
+      else n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
     });
     if (q.kind === 'text') return { n: n, top: null };
     if (q.kind === 'blanks' || q.kind === 'match') return { n: n, top: _partTop(lay.es, q) };
@@ -135,7 +136,9 @@ window.ClassResultsQuiz = (function () {
         partly: t.n.partly,
         wrong: t.n.wrong,
         waiting: t.n.waiting,
-        pct: assessed ? Math.round((100 * t.n.right) / assessed) : null,
+        // Assessed by level (T8): how many were given each level, and no share right.
+        levels: quizByLevel(q) ? t.n.levels : null,
+        pct: assessed && !quizByLevel(q) ? Math.round((100 * t.n.right) / assessed) : null,
         top: t.top,
       };
     });
@@ -173,12 +176,10 @@ window.ClassResultsQuiz = (function () {
       under +
       r.prompt +
       (r.full ? '. Full Points for everyone. ' : '. ') +
-      r.right +
-      ' Right, ' +
-      r.partly +
-      ' Partly Right, ' +
-      r.wrong +
-      ' Not Right' +
+      (r.levels
+        ? r.levels.map((/** @type {number} */ c, /** @type {number} */ i) => c + ' ' + PROF_LABELS[i + 1]).join(', ') +
+          (r.wrong ? ', ' + r.wrong + ' No Answer' : '')
+        : r.right + ' Right, ' + r.partly + ' Partly Right, ' + r.wrong + ' Not Right') +
       (r.waiting ? ', ' + r.waiting + ' to Assess' : '') +
       (r.pct != null ? ', ' + r.pct + '% right' : '') +
       (top ? '. ' + top : '') +
@@ -192,6 +193,14 @@ window.ClassResultsQuiz = (function () {
     const seg = function (/** @type {string} */ cls, /** @type {number} */ n) {
       return n ? '<i class="' + cls + '" style="flex:' + n + '"></i>' : '';
     };
+    if (r.levels)
+      return (
+        '<span class="crq-bar" aria-hidden="true">' +
+        r.levels.map((/** @type {number} */ c, /** @type {number} */ i) => seg('is-level l' + (i + 1), c)).join('') +
+        seg('is-wrong', r.wrong) +
+        seg('is-waiting', r.waiting) +
+        '</span>'
+      );
     return (
       '<span class="crq-bar" aria-hidden="true">' +
       seg('is-right', r.right) +
@@ -230,9 +239,15 @@ window.ClassResultsQuiz = (function () {
         ? '<span class="crq-off">Dropped</span>'
         : _bar(r) +
           '<span class="crq-nums" aria-hidden="true">' +
-          _count('is-right', '✓', r.right, 'Right') +
-          _count('is-partly', '½', r.partly, 'Partly Right') +
-          _count('is-wrong', '✗', r.wrong, 'Not Right') +
+          (r.levels
+            ? r.levels
+                .map((/** @type {number} */ c, /** @type {number} */ i) =>
+                  _count('is-level l' + (i + 1), '', c, PROF_LABELS[i + 1]),
+                )
+                .join('')
+            : _count('is-right', '✓', r.right, 'Right') +
+              _count('is-partly', '½', r.partly, 'Partly Right') +
+              _count('is-wrong', '✗', r.wrong, 'Not Right')) +
           (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
           '</span><span class="crq-pct" aria-hidden="true">' +
           (r.pct != null ? r.pct + '%' : '–') +

@@ -39,6 +39,7 @@ window.QuizCardQuestion = (function () {
         wait: q.for_everyone === 'dropped' ? 0 : es.filter((/** @type {any} */ x) => x.r.result === 'waiting').length,
         done: done.length,
         right: done.filter((/** @type {any} */ x) => x.r.result === 'right').length,
+        level: quizByLevel(q),
       };
     });
     const q = qs[at];

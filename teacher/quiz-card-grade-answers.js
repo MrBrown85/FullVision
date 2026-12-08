@@ -17,7 +17,7 @@ window.QuizCardGradeAnswers = (function () {
   /** Given points by hand: a Text answer, or a Short Answer or a Number With a Unit To Assess or once given them.
    * @param {any} x */
   const _byHand = x =>
-    x.q.kind === 'text' ||
+    (x.q.kind === 'text' && !quizByLevel(x.q)) ||
     ((x.q.kind === 'short' || x.q.kind === 'number') &&
       !!x.a &&
       (x.r.result === 'waiting' || x.a.given_points != null));
@@ -59,6 +59,11 @@ window.QuizCardGradeAnswers = (function () {
   function _marked(v, x) {
     const { q, r } = x;
     if (v.kind === 'mark') return { mark: '', fig: '' };
+    if (quizByLevel(q) && r.result !== 'out')
+      return {
+        mark: G.QuizCardLevel.mark(r),
+        fig: r.result === 'waiting' ? '<span class="quiz-grade-chip">To Assess</span>' : G.QuizCardLevel.chip(r.level),
+      };
     if (r.result === 'out')
       return {
         mark: '<span class="quiz-mk is-waiting" role="img" aria-label="Doesn’t count">–</span>',
@@ -112,7 +117,7 @@ window.QuizCardGradeAnswers = (function () {
     const out = x.r.result === 'out';
     const edit = x.edit ? 'Done' : 'Change Points';
     const change =
-      _byHand(x) || out
+      _byHand(x) || out || quizByLevel(x.q)
         ? ''
         : _btn(
             'quiz-grade-link',
@@ -160,6 +165,9 @@ window.QuizCardGradeAnswers = (function () {
       _said(v, x) +
       (v.kind !== 'mark' && _byHand(x) && a && x.r.result !== 'out' && !(x.review && x.review.reason === 'changed')
         ? _points(v, x)
+        : '') +
+      (v.kind !== 'mark' && quizByLevel(q) && a && x.r.result !== 'out'
+        ? G.QuizCardLevel.pick(v.attempt, q, a, 'Level for Question ' + x.n + ', ' + v.s.name)
         : '') +
       _changed(v, x) +
       _note(v, x) +
