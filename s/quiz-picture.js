@@ -14,14 +14,17 @@
 window.StudentQuizPicture = (function () {
   'use strict';
 
-  /** @param {string} d */
-  const svg = d =>
+  // The board's 16 px line icons, hidden from screen readers.
+  const OPEN =
     '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-    d +
-    '</svg>';
-  const ZOOM = svg('<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/>');
-  const CLOSE = svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>');
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
+  const ICONS = {
+    zoom: OPEN + '<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/></svg>',
+    close: OPEN + '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>',
+    picture:
+      OPEN +
+      '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.25"/><path d="M14.5 11l-4-4-6.5 6.5"/></svg>',
+  };
   const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
   /** pid → what is known of it once asked. @type {Record<string, { url: string, description: string } | null>} */
@@ -92,7 +95,7 @@ window.StudentQuizPicture = (function () {
     const zoom =
       o.zoom === false
         ? ''
-        : `<button type="button" class="sp-quiz-pic-zoom" data-pic-zoom="${pid}" aria-label="View Full Size">${ZOOM}</button>`;
+        : `<button type="button" class="sp-quiz-pic-zoom" data-pic-zoom="${pid}" aria-label="View Full Size">${ICONS.zoom}</button>`;
     return (
       `<figure class="sp-quiz-pic${o.small ? ' is-small' : ''}" data-pic="${pid}"${k ? '' : ' aria-busy="true"'}>` +
       img +
@@ -148,15 +151,32 @@ window.StudentQuizPicture = (function () {
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-modal', 'true');
     box.setAttribute('aria-label', 'Picture, Full Size');
-    // html-safe: fixed words and an icon; the picture's address and words are set as properties below
-    box.innerHTML =
-      `<button type="button" class="sp-quiz-big-close" data-pic-close>${CLOSE}Close</button>` +
-      '<img class="sp-quiz-big-img" alt="">';
+    const shut = document.createElement('button');
+    shut.type = 'button';
+    shut.className = 'sp-quiz-big-close';
+    shut.setAttribute('data-pic-close', '');
+    shut.append(closeIcon(), 'Close');
+    box.append(shut, document.createElement('img'));
     const img = /** @type {HTMLImageElement} */ (box.querySelector('img'));
+    img.className = 'sp-quiz-big-img';
     img.src = k.url;
     img.alt = from ? from.alt : k.description;
     document.body.appendChild(box);
     /** @type {HTMLElement} */ (box.querySelector('[data-pic-close]')).focus();
+  }
+
+  /** Close's icon, made as elements. */
+  function closeIcon() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const icon = document.createElementNS(ns, 'svg');
+    const set = { 'aria-hidden': 'true', focusable: 'false', width: '16', height: '16', viewBox: '0 0 16 16' };
+    Object.entries(set).forEach(([k, v]) => icon.setAttribute(k, v));
+    const path = document.createElementNS(ns, 'path');
+    const line = { d: 'M3.5 3.5l9 9M12.5 3.5l-9 9', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' };
+    Object.entries(line).forEach(([k, v]) => path.setAttribute(k, v));
+    path.setAttribute('stroke-linecap', 'round');
+    icon.appendChild(path);
+    return icon;
   }
 
   function close() {
@@ -219,5 +239,5 @@ window.StudentQuizPicture = (function () {
       .then(null, () => null);
   }
 
-  return { from, setSource, figure, thumb, under, ask, fill, close, known, SAMPLE, demo, fromRoute };
+  return { ICONS, from, setSource, figure, thumb, under, ask, fill, close, known, SAMPLE, demo, fromRoute };
 })();

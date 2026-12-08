@@ -125,15 +125,8 @@ function probeQuizzes(cid) {
   return read.loading;
 }
 
-/* The pictures on a quiz's questions (shared/data-quiz-pictures.js), or a stand-in where that file is not loaded. */
-function _quizPics() {
-  const none = {
-    saved: (/** @type {any[]} */ ...a) => a[3],
-    forget: () => {},
-    copied: (/** @type {any[]} */ ...a) => a[2],
-  };
-  return window.QuizPictures || none;
-}
+// The pictures a quiz names (shared/data-quiz-pictures.js): saveQuiz hands them its payload, to keep and send.
+const _quizPics = () => /** @type {NonNullable<Window['QuizPictures']>} */ (window.QuizPictures);
 
 /* ── Pure helpers ───────────────────────────────────────────────────────── */
 
@@ -787,7 +780,6 @@ var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it again bef
  */
 function saveQuiz(cid, aid, payload, tagIds) {
   if (!cid || !aid) return { ok: false };
-  // The pictures it names are kept and sent after it (shared/data-quiz-pictures.js).
   if (_quizOnDevice(cid)) return _quizPics().saved(cid, aid, payload, _quizDemoSave(cid, aid, payload, tagIds || []));
   if (!quizzesOffered(cid)) return { ok: false };
   _quizListen();
@@ -983,8 +975,7 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
           }
           return out;
         });
-        var copy = _quizPics().copied(srcCid, srcAid, quizPassagesCopied(reply, payload));
-        var problem = quizPayloadProblem(copy, tags);
+        var problem = quizPayloadProblem(_quizPics().copied(srcCid, srcAid, quizPassagesCopied(reply, payload)), tags);
         if (problem) {
           console.warn('The quiz was not copied:', problem);
           return { copied: false, unmatched: 0, notOffered: false };

@@ -202,7 +202,7 @@ const QuizPictureStore = (() => {
           return true;
         })
         .then(null, () => false)
-        .then(ok => {
+        .then((/** @type {boolean} */ ok) => {
           delete reading[k];
           return ok;
         });
@@ -273,8 +273,8 @@ const QuizPictureStore = (() => {
     keep(cid, all);
   }
 
-  /* Where a picture is, for one drawn with no class named (Preview as a Student): this device's records, then the
-     quizzes this page has read (signed in). @param {string} pid @param {string} aid @param {string} cid */
+  /** Where a picture is, for one drawn with no class named (Preview as a Student): this device's records, then the
+   * quizzes this page has read (signed in). @param {string} pid @param {string} aid @param {string} cid */
   function whereIs(pid, aid, cid) {
     if (cid || held[pid]) return { cid: cid, aid: aid };
     const key = Object.keys(localStorage).find(k => k.indexOf(KEY) === 0 && load(k.slice(KEY.length))[pid]);

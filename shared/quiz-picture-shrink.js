@@ -19,6 +19,7 @@ const QuizPictureShrink = (() => {
   const KINDS = { jpeg: true, png: true, webp: true, heic: true };
 
   /** Why a picture was refused, in the words the Quiz Creator shows. */
+  /** @type {Record<string, string>} */
   const WORDS = {
     type: 'This file is not a picture. Choose a JPEG, PNG, WebP or HEIC picture.',
     heic: "This picture type can't be opened here. Save it as JPEG or PNG and try again.",

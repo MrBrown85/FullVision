@@ -17,16 +17,8 @@ const QuizCreatorPicture = (() => {
   /** @type {any} */
   let I = {}; // the board's icons
   const ACCEPT = 'image/jpeg,image/png,image/webp,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif';
-  /** @param {string} d */
-  const svg = d =>
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-    d +
-    '</svg>';
-  const PIC = svg(
-    '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.25"/><path d="M14.5 11l-4-4-6.5 6.5"/>',
-  );
-  const X = svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>');
+  const PIC = StudentQuizPicture.ICONS.picture;
+  const X = StudentQuizPicture.ICONS.close;
 
   /** @param {{ api: any, I: any }} o */
   function bind(o) {

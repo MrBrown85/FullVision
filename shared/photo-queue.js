@@ -110,19 +110,19 @@ window.PhotoQueue = (function () {
   var HANDOUT_FILE_PATH =
     /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(html|txt|epub|pdf)$/;
   // A picture on a quiz question in the bucket quiz-pictures (2026120804): <course>/<quiz>/<picture>.<webp|jpg>.
-  var QUIZ_PICTURE_PATH =
+  const QUIZ_PICTURE_PATH =
     /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(webp|jpg)$/;
   var BULLETIN_KEYS = ['course']; // a page's key is the bulletin's own, already a uuid; its file id stays local
   // Where a bulletin's page goes in the bucket bulletin-files: <course>/<bulletin file>/<n>.jpg.
   var BULLETIN_PATH =
     /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([1-9]|1[0-9]|20)\.jpg$/;
-  // The types a handout file (or a PDF's original) is kept and sent as, and nothing else.
+  // The types a handout file (or a PDF's original, or a quiz's WebP picture) is kept and sent as, and nothing else.
   var FILE_TYPES = {
     'text/html': true,
     'text/plain': true,
     'application/epub+zip': true,
     'application/pdf': true,
-    'image/webp': true, // a quiz picture (a JPEG one is kept as every photo is)
+    'image/webp': true,
   };
   // The same test shared/data.js uses (_isUuid) to tell a server id from a local one.
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
