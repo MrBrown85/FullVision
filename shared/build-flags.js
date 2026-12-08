@@ -54,8 +54,10 @@
    Answer only behind it.
 
    quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
-   Stage 3) is off until H3 turns it on: a quiz's card offers Writes Later
-   (H2) only behind it, and behind quizCard.
+   Stage 3) is on since H3, the stage's last slice: a quiz's card offers
+   Writes Later (H2), and the Quiz Creator Corrections (H3), only behind it
+   and behind quizCard, which stays off until G8, so nothing of Stage 3 shows
+   before the card does. Demo Mode's returned sample has Corrections on.
 
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
@@ -82,7 +84,7 @@
     quizCard: false,
     quizCreator2: true,
     quizTypes: false,
-    quizBlocks: false,
+    quizBlocks: true,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */

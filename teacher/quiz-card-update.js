@@ -152,7 +152,7 @@ window.QuizCardUpdate = (function () {
     if (!f.only || !n) return '';
     return (
       '<li class="quiz-grade-only"><span>' +
-      esc(plural(n, 'Changed Student', 'Changed Students')) +
+      esc(G.QuizCardFix.onlyWords(v.m, v.split.changed)) + // N Changed Students, or N Students Sent Fixes
       '</span><button type="button" class="quiz-grade-link" data-qu="all">' +
       G.QuizCardGradeDraw.kit.icons.list +
       'Show All</button></li>'

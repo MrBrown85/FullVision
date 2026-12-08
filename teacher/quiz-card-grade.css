@@ -641,3 +641,39 @@
     transition: background 150ms var(--ease-out);
   }
 }
+
+/* Corrections (quiz slice H3; the board's Corrections artboard): how a student's fix went, beside the answer's points
+   (Half Back, All Back, Fixed, Fix Not Right), and under the answer what it was fixed to and What Went Wrong. The
+   fixed-to words carry the colour of how it went; the chip says it in words. */
+.quiz-grade-fixchip {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: 12px;
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.quiz-grade-fix {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.035);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.quiz-grade-fixans {
+  font-weight: 600;
+}
+.quiz-grade-fixans.is-ok {
+  color: var(--score-3-text);
+}
+.quiz-grade-fixans.is-no {
+  color: var(--score-1-text);
+}

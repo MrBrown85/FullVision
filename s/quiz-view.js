@@ -371,6 +371,7 @@ var StudentQuizView = (function () {
     lines += said
       ? '<p class="sp-quiz-ra-yours">' + esc(mineWords + said) + '</p>'
       : '<p class="sp-quiz-ra-yours">' + esc('You didn’t answer this question.') + '</p>';
+    lines += window.StudentQuizFix ? window.StudentQuizFix.item(q) : ''; // Corrections: Fix It, or the fix sent
     if (q.result !== 'right') {
       var right = q.answer === undefined ? '' : M.describe(q, q.answer);
       if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right Answer: ' + right) + '</p>';
@@ -431,9 +432,11 @@ var StudentQuizView = (function () {
           (b.questions.length
             ? '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2" id="sp-quiz-returned">Your Answers</h2>' +
               (window.StudentQuizLater ? window.StudentQuizLater.held(b) : '') + // the answers wait (Writes Later)
+              (window.StudentQuizFix ? window.StudentQuizFix.lead(b) : '') + // Corrections: what to fix, or sent
               '<ol class="sp-quiz-answers sp-quiz-ras">' +
               b.questions.map(returnedAnswerHtml).join('') +
-              '</ol></section>'
+              '</ol></section>' +
+              (window.StudentQuizFix ? window.StudentQuizFix.foot(b, c) : '')
             : '')) +
       '</div>'
     );

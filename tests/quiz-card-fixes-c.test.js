@@ -79,15 +79,17 @@ describe('Demo Mode’s sample quizzes when the phone turned the student page on
     // The desktop's first load.
     _applyDemoStudentPageAndDrafts();
     const pieces = GraderWork.classWorkCounts(cid).pieces.filter(p => /^sci8-quiz-/.test(p.aid));
+    // Light Review's two: Cece and Marcus sent fixes after it came back (Corrections, H3).
     expect(pieces.map(p => [p.aid, p.tograde])).toEqual([
       [PLANT, 18],
+      [LIGHT, 2],
       ['sci8-quiz-journal-check', 5],
       [WORDS, 6],
     ]);
     [LIGHT, POINTS].forEach(aid => {
       const n = confirmed(aid).length;
       expect(n).toBeGreaterThan(10);
-      expect(GraderWork.workCounts(cid, aid).returned).toBe(n);
+      expect(GraderWork.workCounts(cid, aid).returned).toBe(n - (aid === LIGHT ? 2 : 0));
     });
     // A later load leaves what the visitor did alone.
     const before = JSON.stringify(getScores(cid));

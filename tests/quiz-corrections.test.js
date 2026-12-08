@@ -1,0 +1,327 @@
+/**
+ * Corrections (quiz slice H3; migrations/2026120802_quiz_corrections.sql; docs/decisions/2026-12-08-quiz-corrections.md):
+ *
+ * 1. Quiz Settings: the Corrections row behind quizCard and quizBlocks, Allow Corrections at Half (call 6), Points
+ *    Back, the link to Right and Wrong, and what save_quiz is sent and Demo Mode keeps.
+ * 2. Demo Mode's returned Light and Growth Review with two students' fixes: calc.js's word on each, the card's chips,
+ *    Fixed To and What Went Wrong, the right answer only where the fix was not right, "2 Sent Fixes" on the line and
+ *    "2 Students Sent Fixes" on the filter, and Update and Return naming both. No score moves until it is pressed.
+ * 3. The student's page: quiz-result's corrections read (StudentQuizFix.from), what quiz_result and quiz_fix answer
+ *    where no server is asked (demo, demoSend), the returned view's Fix It, foot and sent state, and Preview as a
+ *    Student the same. The right answers are never in the view before the fixes are sent (call 7).
+ */
+import './setup.js';
+import { readFileSync } from 'fs';
+import { runInThisContext } from 'vm';
+import { parseHTML } from 'linkedom';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
+
+const run = f => runInThisContext(readFileSync(f, 'utf-8'), { filename: f });
+run('shared/offline-queue.js');
+run('s/quiz-model.js');
+run('s/quiz-view.js');
+run('s/quiz-later.js');
+run('s/quiz-fix.js');
+
+const LIGHT = 'sci8-quiz-light-review';
+const ALL = ['quizzes', 'quizCard', 'quizBlocks'];
+
+describe('Quiz Settings: Corrections', () => {
+  let realOn;
+  beforeAll(() => {
+    realOn = BuildFlags.on;
+  });
+  afterAll(() => {
+    BuildFlags.on = realOn;
+  });
+  const S = settings => ({ settings: Object.assign(quizDefaults(), settings), qs: [], tried: false });
+  const U = set => ({ set: set });
+
+  it('a new quiz starts with Corrections off; save_quiz’s payload may carry none, half, all or null', () => {
+    expect(quizDefaults().corrections).toBeNull();
+    const p = Object.assign(quizDefaults(), { updated_at: null, questions: [] });
+    for (const v of [null, 'none', 'half', 'all']) expect(quizPayloadProblem({ ...p, corrections: v }, [])).toBeNull();
+    for (const v of ['some', 'Half', 1, true, ['half']])
+      expect(quizPayloadProblem({ ...p, corrections: v }, [])).toEqual({ message: 'bad_quiz', detail: 'corrections' });
+    // Left out, as a save the app made before this slice: still a quiz save_quiz takes.
+    const old = { ...p };
+    delete old.corrections;
+    expect(quizPayloadProblem(old, [])).toBeNull();
+  });
+
+  it('the row is there only with quizCard and quizBlocks on, named by its Points Back', () => {
+    BuildFlags.on = name => ALL.includes(name);
+    const off = QuizCreatorSide.settings(S({}), U(''));
+    expect(off).toContain('Corrections');
+    expect(off).toMatch(/Corrections<\/span><span class="qz-set-val">Off</);
+    const half = QuizCreatorSide.settings(S({ corrections: 'half', shows: 'right' }), U('fix'));
+    expect(half).toMatch(/qz-set-val">On, Half Points Back</);
+    expect(half).toContain('Allow Corrections');
+    expect(half).toMatch(/role="switch" aria-checked="true" aria-labelledby="qz-l-fixSw"/);
+    expect(half).toContain('aria-label="Points Back"');
+    expect((half.match(/data-qc="back"/g) || []).length).toBe(3);
+    expect(half).toMatch(/aria-checked="true" data-qc="back" data-v="half">Half</);
+    expect(QuizCreatorSide.settings(S({ corrections: 'all' }), U('')).toString()).toContain('On, All Points Back');
+    expect(QuizCreatorSide.settings(S({ corrections: 'none' }), U('')).toString()).toContain('On, No Points Back');
+    for (const missing of ['quizCard', 'quizBlocks']) {
+      BuildFlags.on = name => ALL.includes(name) && name !== missing;
+      expect(QuizCreatorSide.settings(S({ corrections: 'half' }), U('fix'))).not.toContain('Corrections');
+    }
+  });
+
+  it('Allow Corrections turns on at Half and with it Right and Wrong; Right and Wrong off turns it off', () => {
+    const s = Object.assign(quizDefaults(), { shows: 'grade' });
+    QuizCreatorSide.correct(s, 'fixes', '');
+    expect([s.corrections, s.shows]).toEqual(['half', 'right']);
+    QuizCreatorSide.correct(s, 'back', 'all');
+    expect(s.corrections).toBe('all');
+    QuizCreatorSide.correct(s, 'back', 'most');
+    expect(s.corrections).toBe('all');
+    s.shows = QuizCreatorSide.sees(s.shows, 'right');
+    QuizCreatorSide.correct(s, 'sees', 'right');
+    expect([s.corrections, s.shows]).toEqual([null, 'grade']);
+    s.shows = 'answers';
+    QuizCreatorSide.correct(s, 'fixes', '');
+    QuizCreatorSide.correct(s, 'fixes', '');
+    expect([s.corrections, s.shows]).toEqual([null, 'answers']);
+  });
+});
+
+describe('Demo Mode: Light and Growth Review returned, with two students’ fixes', () => {
+  let wasDemo;
+  let realOn;
+  let cid;
+  let stubDocument;
+  let cece;
+  let marcus;
+  beforeAll(() => {
+    stubDocument = globalThis.document;
+    globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
+    globalThis.CSS = { escape: s => String(s) };
+    run('teacher/quiz-card-grade.js');
+    wasDemo = window.isDemoMode;
+    realOn = BuildFlags.on;
+    BuildFlags.on = name => ALL.includes(name) || realOn(name);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date(FROZEN_AT));
+    cid = loadDemoClass({ quizzes: true });
+    _applyDemoStudentPageAndDrafts();
+    cece = getStudents(cid).find(s => s.firstName === 'Cece').id;
+    marcus = getStudents(cid).find(s => s.firstName === 'Marcus').id;
+  });
+  afterAll(() => {
+    globalThis.document = stubDocument;
+    delete globalThis.CSS;
+    vi.useRealTimers();
+    BuildFlags.on = realOn;
+    window.isDemoMode = wasDemo;
+    CURRICULUM_INDEX = null;
+    localStorage.clear();
+    clearProfCache();
+  });
+  const model = () => QuizResults.model(cid, LIGHT);
+  const student = sid => model().students.find(s => s.sid === sid);
+  const keyed = n => QuizCardKit.keyOrder(model())[n - 1].id;
+  const draw = sid => {
+    QuizCardGrade.read(cid, LIGHT);
+    Object.assign(QuizCardGrade.state(LIGHT), { view: 'student', sid: sid });
+    document.body.innerHTML = QuizCardGrade.bodyHtml(
+      cid,
+      getAssessments(cid).find(a => a.id === LIGHT),
+    );
+    return document.querySelector('.quiz-grade');
+  };
+  const answer = (card, n) =>
+    [...card.querySelectorAll('.quiz-grade-answers > .quiz-ans')].find(li =>
+      li.querySelector('.quiz-grade-qtext b').textContent.endsWith(' ' + n),
+    );
+
+  it('Corrections is on at Half, and calc.js says how each fix went', () => {
+    expect(QuizData.get(cid, LIGHT).quiz.corrections).toBe('half');
+    expect(student(cece).sug.counted.fixed).toEqual({ [keyed(7)]: 'back', [keyed(9)]: 'not_right' });
+    expect(student(marcus).sug.counted.fixed).toEqual({ [keyed(1)]: 'back', [keyed(7)]: 'back' });
+    // Question 7 is a 1-point choice: Half gives half a point back, Partly Right.
+    expect(student(cece).sug.counted.questions[keyed(7)]).toEqual({ earned: 0.5, result: 'partly' });
+    expect(student(cece).sug.counted.questions[keyed(9)]).toEqual({ earned: 0, result: 'wrong' });
+    // What was confirmed is unchanged: the two wait to be updated.
+    expect(student(cece).confirmed.marked.questions[keyed(7)]).toEqual({ earned: 0, result: 'wrong' });
+    expect([student(cece).changedSince, student(marcus).changedSince]).toEqual([true, true]);
+  });
+
+  it('the card: Half Back and Fix Not Right, Fixed To in words, What Went Wrong, the right answer only when the fix was not right', () => {
+    const card = draw(cece);
+    const q7 = answer(card, 7);
+    expect(q7.querySelector('.quiz-grade-fixchip').textContent).toBe('Half Back');
+    expect(q7.querySelector('.quiz-grade-qfig').textContent).toBe('0.5 / 1');
+    expect(q7.querySelector('.quiz-grade-fix').textContent).toMatch(/^Fixed To .+/);
+    expect(q7.querySelector('.quiz-grade-fixans.is-ok')).not.toBeNull();
+    expect(q7.querySelector('.quiz-right')).toBeNull();
+    const q9 = answer(card, 9);
+    expect(q9.querySelector('.quiz-grade-fixchip').textContent).toBe('Fix Not Right');
+    expect(q9.querySelector('.quiz-grade-fixans.is-no')).not.toBeNull();
+    expect(q9.querySelector('.quiz-grade-fix').textContent).toContain('What Went Wrong I mixed up the two trays.');
+    expect(q9.querySelector('.quiz-right')).not.toBeNull();
+    // An answer with no fix has neither.
+    expect(answer(card, 1).querySelector('.quiz-grade-fixchip, .quiz-grade-fix')).toBeNull();
+    const m7 = answer(draw(marcus), 7);
+    expect(m7.querySelector('.quiz-grade-fix').textContent).toContain('I only looked at the tray with the most light.');
+  });
+
+  it('the line says 2 Sent Fixes, the filter 2 Students Sent Fixes, and Update and Return names both', () => {
+    const m = model();
+    const plan = QuizCardUpdate.quizPlan(m);
+    expect(plan.changed.sort()).toEqual([cece, marcus].sort());
+    const piece = getAssessments(cid).find(a => a.id === LIGHT);
+    expect(QuizCardLine.html(cid, piece)).toContain('· 2 Sent Fixes');
+    expect(QuizCardFix.onlyWords(m, plan.changed)).toBe('2 Students Sent Fixes');
+    expect(QuizCardFix.lineWords(m, plan.changed)).toBe('2 Sent Fixes');
+    // A changed student who sent no fix reads as Changed.
+    const other = m.students.find(s => s.sug.counted && !Object.keys(s.sug.counted.fixed).length).sid;
+    expect(QuizCardFix.lineWords(m, [cece, other])).toBe('2 Changed');
+    // Update and Return writes both students' markings with their points back; no level of Cece's moves.
+    const tried = id => m.students.find(x => x.sid === id).sug.counted.attempt_id;
+    expect(plan.update.marks.map(x => x.mark.attempt_id).sort()).toEqual([tried(cece), tried(marcus)].sort());
+  });
+
+  it('no score moved: Cece’s levels are what was confirmed and returned', () => {
+    const held = getScores(cid)[cece].filter(e => e.assessmentId === LIGHT);
+    expect(held.length).toBeGreaterThan(0);
+    const cells = student(cece).cells;
+    cells.forEach(c => {
+      if (c.held) expect(held.some(e => Number(e.score) === c.held.level)).toBe(true);
+    });
+  });
+});
+
+describe('the student’s page', () => {
+  const Q = (id, kind, result, extra) => ({
+    id,
+    number: Number(id.slice(1)),
+    kind,
+    prompt: 'Question ' + id,
+    points: 1,
+    multiple: false,
+    choices:
+      kind === 'choice'
+        ? [
+            { id: id + 'a', text: 'Alpha' },
+            { id: id + 'b', text: 'Beta' },
+          ]
+        : null,
+    your_answer: kind === 'choice' ? [id + 'b'] : kind === 'number' ? 3 : false,
+    result,
+    note: null,
+    answer: kind === 'choice' ? [id + 'a'] : kind === 'number' ? 3.5 : true,
+    why: 'Because KEYMARK',
+    accepted: null,
+    ...extra,
+  });
+  const RETURNED = {
+    ok: true,
+    returned: true,
+    shows: 'answers',
+    questions: [
+      Q('q1', 'choice', 'wrong'),
+      Q('q2', 'number', 'wrong'),
+      Q('q3', 'true_false', 'right', { your_answer: true }),
+      Q('q4', 'text', 'wrong', { your_answer: 'Words.' }),
+    ],
+  };
+
+  it('demo: what quiz_result answers with Corrections on: can_fix on the choice and number, no key before the fixes', () => {
+    const r = StudentQuizFix.demo(RETURNED, 'half', []);
+    expect(r.corrections).toEqual({ back: 'half', sent: false });
+    expect(r.questions.map(q => q.can_fix)).toEqual([true, true, false, false]);
+    expect(JSON.stringify(r)).not.toMatch(/KEYMARK|"answer"|"why"|"accepted"/);
+    // Off, grade only, or waiting on a classmate: as it was.
+    expect(StudentQuizFix.demo(RETURNED, null, [])).toBe(RETURNED);
+    const waiting = { ...RETURNED, wait: true };
+    expect(StudentQuizFix.demo(waiting, 'half', [])).toBe(waiting);
+    // Nothing to fix: the key as before.
+    const right = { ...RETURNED, questions: [Q('q3', 'true_false', 'right')] };
+    expect(StudentQuizFix.demo(right, 'all', []).questions[0].answer).toBe(true);
+  });
+
+  it('demoSend: once, only for what can be fixed; then the view has the fixes and the key', () => {
+    const kept = {};
+    const view = StudentQuizFix.demo(RETURNED, 'half', []);
+    expect(StudentQuizFix.demoSend(kept, view, { fixes: [{ question_id: 'q3', answer: false }] })).toEqual({
+      ok: false,
+      error: 'not_fixable',
+    });
+    expect(StudentQuizFix.demoSend(kept, view, { fixes: [] }).ok).toBe(false);
+    const sent = StudentQuizFix.demoSend(kept, view, {
+      fixes: [{ question_id: 'q1', answer: ['q1a'], why: '  Misread it. ' }],
+    });
+    expect(sent.ok).toBe(true);
+    expect(kept.fixes).toEqual([{ question_id: 'q1', answer: ['q1a'], why: 'Misread it.' }]);
+    const after = StudentQuizFix.demo(RETURNED, 'half', kept.fixes);
+    expect(after.corrections.sent).toBe(true);
+    expect(after.questions[0].fix).toEqual({ answer: ['q1a'], why: 'Misread it.' });
+    expect(after.questions[0].answer).toEqual(['q1a']);
+    expect(after.questions.every(q => !q.can_fix)).toBe(true);
+    // Again: answers as the first did and keeps the first fixes.
+    expect(StudentQuizFix.demoSend(kept, after, { fixes: [{ question_id: 'q2', answer: 3.5 }] })).toEqual(sent);
+    expect(kept.fixes.length).toBe(1);
+  });
+
+  it('the returned view before the fixes: the lead, Fix It and What Went Wrong, the count and Send Fixes with its icon', () => {
+    const b = StudentQuizModel.resultFrom(StudentQuizFix.demo(RETURNED, 'half', []));
+    expect(b.corrections).toEqual({ back: 'half', sent: false });
+    expect(b.questions.map(q => !!q.canFix)).toEqual([true, true, false, false]);
+    const html = StudentQuizView.html({ mode: 'returned', title: 'Plant Check', back: b });
+    const doc = parseHTML('<!DOCTYPE html><html><body>' + html + '</body></html>').document;
+    expect(doc.querySelector('.sp-quiz-fix-lead').textContent).toBe(
+      'Fix the 2 you got wrong and say what went wrong. A right fix earns half the points back.',
+    );
+    expect(doc.querySelectorAll('.sp-quiz-fix').length).toBe(2);
+    expect(doc.querySelector('[data-fix-box="q1"] [role="radiogroup"]').getAttribute('aria-labelledby')).toBe('fx-q1');
+    expect(doc.querySelectorAll('[data-fix-box="q1"] [data-act="quiz-fix-pick"]').length).toBe(2);
+    expect(doc.querySelector('[data-fix-box="q2"] input[data-fix-q="q2"]').getAttribute('inputmode')).toBe('decimal');
+    expect(doc.querySelector('label[for="fx-q1-why"]').textContent).toBe('What Went Wrong');
+    expect(doc.querySelector('#sp-quiz-fix-count').textContent).toBe('0 of 2 fixed');
+    const send = doc.querySelector('[data-act="quiz-fix-send"]');
+    expect(send.textContent).toBe('Send Fixes');
+    expect(send.hasAttribute('disabled')).toBe(true);
+    expect(send.querySelector('svg')).not.toBeNull();
+    expect(html).not.toMatch(/KEYMARK|Right Answer/);
+    // A fix being written counts and lets Send Fixes go.
+    b.questions[0].fixDraft = { answer: ['q1a'], why: '' };
+    const two = parseHTML('<body>' + StudentQuizFix.foot(b, {}) + '</body>').document;
+    expect(two.querySelector('#sp-quiz-fix-count').textContent).toBe('1 of 2 fixed');
+    expect(two.querySelector('[data-act="quiz-fix-send"]').hasAttribute('disabled')).toBe(false);
+    // Preview as a Student: never sent from there.
+    const p = parseHTML('<body>' + StudentQuizFix.foot(b, { preview: true }) + '</body>').document;
+    expect(p.querySelector('[data-act="quiz-fix-send"]').hasAttribute('disabled')).toBe(true);
+  });
+
+  it('the returned view after the fixes: Fixes sent, each fix and what went wrong, and the right answers', () => {
+    const fixes = [{ question_id: 'q1', answer: ['q1a'], why: 'Misread it.' }];
+    const b = StudentQuizModel.resultFrom(StudentQuizFix.demo(RETURNED, 'all', fixes));
+    const html = StudentQuizView.html({ mode: 'returned', title: 'Plant Check', back: b });
+    const doc = parseHTML('<!DOCTYPE html><html><body>' + html + '</body></html>').document;
+    expect(doc.querySelector('.sp-quiz-fix-lead').textContent).toBe('Fixes sent. The right answers are below.');
+    expect(doc.querySelector('.sp-quiz-fix-sent').textContent).toBe(
+      'Fixes sent. Your teacher checks them before they count.',
+    );
+    expect(doc.querySelectorAll('.sp-quiz-fix').length).toBe(0);
+    expect(doc.querySelector('.sp-quiz-fixed').textContent).toBe('Your fix: AlphaWhat went wrong: Misread it.');
+    expect(doc.querySelector('[data-act="quiz-fix-send"]')).toBeNull();
+    expect(html).toContain('Right Answer: Alpha');
+  });
+
+  it('from: a corrections it does not know, a fix of the wrong shape and a wait are read as nothing', () => {
+    const odd = StudentQuizFix.demo(RETURNED, 'half', []);
+    const b = StudentQuizModel.resultFrom({ ...odd, corrections: { back: 'most', sent: false } });
+    expect(b.corrections).toBeUndefined();
+    const f = StudentQuizModel.resultFrom({
+      ...odd,
+      corrections: { back: 'half', sent: true },
+      questions: odd.questions.map(q => ({ ...q, fix: { answer: { x: 1 }, why: 3 } })),
+    });
+    expect(f.questions.every(q => q.fix === null && !q.canFix)).toBe(true);
+    const w = StudentQuizModel.resultFrom({ ...odd, wait: true });
+    expect(w.corrections).toBeUndefined();
+  });
+});

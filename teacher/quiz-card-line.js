@@ -125,7 +125,7 @@
     const plan = sp ? sp.confirm : G.GraderWork.quizConfirmPlan(cid, a.id, G.QuizResults.confirmRows(m));
     let text = m.sent ? m.sent + ' Answered' : 'No Answers Yet';
     if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';
-    else if (sp && sp.changed.length) text += ' · ' + sp.changed.length + ' Changed';
+    else if (sp && sp.changed.length) text += ' · ' + G.QuizCardFix.lineWords(m, sp.changed); // N Changed, or N Sent Fixes
     if (!plan.cells.length && m.toAssess) text += ' · ' + m.toAssess + ' to Assess';
     return (
       '<button type="button" class="quiz-card-line" data-quiz-line="' +

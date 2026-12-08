@@ -48,6 +48,7 @@ window.QuizCardGrade = (function () {
     const said = {};
     (raw.answers || []).forEach((/** @type {any} */ a) => (by[a.question_id] = a));
     (raw.reviews || []).forEach((/** @type {any} */ r) => (said[r.question_id] = r));
+    const fixes = G.QuizCardFix.byQuestion(raw); // Corrections: the fixes the student sent, and calc.js's word on each
     return G.QuizCardKit.keyOrder(m).map((/** @type {any} */ q, /** @type {number} */ i) => {
       const review = said[q.id] || null;
       const key = raw.attempt_id + '|' + q.id;
@@ -61,6 +62,8 @@ window.QuizCardGrade = (function () {
         noteOpen: !!st.open[key] || !!(review && review.note),
         edit: !!st.edit[key],
         onlyMe: !!st.only[key],
+        fix: fixes[q.id] || null,
+        fixed: (t.fixed || {})[q.id] || '',
       };
     });
   }

@@ -426,6 +426,7 @@ load('teacher/quiz-card-kit.js');
 load('teacher/quiz-card-grade-answers.js');
 load('teacher/quiz-card-grade.js');
 load('teacher/quiz-card-later.js');
+load('teacher/quiz-card-fix.js');
 load('teacher/quiz-card-groups.js');
 load('teacher/quiz-card-override.js');
 load('teacher/quiz-card-question-draw.js');

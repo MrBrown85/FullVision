@@ -2255,6 +2255,7 @@
     'quiz-send': 1,
     'quiz-list': 1,
     'quiz-result': 1,
+    'quiz-fix': 1, // Send Fixes (Corrections, 2026120802; s/quiz-fix.js)
     // Write Your Work (2026112702; s/writing-drafts.js, s/send-writing.js): missing until Dec 1 2026.
     writing: 1,
     'writing-save': 1,

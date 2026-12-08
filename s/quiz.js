@@ -377,6 +377,7 @@
       counted_try: counted.number,
       at: new Date().toISOString(),
       wait: o.wait === true, // a classmate still writes it (Writes Later)
+      corrections: o.corrections || null, // Corrections' Points Back, or off (s/quiz-fix.js)
     };
     demoKeep();
     return true;
@@ -418,7 +419,8 @@
       }
       return item;
     });
-    return w.StudentQuizLater ? w.StudentQuizLater.demo(out, r.wait) : out;
+    var fixed = w.StudentQuizFix ? w.StudentQuizFix.demo(out, r.corrections, r.fixes) : out; // Corrections
+    return w.StudentQuizLater ? w.StudentQuizLater.demo(fixed, r.wait) : fixed;
   }
   /** @param {any} map @param {string} key */
   function has(map, key) {
@@ -455,6 +457,7 @@
       else last.answers[body.question_id] = body.answer;
       return { ok: true, question_id: body.question_id, saved_at: iso };
     }
+    if (route === 'quiz-fix' && w.StudentQuizFix) return w.StudentQuizFix.demoSend(st.returned, demoResult(st), body);
     if (route === 'quiz-send') {
       last.sentAt = iso;
       var left = DEMO_TRIES - st.attempts.length;
@@ -1087,6 +1090,16 @@
   }
 
   SP.quizLetGo = letGo;
+  // Corrections (s/quiz-fix.js): the quiz open, the routes, a redraw, and the returned view asked for again kept.
+  SP.quizHost = {
+    open: () => Q,
+    ask: ask,
+    paint: paint,
+    keep: (/** @type {string} */ aid, /** @type {any} */ got) => {
+      back[aid] = got;
+      if (Q && Q.aid === aid) Q.back = got;
+    },
+  };
 
   function asksBeforeClosing() {
     return on() && !(S && S.demo) && waiting() > 0;

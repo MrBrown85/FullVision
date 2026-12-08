@@ -2,8 +2,10 @@
 /* The Quiz Creator's side column (docs/plans/quiz-board-build-plan.md,
    slice C2; board Creator2): Evidence by Competency as a table, each row a
    button that shows only its questions, and Quiz Settings as rows that open
-   one at a time: Tries, Question Order, Shown on Return and After Due Date.
-   Hold for Other Classes and Corrections come with Stage 3.
+   one at a time: Tries, Question Order, Shown on Return, Corrections and After
+   Due Date. Corrections (H3, behind the quizCard and quizBlocks switches): Allow
+   Corrections, and its Points Back, None, Half or All (Half when turned on, call
+   6 of docs/decisions/2026-12-05-quiz-board-calls.md).
 
    The settings change through the builder's own actions (data-quiz-act set
    and toggle, data-action quizAfterDue, the Last Day's change), so they are
@@ -20,6 +22,7 @@ var QuizCreatorSide = (function () {
   let I = {}; // the creator's icons
 
   const SEES = { grade: 'Grade', right: 'Grade, Right and Wrong', answers: 'Grade, Right and Wrong, Answers' };
+  const BACKS = { none: 'On, No Points Back', half: 'On, Half Points Back', all: 'On, All Points Back' };
   const TRIES = { 1: 'One', 2: 'Two', 0: 'Unlimited' };
 
   /** @param {any} q */
@@ -175,6 +178,36 @@ var QuizCreatorSide = (function () {
     );
   }
 
+  /** Corrections: the switch, and while it is on, Points Back. @param {any} s */
+  // html-safe: fixed labels
+  function _corrections(s) {
+    const back = /** @type {any} */ (BACKS)[s.corrections] ? s.corrections : '';
+    const opts = [
+      ['none', 'None'],
+      ['half', 'Half'],
+      ['all', 'All'],
+    ];
+    return (
+      _switchLine('fixSw', 'Allow Corrections', !!back, 'data-qc="fixes"') +
+      (back
+        ? '<div class="qz-sub"><span class="qz-line-name">Points Back</span><div class="qz-seg" role="radiogroup" ' +
+          'aria-label="Points Back">' +
+          opts
+            .map(
+              ([v, text]) =>
+                `<button type="button" class="qz-seg-btn${v === back ? ' is-on' : ''}" role="radio" ` +
+                `aria-checked="${v === back}" data-qc="back" data-v="${v}">${text}</button>`,
+            )
+            .join('') +
+          '</div></div>'
+        : '')
+    );
+  }
+  /** Corrections waits for the rest of Stage 3: the quiz's card (quizCard) and late writers and corrections (quizBlocks). */
+  function _correctionsOffered() {
+    return BuildFlags.on('quizCard') && BuildFlags.on('quizBlocks');
+  }
+
   /** @param {any} S */
   // html-safe: dates through esc
   function _after(S) {
@@ -252,6 +285,9 @@ var QuizCreatorSide = (function () {
         ].join(''),
       ) +
       _row(U, 'returned', 'Shown on Return', sees + (s.add_total ? ', Total' : ''), () => _shownOnReturn(s)) +
+      (_correctionsOffered()
+        ? _row(U, 'fix', 'Corrections', /** @type {any} */ (BACKS)[s.corrections] || 'Off', () => _corrections(s))
+        : '') +
       (api.due()
         ? _row(U, 'after', 'After Due Date', _afterValue(s), () => _after(S), S.tried && !api.untilOk())
         : '<div class="qz-set"><div class="qz-set-row is-still"><span class="qz-set-text"><span class="qz-set-name">' +
@@ -268,6 +304,16 @@ var QuizCreatorSide = (function () {
     return shows === 'grade' ? 'right' : 'grade';
   }
 
+  /* Corrections need Right and Wrong shown (a student fixes what was Not Right): Allow Corrections on turns it on, and
+     Right and Wrong off turns Corrections off. Points Back is Half when Corrections is turned on (call 6). */
+  /** @param {any} s the settings @param {string} qc fixes (the switch), back (Points Back) or sees @param {string} v */
+  function correct(s, qc, v) {
+    if (qc === 'fixes') s.corrections = s.corrections ? null : 'half';
+    if (qc === 'back' && /** @type {any} */ (BACKS)[v]) s.corrections = v;
+    if (qc === 'sees' && s.shows === 'grade') s.corrections = null;
+    if (s.corrections && s.shows === 'grade') s.shows = 'right';
+  }
+
   return {
     /** @param {any} readers @param {any} icons */
     bind: function (readers, icons) {
@@ -279,5 +325,6 @@ var QuizCreatorSide = (function () {
     shown: shown,
     filterLine: filterLine,
     sees: sees,
+    correct: correct,
   };
 })();
