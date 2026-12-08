@@ -175,6 +175,9 @@ test('Complete/Incomplete: the real buttons, a dashed suggestion, and the C and 
 });
 
 test('the Inbox stack opens the quiz in its card', async ({ page }) => {
+  // Wide enough for every stack: since G8 a quiz's stack never goes ahead of late work, so at 1440 Plant Growth is
+  // behind + N More, after the late Light Refraction Lab (e2e/quiz-g8-fixes.spec.js has the order).
+  await page.setViewportSize({ width: 1920, height: 950 });
   await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });

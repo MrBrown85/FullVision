@@ -54,6 +54,10 @@
    Stage 4) is off until T8 turns it on: the Quiz Creator offers Short
    Answer only behind it.
 
+   quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
+   Stage 3) is off until H3 turns it on: a quiz's card offers Writes Later
+   (H2) only behind it, and behind quizCard.
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -79,6 +83,7 @@
     quizCard: true,
     quizCreator2: true,
     quizTypes: false,
+    quizBlocks: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */

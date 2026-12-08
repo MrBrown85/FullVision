@@ -1186,6 +1186,20 @@ table public.quiz_review (rls on)
   CREATE TRIGGER course_sync_cursor_quiz_review_added_gradebook AFTER INSERT ON public.quiz_review FOR EACH ROW WHEN ((new.reason IS NOT NULL)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
   CREATE TRIGGER course_sync_cursor_quiz_review_gone_gradebook AFTER DELETE ON public.quiz_review FOR EACH ROW WHEN ((old.reason IS NOT NULL)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
   CREATE TRIGGER course_sync_cursor_quiz_review_gradebook AFTER UPDATE OF reason ON public.quiz_review FOR EACH ROW WHEN ((old.reason IS DISTINCT FROM new.reason)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
+table public.quiz_write_later (rls on)
+  assessment_id uuid not null
+  enrollment_id uuid not null
+  course_id uuid not null
+  write_on date not null
+  updated_at timestamp with time zone not null default now()
+  constraint quiz_write_later_assessment_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) ON DELETE CASCADE
+  constraint quiz_write_later_day_check CHECK (((write_on >= '2000-01-01'::date) AND (write_on <= '2100-12-31'::date)))
+  constraint quiz_write_later_enrollment_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) ON DELETE CASCADE
+  constraint quiz_write_later_pkey PRIMARY KEY (assessment_id, enrollment_id)
+  constraint quiz_write_later_quiz_fkey FOREIGN KEY (assessment_id) REFERENCES public.quiz(assessment_id) ON DELETE CASCADE
+  CREATE INDEX quiz_write_later_course_idx ON public.quiz_write_later USING btree (course_id)
+  CREATE INDEX quiz_write_later_enrollment_idx ON public.quiz_write_later USING btree (enrollment_id)
+  CREATE UNIQUE INDEX quiz_write_later_pkey ON public.quiz_write_later USING btree (assessment_id, enrollment_id)
 table public.recording_comments (rls on)
   submission_id uuid not null
   comments jsonb not null default '[]'::jsonb
@@ -2497,6 +2511,7 @@ function public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempote
 function public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) returns jsonb
 function public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) returns jsonb security definer
 function public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) returns jsonb security definer
+function public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) returns jsonb security definer
 function public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) returns boolean
 function public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) returns boolean
@@ -2565,7 +2580,7 @@ function student_submit._original_uploading(p_submission_id uuid) returns jsonb 
 function student_submit._part(p_id uuid) returns jsonb security definer
 function student_submit._quiz_new_order(p_assessment_id uuid) returns jsonb security definer
 function student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) returns jsonb security definer
-function student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid) returns jsonb security definer
+function student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid) returns jsonb security definer
 function student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean) returns jsonb security definer
 function student_submit._rec_grading(p_assessment_id uuid, p_members uuid[], p_submission_id uuid) returns boolean security definer

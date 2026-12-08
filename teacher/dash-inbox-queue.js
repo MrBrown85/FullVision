@@ -13,7 +13,9 @@
      toGrade   the class's To Grade, GraderWork's own
      toReturn  grades waiting to be returned, summed over the returns
      caughtUp  nothing to grade
-     stacks    one per assessment with work to grade, newest work first:
+     stacks    one per assessment with work to grade, newest work first
+               (DashInboxQuiz.order: each by its oldest waiting work; a
+               quiz's stack never ahead of a stack with late work):
                { aid, title, tograde, notin, late, isNew, at,
                  top: { sid, name, file, paper } | null }
      returns   one per assessment with grades not yet returned, empty when
@@ -148,7 +150,7 @@ window.DashInboxQueue = (function () {
     }
 
     (cc.pieces || []).forEach(function (/** @type {any} */ c) {
-      const quiz = DashInboxQuiz.stack(cid, c, titleOf(c.aid));
+      const quiz = DashInboxQuiz.stack(cid, c, titleOf(c.aid), seen);
       if (quiz) out.stacks.push(quiz);
       else if (c.tograde > 0) {
         var subs = (subsByPiece()[c.aid] || []).filter(function (/** @type {any} */ s) {
@@ -191,9 +193,7 @@ window.DashInboxQueue = (function () {
         out.toReturn += c.toreturn;
       }
     });
-    out.stacks.sort(function (/** @type {any} */ x, /** @type {any} */ y) {
-      return _later(x.at, y.at) ? -1 : _later(y.at, x.at) ? 1 : x.title < y.title ? -1 : x.title > y.title ? 1 : 0;
-    });
+    DashInboxQuiz.order(out.stacks); // newest work first, and a quiz never ahead of late work
 
     // Pieces still taking work with someone not in: the one dated last first.
     (cc.pieces || []).forEach(function (/** @type {any} */ c) {

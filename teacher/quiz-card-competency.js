@@ -57,7 +57,8 @@ window.QuizCardCompetency = (function () {
       esc(s.name) +
       '</button></th>';
     if (!s.sug.tries.length || s.locked) {
-      const why = s.status === 'EXC' ? 'Excused' : s.status === 'NS' ? 'Missing' : 'Not Sent';
+      const why =
+        s.status === 'EXC' ? 'Excused' : s.status === 'NS' ? 'Missing' : G.QuizCardLater.word({ m }, s) || 'Not Sent';
       return (
         '<tr class="is-off">' +
         name +
@@ -87,7 +88,7 @@ window.QuizCardCompetency = (function () {
       '<div class="quiz-panel quiz-panel-flush quiz-grade-table"><table class="quiz-rt"><caption class="sr-only">Levels by competency</caption><thead><tr><th scope="col">Student</th>' +
       m.tags.map((/** @type {any} */ t) => '<th scope="col">' + esc(t.name) + '</th>').join('') +
       '<th scope="col">Total</th></tr></thead><tbody>' +
-      m.students.map((/** @type {any} */ s) => _row(m, s)).join('') +
+      v.list.map((/** @type {any} */ s) => _row(m, s)).join('') +
       '</tbody></table></div>'
     );
   }

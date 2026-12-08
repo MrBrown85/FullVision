@@ -143,6 +143,7 @@ load('teacher-mobile/grade-audio-moments.js');
 load('teacher-mobile/grade-audio-comment.js');
 load('teacher-mobile/grade-audio.js');
 load('teacher-mobile/grade-photos.js');
+load('teacher-mobile/grade-quiz.js');
 load('teacher-mobile/add-work.js');
 load('teacher-mobile/markup.js');
 load('teacher-mobile/crit-own.js');
