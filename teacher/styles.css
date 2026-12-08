@@ -1579,6 +1579,12 @@ body.offline-active #app-dock {
   background: linear-gradient(var(--demo-pill-bg), var(--demo-pill-bg)), var(--surface);
   color: var(--demo-pill-text);
 }
+/* Show's counts hold two digits' room, so a count falling from 30 to 4 as a
+   filter narrows the cards moves no control (a quiz class waits on 30 at once).
+   The 0.1em is two digits' letter-spacing in a font that spaces them. */
+.atb-show .atb-badge {
+  min-width: calc(2ch + 0.1em + 10px);
+}
 /* To Grade holds its badge's room when there is nothing to grade. */
 .atb-badge-off {
   visibility: hidden;
