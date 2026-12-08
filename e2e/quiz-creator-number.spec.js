@@ -4,7 +4,7 @@ import { FONTS, useFont } from './wide-font.js';
 
 /* The Quiz Creator's Number With a Unit (Quiz Answers Board, Stage 4, slice T5), behind the quizTypes build switch, in
    Demo Mode's sample quiz Measuring Check: Right Answer, Within and Unit, the chip naming each form Fractions Accepted
-   takes, Unit Required and Missing Unit, a change that moves students' scores named on the Undo bar, and Preview as a
+   takes, Fractions Accepted locked on once answered, Unit Required and Missing Unit, a change that moves students' scores named on the Undo bar, and Preview as a
    Student's unit; the card's To Assess and By Question rows; Preview as Student's box and read-back in the device; and
    that it fits at 1280 and 769 in the page's font and a wide one. The student's side: e2e/quiz-number.spec.js.
    QUIZ_SHOTS=<folder> keeps a picture of each. */
@@ -74,13 +74,16 @@ test.describe('the Quiz Creator’s Number With a Unit', () => {
     await page.locator('.qz-undo button').click();
     await page.locator('.quiz-row').first().click();
     await expect(sw('Unit Required')).toHaveAttribute('aria-checked', 'true');
-    // Within typed: Fractions Accepted hides, and the chip gives the range.
+    // Students have answered, some with 9/4 cm: Fractions Accepted is locked on. Within typed keeps it, and the chip
+    // gives the range.
+    await expect(sw('Fractions Accepted')).toBeDisabled();
     await open.locator('[data-quiz-f="within"]').fill('0.05');
-    await expect(sw('Fractions Accepted')).toBeHidden();
+    await expect(sw('Fractions Accepted')).toBeVisible();
+    await expect(sw('Fractions Accepted')).toHaveAttribute('aria-checked', 'true');
     await expect(open.locator('.quiz-range')).toHaveText('Accepts 2.2 to 2.3');
     await expect(open.locator('[data-quiz-f="within"]')).toBeFocused();
     const p = await page.evaluate(() => QuizBuilder._payload().questions[0]);
-    expect(p.body).toEqual({ unit: 'cm' });
+    expect(p.body).toEqual({ unit: 'cm', fractions: true });
     expect(p.key).toMatchObject({
       answer: 2.25,
       tolerance: 0.05,

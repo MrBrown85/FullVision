@@ -117,6 +117,13 @@ test.describe('Text Assessed by Level in the Quiz Creator', () => {
     for (const v of await descs.evaluateAll(els => els.map(e => e.value))) expect(v.length).toBeGreaterThan(10);
     // The question count goes up by one and the points stay as they were.
     await expect(head).toHaveText(before.replace(/^(\d+)/, n => String(Number(n) + 1)));
+    // With No Competency the level would feed nothing: Done says so beside the Competency menu.
+    const tag = ed.locator('[data-qc="menu"][data-v="tag"]');
+    await tag.click();
+    await ed.getByRole('menuitemradio', { name: 'No Competency' }).click();
+    await ed.locator('[data-qc="done"]').click();
+    const row = page.locator('.quiz-row').last();
+    await expect(row).toContainText('By Level needs a competency. Choose one, or choose Points.');
   });
 });
 

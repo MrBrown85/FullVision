@@ -1547,7 +1547,11 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     kind(k, 'number');
     const labels = Array.from(edit(k).querySelectorAll('.qz-nums .qz-label')).map(x => x.textContent);
     expect(labels).toEqual(['Right Answer', 'Within', 'Unit']);
-    expect(box(k, 'unit').getAttribute('placeholder')).toBe('None');
+    // No grey words in the boxes: an empty Unit is none, and an empty Within is exactly, as the chip says.
+    expect(edit(k).querySelectorAll('.qz-nums [placeholder]')).toHaveLength(0);
+    type(box(k, 'answer'), '3');
+    expect(edit(k).querySelector('.quiz-range').textContent).toBe('Accepts 3 Only');
+    type(box(k, 'answer'), '');
     expect(box(k, 'unit').getAttribute('maxlength')).toBe('20');
     expect(shown(k)).toEqual([]);
     // A right answer that is a fraction over 2 to 16, with no Within: Fractions Accepted.
@@ -1593,8 +1597,15 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
       key: { answer: 2.25, tolerance: null, why: null, rules: { unit_required: true, missing_unit: 'wrong' } },
     });
     expect(QuizData.problem(p, [T1, T2])).toBeNull();
-    // Within typed: Fractions no longer applies, and is not saved.
+    // Within typed: Fractions Accepted is not dropped behind the teacher's back. Its switch stays in sight, on, and
+    // it is saved until the teacher turns it off.
     type(box(k, 'within'), '0.05');
+    expect(shown(k)).toEqual(['frac', 'unitReq', 'missing']);
+    expect(edit(k).querySelector('[data-qc="frac"]').getAttribute('aria-checked')).toBe('true');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups', fractions: true });
+    expect(QuizData.problem(QuizBuilder._payload(), [T1, T2])).toBeNull();
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    expect(shown(k)).toEqual(['unitReq', 'missing']);
     expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups' });
     // No unit and no Fractions: no body and no rules, as a plain Number has always been saved.
     type(box(k, 'unit'), '  ');
@@ -1627,6 +1638,44 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
     expect(box(q(4).k, 'unit').value).toBe('cups');
     expect(shown(q(4).k)).toEqual(['frac', 'unitReq', 'missing']);
+  });
+
+  it('once answered, the unit and Fractions Accepted that read the typed answers stay: no answer turns Wrong', async () => {
+    const k0 = await unitQuiz();
+    click(edit(k0).querySelector('[data-qc="frac"]'));
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: '9/4 cups' }],
+      [BEN]: [{ question_id: saved.id, answer: '2.25 cups' }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    // Fractions Accepted is on and locked: a press does nothing, and Within typed does not drop it.
+    const frac = () => edit(k).querySelector('[data-qc="frac"]');
+    expect(frac().getAttribute('aria-checked')).toBe('true');
+    expect(frac().hasAttribute('disabled')).toBe(true);
+    click(frac());
+    expect(frac().getAttribute('aria-checked')).toBe('true');
+    type(box(k, 'within'), '0.05');
+    expect(shown(k)).toContain('frac');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups', fractions: true });
+    // Ava's 9/4 cups is still read as 2.25 cups: right, as before.
+    const q4 = QuizBuilder._payload().questions[4];
+    expect(quizNumberResult(q4, '9/4 cups', q4.key)).toBe('right');
+    type(box(k, 'within'), '');
+    // The unit can be reworded, never removed: the save stops and says why beside it.
+    type(box(k, 'unit'), 'Cups');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'Cups', fractions: true });
+    type(box(k, 'unit'), '');
+    const n = QuizData.get(CID, a.id).questions[4];
+    await save();
+    expect(QuizData.get(CID, a.id).questions[4].body).toEqual(n.body);
+    expect(edit(k).querySelector('#quiz-err-' + k + '-unit').textContent).toBe(
+      'Students have answered this question, so its unit can be reworded but not removed.',
+    );
   });
 
   it('once answered, Unit Required turned on changes the scores, named on the Undo', async () => {
@@ -1757,9 +1806,15 @@ describe('a Passage in the Quiz Creator, with quizTypes on', () => {
     expect(document.activeElement).toBe(e.querySelector('.qz-ps-title'));
     expect(e.querySelector('.qz-ps-title').getAttribute('aria-label')).toBe('Passage Title');
     expect(e.querySelector('.qz-ps-title').getAttribute('maxlength')).toBe('200');
-    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage');
+    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage Text');
     expect(e.querySelector('.qz-ps-text').getAttribute('maxlength')).toBe('10000');
-    expect(e.querySelector('.qz-label').textContent).toBe('Questions Under This Passage');
+    // Each box named by a label above it, never by grey words inside it.
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('.qz-label')).map(x => x.textContent)).toEqual([
+      'Title',
+      'Text',
+      'Questions Under This Passage',
+    ]);
     const words = Array.from(e.querySelectorAll('button')).map(b => [b.textContent, !!b.querySelector('svg')]);
     expect(words).toEqual([
       ['Add a Question Under This Passage', true],

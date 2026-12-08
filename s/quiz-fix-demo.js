@@ -3,8 +3,7 @@
    quiz_fix answer, for Demo Mode's sample on the student page (s/quiz.js) and the teacher's Preview as a Student
    (teacher/preview-student.js). The same rule as the server's and calc.js's (_quizFixed): an answer can be fixed when
    the returned marking has it Not Right, it is of a kind the page takes a fix for, the teacher did not decide it for
-   this student (Change Points, Count As Right, a Short Answer given points by hand, Full Points or Dropped for
-   everyone), and fixing has not ended (Show Answers to Everyone). Nothing here knows a right answer it is not given,
+   this student (Change Points, Count As Right, an answer given points by hand, Full Points or Dropped for everyone), and fixing has not ended (Show Answers to Everyone). Nothing here knows a right answer it is not given,
    or works out a grade. */
 window.StudentQuizFixDemo = (function () {
   'use strict';
@@ -19,8 +18,9 @@ window.StudentQuizFixDemo = (function () {
   const fixable = q => q.result === 'wrong' && KINDS.indexOf(q.kind) >= 0 && Number(q.points) > 0;
 
   /** The questions of a try the teacher decided for this student, which no fix moves (calc.js _quizFixed): Change
-   * Points, Count As Right or Doesn't Count, Points for This Answer at or above what the question is worth, a Short
-   * Answer given points by hand, a question Dropped or given Full Points for everyone.
+   * Points, Count As Right or Doesn't Count, Points for This Answer at or above what the question is worth, an answer
+   * given points by hand (a Short Answer, or a Number With a Unit To Assess), a question Dropped or given Full Points
+   * for everyone.
    * @param {any} row the try (its reviews and answers) @param {any[]} questions the quiz's, with for_everyone
    * @param {Record<string, number>} worth each question's points */
   function decided(row, questions, worth) {
@@ -30,13 +30,11 @@ window.StudentQuizFixDemo = (function () {
       const full = v.reason === 'answer' && v.points != null && Number(v.points) >= (worth[v.question_id] || 0);
       if (v.reason === 'changed' || v.reason === 'right' || v.reason === 'out' || full) out[v.question_id] = true;
     });
-    const kinds = /** @type {Record<string, string>} */ ({});
     (questions || []).forEach((/** @type {any} */ q) => {
-      kinds[q.id] = q.kind;
       if (q.for_everyone) out[q.id] = true;
     });
     ((row && row.answers) || []).forEach((/** @type {any} */ a) => {
-      if (kinds[a.question_id] === 'short' && a.given_points != null) out[a.question_id] = true;
+      if (a.given_points != null) out[a.question_id] = true;
     });
     return out;
   }

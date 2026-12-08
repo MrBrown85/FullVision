@@ -67,6 +67,40 @@ describe('ClassResultsQuiz.stats', () => {
     expect(rows[2].top).toBe(null);
     expect(rows[2].waiting).toBe(1);
   });
+  it('counts only answers marked Not Right as picked wrong: a Short Answer To Assess is not one', () => {
+    const S = [
+      {
+        id: 'q9',
+        kind: 'short',
+        prompt: 'What unit is length in?',
+        points: 1,
+        tag_id: null,
+        key: { answer: ['cm'], rules: { others: 'assess' } },
+      },
+    ];
+    const one = (id, answer, given) => [
+      tryOf(id, 1, [{ question_id: 'q9', answer: answer, ...(given == null ? {} : { given_points: given }) }]),
+    ];
+    const r = ClassResultsQuiz.stats(
+      model(
+        [
+          one('s1', 'inch'),
+          one('s2', 'inch'),
+          one('s3', 'inch'),
+          one('s4', 'mm', 0),
+          one('s6', 'mm', 0),
+          one('s5', 'cm'),
+        ],
+        {},
+        S,
+      ),
+    )[0];
+    expect(r).toMatchObject({ right: 1, wrong: 2, waiting: 3 });
+    expect(r.top).toEqual({ text: 'mm', count: 2 });
+    // Nothing marked Not Right yet: no wrong answer named.
+    const none = ClassResultsQuiz.stats(model([one('s1', 'inch'), one('s5', 'cm')], {}, S))[0];
+    expect(none.top).toBe(null);
+  });
   it('gives no share right when nothing is assessed yet', () => {
     const w = ClassResultsQuiz.stats(model([[tryOf('x', 1, ans('a', false, null))]]));
     expect(w[2]).toMatchObject({ waiting: 1, pct: null, right: 0 });

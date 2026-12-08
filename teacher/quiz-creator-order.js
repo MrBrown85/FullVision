@@ -13,13 +13,6 @@ window.QuizCreatorOrder = (function () {
   /** @type {{ api: any, I: any, P: any }} */
   const K = { api: null, I: {}, P: null }; // the builder's readers, the board's icons, the drawing's shared pieces
 
-  const GRIP =
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">' +
-    [4, 8, 12]
-      .map(y => `<circle cx="6" cy="${y}" r="1.1"></circle><circle cx="10" cy="${y}" r="1.1"></circle>`)
-      .join('') +
-    '</svg>';
-
   /** The drawing's readers, icons and pieces, once. @param {{ api: any, I: any, P: any }} kit */
   const bind = kit => Object.assign(K, kit);
 
@@ -171,7 +164,7 @@ window.QuizCreatorOrder = (function () {
     const rows = mixed
       .map(
         (/** @type {any} */ c) =>
-          `<li><span class="qz-pv-grip">${GRIP}</span><span class="qz-pv-ord-t">${esc(quizTrim(c.text) || ' ')}</span>` +
+          `<li><span class="qz-pv-grip">${ICON16_GRIP}</span><span class="qz-pv-ord-t">${esc(quizTrim(c.text) || ' ')}</span>` +
           `<span class="qz-pv-mv">${K.I.up}</span><span class="qz-pv-mv">${K.I.down}</span></li>`,
       )
       .join('');

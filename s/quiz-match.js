@@ -2,7 +2,8 @@
 /* A quiz's Matching on the student page (Quiz Answers Board, Stage 4, slice T3; board Types2): each item with a
    drop-down of the matches, in the order the student's try shows them (the server mixes them once, when the try
    starts). Unless the teacher turned on Matches Can Repeat, a match picked for one item leaves the item that had it,
-   which goes back to Choose. The answer is each item's id to its match's id (shared/quiz-match.js); an item left on
+   which goes back to Choose and says so under it, to the eye and to a screen reader ("Its match went to Nucleus.
+   Choose again."). The answer is each item's id to its match's id (shared/quiz-match.js); an item left on
    Choose is left out, and with every item on Choose there is no answer. s/quiz-model.js reads the reply through
    bodyFrom and kept, s/question-kinds.js draws through body, s/quiz-view.js reads the drop-downs through value. Text
    reaches the HTML only through esc. */
@@ -66,22 +67,37 @@ window.StudentQuizMatch = (function () {
         return (
           `<li class="sp-quiz-pair"><label class="sp-quiz-pair-item" for="${esc(id)}">${esc(x.text)}</label>` +
           `<select class="sp-input sp-quiz-pick" id="${esc(id)}" data-q="${esc(q.id)}" data-kind="match" ` +
-          `data-i="${esc(x.id)}"><option value=""${said[x.id] ? '' : ' selected'}>Choose</option>${opts}</select></li>`
+          `data-i="${esc(x.id)}" aria-describedby="${esc(id)}-n"><option value=""${said[x.id] ? '' : ' selected'}>` +
+          `Choose</option>${opts}</select><p class="sp-quiz-lost" id="${esc(id)}-n" role="status"></p></li>`
         );
       })
       .join('');
     return `<div class="sp-q" id="${esc(pid)}">${esc(q.prompt || '')}</div><ul class="sp-quiz-pairs" aria-labelledby="${esc(pid)}">${rows}</ul>`;
   }
 
+  /** The line under an item's drop-down: why it went back to Choose, or nothing. @param {Element} s @param {string} words */
+  const lost = (s, words) => {
+    const line = s.ownerDocument && s.ownerDocument.getElementById(s.id + '-n');
+    if (line && line.textContent !== words) line.textContent = words;
+  };
+
   /** The answer the question's drop-downs make now, or null when every one is on Choose. Unless matches can repeat,
-   * the match just picked leaves any other item that had it first. @param {any} q @param {Element} el */
+   * the match just picked leaves any other item that had it first, and that item says where it went.
+   * @param {any} q @param {Element} el */
   function value(q, el) {
     const card = el.closest('[data-qbox]') || el.parentElement;
     const all = /** @type {HTMLSelectElement[]} */ (
       card ? Array.from(card.querySelectorAll('select[data-kind="match"]')) : [el]
     ).filter(s => s.getAttribute('data-q') === q.id);
     const now = /** @type {HTMLSelectElement} */ (el).value;
-    if (!q.body.reuse && now) all.forEach(s => s !== el && s.value === now && (s.value = ''));
+    const item = (q.body.items.find((/** @type {any} */ x) => x.id === el.getAttribute('data-i')) || {}).text || '';
+    lost(el, '');
+    if (!q.body.reuse && now)
+      all.forEach(s => {
+        if (s === el || s.value !== now) return;
+        s.value = '';
+        lost(s, 'Its match went to ' + item + '. Choose again.');
+      });
     /** @type {Record<string, string>} */
     const out = {};
     all.forEach(s => s.value && (out[s.getAttribute('data-i') || ''] = s.value));

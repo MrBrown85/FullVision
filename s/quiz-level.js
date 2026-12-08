@@ -53,9 +53,8 @@ window.StudentQuizLevel = (function () {
     return (
       `<div class="sp-quiz-lvs"><button type="button" class="sp-quiz-link sp-quiz-lv-btn" data-act="quiz-levels" ` +
       `data-q="${esc(q.id)}" aria-expanded="${shown}" aria-controls="${esc(id)}">Levels` +
-      '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-      'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-      '<path d="M4.5 6.5L8 10l3.5-3.5"></path></svg></button>' +
+      icon16('<path d="M4.5 6.5L8 10l3.5-3.5"></path>') +
+      '</button>' +
       `<ul class="sp-quiz-lv-list" id="${esc(id)}"${shown ? '' : ' hidden'}>` +
       q.body.levels
         .map(

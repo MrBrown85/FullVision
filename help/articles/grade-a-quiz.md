@@ -17,6 +17,8 @@ keywords:
   - update
   - return
   - inbox
+  - missing
+  - excused
 labels:
   - To Grade
   - Answered
@@ -45,9 +47,19 @@ labels:
   - Update and Return
   - Results Screen
   - Results by Question
+  - Missing
+  - Excused
+  - Late
+  - Writes Later
+  - Points for This Answer
+  - Record an Observation for These
+  - Use It
+  - Changed Since Returned
+  - Show Answers to Everyone
+  - Class Results
 next:
   - make-a-quiz
-  - grade-an-assessment
+  - quiz-results-by-question
 shots:
   - file: grade-a-quiz.jpg
     route: /assignments
@@ -75,15 +87,20 @@ A quiz with answers waiting counts in **To Grade** on the Dashboard and on Assig
 - On a quiz graded in levels, each competency shows its suggested level, dashed. Selecting a level saves it at once.
 - **Reopen for** a student gives them one more try. It asks first.
 
+For a student who sent nothing, the card offers **Missing**, **Excused** and **Writes Later**, which gives the student their own day to write it ([Let a Student Write a Quiz Later](let-a-student-write-a-quiz-later)). On a quiz not graded in levels, a student who sent answers can be marked **Excused** or **Late**.
+
 ## Grade One Question at a Time
 
 **By Question** lists the questions with how many students were right. Selecting one groups equal answers, so one decision covers every student who gave that answer. A written answer has its own box for each student.
 
+- The points box beside a group, **Points for This Answer**, gives every student with that answer those points.
 - **Count As Right** adds a wrong answer to the key, for everyone who gave it and anyone who answers later. **Back to the Key** on that answer takes it out again.
 - **Give Everyone Full Points** gives every student full points for the question, whatever they answered.
 - **Drop This Question** takes the question out for everyone and lowers the quiz's total for everyone: 13 becomes 11 when a 2-point question is dropped. **Put It Back** reverses either.
 
-Each of the three asks first. Points typed for a group of answers show a bar naming them, with **Undo**.
+Count As Right, Give Everyone Full Points and Drop This Question each ask first. Points typed for a group of answers show a bar naming them, with **Undo**.
+
+**Record an Observation for These** students, under an answer several gave, writes one observation for each of them on the question's competency, with the words filled in to keep or change. It is a private note.
 
 **By Competency** (a quiz graded in levels) is a table of each student's level and points on each competency, with their total.
 
@@ -97,8 +114,10 @@ Each of the three asks first. Points typed for a group of answers show a bar nam
 
 In a class that holds grades, the confirmed grades are drafts until **Return** (Return 16 Graded) on the card sends them. A student whose written answer still waits is not returned.
 
-When a change made after Confirm moves a grade, such as a dropped question or an answer counted as right, the card keeps the grade as it was and says so. **Update and Return** writes the new grades and returns them to the students who had them; in a class that does not hold grades, Update N Levels writes them. A change that moves only the marks on each question reads Update N Students, and students see the new marks when their grade is next returned.
+When a change made after Confirm moves a grade, such as a dropped question, an answer counted as right or a student's fixes, the card keeps the grade as it was and says so: the card's line reads N Changed, and a level shows what it would be now, with **Use It** to take it for that student. **Update and Return** writes the new grades and returns them to the students who had them; in a class that does not hold grades, Update N Levels writes them. A level picked by hand is never moved. A change that moves only the marks on each question reads Update N Students, and students see the new marks when their grade is next returned. A returned student whose grade has changed since reads **Changed Since Returned** beside their name.
+
+On a quiz with Corrections on, each student's fixes show on their answers, and **Show Answers to Everyone** on the card's bar ends fixing for the whole quiz ([Let Students Fix Their Quiz Answers](let-students-fix-quiz-answers)).
 
 ## Results
 
-**Results Screen** opens the quiz's results, with every student's answers and the suggested levels. In the Gradebook, Class Results shows **Results by Question**: how many students were right, partly right and not right on each question, and the wrong answer picked most. Selecting a question opens it in the card.
+**Results Screen** opens the quiz's results, with every student's answers and the suggested levels. **Class Results**, from the card's menu or the Gradebook, shows **Results by Question**: how many students were right, partly right and not right on each question, and the wrong answer picked most. Selecting a question opens it in the card. [See How the Class Did on Each Question](quiz-results-by-question) covers it.
