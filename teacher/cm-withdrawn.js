@@ -140,6 +140,19 @@
     return formatScoreLevel(Number(value), mod) || String(value);
   }
 
+  /* A server row's Out of: the student's own total, else the piece's total for everyone through calc.js's
+     pieceTotal, with what the class bundle says its dropped questions are worth taken off (12 for a 13-point quiz
+     with a 1-point question dropped). The row names its piece by title only, so the dropped points are the class's
+     one points piece of that title; with none or two of them, nothing is taken off. */
+  function _cmServerOutOf(cid, r) {
+    if (r.out_of) return r.out_of;
+    var same = getAssessments(cid).filter(function (a) {
+      return a && a.title === r.assessment && isPointsScored(a) && !isCompletionScored(a);
+    });
+    var dropped = same.length === 1 ? same[0].quizDroppedPoints : 0;
+    return pieceTotal({ scoreMode: r.score_mode, maxPoints: r.max_points, quizDroppedPoints: dropped });
+  }
+
   function _cmWithdrawnRecordRows(cid, entry) {
     var rec = entry.records || {};
     var hasLocal = (rec.scores && rec.scores.length) || (rec.observations && rec.observations.length);
@@ -192,7 +205,7 @@
           day(r.date),
           r.assessment || '',
           '',
-          _cmRecordScoreText(r.score_mode || 'proficiency', r.value, r.out_of || r.max_points, r.modifier),
+          _cmRecordScoreText(r.score_mode || 'proficiency', r.value, _cmServerOutOf(cid, r), r.modifier),
           r.status || '',
           r.comment || '',
         ]);
