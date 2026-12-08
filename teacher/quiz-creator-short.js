@@ -46,7 +46,7 @@ var QuizCreatorShort = (function () {
   /** @param {any} q @param {string} said @returns {string[]} */
   function _result(q, said) {
     // Trimmed as the server and the student's page trim it (shared/quiz-try-rules.js).
-    let typed = QuizTryRules.answerText(said);
+    let typed = quizAnswerText(said);
     if (!typed) return ['qz-try-result', ''];
     let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, typed)];
     return ['qz-try-result qz-chip ' + r[0], r[1]];

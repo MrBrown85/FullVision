@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest';
 
 runInThisContext(readFileSync('s/quiz-model.js', 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
 const M = globalThis.StudentQuizModel;
-const R = globalThis.QuizTryRules;
+const R = { answerText: globalThis.quizAnswerText, itemOrder: globalThis.quizItemOrder };
 
 /* The characters each side trims from an answer's ends, by code point. */
 const chrsOf = sql => [...sql.matchAll(/chr\((\d+)\)/g)].map(m => Number(m[1])).sort((a, b) => a - b);

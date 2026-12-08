@@ -89,7 +89,7 @@ var StudentQuizModel = (function () {
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
-    if (q.kind === 'text' || q.kind === 'short') return QuizTryRules.answerText(v) !== '' ? v : undefined;
+    if (q.kind === 'text' || q.kind === 'short') return quizAnswerText(v) !== '' ? v : undefined;
     return undefined;
   }
 
@@ -180,7 +180,7 @@ var StudentQuizModel = (function () {
   /** A text answer as it is saved: trimmed as the server trims it (shared/quiz-try-rules.js), nothing when that is
      empty. @param {string} s @returns {string | null} */
   function textValue(s) {
-    var t = QuizTryRules.answerText(String(s == null ? '' : s)).slice(0, TEXT_MAX);
+    var t = quizAnswerText(String(s == null ? '' : s)).slice(0, TEXT_MAX);
     return t === '' ? null : t;
   }
 

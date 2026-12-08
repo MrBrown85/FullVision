@@ -124,7 +124,7 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
 function _qoAcceptedForm(q, answer) {
   if (q.kind === 'true_false') return answer === true || answer === false ? answer : null;
   if (q.kind === 'short') {
-    const said = QuizTryRules.answerText(answer);
+    const said = quizAnswerText(answer);
     return said && [...said].length <= QUIZ_SHORT_MAX ? said : null;
   }
   if (q.kind === 'number')
