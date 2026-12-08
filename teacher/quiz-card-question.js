@@ -24,7 +24,7 @@ window.QuizCardQuestion = (function () {
   function read(v) {
     const m = v.m;
     const z = _z(m.aid);
-    const qs = m.questions.filter((/** @type {any} */ q) => !q.archived_at);
+    const qs = G.QuizCardGrade.keyOrder(m);
     const grade = G.QuizCardGrade.state(m.aid);
     if (grade.qid) z.n = qs.findIndex((/** @type {any} */ q) => q.id === grade.qid);
     grade.qid = '';
@@ -35,6 +35,7 @@ window.QuizCardQuestion = (function () {
       return {
         q: q,
         dropped: q.for_everyone === 'dropped',
+        full: q.for_everyone === 'full_points',
         wait: q.for_everyone === 'dropped' ? 0 : es.filter((/** @type {any} */ x) => x.r.result === 'waiting').length,
         done: done.length,
         right: done.filter((/** @type {any} */ x) => x.r.result === 'right').length,
@@ -118,13 +119,6 @@ window.QuizCardQuestion = (function () {
   /** A selector for the control that stands where this one does after a redraw. @param {HTMLElement} el */
   const _same = el => G.QuizCardGrade.same(el);
 
-  /** Points typed, kept to the question's points; '' as none; anything else undefined. @param {HTMLInputElement} el */
-  function _typed(el) {
-    const text = el.value.trim().replace(',', '.');
-    if (text !== '' && !isFinite(Number(text))) return undefined;
-    return text === '' ? null : G.quizGivenPoints(Number(text), el.dataset.max);
-  }
-
   /** Ask first, then do. `at` keeps the box clear of the click. @param {string} title @param {string} message @param {string} ok @param {() => void} go @param {MouseEvent} e */
   function _ask(title, message, ok, go, e) {
     showConfirm(title, message, ok, 'primary', go);
@@ -166,7 +160,7 @@ window.QuizCardQuestion = (function () {
           '” as right on Question ' +
           n +
           '? It joins the key, so ' +
-          G.QuizCardQuestionDraw.plural(row.who.length, 'student', 'students') +
+          G.QuizCardGradeDraw.kit.plural(row.who.length, 'student', 'students') +
           ' here get ' +
           G.formatPoints(q.points) +
           ' of ' +
@@ -195,19 +189,12 @@ window.QuizCardQuestion = (function () {
       z.open[key] = !z.open[key];
       return _then(mount, null, _same(el));
     }
-    if (act === 'pts' && row) {
-      const box = /** @type {HTMLInputElement} */ (
-        el.parentElement && el.parentElement.querySelector('.quiz-grade-pts-box')
-      );
-      const by = Number(el.dataset.by);
-      const now = box.value.trim() === '' ? null : Number(box.value.replace(',', '.'));
-      const to = now === null ? (by > 0 ? 0.5 : 0) : now + by;
+    if (act === 'pts' && row)
       return _then(
         mount,
-        O.points(z.m, q, row.who, G.quizGivenPoints(to, q.points)),
+        O.points(z.m, q, row.who, G.QuizCardGrade.steppedPoints(el)),
         '[data-row="' + _id(row.id) + '"][data-qq="typed"]',
       );
-    }
     return undefined;
   }
 
@@ -227,15 +214,9 @@ window.QuizCardQuestion = (function () {
     if (d.qq === 'out') return _then(mount, O.review(v.m, a.q, x, a.r.result === 'out' ? null : 'out'), _same(el));
     if (d.qq === 'cback')
       return _then(mount, O.review(v.m, a.q, x, null), '[data-qq="edit"][data-q="' + _id(d.q || '') + '"]');
-    const box = /** @type {HTMLInputElement} */ (
-      el.parentElement && el.parentElement.querySelector('.quiz-grade-pts-box')
-    );
-    const by = Number(d.by);
-    const now = box.value.trim() === '' ? null : Number(box.value.replace(',', '.'));
-    const to = now === null ? (by > 0 ? 0.5 : 0) : now + by;
     return _then(
       mount,
-      O.review(v.m, a.q, x, 'changed', G.quizGivenPoints(to, a.q.points)),
+      O.review(v.m, a.q, x, 'changed', G.QuizCardGrade.steppedPoints(el)),
       '.quiz-grade-pts-box[data-q="' + _id(d.q || '') + '"]',
     );
   }
@@ -333,7 +314,7 @@ window.QuizCardQuestion = (function () {
     if (!v) return;
     const O = G.QuizCardOverride;
     if (act === 'typed' || act === 'ctyped') {
-      const to = _typed(/** @type {HTMLInputElement} */ (el));
+      const to = G.QuizCardGrade.typedPoints(/** @type {HTMLInputElement} */ (el));
       // Not a number: the saved points come back.
       if (to === undefined) return _then(mount, null, _same(el));
       if (act === 'ctyped') {
@@ -391,5 +372,5 @@ window.QuizCardQuestion = (function () {
   document.addEventListener('change', _change);
   document.addEventListener('keydown', _keydown);
 
-  return { read: read, panel: panel };
+  return { read: read, panel: panel, find: _find };
 })();

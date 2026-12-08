@@ -11,6 +11,7 @@ window.QuizCardGradeDraw = (function () {
   /** @type {Record<string, string>} */
   const ICONS = {
     person: LINE_ICONS.student,
+    lock: LINE_ICONS.lock,
     reopen: LINE_ICONS.undo,
     results: LINE_ICONS.results,
     send: LINE_ICONS.send,
@@ -38,8 +39,8 @@ window.QuizCardGradeDraw = (function () {
     LATE: { word: 'Late', icon: 'late', on: 'is-late' },
   };
 
-  /** @param {number} n @param {string} one @param {string} many */
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  /** @type {(n: number, one: string, many: string) => string} */
+  const plural = G.QuizCardDraw.plural;
   /** @param {number} v */
   const pts = v => String(G.formatPoints(v));
   /** @param {number} earned @param {number} possible */
@@ -59,6 +60,97 @@ window.QuizCardGradeDraw = (function () {
       '</button>'
     );
   }
+
+  /** The points box: −, the box, / max and +; typed, or by half a point; dashed while it has no points. `ns` names
+   * the data attribute the card's handlers read (qg or qq), `step` and `typed` the action of the buttons and of the box,
+   * and `attrs` which answer or row it is. @param {{ ns: string, step: string, typed: string, attrs: string }} o
+   * @param {number | null} value @param {number} max @param {string} label */
+  function ptsBox(o, value, max, label) {
+    const has = value != null;
+    const at = o.attrs + ' data-max="' + max + '"';
+    const step = (/** @type {number} */ by, /** @type {string} */ word, /** @type {boolean} */ off) =>
+      '<button type="button" class="quiz-grade-pts-btn" data-' +
+      o.ns +
+      '="' +
+      o.step +
+      '" data-by="' +
+      by +
+      '"' +
+      at +
+      ' aria-label="' +
+      word +
+      '"' +
+      (off ? ' disabled' : '') +
+      '>' +
+      (by < 0 ? '−' : '+') +
+      '</button>';
+    return (
+      '<span class="quiz-grade-pts" role="group" aria-label="' +
+      esc(label) +
+      '">' +
+      step(-0.5, 'Half a Point Less', has && Number(value) <= 0) +
+      '<input class="quiz-grade-pts-box" type="text" inputmode="decimal" placeholder="–" data-' +
+      o.ns +
+      '="' +
+      o.typed +
+      '"' +
+      at +
+      ' value="' +
+      (has ? esc(pts(Number(value))) : '') +
+      '" aria-label="' +
+      esc(label) +
+      '"><span class="quiz-grade-pts-max">/ ' +
+      esc(pts(max)) +
+      '</span>' +
+      step(0.5, 'Half a Point More', has && Number(value) >= max) +
+      '</span>'
+    );
+  }
+
+  /** A comment and its For the Student / Only Me switch: on one student's answer, or on everyone in a By Question row.
+   * @param {{ ns: string, note: string, who: string, attrs: string, onlyMe: boolean, label: string, text: string, cls?: string }} o */
+  function noteBox(o) {
+    const side = (/** @type {boolean} */ me, /** @type {string} */ icon, /** @type {string} */ word) =>
+      '<button type="button" class="seg-btn" data-' +
+      o.ns +
+      '="' +
+      o.who +
+      '"' +
+      o.attrs +
+      ' data-only="' +
+      me +
+      '" aria-pressed="' +
+      (o.onlyMe === me) +
+      '">' +
+      ICONS[icon] +
+      word +
+      '</button>';
+    return (
+      '<div class="quiz-grade-note' +
+      (o.cls ? ' ' + o.cls : '') +
+      '"><textarea class="rsg-overall-comment" rows="2" data-' +
+      o.ns +
+      '="' +
+      o.note +
+      '"' +
+      o.attrs +
+      ' data-only="' +
+      o.onlyMe +
+      '" placeholder="' +
+      esc(o.label) +
+      '" aria-label="' +
+      esc(o.label) +
+      '">' +
+      esc(o.text) +
+      '</textarea><div class="seg seg-sm" role="group" aria-label="Who sees this comment">' +
+      side(false, 'person', 'For the Student') +
+      side(true, 'lock', 'Only Me') +
+      '</div></div>'
+    );
+  }
+
+  /** An Undo bar's button. @param {string} data */
+  const undoBtn = data => '<button type="button" ' + data + '>' + ICONS.reopen + 'Undo</button>';
 
   /* ── The bar and the list ──────────────────────────────────── */
 
@@ -81,7 +173,9 @@ window.QuizCardGradeDraw = (function () {
     const undo = v.undo
       ? '<div class="quiz-undo" role="status"><span>' +
         esc(G.QuizCardUndo.text(v)) +
-        '</span><button type="button" data-qg="undo">Undo</button></div>'
+        '</span>' +
+        undoBtn('data-qg="undo"') +
+        '</div>'
       : '';
     const confirm = v.confirm
       ? _btn(
@@ -274,7 +368,7 @@ window.QuizCardGradeDraw = (function () {
     else if (c.state !== 'not_sent')
       control =
         '<div class="rsg-levels" role="group" aria-label="' +
-        esc((tag ? tag.name : 'Competency') + ' for ' + s.name) +
+        esc(tag.name + ' for ' + s.name) +
         '">' +
         [1, 2, 3, 4]
           .map(
@@ -302,7 +396,7 @@ window.QuizCardGradeDraw = (function () {
     return (
       '<div class="quiz-grade-crit"><span class="quiz-grade-crit-name">' +
       ICONS.tag +
-      esc(tag ? tag.name : 'Competency') +
+      esc(tag.name) +
       '</span>' +
       control +
       '<span class="quiz-grade-of">' +
@@ -391,5 +485,17 @@ window.QuizCardGradeDraw = (function () {
     );
   }
 
-  return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts, icons: ICONS, plural: plural } };
+  return {
+    panel: panel,
+    kit: {
+      btn: _btn,
+      outOf: outOf,
+      pts: pts,
+      icons: ICONS,
+      plural: plural,
+      ptsBox: ptsBox,
+      noteBox: noteBox,
+      undo: undoBtn,
+    },
+  };
 })();

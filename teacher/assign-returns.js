@@ -251,6 +251,7 @@
       '" aria-label="' +
       esc(label + ', ' + (a.title || 'Assessment')) +
       '">' +
+      LINE_ICONS.send +
       esc(label) +
       '</button>'
     );

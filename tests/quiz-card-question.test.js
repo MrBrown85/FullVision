@@ -181,7 +181,29 @@ describe('By Question in the card', () => {
     mount.querySelector('[data-qq="full"]').click();
     await flush();
     expect(questions(PLANT)[0].for_everyone).toBe('full_points');
-    expect(document.querySelector('.qq-state').textContent).toContain('Full points for everyone.');
+    // The lasting state is drawn in the question's own row with Put It Back and its icon, not as a dark Undo bar.
+    const state = document.querySelector('.qq-state');
+    expect(state.textContent).toContain('Full Points for Everyone');
+    expect(state.classList.contains('quiz-undo')).toBe(false);
+    expect(document.querySelector('[data-qq="restore"] svg')).not.toBeNull();
+    // Which answer was right still shows: the key's answer reads right, the rest not right, each at full points.
+    const marks = [...document.querySelectorAll('.qq-group .quiz-mk')].map(x => x.getAttribute('aria-label'));
+    expect(marks[0]).toBe('Right');
+    expect(marks.slice(1).length).toBeGreaterThan(0);
+    expect(marks.slice(1).every(x => x === 'Not Right')).toBe(true);
+    expect([...document.querySelectorAll('.qq-fixed')].every(x => x.textContent === '1 / 1')).toBe(true);
+    // By Student: the answer earns full points, and a student who gave another answer is shown the key's.
+    const v = QuizCardGrade.read(cid, PLANT);
+    const wrong = QuizCardGroups.entries(v.m, questions(PLANT)[0]).find(x => x.plain === 'wrong');
+    QuizCardGrade.state(PLANT).view = 'student';
+    QuizCardGrade.state(PLANT).sid = wrong.s.sid;
+    document.body.innerHTML = QuizCardGrade.bodyHtml(cid, piece(PLANT));
+    const first = document.querySelector('.quiz-grade-answers .quiz-ans');
+    expect(first.querySelector('.quiz-mk').getAttribute('aria-label')).toBe('Right');
+    expect(first.textContent).toContain('Full Points for Everyone');
+    expect(first.querySelector('.quiz-right').textContent).toContain('Right Answer');
+    document.querySelector('[data-qq="view"][data-view="question"]').click();
+    await flush();
     document.querySelector('[data-qq="restore"]').click();
     await flush();
     expect(questions(PLANT)[0].for_everyone).toBeFalsy();
@@ -195,7 +217,7 @@ describe('By Question in the card', () => {
     await flush();
     expect(asked[0][0]).toBe('Drop Question 1');
     expect(asked[0][1]).toContain('It counts for no one');
-    expect(document.querySelector('.qq-state').textContent).toContain('Dropped');
+    expect(document.querySelector('.qq-state').textContent).toContain('Dropped for Everyone');
     document.querySelector('[data-qq="restore"]').click();
     await flush();
     globalThis.showConfirm = (t, m, ok, s, go) => go();

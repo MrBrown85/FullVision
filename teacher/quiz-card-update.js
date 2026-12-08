@@ -17,7 +17,6 @@ window.QuizCardUpdate = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  const _made = new WeakMap(); // a card's view → its split, worked out once a draw
   /** @type {Record<string, { only: boolean, said: string }>} */
   const F = {}; // aid → what this page has on that card: the Changed filter, and the words after an Update and Return
   const _f = (/** @type {string} */ aid) => F[aid] || (F[aid] = { only: false, said: '' });
@@ -71,32 +70,28 @@ window.QuizCardUpdate = (function () {
         .filter((/** @type {any} */ r) => staleSids.has(r.sid) || changed.indexOf(r.sid) >= 0)
         .map((/** @type {any} */ r) => _cut(r, fresh)),
     );
-    return { confirm: confirm, update: update, changed: changed, stale: staleSids };
-  }
-
-  /** The plan cut down to some of its cells (and the students they belong to), for one student or one level.
-   * @param {any} plan @param {(c: any) => boolean} keep @param {string} sid */
-  function _narrow(plan, keep, sid) {
-    return Object.assign({}, plan, {
-      cells: plan.cells.filter(keep),
-      marks: plan.marks.filter((/** @type {any} */ mk) => mk.sid === sid),
-    });
+    return { confirm: confirm, update: update, changed: changed };
   }
 
   /** Whether this class holds grades until Return, so an update waits as a draft. @param {string} cid */
   function _holds(cid) {
-    const k = G.getReturnSettings ? G.getReturnSettings(cid) : null;
-    return !!k && !!k.student_page && G.GradeState.holds(k);
+    const k = G.getReturnSettings(cid);
+    return !!k.student_page && G.GradeState.holds(k);
+  }
+
+  /** The drafts an Update and Return would return now, among the students who sent it. @param {any} m */
+  function _drafts(m) {
+    const sent = m.students
+      .filter((/** @type {any} */ s) => s.sug.tries.length && !s.locked)
+      .map((/** @type {any} */ s) => s.sid);
+    return _holds(m.cid) ? G.GraderWork.draftsReturned(m.cid, m.aid, sent) : [];
   }
 
   /** Who an Update and Return would return: the drafts waiting, and the returned students whose grade the update
    * makes a draft. @param {any} m @param {any} sp */
   function _returning(m, sp) {
     if (!_holds(m.cid)) return [];
-    const sent = m.students
-      .filter((/** @type {any} */ s) => s.sug.tries.length && !s.locked)
-      .map((/** @type {any} */ s) => s.sid);
-    const out = G.GraderWork.draftsReturned(m.cid, m.aid, sent).slice();
+    const out = _drafts(m).slice();
     sp.update.cells.forEach((/** @type {any} */ c) => {
       if (out.indexOf(c.sid) < 0) out.push(c.sid);
     });
@@ -108,19 +103,10 @@ window.QuizCardUpdate = (function () {
 
   /** One move of an update, in words: "Sam, Data Patterns: Developing to Proficient". @param {any} m @param {any} c */
   function _move(m, c) {
-    const s = m.students.find((/** @type {any} */ x) => x.sid === c.sid);
-    const who = s ? s.first : '';
+    const who = m.students.find((/** @type {any} */ x) => x.sid === c.sid).first;
     if (!m.points) {
       const tag = m.tags.find((/** @type {any} */ t) => t.id === c.key);
-      return (
-        who +
-        ', ' +
-        (tag ? tag.name : 'Competency') +
-        ': ' +
-        _word(c.replaces.score, c.replaces.mod) +
-        ' to ' +
-        _word(c.level, c.mod)
-      );
+      return who + ', ' + tag.name + ': ' + _word(c.replaces.score, c.replaces.mod) + ' to ' + _word(c.level, c.mod);
     }
     if (G.isCompletionScored(m.a))
       return (
@@ -136,25 +122,19 @@ window.QuizCardUpdate = (function () {
   /** The unit a card's words use. @param {any} m */
   const _unit = m => (m.points ? ['Score', 'Scores'] : ['Level', 'Levels']);
 
-  /** @param {any} v the card's view (QuizCardGrade.read) */
-  const split_ = v => {
-    if (!_made.has(v)) _made.set(v, v.split || quizPlan(v.m));
-    return _made.get(v);
-  };
-
   /* ── What the card draws ───────────────────────────────────── */
 
   /** The Update button of the card's bar: Update and Return N where the class holds grades, else Update N Levels.
    * @param {any} v */
   function bar(v) {
     const m = v.m;
-    const sp = split_(v);
+    const sp = v.split;
     const f = _f(m.aid);
     const said = f.said
       ? '<div class="quiz-undo quiz-grade-said" role="status"><span>' + esc(f.said) + '</span></div>'
       : '';
     if (m.a.isDraft || !sp.changed.length) return said;
-    const { btn, icons } = G.QuizCardGradeDraw.kit;
+    const { btn } = G.QuizCardGradeDraw.kit;
     const cells = sp.update.cells.length;
     const back = _returning(m, sp).length;
     const word = cells
@@ -168,7 +148,7 @@ window.QuizCardUpdate = (function () {
   /** The list's "N Changed Students" line with Show All, while the filter is on. @param {any} v */
   function only(v) {
     const f = _f(v.m.aid);
-    const n = split_(v).changed.length;
+    const n = v.split.changed.length;
     if (!f.only || !n) return '';
     return (
       '<li class="quiz-grade-only"><span>' +
@@ -182,13 +162,13 @@ window.QuizCardUpdate = (function () {
   /** The students the list shows: all, or the changed ones. @param {any} v */
   function shown(v) {
     const f = _f(v.m.aid);
-    const ch = split_(v).changed;
+    const ch = v.split.changed;
     return f.only && ch.length ? v.m.students.filter((/** @type {any} */ s) => ch.indexOf(s.sid) >= 0) : v.m.students;
   }
 
   /** A level whose confirmed score has moved: what it is now, and Use It. @param {any} v @param {any} c a cell of the student */
   function cell(v, c) {
-    const sp = split_(v);
+    const sp = v.split;
     const x = sp.update.cells.find((/** @type {any} */ y) => y.sid === v.s.sid && y.key === c.tagId);
     if (!x) return '';
     return (
@@ -207,7 +187,7 @@ window.QuizCardUpdate = (function () {
 
   /** On one student: Update N Levels when two or more have moved, or Update to 8 / 10 on a score. @param {any} v */
   function student(v) {
-    const sp = split_(v);
+    const sp = v.split;
     const mine = sp.update.cells.filter((/** @type {any} */ c) => c.sid === v.s.sid);
     if (!mine.length || v.m.a.isDraft) return '';
     const m = v.m;
@@ -231,7 +211,7 @@ window.QuizCardUpdate = (function () {
     const done = G.Grader.confirmQuiz(
       v.m.cid,
       v.m.aid,
-      _narrow(plan, () => true, sid),
+      Object.assign({}, plan, { marks: plan.marks.filter((/** @type {any} */ mk) => mk.sid === sid) }),
     );
     done.word = 'updated';
     G.QuizCardUndo.keep(v.m, done);
@@ -268,7 +248,7 @@ window.QuizCardUpdate = (function () {
   /** Update, or Update and Return, asking first with every move. @param {any} v @param {MouseEvent} e */
   function _ask(v, e) {
     const m = v.m;
-    const sp = split_(v);
+    const sp = v.split;
     const back = _returning(m, sp);
     const n = sp.update.cells.length;
     const title = n
@@ -284,17 +264,9 @@ window.QuizCardUpdate = (function () {
       () => {
         const after = G.QuizCardGrade.read(m.cid, m.aid);
         if (!after) return;
-        const plan = split_(after).update;
+        const plan = after.split.update;
         const done = G.Grader.confirmQuiz(m.cid, m.aid, plan);
-        const waiting = _holds(m.cid)
-          ? G.GraderWork.draftsReturned(
-              m.cid,
-              m.aid,
-              m.students
-                .filter((/** @type {any} */ s) => s.sug.tries.length && !s.locked)
-                .map((/** @type {any} */ s) => s.sid),
-            )
-          : [];
+        const waiting = _drafts(m);
         if (waiting.length && n) G.Grader.returnGrades(m.cid, m.aid, waiting);
         const said =
           (n ? _unit(m)[1] : 'Marks') +
@@ -327,11 +299,7 @@ window.QuizCardUpdate = (function () {
    * @param {any} v @param {HTMLElement} el */
   function _observe(v, el) {
     const z = G.QuizCardQuestion.read(v);
-    const rows = z.layout.rows.concat(z.layout.once);
-    z.layout.rows.forEach(
-      (/** @type {any} */ r) => r.others && r.others.forEach((/** @type {any} */ o) => rows.push(o)),
-    );
-    const row = rows.find((/** @type {any} */ r) => r.id === el.dataset.row);
+    const row = G.QuizCardQuestion.find(z, el.dataset.row || '');
     if (!row) return;
     const text = 'Question ' + (z.at + 1) + ' of ' + v.m.a.title + ': answered “' + row.text + '”.';
     const sids = row.who.map((/** @type {any} */ x) => x.s.sid);
@@ -358,7 +326,7 @@ window.QuizCardUpdate = (function () {
     if (!v) return undefined;
     if (el.dataset.qu === 'observe') return _observe(v, el);
     const d = el.dataset;
-    const sp = split_(v);
+    const sp = v.split;
     if (d.qu === 'all') {
       _f(aid).only = false;
       return G.QuizCardGrade.redraw(aid, '.quiz-grade-title');
@@ -385,7 +353,7 @@ window.QuizCardUpdate = (function () {
     const aid = el.dataset.aid || '';
     const v = G.QuizCardGrade.read(el.dataset.cid || '', aid);
     if (!v) return;
-    const first = split_(v).changed[0];
+    const first = v.split.changed[0];
     const st = G.QuizCardGrade.state(aid);
     st.view = 'student';
     if (first) st.sid = first;

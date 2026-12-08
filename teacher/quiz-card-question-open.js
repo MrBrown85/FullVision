@@ -11,33 +11,15 @@ window.QuizCardQuestionOpen = (function () {
 
   /** The comment on a row and its switch. @param {any} z @param {any} r */
   function _note(z, r) {
-    const key = _attrs(z.q.id, r.id);
-    const on = z.only(r);
-    const side = (/** @type {boolean} */ me, /** @type {string} */ word) =>
-      '<button type="button" class="seg-btn" data-qq="who"' +
-      key +
-      ' data-only="' +
-      me +
-      '" aria-pressed="' +
-      (on === me) +
-      '">' +
-      word +
-      '</button>';
-    const label = 'Comment for all ' + r.who.length + ' who gave this answer';
-    return (
-      '<div class="quiz-grade-note"><textarea class="rsg-overall-comment" rows="2" data-qq="gnote"' +
-      key +
-      ' placeholder="' +
-      esc(label) +
-      '" aria-label="' +
-      esc(label) +
-      '">' +
-      esc(z.note(r)) +
-      '</textarea><div class="seg seg-sm" role="group" aria-label="Who sees this comment">' +
-      side(false, 'For the Student') +
-      side(true, 'Only Me') +
-      '</div></div>'
-    );
+    return G.QuizCardGradeDraw.kit.noteBox({
+      ns: 'qq',
+      note: 'gnote',
+      who: 'who',
+      attrs: _attrs(z.q.id, r.id),
+      onlyMe: z.only(r),
+      label: 'Comment for all ' + r.who.length + ' who gave this answer',
+      text: z.note(r),
+    });
   }
 
   /** The name card that shows over a row's count: who gave the answer. @param {any} r */
@@ -151,33 +133,16 @@ window.QuizCardQuestionOpen = (function () {
 
   /** One student's comment on their own answer and its switch. @param {any} z @param {any} x */
   function _noteOne(z, x) {
-    const key = ' data-attempt="' + esc(x.attempt) + '" data-q="' + esc(z.q.id) + '"';
-    const on = z.onlyOne(x);
-    const label = 'Comment for ' + x.s.first + ' on Question ' + (z.at + 1);
-    const side = (/** @type {boolean} */ me, /** @type {string} */ word) =>
-      '<button type="button" class="seg-btn" data-qq="owho"' +
-      key +
-      ' data-only="' +
-      me +
-      '" aria-pressed="' +
-      (on === me) +
-      '">' +
-      word +
-      '</button>';
-    return (
-      '<div class="quiz-grade-note qq-span"><textarea class="rsg-overall-comment" rows="2" data-qq="note"' +
-      key +
-      ' placeholder="' +
-      esc(label) +
-      '" aria-label="' +
-      esc(label) +
-      '">' +
-      esc(x.v && x.v.note ? x.v.note : '') +
-      '</textarea><div class="seg seg-sm" role="group" aria-label="Who sees this comment">' +
-      side(false, 'For the Student') +
-      side(true, 'Only Me') +
-      '</div></div>'
-    );
+    return G.QuizCardGradeDraw.kit.noteBox({
+      ns: 'qq',
+      note: 'note',
+      who: 'owho',
+      attrs: ' data-attempt="' + esc(x.attempt) + '" data-q="' + esc(z.q.id) + '"',
+      onlyMe: z.onlyOne(x),
+      label: 'Comment for ' + x.s.first + ' on Question ' + (z.at + 1),
+      text: x.v && x.v.note ? x.v.note : '',
+      cls: 'qq-span',
+    });
   }
 
   /** The words a Drop asks with: what the quiz becomes out of, and a competency left with fewer than three questions.
@@ -187,10 +152,11 @@ window.QuizCardQuestionOpen = (function () {
     const live = z.questions
       .filter((/** @type {any} */ x) => !x.dropped && x.q !== q)
       .map((/** @type {any} */ x) => x.q);
-    const out = live.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + (Number(x.points) || 0), 0);
+    const out = G.quizOutOf(live);
     const left = live.filter((/** @type {any} */ x) => x.tag_id === q.tag_id && Number(x.points) > 0).length;
     const tag = m.tags.find((/** @type {any} */ t) => t.id === q.tag_id);
-    const few = !m.points && tag && Number(q.points) > 0 && left < 3 && left >= 2;
+    const few =
+      !m.points && tag && Number(q.points) > 0 && left < QUIZ_FEWEST_FOR_LEVEL && left >= QUIZ_FEWEST_FOR_LEVEL - 1;
     return (
       'Drop Question ' +
       (z.at + 1) +

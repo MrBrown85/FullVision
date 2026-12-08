@@ -149,6 +149,48 @@ describe('A quiz graded in its own card', () => {
     spy.mockRestore();
   });
 
+  it('+ on a blank points box gives half a point, − gives none, and a comma is read as a point', async () => {
+    const waits = QuizCardGrade.read(cid, PLANT).m.students.find(x => x.first !== 'Noor' && x.sug.waiting > 0);
+    const mount = open(PLANT, waits.first);
+    const box = [...mount.querySelectorAll('.quiz-grade-pts-box')].find(b => !b.value);
+    const q = box.dataset.q;
+    const spy = vi.spyOn(QuizTries, 'mark').mockReturnValue(Promise.resolve({ ok: true }));
+    document.querySelector('[data-qg="points"][data-by="0.5"][data-q="' + q + '"]').click();
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(1));
+    expect(spy.mock.calls[0].slice(3)).toEqual([q, 0.5, null]);
+    document.querySelector('[data-qg="points"][data-by="-0.5"][data-q="' + q + '"]').click();
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(2));
+    expect(spy.mock.calls[1].slice(3)).toEqual([q, 0, null]);
+    const again = document.querySelector('.quiz-grade-pts-box[data-q="' + q + '"]');
+    again.value = '1,5';
+    document.querySelector('[data-qg="points"][data-by="0.5"][data-q="' + q + '"]').click();
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledTimes(3));
+    expect(spy.mock.calls[2].slice(3)).toEqual([q, Math.min(2, Number(again.dataset.max)), null]);
+    spy.mockRestore();
+  });
+
+  it('By Student numbers the questions by the key, in its order, whatever order the student saw them in', () => {
+    const v = QuizCardGrade.read(cid, PLANT);
+    const s = v.s;
+    const seen = QuizResults.parts.shownTry(s).raw.question_order.questions;
+    const key = v.m.questions.map(q => q.id);
+    expect(seen).not.toEqual(key); // the sample shuffles each student's order
+    open(PLANT);
+    const drawn = [...document.querySelectorAll('.quiz-grade-answers .quiz-grade-qtext b')].map(b => b.textContent);
+    expect(drawn).toEqual(key.map((_, i) => 'Question ' + (i + 1)));
+    const prompts = [...document.querySelectorAll('.quiz-grade-answers .quiz-grade-qtext')].map(x => x.textContent);
+    expect(prompts).toEqual(v.m.questions.map((q, i) => 'Question ' + (i + 1) + ' ' + q.prompt));
+  });
+
+  it('every worded button in the card has its icon', () => {
+    const mount = open(PLANT, 'Noor');
+    mount.querySelector('[data-qg="comment"]').click();
+    const bare = [...document.querySelectorAll('.quiz-grade button')].filter(
+      b => /[A-Za-z]/.test(b.textContent) && !b.querySelector('svg') && !b.matches('.rsg-level, .quiz-grade-row'),
+    );
+    expect(bare.map(b => b.textContent)).toEqual([]);
+  });
+
   it('a Complete/Incomplete quiz has no points to assess', () => {
     expect(open(COMPLETE).querySelector('.quiz-grade-pts-box')).toBeNull();
   });

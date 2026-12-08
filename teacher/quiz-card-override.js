@@ -73,7 +73,9 @@ window.QuizCardOverride = (function () {
     return (
       '<div class="quiz-undo qq-state qq-gundo" role="status"><span>' +
       esc(said) +
-      '</span><button type="button" data-qu="gundo">Undo</button></div>'
+      '</span>' +
+      G.QuizCardGradeDraw.kit.undo('data-qu="gundo"') +
+      '</div>'
     );
   }
 
