@@ -864,6 +864,8 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     expect(chip()).toBe('Wrong');
     // Wrong is a plain outline, as on the board; To Assess is amber.
     expect(mount().querySelector('#qz-try-' + k).className).toBe('qz-try-result qz-chip is-none');
+    type(box(), '\u00a0\u202f ');
+    expect(chip()).toBe('');
     type(box(), '');
     expect(chip()).toBe('');
   });

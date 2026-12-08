@@ -75,11 +75,14 @@
   top: 0;
   z-index: 2;
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  column-gap: 12px;
+  /* 4 px above and below, which Next Unanswered's 44 px reaches into (its margin): on one line the bar stays 52 px;
+     wrapped (246 px in a wide font at Larger), the count keeps off the top edge and the bar grows no taller. */
   min-height: 52px;
-  padding: 0 16px;
+  padding: 4px 16px;
   background: rgba(245, 245, 247, 0.97);
   border-bottom: 1px solid #e5e5ea;
   font-size: 13px;
@@ -114,9 +117,12 @@
   font-size: 15px;
   text-align: left;
 }
+/* Next Unanswered keeps its words whole: where the line is too narrow for it beside the count (246 px in a wide
+   font at Larger), it takes a line of its own, at the right, rather than pushing the page wider. */
 .sp-quiz-progress .sp-quiz-link {
-  flex: 0 0 auto;
-  max-width: 50%;
+  flex: 0 1 auto;
+  max-width: 100%;
+  margin: -4px 0 -4px auto;
   text-align: right;
 }
 
