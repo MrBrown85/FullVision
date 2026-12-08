@@ -124,8 +124,11 @@ const QuizCreatorPicture = (() => {
       `>${esc(alt)}</textarea></label>` +
       `<span class="qz-chip is-warn qz-pic-need" id="qz-pic-need-${q.k}"${need ? '' : ' hidden'}>${I.warn}Description Needed</span>` +
       '<div class="qz-pic-btns">' +
-      `<button type="button" class="qz-quiet" data-qpic="choose" data-k="${q.k}"${q.picBusy ? ' disabled' : ''}>${PIC}Replace</button>` +
-      `<button type="button" class="qz-quiet is-danger" data-qpic="remove" data-k="${q.k}">${I.trash}Remove</button>` +
+      // Named for the picture, so a screen reader tells them from a choice's Remove.
+      `<button type="button" class="qz-quiet" data-qpic="choose" data-k="${q.k}" aria-label="Replace Picture"` +
+      `${q.picBusy ? ' disabled' : ''}>${PIC}Replace</button>` +
+      `<button type="button" class="qz-quiet is-danger" data-qpic="remove" data-k="${q.k}" aria-label="Remove Picture">` +
+      `${I.trash}Remove</button>` +
       fileInput(q) +
       '</div></div></div>' +
       errLine(q)
