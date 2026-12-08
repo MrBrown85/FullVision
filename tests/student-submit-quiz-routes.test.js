@@ -97,8 +97,15 @@ const SAVE = { route: 'quiz-save', session: PHONE, enrollment_id: ME, assessment
 const SEND = { route: 'quiz-send', session: PHONE, enrollment_id: ME, assessment_id: QZ };
 
 describe('the routes', () => {
-  it('are the five the contract names, and each names one statement, typed as the SQL takes it', () => {
-    expect(Object.keys(QUIZ_ROUTES).sort()).toEqual(['quiz', 'quiz-list', 'quiz-result', 'quiz-save', 'quiz-send']);
+  it('are the five the contract names and quiz-picture (2026120804), and each of the five names one statement, typed as the SQL takes it', () => {
+    expect(Object.keys(QUIZ_ROUTES).sort()).toEqual([
+      'quiz',
+      'quiz-list',
+      'quiz-picture',
+      'quiz-result',
+      'quiz-save',
+      'quiz-send',
+    ]);
     expect(SQL).toEqual({
       quiz: 'select student_submit.quiz($1::text, $2::uuid, $3::uuid, $4::text, $5::text::boolean) as r',
       quizSave:
@@ -129,6 +136,7 @@ describe('the routes', () => {
       level: ['level'],
       wait: ['wait'],
       held: ['your_answer'],
+      picture: ['picture'],
     });
   });
 
@@ -140,6 +148,7 @@ describe('the routes', () => {
       'quiz-send': [...SESSION, 'quiz_closed', 'sent', 'too_many'],
       'quiz-list': SESSION,
       'quiz-result': SESSION,
+      'quiz-picture': SESSION,
     });
   });
 });
