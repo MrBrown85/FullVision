@@ -5188,6 +5188,15 @@ var DEMO_QUIZ_EARNED = [
 // Sam Blackwood's second try: better, so it counts under Best.
 var DEMO_QUIZ_SAM_SECOND = [1, 2, 1, 2, 1, 1, 0, 1, 1, 1];
 
+/* Writes Later on Plant Growth Quick Check (quiz slice H2): Ethan Dubois, who has sent nothing, writes it the day
+   after today. { student id: day }, as the class bundle's quiz_later gives it (QuizPiece.fromBundle). */
+function _demoEthanWritesLater(today) {
+  var ethan = (getStudents('sci8') || []).find(s => s && s.firstName === 'Ethan');
+  var out = {};
+  if (ethan) out[ethan.id] = _demoDayAfter(today, 1);
+  return out;
+}
+
 function seedDemoQuizResults() {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
   if (
@@ -5220,6 +5229,8 @@ function seedDemoQuizResults() {
       category_id: 'sci8-cat-checks',
       isDraft: false,
       created: new Date('2025-10-01').toISOString(),
+      // Writes Later (quiz slice H2): Ethan was away and writes it tomorrow; the quiz opens for him then.
+      quizLater: _demoEthanWritesLater(today),
     });
     saveAssessments('sci8', pieces);
   }

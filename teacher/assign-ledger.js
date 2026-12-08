@@ -429,7 +429,7 @@
         var marked = [];
         getStudents(cid).forEach(function (st) {
           if (statuses[st.id + ':' + aid] || getPointsScore(cid, st.id, aid) != null) return;
-          if (!canSetAssignmentStatus(cid, st.id, aid, 'NS')) return;
+          if (!canFillBlank(cid, st.id, aid, 'NS')) return;
           Grader.setStatus(cid, st.id, aid, 'NS');
           marked.push(st.id);
         });

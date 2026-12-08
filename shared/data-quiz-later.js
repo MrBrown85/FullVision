@@ -1,0 +1,167 @@
+// @ts-check
+/* Writes Later (Quiz Answers Board, slice H2; migrations/2026120801_quiz_writes_later.sql;
+   docs/decisions/2026-12-08-quiz-writes-later.md). A teacher gives one student a later day to write a quiz.
+
+   The day is kept on the piece as quizLater, { student id: 'YYYY-MM-DD' }: the class bundle's quiz_later
+   (QuizPiece.fromBundle) signed in, the class's pieces on this device in Demo Mode. A day set or taken off here
+   shows at once; signed in it goes through the outbox as set_quiz_write_later, idempotent, and until the server has
+   answered it wins over a bundle read in between.
+
+   The rules are the server's, read here so the card, the Gradebook and Demo Mode agree with what the student gets:
+   - The quiz is closed to that student before the day, and from it reads the quiz's own After Due Date with the day
+     as the due date (lateWorkWindow, shared/data-work-until.js); an Until day before it reads as Keep Accepting.
+   - Until the day has passed the student is not Missing: Mark Missing on blank cells passes them by (canFillBlank).
+   - While one who still may write it has not sent it, the answers wait: students given the quiz back see the grade
+     and their own answers, not which were right (quizLaterWaiting names who they wait for).
+   Nothing here works out a grade. Dark until the quizCard and quizBlocks build switches are on. */
+
+/** @type {Record<string, string | null>} */
+var _qlPending = {}; // 'aid|sid' → the day sent and not yet answered (null: taken off)
+
+/** Whether Writes Later shows on this device for a class: both build switches, and Demo Mode, or a signed-in class
+ * whose server sends the days (the bundle carries quiz_later once 2026120801 is applied). @param {string} cid */
+function quizLaterOn(cid) {
+  if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizCard') || !BuildFlags.on('quizBlocks')) return false;
+  if (_quizOnDevice(cid)) return true;
+  return (getAssessments(cid) || []).some((/** @type {any} */ a) => a && a.quizLater !== undefined);
+}
+
+/** @param {string} cid @param {string} aid */
+function _qlPiece(cid, aid) {
+  return (getAssessments(cid) || []).find((/** @type {any} */ a) => a && a.id === aid) || null;
+}
+
+/** Every student's day on a piece, { sid: 'YYYY-MM-DD' }, with what this page has sent and not yet heard back.
+ * @param {string} cid @param {string} aid @returns {Record<string, string>} */
+function quizLaterDays(cid, aid) {
+  const a = _qlPiece(cid, aid);
+  /** @type {Record<string, string>} */
+  const out = Object.assign({}, (a && a.quizLater) || {});
+  Object.keys(_qlPending).forEach(k => {
+    const at = k.indexOf('|');
+    if (k.slice(0, at) !== aid) return;
+    const day = _qlPending[k];
+    if (day) out[k.slice(at + 1)] = day;
+    else delete out[k.slice(at + 1)];
+  });
+  return out;
+}
+
+/** One student's day, or ''. @param {string} cid @param {string} aid @param {string} sid */
+function quizLaterDay(cid, aid, sid) {
+  return quizLaterDays(cid, aid)[sid] || '';
+}
+
+/**
+ * Set a student's day, or take it off (day null). Shown at once; signed in, sent through the outbox. A Promise of
+ * { ok }.
+ * @param {string} cid @param {string} aid @param {string} sid @param {string | null} day 'YYYY-MM-DD'
+ */
+function setQuizWriteLater(cid, aid, sid, day) {
+  const list = getAssessments(cid) || [];
+  const a = list.find((/** @type {any} */ x) => x && x.id === aid);
+  if (!a || (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))) return Promise.resolve({ ok: false });
+  /** @type {Record<string, string>} */
+  const days = Object.assign({}, a.quizLater || {});
+  if (day) days[sid] = day;
+  else delete days[sid];
+  a.quizLater = days;
+  _persistLoadedField(cid, 'assessments', list);
+  if (_quizOnDevice(cid)) return Promise.resolve({ ok: true });
+  const k = aid + '|' + sid;
+  _qlPending[k] = day || null;
+  const key = _newEntryId();
+  const params = {
+    p_assessment_id: _resolveKnownId('assessment', aid),
+    p_enrollment_id: _resolveKnownId('student', sid),
+    p_write_on: day || null,
+    p_idempotency_key: key,
+  };
+  const done = Promise.resolve()
+    .then(() => _writeRpc('set_quiz_write_later', params, { entryId: key, key: 'id:' + aid }))
+    .then((/** @type {any} */ res) => ({ ok: !(res && res.error) }))
+    .then(null, () => ({ ok: false }))
+    .then((/** @type {{ ok: boolean }} */ r) => {
+      if (_qlPending[k] === (day || null)) delete _qlPending[k];
+      return r;
+    });
+  _trackPendingSync(done);
+  return done;
+}
+
+/**
+ * When a student with a day may write the quiz, as the server's window reads it for them: closed before the day
+ * (opensOn), then the quiz's After Due Date with the day as the due date. null with no day or no quiz read.
+ * @param {string} cid @param {string} aid @param {string} sid @param {string} [today] the class's day
+ * @returns {{ open: boolean, opensOn: string, closesOn: string | null, day: string } | null}
+ */
+function quizLaterWindow(cid, aid, sid, today) {
+  const day = quizLaterDay(cid, aid, sid);
+  const held = typeof getQuiz === 'function' ? getQuiz(cid, aid) : null;
+  if (!day || !held || !held.quiz) return null;
+  const now = today || courseToday(cid);
+  const q = held.quiz;
+  // An Until day before the student's day reads as Keep Accepting, as 2026120201 holds every due date.
+  const s =
+    q.after_due === 'until' && q.accept_until && String(q.accept_until).slice(0, 10) < day ? { after_due: 'keep' } : q;
+  const w = lateWorkWindow(cid, day, s, now);
+  return { open: now >= day && w.open, opensOn: now < day ? day : '', closesOn: w.closes_on, day: day };
+}
+
+/**
+ * Who the answers wait for: students with a day who have not sent it, are not Missing or Excused, and may still write
+ * it (their window is open or still to come). [] on a quiz that shows the grade only, or before its tries are read.
+ * @param {string} cid @param {string} aid @returns {string[]} student ids, in class-list order
+ */
+function quizLaterWaiting(cid, aid) {
+  const held = typeof getQuiz === 'function' ? getQuiz(cid, aid) : null;
+  const tries = typeof getQuizTries === 'function' ? getQuizTries(cid, aid) : null;
+  if (!held || !held.quiz || held.quiz.shows === 'grade' || !tries) return [];
+  const days = quizLaterDays(cid, aid);
+  /** @type {Record<string, boolean>} */
+  const sent = {};
+  (tries.students || []).forEach((/** @type {any} */ s) => {
+    if (s.sent > 0) sent[s.enrollment_id] = true;
+  });
+  return (getStudents(cid) || [])
+    .map((/** @type {any} */ st) => st.id)
+    .filter((/** @type {string} */ sid) => {
+      if (!days[sid] || sent[sid]) return false;
+      const status = getAssignmentStatus(cid, sid, aid);
+      if (status === 'NS' || status === 'EXC') return false;
+      const w = quizLaterWindow(cid, aid, sid);
+      return !!w && (w.open || !!w.opensOn);
+    });
+}
+
+/** Whether a student's day keeps them from being Missing: they have one and it has not passed.
+ * @param {string} cid @param {string} aid @param {string} sid */
+function quizLaterHolds(cid, aid, sid) {
+  const day = quizLaterDay(cid, aid, sid);
+  return !!day && day >= courseToday(cid);
+}
+
+/** Whether a blank cell may take a status in a fill (Mark Blank Cells, Set Unmarked to, a student's Mark Missing):
+ * as canSetAssignmentStatus, and never Missing for a student who writes it later.
+ * @param {string} cid @param {string} sid @param {string} aid @param {string} status */
+function canFillBlank(cid, sid, aid, status) {
+  return canSetAssignmentStatus(cid, sid, aid, status) && !(status === 'NS' && quizLaterHolds(cid, aid, sid));
+}
+
+/** "Writes Dec 9". @param {string} cid @param {string} day */
+function quizLaterWord(cid, day) {
+  return 'Writes ' + formatShortDate(day, courseToday(cid));
+}
+
+if (typeof window !== 'undefined') {
+  /** @type {any} */ (window).QuizLater = {
+    on: quizLaterOn,
+    days: quizLaterDays,
+    day: quizLaterDay,
+    set: setQuizWriteLater,
+    window: quizLaterWindow,
+    waiting: quizLaterWaiting,
+    holds: quizLaterHolds,
+    word: quizLaterWord,
+  };
+}

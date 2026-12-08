@@ -3181,7 +3181,7 @@ window.PageGradebook = (function () {
     var marked = [];
     (sids || []).forEach(function (sid) {
       var cell = assessmentCellValue(state.activeCourse, sid, assess);
-      if (cell.kind === 'none' && !cell.status && canSetAssignmentStatus(state.activeCourse, sid, aid, next)) {
+      if (cell.kind === 'none' && !cell.status && canFillBlank(state.activeCourse, sid, aid, next)) {
         statuses[sid + ':' + aid] = next;
         undo.push({ sid: sid, status: next });
         marked.push({ sid: sid, status: next });
