@@ -31,8 +31,6 @@ next:
 shots:
   - file: quiz-results-by-question.jpg
     route: /assignments
-    flags:
-      - quizCard
     steps:
       - click [data-action="openQuizResults"][data-aid="sci8-quiz-plant-growth"]
       - wait 600

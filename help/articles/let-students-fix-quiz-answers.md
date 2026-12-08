@@ -42,8 +42,6 @@ next:
 shots:
   - file: let-students-fix-quiz-answers.jpg
     route: /assignments
-    flags:
-      - quizCard
     steps:
       - click [data-action="openQuizResults"][data-aid="sci8-quiz-light-review"]
       - wait 800
