@@ -1,0 +1,588 @@
+"""The last database pieces the quiz question types need: migrations/2026120805_quiz_types_finish.sql on a database
+rebuilt from the repo and proved equal to the baseline (scripts/db-rebuild.mjs --check;
+sections/2026-12-08-quiz-types-finish.md).
+
+    PGPORT=<port> PGDATABASE=<db> python3 quiz_types_finish.py fingerprints   write the md5 lists the files carry
+    PGPORT=<port> PGDATABASE=<db> FV_ICU_DB=<db> FV_C_DB=<db_c> python3 quiz_types_finish.py   every scenario below
+
+The database named by PGDATABASE is only a template: every scenario runs on its own copy, made and dropped here. A
+template that already carries the file (this branch's baseline does) is taken back by the undo first. Never against
+gradebook-prod: a throwaway PostgreSQL 17 only. The world is quizzes_student.py's (Science 8 with Cece, Dev and Eli
+signed in on their cards); the question shapes are quiz_types.py's. parity runs node on shared/calc.js.
+
+  before    without the file, the three faults: a Unit Required question is sent with its unit; a question added
+            under a passage after the try started is listed last; a sent Short Answer the key does not take is not in
+            quiz_assessing; and a shuffled passage of four questions comes first in about 1 try in 70.
+  unit      with the file: the quiz route sends a Unit Required question's body without the unit and with
+            unit_hidden, Fractions kept; one with Unit Required and no Fractions is { unit_hidden } alone; Unit Not
+            Required, a unit with no rules and a plain number are as before; nothing of the key in the reply; the
+            answer typed with the unit is kept; the returned view (shows answers) is the same; a key changed to Unit
+            Required hides it at the next read, and back shows it.
+  passages  a try started, then a question added under its passage (placed before the passage's first) and one
+            under none: listed under the passage, numbered 1 to 6, the try's own questions in their order, as
+            quizKeepPassages lists the old reply; the reply is the same each time; quiz_result in the same order;
+            a try with no passage and one whose passage is together are listed exactly as before the file.
+  shuffle   _quiz_new_order 3000 times, a passage of four questions among four single ones, shuffled: the passage
+            comes first about 1 time in 5 (each of the five blocks alike), its questions always together and in their
+            order; without Shuffle Questions the order is the one before the file; the stored order of a try started
+            before the file is untouched.
+  short     quiz_assessing with a Short Answer: a sent answer the key does not take waits (named); one its Spelling
+            takes, one counted as right, one given points, an override, the question dropped or given full points,
+            Other Answers Wrong, Not Submitted, Excused, a try not sent, and a Complete/Incomplete piece do not; Count
+            As Right and Stop Counting move it and the class's version; a Save that changes the Spelling moves both;
+            a capital sigma under Ignore Capitals waits unless typed exactly as the key; a Text answer as before.
+  version   the class's version: a key's answer, accepted answers or rules changed move it; Count As Right of an
+            answer already counted, and a Save with nothing changed, do not; a student's save and send do not.
+  parity    fv_private.quiz_spelled against shared/calc.js's quizSpelled on 32,000 strings and rules (accents, both
+            I's, sigmas, every white space JavaScript knows, ligatures, cased scripts): the same text, or null only
+            where a capital sigma is lowered; under ICU en-US and C.
+  race      set_quiz_accepted (the class's lock after the piece and quiz, before the key's row) against confirm_quiz,
+            review_quiz_answer, mark_quiz_answer, note_quiz_answer, return_grades, set_quiz_accepted on another
+            question and save_quiz changing a key, in both orders, while another session holds the class's lock: both
+            save, no deadlock.
+  apply     the pre-check gives only its count rows (one of each it counts); each guard stops with the catalog
+            unchanged (a changed function, an edit's text missing, a function of a new name already there with
+            another body); only the four functions, the four new ones and the trigger change; no row changes; a
+            second run; the post-check; the md5 lists of the file, undo, pre- and post-check agree; plain ASCII, no
+            backslash.
+  undo      the four functions back at live's md5s, the trigger and the four new functions gone, no row changed; a
+            Unit Required question shows its unit again; a second run; the file applies again.
+  collations  ICU en-US and C give the same md5s, post-check rows, unit, passage order and quiz_assessing.
+"""
+import json, os, re, subprocess, sys
+if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+from card_codes_common import ok, finish, split, text_of
+from catalog import catalog, differences, row_checksums
+import quizzes_student as qs
+import quiz_types as qt
+import quiz_returned as qr
+import quiz_bundle_dropped as qb
+from quizzes_student import T, A, choice, textq, tf, num, payload, tsave, Q, SV, SD
+from quiz_overrides import md5, put_list, tup, without_final, refused
+
+FILE = '../2026120805_quiz_types_finish.sql'
+UNDO = 'quiz-types-finish-undo.sql'
+PRE = 'quiz-types-finish-live-precheck.sql'
+POST = 'quiz-types-finish-live-postcheck.sql'
+FILES = (FILE, UNDO, PRE, POST)
+CHANGED = ['student_submit._quiz_questions(uuid,jsonb)', 'student_submit._quiz_new_order(uuid)',
+           'public.get_class_bundle(uuid,bigint)', 'public.set_quiz_accepted(uuid,jsonb,boolean,uuid)']
+NEW = ['fv_private.quiz_unit_hidden(uuid)', 'fv_private.quiz_spelled(text,jsonb)',
+       'fv_private.quiz_short_waits(jsonb,uuid)', 'fv_private.quiz_key_touch()']
+RELIED = ['public._touch_course_sync_cursor(uuid,text)', 'public._grade_return_lock_first(uuid)',
+          'public._grade_return_lock(uuid)', 'public.save_quiz(uuid,jsonb,uuid)',
+          'student_submit.quiz(text,uuid,uuid,text,boolean)', 'student_submit.quiz_result(text,uuid,uuid,text)']
+TRIGGER = 'course_sync_cursor_quiz_key_gradebook'
+SIGMA = chr(931); SMALL_SIGMA = chr(963)
+
+def listed(text, name):
+    body = text.split('FINGERPRINTS-BEGIN ' + name)[1].split('FINGERPRINTS-END')[0]
+    return [tuple(re.findall(r"'([^']*)'", l)) for l in body.splitlines() if l.strip().startswith('(')]
+def live_md5s(): return [x[1] for x in listed(text_of(FILE), 'replaces')]
+def file_md5s(): return [x[1] for x in listed(text_of(FILE), 'after')]
+def applied(d): return d.one("select to_regprocedure('fv_private.quiz_key_touch()') is not null")
+
+def world(tag, with_file=True, template=None):
+    """quizzes_student.py's world on the template, as live has it (the undo first if the template carries the file);
+    then, if asked, this file."""
+    keep = qs.applied
+    qs.applied = lambda d: False
+    try:
+        w = qs.world('qf_' + tag, with_file=False, template=template)
+    finally:
+        qs.applied = keep
+    d = w.d
+    d.run('set search_path = public')
+    if applied(d):
+        r = d.file(UNDO); ok('(setup %s) the template has this file: its undo runs first' % tag, r == 'ok' and not applied(d), r)
+    ok('(setup %s) the functions are live\'s' % tag, [md5(d, s) for s in CHANGED] == live_md5s())
+    if with_file:
+        r = d.file(FILE); ok('(setup %s) the file applies' % tag, r == 'ok', r)
+    return w
+
+def by_id(r): return {x['id']: x for x in (r.get('questions') or [])}
+def ids(r): return [x['id'] for x in r['questions']]
+def asm(w, a): return qb.asm(w, a)
+def ix(w, e): return qb.ix(w, e)
+def version(w): return qb.version(w)
+def keep_passages(items):
+    """shared/quiz-try-rules.js's quizKeepPassages: each passage's questions together, where the first of them is."""
+    of = lambda q: (q.get('passage') or {}).get('id')
+    out = []
+    for q in items:
+        p = of(q)
+        if not p: out.append(q)
+        elif not any(of(x) == p for x in out): out.extend(x for x in items if of(x) == p)
+    return out
+
+# == Number With a Unit ==
+def unit_q(required=True, fractions=True, unit='cups', missing='assess', rules=True):
+    q = qt.unit()
+    q['body'] = dict({'unit': unit}, **({'fractions': True} if fractions else {}))
+    q['key'] = {'answer': 2.25}
+    if rules: q['key']['rules'] = {'unit_required': required, 'missing_unit': missing}
+    return q
+def unit_piece(w, title='Units', **quiz):
+    a = qt.fresh(w, title)
+    qq = tsave(w, a, payload([unit_q(), unit_q(fractions=False, unit='cm'), unit_q(required=False, unit='m'),
+                              unit_q(unit='kg', rules=False), num()],
+                             **dict(dict(shuffle_questions=False, shuffle_choices=False), **quiz)))['questions']
+    return a, qq
+
+def scen_unit():
+    w = world('unit'); d = w.d
+    a, qq = unit_piece(w, shows='answers')
+    r = Q(w, a=a); by = by_id(r)
+    ok('unit: Unit Required with Fractions: no unit, unit_hidden, Fractions kept',
+       by[qq[0]['id']]['body'] == {'fractions': True, 'unit_hidden': True}, by[qq[0]['id']]['body'])
+    ok('unit: Unit Required with no Fractions: unit_hidden alone', by[qq[1]['id']]['body'] == {'unit_hidden': True}, by[qq[1]['id']]['body'])
+    ok('unit: Unit Not Required: the unit as before', by[qq[2]['id']]['body'] == {'unit': 'm', 'fractions': True}, by[qq[2]['id']]['body'])
+    ok('unit: a unit with no rules: as before', by[qq[3]['id']]['body'] == {'unit': 'kg', 'fractions': True}, by[qq[3]['id']]['body'])
+    ok('unit: a plain number carries no body', by[qq[4]['id']]['body'] is None, by[qq[4]['id']])
+    b = json.dumps(r)
+    ok('unit: nothing of the key in the reply (the hidden units, rules, the right answer)',
+       not any(x in b for x in ('cups', '"cm"', 'unit_required', 'missing_unit', 'rules', '2.25')), b[:400])
+    s = SV(w, qq[0]['id'], '2 1/4 cups', a=a)
+    ok('unit: the answer typed with its unit is kept', s.get('ok') and Q(w, a=a)['answers'][qq[0]['id']] == '2 1/4 cups', s)
+    SV(w, qq[1]['id'], '3 cm', a=a)
+    assert SD(w, a=a)['ok']
+    qr.at_once(w, True)
+    t = qr.try_id(d, a, w.cece)
+    m = {'earned': 1, 'possible': 6, 'questions': {x['id']: {'earned': 0, 'result': 'wrong'} for x in qq}}
+    m['questions'][qq[0]['id']] = {'earned': 1, 'result': 'right'}
+    qr.confirm(w, a, [(t, m)]); qr.levels(w, a, w.cece, [3, 2, 2]); qr.give_back(w, a, w.cece)
+    rr = qr.R(w, a=a); by2 = by_id(rr)
+    ok('unit: returned (shows answers): the same body, the key\'s number, the answer as typed',
+       rr.get('returned') and by2[qq[0]['id']]['body'] == {'fractions': True, 'unit_hidden': True}
+       and by2[qq[0]['id']]['answer'] == 2.25 and by2[qq[0]['id']]['your_answer'] == '2 1/4 cups', by2.get(qq[0]['id']))
+    d.run("update quiz_key set rules = jsonb_set(rules, '{unit_required}', 'true') where question_id = :q", q=qq[2]['id'])
+    ok('unit: Unit Required turned on: hidden at the next read', by_id(Q(w, a=a))[qq[2]['id']]['body'] == {'fractions': True, 'unit_hidden': True})
+    d.run("update quiz_key set rules = jsonb_set(rules, '{unit_required}', 'false') where question_id = :q", q=qq[0]['id'])
+    ok('unit: and off: shown again', by_id(Q(w, a=a))[qq[0]['id']]['body'] == {'unit': 'cups', 'fractions': True})
+    d.close()
+
+def scen_before():
+    """Without the file: the unit is sent and the Short Answer is not counted (the passage and shuffle faults are shown
+    in their own scenarios, before the file is applied there)."""
+    w = world('before', with_file=False); d = w.d
+    a, qq = unit_piece(w)
+    ok('before: a Unit Required question is sent with its unit', by_id(Q(w, a=a))[qq[0]['id']]['body'] == {'unit': 'cups', 'fractions': True})
+    s, sq = short_piece(w, 'Before')
+    sent_try(w, w.cece, s, {sq[0]: 'nothing like it'})
+    ok('before: a sent Short Answer the key does not take is not in quiz_assessing', waiting(w, s) == [], asm(w, s)['quiz_assessing'])
+    d.close()
+
+# == Passages ==
+def passage_piece(w, title='Passage', shuffle=False):
+    """A, P1, P2 (under the passage), B; not shuffled unless asked."""
+    a = qt.fresh(w, title)
+    p = qt.passage()
+    r = tsave(w, a, payload([tf('A'), qt.under(tf('P1'), p), qt.under(tf('P2'), p), tf('B')], passages=[p],
+                            shuffle_questions=shuffle, shuffle_choices=False))
+    return a, p, r['questions']
+def add_later(w, a):
+    """The teacher adds P3 under the passage before P1, and C under none at the end."""
+    p = qt.as_read(T(w.d, 'list_quiz(:a)', a=a))
+    pid = p['passages'][0]['id']
+    p['questions'].insert(1, qt.under(tf('P3'), {'id': pid}))
+    p['questions'].append(tf('C'))
+    return tsave(w, a, p)['questions']
+def prompts(r): return [x['prompt'] for x in r['questions']]
+
+def scen_passages():
+    w = world('passages', with_file=False); d = w.d
+    a, p, qq = passage_piece(w)
+    Q(w, a=a)
+    add_later(w, a)
+    old = Q(w, a=a)
+    ok('passages: before the file, the added passage question is listed last but one', prompts(old) == ['A', 'P1', 'P2', 'B', 'P3', 'C'], prompts(old))
+    plain_a = qt.fresh(w, 'No Passage')
+    tsave(w, plain_a, payload([tf('X'), tf('Y'), tf('Z')]))
+    Q(w, a=plain_a, e=w.dev)
+    plain_before = Q(w, a=plain_a, e=w.dev)
+    together_a, _, _ = passage_piece(w, 'Together', shuffle=True)
+    Q(w, a=together_a, e=w.dev)
+    together_before = Q(w, a=together_a, e=w.dev)
+    r = d.file(FILE); ok('(setup passages) the file applies', r == 'ok', r)
+    new = Q(w, a=a)
+    ok('passages: with the file, P3 comes under its passage: A, P1, P2, P3, B, C', prompts(new) == ['A', 'P1', 'P2', 'P3', 'B', 'C'], prompts(new))
+    ok('passages: numbered 1 to 6 as listed', [x['number'] for x in new['questions']] == [1, 2, 3, 4, 5, 6])
+    ok('passages: as quizKeepPassages lists the reply before the file', ids(new) == [x['id'] for x in keep_passages(old['questions'])])
+    ok('passages: the try\'s own questions keep their order', [x for x in prompts(new) if x in ('A', 'P1', 'P2', 'B')] == ['A', 'P1', 'P2', 'B'])
+    ok('passages: the same each time', Q(w, a=a) == new)
+    ok('passages: a try with no passage is listed exactly as before', Q(w, a=plain_a, e=w.dev) == plain_before)
+    ok('passages: a shuffled try whose passage is together is listed exactly as before', Q(w, a=together_a, e=w.dev) == together_before)
+    assert SD(w, a=a)['ok']
+    t = qr.try_id(d, a, w.cece)
+    ok('passages: quiz_result\'s order is the same list', [x['id'] for x in d.one(
+        'select student_submit._quiz_questions(:a, question_order) from quiz_attempt where id = :t', a=a, t=t)] == ids(new))
+    d.close()
+
+# == Shuffle ==
+def block_firsts(d, a, qq, n):
+    """How often the passage's block comes first in n new orders, and whether its questions were always together."""
+    pq = [x['id'] for x in qq if x.get('passage_id')]
+    first = together = 0
+    for _ in range(n):
+        o = d.one('select student_submit._quiz_new_order(:a)', a=a)['questions']
+        at = [o.index(x) for x in pq]
+        together += at == list(range(at[0], at[0] + len(pq)))
+        first += at[0] == 0
+    return first, together
+
+def shuffle_piece(w, title, shuffle=True):
+    a = qt.fresh(w, title)
+    p = qt.passage()
+    r = tsave(w, a, payload([tf('S1'), qt.under(tf('P1'), p), qt.under(tf('P2'), p), qt.under(tf('P3'), p),
+                             qt.under(tf('P4'), p), tf('S2'), tf('S3'), tf('S4')], passages=[p],
+                            shuffle_questions=shuffle, shuffle_choices=False))
+    return a, r['questions']
+
+def scen_shuffle():
+    w = world('shuffle', with_file=False); d = w.d
+    a, qq = shuffle_piece(w, 'Shuffled')
+    still, sq = shuffle_piece(w, 'In Order', shuffle=False)
+    before_first, _ = block_firsts(d, a, qq, 1500)
+    ok('shuffle: before the file, the passage of four comes first rarely (expected 1 in 70): %d of 1500' % before_first, before_first < 60, before_first)
+    in_order = d.one('select student_submit._quiz_new_order(:a)', a=still)['questions']
+    Q(w, a=a)
+    stored = d.one('select question_order from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=w.cece)
+    r = d.file(FILE); ok('(setup shuffle) the file applies', r == 'ok', r)
+    n = 3000
+    first, together = block_firsts(d, a, qq, n)
+    ok('shuffle: with the file the passage comes first about 1 time in 5: %d of %d' % (first, n), 0.16 * n < first < 0.24 * n, first)
+    ok('shuffle: its questions always together and in their order', together == n, together)
+    singles = {s: 0 for s in ('S1', 'S2', 'S3', 'S4')}
+    byid = {x['id']: x['prompt'] for x in qq}
+    for _ in range(n):
+        top = byid[d.one('select student_submit._quiz_new_order(:a)', a=a)['questions'][0]]
+        if top in singles: singles[top] += 1
+    ok('shuffle: each single question comes first about 1 time in 5 too', all(0.16 * n < v < 0.24 * n for v in singles.values()), singles)
+    ok('shuffle: without Shuffle Questions, the order before the file', d.one('select student_submit._quiz_new_order(:a)', a=still)['questions'] == in_order
+       == [x['id'] for x in sq], in_order)
+    ok('shuffle: the stored order of a try started before the file is untouched',
+       d.one('select question_order from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=w.cece) == stored)
+    d.close()
+
+# == Short Answer in quiz_assessing ==
+def short_q(others='assess', answers=('la bibliotheque', 'bibliotheque'), **rules):
+    q = qt.short(answers=answers, others=others)
+    q['key']['rules'].update(rules)
+    return q
+def short_piece(w, title, mode='proficiency', qs_=None):
+    a = str(T(w.d, "create_assessment(:c, :t, p_score_mode => :m, p_max_points => case when :m = 'points' then 10 end, "
+                   "p_tag_ids => cast(:g as uuid[]), p_is_draft => false)", c=w.c, t=title, m=mode, g=list(w.t)))
+    r = tsave(w, a, payload(qs_ or [short_q(), short_q(others='wrong'), textq()], shuffle_questions=False, shuffle_choices=False))
+    return a, [x['id'] for x in r['questions']]
+def sent_try(w, e, a, answers, sent=True):
+    return qb.tried(w, e, a, answers, sent)
+def waiting(w, a):
+    got = asm(w, a)['quiz_assessing']
+    return sorted(got or [])
+def CR(w, q, answer, on=True):
+    return T(w.d, 'set_quiz_accepted(:q, cast(:v as jsonb), :on, null)', q=q, v=json.dumps(answer), on=on)
+
+def scen_short():
+    w = world('short'); d = w.d
+    a, q = short_piece(w, 'Short')
+    ce, de, el = ix(w, w.cece), ix(w, w.dev), ix(w, w.eli)
+    ok('short: no try, nobody', waiting(w, a) == [])
+    tc = sent_try(w, w.cece, a, {q[0]: 'Biblioth' + chr(232) + 'que'})         # the key ignores capitals and spaces, not accents
+    td = sent_try(w, w.dev, a, {q[0]: '  La   BIBLIOTHEQUE '})                  # taken: capitals and spaces
+    sent_try(w, w.eli, a, {q[0]: 'something else'}, sent=False)                # not sent
+    ok('short: Cece\'s answer the key does not take waits; Dev\'s, spelled as the key, does not; Eli has not sent',
+       waiting(w, a) == [ce], asm(w, a)['quiz_assessing'])
+    v0 = version(w)
+    CR(w, q[0], 'Biblioth' + chr(232) + 'que')
+    ok('short: Count As Right on Cece\'s answer: she no longer waits, and the class\'s version moved', waiting(w, a) == [] and version(w) > v0, (waiting(w, a), v0, version(w)))
+    v1 = version(w)
+    CR(w, q[0], 'Biblioth' + chr(232) + 'que', on=False)
+    ok('short: Stop Counting: she waits again, and the version moved', waiting(w, a) == [ce] and version(w) > v1)
+    p = qt.as_read(T(d, 'list_quiz(:a)', a=a))
+    p['questions'][0]['key']['rules']['ignore_accents'] = True
+    v2 = version(w); tsave(w, a, p)
+    ok('short: a Save that turns on Ignore Accents: the key takes it, and the version moved', waiting(w, a) == [] and version(w) > v2)
+    p['questions'][0]['key']['rules']['ignore_accents'] = False; tsave(w, a, p)
+    ok('short: turned off again: she waits', waiting(w, a) == [ce])
+    for label, fn, undo in (
+            ('points given by hand', lambda: qb.MK(w, tc, q[0], 1), lambda: d.run('update quiz_answer set given_points = null where attempt_id = :t', t=tc)),
+            ('Doesn\'t Count', lambda: qb.RV(w, tc, q[0], 'out'), lambda: qb.RV(w, tc, q[0], None)),
+            ('Count As Right for her', lambda: qb.RV(w, tc, q[0], 'right'), lambda: qb.RV(w, tc, q[0], None)),
+            ('Change Points', lambda: qb.RV(w, tc, q[0], 'changed', 1), lambda: qb.RV(w, tc, q[0], None)),
+            ('dropped for everyone', lambda: qb.FE(w, q[0], 'dropped'), lambda: qb.FE(w, q[0], None)),
+            ('Full Points for everyone', lambda: qb.FE(w, q[0], 'full_points'), lambda: qb.FE(w, q[0], None)),
+            ('Not Submitted', lambda: qr.status(w, a, w.cece, 'NS'), lambda: qr.status(w, a, w.cece, None)),
+            ('Excused', lambda: qr.status(w, a, w.cece, 'EXC'), lambda: qr.status(w, a, w.cece, None))):
+        fn()
+        ok('short: %s: she does not wait' % label, waiting(w, a) == [], asm(w, a)['quiz_assessing'])
+        undo()
+        ok('short: ... taken off, she waits again', waiting(w, a) == [ce])
+    qb.NT(w, tc, q[0], 'Look again.')
+    ok('short: a note alone does not assess it', waiting(w, a) == [ce])
+    # Other Answers Wrong: an answer the key does not take is wrong, never waiting.
+    te = d.one('select id::text from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=w.eli)
+    d.run('delete from quiz_answer where attempt_id = :t', t=te)
+    d.run("insert into quiz_answer (attempt_id, question_id, assessment_id, answer) values (:t, :q, :a, '\"nope\"'::jsonb)",
+          t=te, q=q[1], a=a)
+    d.run('update quiz_attempt set sent_at = now() where id = :t', t=te)
+    ok('short: Other Answers Wrong: Eli\'s answer the key does not take does not wait', waiting(w, a) == [ce], asm(w, a)['quiz_assessing'])
+    # A Text answer waits as before.
+    d.run("insert into quiz_answer (attempt_id, question_id, assessment_id, answer) values (:t, :q, :a, '\"Because.\"'::jsonb)",
+          t=td, q=q[2], a=a)
+    ok('short: Dev\'s Text answer waits, as before', waiting(w, a) == sorted([ce, de]))
+    # A capital sigma under Ignore Capitals: unsure, so it waits, unless typed exactly as the key is.
+    # calc.js lowers 'Sa' with a capital sigma to 'sa' with a small one (not a word's end), so it takes Cece's answer;
+    # the server cannot be sure of a capital sigma, so she is named: the safe side. Dev typed it exactly as the key.
+    g, _ = short_piece(w, 'Greek', qs_=[short_q(answers=(SMALL_SIGMA + 'a',), ignore_spaces=False),
+                                         short_q(answers=(SIGMA + 'A',), ignore_spaces=False)])
+    gq = [x['id'] for x in T(d, 'list_quiz(:a)', a=g)['questions']]
+    sent_try(w, w.cece, g, {gq[0]: SIGMA + 'a'})
+    sent_try(w, w.dev, g, {gq[1]: SIGMA + 'A'})
+    ok('short: a capital sigma under Ignore Capitals: Cece waits (unsure), Dev typed it exactly as the key: taken',
+       waiting(w, g) == [ce], asm(w, g)['quiz_assessing'])
+    c, cq = short_piece(w, 'Journal', mode='complete', qs_=[short_q()])
+    sent_try(w, w.cece, c, {cq[0]: 'nothing like it'})
+    ok('short: a Complete/Incomplete piece never waits', waiting(w, c) == [])
+    d.close()
+
+# == version ==
+def scen_version():
+    w = world('version'); d = w.d
+    a, q = short_piece(w, 'Version')
+    sent_try(w, w.cece, a, {q[0]: 'Livre'})
+    v0 = version(w)
+    CR(w, q[0], 'Livre'); v1 = version(w)
+    ok('version: Count As Right moves it', v1 > v0, (v0, v1))
+    CR(w, q[0], 'Livre')
+    ok('version: Count As Right of an answer already counted moves nothing', version(w) == v1)
+    p = qt.as_read(T(d, 'list_quiz(:a)', a=a)); tsave(w, a, p)
+    ok('version: a Save with nothing changed moves nothing', version(w) == v1, (v1, version(w)))
+    p['questions'][0]['key']['answer'] = ['la bibliotheque']; tsave(w, a, p); v2 = version(w)
+    ok('version: a Save that changes a key\'s answers moves it', v2 > v1, (v1, v2))
+    p['questions'][1]['key']['rules']['ignore_caps'] = False; tsave(w, a, p); v3 = version(w)
+    ok('version: a Save that changes a key\'s rules moves it', v3 > v2, (v2, v3))
+    b, bq = unit_piece(w, 'Student')
+    v4 = version(w)
+    Q(w, a=b); SV(w, bq[0]['id'], '2 cups', a=b); SV(w, bq[0]['id'], '2.25 cups', a=b); assert SD(w, a=b)['ok']
+    ok('version: a student\'s saves and send move nothing', version(w) == v4, (v4, version(w)))
+    d.close()
+
+# == parity ==
+CASES = os.path.join(HERE, 'quiz_spelled_cases.mjs')
+def scen_parity():
+    root = os.path.normpath(os.path.join(HERE, '..', '..'))
+    out = subprocess.run(['node', CASES, root], capture_output=True, text=True)
+    if out.returncode != 0:
+        ok('parity: node built the cases from shared/calc.js', False, out.stderr[-300:]); return
+    cases = out.stdout
+    seen = {}
+    for tag, db in (('icu', os.environ.get('FV_ICU_DB')), ('c', os.environ.get('FV_C_DB'))):
+        if not db:
+            ok('parity: FV_ICU_DB and FV_C_DB name the two templates', False); return
+        w = world('par_' + tag, template=db); d = w.d
+        d.run('create temp table c (j jsonb)'); d.run('insert into c values (cast(:j as jsonb))', j=cases)
+        row = d.all("""with x as (select e->>0 as s, e->1 as rules, e->>2 as want, fv_private.quiz_spelled(e->>0, e->1) as got
+                                    from c, jsonb_array_elements(c.j) e)
+                       select count(*), count(*) filter (where got is null),
+                              count(*) filter (where got is not null and got collate "C" is distinct from want collate "C"),
+                              count(*) filter (where got is null and (rules->>'ignore_caps') = 'true' and strpos(s, chr(931)) > 0)
+                         from x""")[0]
+        ok('parity %s: %d cases, none differs from quizSpelled' % (tag, row[0]), row[0] >= 32000 and row[2] == 0, row)
+        ok('parity %s: null only where a capital sigma is lowered (%d)' % (tag, row[1]), row[1] == row[3] and row[1] > 0, row)
+        seen[tag] = row
+        d.close()
+    ok('parity: the same counts under ICU en-US and C', seen.get('icu') == seen.get('c'), seen)
+
+# == race ==
+def scen_race():
+    """set_quiz_accepted takes the class's lock after the piece and quiz and before the key's row; each other quiz
+    writer takes it before its rows too. While another session holds the class's lock, each pair waits and then both
+    save, in either order."""
+    w = world('race'); d = w.d
+    a, q = short_piece(w, 'Race')
+    t = sent_try(w, w.cece, a, {q[0]: 'Livre', q[2]: 'Because.'})
+    marked = {'earned': 0, 'possible': 5, 'questions': {q[0]: {'earned': 0, 'result': 'waiting'}, q[1]: {'earned': 0, 'result': 'wrong'},
+                                                         q[2]: {'earned': 0, 'result': 'waiting'}}}
+    accept = ('set_quiz_accepted(:q, cast(:v as jsonb), true, null)', dict(q=q[0], v=json.dumps('Livre')))
+    p = qt.as_read(T(d, 'list_quiz(:a)', a=a))
+    def changed_save():
+        x = json.loads(json.dumps(p)); x['questions'][1]['key']['answer'] = ['livre']
+        x['updated_at'] = qs.last_read(d, a)
+        return ('save_quiz(:a, cast(:p as jsonb), null)', dict(a=a, p=json.dumps(x)))
+    others = {
+        'confirm_quiz': lambda: ('confirm_quiz(:a, cast(:m as jsonb), null)', dict(a=a, m=json.dumps([{'attempt_id': t, 'marked': marked}]))),
+        'review_quiz_answer': lambda: ("review_quiz_answer(:t, :q, 'right', null, null)", dict(t=t, q=q[2])),
+        'mark_quiz_answer': lambda: ('mark_quiz_answer(:t, :q, 2, null, null)', dict(t=t, q=q[2])),
+        'note_quiz_answer': lambda: ("note_quiz_answer(:t, :q, 'Say more.', false, null)", dict(t=t, q=q[0])),
+        'return_grades': lambda: ('return_grades(:a, cast(:e as uuid[]), null)', dict(a=a, e=[w.cece])),
+        'set_quiz_accepted on another question': lambda: ('set_quiz_accepted(:q, cast(:v as jsonb), true, null)', dict(q=q[1], v=json.dumps('Livre'))),
+        'save_quiz changing a key': changed_save,
+    }
+    for name, other in others.items():
+        for label in ('after', 'before'):
+            d.run('delete from quiz_review'); d.run('update quiz_answer set given_points = null')
+            d.run('update quiz_key set accepted = null')
+            pair = (accept, other()) if label == 'after' else (other(), accept)
+            r = qb.race(w, *pair)
+            ok('race: %s %s Count As Right: both save' % (name, label), r == {'first': '', 'second': ''}, r)
+    d.close()
+
+# == apply ==
+def scen_apply():
+    w = world('apply', with_file=False); d = w.d
+    a, qq = unit_piece(w)
+    s, sq = short_piece(w, 'Pre')
+    sent_try(w, w.cece, s, {sq[0]: SIGMA + 'x'})
+    pa, _, _ = passage_piece(w)
+    Q(w, a=pa); add_later(w, pa)
+    r = d.file(PRE)
+    want = [['count: Number With a Unit questions with Unit Required', '2'], ['count: passages', '1'],
+            ['count: sent Short Answer answers with no points given and no override', '1'],
+            ['count: Short Answer keys or answers with a capital sigma under Ignore Capitals', '1'],
+            ['count: tries whose listed order moves a passage question', '1']]
+    ok('apply: the pre-check gives only its count rows', r == 'ok' and sorted(d.rows) == sorted(want), (r, d.rows))
+    for sig in CHANGED:
+        defn = d.one("select pg_get_functiondef('%s'::regprocedure)" % sig)
+        d.run(defn.replace('$function$\n', '$function$\n    -- changed\n', 1) if 'LANGUAGE sql' in defn
+              else defn.replace('begin\n', 'begin\n    -- changed\n', 1))
+        cat = catalog(d.c)
+        r = d.file(FILE)
+        ok('apply: a changed %s stops the file' % sig.split('(')[0], r.startswith('STOPPED') and 'is not the definition' in r, r)
+        ok('apply: ... and nothing changed', catalog(d.c) == cat)
+        d.run(defn)
+    ok('apply: live\'s md5s again', [md5(d, s_) for s_ in CHANGED] == live_md5s())
+    d.run("create function fv_private.quiz_spelled(p_text text, p_rules jsonb) returns text language sql as 'select p_text'")
+    cat = catalog(d.c)
+    r = d.file(FILE)
+    ok('apply: a quiz_spelled already there and not the file\'s stops it', r.startswith('STOPPED') and 'is there and is not' in r, r)
+    ok('apply: ... and nothing changed', catalog(d.c) == cat)
+    d.run('drop function fv_private.quiz_spelled(text,jsonb)')
+    text = text_of(FILE).replace("and q.kind = 'text' and q.archived_at is null", "and q.kind = 'text'  and q.archived_at is null", 1)
+    cat = catalog(d.c)
+    r = d.statements(split(text))
+    ok('apply: an edit whose text is not found stops the file', r.startswith('STOPPED') and 'matches for the text to change' in r, r)
+    ok('apply: ... and nothing changed', catalog(d.c) == cat)
+    cat = catalog(d.c)
+    rows = row_checksums(d.c)
+    before = {s_: md5(d, s_) for s_ in RELIED}
+    r = d.file(FILE)
+    ok('apply: the file applies', r == 'ok', r)
+    ok('apply: every function at the header\'s md5s', [md5(d, s_) for s_ in CHANGED + NEW] == file_md5s())
+    ok('apply: the functions it relies on are untouched', {s_: md5(d, s_) for s_ in RELIED} == before)
+    # The dependency counts move with four new functions and a trigger (pg_depend's rows for them): counted, not named.
+    gone, came = [[l for l in side if not l.startswith(('depends pg_proc |', 'depends pg_trigger |'))]
+                  for side in differences(cat, catalog(d.c))]
+    names = ('student_submit._quiz_questions(', 'student_submit._quiz_new_order(', 'public.get_class_bundle(',
+             'public.set_quiz_accepted(', 'fv_private.quiz_unit_hidden(', 'fv_private.quiz_spelled(',
+             'fv_private.quiz_short_waits(', 'fv_private.quiz_key_touch(', TRIGGER)
+    ok('apply: only the four functions, the four new ones and the trigger changed',
+       came and all(any(n in l for n in names) for l in gone + came),
+       [l[:140] for l in gone + came if not any(n in l for n in names)])
+    ok('apply: no row changed', row_checksums(d.c) == rows)
+    r = d.file(FILE)
+    ok('apply: a second run changes nothing', r == 'ok' and [md5(d, s_) for s_ in CHANGED + NEW] == file_md5s() and row_checksums(d.c) == rows, r)
+    r = d.file(POST)
+    ok('apply: the post-check is all ok', r == 'ok' and d.rows and all(x[1] == 'ok' for x in d.rows), d.rows)
+    ok('apply: the file, undo, pre- and post-check carry the same md5s',
+       [x[:2] for x in listed(text_of(PRE), 'precheck')[:4]] == [x[:2] for x in listed(text_of(FILE), 'replaces')] and
+       [x[1] for x in listed(text_of(POST), 'postcheck')[:8]] == file_md5s() and
+       listed(text_of(UNDO), 'undo') == listed(text_of(FILE), 'replaces') and
+       [x[1] for x in listed(text_of(UNDO), 'undo-after')] == live_md5s() and
+       [x[1] for x in listed(text_of(PRE), 'precheck')[4:]] == [x[1] for x in listed(text_of(POST), 'postcheck')[8:]] and
+       listed(text_of(PRE), 'precheck')[4:] == listed(text_of(FILE), 'relied'))
+    for f in FILES:
+        t = text_of(f)
+        ok('apply: %s is plain ASCII with no backslash' % f, all(ord(c) < 128 for c in t) and '\\' not in t)
+    d.close()
+
+# == undo ==
+def scen_undo():
+    w = world('undo'); d = w.d
+    a, qq = unit_piece(w)
+    Q(w, a=a)
+    s, sq = short_piece(w, 'Undo')
+    sent_try(w, w.cece, s, {sq[0]: 'Livre'}); CR(w, sq[0], 'Livre')
+    rows = row_checksums(d.c)
+    r = d.file(UNDO)
+    ok('undo: it runs', r == 'ok', r)
+    ok('undo: the four functions back at live\'s md5s', [md5(d, s_) for s_ in CHANGED] == live_md5s())
+    ok('undo: the four new functions and the trigger gone',
+       all(d.one("select to_regprocedure('%s') is null" % n) for n in NEW)
+       and not d.one("select count(*) from pg_trigger where tgname = :n", n=TRIGGER))
+    ok('undo: no row changed', row_checksums(d.c) == rows)
+    ok('undo: a Unit Required question shows its unit again', by_id(Q(w, a=a))[qq[0]['id']]['body'] == {'unit': 'cups', 'fractions': True})
+    r = d.file(UNDO)
+    ok('undo: a second run changes nothing', r == 'ok' and [md5(d, s_) for s_ in CHANGED] == live_md5s() and row_checksums(d.c) == rows, r)
+    r = d.file(FILE)
+    ok('undo: the file applies again', r == 'ok' and [md5(d, s_) for s_ in CHANGED + NEW] == file_md5s(), r)
+    d.close()
+
+# == collations ==
+def scen_collations():
+    seen = {}
+    want = {'icu': ['i', 'en-US', 'en_US.UTF-8', 'en_US.UTF-8'], 'c': ['c', None, 'C', 'C']}
+    for tag, db in (('icu', os.environ.get('FV_ICU_DB')), ('c', os.environ.get('FV_C_DB'))):
+        if not db:
+            ok('collations: FV_ICU_DB and FV_C_DB name the two templates', False); return
+        w = world('col_' + tag, with_file=False, template=db); d = w.d
+        loc = d.all('select datlocprovider::text, datlocale, datcollate, datctype from pg_database where datname = current_database()')[0]
+        ok('collations: the %s copy is %s' % (tag, want[tag]), loc == want[tag], loc)
+        pa, _, _ = passage_piece(w)
+        Q(w, a=pa)
+        for step in ('applies', 'runs again'):
+            r = d.file(FILE); ok('collations %s: the file %s' % (tag, step), r == 'ok', r)
+        r = d.file(POST); post = d.rows
+        ok('collations %s: the post-check says ok on every row' % tag, r == 'ok' and post and all(x[1] == 'ok' for x in post), post)
+        a, qq = unit_piece(w)
+        unit = by_id(Q(w, a=a))[qq[0]['id']]['body']
+        add_later(w, pa)
+        order = prompts(Q(w, a=pa))
+        s, sq = short_piece(w, 'Collation')
+        sent_try(w, w.cece, s, {sq[0]: 'Biblioth' + chr(232) + 'que'}); sent_try(w, w.dev, s, {sq[0]: ' LA  Bibliotheque'})
+        seen[tag] = ([md5(d, s_) for s_ in CHANGED + NEW], post, unit, order, waiting(w, s) == [ix(w, w.cece)])
+        d.close()
+    ok('collations: the same md5s, post-check rows, unit, passage order and quiz_assessing under ICU en-US and C',
+       seen['icu'] == seen['c'] and seen['icu'][4], seen)
+
+# == fingerprints ==
+def scen_fingerprints():
+    w = world('fp', with_file=False); d = w.d
+    try:
+        before = {s_: md5(d, s_) for s_ in CHANGED + RELIED}
+        if None in before.values(): sys.exit('not on the template: %s' % before)
+        path = os.path.join(HERE, FILE)
+        text = open(path).read()
+        text = put_list(text, 'relied', [tup(s_, before[s_]) for s_ in RELIED])
+        text = put_list(text, 'replaces', [tup(s_, before[s_], before[s_]) for s_ in CHANGED])
+        r = d.statements(split(without_final(text)))
+        if r != 'ok': sys.exit('the file without its last check did not apply: ' + r)
+        after = {s_: md5(d, s_) for s_ in CHANGED + NEW + RELIED}
+        if any(after[s_] != before[s_] for s_ in RELIED): sys.exit('the file changed a function it relies on')
+        text = put_list(text, 'replaces', [tup(s_, before[s_], after[s_]) for s_ in CHANGED])
+        text = put_list(text, 'new', [tup(s_, after[s_]) for s_ in NEW])
+        text = put_list(text, 'after', [tup(s_, after[s_]) for s_ in CHANGED + NEW])
+        open(path, 'w').write(text)
+        for fn, name, rows in ((PRE, 'precheck', [(s_, before[s_]) for s_ in CHANGED + RELIED]),
+                               (POST, 'postcheck', [(s_, after[s_]) for s_ in CHANGED + NEW + RELIED])):
+            p = os.path.join(HERE, fn); t = open(p).read()
+            open(p, 'w').write(put_list(t, name, [tup(s_, v) for s_, v in rows]))
+        p = os.path.join(HERE, UNDO); t = open(p).read()
+        t = put_list(t, 'undo', [tup(s_, before[s_], after[s_]) for s_ in CHANGED])
+        t = put_list(t, 'undo-after', [tup(s_, before[s_]) for s_ in CHANGED])
+        open(p, 'w').write(t)
+        print('written: %s' % ', '.join('%s %s -> %s' % (s_, before.get(s_, 'new'), after[s_]) for s_ in CHANGED + NEW))
+    finally:
+        d.close()
+
+SCENARIOS = {'before': scen_before, 'unit': scen_unit, 'passages': scen_passages, 'shuffle': scen_shuffle, 'short': scen_short,
+             'version': scen_version, 'parity': scen_parity, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo,
+             'collations': scen_collations}
+if __name__ == '__main__':
+    args = sys.argv[1:]
+    if args == ['fingerprints']:
+        scen_fingerprints(); sys.exit(0)
+    for name in (args or SCENARIOS):
+        SCENARIOS[name]()
+    finish()
