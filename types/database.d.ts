@@ -2486,6 +2486,50 @@ export type Database = {
           },
         ]
       }
+      quiz_picture: {
+        Row: {
+          assessment_id: string
+          bytes: number
+          course_id: string
+          created_at: string
+          description: string
+          id: string
+          mime: string
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          bytes: number
+          course_id: string
+          created_at?: string
+          description: string
+          id: string
+          mime: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          assessment_id?: string
+          bytes?: number
+          course_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          mime?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_picture_assessment_id_fkey"
+            columns: ["assessment_id"]
+            referencedRelation: "quiz"
+            referencedColumns: ["assessment_id"]
+          },
+        ]
+      }
       quiz_question: {
         Row: {
           archived_at: string | null
@@ -2598,6 +2642,50 @@ export type Database = {
             columns: ["question_id", "assessment_id"]
             referencedRelation: "quiz_question"
             referencedColumns: ["id", "assessment_id"]
+          },
+        ]
+      }
+      quiz_write_later: {
+        Row: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          updated_at: string
+          write_on: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          course_id: string
+          enrollment_id: string
+          updated_at?: string
+          write_on: string
+        }
+        Update: {
+          assessment_id?: string
+          course_id?: string
+          enrollment_id?: string
+          updated_at?: string
+          write_on?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_write_later_assessment_fkey"
+            columns: ["assessment_id", "course_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "quiz_write_later_enrollment_fkey"
+            columns: ["enrollment_id", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "quiz_write_later_quiz_fkey"
+            columns: ["assessment_id"]
+            referencedRelation: "quiz"
+            referencedColumns: ["assessment_id"]
           },
         ]
       }
@@ -4844,6 +4932,36 @@ export type Database = {
       }
       _push_endpoint_ok: { Args: { p_endpoint: string }; Returns: boolean }
       _questionnaire_json: { Args: { p_id: string }; Returns: Json }
+      _quiz_picture_bucket: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      _quiz_picture_description: { Args: { p_text: string }; Returns: string }
+      _quiz_picture_json: { Args: { p_id: string }; Returns: Json }
+      _quiz_picture_max_bytes: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      _quiz_picture_object: {
+        Args: { p_path: string }
+        Returns: {
+          bytes: number
+          mimetype: string
+        }[]
+      }
+      _quiz_picture_path: {
+        Args: {
+          p_assessment_id: string
+          p_course_id: string
+          p_id: string
+          p_mime: string
+        }
+        Returns: string
+      }
+      _quiz_picture_sweep: {
+        Args: { p_assessment_id: string }
+        Returns: number
+      }
       _rec_comment_list: { Args: { p_comments: Json }; Returns: Json }
       _rec_keep_ok: { Args: { p_keep: Json; p_ms: number }; Returns: boolean }
       _rec_kept_ms: { Args: { p_keep: Json }; Returns: number }
@@ -5335,6 +5453,10 @@ export type Database = {
         Args: { p_idempotency_key?: string; p_resource_id: string }
         Returns: Json
       }
+      finish_quiz_picture_upload: {
+        Args: { p_idempotency_key?: string; p_picture_id: string }
+        Returns: Json
+      }
       finish_work_upload: {
         Args: {
           p_files: Json
@@ -5558,6 +5680,7 @@ export type Database = {
         Returns: Json
       }
       list_quiz: { Args: { p_assessment_id: string }; Returns: Json }
+      list_quiz_pictures: { Args: { p_assessment_id: string }; Returns: Json }
       list_quiz_tries: { Args: { p_assessment_id: string }; Returns: Json }
       list_removed_sections: { Args: { p_course_id: string }; Returns: Json }
       list_report_issues: {
@@ -5917,11 +6040,28 @@ export type Database = {
         }
         Returns: Json
       }
+      set_quiz_picture_description: {
+        Args: {
+          p_description: string
+          p_idempotency_key?: string
+          p_picture_id: string
+        }
+        Returns: Json
+      }
       set_quiz_question_for_everyone: {
         Args: {
           p_for_everyone: string
           p_idempotency_key?: string
           p_question_id: string
+        }
+        Returns: Json
+      }
+      set_quiz_write_later: {
+        Args: {
+          p_assessment_id: string
+          p_enrollment_id: string
+          p_idempotency_key?: string
+          p_write_on: string
         }
         Returns: Json
       }
@@ -6006,6 +6146,17 @@ export type Database = {
           p_idempotency_key?: string
           p_page_count: number
           p_title: string
+        }
+        Returns: Json
+      }
+      start_quiz_picture_upload: {
+        Args: {
+          p_assessment_id: string
+          p_bytes: number
+          p_description: string
+          p_idempotency_key?: string
+          p_mime: string
+          p_picture_id: string
         }
         Returns: Json
       }

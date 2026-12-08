@@ -191,6 +191,7 @@ function _clearCourseLocalState(id) {
     // What Confirm wrote (shared/data-quiz-tries.js), so a later Confirm keeps the teacher's own.
     'quiz-written',
   ].forEach(k => localStorage.removeItem('gb-' + k + '-' + id));
+  if (window.QuizPictures) window.QuizPictures.forget(id); // its quizzes' pictures kept on this device, and their files
   _forgetServerState(id);
   delete _classVersion[id];
   delete _serverStudentPage[id];

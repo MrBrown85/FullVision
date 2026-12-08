@@ -82,6 +82,14 @@
 // title, text }, the passage it sits under, which holds no key data; a
 // question under none carries none. A passage scores nothing.
 //
+// Picture on a Question (2026120804, T6): a question of any kind whose body
+// names a picture carries picture, the picture's id, on the question itself
+// (quiz and quiz-result alike); one with none carries none. The picture is
+// opened by its own route:
+//   {route: 'quiz-picture', session, enrollment_id, assessment_id, picture_id}
+//        -> student_submit.quiz_picture, then a 10-minute link
+//           (quiz-picture-route.ts). { ok, url, description, mime }.
+//
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
 // here, every value a parameter; the request's shape checked before the
@@ -120,6 +128,8 @@ import {
   whole,
   type SendAnswer,
 } from './send-routes.ts';
+import { quizPicture } from './quiz-picture-route.ts';
+import type { Store } from '../_shared/storage-rest.ts';
 
 type Json = Record<string, unknown>;
 type Param = string | null;
@@ -131,6 +141,7 @@ export const QUIZ_ROUTES: Record<string, true> = {
   'quiz-send': true,
   'quiz-list': true,
   'quiz-result': true,
+  'quiz-picture': true,
   'quiz-fix': true,
 };
 
@@ -205,6 +216,8 @@ export const SENT = {
   level: ['level'],
   // 2026120801: the answers wait for a classmate who writes later: wait, and each question with your_answer alone.
   wait: ['wait'],
+  // 2026120804: a question whose body names a picture carries its id (body.picture), on every kind.
+  picture: ['picture'],
   held: ['your_answer'],
   // 2026120802 (Corrections): the quiz's corrections, whether each answer may be fixed and its fix once sent, and
   // Send Fixes' answer.
@@ -238,6 +251,7 @@ export const ERRORS = {
   'quiz-send': [...SESSION_ERRORS, 'quiz_closed', 'sent', 'too_many'],
   'quiz-list': SESSION_ERRORS,
   'quiz-result': SESSION_ERRORS,
+  'quiz-picture': SESSION_ERRORS,
   'quiz-fix': [...SESSION_ERRORS, 'not_fixable', 'bad_fixes', 'bad_answer', 'too_many'],
 } as const;
 
@@ -431,6 +445,9 @@ function question(q: unknown): Json {
   if (unit) out.body = unit;
   const under = passage(x.passage);
   if (under) out.passage = under;
+  // A picture's id from the body, on any kind (2026120804); anything but a UUID there is no picture.
+  const pic = isObject(x.body) ? uuid(x.body.picture) : null;
+  if (pic) out.picture = pic;
   return out;
 }
 
@@ -601,7 +618,10 @@ function ids(body: Json): Param[] | null {
   return s && e && a ? [s, e, a] : null;
 }
 
-export function makeQuizRoutes(opts: { db: { call: (sql: string, params: Param[]) => Promise<unknown> } }) {
+export function makeQuizRoutes(opts: {
+  db: { call: (sql: string, params: Param[]) => Promise<unknown> };
+  store?: Store | null;
+}) {
   async function open(body: Json, hash: string): Promise<SendAnswer> {
     const p = ids(body);
     const n = body.new_try === undefined ? false : body.new_try;
@@ -695,6 +715,7 @@ export function makeQuizRoutes(opts: { db: { call: (sql: string, params: Param[]
     if (route === 'quiz-list') return listed(body, hash);
     if (route === 'quiz-save') return save(body, hash);
     if (route === 'quiz-send') return send(body, hash);
+    if (route === 'quiz-picture') return quizPicture(opts.db, opts.store || null, body, hash);
     if (route === 'quiz-fix') return fix(body, hash);
     return bad();
   };

@@ -97,11 +97,12 @@ const SAVE = { route: 'quiz-save', session: PHONE, enrollment_id: ME, assessment
 const SEND = { route: 'quiz-send', session: PHONE, enrollment_id: ME, assessment_id: QZ };
 
 describe('the routes', () => {
-  it('are the six the contract names, and each names one statement, typed as the SQL takes it', () => {
+  it('are the six the contract names and quiz-picture (2026120804), and each of the six names one statement, typed as the SQL takes it', () => {
     expect(Object.keys(QUIZ_ROUTES).sort()).toEqual([
       'quiz',
       'quiz-fix',
       'quiz-list',
+      'quiz-picture',
       'quiz-result',
       'quiz-save',
       'quiz-send',
@@ -137,6 +138,7 @@ describe('the routes', () => {
       level: ['level'],
       wait: ['wait'],
       held: ['your_answer'],
+      picture: ['picture'],
       corrections: ['corrections'],
       fixState: ['back', 'sent', 'closed'],
       canFix: ['can_fix', 'fix'],
@@ -153,6 +155,7 @@ describe('the routes', () => {
       'quiz-send': [...SESSION, 'quiz_closed', 'sent', 'too_many'],
       'quiz-list': SESSION,
       'quiz-result': SESSION,
+      'quiz-picture': SESSION,
       'quiz-fix': [...SESSION, 'not_fixable', 'bad_fixes', 'bad_answer', 'too_many'],
     });
   });

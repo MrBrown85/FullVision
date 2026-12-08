@@ -64,6 +64,7 @@ import {
   BULLETIN_BUCKET,
   FILE_BUCKET,
   ORIGINAL_BUCKET,
+  QUIZ_PICTURE_BUCKET,
   TAKE_BUCKET,
   audioPathParts,
   bulletinPathParts,
@@ -71,6 +72,7 @@ import {
   handoutFilePathParts,
   handoutPathParts,
   pathParts,
+  quizPicturePathParts,
   takePathParts,
   type Store,
 } from '../_shared/storage-rest.ts';
@@ -492,6 +494,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
         const originals: { id: string; path: string }[] = [];
         const audio: { id: string; path: string }[] = [];
         const takes: { id: string; path: string }[] = [];
+        const pictures: { id: string; path: string }[] = [];
         for (const it of list(r.items)) {
           const x = isObject(it) ? it : {};
           const id = typeof x.id === 'number' && Number.isSafeInteger(x.id) && x.id > 0 ? String(x.id) : null;
@@ -513,6 +516,9 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
           } else if (id && x.bucket === TAKE_BUCKET && takePathParts(x.path)) {
             // A take's piece, its safety copy as it was recorded, in its own bucket (2026120108).
             takes.push({ id, path: x.path as string });
+          } else if (id && x.bucket === QUIZ_PICTURE_BUCKET && quizPicturePathParts(x.path)) {
+            // A picture on a quiz question, in its own bucket (2026120804).
+            pictures.push({ id, path: x.path as string });
           } else skipped++;
         }
         // Each bucket's files deleted, then reported done, before the next bucket is
@@ -524,6 +530,7 @@ export function makeRemoval(opts: Pick<SendOptions, 'db' | 'store' | 'log' | 'no
           [originals, ORIGINAL_BUCKET],
           [audio, AUDIO_BUCKET],
           [takes, TAKE_BUCKET],
+          [pictures, QUIZ_PICTURE_BUCKET],
         ] as const) {
           if (!batch.length) continue;
           if (bucket)

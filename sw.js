@@ -48,6 +48,8 @@ const PRECACHE_URLS = [
   '/assets/sample-bulletins/cell-board-1.svg',
   '/assets/sample-bulletins/cell-theory-1.svg',
   '/assets/sample-bulletins/cell-theory-2.svg',
+  // Demo Mode's sample picture on a quiz question (T6).
+  '/assets/sample-quiz/bean-trial.svg',
   '/curriculum_by_course.json',
   '/curriculum_crosswalk.json',
   '/launch.html',
