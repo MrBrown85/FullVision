@@ -28,6 +28,10 @@ fv_private.observation_follow_up_rule() 20e37bafa4e23be32d1943735c0ee277 1760
 fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) 4adcd313f4839af851fc514729ff7e96 2794
 fv_private.quiz_json(p_assessment_id uuid) dba6b553b4da4593c86be7f712101ea2 1382
 fv_private.quiz_key_touch() a5a5590e5fb448d2ce27bd8452faeac6 736
+fv_private.quiz_number_read(p_answer jsonb, p_body jsonb, OUT value double precision, OUT unit text) 293b7f7d27bd9a4a0f978089149b702c 3537
+fv_private.quiz_number_unit(p_unit text) 6ddb189cbb81ca6a475579ec5609b21c 1221
+fv_private.quiz_number_waits(p_answer jsonb, p_body jsonb, p_key jsonb) e682dbe15c591fac381da67624e2280e 2453
+fv_private.quiz_on_paper(p double precision) f10706bbb022e5e617b5cd7be7567511 1477
 fv_private.quiz_short_waits(p_answer jsonb, p_question_id uuid) 6565ed0f1387f2186de2225c4bf45bf2 2093
 fv_private.quiz_spelled(p_text text, p_rules jsonb) 8ab7283277fb9dc6f0b0ef6a3deec4a8 2173
 fv_private.quiz_unit_hidden(p_question_id uuid) ebe8b3bbe6ceffda94fe2ac1c5a140b3 552
@@ -256,7 +260,7 @@ public.fv_section_proficiency(p_enrollment_id uuid, p_section_id uuid) 7712c1ae1
 public.fv_status_counts(p_enrollment_id uuid, p_course_id uuid) 099ffee42b63f7a6ff8f9aca37402e79 1279
 public.fv_teacher_to_grade(p_teacher_id uuid) b7252f3474a3fae76f8c0e4b73bc65c2 402
 public.get_assessment_detail(p_assessment_id uuid) 55d1f49f14d78a713eebadfd20417afa 4731
-public.get_class_bundle(p_course_id uuid, p_if_version bigint) dbff5fe888eee03c06a50076840e3e7d 26063
+public.get_class_bundle(p_course_id uuid, p_if_version bigint) fbbf1a427679779e0ef2c7d8db0a0bf6 26439
 public.get_class_dashboard(p_course_id uuid) 24c3e969c92abb6390a1f42289bdd51c 8296
 public.get_gradebook(p_course_id uuid) 7c685561e2564210b3737d241e16d754 6984
 public.get_learning_map(p_course_id uuid) 151c16b70a6f7e70a87985463c62123d 4620

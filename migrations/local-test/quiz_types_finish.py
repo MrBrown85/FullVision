@@ -31,21 +31,29 @@ signed in on their cards); the question shapes are quiz_types.py's. parity runs 
             Other Answers Wrong, Not Submitted, Excused, a try not sent, and a Complete/Incomplete piece do not; Count
             As Right and Stop Counting move it and the class's version; a Save that changes the Spelling moves both;
             a capital sigma under Ignore Capitals waits unless typed exactly as the key; a Text answer as before.
+  number    quiz_assessing with a Number With a Unit (Unit Required, Missing Unit To Assess): the unit typed, a mixed
+            number with it, a fraction with it, outside the tolerance and not a number do not wait; no unit, a number,
+            a fraction or a decimal comma within the tolerance with no unit, and another unit wait; Missing Unit Wrong
+            and Unit Not Required never wait; Count As Right moves it and the version; one counted with another unit
+            does not take it; points given, Doesn't Count and Drop This Question take it out.
   version   the class's version: a key's answer, accepted answers or rules changed move it; Count As Right of an
             answer already counted, and a Save with nothing changed, do not; a student's save and send do not.
   parity    fv_private.quiz_spelled against shared/calc.js's quizSpelled on 32,000 strings and rules (accents, both
             I's, sigmas, every white space JavaScript knows, ligatures, cased scripts): the same text, or null only
-            where a capital sigma is lowered; under ICU en-US and C.
+            where a capital sigma is lowered; under ICU en-US and C. fv_private.quiz_number_waits against calc.js's
+            quizNumberResult on 20,000 answers, bodies and keys (with and without the unit, other units, fractions,
+            decimal commas, Within at its edge, answers counted as right, line breaks, sigmas): the same on every one,
+            but where a capital sigma makes the server wait.
   race      set_quiz_accepted (the class's lock after the piece and quiz, before the key's row) against confirm_quiz,
             review_quiz_answer, mark_quiz_answer, note_quiz_answer, return_grades, set_quiz_accepted on another
             question and save_quiz changing a key, in both orders, while another session holds the class's lock: both
             save, no deadlock.
   apply     the pre-check gives only its count rows (one of each it counts); each guard stops with the catalog
             unchanged (a changed function, an edit's text missing, a function of a new name already there with
-            another body); only the four functions, the four new ones and the trigger change; no row changes; a
+            another body); only the four functions, the eight new ones and the trigger change; no row changes; a
             second run; the post-check; the md5 lists of the file, undo, pre- and post-check agree; plain ASCII, no
             backslash.
-  undo      the four functions back at live's md5s, the trigger and the four new functions gone, no row changed; a
+  undo      the four functions back at live's md5s, the trigger and the eight new functions gone, no row changed; a
             Unit Required question shows its unit again; a second run; the file applies again.
   collations  ICU en-US and C give the same md5s, post-check rows, unit, passage order and quiz_assessing.
 """
@@ -70,7 +78,9 @@ FILES = (FILE, UNDO, PRE, POST)
 CHANGED = ['student_submit._quiz_questions(uuid,jsonb)', 'student_submit._quiz_new_order(uuid)',
            'public.get_class_bundle(uuid,bigint)', 'public.set_quiz_accepted(uuid,jsonb,boolean,uuid)']
 NEW = ['fv_private.quiz_unit_hidden(uuid)', 'fv_private.quiz_spelled(text,jsonb)',
-       'fv_private.quiz_short_waits(jsonb,uuid)', 'fv_private.quiz_key_touch()']
+       'fv_private.quiz_short_waits(jsonb,uuid)', 'fv_private.quiz_on_paper(double precision)',
+       'fv_private.quiz_number_unit(text)', 'fv_private.quiz_number_read(jsonb,jsonb)',
+       'fv_private.quiz_number_waits(jsonb,jsonb,jsonb)', 'fv_private.quiz_key_touch()']
 RELIED = ['public._touch_course_sync_cursor(uuid,text)', 'public._grade_return_lock_first(uuid)',
           'public._grade_return_lock(uuid)', 'public.save_quiz(uuid,jsonb,uuid)',
           'student_submit.quiz(text,uuid,uuid,text,boolean)', 'student_submit.quiz_result(text,uuid,uuid,text)']
@@ -310,7 +320,7 @@ def scen_ordering():
             if want == ids: hit += 1; want = ids[1:] + ids[:1]
             if got != want: bad = (seed, got, want); break
         ok('ordering: %d items added whole: the seed\'s mix, moved on by one where it is the right order (%d of 400), as quizTryChoices'
-           % (len(ids), hit), bad is None and hit > 0, bad)
+           % (len(ids), hit), bad is None and (hit > 0 or len(ids) > 3), bad)  # 5 items: 1 seed in 120 is in order
     named = {'seed': 'x', 'questions': [q['id'] for q in qq], 'choices': {q['id']: keyed(q) for q in qq}}
     got = by_id({'questions': d.one('select student_submit._quiz_questions(:a, cast(:o as jsonb))', a=a, o=json.dumps(named))})
     ok('ordering: a try whose order names the items in the right order keeps it', all([c['id'] for c in got[q['id']]['choices']] == keyed(q) for q in qq))
@@ -399,6 +409,47 @@ def scen_short():
     ok('short: a Complete/Incomplete piece never waits', waiting(w, c) == [])
     d.close()
 
+# == Number With a Unit in quiz_assessing ==
+def scen_number():
+    """quiz_assessing with a Number With a Unit, as calc.js's quizNumberResult waits: Unit Required, Missing Unit To
+    Assess, the number right (within the tolerance), the unit not typed or another one."""
+    w = world('number'); d = w.d
+    a = qt.fresh(w, 'Units Waiting')
+    q = [x['id'] for x in tsave(w, a, payload([
+        dict(unit_q(), key={'answer': 2.25, 'tolerance': 0.05, 'rules': {'unit_required': True, 'missing_unit': 'assess'}}),
+        dict(unit_q(), key={'answer': 2.25, 'rules': {'unit_required': True, 'missing_unit': 'wrong'}}),
+        dict(unit_q(), key={'answer': 2.25, 'rules': {'unit_required': False, 'missing_unit': 'assess'}})],
+        shuffle_questions=False, shuffle_choices=False))['questions']]
+    ce = ix(w, w.cece)
+    cases = [('2.25 cups', False, 'with the unit'), (' 2 1/4  Cups. ', False, 'a mixed number with the unit, capitals and a full stop'),
+             ('2.25', True, 'no unit'), (2.25, True, 'a number with no unit'), ('9/4', True, 'a fraction, no unit'),
+             ('2,3', True, 'within the tolerance (a decimal comma), no unit'), ('2.25 cup', True, 'another unit'),
+             ('2.4', False, 'outside the tolerance (wrong, not waiting)'), ('two cups', False, 'not a number'),
+             ('9/4 cups', False, 'a fraction with the unit')]
+    for typed, want, label in cases:
+        d.run('delete from quiz_attempt where assessment_id = :a', a=a)
+        t = sent_try(w, w.cece, a, {q[0]: typed, q[1]: '2.25', q[2]: '2.25'})
+        ok('number: %s: %s' % (label, 'waits' if want else 'does not wait'), waiting(w, a) == ([ce] if want else []), (typed, asm(w, a)['quiz_assessing']))
+    d.run('delete from quiz_attempt where assessment_id = :a', a=a)
+    t = sent_try(w, w.cece, a, {q[0]: '2.25'})
+    ok('number: Missing Unit Wrong and Unit Not Required: those questions never wait; To Assess does', waiting(w, a) == [ce])
+    v0 = version(w)
+    CR(w, q[0], '2.25')
+    ok('number: Count As Right on "2.25": she no longer waits, and the version moved', waiting(w, a) == [] and version(w) > v0)
+    CR(w, q[0], '2.25', on=False)
+    CR(w, q[0], '2.25 cup')
+    ok('number: "2.25 cup" counted as right does not take "2.25" (another unit): she waits', waiting(w, a) == [ce])
+    CR(w, q[0], '2.25 cup', on=False)
+    for label, fn, undo in (
+            ('points given by hand', lambda: qb.MK(w, t, q[0], 1), lambda: d.run('update quiz_answer set given_points = null where attempt_id = :t', t=t)),
+            ('Doesn\'t Count', lambda: qb.RV(w, t, q[0], 'out'), lambda: qb.RV(w, t, q[0], None)),
+            ('dropped for everyone', lambda: qb.FE(w, q[0], 'dropped'), lambda: qb.FE(w, q[0], None))):
+        fn()
+        ok('number: %s: she does not wait' % label, waiting(w, a) == [])
+        undo()
+    ok('number: ... and waits again', waiting(w, a) == [ce])
+    d.close()
+
 # == version ==
 def scen_version():
     w = world('version'); d = w.d
@@ -423,6 +474,7 @@ def scen_version():
 
 # == parity ==
 CASES = os.path.join(HERE, 'quiz_spelled_cases.mjs')
+NUMBER_CASES = os.path.join(HERE, 'quiz_number_cases.mjs')
 def scen_parity():
     root = os.path.normpath(os.path.join(HERE, '..', '..'))
     out = subprocess.run(['node', CASES, root], capture_output=True, text=True)
@@ -446,6 +498,24 @@ def scen_parity():
         seen[tag] = row
         d.close()
     ok('parity: the same counts under ICU en-US and C', seen.get('icu') == seen.get('c'), seen)
+    out = subprocess.run(['node', NUMBER_CASES, root], capture_output=True, text=True)
+    if out.returncode != 0:
+        ok('parity: node built the number cases from shared/calc.js', False, out.stderr[-300:]); return
+    seen = {}
+    for tag, db in (('icu', os.environ.get('FV_ICU_DB')), ('c', os.environ.get('FV_C_DB'))):
+        w = world('pan_' + tag, template=db); d = w.d
+        d.run('create temp table c (j jsonb)'); d.run('insert into c values (cast(:j as jsonb))', j=out.stdout)
+        row = d.all("""with x as (select e->0 as a, e->1 as b, e->2 as k, (e->>3)::boolean as want,
+                                          fv_private.quiz_number_waits(e->0, e->1, e->2) as got
+                                     from c, jsonb_array_elements(c.j) e)
+                       select count(*), count(*) filter (where want), count(*) filter (where got <> want),
+                              count(*) filter (where got and not want and strpos(a::text || b::text || k::text, chr(931)) > 0)
+                         from x""")[0]
+        ok('parity %s: %d Number With a Unit cases (%d waiting), quiz_number_waits as quizNumberResult on every one'
+           % (tag, row[0], row[1]), row[0] >= 20000 and row[1] > 500 and row[2] == row[3], row)
+        seen[tag] = row
+        d.close()
+    ok('parity: the same number counts under ICU en-US and C', seen.get('icu') == seen.get('c'), seen)
 
 # == race ==
 def scen_race():
@@ -493,7 +563,8 @@ def scen_apply():
     want = [['count: Number With a Unit questions with Unit Required', '2'], ['count: passages', '1'],
             ['count: sent Short Answer answers with no points given and no override', '1'],
             ['count: Short Answer keys or answers with a capital sigma under Ignore Capitals', '1'],
-            ['count: tries whose listed order moves a passage question', '1'], ['count: Ordering questions', '0']]
+            ['count: tries whose listed order moves a passage question', '1'], ['count: Ordering questions', '0'],
+            ['count: sent Number With a Unit answers on Unit Required, Missing Unit To Assess questions', '0']]
     ok('apply: the pre-check gives only its count rows', r == 'ok' and sorted(d.rows) == sorted(want), (r, d.rows))
     for sig in CHANGED:
         defn = d.one("select pg_get_functiondef('%s'::regprocedure)" % sig)
@@ -523,13 +594,14 @@ def scen_apply():
     ok('apply: the file applies', r == 'ok', r)
     ok('apply: every function at the header\'s md5s', [md5(d, s_) for s_ in CHANGED + NEW] == file_md5s())
     ok('apply: the functions it relies on are untouched', {s_: md5(d, s_) for s_ in RELIED} == before)
-    # The dependency counts move with four new functions and a trigger (pg_depend's rows for them): counted, not named.
+    # The dependency counts move with eight new functions and a trigger (pg_depend's rows for them): counted, not named.
     gone, came = [[l for l in side if not l.startswith(('depends pg_proc |', 'depends pg_trigger |'))]
                   for side in differences(cat, catalog(d.c))]
     names = ('student_submit._quiz_questions(', 'student_submit._quiz_new_order(', 'public.get_class_bundle(',
              'public.set_quiz_accepted(', 'fv_private.quiz_unit_hidden(', 'fv_private.quiz_spelled(',
-             'fv_private.quiz_short_waits(', 'fv_private.quiz_key_touch(', TRIGGER)
-    ok('apply: only the four functions, the four new ones and the trigger changed',
+             'fv_private.quiz_short_waits(', 'fv_private.quiz_key_touch(', 'fv_private.quiz_on_paper(',
+             'fv_private.quiz_number_unit(', 'fv_private.quiz_number_read(', 'fv_private.quiz_number_waits(', TRIGGER)
+    ok('apply: only the four functions, the eight new ones and the trigger changed',
        came and all(any(n in l for n in names) for l in gone + came),
        [l[:140] for l in gone + came if not any(n in l for n in names)])
     ok('apply: no row changed', row_checksums(d.c) == rows)
@@ -539,10 +611,10 @@ def scen_apply():
     ok('apply: the post-check is all ok', r == 'ok' and d.rows and all(x[1] == 'ok' for x in d.rows), d.rows)
     ok('apply: the file, undo, pre- and post-check carry the same md5s',
        [x[:2] for x in listed(text_of(PRE), 'precheck')[:4]] == [x[:2] for x in listed(text_of(FILE), 'replaces')] and
-       [x[1] for x in listed(text_of(POST), 'postcheck')[:8]] == file_md5s() and
+       [x[1] for x in listed(text_of(POST), 'postcheck')[:12]] == file_md5s() and
        listed(text_of(UNDO), 'undo') == listed(text_of(FILE), 'replaces') and
        [x[1] for x in listed(text_of(UNDO), 'undo-after')] == live_md5s() and
-       [x[1] for x in listed(text_of(PRE), 'precheck')[4:]] == [x[1] for x in listed(text_of(POST), 'postcheck')[8:]] and
+       [x[1] for x in listed(text_of(PRE), 'precheck')[4:]] == [x[1] for x in listed(text_of(POST), 'postcheck')[12:]] and
        listed(text_of(PRE), 'precheck')[4:] == listed(text_of(FILE), 'relied'))
     for f in FILES:
         t = text_of(f)
@@ -560,7 +632,7 @@ def scen_undo():
     r = d.file(UNDO)
     ok('undo: it runs', r == 'ok', r)
     ok('undo: the four functions back at live\'s md5s', [md5(d, s_) for s_ in CHANGED] == live_md5s())
-    ok('undo: the four new functions and the trigger gone',
+    ok('undo: the eight new functions and the trigger gone',
        all(d.one("select to_regprocedure('%s') is null" % n) for n in NEW)
        and not d.one("select count(*) from pg_trigger where tgname = :n", n=TRIGGER))
     ok('undo: no row changed', row_checksums(d.c) == rows)
@@ -628,7 +700,7 @@ def scen_fingerprints():
     finally:
         d.close()
 
-SCENARIOS = {'before': scen_before, 'unit': scen_unit, 'passages': scen_passages, 'shuffle': scen_shuffle, 'ordering': scen_ordering, 'short': scen_short,
+SCENARIOS = {'before': scen_before, 'unit': scen_unit, 'passages': scen_passages, 'shuffle': scen_shuffle, 'ordering': scen_ordering, 'short': scen_short, 'number': scen_number,
              'version': scen_version, 'parity': scen_parity, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo,
              'collations': scen_collations}
 if __name__ == '__main__':

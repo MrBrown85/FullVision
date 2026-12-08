@@ -632,6 +632,184 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_number_read(p_answer jsonb, p_body jsonb, OUT value double precision, OUT unit text)
+ RETURNS record
+ LANGUAGE plpgsql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+    _ws    text := chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(5760) || chr(8192)
+                   || chr(8193) || chr(8194) || chr(8195) || chr(8196) || chr(8197) || chr(8198) || chr(8199) || chr(8200)
+                   || chr(8201) || chr(8202) || chr(8232) || chr(8233) || chr(8239) || chr(8287) || chr(12288) || chr(65279);
+    _trim  text := chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239);
+    _lt    text := chr(10) || chr(13) || chr(8232) || chr(8233);
+    _t     text;
+    _m     text[];
+    _sign  text;
+    _rest  text;
+    _frac  boolean := true;
+    _whole double precision := 0;
+    _top   double precision;
+    _under double precision;
+    _size  double precision;
+begin
+    -- 2026120805: shared/quiz-number.js's quizNumberRead, for the class bundle: a number answer as it is, or text
+    -- typed as a number with the unit after it; value and unit null when it is not one the question takes. The text
+    -- is trimmed as quizAnswerText trims it; then, as JavaScript's pattern tries them in turn, a mixed number, a
+    -- fraction, a decimal (point or comma), each with what follows on the same line as the unit, trimmed of
+    -- JavaScript's white space. Digits are 0 to 9 only; every number is a double, read and added as JavaScript does.
+    if jsonb_typeof(p_answer) = 'number' then
+        value := (p_answer #>> '{}')::double precision;
+        unit := '';
+        return;
+    end if;
+    if jsonb_typeof(p_answer) is distinct from 'string' then
+        return;
+    end if;
+    _t := btrim(p_answer #>> '{}', _trim) collate "C";
+    if char_length(_t) > 100 then
+        return;
+    end if;
+    _m := regexp_match(_t, '^([-+]?)[' || _ws || ']*([0-9]+)[' || _ws || ']+([0-9]+)/([0-9]+)([^' || _lt || ']*)$');
+    if _m is not null then
+        _sign := _m[1]; _whole := _m[2]::double precision; _top := _m[3]::double precision;
+        _under := _m[4]::double precision; _rest := _m[5];
+    else
+        _m := regexp_match(_t, '^([-+]?)[' || _ws || ']*([0-9]+)/([0-9]+)([^' || _lt || ']*)$');
+        if _m is not null then
+            _sign := _m[1]; _top := _m[2]::double precision; _under := _m[3]::double precision; _rest := _m[4];
+        else
+            _m := regexp_match(_t, '^([-+]?)[' || _ws || ']*([0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)([^' || _lt || ']*)$');
+            if _m is null then
+                return;
+            end if;
+            _frac := false;
+            _sign := _m[1]; _size := replace(_m[2], ',', '.')::double precision; _rest := _m[3];
+        end if;
+    end if;
+    _rest := btrim(_rest, _ws);
+    if (_frac and p_body->'fractions' is distinct from 'true'::jsonb)
+       or (_rest <> '' and not (coalesce(jsonb_typeof(p_body->'unit') = 'string' and p_body->>'unit' <> '', false)
+                                or p_body->'unit_hidden' = 'true'::jsonb))
+       or _rest ~ '^[0-9/.,]' then
+        return;
+    end if;
+    if _frac then
+        if _under = 0 then
+            return;
+        end if;
+        _size := _whole + _top / _under;
+    end if;
+    if _sign = '-' then
+        _size := -_size;
+    end if;
+    if _size in ('infinity', '-infinity') or abs(_size) > 1e12 then
+        return;
+    end if;
+    value := _size;
+    unit := _rest;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_number_unit(p_unit text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120805: shared/quiz-number.js's quizNumberUnit, a unit as it is compared: NFC, lowered as toLowerCase does
+    -- (under pg_c_utf8, capital I with a dot first made i and a dot above), every one of JavaScript's white space
+    -- characters taken out, then one closing full stop. With a capital sigma (lowered by context in JavaScript) it
+    -- gives null: the caller cannot be sure.
+    with ws as (select string_agg(chr(c), '' order by c) as cs
+                  from unnest(array[9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200,
+                                    8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279]) c),
+         a as (select normalize(coalesce(p_unit, ''), nfc) as s),
+         b as (select case when strpos(a.s, chr(931)) > 0 then null
+                           else translate(lower(replace(a.s, chr(304), 'i' || chr(775)) collate pg_c_utf8), ws.cs, '') end as s
+                 from a, ws)
+    select case when right(b.s, 1) = '.' then left(b.s, -1) else b.s end from b;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_number_waits(p_answer jsonb, p_body jsonb, p_key jsonb)
+ RETURNS boolean
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120805: whether a sent Number With a Unit answer waits To Assess, as shared/calc.js's quizNumberResult marks
+    -- one with no override and no points given (the caller checks those): Unit Required with Missing Unit To Assess;
+    -- the answer a number the question takes; no answer counted as right with the same number and unit; its number
+    -- the key's within the tolerance, on paper; and its unit not the question's. Where a unit cannot be compared for
+    -- sure (quiz_number_unit gives null) the units count as different: the answer waits, and the student is named.
+    -- p_key is the question's key row as jsonb (answer, tolerance, accepted, rules).
+    with s as (select r.value, r.unit, fv_private.quiz_number_unit(r.unit) as u from fv_private.quiz_number_read(p_answer, p_body) r),
+         want as (select fv_private.quiz_number_unit(p_body->>'unit') as u)
+    select coalesce(
+               jsonb_typeof(p_body->'unit') = 'string' and p_body->>'unit' <> ''
+               and p_key->'rules'->'unit_required' = 'true'::jsonb
+               and p_key->'rules'->'missing_unit' = '"assess"'::jsonb
+               and jsonb_typeof(p_key->'answer') = 'number'
+               and s.value is not null
+               and not exists (
+                   select 1
+                     from jsonb_array_elements(case when jsonb_typeof(p_key->'accepted') = 'array' then p_key->'accepted'
+                                                    else '[]'::jsonb end) x(e)
+                    cross join lateral fv_private.quiz_number_read(x.e, p_body) w
+                    where w.value = s.value
+                      and fv_private.quiz_number_unit(w.unit) collate "C" = s.u collate "C")
+               and fv_private.quiz_on_paper(abs(s.value - (p_key->>'answer')::double precision))
+                   <= fv_private.quiz_on_paper(case when jsonb_typeof(p_key->'tolerance') = 'number'
+                                                         and (p_key->>'tolerance')::numeric >= 1e-300
+                                                    then (p_key->>'tolerance')::double precision else 0 end)
+               and (s.u is null or want.u is null or s.u collate "C" <> want.u collate "C"),
+           false)
+      from s, want;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_on_paper(p double precision)
+ RETURNS numeric
+ LANGUAGE plpgsql
+ IMMUTABLE STRICT
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+declare
+    _bits bigint;
+    _e    int;
+    _m    numeric;
+    _v    numeric;
+    _s    text;
+    _p    int;
+begin
+    -- 2026120805: shared/calc.js's _onPaper for a number at or above 0, Number(x.toPrecision(12)): the double's exact
+    -- value rounded to 12 significant digits, a half rounding up, as JavaScript rounds it. The exact value is read
+    -- from the double's bits (a cast to numeric keeps only 15 digits, and a second rounding could differ). Two
+    -- results compare as the doubles they print would: 12-digit decimals are each their own double.
+    if p = 0 then
+        return 0;
+    end if;
+    _bits := ('x' || encode(float8send(abs(p)), 'hex'))::bit(64)::bigint;
+    _e := ((_bits >> 52) & 2047)::int;
+    _m := (_bits & 4503599627370495)::numeric;
+    if _e = 0 then
+        _e := -1074;
+    else
+        _m := _m + 4503599627370496;
+        _e := _e - 1075;
+    end if;
+    _v := case when _e >= 0 then _m * power(2::numeric, _e)
+               else _m * power(5::numeric, -_e) * ('1e' || _e::text)::numeric end;
+    _s := _v::text;
+    if _v >= 1 then
+        _p := length(split_part(_s, '.', 1)) - 1;
+    else
+        _p := -(length(split_part(_s, '.', 2)) - length(ltrim(split_part(_s, '.', 2), '0'))) - 1;
+    end if;
+    return round(_v, 11 - _p);
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.quiz_short_waits(p_answer jsonb, p_question_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -7412,8 +7590,12 @@ begin
                                 where t.assessment_id = asm.id and t.sent_at is not null
                                   and asm.score_mode is distinct from 'complete'
                                   -- 2026120805: and a Short Answer the key does not take, its Other
-                                  -- Answers To Assess, as shared/calc.js marks one (fv_private.quiz_short_waits).
-                                  and (q.kind = 'text' or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id)))
+                                  -- Answers To Assess, and a Number With a Unit typed without the unit Unit Required
+                                  -- asks for, Missing Unit To Assess, as shared/calc.js marks them.
+                                  and (q.kind = 'text'
+                                       or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id))
+                                       or (q.kind = 'number' and fv_private.quiz_number_waits(an.answer, q.body,
+                                               (select to_jsonb(k) from public.quiz_key k where k.question_id = q.id))))
                                   and q.archived_at is null and q.for_everyone is null
                                   and an.given_points is null and v.reason is null
                                   -- Not one marked Not Submitted or Excused here, whom no Return gives a grade.

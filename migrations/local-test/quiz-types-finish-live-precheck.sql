@@ -74,6 +74,14 @@ checks(check_name, value) as (
                     or exists (select 1 from public.quiz_answer an where an.question_id = q.id
                                   and strpos(an.answer::text, chr(931)) > 0)))::text
     union all
+    -- Number With a Unit: sent answers the bundle may now name as waiting (Unit Required, Missing Unit To Assess).
+    select 'count: sent Number With a Unit answers on Unit Required, Missing Unit To Assess questions',
+           (select count(*) from public.quiz_answer an
+              join public.quiz_attempt t on t.id = an.attempt_id and t.sent_at is not null
+              join public.quiz_question q on q.id = an.question_id and q.kind = 'number'
+              join public.quiz_key k on k.question_id = q.id
+             where k.rules->'unit_required' = 'true'::jsonb and k.rules->'missing_unit' = '"assess"'::jsonb)::text
+    union all
     -- Ordering: questions whose new tries never start in the right order (and, added whole to a try, are not shown in it).
     select 'count: Ordering questions', (select count(*) from public.quiz_question q where q.kind = 'order')::text
     union all

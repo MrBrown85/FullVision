@@ -2,7 +2,7 @@
 --
 -- It puts student_submit._quiz_questions and student_submit._quiz_new_order back as live had them, byte for byte,
 -- takes the file's one edit back out of public.get_class_bundle and of public.set_quiz_accepted, drops the trigger on
--- quiz_key and the four new functions, and checks each function is live's again by md5. It changes no row: a try's
+-- quiz_key and the eight new functions, and checks each function is live's again by md5. It changes no row: a try's
 -- stored order is never touched, so a try started while the file was on keeps the order it was given. Turn the
 -- quizTypes build switch off first: without the file a Unit Required question shows its unit again, and the bundle
 -- no longer names a student whose Short Answer waits.
@@ -25,7 +25,7 @@ begin
             -- FINGERPRINTS-BEGIN undo
             ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', '47a3b6a6f64e50e94be2855705f1f2a5'),
             ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '239a61de05ea8cc8faef19754aee3aac'),
-            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'dbff5fe888eee03c06a50076840e3e7d'),
+            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'fbbf1a427679779e0ef2c7d8db0a0bf6'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f', 'cd248a5baed76c86c268ff175f083533')
             -- FINGERPRINTS-END
         ) as v(fn, live, file)
@@ -120,8 +120,12 @@ declare
     -- function, the file's text, live's text
     array['public.get_class_bundle(uuid,bigint)',
           $a$                                  -- 2026120805: and a Short Answer the key does not take, its Other
-                                  -- Answers To Assess, as shared/calc.js marks one (fv_private.quiz_short_waits).
-                                  and (q.kind = 'text' or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id)))
+                                  -- Answers To Assess, and a Number With a Unit typed without the unit Unit Required
+                                  -- asks for, Missing Unit To Assess, as shared/calc.js marks them.
+                                  and (q.kind = 'text'
+                                       or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id))
+                                       or (q.kind = 'number' and fv_private.quiz_number_waits(an.answer, q.body,
+                                               (select to_jsonb(k) from public.quiz_key k where k.question_id = q.id))))
                                   and q.archived_at is null and q.for_everyone is null$a$,
           $a$                                  and q.kind = 'text' and q.archived_at is null and q.for_everyone is null$a$],
     array['public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
@@ -163,6 +167,10 @@ drop function if exists fv_private.quiz_key_touch();
 drop function if exists fv_private.quiz_short_waits(jsonb,uuid);
 drop function if exists fv_private.quiz_spelled(text,jsonb);
 drop function if exists fv_private.quiz_unit_hidden(uuid);
+drop function if exists fv_private.quiz_number_waits(jsonb,jsonb,jsonb);
+drop function if exists fv_private.quiz_number_read(jsonb,jsonb);
+drop function if exists fv_private.quiz_number_unit(text);
+drop function if exists fv_private.quiz_on_paper(double precision);
 
 -- == 5. The last check: live's again ==
 do $final$

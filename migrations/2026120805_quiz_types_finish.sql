@@ -2,7 +2,7 @@
 -- NOT APPLIED when this was written. After 2026120803 (quiz_level), applied on live. It does not need 2026120804
 -- (quiz_pictures), which changes none of the functions here. Rehearsal: local-test/sections/2026-12-08-quiz-types-finish.md.
 --
--- THIS FILE CHANGES NO ROW AND NO GRADE. It adds four small functions and one trigger, replaces two student-page
+-- THIS FILE CHANGES NO ROW AND NO GRADE. It adds eight small functions and one trigger, replaces two student-page
 -- functions whole and patches two teacher functions with one exact edit each, all behind live's md5s.
 --
 -- == What broke, and why this file ==
@@ -18,7 +18,8 @@
 -- 3. Short Answer in the class bundle. get_class_bundle's quiz_assessing (2026120507) names the students whose sent
 --    Text answer waits to be assessed, so a Return from the Gradebook or the phone leaves them out and names them. A
 --    Short Answer the key does not take waits too in shared/calc.js (its Other Answers To Assess, the default), but
---    the bundle did not count it, so such a Return gave a grade with that answer at 0.
+--    the bundle did not count it, so such a Return gave a grade with that answer at 0. A Number With a Unit typed
+--    without the unit Unit Required asks for (Missing Unit To Assess) waits in calc.js too, and was not counted either.
 -- 4. An Ordering question could start in the right order (half the time with two items), and an order left untouched
 --    counts as Not Answered, so a student who saw it was right had to move it and move it back.
 --
@@ -39,6 +40,16 @@
 --                             spelled as it is (or is exactly it), and Other Answers is not Wrong. Where quiz_spelled
 --                             cannot be sure, it waits: the student is named and left out, never returned with an
 --                             answer still to assess. No key, it waits.
+--   fv_private.quiz_number_waits(answer, body, key)  whether a sent Number With a Unit waits To Assess as calc.js's
+--                             quizNumberResult marks it: Unit Required with Missing Unit To Assess, the number the
+--                             key's within its tolerance on paper, no answer counted as right with the same number
+--                             and unit, and the unit typed not the question's. Built on three more, each calc.js's or
+--                             shared/quiz-number.js's own rule: quiz_number_read (quizNumberRead: the text trimmed,
+--                             a mixed number, a fraction or a decimal with a point or comma, then the unit; doubles,
+--                             as JavaScript reads and adds them), quiz_number_unit (quizNumberUnit: NFC, lowered,
+--                             white space and a closing full stop taken out; null with a capital sigma) and
+--                             quiz_on_paper (_onPaper: the double's exact value, from its bits, to 12 significant
+--                             digits, a half up). A unit it cannot compare for sure counts as different: it waits.
 --   fv_private.quiz_key_touch()            trigger function: a key's answer, accepted answers or rules changed in
 --                             value moves the class's version, as a changed question does (2026120507), so every
 --                             device reads quiz_assessing again.
@@ -66,7 +77,7 @@
 --                             move it and back). Only a try started after the apply is made by it; every try's stored
 --                             order stays as it is.
 --   public.get_class_bundle   one exact edit: quiz_assessing also counts a sent Short Answer that quiz_short_waits says
---                             waits, under the same conditions as a Text answer (no points given, no override, the
+--                             waits, and a sent Number With a Unit that quiz_number_waits says waits, under the same conditions as a Text answer (no points given, no override, the
 --                             question not archived, dropped or given full points, the student not Not Submitted or
 --                             Excused, not a Complete/Incomplete piece).
 --   public.set_quiz_accepted  one exact edit: the class's lock (_grade_return_lock_first) after the piece and its quiz,
@@ -78,8 +89,8 @@
 -- == What it does not change ==
 -- No row: no try's stored order, no answer, key, marking, score or copy. No grade: calc.js marks every answer as
 -- before. A try's stored order of an ordering question's items is kept as it is, even one in the right order. A
--- Short Answer's own marking and Count As Right are as they were; only the bundle's list of who waits grows. A Number
--- With a Unit To Assess (Missing Unit) is not counted in quiz_assessing by this file.
+-- Short Answer's and a Number With a Unit's own marking and Count As Right are as they were; only the bundle's list
+-- of who waits grows.
 --
 -- == What applying it accepts ==
 -- Nothing a student or teacher sees changes until the quizTypes build switch is on: the pre-check counts the
@@ -119,7 +130,7 @@
 --      without Fractions is drawn as a plain number box.
 --   4. migrations/baseline/ and docs/schema.generated.sql in this pull request are as live will be after the apply.
 -- Undo: local-test/quiz-types-finish-undo.sql. It puts the four functions back byte for byte, drops the trigger and
--- the four new functions. It deletes no row.
+-- the eight new functions. It deletes no row.
 --
 -- One transaction: all or nothing. Safe to run twice.
 begin;
@@ -177,7 +188,7 @@ begin
             -- FINGERPRINTS-BEGIN replaces
             ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', '47a3b6a6f64e50e94be2855705f1f2a5'),
             ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '239a61de05ea8cc8faef19754aee3aac'),
-            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'dbff5fe888eee03c06a50076840e3e7d'),
+            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'fbbf1a427679779e0ef2c7d8db0a0bf6'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f', 'cd248a5baed76c86c268ff175f083533')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
@@ -194,6 +205,10 @@ begin
             ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),
             ('fv_private.quiz_spelled(text,jsonb)', '8ab7283277fb9dc6f0b0ef6a3deec4a8'),
             ('fv_private.quiz_short_waits(jsonb,uuid)', '6565ed0f1387f2186de2225c4bf45bf2'),
+            ('fv_private.quiz_on_paper(double precision)', 'f10706bbb022e5e617b5cd7be7567511'),
+            ('fv_private.quiz_number_unit(text)', '6ddb189cbb81ca6a475579ec5609b21c'),
+            ('fv_private.quiz_number_read(jsonb,jsonb)', '293b7f7d27bd9a4a0f978089149b702c'),
+            ('fv_private.quiz_number_waits(jsonb,jsonb,jsonb)', 'e682dbe15c591fac381da67624e2280e'),
             ('fv_private.quiz_key_touch()', 'a5a5590e5fb448d2ce27bd8452faeac6')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
@@ -205,11 +220,16 @@ begin
     end loop;
     if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
                 where n.nspname = 'fv_private'
-                  and p.proname in ('quiz_unit_hidden', 'quiz_spelled', 'quiz_short_waits', 'quiz_key_touch')
+                  and p.proname in ('quiz_unit_hidden', 'quiz_spelled', 'quiz_short_waits', 'quiz_key_touch', 'quiz_on_paper',
+                                    'quiz_number_unit', 'quiz_number_read', 'quiz_number_waits')
                   and p.oid not in (coalesce(to_regprocedure('fv_private.quiz_unit_hidden(uuid)'), 0),
                                     coalesce(to_regprocedure('fv_private.quiz_spelled(text,jsonb)'), 0),
                                     coalesce(to_regprocedure('fv_private.quiz_short_waits(jsonb,uuid)'), 0),
-                                    coalesce(to_regprocedure('fv_private.quiz_key_touch()'), 0))) then
+                                    coalesce(to_regprocedure('fv_private.quiz_key_touch()'), 0),
+                                    coalesce(to_regprocedure('fv_private.quiz_on_paper(double precision)'), 0),
+                                    coalesce(to_regprocedure('fv_private.quiz_number_unit(text)'), 0),
+                                    coalesce(to_regprocedure('fv_private.quiz_number_read(jsonb,jsonb)'), 0),
+                                    coalesce(to_regprocedure('fv_private.quiz_number_waits(jsonb,jsonb,jsonb)'), 0))) then
         raise exception 'A function of a new name is there with other arguments. Nothing was changed.';
     end if;
     if exists (select 1 from pg_trigger t where t.tgrelid = to_regclass('public.quiz_key') and not t.tgisinternal
@@ -298,6 +318,183 @@ as $function$
           from public.quiz_key k where k.question_id = p_question_id), true);
 $function$;
 
+create or replace function fv_private.quiz_on_paper(p double precision)
+ returns numeric
+ language plpgsql
+ immutable strict
+ set search_path to 'pg_catalog', 'pg_temp'
+as $function$
+declare
+    _bits bigint;
+    _e    int;
+    _m    numeric;
+    _v    numeric;
+    _s    text;
+    _p    int;
+begin
+    -- 2026120805: shared/calc.js's _onPaper for a number at or above 0, Number(x.toPrecision(12)): the double's exact
+    -- value rounded to 12 significant digits, a half rounding up, as JavaScript rounds it. The exact value is read
+    -- from the double's bits (a cast to numeric keeps only 15 digits, and a second rounding could differ). Two
+    -- results compare as the doubles they print would: 12-digit decimals are each their own double.
+    if p = 0 then
+        return 0;
+    end if;
+    _bits := ('x' || encode(float8send(abs(p)), 'hex'))::bit(64)::bigint;
+    _e := ((_bits >> 52) & 2047)::int;
+    _m := (_bits & 4503599627370495)::numeric;
+    if _e = 0 then
+        _e := -1074;
+    else
+        _m := _m + 4503599627370496;
+        _e := _e - 1075;
+    end if;
+    _v := case when _e >= 0 then _m * power(2::numeric, _e)
+               else _m * power(5::numeric, -_e) * ('1e' || _e::text)::numeric end;
+    _s := _v::text;
+    if _v >= 1 then
+        _p := length(split_part(_s, '.', 1)) - 1;
+    else
+        _p := -(length(split_part(_s, '.', 2)) - length(ltrim(split_part(_s, '.', 2), '0'))) - 1;
+    end if;
+    return round(_v, 11 - _p);
+end;
+$function$;
+
+create or replace function fv_private.quiz_number_unit(p_unit text)
+ returns text
+ language sql
+ immutable
+ set search_path to 'pg_catalog', 'pg_temp'
+as $function$
+    -- 2026120805: shared/quiz-number.js's quizNumberUnit, a unit as it is compared: NFC, lowered as toLowerCase does
+    -- (under pg_c_utf8, capital I with a dot first made i and a dot above), every one of JavaScript's white space
+    -- characters taken out, then one closing full stop. With a capital sigma (lowered by context in JavaScript) it
+    -- gives null: the caller cannot be sure.
+    with ws as (select string_agg(chr(c), '' order by c) as cs
+                  from unnest(array[9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200,
+                                    8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279]) c),
+         a as (select normalize(coalesce(p_unit, ''), nfc) as s),
+         b as (select case when strpos(a.s, chr(931)) > 0 then null
+                           else translate(lower(replace(a.s, chr(304), 'i' || chr(775)) collate pg_c_utf8), ws.cs, '') end as s
+                 from a, ws)
+    select case when right(b.s, 1) = '.' then left(b.s, -1) else b.s end from b;
+$function$;
+
+create or replace function fv_private.quiz_number_read(p_answer jsonb, p_body jsonb, out value double precision, out unit text)
+ language plpgsql
+ immutable
+ set search_path to 'pg_catalog', 'pg_temp'
+as $function$
+declare
+    _ws    text := chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(5760) || chr(8192)
+                   || chr(8193) || chr(8194) || chr(8195) || chr(8196) || chr(8197) || chr(8198) || chr(8199) || chr(8200)
+                   || chr(8201) || chr(8202) || chr(8232) || chr(8233) || chr(8239) || chr(8287) || chr(12288) || chr(65279);
+    _trim  text := chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239);
+    _lt    text := chr(10) || chr(13) || chr(8232) || chr(8233);
+    _t     text;
+    _m     text[];
+    _sign  text;
+    _rest  text;
+    _frac  boolean := true;
+    _whole double precision := 0;
+    _top   double precision;
+    _under double precision;
+    _size  double precision;
+begin
+    -- 2026120805: shared/quiz-number.js's quizNumberRead, for the class bundle: a number answer as it is, or text
+    -- typed as a number with the unit after it; value and unit null when it is not one the question takes. The text
+    -- is trimmed as quizAnswerText trims it; then, as JavaScript's pattern tries them in turn, a mixed number, a
+    -- fraction, a decimal (point or comma), each with what follows on the same line as the unit, trimmed of
+    -- JavaScript's white space. Digits are 0 to 9 only; every number is a double, read and added as JavaScript does.
+    if jsonb_typeof(p_answer) = 'number' then
+        value := (p_answer #>> '{}')::double precision;
+        unit := '';
+        return;
+    end if;
+    if jsonb_typeof(p_answer) is distinct from 'string' then
+        return;
+    end if;
+    _t := btrim(p_answer #>> '{}', _trim) collate "C";
+    if char_length(_t) > 100 then
+        return;
+    end if;
+    _m := regexp_match(_t, '^([-+]?)[' || _ws || ']*([0-9]+)[' || _ws || ']+([0-9]+)/([0-9]+)([^' || _lt || ']*)$');
+    if _m is not null then
+        _sign := _m[1]; _whole := _m[2]::double precision; _top := _m[3]::double precision;
+        _under := _m[4]::double precision; _rest := _m[5];
+    else
+        _m := regexp_match(_t, '^([-+]?)[' || _ws || ']*([0-9]+)/([0-9]+)([^' || _lt || ']*)$');
+        if _m is not null then
+            _sign := _m[1]; _top := _m[2]::double precision; _under := _m[3]::double precision; _rest := _m[4];
+        else
+            _m := regexp_match(_t, '^([-+]?)[' || _ws || ']*([0-9]+(?:[.,][0-9]*)?|[.,][0-9]+)([^' || _lt || ']*)$');
+            if _m is null then
+                return;
+            end if;
+            _frac := false;
+            _sign := _m[1]; _size := replace(_m[2], ',', '.')::double precision; _rest := _m[3];
+        end if;
+    end if;
+    _rest := btrim(_rest, _ws);
+    if (_frac and p_body->'fractions' is distinct from 'true'::jsonb)
+       or (_rest <> '' and not (coalesce(jsonb_typeof(p_body->'unit') = 'string' and p_body->>'unit' <> '', false)
+                                or p_body->'unit_hidden' = 'true'::jsonb))
+       or _rest ~ '^[0-9/.,]' then
+        return;
+    end if;
+    if _frac then
+        if _under = 0 then
+            return;
+        end if;
+        _size := _whole + _top / _under;
+    end if;
+    if _sign = '-' then
+        _size := -_size;
+    end if;
+    if _size in ('infinity', '-infinity') or abs(_size) > 1e12 then
+        return;
+    end if;
+    value := _size;
+    unit := _rest;
+end;
+$function$;
+
+create or replace function fv_private.quiz_number_waits(p_answer jsonb, p_body jsonb, p_key jsonb)
+ returns boolean
+ language sql
+ immutable
+ set search_path to 'pg_catalog', 'pg_temp'
+as $function$
+    -- 2026120805: whether a sent Number With a Unit answer waits To Assess, as shared/calc.js's quizNumberResult marks
+    -- one with no override and no points given (the caller checks those): Unit Required with Missing Unit To Assess;
+    -- the answer a number the question takes; no answer counted as right with the same number and unit; its number
+    -- the key's within the tolerance, on paper; and its unit not the question's. Where a unit cannot be compared for
+    -- sure (quiz_number_unit gives null) the units count as different: the answer waits, and the student is named.
+    -- p_key is the question's key row as jsonb (answer, tolerance, accepted, rules).
+    with s as (select r.value, r.unit, fv_private.quiz_number_unit(r.unit) as u from fv_private.quiz_number_read(p_answer, p_body) r),
+         want as (select fv_private.quiz_number_unit(p_body->>'unit') as u)
+    select coalesce(
+               jsonb_typeof(p_body->'unit') = 'string' and p_body->>'unit' <> ''
+               and p_key->'rules'->'unit_required' = 'true'::jsonb
+               and p_key->'rules'->'missing_unit' = '"assess"'::jsonb
+               and jsonb_typeof(p_key->'answer') = 'number'
+               and s.value is not null
+               and not exists (
+                   select 1
+                     from jsonb_array_elements(case when jsonb_typeof(p_key->'accepted') = 'array' then p_key->'accepted'
+                                                    else '[]'::jsonb end) x(e)
+                    cross join lateral fv_private.quiz_number_read(x.e, p_body) w
+                    where w.value = s.value
+                      and fv_private.quiz_number_unit(w.unit) collate "C" = s.u collate "C")
+               and fv_private.quiz_on_paper(abs(s.value - (p_key->>'answer')::double precision))
+                   <= fv_private.quiz_on_paper(case when jsonb_typeof(p_key->'tolerance') = 'number'
+                                                         and (p_key->>'tolerance')::numeric >= 1e-300
+                                                    then (p_key->>'tolerance')::double precision else 0 end)
+               and (s.u is null or want.u is null or s.u collate "C" <> want.u collate "C"),
+           false)
+      from s, want;
+$function$;
+
 create or replace function fv_private.quiz_key_touch()
  returns trigger
  language plpgsql
@@ -319,6 +516,10 @@ revoke all on function fv_private.quiz_unit_hidden(uuid) from public, anon, auth
 revoke all on function fv_private.quiz_spelled(text,jsonb) from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_short_waits(jsonb,uuid) from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_key_touch() from public, anon, authenticated, service_role;
+revoke all on function fv_private.quiz_on_paper(double precision) from public, anon, authenticated, service_role;
+revoke all on function fv_private.quiz_number_unit(text) from public, anon, authenticated, service_role;
+revoke all on function fv_private.quiz_number_read(jsonb,jsonb) from public, anon, authenticated, service_role;
+revoke all on function fv_private.quiz_number_waits(jsonb,jsonb,jsonb) from public, anon, authenticated, service_role;
 
 drop trigger if exists course_sync_cursor_quiz_key_gradebook on public.quiz_key;
 create trigger course_sync_cursor_quiz_key_gradebook
@@ -438,8 +639,12 @@ declare
     array['public.get_class_bundle(uuid,bigint)',
           $a$                                  and q.kind = 'text' and q.archived_at is null and q.for_everyone is null$a$,
           $a$                                  -- 2026120805: and a Short Answer the key does not take, its Other
-                                  -- Answers To Assess, as shared/calc.js marks one (fv_private.quiz_short_waits).
-                                  and (q.kind = 'text' or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id)))
+                                  -- Answers To Assess, and a Number With a Unit typed without the unit Unit Required
+                                  -- asks for, Missing Unit To Assess, as shared/calc.js marks them.
+                                  and (q.kind = 'text'
+                                       or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id))
+                                       or (q.kind = 'number' and fv_private.quiz_number_waits(an.answer, q.body,
+                                               (select to_jsonb(k) from public.quiz_key k where k.question_id = q.id))))
                                   and q.archived_at is null and q.for_everyone is null$a$],
     array['public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
           $a$    perform 1 from quiz where assessment_id = _q.assessment_id for key share;
@@ -486,11 +691,15 @@ begin
             -- FINGERPRINTS-BEGIN after
             ('student_submit._quiz_questions(uuid,jsonb)', '47a3b6a6f64e50e94be2855705f1f2a5'),
             ('student_submit._quiz_new_order(uuid)', '239a61de05ea8cc8faef19754aee3aac'),
-            ('public.get_class_bundle(uuid,bigint)', 'dbff5fe888eee03c06a50076840e3e7d'),
+            ('public.get_class_bundle(uuid,bigint)', 'fbbf1a427679779e0ef2c7d8db0a0bf6'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'cd248a5baed76c86c268ff175f083533'),
             ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),
             ('fv_private.quiz_spelled(text,jsonb)', '8ab7283277fb9dc6f0b0ef6a3deec4a8'),
             ('fv_private.quiz_short_waits(jsonb,uuid)', '6565ed0f1387f2186de2225c4bf45bf2'),
+            ('fv_private.quiz_on_paper(double precision)', 'f10706bbb022e5e617b5cd7be7567511'),
+            ('fv_private.quiz_number_unit(text)', '6ddb189cbb81ca6a475579ec5609b21c'),
+            ('fv_private.quiz_number_read(jsonb,jsonb)', '293b7f7d27bd9a4a0f978089149b702c'),
+            ('fv_private.quiz_number_waits(jsonb,jsonb,jsonb)', 'e682dbe15c591fac381da67624e2280e'),
             ('fv_private.quiz_key_touch()', 'a5a5590e5fb448d2ce27bd8452faeac6')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
@@ -505,6 +714,8 @@ begin
     end loop;
     if exists (select 1 from unnest(array['fv_private.quiz_unit_hidden(uuid)', 'fv_private.quiz_spelled(text,jsonb)',
                                           'fv_private.quiz_short_waits(jsonb,uuid)', 'fv_private.quiz_key_touch()',
+                                          'fv_private.quiz_on_paper(double precision)', 'fv_private.quiz_number_unit(text)',
+                                          'fv_private.quiz_number_read(jsonb,jsonb)', 'fv_private.quiz_number_waits(jsonb,jsonb,jsonb)',
                                           'student_submit._quiz_questions(uuid,jsonb)', 'student_submit._quiz_new_order(uuid)']) f(fn)
                 where has_function_privilege('authenticated', f.fn, 'execute')
                    or has_function_privilege('service_role', f.fn, 'execute')) then
