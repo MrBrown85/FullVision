@@ -19,6 +19,8 @@
 --    Text answer waits to be assessed, so a Return from the Gradebook or the phone leaves them out and names them. A
 --    Short Answer the key does not take waits too in shared/calc.js (its Other Answers To Assess, the default), but
 --    the bundle did not count it, so such a Return gave a grade with that answer at 0.
+-- 4. An Ordering question could start in the right order (half the time with two items), and an order left untouched
+--    counts as Not Answered, so a student who saw it was right had to move it and move it back.
 --
 -- == What it adds ==
 --   fv_private.quiz_unit_hidden(question)  true when the question's key has Unit Required. The only way the student's
@@ -51,12 +53,18 @@
 --                             position), then a passage's questions are put together where the first of them is, the
 --                             rest in that order: quizKeepPassages, so the server's list and numbers are what the
 --                             student's page already shows. A try with no passage, or whose passages are together
---                             already (every try _quiz_new_order made), is listed exactly as before.
+--                             already (every try _quiz_new_order made), is listed exactly as before. (3) an
+--                             ordering question the try's order names none of (added whole since the try started),
+--                             mixed by the seed, is moved on by one if the mix comes out in the right order, as
+--                             shared/quiz-try-rules.js's quizTryChoices does for Demo Mode and Preview as a Student.
 --   student_submit._quiz_new_order  replaced whole, behind its md5. One draw a block (a passage's questions, or a
 --                             question under none) instead of the highest of its questions' draws, so a passage is as
 --                             likely to come first as a single question. Without Shuffle Questions the order is as
---                             before. Only a try started after the apply is made by it; every try's stored order stays
---                             as it is.
+--                             before. An ordering question's items never start in the right order: a draw that comes
+--                             out so is moved on by one (the first item last), so two items always start the wrong way
+--                             round (an untouched order counts as Not Answered, so a student who saw it right had to
+--                             move it and back). Only a try started after the apply is made by it; every try's stored
+--                             order stays as it is.
 --   public.get_class_bundle   one exact edit: quiz_assessing also counts a sent Short Answer that quiz_short_waits says
 --                             waits, under the same conditions as a Text answer (no points given, no override, the
 --                             question not archived, dropped or given full points, the student not Not Submitted or
@@ -69,8 +77,9 @@
 --
 -- == What it does not change ==
 -- No row: no try's stored order, no answer, key, marking, score or copy. No grade: calc.js marks every answer as
--- before. A Short Answer's own marking and Count As Right are as they were; only the bundle's list of who waits
--- grows. A Number With a Unit To Assess (Missing Unit) is not counted in quiz_assessing by this file.
+-- before. A try's stored order of an ordering question's items is kept as it is, even one in the right order. A
+-- Short Answer's own marking and Count As Right are as they were; only the bundle's list of who waits grows. A Number
+-- With a Unit To Assess (Missing Unit) is not counted in quiz_assessing by this file.
 --
 -- == What applying it accepts ==
 -- Nothing a student or teacher sees changes until the quizTypes build switch is on: the pre-check counts the
@@ -106,8 +115,8 @@
 --   1. This whole file as one migration named quiz_types_finish.
 --   2. local-test/quiz-types-finish-live-postcheck.sql. Every row ok.
 --   3. Deploy the student-submit edge function from this pull request's merge (it passes unit_hidden on). Until then
---      the edge function drops a number question's body that says unit_hidden, so the student sees a plain number box:
---      no unit either way.
+--      the edge function leaves unit_hidden out: the student sees no unit either way, and a Unit Required question
+--      without Fractions is drawn as a plain number box.
 --   4. migrations/baseline/ and docs/schema.generated.sql in this pull request are as live will be after the apply.
 -- Undo: local-test/quiz-types-finish-undo.sql. It puts the four functions back byte for byte, drops the trigger and
 -- the four new functions. It deletes no row.
@@ -166,8 +175,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
-            ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', '827e82206d7e3ec2d858f0c890102ce9'),
-            ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '33e6d012ecea9023bcae7969fbfde5fe'),
+            ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', '47a3b6a6f64e50e94be2855705f1f2a5'),
+            ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '239a61de05ea8cc8faef19754aee3aac'),
             ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'dbff5fe888eee03c06a50076840e3e7d'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f', 'cd248a5baed76c86c268ff175f083533')
             -- FINGERPRINTS-END
@@ -343,10 +352,16 @@ as $function$
                                         where y.assessment_id = z.assessment_id and y.archived_at is null
                                         group by coalesce(y.passage_id, y.id)) b
                                 cross join lateral unnest(b.ids) with ordinality u(id, t)), '[]'::jsonb),
+        -- 2026120805: an ordering question never starts in the right order (its items are saved in that order): a
+        -- draw that comes out so is moved on by one, the first item last. Two items always start the wrong way round.
         'choices', coalesce((select jsonb_object_agg(x.id::text,
-                                        (select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t)
-                                           from jsonb_array_elements(x.choices) with ordinality c(e, t)))
+                                        case when x.kind = 'order' and s.ids = s.keyed and jsonb_array_length(s.ids) > 1
+                                             then (s.ids - 0) || jsonb_build_array(s.ids->0) else s.ids end)
                                from quiz_question x
+                              cross join lateral (
+                                    select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t) as ids,
+                                           jsonb_agg(e->'id' order by t) as keyed
+                                      from jsonb_array_elements(x.choices) with ordinality c(e, t)) s
                               where x.assessment_id = z.assessment_id and x.archived_at is null
                                 and x.kind in ('choice', 'match', 'order')), '{}'::jsonb))
       from quiz z where z.assessment_id = p_assessment_id;
@@ -394,11 +409,21 @@ as $function$
                                  from jsonb_array_elements(k.choices) with ordinality x(e, t)),
                            -- The r-th choice the order names, and the r-th smallest draw among them.
                            named as (select c.t, row_number() over (order by c.n, c.t) as r from c where c.n is not null),
-                           drawn as (select c.h, row_number() over (order by c.h collate "C") as r from c where c.n is not null)
-                           select jsonb_agg(jsonb_build_object('id', c.e->'id', 'text', c.e->'text')
-                                            order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
-                                                     c.n nulls last, c.t)
-                             from c left join named m on m.t = c.t left join drawn d on d.r = m.r))
+                           drawn as (select c.h, row_number() over (order by c.h collate "C") as r from c where c.n is not null),
+                           o as (select jsonb_agg(jsonb_build_object('id', c.e->'id', 'text', c.e->'text')
+                                                  order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
+                                                           c.n nulls last, c.t) as a,
+                                        jsonb_agg(c.e->'id' order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
+                                                                     c.n nulls last, c.t) as got,
+                                        jsonb_agg(c.e->'id' order by c.t) as keyed,
+                                        bool_and(c.n is null) as unnamed
+                                   from c left join named m on m.t = c.t left join drawn d on d.r = m.r)
+                           -- 2026120805: an ordering question the try's order names none of (added whole since the try
+                           -- started) never shows in the right order either: drawn so, it is moved on by one, as
+                           -- _quiz_new_order moves a new try's. One the order names keeps the order the try has.
+                           select case when k.kind = 'order' and o.unnamed and o.got = o.keyed and jsonb_array_length(o.a) > 1
+                                       then (o.a - 0) || jsonb_build_array(o.a->0) else o.a end
+                             from o))
                order by k.num), '[]'::jsonb)
       from k;
 $function$;
@@ -459,8 +484,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('student_submit._quiz_questions(uuid,jsonb)', '827e82206d7e3ec2d858f0c890102ce9'),
-            ('student_submit._quiz_new_order(uuid)', '33e6d012ecea9023bcae7969fbfde5fe'),
+            ('student_submit._quiz_questions(uuid,jsonb)', '47a3b6a6f64e50e94be2855705f1f2a5'),
+            ('student_submit._quiz_new_order(uuid)', '239a61de05ea8cc8faef19754aee3aac'),
             ('public.get_class_bundle(uuid,bigint)', 'dbff5fe888eee03c06a50076840e3e7d'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'cd248a5baed76c86c268ff175f083533'),
             ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),

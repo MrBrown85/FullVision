@@ -2,8 +2,8 @@
 -- SELECTs only. Every row says ok. Run it with public on the search path, as Supabase's SQL tools do.
 with want(sig, after_md5) as (values
     -- FINGERPRINTS-BEGIN postcheck
-    ('student_submit._quiz_questions(uuid,jsonb)', '827e82206d7e3ec2d858f0c890102ce9'),
-    ('student_submit._quiz_new_order(uuid)', '33e6d012ecea9023bcae7969fbfde5fe'),
+    ('student_submit._quiz_questions(uuid,jsonb)', '47a3b6a6f64e50e94be2855705f1f2a5'),
+    ('student_submit._quiz_new_order(uuid)', '239a61de05ea8cc8faef19754aee3aac'),
     ('public.get_class_bundle(uuid,bigint)', 'dbff5fe888eee03c06a50076840e3e7d'),
     ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'cd248a5baed76c86c268ff175f083533'),
     ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),

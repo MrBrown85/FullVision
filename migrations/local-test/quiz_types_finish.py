@@ -49,7 +49,7 @@ signed in on their cards); the question shapes are quiz_types.py's. parity runs 
             Unit Required question shows its unit again; a second run; the file applies again.
   collations  ICU en-US and C give the same md5s, post-check rows, unit, passage order and quiz_assessing.
 """
-import json, os, re, subprocess, sys
+import hashlib, json, os, re, subprocess, sys
 if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -266,6 +266,58 @@ def scen_shuffle():
        d.one('select question_order from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=w.cece) == stored)
     d.close()
 
+# == Ordering ==
+def order_q(n):
+    ch = [{'id': qs.u4(), 'text': 'Step %d' % (i + 1)} for i in range(n)]
+    return {'kind': 'order', 'prompt': 'Put the %d steps in order.' % n, 'points': 1, 'tag_id': None, 'choices': ch,
+            'key': {'answer': [c['id'] for c in ch], 'rules': {'score': 'steps'}}}
+def order_piece(w, title='Ordering'):
+    a = qt.fresh(w, title)
+    r = tsave(w, a, payload([order_q(2), order_q(3), order_q(5)], shuffle_questions=False, shuffle_choices=False))
+    return a, r['questions']
+def keyed(q): return [c['id'] for c in q['choices']]
+def mixed(seed, ids):
+    """_quiz_questions' mix of items the try's order does not name: by md5(seed || id), as quizItemOrder."""
+    return sorted(ids, key=lambda i: hashlib.md5((seed + i).encode()).hexdigest())
+
+def scen_ordering():
+    w = world('ordering', with_file=False); d = w.d
+    a, qq = order_piece(w)
+    starts = [d.one('select student_submit._quiz_new_order(:a)', a=a)['choices'] for _ in range(300)]
+    right = sum(o[qq[0]['id']] == keyed(qq[0]) for o in starts)
+    ok('ordering: before the file, two items start in the right order about half the time: %d of 300' % right, 100 < right < 200, right)
+    Q(w, a=a, e=w.eli)
+    stored = d.one('select question_order from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=w.eli)
+    r = d.file(FILE); ok('(setup ordering) the file applies', r == 'ok', r)
+    for q in qq:
+        n = len(q['choices'])
+        seen = set(); bad = None
+        for _ in range(600 if n == 3 else 300):
+            got = d.one('select student_submit._quiz_new_order(:a)', a=a)['choices'][q['id']]
+            if got == keyed(q) or sorted(got) != sorted(keyed(q)): bad = got; break
+            seen.add(tuple(got))
+        ok('ordering: %d items: a new try never starts in the right order, every item there' % n, bad is None, bad)
+        if n == 2: ok('ordering: 2 items always start the wrong way round', seen == {tuple(reversed(keyed(q)))}, seen)
+        if n == 3: ok('ordering: 3 items start in each of the other five orders', len(seen) == 5, len(seen))
+    # A question the try's order names none of, mixed by the seed: moved on by one where the mix is the right order.
+    for q in qq:
+        ids = keyed(q); hit = 0; bad = None
+        for k in range(400):
+            seed = 's%d-%d' % (len(ids), k)
+            got = [c['id'] for c in by_id({'questions': d.one('select student_submit._quiz_questions(:a, cast(:o as jsonb))', a=a,
+                                                             o=json.dumps({'seed': seed, 'questions': []}))})[q['id']]['choices']]
+            want = mixed(seed, ids)
+            if want == ids: hit += 1; want = ids[1:] + ids[:1]
+            if got != want: bad = (seed, got, want); break
+        ok('ordering: %d items added whole: the seed\'s mix, moved on by one where it is the right order (%d of 400), as quizTryChoices'
+           % (len(ids), hit), bad is None and hit > 0, bad)
+    named = {'seed': 'x', 'questions': [q['id'] for q in qq], 'choices': {q['id']: keyed(q) for q in qq}}
+    got = by_id({'questions': d.one('select student_submit._quiz_questions(:a, cast(:o as jsonb))', a=a, o=json.dumps(named))})
+    ok('ordering: a try whose order names the items in the right order keeps it', all([c['id'] for c in got[q['id']]['choices']] == keyed(q) for q in qq))
+    ok('ordering: the try started before the file keeps its stored order',
+       d.one('select question_order from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=w.eli) == stored)
+    d.close()
+
 # == Short Answer in quiz_assessing ==
 def short_q(others='assess', answers=('la bibliotheque', 'bibliotheque'), **rules):
     q = qt.short(answers=answers, others=others)
@@ -441,7 +493,7 @@ def scen_apply():
     want = [['count: Number With a Unit questions with Unit Required', '2'], ['count: passages', '1'],
             ['count: sent Short Answer answers with no points given and no override', '1'],
             ['count: Short Answer keys or answers with a capital sigma under Ignore Capitals', '1'],
-            ['count: tries whose listed order moves a passage question', '1']]
+            ['count: tries whose listed order moves a passage question', '1'], ['count: Ordering questions', '0']]
     ok('apply: the pre-check gives only its count rows', r == 'ok' and sorted(d.rows) == sorted(want), (r, d.rows))
     for sig in CHANGED:
         defn = d.one("select pg_get_functiondef('%s'::regprocedure)" % sig)
@@ -576,7 +628,7 @@ def scen_fingerprints():
     finally:
         d.close()
 
-SCENARIOS = {'before': scen_before, 'unit': scen_unit, 'passages': scen_passages, 'shuffle': scen_shuffle, 'short': scen_short,
+SCENARIOS = {'before': scen_before, 'unit': scen_unit, 'passages': scen_passages, 'shuffle': scen_shuffle, 'ordering': scen_ordering, 'short': scen_short,
              'version': scen_version, 'parity': scen_parity, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo,
              'collations': scen_collations}
 if __name__ == '__main__':

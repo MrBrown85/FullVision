@@ -23,8 +23,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN undo
-            ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', '827e82206d7e3ec2d858f0c890102ce9'),
-            ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '33e6d012ecea9023bcae7969fbfde5fe'),
+            ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', '47a3b6a6f64e50e94be2855705f1f2a5'),
+            ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '239a61de05ea8cc8faef19754aee3aac'),
             ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'dbff5fe888eee03c06a50076840e3e7d'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f', 'cd248a5baed76c86c268ff175f083533')
             -- FINGERPRINTS-END

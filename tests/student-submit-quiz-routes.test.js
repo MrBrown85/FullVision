@@ -1086,8 +1086,23 @@ describe('a number question with a unit', () => {
     expect(JSON.stringify(r)).not.toMatch(/ZQX|2\.25/);
   });
 
-  it('quiz fails on a unit past 20 characters, an empty one, or a Fractions that is not true', async () => {
-    for (const body of [{ unit: 'x'.repeat(21) }, { unit: '' }, { fractions: 'yes' }, { unit: 4 }]) {
+  it('quiz passes on a hidden unit (Unit Required, 2026120805): unit_hidden, never a unit beside it', async () => {
+    const hidden = { ...NUM, body: { unit_hidden: true, fractions: true } };
+    const alone = { ...NUM, id: C1, body: { unit_hidden: true } };
+    const both = { ...NUM, id: C2, body: { unit_hidden: true, unit: 'cups' } };
+    const said = { ...QUIZ, questions: [hidden, alone, both], answers: { [QN]: '2 1/4 cups' } };
+    const r = (await setup(() => said).send(OPEN)).body;
+    expect(r.questions).toEqual([
+      { ...NUM, body: { unit_hidden: true, fractions: true } },
+      { ...NUM, id: C1, body: { unit_hidden: true } },
+      { ...NUM, id: C2, body: { unit_hidden: true } },
+    ]);
+    expect(JSON.stringify(r.questions)).not.toMatch(/cups/);
+  });
+
+  it('quiz fails on a unit past 20 characters, an empty one, or a Fractions or unit_hidden that is not true', async () => {
+    const bodies = [{ unit: 'x'.repeat(21) }, { unit: '' }, { fractions: 'yes' }, { unit: 4 }, { unit_hidden: 1 }];
+    for (const body of bodies) {
       const said = { ...QUIZ, questions: [{ ...NUM, body }], answers: {} };
       expect((await setup(() => said).send(OPEN)).status).toBe(500);
     }

@@ -74,6 +74,9 @@ checks(check_name, value) as (
                     or exists (select 1 from public.quiz_answer an where an.question_id = q.id
                                   and strpos(an.answer::text, chr(931)) > 0)))::text
     union all
+    -- Ordering: questions whose new tries never start in the right order (and, added whole to a try, are not shown in it).
+    select 'count: Ordering questions', (select count(*) from public.quiz_question q where q.kind = 'order')::text
+    union all
     -- Passages: tries whose server list changes (a question under a passage the try's order does not name, or the
     -- order names a passage's questions apart). The student's page already shows them so.
     select 'count: passages', (select count(*) from public.quiz_passage)::text
