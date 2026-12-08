@@ -236,6 +236,36 @@ window.ClassResultsQuiz = (function () {
     );
   }
 
+  /** A row's counts after its bar; then its share right and the wrong answer picked most, or by level (no share right,
+   * no wrong answer) the named counts on a line of their own under the bar. @param {any} r @param {string} top */
+  function _figures(r, top) {
+    return (
+      '<span class="crq-nums' +
+      (r.levels ? ' crq-lvs' : '') +
+      '" aria-hidden="true">' +
+      (r.levels
+        ? r.levels
+            .map((/** @type {number} */ c, /** @type {number} */ i) =>
+              _named('is-level l' + (i + 1), scoreLevelText(i + 1, 0), c),
+            )
+            .join('') + (r.wrong ? _named('is-blank', 'No Answer', r.wrong) : '')
+        : _count('is-right', '✓', r.right, 'Right') +
+          _count('is-partly', '½', r.partly, 'Partly Right') +
+          _count('is-wrong', '✗', r.wrong, 'Not Right')) +
+      (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
+      '</span>' +
+      (r.levels
+        ? ''
+        : '<span class="crq-pct" aria-hidden="true">' +
+          (r.pct != null ? r.pct + '%' : '–') +
+          '</span><span class="crq-top" title="' +
+          esc(top) +
+          '" aria-hidden="true">' +
+          esc(top) +
+          '</span>')
+    );
+  }
+
   /** @param {any} r @param {string} cid @param {string} aid */
   function _row(r, cid, aid) {
     const top = r.top ? 'Most Picked Wrong: “' + r.top.text + '” (' + r.top.count + ')' : '';
@@ -262,33 +292,7 @@ window.ClassResultsQuiz = (function () {
       (r.tag ? '<span class="crq-tag" title="' + esc(r.tag) + '">' + esc(r.tag) + '</span>' : '') +
       (r.full ? '<span class="crq-tag">Full Points</span>' : '') +
       '</span>' +
-      (r.dropped
-        ? '<span class="crq-off">Dropped</span>'
-        : _bar(r) +
-          '<span class="crq-nums' +
-          (r.levels ? ' crq-lvs' : '') +
-          '" aria-hidden="true">' +
-          (r.levels
-            ? r.levels
-                .map((/** @type {number} */ c, /** @type {number} */ i) =>
-                  _named('is-level l' + (i + 1), scoreLevelText(i + 1, 0), c),
-                )
-                .join('') + (r.wrong ? _named('is-blank', 'No Answer', r.wrong) : '')
-            : _count('is-right', '✓', r.right, 'Right') +
-              _count('is-partly', '½', r.partly, 'Partly Right') +
-              _count('is-wrong', '✗', r.wrong, 'Not Right')) +
-          (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
-          '</span>' +
-          // By level: no share right and no wrong answer; the named counts take a line of their own under the bar.
-          (r.levels
-            ? ''
-            : '<span class="crq-pct" aria-hidden="true">' +
-              (r.pct != null ? r.pct + '%' : '–') +
-              '</span><span class="crq-top" title="' +
-              esc(top) +
-              '" aria-hidden="true">' +
-              esc(top) +
-              '</span>')) +
+      (r.dropped ? '<span class="crq-off">Dropped</span>' : _bar(r) + _figures(r, top)) +
       '<svg class="crq-go" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" ' +
       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5"></path></svg>' +
       '</button></li>'
