@@ -153,6 +153,7 @@ window.StudentQuizPassage = (function () {
         id: 'dq12',
         kind: 'choice',
         prompt: 'What was different between the two trays?',
+        picture: StudentQuizPicture.SAMPLE.id, // a picture under its words (T6)
         points: 1,
         multiple: false,
         choices: ['The light they got', 'The water they got', 'The seeds they used'].map((t, i) => ({

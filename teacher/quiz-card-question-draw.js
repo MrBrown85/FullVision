@@ -296,6 +296,7 @@ window.QuizCardQuestionDraw = (function () {
       _head(z) +
       '<div class="quiz-grade-body">' +
       _passage(z) +
+      StudentQuizPicture.figure(StudentQuizPicture.from(q), { aid: z.aid }) + // its picture, with View Full Size (T6)
       meter +
       _acts(z) +
       G.QuizCardOverride.undoBar(z.aid, q.id) +

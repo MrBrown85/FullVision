@@ -156,6 +156,12 @@ function _quizTextBodyBad(b) {
 /** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
    @param {any} q */
 function quizKeyProblem(q) {
+  // A picture (T6) may sit in any kind's body, as save_quiz takes it: a version-4 UUID; the rest is the kind's own.
+  if (_plainObject(q.body) && 'picture' in q.body) {
+    const { picture, ...rest } = q.body;
+    if (typeof picture !== 'string' || !_QUIZ_V4.test(picture)) return 'body';
+    return quizKeyProblem(Object.assign({}, q, { body: Object.keys(rest).length ? rest : null }));
+  }
   const key = q.key;
   if (q.kind === 'match') return _quizMatchProblem(q);
   if (q.kind === 'order') return _quizOrderProblem(q);

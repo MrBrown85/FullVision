@@ -1543,6 +1543,29 @@ describe('the removal worker and sweep', () => {
     expect(t.logs).toContainEqual(expect.objectContaining({ route: 'sweep', worker: 'ran', skipped: 3 }));
   });
 
+  it('a picture on a quiz question is removed from quiz-pictures (2026120804), and reported done', async () => {
+    const t = setup();
+    const PIC = `${C1}/${LAB}/${REQ2}.webp`;
+    t.world.override.removal_batch = () => ({
+      ok: true,
+      items: [
+        { id: 31, bucket: 'quiz-pictures', path: PIC },
+        { id: 32, bucket: 'quiz-pictures', path: `${C1}/${LAB}/${REQ}.jpg` },
+        // A picture's name in another bucket, another shape in quiz-pictures: neither deleted nor reported.
+        { id: 33, bucket: 'handout-files', path: PIC },
+        { id: 34, bucket: 'quiz-pictures', path: `${C1}/${REQ2}.webp` },
+        { id: 35, bucket: 'quiz-pictures', path: `${C1}/${LAB}/${REQ2}.png` },
+      ],
+      left: 0,
+    });
+    await t.send({ route: 'sweep', access_token: TEACHER_TOKEN });
+    expect(t.world.storeCalls.filter(c => c[0] === 'remove')).toEqual([
+      ['remove', [PIC, `${C1}/${LAB}/${REQ}.jpg`], 'quiz-pictures'],
+    ]);
+    expect(t.world.calls.filter(c => c[0] === 'removal_done').map(c => c[1])).toEqual([['{31,32}']]);
+    expect(t.logs).toContainEqual(expect.objectContaining({ route: 'sweep', worker: 'ran', skipped: 3 }));
+  });
+
   it('the photos are reported done before handout-files is touched, so a failure there strands none of them', async () => {
     const t = setup();
     t.world.override.removal_batch = () => ({
