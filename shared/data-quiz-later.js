@@ -148,6 +148,32 @@ function canFillBlank(cid, sid, aid, status) {
   return canSetAssignmentStatus(cid, sid, aid, status) && !(status === 'NS' && quizLaterHolds(cid, aid, sid));
 }
 
+/**
+ * What quiz-list says of a student's day, for Preview as Student: { writes_on, opens_on }, as the server's window.
+ * @param {string} cid @param {string} aid @param {string} sid
+ */
+function quizLaterItem(cid, aid, sid) {
+  const w = quizLaterOn(cid) ? quizLaterWindow(cid, aid, sid) : null;
+  return { writes_on: w ? w.day : null, opens_on: w && w.opensOn ? w.opensOn : null };
+}
+
+/**
+ * A returned view as quiz_result gives it while the answers wait for a classmate (Preview as Student): wait, and each
+ * question with the student's own answer alone. The view as it was otherwise.
+ * @param {string} cid @param {string} aid @param {string} sid @param {any} out
+ */
+function quizLaterHold(cid, aid, sid, out) {
+  if (!out || !out.questions || !quizLaterOn(cid) || !quizLaterWaiting(cid, aid).some(x => x !== sid)) return out;
+  const keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
+  const questions = out.questions.map((/** @type {any} */ q) => {
+    /** @type {Record<string, any>} */
+    const one = {};
+    keep.forEach(k => (one[k] = q[k]));
+    return one;
+  });
+  return Object.assign({}, out, { wait: true, questions: questions });
+}
+
 /** "Writes Dec 9". @param {string} cid @param {string} day */
 function quizLaterWord(cid, day) {
   return 'Writes ' + formatShortDate(day, courseToday(cid));

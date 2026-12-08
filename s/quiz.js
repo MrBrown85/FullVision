@@ -519,6 +519,8 @@
         can_answer: r.can_answer === true,
         closed: r.closed === true,
         has_open_try: r.has_open_try === true,
+        writes_on: r.writes_on,
+        opens_on: r.opens_on,
       };
     });
     return items;
@@ -586,6 +588,7 @@
       }
       if (!it || (p.kind !== 'due' && p.kind !== 'missing')) return;
       p.quiz = true;
+      if (w.StudentQuizLater && w.StudentQuizLater.mark(p, it)) return; // Opens Dec 9: not open to this student yet
       var more = it.tries_left == null || it.tries_left > 0;
       // Closed before it was sent (a try is open and cannot be answered), or closed with none started.
       /* Closed with something of the student's to see (a try sent or left open) reads See Your Quiz, its closed date

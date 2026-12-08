@@ -491,6 +491,7 @@ window.StudentPageView = (function () {
      the page marked as one, which happens only with the quizzes switch on. */
   function quizBlockHtml(p) {
     if (!p.quiz) return '';
+    if (p.quizOpensOn) return lockRowHtml(window.StudentQuizLater.opensWords(p), 'sp-quiz-opens-line'); // Writes Later
     return (
       '<button type="button" class="sp-btn sp-btn-primary sp-btn-big" data-act="quiz-open" data-piece="' +
       esc(p.id) +
