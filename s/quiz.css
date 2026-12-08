@@ -329,6 +329,18 @@
   align-items: center;
   gap: 4px 12px;
 }
+.sp-quiz-lost {
+  flex: 1 1 100%;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--amber-text, #8a4b00);
+  overflow-wrap: anywhere;
+}
+/* Empty, it takes no line but stays where a screen reader hears it fill (role status). */
+.sp-quiz-lost:empty {
+  position: absolute;
+}
 .sp-quiz-pair-item {
   flex: 1 1 10em;
   min-width: 0;

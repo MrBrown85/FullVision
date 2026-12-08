@@ -239,6 +239,19 @@ describe('a Matching on the student’s page', () => {
     // Picking reads the drop-downs, and a match picked twice leaves the first item: e2e/quiz-match.spec.js.
   });
 
+  it('each drop-down is described by an empty status under it, for the item that loses its match', () => {
+    const q = M.fromReply({ ok: true, questions: [{ ...raw, choices: CHOICES, body: BODY }], answers: {} })
+      .questions[0];
+    const { document } = parseHTML(`<div data-qbox="q1">${StudentQuizMatch.body(q, { [I1]: M2 })}</div>`);
+    for (const pick of document.querySelectorAll('select[data-kind="match"]')) {
+      const line = document.getElementById(pick.getAttribute('aria-describedby'));
+      expect(line.getAttribute('role')).toBe('status');
+      expect(line.textContent).toBe('');
+      expect(line.parentElement).toBe(pick.parentElement);
+    }
+    // What it says when a match leaves its item: e2e/quiz-match.spec.js (linkedom's drop-downs cannot be picked).
+  });
+
   it('a returned one: your matches, the right ones and those counted right, item by item', () => {
     const res = M.resultFrom({
       ok: true,
