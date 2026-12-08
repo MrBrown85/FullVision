@@ -1,10 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 
-/* The quiz card's fixes before it turns on (batch A of the Dec 5 QA), in Demo Mode with the quizCard switch on and
-   grades held until Return: a confirmed points score reads out of each student's own total, the Undo goes once
-   the grades are returned, Return names a student left out with an answer still to assess, and a comment is kept
-   a moment after the last key with the CPU slowed, while the teacher can keep typing. */
+/* The quiz card's fixes before it turns on (batches A and A2 of the Dec 5 QA), in Demo Mode with the quizCard switch
+   on and grades held until Return: a dropped question lowers the quiz's total for everyone (12 of 13), on the card
+   and in the Gradebook, and only a student's own Doesn't Count gives them a total of their own; the Undo goes once
+   the grades are returned; Return names a student left out with an answer still to assess, on the Assignments page,
+   the Gradebook and the phone; and a comment is kept a moment after the last key with the CPU slowed, while the
+   teacher can keep typing. */
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 1000 } });
 
@@ -42,15 +44,23 @@ async function confirmAll(page, card) {
 
 for (const font of FONTS) {
   test(
-    font + ' font: a confirmed points score reads out of the student’s own total, and Return ends the Undo',
+    font + ' font: a confirmed points score reads out of the quiz’s total for everyone, and Return ends the Undo',
     async ({ page }) => {
       await demo(page);
       await useFont(page, font);
       const card = await openCard(page, POINTS);
       await confirmAll(page, card);
       await expect(card).not.toContainText('NaN');
-      // Question 3 is dropped for everyone (12 of 13), and Question 5 doesn't count for Ines (11).
+      // Question 3 is dropped for everyone (12 of 13, the piece's total, no total of Cece's own), and Question 5
+      // doesn't count for Ines alone (11, her own).
       await expect(row(card, 'Cece Adeyemi').locator('.quiz-grade-fig')).toHaveText(/ \/ 12$/);
+      expect(
+        await page.evaluate(aid => {
+          const a = getAssessments('sci8').find(x => x.id === aid);
+          const cece = getStudents('sci8').find(st => st.firstName === 'Cece');
+          return [a.maxPoints, pieceTotal(a), pointsOwnTotal('sci8', cece.id, a)];
+        }, POINTS),
+      ).toEqual([13, 12, null]);
       await expect(row(card, 'Ines Larsen').locator('.quiz-grade-fig')).toHaveText(/ \/ 11$/);
       await row(card, 'Ines Larsen').click();
       await expect(card.locator('.quiz-grade-of')).toHaveText('/ 11');
@@ -71,6 +81,16 @@ for (const font of FONTS) {
       const again = await openCard(page, POINTS);
       await expect(again.locator('.quiz-grade-row').first()).toBeVisible();
       await expect(again.locator('.quiz-undo')).toHaveCount(0);
+      // The Gradebook reads the same total with no quiz open: Out of 12, and Ines's own 11.
+      await page.goto('/gradebook');
+      const head = page.locator('.gb-grid-colhead[data-aid="' + POINTS + '"]');
+      await expect(head).toContainText('Out of 12');
+      await expect(head).not.toContainText('Out of 13');
+      const ines = await page.evaluate(() => getStudents('sci8').find(st => st.firstName === 'Ines').id);
+      await expect(page.locator('td[data-sid="' + ines + '"][data-aid="' + POINTS + '"]')).toHaveAttribute(
+        'aria-label',
+        / out of 11\b/,
+      );
     },
   );
 }
@@ -125,4 +145,52 @@ test('a comment is kept a moment after the last key, with the CPU slowed, and ty
   const again = await openCard(page, LEVELS);
   await row(again, 'Cece Adeyemi').click();
   await expect(again.locator('.quiz-grade-note textarea')).toHaveValue('Look at the axis.');
+});
+
+test.describe('on the phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true });
+
+  test('Return N leaves out and names a student the class bundle says has an answer still to assess', async ({
+    page,
+  }) => {
+    const QUIZ = 'sci8q12'; // Data Reading Quiz: points
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.goto('/login.html');
+    await page.locator('#demo-mode-btn').click();
+    await page.waitForURL(/teacher-mobile\//);
+    await page.waitForFunction(() => getAssessments('sci8').length > 0);
+    const names = await page.evaluate(aid => {
+      localStorage.setItem('fv-build-quizCard', '1');
+      const cid = getActiveCourse();
+      setStudentPageSwitch(cid, true, 'on_return');
+      const ids = sortStudents(getStudents(cid), 'alpha').map(s => s.id);
+      // What get_class_bundle's quiz_assessing gives (2026120507): the phone reads no quiz itself.
+      const list = getAssessments(cid);
+      list.find(a => a.id === aid).quizAssessing = [ids[1]];
+      saveAssessments(cid, list);
+      ids.slice(0, 2).forEach(sid => Grader.setPoints(cid, sid, aid, (getPointsScore(cid, sid, aid) || 0) + 1));
+      return GradeState.draftNames(cid, ids.slice(0, 2));
+    }, QUIZ);
+    await page.reload();
+    await expect(page.locator('.m-card-stack-item').first()).toBeVisible();
+    await page.locator('.m-tab-item[data-tab="grade"]').click();
+    await page.locator('.m-seg-btn[data-val="toreturn"]').click();
+    const quiz = page.locator('.m-to-return-row[data-aid="' + QUIZ + '"]');
+    await expect(quiz.locator('.m-to-return-names')).toHaveText(names[0]);
+    await quiz.locator('[data-action="m-grade-return-all"]').click();
+    const sheet = page.locator('#m-sheet-container .m-confirm-sheet');
+    await expect(sheet.locator('#m-confirm-text')).toHaveText(
+      '1 draft: ' + names[0] + ' can’t see it yet. Not returned: ' + names[1] + ', with an answer still to assess.',
+    );
+    await sheet.locator('.m-confirm-ok').click();
+    await expect(sheet).toHaveCount(0);
+    expect(
+      await page.evaluate(aid => {
+        const cid = getActiveCourse();
+        return sortStudents(getStudents(cid), 'alpha')
+          .slice(0, 2)
+          .map(s => GradeState.stateOf(cid, s.id, aid));
+      }, QUIZ),
+    ).toEqual(['returned', 'draft']);
+  });
 });

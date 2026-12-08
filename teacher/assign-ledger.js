@@ -359,7 +359,7 @@
   }
 
   function renderPointsGrid(cid, a, students, scores) {
-    var max = Number(a.maxPoints) || 100;
+    var max = pieceTotal(a) || 100;
     var statuses = getAssignmentStatuses(cid);
     var html =
       '<div class="ldg-grid pts-grid" data-aid="' +
@@ -453,7 +453,7 @@
       return x.id === aid;
     });
     if (!a) return;
-    var max = a.maxPoints || 100;
+    var max = pieceTotal(a) || 100;
     var label = max + ' / ' + max;
     showConfirm(
       'Set Unmarked to ' + label,
