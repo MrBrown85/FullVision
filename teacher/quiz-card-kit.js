@@ -12,7 +12,8 @@ window.QuizCardKit = (function () {
 
   /** The points box: −, the box, / max and +; typed, or by half a point; dashed while it has no points. `ns` names
    * the data attribute the card's handlers read (qg or qq), `step` and `typed` the action of the buttons and of the box,
-   * and `attrs` which answer or row it is. @param {{ ns: string, step: string, typed: string, attrs: string }} o
+   * `attrs` which answer or row it is, and `n` the question's number, which names the − and +.
+   * @param {{ ns: string, step: string, typed: string, attrs: string, n: number }} o
    * @param {number | null} value @param {number} max @param {string} label */
   function ptsBox(o, value, max, label) {
     const pts = G.QuizCardGradeDraw.kit.pts;
@@ -29,6 +30,8 @@ window.QuizCardKit = (function () {
       at +
       ' aria-label="' +
       word +
+      ' for Question ' +
+      o.n +
       '"' +
       (off ? ' disabled' : '') +
       '>' +
@@ -134,10 +137,19 @@ window.QuizCardKit = (function () {
     );
   }
 
-  /** The try a student's answers are read from (the one that counts, else the last sent) and its row, or nulls.
+  /** The try a student's answers are read from and its row, or nulls: the one that counts; under Best of N while an
+   * answer waits, the latest try with one waiting, as that is the try the best waits on; else the last sent.
    * @param {any} s a QuizResults.model student */
   function shownTry(s) {
-    const t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1] || null;
+    const tries = /** @type {any[]} */ (s.sug.tries);
+    const t =
+      s.sug.counted ||
+      tries
+        .slice()
+        .reverse()
+        .find(x => x.waiting > 0) ||
+      tries[tries.length - 1] ||
+      null;
     const raw = (t && s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id)) || null;
     return { t: t, raw: raw };
   }

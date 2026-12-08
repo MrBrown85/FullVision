@@ -42,12 +42,10 @@ window.QuizCardGroups = (function () {
   const wordsOf = (q, a) => (a ? String(G.QuizResults.parts.answerText(q, a)).replace(/\s+/g, ' ').trim() : '');
 
   /** One question's answers from every student whose sent try counts and who is not Excused: each with the student, the
-   * try, the answer, the teacher's review of it and how it was marked; with Full Points for everyone, `plain` is how it
-   * marks without them. @param {any} m @param {any} q */
+   * try, the answer, the teacher's review of it and how it was marked. @param {any} m @param {any} q */
   function entries(m, q) {
     /** @type {any[]} */
     const out = [];
-    const full = q.for_everyone === 'full_points';
     m.students.forEach((/** @type {any} */ s) => {
       if (!s.sug.tries.length || s.status === 'EXC') return;
       const { t, raw } = G.QuizCardKit.shownTry(s);
@@ -58,11 +56,24 @@ window.QuizCardGroups = (function () {
         a: (raw.answers || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
         v: (raw.reviews || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
         r: t.questions[q.id],
-        plain: full ? G.QuizResults.markPlain(q, [raw]).result : '',
       });
     });
     return out;
   }
+
+  /** How the key and its accepted answers mark an answer, with no student's review or points given by hand, and as if
+   * the question were not given Full Points or Dropped: right, wrong, or waiting (a Short Answer the key does not take).
+   * Every answer in a row marks the same, so this is the row's. @param {any} q @param {any} a */
+  const byKey = (q, a) =>
+    G.QuizResults.markPlain(q, [
+      {
+        attempt_id: '',
+        try: 1,
+        sent_at: 'key',
+        reviews: [],
+        answers: a ? [{ question_id: q.id, answer: a.answer }] : [],
+      },
+    ]).result;
 
   /** What a row's answers say, the most common wording first. @param {Record<string, number>} texts */
   const _said = texts =>
@@ -115,7 +126,10 @@ window.QuizCardGroups = (function () {
     const has = (/** @type {any} */ f) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
     const count = (/** @type {any} */ b) =>
       b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form };
-    const key = (/** @type {any} */ b) => plain(b) && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
+    // The key's row: answers the key takes, marked right for everyone. A Short Answer given full points by hand is not
+    // the key's, so it stays with the answers given once.
+    const key = (/** @type {any} */ b) =>
+      plain(b) && byKey(q, b.who[0].a) === 'right' && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
     const rights = buckets.filter(key);
     // A Short Answer given once stands apart, as a Text one does, so each one To Assess has its own points box in view
     // and stays there once assessed. Any other kind folds its wrong answers given once into Other Answers.
@@ -194,8 +208,9 @@ window.QuizCardGroups = (function () {
       return out;
     }
     if (q.for_everyone) {
-      // Full Points for everyone: each row still reads as its key marks it, the right answer first.
-      const plain = (/** @type {any} */ b) => b.who[0].plain || '';
+      // Full Points for everyone: each row still reads as the key marks it, never as one student's review does, the
+      // right answer first.
+      const plain = (/** @type {any} */ b) => (b.plain = b.plain || byKey(q, b.who[0].a));
       out.rows = buckets
         .slice()
         .sort((x, y) => Number(plain(y) === 'right') - Number(plain(x) === 'right') || y.who.length - x.who.length)
@@ -206,5 +221,5 @@ window.QuizCardGroups = (function () {
     return out;
   }
 
-  return { keyOf: keyOf, formOf: formOf, entries: entries, layout: layout };
+  return { keyOf: keyOf, formOf: formOf, byKey: byKey, entries: entries, layout: layout };
 })();

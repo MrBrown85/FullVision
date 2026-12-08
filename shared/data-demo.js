@@ -61,7 +61,8 @@ window.loadSeedIfNeeded = function () {
    showed 4 and 2. So the drafts are made the moment Send Work comes on.
    seedDemoDrafts leaves a student the teacher has already graded alone. */
 function _applyDemoStudentPageAndDrafts() {
-  if (applyDemoStudentPage() && typeof seedDemoAfterStudentPage === 'function') seedDemoAfterStudentPage();
+  var on = applyDemoStudentPage();
+  if (typeof seedDemoAfterStudentPage === 'function') seedDemoAfterStudentPage(on);
 }
 
 /* Demo Mode always starts with the student features showing, however it is
@@ -134,9 +135,10 @@ window.resetDemoData = async function () {
   } catch (e) {
     /* storage blocked */
   }
-  // The sample class gets the student features back.
+  // The sample class gets the student features back, and its sample quizzes confirmed and returned again.
   try {
     localStorage.removeItem(DEMO_STUDENT_KEY);
+    localStorage.removeItem('gb-demo-quiz-returned');
   } catch (e) {
     /* storage blocked */
   }

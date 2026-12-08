@@ -18,13 +18,17 @@ window.QuizCardOverride = (function () {
   /** @type {Record<string, any>} */
   const _last = {}; // aid → the last group points change on that card, so Undo can put it back
 
-  /** Points for This Answer, for everyone in the row (any kind but Text), or the points a Text answer is given by
-   * hand. A student with a Change Points, Count As Right or Doesn't Count of their own keeps it. null takes the
-   * points away. What it replaces is kept for the Undo under the answers (undoBar). @param {any} m @param {any} q
-   * @param {any[]} who @param {number | null} pts */
+  /** A Text or Short Answer question's answers are given points by hand (mark_quiz_answer), as By Student gives
+   * them and as calc.js reads them first. @param {any} q */
+  const byHand = q => q.kind === 'text' || q.kind === 'short';
+
+  /** Points for This Answer, for everyone in the row (a Choice, True or False or Number question), or the points a
+   * Text or Short Answer is given by hand. A student with a Change Points, Count As Right or Doesn't Count of their
+   * own keeps it. null takes the points away. What it replaces is kept for the Undo under the answers (undoBar).
+   * @param {any} m @param {any} q @param {any[]} who @param {number | null} pts */
   function points(m, q, who, pts) {
     const [cid, aid] = _at(m);
-    const text = q.kind === 'text';
+    const text = byHand(q);
     const mine = text ? who : who.filter(x => !(x.v && OWN.indexOf(x.v.reason) >= 0));
     const first = who[0] && who[0].a ? G.QuizResults.parts.answerText(q, who[0].a) : '';
     _last[aid] = {
@@ -79,11 +83,15 @@ window.QuizCardOverride = (function () {
     return G.QuizOverrides.review(m.cid, m.aid, x.attempt, q.id, reason, reason === 'changed' ? pts : null);
   }
 
-  /** Back to the Key for the points set on an answer: everyone in the row who has some. @param {any} m @param {any} q @param {any[]} who */
+  /** Back to the Key for the points set on an answer: everyone in the row who has some, given by hand or changed.
+   * @param {any} m @param {any} q @param {any[]} who */
   function back(m, q, who) {
     const mine = who.filter(x => x.v && (x.v.reason === 'answer' || x.v.reason === 'changed'));
-    if (q.kind === 'text') return all(who, x => G.QuizTries.mark(m.cid, m.aid, x.attempt, q.id, null, null));
-    return all(mine, x => review(m, q, x, null));
+    const given = byHand(q) ? who.filter(x => x.a && x.a.given_points != null) : [];
+    return Promise.all([
+      all(given, x => G.QuizTries.mark(m.cid, m.aid, x.attempt, q.id, null, null)),
+      all(mine, x => review(m, q, x, null)),
+    ]);
   }
 
   /** One comment for everyone in the row: it goes into each student's own comment where that is empty or still the

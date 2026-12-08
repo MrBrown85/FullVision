@@ -5812,14 +5812,29 @@ function _seedDemoQuizSamples(samples) {
     .every(Boolean);
 }
 
-/* What Demo Mode makes once, as it turns the student page on (shared/data-demo.js): the sample drafts, and with
-   the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade is
-   a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer
-   and Complete/Incomplete to open. */
-function seedDemoAfterStudentPage() {
-  seedDemoDrafts();
+/* What Demo Mode makes after each load turns the student page on, or finds it on (shared/data-demo.js): the sample
+   drafts the moment it is turned on, and the sample quizzes confirmed and returned on the first load that has them.
+   @param {boolean} turnedOn this load turned the student page on */
+function seedDemoAfterStudentPage(turnedOn) {
+  if (turnedOn) seedDemoDrafts();
+  seedDemoQuizReturned();
+}
+
+/* With the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade
+   is a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer and
+   Complete/Incomplete to open. Once, on the first load of a page that has the quizzes (the desktop app) with the
+   student page on, whichever page turned it on: the phone turns it on but makes no sample quiz, so this cannot wait
+   for that moment. A visitor who has already confirmed either quiz keeps what they did. Reset Demo Data runs it again. */
+function seedDemoQuizReturned() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return;
-  ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
+  const key = 'gb-demo-quiz-returned';
+  const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
+  if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
+  const tries = aid => QuizTries.get('sci8', aid).students;
+  if (!aids.every(aid => QuizData.get('sci8', aid) && tries(aid).length)) return;
+  _safeLSSet(key, '1');
+  if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
+  aids.forEach(aid => {
     QuizTries.get('sci8', aid).students.forEach(s =>
       s.tries.forEach(t =>
         t.answers
