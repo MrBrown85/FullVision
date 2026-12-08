@@ -1,3 +1,6 @@
 {
-  "lines": 1171
+  "lines": 1175,
+  "functions": {
+    "onClick": 51
+  }
 }

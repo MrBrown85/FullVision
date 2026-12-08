@@ -25,7 +25,8 @@ async function toDoPiece(page) {
     setStudentPageSwitch(cid, true);
     const st = sortStudents(getStudents(cid), 'lastName')[0];
     const built = StudentView.fromCache(cid, st.id);
-    const p = built.view.work.find(x => x.kind === 'due');
+    // Not a sample quiz (the quizCard switch adds three): their Quiz card has checks of its own on Save.
+    const p = built.view.work.find(x => x.kind === 'due' && !/^sci8-quiz-/.test(x.id));
     return { sid: st.id, aid: p ? p.id : '', segment: p ? StudentPageView.segmentOf(p, built.view) : '' };
   }, CID);
 }

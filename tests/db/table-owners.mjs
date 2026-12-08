@@ -72,6 +72,7 @@ export const OWNERS = {
   'public.quiz_passage': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_question': 'rls_test.of_assessment(t.assessment_id)',
   'public.quiz_review': 'rls_test.of_assessment(t.assessment_id)',
+  'public.quiz_write_later': 'rls_test.of_course(t.course_id)',
   'public.questionnaire': 'rls_test.of_course(t.course_id)',
   'public.reflection': 'rls_test.of_enrollment(t.enrollment_id)',
   'public.report_config': 'rls_test.of_course(t.course_id)',

@@ -356,7 +356,12 @@ test.describe('Gradebook work filters (pinned)', () => {
       const q = getQuestionsWaiting(cid);
       const all = getStudents(cid).map(s => s.id);
       return {
-        tograde: pick(a => (GraderWork.workOn(cid, a) ? GraderWork.workCounts(cid, a.id, all).ids.tograde : [])),
+        // A quiz with answers waiting counts too, once the quizCard switch is on (GraderQuiz.work).
+        tograde: pick(a =>
+          GraderWork.workOn(cid, a) || (window.GraderQuiz && GraderQuiz.work(cid, a.id))
+            ? GraderWork.workCounts(cid, a.id, all).ids.tograde
+            : [],
+        ),
         toreturn: pick(a => GraderWork.draftsIn(cid, a.id, all)),
         questions: pick(a => q.filter(r => r.assessment_id === a.id).map(r => r.enrollment_id)),
       };
