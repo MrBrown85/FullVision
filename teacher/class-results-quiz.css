@@ -161,16 +161,62 @@
   flex: none;
 }
 
-/* Text Assessed by Level (slice T8): the bar and the counts by level. */
-.crq-bar .is-level.l1 {
+/* Text Assessed by Level (slice T8): the bar and the counts by level, each colour named beside its count ("Proficient
+   3") and in the legend, since Emerging and Proficient share Not Right's and Right's colours. No Answer is grey. */
+.crq-bar .is-level.l1,
+.crq-sw.is-level.l1 {
   background: var(--score-1);
 }
-.crq-bar .is-level.l2 {
+.crq-bar .is-level.l2,
+.crq-sw.is-level.l2 {
   background: var(--score-2);
 }
-.crq-bar .is-level.l3 {
+.crq-bar .is-level.l3,
+.crq-sw.is-level.l3 {
   background: var(--score-3);
 }
-.crq-bar .is-level.l4 {
+.crq-bar .is-level.l4,
+.crq-sw.is-level.l4 {
   background: var(--score-4);
+}
+.crq-bar .is-blank,
+.crq-sw.is-blank {
+  background: var(--score-0);
+}
+.crq-sw {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.crq-k {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+/* The named counts take a line of their own under the bar, across the row (spanning its flexible columns, so the
+   counts wrap rather than widen the number columns). */
+.crq-row.is-lv .crq-q {
+  grid-row: 1 / 3;
+}
+.crq-lvs {
+  grid-column: 2 / 6;
+  grid-row: 2;
+}
+.crq-row.is-lv .crq-go {
+  grid-column: 6;
+  grid-row: 1 / 3;
+}
+@media (max-width: 900px) {
+  .crq-row.is-lv .crq-q,
+  .crq-row.is-lv .crq-go,
+  .crq-lvs {
+    grid-row: auto;
+  }
+  .crq-lvs {
+    grid-column: 1 / 3;
+  }
+  .crq-row.is-lv .crq-go {
+    grid-column: 3;
+  }
 }

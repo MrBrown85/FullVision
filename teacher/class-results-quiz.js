@@ -15,8 +15,8 @@ window.ClassResultsQuiz = (function () {
   const asked = {};
 
   /** How the students' counted tries answered one question, from the card's own grouping (QuizCardGroups): the
-   * counts of Right, Partly Right, Not Right and Text answers waiting, and the wrong answer picked most (the first
-   * named wins a tie; a Text question names none). An answer that does not count for a student, or any answer on a
+   * counts of Right, Partly Right, Not Right and Text answers waiting, and the wrong answer picked most, counting only
+   * answers marked Not Right (the first named wins a tie; a Text question names none). An answer that does not count for a student, or any answer on a
    * question Dropped for everyone, counts for no one. On a question given Full Points the answers are marked again
    * without that, so the counts are what the students really answered.
    * @param {any} m @param {any} q */
@@ -43,9 +43,9 @@ window.ClassResultsQuiz = (function () {
     const wrong = [];
     lay.rows.forEach(function (/** @type {any} */ r) {
       (r.other ? r.others : [r]).forEach(function (/** @type {any} */ o) {
-        const live = o.who.filter((/** @type {any} */ x) => x.r.result !== 'out');
-        if (o.id !== 'none' && live.some((/** @type {any} */ x) => x.r.result !== 'right'))
-          wrong.push({ text: o.text, count: live.length });
+        // Only answers marked Not Right: one To Assess, or Partly Right, is no wrong pick.
+        const wrongs = o.who.filter((/** @type {any} */ x) => x.r.result === 'wrong');
+        if (o.id !== 'none' && wrongs.length) wrong.push({ text: o.text, count: wrongs.length });
       });
     });
     wrong.sort(function (x, y) {
@@ -182,7 +182,37 @@ window.ClassResultsQuiz = (function () {
     );
   }
 
-  /** The stacked bar: Right, Partly Right, Not Right, then waiting.
+  /** A level's count, named in words beside its colour (Text Assessed by Level): "Proficient 3", or "No Answer 1".
+   * @param {string} cls @param {string} word @param {number} n */
+  function _named(cls, word, n) {
+    return (
+      '<span class="crq-n"><i class="crq-sw ' +
+      cls +
+      '" aria-hidden="true"></i>' +
+      esc(word) +
+      '<span class="crq-fig">' +
+      n +
+      '</span></span>'
+    );
+  }
+
+  /** The legend: Right, Partly Right and Not Right, and with a question by level its four levels and No Answer, each
+   * colour named. @param {boolean} levels */
+  function _key(levels) {
+    const lv = [1, 2, 3, 4]
+      .map(
+        n => '<span class="crq-k"><i class="crq-sw is-level l' + n + '"></i>' + esc(scoreLevelText(n, 0)) + '</span>',
+      )
+      .join('');
+    return (
+      '<span class="crq-key" aria-hidden="true"><span class="quiz-mk is-right">✓</span> Right ' +
+      '<span class="quiz-mk is-partly">½</span> Partly Right <span class="quiz-mk is-wrong">✗</span> Not Right' +
+      (levels ? lv + '<span class="crq-k"><i class="crq-sw is-blank"></i>No Answer</span>' : '') +
+      '</span>'
+    );
+  }
+
+  /** The stacked bar: Right, Partly Right, Not Right, then waiting; by level, the four levels, No Answer, then waiting.
    * @param {any} r */
   function _bar(r) {
     const seg = function (/** @type {string} */ cls, /** @type {number} */ n) {
@@ -192,7 +222,7 @@ window.ClassResultsQuiz = (function () {
       return (
         '<span class="crq-bar" aria-hidden="true">' +
         r.levels.map((/** @type {number} */ c, /** @type {number} */ i) => seg('is-level l' + (i + 1), c)).join('') +
-        seg('is-wrong', r.wrong) +
+        seg('is-blank', r.wrong) +
         seg('is-waiting', r.waiting) +
         '</span>'
       );
@@ -211,7 +241,9 @@ window.ClassResultsQuiz = (function () {
     const top = r.top ? 'Most Picked Wrong: “' + r.top.text + '” (' + r.top.count + ')' : '';
     const say = _say(r, top);
     return (
-      '<li><button type="button" class="crq-row" data-crq-q="' +
+      '<li><button type="button" class="crq-row' +
+      (r.levels ? ' is-lv' : '') +
+      '" data-crq-q="' +
       esc(r.id) +
       '" data-cid="' +
       esc(cid) +
@@ -233,25 +265,30 @@ window.ClassResultsQuiz = (function () {
       (r.dropped
         ? '<span class="crq-off">Dropped</span>'
         : _bar(r) +
-          '<span class="crq-nums" aria-hidden="true">' +
+          '<span class="crq-nums' +
+          (r.levels ? ' crq-lvs' : '') +
+          '" aria-hidden="true">' +
           (r.levels
             ? r.levels
                 .map((/** @type {number} */ c, /** @type {number} */ i) =>
-                  _count('is-level l' + (i + 1), '', c, scoreLevelText(i + 1, 0)),
+                  _named('is-level l' + (i + 1), scoreLevelText(i + 1, 0), c),
                 )
-                .join('')
+                .join('') + (r.wrong ? _named('is-blank', 'No Answer', r.wrong) : '')
             : _count('is-right', '✓', r.right, 'Right') +
               _count('is-partly', '½', r.partly, 'Partly Right') +
               _count('is-wrong', '✗', r.wrong, 'Not Right')) +
           (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
-          '</span><span class="crq-pct" aria-hidden="true">' +
-          (r.pct != null ? r.pct + '%' : '–') +
           '</span>' +
-          '<span class="crq-top" title="' +
-          esc(top) +
-          '" aria-hidden="true">' +
-          esc(top) +
-          '</span>') +
+          // By level: no share right and no wrong answer; the named counts take a line of their own under the bar.
+          (r.levels
+            ? ''
+            : '<span class="crq-pct" aria-hidden="true">' +
+              (r.pct != null ? r.pct + '%' : '–') +
+              '</span><span class="crq-top" title="' +
+              esc(top) +
+              '" aria-hidden="true">' +
+              esc(top) +
+              '</span>')) +
       '<svg class="crq-go" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" ' +
       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 2.5L9.5 7 5 11.5"></path></svg>' +
       '</button></li>'
@@ -283,8 +320,9 @@ window.ClassResultsQuiz = (function () {
       '<section class="cr-sec crq"><div class="cr-sh"><h3>Results by Question <span>' +
       rows.length +
       (rows.length === 1 ? ' Question' : ' Questions') +
-      '</span></h3><span class="crq-key" aria-hidden="true"><span class="quiz-mk is-right">✓</span> Right ' +
-      '<span class="quiz-mk is-partly">½</span> Partly Right <span class="quiz-mk is-wrong">✗</span> Not Right</span></div>' +
+      '</span></h3>' +
+      _key(rows.some(r => !!r.levels)) +
+      '</div>' +
       '<ol class="crq-list" aria-label="Results by Question">' +
       rows
         .map(function (/** @type {any} */ r, /** @type {number} */ i) {

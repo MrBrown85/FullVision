@@ -82,3 +82,40 @@ test('a piece that is not a quiz has no Results by Question', async ({ page }) =
   await expect(page.locator('.cr-sh').first()).toBeVisible();
   await expect(page.locator('.crq')).toHaveCount(0);
 });
+
+/* Text Assessed by Level (behind quizTypes), Demo Mode's Explaining Plant Growth: the level counts each named beside
+   their colour, the legend naming every colour, and the row inside the panel, in the page's font and a wide one. */
+for (const font of FONTS)
+  for (const width of [1440, 1280])
+    test(`a question by level names its levels beside their counts, at ${width} in the ${font} font`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.addInitScript(() => ['quizzes', 'quizTypes'].forEach(f => localStorage.setItem('fv-build-' + f, '1')));
+      await openPanel(page, 'sci8-quiz-growth-explain');
+      await useFont(page, font);
+      const rows = page.locator('.crq-row').filter({ has: page.locator('.crq-lvs') });
+      const want = await page.evaluate(() =>
+        ClassResultsQuiz.stats(QuizResults.model('sci8', 'sci8-quiz-growth-explain'))
+          .filter(x => x.levels)
+          .map(r => r.levels.map((c, i) => scoreLevelText(i + 1, 0) + c)),
+      );
+      expect(want.length).toBeGreaterThan(0);
+      await expect(rows).toHaveCount(want.length);
+      for (let i = 0; i < want.length; i++) {
+        const said = await rows.nth(i).locator('.crq-lvs .crq-n').allInnerTexts();
+        expect(said.slice(0, 4).map(t => t.replace(/\s+/g, ''))).toEqual(want[i]);
+      }
+      const row = rows.first();
+      await expect(page.locator('.crq-key')).toContainText('Proficient');
+      await expect(page.locator('.crq-key')).toContainText('No Answer');
+      // Inside the panel, and each count inside its row.
+      expect(await page.locator('#class-results').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      const out = await row.evaluate(el => {
+        const b = el.getBoundingClientRect();
+        return Array.from(el.querySelectorAll('.crq-n, .crq-bar'))
+          .map(x => x.getBoundingClientRect())
+          .filter(c => c.left < b.left - 1 || c.right > b.right + 1).length;
+      });
+      expect(out).toBe(0);
+    });

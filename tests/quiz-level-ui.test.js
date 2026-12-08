@@ -336,4 +336,27 @@ describe('Demo Mode’s sample quiz Explaining Plant Growth', () => {
     expect(row.levels.reduce((a, b) => a + b, 0) + row.waiting).toBe(6);
     expect(row.pct).toBeNull();
   });
+
+  it('Class Results names each level beside its count, and its legend names every colour the rows use', () => {
+    const a = getAssessments('sci8').find(x => x.id === AID);
+    const html = ClassResultsQuiz.html('sci8', a);
+    expect(html).not.toBe('');
+    const doc = parseHTML('<!DOCTYPE html><html><body>' + html + '</body></html>').document;
+    const stats = ClassResultsQuiz.stats(model())[3];
+    const lv = doc.querySelectorAll('.crq-row')[3].querySelector('.crq-lvs');
+    const want = stats.levels
+      .map((c, i) => scoreLevelText(i + 1, 0) + c)
+      .concat(stats.wrong ? ['No Answer' + stats.wrong] : [])
+      .concat(stats.waiting ? [stats.waiting + ' to Assess'] : []);
+    expect(Array.from(lv.children).map(x => x.textContent)).toEqual(want);
+    // No share right for a question by level; the other rows keep theirs.
+    expect(doc.querySelectorAll('.crq-row')[3].querySelector('.crq-pct')).toBeNull();
+    expect(doc.querySelectorAll('.crq-row')[0].querySelector('.crq-pct')).not.toBeNull();
+    // The legend: Right, Partly Right and Not Right, then the four levels and No Answer, each named.
+    expect(doc.querySelector('.crq-key').textContent.replace(/\s+/g, ' ').trim()).toBe(
+      '✓ Right ½ Partly Right ✗ Not RightEmergingDevelopingProficientExtendingNo Answer',
+    );
+    // No Answer on a level row is grey, never Not Right's colour.
+    expect(doc.querySelectorAll('.crq-row')[3].querySelector('.crq-bar .is-wrong')).toBeNull();
+  });
 });
