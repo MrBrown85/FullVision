@@ -2,9 +2,11 @@
  * Two rules a quiz try follows on the server, kept once for the device (shared/quiz-try-rules.js; migration
  * 2026120702; docs/decisions/2026-12-07-quiz-added-items-and-trim.md): one trim for every typed answer, the same on
  * the student's page, in Demo Mode's Count As Right and on the server; and the fair place an item added during a try
- * takes in a matching or ordering question. The server's side: migrations/local-test/quiz_added_items.py.
+ * takes in a matching or ordering question, drawn with md5 as the server draws it. The server’s side:
+ * migrations/local-test/quiz_added_items.py.
  */
 import './setup.js';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
@@ -100,6 +102,43 @@ describe('an item added during a try takes a fair place', () => {
     }
     expect(Object.keys(pairs)).toHaveLength(15);
     expect(Object.values(pairs).every(v => v >= 40 && v <= 130)).toBe(true);
+  });
+
+  it('draws with md5 of the seed and the id, as _quiz_questions does: the same digest as node’s md5 of the UTF-8 bytes', () => {
+    const texts = ['', 'abc', 'é', 'x'.repeat(55), 'x'.repeat(56), 'x'.repeat(64), 'Mitochondria → énergie 日本'];
+    for (let n = 0; n < 300; n++) texts.push(crypto.randomUUID() + crypto.randomUUID().repeat(n % 5));
+    for (const t of texts) expect(globalThis._quizMd5(t)).toBe(createHash('md5').update(t, 'utf8').digest('hex'));
+  });
+
+  it('a question added whole, with no order of its items, is in md5(seed || id) order', () => {
+    const ids = ['a1', 'b2', 'c3', 'd4', 'e5'];
+    const md5 = s => createHash('md5').update(s, 'utf8').digest('hex');
+    const want = ids.slice().sort((x, y) => (md5('S' + x) < md5('S' + y) ? -1 : 1));
+    expect(R.itemOrder(ids, [], 'S')).toEqual(want);
+  });
+
+  it('a try with no seed (started before 2026120506) draws from its order written as jsonb text', () => {
+    const order = { questions: ['q1'], choices: { q1: ['m2', 'm1'] } };
+    expect(globalThis.quizTrySeed(order)).toBe('{"choices": {"q1": ["m2", "m1"]}, "questions": ["q1"]}');
+    expect(globalThis.quizTrySeed({ ...order, seed: null })).toBe(
+      '{"seed": null, "choices": {"q1": ["m2", "m1"]}, "questions": ["q1"]}',
+    );
+    expect(globalThis.quizTrySeed({ ...order, seed: 'abc' })).toBe('abc');
+    expect(globalThis._quizJsonbText({ zz: 'a"b\\\n\u0001', é: 1, b: [true, null] })).toBe(
+      '{"b": [true, null], "zz": "a\\"b\\\\\\n\\u0001", "é": 1}',
+    );
+  });
+
+  it('quizTryChoices: a matching question’s matches as quizItemOrder draws them; a choice’s named first, then added ones in the teacher’s order', () => {
+    const c = ids => ids.map(id => ({ id, text: id }));
+    const order = { seed: 'seed-9', questions: ['m', 'c'], choices: { m: ['x3', 'x1', 'x2'], c: ['k2', 'k1'] } };
+    const match = { id: 'm', kind: 'match', choices: c(['x1', 'x2', 'x3', 'x4']) };
+    expect(globalThis.quizTryChoices(match, order).map(x => x.id)).toEqual(
+      R.itemOrder(['x1', 'x2', 'x3', 'x4'], ['x3', 'x1', 'x2'], 'seed-9'),
+    );
+    const choice = { id: 'c', kind: 'choice', choices: c(['k1', 'k2', 'k3', 'k4']) };
+    expect(globalThis.quizTryChoices(choice, order).map(x => x.id)).toEqual(['k2', 'k1', 'k3', 'k4']);
+    expect(globalThis.quizTryChoices({ id: 't', kind: 'true_false', choices: null }, order)).toBeNull();
   });
 
   it('a question added whole is mixed by the seed alone; an item removed since, or named twice, is passed over', () => {
