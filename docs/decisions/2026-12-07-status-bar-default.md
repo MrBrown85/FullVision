@@ -1,5 +1,7 @@
 # The Home Screen Apps Start Below the Clock (2026-12-07)
 
+Its point 3 is corrected by `2026-12-07-top-edge-strip.md`: the strip took the page colour because WebKit found no fixed or sticky box at the top, and that, not the status bar alone, is what leaves the blur.
+
 Colin, Dec 7 2026, after #2441 shipped a solid cover under the clock: "still frosted. do a deep search online for this issue", then, on the finding and its cost: "Yes, switch both".
 
 1. **The teacher phone app and the student page ask iOS for its default status bar** (`teacher-mobile/index.html`, `s/index.html`), not `black-translucent`. Opened from the Home Screen, the page now starts below the clock, and iOS paints the strip behind the clock itself.

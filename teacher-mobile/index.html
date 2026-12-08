@@ -172,6 +172,8 @@
     <script src="../shared/build-flags.js"></script>
   </head>
   <body class="mobile-mode">
+    <!-- The edge iOS reads its top colour from (styles.css, #m-top-edge). -->
+    <div id="m-top-edge" aria-hidden="true"></div>
     <!-- Mobile login screen (hidden once authenticated) -->
     <div id="m-auth" class="m-auth">
       <div class="m-auth-card">
