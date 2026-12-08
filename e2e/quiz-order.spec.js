@@ -61,7 +61,7 @@ test.describe('the student’s Ordering', () => {
         expect(start.slice().sort()).toEqual(STEPS.slice().sort());
         expect(start).not.toEqual(STEPS);
         await expect(card.locator('.sp-quiz-st')).toHaveText('Not Answered');
-        await expect(page.locator('#sp-quiz-count')).toHaveText('0 of 9 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('0 of 10 answered');
         // By the keyboard: the second item down, the focus kept on its Move Down, the new place said.
         const down = card.getByRole('button', { name: 'Move ' + start[1] + ' down' });
         await down.focus();
@@ -70,7 +70,7 @@ test.describe('the student’s Ordering', () => {
         await expect(down).toBeFocused();
         await expect(card.locator('.sp-quiz-said')).toHaveText(start[1] + ' moved to 3 of 5.');
         await expect(card.locator('.sp-quiz-st')).toHaveText('Answered');
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 9 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 10 answered');
         // The first item's Move Up does nothing: it is first, and says so.
         const top = card.getByRole('button', { name: 'Move ' + start[0] + ' up' });
         await expect(top).toHaveAttribute('aria-disabled', 'true');
@@ -199,7 +199,7 @@ test.describe('the student’s Ordering', () => {
       .click();
     await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
     await expect(page.locator('.sp-quiz[data-quiz-mode="returned"]')).toBeVisible();
-    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*9.5 of 16/);
+    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*10.5 of 17/);
     const row = page.locator('.sp-quiz-ra', { hasText: PROMPT });
     await expect(row.locator('.sp-quiz-ra-n')).toContainText('Partly Right');
     await expect(row.locator('.sp-quiz-ra-yours')).toHaveText(

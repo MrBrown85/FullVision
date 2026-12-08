@@ -857,7 +857,7 @@ function quizNumberResult(q, ans, k) {
   const sameUnit = (/** @type {string} */ u) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
   const near = (/** @type {number} */ want, /** @type {number} */ within) =>
     !!said && _onPaper(Math.abs(said.value - want)) <= _onPaper(within);
-  const counted = (Array.isArray(k.accepted) ? k.accepted : []).some(x => {
+  const counted = (Array.isArray(k.accepted) ? k.accepted : []).some((/** @type {any} */ x) => {
     const w = read(x);
     return !!w && near(w.value, 0) && sameUnit(w.unit);
   });

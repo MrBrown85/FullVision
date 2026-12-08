@@ -1501,3 +1501,184 @@ describe('Ordering in the Quiz Creator, with quizTypes on', () => {
     ]);
   });
 });
+
+describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const box = (k, f) => edit(k).querySelector('[data-quiz-f="' + f + '"]');
+  const row = (k, v) => edit(k).querySelector('[data-num="' + v + '"]');
+  const shown = k => ['frac', 'unitReq', 'missing'].filter(v => !row(k, v).hasAttribute('hidden'));
+  const chip = k => edit(k).querySelector('.quiz-range').textContent;
+  /* The four kinds as writeQuiz writes them, then a Number: 2.25 cups. */
+  async function unitQuiz() {
+    await newQuiz();
+    writeQuiz();
+    add('choice');
+    const k = q(4).k;
+    kind(k, 'number');
+    type(edit(k).querySelector('.quiz-prompt'), 'One batch uses 3/4 cup of flour. How much do 3 batches use?');
+    type(box(k, 'answer'), '2.25');
+    type(box(k, 'unit'), 'cups');
+    return k;
+  }
+
+  it('Unit sits beside Right Answer and Within; each switch shows only when it applies, and typing keeps the focus', async () => {
+    await newQuiz();
+    add('choice');
+    const k = q(1).k;
+    kind(k, 'number');
+    const labels = Array.from(edit(k).querySelectorAll('.qz-nums .qz-label')).map(x => x.textContent);
+    expect(labels).toEqual(['Right Answer', 'Within', 'Unit']);
+    expect(box(k, 'unit').getAttribute('placeholder')).toBe('None');
+    expect(box(k, 'unit').getAttribute('maxlength')).toBe('20');
+    expect(shown(k)).toEqual([]);
+    // A right answer that is a fraction over 2 to 16, with no Within: Fractions Accepted.
+    box(k, 'answer').focus();
+    type(box(k, 'answer'), '2.25');
+    expect(shown(k)).toEqual(['frac']);
+    expect(document.activeElement).toBe(box(k, 'answer'));
+    type(box(k, 'within'), '0.01');
+    expect(shown(k)).toEqual([]);
+    type(box(k, 'within'), '');
+    type(box(k, 'answer'), '3');
+    expect(shown(k)).toEqual([]);
+    // A unit: Unit Required; on, Missing Unit, To Assess to start.
+    box(k, 'unit').focus();
+    type(box(k, 'unit'), 'cups');
+    expect(shown(k)).toEqual(['unitReq']);
+    expect(document.activeElement).toBe(box(k, 'unit'));
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    expect(edit(k).querySelector('[data-qc="unitReq"]').getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(edit(k).querySelector('[data-qc="unitReq"]'));
+    expect(shown(k)).toEqual(['unitReq', 'missing']);
+    expect(edit(k).querySelector('[data-qc="missing"][data-v="assess"]').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('the chip names each form Fractions Accepted takes', async () => {
+    const k = await unitQuiz();
+    expect(chip(k)).toBe('Accepts 2.25 Only');
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    expect(chip(k)).toBe('Accepts 2.25, 9/4 or 2 1/4');
+    type(box(k, 'answer'), '0.5');
+    expect(chip(k)).toBe('Accepts 0.5 or 1/2');
+  });
+
+  it('its unit, Fractions and rules go into the body and key as the contract sets them', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    click(edit(k).querySelector('[data-qc="missing"][data-v="wrong"]'));
+    const p = QuizBuilder._payload();
+    expect(p.questions[4]).toMatchObject({
+      kind: 'number',
+      body: { unit: 'cups', fractions: true },
+      key: { answer: 2.25, tolerance: null, why: null, rules: { unit_required: true, missing_unit: 'wrong' } },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+    // Within typed: Fractions no longer applies, and is not saved.
+    type(box(k, 'within'), '0.05');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups' });
+    // No unit and no Fractions: no body and no rules, as a plain Number has always been saved.
+    type(box(k, 'unit'), '  ');
+    const plain = QuizBuilder._payload().questions[4];
+    expect(plain.body).toBeUndefined();
+    expect(plain.key).toEqual({ answer: 2.25, tolerance: 0.05, why: null });
+    expect(QuizBuilder._payload().questions[2].body).toBeUndefined();
+  });
+
+  it('a unit past 20 characters stops the save, and says why beside it', async () => {
+    const k = await unitQuiz();
+    const n = getAssessments(CID).length;
+    type(box(k, 'unit'), 'centimetres per second');
+    await save();
+    expect(getAssessments(CID)).toHaveLength(n);
+    expect(edit(k).querySelector('#quiz-err-' + k + '-unit').textContent).toBe('A unit can be up to 20 characters.');
+  });
+
+  it('the round trip: saved and opened again, its unit and switches are as written', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(box(q(4).k, 'unit').value).toBe('cups');
+    expect(shown(q(4).k)).toEqual(['frac', 'unitReq', 'missing']);
+  });
+
+  it('once answered, Unit Required turned on changes the scores, named on the Undo', async () => {
+    const k0 = await unitQuiz();
+    click(edit(k0).querySelector('[data-qc="frac"]'));
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: '2 1/4' }],
+      [BEN]: [{ question_id: saved.id, answer: '2.25 cups' }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    // Ava's 2 1/4 with no unit was right; with the unit required, and Missing Unit Wrong, it is not.
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    click(edit(k).querySelector('[data-qc="missing"][data-v="wrong"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 1 score changes.Undo');
+  });
+
+  it('Preview as a Student: the box with its unit beside it, nothing to press', async () => {
+    await unitQuiz();
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    expect(pv.querySelector('.qz-pv-line .qz-pv-box')).not.toBeNull();
+    expect(pv.querySelector('.qz-pv-unit').textContent).toBe('cups');
+    expect(mount().querySelectorAll('.qz-pv-q')[2].querySelector('.qz-pv-unit')).toBeNull();
+    expect(pv.querySelectorAll('button, input')).toHaveLength(0);
+  });
+
+  it('no grey helper text, Title Case labels, and the Missing Unit choices as drawn', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    const names = Array.from(e.querySelectorAll('.qz-rules .qz-line-name')).map(x => x.textContent);
+    expect(names).toEqual(['Fractions Accepted', 'Unit Required', 'Missing Unit']);
+    expect(Array.from(e.querySelectorAll('[data-qc="missing"]')).map(b => b.textContent)).toEqual([
+      'Wrong',
+      'To Assess',
+    ]);
+    e.querySelectorAll('.qz-rules [role="switch"]').forEach(s =>
+      expect(s.getAttribute('aria-labelledby')).toBeTruthy(),
+    );
+  });
+
+  it('with quizTypes off, a Number is as it was: no Unit and no switches', async () => {
+    FLAGS = ['quizzes', 'quizCreator2'];
+    await newQuiz();
+    writeQuiz();
+    click(mount().querySelector('.quiz-row[data-k="' + q(2).k + '"]'));
+    expect(box(q(2).k, 'unit')).toBeNull();
+    expect(edit(q(2).k).querySelector('[data-num]')).toBeNull();
+    expect(QuizBuilder._payload().questions[2].key).toEqual({ answer: 12.5, tolerance: 0.1, why: null });
+  });
+});

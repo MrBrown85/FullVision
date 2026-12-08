@@ -63,7 +63,7 @@ test.describe('the student’s Fill in the Blanks', () => {
           await expect(b).toHaveAttribute('spellcheck', 'false');
         }
         await boxes.nth(1).fill(' Chloroplasts ');
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 9 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 10 answered');
         await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
         const card = page.locator('.sp-quiz-q', { has: boxes.first() });
         for (const width of [390, 246]) {
@@ -138,7 +138,7 @@ test.describe('the student’s Fill in the Blanks', () => {
     await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
     const view = page.locator('.sp-quiz[data-quiz-mode="returned"]');
     await expect(view).toBeVisible();
-    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*9.5 of 16/);
+    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*10.5 of 17/);
     const row = page.locator('.sp-quiz-ra', { hasText: 'Fill in the blanks.' });
     await expect(row.locator('.sp-quiz-ra-n')).toContainText('Partly Right');
     await expect(row.locator('.sp-quiz-ra-yours')).toHaveText('Your answer: photosynthesis / nucleus');

@@ -388,6 +388,59 @@ describe('quiz overrides: the golden cases', () => {
     });
   });
 
+  it('Number With a Unit (T5): the number within the tolerance, fractions with Fractions, the unit with Unit Required', () => {
+    // n1 (T2, 2 points) as 2.25 cups with Fractions Accepted, Unit Required, Missing Unit To Assess.
+    const rules = { unit_required: true, missing_unit: 'assess' };
+    const key = { answer: 2.25, tolerance: null, why: null, rules };
+    const unit = (k = key, body = { unit: 'cups', fractions: true }) =>
+      quiz().map(q => (q.id === 'n1' ? { id: 'n1', kind: 'number', tag_id: T2, points: 2, body, key: k } : q));
+    const mark = (answer, k, body, given) =>
+      run(unit(k, body), [sent(swap(ALL_RIGHT(), 'n1', answer, given))], POINTS).marked.questions.n1;
+    const RIGHT = { earned: 2, result: 'right' };
+    const WRONG = { earned: 0, result: 'wrong' };
+    // The number as a decimal, a decimal comma, a fraction or a mixed number, with the unit (capitals, spaces and a
+    // closing full stop ignored): all the points, 10 of 10.
+    for (const said of ['2.25 cups', '2,25 cups', '9/4 cups', '2 1/4 cups', '  18/8Cups. '])
+      expect(mark(said)).toEqual(RIGHT);
+    expect(run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '9/4 cups'))], POINTS)).toMatchObject({ score: 10, outOf: null });
+    // A wrong number is wrong whatever its unit.
+    expect(mark('2.5 cups')).toEqual(WRONG);
+    // The right number with no unit, or another unit, waits To Assess, and so does the total, until points are given.
+    expect(mark('2 1/4')).toEqual({ earned: 0, result: 'waiting' });
+    expect(mark('2.25 mL')).toEqual({ earned: 0, result: 'waiting' });
+    expect(run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '2 1/4'))], POINTS).total).toMatchObject({ state: 'waiting' });
+    // Given 1 by hand: 9 of 10.
+    expect(mark('2 1/4', key, undefined, 1)).toEqual({ earned: 1, result: 'partly' });
+    expect(run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '2 1/4', 1))], POINTS)).toMatchObject({ score: 9, outOf: null });
+    // Missing Unit Wrong: no unit or another is wrong at once.
+    const strict = { ...key, rules: { unit_required: true, missing_unit: 'wrong' } };
+    expect(mark('2 1/4', strict)).toEqual(WRONG);
+    expect(mark('2.25 mL', strict)).toEqual(WRONG);
+    // Unit Required off: the unit is not marked.
+    const loose = { ...key, rules: { unit_required: false, missing_unit: 'assess' } };
+    expect(mark('2 1/4', loose)).toEqual(RIGHT);
+    expect(mark('2.25 mL', loose)).toEqual(RIGHT);
+    // Without Fractions a fraction is not a number the question takes: wrong.
+    expect(mark('9/4 cups', key, { unit: 'cups' })).toEqual(WRONG);
+    // Fractions with no unit: words after the number are not one.
+    expect(mark('9/4', { ...key, rules: undefined }, { fractions: true })).toEqual(RIGHT);
+    expect(mark('9/4 cups', { ...key, rules: undefined }, { fractions: true })).toEqual(WRONG);
+    // Within: the tolerance holds on a typed number as on a plain one (2.2 to 2.3).
+    expect(mark('2.3 cups', { ...key, tolerance: 0.05 })).toEqual(RIGHT);
+    expect(mark('2.31 cups', { ...key, tolerance: 0.05 })).toEqual(WRONG);
+    // Counted As Right: that number with that unit (one with none counts only for none).
+    expect(mark('2 1/4', { ...key, accepted: ['2.25'] })).toEqual(RIGHT);
+    expect(mark('2.25 mL', { ...key, accepted: ['2.25'] })).toEqual({ earned: 0, result: 'waiting' });
+    expect(mark('9/4 cup', { ...key, accepted: ['2.25 Cup'] })).toEqual(RIGHT);
+    // Change Points for this student comes first, as on every kind.
+    expect(
+      run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '2 1/4'), [rv('n1', 'changed', 1.5)])]).marked.questions.n1,
+    ).toEqual({ earned: 1.5, result: 'partly' });
+    // A plain Number (no body) is marked as it always was: a number within 0.1 of 12.5; text is not one.
+    expect(run(quiz(), [sent(swap(ALL_RIGHT(), 'n1', 12.59))]).marked.questions.n1).toEqual(RIGHT);
+    expect(run(quiz(), [sent(swap(ALL_RIGHT(), 'n1', '12.5'))]).marked.questions.n1).toEqual(WRONG);
+  });
+
   it('Best compares tries by percent: 7 of 8 (one question out) beats 8 of 10', () => {
     const first = sent(swap(ALL_RIGHT(), 'm1', ['m1-c']), [], 1); // 8 of 10
     const second = sent(swap(swap(ALL_RIGHT(), 'n1', 3), 'c1', ['c1-b']), [rv('n1', 'out')], 2); // 7 of 8
