@@ -12,6 +12,7 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
+import { phoneReadsNoQuiz } from './helpers/phone-no-quiz.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -113,6 +114,7 @@ function grading() {
   return stack();
 }
 
+phoneReadsNoQuiz();
 beforeAll(() => {
   wasDemo = window.isDemoMode;
   runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });

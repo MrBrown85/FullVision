@@ -41,6 +41,8 @@ const textQ = () => ({
   key: { answer: null, tolerance: null, why: null },
 });
 
+const realOn = BuildFlags.on;
+// On: as a device turns it on. Off: stubbed, the only way once the switch is on by default.
 function seed(flag) {
   localStorage.clear();
   clearClass(CID);
@@ -65,6 +67,7 @@ function seed(flag) {
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
   if (flag) localStorage.setItem('fv-build-quizCard', '1');
+  else BuildFlags.on = name => name !== 'quizCard' && realOn(name);
   const saved = _quizDemoSave(
     CID,
     QZ,
@@ -123,6 +126,7 @@ beforeEach(() => {
   window.isDemoMode = () => true;
 });
 afterEach(() => {
+  BuildFlags.on = realOn;
   window.isDemoMode = wasDemo;
   clearClass(CID);
   localStorage.clear();

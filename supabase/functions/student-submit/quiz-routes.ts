@@ -20,7 +20,9 @@
 //           are quizzes the student may open, and how each stands for them,
 //           without starting or writing anything.
 //           { ok, quizzes: [{ assessment_id, tries_left, can_answer, closed,
-//           has_open_try }] }.
+//           has_open_try, opens_on, writes_on }] }. opens_on and writes_on
+//           (2026120801, Writes Later): the day this student writes it, and
+//           that day while it is still to come; both null for everyone else.
 //   {route: 'quiz-result', session, enrollment_id, assessment_id}
 //        -> student_submit.quiz_result (2026112407, 2026120501): the returned
 //           view. Only once the piece is returned to this student, they can
@@ -31,7 +33,11 @@
 //           (the teacher's For the Student comment on that answer, or null;
 //           the database never sends an Only Me one) and, with the answers,
 //           accepted (the key's other right answers); a result may be out
-//           (the question does not count for this student).
+//           (the question does not count for this student). Since 2026120801,
+//           while a classmate still has to write it (Writes Later), a quiz
+//           that shows which were right comes back with wait: true and each
+//           question with the student's own answer only: no result, note,
+//           answer, why or accepted.
 //
 // Fill in the Blanks (2026120506; docs/decisions/2026-12-05-quiz-type-storage.md
 // 3): a blanks question also carries body, { parts, bank }, the sentence's
@@ -141,14 +147,16 @@ export const SQL = {
    (tests/student-submit-allow-list.test.js holds them to the SQL). */
 export const SENT = {
   quiz: ['ok', 'quiz', 'try', 'sent_tries', 'can_answer', 'can_try_again', 'questions', 'answers'],
-  info: ['tries', 'tries_left', 'closed', 'closes_on'],
+  // opens_on and writes_on since 2026120801 (Writes Later): the day this student writes it while still to come, and
+  // the day; null for everyone else.
+  info: ['tries', 'tries_left', 'closed', 'closes_on', 'opens_on', 'writes_on'],
   try: ['number', 'sent', 'started_at', 'sent_at', 'reopened'],
   question: ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices'],
   choice: ['id', 'text'],
   save: ['ok', 'question_id', 'saved_at'],
   send: ['ok', 'try', 'sent_at', 'tries_left', 'can_try_again'],
   list: ['ok', 'quizzes'],
-  listed: ['assessment_id', 'tries_left', 'can_answer', 'closed', 'has_open_try'],
+  listed: ['assessment_id', 'tries_left', 'can_answer', 'closed', 'has_open_try', 'opens_on', 'writes_on'],
   // quiz-result: returned false is exactly ok and returned; a returned view adds shows, total (with Add a Total)
   // and questions (unless shows is grade). Each question is a quiz question with your_answer and result (shows
   // right), and answer and why (shows answers). 2026120501 adds note (shows right) and accepted (shows answers).
@@ -158,6 +166,9 @@ export const SENT = {
   note: ['note'],
   answers: ['answer', 'why'],
   accepted: ['accepted'],
+  // 2026120801: the answers wait for a classmate who writes later: wait, and each question with your_answer alone.
+  wait: ['wait'],
+  held: ['your_answer'],
 };
 
 /** What When Returned Students See may be, and what a question's result may be (confirm_quiz's five: out, a
@@ -375,6 +386,16 @@ export function resultReply(r: Json): Json {
   if (shows === 'grade') return out;
   const all = list(r.questions);
   if (all.length > MAX_QUESTIONS) throw new TypeError('questions');
+  // The answers wait for a classmate (2026120801): the student's own answers, nothing of right or wrong.
+  if (r.wait === true) {
+    out.wait = true;
+    out.questions = all.map(q => {
+      const x = isObject(q) ? q : {};
+      const mine = x.your_answer === null ? null : sentAnswer(x.your_answer);
+      return { ...question(q), your_answer: mine === undefined ? null : mine };
+    });
+    return out;
+  }
   out.questions = all.map(q => {
     const x = isObject(q) ? q : {};
     const mine = x.your_answer === null ? null : sentAnswer(x.your_answer);
@@ -418,6 +439,8 @@ export function quizReply(r: Json): Json {
       tries_left: count(info.tries_left, 2),
       closed: bool(info.closed),
       closes_on: date(info.closes_on),
+      opens_on: date(info.opens_on),
+      writes_on: date(info.writes_on),
     },
     try: t && {
       number: count(t.number, 1_000_000),
@@ -502,6 +525,8 @@ export function makeQuizRoutes(opts: { db: { call: (sql: string, params: Param[]
           can_answer: bool(x.can_answer),
           closed: bool(x.closed),
           has_open_try: bool(x.has_open_try),
+          opens_on: date(x.opens_on),
+          writes_on: date(x.writes_on),
         };
       }),
     });

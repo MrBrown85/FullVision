@@ -8,6 +8,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
+import { gradeSampleQuizzes } from './demo-quizzes.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -81,8 +82,10 @@ async function open(page, { tile = true } = {}) {
       const back = GraderWork.workCounts(cid, a.id, ids).ids.toreturn;
       if (back.length) Grader.returnGrades(cid, a.id, back);
     });
-    PageDashboard.render();
   });
+  // The sample quizzes too, once the quizCard switch counts them.
+  await gradeSampleQuizzes(page);
+  await page.evaluate(() => PageDashboard.render());
   await page.locator('#dash-inbox').waitFor();
 }
 

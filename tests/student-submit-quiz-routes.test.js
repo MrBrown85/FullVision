@@ -69,7 +69,7 @@ function setup(answer) {
 /* An answer to quiz as the contract says the database sends it. */
 const QUIZ = {
   ok: true,
-  quiz: { tries: 2, tries_left: 1, closed: false, closes_on: '2026-11-28' },
+  quiz: { tries: 2, tries_left: 1, closed: false, closes_on: '2026-11-28', opens_on: null, writes_on: null },
   try: { number: 1, sent: false, started_at: AT, sent_at: null, reopened: false },
   sent_tries: 0,
   can_answer: true,
@@ -112,20 +112,22 @@ describe('the routes', () => {
   it('the allowed keys are exactly the contract’s', () => {
     expect(SENT).toEqual({
       quiz: ['ok', 'quiz', 'try', 'sent_tries', 'can_answer', 'can_try_again', 'questions', 'answers'],
-      info: ['tries', 'tries_left', 'closed', 'closes_on'],
+      info: ['tries', 'tries_left', 'closed', 'closes_on', 'opens_on', 'writes_on'],
       try: ['number', 'sent', 'started_at', 'sent_at', 'reopened'],
       question: ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices'],
       choice: ['id', 'text'],
       save: ['ok', 'question_id', 'saved_at'],
       send: ['ok', 'try', 'sent_at', 'tries_left', 'can_try_again'],
       list: ['ok', 'quizzes'],
-      listed: ['assessment_id', 'tries_left', 'can_answer', 'closed', 'has_open_try'],
+      listed: ['assessment_id', 'tries_left', 'can_answer', 'closed', 'has_open_try', 'opens_on', 'writes_on'],
       result: ['ok', 'returned', 'shows', 'total', 'questions'],
       total: ['earned', 'possible'],
       right: ['your_answer', 'result'],
       note: ['note'],
       answers: ['answer', 'why'],
       accepted: ['accepted'],
+      wait: ['wait'],
+      held: ['your_answer'],
     });
   });
 
@@ -195,7 +197,10 @@ describe('quiz', () => {
   });
 
   it('unlimited tries: tries 0 and tries_left null pass on', async () => {
-    const u = { ...QUIZ, quiz: { tries: 0, tries_left: null, closed: false, closes_on: null } };
+    const u = {
+      ...QUIZ,
+      quiz: { tries: 0, tries_left: null, closed: false, closes_on: null, opens_on: null, writes_on: null },
+    };
     expect((await setup(() => u).send(OPEN)).body).toEqual(u);
   });
 
@@ -239,7 +244,7 @@ describe('quiz', () => {
   it('values are copied only as their kind', async () => {
     const odd = {
       ...QUIZ,
-      quiz: { tries: 7, tries_left: -1, closed: 'yes', closes_on: 'tomorrow' },
+      quiz: { tries: 7, tries_left: -1, closed: 'yes', closes_on: 'tomorrow', opens_on: 'Dec 9', writes_on: 20261209 },
       try: { number: 1, sent: 'no', started_at: { x: 1 }, sent_at: null, reopened: 1 },
       sent_tries: 'many',
       can_answer: 'true',
@@ -250,7 +255,7 @@ describe('quiz', () => {
     const r = (await setup(() => odd).send(OPEN)).body;
     expect(r).toEqual({
       ok: true,
-      quiz: { tries: null, tries_left: null, closed: false, closes_on: null },
+      quiz: { tries: null, tries_left: null, closed: false, closes_on: null, opens_on: null, writes_on: null },
       try: { number: 1, sent: false, started_at: null, sent_at: null, reopened: false },
       sent_tries: 0,
       can_answer: false,
@@ -469,8 +474,25 @@ describe('quiz-list', () => {
   const LISTED = {
     ok: true,
     quizzes: [
-      { assessment_id: QZ, tries_left: 0, can_answer: true, closed: false, has_open_try: true },
-      { assessment_id: QZ2, tries_left: null, can_answer: false, closed: true, has_open_try: false },
+      {
+        assessment_id: QZ,
+        tries_left: 0,
+        can_answer: true,
+        closed: false,
+        has_open_try: true,
+        opens_on: null,
+        writes_on: null,
+      },
+      // Writes Later (2026120801): this student writes it on Dec 9, still to come.
+      {
+        assessment_id: QZ2,
+        tries_left: null,
+        can_answer: false,
+        closed: true,
+        has_open_try: false,
+        opens_on: '2026-12-09',
+        writes_on: '2026-12-09',
+      },
     ],
   };
 
@@ -529,11 +551,31 @@ describe('quiz-list', () => {
   it('values are copied only as their kind; an entry with no id is a server error', async () => {
     const odd = {
       ok: true,
-      quizzes: [{ assessment_id: QZ.toUpperCase(), tries_left: -1, can_answer: 'yes', closed: 1, has_open_try: null }],
+      quizzes: [
+        {
+          assessment_id: QZ.toUpperCase(),
+          tries_left: -1,
+          can_answer: 'yes',
+          closed: 1,
+          has_open_try: null,
+          opens_on: 'Dec 9',
+          writes_on: 20261209,
+        },
+      ],
     };
     expect((await setup(() => odd).send(ASK)).body).toEqual({
       ok: true,
-      quizzes: [{ assessment_id: QZ, tries_left: null, can_answer: false, closed: false, has_open_try: false }],
+      quizzes: [
+        {
+          assessment_id: QZ,
+          tries_left: null,
+          can_answer: false,
+          closed: false,
+          has_open_try: false,
+          opens_on: null,
+          writes_on: null,
+        },
+      ],
     });
     expect((await setup(() => ({ ok: true, quizzes: [{ tries_left: 1 }] })).send(ASK)).status).toBe(500);
     const many = Array.from({ length: 1001 }, () => LISTED.quizzes[0]);
@@ -631,6 +673,40 @@ describe('quiz-result', () => {
     expect(t.logs).toEqual([{ route: 'quiz-result', outcome: 'ok', ms: expect.any(Number) }]);
     // The log line holds no id, word, answer or address.
     expect(JSON.stringify(t.logs)).not.toMatch(/[0-9a-f]{8}-0000|ZQX|producer|31415|203\.0/i);
+  });
+
+  it('Writes Later (2026120801): while a classmate still has to write it, only wait and the student’s own answers', async () => {
+    // What the database sends while the answers wait; anything of right and wrong it might hold is left behind.
+    const waiting = { ...VIEW, wait: true };
+    const r = (await setup(() => waiting).send(ASK)).body;
+    expect(r).toEqual({
+      ok: true,
+      returned: true,
+      shows: 'answers',
+      total: { earned: 4.5, possible: 9 },
+      wait: true,
+      questions: VIEW.questions.map(q => ({
+        id: q.id,
+        number: q.number,
+        kind: q.kind,
+        prompt: q.prompt,
+        points: q.points,
+        multiple: q.multiple,
+        choices: q.choices,
+        your_answer: q.your_answer,
+      })),
+    });
+    expect(Object.keys(r)).toEqual([...SENT.result.slice(0, 4), ...SENT.wait, 'questions']);
+    for (const q of r.questions) expect(Object.keys(q)).toEqual([...SENT.question, ...SENT.held]);
+    expect(JSON.stringify(r)).not.toMatch(/ZQX|31415|"result"|"note"|"answer"|"why"|"accepted"|second paragraph/);
+    // wait is only ever true; shows grade passes on no question, waiting or not.
+    expect((await setup(() => ({ ...VIEW, wait: 'yes' })).send(ASK)).body).toEqual(VIEW);
+    expect((await setup(() => ({ ...waiting, shows: 'grade' })).send(ASK)).body).toEqual({
+      ok: true,
+      returned: true,
+      shows: 'grade',
+      total: { earned: 4.5, possible: 9 },
+    });
   });
 
   it('every key at every level is one of the contract’s, in its order', async () => {

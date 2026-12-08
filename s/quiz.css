@@ -79,8 +79,10 @@
   justify-content: space-between;
   align-items: center;
   column-gap: 12px;
+  /* 4 px above and below, which Next Unanswered's 44 px reaches into (its margin): on one line the bar stays 52 px;
+     wrapped (246 px in a wide font at Larger), the count keeps off the top edge and the bar grows no taller. */
   min-height: 52px;
-  padding: 0 16px;
+  padding: 4px 16px;
   background: rgba(245, 245, 247, 0.97);
   border-bottom: 1px solid #e5e5ea;
   font-size: 13px;
@@ -120,7 +122,7 @@
 .sp-quiz-progress .sp-quiz-link {
   flex: 0 1 auto;
   max-width: 100%;
-  margin-left: auto;
+  margin: -4px 0 -4px auto;
   text-align: right;
 }
 
@@ -654,4 +656,31 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--text, #1d1d1f);
+}
+
+/* Writes Later (quiz slice H2, s/quiz-later.js): a quiz given back while a classmate still has to write it shows the
+   student's own answers, with this line above them and no mark beside each (the board's PhoneHeld). */
+.sp-quiz-held {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 16px;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.08);
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text, #1d1d1f);
+}
+.sp-quiz-held-ic {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 1px;
+}
+.sp-quiz-held + .sp-quiz-ras .sp-quiz-ra {
+  grid-template-columns: minmax(0, 1fr);
+}
+.sp-quiz-held + .sp-quiz-ras .sp-quiz-mk {
+  display: none;
 }
