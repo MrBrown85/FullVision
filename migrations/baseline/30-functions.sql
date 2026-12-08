@@ -5155,13 +5155,21 @@ begin
                   or exists (select 1 from jsonb_each(_m->'questions') j(k, v)
                               where case when not pg_input_is_valid(k, 'uuid') then true
                                          when not exists (select 1 from quiz_question q where q.id = k::uuid and q.assessment_id = p_assessment_id) then true
-                                         when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' <> '{}'::jsonb then true
+                                         when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' - 'level' <> '{}'::jsonb then true
                                          when jsonb_typeof(v->'earned') is distinct from 'number' or v->>'result' is null
-                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out') then true
+                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out', 'level') then true
+                                         -- 2026120802: a Text answer assessed by level: its level, 1 to 4, with result
+                                         -- level and earned 0, on a Text question with descriptors only; a level
+                                         -- goes with result level and result level with a level.
+                                         when v->>'result' = 'level' or v ? 'level' then
+                                              not coalesce(v->>'result' = 'level' and (v->>'earned')::numeric = 0
+                                                   and jsonb_typeof(v->'level') = 'number' and v->>'level' in ('1', '2', '3', '4')
+                                                   and exists (select 1 from quiz_question q where q.id = k::uuid and q.kind = 'text'
+                                                                 and jsonb_typeof(q.body->'levels') = 'array'), false)
                                          -- 2026120501: out, a question that does not count for this student, earns 0.
                                          when v->>'result' = 'out' then (v->>'earned')::numeric <> 0
                                          else (v->>'earned')::numeric not between 0 and 100 end) then
-                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting, or out with earned 0).';
+                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting, or out with earned 0, or level with earned 0 and a level of 1 to 4 on a question assessed by level).';
             end if;
             exit when _bad is not null;
         end loop;
@@ -18860,12 +18868,14 @@ begin
                                  'result', m.result)
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
                           || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
+                          -- 2026120802: the level a Text answer assessed by level was given, as the copy's marking has it.
+                          || case when m.level is not null then jsonb_build_object('level', m.level) else '{}'::jsonb end
                           || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
                           order by q.n)
                  from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) with ordinality q(e, n)
-                 left join lateral (select x.v->'result' as result, true as marked
+                 left join lateral (select x.v->'result' as result, x.v->'level' as level, true as marked
                                       from jsonb_each(_t.marked->'questions') x(k, v)
                                      where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
                                      limit 1) m on true
