@@ -99,9 +99,15 @@ var QuizCreator = (function () {
             : null,
     ]);
   }
-  /** The file a kind with its own editor is kept by. @param {any} x */
+  /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering, Text: T2 to T4, T8). The
+   builder asks this too. @param {any} x */
   const _own = x =>
-    /** @type {any} */ ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder })[x.kind];
+    /** @type {any} */ ({
+      blanks: QuizCreatorBlanks,
+      match: QuizCreatorMatch,
+      order: QuizCreatorOrder,
+      text: QuizCreatorLevel,
+    })[x.kind];
   /* What a score is read from: the key and what the question is worth. */
   /** @param {any} x */
   function _scoredBy(x) {
@@ -295,6 +301,7 @@ var QuizCreator = (function () {
     prepare: prepare,
     answeredCount: answeredCount,
     on: _on,
+    own: _own,
   };
 
   /* Wired below: the editor's own controls and the keyboard. */

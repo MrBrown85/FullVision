@@ -1495,3 +1495,88 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Text Assessed by Level (slice T8; board Types2): a level's name as a coloured chip, the four Descriptors, and the
+   Levels a student can open in Preview as a Student. */
+.qz-lv {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qz-lv.l1 {
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+.qz-lv.l2 {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.qz-lv.l3 {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+.qz-lv.l4 {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}
+.qz-descs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qz-desc-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.qz-desc-row .qz-lv {
+  justify-self: start;
+}
+.qz-pv-lv {
+  display: grid;
+  gap: var(--space-2);
+}
+.qz-pv-lv > .qz-quiet {
+  justify-self: start;
+  margin-left: calc(var(--space-2) * -1);
+  white-space: nowrap;
+}
+.qz-pv-lv > .qz-quiet .qz-chev {
+  display: inline-flex;
+  margin-left: var(--space-1);
+  transition: transform 160ms var(--ease-out);
+}
+.qz-pv-lv > .qz-quiet[aria-expanded='true'] .qz-chev {
+  transform: rotate(180deg);
+}
+.qz-pv-descs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qz-pv-descs > li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.qz-pv-descs .qz-lv {
+  justify-self: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qz-pv-lv > .qz-quiet .qz-chev {
+    transition: none;
+  }
+}

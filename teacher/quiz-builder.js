@@ -152,9 +152,8 @@ var QuizBuilder = (function () {
     return q;
   }
 
-  /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering). @param {any} q */
-  const _own = q =>
-    /** @type {any} */ ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder })[q.kind];
+  /** The file a kind with its own editor is kept by (teacher/quiz-creator.js). @param {any} q */
+  const _own = q => QuizCreator.own(q);
 
   /* A question's fields made right for its kind; what still fits is kept. */
   /** @param {any} q */
@@ -180,7 +179,7 @@ var QuizBuilder = (function () {
     if (q.kind === 'blanks' && q.sentence == null) QuizCreatorBlanks.fresh(q);
     if (q.kind === 'match' && q.pairs == null) QuizCreatorMatch.fresh(q);
     if (q.kind === 'order') QuizCreatorOrder.fresh(q);
-    if (q.kind === 'number') QuizCreatorNumber.fresh(q);
+    if (q.kind === 'number' || q.kind === 'text') (q.kind === 'text' ? QuizCreatorLevel : QuizCreatorNumber).fresh(q);
   }
 
   /* From list_quiz's shape (or a save's payload) to the card's. */
@@ -255,6 +254,7 @@ var QuizBuilder = (function () {
         ? S.qs.map(function (/** @type {any} */ q) {
             let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
             key.push(q.reuse, q.score, q.steps, q.unit, q.fractions, q.unitReq, q.missing, q.ps);
+            key.push(q.byLevel, q.long, q.levels);
             return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,
@@ -395,8 +395,8 @@ var QuizBuilder = (function () {
 
   /** @param {any} q */
   function _pts(q) {
-    var n = Number(String(q.points).trim());
-    return /^\d+$/.test(String(q.points).trim()) ? n : NaN;
+    var n = QuizCreatorLevel.on(q) ? 0 : Number(String(q.points).trim());
+    return QuizCreatorLevel.on(q) || /^\d+$/.test(String(q.points).trim()) ? n : NaN;
   }
   function _total() {
     return S.qs.reduce(function (/** @type {number} */ a, /** @type {any} */ q) {

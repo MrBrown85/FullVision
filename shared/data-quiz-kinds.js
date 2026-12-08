@@ -139,6 +139,20 @@ function _quizNumberProblem(q) {
     : 'rules';
 }
 
+/** A Text question's body (T8): none, or { long, levels }: Long Answer as true or false, and Assessed By Level's four
+   descriptors, each 1 to 300 characters with no space at either end. true when it is not that. @param {any} b */
+function _quizTextBodyBad(b) {
+  if (b == null) return false;
+  const names = _plainObject(b) ? Object.keys(b) : [];
+  const said = (/** @type {unknown} */ d) => typeof d === 'string' && !!d && d === _quizText(d) && [...d].length <= 300;
+  return (
+    !names.length ||
+    names.some(x => x !== 'long' && x !== 'levels') ||
+    (b.long !== undefined && !_quizBool(b.long)) ||
+    (b.levels !== undefined && !(Array.isArray(b.levels) && b.levels.length === 4 && b.levels.every(said)))
+  );
+}
+
 /** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
    @param {any} q */
 function quizKeyProblem(q) {
@@ -146,7 +160,8 @@ function quizKeyProblem(q) {
   if (q.kind === 'match') return _quizMatchProblem(q);
   if (q.kind === 'order') return _quizOrderProblem(q);
   if (q.kind === 'number') return _quizNumberProblem(q);
-  if (q.kind !== 'blanks' && q.body != null) return 'body';
+  if (q.kind === 'text' && _quizTextBodyBad(q.body)) return 'body';
+  if (q.kind !== 'blanks' && q.kind !== 'text' && q.body != null) return 'body';
   if (q.kind === 'true_false' && !_quizBool(key.answer)) return 'answer';
   if (q.kind === 'text' && key.answer != null) return 'answer';
   if (q.kind === 'short') {

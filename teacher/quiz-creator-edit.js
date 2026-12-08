@@ -249,7 +249,7 @@ var QuizCreatorEdit = (function () {
   /** @param {any} q */
   function _foot(q) {
     return (
-      `<div class="qz-edit-foot">${_tagField(q)}${_points(q)}` +
+      `<div class="qz-edit-foot">${_tagField(q)}${QuizCreatorLevel.assessedBy(q)}${QuizCreatorLevel.on(q) ? '' : _points(q)}` +
       `<button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="${q.k}">${I.check}Done</button>` +
       `</div>${P.err(q, 'points')}`
     );
@@ -261,7 +261,13 @@ var QuizCreatorEdit = (function () {
   function editor(q, i) {
     let L = api.limits();
     // The kinds with their own editor, none with an Explanation.
-    let own = { short: QuizCreatorShort, blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder };
+    let own = {
+      short: QuizCreatorShort,
+      blanks: QuizCreatorBlanks,
+      match: QuizCreatorMatch,
+      order: QuizCreatorOrder,
+      text: QuizCreatorLevel,
+    };
     let kit = /** @type {Record<string, any>} */ (own)[q.kind];
     let body =
       q.kind === 'choice'
@@ -321,23 +327,24 @@ var QuizCreatorEdit = (function () {
       let answer =
         q.kind === 'blanks'
           ? QuizCreatorBlanks.preview(q)
-          : q.kind === 'match' || q.kind === 'order'
-            ? (q.kind === 'match' ? QuizCreatorMatch : QuizCreatorOrder).preview(q)
-            : opts
-              ? '<ul class="qz-pv-opts' +
-                (q.multiple ? ' is-box' : '') +
-                '">' +
-                opts
-                  .map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>')
-                  .join('') +
-                '</ul>'
-              : '<div class="qz-pv-line"><div class="qz-pv-box' +
-                (q.kind === 'text' ? ' is-tall' : '') +
-                '"></div>' +
-                (q.kind === 'number' && quizTrim(q.unit)
-                  ? '<span class="qz-pv-unit">' + esc(quizTrim(q.unit)) + '</span>'
-                  : '') +
-                '</div>';
+          : q.kind === 'text'
+            ? QuizCreatorLevel.preview(q)
+            : q.kind === 'match' || q.kind === 'order'
+              ? (q.kind === 'match' ? QuizCreatorMatch : QuizCreatorOrder).preview(q)
+              : opts
+                ? '<ul class="qz-pv-opts' +
+                  (q.multiple ? ' is-box' : '') +
+                  '">' +
+                  opts
+                    .map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>')
+                    .join('') +
+                  '</ul>'
+                : '<div class="qz-pv-line"><div class="qz-pv-box' +
+                  '"></div>' +
+                  (q.kind === 'number' && quizTrim(q.unit)
+                    ? '<span class="qz-pv-unit">' + esc(quizTrim(q.unit)) + '</span>'
+                    : '') +
+                  '</div>';
       return (
         QuizCreatorPassageDraw.pvHead(S, i) +
         '<li class="qz-pv-q"><div class="qz-pv-n">Question ' +

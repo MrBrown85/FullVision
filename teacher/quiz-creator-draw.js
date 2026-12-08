@@ -193,7 +193,7 @@ var QuizCreatorDraw = (function () {
       : '<span class="qz-comp">' +
         esc(tag ? tag.name : 'No Competency') +
         '</span><span class="qz-pts">' +
-        esc(_n(isFinite(pts) ? pts : 0, 'Point', 'Points')) +
+        esc(QuizCreatorLevel.on(q) ? 'By Level' : _n(isFinite(pts) ? pts : 0, 'Point', 'Points')) +
         '</span>';
     return (
       '<div class="qz-row"><button type="button" class="qz-row-main quiz-row" data-qc="open" data-k="' +
@@ -368,6 +368,7 @@ var QuizCreatorDraw = (function () {
     QuizCreatorBlanks.bind({ api: readers, I: I, P: pieces });
     QuizCreatorMatch.bind({ api: readers, I: I, P: pieces });
     QuizCreatorOrder.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorLevel.bind({ api: readers, I: I, P: pieces });
     QuizCreatorPassage.bind(readers);
     QuizCreatorPassageDraw.bind({ api: readers, I: I, P: pieces });
     return {

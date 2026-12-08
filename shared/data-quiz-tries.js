@@ -204,6 +204,39 @@ function markQuizAnswer(cid, aid, attemptId, questionId, points, note) {
 }
 
 /**
+ * The teacher's level on one answer to a Text question assessed by level
+ * (level_quiz_answer, 2026120506; slice T8): 1 Emerging to 4 Extending, or
+ * null to take it away (the answer waits again). Changes no score. A
+ * Promise of { ok }.
+ * @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
+ * @param {number | null} level
+ */
+function levelQuizAnswer(cid, aid, attemptId, questionId, level) {
+  var given = level == null ? null : Number(level);
+  /** @param {any} reply */
+  var apply = function (reply) {
+    var hit = _qtFindTry(reply, attemptId);
+    var ans = hit
+      ? (hit.attempt.answers || []).find(function (/** @type {any} */ a) {
+          return a.question_id === questionId;
+        })
+      : null;
+    if (!ans) return false;
+    ans.given_level = given;
+    return true;
+  };
+  if (_qtOnDevice(cid)) {
+    var ok = _qtDemoChange(cid, aid, function (one) {
+      var reply = { students: Object.keys(one).map(sid => Object.assign({ enrollment_id: sid }, one[sid])) };
+      return apply(reply);
+    });
+    return Promise.resolve({ ok: ok });
+  }
+  if (_qtHeld[aid]) apply(_qtHeld[aid]);
+  return _qtWrite('level_quiz_answer', { p_attempt_id: attemptId, p_question_id: questionId, p_level: given }, aid);
+}
+
+/**
  * Reopen for One Student (reopen_quiz): one more try, answerable even after
  * the quiz closes, open until the student sends it. A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} sid
@@ -320,6 +353,7 @@ if (typeof window !== 'undefined') {
     get: getQuizTries,
     load: loadQuizTries,
     mark: markQuizAnswer,
+    level: levelQuizAnswer,
     reopen: reopenQuiz,
     confirm: confirmQuizMarks,
     written: quizWritten,
