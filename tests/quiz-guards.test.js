@@ -297,7 +297,7 @@ describe('in Demo Mode', () => {
     await settled();
     expect(form().querySelector('#af-scoremode').value).toBe('proficiency');
     expect(mount().querySelector('#quiz-why').textContent).toBe(
-      'A quiz is scored by Competencies or Points. Choose one of them under Scoring, or another answer above.',
+      'A quiz is scored by Competencies, Points or Complete/Incomplete. Choose one under Scoring, or another answer above.',
     );
   });
 

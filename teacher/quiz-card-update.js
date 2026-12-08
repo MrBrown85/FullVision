@@ -164,11 +164,11 @@ window.QuizCardUpdate = (function () {
     );
   }
 
-  /** The students the list shows: all, or the changed ones. @param {any} v */
+  /** The students the list shows: the card's (QuizCardKit.listed), or the changed ones among them. @param {any} v */
   function shown(v) {
     const f = _f(v.m.aid);
     const ch = v.split.changed;
-    return f.only && ch.length ? v.m.students.filter((/** @type {any} */ s) => ch.indexOf(s.sid) >= 0) : v.m.students;
+    return f.only && ch.length ? v.list.filter((/** @type {any} */ s) => ch.indexOf(s.sid) >= 0) : v.list;
   }
 
   /** A level whose confirmed score has moved: what it is now, and Use It. @param {any} v @param {any} c a cell of the student */

@@ -406,6 +406,7 @@ load('shared/questionnaires.js');
 load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
 load('shared/data-quiz-kinds.js');
+load('shared/data-quiz-read.js');
 load('shared/data-quizzes.js');
 load('shared/data-quiz-tries.js');
 load('shared/data-quiz-overrides.js');
