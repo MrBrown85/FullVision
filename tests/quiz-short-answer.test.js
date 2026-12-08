@@ -122,9 +122,12 @@ describe('the key, as save_quiz checks it', () => {
     expect(QuizData.problem(choice, []).detail).toBe('Question 1: rules');
   });
 
-  it('Count As Right takes the answer as the student wrote it', () => {
-    expect(_qoAcceptedForm({ kind: 'short' }, 'Chlorophyl ')).toBe('Chlorophyl ');
+  // Trimmed as set_quiz_accepted trims it (fv_private.quiz_answer_of), no-break spaces too (migration 2026120702).
+  it('Count As Right takes the answer as the student wrote it, trimmed as the server trims it', () => {
+    expect(_qoAcceptedForm({ kind: 'short' }, 'Chlorophyl ')).toBe('Chlorophyl');
+    expect(_qoAcceptedForm({ kind: 'short' }, '\u00a0Chloro phyl\u202f')).toBe('Chloro phyl');
     expect(_qoAcceptedForm({ kind: 'short' }, '')).toBeNull();
+    expect(_qoAcceptedForm({ kind: 'short' }, ' \u00a0 ')).toBeNull();
     expect(_qoAcceptedForm({ kind: 'short' }, ['x'])).toBeNull();
     expect(_qoAcceptedForm({ kind: 'short' }, 'é'.repeat(201))).toBeNull();
   });

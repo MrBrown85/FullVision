@@ -236,6 +236,10 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
+- `shared/quiz-try-rules.js`: two rules a quiz try follows on the server, written once for the device (migration 2026120702):
+  `quizAnswerText`, a typed answer trimmed of ASCII white space and the no-break spaces 160 and 8239 (the student page, Test an Answer, Demo Mode's Count As Right),
+  and `quizItemOrder`, the place a matching or ordering item added during a try takes. `shared/calc.js` uses the trim too (a blank answer, Ignore Extra Spaces).
+  Loaded before `shared/calc.js` here and on the phone, and before `s/quiz-model.js` on the student page.
 - `shared/calc.js`
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
