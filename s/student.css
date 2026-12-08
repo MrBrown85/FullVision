@@ -1708,6 +1708,10 @@ img.fv-img-broken {
         [contenteditable]:not([contenteditable='false'])
       ):focus
     )
+    :is(.sp-tabs, .sp-foot, .sp-reflect-foot, .sp-quiz-foot, .sp-rec-foot, .sp-rec-foot-plain),
+  /* Held through the tap that takes the focus away, so they are not pinned back under the finger
+     (s/keyboard-settle.js). */
+  html.sp-bars-held
     :is(.sp-tabs, .sp-foot, .sp-reflect-foot, .sp-quiz-foot, .sp-rec-foot, .sp-rec-foot-plain) {
     position: static;
   }
