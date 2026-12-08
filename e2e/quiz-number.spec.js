@@ -65,7 +65,7 @@ test.describe('the student’s Number With a Unit', () => {
         await expect(read).toHaveText('= 2.25');
         await expect(read).not.toHaveClass(/is-warn/);
         await expect(card.locator('.sp-quiz-st')).toHaveText('Answered');
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 12 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 13 answered');
         await box.fill('two cm');
         await expect(read).toHaveText('Not a Number');
         await expect(read).toHaveClass(/is-warn/);

@@ -261,14 +261,7 @@ var QuizCreatorEdit = (function () {
   function editor(q, i) {
     let L = api.limits();
     // The kinds with their own editor, none with an Explanation.
-    let own = {
-      short: QuizCreatorShort,
-      blanks: QuizCreatorBlanks,
-      match: QuizCreatorMatch,
-      order: QuizCreatorOrder,
-      text: QuizCreatorLevel,
-    };
-    let kit = /** @type {Record<string, any>} */ (own)[q.kind];
+    let kit = q.kind === 'short' ? QuizCreatorShort : QuizCreator.own(q);
     let body =
       q.kind === 'choice'
         ? _choices(q)

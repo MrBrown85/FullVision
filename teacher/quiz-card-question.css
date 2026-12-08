@@ -357,3 +357,8 @@
 .qq-ps-t[hidden] {
   display: none;
 }
+
+/* Text Assessed by Level (slice T8): the four levels under the answer, across the row. */
+.qq-colrow > .quiz-level {
+  grid-column: 2 / -1;
+}

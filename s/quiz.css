@@ -850,7 +850,7 @@
   align-items: flex-start;
   gap: 4px 8px;
   margin: 2px 0 0;
-  font-size: 15px;
+  font-size: 13px;
   line-height: 1.45;
 }
 .sp-quiz-ra-lvd {
@@ -862,4 +862,8 @@
   .sp-quiz-lv-btn svg {
     transition: none;
   }
+}
+.sp-quiz-ra-lv .sp-quiz-lv {
+  min-height: 22px;
+  font-size: 12px;
 }

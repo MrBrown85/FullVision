@@ -177,8 +177,9 @@ window.ClassResultsQuiz = (function () {
       r.prompt +
       (r.full ? '. Full Points for everyone. ' : '. ') +
       (r.levels
-        ? r.levels.map((/** @type {number} */ c, /** @type {number} */ i) => c + ' ' + PROF_LABELS[i + 1]).join(', ') +
-          (r.wrong ? ', ' + r.wrong + ' No Answer' : '')
+        ? r.levels
+            .map((/** @type {number} */ c, /** @type {number} */ i) => c + ' ' + scoreLevelText(i + 1, 0))
+            .join(', ') + (r.wrong ? ', ' + r.wrong + ' No Answer' : '')
         : r.right + ' Right, ' + r.partly + ' Partly Right, ' + r.wrong + ' Not Right') +
       (r.waiting ? ', ' + r.waiting + ' to Assess' : '') +
       (r.pct != null ? ', ' + r.pct + '% right' : '') +
@@ -242,7 +243,7 @@ window.ClassResultsQuiz = (function () {
           (r.levels
             ? r.levels
                 .map((/** @type {number} */ c, /** @type {number} */ i) =>
-                  _count('is-level l' + (i + 1), '', c, PROF_LABELS[i + 1]),
+                  _count('is-level l' + (i + 1), '', c, scoreLevelText(i + 1, 0)),
                 )
                 .join('')
             : _count('is-right', '✓', r.right, 'Right') +

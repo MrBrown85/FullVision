@@ -63,7 +63,7 @@ test.describe('the student’s Fill in the Blanks', () => {
           await expect(b).toHaveAttribute('spellcheck', 'false');
         }
         await boxes.nth(1).fill(' Chloroplasts ');
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 12 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 13 answered');
         await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
         const card = page.locator('.sp-quiz-q', { has: boxes.first() });
         for (const width of [390, 246]) {

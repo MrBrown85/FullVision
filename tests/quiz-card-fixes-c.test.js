@@ -93,6 +93,8 @@ describe('Demo Mode’s sample quizzes when the phone turned the student page on
       ['sci8-quiz-measuring', 6],
       // Passage (T7): six students' answers, their Text answers waiting to be assessed.
       ['sci8-quiz-bean-trial', 6],
+      // Text Assessed by Level (T8): six students' answers, some written ones still to be given a level.
+      ['sci8-quiz-growth-explain', 6],
     ]);
     [LIGHT, POINTS].forEach(aid => {
       const n = confirmed(aid).length;

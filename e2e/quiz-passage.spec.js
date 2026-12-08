@@ -50,7 +50,7 @@ test.describe('the student’s Passage', () => {
     await sampleOn(page, false);
     await openDemo(page, {}, 'demo-card');
     await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
-    await expect(page.locator('#sp-quiz-count')).toHaveText('0 of 12 answered');
+    await expect(page.locator('#sp-quiz-count')).toHaveText('0 of 13 answered');
     const g = group(page);
     await expect(g).toHaveCount(1);
     await expect(g.getByRole('heading', { name: TITLE })).toBeVisible();
@@ -63,7 +63,7 @@ test.describe('the student’s Passage', () => {
     expect(b - a).toBe(1);
     // A question under the passage is answered as any other.
     await cards.nth(0).getByRole('radio', { name: 'True' }).click();
-    await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 12 answered');
+    await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 13 answered');
     // Hide Passage: the text goes and the button says Show Passage; the focus stays on it.
     const hide = g.getByRole('button', { name: 'Hide Passage' });
     await expect(hide).toHaveAttribute('aria-expanded', 'true');

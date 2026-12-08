@@ -18,7 +18,7 @@ window.QuizCreatorLevel = (function () {
   /** @type {any} */
   let P = null; // the drawing's shared pieces
   const MAX = 300;
-  const NAMES = [1, 2, 3, 4].map(n => PROF_LABELS[n]);
+  const NAMES = [1, 2, 3, 4].map(n => scoreLevelText(n, 0));
 
   /** @param {{ api: any, I: any, P: any }} kit */
   function bind(kit) {

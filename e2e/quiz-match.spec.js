@@ -67,7 +67,7 @@ test.describe('the student’s Matching', () => {
           'Makes food from light',
         ]);
         await picks.nth(1).selectOption({ label: 'Releases energy from food' });
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 12 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 13 answered');
         // Matches Can Repeat is off: the same match picked for Nucleus leaves Mitochondria, which goes back to Choose.
         await picks.first().selectOption({ label: 'Releases energy from food' });
         await expect(picks.nth(1)).toHaveValue('');

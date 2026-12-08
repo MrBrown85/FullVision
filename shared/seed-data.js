@@ -5402,6 +5402,9 @@ function _demoQuizRows(rows, tags) {
       if (kind === 'number') q.key.tolerance = row[6];
       // A Number With a Unit: row[4] is its body and its rules.
       if (kind === 'number' && row[4]) [q.body, q.key.rules] = row[4];
+    } else if (kind === 'text' && row[4]) {
+      // Text Assessed by Level (T8): row[4] is its body, { long, levels }.
+      q.body = row[4];
     } else if (kind === 'short') {
       q.key.answer = row[5];
       q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: row[6] };
@@ -5461,6 +5464,8 @@ function _demoQuizAnswer(q, e, words, n) {
   }
   // An order as the places of the right order's items, or none (left as the try showed it).
   if (q.kind === 'order') return { answer: e ? e.map(i => q.choices[i].id) : '' };
+  // Assessed by level: { lv, says }, the level given (none waits) and the answer ('' is left blank).
+  if (q.kind === 'text' && e && typeof e === 'object') return { answer: e.says, given_level: e.lv };
   if (q.kind === 'text')
     return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
   if (q.kind === 'true_false') return { answer: e > 0 ? q.key.answer : !q.key.answer };
@@ -5973,6 +5978,121 @@ function _demoQuizPassage(payload, passage) {
   return payload;
 }
 
+/* ── A sample quiz with Text Assessed by Level (Quiz Answers Board, T8) ──────
+   Three choices and a written answer on PA3, and a written answer alone on
+   PA4, scored by competencies; the written answers are assessed by level,
+   worth no points, and carry their four descriptors. Six students: some
+   answers given a level, the rest To Assess, one left blank. Each written
+   answer is { lv: the level given, or none, says: the answer }. */
+const DEMO_LEVELS_PA3 = [
+  'Is beginning to use the data to describe a pattern.',
+  'Uses the data to describe a pattern, with growing consistency.',
+  'Consistently uses the data to describe and explain a pattern.',
+  'Uses the data to explain a pattern in depth and connect it to other evidence.',
+];
+const DEMO_LEVELS_PA4 = [
+  'Is beginning to compare the results of a trial.',
+  'Compares the results of a trial, with growing consistency.',
+  'Consistently compares the results of a trial and names what was different.',
+  'Compares the results of a trial in depth and explains why they differ.',
+];
+const DEMO_QUIZ_LEVEL = [
+  'sci8-quiz-growth-explain',
+  'Explaining Plant Growth',
+  null,
+  [
+    [
+      'PA3',
+      'choice',
+      1,
+      'Which graph best shows how a plant’s height changes over 4 weeks?',
+      ['A line graph', 'A pie chart', 'A list of names'],
+      [0],
+    ],
+    [
+      'PA3',
+      'choice',
+      1,
+      'A plant was 4 cm, then 6 cm, then 8 cm. What is the pattern?',
+      ['It grows 2 cm each week', 'It shrinks', 'It stays the same'],
+      [0],
+    ],
+    [
+      'PA3',
+      'choice',
+      1,
+      'Which is a measurement, not an opinion?',
+      ['The plant is 8 cm tall', 'The plant looks happy', 'The plant is pretty'],
+      [0],
+    ],
+    [
+      'PA3',
+      'text',
+      0,
+      'Use the plant data to explain what light does to how fast a plant grows.',
+      { long: true, levels: DEMO_LEVELS_PA3 },
+    ],
+    [
+      'PA4',
+      'text',
+      0,
+      'Compare the two trays. What was different, and what happened because of it?',
+      { long: true, levels: DEMO_LEVELS_PA4 },
+    ],
+  ],
+  [
+    [
+      'Cece',
+      [
+        1,
+        1,
+        1,
+        { lv: 3, says: 'The plants by the window grew 2 cm a week and the dark ones grew less, so light helps.' },
+        { lv: 4, says: 'Tray A had light and grew to 12 cm. Tray B had none and was pale at 7 cm.' },
+      ],
+    ],
+    [
+      'Noor',
+      [
+        1,
+        0,
+        1,
+        { lv: 2, says: 'More light made them grow more.' },
+        { lv: 3, says: 'Tray A got light and grew taller than Tray B.' },
+      ],
+    ],
+    [
+      'Sam',
+      [0, 1, 0, { lv: null, says: 'Light is good for plants.' }, { lv: null, says: 'One tray was in the dark.' }],
+    ],
+    [
+      'Liam',
+      [
+        1,
+        1,
+        1,
+        { lv: 4, says: 'Every week the lit plants grew about 2 cm more, so the more light, the faster they grow.' },
+        { lv: null, says: 'The trays had different light. Tray A grew more.' },
+      ],
+    ],
+    ['Mateo', [1, 1, 0, { lv: null, says: 'They grow faster with light.' }, { lv: null, says: '' }]],
+    [
+      'Priya',
+      [
+        1,
+        1,
+        1,
+        { lv: 3, says: 'The lit tray grew 12 cm and the dark one 7 cm, so light made them grow faster.' },
+        { lv: 2, says: 'Tray A was by the window.' },
+      ],
+    ],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
 /* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
    Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
 const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
@@ -5986,6 +6106,7 @@ function seedDemoQuizShort() {
     DEMO_QUIZ_ORDER,
     DEMO_QUIZ_UNIT,
     DEMO_QUIZ_PASSAGE,
+    DEMO_QUIZ_LEVEL,
   ]);
 }
 
