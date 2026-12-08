@@ -1,7 +1,7 @@
 -- Undo for migrations/2026120507_quiz_bundle_dropped.sql (2026-12-05). Deletes nothing: no row was written.
--- It drops the three triggers and puts get_class_bundle back byte for byte (its live md5, migrations/baseline),
--- by taking the file's one edit out. Safe to run twice, and on a database the file never touched. It stops with
--- nothing changed if get_class_bundle is neither live's nor as the file leaves it.
+-- It drops the three triggers and puts get_class_bundle and review_quiz_answer back byte for byte (their live md5s,
+-- migrations/baseline), by taking the file's edit to each out. Safe to run twice, and on a database the file never
+-- touched. It stops with nothing changed if either function is neither live's nor as the file leaves it.
 begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
@@ -28,6 +28,30 @@ begin
     execute left(_def, _at - 1) || substr(_def, _end);
     if md5(pg_get_functiondef(to_regprocedure('public.get_class_bundle(uuid,bigint)'))) <> '9f9e33b40a8761d6573f8c785bf58831' then
         raise exception 'get_class_bundle did not come back as live''s. Nothing was changed.';
+    end if;
+end
+$undo$;
+
+do $undo$
+declare
+    _sig   text := 'public.review_quiz_answer(uuid,uuid,text,numeric,uuid)';
+    _def   text := pg_get_functiondef(to_regprocedure(_sig));
+    _md5   text := md5(pg_get_functiondef(to_regprocedure(_sig)));
+    _edit  text := $a$
+    -- 2026120507: the class's lock before the row, as note_quiz_answer takes it (the quiz_review trigger takes it too).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _t.assessment_id));$a$;
+begin
+    -- FINGERPRINTS-BEGIN undo-review
+    if _md5 = '2ce2ba55fc43a4d312e5023b589a195b' then
+        return;  -- live's already
+    end if;
+    if _md5 <> '387dae89b22a94ae607f54ee8d18c96c' then
+    -- FINGERPRINTS-END
+        raise exception 'review_quiz_answer is neither live''s nor as 2026120507 leaves it (md5 %). Nothing was changed.', _md5;
+    end if;
+    execute replace(_def, _edit, '');
+    if md5(pg_get_functiondef(to_regprocedure(_sig))) <> '2ce2ba55fc43a4d312e5023b589a195b' then
+        raise exception 'review_quiz_answer did not come back as live''s. Nothing was changed.';
     end if;
 end
 $undo$;

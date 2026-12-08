@@ -16,18 +16,23 @@ owner (the file reads them; how they were sent does not matter to it).
             Complete/Incomplete piece; ordered by the student's place in the bundle; null when none.
   version   each teacher write that moves a key moves the class's version (Drop This Question, points given, an
             override); a student's answer saved or a try sent moves nothing.
+  race      review_quiz_answer, mark_quiz_answer and set_quiz_question_for_everyone, which now take the class's lock
+            through a trigger, each against note_quiz_answer (the class's lock, then its row) on the same answer, in
+            both orders, while another session holds the class's lock: neither call dies. Without review_quiz_answer
+            taking the class's lock first, note_quiz_answer after it dies with a deadlock (40P01).
   apply     the fingerprint check returns no rows, the pre-check only count rows; each guard stops with the catalog
-            unchanged; only get_class_bundle and the three triggers change; no row changes; the md5s; a second run
-            changes nothing; the post-check; plain ASCII.
-  undo      puts get_class_bundle back at live's md5 and drops the triggers, touching no row; a second run, and a
-            database without the file, change nothing; a changed function stops it; the file applies again.
+            unchanged; only get_class_bundle, review_quiz_answer and the three triggers change; no row changes; the
+            md5s; a second run changes nothing; the post-check; plain ASCII.
+  undo      puts get_class_bundle and review_quiz_answer back at live's md5s and drops the triggers, touching no row;
+            a second run, and a database without the file, change nothing; a changed function stops it; the file
+            applies again.
   collations ICU en-US and C: the same md5s, post-check rows and bundle keys.
 """
-import json, os, sys
+import json, os, sys, threading, time
 if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from card_codes_common import Db, ok, finish, text_of
+from card_codes_common import Db, ok, finish, sqlstate, text_of
 from catalog import catalog, differences, row_checksums, table_columns
 from quizzes_student import T, A, choice, textq, payload, tsave
 
@@ -41,6 +46,9 @@ BUNDLE = 'public.get_class_bundle(uuid,bigint)'
 TOUCH = 'public._touch_course_sync_cursor_from_trigger()'
 LIVE = '9f9e33b40a8761d6573f8c785bf58831'
 AFTER = '86c3e4f0cb2a4da8c3f6fd39fed5365e'
+REVIEW = 'public.review_quiz_answer(uuid,uuid,text,numeric,uuid)'
+REVIEW_LIVE = '2ce2ba55fc43a4d312e5023b589a195b'
+REVIEW_AFTER = '387dae89b22a94ae607f54ee8d18c96c'
 TRIGGERS = ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_answer_gradebook',
             'course_sync_cursor_quiz_review_gradebook')
 
@@ -162,7 +170,7 @@ def scen_apply():
     ok('apply: the pre-check returns only the two count rows (0 dropped, 1 to assess)', r == 'ok'
        and sorted(pre) == sorted([['count: quiz questions dropped for everyone', '0'], ['count: Text answers on a sent try still to assess', '1']]), pre)
     cat0 = catalog(d.c)
-    for sig, old, new in ((BUNDLE, 'declare', 'declare '), (TOUCH, 'declare', 'declare ')):
+    for sig, old, new in ((BUNDLE, 'declare', 'declare '), (TOUCH, 'declare', 'declare '), (REVIEW, 'declare', 'declare ')):
         defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig)
         d.run(defn.replace(old, new, 1)); c1 = catalog(d.c)
         r = d.file(FILE)
@@ -172,16 +180,17 @@ def scen_apply():
     rows0 = row_checksums(d.c); cols0 = table_columns(d.c)
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = differences(cat0, catalog(d.c))
-    names = ('get_class_bundle', 'depends pg_trigger ') + TRIGGERS
-    ok('apply: only get_class_bundle and the three triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
+    names = ('get_class_bundle', 'review_quiz_answer', 'depends pg_trigger ') + TRIGGERS
+    ok('apply: only get_class_bundle, review_quiz_answer and the three triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
     rows1 = row_checksums(d.c, cols0)
     ok('apply: no existing row changes', all(rows1[k] == rows0[k] for k in rows0), [k for k in rows0 if rows1.get(k) != rows0[k]])
-    ok('apply: the md5 is the one the file, the post-check and the undo carry',
-       md5(d, BUNDLE) == AFTER and all(AFTER in text_of(f) for f in (FILE, POST, UNDO)), md5(d, BUNDLE))
+    ok('apply: the md5s are the ones the file, the post-check and the undo carry',
+       md5(d, BUNDLE) == AFTER and md5(d, REVIEW) == REVIEW_AFTER
+       and all(AFTER in text_of(f) and REVIEW_AFTER in text_of(f) for f in (FILE, POST, UNDO)), (md5(d, BUNDLE), md5(d, REVIEW)))
     cat1 = catalog(d.c)
     r = d.file(FILE); ok('apply: a second run changes nothing', r == 'ok' and catalog(d.c) == cat1, r)
     r = d.file(POST); post = d.rows
-    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 8 and all(x[1] == 'ok' for x in post), post)
+    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 9 and all(x[1] == 'ok' for x in post), post)
     ok('apply: Cece\'s answer shows as to assess', asm(w, w.pts)['quiz_assessing'] == [ix(w, w.cece)])
     for f in FILES:
         raw = text_of(f); ok('apply: %s is plain ASCII, no backslash' % f, all(ord(ch) < 128 for ch in raw) and '\\' not in raw)
@@ -196,7 +205,8 @@ def scen_undo():
     tried(w, w.cece, w.pts, {w.q[1]: 'Because.'}); FE(w, w.q[3], 'dropped')
     rows1 = row_checksums(d.c)
     r = d.file(UNDO); ok('undo: runs', r == 'ok', r)
-    ok("undo: get_class_bundle is live's again, byte for byte", md5(d, BUNDLE) == LIVE, md5(d, BUNDLE))
+    ok("undo: get_class_bundle and review_quiz_answer are live's again, byte for byte",
+       md5(d, BUNDLE) == LIVE and md5(d, REVIEW) == REVIEW_LIVE, (md5(d, BUNDLE), md5(d, REVIEW)))
     ok('undo: no row is touched', row_checksums(d.c) == rows1)
     ok('undo: the catalog is as before the file', differences(cat0, catalog(d.c)) == ([], []), differences(cat0, catalog(d.c)))
     r = d.file(UNDO); ok('undo: a second run changes nothing', r == 'ok' and catalog(d.c) == cat0, r)
@@ -205,6 +215,11 @@ def scen_undo():
     d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
     r = d.file(UNDO)
     ok('undo: a changed get_class_bundle stops it, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
+    d.run(defn)
+    defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % REVIEW)
+    d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
+    r = d.file(UNDO)
+    ok('undo: a changed review_quiz_answer stops it, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
     d.close()
 
 # == collations ==
@@ -224,11 +239,67 @@ def scen_collations():
         ok('collations %s: the post-check says ok on every row' % tag, r == 'ok' and post and all(x[1] == 'ok' for x in post), post)
         tried(w, w.dev, w.pts, {w.q[1]: 'Sun.'}); tried(w, w.cece, w.pts, {w.q[2]: 'Grow.'}); FE(w, w.q[3], 'dropped')
         a = asm(w, w.pts)
-        seen_[tag] = (md5(d, BUNDLE), post, a['quiz_assessing'], float(a['quiz_dropped_points']))
+        seen_[tag] = (md5(d, BUNDLE), md5(d, REVIEW), post, a['quiz_assessing'], float(a['quiz_dropped_points']))
         d.close()
     ok('collations: the same md5, post-check rows and keys under ICU en-US and under C', seen_['icu'] == seen_['c'], seen_)
 
-SCENARIOS = {'keys': scen_keys, 'version': scen_version, 'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
+# == race ==
+def tconn(d):
+    """Another session, as teacher A: deadlocks found after 100 ms, not the default second."""
+    c = d.other()
+    c.run("set deadlock_timeout = '100ms'"); c.run("set statement_timeout = '30s'")
+    c.run("select set_config('request.jwt.claim.sub', :u, false)", u=A); c.run('set role authenticated')
+    return c
+def waits(d, c):
+    pid = c.run('select pg_backend_pid()')[0][0]
+    return lambda: d.one("select wait_event_type = 'Lock' from pg_stat_activity where pid = :p", p=pid)
+def until(cond):
+    for _ in range(300):
+        if cond(): return True
+        time.sleep(0.02)
+    return False
+def race(w, first, second):
+    """first, then second, each waiting on the class's lock while another session holds it (as a Return or a score
+    save does), then the lock let go: the SQLSTATE each call ends with, '' when it saves."""
+    d = w.d
+    hold = d.other(); hold.run('begin'); hold.run('select public._grade_return_lock(cast(:c as uuid))', c=w.c)
+    out = {}
+    def call(name, c, sql, kw):
+        try: c.run('select ' + sql, **kw); out[name] = ''
+        except Exception as e: out[name] = sqlstate(e)
+    threads = []
+    for name, (sql, kw) in (('first', first), ('second', second)):
+        c = tconn(d); blocked = waits(d, c)
+        th = threading.Thread(target=call, args=(name, c, sql, kw)); th.start(); threads.append(th)
+        ok('race: the %s call waits on the lock' % name, until(blocked))
+    hold.run('commit'); hold.close()
+    for th in threads: th.join(40)
+    return out
+def scen_race():
+    """Each teacher write that the three triggers make take the class's lock, against note_quiz_answer, which takes
+    the class's lock before its row (2026120505): in either order, neither call dies."""
+    w = world('race', with_file=False)
+    before = w.d.one("select pg_get_functiondef(to_regprocedure('%s'))" % REVIEW)
+    r = w.d.file(FILE); ok('(setup race) the file applies', r == 'ok', r)
+    t = tried(w, w.cece, w.pts, {w.q[1]: 'Because.', w.q[2]: 'Grow.'})
+    note = ('note_quiz_answer(:t, :q, :n, false, null)', dict(t=t, q=w.q[1], n='Say more.'))
+    others = {
+        'review_quiz_answer': ('review_quiz_answer(:t, :q, :r, null, null)', dict(t=t, q=w.q[1], r='right')),
+        'mark_quiz_answer': ('mark_quiz_answer(:t, :q, 2, null, null)', dict(t=t, q=w.q[1])),
+        'set_quiz_question_for_everyone': ('set_quiz_question_for_everyone(:q, :v, null)', dict(q=w.q[1], v='full_points')),
+    }
+    for name, other in others.items():
+        for label, pair in (('after', (note, other)), ('before', (other, note))):
+            w.d.run('delete from quiz_review'); w.d.run('update quiz_answer set given_points = null')
+            w.d.run('update quiz_question set for_everyone = null')
+            r = race(w, *pair)
+            ok('race: %s %s note_quiz_answer on the same answer: both save' % (name, label), r == {'first': '', 'second': ''}, r)
+    w.d.run('delete from quiz_review'); w.d.run(before)
+    r = race(w, note, others['review_quiz_answer'])
+    ok('race: with review_quiz_answer as live has it, one call dies with a deadlock', '40P01' in r.values(), r)
+    w.d.close()
+
+SCENARIOS = {'race': scen_race, 'keys': scen_keys, 'version': scen_version, 'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
 if __name__ == '__main__':
     for name in (sys.argv[1:] or SCENARIOS):
         SCENARIOS[name]()

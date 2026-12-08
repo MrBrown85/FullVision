@@ -1274,6 +1274,7 @@ create table push_subscription (
 -- `submission_target_gone`      after  delete (row) on submission → _submission_target_gone(): an unfinished send goes with the work it was to replace or add to
 -- `submission_file_removed`     after  delete (row) on submission_file → _submission_file_removed(): both files are queued in submission_file_removal
 -- `fv_teacher_sign_in_deleted`  after  delete on auth.users     → _fv_teacher_sign_in_deleted() (soft-deletes the teacher)
+-- `course_sync_cursor_quiz_question|answer|review_gradebook` after insert, delete or update of points, kind, archived_at, for_everyone on quiz_question; update of given_points on quiz_answer; insert, delete or update of reason on quiz_review → _touch_course_sync_cursor_from_trigger('gradebook', 'assessment'): the class's version moves, so get_class_bundle's quiz_dropped_points and quiz_assessing are read again; review_quiz_answer takes the class lock before its row (2026120507, not applied)
 
 -- ─── Publications ───────────────────────────────────────────────────────────
 -- `course_sync_cursor` is the intended narrow Realtime surface for v2 course invalidation:

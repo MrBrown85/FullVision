@@ -330,7 +330,7 @@ public.restore_teacher() 42e99937aaab39f90ab5c05026e5aca0 535
 public.return_for_revision(p_assessment_id uuid, p_enrollment_id uuid, p_request jsonb, p_idempotency_key uuid) 796642fa70d36b2ab3fbbae09c05adb2 5980
 public.return_grades(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid) 7f38e838fd64a648e230ab232c5cce28 2042
 public.return_work(p_assessment_id uuid, p_enrollment_ids uuid[], p_idempotency_key uuid) 13f1d5ec77567d5909c49c493ad77b64 3170
-public.review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reason text, p_points numeric, p_idempotency_key uuid) 2ce2ba55fc43a4d312e5023b589a195b 3397
+public.review_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_reason text, p_points numeric, p_idempotency_key uuid) 387dae89b22a94ae607f54ee8d18c96c 3626
 public.rls_auto_enable() 37475132a56d7604318a225ce900ae7f 1234
 public.rotate_submission_page(p_file_id uuid, p_rotation integer, p_idempotency_key uuid) 2c08eb9198d7dc2b50a81caf18e08365 1601
 public.save_assessment_tags(p_id uuid, p_tag_ids uuid[]) feafcae04a90f26cd44707e26f911a45 747

@@ -4,9 +4,11 @@
 -- search path, as Supabase's SQL tools do.
 with want(sig, md5) as (values
     -- FINGERPRINTS-BEGIN precheck
+    ('public._grade_return_lock_first(uuid)', '4d85813e08aaeb108cda95d85f3d66e4'),
     ('public._touch_course_sync_cursor(uuid,text)', 'b0b9eb6dbbe09e9edc5640cde262248d'),
     ('public._touch_course_sync_cursor_from_trigger()', '225aac90e5534c2826298d084e77991c'),
-    ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831')
+    ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831'),
+    ('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)', '2ce2ba55fc43a4d312e5023b589a195b')
     -- FINGERPRINTS-END
 ),
 checks(check_name, value) as (
@@ -23,9 +25,11 @@ checks(check_name, value) as (
     select 'PostgreSQL major version', current_setting('server_version_num')
      where current_setting('server_version_num')::int / 10000 <> 17
     union all
-    select 'the role running this does not own get_class_bundle and the quiz tables', current_user::text
-     where (select proowner from pg_proc where oid = to_regprocedure('public.get_class_bundle(uuid,bigint)'))
-               is distinct from (select oid from pg_roles where rolname = current_user)
+    select 'the role running this does not own get_class_bundle, review_quiz_answer and the quiz tables', current_user::text
+     where exists (select 1 from pg_proc p
+                    where p.oid in (to_regprocedure('public.get_class_bundle(uuid,bigint)'),
+                                    to_regprocedure('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)'))
+                      and p.proowner is distinct from (select oid from pg_roles where rolname = current_user))
         or exists (select 1 from pg_class c
                     where c.oid in (to_regclass('public.quiz_question'), to_regclass('public.quiz_answer'), to_regclass('public.quiz_review'))
                       and c.relowner is distinct from (select oid from pg_roles where rolname = current_user))

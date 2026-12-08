@@ -11777,6 +11777,8 @@ begin
     perform 1 from quiz where assessment_id = _t.assessment_id for key share;
     select x.points into _q from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120507: the class's lock before the row, as note_quiz_answer takes it (the quiz_review trigger takes it too).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _t.assessment_id));
     if _t.sent_at is null then
         raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
     end if;
