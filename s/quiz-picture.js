@@ -55,13 +55,42 @@ window.StudentQuizPicture = (function () {
   function fill(pid) {
     const k = known[pid];
     if (!k) return failed[pid] ? cannot(pid) : undefined;
+    // One that could not be shown before, and now can (asked again 30 s on): drawn again, its small one shown.
+    document.querySelectorAll('.sp-quiz-pic.is-none[data-pic="' + pid + '"]').forEach(box => redraw(box, pid));
     document.querySelectorAll('img[data-pic-img="' + pid + '"]').forEach(el => {
       const img = /** @type {HTMLImageElement} */ (el);
       if (img.getAttribute('src') !== k.url) img.src = k.url;
       if (!img.dataset.picAlt) img.alt = k.description;
       const box = img.closest('.sp-quiz-pic');
       if (box) box.removeAttribute('aria-busy');
+      const small = /** @type {HTMLElement | null} */ (img.closest('.sp-quiz-pic-thumb'));
+      if (small) small.hidden = false;
     });
+  }
+
+  /** A box that said the picture cannot be shown, drawn as the picture, as its drawing asked (its words, View Full
+   *  Size or not). @param {Element} box @param {string} pid */
+  function redraw(box, pid) {
+    const k = /** @type {{ url: string, description: string }} */ (known[pid]);
+    const d = /** @type {HTMLElement} */ (box).dataset;
+    const img = document.createElement('img');
+    img.className = 'sp-quiz-pic-img';
+    img.setAttribute('data-pic-img', pid);
+    img.src = k.url;
+    img.alt = d.picAltText != null ? d.picAltText : k.description;
+    if (d.picAltText != null) img.setAttribute('data-pic-alt', '1');
+    const parts = /** @type {Node[]} */ ([img]);
+    if (!('picNozoom' in d)) {
+      const zoom = document.createElement('button');
+      zoom.type = 'button';
+      zoom.className = 'sp-quiz-pic-zoom';
+      zoom.setAttribute('data-pic-zoom', pid);
+      zoom.setAttribute('aria-label', 'View Full Size');
+      zoom.append(icon('M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9'));
+      parts.push(zoom);
+    }
+    box.replaceChildren(...parts);
+    box.classList.remove('is-none');
   }
 
   /** The picture cannot be shown: its box says so in words, with no View Full Size; a small one goes. @param {string} pid */
@@ -72,8 +101,11 @@ window.StudentQuizPicture = (function () {
         small.hidden = true;
         return;
       }
-      const box = img.closest('.sp-quiz-pic');
+      const box = /** @type {HTMLElement | null} */ (img.closest('.sp-quiz-pic'));
       if (!box) return;
+      // What its drawing asked, kept for when it can be shown again.
+      if (img.getAttribute('data-pic-alt')) box.dataset.picAltText = img.getAttribute('alt') || '';
+      if (!box.querySelector('[data-pic-zoom]')) box.dataset.picNozoom = '';
       const words = document.createElement('p');
       words.className = 'sp-quiz-pic-none';
       words.textContent = NONE;
@@ -113,7 +145,12 @@ window.StudentQuizPicture = (function () {
     const k = known[pid];
     ask(pid, o.aid || '', o.cid || '');
     if (!k && failed[pid])
-      return `<figure class="sp-quiz-pic is-none" data-pic="${pid}"><p class="sp-quiz-pic-none">${NONE}</p></figure>`;
+      return (
+        `<figure class="sp-quiz-pic is-none" data-pic="${pid}"` +
+        (o.alt != null ? ` data-pic-alt-text="${esc(o.alt)}"` : '') +
+        (o.zoom === false ? ' data-pic-nozoom' : '') +
+        `><p class="sp-quiz-pic-none">${NONE}</p></figure>`
+      );
     const alt = o.alt != null ? o.alt : k ? k.description : '';
     const img =
       `<img class="sp-quiz-pic-img" data-pic-img="${pid}" alt="${esc(alt)}"` +
@@ -142,9 +179,9 @@ window.StudentQuizPicture = (function () {
     const o = opts || {};
     const k = known[pid];
     ask(pid, o.aid || '', o.cid || '');
-    if (!k && failed[pid]) return '';
+    // One that cannot be shown is left out (hidden), and shown if it comes on a later ask.
     return (
-      `<span class="sp-quiz-pic-thumb"><img class="sp-quiz-pic-img" data-pic-img="${pid}" data-pic-alt="1" alt=""` +
+      `<span class="sp-quiz-pic-thumb"${!k && failed[pid] ? ' hidden' : ''}><img class="sp-quiz-pic-img" data-pic-img="${pid}" data-pic-alt="1" alt=""` +
       (k ? ` src="${esc(k.url)}"` : '') +
       '></span>'
     );
@@ -196,12 +233,16 @@ window.StudentQuizPicture = (function () {
 
   /** Close's icon, made as elements. */
   function closeIcon() {
+    return icon('M3.5 3.5l9 9M12.5 3.5l-9 9');
+  }
+  /** A 16 px line icon made as elements, hidden from screen readers. @param {string} d its path */
+  function icon(d) {
     const ns = 'http://www.w3.org/2000/svg';
     const icon = document.createElementNS(ns, 'svg');
     const set = { 'aria-hidden': 'true', focusable: 'false', width: '16', height: '16', viewBox: '0 0 16 16' };
     Object.entries(set).forEach(([k, v]) => icon.setAttribute(k, v));
     const path = document.createElementNS(ns, 'path');
-    const line = { d: 'M3.5 3.5l9 9M12.5 3.5l-9 9', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' };
+    const line = { d: d, fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5' };
     Object.entries(line).forEach(([k, v]) => path.setAttribute(k, v));
     path.setAttribute('stroke-linecap', 'round');
     icon.appendChild(path);

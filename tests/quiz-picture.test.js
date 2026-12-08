@@ -209,7 +209,21 @@ describe('the student’s picture', () => {
     // Drawn again: the words at once, and no small picture.
     expect(StudentQuizPicture.figure(lost)).toContain("The picture can't be shown.");
     expect(StudentQuizPicture.figure(lost)).not.toContain('View Full Size');
-    expect(StudentQuizPicture.thumb(lost)).toBe('');
+    expect(StudentQuizPicture.thumb(lost)).toContain('<span class="sp-quiz-pic-thumb" hidden>');
+    // Asked again 30 s on, and there: drawn as the picture, with View Full Size; the small one shown.
+    document.body.innerHTML += StudentQuizPicture.thumb(lost);
+    StudentQuizPicture.failed[lost] = Date.now() - 31000;
+    StudentQuizPicture.setSource(async () => ({ url: 'blob:back', description: 'Back again.' }));
+    StudentQuizPicture.ask(lost, '', '');
+    await settle();
+    await settle();
+    const again = document.querySelector('.sp-quiz-pic');
+    expect(again.classList.contains('is-none')).toBe(false);
+    expect(again.querySelector('img').getAttribute('src')).toBe('blob:back');
+    expect(again.querySelector('img').getAttribute('alt')).toBe('Back again.');
+    expect(again.querySelector('[data-pic-zoom]').getAttribute('aria-label')).toBe('View Full Size');
+    expect([...document.querySelectorAll('.sp-quiz-pic-thumb')].every(t => !t.hidden)).toBe(true);
+    delete StudentQuizPicture.known[lost];
     StudentQuizPicture.setSource(null);
     delete StudentQuizPicture.failed[lost];
     globalThis.document = was;
@@ -493,6 +507,39 @@ describe('signed in: kept and sent', () => {
     expect(localStorage.getItem('gb-work-dropped')).toBeNull();
   });
 
+  it('offline: a new quiz on a piece, a picture and Save; after a reload the start waits for the quiz’s save', async () => {
+    let saved = false;
+    session.fake.on('save_quiz', () => {
+      saved = true;
+      return { data: { quiz: { updated_at: '2026-12-08T18:00:00Z' }, questions: [] }, error: null };
+    });
+    // Until the quiz's save lands, the server has no quiz: "quiz not found".
+    session.fake.on('start_quiz_picture_upload', p =>
+      saved ? startRow(p) : { data: null, error: { code: 'P0002', message: 'quiz not found' } },
+    );
+    QuizPictures.WAIT.ms = 0;
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    const pid = QuizPictures.hold(new Blob(['x'], { type: 'image/webp' }), 'image/webp');
+    QuizPictures.describe(CID, pid, 'A graph.');
+    QuizData.save(CID, AID, quizWith(pid), [T1]);
+    await settle();
+    await settle();
+    expect(window.v2Queue.queued('save_quiz')).toHaveLength(1);
+    // The page reloads: this page's save chain is gone; the outbox still holds the save. Back online, the load starts
+    // what had not started before the outbox has sent the save.
+    Object.keys(_quizChain).forEach(k => delete _quizChain[k]);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    QuizPictures.resume();
+    await settle();
+    expect(callsTo('start_quiz_picture_upload')).toEqual([]);
+    expect(QuizPictures.description(CID, pid)).toBe('A graph.');
+    await quiet();
+    expect(saved).toBe(true);
+    expect(uploads.map(u => u.path)).toEqual([`${CID}/${AID}/${pid}.webp`]);
+    expect(localStorage.getItem('gb-work-dropped')).toBeNull();
+    QuizPictures.WAIT.ms = 3000;
+  });
+
   it('a path not this class’s, quiz’s and picture’s is never uploaded to', async () => {
     session.fake.on('start_quiz_picture_upload', p => ({
       data: { id: p.p_picture_id, status: 'uploading', mime: p.p_mime, path: `${U(99)}/${AID}/${p.p_picture_id}.webp` },
@@ -677,9 +724,38 @@ describe('signed in: a copy of a quiz this device never opened', () => {
     QuizData.save(CID, AID, copy, [T1]);
     await quiet();
     expect(globalThis.fetch.mock.calls.length).toBe(3); // the first read and the two again
+    expect(callsTo('list_quiz_pictures')).toHaveLength(3); // the record read again each time too
     expect(callsTo('start_quiz_picture_upload')).toEqual([]);
     expect(QuizPictures.description(CID, fresh)).toBeNull();
     expect(localStorage.getItem('gb-work-dropped')).not.toBeNull();
+  });
+
+  it('a list that cannot be read at first is read again, and the copy goes with the server’s words', async () => {
+    let n = 0;
+    session.fake.on('list_quiz_pictures', p =>
+      n++
+        ? { data: { pictures: [...rows.values()].filter(r => r.assessment_id === p.p_assessment_id) }, error: null }
+        : { data: null, error: { message: 'Failed to fetch' } },
+    );
+    QuizData.save(CID, AID, QuizPictures.copied(CID, SRC, quizWith(PIC)), [T1]);
+    await quiet();
+    expect(n).toBe(2);
+    expect(callsTo('start_quiz_picture_upload')[0]).toMatchObject({
+      p_description: 'The server’s words.',
+      p_mime: 'image/jpeg',
+    });
+    expect(localStorage.getItem('gb-work-dropped')).toBeNull();
+  });
+
+  it('a copy of a copy, made before the first copy’s details came, takes the source’s own', async () => {
+    const first = QuizPictures.copied(CID, SRC, quizWith(PIC));
+    const second = QuizPictures.copied(CID, AID, quizWith(first.questions[0].body.picture));
+    const twice = second.questions[0].body.picture;
+    QuizData.save(CID, U(34), second, [T1]);
+    await quiet();
+    expect(callsTo('start_quiz_picture_upload')).toEqual([
+      expect.objectContaining({ p_picture_id: twice, p_description: 'The server’s words.', p_mime: 'image/jpeg' }),
+    ]);
   });
 
   it('a source the server has no record of is never sent with made-up words', async () => {

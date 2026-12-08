@@ -35,9 +35,9 @@ const QuizPictureStore = (() => {
   const EXT = /** @type {Record<string, string>} */ ({ 'image/webp': 'webp', 'image/jpeg': 'jpg' });
   const TYPE = /** @type {Record<string, string>} */ ({ webp: 'image/webp', jpg: 'image/jpeg' });
 
-  /** Chosen on this page and not saved yet: pid → { blob, mime, description }; a copy's also { info, again }, what its
-   *  source is and how to read its bytes again. @type {Record<string, { blob: Promise<Blob | null>, mime: string,
-   *  description: string, info?: Promise<{ mime: string, description: string } | null>, again?: () => Promise<Blob | null> }>} */
+  /** Chosen on this page and not saved yet: pid → { blob, mime, description }; a copy's also { ready }, its source's
+   *  details and bytes once read. @type {Record<string, { blob: Promise<Blob | null>, mime: string,
+   *  description: string, ready?: Promise<{ info: { mime: string, description: string }, blob: Blob } | null> }>} */
   const held = {};
   /** pid → the address it is shown from on this page. @type {Record<string, Promise<string | null>>} */
   const shown = {};
@@ -237,14 +237,33 @@ const QuizPictureStore = (() => {
       if (typeof from !== 'string') return;
       if (!ids[from]) {
         const pid = (ids[from] = quizNewId());
-        const info = sourceOf(srcCid, srcAid, from);
-        const again = () => open(srcCid, from, srcAid);
-        held[pid] = { blob: info.then(i => (i ? again() : null)), mime: '', description: '', info, again };
-        info.then(i => void (i && held[pid] && Object.assign(held[pid], i)));
+        const ready = copyOf(srcCid, srcAid, from);
+        held[pid] = { blob: ready.then(r => r && r.blob), mime: '', description: '', ready };
+        ready.then(r => void (r && held[pid] && Object.assign(held[pid], r.info)));
       }
       q.body = Object.assign({}, q.body, { picture: ids[from] });
     });
     return payload;
+  }
+
+  /** How long a copy whose source cannot be read waits before its record and bytes are read again, each time. */
+  const AGAIN_MS = [10000, 60000];
+  /** @param {number} ms */
+  const later = ms => new Promise(go => setTimeout(go, ms));
+
+  /**
+   * A copied picture's source, its record and its bytes, read again twice (10 s and 60 s on) while either cannot be.
+   * @param {string} cid @param {string} aid @param {string} from
+   * @returns {Promise<{ info: { mime: string, description: string }, blob: Blob } | null>}
+   */
+  async function copyOf(cid, aid, from) {
+    for (const ms of [0, ...AGAIN_MS]) {
+      if (ms) await later(ms);
+      const info = await sourceOf(cid, aid, from);
+      const blob = info ? await open(cid, from, aid) : null;
+      if (info && blob) return { info, blob };
+    }
+    return null;
   }
 
   /**
@@ -253,7 +272,10 @@ const QuizPictureStore = (() => {
    * @param {string} cid @param {string} aid @param {string} pid @returns {Promise<{ mime: string, description: string } | null>}
    */
   async function sourceOf(cid, aid, pid) {
-    if (held[pid]) return held[pid].description ? { mime: held[pid].mime, description: held[pid].description } : null;
+    const h = held[pid];
+    // A copy of a copy whose details have not come yet waits for them.
+    if (h && h.ready) return h.ready.then(r => r && r.info);
+    if (h) return h.description ? { mime: h.mime, description: h.description } : null;
     if (live()) await read(cid, aid);
     const r = load(cid)[pid];
     return r && r.description && (EXT[r.mime] || !live()) ? { mime: r.mime, description: r.description } : null;
@@ -329,6 +351,7 @@ const QuizPictureStore = (() => {
     fromServer,
     forgetQueued,
     classes,
+    AGAIN_MS,
     hold,
     description,
     describe,

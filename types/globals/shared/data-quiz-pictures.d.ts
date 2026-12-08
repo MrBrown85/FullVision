@@ -18,6 +18,7 @@ interface Window {
     named(payload: any): string[];
     DESCRIPTION_MAX: number;
     AGAIN_MS: number[];
+    WAIT: { ms: number };
     BUCKET: string;
   };
   QuizPictureShrink?: any;

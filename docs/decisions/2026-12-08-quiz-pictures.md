@@ -30,7 +30,9 @@ Migration `migrations/2026120804_quiz_pictures.sql` (not applied).
    in the question, so changing it later is its own write (`set_quiz_picture_description`), sent after the quiz's save.
 6. **Sent as a handout file is.** Chosen, the picture is held on the page until the assessment is saved; then it waits
    in the photo queue on the device, `start_quiz_picture_upload` names its path once `save_quiz` has answered, the
-   file uploads, and `finish_quiz_picture_upload` marks it ready. Both are idempotent. Offline, each step waits.
+   file uploads, and `finish_quiz_picture_upload` marks it ready. Both are idempotent. Offline, each step waits; after
+   a reload, a start waits while the quiz's own save is still in the outbox, so "quiz not found" is final only once
+   that save has answered.
 7. **Where the student sees it.** Under the question's words, on the student page, in Preview as a Student, in the
    Quiz Creator's preview, on the card's By Question and as a small picture on Class Results, with View Full Size
    wherever it is not inside a row that is itself a button.
@@ -44,9 +46,11 @@ Migration `migrations/2026120804_quiz_pictures.sql` (not applied).
    already removed, so the queue never deletes a live file and never misses one.
 9. **Copied.** Copying a quiz copies each picture to a new id under the new quiz, so each class's quiz stands alone.
    Its Description and type are the source's own, read from the server's record first (the device copying it may
-   never have opened it); a source that cannot be read is read again twice, then let go on the sync dot.
+   never have opened it); a source whose record or bytes cannot be read is read again twice (10 and 60 seconds on),
+   then let go on the sync dot. A copy of a copy waits for the first copy's details.
 10. **What cannot be shown says so.** A picture that cannot be read (removed, never kept, offline for good) shows
-    "The picture can't be shown." in its place, with no View Full Size; a small one on Class Results is left out. A
+    "The picture can't be shown." in its place, with no View Full Size; a small one on Class Results is left out.
+    Asked again 30 seconds on, one that comes is drawn as the picture. A
     picture that could not be kept or sent (a copy whose source cannot be read, a start refused) is let go and the
     sync dot says a picture was dropped; nothing is sent with made-up words.
 

@@ -50,21 +50,11 @@
     return result;
   }
 
-  /** How long a copy whose source could not be read waits before it is read again, each time. */
-  const AGAIN_MS = [10000, 60000];
-  /** @param {number} ms */
-  const later = ms => new Promise(go => setTimeout(go, ms));
-
-  /** A held picture's bytes and what it is; a copy's source read again while it cannot be. @param {any} h */
+  /** A held picture's bytes and what it is (a copy's, once its source was read, again if need be). @param {any} h */
   async function readyToKeep(h) {
-    const info = h.info ? await h.info : { mime: h.mime, description: h.description };
-    let blob = info ? await h.blob : null;
-    for (const ms of h.again && info ? AGAIN_MS : []) {
-      if (blob) break;
-      await later(ms);
-      blob = await h.again();
-    }
-    return info && info.description && blob ? { info, blob } : null;
+    if (h.ready) return h.ready;
+    const blob = h.description ? await h.blob : null;
+    return blob ? { info: { mime: h.mime, description: h.description }, blob } : null;
   }
 
   /** A picture that could not be kept or sent is let go, and the sync dot says so (rule 5): the question names an id
@@ -106,6 +96,38 @@
 
   const GIVE_UP = /** @type {Record<string, true>} */ ({ 22023: true, P0002: true, 42501: true });
 
+  /** Whether the quiz's save is still on its way: this page's (saveQuiz's chain) or one waiting in the outbox.
+   *  @param {string} local the piece's id as kept @param {string} aid its server id */
+  function saveWaiting(local, aid) {
+    if (local in _quizChain || aid in _quizChain) return true;
+    const out = window.v2Queue;
+    const ids = [local, aid];
+    return (
+      !!out &&
+      out
+        .queued('save_quiz')
+        .some(
+          (/** @type {any} */ e) =>
+            ids.indexOf(_resolveKnownId('assessment', e.payload.p_assessment_id)) >= 0 ||
+            ids.indexOf(e.payload.p_assessment_id) >= 0,
+        )
+    );
+  }
+  /** @type {Record<string, boolean>} */
+  const later = {};
+  /** How long a start waiting on its quiz's save waits before it asks again. */
+  const WAIT = { ms: 3000 };
+  /** Started again in a few seconds, once (a page waiting on its quiz's save asks again until it has answered).
+   *  @param {string} cid @param {string} pid */
+  function startLater(cid, pid) {
+    if (later[pid]) return;
+    later[pid] = true;
+    setTimeout(() => {
+      delete later[pid];
+      start(cid, pid);
+    }, WAIT.ms);
+  }
+
   /**
    * start_quiz_picture_upload, keyed so a retry is the same start; then the waiting file takes the path it names and
    * goes up. Called again on the next load while it has not answered (offline, the quiz's save still on its way).
@@ -116,6 +138,9 @@
     const aid = r && _resolveKnownId('assessment', r.aid);
     if (!r || r.status !== 'waiting' || !_isUuid(aid)) return;
     if (!r.description) return void lost(cid, pid);
+    // The quiz is made by its save: while that save is on its way (this page's, or the outbox's after a reload), the
+    // start waits for it, so "quiz not found" is never read before the quiz could be there.
+    if (saveWaiting(r.aid, aid)) return void startLater(cid, pid);
     const res = await _callRpcWithAuthGuard(
       'start_quiz_picture_upload',
       {
@@ -131,7 +156,10 @@
     const err = res && res.error;
     // Refused (its shape, an id already removed, the quiz or class gone, not this teacher's) or no such function (the
     // undo's stop): never sent again; it is let go and the sync dot says so. Anything else (offline) waits.
-    if (err) return void (GIVE_UP[String(err.code || '')] || _isMissingRpcError(err) ? lost(cid, pid) : null);
+    const code = String((err && err.code) || '');
+    // "Quiz not found" while its save went out meanwhile is not final: asked again once that save has answered.
+    if (err && code === 'P0002' && saveWaiting(r.aid, aid)) return void startLater(cid, pid);
+    if (err) return void (GIVE_UP[code] || _isMissingRpcError(err) ? lost(cid, pid) : null);
     const row = _rpcObject(res.data) || {};
     const want = pathOf(cid, aid, pid, r.mime);
     if (row.status === 'ready') {
@@ -247,6 +275,6 @@
     commit,
     resume,
     named,
-    AGAIN_MS,
+    WAIT,
   });
 })();
