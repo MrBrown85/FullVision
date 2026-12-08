@@ -84,16 +84,7 @@
     if (typeof refreshStudentWork === 'function') refreshStudentWork(cid);
     var students = sortStudents(getStudents(cid), 'lastName');
     var scores = getScores(cid);
-    _refreshCardCounts(
-      cid,
-      byId,
-      students,
-      pageState.focusStudentId
-        ? [pageState.focusStudentId]
-        : students.map(function (st) {
-            return st.id;
-          }),
-    );
+    refreshCounts(byId, students);
     var focusSt = pageState.focusStudentId
       ? students.find(function (st) {
           return st.id === pageState.focusStudentId;
@@ -125,6 +116,24 @@
     });
     AssignToolbar.syncMore(_toolbarState(cid));
     return true;
+  }
+
+  /* The cards' header counts and the bar's To Grade as they are now: what opening or closing a card brings up to date,
+     and what grading inside a quiz's card moves (a Confirm, an Update, a Return or an Undo; teacher/quiz-card-grade.js). */
+  function refreshCounts(byId, students) {
+    var cid = pageState && pageState.activeCourse;
+    if (!cid || !COURSES[cid] || !document.querySelector('#main .assess-card')) return;
+    if (!byId) {
+      byId = {};
+      getAssessments(cid).forEach(function (a) {
+        byId[a.id] = a;
+      });
+    }
+    students = students || sortStudents(getStudents(cid), 'lastName');
+    var ids = students.map(function (st) {
+      return st.id;
+    });
+    _refreshCardCounts(cid, byId, students, pageState.focusStudentId ? [pageState.focusStudentId] : ids);
   }
 
   function toggleAssess(aid) {
@@ -220,6 +229,7 @@
     expandAllAssess: expandAllAssess,
     kbFocusCell: kbFocusCell,
     navigateKb: navigateKb,
+    refreshCounts: refreshCounts,
     setRubricView: setRubricView,
     toggleAssess: toggleAssess,
   };
