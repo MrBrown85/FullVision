@@ -38,8 +38,17 @@ Migration `migrations/2026120804_quiz_pictures.sql` (not applied).
    question deleted) is removed when the save commits; a removed quiz, assessment or class (the 30-day purge, as
    handouts) takes its pictures. Each file is deleted by the removal queue (`submission_file_removal`), as a removed
    handout's pages are. A picture uploaded and never saved to a question (the form was cancelled) is swept the next
-   time a picture is added to that quiz, once a day old; there is no nightly sweep for it.
+   time a picture is added to that quiz, once a day old; there is no nightly sweep for it yet (a follow-up). A
+   picture's id is made on the device, so it can come back after its picture was removed (a save made before the
+   removal landing after it): the database never makes a picture again at a name whose file is queued for removal or
+   already removed, so the queue never deletes a live file and never misses one.
 9. **Copied.** Copying a quiz copies each picture to a new id under the new quiz, so each class's quiz stands alone.
+   Its Description and type are the source's own, read from the server's record first (the device copying it may
+   never have opened it); a source that cannot be read is read again twice, then let go on the sync dot.
+10. **What cannot be shown says so.** A picture that cannot be read (removed, never kept, offline for good) shows
+    "The picture can't be shown." in its place, with no View Full Size; a small one on Class Results is left out. A
+    picture that could not be kept or sent (a copy whose source cannot be read, a start refused) is let go and the
+    sync dot says a picture was dropped; nothing is sent with made-up words.
 
 ## What it does not change
 

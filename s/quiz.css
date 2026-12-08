@@ -972,3 +972,15 @@
   object-fit: cover;
   border-radius: 0;
 }
+/* While its picture is on its way, View Full Size waits; one that cannot be shown says so in words. */
+.sp-quiz-pic[aria-busy='true'] .sp-quiz-pic-zoom {
+  display: none;
+}
+.sp-quiz-pic.is-none {
+  min-height: 0;
+  padding: 12px;
+}
+.sp-quiz-pic-none {
+  margin: 0;
+  color: var(--text, #1d1d1f);
+}

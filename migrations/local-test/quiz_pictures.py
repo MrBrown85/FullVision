@@ -14,7 +14,8 @@ by its undo first.
              the same key answers the first reply, the same id again answers the row as it is; refusals (no sign-in,
              another teacher, a piece with no quiz, another quiz's id, a bad id, description, type or size); finish
              before the upload (missing), of a file of another type or size (bad), and ready with the stored size;
-             gone for an unknown picture or another teacher's; the 100 limit; the sweep (an upload past two hours, a
+             gone for an unknown picture or another teacher's; an id whose file is queued for removal, or already
+             removed, refused at either name; the 100 limit; the sweep (an upload past two hours, a
              ready picture no question names a day on; one a question names, an archived one names, or a day not
              yet passed stays).
   storage    the bucket's settings; a teacher writes exactly the one name while it uploads and within two hours, and
@@ -29,6 +30,7 @@ by its undo first.
   lifecycle  a question's picture taken off, the question deleted, a picture moved between questions in one save, two
              questions sharing one, an archived question keeping it, the quiz removed, the piece deleted, the class
              purged: each picture that goes queues its file once (bucket quiz-pictures, its path), and none that stays;
+             a removed picture named again by a later save is never made again at its name;
              the removal worker's two functions see it; a picture row deleted by hand queues it too.
   race       start against save_quiz, against removing the quiz, finish against confirm_quiz, the description against
              save_quiz, each in both orders while another session holds the class's lock: all save (a start after the
@@ -185,6 +187,18 @@ def scen_teacher():
     ok('teacher: start refuses a piece with no quiz', err(lambda: start(w, w.plain)) == 'P0002')
     ok('teacher: start refuses another quiz\'s picture id', err(lambda: start(w, w.a, pid)) == 'P0002')
     ok('teacher: start of 2 MB exactly is taken', start(w, a, size=MAX)['bytes'] == MAX)
+    # An id made on the device can come back after its picture was removed: never at a name in the removal queue.
+    gone = start(w, a); gpid = gone['id']
+    d.run('delete from quiz_picture where id = :p', p=gpid)
+    ok('teacher: a removed picture\'s file is queued', queued(d, gone['path']) == [(gone['path'], 'quiz_picture_removed')], queued(d))
+    ok('teacher: the same id again while its file is queued is refused, and the queue is as it was',
+       err(lambda: start(w, a, gpid)) == '22023' and not d.one('select count(*) from quiz_picture where id = :p', p=gpid)
+       and queued(d, gone['path']) == [(gone['path'], 'quiz_picture_removed')])
+    ok('teacher: nor as a JPEG at the other name', err(lambda: start(w, a, gpid, mime='image/jpeg')) == '22023')
+    d.run("update submission_file_removal set removed_at = now(), done = true where bucket = 'quiz-pictures' and path = :n", n=gone['path'])
+    ok('teacher: nor once its file is gone (the row done): a new removal would never be queued',
+       err(lambda: start(w, a, gpid)) == '22023' and not d.one('select count(*) from quiz_picture where id = :p', p=gpid))
+    ok('teacher: a fresh id is still taken', start(w, a)['status'] == 'uploading')
     # finish
     f = fin(w, pid)
     ok('teacher: finish before the upload: still uploading, missing', f['status'] == 'uploading' and f.get('missing') is True, f)
@@ -359,6 +373,13 @@ def scen_lifecycle():
     p = as_payload(d, a); p['questions'] = p['questions'][:2]; save(d, a, p)
     ok('lifecycle: an unanswered question deleted: its picture goes', queued(d, p2['path']) == [(p2['path'], 'quiz_picture_removed')]
        and d.one('select count(*) from quiz_picture where id = :p', p=p2['id']) == 0)
+    # The id comes back (a save made before the removal lands after it): the question names it, but no file can be
+    # made at that name again, so the queued file is never a live one; the student sees nothing.
+    name(d, a, [p2['id'], p3['id']])
+    ok('lifecycle: a removed picture named again: its start is refused and its queued file stays queued once',
+       err(lambda: start(w, a, p2['id'])) == '22023' and queued(d, p2['path']) == [(p2['path'], 'quiz_picture_removed')]
+       and SP(w, p2['id'], a=a) == {'ok': False, 'error': 'not_found'}, SP(w, p2['id'], a=a))
+    name(d, a, [None, p3['id']])
     name(d, a, [p4['id'], p3['id']])
     Q(w, e=w.eli, a=a); SV(w, w.q2[0], [w.qs2[0]['choices'][0]['id']], e=w.eli, a=a)
     p = as_payload(d, a); p['questions'] = p['questions'][1:]; save(d, a, p)

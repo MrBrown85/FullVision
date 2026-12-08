@@ -5,8 +5,23 @@
 (() => {
   'use strict';
 
-  const { BUCKET, KEY, QUIET, PATH, EXT, TYPE, held, load, keep, change, pathOf, live, fromServer, forgetQueued } =
-    QuizPictureStore;
+  const {
+    BUCKET,
+    KEY,
+    QUIET,
+    PATH,
+    EXT,
+    TYPE,
+    held,
+    load,
+    keep,
+    change,
+    pathOf,
+    live,
+    fromServer,
+    forgetQueued,
+    classes,
+  } = QuizPictureStore;
 
   /* ── Saving ──────────────────────────────────────────────────────────── */
 
@@ -35,23 +50,49 @@
     return result;
   }
 
+  /** How long a copy whose source could not be read waits before it is read again, each time. */
+  const AGAIN_MS = [10000, 60000];
+  /** @param {number} ms */
+  const later = ms => new Promise(go => setTimeout(go, ms));
+
+  /** A held picture's bytes and what it is; a copy's source read again while it cannot be. @param {any} h */
+  async function readyToKeep(h) {
+    const info = h.info ? await h.info : { mime: h.mime, description: h.description };
+    let blob = info ? await h.blob : null;
+    for (const ms of h.again && info ? AGAIN_MS : []) {
+      if (blob) break;
+      await later(ms);
+      blob = await h.again();
+    }
+    return info && info.description && blob ? { info, blob } : null;
+  }
+
+  /** A picture that could not be kept or sent is let go, and the sync dot says so (rule 5): the question names an id
+   *  with nothing behind it, which every view shows as "The picture can't be shown." @param {string} cid @param {string} pid */
+  function lost(cid, pid) {
+    delete held[pid];
+    giveUp(cid, pid);
+    _workNoteDropped();
+  }
+
   /** A held picture into the photo queue (both modes) and its record; signed in, its start once the save answered. @param {string} cid @param {string} aid @param {string} pid */
   async function keepHeld(cid, aid, pid) {
     const h = held[pid];
-    const blob = h ? await h.blob : null;
-    if (!h || !blob) return;
+    const got = h ? await readyToKeep(h) : null;
+    if (!got) return void (h && lost(cid, pid));
+    const { info, blob } = got;
     const q = /** @type {any} */ (live() ? _wireWorkQueue() : window.PhotoQueue);
     const res = q
-      ? await q.addHandout({ course: cid, assessment: aid, resource: pid }, [{ blob, mime: h.mime }])
+      ? await q.addHandout({ course: cid, assessment: aid, resource: pid }, [{ blob, mime: info.mime }])
       : null;
     if (!res || !res.ok) return; // kept on this page only; the editor still shows it
     const all = load(cid);
     all[pid] = {
       id: pid,
       aid: aid,
-      description: h.description,
+      description: info.description,
       sent: null,
-      mime: h.mime,
+      mime: info.mime,
       bytes: blob.size,
       status: live() ? 'waiting' : 'ready',
       file: 'photo-queue:' + res.ids[0],
@@ -63,6 +104,8 @@
     if (live()) Promise.resolve(_quizChain[aid]).then(() => start(cid, pid));
   }
 
+  const GIVE_UP = /** @type {Record<string, true>} */ ({ 22023: true, P0002: true, 42501: true });
+
   /**
    * start_quiz_picture_upload, keyed so a retry is the same start; then the waiting file takes the path it names and
    * goes up. Called again on the next load while it has not answered (offline, the quiz's save still on its way).
@@ -72,12 +115,13 @@
     const r = load(cid)[pid];
     const aid = r && _resolveKnownId('assessment', r.aid);
     if (!r || r.status !== 'waiting' || !_isUuid(aid)) return;
+    if (!r.description) return void lost(cid, pid);
     const res = await _callRpcWithAuthGuard(
       'start_quiz_picture_upload',
       {
         p_assessment_id: aid,
         p_picture_id: pid,
-        p_description: r.description || 'Picture',
+        p_description: r.description,
         p_mime: r.mime,
         p_bytes: r.bytes,
         p_idempotency_key: r.key,
@@ -85,8 +129,9 @@
       QUIET,
     );
     const err = res && res.error;
-    // A refusal of its shape (22023): never sent again. Anything else waits for the next try.
-    if (err) return void (String(err.code || '') === '22023' ? giveUp(cid, pid) : null);
+    // Refused (its shape, an id already removed, the quiz or class gone, not this teacher's) or no such function (the
+    // undo's stop): never sent again; it is let go and the sync dot says so. Anything else (offline) waits.
+    if (err) return void (GIVE_UP[String(err.code || '')] || _isMissingRpcError(err) ? lost(cid, pid) : null);
     const row = _rpcObject(res.data) || {};
     const want = pathOf(cid, aid, pid, r.mime);
     if (row.status === 'ready') {
@@ -94,11 +139,11 @@
       return void forgetQueued(r);
     }
     const q = /** @type {any} */ (_wireWorkQueue());
-    if (row.path !== want || !q || (r.qids || []).length !== 1) return void giveUp(cid, pid);
+    if (row.path !== want || !q || (r.qids || []).length !== 1) return void lost(cid, pid);
     await q.ready();
     if (aid !== r.aid) await q.rekey(r.aid, aid);
     const placed = await q.placeHandout({ [/** @type {string[]} */ (r.qids)[0]]: want });
-    if (!placed || !placed.ok) return void giveUp(cid, pid);
+    if (!placed || !placed.ok) return void lost(cid, pid);
     change(cid, pid, x => Object.assign(x, { aid: aid, status: 'uploading', path: want, sent: x.description }));
     q.send();
   }
@@ -175,23 +220,22 @@
       );
       return { error: { message: 'missing_pages', status: 503 } };
     }
-    // Another type or size (it cannot be sent again: no file is ever replaced), or the picture is gone.
+    // Another type or size (it cannot be sent again: no file is ever replaced; the sync dot says so), or the picture
+    // is gone (taken off its question, or its quiz or class deleted).
     change(cid, pid, () => null);
+    if (row.bad === true) _workNoteDropped();
     return { error: null };
   }
 
   /** On load, signed in: each picture saved here whose start had not answered starts. */
   function resume() {
     if (!live()) return;
-    Object.keys(localStorage)
-      .filter(k => k.indexOf(KEY) === 0)
-      .forEach(k => {
-        const cid = k.slice(KEY.length);
-        const all = load(cid);
-        Object.keys(all).forEach(pid => {
-          if (all[pid].status === 'waiting') start(cid, pid);
-        });
+    classes().forEach(cid => {
+      const all = load(cid);
+      Object.keys(all).forEach(pid => {
+        if (all[pid].status === 'waiting') start(cid, pid);
       });
+    });
   }
   window.addEventListener('load', () => setTimeout(() => Promise.resolve(_signInWait).then(resume), 0));
   window.addEventListener('online', resume);
@@ -203,5 +247,6 @@
     commit,
     resume,
     named,
+    AGAIN_MS,
   });
 })();

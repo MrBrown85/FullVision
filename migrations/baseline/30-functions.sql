@@ -14399,6 +14399,14 @@ begin
         raise exception 'picture not found' using errcode = 'P0002';
     end if;
     if not found then
+        -- A picture's id is made on the teacher's device, so it can come back: never at a name whose file was removed
+        -- or is queued to be (the queue would delete the live file, or, done, never queue it again).
+        if exists (select 1 from submission_file_removal r
+                    where r.bucket = _quiz_picture_bucket()
+                      and r.path = any (array[_quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/webp'),
+                                              _quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/jpeg')])) then
+            raise exception 'this picture was removed: choose it again' using errcode = '22023';
+        end if;
         if (select count(*) from quiz_picture p where p.assessment_id = p_assessment_id) >= 100 then
             raise exception 'a quiz can hold 100 pictures at most' using errcode = '22023';
         end if;

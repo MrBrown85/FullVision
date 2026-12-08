@@ -17,6 +17,7 @@ interface Window {
     resume(): void;
     named(payload: any): string[];
     DESCRIPTION_MAX: number;
+    AGAIN_MS: number[];
     BUCKET: string;
   };
   QuizPictureShrink?: any;

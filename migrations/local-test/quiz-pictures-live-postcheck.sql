@@ -30,7 +30,7 @@ select check_name, case when good then 'ok' else 'NOT OK' end as result
     ('fv_private.quiz_picture_read_allowed(text) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('fv_private.quiz_picture_read_allowed(text)'))) = 'dc57584437c2c38897154b93d8dc7db4'),
     ('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid) is as the file leaves it',
-     md5(pg_get_functiondef(to_regprocedure('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)'))) = '23aa6f7bb4bd60ec94f7acf38578c996'),
+     md5(pg_get_functiondef(to_regprocedure('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)'))) = '40c40a958de8826cbc3d1d2e4a245eff'),
     ('public.finish_quiz_picture_upload(uuid,uuid) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('public.finish_quiz_picture_upload(uuid,uuid)'))) = '9ed0f4d2dff942ce43e4b84e3b6060e9'),
     ('public.set_quiz_picture_description(uuid,text,uuid) is as the file leaves it',

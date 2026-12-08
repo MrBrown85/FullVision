@@ -17,10 +17,15 @@ for the new bucket) and must be deployed before the switch turns on.
 - **Kept and sent** (`shared/data-quiz-pictures.js`, `shared/data-quiz-pictures-send.js`): held on the page until the
   assessment is saved, then in the photo queue, started once `save_quiz` has answered, uploaded to its one name and
   finished, as a handout file is; a Description changed later goes through the outbox. Copying a quiz copies its
-  pictures under new ids. A class deleted on this device forgets what it kept.
+  pictures under new ids, with the source's own Description and type read from the server first; a source that cannot
+  be read, or a start refused, is let go with the sync dot saying so. A class deleted on this device forgets what it
+  kept.
+- **Follow-up**: a nightly sweep of pictures uploaded and never saved to a question (today each start sweeps its own
+  quiz); it needs a patch to `photo_lifecycle_nightly`.
 - **The student page** (`s/quiz-picture.js`): the picture under the question's words, its Description as alt text;
   View Full Size opens it alone over the page with Close, and Escape, Close or a press outside close it. The same when
-  the quiz comes back, and in Preview as Student. Checked at each Text Size in the page's font and a wide one, at 390
+  the quiz comes back, and in Preview as Student. One that cannot be shown says "The picture can't be shown." in its
+  place, with no View Full Size. Checked at each Text Size in the page's font and a wide one, at 390
   and 246 px, in WebKit.
 - **The card and Class Results**: By Question shows the open question's picture with View Full Size; Class Results
   shows a small picture in the question's row, and the row's name says it has one.

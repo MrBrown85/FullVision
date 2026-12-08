@@ -31,6 +31,9 @@ window.StudentQuizPicture = (function () {
   const known = {};
   /** @type {Record<string, Promise<void> | undefined>} */
   const asking = {};
+  /** pid → when it last could not be shown: asked again on a drawing 30 s later. @type {Record<string, number>} */
+  const failed = {};
+  const NONE = "The picture can't be shown.";
   /** @type {((pid: string, aid: string, cid: string) => Promise<{ url: string, description: string } | null>) | null} */
   let source = null;
   /** @type {HTMLElement | null} */
@@ -48,10 +51,10 @@ window.StudentQuizPicture = (function () {
     source = fn;
   }
 
-  /** Every <img> naming the picture, filled. @param {string} pid */
+  /** Every <img> naming the picture, filled; one that cannot be shown says so in words. @param {string} pid */
   function fill(pid) {
     const k = known[pid];
-    if (!k) return;
+    if (!k) return failed[pid] ? cannot(pid) : undefined;
     document.querySelectorAll('img[data-pic-img="' + pid + '"]').forEach(el => {
       const img = /** @type {HTMLImageElement} */ (el);
       if (img.getAttribute('src') !== k.url) img.src = k.url;
@@ -61,15 +64,38 @@ window.StudentQuizPicture = (function () {
     });
   }
 
-  /** Asked once a page; a failed ask is asked again on the next drawing. @param {string} pid @param {string} aid @param {string} cid */
+  /** The picture cannot be shown: its box says so in words, with no View Full Size; a small one goes. @param {string} pid */
+  function cannot(pid) {
+    document.querySelectorAll('img[data-pic-img="' + pid + '"]').forEach(img => {
+      const small = /** @type {HTMLElement | null} */ (img.closest('.sp-quiz-pic-thumb'));
+      if (small) {
+        small.hidden = true;
+        return;
+      }
+      const box = img.closest('.sp-quiz-pic');
+      if (!box) return;
+      const words = document.createElement('p');
+      words.className = 'sp-quiz-pic-none';
+      words.textContent = NONE;
+      box.replaceChildren(words);
+      box.classList.add('is-none');
+      box.removeAttribute('aria-busy');
+    });
+  }
+
+  /** Asked once a page; one that could not be shown is asked again on a drawing 30 s later. @param {string} pid
+   * @param {string} aid @param {string} cid */
   function ask(pid, aid, cid) {
-    if (known[pid] || asking[pid] || !source) return;
+    if (known[pid] || asking[pid] || !source || Date.now() - (failed[pid] || 0) < 30000) return;
     asking[pid] = Promise.resolve(source(pid, aid, cid))
+      .then(null, () => null)
       .then(got => {
-        if (got && got.url) known[pid] = { url: got.url, description: String(got.description || '') };
+        if (got && got.url) {
+          known[pid] = { url: got.url, description: String(got.description || '') };
+          delete failed[pid];
+        } else failed[pid] = Date.now();
         fill(pid);
       })
-      .then(null, () => {})
       .then(() => {
         delete asking[pid];
       });
@@ -86,6 +112,8 @@ window.StudentQuizPicture = (function () {
     const o = opts || {};
     const k = known[pid];
     ask(pid, o.aid || '', o.cid || '');
+    if (!k && failed[pid])
+      return `<figure class="sp-quiz-pic is-none" data-pic="${pid}"><p class="sp-quiz-pic-none">${NONE}</p></figure>`;
     const alt = o.alt != null ? o.alt : k ? k.description : '';
     const img =
       `<img class="sp-quiz-pic-img" data-pic-img="${pid}" alt="${esc(alt)}"` +
@@ -114,6 +142,7 @@ window.StudentQuizPicture = (function () {
     const o = opts || {};
     const k = known[pid];
     ask(pid, o.aid || '', o.cid || '');
+    if (!k && failed[pid]) return '';
     return (
       `<span class="sp-quiz-pic-thumb"><img class="sp-quiz-pic-img" data-pic-img="${pid}" data-pic-alt="1" alt=""` +
       (k ? ` src="${esc(k.url)}"` : '') +
@@ -239,5 +268,21 @@ window.StudentQuizPicture = (function () {
       .then(null, () => null);
   }
 
-  return { ICONS, from, setSource, figure, thumb, under, ask, fill, close, known, SAMPLE, demo, fromRoute };
+  return {
+    ICONS,
+    NONE,
+    failed,
+    from,
+    setSource,
+    figure,
+    thumb,
+    under,
+    ask,
+    fill,
+    close,
+    known,
+    SAMPLE,
+    demo,
+    fromRoute,
+  };
 })();

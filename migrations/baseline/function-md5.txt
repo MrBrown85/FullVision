@@ -385,7 +385,7 @@ public.soft_delete_teacher() 3ce9c3af43008efdd003f65c8b5bd8c5 481
 public.start_handout_file(p_assessment_id uuid, p_title text, p_kind text, p_bytes bigint, p_idempotency_key uuid) cfe44806c71f0927070a4299bef64dd6 2447
 public.start_handout_original(p_resource_id uuid, p_bytes bigint, p_idempotency_key uuid) 72fe4a680ef117111f471d6553ae89ad 1855
 public.start_handout_upload(p_assessment_id uuid, p_title text, p_page_count integer, p_idempotency_key uuid) ac3c7d7c3a3f8d30eec287fed2c510ec 2228
-public.start_quiz_picture_upload(p_assessment_id uuid, p_picture_id uuid, p_description text, p_mime text, p_bytes integer, p_idempotency_key uuid) 23aa6f7bb4bd60ec94f7acf38578c996 2859
+public.start_quiz_picture_upload(p_assessment_id uuid, p_picture_id uuid, p_description text, p_mime text, p_bytes integer, p_idempotency_key uuid) 40c40a958de8826cbc3d1d2e4a245eff 3559
 public.start_work_upload(p_assessment_id uuid, p_enrollment_id uuid, p_pages jsonb, p_mode text, p_idempotency_key uuid) 538ffab506d6c20344c07662837fe714 4421
 public.submit_support_report(p_page text, p_message text, p_browser text, p_app_version text, p_idempotency_key uuid) 51db493c342b4242defe092601c43a4a 1514
 public.toggle_report_block(p_course_id uuid, p_block_key text, p_enabled boolean) 3bc4a853c8039ee2ccdad330ba528f18 747

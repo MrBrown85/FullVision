@@ -2,6 +2,8 @@
 interface Window {
   StudentQuizPicture: {
     ICONS: { zoom: string; close: string; picture: string };
+    NONE: string;
+    failed: Record<string, number>;
     from(raw: any): string | null;
     setSource(fn: ((pid: string, aid: string, cid: string) => Promise<{ url: string; description: string } | null>) | null): void;
     figure(pid: string | null, opts?: { aid?: string; cid?: string; alt?: string; zoom?: boolean; small?: boolean }): string;

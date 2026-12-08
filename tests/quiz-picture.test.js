@@ -11,11 +11,16 @@
  * - shared/data-quiz-pictures*.js, signed in: held until the save, then kept in the photo queue; started once the
  *   save has answered, with the Description; uploaded to its one name in quiz-pictures with its type, never over a
  *   file; finished under the batch's key; a Description changed later through the outbox; the server's list read in;
- *   a start refused for its shape given up; a copy's pictures under new ids. Demo Mode keeps them and sends nothing.
+ *   a start refused (its shape, an id already removed, the quiz gone, another teacher's, no such function) let go
+ *   once with the sync dot saying so, and one with no answer tried again; a copy's pictures under new ids, their
+ *   Description and type read from the server's record even when this device never opened them, and a source that
+ *   cannot be read tried again, then let go on the sync dot, never sent with made-up words. Demo Mode keeps them and
+ *   sends nothing. A picture that cannot be shown says so in words.
  * - s/quiz-picture.js and the student's model and view: the picture from a reply, under the question's words, its
  *   Description as alt text through esc, and Demo Mode's sample.
  */
 import './setup.js';
+import { parseHTML } from 'linkedom';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -187,6 +192,29 @@ describe('the student’s picture', () => {
     delete StudentQuizPicture.known[pic];
   });
 
+  it('one that cannot be shown says so in words, with no View Full Size, and is not busy', async () => {
+    const lost = '66666666-6666-4666-8666-666666666666';
+    StudentQuizPicture.setSource(async () => null);
+    const was = globalThis.document;
+    globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
+    document.body.innerHTML = StudentQuizPicture.figure(lost) + '<span>' + StudentQuizPicture.thumb(lost) + '</span>';
+    expect(document.querySelector('.sp-quiz-pic').getAttribute('aria-busy')).toBe('true');
+    await settle();
+    await settle();
+    const box = document.querySelector('.sp-quiz-pic');
+    expect(box.textContent).toBe("The picture can't be shown.");
+    expect(box.hasAttribute('aria-busy')).toBe(false);
+    expect(box.querySelector('[data-pic-zoom], img')).toBeNull();
+    expect(document.querySelector('.sp-quiz-pic-thumb').hidden).toBe(true);
+    // Drawn again: the words at once, and no small picture.
+    expect(StudentQuizPicture.figure(lost)).toContain("The picture can't be shown.");
+    expect(StudentQuizPicture.figure(lost)).not.toContain('View Full Size');
+    expect(StudentQuizPicture.thumb(lost)).toBe('');
+    StudentQuizPicture.setSource(null);
+    delete StudentQuizPicture.failed[lost];
+    globalThis.document = was;
+  });
+
   it('Demo Mode answers the route with the sample only', () => {
     expect(StudentQuizPicture.demo({ picture_id: pic })).toMatchObject({
       ok: true,
@@ -271,6 +299,7 @@ describe('signed in: kept and sent', () => {
   let uploads;
   let rows;
   let fetchWas;
+  let startRow;
   const callsTo = name => session.fake.calls.filter(c => c.name === name).map(c => c.params);
   async function quiet() {
     for (let i = 0; i < 8; i++) {
@@ -303,7 +332,7 @@ describe('signed in: kept and sent', () => {
       data: { quiz: { updated_at: '2026-12-08T18:00:00Z' }, questions: [] },
       error: null,
     }));
-    session.fake.on('start_quiz_picture_upload', p => {
+    startRow = p => {
       const ext = p.p_mime === 'image/webp' ? 'webp' : 'jpg';
       const row = rows.get(p.p_picture_id) || {
         id: p.p_picture_id,
@@ -316,7 +345,8 @@ describe('signed in: kept and sent', () => {
       };
       rows.set(row.id, row);
       return { data: { ...row, bucket: 'quiz-pictures' }, error: null };
-    });
+    };
+    session.fake.on('start_quiz_picture_upload', startRow);
     session.fake.on('finish_quiz_picture_upload', p => {
       const row = rows.get(p.p_picture_id);
       if (!row) return { data: { id: p.p_picture_id, status: 'gone' }, error: null };
@@ -424,14 +454,43 @@ describe('signed in: kept and sent', () => {
     expect(callsTo('start_quiz_picture_upload')).toHaveLength(1);
   });
 
-  it('a start refused for its shape is given up: nothing uploads and its waiting file goes', async () => {
-    session.fake.on('start_quiz_picture_upload', () => ({ data: null, error: { code: '22023', message: 'too big' } }));
+  it.each([
+    ['its shape, or an id already removed (22023)', { code: '22023', message: 'this picture was removed' }],
+    ['the quiz or class gone (P0002)', { code: 'P0002', message: 'quiz not found' }],
+    ['not this teacher’s (42501)', { code: '42501', message: 'permission denied' }],
+    ['no such function (the undo’s stop)', { code: 'PGRST202', message: 'Could not find the function' }],
+  ])(
+    'a start refused for %s is let go once: nothing uploads, its waiting file goes, the sync dot says so',
+    async (_, e) => {
+      session.fake.on('start_quiz_picture_upload', () => ({ data: null, error: e }));
+      const pid = QuizPictures.hold(new Blob(['x'], { type: 'image/webp' }), 'image/webp');
+      QuizPictures.describe(CID, pid, 'A graph.');
+      QuizData.save(CID, AID, quizWith(pid), [T1]);
+      await quiet();
+      expect(uploads).toEqual([]);
+      expect(store.count()).toBe(0);
+      expect(QuizPictures.description(CID, pid)).toBeNull();
+      expect(localStorage.getItem('gb-work-dropped')).not.toBeNull();
+      // Not asked again on the next load.
+      QuizPictures.resume();
+      await quiet();
+      expect(callsTo('start_quiz_picture_upload')).toHaveLength(1);
+    },
+  );
+
+  it('a start with no answer (offline) waits and goes on the next try', async () => {
+    let n = 0;
+    const real = p => (n++ ? null : { data: null, error: { message: 'Failed to fetch' } });
+    session.fake.on('start_quiz_picture_upload', p => real(p) || startRow(p));
     const pid = QuizPictures.hold(new Blob(['x'], { type: 'image/webp' }), 'image/webp');
+    QuizPictures.describe(CID, pid, 'A graph.');
     QuizData.save(CID, AID, quizWith(pid), [T1]);
     await quiet();
     expect(uploads).toEqual([]);
-    expect(store.count()).toBe(0);
-    expect(QuizPictures.description(CID, pid)).toBeNull();
+    QuizPictures.resume();
+    await quiet();
+    expect(uploads.map(u => u.path)).toEqual([`${CID}/${AID}/${pid}.webp`]);
+    expect(localStorage.getItem('gb-work-dropped')).toBeNull();
   });
 
   it('a path not this class’s, quiz’s and picture’s is never uploaded to', async () => {
@@ -468,6 +527,7 @@ describe('signed in: kept and sent', () => {
     const fresh = copy.questions[0].body.picture;
     expect(fresh).toMatch(V4);
     expect(fresh).not.toBe(pid);
+    await settle();
     expect(QuizPictures.description(CID, fresh)).toBe('A graph.');
     const other = U(32);
     QuizData.save(CID, other, copy, [T1]);
@@ -475,6 +535,159 @@ describe('signed in: kept and sent', () => {
     const starts = callsTo('start_quiz_picture_upload');
     expect(starts.map(s => [s.p_assessment_id, s.p_picture_id])).toEqual([[other, fresh]]);
     expect(uploads.map(u => u.path)).toEqual([`${CID}/${other}/${fresh}.webp`]);
+  });
+});
+
+describe('signed in: a copy of a quiz this device never opened', () => {
+  let session;
+  let teacher;
+  let rows;
+  let fetchWas;
+  const SRC = U(33);
+  const PIC = '55555555-5555-4555-8555-555555555555';
+  const callsTo = name => session.fake.calls.filter(c => c.name === name).map(c => c.params);
+  async function quiet() {
+    for (let i = 0; i < 8; i++) {
+      await window.v2Queue.flush();
+      await settle();
+      await window.PhotoQueue.send();
+      await settle();
+    }
+  }
+  beforeEach(async () => {
+    localStorage.clear();
+    _quizProbe = {};
+    _quizHeld = {};
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    teacher = _teacherId;
+    _teacherId = 'teacher-a';
+    window.isDemoMode = () => false;
+    session = signIn();
+    seed();
+    serverSaysStudentPageOn(CID, true);
+    localStorage.setItem('fv-build-quizzes', '1');
+    window.v2Queue.clear();
+    rows = new Map([
+      [
+        PIC,
+        {
+          id: PIC,
+          assessment_id: SRC,
+          description: 'The server’s words.',
+          mime: 'image/jpeg',
+          bytes: 9,
+          status: 'ready',
+          path: `${CID}/${SRC}/${PIC}.jpg`,
+        },
+      ],
+    ]);
+    session.fake.on('list_quiz', () => ({ data: null, error: { code: 'P0002', message: 'not found' } }));
+    session.fake.on('save_quiz', () => ({
+      data: { quiz: { updated_at: '2026-12-08T18:00:00Z' }, questions: [] },
+      error: null,
+    }));
+    session.fake.on('list_quiz_pictures', p => ({
+      data: { pictures: [...rows.values()].filter(r => r.assessment_id === p.p_assessment_id) },
+      error: null,
+    }));
+    session.fake.on('start_quiz_picture_upload', p => ({
+      data: {
+        id: p.p_picture_id,
+        assessment_id: p.p_assessment_id,
+        description: p.p_description,
+        mime: p.p_mime,
+        bytes: p.p_bytes,
+        status: 'uploading',
+        path: `${CID}/${p.p_assessment_id}/${p.p_picture_id}.${p.p_mime === 'image/jpeg' ? 'jpg' : 'webp'}`,
+      },
+      error: null,
+    }));
+    session.fake.storage = {
+      from: () => ({
+        upload: async path => ({ data: { path }, error: null }),
+        createSignedUrl: async path => ({ data: { signedUrl: 'https://x.supabase.co/' + path }, error: null }),
+      }),
+    };
+    fetchWas = globalThis.fetch;
+    globalThis.fetch = vi.fn(async () => ({ ok: true, blob: async () => new Blob(['jpeg bytes']) }));
+    runInThisContext(queueSource, { filename: 'shared/photo-queue.js' });
+    window.PhotoQueue.configure({ store: memoryStore() });
+    _workQueueWired = false;
+    await probeQuizzes(CID);
+    QuizPictures.AGAIN_MS.splice(0, QuizPictures.AGAIN_MS.length, 0, 0);
+  });
+  afterEach(() => {
+    QuizPictures.AGAIN_MS.splice(0, QuizPictures.AGAIN_MS.length, 10000, 60000);
+    window.v2Queue.clear();
+    window.PhotoQueue.release();
+    serverSaysStudentPageOn(CID, false);
+    session.signOut();
+    _teacherId = teacher;
+    globalThis.fetch = fetchWas;
+    clearClass(CID);
+    localStorage.clear();
+  });
+
+  it('takes the source’s Description and type from the server’s record, read first, never made up', async () => {
+    expect(localStorage.getItem('gb-quiz-pictures-' + CID)).toBeNull(); // never opened here (or signed out since)
+    const copy = QuizPictures.copied(CID, SRC, quizWith(PIC));
+    const fresh = copy.questions[0].body.picture;
+    QuizData.save(CID, AID, copy, [T1]);
+    await quiet();
+    expect(callsTo('list_quiz_pictures')).toEqual([{ p_assessment_id: SRC }]);
+    expect(callsTo('start_quiz_picture_upload')).toEqual([
+      expect.objectContaining({
+        p_picture_id: fresh,
+        p_description: 'The server’s words.',
+        p_mime: 'image/jpeg',
+        p_bytes: 10,
+      }),
+    ]);
+  });
+
+  it('a kept copy of the source older than the server’s is read again first', async () => {
+    localStorage.setItem(
+      'gb-quiz-pictures-' + CID,
+      JSON.stringify({
+        [PIC]: {
+          id: PIC,
+          aid: SRC,
+          description: 'Old words.',
+          sent: 'Old words.',
+          mime: 'image/webp',
+          bytes: 9,
+          status: 'ready',
+          file: `${CID}/${SRC}/${PIC}.webp`,
+          path: `${CID}/${SRC}/${PIC}.webp`,
+        },
+      }),
+    );
+    QuizData.save(CID, AID, QuizPictures.copied(CID, SRC, quizWith(PIC)), [T1]);
+    await quiet();
+    expect(callsTo('start_quiz_picture_upload')[0]).toMatchObject({
+      p_description: 'The server’s words.',
+      p_mime: 'image/jpeg',
+    });
+  });
+
+  it('a source that cannot be read is read again, then let go with the sync dot saying so; nothing is sent', async () => {
+    globalThis.fetch = vi.fn(async () => ({ ok: false }));
+    const copy = QuizPictures.copied(CID, SRC, quizWith(PIC));
+    const fresh = copy.questions[0].body.picture;
+    QuizData.save(CID, AID, copy, [T1]);
+    await quiet();
+    expect(globalThis.fetch.mock.calls.length).toBe(3); // the first read and the two again
+    expect(callsTo('start_quiz_picture_upload')).toEqual([]);
+    expect(QuizPictures.description(CID, fresh)).toBeNull();
+    expect(localStorage.getItem('gb-work-dropped')).not.toBeNull();
+  });
+
+  it('a source the server has no record of is never sent with made-up words', async () => {
+    rows.clear();
+    QuizData.save(CID, AID, QuizPictures.copied(CID, SRC, quizWith(PIC)), [T1]);
+    await quiet();
+    expect(callsTo('start_quiz_picture_upload')).toEqual([]);
+    expect(localStorage.getItem('gb-work-dropped')).not.toBeNull();
   });
 });
 

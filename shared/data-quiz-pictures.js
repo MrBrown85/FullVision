@@ -35,7 +35,9 @@ const QuizPictureStore = (() => {
   const EXT = /** @type {Record<string, string>} */ ({ 'image/webp': 'webp', 'image/jpeg': 'jpg' });
   const TYPE = /** @type {Record<string, string>} */ ({ webp: 'image/webp', jpg: 'image/jpeg' });
 
-  /** Chosen on this page and not saved yet: pid → { blob, mime, description }. @type {Record<string, { blob: Promise<Blob | null>, mime: string, description: string }>} */
+  /** Chosen on this page and not saved yet: pid → { blob, mime, description }; a copy's also { info, again }, what its
+   *  source is and how to read its bytes again. @type {Record<string, { blob: Promise<Blob | null>, mime: string,
+   *  description: string, info?: Promise<{ mime: string, description: string } | null>, again?: () => Promise<Blob | null> }>} */
   const held = {};
   /** pid → the address it is shown from on this page. @type {Record<string, Promise<string | null>>} */
   const shown = {};
@@ -67,6 +69,15 @@ const QuizPictureStore = (() => {
   const pathOf = (cid, aid, pid, mime) =>
     String(cid).toLowerCase() + '/' + String(aid).toLowerCase() + '/' + pid.toLowerCase() + '.' + EXT[mime];
   const live = () => !_isDemoSession();
+  /** The classes this device keeps pictures for. */
+  const classes = () => {
+    const out = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i) || '';
+      if (k.indexOf(KEY) === 0) out.push(k.slice(KEY.length));
+    }
+    return out;
+  };
   /** The waiting file of a picture leaves the photo queue. @param {QuizPictureRecord} r */
   const forgetQueued = r => _teacherWorkForget(r.qids || []);
 
@@ -225,18 +236,27 @@ const QuizPictureStore = (() => {
       const from = q && q.body && q.body.picture;
       if (typeof from !== 'string') return;
       if (!ids[from]) {
-        ids[from] = quizNewId();
-        const was = load(srcCid)[from];
-        const text = description(srcCid, from);
-        held[ids[from]] = {
-          blob: open(srcCid, from, srcAid),
-          mime: was ? was.mime : (held[from] && held[from].mime) || 'image/webp',
-          description: text || 'Picture',
-        };
+        const pid = (ids[from] = quizNewId());
+        const info = sourceOf(srcCid, srcAid, from);
+        const again = () => open(srcCid, from, srcAid);
+        held[pid] = { blob: info.then(i => (i ? again() : null)), mime: '', description: '', info, again };
+        info.then(i => void (i && held[pid] && Object.assign(held[pid], i)));
       }
       q.body = Object.assign({}, q.body, { picture: ids[from] });
     });
     return payload;
+  }
+
+  /**
+   * What a copied picture is, as its source is kept: the picture held on this page, or the server's own record, read
+   * first (this device may never have opened it, or kept an old copy). Never made up: null when it cannot be read.
+   * @param {string} cid @param {string} aid @param {string} pid @returns {Promise<{ mime: string, description: string } | null>}
+   */
+  async function sourceOf(cid, aid, pid) {
+    if (held[pid]) return held[pid].description ? { mime: held[pid].mime, description: held[pid].description } : null;
+    if (live()) await read(cid, aid);
+    const r = load(cid)[pid];
+    return r && r.description && (EXT[r.mime] || !live()) ? { mime: r.mime, description: r.description } : null;
   }
 
   /**
@@ -277,13 +297,13 @@ const QuizPictureStore = (() => {
    * quizzes this page has read (signed in). @param {string} pid @param {string} aid @param {string} cid */
   function whereIs(pid, aid, cid) {
     if (cid || held[pid]) return { cid: cid, aid: aid };
-    const key = Object.keys(localStorage).find(k => k.indexOf(KEY) === 0 && load(k.slice(KEY.length))[pid]);
-    if (key) return { cid: key.slice(KEY.length), aid: load(key.slice(KEY.length))[pid].aid };
+    const at = classes().find(c => load(c)[pid]);
+    if (at) return { cid: at, aid: load(at)[pid].aid };
     const named = Object.keys(_quizHeld).find(a =>
       (_quizHeld[a].questions || []).some((/** @type {any} */ q) => q.body && q.body.picture === pid),
     );
-    const at = aid || named || '';
-    return { cid: at ? _classOfAssessment(at) || '' : '', aid: at };
+    const piece = aid || named || '';
+    return { cid: piece ? _classOfAssessment(piece) || '' : '', aid: piece };
   }
   // The teacher's pages show a picture from here (s/quiz-picture.js).
   StudentQuizPicture.setSource((pid, aid, cid) => {
@@ -308,6 +328,7 @@ const QuizPictureStore = (() => {
     live,
     fromServer,
     forgetQueued,
+    classes,
     hold,
     description,
     describe,

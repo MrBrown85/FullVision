@@ -30,7 +30,8 @@
 --   For a signed-in teacher (each write takes p_idempotency_key, fv_idem_check):
 --     start_quiz_picture_upload(piece, picture id, description, mime, bytes, key)
 --         the row, uploading, with bucket, path and finish_by. The same id on the same quiz again answers the row as
---         it is. Refuses another quiz's id, a bad id, description, type or size, and a 101st picture on a quiz.
+--         it is. Refuses another quiz's id, a bad id, description, type or size, a 101st picture on a quiz, and an
+--         id whose file at that name was removed or is queued for removal.
 --         First it drops this quiz's pictures left behind: an upload not finished in two hours, and a ready picture
 --         no question names a day after its start (the trigger below queues each file).
 --     finish_quiz_picture_upload(picture id, key)
@@ -163,7 +164,7 @@ begin
             ('public._quiz_picture_unlinked()', 'f7e677d141e1b93a0273aeec38d6710c'),
             ('fv_private.quiz_picture_upload_allowed(text)', 'ee258b56699ae3b19d0c93d233d7d283'),
             ('fv_private.quiz_picture_read_allowed(text)', 'dc57584437c2c38897154b93d8dc7db4'),
-            ('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)', '23aa6f7bb4bd60ec94f7acf38578c996'),
+            ('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)', '40c40a958de8826cbc3d1d2e4a245eff'),
             ('public.finish_quiz_picture_upload(uuid,uuid)', '9ed0f4d2dff942ce43e4b84e3b6060e9'),
             ('public.set_quiz_picture_description(uuid,text,uuid)', 'e230bc5df2b04a64876d573d1835b238'),
             ('public.list_quiz_pictures(uuid)', '506b00d5f466cfdf2ce876fc010e9cb8'),
@@ -505,6 +506,14 @@ begin
         raise exception 'picture not found' using errcode = 'P0002';
     end if;
     if not found then
+        -- A picture's id is made on the teacher's device, so it can come back: never at a name whose file was removed
+        -- or is queued to be (the queue would delete the live file, or, done, never queue it again).
+        if exists (select 1 from submission_file_removal r
+                    where r.bucket = _quiz_picture_bucket()
+                      and r.path = any (array[_quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/webp'),
+                                              _quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/jpeg')])) then
+            raise exception 'this picture was removed: choose it again' using errcode = '22023';
+        end if;
         if (select count(*) from quiz_picture p where p.assessment_id = p_assessment_id) >= 100 then
             raise exception 'a quiz can hold 100 pictures at most' using errcode = '22023';
         end if;
@@ -751,7 +760,7 @@ begin
             ('public._quiz_picture_unlinked()', 'f7e677d141e1b93a0273aeec38d6710c'),
             ('fv_private.quiz_picture_upload_allowed(text)', 'ee258b56699ae3b19d0c93d233d7d283'),
             ('fv_private.quiz_picture_read_allowed(text)', 'dc57584437c2c38897154b93d8dc7db4'),
-            ('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)', '23aa6f7bb4bd60ec94f7acf38578c996'),
+            ('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)', '40c40a958de8826cbc3d1d2e4a245eff'),
             ('public.finish_quiz_picture_upload(uuid,uuid)', '9ed0f4d2dff942ce43e4b84e3b6060e9'),
             ('public.set_quiz_picture_description(uuid,text,uuid)', 'e230bc5df2b04a64876d573d1835b238'),
             ('public.list_quiz_pictures(uuid)', '506b00d5f466cfdf2ce876fc010e9cb8'),

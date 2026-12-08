@@ -1,8 +1,9 @@
 -- Undo for migrations/2026120804_quiz_pictures.sql (2026-12-08).
 --
 -- == PART 0, the stop (deletes nothing) ==
--- Takes start_quiz_picture_upload away from signed-in teachers: no new picture can be added (the app's Add Picture
--- then fails like any refused write, on the sync dot). A picture already ready still opens for students, an upload
+-- Takes start_quiz_picture_upload away from signed-in teachers: no new picture can be added (the app finds no such
+-- function, lets the picture go, and the sync dot says a picture was dropped; the question then shows "The picture
+-- can't be shown."). A picture already ready still opens for students, an upload
 -- under way can still finish, and a removed picture's file is still deleted.
 -- Run PART 0 alone (from "PART 0 begins" to "PART 0 ends").
 --
@@ -50,7 +51,7 @@ begin
         ('public._quiz_picture_unlinked()', 'f7e677d141e1b93a0273aeec38d6710c'),
         ('fv_private.quiz_picture_upload_allowed(text)', 'ee258b56699ae3b19d0c93d233d7d283'),
         ('fv_private.quiz_picture_read_allowed(text)', 'dc57584437c2c38897154b93d8dc7db4'),
-        ('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)', '23aa6f7bb4bd60ec94f7acf38578c996'),
+        ('public.start_quiz_picture_upload(uuid,uuid,text,text,integer,uuid)', '40c40a958de8826cbc3d1d2e4a245eff'),
         ('public.finish_quiz_picture_upload(uuid,uuid)', '9ed0f4d2dff942ce43e4b84e3b6060e9'),
         ('public.set_quiz_picture_description(uuid,text,uuid)', 'e230bc5df2b04a64876d573d1835b238'),
         ('public.list_quiz_pictures(uuid)', '506b00d5f466cfdf2ce876fc010e9cb8'),
