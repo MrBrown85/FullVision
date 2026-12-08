@@ -5391,6 +5391,23 @@ function _demoQuizRows(rows, tags) {
     } else if (kind === 'short') {
       q.key.answer = row[5];
       q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: row[6] };
+    } else if (kind === 'blanks') {
+      // The sentence: text, and each blank as the answers it accepts; row[5] is the Word Bank switch.
+      q.key.answer = {};
+      q.body = {
+        parts: row[4].map(p => {
+          if (typeof p === 'string') return p;
+          const id = quizNewId();
+          q.key.answer[id] = p;
+          return { id: id };
+        }),
+      };
+      if (row[5])
+        q.body.bank = row[4]
+          .filter(Array.isArray)
+          .map(p => p[0])
+          .sort((a, b) => a.localeCompare(b));
+      q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false };
     }
     return q;
   });
@@ -5400,6 +5417,11 @@ function _demoQuizRows(rows, tags) {
    answer is 12 for every other student (an answer the key's accepted answers count), 11.5 for the rest. */
 function _demoQuizAnswer(q, e, words, n) {
   if (q.kind === 'short') return { answer: e };
+  if (q.kind === 'blanks') {
+    const typed = {};
+    quizBlankIds(q.body).forEach((id, i) => (typed[id] = e[i]));
+    return { answer: quizBlanksForm(q.body, typed) };
+  }
   if (q.kind === 'text')
     return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
   if (q.kind === 'true_false') return { answer: e > 0 ? q.key.answer : !q.key.answer };
@@ -5533,9 +5555,73 @@ const DEMO_QUIZ_SHORT = [
   [],
 ];
 
+/* ── A sample quiz with Fill in the Blanks (Quiz Answers Board, T2) ──────
+   Two sentences, one with the Word Bank on, answered by the same six
+   students: every blank right, some right (a share of the points for each),
+   a blank left empty, and capitals and spaces the Spelling ignores. A blanks
+   row's sentence is text and, for each blank, the answers it accepts; each
+   student's entry is a list of what they typed in each blank. */
+const DEMO_QUIZ_BLANKS = [
+  'sci8-quiz-plant-cells',
+  'Plant Cells Check',
+  null,
+  [
+    [
+      'PA3',
+      'blanks',
+      2,
+      'Fill in the blanks about how plants make food.',
+      [
+        'Plants make their own food through ',
+        ['photosynthesis'],
+        ', which happens in the ',
+        ['chloroplasts', 'chloroplast'],
+        ' of their cells.',
+      ],
+      true,
+    ],
+    [
+      'PA4',
+      'blanks',
+      3,
+      'Fill in the blanks about the parts of a plant cell.',
+      [
+        'A plant cell has a ',
+        ['cell wall'],
+        ' outside its ',
+        ['cell membrane'],
+        ', and a large ',
+        ['vacuole'],
+        ' that stores water.',
+      ],
+      false,
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which part of the cell holds its instructions?',
+      ['The nucleus', 'The vacuole', 'The cell wall'],
+      [0],
+    ],
+  ],
+  [
+    ['Cece', [['photosynthesis', 'chloroplasts'], ['cell wall', 'cell membrane', 'vacuole'], 1]],
+    ['Noor', [['Photosynthesis', 'chloroplast'], ['cell wall', 'membrane', 'vacuole'], 1]],
+    ['Sam', [['respiration', 'chloroplasts'], ['cell membrane', 'cell wall', 'vacuole'], 0]],
+    ['Liam', [[' photosynthesis ', 'nucleus'], ['Cell Wall', 'cell membrane', ''], 1]],
+    ['Mateo', [['photosynthesis', 'chloroplasts'], ['cell wall', 'cell membrane', 'vacuole'], 1]],
+    ['Priya', [['photosynthesis', ''], ['cell wall', 'cell  membrane', 'vacuel'], 0]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
 function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes')) return false;
-  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT]);
+  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS]);
 }
 
 function seedDemoQuizOverrides() {

@@ -789,9 +789,10 @@ function quizSpelled(s, rules) {
 }
 
 /** Fill in the Blanks (2026120506): of its blanks, how many the answer fills with one of that blank's answers, as the
-   key's Spelling reads them, out of how many it has. An answer the teacher counted as right (the key's accepted
-   answers, each a whole answer) fills every blank when each blank reads as that one's, an empty blank as empty.
-   @param {any} q @param {any} ans @param {any} k @returns {{ right: number, of: number }} */
+   key's Spelling reads them, out of how many it has, and the ids of those it does. An answer the teacher counted as
+   right (the key's accepted answers, each a whole answer) fills every blank when each blank reads as that one's, an
+   empty blank as empty. @param {any} q @param {any} ans @param {any} k
+   @returns {{ right: number, of: number, ids: string[] }} */
 function quizBlanksRight(q, ans, k) {
   const parts = /** @type {any[]} */ ((q.body && q.body.parts) || []);
   const ids = parts.filter(p => p && p.id).map(p => String(p.id));
@@ -800,8 +801,8 @@ function quizBlanksRight(q, ans, k) {
   const want = (/** @type {string} */ id) => /** @type {unknown[]} */ ([]).concat((k.answer || {})[id] || []);
   const fits = (/** @type {string} */ id) => !!sp(said[id]) && want(id).some(w => sp(w) === sp(said[id]));
   const all = (/** @type {any} */ x) => ids.every(id => sp(said[id]) === sp((x || {})[id]));
-  if ((Array.isArray(k.accepted) ? k.accepted : []).some(all)) return { right: ids.length, of: ids.length };
-  return { right: ids.filter(fits).length, of: ids.length };
+  const got = (Array.isArray(k.accepted) ? k.accepted : []).some(all) ? ids : ids.filter(fits);
+  return { right: got.length, of: ids.length, ids: got };
 }
 
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a

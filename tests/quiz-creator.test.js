@@ -927,3 +927,186 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     worded.forEach(b => expect(b.querySelector('svg') !== null).toBe(true));
   });
 });
+
+/* Stage 4, slice T2: Fill in the Blanks (board Types2), behind the quizTypes build switch. */
+describe('Fill in the Blanks in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const sentence = k => edit(k).querySelector('[data-quiz-f="sentence"]');
+  const alts = k => Array.from(edit(k).querySelectorAll('[data-quiz-f="alt"]'));
+  const words = k => Array.from(edit(k).querySelectorAll('.qz-blank-word')).map(x => x.textContent);
+  /* The four kinds as writeQuiz writes them, then a Fill in the Blanks with its sentence typed. */
+  async function blanksQuiz(text) {
+    await newQuiz();
+    writeQuiz();
+    add('blanks');
+    const k = q(4).k;
+    type(edit(k).querySelector('.quiz-prompt'), 'Fill in the blanks.');
+    type(sentence(k), text);
+    return k;
+  }
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it('is on the Add Question bar with its icon, and its Sentence makes the Blanks list as it is typed', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    expect(mount().querySelector('.qz-add [data-v="blanks"] svg')).not.toBeNull();
+    expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Fill in the Blanks');
+    expect(words(k)).toEqual(['photosynthesis', 'chloroplasts']);
+    expect(alts(k)).toHaveLength(2);
+    // The sentence box keeps the focus while the list under it is drawn again.
+    sentence(k).focus();
+    type(sentence(k), 'Plants make food through [photosynthesis] in the [chloroplasts] of their [cells].');
+    expect(document.activeElement).toBe(sentence(k));
+    expect(words(k)).toEqual(['photosynthesis', 'chloroplasts', 'cells']);
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.33 Points per Blank');
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('1 Point per Blank');
+  });
+
+  it('its blanks, Also Accept, Spelling and Word Bank go into the body and key as the contract sets them', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [ chloroplasts ].');
+    type(alts(k)[1], ' chloroplast, Chloroplasts ,, chloroplast ');
+    click(edit(k).querySelector('[data-qc="spelling"]'));
+    click(edit(k).querySelector('[data-qc="spell"][data-v="ignore_caps"]'));
+    expect(edit(k).querySelector('.qz-rule-val').textContent).toBe('Ignores Extra Spaces');
+    const bank = () => edit(k).querySelector('[data-qc="bank"]');
+    expect(bank().getAttribute('aria-checked')).toBe('false');
+    click(bank());
+    expect(bank().getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(bank());
+    const p = QuizBuilder._payload();
+    const out = p.questions[4];
+    const [b1, b2] = out.body.parts.filter(x => typeof x === 'object').map(x => x.id);
+    expect([b1, b2].every(id => V4.test(id))).toBe(true);
+    expect(out).toMatchObject({ kind: 'blanks', prompt: 'Fill in the blanks.', points: 1 });
+    expect(out.body).toEqual({
+      parts: ['Plants make food through ', { id: b1 }, ' in the ', { id: b2 }, '.'],
+      bank: ['chloroplasts', 'photosynthesis'],
+    });
+    expect(out.key).toEqual({
+      answer: { [b1]: ['photosynthesis'], [b2]: ['chloroplasts', 'chloroplast', 'Chloroplasts'] },
+      tolerance: null,
+      why: null,
+      rules: { ignore_caps: false, ignore_spaces: true, ignore_accents: false },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+  });
+
+  it('a blank keeps its id and Also Accept when the sentence changes around it', async () => {
+    const k = await blanksQuiz('The [nucleus] holds the instructions.');
+    type(alts(k)[0], 'nuclei');
+    const first = q(4).ids[0];
+    type(sentence(k), 'A [cell] has a [nucleus] that holds the instructions.');
+    expect(alts(k).map(x => x.value)).toEqual(['', 'nuclei']);
+    expect(q(4).ids[1]).toBe(first);
+    expect(q(4).ids[0]).not.toBe(first);
+    // A typo fixed in its word: matched by its place among those left.
+    type(sentence(k), 'A [cell] has a [nucleos] that holds the instructions.');
+    expect(q(4).ids[1]).toBe(first);
+    expect(alts(k)[1].value).toBe('nuclei');
+  });
+
+  it('a save stops at a sentence it cannot keep, and says why beside it', async () => {
+    const cases = [
+      ['No blank here.', 'Make a blank: put its answer in brackets, like [photosynthesis].'],
+      ['An [] blank.', 'Write the answer inside each pair of brackets.'],
+      ['A [cell] and a stray ] bracket.', 'Use brackets only round a blank’s answer.'],
+      [Array.from({ length: 21 }, (_, i) => '[w' + i + ']').join(' '), 'A sentence can have up to 20 blanks.'],
+    ];
+    const k = await blanksQuiz(cases[0][0]);
+    const n = getAssessments(CID).length;
+    for (const [text, said] of cases) {
+      type(sentence(k), text);
+      await save();
+      expect(getAssessments(CID)).toHaveLength(n);
+      expect(edit(k).querySelector('.quiz-err').textContent).toBe(said);
+      expect(sentence(k).getAttribute('aria-invalid')).toBe('true');
+    }
+  });
+
+  it('the round trip: saved and opened again, its sentence, blanks and rules are as written', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    type(alts(k)[1], 'chloroplast');
+    click(edit(k).querySelector('[data-qc="bank"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(sentence(q(4).k).value).toBe('Plants make food through [photosynthesis] in the [chloroplasts].');
+    expect(alts(q(4).k).map(x => x.value)).toEqual(['', 'chloroplast']);
+  });
+
+  it('once answered: a blank cannot be added or removed; Also Accept changes the scores, named on the Undo', async () => {
+    await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    const [b1, b2] = quizBlankIds(saved.body);
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: { [b1]: 'photosynthesis', [b2]: 'chloroplast' } }],
+      [BEN]: [{ question_id: saved.id, answer: { [b1]: 'photosynthesis', [b2]: 'chloroplasts' } }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    type(sentence(k), 'Plants make food through [photosynthesis] in the [chloroplasts] of [cells].');
+    await save();
+    expect(edit(k).querySelector('.quiz-err').textContent).toBe(
+      'Students have answered this question, so a blank can’t be added or removed.',
+    );
+    type(sentence(k), 'Plants make their food through [photosynthesis] in the [chloroplasts].');
+    type(alts(k)[1], 'chloroplast');
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 1 score changes.Undo');
+    expect(quizBlankIds(QuizBuilder._payload().questions[4].body)).toEqual([b1, b2]);
+  });
+
+  it('Preview as a Student: the Word Bank and a box in each blank, every one the same', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    click(edit(k).querySelector('[data-qc="bank"]'));
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    expect(Array.from(pv.querySelectorAll('.qz-pv-bank li')).map(x => x.textContent)).toEqual([
+      'chloroplasts',
+      'photosynthesis',
+    ]);
+    expect(pv.querySelectorAll('.qz-pv-gap')).toHaveLength(2);
+    expect(pv.querySelector('.qz-pv-sent').textContent).toBe('Plants make food through  in the .');
+  });
+
+  it('no grey helper text, Title Case labels, and an icon on Make a Blank', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis].');
+    click(edit(k).querySelector('[data-qc="spelling"]'));
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
+    expect(labels).toEqual(
+      expect.arrayContaining(['Sentence', 'Blanks', 'Also Accept', 'Spelling', 'Word Bank', 'Ignore Accents']),
+    );
+    expect(e.textContent).not.toContain('Explanation');
+    const make = e.querySelector('[data-qc="makeBlank"]');
+    expect(make.textContent).toBe('Make a Blank');
+    expect(make.querySelector('svg')).not.toBeNull();
+  });
+});

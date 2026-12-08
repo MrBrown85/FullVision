@@ -48,7 +48,7 @@ var QuizCreatorBlanks = (function () {
   const _words = q => _pieces(q.sentence).flatMap(p => (p.word === undefined ? [] : [quizTrim(p.word)]));
 
   /** A blank's answers: its word, then Also Accept split at commas, each trimmed and once. @param {any} q @param {number} i */
-  function _answers(q, i) {
+  function _accepts(q, i) {
     const all = [_words(q)[i]].concat(String(q.alts[i] || '').split(',')).map(quizTrim);
     return all.filter((a, j) => a && all.indexOf(a) === j);
   }
@@ -106,10 +106,10 @@ var QuizCreatorBlanks = (function () {
   }
 
   /* What is wrong, beside the field it is about. */
-  /** @param {any} q @param {{ field: string, text: string }[]} out */
-  function problems(q, out) {
+  /** @param {any} q @param {{ field: string, text: string }[]} list */
+  function problems(q, list) {
     const words = _words(q);
-    const say = (/** @type {string} */ field, /** @type {string} */ text) => out.push({ field: field, text: text });
+    const say = (/** @type {string} */ field, /** @type {string} */ text) => list.push({ field: field, text: text });
     if (!words.length) say('sentence', 'Make a blank: put its answer in brackets, like [photosynthesis].');
     else if (words.some(w => !w)) say('sentence', 'Write the answer inside each pair of brackets.');
     else if (words.length > api.limits().blanks) say('sentence', 'A sentence can have up to 20 blanks.');
@@ -120,39 +120,39 @@ var QuizCreatorBlanks = (function () {
       say('sentence', 'The words between two blanks can be up to 1,000 characters.');
     else if (q.answered && words.length !== q.saved)
       say('sentence', 'Students have answered this question, so a blank can’t be added or removed.');
-    if (words.some((w, i) => _answers(q, i).length > 20 || _answers(q, i).some(a => [...a].length > 200)))
+    if (words.some((w, i) => _accepts(q, i).length > 20 || _accepts(q, i).some(a => [...a].length > 200)))
       say('alt', 'Each blank can accept up to 20 answers of up to 200 characters.');
   }
 
   /* As save_quiz takes it: the body, the key's answer and its rules. */
-  /** @param {any} q @param {any} out */
-  function out(q, out) {
+  /** @param {any} q @param {any} into */
+  function toSave(q, into) {
     const words = _words(q);
-    out.body = {
+    into.body = {
       parts: _pieces(q.sentence)
         .filter(p => p.word !== undefined || p.text)
         .map(p => (p.word === undefined ? p.text : { id: q.ids[/** @type {number} */ (p.i)] })),
     };
-    if (q.bank) out.body.bank = words.filter(Boolean).sort((a, b) => a.localeCompare(b));
+    if (q.bank) into.body.bank = words.filter(Boolean).sort((a, b) => a.localeCompare(b));
     /** @type {Record<string, string[]>} */
     const answer = {};
-    words.forEach((w, i) => (answer[q.ids[i]] = _answers(q, i)));
-    Object.assign(out.key, { answer: answer, why: null, rules: q.rules });
+    words.forEach((w, i) => (answer[q.ids[i]] = _accepts(q, i)));
+    Object.assign(into.key, { answer: answer, why: null, rules: q.rules });
   }
 
   /* A card question as calc.js reads it (the Undo bar's count of scores that change). */
   /** @param {any} q */
   function asSaved(q) {
     const o = { key: {} };
-    out(q, o);
+    toSave(q, o);
     return o;
   }
 
   /** "1 Point per Blank", "0.67 Points per Blank". @param {any} q */
   function _per(q) {
     const n = _words(q).length;
-    const each = Math.round(((api.pts(q) || 0) / Math.max(1, n)) * 100) / 100;
-    return each + (each === 1 ? ' Point' : ' Points') + ' per Blank';
+    const each = formatPoints((api.pts(q) || 0) / Math.max(1, n));
+    return each + (each === '1' ? ' Point' : ' Points') + ' per Blank';
   }
 
   /* The Blanks list: each blank's number, word and Also Accept, and the share of the points each earns. */
@@ -167,7 +167,7 @@ var QuizCreatorBlanks = (function () {
         (w, i) =>
           `<li class="qz-blank-row"><span class="qz-blank-n">${i + 1}</span><span class="qz-blank-word">` +
           `${esc(w || 'Empty')}</span><label class="qz-also"><span class="qz-label">Also Accept</span>` +
-          `<input type="text" class="qz-field" maxlength="${ALSO_MAX}" placeholder="None" data-quiz-f="alt" ` +
+          `<input type="text" class="qz-field" maxlength="${ALSO_MAX}" data-quiz-f="alt" ` +
           `data-k="${k}" data-j="${i}" value="${esc(q.alts[i] || '')}"${i === 0 ? P.bad(q, 'alt') : ''}></label></li>`,
       )
       .join('');
@@ -270,7 +270,7 @@ var QuizCreatorBlanks = (function () {
 
   /** What the key is, for the Undo bar's "the key changed". @param {any} q */
   function keyOf(q) {
-    return [_words(q).map((w, i) => _answers(q, i)), q.ids.slice(0, _words(q).length), q.rules, !!q.bank];
+    return [_words(q).map((w, i) => _accepts(q, i)), q.ids.slice(0, _words(q).length), q.rules, !!q.bank];
   }
 
   /** Something written in it. @param {any} q */
@@ -281,7 +281,7 @@ var QuizCreatorBlanks = (function () {
     fresh: fresh,
     fromSaved: fromSaved,
     problems: problems,
-    out: out,
+    toSave: toSave,
     asSaved: asSaved,
     body: body,
     edit: edit,

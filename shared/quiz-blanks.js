@@ -31,7 +31,7 @@ function quizBlanksForm(body, answer) {
   return bad || !Object.keys(out).length ? null : out;
 }
 
-/** An answer's words, blank by blank: "photosynthesis · — · cells", a dash for an empty blank. With a key's answer
+/** An answer's words, blank by blank: "photosynthesis / — / cells", a dash for an empty blank. With a key's answer
    (each blank's id to its accepted answers), each blank's first. @param {any} body @param {unknown} answer */
 function quizBlanksWords(body, answer) {
   const said = answer && typeof answer === 'object' && !Array.isArray(answer) ? /** @type {any} */ (answer) : {};
@@ -40,5 +40,5 @@ function quizBlanksWords(body, answer) {
       const w = Array.isArray(said[id]) ? said[id][0] : said[id];
       return typeof w === 'string' && w.trim() ? w.trim() : '—';
     })
-    .join(' · ');
+    .join(' / ');
 }

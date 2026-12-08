@@ -240,6 +240,54 @@ describe('quiz overrides: the golden cases', () => {
     expect(run(accepted, [sent(with3(' Chlorophýll '))]).marked.questions.c3).toEqual({ earned: 1, result: 'right' });
   });
 
+  it('Fill in the Blanks (T2): a share of the points for each blank right by its Spelling, none for empty', () => {
+    // m1 (T3, 2 points) as two blanks, each worth 1: [cell wall] (or wall) and [vacuole], ignoring capitals and extra
+    // spaces, not accents.
+    const B1 = '11111111-1111-4111-8111-111111111111';
+    const B2 = '22222222-2222-4222-8222-222222222222';
+    const rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false };
+    const key = { answer: { [B1]: ['cell wall', 'wall'], [B2]: ['vacuole'] }, tolerance: null, why: null, rules };
+    const body = { parts: ['A plant cell has a ', { id: B1 }, ' and a large ', { id: B2 }, '.'] };
+    const blanks = (k = key, more) =>
+      quiz().map(q => (q.id === 'm1' ? { id: 'm1', kind: 'blanks', tag_id: T3, points: 2, body, key: k, ...more } : q));
+    const withM = answer => swap(ALL_RIGHT(), 'm1', answer);
+    // Both right as the Spelling reads them, one by its other answer: 10 of 10.
+    const right = run(blanks(), [sent(withM({ [B1]: '  WALL ', [B2]: 'Vacuole' }))], POINTS);
+    expect(right.marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    expect(right).toMatchObject({ score: 10, outOf: null });
+    // One right, one the key does not take: 1 of 2 (Partly Right), 9 of 10, nothing waits.
+    const half = run(blanks(), [sent(withM({ [B1]: 'cell wall', [B2]: 'nucleus' }))], POINTS);
+    expect(half.marked.questions.m1).toEqual({ earned: 1, result: 'partly' });
+    expect(half.total).toMatchObject({ earned: 9, possible: 10, state: 'level' });
+    expect(half).toMatchObject({ score: 9, outOf: null });
+    // A blank left empty earns nothing; accents count: 'vacuolé' is not the key.
+    expect(run(blanks(), [sent(withM({ [B1]: 'cell wall' }))]).marked.questions.m1).toEqual({
+      earned: 1,
+      result: 'partly',
+    });
+    expect(run(blanks(), [sent(withM({ [B2]: 'vacuolé' }))]).marked.questions.m1).toEqual({
+      earned: 0,
+      result: 'wrong',
+    });
+    // Three blanks on 2 points: each earns a third of them, on paper.
+    const three = { parts: [{ id: B1 }, ' and ', { id: B2 }, ' and ', { id: 'b3' }] };
+    const k3 = { ...key, answer: { ...key.answer, b3: ['nucleus'] } };
+    expect(run(blanks(k3, { body: three }), [sent(withM({ [B1]: 'wall' }))]).marked.questions.m1).toEqual({
+      earned: 0.666666666667,
+      result: 'partly',
+    });
+    // Counted As Right: that whole answer, as its Spelling reads it, earns all the points.
+    const counted = blanks({ ...key, accepted: [{ [B1]: 'cell wall', [B2]: 'nucleus' }] });
+    expect(run(counted, [sent(withM({ [B1]: 'Cell Wall', [B2]: 'nucleus ' }))]).marked.questions.m1).toEqual({
+      earned: 2,
+      result: 'right',
+    });
+    expect(run(counted, [sent(withM({ [B1]: 'cell wall' }))]).marked.questions.m1.earned).toBe(1);
+    // Change Points for this student comes first, as on every kind.
+    const changed = sent(withM({ [B1]: 'cell wall', [B2]: 'nucleus' }), [rv('m1', 'changed', 1.5)]);
+    expect(run(blanks(), [changed]).marked.questions.m1).toEqual({ earned: 1.5, result: 'partly' });
+  });
+
   it('Best compares tries by percent: 7 of 8 (one question out) beats 8 of 10', () => {
     const first = sent(swap(ALL_RIGHT(), 'm1', ['m1-c']), [], 1); // 8 of 10
     const second = sent(swap(swap(ALL_RIGHT(), 'n1', 3), 'c1', ['c1-b']), [rv('n1', 'out')], 2); // 7 of 8

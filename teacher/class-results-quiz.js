@@ -36,6 +36,7 @@ window.ClassResultsQuiz = (function () {
       n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
     });
     if (q.kind === 'text') return { n: n, top: null };
+    if (q.kind === 'blanks') return { n: n, top: _blankTop(lay.es, q) };
     /** @type {{ text: string, count: number }[]} */
     const wrong = [];
     lay.rows.forEach(function (/** @type {any} */ r) {
@@ -49,6 +50,28 @@ window.ClassResultsQuiz = (function () {
       return y.count - x.count;
     });
     return { n: n, top: wrong[0] || null };
+  }
+
+  /** Fill in the Blanks: the word typed most in one blank that the key does not take there (calc.js says which blanks
+   * an answer fills right), the first named wins a tie; an empty blank is not a word picked.
+   * @param {any[]} es @param {any} q */
+  function _blankTop(es, q) {
+    /** @type {Record<string, { text: string, count: number }>} */
+    const by = {};
+    /** @type {{ text: string, count: number }[]} */
+    const wrong = [];
+    es.forEach(function (/** @type {any} */ x) {
+      if (x.r.result === 'out' || !x.a || !x.a.answer) return;
+      const right = quizBlanksRight(q, x.a.answer, q.key || {}).ids;
+      quizBlankIds(q.body).forEach(function (id) {
+        const said = quizAnswerText(x.a.answer[id]);
+        if (!said || right.indexOf(id) >= 0) return;
+        const k = id + '|' + quizSpelled(said, (q.key && q.key.rules) || {});
+        if (!by[k]) wrong.push((by[k] = { text: said, count: 0 }));
+        by[k].count++;
+      });
+    });
+    return wrong.sort((x, y) => y.count - x.count)[0] || null;
   }
 
   /**

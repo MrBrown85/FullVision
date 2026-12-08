@@ -58,7 +58,10 @@ var StudentQuizBlanks = (function () {
     const out = {};
     quizBlankIds(q.body).forEach(id => {
       const w = said[id];
-      if (typeof w === 'string' || (Array.isArray(w) && w.length && w.every(x => typeof x === 'string'))) out[id] = w;
+      if (
+        typeof w === 'string' ? quizAnswerText(w) : Array.isArray(w) && w.length && w.every(x => typeof x === 'string')
+      )
+        out[id] = w;
     });
     return Object.keys(out).length ? out : undefined;
   }
@@ -85,6 +88,7 @@ var StudentQuizBlanks = (function () {
           return esc(p);
         }
         const words = before.trim().split(/\s+/).slice(-3).join(' ');
+        before = '';
         const n = ids.indexOf(p.id) + 1;
         const name = 'Blank ' + n + ' of ' + ids.length + (words ? ', after “' + words + '”' : '');
         return (

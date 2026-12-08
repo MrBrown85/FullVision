@@ -430,8 +430,10 @@
   display: inline-flex;
   color: var(--text-2);
 }
+/* As the Types2 board draws it: at least 168px, wider for a longer type's name (Fill in the Blanks). */
 .qz-type {
-  width: 168px;
+  width: auto;
+  min-width: 168px;
 }
 .qz-tag {
   width: 296px;
@@ -724,14 +726,17 @@
 }
 
 /* Fill in the Blanks (T2): Sentence and Make a Blank, the Blanks with Also Accept, Word Bank */
-.qz-sub .qz-make {
+.qz .qz-quiet.qz-make {
+  height: 32px;
   margin-left: auto;
+  color: var(--text);
 }
 .qz-sentence {
   min-height: 72px;
   padding: var(--space-3);
   line-height: 1.5;
-  resize: vertical;
+  resize: none;
+  field-sizing: content;
 }
 .qz-blank-list {
   list-style: none;
@@ -743,6 +748,7 @@
 .qz-blank-row {
   display: grid;
   grid-template-columns: 28px minmax(80px, 200px) minmax(0, 1fr);
+  min-height: 40px;
   align-items: center;
   gap: var(--space-3);
 }
