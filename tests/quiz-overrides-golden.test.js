@@ -288,6 +288,62 @@ describe('quiz overrides: the golden cases', () => {
     expect(run(blanks(), [changed]).marked.questions.m1).toEqual({ earned: 1.5, result: 'partly' });
   });
 
+  it('Matching (T3): Each Pair shares the points among the items; All or Nothing gives them only with every item right', () => {
+    // m1 (T3, 2 points) as four items to match, with one Extra Match (x5) that is no item's.
+    const items = ['i1', 'i2', 'i3', 'i4'].map(id => ({ id, text: id }));
+    const choices = ['x1', 'x2', 'x3', 'x4', 'x5'].map(id => ({ id, text: id }));
+    const right = { i1: 'x1', i2: 'x2', i3: 'x3', i4: 'x4' };
+    const key = score => ({ answer: right, tolerance: null, why: null, rules: { score } });
+    const match = (k = key('each')) =>
+      quiz().map(q =>
+        q.id === 'm1'
+          ? { id: 'm1', kind: 'match', tag_id: T3, points: 2, choices, body: { items, reuse: false }, key: k }
+          : q,
+      );
+    const withM = answer => swap(ALL_RIGHT(), 'm1', answer);
+    const mark = (k, answer, reviews) => run(match(k), [sent(withM(answer), reviews)], POINTS);
+    // Every item right: all the points, 10 of 10.
+    expect(mark(key('each'), right).marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    expect(mark(key('each'), right)).toMatchObject({ score: 10, outOf: null });
+    // Each Pair: three of four right, the Extra Match picked for the fourth: 1.5 of 2, 9.5 of 10.
+    const three = { ...right, i4: 'x5' };
+    expect(mark(key('each'), three).marked.questions.m1).toEqual({ earned: 1.5, result: 'partly' });
+    expect(mark(key('each'), three)).toMatchObject({ score: 9.5, outOf: null });
+    // An item left unmatched earns nothing; one item right of four is half a point.
+    expect(mark(key('each'), { i2: 'x2' }).marked.questions.m1).toEqual({ earned: 0.5, result: 'partly' });
+    // All or Nothing: three of four is nothing, all four is everything.
+    expect(mark(key('all'), three).marked.questions.m1).toEqual({ earned: 0, result: 'wrong' });
+    expect(mark(key('all'), right).marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    // Three items on 2 points, Each Pair: each earns a third of them, on paper.
+    const k3 = { ...key('each'), answer: { i1: 'x1', i2: 'x2', i3: 'x3' } };
+    const m3 = quiz().map(q =>
+      q.id === 'm1'
+        ? {
+            id: 'm1',
+            kind: 'match',
+            tag_id: T3,
+            points: 2,
+            choices,
+            body: { items: items.slice(0, 3), reuse: false },
+            key: k3,
+          }
+        : q,
+    );
+    expect(run(m3, [sent(withM({ i1: 'x1' }))]).marked.questions.m1).toEqual({
+      earned: 0.666666666667,
+      result: 'partly',
+    });
+    // Counted As Right, All or Nothing: that whole answer earns all the points; a part of it does not.
+    const counted = { ...key('all'), accepted: [three] };
+    expect(mark(counted, three).marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    expect(mark(counted, { i1: 'x1', i2: 'x2', i3: 'x3' }).marked.questions.m1.earned).toBe(0);
+    // Change Points for this student comes first, as on every kind.
+    expect(mark(key('all'), three, [rv('m1', 'changed', 1)]).marked.questions.m1).toEqual({
+      earned: 1,
+      result: 'partly',
+    });
+  });
+
   it('Best compares tries by percent: 7 of 8 (one question out) beats 8 of 10', () => {
     const first = sent(swap(ALL_RIGHT(), 'm1', ['m1-c']), [], 1); // 8 of 10
     const second = sent(swap(swap(ALL_RIGHT(), 'n1', 3), 'c1', ['c1-b']), [rv('n1', 'out')], 2); // 7 of 8

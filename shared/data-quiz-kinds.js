@@ -9,6 +9,8 @@ const QUIZ_SHORT_ANSWERS_MAX = 20;
 const QUIZ_BLANKS_MAX = 20;
 const QUIZ_BLANK_PART_MAX = 1000;
 const QUIZ_BANK_MAX = 40;
+/** The kinds save_quiz takes so far: the four first, then Short Answer, Fill in the Blanks and Matching (T1 to T3). */
+const QUIZ_KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match'];
 
 /** Accepted answers as save_quiz takes them: 1 to 20, each 1 to 200 characters with no space at either end.
    @param {unknown} said @param {boolean} once each once (a Short Answer's) */

@@ -45,6 +45,7 @@ var QuizBuilder = (function () {
         ? [
             { kind: 'short', label: 'Short Answer' },
             { kind: 'blanks', label: 'Fill in the Blanks' },
+            { kind: 'match', label: 'Matching' },
           ]
         : [],
     );
@@ -149,6 +150,9 @@ var QuizBuilder = (function () {
     return q;
   }
 
+  /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching). @param {any} q */
+  const _own = q => /** @type {any} */ ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch })[q.kind];
+
   /* A question's fields made right for its kind; what still fits is kept. */
   /** @param {any} q */
   function _shapeFor(q) {
@@ -171,6 +175,7 @@ var QuizBuilder = (function () {
     if (q.kind !== 'number') q.within = '';
     if (q.kind === 'short' && !q.answers) QuizCreatorShort.fresh(q);
     if (q.kind === 'blanks' && q.sentence == null) QuizCreatorBlanks.fresh(q);
+    if (q.kind === 'match' && q.pairs == null) QuizCreatorMatch.fresh(q);
   }
 
   /* From list_quiz's shape (or a save's payload) to the card's. */
@@ -195,7 +200,7 @@ var QuizBuilder = (function () {
         multiple: r.multiple === true,
         points: String(r.points == null ? 1 : r.points),
         tag: r.tag_id || null,
-        answer: ['text', 'short', 'blanks'].indexOf(r.kind) >= 0 ? null : answer,
+        answer: ['text', 'short', 'blanks', 'match'].indexOf(r.kind) >= 0 ? null : answer,
         answers: r.kind === 'short' ? answer.slice() : null,
         rules: r.kind === 'short' ? Object.assign({}, key.rules) : null,
         within: r.kind === 'number' && key.tolerance != null ? String(key.tolerance) : '',
@@ -203,7 +208,7 @@ var QuizBuilder = (function () {
         answered: r.answered === true,
         left: false,
       };
-      if (r.kind === 'blanks') QuizCreatorBlanks.fromSaved(q, r);
+      if (_own(r)) _own(r).fromSaved(q, r);
       return q;
     });
     var settings = Object.assign({}, _data().defaults());
@@ -240,7 +245,8 @@ var QuizBuilder = (function () {
       settings: S.picked ? S.settings : null,
       qs: S.picked
         ? S.qs.map(function (/** @type {any} */ q) {
-            let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank];
+            let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
+            key.push(q.reuse, q.score);
             return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,
@@ -413,7 +419,7 @@ var QuizBuilder = (function () {
           text: q.multiple ? 'Choose the right answers.' : 'Choose the right answer.',
         });
       }
-    } else if (q.kind === 'blanks') QuizCreatorBlanks.problems(q, out);
+    } else if (_own(q)) _own(q).problems(q, out);
     else if (q.kind === 'short') {
       if (!_accepted(q).length) out.push({ field: 'answers', text: 'Write an accepted answer.' });
     } else if (q.kind === 'true_false') {
@@ -660,7 +666,7 @@ var QuizBuilder = (function () {
       (q.kind === 'true_false' && q.answer != null) ||
       (q.kind === 'number' && String(q.answer).trim() !== '') ||
       (q.kind === 'short' && _accepted(q).length > 0) ||
-      (q.kind === 'blanks' && QuizCreatorBlanks.written(q)) ||
+      (!!_own(q) && _own(q).written(q)) ||
       !!_trim(q.why)
     );
   }
@@ -886,7 +892,7 @@ var QuizBuilder = (function () {
     }
     if (f === 'points') _drawCounts();
     if (q.kind === 'short') QuizCreatorShort.typed(q, f, v);
-    if (q.kind === 'blanks') QuizCreatorBlanks.typed(q, f, v, t);
+    if (_own(q)) _own(q).typed(q, f, v, t);
     if (q.kind === 'number' && (f === 'answer' || f === 'within')) {
       var line = $('quiz-range-' + q.k);
       if (line) {
@@ -1380,7 +1386,7 @@ var QuizBuilder = (function () {
         });
     } else if (q.kind === 'true_false') out.key.answer = q.answer;
     else if (q.kind === 'short') Object.assign(out.key, { answer: _accepted(q), why: null, rules: q.rules });
-    else if (q.kind === 'blanks') QuizCreatorBlanks.toSave(q, out);
+    else if (_own(q)) _own(q).toSave(q, out);
     else if (q.kind === 'number') {
       out.key.answer = Number(String(q.answer).trim());
       var w = String(q.within).trim();

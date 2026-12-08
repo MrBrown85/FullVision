@@ -791,6 +791,7 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
       'Text',
       'Short Answer',
       'Fill in the Blanks',
+      'Matching',
     ]);
     expect(adds[4].querySelector('svg')).not.toBeNull();
     kind(q(0).k, 'short');
@@ -1108,5 +1109,203 @@ describe('Fill in the Blanks in the Quiz Creator, with quizTypes on', () => {
     const make = e.querySelector('[data-qc="makeBlank"]');
     expect(make.textContent).toBe('Make a Blank');
     expect(make.querySelector('svg')).not.toBeNull();
+  });
+});
+
+/* Stage 4, slice T3: Matching (board Types2), behind the quizTypes build switch. */
+describe('Matching in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const boxes = (k, f) => Array.from(edit(k).querySelectorAll('[data-quiz-f="' + f + '"]'));
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const TOOLS = [
+    ['Ruler', 'Length'],
+    ['Thermometer', 'Temperature'],
+    ['Balance', 'Mass'],
+  ];
+  /* The four kinds as writeQuiz writes them, then a Matching with its pairs typed and one Extra Match. */
+  async function matchQuiz() {
+    await newQuiz();
+    writeQuiz();
+    add('match');
+    const k = q(4).k;
+    type(edit(k).querySelector('.quiz-prompt'), 'Match each tool to what it measures.');
+    click(edit(k).querySelector('[data-qc="addPair"]'));
+    TOOLS.forEach(([l, r], j) => {
+      type(boxes(k, 'pairL')[j], l);
+      type(boxes(k, 'pairR')[j], r);
+    });
+    click(edit(k).querySelector('[data-qc="addDecoy"]'));
+    type(boxes(k, 'decoy')[0], 'Volume');
+    return k;
+  }
+
+  it('is on the Add Question bar with its icon; two pairs to start, Each Pair, its share of the points', async () => {
+    await newQuiz();
+    add('match');
+    const k = model().qs.slice(-1)[0].k;
+    expect(mount().querySelector('.qz-add [data-v="match"] svg')).not.toBeNull();
+    expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Matching');
+    expect(boxes(k, 'pairL')).toHaveLength(2);
+    expect(edit(k).querySelectorAll('[data-qc="rmPair"][disabled]')).toHaveLength(2);
+    expect(edit(k).querySelector('[data-qc="score"][data-v="each"]').getAttribute('aria-checked')).toBe('true');
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.5 Points per Pair');
+    click(edit(k).querySelector('[data-qc="addPair"]'));
+    expect(document.activeElement).toBe(boxes(k, 'pairL')[2]);
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.33 Points per Pair');
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    expect(
+      mount()
+        .querySelector('#qz-per-' + k)
+        .hasAttribute('hidden'),
+    ).toBe(true);
+  });
+
+  it('its pairs, Extra Matches, Matches Can Repeat and Scoring go into the matches, body and key as the contract sets them', async () => {
+    const k = await matchQuiz();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    const p = QuizBuilder._payload();
+    const out = p.questions[4];
+    expect(out).toMatchObject({ kind: 'match', prompt: 'Match each tool to what it measures.', points: 1 });
+    expect(out.choices.map(c => c.text)).toEqual(['Length', 'Temperature', 'Mass', 'Volume']);
+    expect(out.body.items.map(x => x.text)).toEqual(['Ruler', 'Thermometer', 'Balance']);
+    expect(out.body.reuse).toBe(false);
+    expect([...out.choices, ...out.body.items].every(x => V4.test(x.id))).toBe(true);
+    const [i1, i2, i3] = out.body.items.map(x => x.id);
+    const [m1, m2, m3] = out.choices.map(x => x.id);
+    expect(out.key).toEqual({
+      answer: { [i1]: m1, [i2]: m2, [i3]: m3 },
+      tolerance: null,
+      why: null,
+      rules: { score: 'all' },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+    // Matches Can Repeat: two prompts whose matches read the same share one match.
+    type(boxes(k, 'pairR')[2], 'Length');
+    click(edit(k).querySelector('[data-qc="reuse"]'));
+    const again = QuizBuilder._payload().questions[4];
+    expect(again.choices.map(c => c.text)).toEqual(['Length', 'Temperature', 'Volume']);
+    expect(again.key.answer[i3]).toBe(again.key.answer[i1]);
+    expect(QuizData.problem(QuizBuilder._payload(), [T1, T2])).toBeNull();
+  });
+
+  it('a save stops at pairs it cannot keep, and says why beside them', async () => {
+    const k = await matchQuiz();
+    const n = getAssessments(CID).length;
+    const cases = [
+      [() => type(boxes(k, 'pairR')[1], ''), 'pairs', 'Write each prompt and its match.'],
+      [
+        () => type(boxes(k, 'pairR')[1], 'Length'),
+        'pairs',
+        'Each match is used once. Turn on Matches Can Repeat to use one for two prompts.',
+      ],
+      [
+        () => {
+          type(boxes(k, 'pairR')[1], 'Temperature');
+          type(boxes(k, 'decoy')[0], 'Mass');
+        },
+        'decoys',
+        'An extra match can’t be the same as a match.',
+      ],
+      [() => type(boxes(k, 'decoy')[0], ' '), 'decoys', 'Write each extra match, or remove it.'],
+    ];
+    for (const [change, field, said] of cases) {
+      change();
+      await save();
+      expect(getAssessments(CID)).toHaveLength(n);
+      expect(edit(k).querySelector('#quiz-err-' + k + '-' + field).textContent).toBe(said);
+    }
+  });
+
+  it('the round trip: saved and opened again, its pairs, Extra Matches and Scoring are as written', async () => {
+    const k = await matchQuiz();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(boxes(q(4).k, 'pairL').map(x => x.value)).toEqual(['Ruler', 'Thermometer', 'Balance']);
+    expect(boxes(q(4).k, 'decoy').map(x => x.value)).toEqual(['Volume']);
+    expect(edit(q(4).k).querySelector('[data-qc="score"][data-v="all"]').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('once answered: no pair added or removed; a match reworded keeps its id; Scoring changes a score, named on the Undo', async () => {
+    await matchQuiz();
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    const [i1, i2, i3] = saved.body.items.map(x => x.id);
+    const [m1, m2, m3, m4] = saved.choices.map(x => x.id);
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: { [i1]: m1, [i2]: m2, [i3]: m4 } }],
+      [BEN]: [{ question_id: saved.id, answer: { [i1]: m1, [i2]: m2, [i3]: m3 } }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    click(edit(k).querySelector('[data-qc="addPair"]'));
+    type(boxes(k, 'pairL')[3], 'Clock');
+    type(boxes(k, 'pairR')[3], 'Time');
+    await save();
+    expect(edit(k).querySelector('#quiz-err-' + k + '-pairs').textContent).toBe(
+      'Students have answered this question, so a pair or a match can’t be added or removed.',
+    );
+    click(edit(k).querySelector('[data-qc="rmPair"][data-v="3"]'));
+    type(boxes(k, 'pairR')[0], 'Length in cm');
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 1 score changes.Undo');
+    const out = QuizBuilder._payload().questions[4];
+    expect(out.body.items.map(x => x.id)).toEqual([i1, i2, i3]);
+    expect(out.choices.map(x => x.id)).toEqual([m1, m2, m3, m4]);
+    expect(out.choices[0].text).toBe('Length in cm');
+  });
+
+  it('Preview as a Student: each prompt with a closed drop-down', async () => {
+    await matchQuiz();
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    const prompts = Array.from(pv.querySelectorAll('.qz-pv-match li > span:first-child')).map(x => x.textContent);
+    expect(prompts).toEqual(['Ruler', 'Thermometer', 'Balance']);
+    expect(Array.from(pv.querySelectorAll('.qz-pv-sel')).map(x => x.textContent)).toEqual([
+      'Choose',
+      'Choose',
+      'Choose',
+    ]);
+  });
+
+  it('no grey helper text, Title Case labels, no Explanation, and an icon on every worded button', async () => {
+    const k = await matchQuiz();
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
+    expect(labels).toEqual(
+      expect.arrayContaining(['Prompt', 'Match', 'Extra Matches', 'Matches Can Repeat', 'Scoring']),
+    );
+    expect(e.textContent).not.toContain('Explanation');
+    const worded = Array.from(e.querySelectorAll('[data-qc="addPair"], [data-qc="addDecoy"]'));
+    expect(worded.map(b => b.textContent)).toEqual(['Add Pair', 'Add Extra Match']);
+    worded.forEach(b => expect(b.querySelector('svg')).not.toBeNull());
+    expect(e.querySelector('[data-qc="rmPair"]').getAttribute('aria-label')).toBe('Remove pair 1');
   });
 });

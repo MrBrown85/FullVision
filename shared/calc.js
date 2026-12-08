@@ -810,7 +810,7 @@ function quizBlanksRight(q, ans, k) {
    key's accepted answers) matches every item when it is that answer exactly. @param {any} q @param {any} ans
    @param {any} k @returns {{ right: number, of: number, ids: string[] }} */
 function quizMatchRight(q, ans, k) {
-  const ids = ((q.body && q.body.items) || []).map((/** @type {any} */ x) => String(x.id));
+  const ids = /** @type {string[]} */ (((q.body && q.body.items) || []).map((/** @type {any} */ x) => String(x.id)));
   const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
   const same = (/** @type {any} */ x, /** @type {string} */ id) => !!said[id] && said[id] === (x || {})[id];
   const all = (/** @type {any} */ x) => ids.every(id => same(x, id) || (!said[id] && !(x || {})[id]));

@@ -231,8 +231,7 @@ function quizPayloadProblem(p, tagIds) {
       if (typeof q.id !== 'string' || seen[q.id]) return bad(at + 'id');
       seen[q.id] = true;
     }
-    if (['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match'].indexOf(q.kind) < 0)
-      return bad(at + 'kind');
+    if (QUIZ_KINDS.indexOf(q.kind) < 0) return bad(at + 'kind');
     var prompt = _quizText(q.prompt);
     if (typeof q.prompt !== 'string' || !prompt || prompt.length > QUIZ_PROMPT_MAX) return bad(at + 'prompt');
     if (q.multiple != null && !_quizBool(q.multiple)) return bad(at + 'multiple');

@@ -420,6 +420,7 @@ load('teacher/quiz-creator-keys.js');
 load('teacher/quiz-creator-edit.js');
 load('teacher/quiz-creator-short.js');
 load('teacher/quiz-creator-blanks.js');
+load('teacher/quiz-creator-match.js');
 load('teacher/quiz-creator-side.js');
 load('teacher/quiz-creator-draw.js');
 load('teacher/quiz-builder.js');

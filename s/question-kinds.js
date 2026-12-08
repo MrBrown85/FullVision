@@ -576,8 +576,8 @@ var StudentQuestionKinds = (function () {
     if (q.kind === 'number') return numberBody(q, v);
     if (q.kind === 'text') return textBody(q, v, q.prompt || '');
     if (q.kind === 'short') return shortBody(q, v);
-    if (q.kind === 'match') return StudentQuizMatch.body(q, v);
-    return q.kind === 'blanks' ? StudentQuizBlanks.body(q, v) : '';
+    const own = /** @type {Record<string, any>} */ ({ blanks: StudentQuizBlanks, match: StudentQuizMatch })[q.kind];
+    return own ? own.body(q, v) : '';
   }
 
   /* One question's card. ctx: { prompt: the prompt as shown, other: a

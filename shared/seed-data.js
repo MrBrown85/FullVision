@@ -5408,6 +5408,16 @@ function _demoQuizRows(rows, tags) {
           .map(p => p[0])
           .sort((a, b) => a.localeCompare(b));
       q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false };
+    } else if (kind === 'match') {
+      // Each pair as [prompt, match]; row[5] the Extra Matches, row[6] Scoring.
+      q.choices = row[4]
+        .map(p => p[1])
+        .concat(row[5])
+        .map(text => ({ id: quizNewId(), text: text }));
+      q.body = { items: row[4].map(p => ({ id: quizNewId(), text: p[0] })), reuse: false };
+      q.key.answer = {};
+      q.body.items.forEach((x, i) => (q.key.answer[x.id] = q.choices[i].id));
+      q.key.rules = { score: row[6] };
     }
     return q;
   });
@@ -5421,6 +5431,14 @@ function _demoQuizAnswer(q, e, words, n) {
     const typed = {};
     quizBlankIds(q.body).forEach((id, i) => (typed[id] = e[i]));
     return { answer: quizBlanksForm(q.body, typed) };
+  }
+  if (q.kind === 'match') {
+    const picked = {};
+    q.body.items.forEach((x, i) => {
+      const c = q.choices.find(c => c.text === e[i]);
+      if (c) picked[x.id] = c.id;
+    });
+    return { answer: quizMatchForm(q, picked) };
   }
   if (q.kind === 'text')
     return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
@@ -5490,7 +5508,7 @@ function _demoQuizOverride(sample, tags, today) {
           started_at: sent,
           sent_at: sent,
           reopened_at: null,
-          question_order: { questions: qs.map(q => q.id), choices: {} },
+          question_order: _demoQuizOrder(qs),
           marked: null,
           marked_at: null,
           answers: qs
@@ -5523,6 +5541,21 @@ function _demoQuizOverride(sample, tags, today) {
   });
   saveAssignmentStatuses('sci8', statuses);
   return true;
+}
+
+/* A sample try's order, as _quiz_new_order makes one: its seed, the questions, and a matching question's matches
+   mixed by the seed (shared/quiz-try-rules.js), so every teacher read shows them as the student page would. */
+function _demoQuizOrder(qs) {
+  const seed = quizNewId();
+  const choices = {};
+  qs.filter(q => q.kind === 'match').forEach(q => {
+    choices[q.id] = quizItemOrder(
+      q.choices.map(c => c.id),
+      [],
+      seed,
+    );
+  });
+  return { seed: seed, questions: qs.map(q => q.id), choices: choices };
 }
 
 /* ── A sample quiz with Short Answers (Quiz Answers Board, T1) ──────
@@ -5619,13 +5652,142 @@ const DEMO_QUIZ_BLANKS = [
   [],
 ];
 
+/* ── A sample quiz with Matching (Quiz Answers Board, T3) ──────
+   Two matching questions, one scored Each Pair and one All or Nothing,
+   each with an Extra Match, answered by the same six students: every pair
+   right, some right (a share of the points for each pair), an item left
+   unmatched, and the Extra Match picked. A matching row's pairs are
+   [prompt, match]; each student's entry is the match they picked for each
+   prompt, '' for none. */
+const DEMO_QUIZ_MATCH = [
+  'sci8-quiz-cell-parts',
+  'Cell Parts Match',
+  null,
+  [
+    [
+      'PA3',
+      'match',
+      2,
+      'Match each part of the cell to its job.',
+      [
+        ['Nucleus', 'Holds the cell’s instructions'],
+        ['Mitochondria', 'Releases energy from food'],
+        ['Cell membrane', 'Controls what enters and leaves'],
+        ['Chloroplast', 'Makes food from light'],
+      ],
+      ['Stores water for the whole plant'],
+      'each',
+    ],
+    [
+      'PA4',
+      'match',
+      1,
+      'Match each tool to what it measures.',
+      [
+        ['Ruler', 'Length'],
+        ['Thermometer', 'Temperature'],
+        ['Balance', 'Mass'],
+      ],
+      ['Volume'],
+      'all',
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which part of a plant cell is not in an animal cell?',
+      ['The cell wall', 'The nucleus', 'The cell membrane'],
+      [0],
+    ],
+  ],
+  [
+    [
+      'Cece',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', 'Temperature', 'Mass'],
+        1,
+      ],
+    ],
+    [
+      'Noor',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Stores water for the whole plant',
+        ],
+        ['Length', 'Temperature', 'Mass'],
+        1,
+      ],
+    ],
+    [
+      'Sam',
+      [
+        [
+          'Releases energy from food',
+          'Holds the cell’s instructions',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', 'Temperature', 'Volume'],
+        0,
+      ],
+    ],
+    [
+      'Liam',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', '', ''],
+        1,
+      ],
+    ],
+    [
+      'Mateo',
+      [
+        ['Holds the cell’s instructions', 'Releases energy from food', '', 'Stores water for the whole plant'],
+        ['Length', 'Temperature', 'Mass'],
+        0,
+      ],
+    ],
+    [
+      'Priya',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', 'Mass', 'Temperature'],
+        1,
+      ],
+    ],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
 /* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
    Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
 const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
 
 function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
-  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS]);
+  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS, DEMO_QUIZ_MATCH]);
 }
 
 function seedDemoQuizOverrides() {
