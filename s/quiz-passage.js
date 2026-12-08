@@ -170,5 +170,9 @@ window.StudentQuizPassage = (function () {
     marks: { dq11: { earned: 1, result: 'right' }, dq12: { earned: 0, result: 'wrong' } },
   };
 
-  return { SAMPLE: SAMPLE, from: passageFrom, group: passageRuns, toggle: passageToggle };
+  // The passage's icons, drawn the same in the Quiz Creator and the card (teacher/quiz-creator-passage-draw.js,
+  // teacher/quiz-card-question-draw.js).
+  const ICONS = { book: BOOK, hide: HIDE, show: SHOW };
+
+  return { SAMPLE: SAMPLE, ICONS: ICONS, from: passageFrom, group: passageRuns, toggle: passageToggle };
 })();
