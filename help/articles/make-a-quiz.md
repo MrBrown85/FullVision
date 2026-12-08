@@ -63,6 +63,7 @@ labels:
   - Undo
   - Assign
   - Download All My Data
+  - Corrections
   - Results Screen
 next:
   - grade-a-quiz
@@ -121,12 +122,13 @@ When students have answered a question, changing its right answer or its points 
 - **Tries** is **One**, **Two** or **Unlimited**. With more than one, **Try Counted** sets whether the **Best** try or the **Latest** one counts. Only one try counts, never a mix of two.
 - **Shown on Return** is what students see once the quiz comes back. The grade always shows. **Total Points** adds the points beside it, such as 7 of 10. **Right and Wrong** shows which answers were right, and **Right Answers** shows the answers too.
 - **After Due Date** sets whether a quiz can still be answered after it.
+- **Corrections** lets students fix the answers marked Not Right once the quiz comes back, for none, half or all of the points back: [Let Students Fix Their Quiz Answers](let-students-fix-quiz-answers).
 
 Students do not see a quiz until the assessment is assigned. Choose **Assign** when it is ready. A quiz with answers in keeps its questions' kinds and choices; the words, the points, the competency and the key can still be changed.
 
 ## How Students Answer
 
-On the Student Page, a quiz piece on Assignments has a Start the Quiz button. Each answer saves as the student goes, so the quiz can be left and finished on another phone; the button then reads Carry On with the Quiz. Send Answers sends the quiz. With more than one try, Try Again starts the next one after a try is sent. A quiz past its last day reads Closed.
+On the Student Page, a quiz piece on Assignments has a Start the Quiz button. Each answer saves as the student goes, so the quiz can be left and finished on another phone; the button then reads Carry On with the Quiz. Send Answers sends the quiz. With more than one try, Try Again starts the next one after a try is sent. A quiz past its last day reads Closed. A student given their own day to write it reads Opens and that day until then ([Let a Student Write a Quiz Later](let-a-student-write-a-quiz-later)).
 
 ![A quiz on the Student Page's Assignments list, with its Start the Quiz button](img/make-a-quiz-student.jpg 'On a phone, the quiz is a card on Assignments.')
 
