@@ -20,8 +20,9 @@
   height: 44px;
   padding: 0 9px;
   border: 0;
-  border-block: 9px solid transparent;
-  border-radius: 13px / 22px;
+  /* 11 px, so the pill starts below the 11 px strip iOS takes its top colour from (styles.css, #m-top-edge). */
+  border-block: 11px solid transparent;
+  border-radius: 11px / 22px;
   background: var(--demo-pill-bg);
   background-clip: padding-box;
   color: var(--demo-pill-text);

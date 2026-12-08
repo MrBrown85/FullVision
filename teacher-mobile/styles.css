@@ -450,6 +450,23 @@ body.mobile-mode {
 body.mobile-mode {
   --m-nav-space: calc(44.5px + env(safe-area-inset-top, 0px));
 }
+/* The edge iOS reads its top colour from, from the Home Screen (Colin, Dec 7 2026: "still fuzzy up there"). iOS 26
+   lays a blur over a web app's top edge unless WebKit finds a fixed or sticky box there: one point at the top centre,
+   4 px down, walked up to the first fixed or sticky box at least 90% of the width and over 10 px tall, whose
+   background colour it paints instead. Each screen's top bar is absolute inside its screen, so it is never that
+   box. This strip is: fixed, the full width, 11 px, the bar's colour, above the screens and below every sheet and
+   overlay (which then give their own colour). The bar paints nothing above 11 px (the class name's line and the
+   Demo pill start there, tabs.css), so it hides nothing.
+   docs/decisions/2026-12-07-top-edge-strip.md. */
+#m-top-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11px;
+  background-color: var(--surface);
+  z-index: calc(var(--z-navbar) + 1);
+}
 .m-nav-bar {
   position: sticky;
   top: 0;
