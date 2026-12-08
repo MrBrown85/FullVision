@@ -1467,11 +1467,14 @@ describe('Ordering in the Quiz Creator, with quizTypes on', () => {
 
   it('Preview as a Student: the items mixed, each with its grip and arrows, nothing to press', async () => {
     await orderQuiz();
+    // Fixed ids, so the draw is known: md5('preview' || id) puts them 3, 4, 1, 2, never the right order by chance.
+    const ids = ['step-1', 'step-2', 'step-3', 'step-4'];
+    q(4).choices.forEach((c, i) => (c.id = ids[i]));
+    expect(quizItemOrder(ids, [], 'preview')).toEqual(['step-3', 'step-4', 'step-1', 'step-2']);
     click(mount().querySelector('[data-qc="preview"]'));
     const pv = mount().querySelectorAll('.qz-pv-q')[4];
     const shown = Array.from(pv.querySelectorAll('.qz-pv-ord-t')).map(x => x.textContent);
-    expect(shown.slice().sort()).toEqual(STEPS.slice().sort());
-    expect(shown).not.toEqual(STEPS);
+    expect(shown).toEqual([STEPS[2], STEPS[3], STEPS[0], STEPS[1]]);
     expect(pv.querySelectorAll('.qz-pv-ord li .qz-pv-mv svg')).toHaveLength(8);
     expect(pv.querySelectorAll('button')).toHaveLength(0);
   });
