@@ -32,6 +32,7 @@ window.DashInboxQuiz = (function () {
   }
 
   /* The sheet's marks are drawn, not lettered: at 15 px a ✓ as text was 9 px type, under the app's 12 px floor. */
+  /** @type {Record<string, string>} */
   const MARK = {
     'is-right': '<path d="M4.6 8.4 7 10.7 11.4 5.7"/>',
     'is-wrong': '<path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>',
