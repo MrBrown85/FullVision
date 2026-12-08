@@ -20,19 +20,14 @@ window.QuizCreatorLevel = (function () {
   const MAX = 300;
   const NAMES = [1, 2, 3, 4].map(n => scoreLevelText(n, 0));
 
-  /** @param {{ api: any, I: any, P: any }} kit */
-  function bind(kit) {
-    ({ api, I, P } = kit);
-  }
+  /** The builder's readers, the board's icons and the drawing's pieces. */
+  const bind = (/** @type {{ api: any, I: any, P: any }} */ kit) => void ({ api, I, P } = kit);
   const _flag = () => BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
   /** Assessed by level. @param {any} q */
   const on = q => q.kind === 'text' && !!q.byLevel;
   /** Whether Assessed By is drawn: offered here, or the question is by level already. @param {any} q */
   const _offered = q =>
-    _flag() &&
-    q.kind === 'text' &&
-    (on(q) ||
-      quizLevelOffered(api.mode(), typeof courseGradeMode === 'function' ? courseGradeMode(api.state().cid) : ''));
+    _flag() && q.kind === 'text' && (on(q) || quizLevelOffered(api.mode(), courseGradeMode(api.state().cid)));
 
   /* Made right for a Text question: Long Answer on (as every Text answer's box is now), by points. */
   /** @param {any} q */
@@ -56,7 +51,7 @@ window.QuizCreatorLevel = (function () {
    * @param {string | null} tagId */
   function _wording(tagId) {
     const W = CompetencyWording;
-    const tag = tagId && typeof getTagById === 'function' ? getTagById(api.state().cid, tagId) : null;
+    const tag = tagId ? getTagById(api.state().cid, tagId) : null;
     const got = [1, 2, 3, 4].map(n => W.levelWording(tag, n));
     return { levels: got.map(x => [...W.sentence(x.text)].slice(0, MAX).join('')), ready: got.every(x => x.ready) };
   }

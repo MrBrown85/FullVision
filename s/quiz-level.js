@@ -13,8 +13,11 @@ window.StudentQuizLevel = (function () {
   /** @type {Record<string, boolean>} */
   const open = {}; // question id → Levels open, kept across the screen's redraws
 
-  /** A level's name, "Proficient", or '' before constants.js is in. @param {number} n */
-  const name = n => (typeof scoreLevelText === 'function' ? scoreLevelText(n, 0) : '');
+  /** A level's name, "Proficient", or '' before constants.js is in (s/app.js loads it). @param {number} n */
+  const name = n => {
+    const words = /** @type {any} */ (window).scoreLevelText;
+    return words ? words(n, 0) : '';
+  };
 
   /** A Text question's body as the reply sends it: { long, levels }, or null for neither. @param {unknown} raw */
   function bodyFrom(raw) {
@@ -91,7 +94,7 @@ window.StudentQuizLevel = (function () {
     const list = btn.parentElement && btn.parentElement.querySelector('.sp-quiz-lv-list');
     if (list) list.toggleAttribute('hidden', !open[qid]);
   }
-  if (typeof document !== 'undefined') document.addEventListener('click', _click);
+  document.addEventListener('click', _click);
 
   /* Demo Mode's sample (s/quiz.js): a written answer assessed by level, returned at Proficient. */
   const SAMPLE = {

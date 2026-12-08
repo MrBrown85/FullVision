@@ -165,6 +165,28 @@ function _qtDemoChange(cid, aid, change) {
   return out;
 }
 
+/* One answer of a sent try changed by the teacher: in Demo Mode's store, or in the held copy at once and on the
+   server through the outbox (rpc with params). A Promise of { ok }. */
+/** @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
+   @param {(ans: any) => void} change @param {string} rpc @param {Record<string, any>} params */
+function _qtAnswerWrite(cid, aid, attemptId, questionId, change, rpc, params) {
+  /** @param {any} reply */
+  const apply = reply => {
+    const hit = _qtFindTry(reply, attemptId);
+    const ans = hit ? (hit.attempt.answers || []).find((/** @type {any} */ a) => a.question_id === questionId) : null;
+    if (ans) change(ans);
+    return !!ans;
+  };
+  if (_qtOnDevice(cid)) {
+    const ok = _qtDemoChange(cid, aid, one =>
+      apply({ students: Object.keys(one).map(sid => Object.assign({ enrollment_id: sid }, one[sid])) }),
+    );
+    return Promise.resolve({ ok: ok });
+  }
+  if (_qtHeld[aid]) apply(_qtHeld[aid]);
+  return _qtWrite(rpc, params, aid);
+}
+
 /**
  * The teacher's points for one Text answer, and a note (mark_quiz_answer).
  * points null takes them away (the answer waits again). Changes no score.
@@ -173,34 +195,11 @@ function _qtDemoChange(cid, aid, change) {
  * @param {number | null} points @param {string | null} note
  */
 function markQuizAnswer(cid, aid, attemptId, questionId, points, note) {
-  var text = typeof quizTrim === 'function' ? quizTrim(note || '') : String(note || '').trim();
-  var given = points == null ? null : Number(points);
-  /** @param {any} reply */
-  var apply = function (reply) {
-    var hit = _qtFindTry(reply, attemptId);
-    var ans = hit
-      ? (hit.attempt.answers || []).find(function (/** @type {any} */ a) {
-          return a.question_id === questionId;
-        })
-      : null;
-    if (!ans) return false;
-    ans.given_points = given;
-    ans.note = text || null;
-    return true;
-  };
-  if (_qtOnDevice(cid)) {
-    var ok = _qtDemoChange(cid, aid, function (one) {
-      var reply = { students: Object.keys(one).map(sid => Object.assign({ enrollment_id: sid }, one[sid])) };
-      return apply(reply);
-    });
-    return Promise.resolve({ ok: ok });
-  }
-  if (_qtHeld[aid]) apply(_qtHeld[aid]);
-  return _qtWrite(
-    'mark_quiz_answer',
-    { p_attempt_id: attemptId, p_question_id: questionId, p_points: given, p_note: text || null },
-    aid,
-  );
+  const text = typeof quizTrim === 'function' ? quizTrim(note || '') : String(note || '').trim();
+  const given = points == null ? null : Number(points);
+  const change = (/** @type {any} */ ans) => Object.assign(ans, { given_points: given, note: text || null });
+  const params = { p_attempt_id: attemptId, p_question_id: questionId, p_points: given, p_note: text || null };
+  return _qtAnswerWrite(cid, aid, attemptId, questionId, change, 'mark_quiz_answer', params);
 }
 
 /**
@@ -212,28 +211,9 @@ function markQuizAnswer(cid, aid, attemptId, questionId, points, note) {
  * @param {number | null} level
  */
 function levelQuizAnswer(cid, aid, attemptId, questionId, level) {
-  var given = level == null ? null : Number(level);
-  /** @param {any} reply */
-  var apply = function (reply) {
-    var hit = _qtFindTry(reply, attemptId);
-    var ans = hit
-      ? (hit.attempt.answers || []).find(function (/** @type {any} */ a) {
-          return a.question_id === questionId;
-        })
-      : null;
-    if (!ans) return false;
-    ans.given_level = given;
-    return true;
-  };
-  if (_qtOnDevice(cid)) {
-    var ok = _qtDemoChange(cid, aid, function (one) {
-      var reply = { students: Object.keys(one).map(sid => Object.assign({ enrollment_id: sid }, one[sid])) };
-      return apply(reply);
-    });
-    return Promise.resolve({ ok: ok });
-  }
-  if (_qtHeld[aid]) apply(_qtHeld[aid]);
-  return _qtWrite('level_quiz_answer', { p_attempt_id: attemptId, p_question_id: questionId, p_level: given }, aid);
+  const given = level == null ? null : Number(level);
+  const params = { p_attempt_id: attemptId, p_question_id: questionId, p_level: given };
+  return _qtAnswerWrite(cid, aid, attemptId, questionId, ans => (ans.given_level = given), 'level_quiz_answer', params);
 }
 
 /**

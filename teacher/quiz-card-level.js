@@ -9,7 +9,6 @@ window.QuizCardLevel = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  const _cssq = (/** @type {string} */ v) => G.CSS['escape'](v);
 
   /** The level an answer was given, 1 to 4, or 0. @param {any} a */
   const given = a => (a && a.given_level >= 1 && a.given_level <= 4 ? Number(a.given_level) : 0);
@@ -73,9 +72,10 @@ window.QuizCardLevel = (function () {
     const level = Number(d.level);
     const again = el.getAttribute('aria-pressed') === 'true';
     const aid = mount.dataset.aid || '';
-    const focus = '[data-ql="level"][data-attempt="' + _cssq(d.attempt || '') + '"][data-q="' + _cssq(d.q || '') + '"]';
+    // The same button after the redraw, by its data- attributes (QuizCardGrade.same escapes them).
+    const focus = G.QuizCardGrade.same(el);
     G.QuizTries.level(mount.dataset.cid, aid, d.attempt, d.q, again ? null : level).then(() =>
-      G.QuizCardGrade.redraw(aid, focus + '[data-level="' + level + '"]'),
+      G.QuizCardGrade.redraw(aid, focus),
     );
   }
 
