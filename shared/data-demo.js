@@ -61,9 +61,11 @@ window.loadSeedIfNeeded = function () {
    showed 4 and 2. So the drafts are made the moment Send Work comes on.
    seedDemoDrafts leaves a student the teacher has already graded alone. */
 function _applyDemoStudentPageAndDrafts() {
-  if (applyDemoStudentPage() && typeof seedDemoAfterStudentPage === 'function') seedDemoAfterStudentPage();
+  var on = applyDemoStudentPage();
+  if (typeof seedDemoAfterStudentPage !== 'function') return;
+  if (on) seedDemoAfterStudentPage();
   // The sample quizzes confirmed and returned, once the student page is on, on whichever load first has them.
-  if (typeof seedDemoQuizReturned === 'function') seedDemoQuizReturned();
+  seedDemoQuizReturned();
 }
 
 /* Demo Mode always starts with the student features showing, however it is

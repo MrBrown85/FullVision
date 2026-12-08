@@ -575,7 +575,8 @@ var QuizResults = (function () {
     );
   }
 
-  /* One student's answers, for By Student and the side panel. */
+  /* One student's answers, for By Student and the side panel: in the key's order and numbered by it, as By Question
+     and the quiz's card number them, whatever order the student saw. */
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {any} m @param {any} s @param {boolean} wide */
   function _studentHtml(m, s, wide) {
@@ -650,11 +651,7 @@ var QuizResults = (function () {
     m.tags.forEach(function (/** @type {any} */ x) {
       codes[x.id] = x.code || x.name;
     });
-    // In the key's order and numbered by it, as By Question and the card number them, whatever order the student saw.
-    var list = m.questions
-      .filter(function (/** @type {any} */ q) {
-        return !q.archived_at;
-      })
+    var list = G.QuizCardKit.keyOrder(m)
       .map(function (/** @type {any} */ q, /** @type {number} */ i) {
         var r = tm.questions[q.id] || { earned: 0, result: 'wrong' };
         var a = answers[q.id];
