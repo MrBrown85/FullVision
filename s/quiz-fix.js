@@ -139,16 +139,15 @@ window.StudentQuizFix = (function () {
     );
   }
 
-  /** A Number With a Unit's Fix It, as the quiz draws its box (s/quiz-number.js): the unit beside it, the full keyboard
-   * with Fractions, and under it what the box reads as ("= 2.25", or "Not a Number").
+  /** A Number With a Unit's Fix It, as the quiz draws its box (s/quiz-number.js): the unit beside it, and under it what
+   * the box reads as ("= 2.25", or "Not a Number"). The full keyboard: a decimal pad has no "/", space or letters, and
+   * a fix may be typed with its unit ("2.25 cups").
    * @param {any} q @param {string} id the label's id @param {string} typed */
   function withUnit(q, id, typed) {
     const read = quizNumberReadBack(typed, q.body);
     const unit = q.body.unit ? '<span class="sp-quiz-unit" id="' + id + '-u">' + esc(q.body.unit) + '</span>' : '';
     return (
-      '<div class="sp-quiz-num"><input class="sp-input sp-quiz-number" type="text" inputmode="' +
-      (q.body.fractions ? 'text' : 'decimal') +
-      '" maxlength="' +
+      '<div class="sp-quiz-num"><input class="sp-input sp-quiz-number" type="text" inputmode="text" maxlength="' +
       QUIZ_NUMBER_TEXT_MAX +
       '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-labelledby="' +
       id +

@@ -477,6 +477,15 @@ describe('the student’s page', () => {
     const box = doc.querySelector('[data-fix-box="q2"] input[data-fix-q="q2"]');
     expect(box.getAttribute('inputmode')).toBe('text');
     expect(box.getAttribute('aria-describedby')).toBe('fx-q2-u');
+    // No Fractions: still the full keyboard, since the fix may be typed with its unit.
+    const noFrac = StudentQuizModel.resultFrom(
+      StudentQuizFixDemo.demo(
+        { ...RETURNED, questions: [{ ...NQ, body: { unit: 'cups' } }] },
+        { corrections: 'half' },
+        { fixes: [] },
+      ),
+    );
+    expect(StudentQuizFix.item(noFrac.questions[0])).toContain('inputmode="text"');
     expect(doc.querySelector('#fx-q2-u').textContent).toBe('cups');
     expect(doc.querySelector('#fx-q2-hint').textContent).toBe('');
     // A fix written before a redraw is drawn again as typed, with what it reads as.
