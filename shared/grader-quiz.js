@@ -15,10 +15,9 @@
 window.GraderQuiz = (function () {
   'use strict';
 
-  /** Whether quizzes count in To Grade on this device. */
+  /** Whether quizzes count in To Grade on this device (QuizPiece.on: the quizCard and quizzes switches). */
   function on() {
-    const flags = /** @type {any} */ (window).BuildFlags;
-    return !!flags && flags.on('quizCard') && flags.on('quizzes');
+    return QuizPiece.on();
   }
 
   // One pass (a draw, a count) reads each quiz once: the answers are kept until the page is next idle.

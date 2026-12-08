@@ -11,7 +11,7 @@
 window.QuizPiece = (function () {
   'use strict';
 
-  /** Whether quizzes count in To Grade on this device (the quizCard and quizzes build switches), as GraderQuiz.on. */
+  /** Whether quizzes count in To Grade on this device: the quizCard and quizzes build switches. */
   function on() {
     const flags = /** @type {any} */ (window).BuildFlags;
     return !!flags && flags.on('quizCard') && flags.on('quizzes');

@@ -1812,7 +1812,7 @@ window.PageGradebook = (function () {
      `text` is what it reads, for the header's height. */
   function _titleMeta(cid, a) {
     var m = { date: formatShortDate(a.date), collab: _collabMetaText(a), needs: assessmentNeedsCategory(cid, a) };
-    var out = isPointsScored(a) && !isCompletionScored(a) ? 'Out of ' + (pieceTotal(a) || 100) : '';
+    const out = isPointsScored(a) && !isCompletionScored(a) ? 'Out of ' + (pieceTotal(a) || 100) : '';
     m.maxPts = out && (m.date ? ' \u00b7 ' : '') + out;
     m.sep = m.date || m.maxPts ? ' \u00b7 ' : '';
     m.text = m.date + m.maxPts + (m.collab ? m.sep + m.collab : '') + (m.needs ? m.sep + NEEDS_CATEGORY_LABEL : '');
