@@ -62,10 +62,7 @@ window.loadSeedIfNeeded = function () {
    seedDemoDrafts leaves a student the teacher has already graded alone. */
 function _applyDemoStudentPageAndDrafts() {
   var on = applyDemoStudentPage();
-  if (typeof seedDemoAfterStudentPage !== 'function') return;
-  if (on) seedDemoAfterStudentPage();
-  // The sample quizzes confirmed and returned, once the student page is on, on whichever load first has them.
-  seedDemoQuizReturned();
+  if (typeof seedDemoAfterStudentPage === 'function') seedDemoAfterStudentPage(on);
 }
 
 /* Demo Mode always starts with the student features showing, however it is
