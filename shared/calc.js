@@ -892,7 +892,8 @@ function _quizMarkAnswer(q, a, v, k) {
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
   if (q.kind === 'blanks' || q.kind === 'match' || q.kind === 'order') {
-    const b = ({ match: quizMatchRight, order: quizOrderRight }[q.kind] || quizBlanksRight)(q, a.answer, k);
+    const right = q.kind === 'match' ? quizMatchRight : q.kind === 'order' ? quizOrderRight : quizBlanksRight;
+    const b = right(q, a.answer, k);
     const share = (k.rules || {}).score === 'all' ? 0 : _onPaper((worth * b.right) / b.of);
     return given(!b.of ? 0 : b.right === b.of ? worth : share);
   }

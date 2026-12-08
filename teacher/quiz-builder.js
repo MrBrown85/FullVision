@@ -152,7 +152,8 @@ var QuizBuilder = (function () {
   }
 
   /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering). @param {any} q */
-  const _own = q => ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder })[q.kind];
+  const _own = q =>
+    /** @type {any} */ ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder })[q.kind];
 
   /* A question's fields made right for its kind; what still fits is kept. */
   /** @param {any} q */

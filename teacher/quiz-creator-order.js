@@ -20,10 +20,8 @@ window.QuizCreatorOrder = (function () {
       .join('') +
     '</svg>';
 
-  /** @param {{ api: any, I: any, P: any }} kit */
-  function bind(kit) {
-    Object.assign(K, kit);
-  }
+  /** The drawing's readers, icons and pieces, once. @param {{ api: any, I: any, P: any }} kit */
+  const bind = kit => Object.assign(K, kit);
 
   const L = () => K.api.limits();
   const newItem = () => ({ id: /** @type {any} */ (window).QuizData.newId(), text: '' });

@@ -24,7 +24,7 @@ var StudentQuizModel = (function () {
   'use strict';
 
   var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1, order: 1 };
-  // The kinds read and drawn by their own file; those with a body read it through bodyFrom.
+  /** @type {() => Record<string, any>} The kinds read and drawn by their own file; with a body, through bodyFrom. */
   const BODIED = () => ({ blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder });
   var NUMBER_MAX = 1e12;
   var TEXT_MAX = 5000;

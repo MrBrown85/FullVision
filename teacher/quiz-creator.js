@@ -94,7 +94,8 @@ var QuizCreator = (function () {
     ]);
   }
   /** The file a kind with its own editor is kept by. @param {any} x */
-  const _own = x => ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder })[x.kind];
+  const _own = x =>
+    /** @type {any} */ ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder })[x.kind];
   /* What a score is read from: the key and what the question is worth. */
   /** @param {any} x */
   function _scoredBy(x) {

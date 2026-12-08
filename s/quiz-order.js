@@ -61,7 +61,7 @@ window.StudentQuizOrder = (function () {
     const ids = shown(q, v);
     return (
       `<div class="sp-q" id="${esc(pid)}">${esc(q.prompt || '')}</div>` +
-      `<ol class="sp-quiz-order" aria-labelledby="${esc(pid)}">${ids.map((id, i) => row(q, id, i, ids.length)).join('')}` +
+      `<ol class="sp-quiz-order" aria-labelledby="${esc(pid)}">${ids.map((/** @type {string} */ id, /** @type {number} */ i) => row(q, id, i, ids.length)).join('')}` +
       `</ol><p class="sp-quiz-said" role="status" data-said="${esc(q.id)}"></p>`
     );
   }
@@ -84,15 +84,6 @@ window.StudentQuizOrder = (function () {
     const value = now.slice();
     value.splice(to, 0, value.splice(from, 1)[0]);
     return { q: q, id: id, from: from, to: to, value: value };
-  }
-
-  /** Reduce Motion asked for. */
-  function calm() {
-    try {
-      return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (e) {
-      return false;
-    }
   }
 
   /**
@@ -127,12 +118,9 @@ window.StudentQuizOrder = (function () {
   /** One item from dy pixels away to its place (layout pixels, so the Text Size's zoom does not throw it off).
    * @param {HTMLElement} el @param {number} dy */
   function glide(el, dy) {
+    const MS = /** @type {any} */ (window).MotionSafety;
     if (!dy || typeof el.animate !== 'function') return;
-    if (calm()) {
-      const MS = /** @type {any} */ (window).MotionSafety;
-      if (MS) MS.fade(el);
-      return;
-    }
+    if (MS && MS.reduced()) return MS.fade(el);
     el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'none' }], {
       duration: GLIDE_MS,
       easing: 'cubic-bezier(0.25, 0.1, 0.25, 1)',
