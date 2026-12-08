@@ -64,7 +64,7 @@ Artboards: Types, Types2. Each slice is one type end to end: its migration, `cal
 
 Turns `quizTypes` on after T8, or earlier per type if Colin asks.
 
-T0 (migration `2026120506_quiz_types.sql`, not applied) stores the key and answers of every type but T6, so T1–T5 and T7 are app code only. T8 also needs migration `2026120803_quiz_level.sql` (`confirm_quiz` takes a level on a confirmed answer and `quiz_result` sends it, so a returned answer shows its level) and a `student-submit` redeploy after it; its grade rules are `docs/decisions/2026-12-08-quiz-text-by-level.md`. The shapes: `docs/decisions/2026-12-05-quiz-type-storage.md`.
+T0 (migration `2026120506_quiz_types.sql`, applied to live on Dec 5 and released in #2405, `docs/releases/2026-12-06-2405.md`) stores the key and answers of every type but T6, so T1–T5 and T7 are app code only. T8 also needs migration `2026120803_quiz_level.sql` (`confirm_quiz` takes a level on a confirmed answer and `quiz_result` sends it, so a returned answer shows its level) and a `student-submit` redeploy after it; its grade rules are `docs/decisions/2026-12-08-quiz-text-by-level.md`. The shapes: `docs/decisions/2026-12-05-quiz-type-storage.md`.
 
 ### T6 Picture storage, for Colin to see before it is built
 

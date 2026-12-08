@@ -12,12 +12,7 @@ window.StudentQuizPassage = (function () {
 
   const TITLE_MAX = 200;
   const TEXT_MAX = 10000;
-  /** @param {string} d */
-  const svg = d =>
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-    d +
-    '</svg>';
+  const svg = icon16;
   const BOOK = svg(
     '<path d="M8 4c-1.5-1.2-3.5-1.5-6.5-1.5v10c3 0 5 .3 6.5 1.5 1.5-1.2 3.5-1.5 6.5-1.5v-10c-3 0-5 .3-6.5 1.5z"/><path d="M8 4v10"/>',
   );

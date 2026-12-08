@@ -14,6 +14,25 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
+/* A 16 px icon, hidden from screen readers and drawn in the text's colour: a line drawing from fixed SVG markup
+   (never typed text), as the quiz screens' arrows, chevrons, book and eye are. */
+function icon16(body) {
+  return (
+    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+    body +
+    '</svg>'
+  );
+}
+
+/* The grip on an item that moves (an Ordering's items): six dots, 16 px, hidden from screen readers. */
+const ICON16_GRIP =
+  '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">' +
+  [4, 8, 12]
+    .map(y => '<circle cx="6" cy="' + y + '" r="1.1"></circle><circle cx="10" cy="' + y + '" r="1.1"></circle>')
+    .join('') +
+  '</svg>';
+
 /* A picture that cannot load (a link that ran out, a photo still on its
    way, no connection) shows a light grey box with a small picture icon,
    not the browser's broken-picture mark (Colin, 2026-11-14). Every page
