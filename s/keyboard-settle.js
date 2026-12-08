@@ -28,6 +28,47 @@
     window.scrollTo(x, y);
   }
 
+  /* A tap that takes the focus from a field lands on what was under the finger (the quiz-student browser test,
+     Dec 7 2026). On a phone the bars pinned to the bottom sit after the page's last line while a field has the
+     focus (s/student.css, its last rule), and are pinned again the moment it lets go, which is the press. Chromium
+     finds the release's target again after the press, so a bar pinned back under the finger took the release and
+     the tap was lost: an answer tapped near the bottom of the screen just after typing went unpicked.
+     html.sp-bars-held keeps the bars where they are from a press that starts while a field has the focus until
+     that tap's click has run. */
+  var FIELD =
+    'input:not([type="checkbox"],[type="radio"],[type="range"],[type="button"],[type="submit"],[type="reset"],[type="file"],[type="color"],[type="image"]),textarea,[contenteditable]:not([contenteditable="false"])';
+  var HOLD_MS = 1500;
+  var held = 0;
+  var root = document.documentElement;
+
+  function letGo() {
+    clearTimeout(held);
+    held = 0;
+    root.classList.remove('sp-bars-held');
+  }
+
+  document.addEventListener(
+    'pointerdown',
+    function () {
+      var el = document.activeElement;
+      if (!el || !el.matches || !el.matches(FIELD)) return;
+      root.classList.add('sp-bars-held');
+      clearTimeout(held);
+      // A press that never becomes a tap (a scroll, a long hold) lets go on its own.
+      held = setTimeout(letGo, HOLD_MS);
+    },
+    true,
+  );
+  document.addEventListener(
+    'click',
+    function () {
+      // After the tap's own handlers.
+      if (held) setTimeout(letGo, 0);
+    },
+    true,
+  );
+  document.addEventListener('pointercancel', letGo, true);
+
   document.addEventListener(
     'focusout',
     function (e) {
