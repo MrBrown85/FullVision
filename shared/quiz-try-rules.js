@@ -1,6 +1,6 @@
 // @ts-check
-/* Two rules a quiz try follows on the server, written once here for the device, so the student page, Demo Mode and
-   the Quiz Creator say what the server says (migration 2026120702;
+/* The rules a quiz try follows on the server, written once here for the device, so the student page, Demo Mode and
+   the teacher's app say what the server says (migration 2026120702;
    docs/decisions/2026-12-07-quiz-added-items-and-trim.md). Loaded by the student page and the teacher's app.
 
    quizAnswerText: a typed answer as it is kept. Trimmed at both ends of ASCII white space and of the no-break spaces
@@ -8,32 +8,72 @@
    blank and a number typed as text, and quiz_save a Text answer. Nothing inside is changed.
 
    quizItemOrder: the order a try shows a matching question's matches or an ordering question's items in. A try's order
-   is made once, when it starts; an item the teacher adds later is not in it. Each item is given a draw from the try's
-   seed and its id; the items the try's order names take those draws back in rising order, in the order's order, so
+   is made once, when it starts; an item the teacher adds later is not in it. Each item is given a draw, md5(the try's
+   seed || its id); the items the try's order names take those draws back in rising order, in the order's order, so
    they keep it; then all are sorted by draw. An added item lands at any place with the same chance, and at the same
    place each time the try opens, never where the key has it by rule (an ordering's items are saved in the right
-   order). _quiz_questions does the same with md5 for its draw; here it is a 32-bit FNV-1a, mixed. Nothing draws a
-   matching or ordering question yet: Matching and Ordering (slices T3 and T4) show a Demo Mode try's items through
-   this, from a seed and an order kept with the try. */
+   order). It is _quiz_questions' rule draw for draw, md5 here as there, so a teacher reading a student's try sees the
+   order the student saw (quizTryChoices) and Demo Mode's tries follow the same rule.
+
+   quizNewQuestionOrder and quizKeepPassages: a passage's questions stay together and in their order (Quiz Answers
+   Board, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md 7), as _quiz_new_order makes a try's order and as
+   the student sees it. */
 /** @param {unknown} v @returns {string} */
 function quizAnswerText(v) {
-  return typeof v === 'string' ? v.replace(/^[\t\n\v\f\r \u00a0\u202f]+|[\t\n\v\f\r \u00a0\u202f]+$/g, '') : '';
+  return typeof v === 'string' ? v.replace(/^[\t\n\v\f\r   ]+|[\t\n\v\f\r   ]+$/g, '') : '';
 }
 
-/** A seed and an id's draw: eight hex digits, sorted as text. @param {string} s */
-function _quizDraw(s) {
-  let x = 0x811c9dc5;
-  for (let i = 0; i < s.length; i++) {
-    x ^= s.charCodeAt(i);
-    x = Math.imul(x, 0x01000193) >>> 0;
+/* md5 of a text's UTF-8 bytes, as PostgreSQL's md5(text) in a UTF8 database: 32 hex digits. */
+const _MD5_S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+const _MD5_K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0);
+/** @param {string} s */
+function _quizMd5(s) {
+  const bytes = new TextEncoder().encode(s);
+  const words = new Uint32Array((((bytes.length + 8) >>> 6) + 1) * 16);
+  bytes.forEach((b, i) => (words[i >> 2] |= b << ((i % 4) * 8)));
+  words[bytes.length >> 2] |= 0x80 << ((bytes.length % 4) * 8);
+  words[words.length - 2] = (bytes.length * 8) >>> 0;
+  words[words.length - 1] = Math.floor(bytes.length / 0x20000000);
+  const h = [0x67452301, 0xefcdab89, 0x98badcfe, 0x10325476];
+  for (let j = 0; j < words.length; j += 16) {
+    let [a, b, c, d] = h;
+    for (let i = 0; i < 64; i++) {
+      const r = i >> 4;
+      const f = r === 0 ? (b & c) | (~b & d) : r === 1 ? (d & b) | (~d & c) : r === 2 ? b ^ c ^ d : c ^ (b | ~d);
+      const g = r === 0 ? i : r === 1 ? (5 * i + 1) % 16 : r === 2 ? (3 * i + 5) % 16 : (7 * i) % 16;
+      const x = (a + f + _MD5_K[i] + words[j + g]) | 0;
+      const n = _MD5_S[(r << 2) | (i & 3)];
+      [a, d, c, b] = [d, c, b, (b + ((x << n) | (x >>> (32 - n)))) | 0];
+    }
+    [a, b, c, d].forEach((v, i) => (h[i] = (h[i] + v) | 0));
   }
-  // FNV-1a's last letters reach only its low bits: one more mix spreads them (murmur3's last step).
-  x ^= x >>> 16;
-  x = Math.imul(x, 0x85ebca6b) >>> 0;
-  x ^= x >>> 13;
-  x = Math.imul(x, 0xc2b2ae35) >>> 0;
-  x ^= x >>> 16;
-  return ('0000000' + (x >>> 0).toString(16)).slice(-8);
+  return h.map(v => [0, 8, 16, 24].map(n => ((v >>> n) & 255).toString(16).padStart(2, '0')).join('')).join('');
+}
+
+/* What PostgreSQL's jsonb output escapes in a string. */
+/** @type {Record<string, string>} */
+const _JSONB_ESC = { '"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+/** A value as PostgreSQL writes a jsonb as text: an object's keys by length, then byte by byte, with ", " and ": "
+   between. @param {any} v @returns {string} */
+function _quizJsonbText(v) {
+  if (Array.isArray(v)) return '[' + v.map(_quizJsonbText).join(', ') + ']';
+  if (v && typeof v === 'object') {
+    const keys = Object.keys(v)
+      .map(k => /** @type {[string, Uint8Array]} */ ([k, new TextEncoder().encode(k)]))
+      .sort(([, a], [, b]) => a.length - b.length || a.reduce((d, n, i) => d || n - b[i], 0))
+      .map(([k]) => _quizJsonbText(k) + ': ' + _quizJsonbText(v[k]));
+    return '{' + keys.join(', ') + '}';
+  }
+  if (typeof v !== 'string') return JSON.stringify(v);
+  const esc = (/** @type {string} */ c) => _JSONB_ESC[c] || '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0');
+  return '"' + v.replace(/["\\\u0000-\u001f]/g, esc) + '"';
+}
+
+/** The seed a try's order draws with, as _quiz_questions takes it: the order's seed, or with none (a try started
+   before 2026120506) the order itself as jsonb text. @param {any} order the try's question_order */
+function quizTrySeed(order) {
+  const o = order && typeof order === 'object' ? order : {};
+  return o.seed != null && typeof o.seed !== 'object' ? String(o.seed) : _quizJsonbText(o);
 }
 
 /**
@@ -41,15 +81,80 @@ function _quizDraw(s) {
  * @param {string[]} ids the question's items, in the teacher's order
  * @param {string[]} named the try's order of them, made when it started (it may leave out an item added since, and
  *   name one removed since)
- * @param {string} seed the try's seed
+ * @param {string} seed the try's seed (quizTrySeed)
  * @returns {string[]}
  */
 function quizItemOrder(ids, named, seed) {
   /** @type {Record<string, string>} */
   const key = {};
-  ids.forEach(id => (key[id] = _quizDraw(seed + id)));
+  ids.forEach(id => (key[id] = _quizMd5(seed + id)));
   const inTry = named.filter((id, i) => ids.indexOf(id) >= 0 && named.indexOf(id) === i);
   const draws = inTry.map(id => key[id]).sort();
   inTry.forEach((id, r) => (key[id] = draws[r]));
   return ids.slice().sort((a, b) => (key[a] < key[b] ? -1 : key[a] > key[b] ? 1 : ids.indexOf(a) - ids.indexOf(b)));
+}
+
+/**
+ * A question's choices in the order a try shows them, as _quiz_questions lists them: a matching question's matches
+ * and an ordering question's items by quizItemOrder; a choice question's choices those the order names, as it names
+ * them, then any added since, in the teacher's order.
+ * @template {{ id: string }} C
+ * @param {{ id: string, kind: string, choices?: C[] | null }} q @param {any} order the try's question_order
+ * @returns {C[] | null}
+ */
+function quizTryChoices(q, order) {
+  if (!Array.isArray(q.choices)) return null;
+  const all = q.choices;
+  const named = /** @type {string[]} */ ((order && order.choices && order.choices[q.id]) || []);
+  if (q.kind === 'match' || q.kind === 'order') {
+    const ids = all.map(c => c.id);
+    return quizItemOrder(ids, named, quizTrySeed(order)).map(id => all[ids.indexOf(id)]);
+  }
+  const at = (/** @type {C} */ c) => (named.indexOf(c.id) < 0 ? named.length + all.indexOf(c) : named.indexOf(c.id));
+  return all.slice().sort((x, y) => at(x) - at(y));
+}
+
+/**
+ * The questions' ids in the order a new try shows them, as _quiz_new_order (2026120506) makes it: when the quiz
+ * shuffles, each question draws a number, and a passage's questions take the highest of theirs and go together; then
+ * by the place of a group's first question, then by place. A question under no passage is a group of its own, so a
+ * quiz with no passage shuffles as it always did. Demo Mode starts its tries by it.
+ * @param {{ id: string, passage_id?: string | null }[]} qs the questions, in the teacher's order
+ * @param {boolean} shuffle @param {() => number} [rand]
+ * @returns {string[]}
+ */
+function quizNewQuestionOrder(qs, shuffle, rand) {
+  const draw = qs.map(() => (shuffle ? (rand || Math.random)() : 0));
+  const group = (/** @type {number} */ i) => qs[i].passage_id || qs[i].id;
+  /** @type {Record<string, number>} */
+  const top = {};
+  /** @type {Record<string, number>} */
+  const first = {};
+  qs.forEach((_, i) => {
+    const g = group(i);
+    top[g] = g in top ? Math.max(top[g], draw[i]) : draw[i];
+    if (!(g in first)) first[g] = i;
+  });
+  const at = qs.map((_, i) => i);
+  at.sort((a, b) => top[group(a)] - top[group(b)] || first[group(a)] - first[group(b)] || a - b);
+  return at.map(i => qs[i].id);
+}
+
+/**
+ * The questions as a try shows them: each passage's questions together, where the first of them is, the rest in the
+ * order given. A try's order already keeps them so (quizNewQuestionOrder), and then nothing moves; a question added
+ * under a passage after the try started, which _quiz_questions lists last, comes under its passage.
+ * @template {{ passage?: { id: string } | null }} Q
+ * @param {Q[]} list @returns {Q[]}
+ */
+function quizKeepPassages(list) {
+  const of = (/** @type {Q} */ q) => (q.passage ? q.passage.id : null);
+  /** @type {Q[]} */
+  const out = [];
+  list.forEach(q => {
+    const p = of(q);
+    if (!p) out.push(q);
+    else if (!out.some(x => of(x) === p)) out.push(...list.filter(x => of(x) === p));
+  });
+  return out;
 }

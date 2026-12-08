@@ -146,3 +146,31 @@
     transition: background-color 0.12s;
   }
 }
+/* A passage's title above the first of its questions (slice T7). */
+.crq-ps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 4px 4px;
+  border-top: 1px solid var(--divider-subtle);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.crq-ps svg {
+  flex: none;
+}
+
+/* Text Assessed by Level (slice T8): the bar and the counts by level. */
+.crq-bar .is-level.l1 {
+  background: var(--score-1);
+}
+.crq-bar .is-level.l2 {
+  background: var(--score-2);
+}
+.crq-bar .is-level.l3 {
+  background: var(--score-3);
+}
+.crq-bar .is-level.l4 {
+  background: var(--score-4);
+}

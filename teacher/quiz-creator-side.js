@@ -12,7 +12,8 @@
    kept and saved as before; Shown on Return's two switches are the
    creator's (teacher/quiz-creator-keys.js), onto today's one `shows`.
    A competency's question count is the one a level is suggested from:
-   questions worth more than 0 points, three or more (shared/calc.js). */
+   questions worth more than 0 points, three or more, or one assessed by level, which is enough alone (shared/calc.js,
+   QUIZ_LEVEL_RULES). */
 var QuizCreatorSide = (function () {
   'use strict';
 
@@ -40,7 +41,8 @@ var QuizCreatorSide = (function () {
   }
   /** @param {string} v */
   function _matches(v) {
-    return (/** @type {any} */ q) => (v === 'none' ? !api.tagOn(q.tag) : q.tag === v && _worth(q) > 0);
+    return (/** @type {any} */ q) =>
+      v === 'none' ? !api.tagOn(q.tag) : q.tag === v && (_worth(q) > 0 || QuizCreatorLevel.on(q));
   }
 
   /* ── Evidence by Competency ──────────────────────────────────────────── */
@@ -69,7 +71,8 @@ var QuizCreatorSide = (function () {
       .tags()
       .map((/** @type {any} */ t) => {
         const qs = S.qs.filter(_matches(t.id));
-        return _evRow(S, U, t.id, t.name, qs, comps ? api.minForSuggestion - qs.length : 0);
+        const need = comps && !qs.some(QuizCreatorLevel.on) ? api.minForSuggestion - qs.length : 0;
+        return _evRow(S, U, t.id, t.name, qs, need);
       })
       .join('');
     const none = S.qs.filter(_matches('none'));

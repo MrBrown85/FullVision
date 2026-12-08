@@ -642,6 +642,53 @@
   }
 }
 
+/* Text Assessed by Level (slice T8): the four levels for one answer, as each competency's control, and the
+   descriptor of the level given under them. */
+.quiz-assess.quiz-level {
+  display: grid;
+  gap: 6px;
+  align-items: start;
+}
+.quiz-level-pick {
+  margin-top: 0;
+  max-width: 520px;
+}
+.quiz-level-pick .rsg-level {
+  height: 44px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--text);
+}
+.quiz-level-pick .rsg-level.active {
+  color: #fff;
+  font-weight: 700;
+}
+.quiz-level-pick .rsg-level.l1.active {
+  background: var(--score-1);
+}
+.quiz-level-pick .rsg-level.l2.active {
+  background: var(--score-2);
+}
+.quiz-level-pick .rsg-level.l3.active {
+  background: var(--score-3);
+}
+.quiz-level-pick .rsg-level.l4.active {
+  background: var(--score-4);
+}
+.quiz-level-pick .rsg-level:hover:not(.active) {
+  background: rgba(118, 118, 128, 0.12);
+}
+.quiz-level-desc {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
 /* Corrections (quiz slice H3; the board's Corrections artboard): how a student's fix went, beside the answer's points
    (Half Back, All Back, Fixed: amber, as a changed mark; Fix Not Right: neutral, nothing moved), and under the answer
    what it was fixed to and What Went Wrong. The fixed-to words are green for a right fix that earned points back and

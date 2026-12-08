@@ -28,16 +28,20 @@ var QuizCreatorEdit = (function () {
     return !!q.answered;
   }
 
-  /* "Accepts 12.4 to 12.6": the right answer's range in the teacher's figures. */
+  /* "Accepts 12.4 to 12.6": the right answer's range in the teacher's figures; with Fractions Accepted its forms
+     (teacher/quiz-creator-number.js). */
   /** @param {any} q */
   function _rangeWords(q) {
+    if (QuizCreatorNumber.rangeWords(q)) return QuizCreatorNumber.rangeWords(q);
     let r = QuizCardDraw.range(String(q.answer).trim(), String(q.within).trim());
     if (!r) return '';
     return r[0] === r[1] ? 'Accepts ' + r[0] + ' Only' : 'Accepts ' + r[0] + ' to ' + r[1];
   }
-  // html-safe: the typed numbers through esc
+  // html-safe: the typed numbers through esc; the unit and its switches through QuizCreatorNumber
   /** @param {any} q */
   function number(q) {
+    // Number With a Unit (slice T5): its Unit and switches, behind quizTypes.
+    let unit = BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
     /** @param {string} f @param {string} label @param {string} more */
     let box = function (f, label, more) {
       return (
@@ -59,13 +63,15 @@ var QuizCreatorEdit = (function () {
       '<div class="qz-nums">' +
       box('answer', 'Right Answer', '') +
       box('within', 'Within', ' placeholder="Exactly"') +
+      (unit ? QuizCreatorNumber.field(q, P.bad(q, 'unit')) : '') +
       '<span class="qz-chip is-range quiz-range" id="quiz-range-' +
       q.k +
       '">' +
       esc(_rangeWords(q)) +
       '</span></div>' +
       P.err(q, 'answer') +
-      P.err(q, 'within')
+      P.err(q, 'within') +
+      (unit ? P.err(q, 'unit') + QuizCreatorNumber.switches(q) : '')
     );
   }
 
@@ -195,6 +201,7 @@ var QuizCreatorEdit = (function () {
       '</span>' +
       (_locked(q) ? '<span class="qz-chip is-lock">' + I.lock + 'Type and Choices Locked</span>' : '') +
       '<span class="qz-edit-end">' +
+      QuizCreatorPicture.addButton(q) +
       P.qMenu('edit', q, i) +
       '</span></div>'
     );
@@ -243,7 +250,7 @@ var QuizCreatorEdit = (function () {
   /** @param {any} q */
   function _foot(q) {
     return (
-      `<div class="qz-edit-foot">${_tagField(q)}${_points(q)}` +
+      `<div class="qz-edit-foot">${_tagField(q)}${QuizCreatorLevel.assessedBy(q)}${QuizCreatorLevel.on(q) ? '' : _points(q)}` +
       `<button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="${q.k}">${I.check}Done</button>` +
       `</div>${P.err(q, 'points')}`
     );
@@ -254,6 +261,8 @@ var QuizCreatorEdit = (function () {
   /** @param {any} q @param {number} i */
   function editor(q, i) {
     let L = api.limits();
+    // The kinds with their own editor, none with an Explanation.
+    let kit = q.kind === 'short' ? QuizCreatorShort : QuizCreator.own(q);
     let body =
       q.kind === 'choice'
         ? _choices(q)
@@ -261,10 +270,9 @@ var QuizCreatorEdit = (function () {
           ? _trueFalse(q)
           : q.kind === 'number'
             ? number(q)
-            : q.kind === 'short'
-              ? QuizCreatorShort.body(q)
-              : '';
-    if (q.kind !== 'text' && q.kind !== 'short') {
+            : '';
+    if (kit) body = kit.body(q);
+    else if (q.kind !== 'text') {
       body +=
         '<label class="qz-fld"><span class="qz-label">Explanation</span><input type="text" class="qz-field" maxlength="' +
         L.why +
@@ -293,6 +301,7 @@ var QuizCreatorEdit = (function () {
       esc(q.prompt) +
       '</textarea>' +
       P.err(q, 'prompt') +
+      QuizCreatorPicture.block(q) +
       body +
       _foot(q) +
       '</div>'
@@ -310,19 +319,34 @@ var QuizCreatorEdit = (function () {
           : q.kind === 'choice'
             ? q.choices.map((/** @type {any} */ c) => c.text)
             : null;
-      let answer = opts
-        ? '<ul class="qz-pv-opts' +
-          (q.multiple ? ' is-box' : '') +
-          '">' +
-          opts.map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>').join('') +
-          '</ul>'
-        : '<div class="qz-pv-box' + (q.kind === 'text' ? ' is-tall' : '') + '"></div>';
+      let answer =
+        q.kind === 'blanks'
+          ? QuizCreatorBlanks.preview(q)
+          : q.kind === 'text'
+            ? QuizCreatorLevel.preview(q)
+            : q.kind === 'match' || q.kind === 'order'
+              ? (q.kind === 'match' ? QuizCreatorMatch : QuizCreatorOrder).preview(q)
+              : opts
+                ? '<ul class="qz-pv-opts' +
+                  (q.multiple ? ' is-box' : '') +
+                  '">' +
+                  opts
+                    .map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>')
+                    .join('') +
+                  '</ul>'
+                : '<div class="qz-pv-line"><div class="qz-pv-box"></div>' +
+                  (q.kind === 'number' && quizTrim(q.unit)
+                    ? '<span class="qz-pv-unit">' + esc(quizTrim(q.unit)) + '</span>'
+                    : '') +
+                  '</div>';
       return (
+        QuizCreatorPassageDraw.pvHead(S, i) +
         '<li class="qz-pv-q"><div class="qz-pv-n">Question ' +
         (i + 1) +
         '</div><div class="qz-pv-p">' +
         esc(q.prompt) +
         '</div>' +
+        QuizCreatorPicture.preview(q) +
         (q.multiple ? '<div class="qz-pv-n">Pick all that apply</div>' : '') +
         answer +
         '</li>'

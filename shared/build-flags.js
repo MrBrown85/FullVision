@@ -52,7 +52,7 @@
 
    quizTypes (More Question Types, docs/plans/quiz-board-build-plan.md
    Stage 4) is off until T8 turns it on: the Quiz Creator offers Short
-   Answer only behind it.
+   Answer and Fill in the Blanks only behind it.
 
    quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
    Stage 3) is on since H3, the stage's last slice: a quiz's card offers

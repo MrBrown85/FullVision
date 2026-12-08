@@ -83,6 +83,18 @@ describe('Demo Mode’s sample quizzes when the phone turned the student page on
       [PLANT, 18],
       ['sci8-quiz-journal-check', 5],
       [WORDS, 6],
+      // Fill in the Blanks (T2): six students' answers, all marked by the key, wait for Confirm.
+      ['sci8-quiz-plant-cells', 6],
+      // Matching (T3): six students' answers, all marked by the key, wait for Confirm.
+      ['sci8-quiz-cell-parts', 6],
+      // Ordering (T4): six students' answers, all marked by the key, wait for Confirm.
+      ['sci8-quiz-how-we-see', 6],
+      // Number With a Unit (T5): six students' answers, two To Assess (no unit, another unit), wait for Confirm.
+      ['sci8-quiz-measuring', 6],
+      // Passage (T7): six students' answers, their Text answers waiting to be assessed.
+      ['sci8-quiz-bean-trial', 6],
+      // Text Assessed by Level (T8): six students' answers, some written ones still to be given a level.
+      ['sci8-quiz-growth-explain', 6],
     ]);
     [LIGHT, POINTS].forEach(aid => {
       const n = confirmed(aid).length;

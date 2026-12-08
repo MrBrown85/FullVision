@@ -615,6 +615,47 @@ AS $function$
                                 from quiz_passage p where p.assessment_id = p_assessment_id), '[]'::jsonb));
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_picture_path_parts(p_name text)
+ RETURNS TABLE(course_id uuid, assessment_id uuid, picture_id uuid, mime text)
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select m[1]::uuid, m[2]::uuid, m[3]::uuid, case m[4] when 'webp' then 'image/webp' else 'image/jpeg' end
+      from regexp_match(p_name, '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})[.](webp|jpg)$') m
+     where m is not null;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_picture_read_allowed(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select (select auth.uid()) is not null
+       and exists (select 1
+                     from fv_private.quiz_picture_path_parts(p_name) h
+                     join quiz_picture p on p.id = h.picture_id
+                    where p.course_id = h.course_id and p.assessment_id = h.assessment_id and p.mime = h.mime
+                      and fv_owns_assessment(p.assessment_id));
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_picture_upload_allowed(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select (select auth.uid()) is not null
+       and exists (select 1
+                     from fv_private.quiz_picture_path_parts(p_name) h
+                     join quiz_picture p on p.id = h.picture_id
+                    where p.course_id = h.course_id and p.assessment_id = h.assessment_id and p.mime = h.mime
+                      and p.status = 'uploading'
+                      and p.created_at >= now() - _work_hold()
+                      and fv_owns_assessment(p.assessment_id));
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid)
  RETURNS void
  LANGUAGE sql
@@ -2669,6 +2710,136 @@ begin
             detail = 'A student has started the quiz on this assessment, so it cannot go back to a Draft.';
     end if;
     return new;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_bucket()
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select 'quiz-pictures'::text;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_description(p_text text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select t from (select btrim(coalesce(p_text, ''), ' ' || chr(9) || chr(10) || chr(11) || chr(12) || chr(13)) as t) x
+     where char_length(t) between 1 and 300;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_json(p_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select jsonb_build_object('id', p.id, 'assessment_id', p.assessment_id, 'description', p.description, 'mime', p.mime,
+                              'bytes', p.bytes, 'status', p.status,
+                              'path', _quiz_picture_path(p.course_id, p.assessment_id, p.id, p.mime),
+                              'created_at', p.created_at, 'updated_at', p.updated_at)
+           || case when p.status = 'uploading' then jsonb_build_object('finish_by', p.created_at + _work_hold())
+                   else '{}'::jsonb end
+      from quiz_picture p
+     where p.id = p_id;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_max_bytes()
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select 2097152;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_object(p_path text)
+ RETURNS TABLE(bytes bigint, mimetype text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select nullif(o.metadata->>'size', '')::bigint, o.metadata->>'mimetype'
+      from storage.objects o
+     where o.bucket_id = public._quiz_picture_bucket()
+       and o.name = p_path collate "C"
+       and o.archived_at is null
+       and not o.is_delete_marker
+     limit 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_path(p_course_id uuid, p_assessment_id uuid, p_id uuid, p_mime text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select p_course_id::text || '/' || p_assessment_id::text || '/' || p_id::text
+           || case p_mime when 'image/webp' then '.webp' else '.jpg' end
+     where p_mime in ('image/webp', 'image/jpeg');
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_removed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    insert into submission_file_removal (bucket, path, course_id, reason, link_dies_at)
+    values (_quiz_picture_bucket(), _quiz_picture_path(old.course_id, old.assessment_id, old.id, old.mime), old.course_id,
+            coalesce(nullif(current_setting('fv.quiz_picture_removal_reason', true), ''), 'quiz_picture_removed'),
+            now() + interval '10 minutes')
+    on conflict (bucket, path) do nothing;
+    return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_sweep(p_assessment_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _n int;
+begin
+    delete from quiz_picture p
+     where p.assessment_id = p_assessment_id
+       and ((p.status = 'uploading' and p.created_at < now() - _work_hold())
+         or (p.status = 'ready' and p.created_at < now() - interval '1 day'
+             and not exists (select 1 from quiz_question q
+                              where q.assessment_id = p.assessment_id
+                                and (q.body->>'picture') = p.id::text collate "C")));
+    get diagnostics _n = row_count;
+    return _n;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_unlinked()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _was text := old.body->>'picture';
+begin
+    if _was is null or _was !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        return null;
+    end if;
+    if tg_op = 'UPDATE' and (new.body->>'picture') is not distinct from _was then
+        return null;
+    end if;
+    delete from quiz_picture p
+     where p.id = _was::uuid and p.assessment_id = old.assessment_id
+       and not exists (select 1 from quiz_question q
+                        where q.assessment_id = old.assessment_id and (q.body->>'picture') = _was collate "C");
+    return null;
 end;
 $function$;
 
@@ -5192,13 +5363,21 @@ begin
                   or exists (select 1 from jsonb_each(_m->'questions') j(k, v)
                               where case when not pg_input_is_valid(k, 'uuid') then true
                                          when not exists (select 1 from quiz_question q where q.id = k::uuid and q.assessment_id = p_assessment_id) then true
-                                         when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' <> '{}'::jsonb then true
+                                         when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' - 'level' <> '{}'::jsonb then true
                                          when jsonb_typeof(v->'earned') is distinct from 'number' or v->>'result' is null
-                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out') then true
+                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out', 'level') then true
+                                         -- 2026120803: a Text answer assessed by level: its level, 1 to 4, with result
+                                         -- level and earned 0, on a Text question with descriptors only; a level
+                                         -- goes with result level and result level with a level.
+                                         when v->>'result' = 'level' or v ? 'level' then
+                                              not coalesce(v->>'result' = 'level' and (v->>'earned')::numeric = 0
+                                                   and jsonb_typeof(v->'level') = 'number' and v->>'level' in ('1', '2', '3', '4')
+                                                   and exists (select 1 from quiz_question q where q.id = k::uuid and q.kind = 'text'
+                                                                 and jsonb_typeof(q.body->'levels') = 'array'), false)
                                          -- 2026120501: out, a question that does not count for this student, earns 0.
                                          when v->>'result' = 'out' then (v->>'earned')::numeric <> 0
                                          else (v->>'earned')::numeric not between 0 and 100 end) then
-                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting, or out with earned 0).';
+                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting, or out with earned 0, or level with earned 0 and a level of 1 to 4 on a question assessed by level).';
             end if;
             exit when _bad is not null;
         end loop;
@@ -6520,6 +6699,53 @@ begin
     end if;
     _cached := _assessment_resource_json(_r.id);
     perform fv_idem_store(p_idempotency_key, 'finish_handout_upload', _cached);
+    return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.finish_quiz_picture_upload(p_picture_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _aid    uuid;
+    _course uuid;
+    _p      quiz_picture%rowtype;
+    _o      record;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    select p.assessment_id, p.course_id into _aid, _course from quiz_picture p
+     where p.id = p_picture_id and fv_owns_assessment(p.assessment_id);
+    if _aid is not null then
+        perform 1 from assessment a where a.id = _aid for key share;
+        perform 1 from quiz z where z.assessment_id = _aid for key share;
+        perform _grade_return_lock_first(_course);
+    end if;
+    _cached := fv_idem_check(p_idempotency_key, 'finish_quiz_picture_upload');
+    if _cached is not null then return _cached; end if;
+    if _aid is null then
+        return jsonb_build_object('id', p_picture_id, 'status', 'gone');
+    end if;
+    perform _quiz_picture_sweep(_aid);
+    select * into _p from quiz_picture where id = p_picture_id for update;
+    if not found then
+        return jsonb_build_object('id', p_picture_id, 'status', 'gone');
+    end if;
+    if _p.status = 'uploading' then
+        select o.bytes, o.mimetype into _o from _quiz_picture_object(_quiz_picture_path(_p.course_id, _p.assessment_id, _p.id, _p.mime)) o;
+        if not found then
+            return _quiz_picture_json(_p.id) || jsonb_build_object('missing', true);
+        end if;
+        if _o.mimetype is distinct from _p.mime or coalesce(_o.bytes, 0) not between 1 and _quiz_picture_max_bytes() then
+            return _quiz_picture_json(_p.id) || jsonb_build_object('bad', true);
+        end if;
+        update quiz_picture set status = 'ready', bytes = _o.bytes, updated_at = now() where id = _p.id;
+    end if;
+    _cached := _quiz_picture_json(_p.id);
+    perform fv_idem_store(p_idempotency_key, 'finish_quiz_picture_upload', _cached);
     return _cached;
 end;
 $function$;
@@ -10379,6 +10605,23 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_quiz_pictures(p_assessment_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'quiz not found' using errcode = 'P0002';
+    end if;
+    return jsonb_build_object('pictures', coalesce(
+        (select jsonb_agg(_quiz_picture_json(p.id) order by p.created_at, p.id)
+           from quiz_picture p where p.assessment_id = p_assessment_id), '[]'::jsonb));
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.list_quiz_tries(p_assessment_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -13587,6 +13830,43 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.set_quiz_picture_description(p_picture_id uuid, p_description text, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _aid    uuid;
+    _course uuid;
+    _desc   text := _quiz_picture_description(p_description);
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    select p.assessment_id, p.course_id into _aid, _course from quiz_picture p
+     where p.id = p_picture_id and fv_owns_assessment(p.assessment_id);
+    if _aid is null then
+        raise exception 'picture not found' using errcode = 'P0002';
+    end if;
+    if _desc is null then
+        raise exception 'a Description for Screen Readers is 1 to 300 characters' using errcode = '22023';
+    end if;
+    perform 1 from assessment a where a.id = _aid for key share;
+    perform 1 from quiz z where z.assessment_id = _aid for key share;
+    perform _grade_return_lock_first(_course);
+    _cached := fv_idem_check(p_idempotency_key, 'set_quiz_picture_description');
+    if _cached is not null then return _cached; end if;
+    update quiz_picture set description = _desc, updated_at = now()
+     where id = p_picture_id and description is distinct from _desc collate "C";
+    if not exists (select 1 from quiz_picture where id = p_picture_id) then
+        raise exception 'picture not found' using errcode = 'P0002';
+    end if;
+    _cached := _quiz_picture_json(p_picture_id);
+    perform fv_idem_store(p_idempotency_key, 'set_quiz_picture_description', _cached);
+    return _cached;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -14120,6 +14400,69 @@ begin
     returning id into _id;
     _cached := _assessment_resource_json(_id) || jsonb_build_object('bucket', _work_bucket());
     perform fv_idem_store(p_idempotency_key, 'start_handout_upload', _cached);
+    return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.start_quiz_picture_upload(p_assessment_id uuid, p_picture_id uuid, p_description text, p_mime text, p_bytes integer, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _course uuid;
+    _desc   text := _quiz_picture_description(p_description);
+    _p      quiz_picture%rowtype;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'quiz not found' using errcode = 'P0002';
+    end if;
+    if p_picture_id is null or p_picture_id::text !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+        raise exception 'a picture''s id is a version-4 UUID' using errcode = '22023';
+    end if;
+    if _desc is null then
+        raise exception 'a Description for Screen Readers is 1 to 300 characters' using errcode = '22023';
+    end if;
+    if p_mime is null or p_mime not in ('image/webp', 'image/jpeg') then
+        raise exception 'a picture is kept as WebP or JPEG' using errcode = '22023';
+    end if;
+    if p_bytes is null or p_bytes < 1 or p_bytes > _quiz_picture_max_bytes() then
+        raise exception 'a picture can be 2 MB at most' using errcode = '22023';
+    end if;
+    -- The piece, its quiz, then the class's lock, as save_quiz and confirm_quiz take them.
+    select a.course_id into _course from assessment a where a.id = p_assessment_id for key share;
+    perform 1 from quiz z where z.assessment_id = p_assessment_id for key share;
+    if not found then
+        raise exception 'quiz not found' using errcode = 'P0002';
+    end if;
+    perform _grade_return_lock_first(_course);
+    _cached := fv_idem_check(p_idempotency_key, 'start_quiz_picture_upload');
+    if _cached is not null then return _cached; end if;
+    perform _quiz_picture_sweep(p_assessment_id);
+    select * into _p from quiz_picture where id = p_picture_id for update;
+    if found and _p.assessment_id <> p_assessment_id then
+        raise exception 'picture not found' using errcode = 'P0002';
+    end if;
+    if not found then
+        -- A picture's id is made on the teacher's device, so it can come back: never at a name whose file was removed
+        -- or is queued to be (the queue would delete the live file, or, done, never queue it again).
+        if exists (select 1 from submission_file_removal r
+                    where r.bucket = _quiz_picture_bucket()
+                      and r.path = any (array[_quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/webp'),
+                                              _quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/jpeg')])) then
+            raise exception 'this picture was removed: choose it again' using errcode = '22023';
+        end if;
+        if (select count(*) from quiz_picture p where p.assessment_id = p_assessment_id) >= 100 then
+            raise exception 'a quiz can hold 100 pictures at most' using errcode = '22023';
+        end if;
+        insert into quiz_picture (id, assessment_id, course_id, description, mime, bytes)
+        values (p_picture_id, p_assessment_id, _course, _desc, p_mime, p_bytes);
+    end if;
+    _cached := _quiz_picture_json(p_picture_id) || jsonb_build_object('bucket', _quiz_picture_bucket());
+    perform fv_idem_store(p_idempotency_key, 'start_quiz_picture_upload', _cached);
     return _cached;
 end;
 $function$;
@@ -18922,6 +19265,40 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.quiz_picture(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_picture_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+declare
+    _in jsonb := _session_class(p_session_token, p_enrollment_id);
+    _w  jsonb;
+    _p  quiz_picture%rowtype;
+begin
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    _w := student_submit._quiz_window(p_assessment_id, (_in->>'course_id')::uuid, p_enrollment_id);
+    if _w is null or (_w->>'opens_on') is not null then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select p.* into _p
+      from quiz_picture p
+     where p.id = p_picture_id and p.assessment_id = p_assessment_id and p.status = 'ready'
+       and p.course_id = (_in->>'course_id')::uuid
+       and exists (select 1 from quiz_question q
+                    where q.assessment_id = p.assessment_id and (q.body->>'picture') = p.id::text collate "C");
+    if not found then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object(
+        'ok', true, 'bucket', public._quiz_picture_bucket(), 'picture_id', _p.id, 'assessment_id', _p.assessment_id,
+        'description', _p.description, 'mime', _p.mime, 'bytes', _p.bytes,
+        'path', public._quiz_picture_path(_p.course_id, _p.assessment_id, _p.id, _p.mime));
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -19061,12 +19438,14 @@ begin
                                   else '{}'::jsonb end
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
                           || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
+                          -- 2026120803: the level a Text answer assessed by level was given, as the copy's marking has it.
+                          || case when m.level is not null then jsonb_build_object('level', m.level) else '{}'::jsonb end
                           || case when _z.shows = 'answers' and not _hide then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
                           order by q.n)
                  from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) with ordinality q(e, n)
-                 left join lateral (select x.v->'result' as result, true as marked
+                 left join lateral (select x.v->'result' as result, x.v->'level' as level, true as marked
                                       from jsonb_each(_t.marked->'questions') x(k, v)
                                      where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
                                      limit 1) m on true

@@ -41,7 +41,14 @@ var QuizBuilder = (function () {
       { kind: 'number', label: 'Number' },
       { kind: 'text', label: name('text', 'Text') },
     ].concat(
-      BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2') ? [{ kind: 'short', label: 'Short Answer' }] : [],
+      BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2')
+        ? [
+            { kind: 'short', label: 'Short Answer' },
+            { kind: 'blanks', label: 'Fill in the Blanks' },
+            { kind: 'match', label: 'Matching' },
+            { kind: 'order', label: 'Ordering' },
+          ]
+        : [],
     );
   }
 
@@ -105,6 +112,7 @@ var QuizBuilder = (function () {
       // A new quiz closes on the due date (the board); a saved one keeps its own.
       settings: d ? Object.assign(d.defaults(), { after_due: 'stop' }) : {},
       qs: [],
+      passages: [], // and psOpen, the one open: teacher/quiz-creator-passage.js
       open: null,
       tried: false,
       msg: '',
@@ -144,6 +152,9 @@ var QuizBuilder = (function () {
     return q;
   }
 
+  /** The file a kind with its own editor is kept by (teacher/quiz-creator.js). @param {any} q */
+  const _own = q => QuizCreator.own(q);
+
   /* A question's fields made right for its kind; what still fits is kept. */
   /** @param {any} q */
   function _shapeFor(q) {
@@ -165,6 +176,10 @@ var QuizBuilder = (function () {
     }
     if (q.kind !== 'number') q.within = '';
     if (q.kind === 'short' && !q.answers) QuizCreatorShort.fresh(q);
+    if (q.kind === 'blanks' && q.sentence == null) QuizCreatorBlanks.fresh(q);
+    if (q.kind === 'match' && q.pairs == null) QuizCreatorMatch.fresh(q);
+    if (q.kind === 'order') QuizCreatorOrder.fresh(q);
+    if (q.kind === 'number' || q.kind === 'text') (q.kind === 'text' ? QuizCreatorLevel : QuizCreatorNumber).fresh(q);
   }
 
   /* From list_quiz's shape (or a save's payload) to the card's. */
@@ -178,7 +193,7 @@ var QuizBuilder = (function () {
       if (r.kind === 'number') answer = typeof answer === 'number' ? String(answer) : '';
       if (r.kind === 'choice') answer = Array.isArray(answer) ? answer.slice() : [];
       if (r.kind === 'true_false') answer = answer === true || answer === false ? answer : null;
-      return {
+      const q = {
         k: 'n' + S.seq,
         id: r.id || null,
         kind: r.kind,
@@ -189,7 +204,7 @@ var QuizBuilder = (function () {
         multiple: r.multiple === true,
         points: String(r.points == null ? 1 : r.points),
         tag: r.tag_id || null,
-        answer: r.kind === 'text' || r.kind === 'short' ? null : answer,
+        answer: ['text', 'short', 'blanks', 'match', 'order'].indexOf(r.kind) >= 0 ? null : answer,
         answers: r.kind === 'short' ? answer.slice() : null,
         rules: r.kind === 'short' ? Object.assign({}, key.rules) : null,
         within: r.kind === 'number' && key.tolerance != null ? String(key.tolerance) : '',
@@ -197,7 +212,11 @@ var QuizBuilder = (function () {
         answered: r.answered === true,
         left: false,
       };
+      if (_own(r) || r.kind === 'number') (_own(r) || QuizCreatorNumber).fromSaved(q, r);
+      QuizCreatorPicture.fromSaved(q, r, S.cid); // a picture on any kind (T6)
+      return q;
     });
+    qs = QuizCreatorPassage.fromReply(S, reply, qs, (reply && reply.questions) || []);
     var settings = Object.assign({}, _data().defaults());
     if (quiz) {
       Object.keys(settings).forEach(function (k) {
@@ -216,8 +235,10 @@ var QuizBuilder = (function () {
   function _payloadAsReply(p) {
     var quiz = Object.assign({}, p);
     delete quiz.questions;
+    delete quiz.passages;
     return {
       quiz: quiz,
+      passages: p.passages || [],
       questions: (p.questions || []).map(function (/** @type {any} */ q) {
         return Object.assign({}, q, { key: q.key || {} });
       }),
@@ -232,10 +253,13 @@ var QuizBuilder = (function () {
       settings: S.picked ? S.settings : null,
       qs: S.picked
         ? S.qs.map(function (/** @type {any} */ q) {
-            let key = [q.answer, q.within, q.why, q.answers, q.rules];
+            let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
+            key.push(q.reuse, q.score, q.steps, q.unit, q.fractions, q.unitReq, q.missing, q.ps);
+            key.push(q.byLevel, q.long, q.levels, QuizCreatorPicture.stateOf(q));
             return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,
+      passages: S.picked ? QuizCreatorPassage.state(S) : null,
     });
   }
 
@@ -372,8 +396,8 @@ var QuizBuilder = (function () {
 
   /** @param {any} q */
   function _pts(q) {
-    var n = Number(String(q.points).trim());
-    return /^\d+$/.test(String(q.points).trim()) ? n : NaN;
+    var n = QuizCreatorLevel.on(q) ? 0 : Number(String(q.points).trim());
+    return QuizCreatorLevel.on(q) || /^\d+$/.test(String(q.points).trim()) ? n : NaN;
   }
   function _total() {
     return S.qs.reduce(function (/** @type {number} */ a, /** @type {any} */ q) {
@@ -405,7 +429,8 @@ var QuizBuilder = (function () {
           text: q.multiple ? 'Choose the right answers.' : 'Choose the right answer.',
         });
       }
-    } else if (q.kind === 'short') {
+    } else if (_own(q)) _own(q).problems(q, out);
+    else if (q.kind === 'short') {
       if (!_accepted(q).length) out.push({ field: 'answers', text: 'Write an accepted answer.' });
     } else if (q.kind === 'true_false') {
       if (q.answer !== true && q.answer !== false) out.push({ field: 'answer', text: 'Choose True or False.' });
@@ -420,7 +445,9 @@ var QuizBuilder = (function () {
       if (w && (!/^(\d+(\.\d+)?|\.\d+)$/.test(w) || Number(w) > L.number)) {
         out.push({ field: 'within', text: 'Within is a number of 0 or more. Leave it blank for exactly.' });
       }
+      QuizCreatorNumber.problems(q, out);
     }
+    QuizCreatorPicture.problems(q, out);
     var p = _pts(q);
     if (!isFinite(p) || p < 0 || p > L.points) {
       out.push({ field: 'points', text: 'Points are a whole number from 0 to ' + L.points + '.' });
@@ -443,7 +470,7 @@ var QuizBuilder = (function () {
       if (t <= 0) return 'On Points, give at least one question some points.';
       if (t > 9999) return 'On Points, a quiz can be worth up to 9,999 points in all.';
     }
-    return '';
+    return QuizCreatorPassage.problem(S);
   }
 
   /* The drawing is teacher/quiz-card-draw.js, or the Quiz Creator's behind quizCreator2 (teacher/quiz-creator-draw.js). */
@@ -454,6 +481,7 @@ var QuizBuilder = (function () {
     draw: _draw,
     newQ: _newQ,
     shapeFor: _shapeFor,
+    redrawBelow: _redrawBelowBar,
     accepted: _accepted,
     kinds: _kinds,
     tags: _tags,
@@ -650,6 +678,7 @@ var QuizBuilder = (function () {
       (q.kind === 'true_false' && q.answer != null) ||
       (q.kind === 'number' && String(q.answer).trim() !== '') ||
       (q.kind === 'short' && _accepted(q).length > 0) ||
+      (!!_own(q) && _own(q).written(q)) ||
       !!_trim(q.why)
     );
   }
@@ -875,6 +904,7 @@ var QuizBuilder = (function () {
     }
     if (f === 'points') _drawCounts();
     if (q.kind === 'short') QuizCreatorShort.typed(q, f, v);
+    if (_own(q) || q.kind === 'number') (_own(q) || QuizCreatorNumber).typed(q, f, v, t);
     if (q.kind === 'number' && (f === 'answer' || f === 'within')) {
       var line = $('quiz-range-' + q.k);
       if (line) {
@@ -889,8 +919,8 @@ var QuizBuilder = (function () {
 
   /* A new type redraws the open question under its bar only: the type picker
      keeps the focus and its type-to-find, so "Te" reaches Text past True or False. */
-  /** @param {string} k */
-  function _redrawBelowBar(k) {
+  /** @param {string} k @param {string} [part] */
+  function _redrawBelowBar(k, part) {
     var mount = $('quiz-mount');
     var now = mount && mount.querySelector('.quiz-edit[data-k="' + k + '"]');
     if (!mount || !now) return _draw();
@@ -899,6 +929,9 @@ var QuizBuilder = (function () {
     tpl.innerHTML = D.mountInner();
     var fresh = tpl.querySelector('.quiz-edit[data-k="' + k + '"]');
     if (!fresh) return _draw();
+    // Only that part (Fill in the Blanks' list while its sentence is typed), so the box typed in keeps its focus.
+    const was = part ? now.querySelector(part) : null;
+    if (part && was) return was.replaceWith(fresh.querySelector(part) || '');
     var into = now;
     Array.from(into.children).forEach(function (c) {
       if (!c.classList.contains('rb-q-bar')) c.remove();
@@ -1206,6 +1239,7 @@ var QuizBuilder = (function () {
       }
     }
     S.sig = '';
+    QuizCreatorPicture.read(S, _draw, _state); // the Descriptions this device has not read
   }
 
   /* The Student Work card's answers wait, quietly, while the saved quiz is read. */
@@ -1321,7 +1355,7 @@ var QuizBuilder = (function () {
       return t.id;
     });
     var s = S.settings;
-    return {
+    return QuizCreatorPassage.toPayload(S, {
       updated_at: S.updatedAt,
       shuffle_questions: !!s.shuffle_questions,
       shuffle_choices: !!s.shuffle_choices,
@@ -1335,7 +1369,7 @@ var QuizBuilder = (function () {
       questions: S.qs.map(function (/** @type {any} */ q) {
         return _questionOut(q, tags);
       }),
-    };
+    });
   }
 
   /** One question of p_quiz. @param {any} q @param {string[]} tags */
@@ -1366,11 +1400,14 @@ var QuizBuilder = (function () {
         });
     } else if (q.kind === 'true_false') out.key.answer = q.answer;
     else if (q.kind === 'short') Object.assign(out.key, { answer: _accepted(q), why: null, rules: q.rules });
+    else if (_own(q)) _own(q).toSave(q, out);
     else if (q.kind === 'number') {
       out.key.answer = Number(String(q.answer).trim());
       var w = String(q.within).trim();
       out.key.tolerance = w ? Number(w) : null;
+      QuizCreatorNumber.toSave(q, out);
     }
+    QuizCreatorPicture.toSave(q, out);
     return out;
   }
 
@@ -1399,6 +1436,7 @@ var QuizBuilder = (function () {
       }),
     };
     S.ready = null;
+    QuizCreatorPicture.beforeSave(S); // each picture's Description, for the save to send
     var res = d.save(cid, aid, ready.payload, ready.tags);
     if (res && res.ok === false && res.error) console.warn('Quiz not saved:', res.error);
     if (res && res.quiz && res.quiz.quiz) S.updatedAt = res.quiz.quiz.updated_at;

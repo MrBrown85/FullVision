@@ -66,6 +66,12 @@ var QuizCreatorDraw = (function () {
     number: _svg('<path d="M6 2.5l-1.5 11M11.5 2.5l-1.5 11M2.5 6h11M2 10.5h11"></path>'),
     text: _svg('<path d="M2 4h12M2 8h12M2 12h7.5"></path>'),
     short: _svg('<rect x="1.5" y="5" width="13" height="6" rx="1.5"></rect><path d="M4 8h4"></path>'),
+    blanks: _svg('<path d="M1.5 6h3M11.5 6h3M1.5 11h6"></path><path d="M6 6.5h4"></path>'),
+    match: _svg(
+      '<circle cx="3" cy="4" r="1.5"></circle><circle cx="3" cy="12" r="1.5"></circle><circle cx="13" cy="4" r="1.5"></circle>' +
+        '<circle cx="13" cy="12" r="1.5"></circle><path d="M4.5 4.5l7 7M4.5 11.5l7-7"></path>',
+    ),
+    order: _svg('<path d="M6 3.5h8M6 8h8M6 12.5h8"></path><path d="M2 2.5v3M1.5 10.5h1.5l-1.5 2.5h1.5"></path>'),
     chev: _svg('<path d="M4.5 6.5L8 10l3.5-3.5"></path>'),
     check: _svg('<path d="M3.5 8.5l3 3 6-6.5"></path>'),
     lock: _svg(
@@ -151,8 +157,8 @@ var QuizCreatorDraw = (function () {
     let full = S.qs.length >= api.limits().questions;
     let items =
       _mi('copy', q.k, I.copy, 'Copy', full) +
-      _mi('up', q.k, I.up, 'Move Up', i === 0) +
-      _mi('down', q.k, I.down, 'Move Down', i === S.qs.length - 1) +
+      _mi('up', q.k, I.up, 'Move Up', QuizCreatorPassage.moveQ(S, i, -1) < 0) +
+      _mi('down', q.k, I.down, 'Move Down', QuizCreatorPassage.moveQ(S, i, 1) < 0) +
       '<span class="qz-msep" role="separator"></span>' +
       _mi('remove', q.k, I.trash, 'Remove', false, ' is-danger');
     return (
@@ -187,7 +193,7 @@ var QuizCreatorDraw = (function () {
       : '<span class="qz-comp">' +
         esc(tag ? tag.name : 'No Competency') +
         '</span><span class="qz-pts">' +
-        esc(_n(isFinite(pts) ? pts : 0, 'Point', 'Points')) +
+        esc(QuizCreatorLevel.on(q) ? 'By Level' : _n(isFinite(pts) ? pts : 0, 'Point', 'Points')) +
         '</span>';
     return (
       '<div class="qz-row"><button type="button" class="qz-row-main quiz-row" data-qc="open" data-k="' +
@@ -276,21 +282,20 @@ var QuizCreatorDraw = (function () {
   function _main() {
     if (S.preview) return QuizCreatorEdit.preview(S);
     let full = S.qs.length >= api.limits().questions;
-    let list = S.qs
-      .map(function (/** @type {any} */ q, /** @type {number} */ i) {
-        if (!QuizCreatorSide.shown(S, U, q)) return '';
-        let open = q.k === S.open;
-        return (
-          '<li class="qz-item quiz-item' +
-          (open ? ' is-open' : '') +
-          '" data-k="' +
-          q.k +
-          '">' +
-          (open ? QuizCreatorEdit.editor(q, i) : _row(q, i)) +
-          '</li>'
-        );
-      })
-      .join('');
+    // A passage's questions under its row (teacher/quiz-creator-passage.js).
+    let list = QuizCreatorPassageDraw.list(S, function (/** @type {any} */ q, /** @type {number} */ i) {
+      if (!QuizCreatorSide.shown(S, U, q)) return '';
+      let open = q.k === S.open;
+      return (
+        '<li class="qz-item quiz-item' +
+        (open ? ' is-open' : '') +
+        '" data-k="' +
+        q.k +
+        '">' +
+        (open ? QuizCreatorEdit.editor(q, i) : _row(q, i)) +
+        '</li>'
+      );
+    });
     let adds = api
       .kinds()
       .map(function (/** @type {{ kind: string, label: string }} */ k) {
@@ -314,6 +319,7 @@ var QuizCreatorDraw = (function () {
       '</ol><div class="qz-add" role="group" aria-labelledby="qz-add-h"><span class="qz-label" id="qz-add-h">Add Question</span>' +
       '<div class="qz-add-btns">' +
       adds +
+      QuizCreatorPassageDraw.addButton(S) +
       '</div></div>'
     );
   }
@@ -356,9 +362,16 @@ var QuizCreatorDraw = (function () {
     old = QuizCardDraw.make(readers);
     QuizCreator.bind(readers);
     QuizCreatorSide.bind(readers, I);
-    let pieces = { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu };
+    let pieces = { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu, mi: _mi };
     QuizCreatorEdit.bind(readers, I, pieces);
     QuizCreatorShort.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorBlanks.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorMatch.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorOrder.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorLevel.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorPassage.bind(readers);
+    QuizCreatorPicture.bind({ api: readers, I: I });
+    QuizCreatorPassageDraw.bind({ api: readers, I: I, P: pieces });
     return {
       mountInner: function () {
         if (!_on()) return old.mountInner();

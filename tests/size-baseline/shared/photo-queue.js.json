@@ -1,5 +1,5 @@
 {
-  "lines": 1525,
+  "lines": 1539,
   "functions": {
     "_commitBatches": 107,
     "_sendOne": 53,

@@ -233,6 +233,180 @@
 .sp-quiz .sp-quiz-number {
   max-width: 11em;
 }
+/* Number With a Unit: the unit beside the box (below it where the line is too narrow for both), and under them what
+   the box reads as, a chip: "= 2.25", or "Not a Number" in amber. */
+.sp-quiz-num {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.sp-quiz-num .sp-quiz-number {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+.sp-quiz-unit {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-hint.sp-quiz-read {
+  justify-self: start;
+  align-self: flex-start;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg, #f5f5f7);
+  color: var(--text, #1d1d1f);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-quiz-hint.sp-quiz-read.is-warn {
+  background: var(--amber-soft, #fff1db);
+  color: var(--amber-text, #8a4b00);
+}
+/* Fill in the Blanks: the Word Bank, then the sentence with a box in each blank, every box one width so none tells
+   the answer's length. The lines stand apart enough for a 44px box. */
+.sp-quiz-bank {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 12px;
+  list-style: none;
+  border-radius: 12px;
+  background: var(--bg, #f5f5f7);
+}
+.sp-quiz-bank li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--border, #d1d1d6);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-sent {
+  min-width: 0;
+  margin: 0;
+  font-size: 16px;
+  line-height: 2.4;
+  overflow-wrap: anywhere;
+}
+.sp-quiz .sp-quiz-gap {
+  display: inline-block;
+  width: 10em;
+  max-width: calc(100% - 8px);
+  height: 44px;
+  margin: 2px 4px;
+  padding: 0 8px;
+  vertical-align: middle;
+  border: 0;
+  border-radius: 8px;
+  background: rgba(118, 118, 128, 0.12);
+  box-shadow: inset 0 -2px 0 #8e8e93;
+  color: var(--text, #1d1d1f);
+  font: inherit;
+  font-size: 16px;
+  line-height: normal;
+}
+/* Matching: each item with its drop-down beside it, or under it at the whole width where the line is too narrow for
+   both, so a picked match has the most room the line gives. */
+.sp-quiz-pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-quiz-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.sp-quiz-pair-item {
+  flex: 1 1 10em;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-quiz .sp-quiz-pick {
+  flex: 1 1 18em;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
+/* Ordering: each item a row with its grip, its words and Move Up and Move Down at 44px; a long item wraps beside
+   them, and where the line is too narrow for both (246 px at Larger) the buttons take a line of their own, at the
+   right. A button at an end stays where it is, dimmed. */
+.sp-quiz-order {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-quiz-ord {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--border, #d1d1d6);
+}
+.sp-quiz-grip {
+  display: inline-flex;
+  flex: none;
+  margin-right: 8px;
+  color: var(--text-2, #636366);
+}
+.sp-quiz-ord-t {
+  flex: 1 1 5em;
+  min-width: 0;
+  padding: 10px 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-mvs {
+  display: flex;
+  margin-left: auto;
+}
+.sp-quiz-mv {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text, #1d1d1f);
+}
+.sp-quiz-mv:active {
+  background: rgba(118, 118, 128, 0.12);
+}
+.sp-quiz-mv[aria-disabled='true'] {
+  color: var(--text-2, #636366);
+  opacity: 0.45;
+}
+.sp-quiz-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
 .sp-quiz-hint {
   margin: 0;
   font-size: 13px;
@@ -517,6 +691,55 @@
   color: var(--text, #1d1d1f);
 }
 
+/* A passage and the questions under it (Quiz Answers Board, slice T7; s/quiz-passage.js): the passage drawn once, at
+   the top of its group, its text kept as typed (paragraphs and line breaks), Hide Passage keeping its words whole and
+   taking a line of its own under the title when the screen is narrow. In Your Answers the passage is a tinted block
+   among the rows, not a card in a card. */
+.sp-quiz-ps-group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sp-quiz-ps-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.sp-quiz-ps-top > svg {
+  flex: none;
+}
+.sp-quiz-ps-title {
+  flex: 1 1 8em;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-ps-btn {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.sp-quiz-ps-btn > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sp-quiz-ps-text {
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-ras .sp-quiz-ps {
+  background: var(--bg, #f5f5f7);
+  box-shadow: none;
+}
+.sp-quiz-ras .sp-quiz-ps-text {
+  font-size: 14px;
+}
 /* Writes Later (quiz slice H2, s/quiz-later.js): a quiz given back while a classmate still has to write it shows the
    student's own answers, with this line above them and no mark beside each (the board's PhoneHeld). */
 .sp-quiz-held {
@@ -544,6 +767,223 @@
   display: none;
 }
 
+/* Text Assessed by Level (slice T8; s/quiz-level.js): Levels under the box, opening the four descriptors, each level's
+   name coloured; on a returned answer the mark is a dot in the level's colour and the level and its descriptor sit
+   under the answer. */
+.sp-quiz-lvs {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.sp-quiz-lv-btn {
+  justify-self: start;
+  gap: 4px;
+  white-space: nowrap;
+}
+.sp-quiz-lv-btn svg {
+  flex: none;
+  transition: transform 160ms ease;
+}
+.sp-quiz-lv-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.sp-quiz-lv-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-quiz-lv-list[hidden] {
+  display: none;
+}
+.sp-quiz-lv-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: start;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-lv {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp-quiz-lv.l1 {
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+.sp-quiz-lv.l2 {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.sp-quiz-lv.l3 {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+.sp-quiz-lv.l4 {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}
+.sp-quiz-mk-l1 {
+  background: var(--score-1);
+}
+.sp-quiz-mk-l2 {
+  background: var(--score-2);
+}
+.sp-quiz-mk-l3 {
+  background: var(--score-3);
+}
+.sp-quiz-mk-l4 {
+  background: var(--score-4);
+}
+.sp-quiz-ra-lv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 8px;
+  margin: 2px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sp-quiz-ra-lvd {
+  flex: 1 1 12em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-quiz-lv-btn svg {
+    transition: none;
+  }
+}
+.sp-quiz-ra-lv .sp-quiz-lv {
+  min-height: 22px;
+  font-size: 12px;
+}
+
+/* A picture on a question (T6; board Types2): under its words, as wide as the card allows, with View Full Size at its
+   corner; full size, it sits alone over the page with Close. */
+.sp-quiz-pic {
+  position: relative;
+  margin: 0;
+  min-height: 64px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--divider-medium, rgba(0, 0, 0, 0.12));
+}
+.sp-quiz-pic-img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+.sp-quiz-pic-img:not([src]) {
+  visibility: hidden;
+}
+.sp-quiz-pic.is-small {
+  max-width: 240px;
+  min-height: 48px;
+  padding: 4px;
+}
+.sp-quiz-pic-zoom {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--divider-medium, rgba(0, 0, 0, 0.12));
+  color: var(--text, #1d1d1f);
+  cursor: pointer;
+}
+.sp-quiz-pic-zoom:focus-visible {
+  outline: 2px solid var(--active, #007aff);
+  outline-offset: 2px;
+}
+.sp-quiz-big {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 64px 16px 16px;
+  background: rgba(0, 0, 0, 0.78);
+  animation: sp-quiz-big-in 180ms var(--motion-ease, ease-out);
+}
+.sp-quiz-big-img {
+  display: block;
+  max-width: min(1600px, 100%);
+  max-height: 100%;
+  border-radius: 12px;
+  background: #fff;
+  object-fit: contain;
+}
+.sp-quiz-big-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background: #fff;
+  color: #0066cc;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+@keyframes sp-quiz-big-in {
+  from {
+    opacity: 0;
+  }
+}
+.sp-quiz-pic-thumb {
+  display: inline-flex;
+  flex: none;
+  width: 40px;
+  height: 28px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--divider-medium, rgba(0, 0, 0, 0.12));
+}
+.sp-quiz-pic-thumb .sp-quiz-pic-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 0;
+}
+/* While its picture is on its way, View Full Size waits; one that cannot be shown says so in words. */
+.sp-quiz-pic[aria-busy='true'] .sp-quiz-pic-zoom {
+  display: none;
+}
+.sp-quiz-pic.is-none {
+  min-height: 0;
+  padding: 12px;
+}
+.sp-quiz-pic-none {
+  margin: 0;
+  color: var(--text, #1d1d1f);
+}
 /* Corrections (quiz slice H3, s/quiz-fix.js; the board's PhoneFix): what to fix, Fix It and What Went Wrong under
    each answer that can be fixed, the count and Send Fixes at the foot, and Fixes sent once they are. */
 .sp-quiz-fix-lead {

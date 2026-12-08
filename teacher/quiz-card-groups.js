@@ -2,7 +2,8 @@
 /* A quiz's answers to one question, folded into rows (Quiz Answers Board, slice G4; Overrides, Math10 and French9 of
    the board). The same answer is one row: a Choice by its set of choices, True or False, a Number by its value, a
    Text answer by its words with capitals and extra spaces ignored and accents never (French: Éte and été are one
-   answer, ete is another), a Short Answer by its words as its key's Spelling reads them. Right answers fold into one
+   answer, ete is another), a Short Answer by its words as its key's Spelling reads them, Fill in the Blanks blank by
+   blank the same way, a Matching answer by its pairs, and an Ordering by its order. Right answers fold into one
    row, a wrong answer only one student gave folds into Other Answers, and on a Text question the answers given once
    stand apart as Answers Given Once. It reads the model QuizResults.model builds and draws and writes nothing. */
 window.QuizCardGroups = (function () {
@@ -16,8 +17,16 @@ window.QuizCardGroups = (function () {
     if (x == null || (typeof x === 'string' && !quizAnswerText(x)) || (Array.isArray(x) && !x.length)) return 'none';
     if (q.kind === 'choice') return 'c:' + JSON.stringify(Array.isArray(x) ? x.slice().sort() : x);
     if (q.kind === 'true_false') return 't:' + x;
+    // A Number typed as text folds by what it reads as: its number, and its unit as calc.js compares units.
+    const n = q.kind === 'number' && typeof x === 'string' ? quizNumberRead(x, q.body) : null;
+    if (n) return 'n:' + n.value + ' ' + quizNumberUnit(n.unit);
     if (q.kind === 'number') return 'n:' + Number(x);
     if (q.kind === 'short') return 's:' + quizSpelled(x, (q.key || {}).rules || {});
+    // Fill in the Blanks: each blank's words as its Spelling reads them.
+    if (q.kind === 'blanks')
+      return 'b:' + JSON.stringify(quizBlankIds(q.body).map(id => quizSpelled(x[id] || '', (q.key || {}).rules || {})));
+    if (q.kind === 'match') return 'm:' + JSON.stringify(quizMatchForm(q, x));
+    if (q.kind === 'order') return 'o:' + JSON.stringify(quizOrderForm(q, x));
     return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
@@ -27,9 +36,11 @@ window.QuizCardGroups = (function () {
     const x = a ? a.answer : null;
     if (q.kind === 'choice') return Array.isArray(x) && x.length ? x.slice().sort() : null;
     if (q.kind === 'true_false') return x === true || x === false ? x : null;
-    if (q.kind === 'number') return typeof x === 'number' ? x : null;
+    if (q.kind === 'number') return typeof x === 'number' || quizAnswerText(x) ? x : null;
     if (q.kind === 'short') return quizAnswerText(x) ? x : null;
-    return null;
+    if (q.kind === 'match') return quizMatchForm(q, x);
+    if (q.kind === 'order') return quizOrderForm(q, x);
+    return q.kind === 'blanks' ? quizBlanksForm(q.body, x) : null;
   }
 
   /** @param {any} q @param {any} a */
@@ -195,6 +206,11 @@ window.QuizCardGroups = (function () {
     });
     const row = (/** @type {any} */ b, /** @type {any} */ extra) =>
       _answerRow(b.k, q, b.who, b.texts, Object.assign({ form: b.form }, extra || {}));
+    // Assessed by level (T8): each student's answer is its own row, as each is given its own level.
+    if (quizByLevel(q)) {
+      out.once = es.map(x => _answerRow('l:' + x.attempt, q, [x], { [wordsOf(q, x.a) || 'No Answer']: 1 }));
+      return out;
+    }
     if (q.kind === 'text') {
       buckets.sort((x, y) => y.who.length - x.who.length);
       out.rows = buckets.filter(b => b.who.length > 1).map(b => row(b, null));

@@ -770,7 +770,79 @@ function pointsToProf(rawScore, maxPoints, scale) {
 /** @param {any[]} l @param {(x: any) => number} f */
 const _quizSum = (l, f) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
 /** @param {any} q */
-const _quizWorth = q => Number(q.points) || 0;
+const _quizWorth = q => (quizByLevel(q) && QUIZ_LEVEL_RULES.noPoints ? 0 : Number(q.points) || 0);
+
+/* Text Assessed by Level (slice T8; docs/decisions/2026-12-08-quiz-text-by-level.md). Each rule Colin reviews is one
+   name here, so it changes in one place:
+   noPoints     a level-assessed question is worth no points: never in a quiz's earned, possible, score or own total.
+   pointsFloor  a competency's points questions add one piece of evidence (the level their percent reaches on the
+                table) only from this many (the plan's decision 4); fewer add none.
+   mixed        'average': the suggestion is the average of the pieces, levels and points; 'by_hand': a competency with
+                both suggests nothing and the teacher sets it (state by_hand).
+   blank        a level-assessed question left blank gives no evidence (null), or this level (1 for Emerging).
+   offered      By Level is offered on Competencies scoring only, and not in a Letter class (quizLevelOffered).
+   The average rounds to a whole level, a half up (quizLevelAverage); one level-assessed question is enough. */
+const QUIZ_LEVEL_RULES = Object.freeze({
+  noPoints: true,
+  pointsFloor: 3,
+  /** @type {'average' | 'by_hand'} */
+  mixed: 'average',
+  /** @type {number | null} */
+  blank: null,
+  offered: { scoring: ['competencies'], notIn: ['letter'] },
+});
+/** A Text question assessed by level: four descriptors (body.levels, 2026120506). @param {any} q */
+function quizByLevel(q) {
+  return !!q && q.kind === 'text' && !!q.body && Array.isArray(q.body.levels) && q.body.levels.length === 4;
+}
+/** Whether By Level is offered: the piece's scoring ('competencies', 'points', ...) and the class's grading style
+   (courseGradeMode). @param {string} scoring @param {string} gradeMode */
+function quizLevelOffered(scoring, gradeMode) {
+  const o = QUIZ_LEVEL_RULES.offered;
+  return o.scoring.indexOf(scoring) >= 0 && o.notIn.indexOf(gradeMode) < 0;
+}
+/** Whole levels averaged to a whole level, a half up, on paper: [3, 2] is 3, [2, 2, 3] is 2. 0 with none.
+   @param {number[]} levels */
+function quizLevelAverage(levels) {
+  if (!levels.length) return 0;
+  return Math.floor(_onPaper(levels.reduce((n, x) => n + x, 0) / levels.length) + 0.5);
+}
+/** A level-assessed answer's mark: its level once the teacher gave one (result level, earned 0), waiting until then,
+   and a blank one as the blank rule says. @param {any} a the answer, or none */
+function _quizMarkLevel(a) {
+  const blank = _quizBlank(a);
+  const lv = blank ? QUIZ_LEVEL_RULES.blank : Number(a.given_level) || null;
+  if (lv && lv >= 1 && lv <= 4) return { earned: 0, result: 'level', level: lv };
+  return { earned: 0, result: blank ? 'wrong' : 'waiting' };
+}
+/** A competency with level-assessed questions (lv): its pieces of evidence are each one's level, and its points
+   questions' level when there are QUIZ_LEVEL_RULES.pointsFloor of them; the suggestion is their average. It waits
+   while any of its questions waits. Sets c.state, c.level, c.levels (each given level) and c.fromPoints (whether the
+   points questions are a piece), which quizCompetencyEvidence reads.
+   @param {any} c @param {any[]} mine its points questions @param {any[]} lv @param {any} s @param {any} [scale] */
+function _quizCompetencyByLevel(c, mine, lv, s, scale) {
+  const counted = s.counted;
+  const marks = counted ? mine.concat(lv).map(q => counted.questions[q.id]) : [];
+  c.questions = mine.length + lv.length;
+  c.levels = marks.filter(m => m.result === 'level').map(m => m.level);
+  const pieces = c.levels.slice();
+  const fromPoints = mine.length >= QUIZ_LEVEL_RULES.pointsFloor && c.possible > 0;
+  c.fromPoints = fromPoints;
+  if (fromPoints) pieces.push(pointsToProf(c.earned, c.possible, scale));
+  const waits = s.held || marks.some(m => m.result === 'waiting');
+  const byHand = QUIZ_LEVEL_RULES.mixed === 'by_hand' && mine.length > 0;
+  c.state = !s.last ? 'not_sent' : waits ? 'waiting' : byHand ? 'by_hand' : pieces.length ? 'level' : 'too_few';
+  c.level = c.state === 'level' ? quizLevelAverage(pieces) : 0;
+  return c;
+}
+/** What a competency's suggestion is made of, for the card to show beside it: its points earned of possible, when
+   they are a piece, and each level given (T8). A competency with no level-assessed question is its points alone, as
+   before; one whose only evidence is levels has no points. @param {any} c one of quizSuggestions' competencies
+   @returns {{ points: { earned: number, possible: number } | null, levels: number[] }} */
+function quizCompetencyEvidence(c) {
+  if (!c.levels) return { points: { earned: c.earned, possible: c.possible }, levels: [] };
+  return { points: c.fromPoints ? { earned: c.earned, possible: c.possible } : null, levels: c.levels.slice() };
+}
 /** What a quiz's questions dropped for everyone are worth: get_class_bundle's quiz_dropped_points. @param {any[]} qs */
 function quizDroppedPoints(qs) {
   const out = (qs || []).filter(q => q && !q.archived_at && q.for_everyone === 'dropped');
@@ -793,6 +865,77 @@ function quizSpelled(s, rules) {
   if (rules.ignore_caps) x = x.toLowerCase();
   if (rules.ignore_accents) x = x.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   return x;
+}
+
+/** Fill in the Blanks (2026120506): of its blanks, how many the answer fills with one of that blank's answers, as the
+   key's Spelling reads them, out of how many it has, and the ids of those it does. An answer the teacher counted as
+   right (the key's accepted answers, each a whole answer) fills every blank when each blank reads as that one's, an
+   empty blank as empty. @param {any} q @param {any} ans @param {any} k
+   @returns {{ right: number, of: number, ids: string[] }} */
+function quizBlanksRight(q, ans, k) {
+  const parts = /** @type {any[]} */ ((q.body && q.body.parts) || []);
+  const ids = parts.filter(p => p && p.id).map(p => String(p.id));
+  const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
+  const sp = (/** @type {unknown} */ w) => (typeof w === 'string' ? quizSpelled(w, k.rules || {}) : '');
+  const want = (/** @type {string} */ id) => /** @type {unknown[]} */ ([]).concat((k.answer || {})[id] || []);
+  const fits = (/** @type {string} */ id) => !!sp(said[id]) && want(id).some(w => sp(w) === sp(said[id]));
+  const all = (/** @type {any} */ x) => ids.every(id => sp(said[id]) === sp((x || {})[id]));
+  const got = (Array.isArray(k.accepted) ? k.accepted : []).some(all) ? ids : ids.filter(fits);
+  return { right: got.length, of: ids.length, ids: got };
+}
+
+/** Matching (2026120506): of its items, how many the answer matches as the key does, out of how many it has, and their
+   ids. An Extra Match is never an item's, so it is never right. An answer the teacher counted as right (one of the
+   key's accepted answers) matches every item when it is that answer exactly. @param {any} q @param {any} ans
+   @param {any} k @returns {{ right: number, of: number, ids: string[] }} */
+function quizMatchRight(q, ans, k) {
+  const ids = /** @type {string[]} */ (((q.body && q.body.items) || []).map((/** @type {any} */ x) => String(x.id)));
+  const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
+  const same = (/** @type {any} */ x, /** @type {string} */ id) => !!said[id] && said[id] === (x || {})[id];
+  const all = (/** @type {any} */ x) => ids.every(id => same(x, id) || (!said[id] && !(x || {})[id]));
+  const got = (Array.isArray(k.accepted) ? k.accepted : []).some(all) ? ids : ids.filter(id => same(k.answer, id));
+  return { right: got.length, of: ids.length, ids: got };
+}
+
+/** Ordering (2026120506): of the right order's neighbouring pairs (each item and the one just after it in the key), how
+   many the answer also has next to each other, in that order, out of how many there are (one fewer than the items).
+   Only the right order has them all. An answer the teacher counted as right (one of the key's accepted answers) has
+   them all when it is that order exactly. With the ids of the items whose right neighbour follows them.
+   @param {any} q @param {any} ans @param {any} k @returns {{ right: number, of: number, ids: string[] }} */
+function quizOrderRight(q, ans, k) {
+  const key = /** @type {string[]} */ (Array.isArray(k.answer) ? k.answer.map(String) : []);
+  const said = /** @type {unknown[]} */ (Array.isArray(ans) ? ans : []);
+  const firsts = key.slice(0, -1);
+  const same = (/** @type {any} */ x) =>
+    Array.isArray(x) && x.length === said.length && x.every((id, i) => id === said[i]);
+  const next = (/** @type {string} */ id, /** @type {number} */ i) =>
+    said.indexOf(id) >= 0 && said[said.indexOf(id) + 1] === key[i + 1];
+  const got = said.length && (Array.isArray(k.accepted) ? k.accepted : []).some(same) ? firsts : firsts.filter(next);
+  return { right: got.length, of: firsts.length, ids: got };
+}
+
+/** Number With a Unit (2026120506; a number question with a body): right, wrong or waiting. The answer, typed as text
+   (shared/quiz-number.js reads it) or a number, is right when its number is the key's within the tolerance, as a plain
+   Number's is, or exactly one of the key's accepted answers (with Unit Required, typed with the same unit). With Unit
+   Required, a right number must be typed with the key's unit (capitals, spaces and a closing full stop ignored); one
+   with no unit or another unit is Wrong or waits To Assess, as Missing Unit says. Without it the unit is not marked.
+   An answer that is not a number the question takes is wrong. @param {any} q @param {any} ans @param {any} k */
+function quizNumberResult(q, ans, k) {
+  const read = (/** @type {any} */ x) =>
+    typeof x === 'number' ? (isFinite(x) ? { value: x, unit: '' } : null) : quizNumberRead(x, q.body);
+  const said = read(ans);
+  const rules = k.rules || {};
+  const unit = rules.unit_required === true && !!q.body.unit;
+  const sameUnit = (/** @type {string} */ u) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
+  const near = (/** @type {number} */ want, /** @type {number} */ within) =>
+    !!said && _onPaper(Math.abs(said.value - want)) <= _onPaper(within);
+  const counted = (Array.isArray(k.accepted) ? k.accepted : []).some((/** @type {any} */ x) => {
+    const w = read(x);
+    return !!w && near(w.value, 0) && sameUnit(w.unit);
+  });
+  if (counted) return 'right';
+  if (typeof k.answer !== 'number' || !near(k.answer, Number(k.tolerance) || 0)) return 'wrong';
+  return sameUnit(q.body.unit) ? 'right' : rules.missing_unit === 'assess' ? 'waiting' : 'wrong';
 }
 
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
@@ -821,8 +964,14 @@ function _quizRightAnswer(q, ans, k) {
    (full points); Give Everyone Full Points; on a Text question the points given by hand (mark_quiz_answer), then
    Points for This Answer (the answer's group); on any other kind Points for This Answer, then the key and its
    accepted answers. No answer earns 0, and a Text answer with no points waits. A Short Answer is a Text one once
-   given points by hand; one the key does not take waits too, unless its Other Answers are Wrong. Points never go
-   above what the question is worth now.
+   given points by hand; one the key does not take waits too, unless its Other Answers are Wrong. Fill in the Blanks
+   earns its points shared equally among its blanks, for each one right (quizBlanksRight); a blank the key does not
+   take, or left empty, earns nothing. Matching shares its points among its items in the same way, for each one
+   matched right (quizMatchRight), when its Scoring is Each Pair; All or Nothing earns them only with every item
+   right. Ordering shares its points among the right order's neighbouring pairs, for each one the answer keeps
+   (quizOrderRight), when its Scoring is Partial Credit; All or Nothing earns them only in the right order. A Number
+   With a Unit is marked by quizNumberResult, and one To Assess is given points by hand as a Short Answer is. Points
+   never go above what the question is worth now.
    @param {any} q @param {any} a the answer, or none @param {any} v the teacher's review of it, or none @param {any} k */
 function _quizMarkAnswer(q, a, v, k) {
   const worth = _quizWorth(q);
@@ -833,12 +982,22 @@ function _quizMarkAnswer(q, a, v, k) {
   };
   const why = v ? v.reason : null;
   if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
+  // Text Assessed by Level: its level, never points; no points override applies to it.
+  if (quizByLevel(q)) return _quizMarkLevel(a);
   if (why === 'changed' && v.points != null) return given(v.points);
   if (why === 'right' || q.for_everyone === 'full_points') return r(worth, 'right');
-  if ((q.kind === 'text' || q.kind === 'short') && a && a.given_points != null) return given(a.given_points);
+  if (['text', 'short', 'number'].indexOf(q.kind) >= 0 && a && a.given_points != null) return given(a.given_points);
   if (why === 'answer' && v.points != null) return given(v.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
+  const withUnit = q.kind === 'number' && q.body ? quizNumberResult(q, a.answer, k) : '';
+  if (withUnit) return r(withUnit === 'right' ? worth : 0, withUnit);
+  if (q.kind === 'blanks' || q.kind === 'match' || q.kind === 'order') {
+    const right = q.kind === 'match' ? quizMatchRight : q.kind === 'order' ? quizOrderRight : quizBlanksRight;
+    const b = right(q, a.answer, k);
+    const share = (k.rules || {}).score === 'all' ? 0 : _onPaper((worth * b.right) / b.of);
+    return given(!b.of ? 0 : b.right === b.of ? worth : share);
+  }
   if (_quizRightAnswer(q, a.answer, k)) return r(worth, 'right');
   return q.kind === 'short' && (k.rules || {}).others !== 'wrong' ? r(0, 'waiting') : r(0, 'wrong');
 }
@@ -884,8 +1043,9 @@ function _quizBlank(a) {
 /** One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out
    every question that does not count for this student. Complete/Incomplete marks no answer, so none waits. With
    Corrections on (back), a fix the student sent moves its answer's mark (_quizFixed), and `fixed` says how each went.
-   @param {any[]} qs @param {any} key @param {any} t @param {boolean} complete @param {any} [back] */
-function _quizMarkTry(qs, key, t, complete, back) {
+   @param {any[]} qs @param {any} key @param {any} t @param {boolean} complete @param {any} [back]
+   @param {boolean} [levels] whether a level-assessed answer waits (not on Points scoring) */
+function _quizMarkTry(qs, key, t, complete, back, levels) {
   const by = /** @type {Record<string, any>} */ ({});
   const said = /** @type {Record<string, any>} */ ({});
   const got = /** @type {Record<string, any>} */ ({});
@@ -912,7 +1072,9 @@ function _quizMarkTry(qs, key, t, complete, back) {
     fixed: fixed,
   });
   m.earned = _quizSum(live, q => got[q.id].earned);
-  m.waiting = complete ? 0 : live.filter(q => got[q.id].result === 'waiting').length;
+  // A level-assessed answer waits only where levels count (Competencies scoring): on Points it holds no score.
+  const waits = (/** @type {any} */ q) => got[q.id].result === 'waiting' && (levels || !quizByLevel(q));
+  m.waiting = complete ? 0 : live.filter(waits).length;
   m.blank = live.filter(q => _quizBlank(by[q.id])).length;
   return m;
 }
@@ -929,6 +1091,8 @@ function _quizCompetencies(qs, set, s, scale) {
     const mine = qs.filter(q => q.tag_id === tagId && _quizWorth(q) > 0 && counts(q));
     const earned = counted ? _quizSum(mine, q => counted.questions[q.id].earned) : 0;
     const c = { tagId, questions: mine.length, earned, possible: _quizSum(mine, _quizWorth), state: '', level: 0 };
+    const lv = qs.filter(q => q.tag_id === tagId && quizByLevel(q) && counts(q));
+    if (lv.length && set.scoring !== 'points' && !s.complete) return _quizCompetencyByLevel(c, mine, lv, s, scale);
     const waits = s.held || (!!counted && mine.some(q => counted.questions[q.id].result === 'waiting'));
     if (set.scoring === 'points' || s.complete) c.state = s.state === 'level' ? 'total' : s.state;
     else
@@ -971,7 +1135,7 @@ function quizSuggestions(questions, key, tries, settings, scale) {
   const marks = (tries || [])
     .filter(t => t && t.sent_at)
     .sort((a, b) => a.try - b.try)
-    .map(t => _quizMarkTry(qs, key, t, complete, set.back));
+    .map(t => _quizMarkTry(qs, key, t, complete, set.back, set.scoring !== 'points'));
   // One whole try counts: the last sent (Latest, and a one-try quiz), or the higher total, the later on a tie (Best,
   // which waits while any try has a Text answer waiting). Complete/Incomplete: the last, or under Best the last
   // with no blank answer; it never waits.
@@ -4875,7 +5039,14 @@ window.Calc = {
   pointsToProf,
   quizSuggestions,
   quizShortResult,
+  quizByLevel,
+  quizCompetencyEvidence,
+  quizLevelOffered,
+  quizLevelAverage,
   quizSpelled,
+  quizBlanksRight,
+  quizMatchRight,
+  quizOrderRight,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,

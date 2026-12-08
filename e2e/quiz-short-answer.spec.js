@@ -50,7 +50,7 @@ test.describe('the student’s Short Answer', () => {
         await expect(box).toHaveAttribute('spellcheck', 'false');
         await expect(box).toHaveAttribute('maxlength', '200');
         await box.fill('  Centimetres ');
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 6 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 13 answered');
         await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
         expect((await box.boundingBox()).height).toBeGreaterThanOrEqual(44);
         // Its card and the box in it stay on the screen, and so does the page: the bar's Next Unanswered once pushed

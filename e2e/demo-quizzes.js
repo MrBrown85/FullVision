@@ -48,12 +48,15 @@ export function gradeSampleQuizzes(page, cid = 'sci8') {
       if (!quiz || !GraderQuiz.work(cid, a.id)) continue;
       const text = {};
       quiz.questions.forEach(q => {
-        if (q.kind === 'text') text[q.id] = true;
+        // A written answer assessed by level (T8) is given a level, any other its points.
+        if (q.kind === 'text') text[q.id] = quizByLevel(q) ? 'level' : 'points';
       });
       for (const s of QuizTries.get(cid, a.id).students)
         for (const t of s.tries)
           for (const x of t.answers)
-            if (text[x.question_id] && x.given_points == null)
+            if (text[x.question_id] === 'level' && x.given_level == null)
+              await QuizTries.level(cid, a.id, t.attempt_id, x.question_id, 3);
+            else if (text[x.question_id] === 'points' && x.given_points == null)
               await QuizTries.mark(cid, a.id, t.attempt_id, x.question_id, 1, null);
       const model = QuizResults.model(cid, a.id);
       Grader.confirmQuiz(cid, a.id, GraderWork.quizConfirmPlan(cid, a.id, QuizResults.confirmRows(model)));

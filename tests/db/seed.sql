@@ -21,7 +21,7 @@ declare
     rub uuid; crit uuid; chk uuid; a_pts uuid; a_prof uuid; a_rub uuid; a_dib uuid; ctag uuid; otpl uuid;
     obs uuid; tr uuid; q uuid; qq uuid; resp uuid; ri uuid; gu uuid; ct uuid; rt uuid; res uuid;
     sec2 uuid; ho uuid; sub2 uuid; sf2 uuid; qz uuid; qa uuid; qp uuid := gen_random_uuid();
-    fup uuid; bl uuid; blf uuid;
+    fup uuid; bl uuid; blf uuid; qpic uuid;
     sub uuid; sf uuid; card uuid; rr uuid; sc uuid; nt uuid; ds uuid; fr uuid;
     a_grp uuid := gen_random_uuid();
     r_grp uuid := gen_random_uuid();
@@ -259,6 +259,12 @@ begin
             execute 'insert into public.quiz_write_later (assessment_id, enrollment_id, course_id, write_on) values ($1, $2, $3, current_date + 3)'
                using a_pts, e1, c;
         end if;
+        -- A picture on the quiz, once 2026120804 is applied (until then the table is missing).
+        if to_regclass('public.quiz_picture') is not null then
+            qpic := gen_random_uuid();
+            execute 'insert into public.quiz_picture (id, assessment_id, course_id, description, mime, bytes, status) values ($1, $2, $3, $4, ''image/webp'', 10, ''ready'')'
+               using qpic, a_pts, c, p_mark || ' Picture';
+        end if;
         -- A fix of that answer, once 2026120802 is applied (until then the table is missing).
         if to_regclass('public.quiz_fix') is not null then
             execute 'insert into public.quiz_fix (attempt_id, question_id, assessment_id, answer, why) values ($1, $2, $3, to_jsonb($4::text), $5)'
@@ -305,7 +311,7 @@ begin
         'removed_section', sec2, 'handout', ho, 'enrollment2_submission', sub2, 'sending_file', sf2,
         'custom_tag_label', p_mark || ' Custom',
         'idempotency_key', (select key from public.fv_idempotency where teacher_id = p_uid limit 1))
-        || jsonb_build_object('quiz_question', qz, 'quiz_attempt', qa);
+        || jsonb_build_object('quiz_question', qz, 'quiz_attempt', qa, 'quiz_picture', qpic);
 end;
 $$;
 

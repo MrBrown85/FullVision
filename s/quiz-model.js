@@ -23,7 +23,9 @@
 var StudentQuizModel = (function () {
   'use strict';
 
-  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1 };
+  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1, order: 1 };
+  /** @type {() => Record<string, any>} The kinds read and drawn by their own file; with a body, through bodyFrom. */
+  const BODIED = () => ({ blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder });
   var NUMBER_MAX = 1e12;
   var TEXT_MAX = 5000;
   var CHOICES_MAX = 20;
@@ -47,12 +49,12 @@ var StudentQuizModel = (function () {
 
   /* ── A reply ─────────────────────────────────────────────── */
 
-  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null } | null} */
+  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null, body: any, passage: { id: string, title: string, text: string } | null, picture: string | null } | null} */
   function questionFrom(raw) {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
     var choices = null;
-    if (raw.kind === 'choice') {
+    if (raw.kind === 'choice' || raw.kind === 'match' || raw.kind === 'order') {
       var list = (Array.isArray(raw.choices) ? raw.choices : [])
         .filter(function (/** @type {any} */ c) {
           return c && str(c.id) && typeof c.text === 'string';
@@ -64,6 +66,10 @@ var StudentQuizModel = (function () {
       if (list.length < 2) return null;
       choices = list;
     }
+    const own = BODIED()[raw.kind];
+    const kit = raw.kind === 'number' ? StudentQuizNumber : raw.kind === 'text' ? StudentQuizLevel : own;
+    const body = kit?.bodyFrom?.(raw.body) || null;
+    if (own && own.bodyFrom && !body) return null;
     return {
       id: String(raw.id),
       number: whole(raw.number),
@@ -72,6 +78,9 @@ var StudentQuizModel = (function () {
       points: whole(raw.points),
       multiple: raw.kind === 'choice' && raw.multiple === true,
       choices: choices,
+      body: body,
+      passage: StudentQuizPassage.from(raw.passage),
+      picture: StudentQuizPicture.from(raw), // a picture under its words (T6)
     };
   }
 
@@ -88,9 +97,9 @@ var StudentQuizModel = (function () {
       return keep.length ? keep : undefined;
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
-    if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
+    if (q.kind === 'number') return StudentQuizNumber.kept(q, v);
     if (q.kind === 'text' || q.kind === 'short') return quizAnswerText(v) !== '' ? v : undefined;
-    return undefined;
+    return BODIED()[q.kind] ? BODIED()[q.kind].kept(q, v) : undefined;
   }
 
   /**
@@ -106,6 +115,7 @@ var StudentQuizModel = (function () {
       if (!q) return null;
       questions.push(q);
     }
+    questions = quizKeepPassages(questions);
     var quiz = res.quiz && typeof res.quiz === 'object' ? res.quiz : {};
     var t = res.try && typeof res.try === 'object' ? res.try : null;
     var given = res.answers && typeof res.answers === 'object' && !Array.isArray(res.answers) ? res.answers : {};
@@ -201,6 +211,7 @@ var StudentQuizModel = (function () {
   /** The words for an answer that is shown, not drawn as a control. @param {any} q @param {unknown} a */
   function describe(q, a) {
     if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
+    if (BODIED()[q.kind] || q.kind === 'number') return (BODIED()[q.kind] || StudentQuizNumber).describe(q, a);
     var v = answerKept(q, a);
     if (v === undefined) return '';
     if (q.kind === 'choice') {
@@ -450,7 +461,7 @@ var StudentQuizModel = (function () {
      "why" line are read only with `answers`. Nothing here is kept: s/quiz.js holds a result in memory
      and lets it go at every way out. */
   var SHOWS = { grade: 1, right: 1, answers: 1 };
-  const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1 };
+  const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1, level: 1 };
   var WHY_MAX = 500;
   const NOTE_MAX = 1000;
 
@@ -467,7 +478,9 @@ var StudentQuizModel = (function () {
       return keep.length ? keep : undefined;
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
-    if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
+    if (q.kind === 'number') return StudentQuizNumber.kept(q, v);
+    if (q.kind === 'blanks') return StudentQuizBlanks.keyKept(q, v);
+    if (q.kind === 'match' || q.kind === 'order') return BODIED()[q.kind].kept(q, v);
     if (q.kind !== 'short') return undefined;
     // A Short Answer's key is its accepted answers; one counted right by the teacher is a single answer.
     const words = typeof v === 'string' ? [v] : v;
@@ -511,14 +524,17 @@ var StudentQuizModel = (function () {
             : [];
         questions.push({
           id: q.id,
-          number: i + 1,
           kind: q.kind,
           prompt: q.prompt,
           points: q.points,
           multiple: q.multiple,
           choices: q.choices,
+          body: q.body,
+          passage: q.passage,
+          picture: q.picture,
           yours: answerKept(q, raw.your_answer),
           result: typeof raw.result === 'string' && has(RESULTS, raw.result) ? raw.result : null,
+          level: StudentQuizLevel.levelFrom(q, raw.level), // assessed by level (T8): 1 to 4, or 0
           answer: key,
           accepted: also.filter(function (/** @type {unknown} */ a) {
             return a !== undefined;
@@ -528,6 +544,8 @@ var StudentQuizModel = (function () {
         });
       }
     }
+    // A passage's questions together, numbered as shown.
+    questions = quizKeepPassages(questions).map((x, n) => Object.assign(x, { number: n + 1 }));
     const out = { shows: shows, total: total, questions: questions, wait: res.wait === true }; // wait: Writes Later
     return window.StudentQuizFix ? window.StudentQuizFix.from(res, out) : out; // Corrections (s/quiz-fix.js)
   }

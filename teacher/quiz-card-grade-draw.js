@@ -301,7 +301,7 @@ window.QuizCardGradeDraw = (function () {
           .join('') +
         '</div>';
     const fig =
-      c.state === 'too_few' ? 'Too Few Questions' : c.state === 'level' || c.held ? outOf(c.earned, c.possible) : '';
+      c.state === 'too_few' ? 'Too Few Questions' : c.state === 'level' || c.held ? G.QuizCardLevel.evidence(c) : '';
     return (
       '<div class="quiz-grade-crit"><span class="quiz-grade-crit-name">' +
       ICONS.tag +

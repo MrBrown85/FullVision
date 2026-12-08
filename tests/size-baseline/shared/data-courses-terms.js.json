@@ -1,7 +1,7 @@
 {
-  "lines": 604,
+  "lines": 605,
   "functions": {
-    "_clearCourseLocalState": 71,
+    "_clearCourseLocalState": 72,
     "createCourse": 75,
     "updateCourse": 51
   }

@@ -51,6 +51,43 @@
 //           answers the first sent_at. Refusals: not_fixable, bad_fixes,
 //           bad_answer (with question_id), too_many.
 //
+// Fill in the Blanks (2026120506; docs/decisions/2026-12-05-quiz-type-storage.md
+// 3): a blanks question also carries body, { parts, bank }, the sentence's
+// text pieces and its blanks' ids and the Word Bank, which hold no key data.
+// Its answer is an object, each blank's id to its text; its key each blank's
+// id to the answers it accepts.
+//
+// Matching (2026120506, 4): a match question carries choices, its matches
+// (Extra Matches among them) in the try's order, and body, { items, reuse },
+// the items to match and Matches Can Repeat, which hold no key data. Its
+// answer is an object, each item's id to a match's id, as a blanks answer is
+// each blank's id to its text; its key each item's id to its match's id.
+//
+// Ordering (2026120506, 5): an order question carries choices, its items in
+// the try's order (never the key's: the server mixes them when the try
+// starts), and no body. Its answer is every item's id once, in the student's
+// order, an array as a choice answer is; its key the items' ids in the right
+// order.
+//
+// Number With a Unit (2026120506, 6): a number question may carry body,
+// { unit, fractions }, the unit printed beside the box and Fractions, which
+// hold no key data; a question with none carries no body, as before. With a
+// body the answer may be the text as typed ("2 1/4 cups"), a string, as a
+// short answer is; its key is a number, and an answer counted as right may be
+// either.
+//
+// Passage (2026120506, 7): a question under a passage carries passage, { id,
+// title, text }, the passage it sits under, which holds no key data; a
+// question under none carries none. A passage scores nothing.
+//
+// Picture on a Question (2026120804, T6): a question of any kind whose body
+// names a picture carries picture, the picture's id, on the question itself
+// (quiz and quiz-result alike); one with none carries none. The picture is
+// opened by its own route:
+//   {route: 'quiz-picture', session, enrollment_id, assessment_id, picture_id}
+//        -> student_submit.quiz_picture, then a 10-minute link
+//           (quiz-picture-route.ts). { ok, url, description, mime }.
+//
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
 // here, every value a parameter; the request's shape checked before the
@@ -64,7 +101,9 @@
 // database's functions only quiz_result reads it, and only for a quiz
 // returned and closed to that student; these lists are the second look: a
 // question carries only its id, number, kind, prompt, points, multiple and
-// choices, a choice only its id and text, an answer only a raw answer's
+// choices (and a blanks, match or number question its body, and a question under a passage that passage, which
+// hold no key data), a
+// choice only its id and text, an answer only a raw answer's
 // shape under a question shown. quiz-result adds your_answer, result and
 // note only when the quiz shows which were right, and answer, why and
 // accepted only when it shows the answers too; with shows grade it passes
@@ -87,6 +126,8 @@ import {
   whole,
   type SendAnswer,
 } from './send-routes.ts';
+import { quizPicture } from './quiz-picture-route.ts';
+import type { Store } from '../_shared/storage-rest.ts';
 
 type Json = Record<string, unknown>;
 type Param = string | null;
@@ -98,6 +139,7 @@ export const QUIZ_ROUTES: Record<string, true> = {
   'quiz-send': true,
   'quiz-list': true,
   'quiz-result': true,
+  'quiz-picture': true,
   'quiz-fix': true,
 };
 
@@ -113,10 +155,25 @@ export const MAX_TEXT = 5000;
 export const MAX_TEXT_SENT = 20_000;
 /** A number answer is -10^12 to 10^12. */
 export const MAX_NUMBER = 1e12;
-/** The kinds a question may be; short since 2026120506. A short answer's key is 1 to 20 answers of 1 to 200 characters. */
-export const KINDS = ['choice', 'true_false', 'number', 'text', 'short'];
+/** The kinds a question may be; short, blanks, match and order since 2026120506. A short answer's key, and each
+    blank's, is 1 to 20 answers of 1 to 200 characters. */
+export const KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match', 'order'];
+/** A match question has 2 to 20 items to match, each 1 to 300 characters. */
+export const MAX_ITEMS = 20;
+export const MAX_ITEM = 300;
 export const MAX_SHORT = 200;
 export const MAX_SHORT_ANSWERS = 20;
+/** A blanks question has 1 to 20 blanks in at most 200 parts, each text part 1 to 1000 characters; a Word Bank 1 to
+    40 words of 1 to 200. */
+export const MAX_BLANKS = 20;
+export const MAX_PARTS = 200;
+export const MAX_PART = 1000;
+export const MAX_BANK = 40;
+/** A number question's unit is 1 to 20 characters. */
+export const MAX_UNIT = 20;
+/** A passage's title is 1 to 200 characters and its text 1 to 10,000 (quiz_passage). */
+export const MAX_PASSAGE_TITLE = 200;
+export const MAX_PASSAGE = 10_000;
 
 // The caller's hashed address comes after the ids, as every student_submit function takes it; quiz's new_try after it.
 // The answer goes as JSON text typed as text and then cast to jsonb: typed as jsonb straight away, postgres.js would
@@ -153,8 +210,12 @@ export const SENT = {
   note: ['note'],
   answers: ['answer', 'why'],
   accepted: ['accepted'],
+  // 2026120803: a Text answer assessed by level carries its level (1 to 4) with result level, as the copy has it.
+  level: ['level'],
   // 2026120801: the answers wait for a classmate who writes later: wait, and each question with your_answer alone.
   wait: ['wait'],
+  // 2026120804: a question whose body names a picture carries its id (body.picture), on every kind.
+  picture: ['picture'],
   held: ['your_answer'],
   // 2026120802 (Corrections): the quiz's corrections, whether each answer may be fixed and its fix once sent, and
   // Send Fixes' answer.
@@ -165,10 +226,12 @@ export const SENT = {
   fixSent: ['ok', 'sent_at'],
 };
 
-/** What When Returned Students See may be, and what a question's result may be (confirm_quiz's five: out, a
-    question that does not count for this student, since 2026120501). */
+/** What When Returned Students See may be, and what a question's result may be (confirm_quiz's six: out, a
+    question that does not count for this student, since 2026120501; level, a Text answer given a level, 2026120803). */
 export const SHOWS = ['grade', 'right', 'answers'];
-export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out'];
+export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'];
+/** A descriptor of a Text question assessed by level is 1 to 300 characters (save_quiz, 2026120506). */
+export const MAX_DESCRIPTOR = 300;
 /** A question has at most 50 other right answers (quiz_key.accepted, 2026120501). */
 export const MAX_ACCEPTED = 50;
 /** A teacher's note is 1 to 1000 characters (quiz_review.note). */
@@ -186,6 +249,7 @@ export const ERRORS = {
   'quiz-send': [...SESSION_ERRORS, 'quiz_closed', 'sent', 'too_many'],
   'quiz-list': SESSION_ERRORS,
   'quiz-result': SESSION_ERRORS,
+  'quiz-picture': SESSION_ERRORS,
   'quiz-fix': [...SESSION_ERRORS, 'not_fixable', 'bad_fixes', 'bad_answer', 'too_many'],
 } as const;
 
@@ -205,8 +269,9 @@ const ASCII_SPACE = /^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g;
 
 /** A raw answer as the phone may send it: null, a boolean, a finite number, a string (at most MAX_TEXT_SENT
     characters as sent, no NUL, no lone surrogate; trimmed of ASCII white space, then at most MAX_TEXT characters),
-    or an array of 0 to 20 ids (lower-cased). Undefined (bad_request) when it is none of these. The database decides
-    whether it fits its question (bad_answer). */
+    an array of 0 to 20 ids (lower-cased), or blanks' texts or an item's matches: an object of 1 to MAX_BLANKS ids
+    (lower-cased) to strings of at most MAX_SHORT characters, as sent. Undefined (bad_request) when it is none of
+    these. The database decides whether it fits its question (bad_answer), trims each blank and checks each match. */
 export function rawAnswer(v: unknown): unknown {
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
@@ -222,7 +287,113 @@ export function rawAnswer(v: unknown): unknown {
     const ids = v.map(uuid);
     return ids.includes(null) ? undefined : ids;
   }
-  return undefined;
+  return blanksAnswer(v, MAX_SHORT);
+}
+
+/** Blanks' texts: 1 to MAX_BLANKS ids to strings of at most `max` characters (no NUL, no lone surrogate), or
+    undefined. */
+function blanksAnswer(v: unknown, max: number): Json | undefined {
+  if (!isObject(v)) return undefined;
+  const entries = Object.entries(v);
+  if (!entries.length || entries.length > MAX_BLANKS) return undefined;
+  const out: Json = {};
+  for (const [k, t] of entries) {
+    const id = uuid(k);
+    if (!id || typeof t !== 'string' || t.includes('\u0000') || LONE.test(t) || [...t].length > max) return undefined;
+    out[id] = t;
+  }
+  return out;
+}
+
+/* A blanks question's body, rebuilt: its parts, each a text of 1 to MAX_PART characters or a blank's { id }, with 1
+   to MAX_BLANKS blanks; its Word Bank's words, or none. Anything else is thrown out (the reply fails), as a bad
+   choice is. */
+function blanksBody(v: unknown): Json {
+  const b = isObject(v) ? v : {};
+  const parts = list(b.parts);
+  if (parts.length > MAX_PARTS) throw new TypeError('parts');
+  const out = parts.map(p => {
+    if (typeof p === 'string' && p && [...p].length <= MAX_PART) return p;
+    const id = isObject(p) ? uuid(p.id) : null;
+    if (!id) throw new TypeError('part');
+    return { id };
+  });
+  const blanks = out.filter(p => typeof p !== 'string').length;
+  if (!blanks || blanks > MAX_BLANKS) throw new TypeError('blanks');
+  const bank = b.bank == null ? null : list(b.bank);
+  if (bank && (bank.length > MAX_BANK || bank.some(w => typeof w !== 'string' || [...w].length > MAX_SHORT)))
+    throw new TypeError('bank');
+  return { parts: out, bank };
+}
+
+/* A match question's body, rebuilt: its 2 to MAX_ITEMS items, each an id and a text of 1 to MAX_ITEM characters, and
+   Matches Can Repeat. Anything else is thrown out (the reply fails), as a bad choice is. */
+function matchBody(v: unknown): Json {
+  const b = isObject(v) ? v : {};
+  const items = list(b.items).map(x => {
+    const y = isObject(x) ? x : {};
+    const t = text(y.text);
+    if (!uuid(y.id) || !t || [...t].length > MAX_ITEM) throw new TypeError('item');
+    return { id: uuid(y.id), text: t };
+  });
+  if (items.length < 2 || items.length > MAX_ITEMS) throw new TypeError('items');
+  return { items, reuse: bool(b.reuse) };
+}
+
+/* Each item's id to a match's id (both lower-cased), 1 to MAX_ITEMS of them, or null: a match question's key, or an
+   answer counted as right. */
+function matchPairs(v: unknown): Json | null {
+  if (!isObject(v)) return null;
+  const out: Json = {};
+  for (const [k, m] of Object.entries(v)) {
+    if (!uuid(k) || !uuid(m)) return null;
+    out[uuid(k) as string] = uuid(m);
+  }
+  const n = Object.keys(out).length;
+  return n && n <= MAX_ITEMS ? out : null;
+}
+
+/* A Text question's body (2026120506, 8; slice T8): Long Answer as a boolean and the four descriptors of a question
+   assessed by level, each 1 to MAX_DESCRIPTOR characters; null for none. */
+function textBody(v: unknown): Json | null {
+  if (v == null) return null;
+  const b = isObject(v) ? v : {};
+  const out: Json = {};
+  if (b.long !== undefined) out.long = bool(b.long);
+  if (b.levels !== undefined) {
+    const ls = list(b.levels).map(d => text(d));
+    if (ls.length !== 4 || ls.some(d => !d || [...d].length > MAX_DESCRIPTOR)) throw new TypeError('levels');
+    out.levels = ls;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+/* A number question's body, rebuilt: its unit (1 to MAX_UNIT characters) and Fractions (true only), either or both;
+   null when it has neither, so a plain number question carries none. Anything else is thrown out (the reply fails). */
+function numberBody(v: unknown): Json | null {
+  if (v == null) return null;
+  const b = isObject(v) ? v : {};
+  const out: Json = {};
+  if (b.unit !== undefined) {
+    const u = text(b.unit);
+    if (!u || [...u].length > MAX_UNIT) throw new TypeError('unit');
+    out.unit = u;
+  }
+  if (b.fractions !== undefined && b.fractions !== true) throw new TypeError('fractions');
+  if (b.fractions === true) out.fractions = true;
+  return Object.keys(out).length ? out : null;
+}
+
+/* The passage a question sits under, rebuilt: its id, its title (1 to MAX_PASSAGE_TITLE characters) and its text (1
+   to MAX_PASSAGE); null under none. Anything else is thrown out (the reply fails). */
+function passage(v: unknown): Json | null {
+  if (v == null) return null;
+  const p = isObject(v) ? v : {};
+  const title = text(p.title);
+  const words = text(p.text);
+  if (!uuid(p.id) || !title || [...title].length > MAX_PASSAGE_TITLE) throw new TypeError('passage');
+  if (!words || [...words].length > MAX_PASSAGE) throw new TypeError('passage');
+  return { id: uuid(p.id), title, text: words };
 }
 
 /** An answer as the database sends one back, of a raw answer's shape, or undefined (then it is left out). */
@@ -234,17 +405,18 @@ function sentAnswer(v: unknown): unknown {
     const ids = v.map(uuid);
     return ids.includes(null) ? undefined : ids;
   }
-  return undefined;
+  return blanksAnswer(v, MAX_SHORT);
 }
 
 /* One question, rebuilt: its id, a whole number, a known kind, its words, points, multiple, and its choices (id and
-   text only) on a choice question, null otherwise. */
+   text only) on a choice, match or order question, null otherwise; a blanks or match question's body, and a number
+   question's when it has one; the passage it sits under, when it has one. */
 function question(q: unknown): Json {
   const x = isObject(q) ? q : {};
   const kind = typeof x.kind === 'string' && KINDS.includes(x.kind) ? x.kind : null;
   if (!uuid(x.id) || !kind || !whole(x.number, 1, MAX_QUESTIONS * 10)) throw new TypeError('question');
   const choices =
-    kind === 'choice'
+    kind === 'choice' || kind === 'match' || kind === 'order'
       ? list(x.choices).map(c => {
           const y = isObject(c) ? c : {};
           if (!uuid(y.id)) throw new TypeError('choice');
@@ -252,7 +424,7 @@ function question(q: unknown): Json {
         })
       : null;
   if (choices && choices.length > MAX_CHOICES) throw new TypeError('choices');
-  return {
+  const out: Json = {
     id: uuid(x.id),
     number: x.number,
     kind,
@@ -261,11 +433,24 @@ function question(q: unknown): Json {
     multiple: bool(x.multiple),
     choices,
   };
+  if (kind === 'blanks') out.body = blanksBody(x.body);
+  if (kind === 'match') out.body = matchBody(x.body);
+  const unit = kind === 'number' ? numberBody(x.body) : kind === 'text' ? textBody(x.body) : null;
+  if (unit) out.body = unit;
+  const under = passage(x.passage);
+  if (under) out.passage = under;
+  // A picture's id from the body, on any kind (2026120804); anything but a UUID there is no picture.
+  const pic = isObject(x.body) ? uuid(x.body.picture) : null;
+  if (pic) out.picture = pic;
+  return out;
 }
 
-/* The key's answer as save_quiz keeps it: ids for a choice question, a boolean, a number, a short answer's accepted
-   answers, or null (a text question). Anything else is left out as null. */
+/* The key's answer as save_quiz keeps it: ids for a choice question (an order question's in the right order), a
+   boolean, a number, a short answer's accepted answers, each blank's or item's, or null (a text question). Anything
+   else is left out as null. */
 function keyAnswer(v: unknown, kind: unknown): unknown {
+  if (kind === 'blanks') return blanksKey(v);
+  if (kind === 'match') return matchPairs(v);
   if (kind === 'short') {
     const words = Array.isArray(v) && v.length <= MAX_SHORT_ANSWERS ? v : [];
     return words.length && words.every(a => typeof a === 'string' && [...a].length <= MAX_SHORT) ? words : null;
@@ -275,11 +460,31 @@ function keyAnswer(v: unknown, kind: unknown): unknown {
   return a === undefined ? null : a;
 }
 
+/* A blanks key: each blank's id to its 1 to MAX_SHORT_ANSWERS answers of at most MAX_SHORT characters, or null. */
+function blanksKey(v: unknown): Json | null {
+  if (!isObject(v)) return null;
+  const out: Json = {};
+  for (const [k, words] of Object.entries(v)) {
+    const id = uuid(k);
+    const ok = Array.isArray(words) && words.length >= 1 && words.length <= MAX_SHORT_ANSWERS;
+    if (!id || !ok || !words.every(a => typeof a === 'string' && [...a].length <= MAX_SHORT)) return null;
+    out[id] = words;
+  }
+  return Object.keys(out).length && Object.keys(out).length <= MAX_BLANKS ? out : null;
+}
+
 /* The key's other right answers (quiz_key.accepted): each of a raw answer's shape (ids, a boolean, a number, a short
-   answer's words), at most MAX_ACCEPTED; anything else is left out, and none is null. */
-function acceptedAnswers(v: unknown, kind: unknown): unknown[] | null {
+   answer's words, blanks' texts or the items' matches; with `typed`, a number question with a body, also a number
+   typed as text), at most MAX_ACCEPTED; anything else is left out, and none is null. */
+function acceptedAnswers(v: unknown, kind: unknown, typed: boolean): unknown[] | null {
   if (!Array.isArray(v) || v.length > MAX_ACCEPTED) return null;
-  const out = v.map(sentAnswer).filter(a => a !== undefined && (kind === 'short') === (typeof a === 'string'));
+  const want = kind === 'short' ? 'string' : kind === 'blanks' || kind === 'match' ? 'blanks' : 'other';
+  const of = (a: unknown) => (typeof a === 'string' ? 'string' : isObject(a) ? 'blanks' : 'other');
+  // On a number question with a body (a unit or Fractions), one counted as right may be typed as text.
+  const fits = (a: unknown) => of(a) === want || (typed && typeof a === 'string');
+  const out = v
+    .map(a => (kind === 'match' ? (matchPairs(a) ?? undefined) : sentAnswer(a)))
+    .filter(a => a !== undefined && fits(a));
   return out.length ? out : null;
 }
 
@@ -340,10 +545,11 @@ export function resultReply(r: Json): Json {
       one.fix = f && fixAnswer !== undefined ? { answer: fixAnswer, why: whyText(f.why) } : null;
     }
     one.note = noteText(x.note);
+    if (one.result === 'level' && [1, 2, 3, 4].includes(x.level as number)) one.level = x.level;
     if (shows === 'answers' && !held) {
       one.answer = keyAnswer(x.answer, one.kind);
       one.why = text(x.why);
-      one.accepted = acceptedAnswers(x.accepted, one.kind);
+      one.accepted = acceptedAnswers(x.accepted, one.kind, one.kind === 'number' && !!one.body);
     }
     return one;
   });
@@ -406,7 +612,10 @@ function ids(body: Json): Param[] | null {
   return s && e && a ? [s, e, a] : null;
 }
 
-export function makeQuizRoutes(opts: { db: { call: (sql: string, params: Param[]) => Promise<unknown> } }) {
+export function makeQuizRoutes(opts: {
+  db: { call: (sql: string, params: Param[]) => Promise<unknown> };
+  store?: Store | null;
+}) {
   async function open(body: Json, hash: string): Promise<SendAnswer> {
     const p = ids(body);
     const n = body.new_try === undefined ? false : body.new_try;
@@ -500,6 +709,7 @@ export function makeQuizRoutes(opts: { db: { call: (sql: string, params: Param[]
     if (route === 'quiz-list') return listed(body, hash);
     if (route === 'quiz-save') return save(body, hash);
     if (route === 'quiz-send') return send(body, hash);
+    if (route === 'quiz-picture') return quizPicture(opts.db, opts.store || null, body, hash);
     if (route === 'quiz-fix') return fix(body, hash);
     return bad();
   };

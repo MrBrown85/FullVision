@@ -258,7 +258,7 @@ var QuizResults = (function () {
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {any} m @param {any} s @param {any} c */
   function _cellHtml(m, s, c) {
-    var figure = '<span class="quiz-of">' + esc(_pts(c.earned) + ' / ' + _pts(c.possible)) + '</span>';
+    var figure = '<span class="quiz-of">' + esc(G.QuizCardLevel.evidence(c)) + '</span>';
     if (s.locked) return '<span class="quiz-none">' + (s.status === 'EXC' ? 'Excused' : 'Missing') + '</span>';
     if (c.held)
       return (
@@ -359,7 +359,7 @@ var QuizResults = (function () {
               ? _chip(l, { sugg: true })
               : '<span class="quiz-none">' + (c.state === 'waiting' ? 'Waiting' : 'Too Few Questions') + '</span>') +
             '<span class="quiz-of">' +
-            esc(_pts(c.earned) + ' / ' + _pts(c.possible)) +
+            esc(G.QuizCardLevel.evidence(c)) +
             '</span></span></td>'
           );
         })
@@ -483,7 +483,9 @@ var QuizResults = (function () {
         : 'No answer';
     }
     if (q.kind === 'true_false') return a.answer === true ? 'True' : a.answer === false ? 'False' : 'No answer';
-    return String(a.answer);
+    if (q.kind === 'match') return quizMatchWords(q, a.answer);
+    if (q.kind === 'order') return quizOrderWords(q, a.answer);
+    return q.kind === 'blanks' ? quizBlanksWords(q.body, a.answer) : String(a.answer);
   }
   /** @param {any} q */
   function _rightText(q) {
@@ -498,7 +500,10 @@ var QuizResults = (function () {
         })
         .join('; ');
     if (q.kind === 'true_false') return k.answer ? 'True' : 'False';
-    if (q.kind === 'number') return String(k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
+    if (q.kind === 'number') return quizNumberWords(q, k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
+    if (q.kind === 'blanks') return quizBlanksWords(q.body, k.answer);
+    if (q.kind === 'match') return quizMatchWords(q, k.answer);
+    if (q.kind === 'order') return quizOrderWords(q, k.answer);
     return q.kind === 'short' ? (k.answer || []).join('; ') : '';
   }
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
@@ -510,6 +515,7 @@ var QuizResults = (function () {
       partly: ['is-partly', '½', 'Partly Right'],
       waiting: ['is-waiting', '?', 'Not Assessed Yet'],
     };
+    if (result === 'level') return '<span class="quiz-mk is-level" role="img" aria-label="Given a Level"></span>';
     var x = M[/** @type {'right'} */ (result)] || M.wrong;
     return '<span class="quiz-mk ' + x[0] + '" role="img" aria-label="' + x[2] + '">' + x[1] + '</span>';
   }
@@ -520,6 +526,7 @@ var QuizResults = (function () {
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {any} q @param {any} t @param {any} a @param {string} label */
   function _assessHtml(q, t, a, label) {
+    if (quizByLevel(q)) return G.QuizCardLevel.chip(G.QuizCardLevel.given(a)); // given in the quiz's card (T8)
     var worth = Number(q.points) || 0;
     var given = a && a.given_points != null ? Number(a.given_points) : null;
     var over = given != null && given > worth;
@@ -657,8 +664,9 @@ var QuizResults = (function () {
       .map(function (/** @type {any} */ q, /** @type {number} */ i) {
         var r = tm.questions[q.id] || { earned: 0, result: 'wrong' };
         var a = answers[q.id];
+        const hand = /^(short|number)$/.test(q.kind) && !!a && (r.result === 'waiting' || a.given_points != null);
         var extra = '';
-        if (q.kind === 'text' || (q.kind === 'short' && a && (r.result === 'waiting' || a.given_points != null)))
+        if (q.kind === 'text' || hand)
           extra =
             '<div class="quiz-yours">' +
             esc(a ? String(a.answer) : 'No answer') +
@@ -682,7 +690,9 @@ var QuizResults = (function () {
           esc(
             r.result === 'waiting'
               ? 'To assess'
-              : _pts(r.earned) + ' of ' + _n(Number(q.points) || 0, 'point', 'points'),
+              : r.result === 'level'
+                ? 'By Level'
+                : _pts(r.earned) + ' of ' + _n(Number(q.points) || 0, 'point', 'points'),
           ) +
           '</span></div>' +
           extra +
@@ -845,9 +855,7 @@ var QuizResults = (function () {
         'Suggested: ' +
           _word(c.suggested) +
           ' from ' +
-          _pts(c.earned) +
-          ' of ' +
-          _n(c.possible, 'point', 'points') +
+          (c.levels ? G.QuizCardLevel.evidence(c) : _pts(c.earned) + ' of ' + _n(c.possible, 'point', 'points')) +
           '.',
       ) +
       (c.changed ? ' <button type="button" class="quiz-link" data-quiz-act="reset">Use the Suggestion</button>' : '') +

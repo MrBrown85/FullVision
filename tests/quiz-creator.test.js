@@ -784,7 +784,16 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
   it('is on the Add Question bar and the type menu, with its icon, only with the switch on', async () => {
     await newQuiz();
     const adds = Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'));
-    expect(adds.map(b => b.textContent)).toEqual(['Choice', 'True or False', 'Number', 'Text', 'Short Answer']);
+    expect(adds.map(b => b.textContent)).toEqual([
+      'Choice',
+      'True or False',
+      'Number',
+      'Text',
+      'Short Answer',
+      'Fill in the Blanks',
+      'Matching',
+      'Ordering',
+    ]);
     expect(adds[4].querySelector('svg')).not.toBeNull();
     kind(q(0).k, 'short');
     expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Short Answer');
@@ -918,5 +927,971 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
       'SpellingIgnores Capitals and Extra Spaces',
     ]);
     worded.forEach(b => expect(b.querySelector('svg') !== null).toBe(true));
+  });
+});
+
+/* Stage 4, slice T2: Fill in the Blanks (board Types2), behind the quizTypes build switch. */
+describe('Fill in the Blanks in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const sentence = k => edit(k).querySelector('[data-quiz-f="sentence"]');
+  const alts = k => Array.from(edit(k).querySelectorAll('[data-quiz-f="alt"]'));
+  const words = k => Array.from(edit(k).querySelectorAll('.qz-blank-word')).map(x => x.textContent);
+  /* The four kinds as writeQuiz writes them, then a Fill in the Blanks with its sentence typed. */
+  async function blanksQuiz(text) {
+    await newQuiz();
+    writeQuiz();
+    add('blanks');
+    const k = q(4).k;
+    type(edit(k).querySelector('.quiz-prompt'), 'Fill in the blanks.');
+    type(sentence(k), text);
+    return k;
+  }
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it('is on the Add Question bar with its icon, and its Sentence makes the Blanks list as it is typed', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    expect(mount().querySelector('.qz-add [data-v="blanks"] svg')).not.toBeNull();
+    expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Fill in the Blanks');
+    expect(words(k)).toEqual(['photosynthesis', 'chloroplasts']);
+    expect(alts(k)).toHaveLength(2);
+    // The sentence box keeps the focus while the list under it is drawn again.
+    sentence(k).focus();
+    type(sentence(k), 'Plants make food through [photosynthesis] in the [chloroplasts] of their [cells].');
+    expect(document.activeElement).toBe(sentence(k));
+    expect(words(k)).toEqual(['photosynthesis', 'chloroplasts', 'cells']);
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.33 Points per Blank');
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    click(edit(k).querySelector('[data-qc="step"][data-v="1"]'));
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('1 Point per Blank');
+  });
+
+  it('its blanks, Also Accept, Spelling and Word Bank go into the body and key as the contract sets them', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [ chloroplasts ].');
+    type(alts(k)[1], ' chloroplast, Chloroplasts ,, chloroplast ');
+    click(edit(k).querySelector('[data-qc="spelling"]'));
+    click(edit(k).querySelector('[data-qc="spell"][data-v="ignore_caps"]'));
+    expect(edit(k).querySelector('.qz-rule-val').textContent).toBe('Ignores Extra Spaces');
+    const bank = () => edit(k).querySelector('[data-qc="bank"]');
+    expect(bank().getAttribute('aria-checked')).toBe('false');
+    click(bank());
+    expect(bank().getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(bank());
+    const p = QuizBuilder._payload();
+    const out = p.questions[4];
+    const [b1, b2] = out.body.parts.filter(x => typeof x === 'object').map(x => x.id);
+    expect([b1, b2].every(id => V4.test(id))).toBe(true);
+    expect(out).toMatchObject({ kind: 'blanks', prompt: 'Fill in the blanks.', points: 1 });
+    expect(out.body).toEqual({
+      parts: ['Plants make food through ', { id: b1 }, ' in the ', { id: b2 }, '.'],
+      bank: ['chloroplasts', 'photosynthesis'],
+    });
+    expect(out.key).toEqual({
+      answer: { [b1]: ['photosynthesis'], [b2]: ['chloroplasts', 'chloroplast', 'Chloroplasts'] },
+      tolerance: null,
+      why: null,
+      rules: { ignore_caps: false, ignore_spaces: true, ignore_accents: false },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+  });
+
+  it('a blank keeps its id and Also Accept when the sentence changes around it', async () => {
+    const k = await blanksQuiz('The [nucleus] holds the instructions.');
+    type(alts(k)[0], 'nuclei');
+    const first = q(4).ids[0];
+    type(sentence(k), 'A [cell] has a [nucleus] that holds the instructions.');
+    expect(alts(k).map(x => x.value)).toEqual(['', 'nuclei']);
+    expect(q(4).ids[1]).toBe(first);
+    expect(q(4).ids[0]).not.toBe(first);
+    // A typo fixed in its word: matched by its place among those left.
+    type(sentence(k), 'A [cell] has a [nucleos] that holds the instructions.');
+    expect(q(4).ids[1]).toBe(first);
+    expect(alts(k)[1].value).toBe('nuclei');
+  });
+
+  it('a save stops at a sentence it cannot keep, and says why beside it', async () => {
+    const cases = [
+      ['No blank here.', 'Make a blank: put its answer in brackets, like [photosynthesis].'],
+      ['An [] blank.', 'Write the answer inside each pair of brackets.'],
+      ['A [cell] and a stray ] bracket.', 'Use brackets only round a blank’s answer.'],
+      [Array.from({ length: 21 }, (_, i) => '[w' + i + ']').join(' '), 'A sentence can have up to 20 blanks.'],
+    ];
+    const k = await blanksQuiz(cases[0][0]);
+    const n = getAssessments(CID).length;
+    for (const [text, said] of cases) {
+      type(sentence(k), text);
+      await save();
+      expect(getAssessments(CID)).toHaveLength(n);
+      expect(edit(k).querySelector('.quiz-err').textContent).toBe(said);
+      expect(sentence(k).getAttribute('aria-invalid')).toBe('true');
+    }
+  });
+
+  it('the round trip: saved and opened again, its sentence, blanks and rules are as written', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    type(alts(k)[1], 'chloroplast');
+    click(edit(k).querySelector('[data-qc="bank"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(sentence(q(4).k).value).toBe('Plants make food through [photosynthesis] in the [chloroplasts].');
+    expect(alts(q(4).k).map(x => x.value)).toEqual(['', 'chloroplast']);
+  });
+
+  it('once answered: a blank cannot be added or removed; Also Accept changes the scores, named on the Undo', async () => {
+    await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    const [b1, b2] = quizBlankIds(saved.body);
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: { [b1]: 'photosynthesis', [b2]: 'chloroplast' } }],
+      [BEN]: [{ question_id: saved.id, answer: { [b1]: 'photosynthesis', [b2]: 'chloroplasts' } }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    type(sentence(k), 'Plants make food through [photosynthesis] in the [chloroplasts] of [cells].');
+    await save();
+    expect(edit(k).querySelector('.quiz-err').textContent).toBe(
+      'Students have answered this question, so a blank can’t be added or removed.',
+    );
+    type(sentence(k), 'Plants make their food through [photosynthesis] in the [chloroplasts].');
+    type(alts(k)[1], 'chloroplast');
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 1 score changes.Undo');
+    expect(quizBlankIds(QuizBuilder._payload().questions[4].body)).toEqual([b1, b2]);
+  });
+
+  it('Preview as a Student: the Word Bank and a box in each blank, every one the same', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis] in the [chloroplasts].');
+    click(edit(k).querySelector('[data-qc="bank"]'));
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    expect(Array.from(pv.querySelectorAll('.qz-pv-bank li')).map(x => x.textContent)).toEqual([
+      'chloroplasts',
+      'photosynthesis',
+    ]);
+    expect(pv.querySelectorAll('.qz-pv-gap')).toHaveLength(2);
+    expect(pv.querySelector('.qz-pv-sent').textContent).toBe('Plants make food through  in the .');
+  });
+
+  it('no grey helper text, Title Case labels, and an icon on Make a Blank', async () => {
+    const k = await blanksQuiz('Plants make food through [photosynthesis].');
+    click(edit(k).querySelector('[data-qc="spelling"]'));
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
+    expect(labels).toEqual(
+      expect.arrayContaining(['Sentence', 'Blanks', 'Also Accept', 'Spelling', 'Word Bank', 'Ignore Accents']),
+    );
+    expect(e.textContent).not.toContain('Explanation');
+    const make = e.querySelector('[data-qc="makeBlank"]');
+    expect(make.textContent).toBe('Make a Blank');
+    expect(make.querySelector('svg')).not.toBeNull();
+  });
+});
+
+/* Stage 4, slice T3: Matching (board Types2), behind the quizTypes build switch. */
+describe('Matching in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const boxes = (k, f) => Array.from(edit(k).querySelectorAll('[data-quiz-f="' + f + '"]'));
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const TOOLS = [
+    ['Ruler', 'Length'],
+    ['Thermometer', 'Temperature'],
+    ['Balance', 'Mass'],
+  ];
+  /* The four kinds as writeQuiz writes them, then a Matching with its pairs typed and one Extra Match. */
+  async function matchQuiz() {
+    await newQuiz();
+    writeQuiz();
+    add('match');
+    const k = q(4).k;
+    type(edit(k).querySelector('.quiz-prompt'), 'Match each tool to what it measures.');
+    click(edit(k).querySelector('[data-qc="addPair"]'));
+    TOOLS.forEach(([l, r], j) => {
+      type(boxes(k, 'pairL')[j], l);
+      type(boxes(k, 'pairR')[j], r);
+    });
+    click(edit(k).querySelector('[data-qc="addDecoy"]'));
+    type(boxes(k, 'decoy')[0], 'Volume');
+    return k;
+  }
+
+  it('is on the Add Question bar with its icon; two pairs to start, Each Pair, its share of the points', async () => {
+    await newQuiz();
+    add('match');
+    const k = model().qs.slice(-1)[0].k;
+    expect(mount().querySelector('.qz-add [data-v="match"] svg')).not.toBeNull();
+    expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Matching');
+    expect(boxes(k, 'pairL')).toHaveLength(2);
+    expect(edit(k).querySelectorAll('[data-qc="rmPair"][disabled]')).toHaveLength(2);
+    expect(edit(k).querySelector('[data-qc="score"][data-v="each"]').getAttribute('aria-checked')).toBe('true');
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.5 Points per Pair');
+    click(edit(k).querySelector('[data-qc="addPair"]'));
+    expect(document.activeElement).toBe(boxes(k, 'pairL')[2]);
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.33 Points per Pair');
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    expect(mount().querySelector('#qz-per-' + k)).toBeNull();
+    click(edit(k).querySelector('[data-qc="score"][data-v="each"]'));
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.33 Points per Pair');
+  });
+
+  it('its pairs, Extra Matches, Matches Can Repeat and Scoring go into the matches, body and key as the contract sets them', async () => {
+    const k = await matchQuiz();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    const p = QuizBuilder._payload();
+    const out = p.questions[4];
+    expect(out).toMatchObject({ kind: 'match', prompt: 'Match each tool to what it measures.', points: 1 });
+    expect(out.choices.map(c => c.text)).toEqual(['Length', 'Temperature', 'Mass', 'Volume']);
+    expect(out.body.items.map(x => x.text)).toEqual(['Ruler', 'Thermometer', 'Balance']);
+    expect(out.body.reuse).toBe(false);
+    expect([...out.choices, ...out.body.items].every(x => V4.test(x.id))).toBe(true);
+    const [i1, i2, i3] = out.body.items.map(x => x.id);
+    const [m1, m2, m3] = out.choices.map(x => x.id);
+    expect(out.key).toEqual({
+      answer: { [i1]: m1, [i2]: m2, [i3]: m3 },
+      tolerance: null,
+      why: null,
+      rules: { score: 'all' },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+    // Matches Can Repeat: two prompts whose matches read the same share one match.
+    type(boxes(k, 'pairR')[2], 'Length');
+    click(edit(k).querySelector('[data-qc="reuse"]'));
+    const again = QuizBuilder._payload().questions[4];
+    expect(again.choices.map(c => c.text)).toEqual(['Length', 'Temperature', 'Volume']);
+    expect(again.key.answer[i3]).toBe(again.key.answer[i1]);
+    expect(QuizData.problem(QuizBuilder._payload(), [T1, T2])).toBeNull();
+  });
+
+  it('a save stops at pairs it cannot keep, and says why beside them', async () => {
+    const k = await matchQuiz();
+    const n = getAssessments(CID).length;
+    const cases = [
+      [() => type(boxes(k, 'pairR')[1], ''), 'pairs', 'Write each prompt and its match.'],
+      [
+        () => type(boxes(k, 'pairR')[1], 'Length'),
+        'pairs',
+        'Each match is used once. Turn on Matches Can Repeat to use one for two prompts.',
+      ],
+      [
+        () => {
+          type(boxes(k, 'pairR')[1], 'Temperature');
+          type(boxes(k, 'decoy')[0], 'Mass');
+        },
+        'decoys',
+        'An extra match can’t be the same as a match.',
+      ],
+      [() => type(boxes(k, 'decoy')[0], ' '), 'decoys', 'Write each extra match, or remove it.'],
+    ];
+    for (const [change, field, said] of cases) {
+      change();
+      await save();
+      expect(getAssessments(CID)).toHaveLength(n);
+      expect(edit(k).querySelector('#quiz-err-' + k + '-' + field).textContent).toBe(said);
+    }
+  });
+
+  it('the round trip: saved and opened again, its pairs, Extra Matches and Scoring are as written', async () => {
+    const k = await matchQuiz();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(boxes(q(4).k, 'pairL').map(x => x.value)).toEqual(['Ruler', 'Thermometer', 'Balance']);
+    expect(boxes(q(4).k, 'decoy').map(x => x.value)).toEqual(['Volume']);
+    expect(edit(q(4).k).querySelector('[data-qc="score"][data-v="all"]').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('once answered: no pair added or removed; a match reworded keeps its id; Scoring changes a score, named on the Undo', async () => {
+    await matchQuiz();
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    const [i1, i2, i3] = saved.body.items.map(x => x.id);
+    const [m1, m2, m3, m4] = saved.choices.map(x => x.id);
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: { [i1]: m1, [i2]: m2, [i3]: m4 } }],
+      [BEN]: [{ question_id: saved.id, answer: { [i1]: m1, [i2]: m2, [i3]: m3 } }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    click(edit(k).querySelector('[data-qc="addPair"]'));
+    type(boxes(k, 'pairL')[3], 'Clock');
+    type(boxes(k, 'pairR')[3], 'Time');
+    await save();
+    expect(edit(k).querySelector('#quiz-err-' + k + '-pairs').textContent).toBe(
+      'Students have answered this question, so a pair or a match can’t be added or removed.',
+    );
+    click(edit(k).querySelector('[data-qc="rmPair"][data-v="3"]'));
+    type(boxes(k, 'pairR')[0], 'Length in cm');
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 1 score changes.Undo');
+    const out = QuizBuilder._payload().questions[4];
+    expect(out.body.items.map(x => x.id)).toEqual([i1, i2, i3]);
+    expect(out.choices.map(x => x.id)).toEqual([m1, m2, m3, m4]);
+    expect(out.choices[0].text).toBe('Length in cm');
+  });
+
+  it('Preview as a Student: each prompt with a closed drop-down', async () => {
+    await matchQuiz();
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    const prompts = Array.from(pv.querySelectorAll('.qz-pv-match li > span:first-child')).map(x => x.textContent);
+    expect(prompts).toEqual(['Ruler', 'Thermometer', 'Balance']);
+    expect(Array.from(pv.querySelectorAll('.qz-pv-sel')).map(x => x.textContent)).toEqual([
+      'Choose',
+      'Choose',
+      'Choose',
+    ]);
+  });
+
+  it('no grey helper text, Title Case labels, no Explanation, and an icon on every worded button', async () => {
+    const k = await matchQuiz();
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
+    expect(labels).toEqual(
+      expect.arrayContaining(['Prompt', 'Match', 'Extra Matches', 'Matches Can Repeat', 'Scoring']),
+    );
+    expect(e.textContent).not.toContain('Explanation');
+    const worded = Array.from(e.querySelectorAll('[data-qc="addPair"], [data-qc="addDecoy"]'));
+    expect(worded.map(b => b.textContent)).toEqual(['Add Pair', 'Add Extra Match']);
+    worded.forEach(b => expect(b.querySelector('svg')).not.toBeNull());
+    expect(e.querySelector('[data-qc="rmPair"]').getAttribute('aria-label')).toBe('Remove pair 1');
+  });
+});
+
+describe('Ordering in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const items = k => Array.from(edit(k).querySelectorAll('[data-quiz-f="item"]'));
+  const words = k => items(k).map(x => x.value);
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const STEPS = ['Arrest', 'Charge laid', 'First appearance', 'Trial'];
+  /* The four kinds as writeQuiz writes them, then an Ordering with its four steps typed in the right order. */
+  async function orderQuiz() {
+    await newQuiz();
+    writeQuiz();
+    add('order');
+    const k = q(4).k;
+    type(edit(k).querySelector('.quiz-prompt'), 'Put the steps of Sam’s case in order.');
+    click(edit(k).querySelector('[data-qc="addItem"]'));
+    click(edit(k).querySelector('[data-qc="addItem"]'));
+    STEPS.forEach((t, j) => type(items(k)[j], t));
+    return k;
+  }
+
+  it('is on the Add Question bar with its icon; two items to start, Partial Credit; Add Item focuses the new one', async () => {
+    await newQuiz();
+    add('order');
+    const k = model().qs.slice(-1)[0].k;
+    expect(mount().querySelector('.qz-add [data-v="order"] svg')).not.toBeNull();
+    expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Ordering');
+    expect(items(k)).toHaveLength(2);
+    expect(edit(k).querySelectorAll('[data-qc="rmItem"][disabled]')).toHaveLength(2);
+    expect(edit(k).querySelector('[data-qc="score"][data-v="steps"]').getAttribute('aria-checked')).toBe('true');
+    expect(edit(k).querySelector('[data-qc="itemUp"][data-v="0"]').disabled).toBe(true);
+    expect(edit(k).querySelector('[data-qc="itemDown"][data-v="1"]').disabled).toBe(true);
+    click(edit(k).querySelector('[data-qc="addItem"]'));
+    expect(document.activeElement).toBe(items(k)[2]);
+    expect(edit(k).querySelectorAll('[data-qc="rmItem"]:not([disabled])')).toHaveLength(3);
+  });
+
+  it('a Choice switched to Ordering keeps its choices as the items', async () => {
+    await newQuiz();
+    writeQuiz();
+    const k = q(0).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    const was = q(0).choices.map(c => c.text);
+    kind(k, 'order');
+    expect(words(k)).toEqual(was);
+  });
+
+  it('Move Up and Move Down change the right order, keep the focus on the item, and say where it landed', async () => {
+    const k = await orderQuiz();
+    click(edit(k).querySelector('[data-qc="itemDown"][data-v="1"]'));
+    expect(words(k)).toEqual(['Arrest', 'First appearance', 'Charge laid', 'Trial']);
+    expect(document.activeElement).toBe(edit(k).querySelector('[data-qc="itemDown"][data-v="2"]'));
+    expect(document.getElementById('qz-order-said').textContent).toBe('Charge laid moved to 3 of 4.');
+    // Down again lands it last: its Move Down is off there, so the focus goes to its Move Up.
+    click(edit(k).querySelector('[data-qc="itemDown"][data-v="2"]'));
+    expect(words(k)).toEqual(['Arrest', 'First appearance', 'Trial', 'Charge laid']);
+    expect(document.activeElement).toBe(edit(k).querySelector('[data-qc="itemUp"][data-v="3"]'));
+    click(edit(k).querySelector('[data-qc="itemUp"][data-v="3"]'));
+    click(edit(k).querySelector('[data-qc="itemUp"][data-v="2"]'));
+    expect(words(k)).toEqual(STEPS);
+    expect(document.getElementById('qz-order-said').textContent).toBe('Charge laid moved to 2 of 4.');
+  });
+
+  it('its items and Scoring go into the choices and key as the contract sets them', async () => {
+    const k = await orderQuiz();
+    const p = QuizBuilder._payload();
+    const out = p.questions[4];
+    expect(out).toMatchObject({ kind: 'order', prompt: 'Put the steps of Sam’s case in order.', points: 1 });
+    expect(out.choices.map(c => c.text)).toEqual(STEPS);
+    expect(out.choices.every(c => V4.test(c.id))).toBe(true);
+    expect(out.body).toBeUndefined();
+    expect(out.key).toEqual({
+      answer: out.choices.map(c => c.id),
+      tolerance: null,
+      why: null,
+      rules: { score: 'steps' },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    click(edit(k).querySelector('[data-qc="itemUp"][data-v="3"]'));
+    const again = QuizBuilder._payload().questions[4];
+    expect(again.choices.map(c => c.text)).toEqual(['Arrest', 'Charge laid', 'Trial', 'First appearance']);
+    expect(again.key.answer).toEqual(again.choices.map(c => c.id));
+    expect(again.key.rules).toEqual({ score: 'all' });
+  });
+
+  it('a save stops at items it cannot keep, and says why beside them', async () => {
+    const k = await orderQuiz();
+    const n = getAssessments(CID).length;
+    const cases = [
+      [() => type(items(k)[1], ' '), 'Write each item, or remove the empty one.'],
+      [() => type(items(k)[1], 'Arrest'), 'Two items read the same. Make each one different.'],
+    ];
+    for (const [change, said] of cases) {
+      change();
+      await save();
+      expect(getAssessments(CID)).toHaveLength(n);
+      expect(edit(k).querySelector('#quiz-err-' + k + '-items').textContent).toBe(said);
+    }
+  });
+
+  it('the round trip: saved and opened again, its items in the right order and Scoring are as written', async () => {
+    const k = await orderQuiz();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(words(q(4).k)).toEqual(STEPS);
+    expect(edit(q(4).k).querySelector('[data-qc="score"][data-v="all"]').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('once answered: no item added or removed; a move changes the key and the scores, named on the Undo', async () => {
+    await orderQuiz();
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    const [s1, s2, s3, s4] = saved.choices.map(x => x.id);
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: [s1, s2, s4, s3] }],
+      [BEN]: [{ question_id: saved.id, answer: [s1, s2, s3, s4] }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    expect(edit(k).querySelector('[data-qc="addItem"]')).toBeNull();
+    expect(edit(k).querySelectorAll('[data-qc="rmItem"]:not([disabled])')).toHaveLength(0);
+    // First appearance and Trial swapped in the key: Ava's order is now the right one, Ben's is not.
+    click(edit(k).querySelector('[data-qc="itemDown"][data-v="2"]'));
+    type(items(k)[0], 'Arrested');
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 2 scores change.Undo');
+    const out = QuizBuilder._payload().questions[4];
+    expect(out.choices.map(x => x.id)).toEqual([s1, s2, s4, s3]);
+    expect(out.key.answer).toEqual([s1, s2, s4, s3]);
+    expect(out.choices[0].text).toBe('Arrested');
+  });
+
+  it('Preview as a Student: the items mixed, each with its grip and arrows, nothing to press', async () => {
+    await orderQuiz();
+    // Fixed ids, so the draw is known: md5('preview' || id) puts them 3, 4, 1, 2, never the right order by chance.
+    const ids = ['step-1', 'step-2', 'step-3', 'step-4'];
+    q(4).choices.forEach((c, i) => (c.id = ids[i]));
+    expect(quizItemOrder(ids, [], 'preview')).toEqual(['step-3', 'step-4', 'step-1', 'step-2']);
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    const shown = Array.from(pv.querySelectorAll('.qz-pv-ord-t')).map(x => x.textContent);
+    expect(shown).toEqual([STEPS[2], STEPS[3], STEPS[0], STEPS[1]]);
+    expect(pv.querySelectorAll('.qz-pv-ord li .qz-pv-mv svg')).toHaveLength(8);
+    expect(pv.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('no grey helper text, Title Case labels, no Explanation, and an icon on every button', async () => {
+    const k = await orderQuiz();
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['Right Order', 'Scoring']));
+    expect(e.textContent).not.toContain('Explanation');
+    expect(Array.from(e.querySelectorAll('[data-qc="score"]')).map(b => b.textContent)).toEqual([
+      'Partial Credit',
+      'All or Nothing',
+    ]);
+    const add = e.querySelector('[data-qc="addItem"]');
+    expect(add.textContent).toBe('Add Item');
+    expect(add.querySelector('svg')).not.toBeNull();
+    const icons = Array.from(e.querySelectorAll('.qz-ord-row .qz-icon'));
+    expect(icons).toHaveLength(12);
+    icons.forEach(b => expect(b.querySelector('svg')).not.toBeNull());
+    expect(icons.slice(0, 3).map(b => b.getAttribute('aria-label'))).toEqual([
+      'Move item 1 up',
+      'Move item 1 down',
+      'Remove item 1',
+    ]);
+  });
+});
+
+describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const box = (k, f) => edit(k).querySelector('[data-quiz-f="' + f + '"]');
+  const row = (k, v) => edit(k).querySelector('[data-num="' + v + '"]');
+  const shown = k => ['frac', 'unitReq', 'missing'].filter(v => !row(k, v).hasAttribute('hidden'));
+  const chip = k => edit(k).querySelector('.quiz-range').textContent;
+  /* The four kinds as writeQuiz writes them, then a Number: 2.25 cups. */
+  async function unitQuiz() {
+    await newQuiz();
+    writeQuiz();
+    add('choice');
+    const k = q(4).k;
+    kind(k, 'number');
+    type(edit(k).querySelector('.quiz-prompt'), 'One batch uses 3/4 cup of flour. How much do 3 batches use?');
+    type(box(k, 'answer'), '2.25');
+    type(box(k, 'unit'), 'cups');
+    return k;
+  }
+
+  it('Unit sits beside Right Answer and Within; each switch shows only when it applies, and typing keeps the focus', async () => {
+    await newQuiz();
+    add('choice');
+    const k = q(1).k;
+    kind(k, 'number');
+    const labels = Array.from(edit(k).querySelectorAll('.qz-nums .qz-label')).map(x => x.textContent);
+    expect(labels).toEqual(['Right Answer', 'Within', 'Unit']);
+    expect(box(k, 'unit').getAttribute('placeholder')).toBe('None');
+    expect(box(k, 'unit').getAttribute('maxlength')).toBe('20');
+    expect(shown(k)).toEqual([]);
+    // A right answer that is a fraction over 2 to 16, with no Within: Fractions Accepted.
+    box(k, 'answer').focus();
+    type(box(k, 'answer'), '2.25');
+    expect(shown(k)).toEqual(['frac']);
+    expect(document.activeElement).toBe(box(k, 'answer'));
+    type(box(k, 'within'), '0.01');
+    expect(shown(k)).toEqual([]);
+    type(box(k, 'within'), '');
+    type(box(k, 'answer'), '3');
+    expect(shown(k)).toEqual([]);
+    // A unit: Unit Required; on, Missing Unit, To Assess to start.
+    box(k, 'unit').focus();
+    type(box(k, 'unit'), 'cups');
+    expect(shown(k)).toEqual(['unitReq']);
+    expect(document.activeElement).toBe(box(k, 'unit'));
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    expect(edit(k).querySelector('[data-qc="unitReq"]').getAttribute('aria-checked')).toBe('true');
+    expect(document.activeElement).toBe(edit(k).querySelector('[data-qc="unitReq"]'));
+    expect(shown(k)).toEqual(['unitReq', 'missing']);
+    expect(edit(k).querySelector('[data-qc="missing"][data-v="assess"]').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('the chip names each form Fractions Accepted takes', async () => {
+    const k = await unitQuiz();
+    expect(chip(k)).toBe('Accepts 2.25 Only');
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    expect(chip(k)).toBe('Accepts 2.25, 9/4 or 2 1/4');
+    type(box(k, 'answer'), '0.5');
+    expect(chip(k)).toBe('Accepts 0.5 or 1/2');
+  });
+
+  it('its unit, Fractions and rules go into the body and key as the contract sets them', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    click(edit(k).querySelector('[data-qc="missing"][data-v="wrong"]'));
+    const p = QuizBuilder._payload();
+    expect(p.questions[4]).toMatchObject({
+      kind: 'number',
+      body: { unit: 'cups', fractions: true },
+      key: { answer: 2.25, tolerance: null, why: null, rules: { unit_required: true, missing_unit: 'wrong' } },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+    // Within typed: Fractions no longer applies, and is not saved.
+    type(box(k, 'within'), '0.05');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups' });
+    // No unit and no Fractions: no body and no rules, as a plain Number has always been saved.
+    type(box(k, 'unit'), '  ');
+    const plain = QuizBuilder._payload().questions[4];
+    expect(plain.body).toBeUndefined();
+    expect(plain.key).toEqual({ answer: 2.25, tolerance: 0.05, why: null });
+    expect(QuizBuilder._payload().questions[2].body).toBeUndefined();
+  });
+
+  it('a unit past 20 characters stops the save, and says why beside it', async () => {
+    const k = await unitQuiz();
+    const n = getAssessments(CID).length;
+    type(box(k, 'unit'), 'centimetres per second');
+    await save();
+    expect(getAssessments(CID)).toHaveLength(n);
+    expect(edit(k).querySelector('#quiz-err-' + k + '-unit').textContent).toBe('A unit can be up to 20 characters.');
+  });
+
+  it('the round trip: saved and opened again, its unit and switches are as written', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(box(q(4).k, 'unit').value).toBe('cups');
+    expect(shown(q(4).k)).toEqual(['frac', 'unitReq', 'missing']);
+  });
+
+  it('once answered, Unit Required turned on changes the scores, named on the Undo', async () => {
+    const k0 = await unitQuiz();
+    click(edit(k0).querySelector('[data-qc="frac"]'));
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: '2 1/4' }],
+      [BEN]: [{ question_id: saved.id, answer: '2.25 cups' }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    // Ava's 2 1/4 with no unit was right; with the unit required, and Missing Unit Wrong, it is not.
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    click(edit(k).querySelector('[data-qc="missing"][data-v="wrong"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 1 score changes.Undo');
+  });
+
+  it('Preview as a Student: the box with its unit beside it, nothing to press', async () => {
+    await unitQuiz();
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    expect(pv.querySelector('.qz-pv-line .qz-pv-box')).not.toBeNull();
+    expect(pv.querySelector('.qz-pv-unit').textContent).toBe('cups');
+    expect(mount().querySelectorAll('.qz-pv-q')[2].querySelector('.qz-pv-unit')).toBeNull();
+    expect(pv.querySelectorAll('button, input')).toHaveLength(0);
+  });
+
+  it('no grey helper text, Title Case labels, and the Missing Unit choices as drawn', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    const names = Array.from(e.querySelectorAll('.qz-rules .qz-line-name')).map(x => x.textContent);
+    expect(names).toEqual(['Fractions Accepted', 'Unit Required', 'Missing Unit']);
+    expect(Array.from(e.querySelectorAll('[data-qc="missing"]')).map(b => b.textContent)).toEqual([
+      'Wrong',
+      'To Assess',
+    ]);
+    e.querySelectorAll('.qz-rules [role="switch"]').forEach(s =>
+      expect(s.getAttribute('aria-labelledby')).toBeTruthy(),
+    );
+  });
+
+  it('with quizTypes off, a Number is as it was: no Unit and no switches', async () => {
+    FLAGS = ['quizzes', 'quizCreator2'];
+    await newQuiz();
+    writeQuiz();
+    click(mount().querySelector('.quiz-row[data-k="' + q(2).k + '"]'));
+    expect(box(q(2).k, 'unit')).toBeNull();
+    expect(edit(q(2).k).querySelector('[data-num]')).toBeNull();
+    expect(QuizBuilder._payload().questions[2].key).toEqual({ answer: 12.5, tolerance: 0.1, why: null });
+  });
+});
+
+describe('a Passage in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const ps = () => mount().querySelector('.qz-ps-edit');
+  const row = () => mount().querySelector('.qz-ps-row');
+  // A ⋯ menu open (pressed again it would close), then its item.
+  const menuOf = (k, qc) => {
+    const btn = mount().querySelector('[data-qc="menu"][data-v="row:' + k + '"]');
+    if (btn.getAttribute('aria-expanded') !== 'true') click(btn);
+    return mount().querySelector('.qz-menu [data-qc="' + qc + '"]');
+  };
+  const order = () => model().qs.map(x => x.prompt);
+  /* writeQuiz's four, then a passage with two True or False questions under it. */
+  async function passageQuiz() {
+    await newQuiz();
+    writeQuiz();
+    click(mount().querySelector('[data-qc="psNew"]'));
+    type(ps().querySelector('.qz-ps-title'), 'The Backpack Search');
+    type(ps().querySelector('.qz-ps-text'), 'Police stopped a car.\n\nThe judge left the evidence out.');
+    for (const [prompt, tf] of [
+      ['The officer asked first.', 'False'],
+      ['The judge left the evidence out.', 'True'],
+    ]) {
+      if (!ps()) click(row());
+      click(ps().querySelector('[data-qc="psAdd"]'));
+      const k = model().open;
+      kind(k, 'true_false');
+      type(edit(k).querySelector('.quiz-prompt'), prompt);
+      click(edit(k).querySelector('[data-quiz-tf="' + tf + '"]'));
+      click(edit(k).querySelector('[data-qc="done"]'));
+    }
+    return model().passages[0];
+  }
+
+  it('Add Passage opens it as the board draws it: Title, Passage, Questions Under This Passage, each named', async () => {
+    await newQuiz();
+    const btn = mount().querySelector('.qz-add [data-qc="psNew"]');
+    expect(btn.textContent).toBe('Passage');
+    expect(btn.querySelector('svg')).not.toBeNull();
+    click(btn);
+    const e = ps();
+    expect(e.getAttribute('role')).toBe('group');
+    expect(document.getElementById(e.getAttribute('aria-labelledby')).textContent).toBe('Passage');
+    expect(document.activeElement).toBe(e.querySelector('.qz-ps-title'));
+    expect(e.querySelector('.qz-ps-title').getAttribute('aria-label')).toBe('Passage Title');
+    expect(e.querySelector('.qz-ps-title').getAttribute('maxlength')).toBe('200');
+    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage');
+    expect(e.querySelector('.qz-ps-text').getAttribute('maxlength')).toBe('10000');
+    expect(e.querySelector('.qz-label').textContent).toBe('Questions Under This Passage');
+    const words = Array.from(e.querySelectorAll('button')).map(b => [b.textContent, !!b.querySelector('svg')]);
+    expect(words).toEqual([
+      ['Add a Question Under This Passage', true],
+      ['Done', true],
+    ]);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    // With quizTypes off there is no Add Passage.
+    closePages();
+    clearClass(CID);
+    FLAGS = ['quizzes', 'quizCreator2'];
+    await newQuiz();
+    expect(mount().querySelector('[data-qc="psNew"]')).toBeNull();
+  });
+
+  it('its questions go under it, numbered with the rest, and are saved with its id; the passage scores nothing', async () => {
+    const p = await passageQuiz();
+    expect(order().slice(4)).toEqual(['The officer asked first.', 'The judge left the evidence out.']);
+    expect(row().textContent).toBe('The Backpack SearchQuestions 5 to 6');
+    expect(row().getAttribute('aria-label')).toBe('Passage: The Backpack Search. Open to edit');
+    const under = mount().querySelector('.qz-ps-list');
+    expect(under.getAttribute('aria-label')).toBe('Questions Under The Backpack Search');
+    expect(Array.from(under.querySelectorAll('.qz-num')).map(x => x.textContent)).toEqual(['5', '6']);
+    expect(mount().querySelector('#quiz-head').textContent).toBe('6 Questions, 7 Points');
+    const sent = QuizBuilder._payload();
+    expect(sent.passages).toEqual([
+      { id: p.id, title: 'The Backpack Search', text: 'Police stopped a car.\n\nThe judge left the evidence out.' },
+    ]);
+    expect(sent.questions.map(x => x.passage_id)).toEqual([undefined, undefined, undefined, undefined, p.id, p.id]);
+    expect(QuizData.problem(sent, [T1, T2])).toBeNull();
+  });
+
+  it('an unfinished passage stops the save and says what is missing beside it', async () => {
+    await newQuiz();
+    writeQuiz();
+    click(mount().querySelector('[data-qc="psNew"]'));
+    const n = getAssessments(CID).length;
+    await save();
+    expect(getAssessments(CID)).toHaveLength(n);
+    expect(mount().querySelector('#quiz-why').textContent).toBe(
+      'Finish each passage: its title, the passage, and a question under it.',
+    );
+    const pk = model().passages[0].k;
+    expect(ps().querySelector('#qz-ps-err-' + pk + '-title').textContent).toBe('Write the passage’s title.');
+    expect(ps().querySelector('.qz-ps-title').getAttribute('aria-invalid')).toBe('true');
+    expect(ps().querySelector('#qz-ps-err-' + pk + '-qs').textContent).toBe('Add a question under this passage.');
+    click(ps().querySelector('[data-qc="psDone"]'));
+    expect(row().querySelector('.qz-row-bad').textContent).toBe('Write the passage’s title.');
+  });
+
+  it('the round trip: saved and opened again, the passage holds its questions; a question opens from its list', async () => {
+    await passageQuiz();
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    expect(back.passages.map(x => x.id)).toEqual(sent.passages.map(x => x.id));
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(row());
+    expect(Array.from(ps().querySelectorAll('.qz-ps-kid')).map(b => b.textContent)).toEqual([
+      '5The officer asked first.True or False1 Point',
+      '6The judge left the evidence out.True or False1 Point',
+    ]);
+    click(ps().querySelectorAll('.qz-ps-kid')[1]);
+    expect(ps()).toBeNull();
+    expect(model().open).toBe(q(5).k);
+    expect(document.activeElement).toBe(edit(q(5).k).querySelector('.quiz-prompt'));
+  });
+
+  it('Move Up and Move Down keep a passage’s questions together; a passage moves whole; Undo puts it back', async () => {
+    const p = await passageQuiz();
+    expect(menuOf(p.k, 'psDown').disabled).toBe(true);
+    // The first question under the passage cannot leave it upward; the last cannot leave it downward.
+    expect(menuOf(q(4).k, 'up').disabled).toBe(true);
+    expect(menuOf(q(4).k, 'down').disabled).toBe(false);
+    expect(menuOf(q(5).k, 'down').disabled).toBe(true);
+    click(menuOf(q(4).k, 'down'));
+    expect(order().slice(4)).toEqual(['The judge left the evidence out.', 'The officer asked first.']);
+    // Question 4, under no passage, moves down past the whole passage.
+    click(menuOf(q(3).k, 'down'));
+    expect(order().slice(3)).toEqual([
+      'The judge left the evidence out.',
+      'The officer asked first.',
+      'What would you test next?',
+    ]);
+    expect(row().textContent).toBe('The Backpack SearchQuestions 4 to 5');
+    // The passage moves up past Question 3, whole.
+    click(menuOf(p.k, 'psUp'));
+    expect(order()).toEqual([
+      'Which is a producer?',
+      'A hawk is a producer.',
+      'The judge left the evidence out.',
+      'The officer asked first.',
+      'Average height at week 4, in cm?',
+      'What would you test next?',
+    ]);
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Passage moved up.Undo');
+    click(mount().querySelector('.qz-undo button'));
+    expect(order()[2]).toBe('Average height at week 4, in cm?');
+  });
+
+  it('Remove Passage keeps its questions under no passage; Undo brings the passage back', async () => {
+    const p = await passageQuiz();
+    click(menuOf(p.k, 'psRemove'));
+    expect(model().passages).toEqual([]);
+    expect(model().qs.map(x => x.ps || null)).toEqual([null, null, null, null, null, null]);
+    expect(QuizBuilder._payload().passages).toBeUndefined();
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Passage removed. Its questions stay.Undo');
+    click(mount().querySelector('.qz-undo button'));
+    expect(model().passages.map(x => x.title)).toEqual(['The Backpack Search']);
+    expect(
+      QuizBuilder._payload()
+        .questions.slice(4)
+        .map(x => x.passage_id),
+    ).toEqual([p.id, p.id]);
+  });
+
+  it('Escape in the open passage is Done; the focus goes to its row', async () => {
+    await passageQuiz();
+    click(row());
+    const e = key(ps().querySelector('.qz-ps-title'), 'Escape');
+    expect(e.defaultPrevented).toBe(true);
+    expect(ps()).toBeNull();
+    expect(document.activeElement).toBe(row());
+  });
+
+  it('Preview as a Student: the passage above its first question, with Hide Passage', async () => {
+    const p = await passageQuiz();
+    click(mount().querySelector('[data-qc="preview"]'));
+    const items = mount().querySelectorAll('.qz-pv-list > li');
+    expect(items).toHaveLength(7);
+    expect(items[4].classList.contains('qz-pv-ps')).toBe(true);
+    expect(items[4].querySelector('.qz-pv-ps-h span').textContent).toBe('The Backpack Search');
+    expect(items[4].querySelector('.qz-pv-ps-t').textContent).toBe(p.text);
+    const hide = items[4].querySelector('[data-qc="psPv"]');
+    expect(hide.textContent).toBe('Hide Passage');
+    click(hide);
+    const now = mount().querySelector('[data-qc="psPv"]');
+    expect(now.textContent).toBe('Show Passage');
+    expect(now.getAttribute('aria-expanded')).toBe('false');
+    expect(mount().querySelector('.qz-pv-ps-t')).toBeNull();
+    expect(document.activeElement).toBe(now);
   });
 });

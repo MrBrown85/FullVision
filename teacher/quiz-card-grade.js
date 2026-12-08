@@ -296,7 +296,9 @@ window.QuizCardGrade = (function () {
 
   /** The first Text answer waiting on this student's card. @param {string} aid */
   function _jump(aid) {
-    const box = /** @type {HTMLElement | null} */ (_mount(aid)?.querySelector('.quiz-grade-ask .quiz-grade-pts-box'));
+    const box = /** @type {HTMLElement | null} */ (
+      _mount(aid)?.querySelector('.quiz-grade-ask .quiz-grade-pts-box, .quiz-grade-ask [data-ql="level"]')
+    );
     if (!box) return;
     box.scrollIntoView({ block: 'center' });
     box.focus({ preventScroll: true });
