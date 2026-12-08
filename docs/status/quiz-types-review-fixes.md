@@ -9,6 +9,7 @@ What an independent review of the question types (T2 to T8 and H3 Corrections, a
 - **Passage**: Hide Passage wraps its words inside the returned view's block at 246 px rather than running out of it.
 - **Matching on the student page**: an item whose match was taken by another says so under its drop-down, in a status a screen reader reads.
 - **By Level needs a competency**: the Quiz Creator stops the save and says so beside the Competency menu.
+- **No grey words in the new editors' boxes**: Within no longer shows "Exactly" (an empty Within is exact, as the chip beside it says, "Accepts 2.25 Only"), Unit no longer shows "None", and a Passage's Title and Text are named by labels above their boxes rather than by grey words inside them.
 - **Icons**: the quiz screens' 16 px line icons and the Ordering grip come from one helper in `shared/html.js` (`icon16`, `ICON16_GRIP`).
 
 Not fixed here: a returned quiz's Your Result level word ("Developing", 30 px) runs past a 246 px screen at the Large and Larger Text Sizes in a wide font (`s/page-view.css` `.sp-fb-big`); it is the feedback card every returned piece shares, not the quiz's.

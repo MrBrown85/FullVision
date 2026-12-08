@@ -1547,7 +1547,11 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     kind(k, 'number');
     const labels = Array.from(edit(k).querySelectorAll('.qz-nums .qz-label')).map(x => x.textContent);
     expect(labels).toEqual(['Right Answer', 'Within', 'Unit']);
-    expect(box(k, 'unit').getAttribute('placeholder')).toBe('None');
+    // No grey words in the boxes: an empty Unit is none, and an empty Within is exactly, as the chip says.
+    expect(edit(k).querySelectorAll('.qz-nums [placeholder]')).toHaveLength(0);
+    type(box(k, 'answer'), '3');
+    expect(edit(k).querySelector('.quiz-range').textContent).toBe('Accepts 3 Only');
+    type(box(k, 'answer'), '');
     expect(box(k, 'unit').getAttribute('maxlength')).toBe('20');
     expect(shown(k)).toEqual([]);
     // A right answer that is a fraction over 2 to 16, with no Within: Fractions Accepted.
@@ -1792,9 +1796,15 @@ describe('a Passage in the Quiz Creator, with quizTypes on', () => {
     expect(document.activeElement).toBe(e.querySelector('.qz-ps-title'));
     expect(e.querySelector('.qz-ps-title').getAttribute('aria-label')).toBe('Passage Title');
     expect(e.querySelector('.qz-ps-title').getAttribute('maxlength')).toBe('200');
-    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage');
+    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage Text');
     expect(e.querySelector('.qz-ps-text').getAttribute('maxlength')).toBe('10000');
-    expect(e.querySelector('.qz-label').textContent).toBe('Questions Under This Passage');
+    // Each box named by a label above it, never by grey words inside it.
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('.qz-label')).map(x => x.textContent)).toEqual([
+      'Title',
+      'Text',
+      'Questions Under This Passage',
+    ]);
     const words = Array.from(e.querySelectorAll('button')).map(b => [b.textContent, !!b.querySelector('svg')]);
     expect(words).toEqual([
       ['Add a Question Under This Passage', true],

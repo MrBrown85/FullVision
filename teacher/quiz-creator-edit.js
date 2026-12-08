@@ -62,7 +62,8 @@ var QuizCreatorEdit = (function () {
     return (
       '<div class="qz-nums">' +
       box('answer', 'Right Answer', '') +
-      box('within', 'Within', ' placeholder="Exactly"') +
+      // Within left empty means exactly: the chip beside it says so ("Accepts 2.25 Only"), not grey words in the box.
+      box('within', 'Within', '') +
       (unit ? QuizCreatorNumber.field(q, P.bad(q, 'unit')) : '') +
       '<span class="qz-chip is-range quiz-range" id="quiz-range-' +
       q.k +

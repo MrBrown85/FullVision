@@ -87,7 +87,7 @@ window.QuizCreatorNumber = (function () {
   function field(q, bad) {
     return (
       `<label class="qz-fld"><span class="qz-label">Unit</span><input type="text" class="qz-field qz-unitf" ` +
-      `maxlength="${QUIZ_NUMBER_UNIT_MAX}" placeholder="None" data-quiz-f="unit" data-k="${q.k}" ` +
+      `maxlength="${QUIZ_NUMBER_UNIT_MAX}" data-quiz-f="unit" data-k="${q.k}" ` +
       `value="${esc(q.unit)}"${bad}></label>`
     );
   }
