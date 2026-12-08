@@ -400,11 +400,12 @@ window.MGrade = (function () {
       var total = students.length;
       var pct = total > 0 ? Math.min(100, Math.max(0, Math.round((gradedCount / total) * 100))) : 0;
       var takes = MGradePhotos.on(cid);
-      // GraderWork's counts (grade-photos.js): a group graded together is one to grade.
-      var waiting = takes ? MGradePhotos.toGradeCount(cid, a) : 0;
+      // GraderWork's counts (grade-photos.js): a group graded together is one to grade; a quiz's, grade-quiz.js.
+      var quiz = MGradeQuiz.waiting(cid, a);
+      var waiting = quiz || (takes ? MGradePhotos.toGradeCount(cid, a) : 0);
       var out = takes ? MGradePhotos.notIn(cid, a).length : 0;
       var counts = TeamPhone.pill(cid, a);
-      if (waiting) counts += '<span class="m-tg-pill">' + _CAMERA_ICON + waiting + ' to Grade</span>';
+      if (waiting) counts += '<span class="m-tg-pill">' + (quiz ? '' : _CAMERA_ICON) + waiting + ' to Grade</span>';
       if (out) counts += '<span class="m-tg-notin">' + out + ' Not In</span>';
       if (!counts && takes && MGradePhotos.takes(cid, a) && gradedCount >= total && total > 0)
         counts = '<span class="m-tg-done">All Graded</span>';
@@ -425,7 +426,9 @@ window.MGrade = (function () {
           '</div>';
       }
       return (
-        '<div class="m-tg-row" data-action="m-grade-assess" data-aid="' +
+        '<div class="m-tg-row" data-action="' +
+        (quiz ? 'm-grade-row-menu' : 'm-grade-assess') + // a quiz's sheet says where it is graded (grade-quiz.js)
+        '" data-aid="' +
         a.id +
         '" data-tg="' +
         waiting +
@@ -503,7 +506,7 @@ window.MGrade = (function () {
 
     function openRowMenu(cid, aid, from) {
       var a = _assessmentById(cid, aid);
-      if (!a) return;
+      if (!a || MGradeQuiz.menu(cid, a)) return;
       var waiting = MGradePhotos.toGrade(cid, a);
       var students = getStudents(cid);
       var dateStr = a.date
@@ -593,7 +596,7 @@ window.MGrade = (function () {
       _pickerCid = cid;
       // Saved filters cover the whole list; with none, the list opens on
       // Recent, or on To Grade in a class whose students send work (S7-F1).
-      var work = MGradePhotos.on(cid);
+      var work = MGradeQuiz.lists(cid);
       var first = work ? 'tograde' : 'recent';
       _segmentMode = onToReturn ? 'toreturn' : _activeFilterCount() > 0 ? 'all' : first;
       var ctx = _filterCtx(cid);
@@ -743,7 +746,7 @@ window.MGrade = (function () {
         if (ctx.recentCutoff && (!a.date || parseLocalDate(a.date) < ctx.recentCutoff)) return false;
       }
       // To Grade: only the pieces with work waiting (S7-F1).
-      if (_segmentMode === 'tograde' && !MGradePhotos.toGrade(ctx.cid, a).length) return false;
+      if (_segmentMode === 'tograde' && !MGradeQuiz.anyWaiting(ctx.cid, a)) return false;
       // Category: '__none' sentinel matches assessments with no categoryId.
       if (_filters.category.length > 0) {
         var cat = a.categoryId || '__none';
@@ -798,7 +801,7 @@ window.MGrade = (function () {
       // To Return is a segment only in a class that holds grades (S1-F3).
       if (mode === 'toreturn' && !_holdsGrades(cid)) mode = null;
       // To Grade is a segment only in a class whose students send work (S7-F1).
-      if (mode === 'tograde' && !MGradePhotos.on(cid)) mode = 'recent';
+      if (mode === 'tograde' && !MGradeQuiz.lists(cid)) mode = 'recent';
       if (mode) _segmentMode = mode;
       // Recent is itself a date range, so it replaces the sheet's.
       if (mode === 'recent' && _filters.dateRange !== 'all') {
@@ -835,7 +838,7 @@ window.MGrade = (function () {
       var shown = assessments.filter(function (a) {
         return _matchesAllFilters(a, ctx);
       }).length;
-      var caught = MGradePhotos.on(cid) ? document.getElementById('m-grade-caught') : null;
+      var caught = MGradeQuiz.lists(cid) ? document.getElementById('m-grade-caught') : null;
       if (caught) _setHidden(caught, !(_segmentMode === 'tograde' && !shown));
     }
 

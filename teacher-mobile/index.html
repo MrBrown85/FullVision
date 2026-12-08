@@ -499,6 +499,15 @@
     <script src="../shared/grade-state.js"></script>
     <script src="../shared/grader.js"></script>
     <script src="../shared/quiz-piece.js"></script>
+    <!-- A quiz counts in To Grade as on the desktop (shared/grader-quiz.js reads it with the results screen's model);
+         it is graded in its card on Assignments, so the phone lists it and says so (teacher-mobile/grade-quiz.js) -->
+    <script src="../shared/data-quiz-kinds.js"></script>
+    <script src="../shared/data-quizzes.js"></script>
+    <script src="../shared/data-quiz-tries.js"></script>
+    <script src="../shared/data-quiz-overrides.js"></script>
+    <script src="../teacher/quiz-results-same.js"></script>
+    <script src="../teacher/quiz-results.js"></script>
+    <script src="../shared/grader-quiz.js"></script>
     <script src="../shared/rubric-checks.js"></script>
     <script src="../shared/rubric-scale.js"></script>
     <script src="../shared/work-thumbs.js"></script>
@@ -559,6 +568,7 @@
     <script src="../teacher-mobile/grade-audio-comment.js"></script>
     <script src="../teacher-mobile/grade-audio.js"></script>
     <script src="../teacher-mobile/grade-photos.js"></script>
+    <script src="../teacher-mobile/grade-quiz.js"></script>
     <script src="../teacher-mobile/add-work.js"></script>
     <!-- Split a Scan (B7): the desktop's Add Work for the Class modules, then the phone's screen -->
     <script src="../shared/add-work-files.js"></script>

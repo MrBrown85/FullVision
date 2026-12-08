@@ -5534,8 +5534,8 @@ const DEMO_QUIZ_SHORT = [
   [],
 ];
 
-/* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
-   Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
+/* The quizzes' data layer and results: the desktop app and, since G8, the teacher's phone load both (the phone counts
+   quizzes in To Grade). A page without them makes no sample quiz (it stopped the phone's Demo Mode loading once). */
 const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
 
 function seedDemoQuizShort() {
@@ -5548,8 +5548,8 @@ function seedDemoQuizOverrides() {
   return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
 }
 
-/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. The phone loads no quiz modules
-   (shared/data-quizzes.js): its Demo Mode has no sample quizzes. */
+/* Each sample quiz in Science 8 not made before, on its PA3 to PA5, where the quiz modules are loaded
+   (shared/data-quizzes.js; the desktop and the phone). */
 function _seedDemoQuizSamples(samples) {
   if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
