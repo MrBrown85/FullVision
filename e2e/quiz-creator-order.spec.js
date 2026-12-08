@@ -180,12 +180,13 @@ test.describe('the Quiz Creator’s Ordering', () => {
     await screen.locator('[data-act="quiz-open"][data-piece="' + AID + '"]').click();
     const card = screen.locator('.sp-quiz-q', { hasText: 'Put the steps of how we see an object in order.' });
     const start = await card.locator('.sp-quiz-ord-t').allTextContents();
-    // A new try's order, drawn from the preview's seed and each item's id, as the server draws a try's.
-    const drawn = await page.evaluate(aid => {
-      const c = QuizData.get('sci8', aid).questions[0].choices;
-      const ids = c.map(x => x.id);
-      return quizItemOrder(ids, [], 'preview' + aid).map(id => c[ids.indexOf(id)].text);
-    }, AID);
+    // A new try's order, drawn from the preview's seed and each item's id, as the server draws a try's: never the
+    // right order (2026120805), so a draw that lands on it is drawn again, as quizTryChoices does.
+    const drawn = await page.evaluate(
+      aid => quizTryChoices(QuizData.get('sci8', aid).questions[0], { seed: 'preview' + aid }).map(c => c.text),
+      AID,
+    );
+    expect(drawn).not.toEqual(STEPS);
     expect(start.slice().sort()).toEqual(STEPS.slice().sort());
     expect(start).toEqual(drawn);
     await card.getByRole('button', { name: 'Move ' + start[0] + ' down' }).click();
