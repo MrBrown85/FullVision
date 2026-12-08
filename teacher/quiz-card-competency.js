@@ -9,16 +9,12 @@ window.QuizCardCompetency = (function () {
 
   const G = /** @type {any} */ (window);
 
-  /** The first Text answer of the student's counted try that waits, as its place in their own order, or 0.
+  /** The first answer of the student's try that waits, numbered by the key as every view numbers it, or 0.
    * @param {any} m @param {any} s */
   function _waiting(m, s) {
-    const t = s.sug.counted;
-    const raw = t && s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id);
-    if (!raw) return 0;
-    const at = G.QuizResults.parts
-      .ordered(m.questions, raw)
-      .findIndex((/** @type {any} */ q) => (t.questions[q.id] || {}).result === 'waiting');
-    return at + 1;
+    const { t } = G.QuizCardKit.shownTry(s);
+    if (!t) return 0;
+    return G.QuizCardKit.keyOrder(m).findIndex((/** @type {any} */ q) => t.questions[q.id].result === 'waiting') + 1;
   }
 
   /** One cell: the level as a button to its student, or what keeps it from one. @param {any} m @param {any} s @param {any} c */

@@ -7,7 +7,8 @@ window.QuizCardGradeAnswers = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  const { btn: _btn, outOf, pts } = G.QuizCardGradeDraw.kit;
+  const { btn: _btn, outOf } = G.QuizCardGradeDraw.kit;
+  const { ptsBox, noteBox } = G.QuizCardKit;
 
   /** Given points by hand: a Text answer, or a Short Answer To Assess or once given them. @param {any} x */
   const _byHand = x =>
@@ -17,83 +18,32 @@ window.QuizCardGradeAnswers = (function () {
    * any other answer, a score the teacher gave this answer alone. @param {any} v @param {any} x @param {boolean} [own] */
   function _points(v, x, own) {
     const given = own ? Number(x.r.earned) : x.a.given_points == null ? null : Number(x.a.given_points);
-    const act = own ? ['cpts', 'ctyped', 'qq'] : ['points', 'typed', 'qg'];
-    const worth = Number(x.q.points) || 0;
-    const attrs = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '" data-max="' + worth + '"';
-    const label = 'Points for Question ' + x.n + ', ' + v.s.name;
+    const at = own ? { ns: 'qq', step: 'cpts', typed: 'ctyped' } : { ns: 'qg', step: 'points', typed: 'typed' };
+    const attrs = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
     return (
-      '<div class="quiz-assess"><span class="quiz-assess-label">Points</span><span class="quiz-grade-pts" role="group" aria-label="' +
-      esc(label) +
-      '">' +
-      '<button type="button" class="quiz-grade-pts-btn" data-' +
-      act[2] +
-      '="' +
-      act[0] +
-      '" data-by="-0.5"' +
-      attrs +
-      ' aria-label="Half a Point Less"' +
-      (given !== null && given <= 0 ? ' disabled' : '') +
-      '>−</button>' +
-      '<input class="quiz-grade-pts-box" type="text" inputmode="decimal" placeholder="–" data-' +
-      act[2] +
-      '="' +
-      act[1] +
-      '"' +
-      attrs +
-      ' value="' +
-      (given === null ? '' : esc(pts(given))) +
-      '" aria-label="' +
-      esc(label) +
-      '">' +
-      '<span class="quiz-grade-pts-max">/ ' +
-      esc(pts(worth)) +
-      '</span>' +
-      '<button type="button" class="quiz-grade-pts-btn" data-' +
-      act[2] +
-      '="' +
-      act[0] +
-      '" data-by="0.5"' +
-      attrs +
-      ' aria-label="Half a Point More"' +
-      (given !== null && given >= worth ? ' disabled' : '') +
-      '>+</button>' +
-      '</span></div>'
+      '<div class="quiz-assess"><span class="quiz-assess-label">Points</span>' +
+      ptsBox(
+        Object.assign(at, { attrs: attrs }),
+        given,
+        Number(x.q.points) || 0,
+        'Points for Question ' + x.n + ', ' + v.s.name,
+      ) +
+      '</div>'
     );
   }
 
   /** The comment on an answer and its switch, For the Student by default. @param {any} v @param {any} x */
   function _note(v, x) {
     if (!x.noteOpen) return '';
-    const onlyMe = x.review ? !!x.review.note_only_me : !!x.onlyMe;
-    const label = 'Comment for ' + v.s.first + ' on Question ' + x.n;
-    const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
-    const side = (/** @type {boolean} */ me, /** @type {string} */ word) =>
-      '<button type="button" class="seg-btn" data-qg="who"' +
-      key +
-      ' data-only="' +
-      me +
-      '" aria-pressed="' +
-      (onlyMe === me) +
-      '">' +
-      word +
-      '</button>';
-    return (
-      '<div class="quiz-grade-note"><textarea class="rsg-overall-comment" rows="2" data-qg="note"' +
-      key +
-      ' data-only="' +
-      onlyMe +
-      '" placeholder="' +
-      esc(label) +
-      '" aria-label="' +
-      esc(label) +
-      '">' +
-      esc(x.review && x.review.note ? x.review.note : '') +
-      '</textarea>' +
-      '<div class="seg seg-sm" role="group" aria-label="Who sees this comment">' +
-      side(false, 'For the Student') +
-      side(true, 'Only Me') +
-      '</div></div>'
-    );
+    return noteBox({
+      ns: 'qg',
+      note: 'note',
+      who: 'who',
+      attrs: ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"',
+      onlyMe: x.review ? !!x.review.note_only_me : !!x.onlyMe,
+      label: 'Comment for ' + v.s.first + ' on Question ' + x.n,
+      text: x.review && x.review.note ? x.review.note : '',
+    });
   }
 
   /** How an answer was marked: the mark, and its points or what holds them back. A Complete/Incomplete quiz marks nothing.
@@ -111,7 +61,10 @@ window.QuizCardGradeAnswers = (function () {
       fig:
         r.result === 'waiting'
           ? '<span class="quiz-grade-chip">To Assess</span>'
-          : '<span class="quiz-grade-qfig">' + esc(outOf(r.earned, Number(q.points) || 0)) + '</span>',
+          : (q.for_everyone === 'full_points' ? '<span class="quiz-tag">Full Points for Everyone</span>' : '') +
+            '<span class="quiz-grade-qfig">' +
+            esc(outOf(r.earned, Number(q.points) || 0)) +
+            '</span>',
     };
   }
 
@@ -121,8 +74,10 @@ window.QuizCardGradeAnswers = (function () {
     if (v.kind === 'mark' && !(a && String(a.answer).trim()))
       return '<div class="quiz-tag-line"><span class="quiz-tag">Left Blank</span></div>';
     const P = G.QuizResults.parts;
+    // With Full Points for everyone the answer is right whatever it was, so the key's answer shows when it was not that.
+    const wrong = (x.plain || r.result) !== 'right';
     const right =
-      v.kind !== 'mark' && q.kind !== 'text' && r.result !== 'right' && r.result !== 'out'
+      v.kind !== 'mark' && q.kind !== 'text' && wrong && r.result !== 'out'
         ? '<span class="quiz-right"><span class="quiz-grade-rlabel">Right Answer</span> ' +
           esc(P.rightText(q)) +
           '</span>'
@@ -182,6 +137,8 @@ window.QuizCardGradeAnswers = (function () {
     return (
       '<li class="quiz-ans' +
       (asking ? ' quiz-grade-ask' : '') +
+      (x.edit ? ' is-editing' : '') +
+      (x.noteOpen ? ' has-note' : '') +
       (v.kind === 'mark' ? ' quiz-grade-plain' : '') +
       '">' +
       m.mark +

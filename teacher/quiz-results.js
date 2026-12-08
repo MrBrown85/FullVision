@@ -507,7 +507,7 @@ var QuizResults = (function () {
       right: ['is-right', '✓', 'Right'],
       wrong: ['is-wrong', '✗', 'Not Right'],
       partly: ['is-partly', '½', 'Partly Right'],
-      waiting: ['is-waiting', '?', 'Not assessed yet'],
+      waiting: ['is-waiting', '?', 'Not Assessed Yet'],
     };
     var x = M[/** @type {'right'} */ (result)] || M.wrong;
     return '<span class="quiz-mk ' + x[0] + '" role="img" aria-label="' + x[2] + '">' + x[1] + '</span>';
@@ -1250,7 +1250,7 @@ var QuizResults = (function () {
    * @param {string} cid @param {any} a
    */
   function cardLine(cid, a) {
-    return G.QuizCardLine ? G.QuizCardLine.html(cid, a) : '';
+    return G.QuizCardLine.html(cid, a);
   }
 
   /** How a question marks one try's answers when it is not Dropped or given Full Points for everyone: its mark, { earned, result }.

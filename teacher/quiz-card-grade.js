@@ -37,7 +37,10 @@ window.QuizCardGrade = (function () {
     return st;
   }
 
-  /** One student's answers for the try shown, each with the teacher's review of it. @param {any} m @param {any} st @param {any} t @param {any} raw */
+  /** One student's answers for the try shown, each with the teacher's review of it, in the key's order and numbered by
+   * it, as By Question and Class Results number them, whatever order the student saw. On a question with Full Points
+   * for everyone, `plain` is how it marks without them, so the card can still show the right answer.
+   * @param {any} m @param {any} st @param {any} t @param {any} raw */
   function _answers(m, st, t, raw) {
     /** @type {Record<string, any>} */
     const by = {};
@@ -45,15 +48,16 @@ window.QuizCardGrade = (function () {
     const said = {};
     (raw.answers || []).forEach((/** @type {any} */ a) => (by[a.question_id] = a));
     (raw.reviews || []).forEach((/** @type {any} */ r) => (said[r.question_id] = r));
-    return G.QuizResults.parts.ordered(m.questions, raw).map((/** @type {any} */ q, /** @type {number} */ i) => {
+    return G.QuizCardKit.keyOrder(m).map((/** @type {any} */ q, /** @type {number} */ i) => {
       const review = said[q.id] || null;
       const key = raw.attempt_id + '|' + q.id;
       return {
         q: q,
         n: i + 1,
-        r: t.questions[q.id] || { earned: 0, result: 'wrong' },
+        r: t.questions[q.id],
         a: by[q.id] || null,
         review: review,
+        plain: q.for_everyone === 'full_points' ? G.QuizResults.markPlain(q, [raw]).result : '',
         noteOpen: !!st.open[key] || !!(review && review.note),
         edit: !!st.edit[key],
         onlyMe: !!st.only[key],
@@ -74,8 +78,7 @@ window.QuizCardGrade = (function () {
     const s = m.students[at];
     if (!s) return null;
     const sent = (/** @type {any} */ x) => x.sug.tries.length > 0;
-    const t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1] || null;
-    const raw = t ? s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id) : null;
+    const { t, raw } = G.QuizCardKit.shownTry(s);
     const answers = raw ? _answers(m, st, t, raw) : [];
     const waits = answers.find((/** @type {any} */ x) => x.r.result === 'waiting');
     const split = G.QuizCardUpdate.quizPlan(m);
@@ -203,23 +206,22 @@ window.QuizCardGrade = (function () {
     );
   }
 
-  /** A Text answer's points: a number, or null to take them away. Half a point is the smallest step. @param {HTMLElement} el @param {number | null} points */
+  /** A Text answer's points: a number, or null to take them away. @param {HTMLElement} el @param {number | null} points */
   function _points(el, points) {
     const mine = /** @type {HTMLElement} */ (el.closest('.quiz-grade'));
     const d = el.dataset;
-    const to = points == null ? null : G.quizGivenPoints(points, d.max);
-    return G.QuizTries.mark(mine.dataset.cid, mine.dataset.aid, d.attempt, d.q, to, null).then(() => {
+    return G.QuizTries.mark(mine.dataset.cid, mine.dataset.aid, d.attempt, d.q, points, null).then(() => {
       _redraw(mine.dataset.aid || '', '.quiz-grade-pts-box[data-q="' + _cssq(d.q || '') + '"]');
     });
   }
 
-  /** A points box left or entered: a number, kept to the question's points; blank to take the points away; anything
-   * else puts the saved ones back. @param {HTMLInputElement} el */
+  /** A points box left or entered: its points; blank takes them away; anything else puts the saved ones back.
+   * @param {HTMLInputElement} el */
   function _typed(el) {
-    const text = el.value.trim().replace(',', '.');
+    const to = G.QuizCardKit.typedPoints(el);
     const mine = /** @type {HTMLElement} */ (el.closest('.quiz-grade'));
-    if (text !== '' && !isFinite(Number(text))) return _redraw(mine.dataset.aid || '', _same(el));
-    return _points(el, text === '' ? null : Number(text));
+    if (to === undefined) return _redraw(mine.dataset.aid || '', _same(el));
+    return _points(el, to);
   }
 
   /** @param {HTMLElement} el the Add a Comment link @param {any} v */
@@ -318,10 +320,7 @@ window.QuizCardGrade = (function () {
     if (act === 'results') return void G.QuizResults.open(v.m.cid, aid, { onClose: () => _redraw(aid) });
     if (act === 'comment') return _comment(el, v);
     if (act === 'who') return _who(el, v);
-    if (act === 'points') {
-      const box = /** @type {HTMLInputElement} */ (el.parentElement?.querySelector('.quiz-grade-pts-box'));
-      return void _points(el, box.value.trim() === '' ? 0 : Number(box.value) + Number(d.by));
-    }
+    if (act === 'points') return void _points(el, G.QuizCardKit.steppedPoints(el));
     if (act === 'level') _level(el, v);
     else if (act === 'mark') _mark(v, d.sid || '', d.mark || '');
     else if (act === 'status') _status(el, v);

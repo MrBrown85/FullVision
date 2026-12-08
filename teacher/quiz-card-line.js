@@ -28,7 +28,7 @@
   const READS_AT_ONCE = 4;
 
   function _on() {
-    return !!G.BuildFlags && G.BuildFlags.on('quizzes');
+    return G.BuildFlags.on('quizzes');
   }
 
   /* A card line's place before there is anything to say. */
@@ -72,7 +72,7 @@
       })
       .then(function () {
         _fill(cid, a);
-        if (G.QuizCardGrade) G.QuizCardGrade.refresh(cid, a);
+        G.QuizCardGrade.refresh(cid, a);
       });
   }
 
@@ -103,10 +103,10 @@
    * @param {string} cid @param {any} a
    */
   function quizLineHtml(cid, a) {
-    if (!_on() || !a || a.isDraft || !G.QuizData || !G.QuizResults) return '';
+    if (!_on() || !a || a.isDraft) return '';
     if (!G.QuizData.offered(cid)) {
       // Only a signed-in class whose Student Page is on has a server to ask; any other holds no place.
-      if (!G.QuizData.onServer || !G.QuizData.onServer(cid)) return '';
+      if (!G.QuizData.onServer(cid)) return '';
       _askThenFill(cid, a);
       return _quizSlotHtml(a.id);
     }
@@ -121,7 +121,7 @@
       return _quizSlotHtml(a.id);
     }
     // On the card, a grade whose suggestion moved reads Changed, apart from what Confirm still has to confirm.
-    const sp = G.QuizCardGrade && G.QuizCardGrade.on() ? G.QuizCardUpdate.quizPlan(m) : null;
+    const sp = G.QuizCardGrade.on() ? G.QuizCardUpdate.quizPlan(m) : null;
     const plan = sp ? sp.confirm : G.GraderWork.quizConfirmPlan(cid, a.id, G.QuizResults.confirmRows(m));
     let text = m.sent ? m.sent + ' Answered' : 'No Answers Yet';
     if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';

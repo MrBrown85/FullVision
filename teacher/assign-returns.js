@@ -234,9 +234,8 @@
     );
   }
 
-  /* A card's Return N Graded, with the whole class on screen: drawn only
-     while the assessment has drafts. With one student open, the row under
-     their grader has Return. */
+  /* A card's Return N Graded, with the whole class on screen: drawn only while the assessment has drafts.
+     With one student open, the row under their grader has Return. */
   // html-safe: the id is ours; the names and the title go through esc
   function _returnDraftsButtonHtml(cid, a, shownIds) {
     if (pageState.focusStudentId) return '';
@@ -251,6 +250,7 @@
       '" aria-label="' +
       esc(label + ', ' + (a.title || 'Assessment')) +
       '">' +
+      LINE_ICONS.send +
       esc(label) +
       '</button>'
     );

@@ -263,6 +263,42 @@ describe('Demo Mode’s sample quiz with Short Answers', () => {
     expect(QuizCardGroups.formOf(q, { answer: 'Paris ' })).toBe('Paris ');
   });
 
+  it('By Question: a Short Answer given once stands apart with its own points box, never in Other Answers', async () => {
+    const m = QuizResults.model('sci8', AID);
+    const q = m.questions[0];
+    const l = QuizCardGroups.layout(m, q);
+    expect(l.rows.some(r => r.other)).toBe(false);
+    expect(l.once.length).toBeGreaterThan(0);
+    expect(l.once.every(r => r.who.length === 1)).toBe(true);
+    // Every answer is in one row or in Answers Given Once.
+    const sent = m.students.filter(s => s.sug.tries.length && s.status !== 'EXC').length;
+    expect(l.rows.concat(l.once).reduce((n, r) => n + r.who.length, 0)).toBe(sent);
+    // Drawn as a Text answer given once is: the student, the points box and Count As Right.
+    QuizCardGrade.state(AID) ||
+      QuizCardGrade.bodyHtml(
+        'sci8',
+        getAssessments('sci8').find(a => a.id === AID),
+      );
+    QuizCardGrade.state(AID).view = 'question';
+    document.body.innerHTML = QuizCardGrade.bodyHtml(
+      'sci8',
+      getAssessments('sci8').find(a => a.id === AID),
+    );
+    const rows = document.querySelectorAll('.qq-col > .qq-colrow');
+    expect(rows.length).toBe(l.once.length);
+    expect(rows[0].querySelector('.quiz-grade-pts-box')).not.toBeNull();
+    const waiting = l.once.find(r => r.e == null);
+    if (waiting) expect(document.querySelector('.qq-colrow.quiz-grade-ask')).not.toBeNull();
+    expect(document.querySelector('.qq-colrow [data-qq="accept"]')).not.toBeNull();
+    // Assessed, it stays where it is.
+    const one = l.once[0];
+    await QuizCardOverride.points(m, q, one.who, 1);
+    const after = QuizCardGroups.layout(QuizResults.model('sci8', AID), q);
+    expect(after.once.map(r => r.id)).toContain(one.id);
+    await QuizCardOverride.points(QuizResults.model('sci8', AID), q, one.who, null);
+    QuizCardGrade.state(AID).view = 'student';
+  });
+
   it('By Student: one To Assess is given points as a Text answer is; one the key marked has Change Points', () => {
     const sid = QuizResults.model('sci8', AID).students.find(x => x.first === 'Noor').sid;
     document.body.innerHTML = QuizCardGrade.bodyHtml(
