@@ -4,7 +4,7 @@
 
    A quiz that comes back with Corrections on (`quiz-result` says corrections { back, sent }) lets the student fix each
    answer marked Not Right that can_fix names: under it, Fix It (the same controls the quiz has: choices, True or
-   False, a number, a short answer) and What Went Wrong; at the foot "N of M fixed" and Send Fixes, once. Until the
+   False, a number, read with its unit and fractions as the quiz reads it, a short answer) and What Went Wrong; at the foot "N of M fixed" and Send Fixes, once. Until the
    fixes are sent the right answers are not on the device (the server holds them back, call 7). Sent, the page asks
    `quiz-result` again and shows each fix, What Went Wrong and, where the quiz shows them, the right answers.
 
@@ -122,6 +122,7 @@ window.StudentQuizFix = (function () {
       );
     }
     const typed = typeof draft(q).typed === 'string' ? draft(q).typed : '';
+    if (q.kind === 'number' && q.body) return withUnit(q, id, typed);
     return (
       '<input class="sp-input' +
       (q.kind === 'number' ? ' sp-quiz-number' : '') +
@@ -135,6 +136,37 @@ window.StudentQuizFix = (function () {
       esc(typed) +
       '">' +
       (q.kind === 'number' ? '<p class="sp-quiz-hint" id="' + id + '-hint" role="status"></p>' : '')
+    );
+  }
+
+  /** A Number With a Unit's Fix It, as the quiz draws its box (s/quiz-number.js): the unit beside it, the full keyboard
+   * with Fractions, and under it what the box reads as ("= 2.25", or "Not a Number").
+   * @param {any} q @param {string} id the label's id @param {string} typed */
+  function withUnit(q, id, typed) {
+    const read = quizNumberReadBack(typed, q.body);
+    const unit = q.body.unit ? '<span class="sp-quiz-unit" id="' + id + '-u">' + esc(q.body.unit) + '</span>' : '';
+    return (
+      '<div class="sp-quiz-num"><input class="sp-input sp-quiz-number" type="text" inputmode="' +
+      (q.body.fractions ? 'text' : 'decimal') +
+      '" maxlength="' +
+      QUIZ_NUMBER_TEXT_MAX +
+      '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-labelledby="' +
+      id +
+      '"' +
+      (unit ? ' aria-describedby="' + id + '-u"' : '') +
+      ' data-fix-q="' +
+      esc(q.id) +
+      '" value="' +
+      esc(typed) +
+      '">' +
+      unit +
+      '</div><p class="sp-quiz-hint sp-quiz-read' +
+      (read === 'Not a Number' ? ' is-warn' : '') +
+      '" id="' +
+      id +
+      '-hint" role="status">' +
+      esc(read) +
+      '</p>'
     );
   }
 
@@ -260,7 +292,17 @@ window.StudentQuizFix = (function () {
     if (!q) return;
     const d = draft(q);
     if (why) d.why = String(el.value).slice(0, WHY_MAX);
-    else if (q.kind === 'number') {
+    else if (q.kind === 'number' && q.body) {
+      // Read as the quiz reads the answer: the text as typed, kept when it is a number this question takes.
+      d.typed = String(el.value);
+      const r = w.StudentQuizNumber.typed(q, el);
+      d.answer = r.value === null ? undefined : r.value;
+      const hint = document.getElementById('fx-' + q.id + '-hint');
+      if (hint) {
+        hint.textContent = r.hint;
+        hint.classList.toggle('is-warn', r.hint === 'Not a Number');
+      }
+    } else if (q.kind === 'number') {
       d.typed = String(el.value);
       const r = M.parseNumber(el.value);
       d.answer = r.ok ? r.value : undefined;
