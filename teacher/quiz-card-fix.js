@@ -3,10 +3,10 @@
    docs/decisions/2026-12-08-quiz-corrections.md). A student whose quiz came back with answers Not Right may fix them
    once, and say What Went Wrong (s/quiz-fix.js).
 
-   - Every fix a student sent shows on its answer, whatever it did: Fixed To, in words, and What Went Wrong. Its colour
-     and chip say how it went when calc.js counted it: Half Back, All Back or Fixed under None (green), or Fix Not
-     Right (a neutral chip: nothing moved). A fix on an answer the teacher decided (Change Points, Count As Right, Full
-     Points) shows with no chip and no colour: it moves nothing.
+   - Every fix a student sent shows on its answer, whatever it did: Fixed To, in words, and What Went Wrong. A chip
+     says how it went when calc.js counted it: Half Back, All Back or Fixed under None (amber, as a changed mark, with
+     the Fixed To words in green), or Fix Not Right (a neutral chip and neutral words: nothing moved). A fix on an
+     answer the teacher decided (Change Points, Count As Right, Full Points) shows with no chip and neutral words.
    - The card's line says "· N Sent Fixes" for every student who sent fixes on the try that counts, and "· N Changed"
      for any other changed grade; it opens the list on them ("N Students Sent Fixes"). To Grade still counts only the
      fixes that move a suggestion (a changed grade, GraderWork's own rule).

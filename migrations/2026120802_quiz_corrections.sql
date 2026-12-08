@@ -35,8 +35,9 @@
 --                             fixes not yet sent, fixing not ended, the question marked Not Right in the returned
 --                             marking, of a kind the student page can take a fix for (a choice, True or False, a
 --                             number or a Short Answer; never Text; the kinds Stage 4 adds come with their own
---                             slices), and marked by the key: not one the teacher decided for this student (Change
---                             Points, Count As Right), a Short Answer given points by hand, or a question Dropped or
+--                             slices), worth points, and marked by the key: not one the teacher decided for this
+--                             student (Change Points, Count As Right, Doesn't Count, Points for This Answer at or
+--                             above what it is worth), a Short Answer given points by hand, or a question Dropped or
 --                             given Full Points for everyone. The same rule shared/calc.js's _quizFixed keeps, so a
 --                             fix offered is a fix that can earn points back. Each answer is checked as quiz_save checks an answer of its kind. Once sent the
 --                             fixes stand: the same call again answers ok with the first sent_at and writes nothing
@@ -45,8 +46,10 @@
 --                             Errors: not_found (as quiz_result), not_fixable, bad_fixes, bad_answer (with question_id),
 --                             too_many (the write limit quiz_save and quiz_send share).
 --   public.close_quiz_fixes(p_assessment_id, p_idempotency_key)
---                             Show Answers to Everyone, the teacher's: sets fixes_closed_at once; the same call again,
---                             or the same key, answers when it was. Idempotent (fv_idem_check). Takes the piece (key
+--                             Show Answers to Everyone, the teacher's: sets fixes_closed_at once, on a quiz with
+--                             Corrections on (else corrections_off); it is never cleared, so turning Corrections off
+--                             and on again does not reopen fixing (a student may have seen the answers). The same call
+--                             again, or the same key, answers when it was. Idempotent (fv_idem_check). Takes the piece (key
 --                             share) and its quiz for update, as save_quiz does; no class lock (no grade moves).
 --
 -- == What it changes that exists ==
@@ -166,7 +169,7 @@ begin
             -- FINGERPRINTS-BEGIN replaces
             ('public.save_quiz(uuid,jsonb,uuid)', '450b803d67b609db84966c21a7af3fe7', '7451c53dc2ab32a435431866e8b27353'),
             ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e', '39e2c292575b577a47640efe4414a681'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'ecc3e88eade09b1196ca0dafb2e94c6b')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', '236b911d6dc093d59df5dee7d13b1075')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -180,7 +183,7 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN new
             ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', '2046b1f068dec7c99c2f1e5a01b9431b'),
-            ('public.close_quiz_fixes(uuid,uuid)', 'e99eed3877efcaaa940e228a18f8f21a')
+            ('public.close_quiz_fixes(uuid,uuid)', '2fc22aac15931905c75520642c95722d')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -313,9 +316,10 @@ begin$b$),
              $a$    -- 4. What the quiz shows.$a$,
              $b$    -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
     -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
-    -- kinds come with their own slices), and only one the key marks: not one the teacher decided for this student
-    -- (Change Points, Count As Right), a Short Answer given points by hand, or a question Dropped or given Full Points
-    -- for everyone, the rule shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
+    -- kinds come with their own slices), worth points, and only one the key marks: not one the teacher decided for this
+    -- student (Change Points, Count As Right, Doesn't Count, Points for This Answer at or above what it is worth), a
+    -- Short Answer given points by hand, or a question Dropped or given Full Points for everyone, the rule
+    -- shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
     -- answer, why or the accepted answers (call 7), unless there is nothing to fix, or the teacher has ended fixing
     -- (Show Answers to Everyone, fixes_closed_at).
     if _z.corrections is not null and _z.shows in ('right', 'answers') then
@@ -327,8 +331,10 @@ begin$b$),
                                                      then _t.marked->'questions' end) x(k, v)
                         where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
                           and x.v->>'result' = 'wrong')
+           and coalesce((q.e->>'points')::numeric, 0) > 0
            and not exists (select 1 from quiz_review v where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
-                              and v.reason in ('changed', 'right'))
+                              and (v.reason in ('changed', 'right', 'out')
+                                   or (v.reason = 'answer' and v.points >= coalesce((q.e->>'points')::numeric, 0))))
            and not exists (select 1 from quiz_answer n where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid
                               and n.given_points is not null)
            and not exists (select 1 from quiz_question x where x.id = (q.e->>'id')::uuid and x.for_everyone is not null);
@@ -504,6 +510,7 @@ AS $function$
 declare
     _cached jsonb;
     _at     timestamptz;
+    _on     text;
     _out    jsonb;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
@@ -515,9 +522,13 @@ begin
     -- The piece, then its quiz for update, as save_quiz takes them: a Send Fixes in flight (it holds the quiz for key
     -- share) finishes first, and one that starts after waits, then finds fixing ended. No class lock: no grade moves.
     perform 1 from assessment where id = p_assessment_id for key share;
-    select z.fixes_closed_at into _at from quiz z where z.assessment_id = p_assessment_id for update;
+    select z.fixes_closed_at, z.corrections into _at, _on from quiz z where z.assessment_id = p_assessment_id for update;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
-    -- Once ended it stays ended: the same call again answers when it was.
+    if _on is null then
+        raise exception 'corrections_off' using errcode = '22023', detail = 'Corrections is off on this quiz.';
+    end if;
+    -- Once ended it stays ended, even if Corrections is turned off and on again: a student may already have seen the
+    -- right answers. The same call again answers when it was.
     if _at is null then
         update quiz set fixes_closed_at = now() where assessment_id = p_assessment_id returning fixes_closed_at into _at;
     end if;
@@ -541,9 +552,9 @@ begin
             -- FINGERPRINTS-BEGIN after
             ('public.save_quiz(uuid,jsonb,uuid)', '7451c53dc2ab32a435431866e8b27353'),
             ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'ecc3e88eade09b1196ca0dafb2e94c6b'),
+            ('student_submit.quiz_result(text,uuid,uuid,text)', '236b911d6dc093d59df5dee7d13b1075'),
             ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)', '2046b1f068dec7c99c2f1e5a01b9431b'),
-            ('public.close_quiz_fixes(uuid,uuid)', 'e99eed3877efcaaa940e228a18f8f21a')
+            ('public.close_quiz_fixes(uuid,uuid)', '2fc22aac15931905c75520642c95722d')
             -- FINGERPRINTS-END
         ) as v(fn, md5)
     loop

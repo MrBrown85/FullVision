@@ -24,7 +24,7 @@ begin
             -- FINGERPRINTS-BEGIN undo
             ('public.save_quiz(uuid,jsonb,uuid)', '450b803d67b609db84966c21a7af3fe7', '7451c53dc2ab32a435431866e8b27353'),
             ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e', '39e2c292575b577a47640efe4414a681'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'ecc3e88eade09b1196ca0dafb2e94c6b')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', '236b911d6dc093d59df5dee7d13b1075')
             -- FINGERPRINTS-END
         ) as v(fn, live, becomes)
     loop
@@ -74,9 +74,10 @@ begin
             ('student_submit.quiz_result(text,uuid,uuid,text)',
              $b$    -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
     -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
-    -- kinds come with their own slices), and only one the key marks: not one the teacher decided for this student
-    -- (Change Points, Count As Right), a Short Answer given points by hand, or a question Dropped or given Full Points
-    -- for everyone, the rule shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
+    -- kinds come with their own slices), worth points, and only one the key marks: not one the teacher decided for this
+    -- student (Change Points, Count As Right, Doesn't Count, Points for This Answer at or above what it is worth), a
+    -- Short Answer given points by hand, or a question Dropped or given Full Points for everyone, the rule
+    -- shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
     -- answer, why or the accepted answers (call 7), unless there is nothing to fix, or the teacher has ended fixing
     -- (Show Answers to Everyone, fixes_closed_at).
     if _z.corrections is not null and _z.shows in ('right', 'answers') then
@@ -88,8 +89,10 @@ begin
                                                      then _t.marked->'questions' end) x(k, v)
                         where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
                           and x.v->>'result' = 'wrong')
+           and coalesce((q.e->>'points')::numeric, 0) > 0
            and not exists (select 1 from quiz_review v where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
-                              and v.reason in ('changed', 'right'))
+                              and (v.reason in ('changed', 'right', 'out')
+                                   or (v.reason = 'answer' and v.points >= coalesce((q.e->>'points')::numeric, 0))))
            and not exists (select 1 from quiz_answer n where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid
                               and n.given_points is not null)
            and not exists (select 1 from quiz_question x where x.id = (q.e->>'id')::uuid and x.for_everyone is not null);

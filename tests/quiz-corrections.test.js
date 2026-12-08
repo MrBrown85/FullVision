@@ -72,6 +72,27 @@ describe('Quiz Settings: Corrections', () => {
     }
   });
 
+  it('once Show Answers to Everyone was pressed, the row says Answers Shown, and its body the day', () => {
+    BuildFlags.on = name => ALL.includes(name);
+    const realClosed = QuizFixData.closed;
+    QuizFixData.closed = (cid, aid) => (aid === 'a1' ? '2026-12-08T17:00:00.000Z' : '');
+    try {
+      const html = QuizCreatorSide.settings(
+        { ...S({ corrections: 'half', shows: 'right' }), cid: 'c1', aid: 'a1' },
+        U('fix'),
+      );
+      expect(html).toMatch(/qz-set-val">On, Half Points Back, Answers Shown</);
+      expect(html).toContain('Answers Shown to Everyone');
+      const fresh = QuizCreatorSide.settings(
+        { ...S({ corrections: 'half', shows: 'right' }), cid: 'c1', aid: 'a2' },
+        U('fix'),
+      );
+      expect(fresh).not.toContain('Answers Shown');
+    } finally {
+      QuizFixData.closed = realClosed;
+    }
+  });
+
   it('Allow Corrections turns on at Half and with it Right and Wrong; Right and Wrong off turns it off', () => {
     const s = Object.assign(quizDefaults(), { shows: 'grade' });
     QuizCreatorSide.correct(s, 'fixes', '');
@@ -345,6 +366,52 @@ describe('the student’s page', () => {
     expect(b.corrections.closed).toBe(true);
     expect(StudentQuizFix.lead(b)).toBe('');
     expect(StudentQuizFix.foot(b, {})).toBe('');
+  });
+
+  it('the server’s rule and calc.js agree: a fix is offered exactly where a right one earns points back', () => {
+    const C = { id: 'q', kind: 'choice', points: 2, multiple: false, choices: [{ id: 'A' }, { id: 'B' }] };
+    const S = { id: 'q', kind: 'short', points: 1 };
+    const k = { answer: ['A'] };
+    const rows = [
+      ['a choice Not Right', C, { answer: ['B'] }, null, k],
+      ['Doesn’t Count for her', C, { answer: ['B'] }, { reason: 'out' }, k],
+      ['Points for This Answer at full', C, { answer: ['B'] }, { reason: 'answer', points: 2 }, k],
+      ['Points for This Answer at 0', C, { answer: ['B'] }, { reason: 'answer', points: 0 }, k],
+      ['Change Points to 0', C, { answer: ['B'] }, { reason: 'changed', points: 0 }, k],
+      ['Count As Right', C, { answer: ['B'] }, { reason: 'right' }, k],
+      ['Dropped for everyone', { ...C, for_everyone: 'dropped' }, { answer: ['B'] }, null, k],
+      ['Full Points for everyone', { ...C, for_everyone: 'full_points' }, { answer: ['B'] }, null, k],
+      ['left blank', C, null, null, k],
+      ['a 0-point question', { ...C, points: 0 }, { answer: ['B'] }, null, k],
+      ['a Short Answer To Assess', S, { answer: 'inch' }, null, { answer: ['cm'], rules: { others: 'assess' } }],
+      [
+        'a Short Answer the key marks wrong',
+        S,
+        { answer: 'inch' },
+        null,
+        { answer: ['cm'], rules: { others: 'wrong' } },
+      ],
+      ['a Short Answer marked 0 by hand', S, { answer: 'inch', given_points: 0 }, null, { answer: ['cm'], rules: {} }],
+    ];
+    const set = { tries: 1, scoring: 'points' };
+    for (const [name, q, a, v, key] of rows) {
+      const row = {
+        attempt_id: 't',
+        try: 1,
+        sent_at: 'x',
+        answers: a ? [{ question_id: 'q', ...a }] : [],
+        reviews: v ? [{ question_id: 'q', ...v }] : [],
+      };
+      const base = quizSuggestions([q], { q: key }, [row], set).counted.questions.q;
+      const fix = q.kind === 'short' ? 'cm' : ['A'];
+      const calc = quizSuggestions([q], { q: key }, [{ ...row, fixes: [{ question_id: 'q', answer: fix }] }], {
+        ...set,
+        back: 'half',
+      }).counted.fixed.q;
+      const view = { ok: true, returned: true, shows: 'answers', questions: [{ ...q, result: base.result }] };
+      const offered = StudentQuizFixDemo.demo(view, { corrections: 'half' }, row, [q]).questions[0].can_fix;
+      expect([name, offered], name).toEqual([name, calc === 'back']);
+    }
   });
 
   it('demoSend: once, only for what can be fixed; then the view has the fixes and the key', () => {

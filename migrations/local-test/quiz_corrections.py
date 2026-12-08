@@ -25,12 +25,15 @@ template that already carries this file is taken back by its undo first.
             the write limit. A try reopened, sent, confirmed and returned again may be fixed again. Removing the question
             takes its fix; a teacher cannot read or write the table.
   rule      the server offers a fix by calc.js's rule: not an answer the teacher decided for the student (Change
-            Points, Count As Right), a Short Answer given points by hand, or a question with Full Points or Dropped for
-            everyone; a Short Answer the key marks is offered; quiz_fix refuses what is not offered.
+            Points, Count As Right, Doesn't Count, Points for This Answer at full), a 0-point question, a Short Answer
+            given points by hand, or a question with Full Points or Dropped for everyone; Points for This Answer below
+            full and a Short Answer the key marks are offered; quiz_fix refuses what is not offered; a quiz whose only
+            Not Right answer is worth nothing holds no answer back.
   close     close_quiz_fixes (Show Answers to Everyone): sets fixes_closed_at once; the same call and the same key answer
-            the first time; refused for another teacher, a piece with no quiz, no sign-in and a visitor; then nothing
+            the first time; refused for another teacher, a piece with no quiz, a quiz with Corrections off, no sign-in
+            and a visitor; then nothing
             can be fixed, every right answer is given, corrections says closed, the fixes sent before still listed and
-            kept; a save does not touch it.
+            kept; a save does not touch it, nor Corrections turned off and on again.
   race      quiz_fix against confirm_quiz, save_quiz, mark_quiz_answer, review_quiz_answer, note_quiz_answer,
             set_quiz_write_later, update_assessment (a new due date and title), reopen_quiz and close_quiz_fixes, in both orders, while another
             session holds the student's quiz lock, the quiz row or the class's lock: every call ends, none with a
@@ -325,23 +328,35 @@ def scen_rule():
     short = {'kind': 'short', 'prompt': 'Height is measured in?', 'points': 1, 'tag_id': None,
              'key': {'answer': ['cm'], 'rules': {'ignore_caps': True, 'ignore_spaces': True, 'ignore_accents': False, 'others': 'assess'}}}
     a = str(T(d, "create_assessment(:c, 'Rule', p_tag_ids => cast(:g as uuid[]), p_is_draft => false)", c=w.c, g=list(w.t)))
-    r = tsave(w, a, payload([choice(), choice('Which eats plants?', texts=('Deer', 'Hawk')), qs.num(), dict(short), dict(short, prompt='Mass is measured in?')],
-                            shows='answers', corrections='half', shuffle_questions=False, shuffle_choices=False))
+    extra = [choice('Worth nothing?', points=0), choice('Doesn\'t count for her?'), choice('Full for this answer?', points=2),
+             choice('Part for this answer?', points=2)]
+    r = tsave(w, a, payload([choice(), choice('Which eats plants?', texts=('Deer', 'Hawk')), qs.num(), dict(short), dict(short, prompt='Mass is measured in?')]
+                            + extra, shows='answers', corrections='half', shuffle_questions=False, shuffle_choices=False))
     q = r['questions']
     Q(w, a=a)
     SV(w, q[0]['id'], [q[0]['choices'][1]['id']], a=a); SV(w, q[1]['id'], [q[1]['choices'][1]['id']], a=a)
     SV(w, q[2]['id'], 3.0, a=a); SV(w, q[3]['id'], 'inch', a=a); SV(w, q[4]['id'], 'gram', a=a)
+    for x in q[5:]: SV(w, x['id'], [x['choices'][1]['id']], a=a)
     SD(w, a=a)
     t = qr.try_id(d, a, w.cece)
     T(d, "review_quiz_answer(cast(:t as uuid), cast(:q as uuid), 'changed', 0, null)", t=t, q=q[0]['id'])
     T(d, 'mark_quiz_answer(cast(:t as uuid), cast(:q as uuid), 0, null, null)', t=t, q=q[3]['id'])
     T(d, "set_quiz_question_for_everyone(cast(:q as uuid), 'full_points', null)", q=q[1]['id'])
-    marked = {'earned': 0, 'possible': 6, 'questions': {x['id']: {'earned': 0, 'result': 'wrong'} for x in q}}
+    T(d, "review_quiz_answer(cast(:t as uuid), cast(:q as uuid), 'out', null, null)", t=t, q=q[6]['id'])
+    T(d, "review_quiz_answer(cast(:t as uuid), cast(:q as uuid), 'answer', 2, null)", t=t, q=q[7]['id'])
+    T(d, "review_quiz_answer(cast(:t as uuid), cast(:q as uuid), 'answer', 0.5, null)", t=t, q=q[8]['id'])
+    marked = {'earned': 0, 'possible': 11, 'questions': {x['id']: {'earned': 0, 'result': 'wrong'} for x in q}}
     qr.confirm(w, a, [(t, marked)]); qr.levels(w, a, w.cece, [2, 2, 2]); qr.give_back(w, a, w.cece)
     v = by_id(qr.R(w, a=a))
     ok('rule: Change Points for her, a Short Answer given points by hand, Full Points for everyone: not offered',
        not v[q[0]['id']]['can_fix'] and not v[q[3]['id']]['can_fix'] and not v[q[1]['id']]['can_fix'], {k: x['can_fix'] for k, x in v.items()})
     ok('rule: the number and the Short Answer the key marks: offered', v[q[2]['id']]['can_fix'] and v[q[4]['id']]['can_fix'])
+    ok('rule: a 0-point question, Doesn\'t Count for her, Points for This Answer at full: not offered',
+       not v[q[5]['id']]['can_fix'] and not v[q[6]['id']]['can_fix'] and not v[q[7]['id']]['can_fix'])
+    ok('rule: Points for This Answer below full: offered (a right fix earns back part of what is missing)', v[q[8]['id']]['can_fix'])
+    for x in q[5:8]:
+        r = FX(w, [{'question_id': x['id'], 'answer': [x['choices'][0]['id']]}], a=a)
+        ok('rule: a fix of "%s" is not_fixable' % x['prompt'], r == {'ok': False, 'error': 'not_fixable'}, r)
     for x, ans in ((q[0], [q[0]['choices'][0]['id']]), (q[3], 'cm'), (q[1], [q[1]['choices'][0]['id']])):
         r = FX(w, [{'question_id': x['id'], 'answer': ans}], a=a)
         ok('rule: a fix of "%s" is not_fixable' % x['prompt'], r == {'ok': False, 'error': 'not_fixable'}, r)
@@ -349,6 +364,19 @@ def scen_rule():
     ok('rule: Count As Right for her takes the number off too', not by_id(qr.R(w, a=a))[q[2]['id']]['can_fix'])
     r = FX(w, [{'question_id': q[4]['id'], 'answer': 'g'}], a=a)
     ok('rule: the Short Answer the key marks is fixed', r['ok'] and fixes_of(d, t) == [[q[4]['id'], 'g', None]], r)
+    # A quiz whose only Not Right answer is worth nothing: nothing to fix, so the key is not held back.
+    z = str(T(d, "create_assessment(:c, 'Zero', p_tag_ids => cast(:g as uuid[]), p_is_draft => false)", c=w.c, g=list(w.t)))
+    rz = tsave(w, z, payload([choice('Free?', points=0), choice(why='Because ' + qr.MARK_WHY)], shows='answers', corrections='half',
+                             shuffle_questions=False, shuffle_choices=False))
+    qz = rz['questions']
+    Q(w, a=z); SV(w, qz[0]['id'], [qz[0]['choices'][1]['id']], a=z); SV(w, qz[1]['id'], [qz[1]['choices'][0]['id']], a=z); SD(w, a=z)
+    tz = qr.try_id(d, z, w.cece)
+    qr.confirm(w, z, [(tz, {'earned': 1, 'possible': 1, 'questions': {qz[0]['id']: {'earned': 0, 'result': 'wrong'},
+                                                                         qz[1]['id']: {'earned': 1, 'result': 'right'}}})])
+    qr.levels(w, z, w.cece, [3, 3, 3]); qr.give_back(w, z, w.cece)
+    rr = qr.R(w, a=z)
+    ok('rule: only a 0-point question Not Right: nothing offered, and every right answer shown',
+       not any(x['can_fix'] for x in rr['questions']) and all('answer' in x for x in rr['questions']), rr['questions'])
     d.close()
 
 # == close: Show Answers to Everyone ==
@@ -366,6 +394,8 @@ def scen_close():
     ok('close: before, Dev has two to fix and no key', sum(1 for x in r['questions'] if x['can_fix']) == 2 and keyless(r))
     ok('close: refused for another teacher', refusal(lambda: close(w, a, uid=B)) == 'P0002')
     ok('close: refused on a piece with no quiz', refusal(lambda: close(w, w.plain)) == 'P0002')
+    ok('close: refused on a quiz with Corrections off', refusal(lambda: close(w, w.a2)) == '22023'
+       and d.one('select fixes_closed_at from quiz where assessment_id = :a', a=w.a2) is None)
     ok('close: refused with no sign-in', refusal(lambda: T(d, 'close_quiz_fixes(:a, null)', '', a=a)) is not None)
     ok('close: refused to a visitor', refusal(lambda: d.role('anon', 'select close_quiz_fixes(cast(:a as uuid), null)', a=a)) == '42501')
     k = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
@@ -385,6 +415,10 @@ def scen_close():
     ok('close: list_quiz says when', T(d, 'list_quiz(:a)', a=a)['quiz']['fixes_closed_at'] is not None)
     corrections(w, a, 'all')
     ok('close: a save of the quiz keeps it', d.one('select fixes_closed_at::text from quiz where assessment_id = :a', a=a) == at)
+    corrections(w, a, None); corrections(w, a, 'half')
+    ok('close: Corrections off and on again does not reopen fixing (a student may have seen the answers)',
+       d.one('select fixes_closed_at::text from quiz where assessment_id = :a', a=a) == at
+       and not any(x['can_fix'] for x in qr.R(w, a=a, e=w.dev)['questions']))
     d.close()
 
 # == race ==

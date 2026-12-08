@@ -14,17 +14,21 @@ window.StudentQuizFixDemo = (function () {
   const BACKS = F.BACKS;
   const WHY_MAX = F.WHY_MAX;
 
-  /** Whether a question as quiz_result marks it may be fixed: Not Right, of a kind the page takes a fix for. @param {any} q */
-  const fixable = q => q.result === 'wrong' && KINDS.indexOf(q.kind) >= 0;
+  /** Whether a question as quiz_result marks it may be fixed: Not Right, of a kind the page takes a fix for, worth
+   * points (a 0-point question earns nothing back). @param {any} q */
+  const fixable = q => q.result === 'wrong' && KINDS.indexOf(q.kind) >= 0 && Number(q.points) > 0;
 
   /** The questions of a try the teacher decided for this student, which no fix moves (calc.js _quizFixed): Change
-   * Points or Count As Right, a Short Answer given points by hand, a question Dropped or given Full Points for everyone.
-   * @param {any} row the try (its reviews and answers) @param {any[]} questions the quiz's, with for_everyone */
-  function decided(row, questions) {
+   * Points, Count As Right or Doesn't Count, Points for This Answer at or above what the question is worth, a Short
+   * Answer given points by hand, a question Dropped or given Full Points for everyone.
+   * @param {any} row the try (its reviews and answers) @param {any[]} questions the quiz's, with for_everyone
+   * @param {Record<string, number>} worth each question's points */
+  function decided(row, questions, worth) {
     /** @type {Record<string, boolean>} */
     const out = {};
     ((row && row.reviews) || []).forEach((/** @type {any} */ v) => {
-      if (v.reason === 'changed' || v.reason === 'right') out[v.question_id] = true;
+      const full = v.reason === 'answer' && v.points != null && Number(v.points) >= (worth[v.question_id] || 0);
+      if (v.reason === 'changed' || v.reason === 'right' || v.reason === 'out' || full) out[v.question_id] = true;
     });
     const kinds = /** @type {Record<string, string>} */ ({});
     (questions || []).forEach((/** @type {any} */ q) => {
@@ -49,7 +53,10 @@ window.StudentQuizFixDemo = (function () {
       return out;
     const fixes = (row && row.fixes) || [];
     const closed = !!(quiz && quiz.fixes_closed_at);
-    const held = decided(row, questions || []);
+    /** @type {Record<string, number>} */
+    const worth = {};
+    out.questions.forEach((/** @type {any} */ q) => (worth[q.id] = Number(q.points) || 0));
+    const held = decided(row, questions || [], worth);
     /** @type {Record<string, any>} */
     const by = {};
     fixes.forEach((/** @type {any} */ f) => (by[f.question_id] = f));

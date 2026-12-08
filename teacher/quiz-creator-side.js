@@ -22,7 +22,11 @@ var QuizCreatorSide = (function () {
   let I = {}; // the creator's icons
 
   const SEES = { grade: 'Grade', right: 'Grade, Right and Wrong', answers: 'Grade, Right and Wrong, Answers' };
-  const BACKS = { none: 'On, No Points Back', half: 'On, Half Points Back', all: 'On, All Points Back' };
+  const BACKS = /** @type {Record<string, string>} */ ({
+    none: 'On, No Points Back',
+    half: 'On, Half Points Back',
+    all: 'On, All Points Back',
+  });
   const TRIES = { 1: 'One', 2: 'Two', 0: 'Unlimited' };
 
   /** @param {any} q */
@@ -178,10 +182,11 @@ var QuizCreatorSide = (function () {
     );
   }
 
-  /** Corrections: the switch, and while it is on, Points Back. @param {any} s */
-  // html-safe: fixed labels
-  function _corrections(s) {
-    const back = /** @type {any} */ (BACKS)[s.corrections] ? s.corrections : '';
+  /** Corrections: the switch, and while it is on, Points Back; once the teacher pressed Show Answers to Everyone on the
+   * card, the day they did (it is never undone: a student may have seen the answers). @param {any} s @param {string} shown */
+  // html-safe: fixed labels, the day through esc
+  function _corrections(s, shown) {
+    const back = BACKS[s.corrections] ? s.corrections : '';
     const opts = [
       ['none', 'None'],
       ['half', 'Half'],
@@ -200,6 +205,10 @@ var QuizCreatorSide = (function () {
             )
             .join('') +
           '</div></div>'
+        : '') +
+      (shown
+        ? '<div class="qz-line"><span class="qz-line-name">Answers Shown to Everyone</span>' +
+          `<span class="qz-line-fixed">${esc(formatShortDate(shown.slice(0, 10)))}</span></div>`
         : '')
     );
   }
@@ -246,6 +255,14 @@ var QuizCreatorSide = (function () {
     return s.after_due === 'keep' ? 'Open' : 'Closed';
   }
 
+  /** The Corrections row: Off, or its Points Back, and Answers Shown once fixing has ended. @param {any} S @param {any} U */
+  function _correctionsRow(S, U) {
+    const s = S.settings;
+    const shown = S.aid ? QuizFixData.closed(S.cid, S.aid) : '';
+    const value = (BACKS[s.corrections] || 'Off') + (shown ? ', Answers Shown' : '');
+    return _row(U, 'fix', 'Corrections', value, () => _corrections(s, shown));
+  }
+
   /** @param {any} S @param {any} U */
   function settings(S, U) {
     const s = S.settings;
@@ -285,9 +302,7 @@ var QuizCreatorSide = (function () {
         ].join(''),
       ) +
       _row(U, 'returned', 'Shown on Return', sees + (s.add_total ? ', Total' : ''), () => _shownOnReturn(s)) +
-      (_correctionsOffered()
-        ? _row(U, 'fix', 'Corrections', /** @type {any} */ (BACKS)[s.corrections] || 'Off', () => _corrections(s))
-        : '') +
+      (_correctionsOffered() ? _correctionsRow(S, U) : '') +
       (api.due()
         ? _row(U, 'after', 'After Due Date', _afterValue(s), () => _after(S), S.tried && !api.untilOk())
         : '<div class="qz-set"><div class="qz-set-row is-still"><span class="qz-set-text"><span class="qz-set-name">' +
@@ -309,7 +324,7 @@ var QuizCreatorSide = (function () {
   /** @param {any} s the settings @param {string} qc fixes (the switch), back (Points Back) or sees @param {string} v */
   function correct(s, qc, v) {
     if (qc === 'fixes') s.corrections = s.corrections ? null : 'half';
-    if (qc === 'back' && /** @type {any} */ (BACKS)[v]) s.corrections = v;
+    if (qc === 'back' && BACKS[v]) s.corrections = v;
     if (qc === 'sees' && s.shows === 'grade') s.corrections = null;
     if (s.corrections && s.shows === 'grade') s.shows = 'right';
   }

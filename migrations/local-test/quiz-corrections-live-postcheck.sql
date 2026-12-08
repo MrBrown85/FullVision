@@ -10,11 +10,11 @@ select check_name, case when good then 'ok' else 'NOT OK' end as result
     ('public.list_quiz_tries(uuid) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('public.list_quiz_tries(uuid)'))) = '39e2c292575b577a47640efe4414a681'),
     ('student_submit.quiz_result(text,uuid,uuid,text) is as the file leaves it',
-     md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_result(text,uuid,uuid,text)'))) = 'ecc3e88eade09b1196ca0dafb2e94c6b'),
+     md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_result(text,uuid,uuid,text)'))) = '236b911d6dc093d59df5dee7d13b1075'),
     ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)'))) = '2046b1f068dec7c99c2f1e5a01b9431b'),
     ('public.close_quiz_fixes(uuid,uuid) is as the file leaves it',
-     md5(pg_get_functiondef(to_regprocedure('public.close_quiz_fixes(uuid,uuid)'))) = 'e99eed3877efcaaa940e228a18f8f21a'),
+     md5(pg_get_functiondef(to_regprocedure('public.close_quiz_fixes(uuid,uuid)'))) = '2fc22aac15931905c75520642c95722d'),
     -- FINGERPRINTS-END
     ('close_quiz_fixes is run by a teacher and no visitor', has_function_privilege('authenticated', 'public.close_quiz_fixes(uuid,uuid)', 'execute')
         and not has_function_privilege('anon', 'public.close_quiz_fixes(uuid,uuid)', 'execute')),

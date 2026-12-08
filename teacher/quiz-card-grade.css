@@ -644,8 +644,8 @@
 
 /* Corrections (quiz slice H3; the board's Corrections artboard): how a student's fix went, beside the answer's points
    (Half Back, All Back, Fixed: amber, as a changed mark; Fix Not Right: neutral, nothing moved), and under the answer
-   what it was fixed to and What Went Wrong. The fixed-to words carry the colour of how it went (none when the teacher's
-   own mark stands); the chip says it in words. Changed Since Returned sits beside a student's name. */
+   what it was fixed to and What Went Wrong. The fixed-to words are green for a right fix that earned points back and
+   neutral otherwise; the chip says it in words. Changed Since Returned sits beside a student's name. */
 .quiz-grade-fixchip,
 .quiz-grade-since {
   flex-shrink: 0;
@@ -681,7 +681,7 @@
   color: var(--score-3-text);
 }
 .quiz-grade-fixans.is-no {
-  color: var(--score-1-text);
+  color: var(--text);
 }
 .quiz-grade-since {
   align-self: center;

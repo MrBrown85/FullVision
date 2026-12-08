@@ -834,7 +834,9 @@ describe('quiz-fix: the route copies exactly the keys the SQL builds', () => {
       /where _z\.fixes_closed_at is null\s+and q\.e->>'kind' in \('choice', 'true_false', 'number', 'short'\)/,
     );
     // The rule calc.js's _quizFixed keeps: not an answer the teacher decided for this student.
-    expect(text).toMatch(/v\.reason in \('changed', 'right'\)/);
+    expect(text).toMatch(/v\.reason in \('changed', 'right', 'out'\)/);
+    expect(text).toMatch(/v\.reason = 'answer' and v\.points >= coalesce\(\(q\.e->>'points'\)::numeric, 0\)/);
+    expect(text).toMatch(/and coalesce\(\(q\.e->>'points'\)::numeric, 0\) > 0/);
     expect(text).toMatch(/n\.given_points is not null/);
     expect(text).toMatch(/x\.for_everyone is not null/);
     expect(text).toMatch(/and x\.v->>'result' = 'wrong'\)/);
