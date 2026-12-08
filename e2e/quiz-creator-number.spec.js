@@ -164,7 +164,8 @@ test.describe('the Quiz Creator’s Number With a Unit', () => {
     await expect(grew.locator('.sp-quiz-unit')).toHaveText('cm');
     await expect(grew.locator('input')).toHaveAttribute('inputmode', 'text');
     await grew.locator('input').fill('2,7');
-    await expect(screen.locator('#sp-quiz-count')).toContainText('1 of 3');
+    // Both answered: 2 1/4 cm with the unit typed, and 2,7.
+    await expect(screen.locator('#sp-quiz-count')).toContainText('2 of 3');
     expect(posts).toEqual([]);
     expect(errors).toEqual([]);
   });
