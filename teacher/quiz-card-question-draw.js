@@ -23,8 +23,10 @@ window.QuizCardQuestionDraw = (function () {
       : G.QuizResults.parts.mark(_result(r, max));
   }
 
-  /** The points box with its − and +: typed, or by half a point. `attrs` says which row it is. @param {string} attrs @param {any} e @param {number} max @param {string} label */
-  const _pts = (attrs, e, max, label) => ptsBox({ ns: 'qq', step: 'pts', typed: 'typed', attrs: attrs }, e, max, label);
+  /** The points box with its − and +: typed, or by half a point. `attrs` says which row it is, n the question's number.
+   * @param {string} attrs @param {any} e @param {number} max @param {string} label @param {number} n */
+  const _pts = (attrs, e, max, label, n) =>
+    ptsBox({ ns: 'qq', step: 'pts', typed: 'typed', attrs: attrs, n: n }, e, max, label + ' on Question ' + n);
 
   /** @param {string} qid @param {string} row */
   const _attrs = (qid, row) => ' data-q="' + esc(qid) + '" data-row="' + esc(row) + '"';
@@ -116,7 +118,7 @@ window.QuizCardQuestionDraw = (function () {
     const control =
       r.other || r.fixed
         ? '<span class="qq-fixed">' + esc(fixed) + '</span>'
-        : _pts(_attrs(q.id, r.id), r.e, max, 'Points for this answer');
+        : _pts(_attrs(q.id, r.id), r.e, max, 'Points for This Answer', z.at + 1);
     const back = _back(q, r);
     return (
       '<li class="qq-group' +
@@ -162,7 +164,7 @@ window.QuizCardQuestionDraw = (function () {
       '">' +
       esc(x.s.name) +
       '</button>' +
-      _pts(_attrs(q.id, r.id), r.e, max, 'Points for ' + x.s.name) +
+      _pts(_attrs(q.id, r.id), r.e, max, 'Points for ' + x.s.name, z.at + 1) +
       '<div class="quiz-yours">' +
       esc(r.text) +
       (r.accept ? ' ' + G.QuizCardQuestionOpen.accept(q, r) : '') +
@@ -170,7 +172,13 @@ window.QuizCardQuestionDraw = (function () {
       (open ? G.QuizCardQuestionOpen.noteOne(z, x) : '') +
       _btn(
         'quiz-grade-link',
-        'data-qq="comment" data-row="' + esc(r.id) + '" aria-expanded="' + open + '"',
+        'data-qq="comment" data-row="' +
+          esc(r.id) +
+          '" aria-expanded="' +
+          open +
+          '" aria-label="' +
+          esc((open ? 'Remove Comment' : 'Add a Comment') + ' for ' + x.s.name + ' on Question ' + (z.at + 1)) +
+          '"',
         open ? 'remove' : 'comment',
         open ? 'Remove Comment' : 'Add a Comment',
       ) +
@@ -203,7 +211,7 @@ window.QuizCardQuestionDraw = (function () {
     const q = z.q;
     if (q.for_everyone)
       return (
-        '<div class="qq-acts qq-state" role="status"><span class="qq-chg">' +
+        '<div class="qq-acts qq-state"><span class="qq-chg">' +
         (q.for_everyone === 'full_points' ? 'Full Points for Everyone' : 'Dropped for Everyone') +
         '</span>' +
         _btn('quiz-grade-btn is-quiet', 'data-qq="restore"', 'back', 'Put It Back') +

@@ -62,6 +62,8 @@ window.loadSeedIfNeeded = function () {
    seedDemoDrafts leaves a student the teacher has already graded alone. */
 function _applyDemoStudentPageAndDrafts() {
   if (applyDemoStudentPage() && typeof seedDemoAfterStudentPage === 'function') seedDemoAfterStudentPage();
+  // The sample quizzes confirmed and returned, once the student page is on, on whichever load first has them.
+  if (typeof seedDemoQuizReturned === 'function') seedDemoQuizReturned();
 }
 
 /* Demo Mode always starts with the student features showing, however it is
@@ -134,9 +136,10 @@ window.resetDemoData = async function () {
   } catch (e) {
     /* storage blocked */
   }
-  // The sample class gets the student features back.
+  // The sample class gets the student features back, and its sample quizzes confirmed and returned again.
   try {
     localStorage.removeItem(DEMO_STUDENT_KEY);
+    localStorage.removeItem('gb-demo-quiz-returned');
   } catch (e) {
     /* storage blocked */
   }
