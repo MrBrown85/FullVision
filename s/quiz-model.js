@@ -528,7 +528,8 @@ var StudentQuizModel = (function () {
         });
       }
     }
-    return { shows: shows, total: total, questions: questions, wait: res.wait === true }; // wait: Writes Later
+    const out = { shows: shows, total: total, questions: questions, wait: res.wait === true }; // wait: Writes Later
+    return window.StudentQuizFix ? window.StudentQuizFix.from(res, out) : out; // Corrections (s/quiz-fix.js)
   }
 
   /** A quiz total's number as words ("7", "7.5"): as constants.js's formatPoints writes it. @param {number} n */

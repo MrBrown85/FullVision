@@ -65,7 +65,8 @@ window.QuizCardGradeAnswers = (function () {
       fig:
         r.result === 'waiting'
           ? '<span class="quiz-grade-chip">To Assess</span>'
-          : (q.for_everyone === 'full_points' ? '<span class="quiz-tag">Full Points for Everyone</span>' : '') +
+          : G.QuizCardFix.chip(v.m, x) +
+            (q.for_everyone === 'full_points' ? '<span class="quiz-tag">Full Points for Everyone</span>' : '') +
             '<span class="quiz-grade-qfig">' +
             esc(outOf(r.earned, Number(q.points) || 0)) +
             '</span>',
@@ -79,7 +80,8 @@ window.QuizCardGradeAnswers = (function () {
       return '<div class="quiz-tag-line"><span class="quiz-tag">Left Blank</span></div>';
     const P = G.QuizResults.parts;
     // With Full Points for everyone the answer is right whatever it was, so the key's answer shows when it was not that.
-    const wrong = (x.plain || r.result) !== 'right';
+    // A right fix (Corrections) is the key's answer, so it is not shown again.
+    const wrong = (x.plain || r.result) !== 'right' && x.fixed !== 'back';
     const right =
       v.kind !== 'mark' && q.kind !== 'text' && wrong && r.result !== 'out'
         ? '<span class="quiz-right"><span class="quiz-grade-rlabel">Right Answer</span> ' +
@@ -154,6 +156,7 @@ window.QuizCardGradeAnswers = (function () {
       m.fig +
       '</span></div>' +
       _said(v, x) +
+      G.QuizCardFix.lines(x) +
       (v.kind !== 'mark' && _byHand(x) && a && x.r.result !== 'out' && !(x.review && x.review.reason === 'changed')
         ? _points(v, x)
         : '') +

@@ -37,7 +37,19 @@
 //           while a classmate still has to write it (Writes Later), a quiz
 //           that shows which were right comes back with wait: true and each
 //           question with the student's own answer only: no result, note,
-//           answer, why or accepted.
+//           answer, why or accepted. Since 2026120802 (Corrections), a quiz
+//           with Corrections on that shows which were right also carries
+//           corrections { back, sent, closed } (closed: the teacher ended
+//           fixing, Show Answers to Everyone) and, on each question, can_fix and fix
+//           ({ answer, why } once sent, else null); while a question can be
+//           fixed and the fixes are not sent, no question carries answer, why
+//           or accepted.
+//   {route: 'quiz-fix', session, enrollment_id, assessment_id, fixes}
+//        -> student_submit.quiz_fix (2026120802): Send Fixes, once. fixes is
+//           [{ question_id, answer, why? }], 1 to 100, each a question the
+//           returned view offers to fix. { ok, sent_at }; the same call again
+//           answers the first sent_at. Refusals: not_fixable, bad_fixes,
+//           bad_answer (with question_id), too_many.
 //
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
@@ -56,7 +68,9 @@
 // shape under a question shown. quiz-result adds your_answer, result and
 // note only when the quiz shows which were right, and answer, why and
 // accepted only when it shows the answers too; with shows grade it passes
-// on no question.
+// on no question. With Corrections on and fixes still to send it passes on
+// no answer, why or accepted whatever the database sent (a second look at
+// call 7: the right answers only after the fixes).
 //
 // Kept free of Deno and database imports, as handler.ts is.
 import {
@@ -84,6 +98,7 @@ export const QUIZ_ROUTES: Record<string, true> = {
   'quiz-send': true,
   'quiz-list': true,
   'quiz-result': true,
+  'quiz-fix': true,
 };
 
 /** The most quizzes one quiz-list answer holds: more is a server error (a class has far fewer pieces). */
@@ -112,6 +127,7 @@ export const SQL = {
   quizSend: 'select student_submit.quiz_send($1::text, $2::uuid, $3::uuid, $4::text) as r',
   quizList: 'select student_submit.quiz_list($1::text, $2::uuid, $3::text) as r',
   quizResult: 'select student_submit.quiz_result($1::text, $2::uuid, $3::uuid, $4::text) as r',
+  quizFix: 'select student_submit.quiz_fix($1::text, $2::uuid, $3::uuid, $4::text::jsonb, $5::text) as r',
 };
 
 /* The keys passed on, level by level: exactly the contract's
@@ -140,6 +156,13 @@ export const SENT = {
   // 2026120801: the answers wait for a classmate who writes later: wait, and each question with your_answer alone.
   wait: ['wait'],
   held: ['your_answer'],
+  // 2026120802 (Corrections): the quiz's corrections, whether each answer may be fixed and its fix once sent, and
+  // Send Fixes' answer.
+  corrections: ['corrections'],
+  fixState: ['back', 'sent', 'closed'],
+  canFix: ['can_fix', 'fix'],
+  fixed: ['answer', 'why'],
+  fixSent: ['ok', 'sent_at'],
 };
 
 /** What When Returned Students See may be, and what a question's result may be (confirm_quiz's five: out, a
@@ -150,6 +173,11 @@ export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out'];
 export const MAX_ACCEPTED = 50;
 /** A teacher's note is 1 to 1000 characters (quiz_review.note). */
 export const MAX_NOTE = 1000;
+/** Corrections' Points Back (quiz.corrections, 2026120802). */
+export const BACKS = ['none', 'half', 'all'];
+/** Send Fixes takes 1 to 100 fixes; What Went Wrong is at most 500 characters (quiz_fix.why). */
+export const MAX_FIXES = 100;
+export const MAX_WHY = 500;
 
 // Refusals each route passes on by name; any other is not_found. bad_answer carries its question_id.
 export const ERRORS = {
@@ -158,6 +186,7 @@ export const ERRORS = {
   'quiz-send': [...SESSION_ERRORS, 'quiz_closed', 'sent', 'too_many'],
   'quiz-list': SESSION_ERRORS,
   'quiz-result': SESSION_ERRORS,
+  'quiz-fix': [...SESSION_ERRORS, 'not_fixable', 'bad_fixes', 'bad_answer', 'too_many'],
 } as const;
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
@@ -254,6 +283,11 @@ function acceptedAnswers(v: unknown, kind: unknown): unknown[] | null {
   return out.length ? out : null;
 }
 
+/* What Went Wrong: text of at most MAX_WHY characters, or null. */
+function whyText(v: unknown): string | null {
+  return typeof v === 'string' && v.length > 0 && [...v].length <= MAX_WHY ? v : null;
+}
+
 /* A teacher's note: text of at most MAX_NOTE characters, or null. */
 function noteText(v: unknown): string | null {
   return typeof v === 'string' && v.length > 0 && [...v].length <= MAX_NOTE ? v : null;
@@ -279,6 +313,18 @@ export function resultReply(r: Json): Json {
     });
     return out;
   }
+  // Corrections (2026120802): with fixes still to send, no right answer goes, whatever was sent.
+  const fixing = isObject(r.corrections);
+  const sent = fixing && (r.corrections as Json).sent === true;
+  if (fixing) {
+    const c = r.corrections as Json;
+    out.corrections = {
+      back: typeof c.back === 'string' && BACKS.includes(c.back) ? c.back : null,
+      sent,
+      closed: bool(c.closed),
+    };
+  }
+  const held = fixing && !sent && all.some(q => isObject(q) && q.can_fix === true);
   out.questions = all.map(q => {
     const x = isObject(q) ? q : {};
     const mine = x.your_answer === null ? null : sentAnswer(x.your_answer);
@@ -286,9 +332,15 @@ export function resultReply(r: Json): Json {
       ...question(q),
       your_answer: mine === undefined ? null : mine,
       result: typeof x.result === 'string' && RESULTS.includes(x.result) ? x.result : null,
-      note: noteText(x.note),
     };
-    if (shows === 'answers') {
+    if (fixing) {
+      const f = isObject(x.fix) ? x.fix : null;
+      const fixAnswer = f && f.answer !== null ? sentAnswer(f.answer) : undefined;
+      one.can_fix = !sent && bool(x.can_fix);
+      one.fix = f && fixAnswer !== undefined ? { answer: fixAnswer, why: whyText(f.why) } : null;
+    }
+    one.note = noteText(x.note);
+    if (shows === 'answers' && !held) {
       one.answer = keyAnswer(x.answer, one.kind);
       one.why = text(x.why);
       one.accepted = acceptedAnswers(x.accepted, one.kind);
@@ -415,6 +467,26 @@ export function makeQuizRoutes(opts: { db: { call: (sql: string, params: Param[]
     });
   }
 
+  /* Send Fixes: each fix's shape checked here, the rest by the database (which reads the returned view itself). */
+  async function fix(body: Json, hash: string): Promise<SendAnswer> {
+    const p = ids(body);
+    const raw = body.fixes;
+    if (!p || !Array.isArray(raw) || raw.length < 1 || raw.length > MAX_FIXES) return bad();
+    const fixes: Json[] = [];
+    for (const f of raw) {
+      if (!isObject(f)) return bad();
+      const q = uuid(f.question_id);
+      const a = Object.hasOwn(f, 'answer') ? rawAnswer(f.answer) : undefined;
+      const why = f.why === undefined || f.why === null ? null : typeof f.why === 'string' ? f.why : undefined;
+      if (!q || a === undefined || a === null || why === undefined) return bad();
+      if (why !== null && (why.includes('\u0000') || LONE.test(why) || [...why].length > MAX_TEXT_SENT)) return bad();
+      fixes.push(why === null ? { question_id: q, answer: a } : { question_id: q, answer: a, why });
+    }
+    const r = await opts.db.call(SQL.quizFix, [...p, JSON.stringify(fixes), hash]);
+    if (!good(r)) return ok(refused(r, ERRORS['quiz-fix']));
+    return ok({ ok: true, ...pick(r, ['sent_at']) });
+  }
+
   async function result(body: Json, hash: string): Promise<SendAnswer> {
     const p = ids(body);
     if (!p) return bad();
@@ -428,6 +500,7 @@ export function makeQuizRoutes(opts: { db: { call: (sql: string, params: Param[]
     if (route === 'quiz-list') return listed(body, hash);
     if (route === 'quiz-save') return save(body, hash);
     if (route === 'quiz-send') return send(body, hash);
+    if (route === 'quiz-fix') return fix(body, hash);
     return bad();
   };
 }

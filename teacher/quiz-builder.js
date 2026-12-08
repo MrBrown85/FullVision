@@ -1331,6 +1331,7 @@ var QuizBuilder = (function () {
       add_total: !!s.add_total,
       after_due: s.after_due || 'keep',
       accept_until: s.after_due === 'until' ? s.accept_until || null : null,
+      corrections: ['none', 'half', 'all'].indexOf(s.corrections) >= 0 ? s.corrections : null,
       questions: S.qs.map(function (/** @type {any} */ q) {
         return _questionOut(q, tags);
       }),

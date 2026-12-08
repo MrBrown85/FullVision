@@ -61,6 +61,8 @@ window.QuizCardGrade = (function () {
         noteOpen: !!st.open[key] || !!(review && review.note),
         edit: !!st.edit[key],
         onlyMe: !!st.only[key],
+        fix: G.QuizCardFix.byQuestion(raw)[q.id] || null, // Corrections: the fix sent, and calc.js's word on it
+        fixed: (t.fixed || {})[q.id] || '',
       };
     });
   }

@@ -5620,4 +5620,59 @@ function seedDemoQuizReturned() {
       getStudents('sci8').map(s => s.id),
     );
   });
+  _seedDemoQuizFixes();
+}
+
+/* Corrections (quiz slice H3): once Light and Growth Review is returned, it has Corrections on with Half points back
+   (call 6), and three students have sent fixes: Cece fixed Question 7 right (Half Back) and Question 9 to another
+   wrong choice (Fix Not Right); Marcus fixed Questions 1 and 7 right and said what went wrong; Sam fixed Question 6 to
+   another wrong choice, which moves nothing. The teacher has already updated and returned the quiz with them, as
+   Update and Return does, so the card says "3 Sent Fixes" with each fix on its answer, and To Grade is unchanged.
+   Behind the quizBlocks switch, as Corrections is. */
+const DEMO_QUIZ_FIXES = {
+  Cece: [
+    [7, true, ''],
+    [9, false, 'I mixed up the two trays.'],
+  ],
+  Marcus: [
+    [1, true, 'I picked the pie chart because it looked nicer. A line graph shows change over the weeks.'],
+    [7, true, 'I only looked at the tray with the most light.'],
+  ],
+  Sam: [[6, false, 'I guessed.']],
+};
+function _seedDemoQuizFixes() {
+  if (!BuildFlags.on('quizBlocks')) return;
+  const aid = 'sci8-quiz-light-review';
+  const store = _quizDemoLoad('sci8');
+  const quiz = store.quizzes[aid];
+  const all = _safeParseLS('gb-quiz-tries-sci8', null) || {};
+  if (!quiz || !quiz.quiz || !all[aid]) return;
+  quiz.quiz.corrections = 'half';
+  _safeLSSet(_quizDemoKey('sci8'), JSON.stringify(store));
+  const qs = _quizDemoReply('sci8', aid).questions;
+  const students = getStudents('sci8') || [];
+  const at = new Date().toISOString();
+  Object.keys(DEMO_QUIZ_FIXES).forEach(name => {
+    const st = students.find(s => s && s.firstName === name);
+    const mine = st && all[aid][st.id];
+    if (!mine || !mine.tries || !mine.tries[0]) return;
+    mine.tries[0].fixes = DEMO_QUIZ_FIXES[name].map(([n, right, why]) => {
+      const q = qs[n - 1];
+      const said = (mine.tries[0].answers.find(a => a.question_id === q.id) || {}).answer || [];
+      const wrong = q.choices.map(c => c.id).filter(id => q.key.answer.indexOf(id) < 0 && said.indexOf(id) < 0);
+      return { question_id: q.id, answer: right ? q.key.answer.slice() : [wrong[0]], why: why || null, sent_at: at };
+    });
+  });
+  _safeLSSet('gb-quiz-tries-sci8', JSON.stringify(all));
+  // The teacher has already taken the fixes in (Update and Return), so To Grade is the few G8 settled on.
+  Grader.confirmQuiz(
+    'sci8',
+    aid,
+    GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+  );
+  Grader.returnGrades(
+    'sci8',
+    aid,
+    students.map(s => s.id),
+  );
 }

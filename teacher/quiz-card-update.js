@@ -88,13 +88,18 @@ window.QuizCardUpdate = (function () {
   }
 
   /** Who an Update and Return would return: the drafts waiting, and the returned students whose grade the update
-   * makes a draft. @param {any} m @param {any} sp */
+   * makes a draft: a level or score it moves, or the marks it writes (the quiz is in the grade's copy, so a fix's
+   * half point back on a level that stays is a change to return too; Corrections, H3). @param {any} m @param {any} sp */
   function _returning(m, sp) {
     if (!_holds(m.cid)) return [];
     const out = _drafts(m).slice();
-    sp.update.cells.forEach((/** @type {any} */ c) => {
-      if (out.indexOf(c.sid) < 0) out.push(c.sid);
-    });
+    const returned = (/** @type {string} */ sid) => G.GradeState.stateOf(m.cid, sid, m.aid) === G.GradeState.RETURNED;
+    sp.update.cells
+      .map((/** @type {any} */ c) => c.sid)
+      .concat(sp.update.marks.map((/** @type {any} */ mk) => mk.sid).filter(returned))
+      .forEach((/** @type {string} */ sid) => {
+        if (out.indexOf(sid) < 0) out.push(sid);
+      });
     return out;
   }
 
@@ -148,11 +153,12 @@ window.QuizCardUpdate = (function () {
   /** The list's "N Changed Students" line with Show All, while the filter is on. @param {any} v */
   function only(v) {
     const f = _f(v.m.aid);
-    const n = v.split.changed.length;
+    const list = G.QuizCardFix.listed(v.m, v.split.changed); // the changed grades and who sent fixes
+    const n = list.length;
     if (!f.only || !n) return '';
     return (
       '<li class="quiz-grade-only"><span>' +
-      esc(plural(n, 'Changed Student', 'Changed Students')) +
+      esc(G.QuizCardFix.onlyWords(v.m, list)) + // N Changed Students, or N Students Sent Fixes
       '</span><button type="button" class="quiz-grade-link" data-qu="all">' +
       G.QuizCardGradeDraw.kit.icons.list +
       'Show All</button></li>'
@@ -162,7 +168,7 @@ window.QuizCardUpdate = (function () {
   /** The students the list shows: the card's (QuizCardKit.listed), or the changed ones among them. @param {any} v */
   function shown(v) {
     const f = _f(v.m.aid);
-    const ch = v.split.changed;
+    const ch = G.QuizCardFix.listed(v.m, v.split.changed);
     return f.only && ch.length ? v.list.filter((/** @type {any} */ s) => ch.indexOf(s.sid) >= 0) : v.list;
   }
 
@@ -354,7 +360,7 @@ window.QuizCardUpdate = (function () {
     const aid = el.dataset.aid || '';
     const v = G.QuizCardGrade.read(el.dataset.cid || '', aid);
     if (!v) return;
-    const first = v.split.changed[0];
+    const first = G.QuizCardFix.listed(v.m, v.split.changed)[0];
     const st = G.QuizCardGrade.state(aid);
     st.view = 'student';
     if (first) st.sid = first;

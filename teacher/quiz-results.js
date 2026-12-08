@@ -115,6 +115,7 @@ var QuizResults = (function () {
       scoring: points ? (isCompletionScored(a) ? 'complete' : 'points') : 'competencies',
       tagIds: tagIds,
       maxPoints: pieceTotal(a),
+      back: quiz.quiz.corrections || null, // Corrections' Points Back (calc.js _quizFixed)
     };
     var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
     var rows = {};
@@ -337,6 +338,7 @@ var QuizResults = (function () {
         scoring: m.points ? 'points' : 'competencies',
         tagIds: m.tags.map((/** @type {any} */ x) => x.id),
         maxPoints: pieceTotal(m.a),
+        back: m.quiz.corrections || null,
       },
       typeof getGradingScale === 'function' ? getGradingScale(m.cid) : undefined,
     );
