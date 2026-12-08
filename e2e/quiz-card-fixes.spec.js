@@ -18,6 +18,8 @@ async function demo(page) {
   await page.evaluate(() => {
     localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true);
+    // Grades the sample quizzes from the start: Demo Mode's one-time confirm and return of two of them is done.
+    localStorage.setItem('gb-demo-quiz-returned', '1');
     saveReturnSettings('sci8', { return_grades: 'on_return' });
   });
   await page.goto('/assignments?course=sci8');
