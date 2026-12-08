@@ -657,12 +657,12 @@ function _quizWhenTagsReady(payload) {
 
 /**
  * The quiz of one assessment as the last read answered it, or null when it
- * has not been read on this page. Demo Mode answers from its store at once.
+ * has not been read on this page. Demo Mode answers from its store at once (QuizPiece.keepDropped keeps up).
  * @param {string} cid @param {string} aid @returns {QuizReply | null}
  */
 function getQuiz(cid, aid) {
   if (!cid || !aid) return null;
-  if (_quizOnDevice(cid)) return _quizDemoReply(cid, aid);
+  if (_quizOnDevice(cid)) return QuizPiece.keepDropped(cid, aid, _quizDemoReply(cid, aid));
   var held = _quizHeld[aid];
   return held ? JSON.parse(JSON.stringify(held)) : null;
 }
@@ -675,7 +675,7 @@ function getQuiz(cid, aid) {
  */
 function loadQuiz(cid, aid) {
   if (!cid || !aid) return Promise.resolve(null);
-  if (_quizOnDevice(cid)) return Promise.resolve(_quizDemoReply(cid, aid));
+  if (_quizOnDevice(cid)) return Promise.resolve(getQuiz(cid, aid));
   if (!quizzesOffered(cid)) return Promise.resolve(null);
   var id = _resolveKnownId('assessment', aid);
   if (!_isUuid(id)) return Promise.resolve({ quiz: null, questions: [], archived: [] });
@@ -695,7 +695,7 @@ function loadQuiz(cid, aid) {
         questions: data.questions,
         archived: Array.isArray(data.archived) ? data.archived : [],
       });
-      _quizHeld[aid] = reply;
+      _quizHeld[aid] = QuizPiece.keepDropped(cid, aid, reply);
       if (id !== aid) _quizHeld[id] = reply;
       return JSON.parse(JSON.stringify(reply));
     })

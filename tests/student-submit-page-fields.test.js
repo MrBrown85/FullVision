@@ -346,6 +346,17 @@ describe('student-submit: a wrong type from the database is never passed on', ()
     await check((p, v) => (p.assessments[0].category_percent = v), null, ['60', '', true, { value: 60 }, [60]]);
   });
 
+  it('quiz_dropped_points (2026120507): a number or null, and absent where the database sent none', () => {
+    const sent = clone(NEW_PAGE);
+    expect('quiz_dropped_points' in cardReply(CARD_ROUTES.page, sent).assessments[0]).toBe(false);
+    sent.assessments[0].quiz_dropped_points = 1.5;
+    expect(cardReply(CARD_ROUTES.page, sent).assessments[0].quiz_dropped_points).toBe(1.5);
+    for (const value of [...NOT_NUMBER, '1', true, [1], null]) {
+      sent.assessments[0].quiz_dropped_points = value;
+      expect(cardReply(CARD_ROUTES.page, sent).assessments[0].quiz_dropped_points, String(value)).toBeNull();
+    }
+  });
+
   it('to_do: a whole number, 0 or more, else 0, on page and on verify', async () => {
     for (const value of NOT_COUNT) {
       const sent = clone(NEW_PAGE);

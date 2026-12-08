@@ -316,6 +316,7 @@ load('teacher/calc-scale.js');
 load('shared/grade-state.js');
 load('shared/grader.js');
 load('shared/grader-quiz.js');
+load('shared/quiz-piece.js');
 load('shared/rubric-draft.js');
 load('shared/rubric-checks.js');
 load('shared/rubric-comments.js');

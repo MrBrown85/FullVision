@@ -743,6 +743,30 @@ describe('with the switch on and When I Return Them', () => {
       expect(text(sheet().querySelector('.m-confirm-ok'))).toBe('Return 1 Graded');
     });
 
+    it('a quiz’s student with an answer still to assess is left out and named, from the class bundle', () => {
+      const realOn = BuildFlags.on;
+      BuildFlags.on = name => name === 'quizzes' || name === 'quizCard' || realOn(name);
+      try {
+        held();
+        // get_class_bundle's quiz_assessing (2026120507, QuizPiece.fromBundle): the phone reads no quiz itself.
+        getAssessments(CID).find(a => a.id === QUIZ).quizAssessing = [AVA];
+        Grader.setPoints(CID, AVA, QUIZ, 9);
+        Grader.setPoints(CID, BEN, QUIZ, 8);
+        openToReturn();
+        expect(text(row(QUIZ).querySelector('.m-to-return-names'))).toBe('Ben');
+        tap(returnN(QUIZ));
+        expect(text(sheet().querySelector('#m-confirm-text'))).toBe(
+          '1 draft: Ben can’t see it yet. Not returned: Ava, with an answer still to assess.',
+        );
+        tap(sheet().querySelector('.m-confirm-ok'));
+        sheetClosed();
+        expect(returned).toHaveBeenCalledWith(CID, QUIZ, [BEN]);
+        expect(isDraft(AVA, QUIZ)).toBe(true);
+      } finally {
+        BuildFlags.on = realOn;
+      }
+    });
+
     it('Return N Graded returns every draft on the assessment in one action, and the list follows', () => {
       held();
       grade(BEN, ESSAY, QUESTION, 3);

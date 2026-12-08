@@ -145,7 +145,7 @@ function _bundleToCache(cid, bundle) {
   _v2GradebookToCache(cid, Object.assign({}, gb, { cells: _bundleCells(gb) }));
   // Before observations and term ratings, which name withdrawn students too.
   _applyBundleWithdrawn(cid, bundle.withdrawn_students);
-  // The fields get_assessment_detail used to add (due date, collaboration).
+  // The fields get_assessment_detail used to add (due date, collaboration), and a quiz piece's (QuizPiece.fromBundle).
   var rawById = {};
   (gb.assessments || []).forEach(function (a) {
     if (a && a.id) rawById[a.id] = a;
@@ -157,7 +157,7 @@ function _bundleToCache(cid, bundle) {
       var raw = rawById[assessment.id];
       if (!raw) return assessment;
       var tagIds = raw.tag_ids || [];
-      return _assessmentFromDetail(assessment, {
+      return _assessmentFromDetail(Object.assign({}, assessment, QuizPiece.fromBundle(gb, raw)), {
         assessment: raw,
         linked_tags: tagIds.map(function (id) {
           return { id: id };

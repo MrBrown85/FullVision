@@ -40,9 +40,17 @@ describe('the migration', () => {
     '                       -- G5 (2026120206): on pair or group work, the rows marked for this student alone\n' +
     '                       || _row_owner(a.id, p_enrollment_id)\n';
 
+  // 2026120507 (quiz_bundle_dropped) adds the piece's dropped points to page after this file; the baseline has both.
+  const A2 =
+    "\n                           -- 2026120507: a quiz piece's points dropped for everyone, as get_class_bundle sends them.\n" +
+    "                           'quiz_dropped_points', (select sum(q.points) from public.quiz_question q\n" +
+    '                                                    where q.assessment_id = a.id and q.archived_at is null\n' +
+    "                                                      and q.for_everyone = 'dropped'),";
+
   it('replaces student_submit.page with the baseline’s definition, which is the live one plus one line', () => {
     const page = fn(MIG, 'student_submit.page');
-    expect(page).toBe(fn(BASE, 'student_submit.page'));
+    expect(fn(BASE, 'student_submit.page').split(A2)).toHaveLength(2);
+    expect(page).toBe(fn(BASE, 'student_submit.page').replace(A2, ''));
     expect(page.split(ADDED)).toHaveLength(2);
     // The undo's page is exactly the live page before the file: the new one without that line.
     expect(fn(UNDO, 'student_submit.page')).toBe(page.replace(ADDED, ''));
@@ -63,8 +71,9 @@ describe('the migration', () => {
     expect(MIG).toContain('revoke all on function student_submit._row_owner(uuid, uuid) from public;');
     expect(MIG).not.toMatch(/grant /i);
     expect(MIG).toContain("_page not in ('0caa34be2c4c9f26f36a6776664d1bfa', 'b7a634670f440fb67b6470a2c94f8154')");
-    expect(read('migrations/baseline/function-md5.txt')).toContain(
-      'student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) b7a634670f440fb67b6470a2c94f8154',
+    // As this file leaves page; the baseline has 2026120507's after it, which is guarded by this md5.
+    expect(read('migrations/2026120507_quiz_bundle_dropped.sql')).toContain(
+      "('student_submit.page(text,uuid,text)', 'b7a634670f440fb67b6470a2c94f8154', '446c4bba14ce21ba775f453fa6b4ed34')",
     );
     expect(read('migrations/baseline/60-grants.sql')).toContain(
       'revoke all on routine student_submit._row_owner(p_assessment_id uuid, p_enrollment_id uuid) from public;',

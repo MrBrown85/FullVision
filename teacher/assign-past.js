@@ -228,7 +228,7 @@
   }
   function _pastModeLabel(a) {
     var m = a.scoreMode || 'proficiency';
-    if (m === 'points') return (a.maxPoints || 100) + ' Points';
+    if (m === 'points') return (pieceTotal(a) || 100) + ' Points';
     if (m === 'complete') return 'Complete/Incomplete';
     if (m === 'dibels') return 'DIBELS';
     return a.rubricId ? 'Rubric' : 'Competencies';

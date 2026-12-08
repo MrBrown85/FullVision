@@ -5476,7 +5476,7 @@ function _demoQuizOverride(sample, tags, today) {
       created: new Date('2025-10-01').toISOString(),
     };
     if (scoring) piece.scoreMode = scoring;
-    // The quiz's total; a dropped question comes off each student's own total (calc.js).
+    // The quiz's total; a dropped question comes off it for everyone (calc.js pieceTotal, from keepDropped below).
     if (scoring === 'points') piece.maxPoints = rows.reduce((n, r) => n + r[2], 0);
     pieces.push(piece);
     saveAssessments('sci8', pieces);
@@ -5499,6 +5499,7 @@ function _demoQuizOverride(sample, tags, today) {
       extras[q.id] = { for_everyone: everyone[i + 1] || null, accepted: accepted[i + 1] || null };
   });
   _safeLSSet('gb-quiz-extras-sci8', JSON.stringify(extras));
+  QuizPiece.keepDropped('sci8', aid, _quizDemoReply('sci8', aid));
   const students = getStudents('sci8') || [];
   const list = earned || DEMO_QUIZ_EARNED.map(r => [r[0], r[1].map(e => (e === null && scoring ? 1 : e)), r[2]]);
   const tries = {};
@@ -5859,9 +5860,10 @@ function seedDemoQuizOverrides() {
   return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
 }
 
-/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. */
+/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. The phone loads no quiz modules
+   (shared/data-quizzes.js): its Demo Mode has no sample quizzes. */
 function _seedDemoQuizSamples(samples) {
-  if (!COURSES.sci8) return false;
+  if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
   getAllTags('sci8').forEach(function (t) {
     if (t && (t.code === 'PA3' || t.code === 'PA4' || t.code === 'PA5')) tags[t.code] = t.id;
