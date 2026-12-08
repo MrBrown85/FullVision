@@ -47,10 +47,14 @@ checks(check_name, value) as (
     union all
     select 'already there: ' || p.proname, p.oid::regprocedure::text
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace
-     where n.nspname = 'fv_private' and p.proname in ('quiz_unit_hidden', 'quiz_spelled', 'quiz_short_waits', 'quiz_key_touch')
+     where n.nspname = 'fv_private' and p.proname in ('quiz_unit_hidden', 'quiz_spelled', 'quiz_short_waits', 'quiz_on_paper',
+                                                      'quiz_number_unit', 'quiz_number_read', 'quiz_number_waits', 'quiz_key_touch')
     union all
     select 'a trigger on quiz_key', t.tgname::text
       from pg_trigger t where t.tgrelid = to_regclass('public.quiz_key') and not t.tgisinternal
+    union all
+    select 'already there: the trigger on a question''s body', t.tgname::text
+      from pg_trigger t where t.tgname = 'course_sync_cursor_quiz_question_body_gradebook'
     union all
     -- What the file meets. Unit Required: questions whose students would no longer see the unit.
     select 'count: Number With a Unit questions with Unit Required',

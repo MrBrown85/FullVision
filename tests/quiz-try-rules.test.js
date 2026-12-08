@@ -173,24 +173,40 @@ describe('an item added during a try takes a fair place', () => {
     expect(R.itemOrder(['s1', 's2', 's3'], ['gone', 's3', 's3', 's2', 's1'], 'x')).toEqual(['s3', 's2', 's1']);
   });
 
-  it('an ordering question the try names none of never shows in the right order: moved on by one (2026120805)', () => {
+  it('an ordering question the try names none of never shows in the right order: mixed again by the next seed (2026120805)', () => {
     const c = ids => ids.map(id => ({ id, text: id }));
     for (const n of [2, 3, 5]) {
       const ids = Array.from({ length: n }, (_, i) => 'o' + i);
       const q = { id: 'q', kind: 'order', choices: c(ids) };
-      let rotated = 0;
+      let again = 0;
       for (let k = 0; k < 400; k++) {
         const seed = 'seed-' + n + '-' + k;
         const got = globalThis.quizTryChoices(q, { seed }).map(x => x.id);
         expect(got.join(), seed).not.toBe(ids.join());
         expect([...got].sort()).toEqual(ids);
-        const mixed = R.itemOrder(ids, [], seed);
-        if (mixed.join() === ids.join()) {
-          rotated++;
-          expect(got).toEqual(ids.slice(1).concat(ids[0]));
-        } else expect(got).toEqual(mixed);
+        let want = R.itemOrder(ids, [], seed);
+        if (want.join() === ids.join()) {
+          again++;
+          for (let m = 1; m <= 11 && want.join() === ids.join(); m++) want = R.itemOrder(ids, [], seed + '#' + m);
+        }
+        expect(got, seed).toEqual(want);
       }
-      expect(rotated, n + ' items').toBeGreaterThan(0);
+      if (n < 5) expect(again, n + ' items').toBeGreaterThan(0);
+    }
+    // Three items: each of the five other orders about as often (a move by one made one of them twice as likely).
+    const ids = ['o0', 'o1', 'o2'];
+    /** @type {Record<string, number>} */
+    const seen = {};
+    for (let k = 0; k < 6000; k++) {
+      const got = globalThis
+        .quizTryChoices({ id: 'q', kind: 'order', choices: c(ids) }, { seed: 'd' + k })
+        .map(x => x.id);
+      seen[got.join()] = (seen[got.join()] || 0) + 1;
+    }
+    expect(Object.keys(seen).sort()).toEqual(['o0,o2,o1', 'o1,o0,o2', 'o1,o2,o0', 'o2,o0,o1', 'o2,o1,o0']);
+    for (const v of Object.values(seen)) {
+      expect(v).toBeGreaterThan(1050);
+      expect(v).toBeLessThan(1350);
     }
     // Two items always start the wrong way round.
     expect(

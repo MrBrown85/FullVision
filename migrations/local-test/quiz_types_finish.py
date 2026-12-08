@@ -26,7 +26,11 @@ signed in on their cards); the question shapes are quiz_types.py's. parity runs 
             comes first about 1 time in 5 (each of the five blocks alike), its questions always together and in their
             order; without Shuffle Questions the order is the one before the file; the stored order of a try started
             before the file is untouched.
-  short     quiz_assessing with a Short Answer: a sent answer the key does not take waits (named); one its Spelling
+  ordering  (also) 3 items over 3,000 new tries: each of the five other orders about 1 time in 5 (drawn again, not
+            moved by one, which made one order twice as likely); added whole, mixed again by the seed and #1 to #11.
+  perf      get_class_bundle with six quizzes of 40 Short Answers and Numbers With a Unit sent by 30 students: before
+            the file, with it and no draft, with every grade a draft, and with every grade a draft and nothing waiting.
+  short     (only a student whose grade waits as a draft is read; Text answers as before) quiz_assessing with a Short Answer: a sent answer the key does not take waits (named); one its Spelling
             takes, one counted as right, one given points, an override, the question dropped or given full points,
             Other Answers Wrong, Not Submitted, Excused, a try not sent, and a Complete/Incomplete piece do not; Count
             As Right and Stop Counting move it and the class's version; a Save that changes the Spelling moves both;
@@ -78,9 +82,9 @@ FILES = (FILE, UNDO, PRE, POST)
 CHANGED = ['student_submit._quiz_questions(uuid,jsonb)', 'student_submit._quiz_new_order(uuid)',
            'public.get_class_bundle(uuid,bigint)', 'public.set_quiz_accepted(uuid,jsonb,boolean,uuid)']
 NEW = ['fv_private.quiz_unit_hidden(uuid)', 'fv_private.quiz_spelled(text,jsonb)',
-       'fv_private.quiz_short_waits(jsonb,uuid)', 'fv_private.quiz_on_paper(double precision)',
+       'fv_private.quiz_short_waits(jsonb,jsonb,jsonb,jsonb)', 'fv_private.quiz_on_paper(double precision)',
        'fv_private.quiz_number_unit(text)', 'fv_private.quiz_number_read(jsonb,jsonb)',
-       'fv_private.quiz_number_waits(jsonb,jsonb,jsonb)', 'fv_private.quiz_key_touch()']
+       'fv_private.quiz_number_waits(jsonb,jsonb,jsonb,numeric,jsonb,jsonb)', 'fv_private.quiz_key_touch()']
 RELIED = ['public._touch_course_sync_cursor(uuid,text)', 'public._grade_return_lock_first(uuid)',
           'public._grade_return_lock(uuid)', 'public.save_quiz(uuid,jsonb,uuid)',
           'student_submit.quiz(text,uuid,uuid,text,boolean)', 'student_submit.quiz_result(text,uuid,uuid,text)']
@@ -291,6 +295,7 @@ def mixed(seed, ids):
     return sorted(ids, key=lambda i: hashlib.md5((seed + i).encode()).hexdigest())
 
 def scen_ordering():
+    import collections
     w = world('ordering', with_file=False); d = w.d
     a, qq = order_piece(w)
     starts = [d.one('select student_submit._quiz_new_order(:a)', a=a)['choices'] for _ in range(300)]
@@ -309,7 +314,13 @@ def scen_ordering():
         ok('ordering: %d items: a new try never starts in the right order, every item there' % n, bad is None, bad)
         if n == 2: ok('ordering: 2 items always start the wrong way round', seen == {tuple(reversed(keyed(q)))}, seen)
         if n == 3: ok('ordering: 3 items start in each of the other five orders', len(seen) == 5, len(seen))
-    # A question the try's order names none of, mixed by the seed: moved on by one where the mix is the right order.
+    q3 = qq[1]; c = collections.Counter()
+    for _ in range(3000):
+        c[tuple(d.one('select student_submit._quiz_new_order(:a)', a=a)['choices'][q3['id']])] += 1
+    ok('ordering: 3 items over 3,000 new tries: each of the five other orders 1 time in 5 (0.17 to 0.23)',
+       len(c) == 5 and all(0.17 < v / 3000 < 0.23 for v in c.values()), sorted(v / 3000 for v in c.values()))
+    # A question the try's order names none of, mixed by the seed: mixed again by the next seeds where the mix is
+    # the right order, as quizTryChoices.
     for q in qq:
         ids = keyed(q); hit = 0; bad = None
         for k in range(400):
@@ -317,9 +328,14 @@ def scen_ordering():
             got = [c['id'] for c in by_id({'questions': d.one('select student_submit._quiz_questions(:a, cast(:o as jsonb))', a=a,
                                                              o=json.dumps({'seed': seed, 'questions': []}))})[q['id']]['choices']]
             want = mixed(seed, ids)
-            if want == ids: hit += 1; want = ids[1:] + ids[:1]
+            if want == ids:
+                hit += 1
+                for m in range(1, 12):
+                    want = mixed(seed + '#%d' % m, ids)
+                    if want != ids: break
+                if want == ids: want = ids[1:] + ids[:1]
             if got != want: bad = (seed, got, want); break
-        ok('ordering: %d items added whole: the seed\'s mix, moved on by one where it is the right order (%d of 400), as quizTryChoices'
+        ok('ordering: %d items added whole: the seed\'s mix, mixed again by the next seed where it is the right order (%d of 400), as quizTryChoices'
            % (len(ids), hit), bad is None and (hit > 0 or len(ids) > 3), bad)  # 5 items: 1 seed in 120 is in order
     named = {'seed': 'x', 'questions': [q['id'] for q in qq], 'choices': {q['id']: keyed(q) for q in qq}}
     got = by_id({'questions': d.one('select student_submit._quiz_questions(:a, cast(:o as jsonb))', a=a, o=json.dumps(named))})
@@ -338,8 +354,15 @@ def short_piece(w, title, mode='proficiency', qs_=None):
                    "p_tag_ids => cast(:g as uuid[]), p_is_draft => false)", c=w.c, t=title, m=mode, g=list(w.t)))
     r = tsave(w, a, payload(qs_ or [short_q(), short_q(others='wrong'), textq()], shuffle_questions=False, shuffle_choices=False))
     return a, [x['id'] for x in r['questions']]
-def sent_try(w, e, a, answers, sent=True):
-    return qb.tried(w, e, a, answers, sent)
+def sent_try(w, e, a, answers, sent=True, draft=True):
+    """A try put in as the owner; with draft, the student's grade on the piece waits as a draft (as after Confirm in a
+    class that holds grades until Return), the only students a Return returns and so the only ones quiz_assessing
+    reads a Short Answer or a Number With a Unit for."""
+    t = qb.tried(w, e, a, answers, sent)
+    if draft:
+        w.d.run('insert into grade_return (enrollment_id, assessment_id, is_draft) values (:e, :a, true) '
+                'on conflict (enrollment_id, assessment_id) do update set is_draft = true', e=e, a=a)
+    return t
 def waiting(w, a):
     got = asm(w, a)['quiz_assessing']
     return sorted(got or [])
@@ -383,6 +406,10 @@ def scen_short():
         ok('short: ... taken off, she waits again', waiting(w, a) == [ce])
     qb.NT(w, tc, q[0], 'Look again.')
     ok('short: a note alone does not assess it', waiting(w, a) == [ce])
+    d.run("update grade_return set is_draft = false, returned_at = now() where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
+    ok('short: her grade returned (no draft): no Return would return it, so she is not read', waiting(w, a) == [])
+    d.run("update grade_return set is_draft = true, returned_at = null where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
+    ok('short: a draft again: she waits', waiting(w, a) == [ce])
     # Other Answers Wrong: an answer the key does not take is wrong, never waiting.
     te = d.one('select id::text from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=w.eli)
     d.run('delete from quiz_answer where attempt_id = :t', t=te)
@@ -394,6 +421,8 @@ def scen_short():
     d.run("insert into quiz_answer (attempt_id, question_id, assessment_id, answer) values (:t, :q, :a, '\"Because.\"'::jsonb)",
           t=td, q=q[2], a=a)
     ok('short: Dev\'s Text answer waits, as before', waiting(w, a) == sorted([ce, de]))
+    d.run('delete from grade_return where enrollment_id = :e and assessment_id = :a', e=w.dev, a=a)
+    ok('short: a Text answer waits with no draft too, as 2026120507 has it', waiting(w, a) == sorted([ce, de]))
     # A capital sigma under Ignore Capitals: unsure, so it waits, unless typed exactly as the key is.
     # calc.js lowers 'Sa' with a capital sigma to 'sa' with a small one (not a word's end), so it takes Cece's answer;
     # the server cannot be sure of a capital sigma, so she is named: the safe side. Dev typed it exactly as the key.
@@ -448,6 +477,77 @@ def scen_number():
         ok('number: %s: she does not wait' % label, waiting(w, a) == [])
         undo()
     ok('number: ... and waits again', waiting(w, a) == [ce])
+    d.run("update grade_return set is_draft = false, returned_at = now() where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
+    ok('number: her grade returned (no draft): she is not read', waiting(w, a) == [])
+    d.run("update grade_return set is_draft = true, returned_at = null where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
+    # Numbers no double holds, as Count As Right put in by hand could store them: the read never stops the bundle.
+    d.run("update quiz_key set accepted = '[1e-400, 1e400, 5e-324]'::jsonb where question_id = :q", q=q[0])
+    ok('number: answers counted as right of 1e-400, 1e400 and 5e-324 read without an error; she still waits',
+       waiting(w, a) == [ce], asm(w, a)['quiz_assessing'])
+    d.run("update quiz_key set answer = '0'::jsonb, accepted = '[1e-400]'::jsonb where question_id = :q", q=q[0])
+    d.run("update quiz_answer set answer = '\"0\"'::jsonb where attempt_id = :t and question_id = :q", t=t, q=q[0])
+    ok('number: 1e-400 counted as right reads as 0, as JavaScript reads it, and takes a typed 0 with no unit',
+       waiting(w, a) == [], asm(w, a)['quiz_assessing'])
+    d.close()
+
+# == perf ==
+def scen_perf():
+    """get_class_bundle's time with six quizzes of 40 questions (Short Answers and Numbers With a Unit, Unit Required
+    and Missing Unit To Assess) sent by 30 students, the review's case: before the file, with it and no grade a draft,
+    and with it and every grade a draft (the most it reads). Medians of seven reads."""
+    import random, time
+    w = world('perf'); d = w.d
+    studs = [w.cece, w.dev, w.eli]
+    for i in range(27):
+        studs.append(T(d, "create_student_and_enroll(:c, :n)", c=w.c, n='S%02d' % i)['enrollment_id'])
+    random.seed(1)
+    pieces = []
+    for z in range(6):
+        a = qt.fresh(w, 'Perf %d' % z)
+        qs_ = []
+        for k in range(40):
+            m = k % 4
+            if m == 0: qs_.append(qt.short(answers=['la bibliotheque', 'bibliotheque', 'library %d' % k]))
+            elif m == 1: qs_.append(dict(unit_q(), key={'answer': 2.25, 'tolerance': 0.05, 'rules': {'unit_required': True, 'missing_unit': 'assess'}}))
+            elif m == 2: qs_.append(qt.short(answers=['photosynthesis']))
+            else: qs_.append(unit_q(required=False))
+        r = tsave(w, a, payload(qs_, shuffle_questions=False, shuffle_choices=False))
+        d.run("update quiz_key set accepted = '[\"2.3 cups\", 2.2, \"9/4 c\"]'::jsonb where question_id in "
+              "(select id from quiz_question where assessment_id = :a and kind = 'number')", a=a)
+        for e in studs:
+            ans = {x['id']: random.choice(['La Bibliotheque', 'bibliothek', 'photosynthesis', 'Photo synthesis '])
+                   if x['kind'] == 'short' else random.choice(['2.25', '2.25 cups', '2 1/4', '2,3 cup', '9/4 CUPS.', '7'])
+                   for x in r['questions']}
+            sent_try(w, e, a, ans, draft=False)
+        pieces.append(a)
+    d.run('analyze')
+    def timed():
+        ts = []
+        for _ in range(7):
+            t0 = time.perf_counter(); qb.bundle(w); ts.append(time.perf_counter() - t0)
+        return sorted(ts)[3] * 1000
+    with_file = timed()
+    r = d.file(UNDO); ok('(setup perf) the undo runs', r == 'ok', r)
+    before = timed()
+    r = d.file(FILE); ok('(setup perf) the file applies again', r == 'ok', r)
+    d.run('insert into grade_return (enrollment_id, assessment_id, is_draft) select e, a, true from unnest(cast(:e as uuid[])) e, '
+          'unnest(cast(:a as uuid[])) a on conflict (enrollment_id, assessment_id) do update set is_draft = true', e=studs, a=pieces)
+    drafts = timed()
+    named = sum(len(x.get('quiz_assessing') or []) for x in qb.bundle(w).get('gradebook')['assessments'])
+    # The most it reads: every grade a draft and no answer waiting, so every answer is read to the end.
+    d.run("""update quiz_answer an set answer = case when q.kind = 'short' then '"bibliotheque"'::jsonb else '"2.25 cups"'::jsonb end
+              from quiz_question q where q.id = an.question_id and q.assessment_id = any (cast(:a as uuid[]))""", a=pieces)
+    d.run("update quiz_key set answer = '[\"bibliotheque\"]'::jsonb where question_id in (select id from quiz_question "
+          "where assessment_id = any (cast(:a as uuid[])) and kind = 'short')", a=pieces)
+    none_wait = timed()
+    left = sum(len(x.get('quiz_assessing') or []) for x in qb.bundle(w).get('gradebook')['assessments'])
+    print('perf: before the file %.1f ms; with it, no draft %.1f ms; every grade a draft %.1f ms (%d named); '
+          'every grade a draft and nothing waiting %.1f ms' % (before, with_file, drafts, named, none_wait))
+    ok('perf: with no grade a draft the bundle costs what it did before the file (%.1f ms, before %.1f ms)' % (with_file, before),
+       with_file < before * 1.5 + 2, (before, with_file))
+    ok('perf: with every grade a draft, under 40 ms (%.1f ms) and the students named' % drafts, drafts < 40 and named > 0, (drafts, named))
+    ok('perf: every grade a draft and every answer read to the end, under 150 ms (%.1f ms), nobody named' % none_wait,
+       none_wait < 150 and left == 0, (none_wait, left))
     d.close()
 
 # == version ==
@@ -466,6 +566,23 @@ def scen_version():
     ok('version: a Save that changes a key\'s answers moves it', v2 > v1, (v1, v2))
     p['questions'][1]['key']['rules']['ignore_caps'] = False; tsave(w, a, p); v3 = version(w)
     ok('version: a Save that changes a key\'s rules moves it', v3 > v2, (v2, v3))
+    u = qt.fresh(w, 'Within')
+    tsave(w, u, payload([dict(unit_q(), key={'answer': 2.25, 'tolerance': 0, 'rules': {'unit_required': True, 'missing_unit': 'assess'}})],
+                        shuffle_questions=False, shuffle_choices=False))
+    uq = qt.as_read(T(d, 'list_quiz(:a)', a=u)); uid = uq['questions'][0]['id']
+    sent_try(w, w.cece, u, {uid: '2.3'})
+    ok('version: 2.3 with no unit, Within 0: wrong, not waiting', waiting(w, u) == [])
+    v4 = version(w); uq['questions'][0]['key']['tolerance'] = 0.1; tsave(w, u, uq)
+    ok('version: Within changed to 0.1: the version moved and she waits', version(w) > v4 and waiting(w, u) == [ix(w, w.cece)])
+    uq = qt.as_read(T(d, 'list_quiz(:a)', a=u)); v5 = version(w); tsave(w, u, uq)
+    ok('version: the same Within saved again moves nothing', version(w) == v5)
+    d.run("update quiz_answer set answer = '\"2.3 m\"'::jsonb where question_id = :q", q=uid)
+    v6 = version(w); uq['questions'][0]['body']['unit'] = 'm'; tsave(w, u, uq)
+    ok('version: the unit changed to m: the version moved, and 2.3 m no longer waits', version(w) > v6 and waiting(w, u) == [])
+    uq = qt.as_read(T(d, 'list_quiz(:a)', a=u)); v7 = version(w); uq['questions'][0]['prompt'] = 'Reworded?'; tsave(w, u, uq)
+    ok('version: the prompt reworded (its body unchanged) moves nothing', version(w) == v7, (v7, version(w)))
+    v8 = version(w); uq = qt.as_read(T(d, 'list_quiz(:a)', a=u)); uq['questions'][0]['body'].pop('fractions', None); tsave(w, u, uq)
+    ok('version: Fractions turned off moves it', version(w) > v8)
     b, bq = unit_piece(w, 'Student')
     v4 = version(w)
     Q(w, a=b); SV(w, bq[0]['id'], '2 cups', a=b); SV(w, bq[0]['id'], '2.25 cups', a=b); assert SD(w, a=b)['ok']
@@ -506,7 +623,7 @@ def scen_parity():
         w = world('pan_' + tag, template=db); d = w.d
         d.run('create temp table c (j jsonb)'); d.run('insert into c values (cast(:j as jsonb))', j=out.stdout)
         row = d.all("""with x as (select e->0 as a, e->1 as b, e->2 as k, (e->>3)::boolean as want,
-                                          fv_private.quiz_number_waits(e->0, e->1, e->2) as got
+                                          fv_private.quiz_number_waits(e->0, e->1, e->2->'answer', (e->2->>'tolerance')::numeric, e->2->'accepted', e->2->'rules') as got
                                      from c, jsonb_array_elements(c.j) e)
                        select count(*), count(*) filter (where want), count(*) filter (where got <> want),
                               count(*) filter (where got and not want and strpos(a::text || b::text || k::text, chr(931)) > 0)
@@ -582,7 +699,7 @@ def scen_apply():
     ok('apply: a quiz_spelled already there and not the file\'s stops it', r.startswith('STOPPED') and 'is there and is not' in r, r)
     ok('apply: ... and nothing changed', catalog(d.c) == cat)
     d.run('drop function fv_private.quiz_spelled(text,jsonb)')
-    text = text_of(FILE).replace("and q.kind = 'text' and q.archived_at is null", "and q.kind = 'text'  and q.archived_at is null", 1)
+    text = text_of(FILE).replace("sc.status in ('NS', 'EXC'))) w)$a$", "sc.status in ('NS',  'EXC'))) w)$a$", 1)
     cat = catalog(d.c)
     r = d.statements(split(text))
     ok('apply: an edit whose text is not found stops the file', r.startswith('STOPPED') and 'matches for the text to change' in r, r)
@@ -600,8 +717,9 @@ def scen_apply():
     names = ('student_submit._quiz_questions(', 'student_submit._quiz_new_order(', 'public.get_class_bundle(',
              'public.set_quiz_accepted(', 'fv_private.quiz_unit_hidden(', 'fv_private.quiz_spelled(',
              'fv_private.quiz_short_waits(', 'fv_private.quiz_key_touch(', 'fv_private.quiz_on_paper(',
-             'fv_private.quiz_number_unit(', 'fv_private.quiz_number_read(', 'fv_private.quiz_number_waits(', TRIGGER)
-    ok('apply: only the four functions, the eight new ones and the trigger changed',
+             'fv_private.quiz_number_unit(', 'fv_private.quiz_number_read(', 'fv_private.quiz_number_waits(', TRIGGER,
+             'course_sync_cursor_quiz_question_body_gradebook')
+    ok('apply: only the four functions, the eight new ones and the two triggers changed',
        came and all(any(n in l for n in names) for l in gone + came),
        [l[:140] for l in gone + came if not any(n in l for n in names)])
     ok('apply: no row changed', row_checksums(d.c) == rows)
@@ -701,7 +819,7 @@ def scen_fingerprints():
         d.close()
 
 SCENARIOS = {'before': scen_before, 'unit': scen_unit, 'passages': scen_passages, 'shuffle': scen_shuffle, 'ordering': scen_ordering, 'short': scen_short, 'number': scen_number,
-             'version': scen_version, 'parity': scen_parity, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo,
+             'version': scen_version, 'perf': scen_perf, 'parity': scen_parity, 'race': scen_race, 'apply': scen_apply, 'undo': scen_undo,
              'collations': scen_collations}
 if __name__ == '__main__':
     args = sys.argv[1:]

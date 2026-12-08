@@ -1,8 +1,8 @@
 -- Undo for migrations/2026120805_quiz_types_finish.sql (2026-12-08). Not applied anywhere but a throwaway database.
 --
 -- It puts student_submit._quiz_questions and student_submit._quiz_new_order back as live had them, byte for byte,
--- takes the file's one edit back out of public.get_class_bundle and of public.set_quiz_accepted, drops the trigger on
--- quiz_key and the eight new functions, and checks each function is live's again by md5. It changes no row: a try's
+-- takes the file's one edit back out of public.get_class_bundle and of public.set_quiz_accepted, drops the triggers on
+-- quiz_key and on a question's body, and the eight new functions, and checks each function is live's again by md5. It changes no row: a try's
 -- stored order is never touched, so a try started while the file was on keeps the order it was given. Turn the
 -- quizTypes build switch off first: without the file a Unit Required question shows its unit again, and the bundle
 -- no longer names a student whose Short Answer waits.
@@ -23,9 +23,9 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN undo
-            ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', '47a3b6a6f64e50e94be2855705f1f2a5'),
-            ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '239a61de05ea8cc8faef19754aee3aac'),
-            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'fbbf1a427679779e0ef2c7d8db0a0bf6'),
+            ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', 'ecd2deb4726f41d8c61b8587f1e221fc'),
+            ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '228c204183510957587d892752c0a4c5'),
+            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'daefb5ce2d17f6723111db95c5142f04'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f', 'cd248a5baed76c86c268ff175f083533')
             -- FINGERPRINTS-END
         ) as v(fn, live, file)
@@ -119,15 +119,40 @@ declare
   _edits text[][] := array[
     -- function, the file's text, live's text
     array['public.get_class_bundle(uuid,bigint)',
-          $a$                                  -- 2026120805: and a Short Answer the key does not take, its Other
-                                  -- Answers To Assess, and a Number With a Unit typed without the unit Unit Required
-                                  -- asks for, Missing Unit To Assess, as shared/calc.js marks them.
-                                  and (q.kind = 'text'
-                                       or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id))
-                                       or (q.kind = 'number' and fv_private.quiz_number_waits(an.answer, q.body,
-                                               (select to_jsonb(k) from public.quiz_key k where k.question_id = q.id))))
-                                  and q.archived_at is null and q.for_everyone is null$a$,
-          $a$                                  and q.kind = 'text' and q.archived_at is null and q.for_everyone is null$a$],
+          $a$                                  and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
+                                                     and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
+                               -- 2026120805: and a Short Answer the key does not take, its Other Answers To Assess, and
+                               -- a Number With a Unit typed without the unit Unit Required asks for, Missing Unit To
+                               -- Assess, as shared/calc.js marks them; read only for a student whose grade on the piece
+                               -- waits as a draft (the only one a Return returns: QuizPiece.assessing is read for drafts
+                               -- alone), the key's rules before the answer. The drafts are read first, so a piece with
+                               -- none (every piece returned) costs nothing here.
+                               union
+                               select enr.ix
+                                 from public.grade_return g
+                                 join enr on enr.id = g.enrollment_id
+                                where g.assessment_id = asm.id and g.is_draft
+                                  and asm.score_mode is distinct from 'complete'
+                                  and not exists (select 1 from public.score sc where sc.enrollment_id = g.enrollment_id
+                                                     and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
+                                  and exists (
+                                      select 1
+                                        from public.quiz_attempt t
+                                        join public.quiz_answer an on an.attempt_id = t.id
+                                        join public.quiz_question q on q.id = an.question_id and q.assessment_id = asm.id
+                                        left join public.quiz_key k on k.question_id = q.id
+                                        left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
+                                       where t.enrollment_id = g.enrollment_id and t.assessment_id = asm.id and t.sent_at is not null
+                                         and q.kind in ('short', 'number') and q.archived_at is null and q.for_everyone is null
+                                         and an.given_points is null and v.reason is null
+                                         and ((q.kind = 'short' and (k.rules->'others') is distinct from '"wrong"'::jsonb
+                                               and fv_private.quiz_short_waits(an.answer, k.answer, k.accepted, k.rules))
+                                              or (q.kind = 'number' and k.rules->'unit_required' = 'true'::jsonb
+                                                  and k.rules->'missing_unit' = '"assess"'::jsonb
+                                                  and fv_private.quiz_number_waits(an.answer, q.body, k.answer, k.tolerance,
+                                                                                   k.accepted, k.rules))))) w)$a$,
+          $a$                                  and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
+                                                     and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))) w)$a$],
     array['public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
           $a$    perform 1 from quiz where assessment_id = _q.assessment_id for key share;
     -- 2026120805: the class's lock before the key's row: a change to the accepted answers moves the class's version
@@ -163,11 +188,12 @@ $patch$;
 
 -- == 4. The trigger and the new functions gone ==
 drop trigger if exists course_sync_cursor_quiz_key_gradebook on public.quiz_key;
+drop trigger if exists course_sync_cursor_quiz_question_body_gradebook on public.quiz_question;
 drop function if exists fv_private.quiz_key_touch();
-drop function if exists fv_private.quiz_short_waits(jsonb,uuid);
+drop function if exists fv_private.quiz_short_waits(jsonb,jsonb,jsonb,jsonb);
 drop function if exists fv_private.quiz_spelled(text,jsonb);
 drop function if exists fv_private.quiz_unit_hidden(uuid);
-drop function if exists fv_private.quiz_number_waits(jsonb,jsonb,jsonb);
+drop function if exists fv_private.quiz_number_waits(jsonb,jsonb,jsonb,numeric,jsonb,jsonb);
 drop function if exists fv_private.quiz_number_read(jsonb,jsonb);
 drop function if exists fv_private.quiz_number_unit(text);
 drop function if exists fv_private.quiz_on_paper(double precision);
@@ -193,8 +219,9 @@ begin
             raise exception '% is not live''s after the undo (found %). Nothing was changed.', _f.fn, _md5;
         end if;
     end loop;
-    if exists (select 1 from pg_trigger where tgrelid = 'public.quiz_key'::regclass and not tgisinternal) then
-        raise exception 'quiz_key still has a trigger. Nothing was changed.';
+    if exists (select 1 from pg_trigger where tgrelid = 'public.quiz_key'::regclass and not tgisinternal)
+       or exists (select 1 from pg_trigger where tgname = 'course_sync_cursor_quiz_question_body_gradebook') then
+        raise exception 'quiz_key or quiz_question still has this file''s trigger. Nothing was changed.';
     end if;
 end
 $final$;

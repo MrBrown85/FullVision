@@ -2,18 +2,18 @@
 -- SELECTs only. Every row says ok. Run it with public on the search path, as Supabase's SQL tools do.
 with want(sig, after_md5) as (values
     -- FINGERPRINTS-BEGIN postcheck
-    ('student_submit._quiz_questions(uuid,jsonb)', '47a3b6a6f64e50e94be2855705f1f2a5'),
-    ('student_submit._quiz_new_order(uuid)', '239a61de05ea8cc8faef19754aee3aac'),
-    ('public.get_class_bundle(uuid,bigint)', 'fbbf1a427679779e0ef2c7d8db0a0bf6'),
+    ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc'),
+    ('student_submit._quiz_new_order(uuid)', '228c204183510957587d892752c0a4c5'),
+    ('public.get_class_bundle(uuid,bigint)', 'daefb5ce2d17f6723111db95c5142f04'),
     ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'cd248a5baed76c86c268ff175f083533'),
     ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),
-    ('fv_private.quiz_spelled(text,jsonb)', '8ab7283277fb9dc6f0b0ef6a3deec4a8'),
-    ('fv_private.quiz_short_waits(jsonb,uuid)', '6565ed0f1387f2186de2225c4bf45bf2'),
-    ('fv_private.quiz_on_paper(double precision)', 'f10706bbb022e5e617b5cd7be7567511'),
-    ('fv_private.quiz_number_unit(text)', '6ddb189cbb81ca6a475579ec5609b21c'),
-    ('fv_private.quiz_number_read(jsonb,jsonb)', '293b7f7d27bd9a4a0f978089149b702c'),
-    ('fv_private.quiz_number_waits(jsonb,jsonb,jsonb)', 'e682dbe15c591fac381da67624e2280e'),
-    ('fv_private.quiz_key_touch()', 'a5a5590e5fb448d2ce27bd8452faeac6'),
+    ('fv_private.quiz_spelled(text,jsonb)', 'ddfffc6748b06e74cef65b1df48b204b'),
+    ('fv_private.quiz_short_waits(jsonb,jsonb,jsonb,jsonb)', '93318727292749165377bfeb14057068'),
+    ('fv_private.quiz_on_paper(double precision)', '8add8efde6dbeb0137c88c6ce827f867'),
+    ('fv_private.quiz_number_unit(text)', '4622e176234fdf37d7fa6cf6af8d1465'),
+    ('fv_private.quiz_number_read(jsonb,jsonb)', 'f9654342018cfbbb21d237dcdfe9c302'),
+    ('fv_private.quiz_number_waits(jsonb,jsonb,jsonb,numeric,jsonb,jsonb)', 'bf8edcd224c3ff953b0a4e79543d90f7'),
+    ('fv_private.quiz_key_touch()', '12378a8998248f5509d246ab46560d8a'),
     ('public._touch_course_sync_cursor(uuid,text)', 'b0b9eb6dbbe09e9edc5640cde262248d'),
     ('public._grade_return_lock_first(uuid)', '4d85813e08aaeb108cda95d85f3d66e4'),
     ('public._grade_return_lock(uuid)', '530dca441198b1546a4ec4967cd83b9f'),
@@ -29,9 +29,9 @@ select 'fingerprint ' || sig as check,
 union all select 'grants: no visitor, teacher or service role may run the eight new functions or the two student helpers',
        case when not exists (
                 select 1 from unnest(array['fv_private.quiz_unit_hidden(uuid)', 'fv_private.quiz_spelled(text,jsonb)',
-                                           'fv_private.quiz_short_waits(jsonb,uuid)', 'fv_private.quiz_key_touch()',
+                                           'fv_private.quiz_short_waits(jsonb,jsonb,jsonb,jsonb)', 'fv_private.quiz_key_touch()',
                                            'fv_private.quiz_on_paper(double precision)', 'fv_private.quiz_number_unit(text)',
-                                           'fv_private.quiz_number_read(jsonb,jsonb)', 'fv_private.quiz_number_waits(jsonb,jsonb,jsonb)',
+                                           'fv_private.quiz_number_read(jsonb,jsonb)', 'fv_private.quiz_number_waits(jsonb,jsonb,jsonb,numeric,jsonb,jsonb)',
                                            'student_submit._quiz_questions(uuid,jsonb)', 'student_submit._quiz_new_order(uuid)']) f(fn),
                               unnest(array['anon', 'authenticated', 'service_role']) r(role)
                  where has_function_privilege(r.role, f.fn, 'execute')) then 'ok' else 'NOT AS EXPECTED' end
@@ -53,6 +53,12 @@ union all select 'the trigger on quiz_key',
                    where t.tgrelid = 'public.quiz_key'::regclass and not t.tgisinternal and t.tgenabled = 'O'
                      and t.tgname = 'course_sync_cursor_quiz_key_gradebook'
                      and t.tgfoid = to_regprocedure('fv_private.quiz_key_touch()')) = 1 then 'ok'
+            else 'NOT AS EXPECTED' end
+union all select 'the trigger on a question''s body',
+       case when (select count(*) from pg_trigger t
+                   where t.tgrelid = 'public.quiz_question'::regclass and not t.tgisinternal and t.tgenabled = 'O'
+                     and t.tgname = 'course_sync_cursor_quiz_question_body_gradebook'
+                     and t.tgfoid = to_regprocedure('public._touch_course_sync_cursor_from_trigger()')) = 1 then 'ok'
             else 'NOT AS EXPECTED' end
 union all select 'quiz_result is the only student_submit function that names the key',
        case when not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace

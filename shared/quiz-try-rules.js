@@ -108,13 +108,17 @@ function quizTryChoices(q, order) {
   const named = /** @type {string[]} */ ((order && order.choices && order.choices[q.id]) || []);
   if (q.kind === 'match' || q.kind === 'order') {
     const ids = all.map(c => c.id);
-    const out = quizItemOrder(ids, named, quizTrySeed(order));
+    const seed = quizTrySeed(order);
+    const right = (/** @type {string[]} */ x) => x.every((id, i) => id === ids[i]);
+    let out = quizItemOrder(ids, named, seed);
     // An ordering question the try's order names none of never shows in the right order (its items are saved in that
-    // order): mixed so, it is moved on by one, the first item last, as _quiz_questions does (2026120805). One the order
-    // names keeps the order the try has.
-    const unnamed = !named.some(id => ids.indexOf(id) >= 0);
-    if (q.kind === 'order' && unnamed && ids.length > 1 && out.every((id, i) => id === ids[i]))
-      out.push(out.shift() || '');
+    // order): mixed so, it is mixed again by the seed followed by #1, #2 ... #11, the first that is not the right
+    // order, so every other order is as likely; twelve right orders running are moved on by one, the first item last.
+    // As _quiz_questions does (2026120805). One the order names keeps the order the try has.
+    if (q.kind === 'order' && ids.length > 1 && !named.some(id => ids.indexOf(id) >= 0) && right(out)) {
+      for (let n = 1; n <= 11 && right(out); n++) out = quizItemOrder(ids, [], seed + '#' + n);
+      if (right(out)) out = out.slice(1).concat(out[0]);
+    }
     return out.map(id => all[ids.indexOf(id)]);
   }
   const at = (/** @type {C} */ c) => (named.indexOf(c.id) < 0 ? named.length + all.indexOf(c) : named.indexOf(c.id));
