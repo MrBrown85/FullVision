@@ -7,7 +7,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- default, not black-translucent: iOS 26 blurs the top edge of a Home Screen app that runs under the clock,
+         and no page can turn that off. With default the page starts below the clock (Colin, Dec 7 2026;
+         docs/decisions/2026-12-07-status-bar-default.md). iOS reads it when the icon is added. -->
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="description" content="TeacherDashboard Mobile — quick student lookup, observations, and grading" />
     <title>FullVision</title>
     <link rel="manifest" href="../manifest.json" />
@@ -169,8 +172,6 @@
     <script src="../shared/build-flags.js"></script>
   </head>
   <body class="mobile-mode">
-    <!-- The space under the clock, solid and fixed, so iOS does not blur the top bar (styles.css, #m-top-cover). -->
-    <div id="m-top-cover" aria-hidden="true"></div>
     <!-- Mobile login screen (hidden once authenticated) -->
     <div id="m-auth" class="m-auth">
       <div class="m-auth-card">
