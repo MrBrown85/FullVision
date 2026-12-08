@@ -35,12 +35,18 @@
 --                             lock after the row: a note and an override on one answer at the same moment would
 --                             otherwise each wait on the other, and one would end in a deadlock. Nothing else in it
 --                             changes. One exact edit, behind its live md5.
+--   public.save_quiz and public.set_quiz_question_for_everyone take the class's lock right after the quiz's row,
+--                             before any competency or question row, as confirm_quiz and note_quiz_answer do: the
+--                             quiz_question triggers below take it after a question's row, and update_assessment
+--                             (changing a piece's competencies) holds it while it waits on those rows, so a Save that
+--                             changes a question's points, or Drop This Question, would otherwise deadlock with it.
+--                             Nothing else in either changes. Exact edits (two in save_quiz), behind their live md5s.
 --   Short Answer: quiz_assessing counts Text answers only. A Short Answer the key does not take also waits in
 --     calc.js, but that needs the key's spelling rules in SQL; Short Answer is behind the quizTypes build switch
 --     (off) and live has none (2026-12-07). It is owed before quizTypes turns on (docs/status/quizzes.md).
 --
 -- == What it adds ==
--- Five triggers, so a teacher's change that moves either key moves the class's version and a device reads the bundle
+-- Six triggers, so a teacher's change that moves either key moves the class's version and a device reads the bundle
 -- again (get_class_bundle answers not_modified while the version is the same). Each is the existing
 -- _touch_course_sync_cursor_from_trigger('gradebook', 'assessment'), as assessment_tag has it. Each update trigger
 -- fires only when a column it watches changes value, never because the column is in the SET list:
@@ -54,11 +60,14 @@
 --                                                    save, on a try not sent, where it is always null: it moves
 --                                                    nothing.
 --   course_sync_cursor_quiz_review_gradebook         quiz_review: reason changed (review_quiz_answer).
---   course_sync_cursor_quiz_review_rows_gradebook    quiz_review: a row added or removed (review_quiz_answer,
---                                                    note_quiz_answer, both holding the class's lock first).
--- No student path takes the class's lock. A student writes only quiz_attempt (no trigger) and the answers of a try
--- not sent (given_points stays null); confirm_quiz takes the class's lock and then each student's quiz lock, so a
--- student path that took the class's lock after its quiz lock could deadlock with it. A try sent after the bundle was
+--   course_sync_cursor_quiz_review_added_gradebook   quiz_review: a row added with a reason (review_quiz_answer).
+--   course_sync_cursor_quiz_review_gone_gradebook    quiz_review: a row with a reason removed. A note alone
+--                                                    (note_quiz_answer) moves nothing.
+-- Every teacher writer that fires one holds the class's lock before any row it locks (the patches above). No student
+-- quiz path fires one (other student paths, such as seen, reflect and sending work, take the class's lock on their
+-- own, as before, and touch no quiz row): a student writes only quiz_attempt (no trigger) and the answers of a try not sent (given_points stays
+-- null). confirm_quiz takes the class's lock and then each student's quiz lock, so a student quiz path that took the
+-- class's lock after its quiz lock could deadlock with it. A try sent after the bundle was
 -- read shows in quiz_assessing at the next read that any teacher write in the class causes, or the next sign-in.
 --
 -- == What it does to existing rows ==
@@ -74,8 +83,8 @@
 -- the total the student page shows at once, as a change of the piece's Out of does.
 --
 -- == The checks it makes first ==
--- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the three functions it
--- patches and the three quiz tables; each of the three is the one it was tested against or as this file leaves it (a
+-- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the five functions it
+-- patches and the three quiz tables; each of the five is the one it was tested against or as this file leaves it (a
 -- second run); the trigger function it calls and the class's lock are live's; the columns it reads are there. Its
 -- last step checks everything came out as written, grants included.
 --
@@ -99,10 +108,12 @@
 --   1. local-test/quiz-bundle-dropped-live-precheck.sql, read-only. Expected: only the count rows.
 --   2. This whole file as one migration named quiz_bundle_dropped.
 --   3. local-test/quiz-bundle-dropped-live-postcheck.sql. Every row ok.
---   4. Deploy the student-submit edge function from this pull request's commit (it passes quiz_dropped_points on).
+--   4. After this pull request merges, deploy the student-submit edge function from main (it passes
+--      quiz_dropped_points on), never from this branch: other pull requests change student-submit too. First check
+--      that the version live runs is the one main had before this change.
 --   5. migrations/baseline/, docs/schema.generated.sql and schema.sql in this pull request are as live will be
 --      after the apply; CI's checks job compares them with live.
--- Undo: local-test/quiz-bundle-dropped-undo.sql. It puts the three functions back byte for byte and drops the five
+-- Undo: local-test/quiz-bundle-dropped-undo.sql. It puts the five functions back byte for byte and drops the six
 -- triggers. It deletes nothing. The edge function needs no undo: it passes on only what the database sends.
 begin;
 set local lock_timeout = '5s';
@@ -123,8 +134,10 @@ begin
        or (select relowner from pg_class where oid = to_regclass('public.quiz_answer')) is distinct from _me
        or (select relowner from pg_class where oid = to_regclass('public.quiz_review')) is distinct from _me
        or (select proowner from pg_proc where oid = to_regprocedure('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)')) is distinct from _me
-       or (select proowner from pg_proc where oid = to_regprocedure('student_submit.page(text,uuid,text)')) is distinct from _me then
-        raise exception 'Run this as the owner of the three functions it patches and the quiz tables (% is not). Nothing was changed.', current_user;
+       or (select proowner from pg_proc where oid = to_regprocedure('student_submit.page(text,uuid,text)')) is distinct from _me
+       or (select proowner from pg_proc where oid = to_regprocedure('public.save_quiz(uuid,jsonb,uuid)')) is distinct from _me
+       or (select proowner from pg_proc where oid = to_regprocedure('public.set_quiz_question_for_everyone(uuid,text,uuid)')) is distinct from _me then
+        raise exception 'Run this as the owner of the five functions it patches and the quiz tables (% is not). Nothing was changed.', current_user;
     end if;
     -- The trigger function the triggers call and the class's lock, as live has them.
     for _f in
@@ -147,7 +160,9 @@ begin
             -- FINGERPRINTS-BEGIN replaces
             ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831', '34f907b4d3dc6f442f37e4f82267fd55'),
             ('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)', '2ce2ba55fc43a4d312e5023b589a195b', '387dae89b22a94ae607f54ee8d18c96c'),
-            ('student_submit.page(text,uuid,text)', 'b7a634670f440fb67b6470a2c94f8154', '446c4bba14ce21ba775f453fa6b4ed34')
+            ('student_submit.page(text,uuid,text)', 'b7a634670f440fb67b6470a2c94f8154', '446c4bba14ce21ba775f453fa6b4ed34'),
+            ('public.save_quiz(uuid,jsonb,uuid)', '120f34d32d38203d2259d8df0078afe4', '450b803d67b609db84966c21a7af3fe7'),
+            ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'c40080474dd74123ff4d3247142ab784', 'bf5e7f9eff36a09e330e5fe3ff8fa3b8')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -264,11 +279,53 @@ begin
 end
 $patch$;
 
--- == 4. The triggers: a teacher's change that moves either key moves the class's version ==
+-- == 4. save_quiz and set_quiz_question_for_everyone take the class's lock before a question's row ==
+-- The quiz_question triggers below take the class's lock after a question's row. Taken there, a Save that changes a
+-- question's points (holding the quiz and the piece's competencies) or Drop This Question (holding its question)
+-- would wait on the class's lock while update_assessment, changing the piece's competencies, holds it and waits on
+-- those rows: a deadlock. Each now takes the class's lock right after the quiz's row, before any competency or
+-- question, as confirm_quiz and note_quiz_answer do (2026120505): the piece, the quiz, the class, then rows.
+do $patch$
+declare
+    _e     record;
+    _def   text;
+    _hits  int;
+begin
+    for _e in
+        select * from (values
+            ('public.save_quiz(uuid,jsonb,uuid)',
+             $a$        perform 1 from quiz where assessment_id = p_assessment_id for update;$a$,
+             $b$        perform 1 from quiz where assessment_id = p_assessment_id for update;
+        -- 2026120507: the class's lock after the quiz's row, before any question (the quiz_question triggers take it).
+        perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));$b$),
+            ('public.save_quiz(uuid,jsonb,uuid)',
+             $a$    select z.updated_at into _was from quiz z where z.assessment_id = p_assessment_id for update;$a$,
+             $b$    select z.updated_at into _was from quiz z where z.assessment_id = p_assessment_id for update;
+    -- 2026120507: the class's lock after the quiz's row, before any competency or question.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));$b$),
+            ('public.set_quiz_question_for_everyone(uuid,text,uuid)',
+             $a$    perform 1 from quiz where assessment_id = _a for key share;$a$,
+             $b$    perform 1 from quiz where assessment_id = _a for key share;
+    -- 2026120507: the class's lock before the question's row (the quiz_question triggers take it).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));$b$)
+        ) as v(sig, edit_from, edit_to)
+    loop
+        _def := pg_get_functiondef(to_regprocedure(_e.sig));
+        continue when position(_e.edit_to in _def) > 0;  -- as this file leaves it (the guard checked its md5)
+        _hits := (length(_def) - length(replace(_def, _e.edit_from, ''))) / length(_e.edit_from);
+        if _hits <> 1 then
+            raise exception '% has % matches for "%", expected 1. Nothing was changed.', _e.sig, _hits, _e.edit_from;
+        end if;
+        execute replace(_def, _e.edit_from, _e.edit_to);
+    end loop;
+end
+$patch$;
+
+-- == 5. The triggers: a teacher's change that moves either key moves the class's version ==
 -- Each update trigger fires only when a column it watches changes value, not whenever the column is in the SET
 -- list: student_submit.quiz_save sets given_points = null on every save, and save_quiz sets points and kind on
--- every Save. A student path never changes a watched column (given_points is set only by mark_quiz_answer, on a sent
--- try; a student writes only to a try not sent, where it is always null), so no student path takes the class's lock
+-- every Save. A student's quiz path never changes a watched column (given_points is set only by mark_quiz_answer, on
+-- a sent try; a student writes only to a try not sent, where it is always null), so it takes no class's lock here
 -- (confirm_quiz takes the class's lock, then each student's quiz lock; a student's save takes the quiz lock).
 drop trigger if exists course_sync_cursor_quiz_question_gradebook on public.quiz_question;
 create trigger course_sync_cursor_quiz_question_gradebook
@@ -291,16 +348,24 @@ create trigger course_sync_cursor_quiz_review_gradebook
     after update of reason on public.quiz_review
     for each row when (old.reason is distinct from new.reason)
     execute function public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment');
-drop trigger if exists course_sync_cursor_quiz_review_rows_gradebook on public.quiz_review;
-create trigger course_sync_cursor_quiz_review_rows_gradebook
-    after insert or delete on public.quiz_review
-    for each row execute function public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment');
+-- A review row added or removed with a reason (review_quiz_answer); a note alone (note_quiz_answer) moves nothing.
+drop trigger if exists course_sync_cursor_quiz_review_added_gradebook on public.quiz_review;
+create trigger course_sync_cursor_quiz_review_added_gradebook
+    after insert on public.quiz_review
+    for each row when (new.reason is not null)
+    execute function public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment');
+drop trigger if exists course_sync_cursor_quiz_review_gone_gradebook on public.quiz_review;
+create trigger course_sync_cursor_quiz_review_gone_gradebook
+    after delete on public.quiz_review
+    for each row when (old.reason is not null)
+    execute function public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment');
 
--- == 5. The last check: everything as written ==
+-- == 6. The last check: everything as written ==
 do $final$
 declare
     _md5  text;
     _bad  text[] := '{}';
+    _t    text;
     _tg   record;
 begin
     _md5 := md5(pg_get_functiondef(to_regprocedure('public.get_class_bundle(uuid,bigint)')));
@@ -321,6 +386,18 @@ begin
     -- FINGERPRINTS-END
         _bad := _bad || format('student_submit.page has md5 %s', _md5);
     end if;
+    _md5 := md5(pg_get_functiondef(to_regprocedure('public.save_quiz(uuid,jsonb,uuid)')));
+    -- FINGERPRINTS-BEGIN after-save
+    if _md5 <> '450b803d67b609db84966c21a7af3fe7' then
+    -- FINGERPRINTS-END
+        _bad := _bad || format('save_quiz has md5 %s', _md5);
+    end if;
+    _md5 := md5(pg_get_functiondef(to_regprocedure('public.set_quiz_question_for_everyone(uuid,text,uuid)')));
+    -- FINGERPRINTS-BEGIN after-fe
+    if _md5 <> 'bf5e7f9eff36a09e330e5fe3ff8fa3b8' then
+    -- FINGERPRINTS-END
+        _bad := _bad || format('set_quiz_question_for_everyone has md5 %s', _md5);
+    end if;
     if not has_function_privilege('authenticated', 'public.get_class_bundle(uuid,bigint)', 'execute')
        or has_function_privilege('anon', 'public.get_class_bundle(uuid,bigint)', 'execute') then
         _bad := _bad || 'grant: get_class_bundle is not run by whom it was'::text;
@@ -329,6 +406,11 @@ begin
        or has_function_privilege('anon', 'public.review_quiz_answer(uuid,uuid,text,numeric,uuid)', 'execute') then
         _bad := _bad || 'grant: review_quiz_answer is not run by whom it was'::text;
     end if;
+    foreach _t in array array['public.save_quiz(uuid,jsonb,uuid)', 'public.set_quiz_question_for_everyone(uuid,text,uuid)'] loop
+        if not has_function_privilege('authenticated', _t, 'execute') or has_function_privilege('anon', _t, 'execute') then
+            _bad := _bad || format('grant: %s is not run by whom it was', _t);
+        end if;
+    end loop;
     if not has_function_privilege('service_role', 'student_submit.page(text,uuid,text)', 'execute')
        or has_function_privilege('authenticated', 'student_submit.page(text,uuid,text)', 'execute')
        or has_function_privilege('anon', 'student_submit.page(text,uuid,text)', 'execute') then
@@ -336,7 +418,8 @@ begin
     end if;
     for _tg in
         select * from (values ('quiz_question', 'quiz_question'), ('quiz_question', 'quiz_question_gone'),
-                              ('quiz_answer', 'quiz_answer'), ('quiz_review', 'quiz_review'), ('quiz_review', 'quiz_review_rows')) as v(tbl, name)
+                              ('quiz_answer', 'quiz_answer'), ('quiz_review', 'quiz_review'), ('quiz_review', 'quiz_review_added'),
+                              ('quiz_review', 'quiz_review_gone')) as v(tbl, name)
     loop
         if not exists (select 1 from pg_trigger
                         where tgrelid = to_regclass('public.' || _tg.tbl) and not tgisinternal and tgenabled = 'O'

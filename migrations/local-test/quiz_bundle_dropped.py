@@ -12,20 +12,27 @@ owner (the file reads them; how they were sent does not matter to it).
   keys      quiz_dropped_points: null with none dropped, the dropped question's points, not an archived one's, back
             to null when put back; null on a piece with no quiz. quiz_assessing: a sent try's Text answer with no
             points (Cece); not one with points given (Dev), Doesn't Count, Change Points, Count As Right, a question
-            given Full Points or dropped for everyone; still with a note alone; not a try not sent (Eli); never on a
-            Complete/Incomplete piece; ordered by the student's place in the bundle; null when none.
-  version   each teacher write that moves a key moves the class's version (Drop This Question, points given, an
-            override); a student's answer saved or a try sent moves nothing.
-  race      review_quiz_answer, mark_quiz_answer and set_quiz_question_for_everyone, which now take the class's lock
-            through a trigger, each against note_quiz_answer (the class's lock, then its row) on the same answer, in
-            both orders, while another session holds the class's lock: neither call dies. Without review_quiz_answer
-            taking the class's lock first, note_quiz_answer after it dies with a deadlock (40P01).
+            given Full Points or dropped for everyone; still with a note alone; not a try not sent (Eli); not a student
+            marked Not Submitted or Excused; never on a Complete/Incomplete piece; in the bundle's order; null when none.
+  version   through the real functions (quizzes_student.py's world): a student's try started, answers saved and saved
+            again, a try sent and a second try move nothing; the quiz saved twice unchanged moves nothing; points
+            given, an override and Drop This Question move it; the same points or override again, or a note alone,
+            do not; the student page and the bundle send the same dropped points.
+  race      review_quiz_answer, mark_quiz_answer and set_quiz_question_for_everyone, each against note_quiz_answer (the
+            class's lock, then its row) on the same answer, in both orders, while another session holds the class's
+            lock: neither call dies. With review_quiz_answer as live has it, one dies with a deadlock (40P01).
+  student_race  a student holding the quiz lock, then the real quiz_save twice and quiz_send, or a new try started,
+            saved and sent, against confirm_quiz (the class's lock, then each student's quiz lock) and four teacher
+            writers: both save. With the quiz_answer trigger firing on every save, as first written: 40P01.
+  competency_race  update_assessment changing a piece's competencies (the class's lock through its row's trigger,
+            then the competency rows, then the question's competency at commit) against a Save changing a question's
+            points and against Drop This Question: both save. With save_quiz or set_quiz_question_for_everyone as
+            live has it (the class's lock taken late, through the quiz_question trigger): 40P01.
   apply     the fingerprint check returns no rows, the pre-check only count rows; each guard stops with the catalog
-            unchanged; only get_class_bundle, review_quiz_answer and the three triggers change; no row changes; the
-            md5s; a second run changes nothing; the post-check; plain ASCII.
-  undo      puts get_class_bundle and review_quiz_answer back at live's md5s and drops the triggers, touching no row;
-            a second run, and a database without the file, change nothing; a changed function stops it; the file
-            applies again.
+            unchanged; only the five functions and the six triggers change; no row changes; the md5s; a second run
+            changes nothing; the post-check; plain ASCII.
+  undo      puts the five functions back at live's md5s and drops the triggers, touching no row; a second run, and a
+            database without the file, change nothing; each changed function stops it; the file applies again.
   collations ICU en-US and C: the same md5s, post-check rows and bundle keys.
 """
 import json, os, sys, threading, time
@@ -54,9 +61,17 @@ REVIEW_AFTER = '387dae89b22a94ae607f54ee8d18c96c'
 PAGE = 'student_submit.page(text,uuid,text)'
 PAGE_LIVE = 'b7a634670f440fb67b6470a2c94f8154'
 PAGE_AFTER = '446c4bba14ce21ba775f453fa6b4ed34'
+SAVE = 'public.save_quiz(uuid,jsonb,uuid)'
+SAVE_LIVE = '120f34d32d38203d2259d8df0078afe4'
+SAVE_AFTER = '450b803d67b609db84966c21a7af3fe7'
+FOREVERY = 'public.set_quiz_question_for_everyone(uuid,text,uuid)'
+FOREVERY_LIVE = 'c40080474dd74123ff4d3247142ab784'
+FOREVERY_AFTER = 'bf5e7f9eff36a09e330e5fe3ff8fa3b8'
+PATCHED = ((BUNDLE, LIVE, AFTER), (REVIEW, REVIEW_LIVE, REVIEW_AFTER), (PAGE, PAGE_LIVE, PAGE_AFTER),
+           (SAVE, SAVE_LIVE, SAVE_AFTER), (FOREVERY, FOREVERY_LIVE, FOREVERY_AFTER))
 TRIGGERS = ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_question_gone_gradebook',
             'course_sync_cursor_quiz_answer_gradebook', 'course_sync_cursor_quiz_review_gradebook',
-            'course_sync_cursor_quiz_review_rows_gradebook')
+            'course_sync_cursor_quiz_review_added_gradebook', 'course_sync_cursor_quiz_review_gone_gradebook')
 
 def md5(d, sig): return d.one("select md5(pg_get_functiondef(to_regprocedure('%s')))" % sig)
 def applied(d): return md5(d, BUNDLE) != LIVE
@@ -201,6 +216,8 @@ def scen_version():
     ok('version: an override on one answer moves it', v3 > v2, (v2, v3))
     RV(w, t, q[2], 'out')
     ok('version: the same override again moves nothing', version(w) == v3, (v3, version(w)))
+    NT(w, t, q[1], 'Look again.'); NT(w, t, q[1], '')
+    ok('version: a note alone, added and taken off, moves nothing', version(w) == v3, (v3, version(w)))
     FE(w, q[0], 'dropped'); v4 = version(w)
     ok('version: Drop This Question moves it', v4 > v3, (v3, v4))
     b = T(d, 'get_class_bundle(:c, cast(:v as bigint))', A, c=w.c, v=v2)
@@ -298,7 +315,7 @@ def scen_apply():
        and sorted(pre) == sorted([['count: quiz questions dropped for everyone', '0'], ['count: Text answers on a sent try still to assess', '1']]), pre)
     cat0 = catalog(d.c)
     for sig, old, new in ((BUNDLE, 'declare', 'declare '), (TOUCH, 'declare', 'declare '), (REVIEW, 'declare', 'declare '),
-                          (PAGE, 'declare', 'declare ')):
+                          (PAGE, 'declare', 'declare '), (SAVE, 'declare', 'declare '), (FOREVERY, 'declare', 'declare ')):
         defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig)
         d.run(defn.replace(old, new, 1)); c1 = catalog(d.c)
         r = d.file(FILE)
@@ -308,18 +325,19 @@ def scen_apply():
     rows0 = row_checksums(d.c); cols0 = table_columns(d.c)
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = differences(cat0, catalog(d.c))
-    names = ('get_class_bundle', 'review_quiz_answer', 'student_submit.page', 'depends pg_trigger ') + TRIGGERS
-    ok('apply: only the three functions and the five triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
+    names = ('get_class_bundle', 'review_quiz_answer', 'student_submit.page', 'save_quiz', 'set_quiz_question_for_everyone',
+             'depends pg_trigger ') + TRIGGERS
+    ok('apply: only the five functions and the six triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
     rows1 = row_checksums(d.c, cols0)
     ok('apply: no existing row changes', all(rows1[k] == rows0[k] for k in rows0), [k for k in rows0 if rows1.get(k) != rows0[k]])
     ok('apply: the md5s are the ones the file, the post-check and the undo carry',
-       md5(d, BUNDLE) == AFTER and md5(d, REVIEW) == REVIEW_AFTER and md5(d, PAGE) == PAGE_AFTER
-       and all(m in text_of(f) for m in (AFTER, REVIEW_AFTER, PAGE_AFTER) for f in (FILE, POST, UNDO)),
-       (md5(d, BUNDLE), md5(d, REVIEW), md5(d, PAGE)))
+       all(md5(d, sig) == after for sig, _, after in PATCHED)
+       and all(after in text_of(f) for _, _, after in PATCHED for f in (FILE, POST, UNDO)),
+       [md5(d, sig) for sig, _, _ in PATCHED])
     cat1 = catalog(d.c)
     r = d.file(FILE); ok('apply: a second run changes nothing', r == 'ok' and catalog(d.c) == cat1, r)
     r = d.file(POST); post = d.rows
-    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 10 and all(x[1] == 'ok' for x in post), post)
+    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 12 and all(x[1] == 'ok' for x in post), post)
     ok('apply: Cece\'s answer shows as to assess', asm(w, w.pts)['quiz_assessing'] == [ix(w, w.cece)])
     for f in FILES:
         raw = text_of(f); ok('apply: %s is plain ASCII, no backslash' % f, all(ord(ch) < 128 for ch in raw) and '\\' not in raw)
@@ -334,9 +352,8 @@ def scen_undo():
     tried(w, w.cece, w.pts, {w.q[1]: 'Because.'}); FE(w, w.q[3], 'dropped')
     rows1 = row_checksums(d.c)
     r = d.file(UNDO); ok('undo: runs', r == 'ok', r)
-    ok("undo: the three functions are live's again, byte for byte",
-       md5(d, BUNDLE) == LIVE and md5(d, REVIEW) == REVIEW_LIVE and md5(d, PAGE) == PAGE_LIVE,
-       (md5(d, BUNDLE), md5(d, REVIEW), md5(d, PAGE)))
+    ok("undo: the five functions are live's again, byte for byte",
+       all(md5(d, sig) == live for sig, live, _ in PATCHED), [md5(d, sig) for sig, _, _ in PATCHED])
     ok('undo: no row is touched', row_checksums(d.c) == rows1)
     ok('undo: the catalog is as before the file', differences(cat0, catalog(d.c)) == ([], []), differences(cat0, catalog(d.c)))
     r = d.file(UNDO); ok('undo: a second run changes nothing', r == 'ok' and catalog(d.c) == cat0, r)
@@ -355,6 +372,13 @@ def scen_undo():
     d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
     r = d.file(UNDO)
     ok('undo: a changed student_submit.page stops it, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
+    d.run(defn)
+    for sig in (SAVE, FOREVERY):
+        defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig)
+        d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
+        r = d.file(UNDO)
+        ok('undo: a changed %s stops it, nothing changed' % sig, r.startswith('STOPPED') and catalog(d.c) == c1, r)
+        d.run(defn)
     d.close()
 
 # == collations ==
@@ -374,7 +398,7 @@ def scen_collations():
         ok('collations %s: the post-check says ok on every row' % tag, r == 'ok' and post and all(x[1] == 'ok' for x in post), post)
         tried(w, w.dev, w.pts, {w.q[1]: 'Sun.'}); tried(w, w.cece, w.pts, {w.q[2]: 'Grow.'}); FE(w, w.q[3], 'dropped')
         a = asm(w, w.pts)
-        seen_[tag] = (md5(d, BUNDLE), md5(d, REVIEW), md5(d, PAGE), post, a['quiz_assessing'], float(a['quiz_dropped_points']))
+        seen_[tag] = ([md5(d, sig) for sig, _, _ in PATCHED], post, a['quiz_assessing'], float(a['quiz_dropped_points']))
         d.close()
     ok('collations: the same md5, post-check rows and keys under ICU en-US and under C', seen_['icu'] == seen_['c'], seen_)
 
@@ -434,7 +458,67 @@ def scen_race():
     ok('race: with review_quiz_answer as live has it, one call dies with a deadlock', '40P01' in r.values(), r)
     w.d.close()
 
-SCENARIOS = {'race': scen_race, 'student_race': scen_student_race, 'keys': scen_keys, 'version': scen_version, 'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
+# == competencies: update_assessment against a Save and Drop This Question ==
+def held_race(w, hold, first, second):
+    """Another session holds a lock (hold); first starts and waits, then second starts and waits; the lock goes.
+    The SQLSTATE each teacher call ends with, '' when it saves."""
+    d = w.d; out = {}
+    h = d.other(); h.run('begin'); h.run('select ' + hold[0], **hold[1])
+    def call(name, c, sql, kw):
+        try: c.run('begin'); c.run('select ' + sql, **kw); c.run('commit'); out[name] = ''
+        except Exception as e:
+            out[name] = sqlstate(e)
+            try: c.run('rollback')
+            except Exception: pass
+    threads = []
+    for name, (sql, kw) in (('first', first), ('second', second)):
+        c = tconn(d); blocked = waits(d, c)
+        th = threading.Thread(target=call, args=(name, c, sql, kw)); th.start(); threads.append(th)
+        ok('competency race: the %s call waits' % name, until(blocked))
+    h.run('commit'); h.close()
+    for th in threads: th.join(40)
+    return out
+
+def scen_competency_race():
+    """update_assessment changing a piece's competencies takes the class's lock (its row's trigger), then removes the
+    piece's competency rows, which updates a question's competency at commit. save_quiz holds the quiz and the
+    piece's competencies, and Drop This Question its question: had either taken the class's lock after them (through
+    the quiz_question trigger), each would deadlock with it. With the file each takes the class's lock first."""
+    w = world('comprace', with_file=False); d = w.d
+    live = {sig: d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig) for sig in (SAVE, FOREVERY)}
+    r = d.file(FILE); ok('(setup comprace) the file applies', r == 'ok', r)
+    subj = str(d.one('select id from subject where course_id = :c', c=w.c))
+    sec = str(T(d, "upsert_section(null, :s, 'Questioning', p_idempotency_key => gen_random_uuid())", A, s=subj))
+    tg = [str(T(d, "upsert_tag(null, :s, :l, p_idempotency_key => gen_random_uuid())", A, s=sec, l='Tag %d' % i)) for i in range(2)]
+    def piece():
+        a = str(T(d, "create_assessment(:c, 'Q', p_score_mode => 'points', p_max_points => 4, p_tag_ids => cast(:g as uuid[]), "
+                     "p_is_draft => false)", A, c=w.c, g=tg))
+        ids = [x['id'] for x in tsave(w, a, payload([textq('Why?', tag=tg[1]), textq('How?')]))['questions']]
+        return a, ids
+    retag = lambda a: ("update_assessment(cast(:a as uuid), '{}'::jsonb, cast(:g as uuid[]))", dict(a=a, g=tg[:1]))
+    def save_race():
+        a, ids = piece()
+        p = payload([dict(textq('Why?', tag=tg[1]), id=ids[0]), dict(textq('How?'), id=ids[1], points=5)])
+        p['updated_at'] = qs.last_read(d, a)
+        # Question 2's row held: the Save stops there, after the quiz and the piece's competencies.
+        return held_race(w, ('1 from quiz_question where id = cast(:q as uuid) for update', dict(q=ids[1])),
+                         ('save_quiz(cast(:a as uuid), cast(:q as jsonb), null)', dict(a=a, q=json.dumps(p))), retag(a))
+    def drop_race():
+        a, ids = piece()
+        # The piece's competency rows held: update_assessment stops there, holding the class's lock.
+        return held_race(w, ('1 from assessment_tag where assessment_id = cast(:a as uuid) for key share', dict(a=a)),
+                         retag(a), ("set_quiz_question_for_everyone(cast(:q as uuid), 'dropped', null)", dict(q=ids[0])))
+    ok('competency race: a Save changing a question\'s points against update_assessment changing the competencies: both save',
+       save_race() == {'first': '', 'second': ''})
+    ok('competency race: Drop This Question against update_assessment removing its competency: both save',
+       drop_race() == {'first': '', 'second': ''})
+    for sig, defn in live.items(): d.run(defn)
+    r = save_race(); ok('competency race: with save_quiz as live has it, one call dies with a deadlock', '40P01' in r.values(), r)
+    r = drop_race()
+    ok('competency race: with set_quiz_question_for_everyone as live has it, one call dies with a deadlock', '40P01' in r.values(), r)
+    d.close()
+
+SCENARIOS = {'race': scen_race, 'competency_race': scen_competency_race, 'student_race': scen_student_race, 'keys': scen_keys, 'version': scen_version, 'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
 if __name__ == '__main__':
     for name in (sys.argv[1:] or SCENARIOS):
         SCENARIOS[name]()

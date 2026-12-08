@@ -340,7 +340,7 @@ public.save_comment_template(p_text text, p_slots jsonb, p_condition jsonb, p_id
 public.save_competency_descriptors(p_entries jsonb) e7d35919d67240fb0d3dd8c6f3c3d73f 1634
 public.save_markup(p_file_id uuid, p_marks jsonb, p_base_rev integer, p_idempotency_key uuid) 808290a14511b137bc5c1a4574016429 3221
 public.save_push_subscription(p_endpoint text, p_p256dh text, p_auth text, p_idempotency_key uuid) 030392fad481169b30d93963770024fe 2329
-public.save_quiz(p_assessment_id uuid, p_quiz jsonb, p_idempotency_key uuid) 120f34d32d38203d2259d8df0078afe4 29916
+public.save_quiz(p_assessment_id uuid, p_quiz jsonb, p_idempotency_key uuid) 450b803d67b609db84966c21a7af3fe7 30347
 public.save_recording_comments(p_submission_id uuid, p_comments jsonb, p_base_rev integer, p_idempotency_key uuid) df44b23fc359d38aa49435115978a1eb 2544
 public.save_recording_transcript(p_submission_id uuid, p_transcript jsonb, p_idempotency_key uuid) 3ad8304f4cbc044ee1883a83fe6e2ebe 2154
 public.save_report_config(p_course_id uuid, p_blocks_config jsonb, p_preset text) 76935688bbcb3d03bb6161a7beb8b02a 832
@@ -358,7 +358,7 @@ public.set_course_feedback_options(p_course_id uuid, p_patch jsonb, p_idempotenc
 public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) 694863746b03f4be25263a5107f5b02e 2236
 public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) e8d10588388877ce26611e863ca12c4b 937
 public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) a8480533e9755f21fcfd3c099206d16f 4564
-public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) c40080474dd74123ff4d3247142ab784 1574
+public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) bf5e7f9eff36a09e330e5fe3ff8fa3b8 1768
 public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) 5b18fd3c6273ae89d9f2633a806fe679 3774
 public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) 808e93d54be8860029aadeb6fcc54d62 1283
 public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) 87005b488f62eeac3addd4cd5e7cfe49 1949

@@ -13,6 +13,8 @@ select v.sig, v.expected, coalesce(md5(pg_get_functiondef(to_regprocedure(v.sig)
     ('public._touch_course_sync_cursor_from_trigger()', '225aac90e5534c2826298d084e77991c'),
     ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831'),
     ('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)', '2ce2ba55fc43a4d312e5023b589a195b'),
+    ('public.save_quiz(uuid,jsonb,uuid)', '120f34d32d38203d2259d8df0078afe4'),
+    ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'c40080474dd74123ff4d3247142ab784'),
     ('student_submit.page(text,uuid,text)', 'b7a634670f440fb67b6470a2c94f8154')
     -- FINGERPRINTS-END
   ) as v(sig, expected)

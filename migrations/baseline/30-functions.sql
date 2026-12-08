@@ -12265,6 +12265,8 @@ begin
     -- Null: the quiz is removed, while no student has a try.
     if p_quiz is null or jsonb_typeof(p_quiz) = 'null' then
         perform 1 from quiz where assessment_id = p_assessment_id for update;
+        -- 2026120507: the class's lock after the quiz's row, before any question (the quiz_question triggers take it).
+        perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
         if exists (select 1 from quiz_attempt where assessment_id = p_assessment_id) then
             raise exception 'has_tries' using errcode = '22023', detail = 'A student has started this quiz, so it cannot be removed.';
         end if;
@@ -12327,6 +12329,8 @@ begin
     insert into quiz (assessment_id) values (p_assessment_id) on conflict (assessment_id) do nothing;
     get diagnostics _made = row_count;
     select z.updated_at into _was from quiz z where z.assessment_id = p_assessment_id for update;
+    -- 2026120507: the class's lock after the quiz's row, before any competency or question.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     -- Saved somewhere else since this was read (another tab, an old payload): nothing is written.
     if (case when _made = 1 then jsonb_typeof(p_quiz->'updated_at') = 'string'
              else (p_quiz->>'updated_at')::timestamptz is distinct from _was end) then
@@ -13548,6 +13552,8 @@ begin
     -- The quiz writers' order: a save of the quiz (save_quiz holds its row for update) is waited for.
     perform 1 from assessment where id = _a for key share;
     perform 1 from quiz where assessment_id = _a for key share;
+    -- 2026120507: the class's lock before the question's row (the quiz_question triggers take it).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));
     if p_for_everyone is not null and p_for_everyone not in ('full_points', 'dropped') then
         raise exception 'bad_value' using errcode = '22023', detail = 'For everyone is full_points or dropped, or none for Back to the Key.';
     end if;

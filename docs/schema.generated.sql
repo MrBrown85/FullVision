@@ -1183,8 +1183,9 @@ table public.quiz_review (rls on)
   constraint quiz_review_said_check CHECK (((reason IS NOT NULL) OR (note IS NOT NULL)))
   CREATE UNIQUE INDEX quiz_review_pkey ON public.quiz_review USING btree (attempt_id, question_id)
   CREATE INDEX quiz_review_question_idx ON public.quiz_review USING btree (question_id)
+  CREATE TRIGGER course_sync_cursor_quiz_review_added_gradebook AFTER INSERT ON public.quiz_review FOR EACH ROW WHEN ((new.reason IS NOT NULL)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
+  CREATE TRIGGER course_sync_cursor_quiz_review_gone_gradebook AFTER DELETE ON public.quiz_review FOR EACH ROW WHEN ((old.reason IS NOT NULL)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
   CREATE TRIGGER course_sync_cursor_quiz_review_gradebook AFTER UPDATE OF reason ON public.quiz_review FOR EACH ROW WHEN ((old.reason IS DISTINCT FROM new.reason)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
-  CREATE TRIGGER course_sync_cursor_quiz_review_rows_gradebook AFTER INSERT OR DELETE ON public.quiz_review FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
 table public.recording_comments (rls on)
   submission_id uuid not null
   comments jsonb not null default '[]'::jsonb

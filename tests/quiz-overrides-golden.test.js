@@ -107,7 +107,7 @@ describe('quiz overrides: the golden cases', () => {
     const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], dropped);
     expect(wrong.total).toMatchObject({ earned: 8, possible: 9, level: 4 });
     expect(wrong).toMatchObject({ score: 8, outOf: null });
-    // A student's Doesn't Count on top of the drop is the only thing that gives an own total: 8 of the 8 left.
+    // A student's Doesn't Count on top of the drop is the only thing that gives an own total: 7 of the 7 left.
     const own = run(qs, [sent(ALL_RIGHT(), [rv('n1', 'out')])], dropped);
     expect(own).toMatchObject({ score: 7, outOf: 7 });
     // Put back: the piece is 10 again and nothing is out.

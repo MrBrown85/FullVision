@@ -1,8 +1,8 @@
 -- Undo for migrations/2026120507_quiz_bundle_dropped.sql (2026-12-05). Deletes nothing: no row was written.
--- It drops the five triggers and puts get_class_bundle, review_quiz_answer and student_submit.page back byte for byte
--- (their live md5s, migrations/baseline), by taking the file's edit to each out. Safe to run twice, and on a database
--- the file never touched. It stops with nothing changed if any of the three is neither live's nor as the file leaves
--- it.
+-- It drops the six triggers and puts get_class_bundle, review_quiz_answer, student_submit.page, save_quiz and
+-- set_quiz_question_for_everyone back byte for byte (their live md5s, migrations/baseline), by taking the file's edits
+-- to each out. Safe to run twice, and on a database the file never touched. It stops with nothing changed if any of
+-- the five is neither live's nor as the file leaves it.
 begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
@@ -83,10 +83,50 @@ begin
 end
 $undo$;
 
+do $undo$
+declare
+    _e    record;
+    _md5  text;
+    _def  text;
+begin
+    for _e in
+        select * from (values
+            -- FINGERPRINTS-BEGIN undo-lock-first
+            ('public.save_quiz(uuid,jsonb,uuid)', '120f34d32d38203d2259d8df0078afe4', '450b803d67b609db84966c21a7af3fe7'),
+            ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'c40080474dd74123ff4d3247142ab784', 'bf5e7f9eff36a09e330e5fe3ff8fa3b8')
+            -- FINGERPRINTS-END
+        ) as v(sig, live, becomes)
+    loop
+        _md5 := md5(pg_get_functiondef(to_regprocedure(_e.sig)));
+        continue when _md5 = _e.live;  -- live's already
+        if _md5 <> _e.becomes then
+            raise exception '% is neither live''s nor as 2026120507 leaves it (md5 %). Nothing was changed.', _e.sig, _md5;
+        end if;
+        -- The file's edits, each taken out whole.
+        _def := replace(replace(replace(pg_get_functiondef(to_regprocedure(_e.sig)),
+            $a$
+        -- 2026120507: the class's lock after the quiz's row, before any question (the quiz_question triggers take it).
+        perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));$a$, ''),
+            $a$
+    -- 2026120507: the class's lock after the quiz's row, before any competency or question.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));$a$, ''),
+            $a$
+    -- 2026120507: the class's lock before the question's row (the quiz_question triggers take it).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));$a$, '');
+        execute _def;
+        if md5(pg_get_functiondef(to_regprocedure(_e.sig))) <> _e.live then
+            raise exception '% did not come back as live''s. Nothing was changed.', _e.sig;
+        end if;
+    end loop;
+end
+$undo$;
+
 drop trigger if exists course_sync_cursor_quiz_question_gradebook on public.quiz_question;
 drop trigger if exists course_sync_cursor_quiz_question_gone_gradebook on public.quiz_question;
 drop trigger if exists course_sync_cursor_quiz_answer_gradebook on public.quiz_answer;
 drop trigger if exists course_sync_cursor_quiz_review_gradebook on public.quiz_review;
-drop trigger if exists course_sync_cursor_quiz_review_rows_gradebook on public.quiz_review;
+drop trigger if exists course_sync_cursor_quiz_review_rows_gradebook on public.quiz_review;  -- as a draft of this file named it
+drop trigger if exists course_sync_cursor_quiz_review_added_gradebook on public.quiz_review;
+drop trigger if exists course_sync_cursor_quiz_review_gone_gradebook on public.quiz_review;
 
 commit;
