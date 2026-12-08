@@ -74,6 +74,13 @@ window.QuizCardLater = (function () {
     return d ? G.QuizLater.word(v.m.cid, d) : '';
   }
 
+  /** The Results Screen's Sent figure for a student with a day, in the list's own ink as the card's list has it:
+   * "Writes Dec 9", else ''. @param {any} m the results' model (QuizResults.model) @param {any} s its student */
+  function sent(m, s) {
+    const w = word({ m: m }, s);
+    return w ? '<span class="quiz-later">' + esc(w) + '</span>' : '';
+  }
+
   let _menu = ''; // the piece whose "Answers Wait For" menu is open
 
   /** One way to release the answers: a menu item. @param {string} how @param {any} s @param {string} icon @param {string} words */
@@ -236,5 +243,5 @@ window.QuizCardLater = (function () {
     if (el && el.dataset && el.dataset.ql === 'day' && el.closest('.quiz-grade')) _day(el);
   });
 
-  return { button, day, word, chip };
+  return { button, day, word, sent, chip };
 })();
