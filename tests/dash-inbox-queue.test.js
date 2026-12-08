@@ -10,6 +10,7 @@ import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { dropSampleQuizzes } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LIGHT = 'sci8a21';
@@ -30,6 +31,7 @@ beforeEach(() => {
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
   seedIfNeeded();
+  dropSampleQuizzes('sci8');
   setStudentPageSwitch(CID, true, 'on_return');
   const work = getCourseSubmissions(CID);
   work.course.send_work = true;

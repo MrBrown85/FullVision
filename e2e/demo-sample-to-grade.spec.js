@@ -18,6 +18,9 @@ const LIGHT = 'sci8a21'; // Light Refraction Lab
 // three are in the class's To Grade; the sample's 19 sent pieces of work are 23.
 const WAITING = 3;
 const SENT = 19 + WAITING + 1;
+// With the quizCard switch on the desktop counts the sample quizzes still waiting too: Plant Growth's 18 and the Growth
+// Journal's 5 (e2e/quiz-demo-to-grade.spec.js). The phone counts no quiz.
+const quizzes = page => page.evaluate(() => (BuildFlags.on('quizCard') ? 18 + 5 : 0));
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
 
@@ -69,7 +72,7 @@ test.describe('desktop, 1366 wide', () => {
     // The group of five asking (Marcus's page is theirs) puts its members' ids with the work to grade.
     expect(at.ids.tograde).toEqual(['st6', 'st7', 'st27', 'st25', 'st11', 'st12', 'st14', 'st16', 'st17']);
     expect(at.ids.toreturn).toEqual(['st19', 'st20']);
-    expect(at.classToGrade).toBe(at.piece.tograde + WAITING);
+    expect(at.classToGrade).toBe(at.piece.tograde + WAITING + (await quizzes(page)));
 
     const cell = page.locator('.dash-glance-tograde');
     await expect(cell.locator('.dash-glance-value')).toHaveText(String(at.classToGrade));
@@ -199,11 +202,12 @@ test('the front page Demo Mode: the top bar, the Inbox and Assignments agree on 
   await page.goto('/login.html?demo=1&student=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('#dash-inbox').waitFor();
+  const all = 4 + WAITING + (await quizzes(page));
   const cell = page.locator('.dash-glance-tograde');
-  await expect(cell.locator('.dash-glance-value')).toHaveText(String(4 + WAITING));
+  await expect(cell.locator('.dash-glance-value')).toHaveText(String(all));
   await expect(cell.locator('.dash-glance-sub')).toContainText('2 Not Returned');
   const rows = await page.evaluate(() => DashInbox.model().stacks.reduce((n, r) => n + r.tograde, 0));
-  expect(rows).toBe(4 + WAITING);
+  expect(rows).toBe(all);
   await expect(
     page.locator(
       '#dash-inbox .dash-inbox-stack[data-dash-inbox="stack-open"][data-aid="' + LIGHT + '"] .dash-inbox-stack-count',
@@ -214,5 +218,5 @@ test('the front page Demo Mode: the top bar, the Inbox and Assignments agree on 
     .first()
     .click();
   await page.waitForURL(/\/assignments/);
-  await expect(page.locator('.assess-tograde-n')).toHaveText(String(4 + WAITING));
+  await expect(page.locator('.assess-tograde-n')).toHaveText(String(all));
 });

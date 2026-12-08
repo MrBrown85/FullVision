@@ -7,6 +7,7 @@
  * Set FV_SHOTS to a folder to keep a picture of each.
  */
 import { test, expect } from '@playwright/test';
+import { dropSampleQuizzes } from './demo-quizzes.js';
 import { settleNewDemo } from './demo-settled.js';
 import { buildClass, showClass } from './dashboard-shapes.js';
 import { FONTS, useFont } from './wide-font.js';
@@ -43,6 +44,8 @@ async function demo(page, size, { noQuestion = false } = {}) {
 
 // A Send Work class's pieces with work waiting, and assignments due ahead.
 async function shapeSendWork(page, { stacks, ahead }) {
+  // The shapes count work stacks; the sample quizzes the quizCard switch counts would add stacks of their own.
+  await dropSampleQuizzes(page);
   await page.evaluate(
     ({ stacks, ahead }) => {
       const cid = getActiveCourse();

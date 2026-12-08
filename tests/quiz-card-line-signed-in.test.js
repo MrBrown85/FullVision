@@ -227,7 +227,9 @@ describe('the quiz line on a card, signed in, before the page has asked anything
     expect(asked(session, 'list_quiz')).toEqual([]);
   });
 
-  it('a long list reads four cards at a time, in the order they were drawn, and reaches them all', async () => {
+  // Three, not four, since the line reads on To Grade's own queue (GraderQuiz.read): the page's quiz reads, the
+  // Inbox's and the cards', are three at a time together rather than four for the cards beside three for the Inbox.
+  it('a long list reads three cards at a time, in the order they were drawn, and reaches them all', async () => {
     const ids = Array.from({ length: 12 }, (_, i) => U(900 + page * 20 + i));
     const list = getAssessments(CID);
     ids.forEach((id, i) => list.push({ id, title: 'Piece ' + i, tagIds: [T1], date: '2026-12-01', isDraft: false }));
@@ -250,13 +252,13 @@ describe('the quiz line on a card, signed in, before the page has asked anything
     });
     drawCards(ids);
     await settle();
-    expect(order).toEqual(ids.slice(0, 4));
+    expect(order).toEqual(ids.slice(0, 3));
     while (waiting.length) {
       waiting.shift()();
       await settle(3);
     }
     await settle();
-    expect(most).toBe(4);
+    expect(most).toBe(3);
     expect(order).toEqual(ids);
   });
 

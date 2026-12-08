@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { quizCardOn } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 /* A quiz graded in its own card: By Competency, Confirm with Undo, Update and Return, "· N Changed", Use It, the Undo
@@ -10,11 +11,11 @@ test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 1000 } });
 const PLANT = 'sci8-quiz-plant-growth';
 
 async function openCard(page, view) {
+  await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
-    localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true);
   });
   await page.goto('/assignments?course=sci8');
