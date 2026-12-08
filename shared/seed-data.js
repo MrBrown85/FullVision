@@ -5533,13 +5533,17 @@ const DEMO_QUIZ_SHORT = [
   [],
 ];
 
+/* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
+   Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
+const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
+
 function seedDemoQuizShort() {
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes')) return false;
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
   return _seedDemoQuizSamples([DEMO_QUIZ_SHORT]);
 }
 
 function seedDemoQuizOverrides() {
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return false;
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return false;
   return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
 }
 
@@ -5566,7 +5570,7 @@ function _seedDemoQuizSamples(samples) {
    and Complete/Incomplete to open. */
 function seedDemoAfterStudentPage() {
   seedDemoDrafts();
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return;
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return;
   ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
     QuizTries.get('sci8', aid).students.forEach(s =>
       s.tries.forEach(t =>

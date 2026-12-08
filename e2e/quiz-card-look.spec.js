@@ -49,46 +49,49 @@ function greyWords(page) {
 
 for (const width of [1280, 1440, 1680])
   for (const font of FONTS)
-    test(width + ' wide, ' + font + ' font: no grey words, and the answer links beside the answer', async ({ page }) => {
-      const card = await openCard(page, width, font);
-      expect(await greyWords(page)).toEqual([]);
-      // Question 4 was not right for the first student: its links sit to the right of the answer, on its line.
-      const ans = card.locator('.quiz-grade-answers > .quiz-ans').nth(3);
-      await ans.hover();
-      const box = await page.evaluate(aid => {
-        const li = document.querySelectorAll('#ac-' + aid + ' .quiz-grade-answers > .quiz-ans')[3];
-        const r = el => el.getBoundingClientRect();
-        const said = r(li.querySelector('.quiz-yours'));
-        const tools = r(li.querySelector('.quiz-grade-atools'));
-        const panel = r(document.querySelector('#ac-' + aid + ' .quiz-grade-panel'));
-        return {
-          beside: tools.left >= said.right - 1 && tools.top < said.bottom,
-          inside: tools.right <= panel.right + 1,
-          tint: getComputedStyle(li).backgroundColor,
-          shown: getComputedStyle(li.querySelector('.quiz-grade-atools > *')).opacity,
-        };
-      }, PLANT);
-      expect(box.beside).toBe(true);
-      expect(box.inside).toBe(true);
-      expect(box.tint).not.toBe('rgba(0, 0, 0, 0)');
-      expect(box.shown).toBe('1');
-      // By Question: no grey either, and each question in the list on two lines, its number over its words.
-      await card.locator('[data-qq="view"][data-view="question"]').click();
-      await expect(card.locator('.qq-groups')).toBeVisible();
-      expect(await greyWords(page)).toEqual([]);
-      const lines = await card
-        .locator('.qq-qname')
-        .first()
-        .evaluate(el => {
-          const [b, s] = [el.querySelector('b'), el.querySelector('span')].map(x => x.getBoundingClientRect());
-          return s.top >= b.bottom - 1;
-        });
-      expect(lines).toBe(true);
-      // By Competency too.
-      await card.locator('[data-qq="view"][data-view="competency"]').click();
-      await expect(card.locator('.quiz-grade-table')).toBeVisible();
-      expect(await greyWords(page)).toEqual([]);
-    });
+    test(
+      width + ' wide, ' + font + ' font: no grey words, and the answer links beside the answer',
+      async ({ page }) => {
+        const card = await openCard(page, width, font);
+        expect(await greyWords(page)).toEqual([]);
+        // Question 4 was not right for the first student: its links sit to the right of the answer, on its line.
+        const ans = card.locator('.quiz-grade-answers > .quiz-ans').nth(3);
+        await ans.hover();
+        const box = await page.evaluate(aid => {
+          const li = document.querySelectorAll('#ac-' + aid + ' .quiz-grade-answers > .quiz-ans')[3];
+          const r = el => el.getBoundingClientRect();
+          const said = r(li.querySelector('.quiz-yours'));
+          const tools = r(li.querySelector('.quiz-grade-atools'));
+          const panel = r(document.querySelector('#ac-' + aid + ' .quiz-grade-panel'));
+          return {
+            beside: tools.left >= said.right - 1 && tools.top < said.bottom,
+            inside: tools.right <= panel.right + 1,
+            tint: getComputedStyle(li).backgroundColor,
+            shown: getComputedStyle(li.querySelector('.quiz-grade-atools > *')).opacity,
+          };
+        }, PLANT);
+        expect(box.beside).toBe(true);
+        expect(box.inside).toBe(true);
+        expect(box.tint).not.toBe('rgba(0, 0, 0, 0)');
+        expect(box.shown).toBe('1');
+        // By Question: no grey either, and each question in the list on two lines, its number over its words.
+        await card.locator('[data-qq="view"][data-view="question"]').click();
+        await expect(card.locator('.qq-groups')).toBeVisible();
+        expect(await greyWords(page)).toEqual([]);
+        const lines = await card
+          .locator('.qq-qname')
+          .first()
+          .evaluate(el => {
+            const [b, s] = [el.querySelector('b'), el.querySelector('span')].map(x => x.getBoundingClientRect());
+            return s.top >= b.bottom - 1;
+          });
+        expect(lines).toBe(true);
+        // By Competency too.
+        await card.locator('[data-qq="view"][data-view="competency"]').click();
+        await expect(card.locator('.quiz-grade-table')).toBeVisible();
+        expect(await greyWords(page)).toEqual([]);
+      },
+    );
 
 test('the card’s Return N Graded is 44 px tall with its icon, and its words fit', async ({ page }) => {
   const card = await openCard(page, 1440, 'wide');
