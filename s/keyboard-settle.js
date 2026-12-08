@@ -35,11 +35,11 @@
      the tap was lost: an answer tapped near the bottom of the screen just after typing went unpicked.
      html.sp-bars-held keeps the bars where they are from a press that starts while a field has the focus until
      that tap's click has run. */
-  var FIELD =
+  const FIELD =
     'input:not([type="checkbox"],[type="radio"],[type="range"],[type="button"],[type="submit"],[type="reset"],[type="file"],[type="color"],[type="image"]),textarea,[contenteditable]:not([contenteditable="false"])';
-  var HOLD_MS = 1500;
-  var held = 0;
-  var root = document.documentElement;
+  const HOLD_MS = 1500;
+  let held = 0;
+  const root = document.documentElement;
 
   function letGo() {
     clearTimeout(held);
@@ -50,7 +50,7 @@
   document.addEventListener(
     'pointerdown',
     function () {
-      var el = document.activeElement;
+      const el = document.activeElement;
       if (!el || !el.matches || !el.matches(FIELD)) return;
       root.classList.add('sp-bars-held');
       clearTimeout(held);
