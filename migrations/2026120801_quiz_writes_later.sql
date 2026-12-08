@@ -140,7 +140,7 @@ begin
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '0746b4af4f1cadd75b86cc20f49931d3', '606955fa0f0010656eabbd8eb187c4c6'),
             ('student_submit.quiz_list(text,uuid,text)', '51453e03b4293ff17eb598ab653dc0f2', '4ee1ddd51e69a92d942ffc469ed6e6a0'),
             ('student_submit.quiz_result(text,uuid,uuid,text)', '214618207d5f941083f2661864e69d22', '496123daef86f4439ef9d05011573579'),
-            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', '54ac030fb8bc5a774f70d5a29a6387c3', 'b75863b75ddb2115d31d87d12bd80edb'),
+            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'f9db4df40fe4c349eeca8c96ba26e911', 'a4df6f6d689772ffa0a2e3e111aa7957'),
             ('student_submit.quiz_send(text,uuid,uuid,text)', 'ebd17424915013d30d69e83c50f1f7de', 'bdbf749a3debbbb67c8e70c42afdd05f'),
             ('student_submit._quiz_window(uuid,uuid)', '10572e581a47d50642bad04d30cc1717', 'absent')
             -- FINGERPRINTS-END
@@ -416,7 +416,7 @@ begin
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6'),
             ('student_submit.quiz_list(text,uuid,text)', '4ee1ddd51e69a92d942ffc469ed6e6a0'),
             ('student_submit.quiz_result(text,uuid,uuid,text)', '496123daef86f4439ef9d05011573579'),
-            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'b75863b75ddb2115d31d87d12bd80edb'),
+            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957'),
             ('student_submit.quiz_send(text,uuid,uuid,text)', 'bdbf749a3debbbb67c8e70c42afdd05f'),
             ('student_submit._quiz_window(uuid,uuid,uuid)', '95b9ce9e70fc54e503a7d5a84c1dcbea'),
             ('public.set_quiz_write_later(uuid,uuid,date,uuid)', '5a32c09c5159bcd192a847b7169044a0'),
