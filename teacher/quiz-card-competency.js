@@ -57,7 +57,8 @@ window.QuizCardCompetency = (function () {
       esc(s.name) +
       '</button></th>';
     if (!s.sug.tries.length || s.locked) {
-      const why = s.status === 'EXC' ? 'Excused' : s.status === 'NS' ? 'Missing' : 'Not Sent';
+      const why =
+        s.status === 'EXC' ? 'Excused' : s.status === 'NS' ? 'Missing' : G.QuizCardLater.word({ m }, s) || 'Not Sent';
       return (
         '<tr class="is-off">' +
         name +
