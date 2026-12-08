@@ -49,7 +49,7 @@ var StudentQuizModel = (function () {
 
   /* ── A reply ─────────────────────────────────────────────── */
 
-  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null, body: any, passage: { id: string, title: string, text: string } | null } | null} */
+  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null, body: any, passage: { id: string, title: string, text: string } | null, picture: string | null } | null} */
   function questionFrom(raw) {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
@@ -80,6 +80,7 @@ var StudentQuizModel = (function () {
       choices: choices,
       body: body,
       passage: StudentQuizPassage.from(raw.passage),
+      picture: StudentQuizPicture.from(raw), // a picture under its words (T6)
     };
   }
 
@@ -530,6 +531,7 @@ var StudentQuizModel = (function () {
           choices: q.choices,
           body: q.body,
           passage: q.passage,
+          picture: q.picture,
           yours: answerKept(q, raw.your_answer),
           result: typeof raw.result === 'string' && has(RESULTS, raw.result) ? raw.result : null,
           level: StudentQuizLevel.levelFrom(q, raw.level), // assessed by level (T8): 1 to 4, or 0

@@ -362,6 +362,7 @@ var QuizCreatorDraw = (function () {
     QuizCreatorOrder.bind({ api: readers, I: I, P: pieces });
     QuizCreatorLevel.bind({ api: readers, I: I, P: pieces });
     QuizCreatorPassage.bind(readers);
+    QuizCreatorPicture.bind({ api: readers, I: I });
     QuizCreatorPassageDraw.bind({ api: readers, I: I, P: pieces });
     return {
       mountInner: function () {

@@ -202,6 +202,7 @@ var QuizCreatorEdit = (function () {
       '</span>' +
       (_locked(q) ? '<span class="qz-chip is-lock">' + I.lock + 'Type and Choices Locked</span>' : '') +
       '<span class="qz-edit-end">' +
+      QuizCreatorPicture.addButton(q) +
       P.qMenu('edit', q, i) +
       '</span></div>'
     );
@@ -302,6 +303,7 @@ var QuizCreatorEdit = (function () {
       esc(q.prompt) +
       '</textarea>' +
       P.err(q, 'prompt') +
+      QuizCreatorPicture.block(q) +
       body +
       _foot(q) +
       '</div>'
@@ -346,6 +348,7 @@ var QuizCreatorEdit = (function () {
         '</div><div class="qz-pv-p">' +
         esc(q.prompt) +
         '</div>' +
+        QuizCreatorPicture.preview(q) +
         (q.multiple ? '<div class="qz-pv-n">Pick all that apply</div>' : '') +
         answer +
         '</li>'
