@@ -493,7 +493,7 @@ student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_subm
 student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 446c4bba14ce21ba775f453fa6b4ed34 15621
 student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) 606955fa0f0010656eabbd8eb187c4c6 5213
 student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 4ee1ddd51e69a92d942ffc469ed6e6a0 2404
-student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 26e4ab8c2acb2f93cb20bd4fdb7b0954 7897
+student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) b6a161785de01b03a86f9fbc8b5a2df8 7961
 student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text) a4df6f6d689772ffa0a2e3e111aa7957 5168
 student_submit.quiz_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) bdbf749a3debbbb67c8e70c42afdd05f 2415
 student_submit.rec(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) f01311f267f7e241185251265288c3cc 2678

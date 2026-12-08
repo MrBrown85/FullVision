@@ -145,6 +145,34 @@ test('Missing takes the day off; Writes Later takes Missing off and gives tomorr
   await expect(again.locator('.quiz-grade-wait')).toHaveCount(0);
 });
 
+test('Answers Wait for Ethan opens what releases them; Escape shuts it; Take Ethan’s Day Off releases them', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1440, height: 1000 });
+  await demo(page, true);
+  const card = await ethan(page);
+  const chip = card.getByRole('button', { name: 'Answers Wait for Ethan' });
+  await chip.click();
+  const menu = card.getByRole('menu', { name: 'Answers Wait for Ethan' });
+  await expect(menu.getByRole('menuitem')).toHaveText(['Mark Ethan Missing', 'Excuse Ethan', 'Take Ethan’s Day Off']);
+  await expect(menu.getByRole('menuitem').first()).toBeFocused();
+  // Inside the card, and over nothing it would hide: it opens below the bar.
+  const inside = await page.evaluate(aid => {
+    const box = document.querySelector('#ac-' + aid + ' .quiz-grade').getBoundingClientRect();
+    const m = document.querySelector('#ac-' + aid + ' .quiz-grade-wait-menu').getBoundingClientRect();
+    return m.left >= box.left - 1 && m.right <= box.right + 1;
+  }, PLANT);
+  expect(inside).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveCount(0);
+  await expect(chip).toBeFocused();
+  await chip.click();
+  await card.getByRole('menuitem', { name: 'Take Ethan’s Day Off' }).click();
+  await expect(card.locator('.quiz-grade-wait')).toHaveCount(0);
+  await expect(card.locator('.quiz-grade-row', { hasText: 'Ethan Dubois' })).toContainText('Not Sent');
+  await expect(card.getByRole('button', { name: 'Writes Later' })).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('quizBlocks off: no Writes Later, no day, no wait', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1000 });
   await demo(page, false);

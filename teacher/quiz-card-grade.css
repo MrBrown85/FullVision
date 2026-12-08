@@ -422,31 +422,53 @@
   outline: 2px solid var(--active);
   outline-offset: 0;
 }
-/* Answers Wait for Ethan, on the bar while a classmate may still write it. */
+/* Answers Wait for Ethan, on the bar while a classmate may still write it: a button that opens what releases the
+   answers (the menu's look is the card's own ⋯ menu, .assess-menu). */
+.quiz-grade-wait-wrap {
+  position: relative;
+  display: inline-flex;
+  /* The chip gives way, not the buttons beside it: in a tight bar its words end in an ellipsis (the whole line is its
+     title) and Confirm keeps one line. */
+  min-width: 0;
+  flex: 0 1 auto;
+}
 .quiz-grade-wait {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  height: 24px;
-  padding: 0 var(--space-2);
-  border-radius: 12px;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: none;
+  border-radius: 16px;
   background: rgba(0, 0, 0, 0.06);
   color: var(--text);
+  font: inherit;
   font-size: var(--text-xs);
   font-weight: 600;
   white-space: nowrap;
-  /* The chip gives way, not the buttons beside it: in a tight bar its words end in an ellipsis (the whole line is its
-     title) and Confirm keeps one line. */
-  min-width: 0;
   overflow: hidden;
-  flex: 0 1 auto;
+  cursor: pointer;
+}
+.quiz-grade-wait:hover,
+.quiz-grade-wait[aria-expanded='true'] {
+  background: rgba(0, 0, 0, 0.1);
+}
+.quiz-grade-wait:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
 }
 .quiz-grade-wait > span {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.quiz-grade-bar-end:has(.quiz-grade-wait) > :not(.quiz-grade-wait) {
+.quiz-grade-bar-end:has(.quiz-grade-wait-wrap) > :not(.quiz-grade-wait-wrap) {
   flex-shrink: 0;
+}
+.quiz-grade-wait-menu {
+  left: 0;
+  right: auto;
 }
 .quiz-grade-wait .quiz-grade-icon {
   flex: none;

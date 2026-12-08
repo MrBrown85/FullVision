@@ -283,6 +283,78 @@ describe('Writes Later in Demo Mode', () => {
     expect(JSON.parse(localStorage.getItem('gb-assessments-' + cid)).find(a => a.id === PLANT).quizLater).toEqual({});
   });
 
+  it('the chip opens what releases the answers; each releases them', () => {
+    const items = () =>
+      [...document.querySelectorAll('.quiz-grade-wait-menu [data-ql="release"]')].map(b => b.textContent);
+    for (const how of ['Excuse Ethan', 'Mark Ethan Missing', 'Take Ethan’s Day Off']) {
+      passed(day(1));
+      setAssignmentStatus(cid, ethan, PLANT, null);
+      open('Cece');
+      const chip = document.querySelector('[data-ql="wait"]');
+      expect(chip.getAttribute('aria-haspopup')).toBe('menu');
+      expect(chip.getAttribute('aria-expanded')).toBe('false');
+      chip.click();
+      expect(document.querySelector('[data-ql="wait"]').getAttribute('aria-expanded')).toBe('true');
+      expect(items()).toEqual(['Mark Ethan Missing', 'Excuse Ethan', 'Take Ethan’s Day Off']);
+      expect([...document.querySelectorAll('.quiz-grade-wait-menu svg')].length).toBe(3);
+      [...document.querySelectorAll('.quiz-grade-wait-menu [data-ql="release"]')]
+        .find(b => b.textContent === how)
+        .click();
+      expect(document.querySelector('.quiz-grade-wait')).toBeNull();
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([]);
+      // The day comes off too, so taking a status off later does not bring it back.
+      expect(getAssessments(cid).find(a => a.id === PLANT).quizLater).toEqual({});
+      expect(getAssignmentStatus(cid, ethan, PLANT) || null).toBe(
+        how === 'Excuse Ethan' ? 'EXC' : how === 'Mark Ethan Missing' ? 'NS' : null,
+      );
+    }
+    setAssignmentStatus(cid, ethan, PLANT, null);
+    // A click elsewhere shuts it.
+    passed(day(1));
+    open('Cece');
+    document.querySelector('[data-ql="wait"]').click();
+    expect(document.querySelector('.quiz-grade-wait-menu')).not.toBeNull();
+    document.querySelector('.quiz-grade-title').click();
+    expect(document.querySelector('.quiz-grade-wait-menu')).toBeNull();
+  });
+
+  it('a late writer who sent a try with one left: the menu shows his answers to confirm', () => {
+    const real = globalThis.getQuizTries;
+    const realModel = QuizResults.model;
+    // His row as the card reads it: one try sent.
+    QuizResults.model = (c, a) => {
+      const m = realModel(c, a);
+      const s = m && m.students.find(x => x.sid === ethan);
+      if (s) s.sug = Object.assign({}, s.sug, { tries: [{ attempt_id: 't1' }] });
+      return m;
+    };
+    globalThis.getQuizTries = (c, a) => {
+      const t = real(c, a);
+      return {
+        students: t.students.map(r =>
+          r.enrollment_id === ethan ? Object.assign({}, r, { sent: 1, tries: [{ attempt_id: 't1' }] }) : r,
+        ),
+      };
+    };
+    const realQuiz = globalThis.getQuiz;
+    globalThis.getQuiz = (c, a) => {
+      const q = realQuiz(c, a);
+      return Object.assign({}, q, { quiz: Object.assign({}, q.quiz, { tries: 2, after_due: 'keep' }) });
+    };
+    try {
+      open('Cece');
+      document.querySelector('[data-ql="wait"]').click();
+      const show = document.querySelector('.quiz-grade-wait-menu [data-how="show"]');
+      expect(show.textContent).toBe('Show Ethan’s Answers');
+      show.click();
+      expect(document.querySelector('.quiz-grade-title').textContent).toBe('Ethan Dubois');
+    } finally {
+      globalThis.getQuizTries = real;
+      globalThis.getQuiz = realQuiz;
+      QuizResults.model = realModel;
+    }
+  });
+
   it('nothing of it with quizBlocks off', () => {
     BuildFlags.on = name => name === 'quizzes' || name === 'quizCard';
     open('Ethan');
@@ -380,6 +452,18 @@ describe('signed in', () => {
       { p_assessment_id: PIECE, p_enrollment_id: AVA, p_write_on: null },
     ]);
     expect(QuizLater.day(CID, PIECE, AVA)).toBe('');
+  });
+
+  it('a day the server refuses comes off, and the day it replaced comes back', async () => {
+    getAssessments(CID).find(a => a.id === PIECE).quizLater = { [AVA]: '2099-01-02' };
+    session.fake.on('set_quiz_write_later', () => ({ data: null, error: { message: 'day passed', code: '22023' } }));
+    QuizLater.set(CID, PIECE, AVA, '2099-03-04');
+    expect(QuizLater.day(CID, PIECE, AVA)).toBe('2099-03-04');
+    await settle();
+    await settle();
+    expect(session.fake.calls.filter(c => c.name === 'set_quiz_write_later')).toHaveLength(1);
+    expect(QuizLater.day(CID, PIECE, AVA)).toBe('2099-01-02');
+    expect(getAssessments(CID).find(a => a.id === PIECE).quizLater).toEqual({ [AVA]: '2099-01-02' });
   });
 
   it('a day that is not a day is not sent', async () => {

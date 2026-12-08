@@ -18814,21 +18814,22 @@ begin
         return jsonb_build_object('ok', true, 'returned', false);
     end if;
     -- 2026120801: the answers wait while a classmate still has to write it: one with a Writes Later day, not marked
-    -- Missing or Excused, not withdrawn, with no confirmed try, who may still answer: a reopened try not sent, or
-    -- their window open or still to come with a try to use (one open and not sent, tries left, or unlimited tries).
+    -- Missing or Excused, not withdrawn, who may still answer: a reopened try not sent (confirmed or not: they can
+    -- still answer), or, with no confirmed try, their window open or still to come with a try to use (one open and
+    -- not sent, tries left, or unlimited tries).
     -- Until then a quiz that shows which were right gives the grade and this student's own answers, nothing more.
     if _z.shows in ('right', 'answers') and exists (
            select 1 from quiz_write_later l
              join enrollment e on e.id = l.enrollment_id and e.withdrawn_at is null
             cross join lateral (select student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, l.enrollment_id) as w) o
             where l.assessment_id = p_assessment_id and l.enrollment_id <> p_enrollment_id
-              and not exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
-                                and t.enrollment_id = l.enrollment_id and t.marked is not null)
               and not exists (select 1 from score sc where sc.enrollment_id = l.enrollment_id
                                 and sc.assessment_id = p_assessment_id and sc.status in ('NS', 'EXC'))
               and (exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
                              and t.enrollment_id = l.enrollment_id and t.sent_at is null and t.reopened_at is not null)
-                   or (((o.w->>'open')::boolean or o.w->>'opens_on' is not null)
+                   or (not exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                                     and t.enrollment_id = l.enrollment_id and t.marked is not null)
+                       and ((o.w->>'open')::boolean or o.w->>'opens_on' is not null)
                        and (_z.tries = 0
                             or exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
                                          and t.enrollment_id = l.enrollment_id and t.sent_at is null)

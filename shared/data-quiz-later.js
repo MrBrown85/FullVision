@@ -60,6 +60,50 @@ function quizLaterDay(cid, aid, sid) {
   return quizLaterDays(cid, aid)[sid] || '';
 }
 
+/** @type {Record<string, { cid: string, aid: string, sid: string, day: string | null, was: string | null }>} */
+const _qlUndo = {}; // a write's key → what it set and the day it replaced, until the server has taken it
+let _qlWatching = false;
+
+/** The day on the piece as this device keeps it. @param {string} cid @param {string} aid @param {string} sid @param {string | null} day */
+function _qlPut(cid, aid, sid, day) {
+  const list = getAssessments(cid) || [];
+  const a = list.find((/** @type {any} */ x) => x && x.id === aid);
+  if (!a) return;
+  /** @type {Record<string, string>} */
+  const days = Object.assign({}, a.quizLater || {});
+  if (day) days[sid] = day;
+  else delete days[sid];
+  a.quizLater = days;
+  _persistLoadedField(cid, 'assessments', list);
+}
+
+/** A refused write: its day comes off and the one it replaced goes back, unless a later write has changed it since; the
+ * card draws it again where it is open. @param {string} key */
+function _qlPutBack(key) {
+  const u = _qlUndo[key];
+  delete _qlUndo[key];
+  if (!u) return;
+  const a = _qlPiece(u.cid, u.aid);
+  if (!a || ((a.quizLater || {})[u.sid] || null) !== u.day) return;
+  delete _qlPending[u.aid + '|' + u.sid];
+  _qlPut(u.cid, u.aid, u.sid, u.was);
+  const card = /** @type {any} */ (window).QuizCardGrade;
+  if (card && card.redraw) card.redraw(u.aid);
+}
+
+/** The outbox's word on each write: one the server took is forgotten, one it refused is put back. */
+function _qlWatch() {
+  const q = /** @type {any} */ (window).v2Queue;
+  if (_qlWatching || !q || !q.subscribe) return;
+  _qlWatching = true;
+  q.subscribe((/** @type {any} */ evt) => {
+    const id = evt && evt.meta && evt.meta.id;
+    if (!id || !_qlUndo[id]) return;
+    if (evt.kind === 'flush:dead-letter') _qlPutBack(id);
+    else if (evt.kind === 'flush:success' || evt.kind === 'remove') delete _qlUndo[id];
+  });
+}
+
 /**
  * Set a student's day, or take it off (day null). Shown at once; signed in, sent through the outbox. A Promise of
  * { ok }.
@@ -71,16 +115,16 @@ function setQuizWriteLater(cid, aid, sid, day) {
   // A day is a date, today or later in the class's time zone; null takes it off.
   if (!a || (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < courseToday(cid))))
     return Promise.resolve({ ok: false });
-  /** @type {Record<string, string>} */
-  const days = Object.assign({}, a.quizLater || {});
-  if (day) days[sid] = day;
-  else delete days[sid];
-  a.quizLater = days;
-  _persistLoadedField(cid, 'assessments', list);
+  const was = (a.quizLater || {})[sid] || null;
+  _qlPut(cid, aid, sid, day || null);
   if (_quizOnDevice(cid)) return Promise.resolve({ ok: true });
   const k = aid + '|' + sid;
   _qlPending[k] = day || null;
   const key = _newEntryId();
+  // Refused by the server (a day passed meanwhile, the student withdrawn): the day as it was comes back, and the sync
+  // dot alone says a write failed (CLAUDE.md rule 5).
+  _qlUndo[key] = { cid: cid, aid: aid, sid: sid, day: day || null, was: was };
+  _qlWatch();
   const params = {
     p_assessment_id: _resolveKnownId('assessment', aid),
     p_enrollment_id: _resolveKnownId('student', sid),
@@ -93,6 +137,7 @@ function setQuizWriteLater(cid, aid, sid, day) {
     .then(null, () => ({ ok: false }))
     .then((/** @type {{ ok: boolean }} */ r) => {
       if (_qlPending[k] === (day || null)) delete _qlPending[k];
+      if (!r.ok) _qlPutBack(key);
       return r;
     });
   _trackPendingSync(done);
@@ -143,8 +188,9 @@ function quizLaterWaiting(cid, aid) {
  * @param {any} row their list_quiz_tries row @param {number} allowed the quiz's tries (0: unlimited) */
 function _qlStillWriting(cid, aid, sid, row, allowed) {
   const r = row || { tries: [] };
-  if ((r.tries || []).some((/** @type {any} */ t) => !!t.marked)) return false;
+  // A reopened try not sent: they can still answer, confirmed before or not.
   if (r.reopened) return true;
+  if ((r.tries || []).some((/** @type {any} */ t) => !!t.marked)) return false;
   const w = quizLaterWindow(cid, aid, sid);
   if (!w || (!w.open && !w.opensOn)) return false;
   // Tries used, as quiz counts them: every try not reopened, the one open and not sent among them.

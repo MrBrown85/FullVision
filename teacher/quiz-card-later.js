@@ -17,6 +17,7 @@ window.QuizCardLater = (function () {
   const CALENDAR =
     SVG + '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>';
   const CLOCK = SVG + '<circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg>';
+  const CHEVRON = SVG + '<path d="M4 6l4 4 4-4"/></svg>';
 
   /** @param {any} v the card's view (QuizCardGrade.read) */
   const _on = v => !!G.QuizLater && G.QuizLater.on(v.m.cid) && !v.m.a.isDraft;
@@ -73,17 +74,69 @@ window.QuizCardLater = (function () {
     return d ? G.QuizLater.word(v.m.cid, d) : '';
   }
 
-  /** "Answers Wait for Ethan" on the card's bar, while a classmate may still write it. @param {any} v */
+  let _menu = ''; // the piece whose "Answers Wait For" menu is open
+
+  /** One way to release the answers: a menu item. @param {string} how @param {any} s @param {string} icon @param {string} words */
+  function _item(how, s, icon, words) {
+    return (
+      '<button type="button" class="assess-menu-item" role="menuitem" data-ql="release" data-how="' +
+      how +
+      '" data-sid="' +
+      esc(s.sid) +
+      '">' +
+      icon +
+      esc(words) +
+      '</button>'
+    );
+  }
+
+  /**
+   * "Answers Wait for Ethan" on the card's bar, while a classmate is still writing it. It opens a menu with what
+   * releases the answers, for each: Show Ethan's Answers (a try to confirm), or Mark Ethan Missing; Excuse Ethan; Take
+   * Ethan's Day Off. @param {any} v
+   */
   function chip(v) {
     if (!_on(v)) return '';
     const who = G.QuizLater.waiting(v.m.cid, v.m.aid)
       .map((/** @type {string} */ sid) => v.m.students.find((/** @type {any} */ x) => x.sid === sid))
-      .filter(Boolean)
-      .map((/** @type {any} */ x) => x.first);
+      .filter(Boolean);
     if (!who.length) return '';
-    const names = who.length > 1 ? who.slice(0, -1).join(', ') + ' and ' + who[who.length - 1] : who[0];
+    const first = who.map((/** @type {any} */ x) => x.first);
+    const names = first.length > 1 ? first.slice(0, -1).join(', ') + ' and ' + first[first.length - 1] : first[0];
     const words = esc('Answers Wait for ' + names);
-    return '<span class="quiz-grade-wait" title="' + words + '">' + CLOCK + '<span>' + words + '</span></span>';
+    const open = _menu === v.m.aid;
+    const menu = open
+      ? '<div class="assess-menu quiz-grade-wait-menu" role="menu" aria-label="' +
+        words +
+        '">' +
+        who
+          .map(
+            (/** @type {any} */ s, /** @type {number} */ i) =>
+              (i ? '<div class="assess-menu-sep" role="separator"></div>' : '') +
+              (s.sug.tries.length
+                ? _item('show', s, LINE_ICONS.student, 'Show ' + s.first + '’s Answers')
+                : _item('missing', s, LINE_ICONS.missing, 'Mark ' + s.first + ' Missing')) +
+              _item('excused', s, LINE_ICONS.excused, 'Excuse ' + s.first) +
+              _item('dayoff', s, CALENDAR, 'Take ' + s.first + '’s Day Off'),
+          )
+          .join('') +
+        '</div>'
+      : '';
+    return (
+      '<span class="quiz-grade-wait-wrap"><button type="button" class="quiz-grade-wait" data-ql="wait" title="' +
+      words +
+      '" aria-haspopup="menu" aria-expanded="' +
+      open +
+      '">' +
+      CLOCK +
+      '<span>' +
+      words +
+      '</span>' +
+      CHEVRON +
+      '</button>' +
+      menu +
+      '</span>'
+    );
   }
 
   /* ── Acting ────────────────────────────────────────────────── */
@@ -122,10 +175,51 @@ window.QuizCardLater = (function () {
     G.QuizCardGrade.redraw(at.aid, '[data-ql="day"][data-sid="' + G.CSS['escape'](at.sid) + '"]');
   }
 
+  /** The menu opened or shut, the focus on its first item or back on the chip. @param {string} aid @param {boolean} open */
+  function _showMenu(aid, open) {
+    _menu = open ? aid : '';
+    G.QuizCardGrade.redraw(aid, open ? '.quiz-grade-wait-menu [data-ql="release"]' : '[data-ql="wait"]');
+  }
+
+  /** A way to release the answers, from the menu. @param {HTMLElement} el */
+  function _release(el) {
+    const at = _mine(el);
+    if (!at) return;
+    _menu = '';
+    const how = el.dataset.how;
+    if (how === 'show') {
+      Object.assign(G.QuizCardGrade.state(at.aid) || {}, { sid: at.sid, view: 'student' });
+      return G.QuizCardGrade.redraw(at.aid, '.quiz-grade-title');
+    }
+    // Missing or Excused wins over the day; the day comes off too, so it does not come back with the status taken off.
+    G.QuizLater.set(at.cid, at.aid, at.sid, null);
+    if (how === 'missing' || how === 'excused')
+      G.Grader.setStatus(at.cid, at.sid, at.aid, how === 'missing' ? 'NS' : 'EXC');
+    G.QuizCardGrade.redraw(at.aid, '[data-ql="wait"]');
+  }
+
   document.addEventListener('click', e => {
     const t = /** @type {HTMLElement} */ (e.target);
-    const el = t && t.closest ? /** @type {HTMLElement | null} */ (t.closest('[data-ql="later"]')) : null;
-    if (el) _toggle(el);
+    const el = t && t.closest ? /** @type {HTMLElement | null} */ (t.closest('[data-ql]')) : null;
+    const act = el && el.dataset.ql;
+    if (act === 'later') return _toggle(/** @type {HTMLElement} */ (el));
+    if (act === 'wait') {
+      const at = _mine(/** @type {HTMLElement} */ (el));
+      return void (at && _showMenu(at.aid, _menu !== at.aid));
+    }
+    if (act === 'release') return _release(/** @type {HTMLElement} */ (el));
+    // A click anywhere else shuts an open menu.
+    if (_menu && !(t && t.closest && t.closest('.quiz-grade-wait-wrap'))) {
+      const aid = _menu;
+      _menu = '';
+      G.QuizCardGrade.redraw(aid);
+    }
+  });
+  document.addEventListener('keydown', e => {
+    const t = /** @type {HTMLElement} */ (e.target);
+    if (e.key !== 'Escape' || !_menu || !(t && t.closest && t.closest('.quiz-grade-wait-wrap'))) return;
+    e.preventDefault();
+    _showMenu(_menu, false);
   });
   document.addEventListener(
     'click',

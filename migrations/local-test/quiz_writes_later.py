@@ -24,7 +24,8 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only. The template is as
             withdrawn, or can no longer write it; not on a quiz that shows the grade only; never for the student's own
             day; the total with Add a Total.
   tries     the answers wait until the classmate is done writing: no try left, the window closed, or a confirmed try;
-            not their first try sent with one left, and again for a reopened try; unlimited tries wait until confirmed.
+            not their first try sent with one left, and again for a reopened try not sent, confirmed or not; unlimited tries
+            wait until confirmed.
   race      set_quiz_write_later against save_quiz (the quiz, then the class), an Unassign (the piece, then the class),
             confirm_quiz and note_quiz_answer, each in both orders while another session holds the class's lock: all
             save. A student holding the quiz lock while the day is set: both save. Written with the quiz taken after
@@ -319,7 +320,11 @@ def scen_tries():
     ok('tries: reopened for him, a try not sent: waiting again', qr.R(w, a=a).get('wait') is True)
     td = qr.try_id(d, a, w.dev)
     qr.confirm(w, a, [(td, qr.M2(qs_))])
-    ok('tries: his try confirmed: no wait, though a reopened try is open', 'wait' not in qr.R(w, a=a))
+    ok('tries: his try confirmed with a reopened try open: he can still answer, so still waiting', qr.R(w, a=a).get('wait') is True)
+    qs.Q(w, e=w.dev, a=a)
+    for x in qs_[:1]: SV(w, x['id'], [x['choices'][1]['id']], e=w.dev, a=a)
+    SD(w, e=w.dev, a=a)
+    ok('tries: the reopened try sent, his earlier try confirmed: done, no wait', 'wait' not in qr.R(w, a=a))
     b, qb = qr.new_piece(w, 'Unlimited Wait', tries=0)
     qr.answer_all(w, b, qb)
     setting(w, b, 'stop', today(w, -2))  # closed to the class, so Cece's quiz comes back
