@@ -135,4 +135,16 @@ describe('the phone counts quizzes in To Grade as the desktop does', () => {
     picker();
     expect(row(PLANT).hidden).toBe(true);
   });
+
+  // The phone now runs Demo Mode's first-load confirm and return of two sample quizzes too; with their pieces taken away
+  // first (a spec of other work does it), the phone stopped loading ("Cannot read properties of null").
+  it('the first-load confirm of the sample quizzes skips a quiz whose piece is gone', () => {
+    seedDemo(true);
+    localStorage.removeItem('gb-demo-quiz-returned');
+    saveAssessments(
+      CID,
+      getAssessments(CID).filter(a => !/^sci8-quiz-/.test(a.id)),
+    );
+    expect(() => seedDemoQuizReturned()).not.toThrow();
+  });
 });
