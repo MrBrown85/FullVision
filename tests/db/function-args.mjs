@@ -50,6 +50,7 @@ export const KIND_BY_ARG = {
   p_file_id: 'submission_file',
   p_attempt_id: 'quiz_attempt',
   p_question_id: 'quiz_question',
+  p_picture_id: 'quiz_picture',
   p_submission_id: 'submission',
   p_score_id: 'score',
   p_tr_id: 'term_rating',
@@ -170,6 +171,11 @@ export const VALUES = {
   set_quiz_accepted: { p_answer: "'true'::jsonb", p_accept: 'true' },
   // Quiz types (2026120506). The seed's Text question has no levels, so level_quiz_answer is refused (not_level).
   level_quiz_answer: { p_level: '2' },
+  // Writes Later (2026120801): a day for one student.
+  set_quiz_write_later: { p_write_on: 'current_date + 1' },
+  // Picture on a Question (2026120804): a picture's description, type and size.
+  start_quiz_picture_upload: { p_description: "'rls test'", p_mime: "'image/webp'", p_bytes: '1000' },
+  set_quiz_picture_description: { p_description: "'rls test'" },
   update_course: { p_patch: { name: 'rls test' } },
   update_assessment: { p_patch: { title: 'rls test' } },
   update_enrollment: { p_patch: { is_flagged: true } },

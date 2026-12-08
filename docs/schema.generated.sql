@@ -1041,9 +1041,12 @@ table public.quiz (rls on)
   accept_until date
   created_at timestamp with time zone not null default now()
   updated_at timestamp with time zone not null default now()
+  corrections text
+  fixes_closed_at timestamp with time zone
   constraint quiz_accept_until_check CHECK (((after_due = 'until'::text) = (accept_until IS NOT NULL)))
   constraint quiz_after_due_check CHECK ((after_due = ANY (ARRAY['keep'::text, 'stop'::text, 'until'::text, 'term'::text])))
   constraint quiz_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.assessment(id) ON DELETE CASCADE
+  constraint quiz_corrections_check CHECK ((corrections = ANY (ARRAY['none'::text, 'half'::text, 'all'::text])))
   constraint quiz_counts_check CHECK ((counts = ANY (ARRAY['best'::text, 'latest'::text])))
   constraint quiz_pkey PRIMARY KEY (assessment_id)
   constraint quiz_shows_check CHECK ((shows = ANY (ARRAY['grade'::text, 'right'::text, 'answers'::text])))
@@ -1068,6 +1071,7 @@ table public.quiz_answer (rls on)
   constraint quiz_answer_question_fkey FOREIGN KEY (question_id, assessment_id) REFERENCES public.quiz_question(id, assessment_id) ON DELETE CASCADE
   CREATE UNIQUE INDEX quiz_answer_pkey ON public.quiz_answer USING btree (attempt_id, question_id)
   CREATE INDEX quiz_answer_question_idx ON public.quiz_answer USING btree (question_id)
+  CREATE TRIGGER course_sync_cursor_quiz_answer_gradebook AFTER UPDATE OF given_points ON public.quiz_answer FOR EACH ROW WHEN ((old.given_points IS DISTINCT FROM new.given_points)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
 table public.quiz_attempt (rls on)
   id uuid not null default gen_random_uuid()
   assessment_id uuid not null
@@ -1097,6 +1101,20 @@ table public.quiz_attempt (rls on)
   CREATE UNIQUE INDEX quiz_attempt_pkey ON public.quiz_attempt USING btree (id)
   CREATE UNIQUE INDEX quiz_attempt_try_key ON public.quiz_attempt USING btree (assessment_id, enrollment_id, try)
   CREATE TRIGGER quiz_attempt_same_class BEFORE INSERT OR UPDATE OF assessment_id, enrollment_id ON public.quiz_attempt FOR EACH ROW EXECUTE FUNCTION public._quiz_attempt_same_class()
+table public.quiz_fix (rls on)
+  attempt_id uuid not null
+  question_id uuid not null
+  assessment_id uuid not null
+  answer jsonb not null
+  why text
+  sent_at timestamp with time zone not null default now()
+  constraint quiz_fix_answer_check CHECK (((jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text, 'object'::text])) OR ((jsonb_typeof(answer) = 'string'::text) AND (char_length((answer #>> '{}'::text[])) <= 5000))))
+  constraint quiz_fix_attempt_fkey FOREIGN KEY (attempt_id, assessment_id) REFERENCES public.quiz_attempt(id, assessment_id) ON DELETE CASCADE
+  constraint quiz_fix_pkey PRIMARY KEY (attempt_id, question_id)
+  constraint quiz_fix_question_fkey FOREIGN KEY (question_id, assessment_id) REFERENCES public.quiz_question(id, assessment_id) ON DELETE CASCADE
+  constraint quiz_fix_why_check CHECK (((char_length(why) >= 1) AND (char_length(why) <= 500)))
+  CREATE UNIQUE INDEX quiz_fix_pkey ON public.quiz_fix USING btree (attempt_id, question_id)
+  CREATE INDEX quiz_fix_question_idx ON public.quiz_fix USING btree (question_id)
 table public.quiz_key (rls on)
   question_id uuid not null
   answer jsonb
@@ -1125,6 +1143,25 @@ table public.quiz_passage (rls on)
   CREATE INDEX quiz_passage_assessment_idx ON public.quiz_passage USING btree (assessment_id)
   CREATE UNIQUE INDEX quiz_passage_id_assessment_key ON public.quiz_passage USING btree (id, assessment_id)
   CREATE UNIQUE INDEX quiz_passage_pkey ON public.quiz_passage USING btree (id)
+table public.quiz_picture (rls on)
+  id uuid not null
+  assessment_id uuid not null
+  course_id uuid not null
+  description text not null
+  mime text not null
+  bytes integer not null
+  status text not null default 'uploading'::text
+  created_at timestamp with time zone not null default now()
+  updated_at timestamp with time zone not null default now()
+  constraint quiz_picture_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.quiz(assessment_id) ON DELETE CASCADE
+  constraint quiz_picture_bytes_check CHECK (((bytes >= 1) AND (bytes <= 2097152)))
+  constraint quiz_picture_description_check CHECK (((char_length(description) >= 1) AND (char_length(description) <= 300)))
+  constraint quiz_picture_mime_check CHECK ((mime = ANY (ARRAY['image/webp'::text, 'image/jpeg'::text])))
+  constraint quiz_picture_pkey PRIMARY KEY (id)
+  constraint quiz_picture_status_check CHECK ((status = ANY (ARRAY['uploading'::text, 'ready'::text])))
+  CREATE INDEX quiz_picture_assessment_idx ON public.quiz_picture USING btree (assessment_id)
+  CREATE UNIQUE INDEX quiz_picture_pkey ON public.quiz_picture USING btree (id)
+  CREATE TRIGGER quiz_picture_removed AFTER DELETE ON public.quiz_picture FOR EACH ROW EXECUTE FUNCTION public._quiz_picture_removed()
 table public.quiz_question (rls on)
   id uuid not null default gen_random_uuid()
   assessment_id uuid not null
@@ -1150,6 +1187,7 @@ table public.quiz_question (rls on)
   constraint quiz_question_kind_check CHECK ((kind = ANY (ARRAY['choice'::text, 'true_false'::text, 'number'::text, 'text'::text, 'short'::text, 'blanks'::text, 'match'::text, 'order'::text])))
   constraint quiz_question_multiple_check CHECK (((NOT multiple) OR (kind = 'choice'::text)))
   constraint quiz_question_passage_fkey FOREIGN KEY (passage_id, assessment_id) REFERENCES public.quiz_passage(id, assessment_id) ON DELETE SET NULL (passage_id)
+  constraint quiz_question_picture TRIGGER DEFERRABLE INITIALLY DEFERRED
   constraint quiz_question_pkey PRIMARY KEY (id)
   constraint quiz_question_points_check CHECK (((points >= (0)::numeric) AND (points <= (100)::numeric)))
   constraint quiz_question_position_check CHECK ((("position" >= 1) AND ("position" <= 100)))
@@ -1160,6 +1198,9 @@ table public.quiz_question (rls on)
   CREATE UNIQUE INDEX quiz_question_pkey ON public.quiz_question USING btree (id)
   CREATE UNIQUE INDEX quiz_question_position_key ON public.quiz_question USING btree (assessment_id, "position")
   CREATE INDEX quiz_question_tag_idx ON public.quiz_question USING btree (assessment_id, tag_id) WHERE (tag_id IS NOT NULL)
+  CREATE TRIGGER course_sync_cursor_quiz_question_gone_gradebook AFTER DELETE ON public.quiz_question FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
+  CREATE TRIGGER course_sync_cursor_quiz_question_gradebook AFTER UPDATE OF points, kind, archived_at, for_everyone ON public.quiz_question FOR EACH ROW WHEN (((old.points IS DISTINCT FROM new.points) OR (old.kind IS DISTINCT FROM new.kind) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.for_everyone IS DISTINCT FROM new.for_everyone))) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
+  CREATE CONSTRAINT TRIGGER quiz_question_picture AFTER DELETE OR UPDATE OF body ON public.quiz_question DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((old.body ? 'picture'::text)) EXECUTE FUNCTION public._quiz_picture_unlinked()
 table public.quiz_review (rls on)
   attempt_id uuid not null
   question_id uuid not null
@@ -1180,6 +1221,23 @@ table public.quiz_review (rls on)
   constraint quiz_review_said_check CHECK (((reason IS NOT NULL) OR (note IS NOT NULL)))
   CREATE UNIQUE INDEX quiz_review_pkey ON public.quiz_review USING btree (attempt_id, question_id)
   CREATE INDEX quiz_review_question_idx ON public.quiz_review USING btree (question_id)
+  CREATE TRIGGER course_sync_cursor_quiz_review_added_gradebook AFTER INSERT ON public.quiz_review FOR EACH ROW WHEN ((new.reason IS NOT NULL)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
+  CREATE TRIGGER course_sync_cursor_quiz_review_gone_gradebook AFTER DELETE ON public.quiz_review FOR EACH ROW WHEN ((old.reason IS NOT NULL)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
+  CREATE TRIGGER course_sync_cursor_quiz_review_gradebook AFTER UPDATE OF reason ON public.quiz_review FOR EACH ROW WHEN ((old.reason IS DISTINCT FROM new.reason)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
+table public.quiz_write_later (rls on)
+  assessment_id uuid not null
+  enrollment_id uuid not null
+  course_id uuid not null
+  write_on date not null
+  updated_at timestamp with time zone not null default now()
+  constraint quiz_write_later_assessment_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) ON DELETE CASCADE
+  constraint quiz_write_later_day_check CHECK (((write_on >= '2000-01-01'::date) AND (write_on <= '2100-12-31'::date)))
+  constraint quiz_write_later_enrollment_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) ON DELETE CASCADE
+  constraint quiz_write_later_pkey PRIMARY KEY (assessment_id, enrollment_id)
+  constraint quiz_write_later_quiz_fkey FOREIGN KEY (assessment_id) REFERENCES public.quiz(assessment_id) ON DELETE CASCADE
+  CREATE INDEX quiz_write_later_course_idx ON public.quiz_write_later USING btree (course_id)
+  CREATE INDEX quiz_write_later_enrollment_idx ON public.quiz_write_later USING btree (enrollment_id)
+  CREATE UNIQUE INDEX quiz_write_later_pkey ON public.quiz_write_later USING btree (assessment_id, enrollment_id)
 table public.recording_comments (rls on)
   submission_id uuid not null
   comments jsonb not null default '[]'::jsonb
@@ -2229,6 +2287,15 @@ function public._push_endpoint_ok(p_endpoint text) returns boolean
 function public._questionnaire_json(p_id uuid) returns jsonb
 function public._quiz_attempt_same_class() returns trigger security definer
 function public._quiz_draft_guard() returns trigger security definer
+function public._quiz_picture_bucket() returns text
+function public._quiz_picture_description(p_text text) returns text
+function public._quiz_picture_json(p_id uuid) returns jsonb security definer
+function public._quiz_picture_max_bytes() returns integer
+function public._quiz_picture_object(p_path text) returns TABLE(bytes bigint, mimetype text) security definer
+function public._quiz_picture_path(p_course_id uuid, p_assessment_id uuid, p_id uuid, p_mime text) returns text
+function public._quiz_picture_removed() returns trigger security definer
+function public._quiz_picture_sweep(p_assessment_id uuid) returns integer security definer
+function public._quiz_picture_unlinked() returns trigger security definer
 function public._quiz_tag_gone() returns trigger security definer
 function public._quiz_until_not_before_due() returns trigger
 function public._rec_comment_list(p_comments jsonb) returns jsonb
@@ -2320,6 +2387,7 @@ function public.clear_data() returns jsonb
 function public.clear_row_scores(p_enrollment_id uuid, p_course_id uuid) returns integer
 function public.clear_score(p_enrollment_id uuid, p_assessment_id uuid) returns void
 function public.clear_section_override(p_enrollment_id uuid, p_section_id uuid) returns void
+function public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.confirm_quiz(p_assessment_id uuid, p_marks jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.course_draft_count(p_course_id uuid) returns integer
 function public.create_assessment(p_course_id uuid, p_title text, p_category_id uuid, p_description text, p_date_assigned date, p_due_date date, p_score_mode text, p_max_points numeric, p_weight numeric, p_evidence_type text, p_rubric_id uuid, p_module_id uuid, p_tag_ids uuid[], p_copy_group uuid, p_core_competency_ids text[], p_idempotency_key uuid, p_is_draft boolean, p_students_see_factored boolean) returns uuid
@@ -2360,6 +2428,7 @@ function public.finish_bulletin_file(p_bulletin_file_id uuid, p_idempotency_key 
 function public.finish_handout_file(p_resource_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.finish_handout_original(p_resource_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.finish_handout_upload(p_resource_id uuid, p_idempotency_key uuid) returns jsonb security definer
+function public.finish_quiz_picture_upload(p_picture_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.finish_work_upload(p_submission_id uuid, p_files jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.fv_assessment_overall(p_enrollment_id uuid, p_assessment_id uuid) returns public.score_result
 function public.fv_check_category_weight_sum() returns trigger
@@ -2423,6 +2492,7 @@ function public.list_course_submissions_since(p_course_id uuid, p_version text) 
 function public.list_course_term_attendance(p_course_id uuid) returns jsonb
 function public.list_questionnaire_templates() returns jsonb
 function public.list_quiz(p_assessment_id uuid) returns jsonb security definer
+function public.list_quiz_pictures(p_assessment_id uuid) returns jsonb security definer
 function public.list_quiz_tries(p_assessment_id uuid) returns jsonb security definer
 function public.list_removed_sections(p_course_id uuid) returns jsonb
 function public.list_report_issues(p_course_id uuid, p_term integer) returns jsonb
@@ -2490,7 +2560,9 @@ function public.set_course_feedback_options(p_course_id uuid, p_patch jsonb, p_i
 function public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) returns jsonb
 function public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) returns jsonb security definer
+function public.set_quiz_picture_description(p_picture_id uuid, p_description text, p_idempotency_key uuid) returns jsonb security definer
 function public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) returns jsonb security definer
+function public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) returns jsonb security definer
 function public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) returns boolean
 function public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) returns boolean
@@ -2501,6 +2573,7 @@ function public.soft_delete_teacher() returns void
 function public.start_handout_file(p_assessment_id uuid, p_title text, p_kind text, p_bytes bigint, p_idempotency_key uuid) returns jsonb security definer
 function public.start_handout_original(p_resource_id uuid, p_bytes bigint, p_idempotency_key uuid) returns jsonb security definer
 function public.start_handout_upload(p_assessment_id uuid, p_title text, p_page_count integer, p_idempotency_key uuid) returns jsonb security definer
+function public.start_quiz_picture_upload(p_assessment_id uuid, p_picture_id uuid, p_description text, p_mime text, p_bytes integer, p_idempotency_key uuid) returns jsonb security definer
 function public.start_work_upload(p_assessment_id uuid, p_enrollment_id uuid, p_pages jsonb, p_mode text, p_idempotency_key uuid) returns jsonb security definer
 function public.submit_support_report(p_page text, p_message text, p_browser text, p_app_version text, p_idempotency_key uuid) returns uuid security definer
 function public.toggle_report_block(p_course_id uuid, p_block_key text, p_enabled boolean) returns void
@@ -2559,7 +2632,7 @@ function student_submit._original_uploading(p_submission_id uuid) returns jsonb 
 function student_submit._part(p_id uuid) returns jsonb security definer
 function student_submit._quiz_new_order(p_assessment_id uuid) returns jsonb security definer
 function student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) returns jsonb security definer
-function student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid) returns jsonb security definer
+function student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid) returns jsonb security definer
 function student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid) returns jsonb security definer
 function student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean) returns jsonb security definer
 function student_submit._rec_grading(p_assessment_id uuid, p_members uuid[], p_submission_id uuid) returns boolean security definer
@@ -2623,7 +2696,9 @@ function student_submit.original_start(p_session_token text, p_enrollment_id uui
 function student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) returns jsonb security definer
+function student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.quiz_picture(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_picture_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer

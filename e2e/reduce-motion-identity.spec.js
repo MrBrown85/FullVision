@@ -14,6 +14,7 @@
  * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity, then prettier --write the fixture.
  */
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 
@@ -130,10 +131,15 @@ const sampleAnimations = () => {
 
 async function teacherDemo(page, route) {
   await page.route('**/help/index.json', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
   await page.locator('.page-main').waitFor();
+  // The start-up screen goes once the first page is drawn; it is no part of a page's fingerprint. With the quizCard
+  // switch on, a GitHub runner drew the first page late enough that /gradebook's dump still held it, fading.
+  await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 15000 });
   await page.waitForTimeout(1500);
 }
 

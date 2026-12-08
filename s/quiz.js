@@ -110,7 +110,7 @@
 
   /* ── Demo Mode's sample quiz ───────────────────────────────
      The student's reply shape, with no key: the page never knows an answer. */
-  const SHORT_SAMPLE = BuildFlags.on('quizTypes');
+  const TYPES = BuildFlags.on('quizTypes');
   function choice(/** @type {string} */ id, /** @type {string[]} */ texts) {
     return texts.map(function (t, i) {
       return { id: id + '-' + String.fromCharCode(97 + i), text: t };
@@ -159,13 +159,16 @@
     },
     {
       id: 'dq6',
-      kind: SHORT_SAMPLE ? 'short' : 'choice',
+      kind: TYPES ? 'short' : 'choice',
       prompt: 'Which unit is plant height measured in?',
       points: 1,
       multiple: false,
-      choices: SHORT_SAMPLE ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
+      choices: TYPES ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
-  ];
+  ].concat(
+    TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder, StudentQuizNumber].map(x => x.SAMPLE.question) : [],
+    TYPES ? StudentQuizPassage.SAMPLE.questions.concat(StudentQuizLevel.SAMPLE.questions) : [],
+  );
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
      try, and demoResult, which sends what the quiz's `shows` allows), as the real key is read only by `quiz-result`. */
@@ -179,7 +182,13 @@
     },
     dq4: { answer: 10, tolerance: 0, why: 'Add 2.5, 3.5 and 4.' },
     dq5: { answer: null, tolerance: null, why: null },
-    dq6: { answer: SHORT_SAMPLE ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
+    dq6: { answer: TYPES ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
+    dq7: StudentQuizBlanks.SAMPLE.key,
+    dq8: StudentQuizMatch.SAMPLE.key,
+    dq9: StudentQuizOrder.SAMPLE.key,
+    dq10: StudentQuizNumber.SAMPLE.key,
+    ...StudentQuizPassage.SAMPLE.keys,
+    ...StudentQuizLevel.SAMPLE.keys,
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -216,18 +225,6 @@
     return [piece];
   };
 
-  /** @param {any[]} list */
-  function shuffled(list) {
-    var out = list.slice();
-    for (var i = out.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = out[i];
-      out[i] = out[j];
-      out[j] = t;
-    }
-    return out;
-  }
-
   /** @param {any} st */
   function demoReply(st) {
     var last = st.attempts[st.attempts.length - 1];
@@ -260,6 +257,7 @@
 
   /** What the three routes would answer, from this tab's memory. @param {string} route @param {any} body */
   function demoAsk(route, body) {
+    if (route === 'quiz-picture') return StudentQuizPicture.demo(body);
     var st = demoLoad();
     try {
       return demoStep(st, route, body);
@@ -327,7 +325,7 @@
      class's other returned grades are: Cece's try with these answers, marked as below, 6 of 10, Developing. Nothing here
      works out a grade (right and wrong are decided in calc.js, which the student page never names for a quiz). The try keeps
      the order the student's own last sent try was shown in. Kept on the device with the rest of the sample's progress.
-     @param {{ shows?: string, addTotal?: boolean }} [opts] */
+     @param {{ shows?: string, addTotal?: boolean, wait?: boolean }} [opts] */
   var DEMO_TRY = {
     answers: {
       dq1: ['dq1-a'],
@@ -335,10 +333,16 @@
       dq3: true,
       dq4: 10,
       dq5: 'The plants with more light grew taller each week.',
-      dq6: SHORT_SAMPLE ? 'Centimetres' : ['dq6-a'],
+      dq6: TYPES ? 'Centimetres' : ['dq6-a'],
+      dq7: StudentQuizBlanks.SAMPLE.answer,
+      dq8: StudentQuizMatch.SAMPLE.answer,
+      dq9: StudentQuizOrder.SAMPLE.answer,
+      dq10: StudentQuizNumber.SAMPLE.answer,
+      ...StudentQuizPassage.SAMPLE.answers,
+      ...StudentQuizLevel.SAMPLE.answers,
     },
-    earned: 6,
-    possible: 10,
+    earned: TYPES ? 11.5 : 6,
+    possible: TYPES ? 19 : 10,
     level: 2,
     questions: {
       dq1: { earned: 1, result: 'right' },
@@ -347,6 +351,12 @@
       dq4: { earned: 2, result: 'right' },
       dq5: { earned: 2, result: 'partly' },
       dq6: { earned: 1, result: 'right' },
+      dq7: { earned: 1, result: 'partly' },
+      dq8: { earned: 1.5, result: 'partly' },
+      dq9: { earned: 1, result: 'partly' },
+      dq10: { earned: 1, result: 'right' },
+      ...StudentQuizPassage.SAMPLE.marks,
+      ...StudentQuizLevel.SAMPLE.marks,
     },
   };
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
@@ -376,6 +386,8 @@
       marked: demoMarked(o.out),
       counted_try: counted.number,
       at: new Date().toISOString(),
+      wait: o.wait === true, // a classmate still writes it (Writes Later)
+      quizFix: { corrections: o.corrections || null, fixes_closed_at: o.closed ? new Date().toISOString() : null }, // Corrections
     };
     demoKeep();
     return true;
@@ -407,8 +419,12 @@
         points: q.points,
         multiple: q.multiple,
         choices: q.choices,
+        body: /** @type {any} */ (q).body,
+        passage: /** @type {any} */ (q).passage,
+        picture: /** @type {any} */ (q).picture,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
+        level: mark ? mark.level : undefined, // assessed by level (T8), as quiz_result sends it
         note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
       };
       if (r.shows === 'answers') {
@@ -417,7 +433,8 @@
       }
       return item;
     });
-    return out;
+    const fixed = w.StudentQuizFixDemo ? w.StudentQuizFixDemo.demo(out, r.quizFix || {}, { fixes: r.fixes }) : out; // Corrections
+    return w.StudentQuizLater ? w.StudentQuizLater.demo(fixed, r.wait) : fixed;
   }
   /** @param {any} map @param {string} key */
   function has(map, key) {
@@ -431,9 +448,11 @@
     function fresh() {
       st.attempts.push({
         number: st.attempts.length + 1,
-        order: shuffled(DEMO_QUESTIONS).map(function (q) {
-          return q.id;
-        }),
+        // Shuffled as _quiz_new_order shuffles: a passage's questions together (shared/quiz-try-rules.js).
+        order: quizNewQuestionOrder(
+          DEMO_QUESTIONS.map(q => ({ id: q.id, passage_id: /** @type {any} */ (q).passage?.id })),
+          true,
+        ),
         answers: {},
         at: iso,
         sentAt: '',
@@ -447,6 +466,7 @@
       return demoReply(st);
     }
     if (route === 'quiz-result') return demoResult(st);
+    if (route === 'quiz-fix') return w.StudentQuizFixDemo.demoSend(st.returned, demoResult(st), body);
     if (!last) return { ok: false, error: 'not_found' };
     if (last.sentAt) return { ok: false, error: 'sent' };
     if (route === 'quiz-save') {
@@ -475,6 +495,13 @@
       },
     );
   }
+
+  // A question's picture: one link from the quiz-picture route, for the quiz open on the page (s/quiz-picture.js).
+  StudentQuizPicture.setSource((pid, aid) =>
+    ask('quiz-picture', { assessment_id: aid || (Q && Q.aid), picture_id: pid }, Q ? Q.student : undefined).then(
+      StudentQuizPicture.fromRoute,
+    ),
+  );
 
   /* ── The piece, and what the card says ─────────────────── */
 
@@ -519,6 +546,8 @@
         can_answer: r.can_answer === true,
         closed: r.closed === true,
         has_open_try: r.has_open_try === true,
+        writes_on: r.writes_on,
+        opens_on: r.opens_on,
       };
     });
     return items;
@@ -586,6 +615,7 @@
       }
       if (!it || (p.kind !== 'due' && p.kind !== 'missing')) return;
       p.quiz = true;
+      if (w.StudentQuizLater && w.StudentQuizLater.mark(p, it)) return; // Opens Dec 9: not open to this student yet
       var more = it.tries_left == null || it.tries_left > 0;
       // Closed before it was sent (a try is open and cannot be answered), or closed with none started.
       /* Closed with something of the student's to see (a try sent or left open) reads See Your Quiz, its closed date
@@ -711,7 +741,9 @@
     if (!card) return;
     if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start', behavior: 'auto' });
     /** @type {any} */
-    var first = card.querySelector('input, textarea, [role="radio"][tabindex="0"], [role="checkbox"]');
+    var first = card.querySelector(
+      'input, textarea, [role="radio"][tabindex="0"], [role="checkbox"], [aria-disabled="false"]',
+    );
     if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
   }
 
@@ -963,6 +995,19 @@
     refreshNow(q);
   }
 
+  /** A choice pressed, or an ordering's item moved (s/quiz-order.js): drawn in place, then kept.
+   * @param {any} q @param {string} act @param {any} el */
+  function pressed(q, act, el) {
+    if (act === 'quiz-move') {
+      const mv = StudentQuizOrder.press(appRoot(), q.m, q.answers, el);
+      return mv && mv.value ? changed(q, mv.q, mv.value, true) : undefined;
+    }
+    const hit = V.pressed(q.m, q.answers, el);
+    if (!hit) return;
+    V.setChoices(appRoot(), hit.q, hit.value);
+    changed(q, hit.q, hit.value, true);
+  }
+
   /** @param {string} act @param {any} el */
   function onClick(act, el) {
     if (!S) return;
@@ -977,14 +1022,10 @@
     var q = Q;
     if (S.screen !== 'quiz' || !q) return;
     if (act === 'quiz-back') return leave();
+    if (act === 'quiz-passage') return StudentQuizPassage.toggle(el);
     if (act === 'quiz-look' && q.mode === 'returned') return lookAt(Number(attr('data-pos')) || 1);
     if (act === 'quiz-retry') return load(q, false, true);
-    if (act === 'quiz-pick' && q.mode === 'take' && q.m) {
-      var hit = V.pressed(q.m, q.answers, el);
-      if (!hit) return;
-      V.setChoices(appRoot(), hit.q, hit.value);
-      return changed(q, hit.q, hit.value, true);
-    }
+    if ((act === 'quiz-pick' || act === 'quiz-move') && q.mode === 'take' && q.m) return pressed(q, act, el);
     if (act === 'quiz-next' && q.m) {
       var n = M.counts(q.m, q.answers);
       if (n.next) scrollToQuestion(n.next);
@@ -1020,7 +1061,7 @@
   function onInput(el) {
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
-    if (['text', 'number', 'short'].indexOf(el.getAttribute('data-kind')) < 0) return;
+    if (['text', 'number', 'short', 'blanks', 'match'].indexOf(el.getAttribute('data-kind')) < 0) return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {
@@ -1083,6 +1124,16 @@
   }
 
   SP.quizLetGo = letGo;
+  // Corrections (s/quiz-fix.js): the quiz open, the routes, a redraw, and the returned view asked for again kept.
+  SP.quizHost = {
+    open: () => Q,
+    ask: ask,
+    paint: paint,
+    keep: (/** @type {string} */ aid, /** @type {any} */ got) => {
+      back[aid] = got;
+      if (Q && Q.aid === aid) Q.back = got;
+    },
+  };
 
   function asksBeforeClosing() {
     return on() && !(S && S.demo) && waiting() > 0;

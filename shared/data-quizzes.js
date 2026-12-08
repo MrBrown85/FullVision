@@ -39,8 +39,8 @@ var _QUIZ_QUIET = { suppressSessionExpiredModal: true };
 var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** @typedef {{ answer: any, tolerance: number | null, why: string | null, accepted?: any[], rules?: Record<string, any> | null }} QuizKey */
-/** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey }} QuizQuestion */
-/** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[] }} QuizReply */
+/** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey, body?: Record<string, any> | null }} QuizQuestion */
+/** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[], passages?: { id: string, title: string, text: string }[] }} QuizReply */
 
 /** @type {Record<string, { state: string, loading: Promise<boolean> | null }>} */
 var _quizProbe = {}; // cid → 'ok', 'missing' (no such function yet), 'failed', or '' before the first answer
@@ -62,6 +62,7 @@ function quizDefaults() {
     add_total: false,
     after_due: 'keep',
     accept_until: null,
+    corrections: null, // Corrections (2026120802): off, or Points Back none, half or all
   };
 }
 
@@ -124,6 +125,15 @@ function probeQuizzes(cid) {
     });
   return read.loading;
 }
+
+// The pictures a quiz names (shared/data-quiz-pictures.js): saveQuiz hands them its payload, to keep and send. The
+// phone loads no picture files: there nothing is kept or sent for them.
+const _quizNoPics = {
+  saved: (/** @type {any[]} */ ...a) => a[3],
+  forget() {},
+  copied: (/** @type {any[]} */ ...a) => a[2],
+};
+const _quizPics = () => window.QuizPictures || _quizNoPics;
 
 /* ── Pure helpers ───────────────────────────────────────────────────────── */
 
@@ -195,9 +205,8 @@ function quizPayloadProblem(p, tagIds) {
     'accept_until',
     'questions',
   ];
-  var extra = Object.keys(p).filter(function (k) {
-    return keys.indexOf(k) < 0;
-  });
+  // Passages may be left out (shared/data-quiz-passages.js), and so may Corrections.
+  var extra = Object.keys(p).filter(k => keys.indexOf(k) < 0 && k !== 'passages' && k !== 'corrections');
   if (extra.length) return bad('The quiz must have exactly its settings, updated_at and questions.');
   for (var k = 0; k < keys.length; k++) {
     if (!(keys[k] in p)) return bad('The quiz must have exactly its settings, updated_at and questions.');
@@ -212,6 +221,7 @@ function quizPayloadProblem(p, tagIds) {
   if (p.counts !== 'best' && p.counts !== 'latest') return bad('counts');
   if (['grade', 'right', 'answers'].indexOf(p.shows) < 0) return bad('shows');
   if (['keep', 'stop', 'until', 'term'].indexOf(p.after_due) < 0) return bad('after_due');
+  if ('corrections' in p && [null, 'none', 'half', 'all'].indexOf(p.corrections) < 0) return bad('corrections');
   var dated = typeof p.accept_until === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(p.accept_until);
   if (p.after_due === 'until' ? !dated : p.accept_until !== null) return bad('accept_until');
   if (!Array.isArray(p.questions)) return bad('questions');
@@ -222,7 +232,7 @@ function quizPayloadProblem(p, tagIds) {
     var q = p.questions[i];
     var at = 'Question ' + (i + 1) + ': ';
     if (!_plainObject(q)) return bad(at + 'an object');
-    var allowed = ['id', 'kind', 'prompt', 'choices', 'multiple', 'points', 'tag_id', 'key'];
+    var allowed = ['id', 'kind', 'prompt', 'choices', 'multiple', 'points', 'tag_id', 'key', 'body', 'passage_id'];
     var more = Object.keys(q).filter(function (x) {
       return allowed.indexOf(x) < 0;
     });
@@ -231,7 +241,7 @@ function quizPayloadProblem(p, tagIds) {
       if (typeof q.id !== 'string' || seen[q.id]) return bad(at + 'id');
       seen[q.id] = true;
     }
-    if (['choice', 'true_false', 'number', 'text', 'short'].indexOf(q.kind) < 0) return bad(at + 'kind');
+    if (QUIZ_KINDS.indexOf(q.kind) < 0) return bad(at + 'kind');
     var prompt = _quizText(q.prompt);
     if (typeof q.prompt !== 'string' || !prompt || prompt.length > QUIZ_PROMPT_MAX) return bad(at + 'prompt');
     if (q.multiple != null && !_quizBool(q.multiple)) return bad(at + 'multiple');
@@ -243,7 +253,7 @@ function quizPayloadProblem(p, tagIds) {
     }
     /** @type {string[]} */
     var ids = [];
-    if (q.kind === 'choice') {
+    if (QUIZ_CHOICE_KINDS.indexOf(q.kind) >= 0) {
       if (!Array.isArray(q.choices) || q.choices.length < QUIZ_CHOICES_MIN || q.choices.length > QUIZ_CHOICES_MAX) {
         return bad(at + 'choices');
       }
@@ -283,7 +293,8 @@ function quizPayloadProblem(p, tagIds) {
       if (distinct.length !== ans.length) return bad(at + 'answer');
     }
   }
-  return null;
+  const passages = quizPassagesProblem(p);
+  return passages ? bad(passages) : null;
 }
 
 /* ── Demo Mode's store ──────────────────────────────────────────────────── */
@@ -308,14 +319,12 @@ function _quizKeysLoad(cid) {
   return _plainObject(kept) ? kept : {};
 }
 
-/**
- * The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
- * @param {string} cid @param {string} aid @returns {QuizReply}
- */
+/** The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
+ * @param {string} cid @param {string} aid @returns {QuizReply} */
 function _quizDemoReply(cid, aid) {
-  var one = _quizDemoLoad(cid).quizzes[aid];
+  var one = _quizStoreRead(_quizDemoKey(cid), () => _quizDemoLoad(cid)).quizzes[aid];
   if (!one || !_plainObject(one.quiz)) return { quiz: null, questions: [], archived: [] };
-  var keys = _quizKeysLoad(cid);
+  var keys = _quizStoreRead(_quizKeysKey(cid), () => _quizKeysLoad(cid));
   var questions = (Array.isArray(one.questions) ? one.questions : []).map(
     function (/** @type {any} */ q, /** @type {number} */ i) {
       var key = keys[q.id] || { answer: null, tolerance: null, why: null };
@@ -332,7 +341,8 @@ function _quizDemoReply(cid, aid) {
       });
     },
   );
-  return { quiz: Object.assign({ assessment_id: aid }, one.quiz), questions: _qoExtras(cid, questions), archived: [] };
+  const quiz = Object.assign({ assessment_id: aid }, JSON.parse(JSON.stringify(one.quiz)));
+  return { quiz: quiz, questions: _qoExtras(cid, questions), archived: [], passages: one.passages || [] };
 }
 
 /**
@@ -360,10 +370,10 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
       _quizKeepUnsent(cid, aid, payload, stale);
       return { ok: false, error: stale };
     }
-    var settings = Object.assign({}, payload);
-    delete settings.questions;
+    var settings = Object.assign({}, payload, { questions: undefined, passages: undefined });
     store.quizzes[aid] = {
       quiz: Object.assign(settings, { updated_at: _quizNextStamp(storedAt) }),
+      passages: quizPassagesKept(payload),
       questions: payload.questions.map(function (/** @type {any} */ q) {
         var id = typeof q.id === 'string' && q.id ? q.id : quizNewId();
         keys[id] = _quizKeyOf(q);
@@ -372,7 +382,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
           kind: q.kind,
           prompt: _quizText(q.prompt),
           choices:
-            q.kind === 'choice'
+            QUIZ_CHOICE_KINDS.indexOf(q.kind) >= 0
               ? q.choices.map(function (/** @type {any} */ c) {
                   return { id: c.id, text: _quizText(c.text) };
                 })
@@ -380,6 +390,8 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
           multiple: q.multiple === true,
           points: q.points,
           tag_id: q.tag_id,
+          body: q.body ? JSON.parse(JSON.stringify(q.body)) : null,
+          passage_id: q.passage_id || null,
         };
       }),
     };
@@ -656,12 +668,12 @@ function _quizWhenTagsReady(payload) {
 
 /**
  * The quiz of one assessment as the last read answered it, or null when it
- * has not been read on this page. Demo Mode answers from its store at once.
+ * has not been read on this page. Demo Mode answers from its store at once (QuizPiece.keepDropped keeps up).
  * @param {string} cid @param {string} aid @returns {QuizReply | null}
  */
 function getQuiz(cid, aid) {
   if (!cid || !aid) return null;
-  if (_quizOnDevice(cid)) return _quizDemoReply(cid, aid);
+  if (_quizOnDevice(cid)) return QuizPiece.keepDropped(cid, aid, _quizDemoReply(cid, aid));
   var held = _quizHeld[aid];
   return held ? JSON.parse(JSON.stringify(held)) : null;
 }
@@ -674,7 +686,7 @@ function getQuiz(cid, aid) {
  */
 function loadQuiz(cid, aid) {
   if (!cid || !aid) return Promise.resolve(null);
-  if (_quizOnDevice(cid)) return Promise.resolve(_quizDemoReply(cid, aid));
+  if (_quizOnDevice(cid)) return Promise.resolve(getQuiz(cid, aid));
   if (!quizzesOffered(cid)) return Promise.resolve(null);
   var id = _resolveKnownId('assessment', aid);
   if (!_isUuid(id)) return Promise.resolve({ quiz: null, questions: [], archived: [] });
@@ -693,8 +705,9 @@ function loadQuiz(cid, aid) {
         quiz: _plainObject(data.quiz) ? data.quiz : null,
         questions: data.questions,
         archived: Array.isArray(data.archived) ? data.archived : [],
+        passages: Array.isArray(data.passages) ? data.passages : [],
       });
-      _quizHeld[aid] = reply;
+      _quizHeld[aid] = QuizPiece.keepDropped(cid, aid, reply);
       if (id !== aid) _quizHeld[id] = reply;
       return JSON.parse(JSON.stringify(reply));
     })
@@ -773,7 +786,7 @@ var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it again bef
  */
 function saveQuiz(cid, aid, payload, tagIds) {
   if (!cid || !aid) return { ok: false };
-  if (_quizOnDevice(cid)) return _quizDemoSave(cid, aid, payload, tagIds || []);
+  if (_quizOnDevice(cid)) return _quizPics().saved(cid, aid, payload, _quizDemoSave(cid, aid, payload, tagIds || []));
   if (!quizzesOffered(cid)) return { ok: false };
   _quizListen();
   var key = _newEntryId();
@@ -830,7 +843,7 @@ function saveQuiz(cid, aid, payload, tagIds) {
     });
   _quizChain[aid] = done;
   _trackPendingSync(done);
-  return { ok: true };
+  return _quizPics().saved(cid, aid, payload, { ok: true });
 }
 
 /**
@@ -883,6 +896,7 @@ function quizLoadFacts(cid) {
 function forgetQuiz(cid, aid) {
   if (!cid || !aid) return;
   quizDropUnsent(cid, aid);
+  _quizPics().forget(cid, aid);
   // What Confirm wrote on it (shared/data-quiz-tries.js), on any device.
   if (typeof setQuizWritten === 'function') setQuizWritten(cid, aid, {});
   if (!_isDemoSession()) return;
@@ -959,14 +973,15 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
             tag_id: tag,
             key: _quizKeyOf(q),
           };
-          if (q.kind === 'choice') {
+          if (q.body) out.body = JSON.parse(JSON.stringify(q.body));
+          if (QUIZ_CHOICE_KINDS.indexOf(q.kind) >= 0) {
             out.choices = (q.choices || []).map(function (/** @type {any} */ c) {
               return { id: c.id, text: c.text };
             });
           }
           return out;
         });
-        var problem = quizPayloadProblem(payload, tags);
+        var problem = quizPayloadProblem(_quizPics().copied(srcCid, srcAid, quizPassagesCopied(reply, payload)), tags);
         if (problem) {
           console.warn('The quiz was not copied:', problem);
           return { copied: false, unmatched: 0, notOffered: false };
@@ -1013,6 +1028,7 @@ if (typeof window !== 'undefined') {
       number: QUIZ_NUMBER_MAX,
       short: QUIZ_SHORT_MAX,
       shortAnswers: QUIZ_SHORT_ANSWERS_MAX,
+      blanks: QUIZ_BLANKS_MAX,
     },
   };
 }

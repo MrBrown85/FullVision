@@ -234,6 +234,9 @@ export function openStudentPage(opts = {}) {
   // openStudentPage({ device }): what the browser offers beyond the page (navigator, Notification,
   // PushManager, matchMedia for the installed app), as the App Icon Count reads it.
   Object.assign(sandbox, opts.device || {});
+  // Every browser the page runs in has it: a quiz try's order is drawn from md5 of UTF-8 bytes
+  // (shared/quiz-try-rules.js).
+  sandbox.TextEncoder = TextEncoder;
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
   pageNow = () => vm.runInContext('Date.now()', ctx);

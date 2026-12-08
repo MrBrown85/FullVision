@@ -251,7 +251,7 @@ export function makeHandler(opts: Options) {
   const formRoute = makeFormRoutes({ db: opts.db });
   const handoutRoute = makeHandoutRoutes({ db: opts.db, store: opts.store || null });
   const bulletinRoute = makeBulletinRoutes({ db: opts.db, store: opts.store || null });
-  const quizRoute = makeQuizRoutes({ db: opts.db });
+  const quizRoute = makeQuizRoutes({ db: opts.db, store: opts.store || null });
   const teamRoute = makeTeamRoutes({ db: opts.db });
   const writingRoute = makeWritingRoutes({ db: opts.db, store: opts.store || null, log, removal });
   const originalRoute = makeOriginalRoutes({

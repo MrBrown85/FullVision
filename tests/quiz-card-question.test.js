@@ -181,7 +181,30 @@ describe('By Question in the card', () => {
     mount.querySelector('[data-qq="full"]').click();
     await flush();
     expect(questions(PLANT)[0].for_everyone).toBe('full_points');
-    expect(document.querySelector('.qq-state').textContent).toContain('Full points for everyone.');
+    // The lasting state is drawn in the question's own row with Put It Back and its icon, not as a dark Undo bar.
+    const state = document.querySelector('.qq-state');
+    expect(state.textContent).toContain('Full Points for Everyone');
+    expect(state.classList.contains('quiz-undo')).toBe(false);
+    expect(document.querySelector('[data-qq="restore"] svg')).not.toBeNull();
+    // Which answer was right still shows: the key's answer reads right, the rest not right, each at full points.
+    const marks = [...document.querySelectorAll('.qq-group .quiz-mk')].map(x => x.getAttribute('aria-label'));
+    expect(marks[0]).toBe('Right');
+    expect(marks.slice(1).length).toBeGreaterThan(0);
+    expect(marks.slice(1).every(x => x === 'Not Right')).toBe(true);
+    expect([...document.querySelectorAll('.qq-fixed')].every(x => x.textContent === '1 / 1')).toBe(true);
+    // By Student: the answer earns full points, and a student who gave another answer is shown the key's.
+    const v = QuizCardGrade.read(cid, PLANT);
+    const q0 = questions(PLANT)[0];
+    const wrong = QuizCardGroups.entries(v.m, q0).find(x => QuizCardGroups.byKey(q0, x.a) === 'wrong');
+    QuizCardGrade.state(PLANT).view = 'student';
+    QuizCardGrade.state(PLANT).sid = wrong.s.sid;
+    document.body.innerHTML = QuizCardGrade.bodyHtml(cid, piece(PLANT));
+    const first = document.querySelector('.quiz-grade-answers .quiz-ans');
+    expect(first.querySelector('.quiz-mk').getAttribute('aria-label')).toBe('Right');
+    expect(first.textContent).toContain('Full Points for Everyone');
+    expect(first.querySelector('.quiz-right').textContent).toContain('Right Answer');
+    document.querySelector('[data-qq="view"][data-view="question"]').click();
+    await flush();
     document.querySelector('[data-qq="restore"]').click();
     await flush();
     expect(questions(PLANT)[0].for_everyone).toBeFalsy();
@@ -195,7 +218,7 @@ describe('By Question in the card', () => {
     await flush();
     expect(asked[0][0]).toBe('Drop Question 1');
     expect(asked[0][1]).toContain('It counts for no one');
-    expect(document.querySelector('.qq-state').textContent).toContain('Dropped');
+    expect(document.querySelector('.qq-state').textContent).toContain('Dropped for Everyone');
     document.querySelector('[data-qq="restore"]').click();
     await flush();
     globalThis.showConfirm = (t, m, ok, s, go) => go();
@@ -211,35 +234,40 @@ describe('By Question in the card', () => {
     expect(box).not.toBeNull();
   });
 
-  describe('Drop This Question takes its points off every student’s own total', () => {
-    const total = () => getAssessments(cid).find(a => a.id === POINTS).maxPoints;
+  describe('Drop This Question lowers the quiz’s total for everyone', () => {
+    // The piece's total for everyone (calc.js pieceTotal, 2026120507); the Out of the teacher set stays 13.
+    const piece = () => getAssessments(cid).find(a => a.id === POINTS);
+    const total = () => (expect(piece().maxPoints).toBe(13), pieceTotal(piece()));
     const who = (m, first) => m.students.find(s => s.first === first);
 
-    it('a 13-point quiz with a 1-point question dropped is out of 12 for every student; the piece stays 13', async () => {
+    it('a 13-point quiz with a 1-point question dropped is out of 12 for everyone; put back, it is 13 again', async () => {
       const m = QuizResults.model(cid, POINTS);
       const q = m.questions.find(x => x.for_everyone === 'dropped');
-      expect(total()).toBe(13); // the sample has Question 3 dropped
-      expect(who(m, 'Liam').sug).toMatchObject({ score: 12, outOf: 12 });
-      expect(who(m, 'Liam').sug.total).toMatchObject({ earned: 12, possible: 12 });
-      // Her own Doesn't Count comes off too: 11.
-      expect(who(m, 'Ines').sug.outOf).toBe(11);
+      expect(total()).toBe(12); // the sample has Question 3 dropped
       await QuizCardOverride.everyone(m, q, null);
       expect(total()).toBe(13);
       const back = QuizResults.model(cid, POINTS);
       expect(who(back, 'Liam').sug.outOf).toBeNull();
-      expect(who(back, 'Ines').sug.outOf).toBe(12);
-      await QuizCardOverride.everyone(back, q, 'dropped');
-      expect(total()).toBe(13);
-      expect(who(QuizResults.model(cid, POINTS), 'Liam').sug).toMatchObject({ score: 12, outOf: 12 });
+      expect(who(back, 'Ines').sug.outOf).toBe(12); // her own Doesn't Count alone
+      await QuizCardOverride.everyone(QuizResults.model(cid, POINTS), q, 'dropped');
+      expect(total()).toBe(12);
+      const now = QuizResults.model(cid, POINTS);
+      expect(who(now, 'Liam')).toMatchObject({ sug: { score: 12, outOf: null } });
+      expect(who(now, 'Liam').sug.total).toMatchObject({ earned: 12, possible: 12 });
+      // Only a student's own Doesn't Count gives an own total: Ines, 11.
+      expect(who(now, 'Ines').sug.outOf).toBe(11);
+      // Dropping it again changes nothing.
+      await QuizCardOverride.everyone(QuizResults.model(cid, POINTS), q, 'dropped');
+      expect(total()).toBe(12);
     });
 
     it('Give Everyone Full Points leaves the piece’s total alone', async () => {
       const m = QuizResults.model(cid, POINTS);
       const q = m.questions.find(x => x.for_everyone !== 'dropped');
       await QuizCardOverride.everyone(m, q, 'full_points');
-      expect(total()).toBe(13);
+      expect(total()).toBe(12);
       await QuizCardOverride.everyone(QuizResults.model(cid, POINTS), q, null);
-      expect(total()).toBe(13);
+      expect(total()).toBe(12);
     });
   });
 });

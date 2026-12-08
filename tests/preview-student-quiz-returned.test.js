@@ -580,3 +580,64 @@ describe('the teacher’s comments, as quiz_result sends them', () => {
     expect(run('right')).not.toContain('Also accepted');
   });
 });
+
+/* The matches a try showed (migration 2026120702; shared/quiz-try-rules.js): drawn as _quiz_questions draws them,
+   md5(seed || id), so a match added after the try started is at its drawn place, not last, and a matching question
+   added whole is mixed by the seed, not in the teacher's order. */
+describe('a returned matching question, in the order the try showed it', () => {
+  it('the matches as the server drew them for this try', () => {
+    const ids = ['m1', 'm2', 'm3', 'm4'];
+    // A seed under which the match added since (m4) does not land last.
+    const seed = ['s1', 's2', 's3', 's4', 's5', 's6'].find(s => quizItemOrder(ids, ['m3', 'm1', 'm2'], s)[3] !== 'm4');
+    const match = (id, n) => ({
+      id,
+      position: n,
+      kind: 'match',
+      prompt: 'Match ' + id,
+      points: 2,
+      multiple: false,
+      choices: ids.map(c => ({ id: c, text: 'Match ' + c })),
+      body: {
+        items: [
+          { id: id + 'i1', text: 'One' },
+          { id: id + 'i2', text: 'Two' },
+        ],
+        reuse: false,
+      },
+      key: { answer: { [id + 'i1']: 'm1', [id + 'i2']: 'm2' }, tolerance: null, why: null, rules: { score: 'each' } },
+    });
+    teacher({
+      tries: [
+        {
+          ...structuredClone(TRY),
+          question_order: {
+            seed,
+            questions: ['q3', 'q1', 'q2', 'q5'],
+            choices: { q1: ['b', 'a'], q5: ['m3', 'm1', 'm2'] },
+          },
+        },
+      ],
+    });
+    globalThis.getQuiz = () => ({
+      quiz: { tries: 1, counts: 'best', shows: 'answers', add_total: false, after_due: 'keep', accept_until: null },
+      questions: structuredClone(QUESTIONS).concat([match('q5', 5), match('q6', 6)]),
+    });
+    let sent = null;
+    const real = StudentQuizModel.resultFrom;
+    StudentQuizModel.resultFrom = r => ((sent = r), real(r));
+    try {
+      openFeedback();
+      click(seeQuiz());
+    } finally {
+      StudentQuizModel.resultFrom = real;
+    }
+    const of = id => sent.questions.find(q => q.id === id).choices.map(c => c.id);
+    expect(of('q5')).toEqual(quizItemOrder(ids, ['m3', 'm1', 'm2'], seed));
+    expect(of('q5').filter(c => c !== 'm4')).toEqual(['m3', 'm1', 'm2']);
+    expect(of('q5')[3]).not.toBe('m4');
+    expect(of('q6')).toEqual(quizItemOrder(ids, [], seed));
+    // A choice question as before: the try's order, then any added since.
+    expect(of('q1')).toEqual(['b', 'a']);
+    expect(sent.questions.find(q => q.id === 'q5').body.items).toHaveLength(2);
+  });
+});

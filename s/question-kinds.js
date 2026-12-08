@@ -573,10 +573,13 @@ var StudentQuestionKinds = (function () {
   function quizBody(q, v) {
     if (q.kind === 'choice') return quizChoiceBody(q, v);
     if (q.kind === 'true_false') return trueFalseBody(q, v);
-    if (q.kind === 'number') return numberBody(q, v);
-    if (q.kind === 'text') return textBody(q, v, q.prompt || '');
+    if (q.kind === 'number') return q.body ? StudentQuizNumber.body(q, v) : numberBody(q, v);
+    if (q.kind === 'text') return textBody(StudentQuizLevel.asText(q), v, q.prompt || '') + StudentQuizLevel.levels(q);
     if (q.kind === 'short') return shortBody(q, v);
-    return '';
+    /** @type {Record<string, any>} */
+    const files = { blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder };
+    const own = files[q.kind];
+    return own ? own.body(q, v) : '';
   }
 
   /* One question's card. ctx: { prompt: the prompt as shown, other: a

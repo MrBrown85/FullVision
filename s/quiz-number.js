@@ -1,0 +1,81 @@
+// @ts-check
+/* A quiz's Number With a Unit on the student page (Quiz Answers Board, Stage 4, slice T5; board Types2): the box, the
+   unit printed beside it, and under it what the box reads as, "= 2.25" for a fraction or "Not a Number" when it is
+   not one the question takes (shared/quiz-number.js). The answer is the text as typed, kept when it reads as a number;
+   with Fractions the box opens the full keyboard, since a decimal pad has no "/" or space. A number question with no
+   body is drawn and kept as it always was (s/question-kinds.js). s/quiz-model.js reads the reply and the answer
+   through bodyFrom and kept; s/quiz-view.js reads the box through typed. Text reaches the HTML only through esc. */
+window.StudentQuizNumber = (function () {
+  'use strict';
+
+  /** A number question's body as the reply sends it: { unit, fractions }, either or both, or null for none.
+   * @param {unknown} raw */
+  function bodyFrom(raw) {
+    const b = /** @type {any} */ (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {});
+    const out = /** @type {{ unit?: string, fractions?: boolean }} */ ({});
+    if (typeof b.unit === 'string' && b.unit.trim()) out.unit = b.unit.trim().slice(0, QUIZ_NUMBER_UNIT_MAX);
+    if (b.fractions === true) out.fractions = true;
+    return out.unit || out.fractions ? out : null;
+  }
+
+  /** The answer this question can hold: a number, or with a body the text as typed when it reads as a number.
+   * @param {any} q @param {unknown} v */
+  function kept(q, v) {
+    if (typeof v === 'number') return isFinite(v) ? v : undefined;
+    return q.body && quizNumberRead(v, q.body) ? quizAnswerText(v) : undefined;
+  }
+
+  /** The words for an answer or the key's, shown rather than drawn ("2 1/4 cups", "2.25 cups"). @param {any} q
+   * @param {unknown} a */
+  function describe(q, a) {
+    return kept(q, a) === undefined ? '' : quizNumberWords(q, a);
+  }
+
+  /* The question: its prompt as the box's label, the box and its unit, and the read-back. */
+  // html-safe: the prompt, the unit, the answer and ids through esc
+  /** @param {any} q @param {unknown} v */
+  function body(q, v) {
+    const id = 'q-' + q.id;
+    const said = typeof v === 'string' ? v : typeof v === 'number' && isFinite(v) ? String(v) : '';
+    const keys = q.body.fractions ? 'text' : 'decimal';
+    const read = quizNumberReadBack(said, q.body);
+    const unit = q.body.unit ? `<span class="sp-quiz-unit" id="${esc(id)}-u">${esc(q.body.unit)}</span>` : '';
+    return (
+      `<label class="sp-q" id="${esc(id)}-p" for="${esc(id)}">${esc(q.prompt || '')}</label>` +
+      `<div class="sp-quiz-num"><input class="sp-input sp-quiz-number" id="${esc(id)}" type="text" ` +
+      `inputmode="${keys}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ` +
+      `maxlength="${QUIZ_NUMBER_TEXT_MAX}" data-q="${esc(q.id)}" data-kind="number"` +
+      `${unit ? ` aria-describedby="${esc(id)}-u"` : ''} value="${esc(said)}">${unit}</div>` +
+      `<p class="sp-quiz-hint sp-quiz-read${read === 'Not a Number' ? ' is-warn' : ''}" id="${esc(id)}-hint" ` +
+      `role="status">${esc(read)}</p>`
+    );
+  }
+
+  /** The box typed in: the answer to keep (null clears it) and the read-back, whose look it sets. @param {any} q
+   * @param {Element} el @returns {{ q: any, value: string | null, hint: string }} */
+  function typed(q, el) {
+    const raw = /** @type {HTMLInputElement} */ (el).value;
+    const hint = quizNumberReadBack(raw, q.body);
+    const line = el.ownerDocument && el.ownerDocument.getElementById('q-' + q.id + '-hint');
+    if (line) line.classList.toggle('is-warn', hint === 'Not a Number');
+    return { q: q, value: kept(q, raw) === undefined ? null : quizAnswerText(raw), hint: hint };
+  }
+
+  /* Demo Mode's sample quiz asks this last when the quizTypes switch is on (s/quiz.js): the question as the `quiz`
+     route sends it, its key, and the answer its returned try holds, a mixed number with the unit. */
+  const SAMPLE = {
+    question: {
+      id: 'dq10',
+      kind: 'number',
+      prompt: 'A plant grows 3/4 cm each week. How much does it grow in 3 weeks?',
+      points: 1,
+      multiple: false,
+      choices: null,
+      body: { unit: 'cm', fractions: true },
+    },
+    key: { answer: 2.25, tolerance: null, why: 'Three weeks of 3/4 cm is 9/4 cm, which is 2 1/4 cm or 2.25 cm.' },
+    answer: '2 1/4 cm',
+  };
+
+  return { SAMPLE: SAMPLE, bodyFrom: bodyFrom, kept: kept, describe: describe, body: body, typed: typed };
+})();

@@ -359,7 +359,7 @@
   }
 
   function renderPointsGrid(cid, a, students, scores) {
-    var max = Number(a.maxPoints) || 100;
+    var max = pieceTotal(a) || 100;
     var statuses = getAssignmentStatuses(cid);
     var html =
       '<div class="ldg-grid pts-grid" data-aid="' +
@@ -429,7 +429,7 @@
         var marked = [];
         getStudents(cid).forEach(function (st) {
           if (statuses[st.id + ':' + aid] || getPointsScore(cid, st.id, aid) != null) return;
-          if (!canSetAssignmentStatus(cid, st.id, aid, 'NS')) return;
+          if (!canFillBlank(cid, st.id, aid, 'NS')) return;
           Grader.setStatus(cid, st.id, aid, 'NS');
           marked.push(st.id);
         });
@@ -453,7 +453,7 @@
       return x.id === aid;
     });
     if (!a) return;
-    var max = a.maxPoints || 100;
+    var max = pieceTotal(a) || 100;
     var label = max + ' / ' + max;
     showConfirm(
       'Set Unmarked to ' + label,

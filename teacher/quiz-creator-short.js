@@ -19,9 +19,6 @@ var QuizCreatorShort = (function () {
     ['ignore_spaces', 'Ignore Extra Spaces', 'Extra Spaces'],
     ['ignore_accents', 'Ignore Accents', 'Accents'],
   ];
-  /* What the server trims from an answer's ends (fv_private.quiz_answer_of): ASCII white space and the no-break
-     spaces a French keyboard puts before punctuation. */
-  const EDGES = /^[\t\n\v\f\r \u00a0\u202f]+|[\t\n\v\f\r \u00a0\u202f]+$/g;
   /** @type {Record<string, string[]>} */
   const RESULT = { right: ['is-range', 'Right'], waiting: ['is-wait', 'To Assess'], wrong: ['is-none', 'Wrong'] };
 
@@ -30,7 +27,8 @@ var QuizCreatorShort = (function () {
     ({ api, I, P } = kit);
   }
 
-  /* A new Short Answer: one accepted answer to write, and Spelling and Other Answers as the board sets them first. */
+  /* A new Short Answer: one accepted answer to write, and Spelling and Other Answers as the board sets them first
+     (Fill in the Blanks takes the same Spelling, with no Other Answers). */
   /** @param {any} q */
   function fresh(q) {
     q.answers = [''];
@@ -48,9 +46,30 @@ var QuizCreatorShort = (function () {
   /* Test an Answer's chip, its class and its word: how the key marks what was typed, or none while nothing is. */
   /** @param {any} q @param {string} said @returns {string[]} */
   function _result(q, said) {
-    if (!said.trim()) return ['qz-try-result', ''];
-    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, said.replace(EDGES, ''))];
+    // Trimmed as the server and the student's page trim it (shared/quiz-try-rules.js).
+    let typed = quizAnswerText(said);
+    if (!typed) return ['qz-try-result', ''];
+    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, typed)];
     return ['qz-try-result qz-chip ' + r[0], r[1]];
+  }
+
+  /* The Spelling row, its three switches shown when it is open (Fill in the Blanks has it too). */
+  /** @param {any} q */
+  function spelling(q) {
+    let k = q.k;
+    let open = QuizCreator.ui().spelling === k;
+    let switches = SPELLING.map(
+      x =>
+        `<div class="qz-line"><span class="qz-line-name" id="qz-${x[0]}-${k}">${x[1]}</span><button type="button" ` +
+        `class="qz-switch" role="switch" aria-checked="${!!q.rules[x[0]]}" aria-labelledby="qz-${x[0]}-${k}" ` +
+        `data-qc="spell" data-k="${k}" data-v="${x[0]}"><span></span></button></div>`,
+    ).join('');
+    return (
+      `<button type="button" class="qz-rule-row" data-qc="spelling" data-k="${k}" ` +
+      `aria-expanded="${open}"><span class="qz-line-name">Spelling</span>` +
+      `<span class="qz-rule-val">${_spellingWords(q.rules)}</span><span class="qz-chev">${I.chev}</span></button>` +
+      (open ? `<div class="qz-rule-body">${switches}</div>` : '')
+    );
   }
 
   /* The open Short Answer, below its question. */
@@ -60,7 +79,6 @@ var QuizCreatorShort = (function () {
     let L = api.limits();
     let k = q.k;
     let U = QuizCreator.ui();
-    let open = U.spelling === k;
     let tried = U.test && U.test.k === k ? U.test.text : '';
     let chip = _result(q, tried);
     let rows = q.answers
@@ -77,12 +95,6 @@ var QuizCreatorShort = (function () {
       q.answers.length < L.shortAnswers
         ? `<button type="button" class="qz-quiet qz-ans-add" data-qc="addAnswer" data-k="${k}">${I.plus}Add Accepted Answer</button>`
         : '';
-    let switches = SPELLING.map(
-      x =>
-        `<div class="qz-line"><span class="qz-line-name" id="qz-${x[0]}-${k}">${x[1]}</span><button type="button" ` +
-        `class="qz-switch" role="switch" aria-checked="${!!q.rules[x[0]]}" aria-labelledby="qz-${x[0]}-${k}" ` +
-        `data-qc="spell" data-k="${k}" data-v="${x[0]}"><span></span></button></div>`,
-    ).join('');
     let others = [
       ['wrong', 'Wrong'],
       ['assess', 'To Assess'],
@@ -92,10 +104,7 @@ var QuizCreatorShort = (function () {
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-a-${k}">Accepted Answers</span>` +
       `<ul class="qz-ans-list" aria-labelledby="qz-a-${k}">${rows}</ul>${add}${P.err(q, 'answers')}</div>` +
-      `<div class="qz-rules"><button type="button" class="qz-rule-row" data-qc="spelling" data-k="${k}" ` +
-      `aria-expanded="${open}"><span class="qz-line-name">Spelling</span>` +
-      `<span class="qz-rule-val">${_spellingWords(q.rules)}</span><span class="qz-chev">${I.chev}</span></button>` +
-      (open ? `<div class="qz-rule-body">${switches}</div>` : '') +
+      `<div class="qz-rules">${spelling(q)}` +
       `<div class="qz-line"><span class="qz-line-name" id="qz-o-${k}">Other Answers</span>` +
       `<div class="qz-seg qz-seg-sm" role="radiogroup" aria-labelledby="qz-o-${k}">${others}</div></div></div>` +
       `<div class="qz-try"><label class="qz-fld"><span class="qz-label">Test an Answer</span>` +
@@ -140,5 +149,5 @@ var QuizCreatorShort = (function () {
     [out.className, out.textContent] = _result(q, U.test && U.test.k === q.k ? U.test.text : '');
   }
 
-  return { bind: bind, fresh: fresh, body: body, edit: edit, typed: typed };
+  return { bind: bind, fresh: fresh, body: body, spelling: spelling, edit: edit, typed: typed };
 })();

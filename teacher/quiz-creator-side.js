@@ -2,15 +2,18 @@
 /* The Quiz Creator's side column (docs/plans/quiz-board-build-plan.md,
    slice C2; board Creator2): Evidence by Competency as a table, each row a
    button that shows only its questions, and Quiz Settings as rows that open
-   one at a time: Tries, Question Order, Shown on Return and After Due Date.
-   Hold for Other Classes and Corrections come with Stage 3.
+   one at a time: Tries, Question Order, Shown on Return, Corrections and After
+   Due Date. Corrections (H3, behind the quizCard and quizBlocks switches): Allow
+   Corrections, and its Points Back, None, Half or All (Half when turned on, call
+   6 of docs/decisions/2026-12-05-quiz-board-calls.md).
 
    The settings change through the builder's own actions (data-quiz-act set
    and toggle, data-action quizAfterDue, the Last Day's change), so they are
    kept and saved as before; Shown on Return's two switches are the
    creator's (teacher/quiz-creator-keys.js), onto today's one `shows`.
    A competency's question count is the one a level is suggested from:
-   questions worth more than 0 points, three or more (shared/calc.js). */
+   questions worth more than 0 points, three or more, or one assessed by level, which is enough alone (shared/calc.js,
+   QUIZ_LEVEL_RULES). */
 var QuizCreatorSide = (function () {
   'use strict';
 
@@ -20,6 +23,11 @@ var QuizCreatorSide = (function () {
   let I = {}; // the creator's icons
 
   const SEES = { grade: 'Grade', right: 'Grade, Right and Wrong', answers: 'Grade, Right and Wrong, Answers' };
+  const BACKS = /** @type {Record<string, string>} */ ({
+    none: 'On, No Points Back',
+    half: 'On, Half Points Back',
+    all: 'On, All Points Back',
+  });
   const TRIES = { 1: 'One', 2: 'Two', 0: 'Unlimited' };
 
   /** @param {any} q */
@@ -33,7 +41,8 @@ var QuizCreatorSide = (function () {
   }
   /** @param {string} v */
   function _matches(v) {
-    return (/** @type {any} */ q) => (v === 'none' ? !api.tagOn(q.tag) : q.tag === v && _worth(q) > 0);
+    return (/** @type {any} */ q) =>
+      v === 'none' ? !api.tagOn(q.tag) : q.tag === v && (_worth(q) > 0 || QuizCreatorLevel.on(q));
   }
 
   /* ── Evidence by Competency ──────────────────────────────────────────── */
@@ -62,7 +71,8 @@ var QuizCreatorSide = (function () {
       .tags()
       .map((/** @type {any} */ t) => {
         const qs = S.qs.filter(_matches(t.id));
-        return _evRow(S, U, t.id, t.name, qs, comps ? api.minForSuggestion - qs.length : 0);
+        const need = comps && !qs.some(QuizCreatorLevel.on) ? api.minForSuggestion - qs.length : 0;
+        return _evRow(S, U, t.id, t.name, qs, need);
       })
       .join('');
     const none = S.qs.filter(_matches('none'));
@@ -175,6 +185,41 @@ var QuizCreatorSide = (function () {
     );
   }
 
+  /** Corrections: the switch, and while it is on, Points Back; once the teacher pressed Show Answers to Everyone on the
+   * card, the day they did (it is never undone: a student may have seen the answers). @param {any} s @param {string} shown */
+  // html-safe: fixed labels, the day through esc
+  function _corrections(s, shown) {
+    const back = BACKS[s.corrections] ? s.corrections : '';
+    const opts = [
+      ['none', 'None'],
+      ['half', 'Half'],
+      ['all', 'All'],
+    ];
+    return (
+      _switchLine('fixSw', 'Allow Corrections', !!back, 'data-qc="fixes"') +
+      (back
+        ? '<div class="qz-sub"><span class="qz-line-name">Points Back</span><div class="qz-seg" role="radiogroup" ' +
+          'aria-label="Points Back">' +
+          opts
+            .map(
+              ([v, text]) =>
+                `<button type="button" class="qz-seg-btn${v === back ? ' is-on' : ''}" role="radio" ` +
+                `aria-checked="${v === back}" data-qc="back" data-v="${v}">${text}</button>`,
+            )
+            .join('') +
+          '</div></div>'
+        : '') +
+      (shown
+        ? '<div class="qz-line"><span class="qz-line-name">Answers Shown to Everyone</span>' +
+          `<span class="qz-line-fixed">${esc(formatShortDate(shown.slice(0, 10)))}</span></div>`
+        : '')
+    );
+  }
+  /** Corrections waits for the rest of Stage 3: the quiz's card (quizCard) and late writers and corrections (quizBlocks). */
+  function _correctionsOffered() {
+    return BuildFlags.on('quizCard') && BuildFlags.on('quizBlocks');
+  }
+
   /** @param {any} S */
   // html-safe: dates through esc
   function _after(S) {
@@ -211,6 +256,14 @@ var QuizCreatorSide = (function () {
     if (s.after_due === 'until') return s.accept_until ? 'Open Until ' + formatShortDate(s.accept_until) : 'Open Until';
     if (s.after_due === 'term') return 'Open Until the Term Ends';
     return s.after_due === 'keep' ? 'Open' : 'Closed';
+  }
+
+  /** The Corrections row: Off, or its Points Back, and Answers Shown once fixing has ended. @param {any} S @param {any} U */
+  function _correctionsRow(S, U) {
+    const s = S.settings;
+    const shown = S.aid ? QuizFixData.closed(S.cid, S.aid) : '';
+    const value = (BACKS[s.corrections] || 'Off') + (shown ? ', Answers Shown' : '');
+    return _row(U, 'fix', 'Corrections', value, () => _corrections(s, shown));
   }
 
   /** @param {any} S @param {any} U */
@@ -252,6 +305,7 @@ var QuizCreatorSide = (function () {
         ].join(''),
       ) +
       _row(U, 'returned', 'Shown on Return', sees + (s.add_total ? ', Total' : ''), () => _shownOnReturn(s)) +
+      (_correctionsOffered() ? _correctionsRow(S, U) : '') +
       (api.due()
         ? _row(U, 'after', 'After Due Date', _afterValue(s), () => _after(S), S.tried && !api.untilOk())
         : '<div class="qz-set"><div class="qz-set-row is-still"><span class="qz-set-text"><span class="qz-set-name">' +
@@ -268,6 +322,16 @@ var QuizCreatorSide = (function () {
     return shows === 'grade' ? 'right' : 'grade';
   }
 
+  /* Corrections need Right and Wrong shown (a student fixes what was Not Right): Allow Corrections on turns it on, and
+     Right and Wrong off turns Corrections off. Points Back is Half when Corrections is turned on (call 6). */
+  /** @param {any} s the settings @param {string} qc fixes (the switch), back (Points Back) or sees @param {string} v */
+  function correct(s, qc, v) {
+    if (qc === 'fixes') s.corrections = s.corrections ? null : 'half';
+    if (qc === 'back' && BACKS[v]) s.corrections = v;
+    if (qc === 'sees' && s.shows === 'grade') s.corrections = null;
+    if (s.corrections && s.shows === 'grade') s.shows = 'right';
+  }
+
   return {
     /** @param {any} readers @param {any} icons */
     bind: function (readers, icons) {
@@ -279,5 +343,6 @@ var QuizCreatorSide = (function () {
     shown: shown,
     filterLine: filterLine,
     sees: sees,
+    correct: correct,
   };
 })();

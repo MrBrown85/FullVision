@@ -6,21 +6,24 @@
  */
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOn } from './demo-quizzes.js';
+import { quizCardOff } from './quiz-card-off.js';
 
-test.use({ serviceWorkers: 'block' });
+// Wide enough for every stack: since G8 a quiz's stack never goes ahead of late work, so at 1280 Plant Growth is behind
+// + N More, after the late Light Refraction Lab (e2e/quiz-g8-fixes.spec.js has the order).
+test.use({ serviceWorkers: 'block', viewport: { width: 1920, height: 950 } });
 
 const AID = 'sci8-quiz-plant-growth';
 
 async function open(page, on) {
+  await (on ? quizCardOn(page) : quizCardOff(page));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();
-  await page.evaluate(card => {
-    if (card) localStorage.setItem('fv-build-quizCard', '1');
-    else localStorage.removeItem('fv-build-quizCard');
+  await page.evaluate(() => {
     setStudentPageSwitch('sci8', true, 'on_return');
     PageDashboard.render();
-  }, on);
+  });
 }
 
 test('switch off: the quiz is not in the Inbox and adds nothing to To Grade', async ({ page }) => {

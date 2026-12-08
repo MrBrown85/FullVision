@@ -29,13 +29,16 @@ window.ClassResultsQuiz = (function () {
         x.r = G.QuizResults.markPlain(q, tries);
       });
     }
-    const n = { right: 0, partly: 0, wrong: 0, waiting: 0 };
+    const n = { right: 0, partly: 0, wrong: 0, waiting: 0, levels: [0, 0, 0, 0] };
     lay.es.forEach(function (/** @type {any} */ x) {
       const r = /** @type {string} */ (x.r.result);
       if (r === 'out') return;
-      n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
+      if (r === 'level') n.levels[x.r.level - 1]++;
+      else n[r === 'right' || r === 'partly' || r === 'waiting' ? r : 'wrong']++;
     });
     if (q.kind === 'text') return { n: n, top: null };
+    if (q.kind === 'blanks' || q.kind === 'match') return { n: n, top: _partTop(lay.es, q) };
+    if (q.kind === 'order') return { n: n, top: _stepTop(lay.es, q) };
     /** @type {{ text: string, count: number }[]} */
     const wrong = [];
     lay.rows.forEach(function (/** @type {any} */ r) {
@@ -51,6 +54,61 @@ window.ClassResultsQuiz = (function () {
     return { n: n, top: wrong[0] || null };
   }
 
+  /** Ordering: the wrong neighbour placed most, "Charge laid → Trial": an item and the one an answer puts just after it
+   * where the right order has another (calc.js says which items keep their neighbour), the first named wins a tie.
+   * @param {any[]} es @param {any} q */
+  function _stepTop(es, q) {
+    /** @type {Record<string, { text: string, count: number }>} */
+    const by = {};
+    /** @type {{ text: string, count: number }[]} */
+    const wrong = [];
+    es.forEach(function (/** @type {any} */ x) {
+      const said = x.r.result === 'out' || !x.a ? null : quizOrderForm(q, x.a.answer);
+      if (!said) return;
+      const kept = quizOrderRight(q, said, q.key || {}).ids;
+      said.slice(0, -1).forEach(function (id, i) {
+        if (kept.indexOf(id) >= 0) return;
+        const k = id + '|' + said[i + 1];
+        if (!by[k])
+          wrong.push((by[k] = { text: quizOrderText(q, id) + ' → ' + quizOrderText(q, said[i + 1]), count: 0 }));
+        by[k].count++;
+      });
+    });
+    return wrong.sort((x, y) => y.count - x.count)[0] || null;
+  }
+
+  /** Fill in the Blanks and Matching: the word typed most in one blank, or the match picked most for one item, that
+   * the key does not take there (calc.js says which blanks or items an answer has right), the first named wins a tie;
+   * an empty blank or an item not matched is not a pick. A match reads "Chloroplast → Stores water".
+   * @param {any[]} es @param {any} q */
+  function _partTop(es, q) {
+    const match = q.kind === 'match';
+    const ids = match ? quizMatchItems(q.body).map(i => i.id) : quizBlankIds(q.body);
+    const words = (/** @type {string} */ id, /** @type {string} */ said) =>
+      match
+        ? quizMatchWords(
+            { choices: q.choices, body: { items: quizMatchItems(q.body).filter(i => i.id === id) } },
+            { [id]: said },
+          )
+        : said;
+    /** @type {Record<string, { text: string, count: number }>} */
+    const by = {};
+    /** @type {{ text: string, count: number }[]} */
+    const wrong = [];
+    es.forEach(function (/** @type {any} */ x) {
+      if (x.r.result === 'out' || !x.a || !x.a.answer) return;
+      const right = (match ? quizMatchRight : quizBlanksRight)(q, x.a.answer, q.key || {}).ids;
+      ids.forEach(function (id) {
+        const said = match ? String(x.a.answer[id] || '') : quizAnswerText(x.a.answer[id]);
+        if (!said || right.indexOf(id) >= 0) return;
+        const k = id + '|' + (match ? said : quizSpelled(said, (q.key && q.key.rules) || {}));
+        if (!by[k]) wrong.push((by[k] = { text: words(id, said), count: 0 }));
+        by[k].count++;
+      });
+    });
+    return wrong.sort((x, y) => y.count - x.count)[0] || null;
+  }
+
   /**
    * One row a question, from a QuizResults model: Right, Partly Right and Not Right counts of the
    * students' counted tries, Text answers waiting, the share right of those assessed, and the wrong
@@ -58,6 +116,7 @@ window.ClassResultsQuiz = (function () {
    * @param {any} m
    */
   function stats(m) {
+    const held = G.QuizData ? G.QuizData.get(m.cid, m.aid) : null;
     return (m.questions || []).map(function (/** @type {any} */ q, /** @type {number} */ i) {
       const t = _tally(m, q);
       const assessed = t.n.right + t.n.partly + t.n.wrong;
@@ -68,6 +127,9 @@ window.ClassResultsQuiz = (function () {
         id: q.id,
         n: i + 1,
         prompt: String(q.prompt || ''),
+        // The passage it sits under (slice T7), or ''.
+        ps: (quizPassageOf(held, q) || { title: '' }).title,
+        pic: StudentQuizPicture.from(q), // its picture (T6), or null
         tag: tag ? tag.name : '',
         dropped: q.for_everyone === 'dropped',
         full: q.for_everyone === 'full_points',
@@ -75,7 +137,9 @@ window.ClassResultsQuiz = (function () {
         partly: t.n.partly,
         wrong: t.n.wrong,
         waiting: t.n.waiting,
-        pct: assessed ? Math.round((100 * t.n.right) / assessed) : null,
+        // Assessed by level (T8): how many were given each level, and no share right.
+        levels: quizByLevel(q) ? t.n.levels : null,
+        pct: assessed && !quizByLevel(q) ? Math.round((100 * t.n.right) / assessed) : null,
         top: t.top,
       };
     });
@@ -98,19 +162,21 @@ window.ClassResultsQuiz = (function () {
 
   /** @param {any} r @param {string} top */
   function _say(r, top) {
-    if (r.dropped) return 'Question ' + r.n + ', ' + r.prompt + '. Dropped. Open this question';
+    const under = r.ps ? 'under the passage ' + r.ps + ', ' : '';
+    if (r.dropped) return 'Question ' + r.n + ', ' + under + r.prompt + '. Dropped. Open this question';
     return (
       'Question ' +
       r.n +
       ', ' +
+      under +
       r.prompt +
+      (r.pic ? ', with a picture' : '') +
       (r.full ? '. Full Points for everyone. ' : '. ') +
-      r.right +
-      ' Right, ' +
-      r.partly +
-      ' Partly Right, ' +
-      r.wrong +
-      ' Not Right' +
+      (r.levels
+        ? r.levels
+            .map((/** @type {number} */ c, /** @type {number} */ i) => c + ' ' + scoreLevelText(i + 1, 0))
+            .join(', ') + (r.wrong ? ', ' + r.wrong + ' No Answer' : '')
+        : r.right + ' Right, ' + r.partly + ' Partly Right, ' + r.wrong + ' Not Right') +
       (r.waiting ? ', ' + r.waiting + ' to Assess' : '') +
       (r.pct != null ? ', ' + r.pct + '% right' : '') +
       (top ? '. ' + top : '') +
@@ -124,6 +190,14 @@ window.ClassResultsQuiz = (function () {
     const seg = function (/** @type {string} */ cls, /** @type {number} */ n) {
       return n ? '<i class="' + cls + '" style="flex:' + n + '"></i>' : '';
     };
+    if (r.levels)
+      return (
+        '<span class="crq-bar" aria-hidden="true">' +
+        r.levels.map((/** @type {number} */ c, /** @type {number} */ i) => seg('is-level l' + (i + 1), c)).join('') +
+        seg('is-wrong', r.wrong) +
+        seg('is-waiting', r.waiting) +
+        '</span>'
+      );
     return (
       '<span class="crq-bar" aria-hidden="true">' +
       seg('is-right', r.right) +
@@ -132,6 +206,15 @@ window.ClassResultsQuiz = (function () {
       seg('is-waiting', r.waiting) +
       '</span>'
     );
+  }
+
+  /** The row's number, its question's words and its picture (T6), if it has one. @param {any} r @param {string} cid
+   * @param {string} aid */
+  // html-safe: the words through esc; the picture through StudentQuizPicture.thumb
+  function _stem(r, cid, aid) {
+    const words = esc(r.prompt);
+    const pic = StudentQuizPicture.thumb(r.pic, { aid: aid, cid: cid });
+    return `<span class="crq-q"><b>${r.n}</b><span class="crq-stem" title="${words}">${words}</span>${pic}`;
   }
 
   /** @param {any} r @param {string} cid @param {string} aid */
@@ -148,13 +231,7 @@ window.ClassResultsQuiz = (function () {
       '" aria-label="' +
       esc(say) +
       '">' +
-      '<span class="crq-q"><b>' +
-      r.n +
-      '</b><span class="crq-stem" title="' +
-      esc(r.prompt) +
-      '">' +
-      esc(r.prompt) +
-      '</span>' +
+      _stem(r, cid, aid) +
       (r.tag ? '<span class="crq-tag" title="' + esc(r.tag) + '">' + esc(r.tag) + '</span>' : '') +
       (r.full ? '<span class="crq-tag">Full Points</span>' : '') +
       '</span>' +
@@ -162,9 +239,15 @@ window.ClassResultsQuiz = (function () {
         ? '<span class="crq-off">Dropped</span>'
         : _bar(r) +
           '<span class="crq-nums" aria-hidden="true">' +
-          _count('is-right', '✓', r.right, 'Right') +
-          _count('is-partly', '½', r.partly, 'Partly Right') +
-          _count('is-wrong', '✗', r.wrong, 'Not Right') +
+          (r.levels
+            ? r.levels
+                .map((/** @type {number} */ c, /** @type {number} */ i) =>
+                  _count('is-level l' + (i + 1), '', c, scoreLevelText(i + 1, 0)),
+                )
+                .join('')
+            : _count('is-right', '✓', r.right, 'Right') +
+              _count('is-partly', '½', r.partly, 'Partly Right') +
+              _count('is-wrong', '✗', r.wrong, 'Not Right')) +
           (r.waiting ? '<span class="crq-wait">' + r.waiting + ' to Assess' + '</span>' : '') +
           '</span><span class="crq-pct" aria-hidden="true">' +
           (r.pct != null ? r.pct + '%' : '–') +
@@ -209,8 +292,14 @@ window.ClassResultsQuiz = (function () {
       '<span class="quiz-mk is-partly">½</span> Partly Right <span class="quiz-mk is-wrong">✗</span> Not Right</span></div>' +
       '<ol class="crq-list" aria-label="Results by Question">' +
       rows
-        .map(function (/** @type {any} */ r) {
-          return _row(r, cid, a.id);
+        .map(function (/** @type {any} */ r, /** @type {number} */ i) {
+          // A passage's title above the first of its questions.
+          const head = r.ps && (i === 0 || rows[i - 1].ps !== r.ps);
+          return (
+            (head
+              ? '<li class="crq-ps" aria-hidden="true">' + StudentQuizPassage.ICONS.book + esc(r.ps) + '</li>'
+              : '') + _row(r, cid, a.id)
+          );
         })
         .join('') +
       '</ol></section>'

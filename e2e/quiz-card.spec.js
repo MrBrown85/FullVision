@@ -1,5 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOn, quizzesWaiting } from './demo-quizzes.js';
+import { quizCardOff } from './quiz-card-off.js';
 
 /* A quiz graded in its own card on Assignments, By Student (Quiz Answers Board, slice G3), in Demo Mode with
    the quizCard switch on and the sample quizzes: Plant Growth Quick Check (by competencies), Measuring Growth
@@ -15,14 +17,12 @@ const POINTS = 'sci8-quiz-points-check';
 const COMPLETE = 'sci8-quiz-journal-check';
 
 async function demo(page, card) {
+  // Grades the sample quizzes from the start: Demo Mode's one-time confirm and return of two of them is done.
+  await (card ? quizzesWaiting(page) : quizCardOff(page));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
-  await page.evaluate(on => {
-    if (on) localStorage.setItem('fv-build-quizCard', '1');
-    else localStorage.removeItem('fv-build-quizCard');
-    setStudentPageSwitch('sci8', true);
-  }, card);
+  await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await page.goto('/assignments?course=sci8');
   await page.waitForSelector('[data-action="showNewForm"]');
 }
@@ -107,7 +107,8 @@ test('a Text answer’s points, and a comment that is For the Student until swit
   await demo(page, true);
   const card = await openCard(page, PLANT);
   await row(card, 'Noor Al-Rashid').click();
-  await expect(card.locator('.quiz-grade-waitbar .quiz-grade-jump')).toHaveText('Assess Question 7');
+  // Numbered by the key, as By Question numbers it, whatever order Noor saw.
+  await expect(card.locator('.quiz-grade-waitbar .quiz-grade-jump')).toHaveText('Assess Question 8');
   await card.locator('.quiz-grade-jump').click();
   const box = card.locator('.quiz-grade-ask .quiz-grade-pts-box');
   await expect(box).toBeFocused();
@@ -174,11 +175,14 @@ test('Complete/Incomplete: the real buttons, a dashed suggestion, and the C and 
 });
 
 test('the Inbox stack opens the quiz in its card', async ({ page }) => {
+  // Wide enough for every stack: since G8 a quiz's stack never goes ahead of late work, so at 1440 Plant Growth is
+  // behind + N More, after the late Light Refraction Lab (e2e/quiz-g8-fixes.spec.js has the order).
+  await page.setViewportSize({ width: 1920, height: 950 });
+  await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();
   await page.evaluate(() => {
-    localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true, 'on_return');
     PageDashboard.render();
   });

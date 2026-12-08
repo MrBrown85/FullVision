@@ -15,10 +15,9 @@
 window.GraderQuiz = (function () {
   'use strict';
 
-  /** Whether quizzes count in To Grade on this device. */
+  /** Whether quizzes count in To Grade on this device (QuizPiece.on: the quizCard and quizzes switches). */
   function on() {
-    const flags = /** @type {any} */ (window).BuildFlags;
-    return !!flags && flags.on('quizCard') && flags.on('quizzes');
+    return QuizPiece.on();
   }
 
   // One pass (a draw, a count) reads each quiz once: the answers are kept until the page is next idle.
@@ -27,12 +26,13 @@ window.GraderQuiz = (function () {
   let _clear = false;
 
   /**
-   * { waiting: { sid: true }, assessing: { sid: true }, sids: [sid] (class-list order), sent, toAssess, at } for
-   * a quiz piece whose quiz and tries are read, or null (not a quiz, not read yet, a Draft, or the switch off).
+   * { waiting: { sid: true }, assessing: { sid: true }, sids: [sid] (class-list order), sent, toAssess, at, from }
+   * for a quiz piece whose quiz and tries are read, or null (not a quiz, not read yet, a Draft, or the switch off).
    * Counted students only (the ones To Grade counts): sent: how many; assessing: who has a Text answer not
-   * assessed, so no Return gives their grade; toAssess: those answers; at: when the newest waiting try was sent.
+   * assessed, so no Return gives their grade; toAssess: those answers; at: when the newest waiting try was sent;
+   * from: the oldest of the waiting students' last tries, as the Inbox places a stack by its oldest waiting work.
    * @param {string} cid @param {string} aid
-   * @returns {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string } | null}
+   * @returns {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string, from: string } | null}
    */
   function quizWork(cid, aid) {
     if (!cid || !aid || !on() || !window.QuizData || !window.QuizTries) return null;
@@ -54,8 +54,8 @@ window.GraderQuiz = (function () {
     // null until the quiz and its tries are read.
     const m = QR ? QR.model(cid, aid) : null;
     if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;
-    /** @type {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string }} */
-    const out = { waiting: {}, assessing: {}, sids: [], sent: 0, toAssess: 0, at: '' };
+    /** @type {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string, from: string }} */
+    const out = { waiting: {}, assessing: {}, sids: [], sent: 0, toAssess: 0, at: '', from: '' };
     m.students.forEach(function (/** @type {any} */ s) {
       if (!s.sug.tries.length || s.locked || s.status === 'NS' || s.status === 'EXC') return;
       // Text answers not assessed, on any sent try: the results screen's own toAssess (call 2: every sent answer).
@@ -76,27 +76,16 @@ window.GraderQuiz = (function () {
       if (text > 0) out.assessing[s.sid] = true;
       out.waiting[s.sid] = true;
       out.sids.push(s.sid);
+      let last = '';
       s.sug.tries.forEach(function (/** @type {any} */ t) {
-        if (t.sent_at && String(t.sent_at) > out.at) out.at = String(t.sent_at);
+        if (t.sent_at && String(t.sent_at) > last) last = String(t.sent_at);
       });
+      if (last > out.at) out.at = last;
+      if (last && (!out.from || last < out.from)) out.from = last;
     });
+    // Kept on the piece for a page that reads no quiz (QuizPiece.keepAssessing).
+    if (/** @type {any} */ (window).QuizPiece) QuizPiece.keepAssessing(cid, aid, out.assessing);
     return out;
-  }
-
-  /** What a Return of `sids` says of the drafts it leaves out because an answer waits to be assessed: " Not
-   * returned: Fatima and Mateo, with an answer still to assess.", or ''. @param {string} cid @param {string} aid
-   * @param {string[]} sids */
-  function leftOut(cid, aid, sids) {
-    const w = quizWork(cid, aid);
-    const names = w
-      ? GradeState.draftNames(
-          cid,
-          GradeState.draftsIn(cid, aid, sids).filter((/** @type {string} */ sid) => w.assessing[sid]),
-        )
-      : [];
-    if (!names.length) return '';
-    const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-    return ' Not returned: ' + who + ', with an answer still to assess.';
   }
 
   /** Whether any quiz of the class has an answer waiting (the Inbox shows it where Send Work is off).
@@ -255,6 +244,19 @@ window.GraderQuiz = (function () {
       });
   }
 
+  /**
+   * One piece's quiz, then its tries when it has one, read on this same queue: Assignments' card line asks here
+   * (teacher/quiz-card-line.js), so a page never has more than AT_ONCE quiz reads going, whoever asks. Not behind the
+   * quizCard switch: the line is drawn with the quizzes switch alone. done() runs once both are read.
+   * @param {string} cid @param {string} aid @param {() => void} done
+   */
+  function readPiece(cid, aid, done) {
+    if (!cid || !aid || !window.QuizData || !window.QuizTries) return;
+    _readAt[cid + '|' + aid] = Date.now();
+    _queue.push({ cid: cid, aid: aid, changed: done });
+    _pump();
+  }
+
   /** For tests: forget what this page has read and when. */
   function _forget() {
     _readAt = {};
@@ -266,9 +268,9 @@ window.GraderQuiz = (function () {
   return {
     on: on,
     work: quizWork,
-    leftOut: leftOut,
     waitingInClass: waitingInClass,
     load: loadQuizzes,
+    read: readPiece,
     forget: _forget,
   };
 })();

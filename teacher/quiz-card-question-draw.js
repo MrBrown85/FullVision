@@ -9,42 +9,24 @@ window.QuizCardQuestionDraw = (function () {
 
   const G = /** @type {any} */ (window);
   const { btn: _btn, pts, icons, plural } = G.QuizCardGradeDraw.kit;
+  const ptsBox = G.QuizCardKit.ptsBox;
   const ICONS = icons;
 
-  /** The mark of a row: what its answers share, or a dash when none of them counts. @param {any} r @param {number} max */
+  /** How a row reads: what its answers share, or on a question with Full Points for everyone how the key marks them, so
+   * the right answer still shows. @param {any} r @param {number} max */
+  const _result = (r, max) => r.plain || G.quizResult(r.e, max);
+
+  /** The mark of a row, or a dash when none of its answers counts. @param {any} r @param {number} max */
   function _mark(r, max) {
     return r.out
       ? '<span class="quiz-mk is-waiting" role="img" aria-label="Doesn’t count">–</span>'
-      : G.QuizResults.parts.mark(G.quizResult(r.e, max));
+      : G.QuizResults.parts.mark(_result(r, max));
   }
 
-  /** The points box with its − and +: typed, or by half a point. `attrs` says which row it is. @param {string} attrs @param {any} e @param {number} max @param {string} label */
-  function _pts(attrs, e, max, label) {
-    const has = e != null;
-    return (
-      '<span class="quiz-grade-pts" role="group" aria-label="' +
-      esc(label) +
-      '"><button type="button" class="quiz-grade-pts-btn" data-qq="pts" data-by="-0.5"' +
-      attrs +
-      ' aria-label="Half a Point Less"' +
-      (has && e <= 0 ? ' disabled' : '') +
-      '>−</button><input class="quiz-grade-pts-box" type="text" inputmode="decimal" placeholder="–" data-qq="typed"' +
-      attrs +
-      ' data-max="' +
-      max +
-      '" value="' +
-      (has ? esc(pts(e)) : '') +
-      '" aria-label="' +
-      esc(label) +
-      '"><span class="quiz-grade-pts-max">/ ' +
-      esc(pts(max)) +
-      '</span><button type="button" class="quiz-grade-pts-btn" data-qq="pts" data-by="0.5"' +
-      attrs +
-      ' aria-label="Half a Point More"' +
-      (has && e >= max ? ' disabled' : '') +
-      '>+</button></span>'
-    );
-  }
+  /** The points box with its − and +: typed, or by half a point. `attrs` says which row it is, n the question's number.
+   * @param {string} attrs @param {any} e @param {number} max @param {string} label @param {number} n */
+  const _pts = (attrs, e, max, label, n) =>
+    ptsBox({ ns: 'qq', step: 'pts', typed: 'typed', attrs: attrs, n: n }, e, max, label + ' on Question ' + n);
 
   /** @param {string} qid @param {string} row */
   const _attrs = (qid, row) => ' data-q="' + esc(qid) + '" data-row="' + esc(row) + '"';
@@ -55,19 +37,27 @@ window.QuizCardQuestionDraw = (function () {
       '<ul class="quiz-grade-list" aria-label="Questions">' +
       z.questions
         .map((/** @type {any} */ x, /** @type {number} */ i) => {
-          const fig = x.dropped ? 'Dropped' : x.wait ? '' : x.done ? x.right + ' / ' + x.done : '';
+          const fig = x.dropped
+            ? 'Dropped'
+            : x.full
+              ? 'Full Points'
+              : x.wait || x.level
+                ? ''
+                : x.done
+                  ? x.right + ' / ' + x.done
+                  : '';
           return (
-            '<li><button type="button" class="quiz-grade-row' +
+            '<li><button type="button" class="quiz-grade-row qq-qrow' +
             (x.dropped ? ' is-off' : '') +
             '" data-qq="question" data-n="' +
             i +
             '" aria-current="' +
             (i === z.at) +
-            '"><span class="quiz-grade-name"><b>Question ' +
+            '"><span class="quiz-grade-name qq-qname"><b>Question ' +
             (i + 1) +
-            '</b> ' +
+            '</b><span>' +
             esc(x.q.prompt) +
-            '</span>' +
+            '</span></span>' +
             (x.wait ? '<span class="quiz-grade-chip">' + x.wait + ' to Assess</span>' : '') +
             (fig ? '<span class="quiz-grade-fig">' + esc(fig) + '</span>' : '') +
             '</button></li>'
@@ -120,15 +110,15 @@ window.QuizCardQuestionDraw = (function () {
     const q = z.q;
     const max = Number(q.points) || 0;
     const open = !!z.open[q.id + '|' + r.id];
-    const total = z.total || 1;
+    const total = z.total;
     const sids = r.who.map((/** @type {any} */ x) => x.s.sid).join(' ');
-    const res = G.quizResult(r.e, max);
+    const res = _result(r, max);
     const cls = r.out || res === 'wrong' ? '' : res === 'waiting' ? ' is-wait' : ' is-' + res;
     const fixed = r.fixed ? (q.for_everyone === 'full_points' ? pts(max) + ' / ' + pts(max) : 'Dropped') : '';
     const control =
       r.other || r.fixed
         ? '<span class="qq-fixed">' + esc(fixed) + '</span>'
-        : _pts(_attrs(q.id, r.id), r.e, max, 'Points for this answer');
+        : _pts(_attrs(q.id, r.id), r.e, max, 'Points for This Answer', z.at + 1);
     const back = _back(q, r);
     return (
       '<li class="qq-group' +
@@ -162,26 +152,38 @@ window.QuizCardQuestionDraw = (function () {
     const max = Number(q.points) || 0;
     const key = x.attempt + '|' + q.id;
     const open = !!z.opened[key] || !!(x.v && x.v.note);
+    const lv = quizByLevel(q);
     return (
       '<li class="qq-colrow' +
       (r.e == null ? ' quiz-grade-ask' : '') +
       '" data-sids="' +
       esc(x.s.sid) +
       '">' +
-      _mark(r, max) +
+      (lv && !r.out ? G.QuizCardLevel.mark(x.r) : _mark(r, max)) +
       '<button type="button" class="qq-who" data-qq="student" data-sid="' +
       esc(x.s.sid) +
       '">' +
       esc(x.s.name) +
       '</button>' +
-      _pts(_attrs(q.id, r.id), r.e, max, 'Points for ' + x.s.name) +
+      (lv
+        ? x.a && !r.out
+          ? G.QuizCardLevel.pick(x.attempt, q, x.a, 'Level for ' + x.s.name + ' on Question ' + (z.at + 1))
+          : ''
+        : _pts(_attrs(q.id, r.id), r.e, max, 'Points for ' + x.s.name, z.at + 1)) +
       '<div class="quiz-yours">' +
       esc(r.text) +
+      (r.accept ? ' ' + G.QuizCardQuestionOpen.accept(q, r) : '') +
       '</div>' +
       (open ? G.QuizCardQuestionOpen.noteOne(z, x) : '') +
       _btn(
         'quiz-grade-link',
-        'data-qq="comment" data-row="' + esc(r.id) + '" aria-expanded="' + open + '"',
+        'data-qq="comment" data-row="' +
+          esc(r.id) +
+          '" aria-expanded="' +
+          open +
+          '" aria-label="' +
+          esc((open ? 'Remove Comment' : 'Add a Comment') + ' for ' + x.s.name + ' on Question ' + (z.at + 1)) +
+          '"',
         open ? 'remove' : 'comment',
         open ? 'Remove Comment' : 'Add a Comment',
       ) +
@@ -192,7 +194,7 @@ window.QuizCardQuestionDraw = (function () {
   /** The bar over the answers: how many of those assessed are right. @param {any} z */
   function _meter(z) {
     const l = z.layout;
-    return z.q.for_everyone
+    return z.q.for_everyone || quizByLevel(z.q)
       ? ''
       : l.done
         ? '<div class="qq-meter"><span class="quiz-track" role="img" aria-label="' +
@@ -214,15 +216,48 @@ window.QuizCardQuestionDraw = (function () {
     const q = z.q;
     if (q.for_everyone)
       return (
-        '<div class="quiz-undo qq-state" role="status"><span>' +
-        (q.for_everyone === 'full_points' ? 'Full points for everyone.' : 'Dropped. It counts for no one.') +
-        '</span><button type="button" data-qq="restore">Put It Back</button></div>'
+        '<div class="qq-acts qq-state"><span class="qq-chg">' +
+        (q.for_everyone === 'full_points' ? 'Full Points for Everyone' : 'Dropped for Everyone') +
+        '</span>' +
+        _btn('quiz-grade-btn is-quiet', 'data-qq="restore"', 'back', 'Put It Back') +
+        '</div>'
       );
     return (
       '<div class="qq-acts">' +
-      _btn('quiz-grade-btn is-quiet', 'data-qq="full"', 'check', 'Give Everyone Full Points') +
+      (quizByLevel(q) ? '' : _btn('quiz-grade-btn is-quiet', 'data-qq="full"', 'check', 'Give Everyone Full Points')) +
       _btn('quiz-grade-btn is-quiet', 'data-qq="drop"', 'drop', 'Drop This Question') +
       '</div>'
+    );
+  }
+
+  // The passage's icons, as the student's page draws them (s/quiz-passage.js).
+  const PS = StudentQuizPassage.ICONS;
+
+  /** The passage the open question sits under (slice T7): its title, and Show Passage or Hide Passage with its text.
+   * A passage scores nothing. @param {any} z */
+  // html-safe: the passage's title and text through esc
+  function _passage(z) {
+    const p = z.passage;
+    if (!p) return '';
+    const id = 'qq-ps-' + esc(z.aid);
+    return (
+      '<div class="qq-ps"><div class="qq-ps-top"><span class="qq-ps-h">' +
+      PS.book +
+      '<span>' +
+      esc(p.title) +
+      '</span></span><button type="button" class="quiz-grade-btn is-quiet" data-qq="passage" aria-expanded="' +
+      z.psShown +
+      '" aria-controls="' +
+      id +
+      '">' +
+      (z.psShown ? PS.hide + 'Hide Passage' : PS.show + 'Show Passage') +
+      '</button></div><div class="qq-ps-t" id="' +
+      id +
+      '"' +
+      (z.psShown ? '' : ' hidden') +
+      '>' +
+      esc(p.text) +
+      '</div></div>'
     );
   }
 
@@ -232,11 +267,11 @@ window.QuizCardQuestionDraw = (function () {
     return (
       '<section class="quiz-grade-panel" aria-labelledby="quiz-grade-title-' +
       esc(z.aid) +
-      '"><div class="quiz-grade-head"><h3 class="quiz-grade-title" id="quiz-grade-title-' +
+      '"><div class="quiz-grade-head"><h3 class="quiz-grade-title qq-title" id="quiz-grade-title-' +
       esc(z.aid) +
       '" tabindex="-1"><b>Question ' +
       (z.at + 1) +
-      '</b> <span class="qq-prompt">' +
+      '</b><span class="qq-prompt">' +
       esc(q.prompt) +
       '</span></h3><div class="quiz-grade-tools"><button type="button" class="quiz-grade-btn is-quiet is-icon" data-qq="step" data-by="-1" aria-label="Previous Question"' +
       (z.at > 0 ? '' : ' disabled') +
@@ -260,6 +295,8 @@ window.QuizCardQuestionDraw = (function () {
       _list(z) +
       _head(z) +
       '<div class="quiz-grade-body">' +
+      _passage(z) +
+      StudentQuizPicture.figure(StudentQuizPicture.from(q), { aid: z.aid }) + // its picture, with View Full Size (T6)
       meter +
       _acts(z) +
       G.QuizCardOverride.undoBar(z.aid, q.id) +
@@ -280,5 +317,5 @@ window.QuizCardQuestionDraw = (function () {
     );
   }
 
-  return { panel: panel, plural: plural, kit: { pts: _pts, attrs: _attrs, btn: _btn } };
+  return { panel: panel, kit: { pts: _pts, attrs: _attrs, btn: _btn } };
 })();

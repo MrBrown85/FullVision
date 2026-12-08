@@ -615,6 +615,47 @@ AS $function$
                                 from quiz_passage p where p.assessment_id = p_assessment_id), '[]'::jsonb));
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_picture_path_parts(p_name text)
+ RETURNS TABLE(course_id uuid, assessment_id uuid, picture_id uuid, mime text)
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select m[1]::uuid, m[2]::uuid, m[3]::uuid, case m[4] when 'webp' then 'image/webp' else 'image/jpeg' end
+      from regexp_match(p_name, '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})[.](webp|jpg)$') m
+     where m is not null;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_picture_read_allowed(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select (select auth.uid()) is not null
+       and exists (select 1
+                     from fv_private.quiz_picture_path_parts(p_name) h
+                     join quiz_picture p on p.id = h.picture_id
+                    where p.course_id = h.course_id and p.assessment_id = h.assessment_id and p.mime = h.mime
+                      and fv_owns_assessment(p.assessment_id));
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_picture_upload_allowed(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select (select auth.uid()) is not null
+       and exists (select 1
+                     from fv_private.quiz_picture_path_parts(p_name) h
+                     join quiz_picture p on p.id = h.picture_id
+                    where p.course_id = h.course_id and p.assessment_id = h.assessment_id and p.mime = h.mime
+                      and p.status = 'uploading'
+                      and p.created_at >= now() - _work_hold()
+                      and fv_owns_assessment(p.assessment_id));
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid)
  RETURNS void
  LANGUAGE sql
@@ -1023,6 +1064,9 @@ begin
     -- own: a writer holding the class's lock that then needed the row would deadlock against
     -- it (review of PR 1484).
     -- Known gap: upsert_dibels_score takes no class lock (see the file's header).
+    -- 2026120507: the piece's quiz row first. save_quiz holds that row, then takes the class's lock; an
+    -- Unassign that moves the due date past the quiz's Until day updates the row after this (assessment_due_moves_quiz).
+    perform 1 from quiz where assessment_id = new.id for no key update;
     perform _grade_return_lock(new.course_id);
     if exists (select 1 from score x where x.assessment_id = new.id
                   and (x.value is not null or nullif(btrim(x.status), '') is not null
@@ -2666,6 +2710,136 @@ begin
             detail = 'A student has started the quiz on this assessment, so it cannot go back to a Draft.';
     end if;
     return new;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_bucket()
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select 'quiz-pictures'::text;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_description(p_text text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select t from (select btrim(coalesce(p_text, ''), ' ' || chr(9) || chr(10) || chr(11) || chr(12) || chr(13)) as t) x
+     where char_length(t) between 1 and 300;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_json(p_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select jsonb_build_object('id', p.id, 'assessment_id', p.assessment_id, 'description', p.description, 'mime', p.mime,
+                              'bytes', p.bytes, 'status', p.status,
+                              'path', _quiz_picture_path(p.course_id, p.assessment_id, p.id, p.mime),
+                              'created_at', p.created_at, 'updated_at', p.updated_at)
+           || case when p.status = 'uploading' then jsonb_build_object('finish_by', p.created_at + _work_hold())
+                   else '{}'::jsonb end
+      from quiz_picture p
+     where p.id = p_id;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_max_bytes()
+ RETURNS integer
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select 2097152;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_object(p_path text)
+ RETURNS TABLE(bytes bigint, mimetype text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select nullif(o.metadata->>'size', '')::bigint, o.metadata->>'mimetype'
+      from storage.objects o
+     where o.bucket_id = public._quiz_picture_bucket()
+       and o.name = p_path collate "C"
+       and o.archived_at is null
+       and not o.is_delete_marker
+     limit 1;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_path(p_course_id uuid, p_assessment_id uuid, p_id uuid, p_mime text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+    select p_course_id::text || '/' || p_assessment_id::text || '/' || p_id::text
+           || case p_mime when 'image/webp' then '.webp' else '.jpg' end
+     where p_mime in ('image/webp', 'image/jpeg');
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_removed()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    insert into submission_file_removal (bucket, path, course_id, reason, link_dies_at)
+    values (_quiz_picture_bucket(), _quiz_picture_path(old.course_id, old.assessment_id, old.id, old.mime), old.course_id,
+            coalesce(nullif(current_setting('fv.quiz_picture_removal_reason', true), ''), 'quiz_picture_removed'),
+            now() + interval '10 minutes')
+    on conflict (bucket, path) do nothing;
+    return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_sweep(p_assessment_id uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _n int;
+begin
+    delete from quiz_picture p
+     where p.assessment_id = p_assessment_id
+       and ((p.status = 'uploading' and p.created_at < now() - _work_hold())
+         or (p.status = 'ready' and p.created_at < now() - interval '1 day'
+             and not exists (select 1 from quiz_question q
+                              where q.assessment_id = p.assessment_id
+                                and (q.body->>'picture') = p.id::text collate "C")));
+    get diagnostics _n = row_count;
+    return _n;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public._quiz_picture_unlinked()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _was text := old.body->>'picture';
+begin
+    if _was is null or _was !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' then
+        return null;
+    end if;
+    if tg_op = 'UPDATE' and (new.body->>'picture') is not distinct from _was then
+        return null;
+    end if;
+    delete from quiz_picture p
+     where p.id = _was::uuid and p.assessment_id = old.assessment_id
+       and not exists (select 1 from quiz_question q
+                        where q.assessment_id = old.assessment_id and (q.body->>'picture') = _was collate "C");
+    return null;
 end;
 $function$;
 
@@ -5103,6 +5277,43 @@ begin
     delete from section_override where enrollment_id = p_enrollment_id and section_id = p_section_id;
 end; $function$;
 
+CREATE OR REPLACE FUNCTION public.close_quiz_fixes(p_assessment_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _at     timestamptz;
+    _on     text;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'close_quiz_fixes');
+    if _cached is not null then
+        return _cached;
+    end if;
+    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- The piece, then its quiz for update, as save_quiz takes them: a Send Fixes in flight (it holds the quiz for key
+    -- share) finishes first, and one that starts after waits, then finds fixing ended. No class lock: no grade moves.
+    perform 1 from assessment where id = p_assessment_id for key share;
+    select z.fixes_closed_at, z.corrections into _at, _on from quiz z where z.assessment_id = p_assessment_id for update;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    if _on is null then
+        raise exception 'corrections_off' using errcode = '22023', detail = 'Corrections is off on this quiz.';
+    end if;
+    -- Once ended it stays ended, even if Corrections is turned off and on again: a student may already have seen the
+    -- right answers. The same call again answers when it was.
+    if _at is null then
+        update quiz set fixes_closed_at = now() where assessment_id = p_assessment_id returning fixes_closed_at into _at;
+    end if;
+    _out := jsonb_build_object('fixes_closed_at', _at);
+    perform fv_idem_store(p_idempotency_key, 'close_quiz_fixes', _out);
+    return _out;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.confirm_quiz(p_assessment_id uuid, p_marks jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -5152,13 +5363,21 @@ begin
                   or exists (select 1 from jsonb_each(_m->'questions') j(k, v)
                               where case when not pg_input_is_valid(k, 'uuid') then true
                                          when not exists (select 1 from quiz_question q where q.id = k::uuid and q.assessment_id = p_assessment_id) then true
-                                         when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' <> '{}'::jsonb then true
+                                         when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' - 'level' <> '{}'::jsonb then true
                                          when jsonb_typeof(v->'earned') is distinct from 'number' or v->>'result' is null
-                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out') then true
+                                              or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out', 'level') then true
+                                         -- 2026120803: a Text answer assessed by level: its level, 1 to 4, with result
+                                         -- level and earned 0, on a Text question with descriptors only; a level
+                                         -- goes with result level and result level with a level.
+                                         when v->>'result' = 'level' or v ? 'level' then
+                                              not coalesce(v->>'result' = 'level' and (v->>'earned')::numeric = 0
+                                                   and jsonb_typeof(v->'level') = 'number' and v->>'level' in ('1', '2', '3', '4')
+                                                   and exists (select 1 from quiz_question q where q.id = k::uuid and q.kind = 'text'
+                                                                 and jsonb_typeof(q.body->'levels') = 'array'), false)
                                          -- 2026120501: out, a question that does not count for this student, earns 0.
                                          when v->>'result' = 'out' then (v->>'earned')::numeric <> 0
                                          else (v->>'earned')::numeric not between 0 and 100 end) then
-                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting, or out with earned 0).';
+                _bad := 'Each question is one of this quiz''s, with earned (0 to 100) and result (right, partly, wrong or waiting, or out with earned 0, or level with earned 0 and a level of 1 to 4 on a question assessed by level).';
             end if;
             exit when _bad is not null;
         end loop;
@@ -6484,6 +6703,53 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.finish_quiz_picture_upload(p_picture_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _aid    uuid;
+    _course uuid;
+    _p      quiz_picture%rowtype;
+    _o      record;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    select p.assessment_id, p.course_id into _aid, _course from quiz_picture p
+     where p.id = p_picture_id and fv_owns_assessment(p.assessment_id);
+    if _aid is not null then
+        perform 1 from assessment a where a.id = _aid for key share;
+        perform 1 from quiz z where z.assessment_id = _aid for key share;
+        perform _grade_return_lock_first(_course);
+    end if;
+    _cached := fv_idem_check(p_idempotency_key, 'finish_quiz_picture_upload');
+    if _cached is not null then return _cached; end if;
+    if _aid is null then
+        return jsonb_build_object('id', p_picture_id, 'status', 'gone');
+    end if;
+    perform _quiz_picture_sweep(_aid);
+    select * into _p from quiz_picture where id = p_picture_id for update;
+    if not found then
+        return jsonb_build_object('id', p_picture_id, 'status', 'gone');
+    end if;
+    if _p.status = 'uploading' then
+        select o.bytes, o.mimetype into _o from _quiz_picture_object(_quiz_picture_path(_p.course_id, _p.assessment_id, _p.id, _p.mime)) o;
+        if not found then
+            return _quiz_picture_json(_p.id) || jsonb_build_object('missing', true);
+        end if;
+        if _o.mimetype is distinct from _p.mime or coalesce(_o.bytes, 0) not between 1 and _quiz_picture_max_bytes() then
+            return _quiz_picture_json(_p.id) || jsonb_build_object('bad', true);
+        end if;
+        update quiz_picture set status = 'ready', bytes = _o.bytes, updated_at = now() where id = _p.id;
+    end if;
+    _cached := _quiz_picture_json(_p.id);
+    perform fv_idem_store(p_idempotency_key, 'finish_quiz_picture_upload', _cached);
+    return _cached;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.finish_work_upload(p_submission_id uuid, p_files jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -7253,7 +7519,32 @@ begin
                        'core_competency_ids', to_jsonb(asm.core_competency_ids),
                        'created_at', asm.created_at,
                        'is_draft', asm.is_draft,
-                       'students_see_factored', asm.students_see_factored
+                       'students_see_factored', asm.students_see_factored,
+                       -- A quiz piece (2026120507): its points dropped for everyone, and the students (their ix) with
+                       -- a Text answer still to assess, as shared/calc.js marks one.
+                       'quiz_dropped_points', (
+                           select sum(q.points) from public.quiz_question q
+                            where q.assessment_id = asm.id and q.archived_at is null and q.for_everyone = 'dropped'),
+                       -- 2026120801: Writes Later, the students (their ix) with a day, and the day.
+                       'quiz_later', (
+                           select jsonb_agg(jsonb_build_array(enr.ix, l.write_on) order by enr.ix)
+                             from public.quiz_write_later l join enr on enr.id = l.enrollment_id
+                            where l.assessment_id = asm.id),
+                       'quiz_assessing', (
+                           select jsonb_agg(w.ix order by w.ix) from (
+                               select distinct enr.ix
+                                 from public.quiz_attempt t
+                                 join enr on enr.id = t.enrollment_id
+                                 join public.quiz_answer an on an.attempt_id = t.id
+                                 join public.quiz_question q on q.id = an.question_id
+                                 left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
+                                where t.assessment_id = asm.id and t.sent_at is not null
+                                  and asm.score_mode is distinct from 'complete'
+                                  and q.kind = 'text' and q.archived_at is null and q.for_everyone is null
+                                  and an.given_points is null and v.reason is null
+                                  -- Not one marked Not Submitted or Excused here, whom no Return gives a grade.
+                                  and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
+                                                     and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))) w)
                    ) order by asm.ix)
               from asm left join asm_tags on asm_tags.assessment_id = asm.id), '[]'::jsonb),
         'categories', coalesce((
@@ -10314,6 +10605,23 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.list_quiz_pictures(p_assessment_id uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'quiz not found' using errcode = 'P0002';
+    end if;
+    return jsonb_build_object('pictures', coalesce(
+        (select jsonb_agg(_quiz_picture_json(p.id) order by p.created_at, p.id)
+           from quiz_picture p where p.assessment_id = p_assessment_id), '[]'::jsonb));
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.list_quiz_tries(p_assessment_id uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -10346,7 +10654,12 @@ begin
                                       select jsonb_agg(jsonb_build_object('question_id', v.question_id, 'reason', v.reason, 'points', v.points,
                                                                           'note', v.note, 'note_only_me', v.note_only_me,
                                                                           'updated_at', v.updated_at) order by v.question_id)
-                                        from quiz_review v where v.attempt_id = t.id), '[]'::jsonb))
+                                        from quiz_review v where v.attempt_id = t.id), '[]'::jsonb),
+                                  -- 2026120802: the student's fixes of this try's answers (quiz_fix).
+                                  'fixes', coalesce((
+                                      select jsonb_agg(jsonb_build_object('question_id', f.question_id, 'answer', f.answer, 'why', f.why,
+                                                                          'sent_at', f.sent_at) order by f.question_id)
+                                        from quiz_fix f where f.attempt_id = t.id), '[]'::jsonb))
                               order by t.try)
                          from quiz_attempt t
                         where t.assessment_id = x.id and t.enrollment_id = e.id and t.sent_at is not null), '[]'::jsonb))
@@ -11760,6 +12073,8 @@ begin
     perform 1 from quiz where assessment_id = _t.assessment_id for key share;
     select x.points into _q from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120507: the class's lock before the row, as note_quiz_answer takes it (the quiz_review trigger takes it too).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _t.assessment_id));
     if _t.sent_at is null then
         raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
     end if;
@@ -12243,6 +12558,8 @@ begin
     -- Null: the quiz is removed, while no student has a try.
     if p_quiz is null or jsonb_typeof(p_quiz) = 'null' then
         perform 1 from quiz where assessment_id = p_assessment_id for update;
+        -- 2026120507: the class's lock after the quiz's row, before any question (the quiz_question triggers take it).
+        perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
         if exists (select 1 from quiz_attempt where assessment_id = p_assessment_id) then
             raise exception 'has_tries' using errcode = '22023', detail = 'A student has started this quiz, so it cannot be removed.';
         end if;
@@ -12256,7 +12573,7 @@ begin
     end if;
     -- 2026120506: passages may be left out (none).
     if (case when jsonb_typeof(p_quiz) <> 'object' then true
-             else (select array_agg(k order by k collate "C") from jsonb_object_keys(p_quiz - 'passages') k) is distinct from
+             else (select array_agg(k order by k collate "C") from jsonb_object_keys(p_quiz - 'passages' - 'corrections') k) is distinct from
                   array['accept_until', 'add_total', 'after_due', 'counts', 'questions', 'shows', 'shuffle_choices', 'shuffle_questions',
                         'tries', 'updated_at'] end) then
         _bad := 'The quiz must have exactly its settings, updated_at and questions, and may have passages.';
@@ -12282,6 +12599,10 @@ begin
                      or not pg_input_is_valid(p_quiz->>'accept_until', 'date')
                 else jsonb_typeof(p_quiz->'accept_until') <> 'null' end) then
         _bad := 'The last day must be a date (YYYY-MM-DD) with until, and null otherwise.';
+    -- 2026120802: Corrections may be left out (the quiz keeps what it has); null is off.
+    elsif coalesce(jsonb_typeof(p_quiz->'corrections'), 'null') not in ('string', 'null')
+       or (jsonb_typeof(p_quiz->'corrections') = 'string' and p_quiz->>'corrections' not in ('none', 'half', 'all')) then
+        _bad := 'Corrections must be none, half or all, or null for off.';
     elsif jsonb_typeof(p_quiz->'questions') <> 'array' then
         _bad := 'Questions must be a list.';
     elsif jsonb_typeof(_passages) <> 'array' or jsonb_array_length(_passages) > 50
@@ -12305,6 +12626,8 @@ begin
     insert into quiz (assessment_id) values (p_assessment_id) on conflict (assessment_id) do nothing;
     get diagnostics _made = row_count;
     select z.updated_at into _was from quiz z where z.assessment_id = p_assessment_id for update;
+    -- 2026120507: the class's lock after the quiz's row, before any competency or question.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     -- Saved somewhere else since this was read (another tab, an old payload): nothing is written.
     if (case when _made = 1 then jsonb_typeof(p_quiz->'updated_at') = 'string'
              else (p_quiz->>'updated_at')::timestamptz is distinct from _was end) then
@@ -12316,7 +12639,9 @@ begin
     update quiz set shuffle_questions = (p_quiz->>'shuffle_questions')::boolean, shuffle_choices = (p_quiz->>'shuffle_choices')::boolean,
                     tries = (p_quiz->>'tries')::smallint, counts = p_quiz->>'counts', shows = p_quiz->>'shows',
                     add_total = (p_quiz->>'add_total')::boolean, after_due = p_quiz->>'after_due',
-                    accept_until = (p_quiz->>'accept_until')::date, updated_at = now()
+                    accept_until = (p_quiz->>'accept_until')::date,
+                    corrections = case when p_quiz ? 'corrections' then p_quiz->>'corrections' else corrections end,
+                    updated_at = now()
      where assessment_id = p_assessment_id;
     -- 2026120506: the passages, each this quiz's own.
     insert into quiz_passage (id, assessment_id, title, text)
@@ -13505,6 +13830,43 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.set_quiz_picture_description(p_picture_id uuid, p_description text, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _aid    uuid;
+    _course uuid;
+    _desc   text := _quiz_picture_description(p_description);
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    select p.assessment_id, p.course_id into _aid, _course from quiz_picture p
+     where p.id = p_picture_id and fv_owns_assessment(p.assessment_id);
+    if _aid is null then
+        raise exception 'picture not found' using errcode = 'P0002';
+    end if;
+    if _desc is null then
+        raise exception 'a Description for Screen Readers is 1 to 300 characters' using errcode = '22023';
+    end if;
+    perform 1 from assessment a where a.id = _aid for key share;
+    perform 1 from quiz z where z.assessment_id = _aid for key share;
+    perform _grade_return_lock_first(_course);
+    _cached := fv_idem_check(p_idempotency_key, 'set_quiz_picture_description');
+    if _cached is not null then return _cached; end if;
+    update quiz_picture set description = _desc, updated_at = now()
+     where id = p_picture_id and description is distinct from _desc collate "C";
+    if not exists (select 1 from quiz_picture where id = p_picture_id) then
+        raise exception 'picture not found' using errcode = 'P0002';
+    end if;
+    _cached := _quiz_picture_json(p_picture_id);
+    perform fv_idem_store(p_idempotency_key, 'set_quiz_picture_description', _cached);
+    return _cached;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -13526,12 +13888,68 @@ begin
     -- The quiz writers' order: a save of the quiz (save_quiz holds its row for update) is waited for.
     perform 1 from assessment where id = _a for key share;
     perform 1 from quiz where assessment_id = _a for key share;
+    -- 2026120507: the class's lock before the question's row (the quiz_question triggers take it).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));
     if p_for_everyone is not null and p_for_everyone not in ('full_points', 'dropped') then
         raise exception 'bad_value' using errcode = '22023', detail = 'For everyone is full_points or dropped, or none for Back to the Key.';
     end if;
     update quiz_question set for_everyone = p_for_everyone where id = p_question_id;
     _out := jsonb_build_object('question', jsonb_build_object('id', p_question_id, 'for_everyone', p_for_everyone));
     perform fv_idem_store(p_idempotency_key, 'set_quiz_question_for_everyone', _out);
+    return _out;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _c      uuid;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_quiz_write_later');
+    if _cached is not null then
+        return _cached;
+    end if;
+    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    if p_write_on is not null and p_write_on not between date '2000-01-01' and date '2100-12-31' then
+        raise exception 'bad day' using errcode = '22023', detail = 'The day is between 2000 and 2100.';
+    end if;
+    -- A day before the class's today is refused: a day already past would open nothing. Taking a day off always works.
+    if p_write_on is not null and p_write_on < (select (now() at time zone public._fv_timezone(c.timezone))::date
+                                                  from assessment a join course c on c.id = a.course_id
+                                                 where a.id = p_assessment_id) then
+        raise exception 'day passed' using errcode = '22023', detail = 'The day is today or later.';
+    end if;
+    -- The piece, its quiz, then the class's lock, then the row: as confirm_quiz takes them. A Save holds the quiz
+    -- for update and then takes the class's lock, so the quiz is taken before the class's lock here, never after.
+    select a.course_id into _c from assessment a where a.id = p_assessment_id for key share;
+    perform 1 from quiz where assessment_id = p_assessment_id for key share;
+    if not found or not exists (select 1 from enrollment e where e.id = p_enrollment_id and e.course_id = _c
+                                   and e.withdrawn_at is null) then
+        raise exception 'not found' using errcode = 'P0002';
+    end if;
+    perform _grade_return_lock_first(_c);
+    if p_write_on is null then
+        delete from quiz_write_later where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id;
+    else
+        insert into quiz_write_later (assessment_id, enrollment_id, course_id, write_on)
+        values (p_assessment_id, p_enrollment_id, _c, p_write_on)
+        on conflict (assessment_id, enrollment_id) do update
+            set write_on = excluded.write_on, updated_at = now()
+            where quiz_write_later.write_on is distinct from excluded.write_on;
+    end if;
+    -- A change moves the class's version, so another device reads the bundle's quiz_later again.
+    if found then
+        perform _touch_course_sync_cursor(_c, 'gradebook');
+    end if;
+    _out := jsonb_build_object('write_on', p_write_on);
+    perform fv_idem_store(p_idempotency_key, 'set_quiz_write_later', _out);
     return _out;
 end;
 $function$;
@@ -13982,6 +14400,69 @@ begin
     returning id into _id;
     _cached := _assessment_resource_json(_id) || jsonb_build_object('bucket', _work_bucket());
     perform fv_idem_store(p_idempotency_key, 'start_handout_upload', _cached);
+    return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.start_quiz_picture_upload(p_assessment_id uuid, p_picture_id uuid, p_description text, p_mime text, p_bytes integer, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _course uuid;
+    _desc   text := _quiz_picture_description(p_description);
+    _p      quiz_picture%rowtype;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    if not fv_owns_assessment(p_assessment_id) then
+        raise exception 'quiz not found' using errcode = 'P0002';
+    end if;
+    if p_picture_id is null or p_picture_id::text !~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$' then
+        raise exception 'a picture''s id is a version-4 UUID' using errcode = '22023';
+    end if;
+    if _desc is null then
+        raise exception 'a Description for Screen Readers is 1 to 300 characters' using errcode = '22023';
+    end if;
+    if p_mime is null or p_mime not in ('image/webp', 'image/jpeg') then
+        raise exception 'a picture is kept as WebP or JPEG' using errcode = '22023';
+    end if;
+    if p_bytes is null or p_bytes < 1 or p_bytes > _quiz_picture_max_bytes() then
+        raise exception 'a picture can be 2 MB at most' using errcode = '22023';
+    end if;
+    -- The piece, its quiz, then the class's lock, as save_quiz and confirm_quiz take them.
+    select a.course_id into _course from assessment a where a.id = p_assessment_id for key share;
+    perform 1 from quiz z where z.assessment_id = p_assessment_id for key share;
+    if not found then
+        raise exception 'quiz not found' using errcode = 'P0002';
+    end if;
+    perform _grade_return_lock_first(_course);
+    _cached := fv_idem_check(p_idempotency_key, 'start_quiz_picture_upload');
+    if _cached is not null then return _cached; end if;
+    perform _quiz_picture_sweep(p_assessment_id);
+    select * into _p from quiz_picture where id = p_picture_id for update;
+    if found and _p.assessment_id <> p_assessment_id then
+        raise exception 'picture not found' using errcode = 'P0002';
+    end if;
+    if not found then
+        -- A picture's id is made on the teacher's device, so it can come back: never at a name whose file was removed
+        -- or is queued to be (the queue would delete the live file, or, done, never queue it again).
+        if exists (select 1 from submission_file_removal r
+                    where r.bucket = _quiz_picture_bucket()
+                      and r.path = any (array[_quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/webp'),
+                                              _quiz_picture_path(_course, p_assessment_id, p_picture_id, 'image/jpeg')])) then
+            raise exception 'this picture was removed: choose it again' using errcode = '22023';
+        end if;
+        if (select count(*) from quiz_picture p where p.assessment_id = p_assessment_id) >= 100 then
+            raise exception 'a quiz can hold 100 pictures at most' using errcode = '22023';
+        end if;
+        insert into quiz_picture (id, assessment_id, course_id, description, mime, bytes)
+        values (p_picture_id, p_assessment_id, _course, _desc, p_mime, p_bytes);
+    end if;
+    _cached := _quiz_picture_json(p_picture_id) || jsonb_build_object('bucket', _quiz_picture_bucket());
+    perform fv_idem_store(p_idempotency_key, 'start_quiz_picture_upload', _cached);
     return _cached;
 end;
 $function$;
@@ -16039,9 +16520,14 @@ CREATE OR REPLACE FUNCTION student_submit._quiz_questions(p_assessment_id uuid, 
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'student_submit', 'pg_temp'
 AS $function$
-    -- The active questions in this order: those it names, as it names them, then any added since, by position;
-    -- within a question the choices it names, then any added since, in the teacher's order. Numbered 1, 2, ...
-    -- Only what a student may see: no key, no competency, no position, nothing archived.
+    -- The active questions in this order: those it names, as it names them, then any added since, by position.
+    -- Numbered 1, 2, ... Only what a student may see: no key, no competency, no position, nothing archived.
+    -- A choice question's choices: those the order names, as it names them, then any added since, in the teacher's
+    -- order. A matching question's matches and an ordering question's items (2026120702): each is given
+    -- md5(seed || id); those the order names take those values back in rising order, in the order's order, so they
+    -- keep it; then all are sorted. One added since the try started (the order does not name it) lands at any place
+    -- with the same chance, the same place each time, and never where the key has it by rule (an ordering's items are
+    -- saved in the right order). A question added whole is mixed by the seed alone.
     with q as (
         select x.id, x.position, x.kind, x.prompt, x.points, x.multiple, x.choices, x.body, x.passage_id,
                (select min(o.n) from jsonb_array_elements_text(p_order->'questions') with ordinality o(id, n)
@@ -16053,19 +16539,25 @@ AS $function$
                -- 2026120506: what the kind shows the student (no key data), and the passage it sits under.
                'body', k.body,
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),
-               'choices', (select jsonb_agg(jsonb_build_object('id', e->'id', 'text', e->'text')
-                                            order by (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
-                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last,
-                                                     -- 2026120506: the matches or items of a question added after
-                                                     -- the try started, mixed by its seed.
-                                                     case when k.kind in ('match', 'order')
-                                                          then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end, t)
-                             from jsonb_array_elements(k.choices) with ordinality c(e, t)))
+               'choices', (with c as (
+                               -- Each choice: its place in the order (none if added since), and its draw.
+                               select x.e, x.t,
+                                      (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
+                                                       with ordinality o(id, n) where o.id = (x.e->>'id') collate "C") as n,
+                                      md5(coalesce(p_order->>'seed', p_order::text) || (x.e->>'id')) as h
+                                 from jsonb_array_elements(k.choices) with ordinality x(e, t)),
+                           -- The r-th choice the order names, and the r-th smallest draw among them.
+                           named as (select c.t, row_number() over (order by c.n, c.t) as r from c where c.n is not null),
+                           drawn as (select c.h, row_number() over (order by c.h collate "C") as r from c where c.n is not null)
+                           select jsonb_agg(jsonb_build_object('id', c.e->'id', 'text', c.e->'text')
+                                            order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
+                                                     c.n nulls last, c.t)
+                             from c left join named m on m.t = c.t left join drawn d on d.r = m.r))
                order by k.num), '[]'::jsonb)
       from k;
 $function$;
 
-CREATE OR REPLACE FUNCTION student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid)
+CREATE OR REPLACE FUNCTION student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid)
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -16075,22 +16567,36 @@ AS $function$
     -- class's time zone (not a Draft, assigned), not DIBELS, not a pair or group piece (save_quiz refuses
     -- those, but the teacher may switch a quiz's piece to Pairs or Groups after), with a quiz. Open and
     -- closed are read as _work_window reads Student Work's, from the quiz's own after_due and accept_until.
+    -- 2026120801: for one student. With a Writes Later day (quiz_write_later), it is closed before that day
+    -- (opens_on) and from it reads the same rule with that day as the due date; an Until day before it reads as
+    -- Keep Accepting, as 2026120201 holds every due date. With no day, exactly as before (the stored Until day is
+    -- never before the due date).
     select jsonb_build_object(
                'tries', z.tries,
                -- 2026120204: 'term' closes on the last day of the reporting term that holds the due date. With no
                -- due date, or no term holding it, t.ends is null and the quiz stays open.
-               'open', case z.after_due when 'until' then d.today <= z.accept_until
-                                        when 'stop' then a.due_date is null or d.today <= a.due_date
-                                        when 'term' then t.ends is null or d.today <= t.ends
-                                        else true end,
-               'closes_on', case z.after_due when 'until' then z.accept_until when 'stop' then a.due_date
-                                             when 'term' then t.ends end)
+               'open', d.today >= coalesce(l.write_on, d.today)
+                       and case z.after_due when 'until' then coalesce(z.accept_until < u.due, false) or d.today <= z.accept_until
+                                            when 'stop' then u.due is null or d.today <= u.due
+                                            when 'term' then t.ends is null or d.today <= t.ends
+                                            else true end,
+               'closes_on', case z.after_due when 'until' then case when coalesce(z.accept_until < u.due, false) then null
+                                                                     else z.accept_until end
+                                             when 'stop' then u.due
+                                             when 'term' then t.ends end,
+               'opens_on', case when d.today < l.write_on then l.write_on end,
+               'writes_on', l.write_on)
       from assessment a
       join course c on c.id = a.course_id
       join quiz z on z.assessment_id = a.id
+      -- A student marked Missing or Excused on the piece has no day: the status wins.
+      left join quiz_write_later l on l.assessment_id = a.id and l.enrollment_id = p_enrollment_id
+            and not exists (select 1 from score sc where sc.enrollment_id = p_enrollment_id and sc.assessment_id = a.id
+                               and sc.status in ('NS', 'EXC'))
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
+     cross join lateral (select coalesce(l.write_on, a.due_date) as due) u
      cross join lateral (select case when z.after_due = 'term'
-                                     then public._term_last_day(c.reporting_terms, a.due_date) end as ends) t
+                                     then public._term_last_day(c.reporting_terms, u.due) end as ends) t
      where a.id = p_assessment_id and a.course_id = p_course_id and a.score_mode <> 'dibels'
        and a.collab_mode = 'none' and student_submit._listed(a, d.today);
 $function$;
@@ -18403,6 +18909,10 @@ begin
                            'id', a.id, 'title', a.title, 'date', a.date_assigned, 'due_date', a.due_date,
                            'score_mode', a.score_mode, 'max_points', a.max_points, 'weight', a.weight,
                            'students_see_factored', a.students_see_factored,
+                           -- 2026120507: a quiz piece's points dropped for everyone, as get_class_bundle sends them.
+                           'quiz_dropped_points', (select sum(q.points) from public.quiz_question q
+                                                    where q.assessment_id = a.id and q.archived_at is null
+                                                      and q.for_everyone = 'dropped'),
                            'rubric_id', a.rubric_id, 'created_at', a.created_at,
                            'tag_ids', coalesce((select jsonb_agg(x.tag_id order by x.tag_id)
                                                   from assessment_tag x
@@ -18544,7 +19054,7 @@ begin
     perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_s->>'course_id')::uuid for share;
     perform 1 from quiz z where z.assessment_id = p_assessment_id
        and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -18586,7 +19096,9 @@ begin
     _left := case when (_w->>'tries')::int = 0 then null else greatest((_w->>'tries')::int - _ord, 0) end;
     return jsonb_build_object(
         'ok', true,
-        'quiz', jsonb_build_object('tries', _w->'tries', 'tries_left', _left, 'closed', not _open, 'closes_on', _w->'closes_on'),
+        'quiz', jsonb_build_object('tries', _w->'tries', 'tries_left', _left, 'closed', not _open, 'closes_on', _w->'closes_on',
+                                  -- 2026120801: a Writes Later day: the day it opens, while to come, and the day.
+                                  'opens_on', _w->'opens_on', 'writes_on', _w->'writes_on'),
         'try', case when _t.id is not null then jsonb_build_object(
                    'number', _t.try, 'sent', _t.sent_at is not null, 'started_at', _t.started_at, 'sent_at', _t.sent_at,
                    'reopened', _t.reopened_at is not null) end,
@@ -18599,6 +19111,117 @@ begin
         'answers', coalesce((select jsonb_object_agg(a.question_id::text, a.answer)
                                from quiz_answer a join quiz_question x on x.id = a.question_id and x.archived_at is null
                               where a.attempt_id = _t.id), '{}'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+declare
+    _s     jsonb := student_submit._session_class(p_session_token, p_enrollment_id);
+    _r     jsonb;
+    _t     uuid;
+    _it    jsonb;
+    _q     quiz_question%rowtype;
+    _a     jsonb;
+    _why   text;
+    _rows  jsonb := '[]'::jsonb;
+    _no    jsonb;
+    _at    timestamptz;
+    -- What is trimmed from both ends of What Went Wrong: ASCII white space and the no-break spaces 160 and 8239, as
+    -- every typed answer is (quiz_save, fv_private.quiz_answer_of).
+    _edges constant text := chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239);
+begin
+    if _s ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _s->>'error');
+    end if;
+    -- The quiz for key share, then this student's quiz lock, as quiz_send takes them. No class lock: nothing here
+    -- writes a grade or the grade's copy.
+    perform 1 from quiz z where z.assessment_id = p_assessment_id
+       and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
+    if not found then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    perform pg_advisory_xact_lock(hashtext('fv.quiz'), hashtext(p_assessment_id::text || ':' || p_enrollment_id::text));
+    -- What this student is shown now, read after the locks: an answer is fixed only where that view offers it.
+    _r := student_submit.quiz_result(p_session_token, p_enrollment_id, p_assessment_id, p_ip_hash);
+    if not coalesce((_r->>'ok')::boolean, false) then
+        return jsonb_build_object('ok', false, 'error', coalesce(_r->>'error', 'not_found'));
+    end if;
+    if not coalesce((_r->>'returned')::boolean, false) or jsonb_typeof(_r->'corrections') is distinct from 'object' then
+        return jsonb_build_object('ok', false, 'error', 'not_fixable');
+    end if;
+    -- The try that was returned, as quiz_result reads it: the returned copy while a draft waits, else the grade's.
+    select ((case when g.is_draft then g.returned_copy else public._grade_copy(p_enrollment_id, p_assessment_id) end)->'quiz'->>'try')::uuid
+      into _t
+      from grade_return g where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id;
+    -- Sent already: the fixes stand, and the same call again answers as the first did.
+    if coalesce((_r->'corrections'->>'sent')::boolean, false) then
+        return jsonb_build_object('ok', true, 'sent_at', (select max(f.sent_at) from quiz_fix f where f.attempt_id = _t));
+    end if;
+    if _t is null or jsonb_typeof(p_fixes) is distinct from 'array' or jsonb_array_length(p_fixes) not between 1 and 100 then
+        return jsonb_build_object('ok', false, 'error', case when _t is null then 'not_fixable' else 'bad_fixes' end);
+    end if;
+    for _it in select v from jsonb_array_elements(p_fixes) v loop
+        if (case when jsonb_typeof(_it) <> 'object' then true
+                 else _it - 'question_id' - 'answer' - 'why' <> '{}'::jsonb or not (_it ? 'question_id' and _it ? 'answer')
+                      or jsonb_typeof(_it->'question_id') <> 'string' or not pg_input_is_valid(_it->>'question_id', 'uuid')
+                      or coalesce(jsonb_typeof(_it->'why'), 'null') not in ('string', 'null') end) then
+            return jsonb_build_object('ok', false, 'error', 'bad_fixes');
+        end if;
+        -- A question the view offers to fix, named once.
+        if not exists (select 1 from jsonb_array_elements(_r->'questions') x
+                        where x->>'id' = lower(_it->>'question_id') and (x->>'can_fix')::boolean)
+           or exists (select 1 from jsonb_array_elements(_rows) y where y->>'question_id' = lower(_it->>'question_id')) then
+            return jsonb_build_object('ok', false, 'error', 'not_fixable');
+        end if;
+        select * into _q from quiz_question x
+         where x.id = (_it->>'question_id')::uuid and x.assessment_id = p_assessment_id and x.archived_at is null;
+        if not found then
+            return jsonb_build_object('ok', false, 'error', 'not_fixable');
+        end if;
+        -- The answer's shape for its kind, as quiz_save checks it. A fix is an answer: none is refused.
+        _a := null;
+        if _q.kind = 'choice' then
+            if jsonb_typeof(_it->'answer') = 'array'
+               and jsonb_array_length(_it->'answer') between 1 and (case when _q.multiple then 20 else 1 end)
+               and not exists (select 1 from jsonb_array_elements(_it->'answer') r
+                                where not exists (select 1 from jsonb_array_elements(_q.choices) c where c->'id' = r))
+               and (select count(distinct r) from jsonb_array_elements(_it->'answer') r) = jsonb_array_length(_it->'answer') then
+                select jsonb_agg(r order by (r #>> '{}') collate "C") into _a from jsonb_array_elements(_it->'answer') r;
+            end if;
+        elsif _q.kind = 'true_false' then
+            if jsonb_typeof(_it->'answer') = 'boolean' then
+                _a := _it->'answer';
+            end if;
+        elsif _q.kind in ('short', 'blanks', 'match', 'order') or (_q.kind = 'number' and jsonb_typeof(_it->'answer') = 'string') then
+            _a := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, _it->'answer');
+        elsif _q.kind = 'number' then
+            if jsonb_typeof(_it->'answer') = 'number' and abs((_it->'answer' #>> '{}')::numeric) <= 1e12 then
+                _a := _it->'answer';
+            end if;
+        end if;
+        if _a is null then
+            return jsonb_build_object('ok', false, 'error', 'bad_answer', 'question_id', _q.id);
+        end if;
+        _why := nullif(btrim(_it->>'why', _edges), '');
+        if char_length(_why) > 500 then
+            return jsonb_build_object('ok', false, 'error', 'bad_fixes');
+        end if;
+        _rows := _rows || jsonb_build_object('question_id', _q.id, 'answer', _a, 'why', _why);
+    end loop;
+    _no := student_submit._write_limit((_s->>'card_id')::uuid, 'quiz', 600);
+    if _no is not null then
+        return _no;
+    end if;
+    _at := clock_timestamp();
+    insert into quiz_fix (attempt_id, question_id, assessment_id, answer, why, sent_at)
+    select _t, (y->>'question_id')::uuid, p_assessment_id, y->'answer', y->>'why', _at
+      from jsonb_array_elements(_rows) y;
+    return jsonb_build_object('ok', true, 'sent_at', _at);
 end;
 $function$;
 
@@ -18623,9 +19246,11 @@ begin
                    'can_answer', case when x.open_try then x.reopened or x.open
                                       else x.open and (x.left_ is null or x.left_ > 0) end,
                    'closed', not x.open,
-                   'has_open_try', x.open_try)
+                   'has_open_try', x.open_try,
+                   -- 2026120801: a Writes Later day: the day it opens, while to come, and the day.
+                   'opens_on', x.w->'opens_on', 'writes_on', x.w->'writes_on')
                    order by x.id)
-          from (select z.assessment_id as id, (w.w->>'open')::boolean as open,
+          from (select z.assessment_id as id, (w.w->>'open')::boolean as open, w.w,
                        case when z.tries = 0 then null
                             else greatest(z.tries - (select count(*) from quiz_attempt t
                                                       where t.assessment_id = z.assessment_id and t.enrollment_id = p_enrollment_id
@@ -18633,10 +19258,44 @@ begin
                        o.id is not null as open_try, o.reopened_at is not null as reopened
                   from quiz z
                   join assessment a on a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid
-                 cross join lateral (select student_submit._quiz_window(z.assessment_id, a.course_id) as w) w
+                 cross join lateral (select student_submit._quiz_window(z.assessment_id, a.course_id, p_enrollment_id) as w) w
                   left join quiz_attempt o on o.assessment_id = z.assessment_id and o.enrollment_id = p_enrollment_id
                                           and o.sent_at is null
                  where w.w is not null) x), '[]'::jsonb));
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION student_submit.quiz_picture(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_picture_id uuid, p_ip_hash text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public', 'student_submit', 'pg_temp'
+AS $function$
+declare
+    _in jsonb := _session_class(p_session_token, p_enrollment_id);
+    _w  jsonb;
+    _p  quiz_picture%rowtype;
+begin
+    if _in ? 'error' then
+        return jsonb_build_object('ok', false, 'error', _in->>'error');
+    end if;
+    _w := student_submit._quiz_window(p_assessment_id, (_in->>'course_id')::uuid, p_enrollment_id);
+    if _w is null or (_w->>'opens_on') is not null then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    select p.* into _p
+      from quiz_picture p
+     where p.id = p_picture_id and p.assessment_id = p_assessment_id and p.status = 'ready'
+       and p.course_id = (_in->>'course_id')::uuid
+       and exists (select 1 from quiz_question q
+                    where q.assessment_id = p.assessment_id and (q.body->>'picture') = p.id::text collate "C");
+    if not found then
+        return jsonb_build_object('ok', false, 'error', 'not_found');
+    end if;
+    return jsonb_build_object(
+        'ok', true, 'bucket', public._quiz_picture_bucket(), 'picture_id', _p.id, 'assessment_id', _p.assessment_id,
+        'description', _p.description, 'mime', _p.mime, 'bytes', _p.bytes,
+        'path', public._quiz_picture_path(_p.course_id, _p.assessment_id, _p.id, _p.mime));
 end;
 $function$;
 
@@ -18654,12 +19313,16 @@ declare
     _at    timestamptz;
     _q     jsonb;
     _left  int;
+    -- 2026120802: Corrections: the questions this student may fix, and when the fixes were sent.
+    _fixable uuid[];
+    _fixed   timestamptz;
+    _hide    boolean := false;
 begin
     if _s ? 'error' then
         return jsonb_build_object('ok', false, 'error', _s->>'error');
     end if;
     -- The piece as quiz opens it (_quiz_window): anything else is not_found, the same answer for each.
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -18690,8 +19353,73 @@ begin
            false) then
         return jsonb_build_object('ok', true, 'returned', false);
     end if;
+    -- 2026120801: the answers wait while a classmate still has to write it: one with a Writes Later day, not marked
+    -- Missing or Excused, not withdrawn, who may still answer: a reopened try not sent (confirmed or not: they can
+    -- still answer), or, with no confirmed try, their window open or still to come with a try to use (one open and
+    -- not sent, tries left, or unlimited tries).
+    -- Until then a quiz that shows which were right gives the grade and this student's own answers, nothing more.
+    if _z.shows in ('right', 'answers') and exists (
+           select 1 from quiz_write_later l
+             join enrollment e on e.id = l.enrollment_id and e.withdrawn_at is null
+            cross join lateral (select student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, l.enrollment_id) as w) o
+            where l.assessment_id = p_assessment_id and l.enrollment_id <> p_enrollment_id
+              and not exists (select 1 from score sc where sc.enrollment_id = l.enrollment_id
+                                and sc.assessment_id = p_assessment_id and sc.status in ('NS', 'EXC'))
+              and (exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                             and t.enrollment_id = l.enrollment_id and t.sent_at is null and t.reopened_at is not null)
+                   or (not exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                                     and t.enrollment_id = l.enrollment_id and t.marked is not null)
+                       and ((o.w->>'open')::boolean or o.w->>'opens_on' is not null)
+                       and (_z.tries = 0
+                            or exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                                         and t.enrollment_id = l.enrollment_id and t.sent_at is null)
+                            or (select count(*) from quiz_attempt t where t.assessment_id = p_assessment_id
+                                  and t.enrollment_id = l.enrollment_id and t.reopened_at is null) < _z.tries)))) then
+        return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows, 'wait', true)
+            || case when _z.add_total
+                    then jsonb_build_object('total', jsonb_build_object('earned', _t.marked->'earned', 'possible', _t.marked->'possible'))
+                    else '{}'::jsonb end
+            || jsonb_build_object('questions', coalesce((
+                   select jsonb_agg(q.e || jsonb_build_object(
+                                        'your_answer', (select n.answer from quiz_answer n
+                                                         where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid))
+                                    order by q.n)
+                     from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) with ordinality q(e, n)),
+                   '[]'::jsonb));
+    end if;
+    -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
+    -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
+    -- kinds come with their own slices), worth points, and only one the key marks: not one the teacher decided for this
+    -- student (Change Points, Count As Right, Doesn't Count, Points for This Answer at or above what it is worth), a
+    -- Short Answer given points by hand, or a question Dropped or given Full Points for everyone, the rule
+    -- shared/calc.js's _quizFixed keeps. Until the fixes are sent no question carries the right
+    -- answer, why or the accepted answers (call 7), unless there is nothing to fix, or the teacher has ended fixing
+    -- (Show Answers to Everyone, fixes_closed_at).
+    if _z.corrections is not null and _z.shows in ('right', 'answers') then
+        select coalesce(array_agg((q.e->>'id')::uuid), '{}') into _fixable
+          from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) q(e)
+         where _z.fixes_closed_at is null
+           and q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
+           and exists (select 1 from jsonb_each(case when jsonb_typeof(_t.marked->'questions') = 'object'
+                                                     then _t.marked->'questions' end) x(k, v)
+                        where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
+                          and x.v->>'result' = 'wrong')
+           and coalesce((q.e->>'points')::numeric, 0) > 0
+           and not exists (select 1 from quiz_review v where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
+                              and (v.reason in ('changed', 'right', 'out')
+                                   or (v.reason = 'answer' and v.points >= coalesce((q.e->>'points')::numeric, 0))))
+           and not exists (select 1 from quiz_answer n where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid
+                              and n.given_points is not null)
+           and not exists (select 1 from quiz_question x where x.id = (q.e->>'id')::uuid and x.for_everyone is not null);
+        select max(f.sent_at) into _fixed from quiz_fix f where f.attempt_id = _t.id;
+        _hide := _fixed is null and cardinality(_fixable) > 0;
+    end if;
     -- 4. What the quiz shows.
     return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows)
+        || case when _fixable is not null
+                then jsonb_build_object('corrections', jsonb_build_object('back', _z.corrections, 'sent', _fixed is not null,
+                                                                          'closed', _z.fixes_closed_at is not null))
+                else '{}'::jsonb end
         || case when _z.add_total
                 then jsonb_build_object('total', jsonb_build_object('earned', _t.marked->'earned', 'possible', _t.marked->'possible'))
                 else '{}'::jsonb end
@@ -18701,14 +19429,23 @@ begin
                                  'your_answer', (select n.answer from quiz_answer n
                                                   where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid),
                                  'result', m.result)
+                          -- 2026120802: Corrections: whether this answer may be fixed now, and the fix once sent.
+                          || case when _fixable is not null
+                                  then jsonb_build_object('can_fix', _fixed is null and (q.e->>'id')::uuid = any (_fixable),
+                                                          'fix', (select jsonb_build_object('answer', f.answer, 'why', f.why)
+                                                                    from quiz_fix f
+                                                                   where f.attempt_id = _t.id and f.question_id = (q.e->>'id')::uuid))
+                                  else '{}'::jsonb end
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
                           || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
-                          || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
+                          -- 2026120803: the level a Text answer assessed by level was given, as the copy's marking has it.
+                          || case when m.level is not null then jsonb_build_object('level', m.level) else '{}'::jsonb end
+                          || case when _z.shows = 'answers' and not _hide then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
                           order by q.n)
                  from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) with ordinality q(e, n)
-                 left join lateral (select x.v->'result' as result, true as marked
+                 left join lateral (select x.v->'result' as result, x.v->'level' as level, true as marked
                                       from jsonb_each(_t.marked->'questions') x(k, v)
                                      where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid
                                      limit 1) m on true
@@ -18739,7 +19476,7 @@ begin
     -- The quiz for key share before an answer is written: a question cannot be deleted under it.
     perform 1 from quiz z where z.assessment_id = p_assessment_id
        and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -18782,8 +19519,9 @@ begin
                 end if;
             end if;
         elsif jsonb_typeof(p_answer) = 'string' then
-            -- White space at either end trimmed (ASCII's, the same under every collation).
-            _a := to_jsonb(regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g'));
+            -- White space at either end trimmed: ASCII's and the no-break spaces 160 and 8239, as every typed
+            -- answer is (fv_private.quiz_answer_of; the student page's rule, shared/quiz-try-rules.js; 2026120702).
+            _a := to_jsonb(btrim(p_answer #>> '{}', chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239)));
             if char_length(_a #>> '{}') not between 1 and 5000 then
                 _a := null;
             end if;
@@ -18828,7 +19566,7 @@ begin
     end if;
     perform 1 from quiz z where z.assessment_id = p_assessment_id
        and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;

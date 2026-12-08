@@ -5188,6 +5188,16 @@ var DEMO_QUIZ_EARNED = [
 // Sam Blackwood's second try: better, so it counts under Best.
 var DEMO_QUIZ_SAM_SECOND = [1, 2, 1, 2, 1, 1, 0, 1, 1, 1];
 
+/* Writes Later on Plant Growth Quick Check (quiz slice H2): Ethan Dubois, who has sent nothing, writes it the day
+   after today. { student id: day }, as the class bundle's quiz_later gives it (QuizPiece.fromBundle). */
+function _demoEthanWritesLater(today) {
+  const ethan = (getStudents('sci8') || []).find(s => s && s.firstName === 'Ethan');
+  /** @type {Record<string, string>} */
+  const out = {};
+  if (ethan) out[ethan.id] = _demoDayAfter(today, 1);
+  return out;
+}
+
 function seedDemoQuizResults() {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
   if (
@@ -5220,6 +5230,8 @@ function seedDemoQuizResults() {
       category_id: 'sci8-cat-checks',
       isDraft: false,
       created: new Date('2025-10-01').toISOString(),
+      // Writes Later (quiz slice H2): Ethan was away and writes it tomorrow; the quiz opens for him then.
+      quizLater: _demoEthanWritesLater(today),
     });
     saveAssessments('sci8', pieces);
   }
@@ -5388,9 +5400,46 @@ function _demoQuizRows(rows, tags) {
     } else if (kind === 'true_false' || kind === 'number') {
       q.key.answer = row[5];
       if (kind === 'number') q.key.tolerance = row[6];
+      // A Number With a Unit: row[4] is its body and its rules.
+      if (kind === 'number' && row[4]) [q.body, q.key.rules] = row[4];
+    } else if (kind === 'text' && row[4]) {
+      // Text Assessed by Level (T8): row[4] is its body, { long, levels }.
+      q.body = row[4];
     } else if (kind === 'short') {
       q.key.answer = row[5];
       q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: row[6] };
+    } else if (kind === 'blanks') {
+      // The sentence: text, and each blank as the answers it accepts; row[5] is the Word Bank switch.
+      q.key.answer = {};
+      q.body = {
+        parts: row[4].map(p => {
+          if (typeof p === 'string') return p;
+          const id = quizNewId();
+          q.key.answer[id] = p;
+          return { id: id };
+        }),
+      };
+      if (row[5])
+        q.body.bank = row[4]
+          .filter(Array.isArray)
+          .map(p => p[0])
+          .sort((a, b) => a.localeCompare(b));
+      q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false };
+    } else if (kind === 'match') {
+      // Each pair as [prompt, match]; row[5] the Extra Matches, row[6] Scoring.
+      q.choices = row[4]
+        .map(p => p[1])
+        .concat(row[5])
+        .map(text => ({ id: quizNewId(), text: text }));
+      q.body = { items: row[4].map(p => ({ id: quizNewId(), text: p[0] })), reuse: false };
+      q.key.answer = {};
+      q.body.items.forEach((x, i) => (q.key.answer[x.id] = q.choices[i].id));
+      q.key.rules = { score: row[6] };
+    } else if (kind === 'order') {
+      // The items in the right order; row[5] Scoring.
+      q.choices = row[4].map(text => ({ id: quizNewId(), text: text }));
+      q.key.answer = q.choices.map(c => c.id);
+      q.key.rules = { score: row[5] };
     }
     return q;
   });
@@ -5400,9 +5449,28 @@ function _demoQuizRows(rows, tags) {
    answer is 12 for every other student (an answer the key's accepted answers count), 11.5 for the rest. */
 function _demoQuizAnswer(q, e, words, n) {
   if (q.kind === 'short') return { answer: e };
+  if (q.kind === 'blanks') {
+    const typed = {};
+    quizBlankIds(q.body).forEach((id, i) => (typed[id] = e[i]));
+    return { answer: quizBlanksForm(q.body, typed) };
+  }
+  if (q.kind === 'match') {
+    const picked = {};
+    q.body.items.forEach((x, i) => {
+      const c = q.choices.find(c => c.text === e[i]);
+      if (c) picked[x.id] = c.id;
+    });
+    return { answer: quizMatchForm(q, picked) };
+  }
+  // An order as the places of the right order's items, or none (left as the try showed it).
+  if (q.kind === 'order') return { answer: e ? e.map(i => q.choices[i].id) : '' };
+  // Assessed by level: { lv, says }, the level given (none waits) and the answer ('' is left blank).
+  if (q.kind === 'text' && e && typeof e === 'object') return { answer: e.says, given_level: e.lv };
   if (q.kind === 'text')
     return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
   if (q.kind === 'true_false') return { answer: e > 0 ? q.key.answer : !q.key.answer };
+  // A Number With a Unit's answer is the text the student typed.
+  if (q.kind === 'number' && typeof e === 'string') return { answer: e };
   if (q.kind === 'number') return { answer: e > 0 ? q.key.answer : n % 2 === 0 ? 12 : 11.5 };
   const right = q.key.answer;
   const wrong = q.choices.filter(c => right.indexOf(c.id) < 0).map(c => c.id);
@@ -5411,7 +5479,7 @@ function _demoQuizAnswer(q, e, words, n) {
 }
 
 function _demoQuizOverride(sample, tags, today) {
-  const [aid, title, scoring, rows, earned, everyone, accepted, reviews, excused] = sample;
+  const [aid, title, scoring, rows, earned, everyone, accepted, reviews, excused, passage] = sample;
   const pieces = getAssessments('sci8') || [];
   if (!pieces.some(a => a && a.id === aid)) {
     const piece = {
@@ -5429,7 +5497,7 @@ function _demoQuizOverride(sample, tags, today) {
       created: new Date('2025-10-01').toISOString(),
     };
     if (scoring) piece.scoreMode = scoring;
-    // The quiz's total; a dropped question comes off each student's own total (calc.js).
+    // The quiz's total; a dropped question comes off it for everyone (calc.js pieceTotal, from keepDropped below).
     if (scoring === 'points') piece.maxPoints = rows.reduce((n, r) => n + r[2], 0);
     pieces.push(piece);
     saveAssessments('sci8', pieces);
@@ -5438,11 +5506,12 @@ function _demoQuizOverride(sample, tags, today) {
   const settings = Object.assign(quizDefaults(), { after_due: 'stop', updated_at: null });
   const saved = kept.quiz
     ? { ok: true, quiz: kept }
-    : _quizDemoSave('sci8', aid, Object.assign(settings, { questions: _demoQuizRows(rows, tags) }), [
-        tags.PA3,
-        tags.PA4,
-        tags.PA5,
-      ]);
+    : _quizDemoSave(
+        'sci8',
+        aid,
+        _demoQuizPassage(Object.assign(settings, { questions: _demoQuizRows(rows, tags) }), passage, aid),
+        [tags.PA3, tags.PA4, tags.PA5],
+      );
   if (!saved.ok) return false;
   const qs = saved.quiz.questions;
   // Full Points, Dropped and accepted answers, as shared/data-quiz-overrides.js keeps them in Demo Mode.
@@ -5452,6 +5521,7 @@ function _demoQuizOverride(sample, tags, today) {
       extras[q.id] = { for_everyone: everyone[i + 1] || null, accepted: accepted[i + 1] || null };
   });
   _safeLSSet('gb-quiz-extras-sci8', JSON.stringify(extras));
+  QuizPiece.keepDropped('sci8', aid, _quizDemoReply('sci8', aid));
   const students = getStudents('sci8') || [];
   const list = earned || DEMO_QUIZ_EARNED.map(r => [r[0], r[1].map(e => (e === null && scoring ? 1 : e)), r[2]]);
   const tries = {};
@@ -5468,7 +5538,7 @@ function _demoQuizOverride(sample, tags, today) {
           started_at: sent,
           sent_at: sent,
           reopened_at: null,
-          question_order: { questions: qs.map(q => q.id), choices: {} },
+          question_order: _demoQuizOrder(qs),
           marked: null,
           marked_at: null,
           answers: qs
@@ -5503,6 +5573,21 @@ function _demoQuizOverride(sample, tags, today) {
   return true;
 }
 
+/* A sample try's order, as _quiz_new_order makes one: its seed, the questions, and a matching question's matches and
+   an ordering question's items mixed by the seed (shared/quiz-try-rules.js), so every teacher read shows them as the student page would. */
+function _demoQuizOrder(qs) {
+  const seed = quizNewId();
+  const choices = {};
+  qs.filter(q => q.kind === 'match' || q.kind === 'order').forEach(q => {
+    choices[q.id] = quizItemOrder(
+      q.choices.map(c => c.id),
+      [],
+      seed,
+    );
+  });
+  return { seed: seed, questions: qs.map(q => q.id), choices: choices };
+}
+
 /* ── A sample quiz with Short Answers (Quiz Answers Board, T1) ──────
    Two Short Answers, one whose Other Answers are To Assess and one whose
    are Wrong, answered by six students: answers the key takes whatever
@@ -5533,19 +5618,516 @@ const DEMO_QUIZ_SHORT = [
   [],
 ];
 
+/* ── A sample quiz with Fill in the Blanks (Quiz Answers Board, T2) ──────
+   Two sentences, one with the Word Bank on, answered by the same six
+   students: every blank right, some right (a share of the points for each),
+   a blank left empty, and capitals and spaces the Spelling ignores. A blanks
+   row's sentence is text and, for each blank, the answers it accepts; each
+   student's entry is a list of what they typed in each blank. */
+const DEMO_QUIZ_BLANKS = [
+  'sci8-quiz-plant-cells',
+  'Plant Cells Check',
+  null,
+  [
+    [
+      'PA3',
+      'blanks',
+      2,
+      'Fill in the blanks about how plants make food.',
+      [
+        'Plants make their own food through ',
+        ['photosynthesis'],
+        ', which happens in the ',
+        ['chloroplasts', 'chloroplast'],
+        ' of their cells.',
+      ],
+      true,
+    ],
+    [
+      'PA4',
+      'blanks',
+      3,
+      'Fill in the blanks about the parts of a plant cell.',
+      [
+        'A plant cell has a ',
+        ['cell wall'],
+        ' outside its ',
+        ['cell membrane'],
+        ', and a large ',
+        ['vacuole'],
+        ' that stores water.',
+      ],
+      false,
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which part of the cell holds its instructions?',
+      ['The nucleus', 'The vacuole', 'The cell wall'],
+      [0],
+    ],
+  ],
+  [
+    ['Cece', [['photosynthesis', 'chloroplasts'], ['cell wall', 'cell membrane', 'vacuole'], 1]],
+    ['Noor', [['Photosynthesis', 'chloroplast'], ['cell wall', 'membrane', 'vacuole'], 1]],
+    ['Sam', [['respiration', 'chloroplasts'], ['cell membrane', 'cell wall', 'vacuole'], 0]],
+    ['Liam', [[' photosynthesis ', 'nucleus'], ['Cell Wall', 'cell membrane', ''], 1]],
+    ['Mateo', [['photosynthesis', 'chloroplasts'], ['cell wall', 'cell membrane', 'vacuole'], 1]],
+    ['Priya', [['photosynthesis', ''], ['cell wall', 'cell  membrane', 'vacuel'], 0]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
+/* ── A sample quiz with Matching (Quiz Answers Board, T3) ──────
+   Two matching questions, one scored Each Pair and one All or Nothing,
+   each with an Extra Match, answered by the same six students: every pair
+   right, some right (a share of the points for each pair), an item left
+   unmatched, and the Extra Match picked. A matching row's pairs are
+   [prompt, match]; each student's entry is the match they picked for each
+   prompt, '' for none. */
+const DEMO_QUIZ_MATCH = [
+  'sci8-quiz-cell-parts',
+  'Cell Parts Match',
+  null,
+  [
+    [
+      'PA3',
+      'match',
+      2,
+      'Match each part of the cell to its job.',
+      [
+        ['Nucleus', 'Holds the cell’s instructions'],
+        ['Mitochondria', 'Releases energy from food'],
+        ['Cell membrane', 'Controls what enters and leaves'],
+        ['Chloroplast', 'Makes food from light'],
+      ],
+      ['Stores water for the whole plant'],
+      'each',
+    ],
+    [
+      'PA4',
+      'match',
+      1,
+      'Match each tool to what it measures.',
+      [
+        ['Ruler', 'Length'],
+        ['Thermometer', 'Temperature'],
+        ['Balance', 'Mass'],
+      ],
+      ['Volume'],
+      'all',
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which part of a plant cell is not in an animal cell?',
+      ['The cell wall', 'The nucleus', 'The cell membrane'],
+      [0],
+    ],
+  ],
+  [
+    [
+      'Cece',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', 'Temperature', 'Mass'],
+        1,
+      ],
+    ],
+    [
+      'Noor',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Stores water for the whole plant',
+        ],
+        ['Length', 'Temperature', 'Mass'],
+        1,
+      ],
+    ],
+    [
+      'Sam',
+      [
+        [
+          'Releases energy from food',
+          'Holds the cell’s instructions',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', 'Temperature', 'Volume'],
+        0,
+      ],
+    ],
+    [
+      'Liam',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', '', ''],
+        1,
+      ],
+    ],
+    [
+      'Mateo',
+      [
+        ['Holds the cell’s instructions', 'Releases energy from food', '', 'Stores water for the whole plant'],
+        ['Length', 'Temperature', 'Mass'],
+        0,
+      ],
+    ],
+    [
+      'Priya',
+      [
+        [
+          'Holds the cell’s instructions',
+          'Releases energy from food',
+          'Controls what enters and leaves',
+          'Makes food from light',
+        ],
+        ['Length', 'Mass', 'Temperature'],
+        1,
+      ],
+    ],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
+/* ── A sample quiz with Ordering (Quiz Answers Board, T4) ──────
+   Two ordering questions, one scored Partial Credit and one All or Nothing,
+   answered by the same six students: the right order, two steps swapped
+   (a share of the points for each neighbour kept), the order reversed, and
+   one left as the try showed it. An ordering row's items are in the right
+   order; each student's entry is the places of the items in the order they
+   put them, null for none. */
+const DEMO_QUIZ_ORDER = [
+  'sci8-quiz-how-we-see',
+  'How We See Check',
+  null,
+  [
+    [
+      'PA3',
+      'order',
+      2,
+      'Put the steps of how we see an object in order.',
+      [
+        'Light reflects off the object',
+        'Light enters the cornea',
+        'The lens focuses the light',
+        'The retina detects the light',
+        'The optic nerve carries the signal to the brain',
+      ],
+      'steps',
+    ],
+    [
+      'PA4',
+      'order',
+      1,
+      'Put these in order from the shortest wavelength to the longest.',
+      ['Gamma rays', 'X-rays', 'Visible light', 'Radio waves'],
+      'all',
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which part of the eye changes size to let in more or less light?',
+      ['The pupil', 'The retina', 'The optic nerve'],
+      [0],
+    ],
+  ],
+  [
+    ['Cece', [[0, 1, 2, 3, 4], [0, 1, 2, 3], 1]],
+    ['Noor', [[0, 2, 1, 3, 4], [0, 1, 2, 3], 1]],
+    ['Sam', [[0, 2, 1, 3, 4], [1, 0, 2, 3], 0]],
+    ['Liam', [[0, 1, 2, 4, 3], null, 1]],
+    ['Mateo', [[4, 3, 2, 1, 0], [0, 2, 1, 3], 0]],
+    ['Priya', [[0, 1, 2, 3, 4], [0, 1, 2, 3], 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
+/* ── A sample quiz with Numbers With a Unit (Quiz Answers Board, T5) ──────
+   Two numbers with a unit, one with Fractions Accepted and Unit Required
+   (Missing Unit To Assess) and one with a Within and no Unit Required,
+   answered by the same six students: a decimal, a fraction, a mixed number,
+   a decimal comma, one with no unit (To Assess), one with another unit (To
+   Assess), and wrong numbers. A number row's fifth place is its body and
+   its rules; each student's entry for it is what they typed. */
+const DEMO_QUIZ_UNIT = [
+  'sci8-quiz-measuring',
+  'Measuring Check',
+  null,
+  [
+    [
+      'PA3',
+      'number',
+      1,
+      'A seedling grows 3/4 cm each day. How much does it grow in 3 days?',
+      [
+        { unit: 'cm', fractions: true },
+        { unit_required: true, missing_unit: 'assess' },
+      ],
+      2.25,
+      null,
+    ],
+    [
+      'PA4',
+      'number',
+      1,
+      'A bean plant was 12.4 cm tall on Monday and 15.1 cm on Friday. How many centimetres did it grow?',
+      [{ unit: 'cm' }, { unit_required: false, missing_unit: 'assess' }],
+      2.7,
+      0.05,
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which tool measures the volume of a liquid most exactly?',
+      ['A graduated cylinder', 'A beaker', 'A ruler'],
+      [0],
+    ],
+  ],
+  [
+    ['Cece', ['2.25 cm', '2.7 cm', 1]],
+    ['Noor', ['9/4 cm', '2,7', 1]],
+    ['Sam', ['2 1/4', '2.75 cm', 0]],
+    ['Liam', ['2 1/4 cm', '3 cm', 1]],
+    ['Mateo', ['2.5 cm', '27 mm', 0]],
+    ['Priya', ['2.25 mm', '2.7', 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
+/* ── A sample quiz with a Passage (Quiz Answers Board, T7) ──────
+   A short passage with three questions under it (a True or False, a
+   choice and a Text worth 2) and one question under no passage, answered
+   by the same six students; the Text answers wait to be assessed. Its
+   tenth place is the passage: its title, its text and the rows under it.
+   A passage scores nothing. */
+const DEMO_QUIZ_PASSAGE = [
+  'sci8-quiz-bean-trial',
+  'Reading a Plant Trial',
+  null,
+  [
+    ['PA3', 'true_false', 1, 'Both trays got the same amount of water.', null, true],
+    [
+      'PA4',
+      'choice',
+      1,
+      'What was different between the two trays?',
+      ['The light they got', 'The water they got', 'The seeds they used'],
+      [0],
+    ],
+    ['PA5', 'text', 2, 'Which tray grew better, and what in the passage tells you so?'],
+    ['PA4', 'choice', 1, 'Which unit is plant height measured in?', ['Centimetres', 'Grams', 'Litres'], [0]],
+  ],
+  [
+    ['Cece', [1, 1, 'Tray A grew better. Its plants were 12 cm tall and green.', 1]],
+    ['Noor', [1, 0, 'Tray A, because it sat by the window.', 1]],
+    ['Sam', [0, 0, 'Tray B was in the dark.', 0]],
+    ['Liam', [1, 1, 'Tray A. Its plants were taller and green, not pale.', 1]],
+    ['Mateo', [0, 1, 'Tray A grew more.', 1]],
+    ['Priya', [1, 1, 'Tray A, 12 cm against 7 cm.', 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+  {
+    title: 'The Bean Plant Trial',
+    text:
+      'A class grew bean plants in two trays for three weeks. Tray A sat by the window and Tray B sat in a dark ' +
+      'corner. Both trays got the same water each day.\n\nAfter three weeks, the plants in Tray A were about 12 cm ' +
+      'tall and green. The plants in Tray B were about 7 cm tall, thin and pale.',
+    under: [0, 1, 2],
+    picture: 1, // the bar graph of the two trays, on its second question (T6)
+  },
+];
+
+/* A sample's questions with its passage, when it has one (DEMO_QUIZ_PASSAGE's tenth place), and the passage's
+   picture on the question it names: the app's own sample file, kept as a picture of this quiz (T6). */
+function _demoQuizPassage(payload, passage, aid) {
+  if (!passage) return payload;
+  const pic = StudentQuizPicture.SAMPLE;
+  if (passage.picture != null && window.QuizPictures) {
+    window.QuizPictures.sample('sci8', aid, pic.id, pic.url, pic.description);
+    payload.questions[passage.picture].body = Object.assign({}, payload.questions[passage.picture].body, {
+      picture: pic.id,
+    });
+  }
+  const id = quizNewId();
+  payload.passages = [{ id: id, title: passage.title, text: passage.text }];
+  passage.under.forEach(i => (payload.questions[i].passage_id = id));
+  return payload;
+}
+
+/* ── A sample quiz with Text Assessed by Level (Quiz Answers Board, T8) ──────
+   Three choices and a written answer on PA3, and a written answer alone on
+   PA4, scored by competencies; the written answers are assessed by level,
+   worth no points, and carry their four descriptors. Six students: some
+   answers given a level, the rest To Assess, one left blank. Each written
+   answer is { lv: the level given, or none, says: the answer }. */
+const DEMO_LEVELS_PA3 = [
+  'Is beginning to use the data to describe a pattern.',
+  'Uses the data to describe a pattern, with growing consistency.',
+  'Consistently uses the data to describe and explain a pattern.',
+  'Uses the data to explain a pattern in depth and connect it to other evidence.',
+];
+const DEMO_LEVELS_PA4 = [
+  'Is beginning to compare the results of a trial.',
+  'Compares the results of a trial, with growing consistency.',
+  'Consistently compares the results of a trial and names what was different.',
+  'Compares the results of a trial in depth and explains why they differ.',
+];
+const DEMO_QUIZ_LEVEL = [
+  'sci8-quiz-growth-explain',
+  'Explaining Plant Growth',
+  null,
+  [
+    [
+      'PA3',
+      'choice',
+      1,
+      'Which graph best shows how a plant’s height changes over 4 weeks?',
+      ['A line graph', 'A pie chart', 'A list of names'],
+      [0],
+    ],
+    [
+      'PA3',
+      'choice',
+      1,
+      'A plant was 4 cm, then 6 cm, then 8 cm. What is the pattern?',
+      ['It grows 2 cm each week', 'It shrinks', 'It stays the same'],
+      [0],
+    ],
+    [
+      'PA3',
+      'choice',
+      1,
+      'Which is a measurement, not an opinion?',
+      ['The plant is 8 cm tall', 'The plant looks happy', 'The plant is pretty'],
+      [0],
+    ],
+    [
+      'PA3',
+      'text',
+      0,
+      'Use the plant data to explain what light does to how fast a plant grows.',
+      { long: true, levels: DEMO_LEVELS_PA3 },
+    ],
+    [
+      'PA4',
+      'text',
+      0,
+      'Compare the two trays. What was different, and what happened because of it?',
+      { long: true, levels: DEMO_LEVELS_PA4 },
+    ],
+  ],
+  [
+    [
+      'Cece',
+      [
+        1,
+        1,
+        1,
+        { lv: 3, says: 'The plants by the window grew 2 cm a week and the dark ones grew less, so light helps.' },
+        { lv: 4, says: 'Tray A had light and grew to 12 cm. Tray B had none and was pale at 7 cm.' },
+      ],
+    ],
+    [
+      'Noor',
+      [
+        1,
+        0,
+        1,
+        { lv: 2, says: 'More light made them grow more.' },
+        { lv: 3, says: 'Tray A got light and grew taller than Tray B.' },
+      ],
+    ],
+    [
+      'Sam',
+      [0, 1, 0, { lv: null, says: 'Light is good for plants.' }, { lv: null, says: 'One tray was in the dark.' }],
+    ],
+    [
+      'Liam',
+      [
+        1,
+        1,
+        1,
+        { lv: 4, says: 'Every week the lit plants grew about 2 cm more, so the more light, the faster they grow.' },
+        { lv: null, says: 'The trays had different light. Tray A grew more.' },
+      ],
+    ],
+    ['Mateo', [1, 1, 0, { lv: null, says: 'They grow faster with light.' }, { lv: null, says: '' }]],
+    [
+      'Priya',
+      [
+        1,
+        1,
+        1,
+        { lv: 3, says: 'The lit tray grew 12 cm and the dark one 7 cm, so light made them grow faster.' },
+        { lv: 2, says: 'Tray A was by the window.' },
+      ],
+    ],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
+/* The quizzes' data layer and results: the desktop app and, since G8, the teacher's phone load both (the phone counts
+   quizzes in To Grade). A page without them makes no sample quiz (it stopped the phone's Demo Mode loading once). */
+const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
+
 function seedDemoQuizShort() {
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes')) return false;
-  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT]);
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
+  return _seedDemoQuizSamples([
+    DEMO_QUIZ_SHORT,
+    DEMO_QUIZ_BLANKS,
+    DEMO_QUIZ_MATCH,
+    DEMO_QUIZ_ORDER,
+    DEMO_QUIZ_UNIT,
+    DEMO_QUIZ_PASSAGE,
+    DEMO_QUIZ_LEVEL,
+  ]);
 }
 
 function seedDemoQuizOverrides() {
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return false;
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return false;
   return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
 }
 
-/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. */
+/* Each sample quiz in Science 8 not made before, on its PA3 to PA5, where the quiz modules are loaded
+   (shared/data-quizzes.js; the desktop and the phone). */
 function _seedDemoQuizSamples(samples) {
-  if (!COURSES.sci8) return false;
+  if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
   getAllTags('sci8').forEach(function (t) {
     if (t && (t.code === 'PA3' || t.code === 'PA4' || t.code === 'PA5')) tags[t.code] = t.id;
@@ -5560,14 +6142,30 @@ function _seedDemoQuizSamples(samples) {
     .every(Boolean);
 }
 
-/* What Demo Mode makes once, as it turns the student page on (shared/data-demo.js): the sample drafts, and with
-   the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade is
-   a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer
-   and Complete/Incomplete to open. */
-function seedDemoAfterStudentPage() {
-  seedDemoDrafts();
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return;
-  ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
+/* What Demo Mode makes after each load turns the student page on, or finds it on (shared/data-demo.js): the sample
+   drafts the moment it is turned on, and the sample quizzes confirmed and returned on the first load that has them.
+   @param {boolean} turnedOn this load turned the student page on */
+function seedDemoAfterStudentPage(turnedOn) {
+  if (turnedOn) seedDemoDrafts();
+  seedDemoQuizReturned();
+}
+
+/* With the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade
+   is a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer and
+   Complete/Incomplete to open. Once, on the first load of a page that has the quizzes (the desktop app or the phone)
+   with the student page on, whichever page turned it on, while both quizzes are still on their pieces (a piece taken
+   away leaves nothing to confirm). A visitor who has already confirmed either quiz keeps what they did. Reset Demo
+   Data runs it again. */
+function seedDemoQuizReturned() {
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return;
+  const key = 'gb-demo-quiz-returned';
+  const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
+  if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
+  const tries = aid => QuizTries.get('sci8', aid).students;
+  if (!aids.every(aid => QuizResults.model('sci8', aid) && tries(aid).length)) return;
+  _safeLSSet(key, '1');
+  if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
+  aids.forEach(aid => {
     QuizTries.get('sci8', aid).students.forEach(s =>
       s.tries.forEach(t =>
         t.answers
@@ -5586,4 +6184,59 @@ function seedDemoAfterStudentPage() {
       getStudents('sci8').map(s => s.id),
     );
   });
+  _seedDemoQuizFixes();
+}
+
+/* Corrections (quiz slice H3): once Light and Growth Review is returned, it has Corrections on with Half points back
+   (call 6), and three students have sent fixes: Cece fixed Question 7 right (Half Back) and Question 9 to another
+   wrong choice (Fix Not Right); Marcus fixed Questions 1 and 7 right and said what went wrong; Sam fixed Question 6 to
+   another wrong choice, which moves nothing. The teacher has already updated and returned the quiz with them, as
+   Update and Return does, so the card says "3 Sent Fixes" with each fix on its answer, and To Grade is unchanged.
+   Behind the quizBlocks switch, as Corrections is. */
+const DEMO_QUIZ_FIXES = {
+  Cece: [
+    [7, true, ''],
+    [9, false, 'I mixed up the two trays.'],
+  ],
+  Marcus: [
+    [1, true, 'I picked the pie chart because it looked nicer. A line graph shows change over the weeks.'],
+    [7, true, 'I only looked at the tray with the most light.'],
+  ],
+  Sam: [[6, false, 'I guessed.']],
+};
+function _seedDemoQuizFixes() {
+  if (!BuildFlags.on('quizBlocks')) return;
+  const aid = 'sci8-quiz-light-review';
+  const store = _quizDemoLoad('sci8');
+  const quiz = store.quizzes[aid];
+  const all = _safeParseLS('gb-quiz-tries-sci8', null) || {};
+  if (!quiz || !quiz.quiz || !all[aid]) return;
+  quiz.quiz.corrections = 'half';
+  _safeLSSet(_quizDemoKey('sci8'), JSON.stringify(store));
+  const qs = _quizDemoReply('sci8', aid).questions;
+  const students = getStudents('sci8') || [];
+  const at = new Date().toISOString();
+  Object.keys(DEMO_QUIZ_FIXES).forEach(name => {
+    const st = students.find(s => s && s.firstName === name);
+    const mine = st && all[aid][st.id];
+    if (!mine || !mine.tries || !mine.tries[0]) return;
+    mine.tries[0].fixes = DEMO_QUIZ_FIXES[name].map(([n, right, why]) => {
+      const q = qs[n - 1];
+      const said = (mine.tries[0].answers.find(a => a.question_id === q.id) || {}).answer || [];
+      const wrong = q.choices.map(c => c.id).filter(id => q.key.answer.indexOf(id) < 0 && said.indexOf(id) < 0);
+      return { question_id: q.id, answer: right ? q.key.answer.slice() : [wrong[0]], why: why || null, sent_at: at };
+    });
+  });
+  _safeLSSet('gb-quiz-tries-sci8', JSON.stringify(all));
+  // The teacher has already taken the fixes in (Update and Return), so To Grade is the few G8 settled on.
+  Grader.confirmQuiz(
+    'sci8',
+    aid,
+    GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+  );
+  Grader.returnGrades(
+    'sci8',
+    aid,
+    students.map(s => s.id),
+  );
 }

@@ -234,6 +234,52 @@ describe('answering', () => {
     expect(w.db.saves).toEqual([['q4', 'Chlorophyll']]);
     expect(page.root().querySelector('#sp-quiz-count').textContent).toBe('1 of 3 answered');
   });
+  it('Fill in the Blanks: the Word Bank, a box in each blank, saved as each blank’s text as it is typed', async () => {
+    const blanks = {
+      id: 'q5',
+      number: 3,
+      kind: 'blanks',
+      prompt: 'Fill in the blanks.',
+      points: 2,
+      multiple: false,
+      choices: null,
+      body: {
+        parts: ['Plants make food in the ', { id: 'b1' }, ' of their ', { id: 'b2' }, '.'],
+        bank: ['cells', 'leaves'],
+      },
+    };
+    const w = world({ questions: Q.concat(blanks) });
+    const page = await open(w);
+    const boxes = () => Array.from(page.root().querySelectorAll('input[data-kind="blanks"]'));
+    expect(boxes().map(b => b.getAttribute('aria-label'))).toEqual([
+      'Blank 1 of 2, after “food in the”',
+      'Blank 2 of 2, after “of their”',
+    ]);
+    expect(boxes().every(b => b.getAttribute('autocorrect') === 'off' && b.getAttribute('maxlength') === '200')).toBe(
+      true,
+    );
+    expect(Array.from(page.root().querySelectorAll('.sp-quiz-bank li')).map(li => li.textContent)).toEqual([
+      'cells',
+      'leaves',
+    ]);
+    page.type('input[data-b="b2"]', ' Cells ');
+    page.runTimers();
+    await page.settle();
+    page.advance(2000);
+    page.runTimers();
+    await page.settle();
+    expect(w.db.saves).toEqual([['q5', { b2: 'Cells' }]]);
+    expect(page.root().querySelector('#sp-quiz-count').textContent).toBe('1 of 3 answered');
+    // Both boxes emptied: no answer.
+    page.type('input[data-b="b2"]', '  ');
+    page.runTimers();
+    await page.settle();
+    page.advance(2000);
+    page.runTimers();
+    await page.settle();
+    expect(w.db.saves[w.db.saves.length - 1]).toEqual(['q5', null]);
+    expect(page.root().querySelector('#sp-quiz-count').textContent).toBe('0 of 3 answered');
+  });
   it('Send asks first, then sends, and says Sent', async () => {
     const w = world();
     const page = await open(w);

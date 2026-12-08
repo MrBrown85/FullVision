@@ -430,8 +430,10 @@
   display: inline-flex;
   color: var(--text-2);
 }
+/* As the Types2 board draws it: at least 168px, wider for a longer type's name (Fill in the Blanks). */
 .qz-type {
-  width: 168px;
+  width: auto;
+  min-width: 168px;
 }
 .qz-tag {
   width: 296px;
@@ -631,6 +633,13 @@
   width: 160px;
   font-variant-numeric: tabular-nums;
 }
+/* Number With a Unit (T5): the Unit box, and its switches, each hidden until it applies */
+.qz-unitf {
+  width: 120px;
+}
+.qz-rules .qz-line[hidden] {
+  display: none;
+}
 
 /* Short Answer (T1): accepted answers, Spelling, Other Answers, Test an Answer */
 .qz-ans-list {
@@ -721,6 +730,91 @@
 }
 .qz-rule-body .qz-line {
   min-height: 36px;
+}
+
+/* Fill in the Blanks (T2): Sentence and Make a Blank, the Blanks with Also Accept, Word Bank */
+.qz .qz-quiet.qz-make {
+  height: 32px;
+  margin-left: auto;
+  color: var(--text);
+}
+.qz-sentence {
+  min-height: 72px;
+  padding: var(--space-3);
+  line-height: 1.5;
+  resize: none;
+  field-sizing: content;
+}
+.qz-blank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.qz-blank-row {
+  display: grid;
+  grid-template-columns: 28px minmax(80px, 200px) minmax(0, 1fr);
+  min-height: 40px;
+  align-items: center;
+  gap: var(--space-3);
+}
+.qz-blank-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--qz-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qz-blank-word {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qz-also {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.qz-also .qz-label {
+  white-space: nowrap;
+}
+.qz-also .qz-field {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Matching (T3): the pairs, Prompt → Match, each with its trash can; Extra Matches; Matches Can Repeat; Scoring */
+.qz-pair-head,
+.qz-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1.4fr) 36px;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qz-arrow {
+  display: inline-flex;
+  justify-content: center;
+  color: var(--text-2);
+}
+.qz-score .qz-seg {
+  margin-left: auto;
+}
+
+/* Ordering (T4): the Right Order, each item with its place, Move Up, Move Down and Remove */
+.qz-ord-row {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 44px 44px 44px;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 /* Foot of the open question */
@@ -1194,6 +1288,114 @@
 .qz-pv-box.is-tall {
   height: 88px;
 }
+/* A Number's box with its unit beside it (T5) */
+.qz-pv-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qz-pv-line .qz-pv-box {
+  flex: 1;
+}
+.qz-pv-unit {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+/* Fill in the Blanks as the student sees it: the Word Bank, and boxes all one width */
+.qz-pv-bank {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.qz-pv-bank li {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--divider-medium);
+  font-weight: 500;
+}
+.qz-pv-sent {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 2.4;
+}
+.qz-pv-gap {
+  display: inline-block;
+  width: 120px;
+  height: 32px;
+  margin: 0 var(--space-1);
+  vertical-align: middle;
+  border-radius: 8px;
+  background: var(--qz-fill);
+}
+
+/* Matching as the student sees it: each prompt with a closed drop-down */
+.qz-pv-match {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.qz-pv-match li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-md);
+}
+.qz-pv-sel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--divider-strong);
+}
+
+/* Ordering as the student sees it: the items mixed, each a row with its grip and its two arrows */
+.qz-pv-ord {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.qz-pv-ord li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0 var(--space-1) 0 var(--space-3);
+  border-radius: var(--radius);
+  box-shadow: inset 0 0 0 1px var(--divider-strong);
+  background: var(--surface);
+  font-size: var(--text-md);
+}
+.qz-pv-grip,
+.qz-pv-mv {
+  display: inline-flex;
+  color: var(--text-2);
+}
+.qz-pv-ord-t {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.qz-pv-mv {
+  justify-content: center;
+  width: 44px;
+}
 
 /* Plain words while the quiz is read: the text colour, not grey helper text. */
 .qz-state {
@@ -1201,4 +1403,249 @@
   padding: var(--space-6) 0;
   font-size: var(--text-md);
   color: var(--text);
+}
+
+/* A Passage (T7; teacher/quiz-creator-passage.js): its row with a book where a number goes and the questions under it
+   set in below; open, the board's Title, Passage, Questions Under This Passage and Add a Question Under This Passage;
+   in Preview as a Student, the passage above its questions with Hide Passage. */
+/* The column never grows past the card: a long passage wraps rather than widening its box. */
+.qz-ps-edit,
+.qz-ps-edit .qz-fld,
+.qz-ps-kids {
+  grid-template-columns: minmax(0, 1fr);
+}
+.qz-ps-row .qz-num {
+  display: inline-flex;
+  align-items: center;
+}
+.qz-ps-list {
+  padding-left: var(--space-8);
+}
+.qz-ps-list .qz-item:first-child {
+  border-top: 1px solid var(--divider-medium);
+}
+.qz-ps-h {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qz-ps-title {
+  font-weight: 600;
+}
+.qz-ps-text {
+  height: auto;
+  min-height: 96px;
+  padding: var(--space-3);
+  resize: none;
+  line-height: 1.5;
+  field-sizing: content;
+}
+.qz-ps-kids {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.qz-ps-kid {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--qz-fill);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.qz-ps-kid:hover {
+  background: var(--qz-fill-hover);
+}
+.qz-ps-kind {
+  flex: none;
+  font-size: var(--text-sm);
+  white-space: nowrap;
+}
+.qz-ps-add {
+  margin-left: calc(var(--space-2) * -1);
+}
+.qz-pv-ps-h {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+.qz-pv-ps-h > span {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.qz-pv-ps-btn {
+  flex: none;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.qz-pv-ps-t {
+  font-size: var(--text-md);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Text Assessed by Level (slice T8; board Types2): a level's name as a coloured chip, the four Descriptors, and the
+   Levels a student can open in Preview as a Student. */
+.qz-lv {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 var(--space-2);
+  border-radius: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.qz-lv.l1 {
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+.qz-lv.l2 {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.qz-lv.l3 {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+.qz-lv.l4 {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}
+.qz-descs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qz-desc-row {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.qz-desc-row .qz-lv {
+  justify-self: start;
+}
+.qz-pv-lv {
+  display: grid;
+  gap: var(--space-2);
+}
+.qz-pv-lv > .qz-quiet {
+  justify-self: start;
+  margin-left: calc(var(--space-2) * -1);
+  white-space: nowrap;
+}
+.qz-pv-lv > .qz-quiet .qz-chev {
+  display: inline-flex;
+  margin-left: var(--space-1);
+  transition: transform 160ms var(--ease-out);
+}
+.qz-pv-lv > .qz-quiet[aria-expanded='true'] .qz-chev {
+  transform: rotate(180deg);
+}
+.qz-pv-descs {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.qz-pv-descs > li {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+.qz-pv-descs .qz-lv {
+  justify-self: start;
+}
+@media (prefers-reduced-motion: reduce) {
+  .qz-pv-lv > .qz-quiet .qz-chev {
+    transition: none;
+  }
+}
+
+/* A picture on a question (T6; board Types2): Add Picture on the bar; Paste, Drop or Choose a Picture; the picture
+   beside its Description for Screen Readers, Replace and Remove. Under 640 px of card the Description goes below. */
+.qz-chip.is-warn {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.qz-pic-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 120px;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border: 2px dashed var(--divider-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.qz-pic-drop-ic {
+  display: inline-flex;
+  color: var(--text-2);
+}
+.qz-pic-drop-t {
+  flex: 1 1 160px;
+  font-weight: 600;
+}
+.qz-pic {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .qz-pic {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.qz-pic-side {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+.qz-pic-side > .qz-chip {
+  justify-self: start;
+}
+.qz-pic-side > .qz-chip[hidden] {
+  display: none;
+}
+.qz-pic-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: calc(var(--space-2) * -1);
+}
+.qz .qz-alt {
+  height: auto;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+  field-sizing: content;
+  line-height: 1.45;
+  font-family: var(--font-base);
+}
+.qz-pv-q .sp-quiz-pic {
+  max-width: 480px;
 }

@@ -99,18 +99,19 @@ describe('quiz overrides: the golden cases', () => {
     expect(out.marked.possible).toBe(9);
     // T1 keeps two questions: too few for a level.
     expect(comp(out, T1)).toMatchObject({ questions: 2, state: 'too_few', level: 0 });
-    // Points: dropping lowers the quiz's total for everyone (Schoology, Teams): it comes off each student's own total,
-    // so 9 of 9 on the 10-point piece, whose Out of stays as the teacher set it.
-    expect(run(qs, [sent(ALL_RIGHT())], POINTS)).toMatchObject({ score: 9, outOf: 9 });
+    // Points: dropping lowers the quiz's total for everyone (Schoology, Teams): the piece is now out of 9, so 9 of 9 is
+    // the piece's own total, no own total of the student's.
+    const dropped = { ...POINTS, maxPoints: 9 };
+    expect(run(qs, [sent(ALL_RIGHT())], dropped)).toMatchObject({ score: 9, outOf: null });
     // Wrong on c2 too: 8 / 9 (88.9%, Extending), not 8.889 / 10.
-    const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], POINTS);
+    const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], dropped);
     expect(wrong.total).toMatchObject({ earned: 8, possible: 9, level: 4 });
-    expect(wrong).toMatchObject({ score: 8, outOf: 9 });
-    // A student's Doesn't Count on top of the drop comes off as well: 7 of the 7 left.
-    const own = run(qs, [sent(ALL_RIGHT(), [rv('n1', 'out')])], POINTS);
+    expect(wrong).toMatchObject({ score: 8, outOf: null });
+    // A student's Doesn't Count on top of the drop is the only thing that gives an own total: 7 of the 7 left.
+    const own = run(qs, [sent(ALL_RIGHT(), [rv('n1', 'out')])], dropped);
     expect(own).toMatchObject({ score: 7, outOf: 7 });
-    // Put back: 10 of 10, the piece's total, and nothing is out.
-    expect(run(quiz(), [sent(ALL_RIGHT())], POINTS)).toMatchObject({ score: 10, outOf: null });
+    // Put back: the piece is 10 again and nothing is out.
+    expect(run(quiz(), [sent(ALL_RIGHT())], { ...POINTS, maxPoints: 10 })).toMatchObject({ score: 10, outOf: null });
   });
 
   it('Doesn’t Count for one student: out of that student’s earned and possible only', () => {
@@ -238,6 +239,206 @@ describe('quiz overrides: the golden cases', () => {
     expect(run(short(), [sent(with3('chlorophýll'))]).marked.questions.c3.result).toBe('waiting');
     const accepted = short({ ...key, accepted: ['chlorophýll'] });
     expect(run(accepted, [sent(with3(' Chlorophýll '))]).marked.questions.c3).toEqual({ earned: 1, result: 'right' });
+  });
+
+  it('Fill in the Blanks (T2): a share of the points for each blank right by its Spelling, none for empty', () => {
+    // m1 (T3, 2 points) as two blanks, each worth 1: [cell wall] (or wall) and [vacuole], ignoring capitals and extra
+    // spaces, not accents.
+    const B1 = '11111111-1111-4111-8111-111111111111';
+    const B2 = '22222222-2222-4222-8222-222222222222';
+    const rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false };
+    const key = { answer: { [B1]: ['cell wall', 'wall'], [B2]: ['vacuole'] }, tolerance: null, why: null, rules };
+    const body = { parts: ['A plant cell has a ', { id: B1 }, ' and a large ', { id: B2 }, '.'] };
+    const blanks = (k = key, more) =>
+      quiz().map(q => (q.id === 'm1' ? { id: 'm1', kind: 'blanks', tag_id: T3, points: 2, body, key: k, ...more } : q));
+    const withM = answer => swap(ALL_RIGHT(), 'm1', answer);
+    // Both right as the Spelling reads them, one by its other answer: 10 of 10.
+    const right = run(blanks(), [sent(withM({ [B1]: '  WALL ', [B2]: 'Vacuole' }))], POINTS);
+    expect(right.marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    expect(right).toMatchObject({ score: 10, outOf: null });
+    // One right, one the key does not take: 1 of 2 (Partly Right), 9 of 10, nothing waits.
+    const half = run(blanks(), [sent(withM({ [B1]: 'cell wall', [B2]: 'nucleus' }))], POINTS);
+    expect(half.marked.questions.m1).toEqual({ earned: 1, result: 'partly' });
+    expect(half.total).toMatchObject({ earned: 9, possible: 10, state: 'level' });
+    expect(half).toMatchObject({ score: 9, outOf: null });
+    // A blank left empty earns nothing; accents count: 'vacuolé' is not the key.
+    expect(run(blanks(), [sent(withM({ [B1]: 'cell wall' }))]).marked.questions.m1).toEqual({
+      earned: 1,
+      result: 'partly',
+    });
+    expect(run(blanks(), [sent(withM({ [B2]: 'vacuolé' }))]).marked.questions.m1).toEqual({
+      earned: 0,
+      result: 'wrong',
+    });
+    // Three blanks on 2 points: each earns a third of them, on paper.
+    const three = { parts: [{ id: B1 }, ' and ', { id: B2 }, ' and ', { id: 'b3' }] };
+    const k3 = { ...key, answer: { ...key.answer, b3: ['nucleus'] } };
+    expect(run(blanks(k3, { body: three }), [sent(withM({ [B1]: 'wall' }))]).marked.questions.m1).toEqual({
+      earned: 0.666666666667,
+      result: 'partly',
+    });
+    // Counted As Right: that whole answer, as its Spelling reads it, earns all the points.
+    const counted = blanks({ ...key, accepted: [{ [B1]: 'cell wall', [B2]: 'nucleus' }] });
+    expect(run(counted, [sent(withM({ [B1]: 'Cell Wall', [B2]: 'nucleus ' }))]).marked.questions.m1).toEqual({
+      earned: 2,
+      result: 'right',
+    });
+    expect(run(counted, [sent(withM({ [B1]: 'cell wall' }))]).marked.questions.m1.earned).toBe(1);
+    // Change Points for this student comes first, as on every kind.
+    const changed = sent(withM({ [B1]: 'cell wall', [B2]: 'nucleus' }), [rv('m1', 'changed', 1.5)]);
+    expect(run(blanks(), [changed]).marked.questions.m1).toEqual({ earned: 1.5, result: 'partly' });
+  });
+
+  it('Matching (T3): Each Pair shares the points among the items; All or Nothing gives them only with every item right', () => {
+    // m1 (T3, 2 points) as four items to match, with one Extra Match (x5) that is no item's.
+    const items = ['i1', 'i2', 'i3', 'i4'].map(id => ({ id, text: id }));
+    const choices = ['x1', 'x2', 'x3', 'x4', 'x5'].map(id => ({ id, text: id }));
+    const right = { i1: 'x1', i2: 'x2', i3: 'x3', i4: 'x4' };
+    const key = score => ({ answer: right, tolerance: null, why: null, rules: { score } });
+    const match = (k = key('each')) =>
+      quiz().map(q =>
+        q.id === 'm1'
+          ? { id: 'm1', kind: 'match', tag_id: T3, points: 2, choices, body: { items, reuse: false }, key: k }
+          : q,
+      );
+    const withM = answer => swap(ALL_RIGHT(), 'm1', answer);
+    const mark = (k, answer, reviews) => run(match(k), [sent(withM(answer), reviews)], POINTS);
+    // Every item right: all the points, 10 of 10.
+    expect(mark(key('each'), right).marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    expect(mark(key('each'), right)).toMatchObject({ score: 10, outOf: null });
+    // Each Pair: three of four right, the Extra Match picked for the fourth: 1.5 of 2, 9.5 of 10.
+    const three = { ...right, i4: 'x5' };
+    expect(mark(key('each'), three).marked.questions.m1).toEqual({ earned: 1.5, result: 'partly' });
+    expect(mark(key('each'), three)).toMatchObject({ score: 9.5, outOf: null });
+    // An item left unmatched earns nothing; one item right of four is half a point.
+    expect(mark(key('each'), { i2: 'x2' }).marked.questions.m1).toEqual({ earned: 0.5, result: 'partly' });
+    // All or Nothing: three of four is nothing, all four is everything.
+    expect(mark(key('all'), three).marked.questions.m1).toEqual({ earned: 0, result: 'wrong' });
+    expect(mark(key('all'), right).marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    // Three items on 2 points, Each Pair: each earns a third of them, on paper.
+    const k3 = { ...key('each'), answer: { i1: 'x1', i2: 'x2', i3: 'x3' } };
+    const m3 = quiz().map(q =>
+      q.id === 'm1'
+        ? {
+            id: 'm1',
+            kind: 'match',
+            tag_id: T3,
+            points: 2,
+            choices,
+            body: { items: items.slice(0, 3), reuse: false },
+            key: k3,
+          }
+        : q,
+    );
+    expect(run(m3, [sent(withM({ i1: 'x1' }))]).marked.questions.m1).toEqual({
+      earned: 0.666666666667,
+      result: 'partly',
+    });
+    // Counted As Right, All or Nothing: that whole answer earns all the points; a part of it does not.
+    const counted = { ...key('all'), accepted: [three] };
+    expect(mark(counted, three).marked.questions.m1).toEqual({ earned: 2, result: 'right' });
+    expect(mark(counted, { i1: 'x1', i2: 'x2', i3: 'x3' }).marked.questions.m1.earned).toBe(0);
+    // Change Points for this student comes first, as on every kind.
+    expect(mark(key('all'), three, [rv('m1', 'changed', 1)]).marked.questions.m1).toEqual({
+      earned: 1,
+      result: 'partly',
+    });
+  });
+
+  it('Ordering (T4): Partial Credit shares the points among the right order’s neighbouring pairs; All or Nothing only in order', () => {
+    // m1 (T3, 2 points) as five items, saved in the right order a b c d e: four neighbouring pairs, 0.5 points each.
+    const choices = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, text: id.toUpperCase() }));
+    const right = ['a', 'b', 'c', 'd', 'e'];
+    const key = score => ({ answer: right, tolerance: null, why: null, rules: { score } });
+    const order = (k = key('steps'), items = choices) =>
+      quiz().map(q => (q.id === 'm1' ? { id: 'm1', kind: 'order', tag_id: T3, points: 2, choices: items, key: k } : q));
+    const mark = (k, answer, reviews) =>
+      run(order(k), [sent(swap(ALL_RIGHT(), 'm1', answer), reviews)], POINTS).marked.questions.m1;
+    // The right order: all the points, 10 of 10.
+    expect(mark(key('steps'), right)).toEqual({ earned: 2, result: 'right' });
+    expect(run(order(), [sent(swap(ALL_RIGHT(), 'm1', right))], POINTS)).toMatchObject({ score: 10, outOf: null });
+    // Two neighbours swapped (a c b d e): only d→e is kept, 0.5 of 2.
+    expect(mark(key('steps'), ['a', 'c', 'b', 'd', 'e'])).toEqual({ earned: 0.5, result: 'partly' });
+    // The last moved to the front (e a b c d): a→b, b→c, c→d kept, 1.5 of 2; a pair is a pair wherever it stands.
+    expect(mark(key('steps'), ['e', 'a', 'b', 'c', 'd'])).toEqual({ earned: 1.5, result: 'partly' });
+    // Reversed: no pair is in its order, nothing.
+    expect(mark(key('steps'), ['e', 'd', 'c', 'b', 'a'])).toEqual({ earned: 0, result: 'wrong' });
+    // All or Nothing: only the right order earns anything.
+    expect(mark(key('all'), ['e', 'a', 'b', 'c', 'd'])).toEqual({ earned: 0, result: 'wrong' });
+    expect(mark(key('all'), right)).toEqual({ earned: 2, result: 'right' });
+    // No answer (left as the try showed it) earns nothing.
+    expect(run(order(), [sent(drop(ALL_RIGHT(), 'm1'))], POINTS).marked.questions.m1).toEqual({
+      earned: 0,
+      result: 'wrong',
+    });
+    // Four items on 2 points: three pairs, each two thirds of a point, on paper.
+    const four = order({ ...key('steps'), answer: ['a', 'b', 'c', 'd'] }, choices.slice(0, 4));
+    expect(run(four, [sent(swap(ALL_RIGHT(), 'm1', ['a', 'b', 'd', 'c']))]).marked.questions.m1).toEqual({
+      earned: 0.666666666667,
+      result: 'partly',
+    });
+    // Counted As Right, All or Nothing: that order earns all the points; another does not.
+    const counted = { ...key('all'), accepted: [['a', 'c', 'b', 'd', 'e']] };
+    expect(mark(counted, ['a', 'c', 'b', 'd', 'e'])).toEqual({ earned: 2, result: 'right' });
+    expect(mark(counted, ['e', 'a', 'b', 'c', 'd']).earned).toBe(0);
+    // Change Points for this student comes first, as on every kind.
+    expect(mark(key('all'), ['e', 'a', 'b', 'c', 'd'], [rv('m1', 'changed', 1)])).toEqual({
+      earned: 1,
+      result: 'partly',
+    });
+  });
+
+  it('Number With a Unit (T5): the number within the tolerance, fractions with Fractions, the unit with Unit Required', () => {
+    // n1 (T2, 2 points) as 2.25 cups with Fractions Accepted, Unit Required, Missing Unit To Assess.
+    const rules = { unit_required: true, missing_unit: 'assess' };
+    const key = { answer: 2.25, tolerance: null, why: null, rules };
+    const unit = (k = key, body = { unit: 'cups', fractions: true }) =>
+      quiz().map(q => (q.id === 'n1' ? { id: 'n1', kind: 'number', tag_id: T2, points: 2, body, key: k } : q));
+    const mark = (answer, k, body, given) =>
+      run(unit(k, body), [sent(swap(ALL_RIGHT(), 'n1', answer, given))], POINTS).marked.questions.n1;
+    const RIGHT = { earned: 2, result: 'right' };
+    const WRONG = { earned: 0, result: 'wrong' };
+    // The number as a decimal, a decimal comma, a fraction or a mixed number, with the unit (capitals, spaces and a
+    // closing full stop ignored): all the points, 10 of 10.
+    for (const said of ['2.25 cups', '2,25 cups', '9/4 cups', '2 1/4 cups', '  18/8Cups. '])
+      expect(mark(said)).toEqual(RIGHT);
+    expect(run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '9/4 cups'))], POINTS)).toMatchObject({ score: 10, outOf: null });
+    // A wrong number is wrong whatever its unit.
+    expect(mark('2.5 cups')).toEqual(WRONG);
+    // The right number with no unit, or another unit, waits To Assess, and so does the total, until points are given.
+    expect(mark('2 1/4')).toEqual({ earned: 0, result: 'waiting' });
+    expect(mark('2.25 mL')).toEqual({ earned: 0, result: 'waiting' });
+    expect(run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '2 1/4'))], POINTS).total).toMatchObject({ state: 'waiting' });
+    // Given 1 by hand: 9 of 10.
+    expect(mark('2 1/4', key, undefined, 1)).toEqual({ earned: 1, result: 'partly' });
+    expect(run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '2 1/4', 1))], POINTS)).toMatchObject({ score: 9, outOf: null });
+    // Missing Unit Wrong: no unit or another is wrong at once.
+    const strict = { ...key, rules: { unit_required: true, missing_unit: 'wrong' } };
+    expect(mark('2 1/4', strict)).toEqual(WRONG);
+    expect(mark('2.25 mL', strict)).toEqual(WRONG);
+    // Unit Required off: the unit is not marked.
+    const loose = { ...key, rules: { unit_required: false, missing_unit: 'assess' } };
+    expect(mark('2 1/4', loose)).toEqual(RIGHT);
+    expect(mark('2.25 mL', loose)).toEqual(RIGHT);
+    // Without Fractions a fraction is not a number the question takes: wrong.
+    expect(mark('9/4 cups', key, { unit: 'cups' })).toEqual(WRONG);
+    // Fractions with no unit: words after the number are not one.
+    expect(mark('9/4', { ...key, rules: undefined }, { fractions: true })).toEqual(RIGHT);
+    expect(mark('9/4 cups', { ...key, rules: undefined }, { fractions: true })).toEqual(WRONG);
+    // Within: the tolerance holds on a typed number as on a plain one (2.2 to 2.3).
+    expect(mark('2.3 cups', { ...key, tolerance: 0.05 })).toEqual(RIGHT);
+    expect(mark('2.31 cups', { ...key, tolerance: 0.05 })).toEqual(WRONG);
+    // Counted As Right: that number with that unit (one with none counts only for none).
+    expect(mark('2 1/4', { ...key, accepted: ['2.25'] })).toEqual(RIGHT);
+    expect(mark('2.25 mL', { ...key, accepted: ['2.25'] })).toEqual({ earned: 0, result: 'waiting' });
+    expect(mark('9/4 cup', { ...key, accepted: ['2.25 Cup'] })).toEqual(RIGHT);
+    // Change Points for this student comes first, as on every kind.
+    expect(
+      run(unit(), [sent(swap(ALL_RIGHT(), 'n1', '2 1/4'), [rv('n1', 'changed', 1.5)])]).marked.questions.n1,
+    ).toEqual({ earned: 1.5, result: 'partly' });
+    // A plain Number (no body) is marked as it always was: a number within 0.1 of 12.5; text is not one.
+    expect(run(quiz(), [sent(swap(ALL_RIGHT(), 'n1', 12.59))]).marked.questions.n1).toEqual(RIGHT);
+    expect(run(quiz(), [sent(swap(ALL_RIGHT(), 'n1', '12.5'))]).marked.questions.n1).toEqual(WRONG);
   });
 
   it('Best compares tries by percent: 7 of 8 (one question out) beats 8 of 10', () => {

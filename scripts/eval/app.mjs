@@ -87,6 +87,7 @@ const FILES = [
   'shared/data-courses-terms.js',
   'shared/data-demo.js',
   'shared/data-curriculum-index.js',
+  'shared/quiz-try-rules.js',
   'shared/calc.js',
   'shared/rubric-draft.js',
   'shared/rubric-checks.js',

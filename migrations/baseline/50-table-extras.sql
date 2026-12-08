@@ -265,6 +265,16 @@ create policy fv_handouts_read on storage.objects as permissive for select to au
   using (((bucket_id = 'student-photos'::text) AND fv_private.handout_read_allowed(name)));
 create policy fv_handouts_upload on storage.objects as permissive for insert to authenticated
   with check (((bucket_id = 'student-photos'::text) AND fv_private.handout_upload_allowed(name)));
+create policy fv_quiz_pictures_fence on storage.objects as restrictive for all to authenticated
+  using (((bucket_id IS DISTINCT FROM 'quiz-pictures'::text) OR fv_private.quiz_picture_read_allowed(name)))
+  with check (((bucket_id IS DISTINCT FROM 'quiz-pictures'::text) OR fv_private.quiz_picture_upload_allowed(name)));
+create policy fv_quiz_pictures_read on storage.objects as permissive for select to authenticated
+  using (((bucket_id = 'quiz-pictures'::text) AND fv_private.quiz_picture_read_allowed(name)));
+create policy fv_quiz_pictures_teachers_only on storage.objects as restrictive for all to public
+  using (((bucket_id IS DISTINCT FROM 'quiz-pictures'::text) OR (CURRENT_USER = 'authenticated'::name)))
+  with check (((bucket_id IS DISTINCT FROM 'quiz-pictures'::text) OR (CURRENT_USER = 'authenticated'::name)));
+create policy fv_quiz_pictures_upload on storage.objects as permissive for insert to authenticated
+  with check (((bucket_id = 'quiz-pictures'::text) AND fv_private.quiz_picture_upload_allowed(name)));
 create policy fv_student_audio_fence on storage.objects as restrictive for all to authenticated
   using (((bucket_id IS DISTINCT FROM 'student-audio'::text) OR fv_private.audio_read_allowed(name)))
   with check ((bucket_id IS DISTINCT FROM 'student-audio'::text));

@@ -11,6 +11,7 @@ window.QuizCardGradeDraw = (function () {
   /** @type {Record<string, string>} */
   const ICONS = {
     person: LINE_ICONS.student,
+    lock: LINE_ICONS.lock,
     reopen: LINE_ICONS.undo,
     results: LINE_ICONS.results,
     send: LINE_ICONS.send,
@@ -38,8 +39,8 @@ window.QuizCardGradeDraw = (function () {
     LATE: { word: 'Late', icon: 'late', on: 'is-late' },
   };
 
-  /** @param {number} n @param {string} one @param {string} many */
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  /** @type {(n: number, one: string, many: string) => string} */
+  const plural = G.QuizCardDraw.plural;
   /** @param {number} v */
   const pts = v => String(G.formatPoints(v));
   /** @param {number} earned @param {number} possible */
@@ -78,11 +79,7 @@ window.QuizCardGradeDraw = (function () {
       ICONS[icon] +
       esc(word) +
       '</button>';
-    const undo = v.undo
-      ? '<div class="quiz-undo" role="status"><span>' +
-        esc(G.QuizCardUndo.text(v)) +
-        '</span><button type="button" data-qg="undo">Undo</button></div>'
-      : '';
+    const undo = v.undo ? G.QuizCardKit.undoBar('', G.QuizCardUndo.text(v), 'data-qg="undo"') : '';
     const confirm = v.confirm
       ? _btn(
           'btn btn-primary quiz-grade-confirm',
@@ -97,6 +94,8 @@ window.QuizCardGradeDraw = (function () {
       view('list', 'By Question', v.view === 'question', 'question') +
       (v.kind === 'levels' ? view('tag', 'By Competency', v.view === 'competency', 'competency') : '') +
       '</div><div class="quiz-grade-bar-end">' +
+      G.QuizCardLater.chip(v) +
+      G.QuizCardFix.endButton(v) + // Show Answers to Everyone (Corrections)
       _btn('quiz-grade-btn is-quiet', 'data-qg="results"', 'results', 'Results Screen') +
       undo +
       G.QuizCardUpdate.bar(v) +
@@ -121,6 +120,8 @@ window.QuizCardGradeDraw = (function () {
   function _figure(v, s) {
     if (s.status === 'EXC') return '<span class="quiz-grade-fig">Excused</span>';
     if (s.status === 'NS') return '<span class="quiz-grade-fig">Missing</span>';
+    const later = G.QuizCardLater.word(v, s); // Writes Dec 9 (quiz slice H2)
+    if (later) return '<span class="quiz-grade-fig">' + esc(later) + '</span>';
     if (!s.sug.tries.length)
       return (
         '<span class="quiz-grade-fig">' +
@@ -199,9 +200,11 @@ window.QuizCardGradeDraw = (function () {
       '" tabindex="-1">' +
       esc(s.name) +
       '</h3>' +
+      G.QuizCardFix.since(v, s) +
       total +
       tries +
       (s.row.reopened ? '<span class="quiz-tag">Reopened</span>' : '') +
+      (s.sug.tries.length ? '' : '<span class="quiz-tag">Not Sent</span>') + // the Hold artboard
       '<div class="quiz-grade-tools">' +
       reopen +
       '<button type="button" class="quiz-grade-btn is-quiet is-icon" data-qg="step" data-by="-1" aria-label="Previous Student"' +
@@ -218,7 +221,7 @@ window.QuizCardGradeDraw = (function () {
     );
   }
 
-  /** Missing and Excused for a student who has not sent it, Excused and Late for one who has. @param {any} v */
+  /** Missing, Excused and Writes Later for a student who has not sent it, Excused and Late for one who has. @param {any} v */
   function _status(v) {
     const s = v.s;
     const sent = s.sug.tries.length > 0;
@@ -250,7 +253,7 @@ window.QuizCardGradeDraw = (function () {
           );
         })
         .join('') +
-      '</div>'
+      (sent ? '</div>' : G.QuizCardLater.button(v) + '</div>' + G.QuizCardLater.day(v))
     );
   }
 
@@ -274,7 +277,7 @@ window.QuizCardGradeDraw = (function () {
     else if (c.state !== 'not_sent')
       control =
         '<div class="rsg-levels" role="group" aria-label="' +
-        esc((tag ? tag.name : 'Competency') + ' for ' + s.name) +
+        esc(tag.name + ' for ' + s.name) +
         '">' +
         [1, 2, 3, 4]
           .map(
@@ -298,11 +301,11 @@ window.QuizCardGradeDraw = (function () {
           .join('') +
         '</div>';
     const fig =
-      c.state === 'too_few' ? 'Too Few Questions' : c.state === 'level' || c.held ? outOf(c.earned, c.possible) : '';
+      c.state === 'too_few' ? 'Too Few Questions' : c.state === 'level' || c.held ? G.QuizCardLevel.evidence(c) : '';
     return (
       '<div class="quiz-grade-crit"><span class="quiz-grade-crit-name">' +
       ICONS.tag +
-      esc(tag ? tag.name : 'Competency') +
+      esc(tag.name) +
       '</span>' +
       control +
       '<span class="quiz-grade-of">' +

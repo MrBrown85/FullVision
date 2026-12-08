@@ -40,9 +40,10 @@
    stays for the same reason as the others.
 
    quizCard (Quiz Answers Board, Stage 1: grading in the quiz's own card,
-   docs/plans/quiz-board-build-plan.md) is off until slice G8 turns it on:
-   a quiz counts in To Grade and the Inbox draws its stack only behind it,
-   and Demo Mode shows its sample quizzes with overrides (G2).
+   docs/plans/quiz-board-build-plan.md) is on since slice G8 (Dec 8 2026) and
+   nothing asks for it any more: a quiz counts in To Grade, the Inbox draws
+   its stack, and Demo Mode makes its sample quizzes with overrides and
+   returns two of them. The name stays for the same reason as the others.
 
    quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
    Stage 2) is on since C2. Like the four above, a device can still turn
@@ -51,13 +52,21 @@
 
    quizTypes (More Question Types, docs/plans/quiz-board-build-plan.md
    Stage 4) is off until T8 turns it on: the Quiz Creator offers Short
-   Answer only behind it.
+   Answer and Fill in the Blanks only behind it.
+
+   quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
+   Stage 3) is on since H3, the stage's last slice: a quiz's card offers
+   Writes Later (H2), and the Quiz Creator Corrections (H3), only behind it
+   and behind quizCard (on since G8), so nothing of Stage 3 shows without
+   the card. Demo Mode's returned sample has Corrections on. Like
+   quizCreator2, a device can still turn it OFF ('fv-build-quizBlocks' is
+   '0'): Stage 3's escape hatch.
 
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
    turns it off again. For a flag that is off by default that clears the
-   key; for those five it sets the key to '0', and '0' wins over their
+   key; for those six it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 (function () {
@@ -75,13 +84,21 @@
     writingMarks: true,
     keepFile: true,
     assignCalendar: true,
-    quizCard: false,
+    quizCard: true,
     quizCreator2: true,
     quizTypes: false,
+    quizBlocks: true,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
-  const DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true, quizCreator2: true };
+  const DEVICE_OFF = {
+    recordings: true,
+    workTogether: true,
+    writingMarks: true,
+    keepFile: true,
+    quizCreator2: true,
+    quizBlocks: true,
+  };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
   function fromAddress(key, value) {

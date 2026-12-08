@@ -103,7 +103,7 @@ var StudentQuizView = (function () {
       '</span><span class="sp-quiz-st" aria-live="off">' +
       (done ? 'Answered' : 'Not Answered') +
       '</span></div>' +
-      StudentQuestionKinds.quizBody(q, answers[q.id]) +
+      StudentQuizPicture.under(StudentQuestionKinds.quizBody(q, answers[q.id]), q.picture) +
       '</section>'
     );
   }
@@ -126,11 +126,7 @@ var StudentQuizView = (function () {
           (n.left ? '' : ' hidden') +
           '>Next Unanswered</button></div>') +
       '<div class="sp-quiz-list">' +
-      m.questions
-        .map(function (/** @type {any} */ q, /** @type {number} */ i) {
-          return cardHtml(q, i, n.total, answers);
-        })
-        .join('') +
+      StudentQuizPassage.group(m.questions, (q, i) => cardHtml(q, i, n.total, answers), 'div') +
       '</div>' +
       '<div class="sp-quiz-foot">' +
       '<p class="sp-quiz-saved" id="sp-quiz-saved" aria-live="off">' +
@@ -364,13 +360,14 @@ var StudentQuizView = (function () {
 
   /** @param {any} q */
   function returnedAnswerHtml(q) {
-    var k = q.result ? MARKS[q.result] : null;
+    var k = q.result === 'level' ? StudentQuizLevel.mark(q) : q.result ? MARKS[q.result] : null;
     var said = M.describe(q, q.yours);
     var lines = '';
     var mineWords = q.kind === 'choice' || q.kind === 'true_false' ? 'You chose: ' : 'Your answer: ';
     lines += said
       ? '<p class="sp-quiz-ra-yours">' + esc(mineWords + said) + '</p>'
       : '<p class="sp-quiz-ra-yours">' + esc('You didn’t answer this question.') + '</p>';
+    lines += window.StudentQuizFix ? window.StudentQuizFix.item(q) : ''; // Corrections: Fix It, or the fix sent
     if (q.result !== 'right') {
       var right = q.answer === undefined ? '' : M.describe(q, q.answer);
       if (right) lines += '<p class="sp-quiz-ra-key">' + esc('Right Answer: ' + right) + '</p>';
@@ -382,6 +379,7 @@ var StudentQuizView = (function () {
       if (also.length) lines += '<p class="sp-quiz-ra-key">' + esc('Also accepted: ' + also.join('; ')) + '</p>';
       if (q.why) lines += '<p class="sp-quiz-ra-why">' + esc(q.why) + '</p>';
     }
+    lines += StudentQuizLevel.line(q);
     if (q.note) {
       lines +=
         '<p class="sp-quiz-ra-note"><span class="sp-quiz-ra-by">From Your Teacher</span> ' + esc(q.note) + '</p>';
@@ -401,6 +399,7 @@ var StudentQuizView = (function () {
       '</span> ' +
       esc(q.prompt) +
       '</p>' +
+      StudentQuizPicture.figure(q.picture) +
       lines +
       '</div></li>'
     );
@@ -429,9 +428,13 @@ var StudentQuizView = (function () {
               '</button>'
             : '') +
           (b.questions.length
-            ? '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2" id="sp-quiz-returned">Your Answers</h2><ol class="sp-quiz-answers sp-quiz-ras">' +
-              b.questions.map(returnedAnswerHtml).join('') +
-              '</ol></section>'
+            ? '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2" id="sp-quiz-returned">Your Answers</h2>' +
+              (window.StudentQuizLater ? window.StudentQuizLater.held(b) : '') + // the answers wait (Writes Later)
+              (window.StudentQuizFix ? window.StudentQuizFix.lead(b) : '') + // Corrections: what to fix, or sent
+              '<ol class="sp-quiz-answers sp-quiz-ras">' +
+              StudentQuizPassage.group(b.questions, returnedAnswerHtml, 'li') +
+              '</ol></section>' +
+              (window.StudentQuizFix ? window.StudentQuizFix.foot(b, c) : '')
             : '')) +
       '</div>'
     );
@@ -569,6 +572,9 @@ var StudentQuizView = (function () {
     var raw = /** @type {HTMLInputElement} */ (el).value;
     if (!q) return null;
     if (q.kind === 'text' || q.kind === 'short') return { q: q, value: M.textValue(raw), hint: '' };
+    if (q.kind === 'blanks') return { q: q, value: StudentQuizBlanks.value(q, el), hint: '' };
+    if (q.kind === 'match') return { q: q, value: StudentQuizMatch.value(q, el), hint: '' };
+    if (q.kind === 'number' && q.body) return StudentQuizNumber.typed(q, el);
     if (q.kind === 'number') {
       var r = M.parseNumber(raw);
       return r.ok ? { q: q, value: r.value, hint: '' } : { q: q, value: null, hint: 'Type a number, like 3.5.' };

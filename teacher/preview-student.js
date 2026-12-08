@@ -187,6 +187,7 @@ window.PreviewStudent = (function () {
       if (p.kind !== 'due' && p.kind !== 'missing') return;
       var held = getQuiz(cid, p.id);
       if (held && held.quiz && (held.questions || []).length) p.quiz = true;
+      if (p.quiz && window.StudentQuizLater) window.StudentQuizLater.mark(p, quizLaterItem(cid, p.id, sid)); // Writes Later
     });
   }
 
@@ -210,11 +211,10 @@ window.PreviewStudent = (function () {
           prompt: q.prompt,
           points: q.points,
           multiple: !!q.multiple,
-          choices: Array.isArray(q.choices)
-            ? q.choices.map(function (c) {
-                return { id: c.id, text: c.text };
-              })
-            : null,
+          // A new try's order: a matching's matches and an ordering's items mixed as a try mixes them, the rest as set.
+          choices: quizTryChoices(q, { seed: 'preview' + aid })?.map(c => ({ id: c.id, text: c.text })) ?? null,
+          body: q.body || null,
+          passage: quizPassageOf(held, q),
         };
       }),
       answers: {},
@@ -284,14 +284,8 @@ window.PreviewStudent = (function () {
     if (q.add_total && marked) out.total = { earned: marked.earned, possible: marked.possible };
     if (shows !== 'grade') {
       out.questions = all.map(function (qu, i) {
-        var kept = (order.choices && order.choices[qu.id]) || [];
-        var choices = Array.isArray(qu.choices)
-          ? qu.choices.slice().sort(function (a, b) {
-              var x = kept.indexOf(a.id);
-              var y = kept.indexOf(b.id);
-              return x < 0 && y < 0 ? 0 : x < 0 ? 1 : y < 0 ? -1 : x - y;
-            })
-          : null;
+        // The choices as this try showed them, drawn as _quiz_questions draws them (shared/quiz-try-rules.js).
+        var choices = quizTryChoices(qu, order);
         var m = marked && marked.questions ? marked.questions[qu.id] : null;
         var item = {
           id: qu.id,
@@ -301,8 +295,11 @@ window.PreviewStudent = (function () {
           points: qu.points,
           multiple: !!qu.multiple,
           choices: choices,
+          body: qu.body || null,
+          passage: quizPassageOf(held, qu),
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
+          level: m ? m.level : undefined, // assessed by level (T8), as quiz_result sends it
           note: given.notes[qu.id] || null,
         };
         // A question the marking never saw (added since) was never returned: no answer, no why.
@@ -314,7 +311,8 @@ window.PreviewStudent = (function () {
         return item;
       });
     }
-    return StudentQuizModel.resultFrom(out);
+    const fixed = window.StudentQuizFixDemo ? window.StudentQuizFixDemo.demo(out, q, counted, held.questions) : out; // Corrections
+    return StudentQuizModel.resultFrom(quizLaterHold(cid, aid, sid, fixed)); // the answers wait (Writes Later)
   }
 
   function _quizCtx(view, quiz) {
@@ -359,6 +357,7 @@ window.PreviewStudent = (function () {
       _open.quiz = null;
       return _drawScreen('[data-act="quiz-open"][data-piece="' + String(aid).replace(/["\\]/g, '') + '"]');
     }
+    if (act === 'quiz-passage' && el) return StudentQuizPassage.toggle(el);
     if (act === 'quiz-look' && screen) {
       var row = /** @type {HTMLElement | null} */ (
         screen.querySelector('.sp-quiz-ra[data-pos="' + (Number(el && el.getAttribute('data-pos')) || 1) + '"]')
@@ -375,6 +374,11 @@ window.PreviewStudent = (function () {
       if (hit.value == null) delete quiz.answers[hit.q.id];
       else quiz.answers[hit.q.id] = hit.value;
       StudentQuizView.setChoices(screen, hit.q, hit.value);
+      return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
+    }
+    if (act === 'quiz-move' && screen) {
+      const mv = StudentQuizOrder.press(screen, quiz.m, quiz.answers, el);
+      if (mv && mv.value) quiz.answers[mv.q.id] = mv.value;
       return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
     }
     if (act === 'quiz-next' && screen) {

@@ -23,19 +23,21 @@ window.QuizCardObserve = (function () {
     return (
       '<div class="confirm-card quiz-obs-card"><div class="confirm-title" id="quiz-obs-title">Record an Observation</div>' +
       '<div class="confirm-message">' +
-      esc('For the ' + n + (n === 1 ? ' student' : ' students') + ' who gave this answer.') +
+      esc('For the ' + G.QuizCardGradeDraw.kit.plural(n, 'student', 'students') + ' who gave this answer.') +
       '</div><textarea class="confirm-input quiz-obs-text" rows="3" aria-label="Observation">' +
       esc(text) +
       '</textarea><div class="confirm-actions"><button type="button" class="confirm-cancel" data-obs="cancel">Cancel</button>' +
       '<button type="button" class="confirm-ok primary" data-obs="ok">Record for ' +
-      esc(n + (n === 1 ? ' Student' : ' Students')) +
+      esc(G.QuizCardGradeDraw.kit.plural(n, 'Student', 'Students')) +
       '</button></div></div>'
     );
   }
 
-  /** Open the dialog. @param {string} cid @param {any} a @param {any} q @param {string[]} sids @param {string} text @param {(n: number) => void} done */
-  function open(cid, a, q, sids, text, done) {
-    const back = FocusBack.from(document.activeElement);
+  /** Open the dialog. The focus goes back to `link` as it closes: Safari gives a clicked button no focus to go back
+   * to. @param {string} cid @param {any} a @param {any} q @param {string[]} sids @param {string} text
+   * @param {(n: number) => void} done @param {Element} link */
+  function open(cid, a, q, sids, text, done, link) {
+    const back = FocusBack.from(link);
     const n = sids.length;
     const overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';

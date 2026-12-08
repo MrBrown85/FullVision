@@ -5,10 +5,18 @@
  * stated here; with the flag off Demo Mode is exactly as it was (e2e/demo-sample-to-grade.spec.js).
  */
 import { test, expect } from '@playwright/test';
+import { dropSampleQuizzes } from './demo-quizzes.js';
 
 const SOLO = 'sci8a22';
 const GROUP = 'sci8a23';
 const LIGHT = 'sci8a21';
+
+// The work pieces alone, as stated here: the sample quizzes the quizCard switch counts have their own specs.
+async function recordingsOnly(page) {
+  await dropSampleQuizzes(page);
+  await page.evaluate(() => PageDashboard.render());
+  await page.locator('#dash-inbox').waitFor();
+}
 
 async function open(page, flag, url = '/login.html?demo=1&student=1') {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -25,6 +33,7 @@ test.describe('desktop, flag on', () => {
     await open(page, true);
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
     await page.locator('#dash-inbox').waitFor();
+    await recordingsOnly(page);
     const cell = page.locator('.dash-glance-tograde');
     await expect(cell.locator('.dash-glance-value')).toHaveText('7');
     expect(await page.evaluate(() => DashInbox.model().stacks.map(s => [s.aid, s.tograde]))).toEqual([
@@ -95,6 +104,7 @@ test('desktop, flag off: Demo Mode has none of it', async ({ page }) => {
   await open(page, false);
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('#dash-inbox').waitFor();
+  await recordingsOnly(page);
   await expect(page.locator('.dash-glance-tograde .dash-glance-value')).toHaveText('4');
   const got = await page.evaluate(() => ({
     subs: getCourseSubmissions('sci8').submissions.length,
@@ -113,6 +123,8 @@ test.describe('phone', () => {
     await page.locator('#demo-mode-btn').click();
     await page.waitForURL(/teacher-mobile\//);
     await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });
+    // The phone counts the sample quizzes too since G8 (teacher-mobile/grade-quiz.js): the work pieces alone, as here.
+    await dropSampleQuizzes(page);
     await page.reload();
     await page.waitForFunction(() => getAssessments('sci8').length > 0);
     await page.locator('.m-tab-item[data-tab="grade"]').click();

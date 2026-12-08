@@ -90,9 +90,24 @@ var QuizCreator = (function () {
       x.kind,
       Array.isArray(x.answer) ? x.answer.slice().sort() : x.answer,
       String(x.within).trim(),
-      x.kind === 'short' ? [api.accepted(x).sort(), x.rules] : null,
+      x.kind === 'short'
+        ? [api.accepted(x).sort(), x.rules]
+        : x.kind === 'number'
+          ? QuizCreatorNumber.keyOf(x)
+          : _own(x)
+            ? _own(x).keyOf(x)
+            : null,
     ]);
   }
+  /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering, Text: T2 to T4, T8). The
+   builder asks this too. @param {any} x */
+  const _own = x =>
+    /** @type {any} */ ({
+      blanks: QuizCreatorBlanks,
+      match: QuizCreatorMatch,
+      order: QuizCreatorOrder,
+      text: QuizCreatorLevel,
+    })[x.kind];
   /* What a score is read from: the key and what the question is worth. */
   /** @param {any} x */
   function _scoredBy(x) {
@@ -103,11 +118,14 @@ var QuizCreator = (function () {
   function _asSaved(x) {
     let key = { answer: x.answer, tolerance: /** @type {number | null} */ (null), rules: x.rules };
     if (x.kind === 'short') key.answer = api.accepted(x);
+    if (_own(x)) return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} });
+    const out = { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key };
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
       key.tolerance = String(x.within).trim() ? Number(String(x.within).trim()) : null;
+      QuizCreatorNumber.toSave(x, out);
     }
-    return { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key };
+    return out;
   }
   /* Students whose quiz total moves from was to now, read from the results
      screen's own model of each (teacher/quiz-results.js, calc.js's marking);
@@ -178,6 +196,7 @@ var QuizCreator = (function () {
     let u = U.undo;
     if (!u) return;
     S.qs = u.qs;
+    if (u.ps) S.passages = u.ps;
     S.open = null;
     U.was = null;
     U.undo = null;
@@ -192,6 +211,7 @@ var QuizCreator = (function () {
     let S = _S();
     if (S.open === k) return;
     _commit();
+    QuizCreatorPassage.close(S);
     S.open = k;
     ui().undo = null;
     _draw('.quiz-edit[data-k="' + k + '"] .quiz-prompt');
@@ -200,6 +220,7 @@ var QuizCreator = (function () {
   function _add(kind) {
     let S = _S();
     _commit();
+    QuizCreatorPassage.close(S);
     if (S.qs.length >= api.limits().questions) return _draw();
     let q = api.newQ(kind);
     S.qs.push(q);
@@ -234,10 +255,10 @@ var QuizCreator = (function () {
     let S = _S();
     _commit();
     let i = _ix(k);
-    let j = i + d;
-    if (i < 0 || j < 0 || j >= S.qs.length) return _draw();
     let prev = structuredClone(S.qs);
-    S.qs.splice(j, 0, S.qs.splice(i, 1)[0]);
+    // Under a passage, among its questions; under none, past the next question or passage.
+    let j = QuizCreatorPassage.moveQ(S, i, d, true);
+    if (j < 0) return _draw();
     _keep('Question ' + (i + 1) + ' moved ' + (d < 0 ? 'up' : 'down') + ' to ' + (j + 1) + '.', prev, k);
     _draw('.qz-item[data-k="' + k + '"] .qz-more');
   }
@@ -280,12 +301,14 @@ var QuizCreator = (function () {
     prepare: prepare,
     answeredCount: answeredCount,
     on: _on,
+    own: _own,
   };
 
   /* Wired below: the editor's own controls and the keyboard. */
   function _wire() {
     if (wired === document) return;
     wired = document;
+    QuizCreatorPassage.wire();
     QuizCreatorKeys.wire(document, {
       on: _on,
       state: _S,
