@@ -88,13 +88,18 @@ window.QuizCardUpdate = (function () {
   }
 
   /** Who an Update and Return would return: the drafts waiting, and the returned students whose grade the update
-   * makes a draft. @param {any} m @param {any} sp */
+   * makes a draft: a level or score it moves, or the marks it writes (the quiz is in the grade's copy, so a fix's
+   * half point back on a level that stays is a change to return too; Corrections, H3). @param {any} m @param {any} sp */
   function _returning(m, sp) {
     if (!_holds(m.cid)) return [];
     const out = _drafts(m).slice();
-    sp.update.cells.forEach((/** @type {any} */ c) => {
-      if (out.indexOf(c.sid) < 0) out.push(c.sid);
-    });
+    const returned = (/** @type {string} */ sid) => G.GradeState.stateOf(m.cid, sid, m.aid) === G.GradeState.RETURNED;
+    sp.update.cells
+      .map((/** @type {any} */ c) => c.sid)
+      .concat(sp.update.marks.map((/** @type {any} */ mk) => mk.sid).filter(returned))
+      .forEach((/** @type {string} */ sid) => {
+        if (out.indexOf(sid) < 0) out.push(sid);
+      });
     return out;
   }
 

@@ -450,6 +450,7 @@
       return demoReply(st);
     }
     if (route === 'quiz-result') return demoResult(st);
+    if (route === 'quiz-fix' && w.StudentQuizFix) return w.StudentQuizFix.demoSend(st.returned, demoResult(st), body);
     if (!last) return { ok: false, error: 'not_found' };
     if (last.sentAt) return { ok: false, error: 'sent' };
     if (route === 'quiz-save') {
@@ -457,7 +458,6 @@
       else last.answers[body.question_id] = body.answer;
       return { ok: true, question_id: body.question_id, saved_at: iso };
     }
-    if (route === 'quiz-fix' && w.StudentQuizFix) return w.StudentQuizFix.demoSend(st.returned, demoResult(st), body);
     if (route === 'quiz-send') {
       last.sentAt = iso;
       var left = DEMO_TRIES - st.attempts.length;
