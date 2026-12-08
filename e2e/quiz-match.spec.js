@@ -119,6 +119,28 @@ test.describe('the student’s Matching', () => {
       });
     }
 
+  test('with Matches Can Repeat on, two items keep the same match', async ({ page }) => {
+    await sampleOn(page, false);
+    await openDemo(page, {}, 'demo-card');
+    const kept = await page.evaluate(() => {
+      const q = JSON.parse(JSON.stringify(StudentQuizMatch.SAMPLE.question));
+      q.body.reuse = true;
+      const box = document.createElement('div');
+      box.setAttribute('data-qbox', q.id);
+      // html-safe: the sample's own words, through StudentQuizMatch's esc
+      box.innerHTML = StudentQuizMatch.body(q, {});
+      document.body.appendChild(box);
+      const picks = Array.from(box.querySelectorAll('select'));
+      picks[0].value = 'dq8-m2';
+      StudentQuizMatch.value(q, picks[0]);
+      picks[1].value = 'dq8-m2';
+      const out = StudentQuizMatch.value(q, picks[1]);
+      box.remove();
+      return out;
+    });
+    expect(kept).toEqual({ 'dq8-i1': 'dq8-m2', 'dq8-i2': 'dq8-m2' });
+  });
+
   test('returned: your matches and the right ones, item by item', async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));

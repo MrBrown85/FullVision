@@ -1169,11 +1169,9 @@ describe('Matching in the Quiz Creator, with quizTypes on', () => {
     expect(document.activeElement).toBe(boxes(k, 'pairL')[2]);
     expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.33 Points per Pair');
     click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
-    expect(
-      mount()
-        .querySelector('#qz-per-' + k)
-        .hasAttribute('hidden'),
-    ).toBe(true);
+    expect(mount().querySelector('#qz-per-' + k)).toBeNull();
+    click(edit(k).querySelector('[data-qc="score"][data-v="each"]'));
+    expect(mount().querySelector('#qz-per-' + k).textContent).toBe('0.33 Points per Pair');
   });
 
   it('its pairs, Extra Matches, Matches Can Repeat and Scoring go into the matches, body and key as the contract sets them', async () => {

@@ -798,8 +798,8 @@
   justify-content: center;
   color: var(--text-2);
 }
-.qz-rules .qz-line .qz-chip {
-  margin-left: var(--space-2);
+.qz-score .qz-seg {
+  margin-left: auto;
 }
 
 /* Foot of the open question */

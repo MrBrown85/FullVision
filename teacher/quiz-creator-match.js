@@ -183,10 +183,10 @@ window.QuizCreatorMatch = (function () {
       `${add('addDecoy', 'Add Extra Match', _matches(q).list.length < MATCHES_MAX)}${K.P.err(q, 'decoys')}</div>` +
       `<div class="qz-rules"><div class="qz-line"><span class="qz-line-name" id="qz-re-${k}">Matches Can Repeat</span>` +
       `<button type="button" class="qz-switch" role="switch" aria-checked="${!!q.reuse}" aria-labelledby="qz-re-${k}" ` +
-      `data-qc="reuse" data-k="${k}"><span></span></button></div><div class="qz-line">` +
+      `data-qc="reuse" data-k="${k}"><span></span></button></div></div><div class="qz-line qz-score">` +
       `<span class="qz-line-name" id="qz-sc-${k}">Scoring</span>` +
-      `<span class="qz-chip" id="qz-per-${k}"${per ? '' : ' hidden'}>${per}</span>` +
-      `<div class="qz-seg qz-seg-sm" role="radiogroup" aria-labelledby="qz-sc-${k}">${scoring}</div></div></div>`
+      (per ? `<span class="qz-chip" id="qz-per-${k}">${per}</span>` : '') +
+      `<div class="qz-seg qz-seg-sm" role="radiogroup" aria-labelledby="qz-sc-${k}">${scoring}</div></div>`
     );
   }
 
