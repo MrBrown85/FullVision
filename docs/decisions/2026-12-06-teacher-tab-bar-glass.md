@@ -1,6 +1,6 @@
 # The Teacher Phone's Bars Match the Student Page's (2026-12-06)
 
-Its point 4 (the top bar is glass) is superseded by `2026-12-06-phone-top-bar-solid.md`.
+Its point 4 (the top bar is glass) is superseded by `2026-12-06-phone-top-bar-solid.md`. Its line that the page runs up under the clock from the Home Screen is superseded by `2026-12-07-status-bar-default.md`.
 
 Its last line's fade between tabs is superseded by `2026-12-06-phone-apps-one-family.md` (point 11): a tapped tab now slides.
 

@@ -11,7 +11,10 @@ body.mobile-mode {
   font-size: 17px;
   line-height: 1.41;
   color: var(--text);
-  background: var(--bg);
+  /* The page shows the grey (the picture layer); iOS paints the strips above the clock and below the tab bar
+     from the colour alone, and white matches the top bar (index.html, status bar default; checked in the
+     iOS 26.5 Simulator, Dec 7 2026). */
+  background: linear-gradient(var(--bg), var(--bg)) var(--surface);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
@@ -439,29 +442,13 @@ body.mobile-mode {
 /* Solid (Colin, Dec 6 2026, from the Home Screen app: the frosted top was
    "blurring the text and graphics on the top bar"; it wasn't like that
    before). The bar lies over the top of the screen's content, which scrolls
-   on under it out of sight. Opened from the Home Screen the page runs up
-   under the clock (index.html, black-translucent) and the bar runs up with
-   it. --m-nav-space is the bar's height, which the content leaves clear at
-   its top: 44 px and its half-point edge. */
+   on under it out of sight. From the Home Screen the page starts below the
+   clock (index.html, status bar default), so the safe-area inset is 0 there;
+   an icon added before Dec 7 2026 still runs under the clock, and the bar
+   runs up with it. --m-nav-space is the bar's height, which the content
+   leaves clear at its top: 44 px and its half-point edge. */
 body.mobile-mode {
   --m-nav-space: calc(44.5px + env(safe-area-inset-top, 0px));
-}
-/* Under the clock, from the Home Screen: a solid strip of the bar's colour, fixed to the top edge. iOS 26 lays a
-   soft blur and fade over a web app's top edge unless it finds a fixed, solid element there, whose colour it
-   extends instead. The top bars here sit inside each screen, not fixed, and the page has been in the flow, not
-   fixed, since Dec 6, so iOS blurred the class's name and the bar's buttons (Colin, Dec 6 2026: "header is still
-   'white frosted' at the top. it wasn't like that before. only looks like that in the 'web app'"). A first try,
-   a ::before with pointer-events off, was not found: iOS looks for the element by hit-testing the edge, so this
-   is a real element that takes taps (there are none to take under the clock). In Safari it has no height.
-   Sheets and Full Screen lie over it. */
-#m-top-cover {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: env(safe-area-inset-top, 0px);
-  background: var(--surface);
-  z-index: var(--z-navbar);
 }
 .m-nav-bar {
   position: sticky;

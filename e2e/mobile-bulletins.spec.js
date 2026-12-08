@@ -464,22 +464,6 @@ test('the Seen sheet opens with its names in, never a Loading line; a slow read 
   }
 });
 
-test('the space under the clock is a real fixed element the width of the screen, which iOS finds by touch', async ({
-  page,
-}) => {
-  await openPhone(page);
-  const cover = await page.locator('#m-top-cover').evaluate(el => {
-    const cs = getComputedStyle(el);
-    return {
-      position: cs.position,
-      top: cs.top,
-      full: el.getBoundingClientRect().width === innerWidth,
-      events: cs.pointerEvents,
-    };
-  });
-  expect(cover).toEqual({ position: 'fixed', top: '0px', full: true, events: 'auto' });
-});
-
 test('the students not counted are named under Page Paused and No Card Yet, with no grey lines or counts', async ({
   page,
 }) => {
