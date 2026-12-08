@@ -311,6 +311,8 @@ load('shared/data-demo.js');
 load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
 load('shared/overwrite-count.js');
+// One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
+load('shared/quiz-try-rules.js');
 load('shared/calc.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
@@ -404,8 +406,6 @@ load('shared/questionnaire-templates.js');
 load('shared/questionnaires.js');
 load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
-// One trim rule for typed answers, and an added item's place in a try (migration 2026120702).
-load('shared/quiz-try-rules.js');
 load('shared/data-quiz-kinds.js');
 load('shared/data-quizzes.js');
 load('shared/data-quiz-tries.js');
