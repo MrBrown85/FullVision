@@ -64,7 +64,7 @@ describe('the Quiz Creator’s Text question', () => {
     BuildFlags.on = name => ['quizTypes', 'quizCreator2'].includes(name) || realOn(name);
     globalThis.courseGradeMode = () => grade;
     QuizCreatorLevel.bind({
-      api: { mode: () => mode, state: () => ({ cid: 'none' }) },
+      api: { mode: () => mode, state: () => ({ cid: 'none' }), tags: () => [{ id: 't1', name: 'Explaining' }] },
       I: { chev: '' },
       P: { bad: () => '', err: () => '' },
     });
@@ -74,7 +74,7 @@ describe('the Quiz Creator’s Text question', () => {
     globalThis.courseGradeMode = realMode;
   });
   const fresh = () => {
-    const q = { k: 'n1', kind: 'text', points: '2', tag: null, prompt: 'Explain.' };
+    const q = { k: 'n1', kind: 'text', points: '2', tag: 't1', prompt: 'Explain.' };
     QuizCreatorLevel.fresh(q);
     return q;
   };
@@ -130,6 +130,27 @@ describe('the Quiz Creator’s Text question', () => {
     expect(seg()).toBe(2);
     mode = 'competencies';
     grade = 'proficiency';
+  });
+
+  it('By Level with no competency, or one no longer on the piece, stops the save beside the Competency menu', () => {
+    const q = fresh();
+    const said = () => {
+      const list = [];
+      QuizCreatorLevel.problems(q, list);
+      return list;
+    };
+    const need = [{ field: 'tag', text: 'By Level needs a competency. Choose one, or choose Points.' }];
+    q.tag = null;
+    expect(said()).toEqual([]);
+    QuizCreatorLevel.edit('assess', q, 'level', () => {});
+    expect(said()).toEqual(need);
+    q.tag = 'gone';
+    expect(said()).toEqual(need);
+    q.tag = 't1';
+    expect(said()).toEqual([]);
+    q.tag = null;
+    QuizCreatorLevel.edit('assess', q, 'points', () => {});
+    expect(said()).toEqual([]);
   });
 
   it('a question kept By Level where it is not offered stops the save until Points is chosen', () => {

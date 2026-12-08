@@ -220,7 +220,8 @@ var QuizCreatorEdit = (function () {
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-t-${k}">Competency</span><span class="qz-anchor">` +
       `<button type="button" class="qz-menu-btn qz-tag" data-qc="menu" data-v="tag" data-quiz-f="tag" data-k="${k}" ` +
-      `aria-haspopup="menu" aria-expanded="${_ui().menu === 'tag'}" aria-labelledby="qz-t-${k} qz-tn-${k}">` +
+      `aria-haspopup="menu" aria-expanded="${_ui().menu === 'tag'}" aria-labelledby="qz-t-${k} qz-tn-${k}"` +
+      `${P.bad(q, 'tag')}>` +
       `${I.tag}<span class="qz-mb-text" id="qz-tn-${k}">${esc(tag ? tag.name : 'No Competency')}</span>` +
       `<span class="qz-chev">${I.chev}</span></button>${P.menu('tag', 'Competency', items, ' is-up')}</span></div>`
     );
@@ -251,7 +252,7 @@ var QuizCreatorEdit = (function () {
     return (
       `<div class="qz-edit-foot">${_tagField(q)}${QuizCreatorLevel.assessedBy(q)}${QuizCreatorLevel.on(q) ? '' : _points(q)}` +
       `<button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="${q.k}">${I.check}Done</button>` +
-      `</div>${P.err(q, 'points')}`
+      `</div>${P.err(q, 'tag')}${P.err(q, 'points')}`
     );
   }
 
