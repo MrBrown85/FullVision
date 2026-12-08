@@ -118,6 +118,10 @@ test.describe('Assignments list actions in Demo Mode', () => {
     await reloadList(page);
     expect(await cardIds(folder(page, UNGROUPED))).toEqual([
       'sci8-quiz-data-patterns',
+      // The three sample quizzes Demo Mode makes since the quizCard switch went on (Dec 8 2026).
+      'sci8-quiz-light-review',
+      'sci8-quiz-points-check',
+      'sci8-quiz-journal-check',
       // The two pieces that take a recording, in Demo Mode since recordings went on by default (Dec 1 2026).
       'sci8a22',
       'sci8a23',

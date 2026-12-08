@@ -172,9 +172,9 @@ test.describe('Print Grades', () => {
     await dialog.getByRole('button', { name: 'Previous Page' }).click();
     await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 3');
     await expectCount(dialog, '3 pages · Letter', `${STUDENTS} students · 44 columns`);
-    // The page picture shows the first page's columns and the final grade only on the last (15 and 14 strokes: the
-    // sample's two recording pieces, Dec 1 2026, add two columns to the sheet).
-    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell')).toHaveCount(15);
+    // The page picture shows the first page's columns and the final grade only on the last (16 and 15 strokes: the
+    // sample's two recording pieces, Dec 1 2026, and its three sample quizzes, Dec 8 2026, add columns to the sheet).
+    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell')).toHaveCount(16);
     await expect(dialog.locator('.gpd-thumb .gpd-t-avg')).toHaveCount(1);
     // A menu closes on Escape first, then the dialog.
     await dialog.getByRole('button', { name: /^Term / }).click();
@@ -326,13 +326,13 @@ test.describe('Print Grades', () => {
     }
     await expect(dialog.getByRole('button', { name: /^Scores / })).toBeDisabled();
     // The picture shows a stroke for each title.
-    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell i')).toHaveCount(14);
+    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell i')).toHaveCount(15);
     await expect(dialog.locator('.gpd-thumb .gpd-t-avg')).toHaveCount(0);
     await stageFromDialog(page, dialog);
     const sheet = page.locator('#grades-print-root .gp-page');
     await expect(sheet).toHaveCount(3);
     await expect(sheet.first().locator('.gp-row:not(.gp-blank-row)')).toHaveCount(STUDENTS);
-    await expect(sheet.first().locator('th.gp-ch[data-col]')).toHaveCount(14);
+    await expect(sheet.first().locator('th.gp-ch[data-col]')).toHaveCount(15);
     await expect(sheet.first().locator('.gp-row td.gp-cell')).not.toHaveCount(0);
     expect(
       await sheet.locator('.gp-row td.gp-cell').evaluateAll(cells => cells.filter(c => c.textContent.trim()).length),
