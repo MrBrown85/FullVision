@@ -868,3 +868,60 @@
   min-height: 22px;
   font-size: 12px;
 }
+
+/* Corrections (quiz slice H3, s/quiz-fix.js; the board's PhoneFix): what to fix, Fix It and What Went Wrong under
+   each answer that can be fixed, the count and Send Fixes at the foot, and Fixes sent once they are. */
+.sp-quiz-fix-lead {
+  margin: 4px 0 6px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text, #1d1d1f);
+}
+.sp-quiz-fix {
+  display: grid;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(60, 60, 67, 0.14);
+  min-width: 0;
+}
+.sp-quiz-fix-h {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text, #1d1d1f);
+}
+.sp-quiz-fix .sp-text {
+  min-height: 64px;
+}
+.sp-quiz-fixed {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+.sp-quiz-fix-foot {
+  margin: 0 -14px -16px;
+}
+.sp-quiz-fix-send {
+  gap: 8px;
+}
+.sp-quiz-fix-ic {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.sp-quiz-fix-sent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border-radius: 12px;
+  background: rgba(52, 199, 89, 0.12);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #1d5e2c;
+}
+.sp-quiz-fix-sent:focus {
+  outline: none;
+}

@@ -97,8 +97,15 @@ const SAVE = { route: 'quiz-save', session: PHONE, enrollment_id: ME, assessment
 const SEND = { route: 'quiz-send', session: PHONE, enrollment_id: ME, assessment_id: QZ };
 
 describe('the routes', () => {
-  it('are the five the contract names, and each names one statement, typed as the SQL takes it', () => {
-    expect(Object.keys(QUIZ_ROUTES).sort()).toEqual(['quiz', 'quiz-list', 'quiz-result', 'quiz-save', 'quiz-send']);
+  it('are the six the contract names, and each names one statement, typed as the SQL takes it', () => {
+    expect(Object.keys(QUIZ_ROUTES).sort()).toEqual([
+      'quiz',
+      'quiz-fix',
+      'quiz-list',
+      'quiz-result',
+      'quiz-save',
+      'quiz-send',
+    ]);
     expect(SQL).toEqual({
       quiz: 'select student_submit.quiz($1::text, $2::uuid, $3::uuid, $4::text, $5::text::boolean) as r',
       quizSave:
@@ -106,6 +113,7 @@ describe('the routes', () => {
       quizSend: 'select student_submit.quiz_send($1::text, $2::uuid, $3::uuid, $4::text) as r',
       quizList: 'select student_submit.quiz_list($1::text, $2::uuid, $3::text) as r',
       quizResult: 'select student_submit.quiz_result($1::text, $2::uuid, $3::uuid, $4::text) as r',
+      quizFix: 'select student_submit.quiz_fix($1::text, $2::uuid, $3::uuid, $4::text::jsonb, $5::text) as r',
     });
   });
 
@@ -129,6 +137,11 @@ describe('the routes', () => {
       level: ['level'],
       wait: ['wait'],
       held: ['your_answer'],
+      corrections: ['corrections'],
+      fixState: ['back', 'sent', 'closed'],
+      canFix: ['can_fix', 'fix'],
+      fixed: ['answer', 'why'],
+      fixSent: ['ok', 'sent_at'],
     });
   });
 
@@ -140,6 +153,7 @@ describe('the routes', () => {
       'quiz-send': [...SESSION, 'quiz_closed', 'sent', 'too_many'],
       'quiz-list': SESSION,
       'quiz-result': SESSION,
+      'quiz-fix': [...SESSION, 'not_fixable', 'bad_fixes', 'bad_answer', 'too_many'],
     });
   });
 });
@@ -1236,5 +1250,173 @@ describe('a Text question assessed by level', () => {
     const { level: _l, ...plain } = one('waiting', 3);
     expect(r.questions[1]).toEqual(plain);
     for (const q of r.questions.slice(2)) expect(q).not.toHaveProperty('level');
+  });
+});
+
+/* Corrections (migrations/2026120802_quiz_corrections.sql, H3): the returned view's corrections, can_fix and fix, the
+   key held back while fixes are still to send, and Send Fixes. */
+describe('corrections', () => {
+  const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };
+  const FIX = { route: 'quiz-fix', session: PHONE, enrollment_id: ME, assessment_id: QZ };
+  const Q = (over, i) => ({ ...QUIZ.questions[i], your_answer: [C2], result: 'wrong', note: null, ...over });
+  /* What the database sends before the fixes: no key, two to fix. */
+  const BEFORE = {
+    ok: true,
+    returned: true,
+    shows: 'answers',
+    corrections: { back: 'half', sent: false, closed: false },
+    questions: [
+      Q({ can_fix: true, fix: null }, 0),
+      Q({ your_answer: 3, can_fix: true, fix: null }, 1),
+      Q({ your_answer: 'Plants need light.', result: 'partly', can_fix: false, fix: null }, 2),
+    ],
+  };
+  const AFTER = {
+    ...BEFORE,
+    corrections: { back: 'half', sent: true, closed: false },
+    questions: [
+      Q(
+        { can_fix: false, fix: { answer: [C1], why: 'I misread it.' }, answer: [C1], why: KEY_MARK, accepted: null },
+        0,
+      ),
+      Q({ your_answer: 3, can_fix: false, fix: { answer: 3.5, why: null }, answer: 3.5, why: null, accepted: null }, 1),
+      Q(
+        {
+          your_answer: 'Plants need light.',
+          result: 'partly',
+          can_fix: false,
+          fix: null,
+          answer: null,
+          why: null,
+          accepted: null,
+        },
+        2,
+      ),
+    ],
+  };
+
+  it('before the fixes: corrections and can_fix pass on, in order, and no right answer', async () => {
+    const r = (await setup(() => BEFORE).send(ASK)).body;
+    expect(r).toEqual(BEFORE);
+    expect(Object.keys(r)).toEqual([...SENT.result.slice(0, 3), ...SENT.corrections, 'questions']);
+    expect(Object.keys(r.corrections)).toEqual(SENT.fixState);
+    for (const q of r.questions)
+      expect(Object.keys(q)).toEqual([...SENT.question, ...SENT.right, ...SENT.canFix, ...SENT.note]);
+  });
+
+  it('a right answer the database sends while fixes are still to send is left behind (call 7)', async () => {
+    const leaky = {
+      ...BEFORE,
+      questions: BEFORE.questions.map(q => ({ ...q, answer: [C1], why: KEY_MARK, accepted: [[C1]] })),
+    };
+    const r = (await setup(() => leaky).send(ASK)).body;
+    expect(r).toEqual(BEFORE);
+    expect(JSON.stringify(r)).not.toMatch(/ZQX|"answer":\[|"why"|"accepted"/);
+    // Nothing to fix: the key passes as before.
+    const none = { ...leaky, questions: leaky.questions.map(q => ({ ...q, can_fix: false })) };
+    const n = (await setup(() => none).send(ASK)).body;
+    expect(n.questions[0].answer).toEqual([C1]);
+    expect(n.questions[0].why).toBe(KEY_MARK);
+  });
+
+  it('after the fixes: each fix and the key, never can_fix', async () => {
+    const r = (
+      await setup(() => ({ ...AFTER, questions: AFTER.questions.map(q => ({ ...q, can_fix: true })) })).send(ASK)
+    ).body;
+    expect(r).toEqual(AFTER);
+    for (const q of r.questions)
+      expect(Object.keys(q)).toEqual([
+        ...SENT.question,
+        ...SENT.right,
+        ...SENT.canFix,
+        ...SENT.note,
+        ...SENT.answers,
+        ...SENT.accepted,
+      ]);
+    expect(Object.keys(r.questions[0].fix)).toEqual(SENT.fixed);
+  });
+
+  it('Show Answers to Everyone: closed passes on, nothing to fix, and the key as the database sends it', async () => {
+    const ended = {
+      ...AFTER,
+      corrections: { back: 'half', sent: false, closed: true },
+      questions: AFTER.questions.map(q => ({ ...q, can_fix: false, fix: null })),
+    };
+    const r = (await setup(() => ended).send(ASK)).body;
+    expect(r.corrections).toEqual({ back: 'half', sent: false, closed: true });
+    expect(r.questions[0].answer).toEqual([C1]);
+    expect(r.questions.every(q => q.can_fix === false)).toBe(true);
+  });
+
+  it('values are copied only as their kind; a made-up key at any level stays behind', async () => {
+    const odd = {
+      ...BEFORE,
+      corrections: { back: 'most', sent: 'yes', made_up: 'LEAK' },
+      questions: [{ ...BEFORE.questions[0], can_fix: 'true', fix: { answer: { x: 1 }, why: 3, made_up: 'LEAK' } }],
+    };
+    const r = (await setup(() => odd).send(ASK)).body;
+    expect(r.corrections).toEqual({ back: null, sent: false, closed: false });
+    expect(r.questions[0].can_fix).toBe(false);
+    expect(r.questions[0].fix).toBeNull();
+    expect(JSON.stringify(r)).not.toMatch(/LEAK|made_up/);
+  });
+
+  it('Send Fixes asks quiz_fix with the ids, the fixes as JSON and the hashed address last', async () => {
+    const t = setup(() => ({ ok: true, sent_at: AT, extra: 'LEAK' }));
+    const fixes = [
+      { question_id: Q2.toUpperCase(), answer: [C1.toUpperCase()], why: '  I misread it. ' },
+      { question_id: Q1, answer: 3.5 },
+      { question_id: Q3, answer: 'Plants need light and water.', why: null },
+    ];
+    const r = await t.send({ ...FIX, fixes });
+    expect(r).toEqual({ status: 200, body: { ok: true, sent_at: AT } });
+    expect(t.calls[0][0]).toBe(SQL.quizFix);
+    expect(t.calls[0][1].slice(0, 3)).toEqual([PHONE, ME, QZ]);
+    expect(JSON.parse(t.calls[0][1][3])).toEqual([
+      { question_id: Q2, answer: [C1], why: '  I misread it. ' },
+      { question_id: Q1, answer: 3.5 },
+      { question_id: Q3, answer: 'Plants need light and water.' },
+    ]);
+    expect(t.calls[0][1][4]).toMatch(/^[0-9a-f]{64}$/);
+    expect(t.logs).toEqual([{ route: 'quiz-fix', outcome: 'ok', ms: expect.any(Number) }]);
+    expect(JSON.stringify(t.logs)).not.toMatch(/misread|Plants|[0-9a-f]{8}-0000/i);
+  });
+
+  it('a request of the wrong shape is bad_request and the database is not asked', async () => {
+    const one = { question_id: Q1, answer: 3.5 };
+    for (const body of [
+      { ...FIX },
+      { ...FIX, fixes: [] },
+      { ...FIX, fixes: one },
+      { ...FIX, fixes: Array.from({ length: 101 }, () => one) },
+      { ...FIX, fixes: [{ question_id: 'nope', answer: 1 }] },
+      { ...FIX, fixes: [{ question_id: Q1 }] },
+      { ...FIX, fixes: [{ question_id: Q1, answer: null }] },
+      { ...FIX, fixes: [{ question_id: Q1, answer: { x: 1 } }] },
+      { ...FIX, fixes: [{ question_id: Q1, answer: 1, why: 3 }] },
+      { ...FIX, fixes: [{ question_id: Q1, answer: 1, why: 'a\u0000b' }] },
+      { ...FIX, fixes: [null] },
+      { ...FIX, assessment_id: 'x', fixes: [one] },
+    ]) {
+      const t = setup(() => ({ ok: true, sent_at: AT }));
+      expect((await t.send(body)).body).toEqual({ ok: false, error: 'bad_request' });
+      expect(t.calls).toHaveLength(0);
+    }
+  });
+
+  it('its refusals pass on by their code, bad_answer with its question; any other is not_found', async () => {
+    const body = { ...FIX, fixes: [{ question_id: Q1, answer: 3.5 }] };
+    for (const error of ['not_fixable', 'bad_fixes', 'too_many', 'closed', 'signed_out']) {
+      expect((await setup(() => ({ ok: false, error })).send(body)).body).toEqual({ ok: false, error });
+    }
+    expect((await setup(() => ({ ok: false, error: 'bad_answer', question_id: Q1 })).send(body)).body).toEqual({
+      ok: false,
+      error: 'bad_answer',
+      question_id: Q1,
+    });
+    expect((await setup(() => ({ ok: false, error: 'quiz_closed' })).send(body)).body).toEqual({
+      ok: false,
+      error: 'not_found',
+    });
   });
 });

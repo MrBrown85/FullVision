@@ -43,7 +43,7 @@ function _qtSave(cid, all) {
    flags. */
 /** @param {string} cid @param {string} aid */
 function _qtDemoReply(cid, aid) {
-  var one = _qtLoad(cid)[aid] || {};
+  var one = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
   return {
     students: (getStudents(cid) || []).map(function (/** @type {any} */ st) {
       var mine = one[st.id] || { tries: [] };
@@ -66,7 +66,7 @@ function _qtDemoReply(cid, aid) {
    question, as list_quiz's answered says on the server. */
 /** @param {string} cid @param {string} aid @param {string} qid */
 function quizDemoAnswered(cid, aid, qid) {
-  const one = _qtLoad(cid)[aid] || {};
+  const one = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
   return Object.keys(one).some(function (sid) {
     const mine = one[sid] || {};
     return (mine.tries || []).concat(mine.open ? [mine.open] : []).some(function (/** @type {any} */ t) {

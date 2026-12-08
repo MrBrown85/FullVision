@@ -26,12 +26,13 @@ window.GraderQuiz = (function () {
   let _clear = false;
 
   /**
-   * { waiting: { sid: true }, assessing: { sid: true }, sids: [sid] (class-list order), sent, toAssess, at } for
-   * a quiz piece whose quiz and tries are read, or null (not a quiz, not read yet, a Draft, or the switch off).
+   * { waiting: { sid: true }, assessing: { sid: true }, sids: [sid] (class-list order), sent, toAssess, at, from }
+   * for a quiz piece whose quiz and tries are read, or null (not a quiz, not read yet, a Draft, or the switch off).
    * Counted students only (the ones To Grade counts): sent: how many; assessing: who has a Text answer not
-   * assessed, so no Return gives their grade; toAssess: those answers; at: when the newest waiting try was sent.
+   * assessed, so no Return gives their grade; toAssess: those answers; at: when the newest waiting try was sent;
+   * from: the oldest of the waiting students' last tries, as the Inbox places a stack by its oldest waiting work.
    * @param {string} cid @param {string} aid
-   * @returns {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string } | null}
+   * @returns {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string, from: string } | null}
    */
   function quizWork(cid, aid) {
     if (!cid || !aid || !on() || !window.QuizData || !window.QuizTries) return null;
@@ -53,8 +54,8 @@ window.GraderQuiz = (function () {
     // null until the quiz and its tries are read.
     const m = QR ? QR.model(cid, aid) : null;
     if (!m || m.a.isDraft || isDibelsScored(m.a)) return null;
-    /** @type {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string }} */
-    const out = { waiting: {}, assessing: {}, sids: [], sent: 0, toAssess: 0, at: '' };
+    /** @type {{ waiting: Record<string, boolean>, assessing: Record<string, boolean>, sids: string[], sent: number, toAssess: number, at: string, from: string }} */
+    const out = { waiting: {}, assessing: {}, sids: [], sent: 0, toAssess: 0, at: '', from: '' };
     m.students.forEach(function (/** @type {any} */ s) {
       if (!s.sug.tries.length || s.locked || s.status === 'NS' || s.status === 'EXC') return;
       // Text answers not assessed, on any sent try: the results screen's own toAssess (call 2: every sent answer).
@@ -75,9 +76,12 @@ window.GraderQuiz = (function () {
       if (text > 0) out.assessing[s.sid] = true;
       out.waiting[s.sid] = true;
       out.sids.push(s.sid);
+      let last = '';
       s.sug.tries.forEach(function (/** @type {any} */ t) {
-        if (t.sent_at && String(t.sent_at) > out.at) out.at = String(t.sent_at);
+        if (t.sent_at && String(t.sent_at) > last) last = String(t.sent_at);
       });
+      if (last > out.at) out.at = last;
+      if (last && (!out.from || last < out.from)) out.from = last;
     });
     // Kept on the piece for a page that reads no quiz (QuizPiece.keepAssessing).
     if (/** @type {any} */ (window).QuizPiece) QuizPiece.keepAssessing(cid, aid, out.assessing);

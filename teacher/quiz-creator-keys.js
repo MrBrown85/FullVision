@@ -136,7 +136,12 @@ var QuizCreatorKeys = (function () {
     }
     if (qc === 'sees') {
       S.settings.shows = QuizCreatorSide.sees(S.settings.shows, v);
+      QuizCreatorSide.correct(S.settings, qc, v);
       return C.draw('[data-qc="sees"][data-v="' + v + '"]');
+    }
+    if (qc === 'fixes' || qc === 'back') {
+      QuizCreatorSide.correct(S.settings, qc, v);
+      return C.draw(qc === 'back' ? '[data-qc="back"][data-v="' + v + '"]' : '[data-qc="fixes"]');
     }
     if (qc === 'preview') {
       C.commit();

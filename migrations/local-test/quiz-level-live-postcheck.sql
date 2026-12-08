@@ -3,7 +3,7 @@
 with want(sig, after_md5) as (values
     -- FINGERPRINTS-BEGIN postcheck
     ('public.confirm_quiz(uuid,jsonb,uuid)', '332a220a1e9b58ea2968b6ca7879438a'),
-    ('student_submit.quiz_result(text,uuid,uuid,text)', 'de08171506b08e15efb7b72a81a002fe'),
+    ('student_submit.quiz_result(text,uuid,uuid,text)', '0032aafee443fb255a08226dbe256fbe'),
     ('public.level_quiz_answer(uuid,uuid,integer,uuid)', '2eb83e0132ab87da65451793aad0bae5'),
     ('public._grade_copy(uuid,uuid)', 'bdb136d271ad936d633d7029fae91642'),
     ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17'),

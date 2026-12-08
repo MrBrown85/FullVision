@@ -710,10 +710,15 @@ describe('quiz-result after the overrides: the route copies exactly the keys the
       ['questions'],
       Q.held,
       ['ok', 'returned', 'shows'],
+      // Corrections (2026120802): the quiz's corrections, then on each question can_fix and the fix once sent.
+      Q.corrections,
+      Q.fixState,
       ['total'],
       Q.total,
       ['questions'],
       Q.right,
+      Q.canFix,
+      Q.fixed,
       Q.note,
       // 2026120803: a Text answer given a level carries it.
       Q.level,
@@ -740,7 +745,7 @@ describe('quiz-result after the overrides: the route copies exactly the keys the
     );
     // The note is shown with which were right; accepted answers only with the answers, like the key's own.
     expect(text).toMatch(
-      /when _z\.shows = 'answers' then jsonb_build_object\('answer', k\.answer, 'why', k\.why\)\s*\|\| jsonb_build_object\('accepted', k\.accepted\)/,
+      /when _z\.shows = 'answers' and not _hide then jsonb_build_object\('answer', k\.answer, 'why', k\.why\)\s*\|\| jsonb_build_object\('accepted', k\.accepted\)/,
     );
   });
 
@@ -780,6 +785,64 @@ describe('quiz-result after the overrides: the route copies exactly the keys the
     const r = await route('quiz-result', body, 'h');
     expect(r.body).toEqual(VIEW);
     expect(JSON.stringify(r.body)).not.toMatch(/LEAK|made_up|tag_id|only_me|reason|00000009/);
+  });
+});
+
+/* Corrections (migrations/2026120802_quiz_corrections.sql, H3): Send Fixes builds refusals and one answer, and the
+   key stays back until the fixes are sent. */
+describe('quiz-fix: the route copies exactly the keys the SQL builds', () => {
+  const file = read('migrations/baseline/30-functions.sql');
+  const body = name => {
+    const at = file.indexOf('CREATE OR REPLACE FUNCTION ' + name + '(');
+    expect(at, name).toBeGreaterThan(-1);
+    const open = file.indexOf('$function$', at);
+    return file.slice(open, file.indexOf('$function$', open + 1)).replace(/--.*$/gm, '');
+  };
+  const objects = text => {
+    const found = [];
+    let i = -1;
+    while ((i = text.indexOf('jsonb_build_object(', i + 1)) >= 0) {
+      found.push(
+        args(text, i + 'jsonb_build_object('.length)
+          .filter((_, n) => n % 2 === 0)
+          .map(k => /^'([a-z0-9_]+)'$/.exec(k)[1]),
+      );
+    }
+    return found;
+  };
+  const REFUSAL = ['ok', 'error'];
+
+  it('quiz_fix builds refusals, bad_answer with its question, its rows and ok with sent_at, and no others', () => {
+    expect(objects(body('student_submit.quiz_fix'))).toEqual([
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      Q.fixSent,
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      [...REFUSAL, 'question_id'],
+      REFUSAL,
+      ['question_id', 'answer', 'why'],
+      Q.fixSent,
+    ]);
+  });
+
+  it('quiz_result holds the key back while an answer can still be fixed', () => {
+    const text = body('student_submit.quiz_result');
+    expect(text).toMatch(/_hide := _fixed is null and cardinality\(_fixable\) > 0;/);
+    expect(text).toMatch(
+      /where _z\.fixes_closed_at is null\s+and q\.e->>'kind' in \('choice', 'true_false', 'number', 'short'\)/,
+    );
+    // The rule calc.js's _quizFixed keeps: not an answer the teacher decided for this student.
+    expect(text).toMatch(/v\.reason in \('changed', 'right', 'out'\)/);
+    expect(text).toMatch(/v\.reason = 'answer' and v\.points >= coalesce\(\(q\.e->>'points'\)::numeric, 0\)/);
+    expect(text).toMatch(/and coalesce\(\(q\.e->>'points'\)::numeric, 0\) > 0/);
+    expect(text).toMatch(/n\.given_points is not null/);
+    expect(text).toMatch(/x\.for_everyone is not null/);
+    expect(text).toMatch(/and x\.v->>'result' = 'wrong'\)/);
   });
 });
 

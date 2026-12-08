@@ -123,6 +123,8 @@ test.describe('phone', () => {
     await page.locator('#demo-mode-btn').click();
     await page.waitForURL(/teacher-mobile\//);
     await page.waitForFunction(() => getCourseSubmissions('sci8').submissions.length === 23, null, { timeout: 15000 });
+    // The phone counts the sample quizzes too since G8 (teacher-mobile/grade-quiz.js): the work pieces alone, as here.
+    await dropSampleQuizzes(page);
     await page.reload();
     await page.waitForFunction(() => getAssessments('sci8').length > 0);
     await page.locator('.m-tab-item[data-tab="grade"]').click();

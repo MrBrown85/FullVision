@@ -145,7 +145,7 @@ window.MGradePhotos = (function () {
 
   // The work waiting across the class: the Grade tab's badge and its To Grade count.
   function classToGrade(cid) {
-    if (!on(cid)) return 0;
+    if (!MGradeQuiz.lists(cid)) return 0; // Send Work on, or a quiz waiting (grade-quiz.js)
     return GraderWork.classWorkCounts(cid, _roster(cid)).tograde;
   }
 
@@ -436,7 +436,8 @@ window.MGradePhotos = (function () {
     if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // and the home-screen icon's, over every class
     var tab = document.querySelector('.m-tab-item[data-tab="grade"]');
     if (!tab) return;
-    var n = on(cid) ? classToGrade(cid) : 0;
+    MGradeQuiz.load(cid); // signed in, the class's quizzes are read for the count (grade-quiz.js)
+    var n = classToGrade(cid);
     var badge = tab.querySelector('.m-tab-badge');
     if (!n) {
       if (badge) badge.remove();

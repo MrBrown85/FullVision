@@ -8,6 +8,14 @@ import { test, expect } from '@playwright/test';
 
 test.use({ viewport: { width: 402, height: 874 }, isMobile: true, hasTouch: true });
 
+/** The app drawn and the boot screen gone. The tab bar is in the page's markup and shows while the boot screen still
+ * covers it, so it says nothing of the boot; under load (five workers, or CI) the edge was read with the boot screen
+ * still on top, on main as well, whatever the quizCard switch. */
+async function booted(page) {
+  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
+}
+
 /** What WebKit would take as the top edge: the first fixed or sticky box up from the top centre, 4 px down. */
 function topEdge(page) {
   return page.evaluate(() => {
@@ -35,7 +43,7 @@ test('every tab has a fixed, full-width, solid strip at the top for iOS to take 
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\//);
-  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await booted(page);
   await expect(page.locator('.m-nav-bar:visible').first()).toBeVisible();
   const surface = await page
     .locator('.m-nav-bar:visible')
@@ -58,7 +66,7 @@ test('the strip hides none of the top bar: its words and buttons start below it'
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\//);
-  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await booted(page);
   await expect(page.locator('.m-nav-bar:visible').first()).toBeVisible();
   const { strip, first } = await page.evaluate(() => {
     const strip = document.getElementById('m-top-edge').getBoundingClientRect().bottom;
@@ -92,7 +100,7 @@ test('a sheet lies over the strip, so iOS takes the dimmed colour while it is op
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\//);
-  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await booted(page);
   await page.evaluate(() => MComponents.presentSheet('<p>Sheet</p>'));
   await expect(page.locator('#m-sheet-backdrop')).toBeVisible();
   expect((await topEdge(page)).id).toBe('m-sheet-backdrop');

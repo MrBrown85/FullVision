@@ -88,7 +88,7 @@ window.QuizCardCompetency = (function () {
       '<div class="quiz-panel quiz-panel-flush quiz-grade-table"><table class="quiz-rt"><caption class="sr-only">Levels by competency</caption><thead><tr><th scope="col">Student</th>' +
       m.tags.map((/** @type {any} */ t) => '<th scope="col">' + esc(t.name) + '</th>').join('') +
       '<th scope="col">Total</th></tr></thead><tbody>' +
-      m.students.map((/** @type {any} */ s) => _row(m, s)).join('') +
+      v.list.map((/** @type {any} */ s) => _row(m, s)).join('') +
       '</tbody></table></div>'
     );
   }
