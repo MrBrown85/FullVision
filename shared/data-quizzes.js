@@ -39,7 +39,7 @@ var _QUIZ_QUIET = { suppressSessionExpiredModal: true };
 var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 /** @typedef {{ answer: any, tolerance: number | null, why: string | null, accepted?: any[], rules?: Record<string, any> | null }} QuizKey */
-/** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey }} QuizQuestion */
+/** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey, body?: Record<string, any> | null }} QuizQuestion */
 /** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[] }} QuizReply */
 
 /** @type {Record<string, { state: string, loading: Promise<boolean> | null }>} */
@@ -222,7 +222,7 @@ function quizPayloadProblem(p, tagIds) {
     var q = p.questions[i];
     var at = 'Question ' + (i + 1) + ': ';
     if (!_plainObject(q)) return bad(at + 'an object');
-    var allowed = ['id', 'kind', 'prompt', 'choices', 'multiple', 'points', 'tag_id', 'key'];
+    var allowed = ['id', 'kind', 'prompt', 'choices', 'multiple', 'points', 'tag_id', 'key', 'body'];
     var more = Object.keys(q).filter(function (x) {
       return allowed.indexOf(x) < 0;
     });
@@ -231,7 +231,7 @@ function quizPayloadProblem(p, tagIds) {
       if (typeof q.id !== 'string' || seen[q.id]) return bad(at + 'id');
       seen[q.id] = true;
     }
-    if (['choice', 'true_false', 'number', 'text', 'short'].indexOf(q.kind) < 0) return bad(at + 'kind');
+    if (['choice', 'true_false', 'number', 'text', 'short', 'blanks'].indexOf(q.kind) < 0) return bad(at + 'kind');
     var prompt = _quizText(q.prompt);
     if (typeof q.prompt !== 'string' || !prompt || prompt.length > QUIZ_PROMPT_MAX) return bad(at + 'prompt');
     if (q.multiple != null && !_quizBool(q.multiple)) return bad(at + 'multiple');
@@ -380,6 +380,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
           multiple: q.multiple === true,
           points: q.points,
           tag_id: q.tag_id,
+          body: q.body ? JSON.parse(JSON.stringify(q.body)) : null,
         };
       }),
     };
@@ -959,6 +960,7 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
             tag_id: tag,
             key: _quizKeyOf(q),
           };
+          if (q.kind === 'blanks') out.body = JSON.parse(JSON.stringify(q.body));
           if (q.kind === 'choice') {
             out.choices = (q.choices || []).map(function (/** @type {any} */ c) {
               return { id: c.id, text: c.text };
@@ -1013,6 +1015,7 @@ if (typeof window !== 'undefined') {
       number: QUIZ_NUMBER_MAX,
       short: QUIZ_SHORT_MAX,
       shortAnswers: QUIZ_SHORT_ANSWERS_MAX,
+      blanks: QUIZ_BLANKS_MAX,
     },
   };
 }

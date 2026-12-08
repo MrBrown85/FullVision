@@ -110,7 +110,7 @@
 
   /* ── Demo Mode's sample quiz ───────────────────────────────
      The student's reply shape, with no key: the page never knows an answer. */
-  const SHORT_SAMPLE = BuildFlags.on('quizTypes');
+  const TYPES = BuildFlags.on('quizTypes');
   function choice(/** @type {string} */ id, /** @type {string[]} */ texts) {
     return texts.map(function (t, i) {
       return { id: id + '-' + String.fromCharCode(97 + i), text: t };
@@ -159,13 +159,13 @@
     },
     {
       id: 'dq6',
-      kind: SHORT_SAMPLE ? 'short' : 'choice',
+      kind: TYPES ? 'short' : 'choice',
       prompt: 'Which unit is plant height measured in?',
       points: 1,
       multiple: false,
-      choices: SHORT_SAMPLE ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
+      choices: TYPES ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
-  ];
+  ].concat(TYPES ? [StudentQuizBlanks.SAMPLE.question] : []);
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
      try, and demoResult, which sends what the quiz's `shows` allows), as the real key is read only by `quiz-result`. */
@@ -179,7 +179,8 @@
     },
     dq4: { answer: 10, tolerance: 0, why: 'Add 2.5, 3.5 and 4.' },
     dq5: { answer: null, tolerance: null, why: null },
-    dq6: { answer: SHORT_SAMPLE ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
+    dq6: { answer: TYPES ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
+    dq7: StudentQuizBlanks.SAMPLE.key,
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -335,10 +336,11 @@
       dq3: true,
       dq4: 10,
       dq5: 'The plants with more light grew taller each week.',
-      dq6: SHORT_SAMPLE ? 'Centimetres' : ['dq6-a'],
+      dq6: TYPES ? 'Centimetres' : ['dq6-a'],
+      dq7: StudentQuizBlanks.SAMPLE.answer,
     },
-    earned: 6,
-    possible: 10,
+    earned: TYPES ? 7 : 6,
+    possible: TYPES ? 12 : 10,
     level: 2,
     questions: {
       dq1: { earned: 1, result: 'right' },
@@ -347,6 +349,7 @@
       dq4: { earned: 2, result: 'right' },
       dq5: { earned: 2, result: 'partly' },
       dq6: { earned: 1, result: 'right' },
+      dq7: { earned: 1, result: 'partly' },
     },
   };
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
@@ -407,6 +410,7 @@
         points: q.points,
         multiple: q.multiple,
         choices: q.choices,
+        body: q.body,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
         note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
@@ -1020,7 +1024,7 @@
   function onInput(el) {
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
-    if (['text', 'number', 'short'].indexOf(el.getAttribute('data-kind')) < 0) return;
+    if (['text', 'number', 'short', 'blanks'].indexOf(el.getAttribute('data-kind')) < 0) return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {

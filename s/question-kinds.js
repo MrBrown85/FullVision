@@ -576,7 +576,7 @@ var StudentQuestionKinds = (function () {
     if (q.kind === 'number') return numberBody(q, v);
     if (q.kind === 'text') return textBody(q, v, q.prompt || '');
     if (q.kind === 'short') return shortBody(q, v);
-    return '';
+    return q.kind === 'blanks' ? StudentQuizBlanks.body(q, v) : '';
   }
 
   /* One question's card. ctx: { prompt: the prompt as shown, other: a

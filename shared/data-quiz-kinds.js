@@ -1,42 +1,93 @@
 // @ts-check
 /* A quiz question's answer key for shared/data-quizzes.js: checked for its kind as save_quiz checks it (True or
-   False, Text, and the kinds 2026120506 added, docs/decisions/2026-12-05-quiz-type-storage.md; Short Answer first,
-   Quiz Answers Board, Stage 4, T1), and as it is saved. */
+   False, Text, and the kinds 2026120506 added, docs/decisions/2026-12-05-quiz-type-storage.md; Short Answer, then
+   Fill in the Blanks, Quiz Answers Board, Stage 4, T1 and T2), with the body a kind shows the student, and as it is
+   saved. */
 
 const QUIZ_SHORT_MAX = 200;
 const QUIZ_SHORT_ANSWERS_MAX = 20;
+const QUIZ_BLANKS_MAX = 20;
+const QUIZ_BLANK_PART_MAX = 1000;
+const QUIZ_BANK_MAX = 40;
 
-/** What is wrong with a question's key for its kind: 'answer', 'rules', or nothing. @param {any} q */
-function quizKeyProblem(q) {
-  const key = q.key;
-  if (q.kind === 'true_false' && !_quizBool(key.answer)) return 'answer';
-  if (q.kind === 'text' && key.answer != null) return 'answer';
-  if (q.kind !== 'short') return key.rules == null ? null : 'rules';
-  const said = key.answer;
-  if (
+/** Accepted answers as save_quiz takes them: 1 to 20, each 1 to 200 characters with no space at either end.
+   @param {unknown} said @param {boolean} once each once (a Short Answer's) */
+function _quizWordsBad(said, once) {
+  return (
     !Array.isArray(said) ||
     !said.length ||
     said.length > QUIZ_SHORT_ANSWERS_MAX ||
-    said.some(function (/** @type {unknown} */ a, /** @type {number} */ j) {
-      return (
-        typeof a !== 'string' || !a || a !== _quizText(a) || [...a].length > QUIZ_SHORT_MAX || said.indexOf(a) !== j
-      );
-    })
-  ) {
-    return 'answer';
-  }
-  const rules = key.rules;
-  if (
+    said.some(
+      (a, j) =>
+        typeof a !== 'string' ||
+        !a ||
+        a !== _quizText(a) ||
+        [...a].length > QUIZ_SHORT_MAX ||
+        (once && said.indexOf(a) !== j),
+    )
+  );
+}
+
+/** The Spelling switches, and Other Answers on a Short Answer. @param {any} rules @param {boolean} others */
+function _quizSpellingBad(rules, others) {
+  const names = 'ignore_accents,ignore_caps,ignore_spaces' + (others ? ',others' : '');
+  return (
     !_plainObject(rules) ||
-    Object.keys(rules).sort().join() !== 'ignore_accents,ignore_caps,ignore_spaces,others' ||
+    Object.keys(rules).sort().join() !== names ||
     !_quizBool(rules.ignore_caps) ||
     !_quizBool(rules.ignore_spaces) ||
     !_quizBool(rules.ignore_accents) ||
-    (rules.others !== 'wrong' && rules.others !== 'assess')
-  ) {
-    return 'rules';
+    (others && rules.others !== 'wrong' && rules.others !== 'assess')
+  );
+}
+
+/** A Fill in the Blanks body, { parts, bank }: the sentence as text pieces and { id } blanks (1 to 20, each a
+   version-4 UUID used once), and the Word Bank, if any. Its blanks' ids, or null when it is not one.
+   @param {any} b @returns {string[] | null} */
+function quizBlanksOf(b) {
+  if (!_plainObject(b) || Object.keys(b).some(x => x !== 'parts' && x !== 'bank') || !Array.isArray(b.parts))
+    return null;
+  if (b.parts.length > 200 || new TextEncoder().encode(JSON.stringify(b)).length > 20000) return null;
+  /** @type {string[]} */
+  const ids = [];
+  for (const p of b.parts) {
+    const blank = _plainObject(p) && Object.keys(p).join() === 'id' && _QUIZ_V4.test(p.id) && ids.indexOf(p.id) < 0;
+    if (blank) ids.push(p.id);
+    else if (typeof p !== 'string' || !p || [...p].length > QUIZ_BLANK_PART_MAX) return null;
   }
-  return null;
+  const bank = b.bank;
+  const bankOk =
+    bank === undefined ||
+    (Array.isArray(bank) &&
+      bank.length > 0 &&
+      bank.length <= QUIZ_BANK_MAX &&
+      bank.every(w => typeof w === 'string' && !!w && [...w].length <= QUIZ_SHORT_MAX));
+  return ids.length && ids.length <= QUIZ_BLANKS_MAX && bankOk ? ids : null;
+}
+
+/** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
+   @param {any} q */
+function quizKeyProblem(q) {
+  const key = q.key;
+  if (q.kind !== 'blanks' && q.body != null) return 'body';
+  if (q.kind === 'true_false' && !_quizBool(key.answer)) return 'answer';
+  if (q.kind === 'text' && key.answer != null) return 'answer';
+  if (q.kind === 'short') {
+    if (_quizWordsBad(key.answer, true)) return 'answer';
+    return _quizSpellingBad(key.rules, true) ? 'rules' : null;
+  }
+  if (q.kind !== 'blanks') return key.rules == null ? null : 'rules';
+  const ids = quizBlanksOf(q.body);
+  if (!ids) return 'body';
+  const said = key.answer;
+  if (
+    !_plainObject(said) ||
+    _quizSorted(Object.keys(said)).join() !== _quizSorted(ids).join() ||
+    ids.some(id => _quizWordsBad(said[id], false))
+  ) {
+    return 'answer';
+  }
+  return _quizSpellingBad(key.rules, false) ? 'rules' : null;
 }
 
 /** A question's key as it is saved: rules only on a kind that has them, as save_quiz before 2026120506 refuses

@@ -569,6 +569,7 @@ var StudentQuizView = (function () {
     var raw = /** @type {HTMLInputElement} */ (el).value;
     if (!q) return null;
     if (q.kind === 'text' || q.kind === 'short') return { q: q, value: M.textValue(raw), hint: '' };
+    if (q.kind === 'blanks') return { q: q, value: StudentQuizBlanks.value(q, el), hint: '' };
     if (q.kind === 'number') {
       var r = M.parseNumber(raw);
       return r.ok ? { q: q, value: r.value, hint: '' } : { q: q, value: null, hint: 'Type a number, like 3.5.' };

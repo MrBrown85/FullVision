@@ -2,9 +2,10 @@
 /* A quiz's answers to one question, folded into rows (Quiz Answers Board, slice G4; Overrides, Math10 and French9 of
    the board). The same answer is one row: a Choice by its set of choices, True or False, a Number by its value, a
    Text answer by its words with capitals and extra spaces ignored and accents never (French: Éte and été are one
-   answer, ete is another), a Short Answer by its words as its key's Spelling reads them. Right answers fold into one
-   row, a wrong answer only one student gave folds into Other Answers, and on a Text question the answers given once
-   stand apart as Answers Given Once. It reads the model QuizResults.model builds and draws and writes nothing. */
+   answer, ete is another), a Short Answer by its words as its key's Spelling reads them, Fill in the Blanks by each
+   blank's words that way. Right answers fold into one row, a wrong answer only one student gave folds into Other
+   Answers, and on a Text question the answers given once stand apart as Answers Given Once. It reads the model
+   QuizResults.model builds and draws and writes nothing. */
 window.QuizCardGroups = (function () {
   'use strict';
 
@@ -18,6 +19,8 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'true_false') return 't:' + x;
     if (q.kind === 'number') return 'n:' + Number(x);
     if (q.kind === 'short') return 's:' + quizSpelled(x, (q.key || {}).rules || {});
+    if (q.kind === 'blanks')
+      return 'b:' + JSON.stringify(quizBlankIds(q.body).map(id => quizSpelled(x[id] || '', (q.key || {}).rules || {})));
     return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
@@ -29,7 +32,7 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'true_false') return x === true || x === false ? x : null;
     if (q.kind === 'number') return typeof x === 'number' ? x : null;
     if (q.kind === 'short') return typeof x === 'string' && x.trim() ? x : null;
-    return null;
+    return q.kind === 'blanks' ? quizBlanksForm(q.body, x) : null;
   }
 
   /** @param {any} q @param {any} a */

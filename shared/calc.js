@@ -788,6 +788,22 @@ function quizSpelled(s, rules) {
   return x;
 }
 
+/** Fill in the Blanks (2026120506): of its blanks, how many the answer fills with one of that blank's answers, as the
+   key's Spelling reads them, out of how many it has. An answer the teacher counted as right (the key's accepted
+   answers, each a whole answer) fills every blank when each blank reads as that one's, an empty blank as empty.
+   @param {any} q @param {any} ans @param {any} k @returns {{ right: number, of: number }} */
+function quizBlanksRight(q, ans, k) {
+  const parts = /** @type {any[]} */ ((q.body && q.body.parts) || []);
+  const ids = parts.filter(p => p && p.id).map(p => String(p.id));
+  const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
+  const sp = (/** @type {unknown} */ w) => (typeof w === 'string' ? quizSpelled(w, k.rules || {}) : '');
+  const want = (/** @type {string} */ id) => /** @type {unknown[]} */ ([]).concat((k.answer || {})[id] || []);
+  const fits = (/** @type {string} */ id) => !!sp(said[id]) && want(id).some(w => sp(w) === sp(said[id]));
+  const all = (/** @type {any} */ x) => ids.every(id => sp(said[id]) === sp((x || {})[id]));
+  if ((Array.isArray(k.accepted) ? k.accepted : []).some(all)) return { right: ids.length, of: ids.length };
+  return { right: ids.filter(fits).length, of: ids.length };
+}
+
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
    Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
    answer exactly (a Short Answer's by its Spelling).
@@ -814,8 +830,9 @@ function _quizRightAnswer(q, ans, k) {
    (full points); Give Everyone Full Points; on a Text question the points given by hand (mark_quiz_answer), then
    Points for This Answer (the answer's group); on any other kind Points for This Answer, then the key and its
    accepted answers. No answer earns 0, and a Text answer with no points waits. A Short Answer is a Text one once
-   given points by hand; one the key does not take waits too, unless its Other Answers are Wrong. Points never go
-   above what the question is worth now.
+   given points by hand; one the key does not take waits too, unless its Other Answers are Wrong. Fill in the Blanks
+   earns its points shared equally among its blanks, for each one right (quizBlanksRight); a blank the key does not
+   take, or left empty, earns nothing. Points never go above what the question is worth now.
    @param {any} q @param {any} a the answer, or none @param {any} v the teacher's review of it, or none @param {any} k */
 function _quizMarkAnswer(q, a, v, k) {
   const worth = _quizWorth(q);
@@ -832,6 +849,10 @@ function _quizMarkAnswer(q, a, v, k) {
   if (why === 'answer' && v.points != null) return given(v.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
+  if (q.kind === 'blanks') {
+    const b = quizBlanksRight(q, a.answer, k);
+    return given(!b.of ? 0 : b.right === b.of ? worth : _onPaper((worth * b.right) / b.of));
+  }
   if (_quizRightAnswer(q, a.answer, k)) return r(worth, 'right');
   return q.kind === 'short' && (k.rules || {}).others !== 'wrong' ? r(0, 'waiting') : r(0, 'wrong');
 }
@@ -4838,6 +4859,7 @@ window.Calc = {
   quizSuggestions,
   quizShortResult,
   quizSpelled,
+  quizBlanksRight,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,

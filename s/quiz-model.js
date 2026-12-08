@@ -23,7 +23,7 @@
 var StudentQuizModel = (function () {
   'use strict';
 
-  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1 };
+  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1 };
   var NUMBER_MAX = 1e12;
   var TEXT_MAX = 5000;
   var CHOICES_MAX = 20;
@@ -47,7 +47,7 @@ var StudentQuizModel = (function () {
 
   /* ── A reply ─────────────────────────────────────────────── */
 
-  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null } | null} */
+  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null, body: any } | null} */
   function questionFrom(raw) {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
@@ -64,6 +64,8 @@ var StudentQuizModel = (function () {
       if (list.length < 2) return null;
       choices = list;
     }
+    const body = raw.kind === 'blanks' ? StudentQuizBlanks.bodyFrom(raw.body) : null;
+    if (raw.kind === 'blanks' && !body) return null;
     return {
       id: String(raw.id),
       number: whole(raw.number),
@@ -72,6 +74,7 @@ var StudentQuizModel = (function () {
       points: whole(raw.points),
       multiple: raw.kind === 'choice' && raw.multiple === true,
       choices: choices,
+      body: body,
     };
   }
 
@@ -90,7 +93,7 @@ var StudentQuizModel = (function () {
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
     if (q.kind === 'text' || q.kind === 'short') return quizAnswerText(v) !== '' ? v : undefined;
-    return undefined;
+    return q.kind === 'blanks' ? StudentQuizBlanks.kept(q, v) : undefined;
   }
 
   /**
@@ -201,6 +204,7 @@ var StudentQuizModel = (function () {
   /** The words for an answer that is shown, not drawn as a control. @param {any} q @param {unknown} a */
   function describe(q, a) {
     if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
+    if (q.kind === 'blanks') return StudentQuizBlanks.describe(q, a);
     var v = answerKept(q, a);
     if (v === undefined) return '';
     if (q.kind === 'choice') {
@@ -468,6 +472,7 @@ var StudentQuizModel = (function () {
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
+    if (q.kind === 'blanks') return StudentQuizBlanks.keyKept(q, v);
     if (q.kind !== 'short') return undefined;
     // A Short Answer's key is its accepted answers; one counted right by the teacher is a single answer.
     const words = typeof v === 'string' ? [v] : v;
@@ -517,6 +522,7 @@ var StudentQuizModel = (function () {
           points: q.points,
           multiple: q.multiple,
           choices: q.choices,
+          body: q.body,
           yours: answerKept(q, raw.your_answer),
           result: typeof raw.result === 'string' && has(RESULTS, raw.result) ? raw.result : null,
           answer: key,

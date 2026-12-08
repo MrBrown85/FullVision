@@ -33,6 +33,12 @@
 //           accepted (the key's other right answers); a result may be out
 //           (the question does not count for this student).
 //
+// Fill in the Blanks (2026120506; docs/decisions/2026-12-05-quiz-type-storage.md
+// 3): a blanks question also carries body, { parts, bank }, the sentence's
+// text pieces and its blanks' ids and the Word Bank, which hold no key data.
+// Its answer is an object, each blank's id to its text; its key each blank's
+// id to the answers it accepts.
+//
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
 // here, every value a parameter; the request's shape checked before the
@@ -46,7 +52,8 @@
 // database's functions only quiz_result reads it, and only for a quiz
 // returned and closed to that student; these lists are the second look: a
 // question carries only its id, number, kind, prompt, points, multiple and
-// choices, a choice only its id and text, an answer only a raw answer's
+// choices (and a blanks question its body, which holds no key data), a
+// choice only its id and text, an answer only a raw answer's
 // shape under a question shown. quiz-result adds your_answer, result and
 // note only when the quiz shows which were right, and answer, why and
 // accepted only when it shows the answers too; with shows grade it passes
@@ -92,10 +99,17 @@ export const MAX_TEXT = 5000;
 export const MAX_TEXT_SENT = 20_000;
 /** A number answer is -10^12 to 10^12. */
 export const MAX_NUMBER = 1e12;
-/** The kinds a question may be; short since 2026120506. A short answer's key is 1 to 20 answers of 1 to 200 characters. */
-export const KINDS = ['choice', 'true_false', 'number', 'text', 'short'];
+/** The kinds a question may be; short and blanks since 2026120506. A short answer's key, and each blank's, is 1 to 20
+    answers of 1 to 200 characters. */
+export const KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks'];
 export const MAX_SHORT = 200;
 export const MAX_SHORT_ANSWERS = 20;
+/** A blanks question has 1 to 20 blanks in at most 200 parts, each text part 1 to 1000 characters; a Word Bank 1 to
+    40 words of 1 to 200. */
+export const MAX_BLANKS = 20;
+export const MAX_PARTS = 200;
+export const MAX_PART = 1000;
+export const MAX_BANK = 40;
 
 // The caller's hashed address comes after the ids, as every student_submit function takes it; quiz's new_try after it.
 // The answer goes as JSON text typed as text and then cast to jsonb: typed as jsonb straight away, postgres.js would
@@ -165,8 +179,9 @@ const ASCII_SPACE = /^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g;
 
 /** A raw answer as the phone may send it: null, a boolean, a finite number, a string (at most MAX_TEXT_SENT
     characters as sent, no NUL, no lone surrogate; trimmed of ASCII white space, then at most MAX_TEXT characters),
-    or an array of 0 to 20 ids (lower-cased). Undefined (bad_request) when it is none of these. The database decides
-    whether it fits its question (bad_answer). */
+    an array of 0 to 20 ids (lower-cased), or blanks' texts: an object of 1 to MAX_BLANKS ids (lower-cased) to
+    strings of at most MAX_SHORT characters, as sent. Undefined (bad_request) when it is none of these. The database
+    decides whether it fits its question (bad_answer) and trims each blank. */
 export function rawAnswer(v: unknown): unknown {
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
@@ -182,7 +197,43 @@ export function rawAnswer(v: unknown): unknown {
     const ids = v.map(uuid);
     return ids.includes(null) ? undefined : ids;
   }
-  return undefined;
+  return blanksAnswer(v, MAX_SHORT);
+}
+
+/** Blanks' texts: 1 to MAX_BLANKS ids to strings of at most `max` characters (no NUL, no lone surrogate), or
+    undefined. */
+function blanksAnswer(v: unknown, max: number): Json | undefined {
+  if (!isObject(v)) return undefined;
+  const entries = Object.entries(v);
+  if (!entries.length || entries.length > MAX_BLANKS) return undefined;
+  const out: Json = {};
+  for (const [k, t] of entries) {
+    const id = uuid(k);
+    if (!id || typeof t !== 'string' || t.includes('\u0000') || LONE.test(t) || [...t].length > max) return undefined;
+    out[id] = t;
+  }
+  return out;
+}
+
+/* A blanks question's body, rebuilt: its parts, each a text of 1 to MAX_PART characters or a blank's { id }, with 1
+   to MAX_BLANKS blanks; its Word Bank's words, or none. Anything else is thrown out (the reply fails), as a bad
+   choice is. */
+function blanksBody(v: unknown): Json {
+  const b = isObject(v) ? v : {};
+  const parts = list(b.parts);
+  if (parts.length > MAX_PARTS) throw new TypeError('parts');
+  const out = parts.map(p => {
+    if (typeof p === 'string' && p && [...p].length <= MAX_PART) return p;
+    const id = isObject(p) ? uuid(p.id) : null;
+    if (!id) throw new TypeError('part');
+    return { id };
+  });
+  const blanks = out.filter(p => typeof p !== 'string').length;
+  if (!blanks || blanks > MAX_BLANKS) throw new TypeError('blanks');
+  const bank = b.bank == null ? null : list(b.bank);
+  if (bank && (bank.length > MAX_BANK || bank.some(w => typeof w !== 'string' || [...w].length > MAX_SHORT)))
+    throw new TypeError('bank');
+  return { parts: out, bank };
 }
 
 /** An answer as the database sends one back, of a raw answer's shape, or undefined (then it is left out). */
@@ -194,7 +245,7 @@ function sentAnswer(v: unknown): unknown {
     const ids = v.map(uuid);
     return ids.includes(null) ? undefined : ids;
   }
-  return undefined;
+  return blanksAnswer(v, MAX_SHORT);
 }
 
 /* One question, rebuilt: its id, a whole number, a known kind, its words, points, multiple, and its choices (id and
@@ -212,7 +263,7 @@ function question(q: unknown): Json {
         })
       : null;
   if (choices && choices.length > MAX_CHOICES) throw new TypeError('choices');
-  return {
+  const out: Json = {
     id: uuid(x.id),
     number: x.number,
     kind,
@@ -221,11 +272,14 @@ function question(q: unknown): Json {
     multiple: bool(x.multiple),
     choices,
   };
+  if (kind === 'blanks') out.body = blanksBody(x.body);
+  return out;
 }
 
 /* The key's answer as save_quiz keeps it: ids for a choice question, a boolean, a number, a short answer's accepted
    answers, or null (a text question). Anything else is left out as null. */
 function keyAnswer(v: unknown, kind: unknown): unknown {
+  if (kind === 'blanks') return blanksKey(v);
   if (kind === 'short') {
     const words = Array.isArray(v) && v.length <= MAX_SHORT_ANSWERS ? v : [];
     return words.length && words.every(a => typeof a === 'string' && [...a].length <= MAX_SHORT) ? words : null;
@@ -235,11 +289,26 @@ function keyAnswer(v: unknown, kind: unknown): unknown {
   return a === undefined ? null : a;
 }
 
+/* A blanks key: each blank's id to its 1 to MAX_SHORT_ANSWERS answers of at most MAX_SHORT characters, or null. */
+function blanksKey(v: unknown): Json | null {
+  if (!isObject(v)) return null;
+  const out: Json = {};
+  for (const [k, words] of Object.entries(v)) {
+    const id = uuid(k);
+    const ok = Array.isArray(words) && words.length >= 1 && words.length <= MAX_SHORT_ANSWERS;
+    if (!id || !ok || !words.every(a => typeof a === 'string' && [...a].length <= MAX_SHORT)) return null;
+    out[id] = words;
+  }
+  return Object.keys(out).length && Object.keys(out).length <= MAX_BLANKS ? out : null;
+}
+
 /* The key's other right answers (quiz_key.accepted): each of a raw answer's shape (ids, a boolean, a number, a short
    answer's words), at most MAX_ACCEPTED; anything else is left out, and none is null. */
 function acceptedAnswers(v: unknown, kind: unknown): unknown[] | null {
   if (!Array.isArray(v) || v.length > MAX_ACCEPTED) return null;
-  const out = v.map(sentAnswer).filter(a => a !== undefined && (kind === 'short') === (typeof a === 'string'));
+  const want = kind === 'short' ? 'string' : kind === 'blanks' ? 'blanks' : 'other';
+  const of = (a: unknown) => (typeof a === 'string' ? 'string' : isObject(a) ? 'blanks' : 'other');
+  const out = v.map(sentAnswer).filter(a => a !== undefined && of(a) === want);
   return out.length ? out : null;
 }
 

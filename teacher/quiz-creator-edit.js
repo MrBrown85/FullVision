@@ -263,8 +263,10 @@ var QuizCreatorEdit = (function () {
             ? number(q)
             : q.kind === 'short'
               ? QuizCreatorShort.body(q)
-              : '';
-    if (q.kind !== 'text' && q.kind !== 'short') {
+              : q.kind === 'blanks'
+                ? QuizCreatorBlanks.body(q)
+                : '';
+    if (['text', 'short', 'blanks'].indexOf(q.kind) < 0) {
       body +=
         '<label class="qz-fld"><span class="qz-label">Explanation</span><input type="text" class="qz-field" maxlength="' +
         L.why +
@@ -310,13 +312,16 @@ var QuizCreatorEdit = (function () {
           : q.kind === 'choice'
             ? q.choices.map((/** @type {any} */ c) => c.text)
             : null;
-      let answer = opts
-        ? '<ul class="qz-pv-opts' +
-          (q.multiple ? ' is-box' : '') +
-          '">' +
-          opts.map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>').join('') +
-          '</ul>'
-        : '<div class="qz-pv-box' + (q.kind === 'text' ? ' is-tall' : '') + '"></div>';
+      let answer =
+        q.kind === 'blanks'
+          ? QuizCreatorBlanks.preview(q)
+          : opts
+            ? '<ul class="qz-pv-opts' +
+              (q.multiple ? ' is-box' : '') +
+              '">' +
+              opts.map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>').join('') +
+              '</ul>'
+            : '<div class="qz-pv-box' + (q.kind === 'text' ? ' is-tall' : '') + '"></div>';
       return (
         '<li class="qz-pv-q"><div class="qz-pv-n">Question ' +
         (i + 1) +

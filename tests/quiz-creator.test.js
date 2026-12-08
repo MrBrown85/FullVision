@@ -784,7 +784,14 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
   it('is on the Add Question bar and the type menu, with its icon, only with the switch on', async () => {
     await newQuiz();
     const adds = Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'));
-    expect(adds.map(b => b.textContent)).toEqual(['Choice', 'True or False', 'Number', 'Text', 'Short Answer']);
+    expect(adds.map(b => b.textContent)).toEqual([
+      'Choice',
+      'True or False',
+      'Number',
+      'Text',
+      'Short Answer',
+      'Fill in the Blanks',
+    ]);
     expect(adds[4].querySelector('svg')).not.toBeNull();
     kind(q(0).k, 'short');
     expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Short Answer');

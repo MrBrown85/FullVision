@@ -723,6 +723,62 @@
   min-height: 36px;
 }
 
+/* Fill in the Blanks (T2): Sentence and Make a Blank, the Blanks with Also Accept, Word Bank */
+.qz-sub .qz-make {
+  margin-left: auto;
+}
+.qz-sentence {
+  min-height: 72px;
+  padding: var(--space-3);
+  line-height: 1.5;
+  resize: vertical;
+}
+.qz-blank-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.qz-blank-row {
+  display: grid;
+  grid-template-columns: 28px minmax(80px, 200px) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+.qz-blank-n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 12px;
+  background: var(--qz-fill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.qz-blank-word {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.qz-also {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.qz-also .qz-label {
+  white-space: nowrap;
+}
+.qz-also .qz-field {
+  flex: 1;
+  min-width: 0;
+}
+
 /* Foot of the open question */
 .qz-edit-foot {
   display: flex;
@@ -1193,6 +1249,42 @@
 }
 .qz-pv-box.is-tall {
   height: 88px;
+}
+
+/* Fill in the Blanks as the student sees it: the Word Bank, and boxes all one width */
+.qz-pv-bank {
+  list-style: none;
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.qz-pv-bank li {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--space-3);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--divider-medium);
+  font-weight: 500;
+}
+.qz-pv-sent {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 2.4;
+}
+.qz-pv-gap {
+  display: inline-block;
+  width: 120px;
+  height: 32px;
+  margin: 0 var(--space-1);
+  vertical-align: middle;
+  border-radius: 8px;
+  background: var(--qz-fill);
 }
 
 /* Plain words while the quiz is read: the text colour, not grey helper text. */

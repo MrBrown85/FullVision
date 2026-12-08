@@ -406,6 +406,8 @@ load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
 // One trim rule for typed answers, and an added item's place in a try (migration 2026120702).
 load('shared/quiz-try-rules.js');
+load('shared/quiz-blanks.js');
+load('s/quiz-blanks.js');
 load('shared/data-quiz-kinds.js');
 load('shared/data-quizzes.js');
 load('shared/data-quiz-tries.js');
@@ -415,6 +417,7 @@ load('teacher/quiz-creator.js');
 load('teacher/quiz-creator-keys.js');
 load('teacher/quiz-creator-edit.js');
 load('teacher/quiz-creator-short.js');
+load('teacher/quiz-creator-blanks.js');
 load('teacher/quiz-creator-side.js');
 load('teacher/quiz-creator-draw.js');
 load('teacher/quiz-builder.js');
