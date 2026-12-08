@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 /* Write Comments (docs/plans/write-comments-plan.md), in Demo Mode on
@@ -8,6 +9,8 @@ import { FONTS, useFont } from './wide-font.js';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 async function open(page, student = 'st1') {
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);

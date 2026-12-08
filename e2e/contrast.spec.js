@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { findLowContrastText } from './contrast-check.js';
+import { gradeSampleQuizzes } from './demo-quizzes.js';
 import { fakeStudentSubmit, id, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { TODAY, serve, signIn } from './student-card-fake.js';
 
@@ -70,13 +71,17 @@ async function openInbox(page, { view = null, caughtUp = false, stack = false } 
         if (back.length) Grader.returnGrades(cid, a.id, back);
       });
     }
-    PageDashboard.render();
   }, caughtUp);
+  // The sample quizzes too, once the quizCard switch counts them.
+  if (caughtUp) await gradeSampleQuizzes(page);
+  await page.evaluate(() => PageDashboard.render());
   await page.locator('#dash-inbox').waitFor();
   if (view) await page.locator('[data-dash-inbox="mode"][data-mode="' + view + '"]').click();
   else if (!caughtUp) {
     await expect(page.locator('.dash-inbox-action').first()).toBeVisible();
-    await expect(page.locator('.dash-inbox-stack-dot').first()).toBeVisible();
+    // The new work's dot is drawn. With the quizCard switch on the sample quizzes' stacks are newer and come first,
+    // which can put that stack past the tile's edge, behind + N More.
+    await expect(page.locator('.dash-inbox-stack-dot').first()).toBeAttached();
   }
   if (stack) await page.locator('.dash-inbox-stack').first().click();
   if (caughtUp) await expect(page.locator('.dash-inbox-caught-up').first()).toBeVisible();

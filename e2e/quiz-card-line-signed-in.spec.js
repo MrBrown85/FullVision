@@ -228,6 +228,11 @@ test('a page that opens on Assignments draws the quiz card’s line and opens it
   expect(await asked(page, 'list_quiz_tries')).toEqual([QUIZ]);
 
   await line.click();
+  // With the quizCard switch on the line opens the quiz's card, and its Results Screen opens the results.
+  if (await page.evaluate(() => BuildFlags.on('quizCard'))) {
+    await expect(page.locator('#ac-' + QUIZ + ' .quiz-grade')).toBeVisible();
+    await page.getByRole('button', { name: 'Results Screen' }).click();
+  }
   await expect(page.locator('.quiz-results-overlay')).toBeVisible();
   await expect(page.locator('#quiz-results-title')).toHaveText('Charter Basics Quiz');
   expect(errors).toEqual([]);
