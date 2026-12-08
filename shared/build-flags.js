@@ -40,9 +40,10 @@
    stays for the same reason as the others.
 
    quizCard (Quiz Answers Board, Stage 1: grading in the quiz's own card,
-   docs/plans/quiz-board-build-plan.md) is off until slice G8 turns it on:
-   a quiz counts in To Grade and the Inbox draws its stack only behind it,
-   and Demo Mode shows its sample quizzes with overrides (G2).
+   docs/plans/quiz-board-build-plan.md) is on since slice G8 (Dec 8 2026) and
+   nothing asks for it any more: a quiz counts in To Grade, the Inbox draws
+   its stack, and Demo Mode makes its sample quizzes with overrides and
+   returns two of them. The name stays for the same reason as the others.
 
    quizCreator2 (the Quiz Creator redrawn, docs/plans/quiz-board-build-plan.md
    Stage 2) is on since C2. Like the four above, a device can still turn
@@ -56,8 +57,8 @@
    quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
    Stage 3) is on since H3, the stage's last slice: a quiz's card offers
    Writes Later (H2), and the Quiz Creator Corrections (H3), only behind it
-   and behind quizCard, which stays off until G8, so nothing of Stage 3 shows
-   before the card does. Demo Mode's returned sample has Corrections on. Like
+   and behind quizCard (on since G8), so nothing of Stage 3 shows without
+   the card. Demo Mode's returned sample has Corrections on. Like
    quizCreator2, a device can still turn it OFF ('fv-build-quizBlocks' is
    '0'): Stage 3's escape hatch.
 
@@ -83,7 +84,7 @@
     writingMarks: true,
     keepFile: true,
     assignCalendar: true,
-    quizCard: false,
+    quizCard: true,
     quizCreator2: true,
     quizTypes: false,
     quizBlocks: true,
