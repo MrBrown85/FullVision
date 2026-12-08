@@ -236,6 +236,10 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
+- `shared/quiz-try-rules.js`: the rules a quiz try follows on the server, written once for the device (migration 2026120702; passages, slice T7):
+  `quizAnswerText`, a typed answer trimmed of ASCII white space and the no-break spaces 160 and 8239 (the student page, Test an Answer, Demo Mode's Count As Right),
+  and `quizItemOrder`, the order a try shows a matching or ordering question's items in, drawn with md5 as `student_submit._quiz_questions` draws it, so `quizTryChoices` gives every teacher read (Preview as a Student) and Demo Mode the order the student saw; `quizNewQuestionOrder`, a new try's question order as `student_submit._quiz_new_order` makes it (a passage's questions together), for Demo Mode; and `quizKeepPassages`, a passage's questions together as the student sees them. `shared/calc.js` uses the trim too (a blank answer, Ignore Extra Spaces).
+  Loaded before `shared/calc.js` here and on the phone, and before `s/quiz-model.js` on the student page.
 - `shared/calc.js`
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
@@ -284,9 +288,6 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   the view draws it, from `s/question-kinds.js`'s controls, on the student page and inside Preview as Student (`teacher/preview-student.js`, which sends nothing);
   `s/quiz.js` asks the routes.
   The key is never on the device.
-- `shared/quiz-try-rules.js`: the rules a quiz try follows on the server, written once for the device (migration 2026120702; passages, slice T7):
-  `quizAnswerText`, a typed answer trimmed of ASCII white space and the no-break spaces 160 and 8239 (the student page, Test an Answer, Demo Mode's Count As Right),
-  and `quizItemOrder`, the order a try shows a matching or ordering question's items in, drawn with md5 as `student_submit._quiz_questions` draws it, so `quizTryChoices` gives every teacher read (Preview as a Student) and Demo Mode the order the student saw; `quizNewQuestionOrder`, a new try's question order as `student_submit._quiz_new_order` makes it (a passage's questions together), for Demo Mode; and `quizKeepPassages`, a passage's questions together as the student sees them. Loaded before `s/quiz-model.js` on the student page and in the teacher app.
   Demo Mode has a sample quiz kept in the tab's memory.
 - `shared/quiz-blanks.js` and `s/quiz-blanks.js`: Fill in the Blanks (slice T2, behind `quizTypes`).
   The shared file reads a blanks answer the same way on both sides (its blanks' ids, the form the server keeps, the words blank by blank);

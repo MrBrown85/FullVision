@@ -14,7 +14,7 @@ window.QuizCardGroups = (function () {
   /** What two answers must share to be one row. @param {any} q @param {any} a */
   function keyOf(q, a) {
     const x = a ? a.answer : null;
-    if (x == null || (typeof x === 'string' && !x.trim()) || (Array.isArray(x) && !x.length)) return 'none';
+    if (x == null || (typeof x === 'string' && !quizAnswerText(x)) || (Array.isArray(x) && !x.length)) return 'none';
     if (q.kind === 'choice') return 'c:' + JSON.stringify(Array.isArray(x) ? x.slice().sort() : x);
     if (q.kind === 'true_false') return 't:' + x;
     // A Number typed as text folds by what it reads as: its number, and its unit as calc.js compares units.
@@ -36,8 +36,8 @@ window.QuizCardGroups = (function () {
     const x = a ? a.answer : null;
     if (q.kind === 'choice') return Array.isArray(x) && x.length ? x.slice().sort() : null;
     if (q.kind === 'true_false') return x === true || x === false ? x : null;
-    if (q.kind === 'number') return typeof x === 'number' || (typeof x === 'string' && x.trim()) ? x : null;
-    if (q.kind === 'short') return typeof x === 'string' && x.trim() ? x : null;
+    if (q.kind === 'number') return typeof x === 'number' || quizAnswerText(x) ? x : null;
+    if (q.kind === 'short') return quizAnswerText(x) ? x : null;
     if (q.kind === 'match') return quizMatchForm(q, x);
     if (q.kind === 'order') return quizOrderForm(q, x);
     return q.kind === 'blanks' ? quizBlanksForm(q.body, x) : null;
