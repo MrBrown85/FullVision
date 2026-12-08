@@ -194,7 +194,8 @@ describe('By Question in the card', () => {
     expect([...document.querySelectorAll('.qq-fixed')].every(x => x.textContent === '1 / 1')).toBe(true);
     // By Student: the answer earns full points, and a student who gave another answer is shown the key's.
     const v = QuizCardGrade.read(cid, PLANT);
-    const wrong = QuizCardGroups.entries(v.m, questions(PLANT)[0]).find(x => x.plain === 'wrong');
+    const q0 = questions(PLANT)[0];
+    const wrong = QuizCardGroups.entries(v.m, q0).find(x => QuizCardGroups.byKey(q0, x.a) === 'wrong');
     QuizCardGrade.state(PLANT).view = 'student';
     QuizCardGrade.state(PLANT).sid = wrong.s.sid;
     document.body.innerHTML = QuizCardGrade.bodyHtml(cid, piece(PLANT));

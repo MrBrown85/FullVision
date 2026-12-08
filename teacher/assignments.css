@@ -6934,14 +6934,17 @@ button.grader-member-name {
 .assess-return-btn:hover {
   background: var(--btn-hover-blue);
 }
-/* The card's Return N Graded is a full-size button with its icon (44 px, as the quiz board draws the card's buttons). */
+/* The card's Return N Graded carries its icon and is the size of its row's Grade Submissions and ⋯ (28 px). */
 .assess-return-btn {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
-  height: 44px;
+  gap: var(--space-1);
+  height: 28px;
   padding: 0 var(--space-3);
-  border-radius: 10px;
+  border-radius: 8px;
+}
+.assess-return-btn svg {
+  flex-shrink: 0;
 }
 /* In the dialog it is tinted, as the board draws it and as Print is: Done
    and Return stay the dialog's solid blue buttons. The Assignments card's

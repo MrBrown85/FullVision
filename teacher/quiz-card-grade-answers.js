@@ -10,6 +10,10 @@ window.QuizCardGradeAnswers = (function () {
   const { btn: _btn, outOf } = G.QuizCardGradeDraw.kit;
   const { ptsBox, noteBox } = G.QuizCardKit;
 
+  /** An aria-label naming a link on an answer with its question, as each answer has the same links: "Change Points for
+   * Question 3", or with ' on', "Doesn’t Count for Noor on Question 3". @param {string} word @param {any} x @param {string} [join] */
+  const _named = (word, x, join) => ' aria-label="' + esc(word + (join || ' for') + ' Question ' + x.n) + '"';
+
   /** Given points by hand: a Text answer, or a Short Answer To Assess or once given them. @param {any} x */
   const _byHand = x =>
     x.q.kind === 'text' || (x.q.kind === 'short' && !!x.a && (x.r.result === 'waiting' || x.a.given_points != null));
@@ -23,7 +27,7 @@ window.QuizCardGradeAnswers = (function () {
     return (
       '<div class="quiz-assess"><span class="quiz-assess-label">Points</span>' +
       ptsBox(
-        Object.assign(at, { attrs: attrs }),
+        Object.assign(at, { attrs: attrs, n: x.n }),
         given,
         Number(x.q.points) || 0,
         'Points for Question ' + x.n + ', ' + v.s.name,
@@ -91,7 +95,9 @@ window.QuizCardGradeAnswers = (function () {
     const set = !!x.review && x.review.reason === 'changed';
     if (v.kind === 'mark' || x.r.result === 'out' || !(x.edit || set)) return '';
     const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
-    const back = set ? _btn('quiz-grade-link', 'data-qq="cback"' + key, 'back', 'Back to the Key') : '';
+    const back = set
+      ? _btn('quiz-grade-link', 'data-qq="cback"' + key + _named('Back to the Key', x), 'back', 'Back to the Key')
+      : '';
     return _points(v, x, true).replace('</div>', back + '</div>');
   }
 
@@ -100,24 +106,21 @@ window.QuizCardGradeAnswers = (function () {
     if (v.kind === 'mark' || !x.a || x.q.for_everyone === 'dropped') return '';
     const key = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(x.q.id) + '"';
     const out = x.r.result === 'out';
+    const edit = x.edit ? 'Done' : 'Change Points';
     const change =
       _byHand(x) || out
         ? ''
         : _btn(
             'quiz-grade-link',
-            'data-qq="edit"' + key + ' aria-expanded="' + !!x.edit + '"',
+            'data-qq="edit"' + key + ' aria-expanded="' + !!x.edit + '"' + _named(edit, x),
             x.edit ? 'check' : 'pencil',
-            x.edit ? 'Done' : 'Change Points',
+            edit,
           );
+    const own = out ? 'Count It for ' + v.s.first : 'Doesn’t Count for ' + v.s.first;
     return (
       '<span class="quiz-grade-hov">' +
       change +
-      _btn(
-        'quiz-grade-link',
-        'data-qq="out"' + key,
-        'out',
-        out ? 'Count It for ' + v.s.first : 'Doesn’t Count for ' + v.s.first,
-      ) +
+      _btn('quiz-grade-link', 'data-qq="out"' + key + _named(own, x, ' on'), 'out', own) +
       '</span>'
     );
   }
@@ -128,11 +131,12 @@ window.QuizCardGradeAnswers = (function () {
     const m = _marked(v, x);
     const asking = v.kind !== 'mark' && x.r.result === 'waiting';
     const attrs = ' data-attempt="' + esc(v.attempt) + '" data-q="' + esc(q.id) + '"';
+    const said = x.noteOpen ? 'Remove Comment' : 'Add a Comment';
     const comment = _btn(
       'quiz-grade-link',
-      'data-qg="comment"' + attrs + ' aria-expanded="' + x.noteOpen + '"',
+      'data-qg="comment"' + attrs + ' aria-expanded="' + x.noteOpen + '"' + _named(said, x),
       x.noteOpen ? 'remove' : 'comment',
-      x.noteOpen ? 'Remove Comment' : 'Add a Comment',
+      said,
     );
     return (
       '<li class="quiz-ans' +
