@@ -1023,6 +1023,9 @@ begin
     -- own: a writer holding the class's lock that then needed the row would deadlock against
     -- it (review of PR 1484).
     -- Known gap: upsert_dibels_score takes no class lock (see the file's header).
+    -- 2026120507: the piece's quiz row first. save_quiz holds that row, then takes the class's lock; an
+    -- Unassign that moves the due date past the quiz's Until day updates the row after this (assessment_due_moves_quiz).
+    perform 1 from quiz where assessment_id = new.id for no key update;
     perform _grade_return_lock(new.course_id);
     if exists (select 1 from score x where x.assessment_id = new.id
                   and (x.value is not null or nullif(btrim(x.status), '') is not null
@@ -7253,7 +7256,32 @@ begin
                        'core_competency_ids', to_jsonb(asm.core_competency_ids),
                        'created_at', asm.created_at,
                        'is_draft', asm.is_draft,
-                       'students_see_factored', asm.students_see_factored
+                       'students_see_factored', asm.students_see_factored,
+                       -- A quiz piece (2026120507): its points dropped for everyone, and the students (their ix) with
+                       -- a Text answer still to assess, as shared/calc.js marks one.
+                       'quiz_dropped_points', (
+                           select sum(q.points) from public.quiz_question q
+                            where q.assessment_id = asm.id and q.archived_at is null and q.for_everyone = 'dropped'),
+                       -- 2026120801: Writes Later, the students (their ix) with a day, and the day.
+                       'quiz_later', (
+                           select jsonb_agg(jsonb_build_array(enr.ix, l.write_on) order by enr.ix)
+                             from public.quiz_write_later l join enr on enr.id = l.enrollment_id
+                            where l.assessment_id = asm.id),
+                       'quiz_assessing', (
+                           select jsonb_agg(w.ix order by w.ix) from (
+                               select distinct enr.ix
+                                 from public.quiz_attempt t
+                                 join enr on enr.id = t.enrollment_id
+                                 join public.quiz_answer an on an.attempt_id = t.id
+                                 join public.quiz_question q on q.id = an.question_id
+                                 left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
+                                where t.assessment_id = asm.id and t.sent_at is not null
+                                  and asm.score_mode is distinct from 'complete'
+                                  and q.kind = 'text' and q.archived_at is null and q.for_everyone is null
+                                  and an.given_points is null and v.reason is null
+                                  -- Not one marked Not Submitted or Excused here, whom no Return gives a grade.
+                                  and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
+                                                     and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))) w)
                    ) order by asm.ix)
               from asm left join asm_tags on asm_tags.assessment_id = asm.id), '[]'::jsonb),
         'categories', coalesce((
@@ -11760,6 +11788,8 @@ begin
     perform 1 from quiz where assessment_id = _t.assessment_id for key share;
     select x.points into _q from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120507: the class's lock before the row, as note_quiz_answer takes it (the quiz_review trigger takes it too).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _t.assessment_id));
     if _t.sent_at is null then
         raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
     end if;
@@ -12243,6 +12273,8 @@ begin
     -- Null: the quiz is removed, while no student has a try.
     if p_quiz is null or jsonb_typeof(p_quiz) = 'null' then
         perform 1 from quiz where assessment_id = p_assessment_id for update;
+        -- 2026120507: the class's lock after the quiz's row, before any question (the quiz_question triggers take it).
+        perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
         if exists (select 1 from quiz_attempt where assessment_id = p_assessment_id) then
             raise exception 'has_tries' using errcode = '22023', detail = 'A student has started this quiz, so it cannot be removed.';
         end if;
@@ -12305,6 +12337,8 @@ begin
     insert into quiz (assessment_id) values (p_assessment_id) on conflict (assessment_id) do nothing;
     get diagnostics _made = row_count;
     select z.updated_at into _was from quiz z where z.assessment_id = p_assessment_id for update;
+    -- 2026120507: the class's lock after the quiz's row, before any competency or question.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     -- Saved somewhere else since this was read (another tab, an old payload): nothing is written.
     if (case when _made = 1 then jsonb_typeof(p_quiz->'updated_at') = 'string'
              else (p_quiz->>'updated_at')::timestamptz is distinct from _was end) then
@@ -13526,12 +13560,68 @@ begin
     -- The quiz writers' order: a save of the quiz (save_quiz holds its row for update) is waited for.
     perform 1 from assessment where id = _a for key share;
     perform 1 from quiz where assessment_id = _a for key share;
+    -- 2026120507: the class's lock before the question's row (the quiz_question triggers take it).
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));
     if p_for_everyone is not null and p_for_everyone not in ('full_points', 'dropped') then
         raise exception 'bad_value' using errcode = '22023', detail = 'For everyone is full_points or dropped, or none for Back to the Key.';
     end if;
     update quiz_question set for_everyone = p_for_everyone where id = p_question_id;
     _out := jsonb_build_object('question', jsonb_build_object('id', p_question_id, 'for_everyone', p_for_everyone));
     perform fv_idem_store(p_idempotency_key, 'set_quiz_question_for_everyone', _out);
+    return _out;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _cached jsonb;
+    _c      uuid;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'set_quiz_write_later');
+    if _cached is not null then
+        return _cached;
+    end if;
+    if not fv_owns_assessment(p_assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    if p_write_on is not null and p_write_on not between date '2000-01-01' and date '2100-12-31' then
+        raise exception 'bad day' using errcode = '22023', detail = 'The day is between 2000 and 2100.';
+    end if;
+    -- A day before the class's today is refused: a day already past would open nothing. Taking a day off always works.
+    if p_write_on is not null and p_write_on < (select (now() at time zone public._fv_timezone(c.timezone))::date
+                                                  from assessment a join course c on c.id = a.course_id
+                                                 where a.id = p_assessment_id) then
+        raise exception 'day passed' using errcode = '22023', detail = 'The day is today or later.';
+    end if;
+    -- The piece, its quiz, then the class's lock, then the row: as confirm_quiz takes them. A Save holds the quiz
+    -- for update and then takes the class's lock, so the quiz is taken before the class's lock here, never after.
+    select a.course_id into _c from assessment a where a.id = p_assessment_id for key share;
+    perform 1 from quiz where assessment_id = p_assessment_id for key share;
+    if not found or not exists (select 1 from enrollment e where e.id = p_enrollment_id and e.course_id = _c
+                                   and e.withdrawn_at is null) then
+        raise exception 'not found' using errcode = 'P0002';
+    end if;
+    perform _grade_return_lock_first(_c);
+    if p_write_on is null then
+        delete from quiz_write_later where assessment_id = p_assessment_id and enrollment_id = p_enrollment_id;
+    else
+        insert into quiz_write_later (assessment_id, enrollment_id, course_id, write_on)
+        values (p_assessment_id, p_enrollment_id, _c, p_write_on)
+        on conflict (assessment_id, enrollment_id) do update
+            set write_on = excluded.write_on, updated_at = now()
+            where quiz_write_later.write_on is distinct from excluded.write_on;
+    end if;
+    -- A change moves the class's version, so another device reads the bundle's quiz_later again.
+    if found then
+        perform _touch_course_sync_cursor(_c, 'gradebook');
+    end if;
+    _out := jsonb_build_object('write_on', p_write_on);
+    perform fv_idem_store(p_idempotency_key, 'set_quiz_write_later', _out);
     return _out;
 end;
 $function$;
@@ -16076,7 +16166,7 @@ AS $function$
       from k;
 $function$;
 
-CREATE OR REPLACE FUNCTION student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid)
+CREATE OR REPLACE FUNCTION student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid)
  RETURNS jsonb
  LANGUAGE sql
  STABLE SECURITY DEFINER
@@ -16086,22 +16176,36 @@ AS $function$
     -- class's time zone (not a Draft, assigned), not DIBELS, not a pair or group piece (save_quiz refuses
     -- those, but the teacher may switch a quiz's piece to Pairs or Groups after), with a quiz. Open and
     -- closed are read as _work_window reads Student Work's, from the quiz's own after_due and accept_until.
+    -- 2026120801: for one student. With a Writes Later day (quiz_write_later), it is closed before that day
+    -- (opens_on) and from it reads the same rule with that day as the due date; an Until day before it reads as
+    -- Keep Accepting, as 2026120201 holds every due date. With no day, exactly as before (the stored Until day is
+    -- never before the due date).
     select jsonb_build_object(
                'tries', z.tries,
                -- 2026120204: 'term' closes on the last day of the reporting term that holds the due date. With no
                -- due date, or no term holding it, t.ends is null and the quiz stays open.
-               'open', case z.after_due when 'until' then d.today <= z.accept_until
-                                        when 'stop' then a.due_date is null or d.today <= a.due_date
-                                        when 'term' then t.ends is null or d.today <= t.ends
-                                        else true end,
-               'closes_on', case z.after_due when 'until' then z.accept_until when 'stop' then a.due_date
-                                             when 'term' then t.ends end)
+               'open', d.today >= coalesce(l.write_on, d.today)
+                       and case z.after_due when 'until' then coalesce(z.accept_until < u.due, false) or d.today <= z.accept_until
+                                            when 'stop' then u.due is null or d.today <= u.due
+                                            when 'term' then t.ends is null or d.today <= t.ends
+                                            else true end,
+               'closes_on', case z.after_due when 'until' then case when coalesce(z.accept_until < u.due, false) then null
+                                                                     else z.accept_until end
+                                             when 'stop' then u.due
+                                             when 'term' then t.ends end,
+               'opens_on', case when d.today < l.write_on then l.write_on end,
+               'writes_on', l.write_on)
       from assessment a
       join course c on c.id = a.course_id
       join quiz z on z.assessment_id = a.id
+      -- A student marked Missing or Excused on the piece has no day: the status wins.
+      left join quiz_write_later l on l.assessment_id = a.id and l.enrollment_id = p_enrollment_id
+            and not exists (select 1 from score sc where sc.enrollment_id = p_enrollment_id and sc.assessment_id = a.id
+                               and sc.status in ('NS', 'EXC'))
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
+     cross join lateral (select coalesce(l.write_on, a.due_date) as due) u
      cross join lateral (select case when z.after_due = 'term'
-                                     then public._term_last_day(c.reporting_terms, a.due_date) end as ends) t
+                                     then public._term_last_day(c.reporting_terms, u.due) end as ends) t
      where a.id = p_assessment_id and a.course_id = p_course_id and a.score_mode <> 'dibels'
        and a.collab_mode = 'none' and student_submit._listed(a, d.today);
 $function$;
@@ -18414,6 +18518,10 @@ begin
                            'id', a.id, 'title', a.title, 'date', a.date_assigned, 'due_date', a.due_date,
                            'score_mode', a.score_mode, 'max_points', a.max_points, 'weight', a.weight,
                            'students_see_factored', a.students_see_factored,
+                           -- 2026120507: a quiz piece's points dropped for everyone, as get_class_bundle sends them.
+                           'quiz_dropped_points', (select sum(q.points) from public.quiz_question q
+                                                    where q.assessment_id = a.id and q.archived_at is null
+                                                      and q.for_everyone = 'dropped'),
                            'rubric_id', a.rubric_id, 'created_at', a.created_at,
                            'tag_ids', coalesce((select jsonb_agg(x.tag_id order by x.tag_id)
                                                   from assessment_tag x
@@ -18555,7 +18663,7 @@ begin
     perform 1 from assessment a where a.id = p_assessment_id and a.course_id = (_s->>'course_id')::uuid for share;
     perform 1 from quiz z where z.assessment_id = p_assessment_id
        and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -18597,7 +18705,9 @@ begin
     _left := case when (_w->>'tries')::int = 0 then null else greatest((_w->>'tries')::int - _ord, 0) end;
     return jsonb_build_object(
         'ok', true,
-        'quiz', jsonb_build_object('tries', _w->'tries', 'tries_left', _left, 'closed', not _open, 'closes_on', _w->'closes_on'),
+        'quiz', jsonb_build_object('tries', _w->'tries', 'tries_left', _left, 'closed', not _open, 'closes_on', _w->'closes_on',
+                                  -- 2026120801: a Writes Later day: the day it opens, while to come, and the day.
+                                  'opens_on', _w->'opens_on', 'writes_on', _w->'writes_on'),
         'try', case when _t.id is not null then jsonb_build_object(
                    'number', _t.try, 'sent', _t.sent_at is not null, 'started_at', _t.started_at, 'sent_at', _t.sent_at,
                    'reopened', _t.reopened_at is not null) end,
@@ -18634,9 +18744,11 @@ begin
                    'can_answer', case when x.open_try then x.reopened or x.open
                                       else x.open and (x.left_ is null or x.left_ > 0) end,
                    'closed', not x.open,
-                   'has_open_try', x.open_try)
+                   'has_open_try', x.open_try,
+                   -- 2026120801: a Writes Later day: the day it opens, while to come, and the day.
+                   'opens_on', x.w->'opens_on', 'writes_on', x.w->'writes_on')
                    order by x.id)
-          from (select z.assessment_id as id, (w.w->>'open')::boolean as open,
+          from (select z.assessment_id as id, (w.w->>'open')::boolean as open, w.w,
                        case when z.tries = 0 then null
                             else greatest(z.tries - (select count(*) from quiz_attempt t
                                                       where t.assessment_id = z.assessment_id and t.enrollment_id = p_enrollment_id
@@ -18644,7 +18756,7 @@ begin
                        o.id is not null as open_try, o.reopened_at is not null as reopened
                   from quiz z
                   join assessment a on a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid
-                 cross join lateral (select student_submit._quiz_window(z.assessment_id, a.course_id) as w) w
+                 cross join lateral (select student_submit._quiz_window(z.assessment_id, a.course_id, p_enrollment_id) as w) w
                   left join quiz_attempt o on o.assessment_id = z.assessment_id and o.enrollment_id = p_enrollment_id
                                           and o.sent_at is null
                  where w.w is not null) x), '[]'::jsonb));
@@ -18670,7 +18782,7 @@ begin
         return jsonb_build_object('ok', false, 'error', _s->>'error');
     end if;
     -- The piece as quiz opens it (_quiz_window): anything else is not_found, the same answer for each.
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -18700,6 +18812,40 @@ begin
            and _t.id is not null,
            false) then
         return jsonb_build_object('ok', true, 'returned', false);
+    end if;
+    -- 2026120801: the answers wait while a classmate still has to write it: one with a Writes Later day, not marked
+    -- Missing or Excused, not withdrawn, who may still answer: a reopened try not sent (confirmed or not: they can
+    -- still answer), or, with no confirmed try, their window open or still to come with a try to use (one open and
+    -- not sent, tries left, or unlimited tries).
+    -- Until then a quiz that shows which were right gives the grade and this student's own answers, nothing more.
+    if _z.shows in ('right', 'answers') and exists (
+           select 1 from quiz_write_later l
+             join enrollment e on e.id = l.enrollment_id and e.withdrawn_at is null
+            cross join lateral (select student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, l.enrollment_id) as w) o
+            where l.assessment_id = p_assessment_id and l.enrollment_id <> p_enrollment_id
+              and not exists (select 1 from score sc where sc.enrollment_id = l.enrollment_id
+                                and sc.assessment_id = p_assessment_id and sc.status in ('NS', 'EXC'))
+              and (exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                             and t.enrollment_id = l.enrollment_id and t.sent_at is null and t.reopened_at is not null)
+                   or (not exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                                     and t.enrollment_id = l.enrollment_id and t.marked is not null)
+                       and ((o.w->>'open')::boolean or o.w->>'opens_on' is not null)
+                       and (_z.tries = 0
+                            or exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                                         and t.enrollment_id = l.enrollment_id and t.sent_at is null)
+                            or (select count(*) from quiz_attempt t where t.assessment_id = p_assessment_id
+                                  and t.enrollment_id = l.enrollment_id and t.reopened_at is null) < _z.tries)))) then
+        return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows, 'wait', true)
+            || case when _z.add_total
+                    then jsonb_build_object('total', jsonb_build_object('earned', _t.marked->'earned', 'possible', _t.marked->'possible'))
+                    else '{}'::jsonb end
+            || jsonb_build_object('questions', coalesce((
+                   select jsonb_agg(q.e || jsonb_build_object(
+                                        'your_answer', (select n.answer from quiz_answer n
+                                                         where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid))
+                                    order by q.n)
+                     from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) with ordinality q(e, n)),
+                   '[]'::jsonb));
     end if;
     -- 4. What the quiz shows.
     return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows)
@@ -18750,7 +18896,7 @@ begin
     -- The quiz for key share before an answer is written: a question cannot be deleted under it.
     perform 1 from quiz z where z.assessment_id = p_assessment_id
        and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
@@ -18840,7 +18986,7 @@ begin
     end if;
     perform 1 from quiz z where z.assessment_id = p_assessment_id
        and exists (select 1 from assessment a where a.id = z.assessment_id and a.course_id = (_s->>'course_id')::uuid) for key share;
-    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid);
+    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);
     if _w is null then
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;

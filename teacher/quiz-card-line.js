@@ -10,8 +10,9 @@
    to edit (Dec 4, 2026; Demo Mode asks nothing, so every test passed). The
    line now asks for itself and draws in place when the answer is yes.
 
-   Each card then reads its own quiz, and its tries when it has one, a few
-   at a time. Nothing here works out a grade: the words come from
+   Each card then reads its own quiz, and its tries when it has one, on
+   To Grade's own queue (GraderQuiz.read, three at a time for the whole
+   page). Nothing here works out a grade: the words come from
    QuizResults.model and GraderWork.quizConfirmPlan. Text reaches the HTML
    only through esc. Dark until the quizzes build switch is on. */
 (function () {
@@ -22,13 +23,9 @@
   const _asked = {}; // cid|aid → this page has asked the server for the quiz and its tries
   /** @type {Record<string, boolean>} */
   const _waiting = {}; // cid|aid → this card's line waits to hear whether the class's server keeps quizzes
-  /** @type {{ cid: string, a: any }[]} */
-  const _reads = []; // card lines' reads that have not started
-  let _reading = 0;
-  const READS_AT_ONCE = 4;
 
   function _on() {
-    return !!G.BuildFlags && G.BuildFlags.on('quizzes');
+    return G.BuildFlags.on('quizzes');
   }
 
   /* A card line's place before there is anything to say. */
@@ -64,36 +61,6 @@
       });
   }
 
-  /** One card's read: its quiz, then its tries when it has one. @param {string} cid @param {any} a */
-  function _readCard(cid, a) {
-    return Promise.resolve(G.QuizData.load(cid, a.id))
-      .then(function (/** @type {any} */ reply) {
-        return reply && reply.quiz ? G.QuizTries.load(cid, a.id) : null;
-      })
-      .then(function () {
-        _fill(cid, a);
-        if (G.QuizCardGrade) G.QuizCardGrade.refresh(cid, a);
-      });
-  }
-
-  /* A class's cards each read their own quiz. A few at a time, in the order
-     the cards were drawn, so a long list does not send every read at once. */
-  function _pump() {
-    while (_reading < READS_AT_ONCE && _reads.length) {
-      const next = /** @type {{ cid: string, a: any }} */ (_reads.shift());
-      _reading++;
-      Promise.resolve()
-        .then(function () {
-          return _readCard(next.cid, next.a);
-        })
-        .then(null, function () {})
-        .then(function () {
-          _reading--;
-          _pump();
-        });
-    }
-  }
-
   /**
    * The line on a quiz piece's card, a button that opens its results:
    * "12 Answered · Confirm Levels". '' with the switch off and on a Draft. On
@@ -103,10 +70,10 @@
    * @param {string} cid @param {any} a
    */
   function quizLineHtml(cid, a) {
-    if (!_on() || !a || a.isDraft || !G.QuizData || !G.QuizResults) return '';
+    if (!_on() || !a || a.isDraft) return '';
     if (!G.QuizData.offered(cid)) {
       // Only a signed-in class whose Student Page is on has a server to ask; any other holds no place.
-      if (!G.QuizData.onServer || !G.QuizData.onServer(cid)) return '';
+      if (!G.QuizData.onServer(cid)) return '';
       _askThenFill(cid, a);
       return _quizSlotHtml(a.id);
     }
@@ -115,13 +82,16 @@
       const ask = cid + '|' + a.id;
       if (!_asked[ask]) {
         _asked[ask] = true;
-        _reads.push({ cid: cid, a: a });
-        _pump();
+        // The quiz, then its tries, read on To Grade's queue; the line draws in place once both are in.
+        G.GraderQuiz.read(cid, a.id, function () {
+          _fill(cid, a);
+          G.QuizCardGrade.refresh(cid, a);
+        });
       }
       return _quizSlotHtml(a.id);
     }
     // On the card, a grade whose suggestion moved reads Changed, apart from what Confirm still has to confirm.
-    const sp = G.QuizCardGrade && G.QuizCardGrade.on() ? G.QuizCardUpdate.quizPlan(m) : null;
+    const sp = G.QuizCardGrade.on() ? G.QuizCardUpdate.quizPlan(m) : null;
     const plan = sp ? sp.confirm : G.GraderWork.quizConfirmPlan(cid, a.id, G.QuizResults.confirmRows(m));
     let text = m.sent ? m.sent + ' Answered' : 'No Answers Yet';
     if (plan.cells.length) text += m.points ? ' · Confirm Scores' : ' · Confirm Levels';

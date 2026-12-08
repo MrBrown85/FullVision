@@ -5188,6 +5188,16 @@ var DEMO_QUIZ_EARNED = [
 // Sam Blackwood's second try: better, so it counts under Best.
 var DEMO_QUIZ_SAM_SECOND = [1, 2, 1, 2, 1, 1, 0, 1, 1, 1];
 
+/* Writes Later on Plant Growth Quick Check (quiz slice H2): Ethan Dubois, who has sent nothing, writes it the day
+   after today. { student id: day }, as the class bundle's quiz_later gives it (QuizPiece.fromBundle). */
+function _demoEthanWritesLater(today) {
+  const ethan = (getStudents('sci8') || []).find(s => s && s.firstName === 'Ethan');
+  /** @type {Record<string, string>} */
+  const out = {};
+  if (ethan) out[ethan.id] = _demoDayAfter(today, 1);
+  return out;
+}
+
 function seedDemoQuizResults() {
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizzes')) return false;
   if (
@@ -5220,6 +5230,8 @@ function seedDemoQuizResults() {
       category_id: 'sci8-cat-checks',
       isDraft: false,
       created: new Date('2025-10-01').toISOString(),
+      // Writes Later (quiz slice H2): Ethan was away and writes it tomorrow; the quiz opens for him then.
+      quizLater: _demoEthanWritesLater(today),
     });
     saveAssessments('sci8', pieces);
   }
@@ -5429,7 +5441,7 @@ function _demoQuizOverride(sample, tags, today) {
       created: new Date('2025-10-01').toISOString(),
     };
     if (scoring) piece.scoreMode = scoring;
-    // The quiz's total; a dropped question comes off each student's own total (calc.js).
+    // The quiz's total; a dropped question comes off it for everyone (calc.js pieceTotal, from keepDropped below).
     if (scoring === 'points') piece.maxPoints = rows.reduce((n, r) => n + r[2], 0);
     pieces.push(piece);
     saveAssessments('sci8', pieces);
@@ -5452,6 +5464,7 @@ function _demoQuizOverride(sample, tags, today) {
       extras[q.id] = { for_everyone: everyone[i + 1] || null, accepted: accepted[i + 1] || null };
   });
   _safeLSSet('gb-quiz-extras-sci8', JSON.stringify(extras));
+  QuizPiece.keepDropped('sci8', aid, _quizDemoReply('sci8', aid));
   const students = getStudents('sci8') || [];
   const list = earned || DEMO_QUIZ_EARNED.map(r => [r[0], r[1].map(e => (e === null && scoring ? 1 : e)), r[2]]);
   const tries = {};
@@ -5533,19 +5546,24 @@ const DEMO_QUIZ_SHORT = [
   [],
 ];
 
+/* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
+   Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
+const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
+
 function seedDemoQuizShort() {
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes')) return false;
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
   return _seedDemoQuizSamples([DEMO_QUIZ_SHORT]);
 }
 
 function seedDemoQuizOverrides() {
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return false;
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return false;
   return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
 }
 
-/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. */
+/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. The phone loads no quiz modules
+   (shared/data-quizzes.js): its Demo Mode has no sample quizzes. */
 function _seedDemoQuizSamples(samples) {
-  if (!COURSES.sci8) return false;
+  if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
   getAllTags('sci8').forEach(function (t) {
     if (t && (t.code === 'PA3' || t.code === 'PA4' || t.code === 'PA5')) tags[t.code] = t.id;
@@ -5560,14 +5578,29 @@ function _seedDemoQuizSamples(samples) {
     .every(Boolean);
 }
 
-/* What Demo Mode makes once, as it turns the student page on (shared/data-demo.js): the sample drafts, and with
-   the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade is
-   a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer
-   and Complete/Incomplete to open. */
-function seedDemoAfterStudentPage() {
-  seedDemoDrafts();
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return;
-  ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
+/* What Demo Mode makes after each load turns the student page on, or finds it on (shared/data-demo.js): the sample
+   drafts the moment it is turned on, and the sample quizzes confirmed and returned on the first load that has them.
+   @param {boolean} turnedOn this load turned the student page on */
+function seedDemoAfterStudentPage(turnedOn) {
+  if (turnedOn) seedDemoDrafts();
+  seedDemoQuizReturned();
+}
+
+/* With the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade
+   is a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer and
+   Complete/Incomplete to open. Once, on the first load of a page that has the quizzes (the desktop app) with the
+   student page on, whichever page turned it on: the phone turns it on but makes no sample quiz, so this cannot wait
+   for that moment. A visitor who has already confirmed either quiz keeps what they did. Reset Demo Data runs it again. */
+function seedDemoQuizReturned() {
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return;
+  const key = 'gb-demo-quiz-returned';
+  const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
+  if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
+  const tries = aid => QuizTries.get('sci8', aid).students;
+  if (!aids.every(aid => QuizData.get('sci8', aid) && tries(aid).length)) return;
+  _safeLSSet(key, '1');
+  if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
+  aids.forEach(aid => {
     QuizTries.get('sci8', aid).students.forEach(s =>
       s.tries.forEach(t =>
         t.answers

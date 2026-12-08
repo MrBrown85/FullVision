@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { quizCardOn } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 /* A quiz graded in its own card, By Question (Quiz Answers Board, slice G4), in Demo Mode with the quizCard switch
@@ -11,11 +12,11 @@ test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 1000 } });
 const PLANT = 'sci8-quiz-plant-growth';
 
 async function openQuestions(page) {
+  await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
-    localStorage.setItem('fv-build-quizCard', '1');
     setStudentPageSwitch('sci8', true);
   });
   await page.goto('/assignments?course=sci8');
@@ -80,13 +81,16 @@ test('Give Everyone Full Points asks first, shows Put It Back, and Drop This Que
   await expect(card.locator('.qq-state')).toHaveCount(0);
   await card.getByRole('button', { name: 'Give Everyone Full Points' }).click();
   await page.locator('.confirm-ok').click();
-  await expect(card.locator('.qq-state')).toContainText('Full points for everyone.');
+  await expect(card.locator('.qq-state')).toContainText('Full Points for Everyone');
+  // Which answer was right still shows: the key's answer reads Right, every other Not Right.
+  await expect(card.locator('.qq-group').first().locator('.quiz-mk')).toHaveAttribute('aria-label', 'Right');
+  await expect(card.locator('.qq-group').nth(1).locator('.quiz-mk')).toHaveAttribute('aria-label', 'Not Right');
   await card.getByRole('button', { name: 'Put It Back' }).click();
   await expect(card.locator('.qq-state')).toHaveCount(0);
   await card.getByRole('button', { name: 'Drop This Question' }).click();
   await expect(page.locator('.confirm-message')).toContainText('It counts for no one');
   await page.locator('.confirm-ok').click();
-  await expect(card.locator('.qq-state')).toContainText('Dropped');
+  await expect(card.locator('.qq-state')).toContainText('Dropped for Everyone');
   await card.getByRole('button', { name: 'Put It Back' }).click();
   await expect(card.locator('.qq-state')).toHaveCount(0);
 });
@@ -110,7 +114,8 @@ test('By Student: Change Points and Doesn’t Count on one answer', async ({ pag
   const ans = card.locator('.quiz-ans').first();
   await ans.hover();
   await ans.getByRole('button', { name: 'Change Points' }).click();
-  await ans.locator('[data-qq="cpts"][data-by="0.5"]').click();
+  // The first answer is Question 1, right and worth 1 point: Change Points takes half a point off.
+  await ans.locator('[data-qq="cpts"][data-by="-0.5"]').click();
   await expect(ans.getByRole('button', { name: 'Back to the Key' })).toBeVisible();
   await ans.getByRole('button', { name: 'Back to the Key' }).click();
   await ans.hover();

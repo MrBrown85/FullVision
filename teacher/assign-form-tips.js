@@ -55,7 +55,7 @@
     var kind = '';
     var tip = '';
     if (mode === 'points') {
-      kind = formatPoints(Number(a.maxPoints) || 100) + ' Points';
+      kind = formatPoints(pieceTotal(a) || 100) + ' Points';
       tip = 'Scored in points.';
     } else if (mode === 'complete') {
       kind = 'Complete/Incomplete';

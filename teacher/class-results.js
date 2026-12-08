@@ -347,7 +347,7 @@ window.ClassResults = (function () {
     var cat = getCategoryById(cid, a.categoryId || a.category_id);
     if (cat && cat.name) parts.push(cat.name);
     var mode = _mode(a);
-    if (mode === 'points') parts.push('Out of ' + formatPoints(Number(a.maxPoints) || 100));
+    if (mode === 'points') parts.push('Out of ' + formatPoints(pieceTotal(a) || 100));
     if (mode === 'complete') parts.push('Complete/Incomplete');
     if (mode === 'dibels') {
       var res = dibelsClassResults(cid, _roster(cid), a);
@@ -1684,7 +1684,7 @@ window.ClassResults = (function () {
     var marked = [];
     sids.forEach(function (sid) {
       var cell = assessmentCellValue(cid, sid, a);
-      if (cell.kind === 'none' && !cell.status && canSetAssignmentStatus(cid, sid, aid, status)) {
+      if (cell.kind === 'none' && !cell.status && canFillBlank(cid, sid, aid, status)) {
         statuses[sid + ':' + aid] = status;
         marked.push(sid);
       }

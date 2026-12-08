@@ -40,6 +40,12 @@ async function openResults(page) {
   const line = page.locator('[data-action="openQuizResults"][data-aid="' + AID + '"]');
   await expect(line).toHaveText('18 Answered · Confirm Levels');
   await line.click();
+  // With the quizCard switch on the line opens the quiz's own card, and its Results Screen opens the results.
+  if (await page.evaluate(() => BuildFlags.on('quizCard'))) {
+    const card = page.locator('#ac-' + AID + ' .quiz-grade');
+    await expect(card).toBeVisible();
+    await card.getByRole('button', { name: 'Results Screen' }).click();
+  }
   await expect(page.locator('.quiz-results-overlay')).toBeVisible();
   await expect(page.locator('#quiz-results-title')).toHaveText('Plant Growth Quick Check');
 }
@@ -51,11 +57,13 @@ test('By Competency: dashed suggestions, a step marked Changed, Best of 2 Tries,
   await page.setViewportSize({ width: 1280, height: 800 });
   await demo(page, true);
   await openResults(page);
-  await expect(page.locator('.quiz-results-sub')).toHaveText('18 of 27 sent · 3 short answers to assess · Science 8');
+  await expect(page.locator('.quiz-results-overlay .quiz-results-sub')).toHaveText(
+    '18 of 27 sent · 3 short answers to assess · Science 8',
+  );
   await expect(page.locator('[data-quiz-view="competency"]')).toHaveAttribute('aria-pressed', 'true');
   // Hidden at rest means hidden: no question up, no Undo.
   await expect(page.locator('.confirm-overlay')).toHaveCount(0);
-  await expect(page.locator('.quiz-undo')).toHaveCount(0);
+  await expect(page.locator('.quiz-results-overlay .quiz-undo')).toHaveCount(0);
   await shot(page, 'results-competency');
 
   // Cece: PA3 3 of 4 points (75%) suggests Proficient, dashed.
@@ -75,35 +83,39 @@ test('By Competency: dashed suggestions, a step marked Changed, Best of 2 Tries,
   await expect(ceceRow.locator('[data-tag="' + pa3 + '"] .quiz-lv-dot')).toHaveCount(1);
   await page.locator('[data-quiz-act="step"][data-by="-1"]').click();
   await expect(ceceRow.locator('[data-tag="' + pa3 + '"] .quiz-lv')).toHaveText('Proficient +');
-  await expect(page.locator('.quiz-stepper + .quiz-hint')).toContainText('Suggested: Extending from 4 of 4 points.');
+  await expect(page.locator('.quiz-results-overlay .quiz-stepper + .quiz-hint')).toContainText(
+    'Suggested: Extending from 4 of 4 points.',
+  );
 
   // Sam sent two tries: Best of 2, Try 2 counts, and both rows show.
   const samRow = page.locator('table.quiz-rt tbody tr').filter({ hasText: 'Sam Blackwood' }).first();
   await expect(samRow).toContainText('Best of 2 Tries');
   await expect(samRow).toContainText('Try 2 Counts');
-  await expect(page.locator('.quiz-try-row')).toHaveCount(2);
-  await expect(page.locator('.quiz-try-row.is-counted')).toContainText('Try 2');
+  await expect(page.locator('.quiz-results-overlay .quiz-try-row')).toHaveCount(2);
+  await expect(page.locator('.quiz-results-overlay .quiz-try-row.is-counted')).toContainText('Try 2');
 
   // Noor's short answer waits; her PA5 says so. Assess it in her answers.
   const noorRow = page.locator('table.quiz-rt tbody tr').filter({ hasText: 'Noor' }).first();
   await noorRow.locator('.quiz-wait').click();
   await expect(page.locator('#quiz-who-title')).toHaveText('Noor Al-Rashid · Answers');
-  await page.locator('.quiz-aside [data-quiz-act="assess"][data-points="2"]').click();
+  await page.locator('.quiz-results-overlay .quiz-aside [data-quiz-act="assess"][data-points="2"]').click();
   await expect(noorRow.locator('.quiz-wait')).toHaveCount(0);
-  await expect(page.locator('.quiz-results-sub')).toHaveText('18 of 27 sent · 2 short answers to assess · Science 8');
+  await expect(page.locator('.quiz-results-overlay .quiz-results-sub')).toHaveText(
+    '18 of 27 sent · 2 short answers to assess · Science 8',
+  );
   await shot(page, 'results-stepped');
 });
 
-test('By Question assesses short answers down one column; By Student shows one student in their own order', async ({
+test('By Question assesses short answers down one column; By Student shows one student in the key’s order', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await demo(page, true);
   await openResults(page);
   await page.locator('[data-quiz-view="question"]').click();
-  await expect(page.locator('.quiz-q')).toHaveCount(10);
+  await expect(page.locator('.quiz-results-overlay .quiz-q')).toHaveCount(10);
   // Question 8 is the short answer: every student's words, assessed down one column.
-  const q8 = page.locator('.quiz-q').nth(7);
+  const q8 = page.locator('.quiz-results-overlay .quiz-q').nth(7);
   await expect(q8.locator('.quiz-col-row')).toHaveCount(19);
   const waiting = q8.locator('.quiz-col-row').filter({ hasText: 'Mateo' });
   // Half points: a 2-point answer takes 0, ½, 1, 1½ or 2.
@@ -127,9 +139,21 @@ test('By Question assesses short answers down one column; By Student shows one s
   expect(short).toEqual([]);
   await shot(page, 'results-question');
   await page.locator('[data-quiz-view="student"]').click();
-  await page.locator('.quiz-who-list [data-sid]').filter({ hasText: 'Sam Blackwood' }).click();
-  await expect(page.locator('.quiz-tries')).toContainText('Best of 2 Tries: Try 2 counts.');
-  await expect(page.locator('.quiz-ans')).toHaveCount(10);
+  await page.locator('.quiz-results-overlay .quiz-who-list [data-sid]').filter({ hasText: 'Sam Blackwood' }).click();
+  await expect(page.locator('.quiz-results-overlay .quiz-tries')).toContainText('Best of 2 Tries: Try 2 counts.');
+  await expect(page.locator('.quiz-results-overlay .quiz-ans')).toHaveCount(10);
+  // Numbered by the key, as By Question and the quiz's card number them, though Sam saw them in another order.
+  const order = await page.evaluate(aid => {
+    const sid = getStudents('sci8').find(x => x.firstName === 'Sam').id;
+    const qs = QuizData.get('sci8', aid).questions;
+    const tries = QuizTries.get('sci8', aid).students.find(s => s.enrollment_id === sid).tries;
+    return { key: qs.map(q => q.id), prompts: qs.map(q => q.prompt), saw: tries[1].question_order.questions };
+  }, AID);
+  expect(order.saw).not.toEqual(order.key);
+  const lines = page.locator('.quiz-results-overlay .quiz-ans .quiz-ans-body > div:first-child');
+  await expect(lines).toHaveCount(10);
+  for (let i = 0; i < 10; i++)
+    expect(await lines.nth(i).textContent()).toMatch('Question ' + (i + 1) + ' ' + order.prompts[i]);
   await page.locator('[data-quiz-act="try"][data-try="1"]').click();
   await expect(page.locator('[data-quiz-act="try"][data-try="1"]')).toHaveAttribute('aria-pressed', 'true');
   await shot(page, 'results-student');
@@ -164,8 +188,8 @@ test('Confirm asks first, naming what moves; Cancel sends nothing; Undo puts bac
   expect(await page.evaluate(() => JSON.stringify(getScores('sci8')))).toBe(before);
   await confirm.click();
   await page.locator('#confirm-ok-btn').click();
-  await expect(page.locator('.quiz-undo')).toBeVisible();
-  await expect(page.locator('.quiz-undo span')).toHaveText(n + ' levels confirmed as drafts.');
+  await expect(page.locator('.quiz-results-overlay .quiz-undo')).toBeVisible();
+  await expect(page.locator('.quiz-results-overlay .quiz-undo span')).toHaveText(n + ' levels confirmed as drafts.');
   expect((await page.locator('[data-quiz-act="undo"]').boundingBox()).height).toBeGreaterThanOrEqual(44);
   await expect(confirm).toBeDisabled();
   await expect(confirm).toHaveText('Nothing to Confirm Yet');
@@ -183,7 +207,7 @@ test('Confirm asks first, naming what moves; Cancel sends nothing; Undo puts bac
   expect(set).toBe(n);
   await shot(page, 'results-confirmed');
   await page.locator('[data-quiz-act="undo"]').click();
-  await expect(page.locator('.quiz-undo')).toHaveCount(0);
+  await expect(page.locator('.quiz-results-overlay .quiz-undo')).toHaveCount(0);
   const gradesAfter = await page.evaluate(() => getStudents('sci8').map(s => studentGradeSummary('sci8', s.id).text));
   expect(gradesAfter).toEqual(gradesBefore);
   const left = await page.evaluate(aid => {

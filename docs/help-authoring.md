@@ -94,7 +94,7 @@ node scripts/help-shots.mjs add-your-students
 
 It builds `dist/`, serves it through `scripts/e2e-server.mjs` (the production CSP), and for each shot opens a fresh Demo Mode at 1440 wide and 2x, goes to `route`, runs the `steps`, and saves the `selector` element or the `clip` area. macOS `sips` scales the result to 1800px on the long side as JPEG quality 78, like the splash page's pictures. Set `HELP_SHOTS_URL` to use a server already running. It runs by hand after a UI change, not in CI.
 
-Steps are one per line, with Playwright selectors: `click <selector>`, `fill <selector> | <text>`, `select <selector> | <option label>`, `upload <selector> | <repo file>`, `hover <selector>`, `press <key>`, `scroll <selector>`, `wait <ms>`. Clicks and fills use the first matching element that is on screen.
+Steps are one per line, with Playwright selectors: `click <selector>`, `fill <selector> | <text>`, `select <selector> | <option label>`, `upload <selector> | <repo file>`, `hover <selector>`, `press <key>`, `scroll <selector>`, `wait <ms>`. Clicks and fills use the first matching element that is on screen. A shot can list `flags:` (build flags from `shared/build-flags.js`) to turn on for its picture, for work still behind one.
 
 ## Make a Video
 

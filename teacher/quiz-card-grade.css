@@ -1,7 +1,8 @@
 /* A quiz graded in its own card, By Student (quiz board G3; Overrides, Letter and Careers8 of the board).
    Drawn by teacher/quiz-card-grade-draw.js. The level control, Complete and Incomplete buttons, status control,
    answer list and Undo bar are the app's own (teacher/assignments.css, teacher/quiz-results.css); this adds the
-   layout and the dashed suggestion. Controls are 44 px high, inline links 24 px. */
+   layout and the dashed suggestion. Controls are 44 px high, inline links 24 px. Every word is in the page's ink: the
+   results screen's quiet figures (.quiz-of, .quiz-none, .quiz-fig, .quiz-right, its table heads) are not quiet here. */
 .quiz-grade {
   display: grid;
   gap: var(--space-3);
@@ -20,6 +21,14 @@
 .quiz-grade :is(button, input, textarea):focus-visible {
   outline: 2px solid var(--active);
   outline-offset: 2px;
+}
+.quiz-grade :is(.quiz-of, .quiz-none, .quiz-fig, .quiz-right, .quiz-assess-label, table.quiz-rt thead th) {
+  color: var(--text);
+}
+.quiz-grade .quiz-undo button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 /* The bar */
@@ -155,9 +164,6 @@
   box-shadow: var(--shadow-sm);
   font-weight: 600;
 }
-.quiz-grade-row.is-off {
-  color: var(--text-2);
-}
 .quiz-grade-name {
   flex: 1;
   min-width: 0;
@@ -169,7 +175,7 @@
 .quiz-grade-of {
   flex-shrink: 0;
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
 }
@@ -391,19 +397,126 @@
   width: 14px;
   height: 14px;
 }
+/* Writes Later (quiz slice H2, teacher/quiz-card-later.js): the third segment, filled blue when on, and its day. */
+.grader-status-btn.is-later {
+  background: var(--active-fill);
+}
+.quiz-grade-later {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+.quiz-grade-date {
+  height: 32px;
+  padding: 0 var(--space-3);
+  border: 0;
+  border-radius: 10px;
+  background: var(--input-bg, rgba(0, 0, 0, 0.05));
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+.quiz-grade-date:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 0;
+}
+/* Answers Wait for Ethan, on the bar while a classmate may still write it: a button that opens what releases the
+   answers (the menu's look is the card's own ⋯ menu, .assess-menu). */
+.quiz-grade-wait-wrap {
+  position: relative;
+  display: inline-flex;
+  /* The chip gives way, not the buttons beside it: in a tight bar its words end in an ellipsis (the whole line is its
+     title) and Confirm keeps one line. */
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.quiz-grade-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--space-2) 0 var(--space-3);
+  border: none;
+  border-radius: 16px;
+  background: rgba(0, 0, 0, 0.06);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  cursor: pointer;
+}
+.quiz-grade-wait:hover,
+.quiz-grade-wait[aria-expanded='true'] {
+  background: rgba(0, 0, 0, 0.1);
+}
+.quiz-grade-wait:focus-visible {
+  outline: 2px solid var(--active);
+  outline-offset: 2px;
+}
+.quiz-grade-wait > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.quiz-grade-bar-end:has(.quiz-grade-wait-wrap) > :not(.quiz-grade-wait-wrap) {
+  flex-shrink: 0;
+}
+.quiz-grade-wait-menu {
+  left: 0;
+  right: auto;
+}
+.quiz-grade-wait .quiz-grade-icon {
+  flex: none;
+  width: 12px;
+  height: 12px;
+}
 
-/* The answers */
+/* The answers. Each sits in a box the width of the list, tinted while it is pointed at, being assessed or having its
+   points changed; its links sit to the right of the answer (the board's Letter artboard). */
 .quiz-grade-answers {
-  gap: var(--space-3);
+  gap: var(--space-1);
   padding-top: var(--space-3);
   border-top: 1px solid var(--divider-subtle);
 }
-.quiz-grade-ask {
+.quiz-grade-answers > .quiz-ans {
+  padding: var(--space-2) var(--space-3);
+  margin: 0 calc(-1 * var(--space-3));
+  border-radius: 14px;
+}
+.quiz-grade-answers > .quiz-ans:hover,
+.quiz-grade-answers > .quiz-ans:focus-within {
+  background: rgba(0, 122, 255, 0.035);
+}
+.quiz-grade-ask,
+.quiz-grade-answers > .quiz-ans.is-editing {
   padding: var(--space-3);
   margin: 0 calc(-1 * var(--space-3));
   border-radius: 14px;
   background: rgba(0, 122, 255, 0.035);
   box-shadow: inset 0 0 0 1px rgba(0, 122, 255, 0.22);
+}
+.quiz-grade-answers .quiz-ans-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-4);
+  row-gap: var(--space-1);
+}
+.quiz-grade-answers .quiz-ans-body > * {
+  grid-column: 1 / -1;
+}
+.quiz-grade-answers .quiz-ans-body > :is(.quiz-yours, .quiz-tag-line) {
+  grid-column: 1;
+  grid-row: 2;
+}
+.quiz-grade-answers .quiz-ans-body > .quiz-grade-atools {
+  grid-column: 2;
+  grid-row: 2;
+  align-self: start;
 }
 .quiz-grade-plain {
   grid-template-columns: minmax(0, 1fr);
@@ -436,7 +549,9 @@
 }
 .quiz-grade-atools {
   display: flex;
-  gap: var(--space-4);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--space-4);
 }
 
 /* Points: one box, typed or stepped by half a point; dashed until assessed. */
@@ -460,7 +575,7 @@
   font-size: 16px;
   font-weight: 600;
   line-height: 1;
-  color: var(--text-2);
+  color: var(--text);
   cursor: pointer;
 }
 .quiz-grade-pts-btn:hover:not(:disabled) {
@@ -494,7 +609,7 @@
 .quiz-grade-pts-max {
   padding: 0 var(--space-1);
   font-size: var(--text-sm);
-  color: var(--text-2);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
@@ -510,7 +625,14 @@
   box-sizing: border-box;
 }
 .quiz-grade-note .seg-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
   min-height: 44px;
+}
+.quiz-grade-note .quiz-grade-icon {
+  width: 14px;
+  height: 14px;
 }
 
 @media (prefers-reduced-motion: no-preference) {
