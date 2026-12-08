@@ -67,7 +67,7 @@ test.describe('the student’s Matching', () => {
           'Makes food from light',
         ]);
         await picks.nth(1).selectOption({ label: 'Releases energy from food' });
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 8 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 9 answered');
         // Matches Can Repeat is off: the same match picked for Nucleus leaves Mitochondria, which goes back to Choose.
         await picks.first().selectOption({ label: 'Releases energy from food' });
         await expect(picks.nth(1)).toHaveValue('');
@@ -163,7 +163,7 @@ test.describe('the student’s Matching', () => {
       .click();
     await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
     await expect(page.locator('.sp-quiz[data-quiz-mode="returned"]')).toBeVisible();
-    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*8.5 of 14/);
+    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*9.5 of 16/);
     const row = page.locator('.sp-quiz-ra', { hasText: 'Match each part of the cell to its job.' });
     await expect(row.locator('.sp-quiz-ra-n')).toContainText('Partly Right');
     await expect(row.locator('.sp-quiz-ra-yours')).toHaveText(

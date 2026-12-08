@@ -307,7 +307,8 @@
   max-width: 100%;
 }
 /* Ordering: each item a row with its grip, its words and Move Up and Move Down at 44px; a long item wraps beside
-   them. A button at an end stays where it is, dimmed. */
+   them, and where the line is too narrow for both (246 px at Larger) the buttons take a line of their own, at the
+   right. A button at an end stays where it is, dimmed. */
 .sp-quiz-order {
   display: grid;
   gap: 8px;
@@ -317,6 +318,7 @@
 }
 .sp-quiz-ord {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
   min-height: 44px;
@@ -332,11 +334,15 @@
   color: var(--text-2, #636366);
 }
 .sp-quiz-ord-t {
-  flex: 1 1 auto;
+  flex: 1 1 5em;
   min-width: 0;
   padding: 10px 0;
   font-size: 16px;
   overflow-wrap: anywhere;
+}
+.sp-quiz-mvs {
+  display: flex;
+  margin-left: auto;
 }
 .sp-quiz-mv {
   display: inline-flex;

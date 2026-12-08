@@ -979,8 +979,7 @@
    * @param {any} q @param {string} act @param {any} el */
   function pressed(q, act, el) {
     if (act === 'quiz-move') {
-      const mv = StudentQuizOrder.pressed(q.m, q.answers, el);
-      if (mv) StudentQuizOrder.place(appRoot(), mv);
+      const mv = StudentQuizOrder.press(appRoot(), q.m, q.answers, el);
       return mv && mv.value ? changed(q, mv.q, mv.value, true) : undefined;
     }
     const hit = V.pressed(q.m, q.answers, el);

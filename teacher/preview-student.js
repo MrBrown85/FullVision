@@ -210,7 +210,7 @@ window.PreviewStudent = (function () {
           prompt: q.prompt,
           points: q.points,
           multiple: !!q.multiple,
-          // A new try's order: a matching question's matches mixed as a try mixes them, the rest the teacher's.
+          // A new try's order: a matching's matches and an ordering's items mixed as a try mixes them, the rest as set.
           choices: quizTryChoices(q, { seed: 'preview' + aid })?.map(c => ({ id: c.id, text: c.text })) ?? null,
           body: q.body || null,
         };
@@ -368,6 +368,11 @@ window.PreviewStudent = (function () {
       if (hit.value == null) delete quiz.answers[hit.q.id];
       else quiz.answers[hit.q.id] = hit.value;
       StudentQuizView.setChoices(screen, hit.q, hit.value);
+      return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
+    }
+    if (act === 'quiz-move' && screen) {
+      const mv = StudentQuizOrder.press(screen, quiz.m, quiz.answers, el);
+      if (mv && mv.value) quiz.answers[mv.q.id] = mv.value;
       return StudentQuizView.refresh(screen, _quizCtx(built.view, quiz));
     }
     if (act === 'quiz-next' && screen) {

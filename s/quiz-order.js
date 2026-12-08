@@ -49,7 +49,7 @@ window.StudentQuizOrder = (function () {
       `${d < 0 ? UP : DOWN}</button>`;
     return (
       `<li class="sp-quiz-ord" data-i="${esc(id)}"><span class="sp-quiz-grip">${GRIP}</span>` +
-      `<span class="sp-quiz-ord-t">${esc(t)}</span>${btn(-1, i === 0)}${btn(1, i === n - 1)}</li>`
+      `<span class="sp-quiz-ord-t">${esc(t)}</span><span class="sp-quiz-mvs">${btn(-1, i === 0)}${btn(1, i === n - 1)}</span></li>`
     );
   }
 
@@ -115,6 +115,14 @@ window.StudentQuizOrder = (function () {
     if (said) said.textContent = quizOrderText(mv.q, mv.id) + (mv.to === mv.from ? ' is ' : ' moved to ') + where;
   }
 
+  /** A Move button pressed, and the move on screen (pressed, then place): the move, or null.
+   * @param {ParentNode | null} root @param {any} m @param {Record<string, any>} answers @param {Element} el */
+  function press(root, m, answers, el) {
+    const mv = pressed(m, answers, el);
+    if (mv) place(root, mv);
+    return mv;
+  }
+
   /** One item from dy pixels away to its place (layout pixels, so the Text Size's zoom does not throw it off).
    * @param {HTMLElement} el @param {number} dy */
   function glide(el, dy) {
@@ -146,5 +154,5 @@ window.StudentQuizOrder = (function () {
     answer: ['dq9-s1', 'dq9-s2', 'dq9-s3', 'dq9-s5', 'dq9-s4'],
   };
 
-  return { SAMPLE: SAMPLE, kept: kept, describe: describe, body: body, pressed: pressed, place: place };
+  return { SAMPLE: SAMPLE, kept: kept, describe: describe, body: body, pressed: pressed, place: place, press: press };
 })();
