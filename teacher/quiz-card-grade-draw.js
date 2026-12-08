@@ -94,6 +94,7 @@ window.QuizCardGradeDraw = (function () {
       view('list', 'By Question', v.view === 'question', 'question') +
       (v.kind === 'levels' ? view('tag', 'By Competency', v.view === 'competency', 'competency') : '') +
       '</div><div class="quiz-grade-bar-end">' +
+      G.QuizCardLater.chip(v) +
       _btn('quiz-grade-btn is-quiet', 'data-qg="results"', 'results', 'Results Screen') +
       undo +
       G.QuizCardUpdate.bar(v) +
@@ -118,6 +119,8 @@ window.QuizCardGradeDraw = (function () {
   function _figure(v, s) {
     if (s.status === 'EXC') return '<span class="quiz-grade-fig">Excused</span>';
     if (s.status === 'NS') return '<span class="quiz-grade-fig">Missing</span>';
+    const later = G.QuizCardLater.word(v, s); // Writes Dec 9 (quiz slice H2)
+    if (later) return '<span class="quiz-grade-fig">' + esc(later) + '</span>';
     if (!s.sug.tries.length)
       return (
         '<span class="quiz-grade-fig">' +
@@ -199,6 +202,7 @@ window.QuizCardGradeDraw = (function () {
       total +
       tries +
       (s.row.reopened ? '<span class="quiz-tag">Reopened</span>' : '') +
+      (s.sug.tries.length ? '' : '<span class="quiz-tag">Not Sent</span>') + // the Hold artboard
       '<div class="quiz-grade-tools">' +
       reopen +
       '<button type="button" class="quiz-grade-btn is-quiet is-icon" data-qg="step" data-by="-1" aria-label="Previous Student"' +
@@ -215,7 +219,7 @@ window.QuizCardGradeDraw = (function () {
     );
   }
 
-  /** Missing and Excused for a student who has not sent it, Excused and Late for one who has. @param {any} v */
+  /** Missing, Excused and Writes Later for a student who has not sent it, Excused and Late for one who has. @param {any} v */
   function _status(v) {
     const s = v.s;
     const sent = s.sug.tries.length > 0;
@@ -247,7 +251,7 @@ window.QuizCardGradeDraw = (function () {
           );
         })
         .join('') +
-      '</div>'
+      (sent ? '</div>' : G.QuizCardLater.button(v) + '</div>' + G.QuizCardLater.day(v))
     );
   }
 

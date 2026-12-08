@@ -7,7 +7,9 @@
      shared/data-class-bundle.js puts the bundle's on the piece; keepDropped keeps it in step with the quiz as this
      page holds it (a read, a drop or a put back here, and every read in Demo Mode, which has no bundle).
    - quizAssessing: the students with a Text answer still to assess, whom no Return gives a grade (assessing, leftOut);
-     keepAssessing keeps it in step with this page's own reading of the quiz (GraderQuiz.work). */
+     keepAssessing keeps it in step with this page's own reading of the quiz (GraderQuiz.work).
+   - quizLater: Writes Later (2026120801), { student id: 'YYYY-MM-DD' }, the day each writes it; {} when none, absent
+     from a bundle before 2026120801. shared/data-quiz-later.js reads and sets it. */
 window.QuizPiece = (function () {
   'use strict';
 
@@ -26,10 +28,19 @@ window.QuizPiece = (function () {
   function fromBundle(gb, raw) {
     const roster = (gb && gb.students) || [];
     const ids = (raw.quiz_assessing || []).map((/** @type {number} */ ix) => roster[ix] && roster[ix].enrollment_id);
-    /** @type {{ quizDroppedPoints?: number, quizAssessing?: string[] }} */
+    /** @type {{ quizDroppedPoints?: number, quizAssessing?: string[], quizLater?: Record<string, string> }} */
     const out = {};
     if (Number(raw.quiz_dropped_points) > 0) out.quizDroppedPoints = Number(raw.quiz_dropped_points);
     if (ids.filter(Boolean).length) out.quizAssessing = ids.filter(Boolean);
+    if ('quiz_later' in raw) {
+      /** @type {Record<string, string>} */
+      const later = {};
+      (raw.quiz_later || []).forEach((/** @type {[number, string]} */ x) => {
+        const e = roster[x[0]] && roster[x[0]].enrollment_id;
+        if (e && typeof x[1] === 'string') later[e] = x[1].slice(0, 10);
+      });
+      out.quizLater = later;
+    }
     return out;
   }
 
@@ -84,7 +95,8 @@ window.QuizPiece = (function () {
 
   /**
    * What a Return of `sids` says of the drafts it leaves out because an answer waits to be assessed: " Not returned:
-   * Fatima and Mateo, with an answer still to assess.", or ''. The Assignments page, the Gradebook and the phone.
+   * Fatima and Mateo, with an answer still to assess.", or ''. The Assignments page, the Gradebook and the phone. With
+   * Writes Later (quiz slice H2) it also says whom the answers wait for: " Answers wait for Ethan."
    * @param {string} cid @param {string} aid @param {string[]} sids
    */
   function leftOut(cid, aid, sids) {
@@ -93,9 +105,16 @@ window.QuizPiece = (function () {
       cid,
       GradeState.draftsIn(cid, aid, sids).filter((/** @type {string} */ sid) => waits[sid]),
     );
-    if (!names.length) return '';
-    const who = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
-    return ' Not returned: ' + who + ', with an answer still to assess.';
+    const later = window.QuizLater && QuizLater.on(cid) ? GradeState.draftNames(cid, QuizLater.waiting(cid, aid)) : [];
+    return (
+      (names.length ? ' Not returned: ' + _and(names) + ', with an answer still to assess.' : '') +
+      (later.length ? ' Answers wait for ' + _and(later) + '.' : '')
+    );
+  }
+
+  /** "Fatima, Mateo and Ines". @param {string[]} names */
+  function _and(names) {
+    return names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   }
 
   return { on, fromBundle, keepDropped, keepAssessing, assessing, leftOut };

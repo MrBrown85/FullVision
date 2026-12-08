@@ -64,6 +64,16 @@ test.describe('the student’s Short Answer', () => {
           ).toBeLessThanOrEqual(width);
           const next = await page.locator('#sp-quiz-next').boundingBox();
           expect(next.x + next.width, 'Next Unanswered at ' + width).toBeLessThanOrEqual(width + 1);
+          // The bar keeps the count off its top edge, and is no taller than the count and the 44 px button need,
+          // wrapped or not (z: the Text Size's zoom, read from the button's 44 px).
+          const bar = await page.locator('.sp-quiz-progress').boundingBox();
+          const count = await page.locator('.sp-quiz-progress-text').boundingBox();
+          const z = next.height / 44;
+          expect(count.y - bar.y, "the count off the bar's top at " + width).toBeGreaterThanOrEqual(3 * z);
+          const wrapped = next.y >= count.y + count.height - 8 * z;
+          expect(bar.height, "the bar's height at " + width).toBeLessThanOrEqual(
+            (wrapped ? count.height + 44 * z - 4 * z : Math.max(count.height, 44 * z)) + 9 * z,
+          );
           for (const el of [card, box]) {
             const r = await el.boundingBox();
             expect(r.x >= 0 && r.x + r.width <= width + 1, el + ' at ' + width + ' px').toBe(true);

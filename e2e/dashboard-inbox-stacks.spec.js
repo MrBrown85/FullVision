@@ -4,6 +4,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { settleNewDemo } from './demo-settled.js';
+import { dropSampleQuizzes } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 const LIGHT = 'sci8a21';
@@ -23,6 +24,8 @@ async function open(page, { tile = true, more = false } = {}) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();
+  // The work stacks as the board draws them: the sample quizzes have their own spec.
+  await dropSampleQuizzes(page);
   if (!tile)
     await page.evaluate(() => {
       DashBulletins.html = () => '';

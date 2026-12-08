@@ -19,6 +19,7 @@ import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { quizToGrade } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LIGHT = 'sci8a21';
@@ -169,9 +170,12 @@ describe('the counts, from GraderWork', () => {
     // The longest waiting is Ines's, the first sent.
     expect(c.oldest).toBe(getStudentSubmission(CID, 'st11', LIGHT).sent_at);
     const all = GraderWork.classWorkCounts(CID);
-    expect([all.tograde, all.toreturn, all.groups]).toEqual([4, 2, 1]);
+    // The sample quizzes wait too (switch on), none yet marked.
+    expect([all.tograde - quizToGrade(CID), all.toreturn, all.groups]).toEqual([4, 2, 1]);
     expect(all.pieces.find(p => p.aid === LIGHT)).toEqual({ aid: LIGHT, tograde: 4, toreturn: 2, notin: 20 });
-    // Every other piece has nothing to grade or to return.
-    all.pieces.filter(p => p.aid !== LIGHT).forEach(p => expect([p.tograde, p.toreturn], p.aid).toEqual([0, 0]));
+    // Every other piece but the quizzes has nothing to grade or to return.
+    all.pieces
+      .filter(p => p.aid !== LIGHT && !/^sci8-quiz-/.test(p.aid))
+      .forEach(p => expect([p.tograde, p.toreturn], p.aid).toEqual([0, 0]));
   });
 });
