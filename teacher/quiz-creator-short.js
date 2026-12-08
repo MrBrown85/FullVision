@@ -19,9 +19,6 @@ var QuizCreatorShort = (function () {
     ['ignore_spaces', 'Ignore Extra Spaces', 'Extra Spaces'],
     ['ignore_accents', 'Ignore Accents', 'Accents'],
   ];
-  /* What the server trims from an answer's ends (fv_private.quiz_answer_of): ASCII white space and the no-break
-     spaces a French keyboard puts before punctuation. */
-  const EDGES = /^[\t\n\v\f\r \u00a0\u202f]+|[\t\n\v\f\r \u00a0\u202f]+$/g;
   /** @type {Record<string, string[]>} */
   const RESULT = { right: ['is-range', 'Right'], waiting: ['is-wait', 'To Assess'], wrong: ['is-none', 'Wrong'] };
 
@@ -48,8 +45,10 @@ var QuizCreatorShort = (function () {
   /* Test an Answer's chip, its class and its word: how the key marks what was typed, or none while nothing is. */
   /** @param {any} q @param {string} said @returns {string[]} */
   function _result(q, said) {
-    if (!said.trim()) return ['qz-try-result', ''];
-    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, said.replace(EDGES, ''))];
+    // Trimmed as the server and the student's page trim it (shared/quiz-try-rules.js).
+    let typed = QuizTryRules.answerText(said);
+    if (!typed) return ['qz-try-result', ''];
+    let r = RESULT[quizShortResult({ answer: api.accepted(q), rules: q.rules }, typed)];
     return ['qz-try-result qz-chip ' + r[0], r[1]];
   }
 

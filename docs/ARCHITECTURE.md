@@ -282,6 +282,9 @@ Modules in `shared/` that are not in the boot list above, each loaded by the pag
   the view draws it, from `s/question-kinds.js`'s controls, on the student page and inside Preview as Student (`teacher/preview-student.js`, which sends nothing);
   `s/quiz.js` asks the routes.
   The key is never on the device.
+- `shared/quiz-try-rules.js`: two rules a quiz try follows on the server, written once for the device (migration 2026120702):
+  a typed answer trimmed of ASCII white space and the no-break spaces 160 and 8239 (the student page, Test an Answer, Demo Mode's Count As Right),
+  and the place a matching or ordering item added during a try takes. Loaded before `s/quiz-model.js` on the student page and in the teacher app.
   Demo Mode has a sample quiz kept in the tab's memory.
 - `teacher/view-as-student.js`: View as Student, the ways into Preview as Student from a student's own page, an assignment card's ⋯ menu and the Bulletins page, shown only for a class whose Student Page is on (`ViewAsStudent.buttonHtml`, `menuItemHtml`;
   the student is the one Class Settings would preview).

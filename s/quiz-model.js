@@ -89,7 +89,7 @@ var StudentQuizModel = (function () {
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
-    if (q.kind === 'text' || q.kind === 'short') return typeof v === 'string' && v.trim() !== '' ? v : undefined;
+    if (q.kind === 'text' || q.kind === 'short') return QuizTryRules.answerText(v) !== '' ? v : undefined;
     return undefined;
   }
 
@@ -177,11 +177,10 @@ var StudentQuizModel = (function () {
     return isFinite(n) && Math.abs(n) <= NUMBER_MAX ? { ok: true, value: n } : { ok: false };
   }
 
-  /** A text answer as it is saved: white space trimmed at both ends, nothing when that is empty. @param {string} s @returns {string | null} */
+  /** A text answer as it is saved: trimmed as the server trims it (shared/quiz-try-rules.js), nothing when that is
+     empty. @param {string} s @returns {string | null} */
   function textValue(s) {
-    var t = String(s == null ? '' : s)
-      .replace(/^[ \t\n\r\f\v]+|[ \t\n\r\f\v]+$/g, '')
-      .slice(0, TEXT_MAX);
+    var t = QuizTryRules.answerText(String(s == null ? '' : s)).slice(0, TEXT_MAX);
     return t === '' ? null : t;
   }
 
