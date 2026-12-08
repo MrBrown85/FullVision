@@ -190,6 +190,7 @@ var QuizCreator = (function () {
     let u = U.undo;
     if (!u) return;
     S.qs = u.qs;
+    if (u.ps) S.passages = u.ps;
     S.open = null;
     U.was = null;
     U.undo = null;
@@ -204,6 +205,7 @@ var QuizCreator = (function () {
     let S = _S();
     if (S.open === k) return;
     _commit();
+    QuizCreatorPassage.close(S);
     S.open = k;
     ui().undo = null;
     _draw('.quiz-edit[data-k="' + k + '"] .quiz-prompt');
@@ -212,6 +214,7 @@ var QuizCreator = (function () {
   function _add(kind) {
     let S = _S();
     _commit();
+    QuizCreatorPassage.close(S);
     if (S.qs.length >= api.limits().questions) return _draw();
     let q = api.newQ(kind);
     S.qs.push(q);
@@ -246,10 +249,10 @@ var QuizCreator = (function () {
     let S = _S();
     _commit();
     let i = _ix(k);
-    let j = i + d;
-    if (i < 0 || j < 0 || j >= S.qs.length) return _draw();
     let prev = structuredClone(S.qs);
-    S.qs.splice(j, 0, S.qs.splice(i, 1)[0]);
+    // Under a passage, among its questions; under none, past the next question or passage.
+    let j = QuizCreatorPassage.moveQ(S, i, d, true);
+    if (j < 0) return _draw();
     _keep('Question ' + (i + 1) + ' moved ' + (d < 0 ? 'up' : 'down') + ' to ' + (j + 1) + '.', prev, k);
     _draw('.qz-item[data-k="' + k + '"] .qz-more');
   }

@@ -688,3 +688,53 @@
   font-weight: 700;
   color: var(--text, #1d1d1f);
 }
+
+/* A passage and the questions under it (Quiz Answers Board, slice T7; s/quiz-passage.js): the passage drawn once, at
+   the top of its group, its text kept as typed (paragraphs and line breaks), Hide Passage keeping its words whole and
+   taking a line of its own under the title when the screen is narrow. In Your Answers the passage is a tinted block
+   among the rows, not a card in a card. */
+.sp-quiz-ps-group {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.sp-quiz-ps-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 8px;
+}
+.sp-quiz-ps-top > svg {
+  flex: none;
+}
+.sp-quiz-ps-title {
+  flex: 1 1 8em;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-ps-btn {
+  flex: none;
+  margin-left: auto;
+  white-space: nowrap;
+}
+.sp-quiz-ps-btn > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.sp-quiz-ps-text {
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-ras .sp-quiz-ps {
+  background: var(--bg, #f5f5f7);
+  box-shadow: none;
+}
+.sp-quiz-ras .sp-quiz-ps-text {
+  font-size: 14px;
+}

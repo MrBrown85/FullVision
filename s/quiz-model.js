@@ -49,7 +49,7 @@ var StudentQuizModel = (function () {
 
   /* ── A reply ─────────────────────────────────────────────── */
 
-  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null, body: any } | null} */
+  /** @param {any} raw @returns {{ id: string, number: number, kind: string, prompt: string, points: number, multiple: boolean, choices: { id: string, text: string }[] | null, body: any, passage: { id: string, title: string, text: string } | null } | null} */
   function questionFrom(raw) {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
@@ -78,6 +78,7 @@ var StudentQuizModel = (function () {
       multiple: raw.kind === 'choice' && raw.multiple === true,
       choices: choices,
       body: body,
+      passage: StudentQuizPassage.from(raw.passage),
     };
   }
 
@@ -112,6 +113,7 @@ var StudentQuizModel = (function () {
       if (!q) return null;
       questions.push(q);
     }
+    questions = quizKeepPassages(questions);
     var quiz = res.quiz && typeof res.quiz === 'object' ? res.quiz : {};
     var t = res.try && typeof res.try === 'object' ? res.try : null;
     var given = res.answers && typeof res.answers === 'object' && !Array.isArray(res.answers) ? res.answers : {};
@@ -527,6 +529,7 @@ var StudentQuizModel = (function () {
           multiple: q.multiple,
           choices: q.choices,
           body: q.body,
+          passage: q.passage,
           yours: answerKept(q, raw.your_answer),
           result: typeof raw.result === 'string' && has(RESULTS, raw.result) ? raw.result : null,
           answer: key,
@@ -538,6 +541,8 @@ var StudentQuizModel = (function () {
         });
       }
     }
+    // A passage's questions together, numbered as shown.
+    questions = quizKeepPassages(questions).map((x, n) => Object.assign(x, { number: n + 1 }));
     return { shows: shows, total: total, questions: questions };
   }
 

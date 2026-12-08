@@ -112,7 +112,9 @@ var QuizBuilder = (function () {
       // A new quiz closes on the due date (the board); a saved one keeps its own.
       settings: d ? Object.assign(d.defaults(), { after_due: 'stop' }) : {},
       qs: [],
+      passages: [], // teacher/quiz-creator-passage.js
       open: null,
+      psOpen: null, // the passage open, when one is
       tried: false,
       msg: '',
       preview: false,
@@ -215,6 +217,7 @@ var QuizBuilder = (function () {
       if (_own(r) || r.kind === 'number') (_own(r) || QuizCreatorNumber).fromSaved(q, r);
       return q;
     });
+    const ps = QuizCreatorPassage.fromReply(S, reply, qs, (reply && reply.questions) || []);
     var settings = Object.assign({}, _data().defaults());
     if (quiz) {
       Object.keys(settings).forEach(function (k) {
@@ -223,7 +226,8 @@ var QuizBuilder = (function () {
     }
     return {
       settings: settings,
-      qs: qs,
+      qs: ps.qs,
+      passages: ps.passages,
       updatedAt: quiz && typeof quiz.updated_at === 'string' ? quiz.updated_at : null,
     };
   }
@@ -233,8 +237,10 @@ var QuizBuilder = (function () {
   function _payloadAsReply(p) {
     var quiz = Object.assign({}, p);
     delete quiz.questions;
+    delete quiz.passages;
     return {
       quiz: quiz,
+      passages: p.passages || [],
       questions: (p.questions || []).map(function (/** @type {any} */ q) {
         return Object.assign({}, q, { key: q.key || {} });
       }),
@@ -250,10 +256,11 @@ var QuizBuilder = (function () {
       qs: S.picked
         ? S.qs.map(function (/** @type {any} */ q) {
             let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
-            key.push(q.reuse, q.score, q.steps, q.unit, q.fractions, q.unitReq, q.missing);
+            key.push(q.reuse, q.score, q.steps, q.unit, q.fractions, q.unitReq, q.missing, q.ps);
             return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,
+      passages: S.picked ? QuizCreatorPassage.state(S) : null,
     });
   }
 
@@ -458,6 +465,7 @@ var QuizBuilder = (function () {
       return 'A quiz is scored by Competencies or Points. Choose one of them under Scoring, or another answer above.';
     }
     if (!S.qs.length) return 'Add a question, or choose another answer above.';
+    if (QuizCreatorPassage.problem(S)) return QuizCreatorPassage.problem(S);
     if (_mode() === 'points') {
       var t = _total();
       if (t <= 0) return 'On Points, give at least one question some points.';
@@ -749,6 +757,7 @@ var QuizBuilder = (function () {
     var m = _fromReply(reply);
     S.settings = reply.quiz ? m.settings : Object.assign(_data().defaults(), { after_due: 'stop' });
     S.qs = m.qs;
+    S.passages = m.passages;
     S.updatedAt = m.updatedAt;
     S.picked = !!reply.quiz;
     S.existed = !!reply.quiz;
@@ -1200,6 +1209,7 @@ var QuizBuilder = (function () {
       var m = _fromReply(reply);
       S.settings = m.settings;
       S.qs = m.qs;
+      S.passages = m.passages;
       S.picked = true;
       S.existed = true;
       S.updatedAt = m.updatedAt;
@@ -1223,6 +1233,7 @@ var QuizBuilder = (function () {
         var u = _fromReply(_payloadAsReply(unsent.payload));
         S.settings = u.settings;
         S.qs = u.qs;
+        S.passages = u.passages;
         S.picked = true;
         S.updatedAt = u.updatedAt;
         S.msg = unsent.message;
@@ -1347,7 +1358,7 @@ var QuizBuilder = (function () {
       return t.id;
     });
     var s = S.settings;
-    return {
+    return QuizCreatorPassage.toPayload(S, {
       updated_at: S.updatedAt,
       shuffle_questions: !!s.shuffle_questions,
       shuffle_choices: !!s.shuffle_choices,
@@ -1360,7 +1371,7 @@ var QuizBuilder = (function () {
       questions: S.qs.map(function (/** @type {any} */ q) {
         return _questionOut(q, tags);
       }),
-    };
+    });
   }
 
   /** One question of p_quiz. @param {any} q @param {string[]} tags */

@@ -213,6 +213,7 @@ window.PreviewStudent = (function () {
           // A new try's order: a matching's matches and an ordering's items mixed as a try mixes them, the rest as set.
           choices: quizTryChoices(q, { seed: 'preview' + aid })?.map(c => ({ id: c.id, text: c.text })) ?? null,
           body: q.body || null,
+          passage: quizPassageOf(held, q),
         };
       }),
       answers: {},
@@ -294,6 +295,7 @@ window.PreviewStudent = (function () {
           multiple: !!qu.multiple,
           choices: choices,
           body: qu.body || null,
+          passage: quizPassageOf(held, qu),
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
           note: given.notes[qu.id] || null,
@@ -352,6 +354,7 @@ window.PreviewStudent = (function () {
       _open.quiz = null;
       return _drawScreen('[data-act="quiz-open"][data-piece="' + String(aid).replace(/["\\]/g, '') + '"]');
     }
+    if (act === 'quiz-passage' && el) return StudentQuizPassage.toggle(el);
     if (act === 'quiz-look' && screen) {
       var row = /** @type {HTMLElement | null} */ (
         screen.querySelector('.sp-quiz-ra[data-pos="' + (Number(el && el.getAttribute('data-pos')) || 1) + '"]')

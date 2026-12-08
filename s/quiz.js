@@ -167,6 +167,7 @@
     },
   ].concat(
     TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder, StudentQuizNumber].map(x => x.SAMPLE.question) : [],
+    TYPES ? StudentQuizPassage.SAMPLE.questions : [],
   );
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
@@ -186,6 +187,7 @@
     dq8: StudentQuizMatch.SAMPLE.key,
     dq9: StudentQuizOrder.SAMPLE.key,
     dq10: StudentQuizNumber.SAMPLE.key,
+    ...StudentQuizPassage.SAMPLE.keys,
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -221,18 +223,6 @@
     }
     return [piece];
   };
-
-  /** @param {any[]} list */
-  function shuffled(list) {
-    var out = list.slice();
-    for (var i = out.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
-      var t = out[i];
-      out[i] = out[j];
-      out[j] = t;
-    }
-    return out;
-  }
 
   /** @param {any} st */
   function demoReply(st) {
@@ -346,9 +336,10 @@
       dq8: StudentQuizMatch.SAMPLE.answer,
       dq9: StudentQuizOrder.SAMPLE.answer,
       dq10: StudentQuizNumber.SAMPLE.answer,
+      ...StudentQuizPassage.SAMPLE.answers,
     },
-    earned: TYPES ? 10.5 : 6,
-    possible: TYPES ? 17 : 10,
+    earned: TYPES ? 11.5 : 6,
+    possible: TYPES ? 19 : 10,
     level: 2,
     questions: {
       dq1: { earned: 1, result: 'right' },
@@ -361,6 +352,7 @@
       dq8: { earned: 1.5, result: 'partly' },
       dq9: { earned: 1, result: 'partly' },
       dq10: { earned: 1, result: 'right' },
+      ...StudentQuizPassage.SAMPLE.marks,
     },
   };
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
@@ -422,6 +414,7 @@
         multiple: q.multiple,
         choices: q.choices,
         body: /** @type {any} */ (q).body,
+        passage: /** @type {any} */ (q).passage,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
         note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
@@ -446,9 +439,11 @@
     function fresh() {
       st.attempts.push({
         number: st.attempts.length + 1,
-        order: shuffled(DEMO_QUESTIONS).map(function (q) {
-          return q.id;
-        }),
+        // Shuffled as _quiz_new_order shuffles: a passage's questions together (shared/quiz-try-rules.js).
+        order: quizNewQuestionOrder(
+          DEMO_QUESTIONS.map(q => ({ id: q.id, passage_id: /** @type {any} */ (q).passage?.id })),
+          true,
+        ),
         answers: {},
         at: iso,
         sentAt: '',
@@ -1007,6 +1002,7 @@
     var q = Q;
     if (S.screen !== 'quiz' || !q) return;
     if (act === 'quiz-back') return leave();
+    if (act === 'quiz-passage') return StudentQuizPassage.toggle(el);
     if (act === 'quiz-look' && q.mode === 'returned') return lookAt(Number(attr('data-pos')) || 1);
     if (act === 'quiz-retry') return load(q, false, true);
     if ((act === 'quiz-pick' || act === 'quiz-move') && q.mode === 'take' && q.m) return pressed(q, act, el);

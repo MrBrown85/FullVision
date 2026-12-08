@@ -1,5 +1,5 @@
 // @ts-check
-/* Two rules a quiz try follows on the server, written once here for the device, so the student page, Demo Mode and
+/* The rules a quiz try follows on the server, written once here for the device, so the student page, Demo Mode and
    the teacher's app say what the server says (migration 2026120702;
    docs/decisions/2026-12-07-quiz-added-items-and-trim.md). Loaded by the student page and the teacher's app.
 
@@ -13,7 +13,11 @@
    they keep it; then all are sorted by draw. An added item lands at any place with the same chance, and at the same
    place each time the try opens, never where the key has it by rule (an ordering's items are saved in the right
    order). It is _quiz_questions' rule draw for draw, md5 here as there, so a teacher reading a student's try sees the
-   order the student saw (quizTryChoices) and Demo Mode's tries follow the same rule. */
+   order the student saw (quizTryChoices) and Demo Mode's tries follow the same rule.
+
+   quizNewQuestionOrder and quizKeepPassages: a passage's questions stay together and in their order (Quiz Answers
+   Board, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md 7), as _quiz_new_order makes a try's order and as
+   the student sees it. */
 /** @param {unknown} v @returns {string} */
 function quizAnswerText(v) {
   return typeof v === 'string' ? v.replace(/^[\t\n\v\f\r   ]+|[\t\n\v\f\r   ]+$/g, '') : '';
@@ -108,4 +112,49 @@ function quizTryChoices(q, order) {
   }
   const at = (/** @type {C} */ c) => (named.indexOf(c.id) < 0 ? named.length + all.indexOf(c) : named.indexOf(c.id));
   return all.slice().sort((x, y) => at(x) - at(y));
+}
+
+/**
+ * The questions' ids in the order a new try shows them, as _quiz_new_order (2026120506) makes it: when the quiz
+ * shuffles, each question draws a number, and a passage's questions take the highest of theirs and go together; then
+ * by the place of a group's first question, then by place. A question under no passage is a group of its own, so a
+ * quiz with no passage shuffles as it always did. Demo Mode starts its tries by it.
+ * @param {{ id: string, passage_id?: string | null }[]} qs the questions, in the teacher's order
+ * @param {boolean} shuffle @param {() => number} [rand]
+ * @returns {string[]}
+ */
+function quizNewQuestionOrder(qs, shuffle, rand) {
+  const draw = qs.map(() => (shuffle ? (rand || Math.random)() : 0));
+  const group = (/** @type {number} */ i) => qs[i].passage_id || qs[i].id;
+  /** @type {Record<string, number>} */
+  const top = {};
+  /** @type {Record<string, number>} */
+  const first = {};
+  qs.forEach((_, i) => {
+    const g = group(i);
+    top[g] = g in top ? Math.max(top[g], draw[i]) : draw[i];
+    if (!(g in first)) first[g] = i;
+  });
+  const at = qs.map((_, i) => i);
+  at.sort((a, b) => top[group(a)] - top[group(b)] || first[group(a)] - first[group(b)] || a - b);
+  return at.map(i => qs[i].id);
+}
+
+/**
+ * The questions as a try shows them: each passage's questions together, where the first of them is, the rest in the
+ * order given. A try's order already keeps them so (quizNewQuestionOrder), and then nothing moves; a question added
+ * under a passage after the try started, which _quiz_questions lists last, comes under its passage.
+ * @template {{ passage?: { id: string } | null }} Q
+ * @param {Q[]} list @returns {Q[]}
+ */
+function quizKeepPassages(list) {
+  const of = (/** @type {Q} */ q) => (q.passage ? q.passage.id : null);
+  /** @type {Q[]} */
+  const out = [];
+  list.forEach(q => {
+    const p = of(q);
+    if (!p) out.push(q);
+    else if (!out.some(x => of(x) === p)) out.push(...list.filter(x => of(x) === p));
+  });
+  return out;
 }

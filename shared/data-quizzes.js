@@ -40,7 +40,7 @@ var _QUIZ_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]
 
 /** @typedef {{ answer: any, tolerance: number | null, why: string | null, accepted?: any[], rules?: Record<string, any> | null }} QuizKey */
 /** @typedef {{ id: string, position: number | null, kind: string, prompt: string, choices: { id: string, text: string }[] | null, multiple: boolean, points: number, tag_id: string | null, answered: boolean, archived_at: string | null, key: QuizKey, body?: Record<string, any> | null }} QuizQuestion */
-/** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[] }} QuizReply */
+/** @typedef {{ quiz: Record<string, any> | null, questions: QuizQuestion[], archived: QuizQuestion[], passages?: { id: string, title: string, text: string }[] }} QuizReply */
 
 /** @type {Record<string, { state: string, loading: Promise<boolean> | null }>} */
 var _quizProbe = {}; // cid → 'ok', 'missing' (no such function yet), 'failed', or '' before the first answer
@@ -195,9 +195,8 @@ function quizPayloadProblem(p, tagIds) {
     'accept_until',
     'questions',
   ];
-  var extra = Object.keys(p).filter(function (k) {
-    return keys.indexOf(k) < 0;
-  });
+  // Passages may be left out (shared/data-quiz-passages.js).
+  var extra = Object.keys(p).filter(k => keys.indexOf(k) < 0 && k !== 'passages');
   if (extra.length) return bad('The quiz must have exactly its settings, updated_at and questions.');
   for (var k = 0; k < keys.length; k++) {
     if (!(keys[k] in p)) return bad('The quiz must have exactly its settings, updated_at and questions.');
@@ -222,7 +221,7 @@ function quizPayloadProblem(p, tagIds) {
     var q = p.questions[i];
     var at = 'Question ' + (i + 1) + ': ';
     if (!_plainObject(q)) return bad(at + 'an object');
-    var allowed = ['id', 'kind', 'prompt', 'choices', 'multiple', 'points', 'tag_id', 'key', 'body'];
+    var allowed = ['id', 'kind', 'prompt', 'choices', 'multiple', 'points', 'tag_id', 'key', 'body', 'passage_id'];
     var more = Object.keys(q).filter(function (x) {
       return allowed.indexOf(x) < 0;
     });
@@ -283,7 +282,8 @@ function quizPayloadProblem(p, tagIds) {
       if (distinct.length !== ans.length) return bad(at + 'answer');
     }
   }
-  return null;
+  const passages = quizPassagesProblem(p);
+  return passages ? bad(passages) : null;
 }
 
 /* ── Demo Mode's store ──────────────────────────────────────────────────── */
@@ -332,7 +332,8 @@ function _quizDemoReply(cid, aid) {
       });
     },
   );
-  return { quiz: Object.assign({ assessment_id: aid }, one.quiz), questions: _qoExtras(cid, questions), archived: [] };
+  var quiz = Object.assign({ assessment_id: aid }, one.quiz);
+  return { quiz: quiz, questions: _qoExtras(cid, questions), archived: [], passages: one.passages || [] };
 }
 
 /**
@@ -362,8 +363,10 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
     }
     var settings = Object.assign({}, payload);
     delete settings.questions;
+    delete settings.passages;
     store.quizzes[aid] = {
       quiz: Object.assign(settings, { updated_at: _quizNextStamp(storedAt) }),
+      passages: quizPassagesKept(payload),
       questions: payload.questions.map(function (/** @type {any} */ q) {
         var id = typeof q.id === 'string' && q.id ? q.id : quizNewId();
         keys[id] = _quizKeyOf(q);
@@ -381,6 +384,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
           points: q.points,
           tag_id: q.tag_id,
           body: q.body ? JSON.parse(JSON.stringify(q.body)) : null,
+          passage_id: q.passage_id || null,
         };
       }),
     };
@@ -694,6 +698,7 @@ function loadQuiz(cid, aid) {
         quiz: _plainObject(data.quiz) ? data.quiz : null,
         questions: data.questions,
         archived: Array.isArray(data.archived) ? data.archived : [],
+        passages: Array.isArray(data.passages) ? data.passages : [],
       });
       _quizHeld[aid] = QuizPiece.keepDropped(cid, aid, reply);
       if (id !== aid) _quizHeld[id] = reply;
@@ -968,6 +973,7 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
           }
           return out;
         });
+        quizPassagesCopied(reply, payload);
         var problem = quizPayloadProblem(payload, tags);
         if (problem) {
           console.warn('The quiz was not copied:', problem);

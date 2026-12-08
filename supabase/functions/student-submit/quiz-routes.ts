@@ -58,6 +58,10 @@
 // short answer is; its key is a number, and an answer counted as right may be
 // either.
 //
+// Passage (2026120506, 7): a question under a passage carries passage, { id,
+// title, text }, the passage it sits under, which holds no key data; a
+// question under none carries none. A passage scores nothing.
+//
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
 // here, every value a parameter; the request's shape checked before the
@@ -71,7 +75,8 @@
 // database's functions only quiz_result reads it, and only for a quiz
 // returned and closed to that student; these lists are the second look: a
 // question carries only its id, number, kind, prompt, points, multiple and
-// choices (and a blanks, match or number question its body, which holds no key data), a
+// choices (and a blanks, match or number question its body, and a question under a passage that passage, which
+// hold no key data), a
 // choice only its id and text, an answer only a raw answer's
 // shape under a question shown. quiz-result adds your_answer, result and
 // note only when the quiz shows which were right, and answer, why and
@@ -134,6 +139,9 @@ export const MAX_PART = 1000;
 export const MAX_BANK = 40;
 /** A number question's unit is 1 to 20 characters. */
 export const MAX_UNIT = 20;
+/** A passage's title is 1 to 200 characters and its text 1 to 10,000 (quiz_passage). */
+export const MAX_PASSAGE_TITLE = 200;
+export const MAX_PASSAGE = 10_000;
 
 // The caller's hashed address comes after the ids, as every student_submit function takes it; quiz's new_try after it.
 // The answer goes as JSON text typed as text and then cast to jsonb: typed as jsonb straight away, postgres.js would
@@ -303,6 +311,18 @@ function numberBody(v: unknown): Json | null {
   return Object.keys(out).length ? out : null;
 }
 
+/* The passage a question sits under, rebuilt: its id, its title (1 to MAX_PASSAGE_TITLE characters) and its text (1
+   to MAX_PASSAGE); null under none. Anything else is thrown out (the reply fails). */
+function passage(v: unknown): Json | null {
+  if (v == null) return null;
+  const p = isObject(v) ? v : {};
+  const title = text(p.title);
+  const words = text(p.text);
+  if (!uuid(p.id) || !title || [...title].length > MAX_PASSAGE_TITLE) throw new TypeError('passage');
+  if (!words || [...words].length > MAX_PASSAGE) throw new TypeError('passage');
+  return { id: uuid(p.id), title, text: words };
+}
+
 /** An answer as the database sends one back, of a raw answer's shape, or undefined (then it is left out). */
 function sentAnswer(v: unknown): unknown {
   if (typeof v === 'boolean') return v;
@@ -317,7 +337,7 @@ function sentAnswer(v: unknown): unknown {
 
 /* One question, rebuilt: its id, a whole number, a known kind, its words, points, multiple, and its choices (id and
    text only) on a choice, match or order question, null otherwise; a blanks or match question's body, and a number
-   question's when it has one. */
+   question's when it has one; the passage it sits under, when it has one. */
 function question(q: unknown): Json {
   const x = isObject(q) ? q : {};
   const kind = typeof x.kind === 'string' && KINDS.includes(x.kind) ? x.kind : null;
@@ -344,6 +364,8 @@ function question(q: unknown): Json {
   if (kind === 'match') out.body = matchBody(x.body);
   const unit = kind === 'number' ? numberBody(x.body) : null;
   if (unit) out.body = unit;
+  const under = passage(x.passage);
+  if (under) out.passage = under;
   return out;
 }
 

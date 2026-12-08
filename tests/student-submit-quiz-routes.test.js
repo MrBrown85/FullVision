@@ -1030,3 +1030,65 @@ describe('a number question with a unit', () => {
     expect(r.questions[0]).toEqual({ ...view.questions[0], accepted: ['2.25 cup', 2.5] });
   });
 });
+
+/* Passage (2026120506, 7; Quiz Answers Board, slice T7): a question under a passage carries the passage, { id, title,
+   text }, on quiz and on quiz-result; a question under none carries none. A passage holds no key data and scores
+   nothing. */
+describe('a question under a passage', () => {
+  const PS = '97979797-0000-4000-8000-000000000001';
+  const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };
+  const UNDER = { id: PS, title: 'The Backpack Search', text: 'Police stopped a car.\n\nThe judge left it out.' };
+  const TF = {
+    id: Q1,
+    number: 1,
+    kind: 'true_false',
+    prompt: 'The officer asked first.',
+    points: 1,
+    multiple: false,
+    choices: null,
+  };
+
+  it('quiz passes on the passage, and nothing more of it; a question under none carries none', async () => {
+    const said = {
+      ...QUIZ,
+      questions: [
+        { ...TF, passage: { ...UNDER, assessment_id: QZ, key: KEY_MARK } },
+        { ...TF, id: C1, number: 2, passage: null },
+      ],
+      answers: {},
+    };
+    const r = (await setup(() => said).send(OPEN)).body;
+    expect(r.questions).toEqual([
+      { ...TF, passage: UNDER },
+      { ...TF, id: C1, number: 2 },
+    ]);
+    expect(JSON.stringify(r)).not.toMatch(/ZQX|assessment_id/);
+  });
+
+  it('quiz fails on a passage with no id, an empty or overlong title, or an empty or overlong text', async () => {
+    for (const p of [
+      { ...UNDER, id: 'p1' },
+      { ...UNDER, title: '' },
+      { ...UNDER, title: 'x'.repeat(201) },
+      { ...UNDER, text: '' },
+      { ...UNDER, text: 'x'.repeat(10_001) },
+      'The Backpack Search',
+    ]) {
+      const said = { ...QUIZ, questions: [{ ...TF, passage: p }], answers: {} };
+      expect((await setup(() => said).send(OPEN)).status).toBe(500);
+    }
+    const long = { ...QUIZ, questions: [{ ...TF, passage: { ...UNDER, text: 'é'.repeat(10_000) } }], answers: {} };
+    expect((await setup(() => long).send(OPEN)).status).toBe(200);
+  });
+
+  it('quiz-result passes on the passage with the answer', async () => {
+    const view = {
+      ok: true,
+      returned: true,
+      shows: 'right',
+      questions: [{ ...TF, passage: UNDER, your_answer: false, result: 'right', note: null }],
+    };
+    const r = (await setup(() => view).send(ASK)).body;
+    expect(r.questions).toEqual(view.questions);
+  });
+});

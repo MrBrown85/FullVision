@@ -58,6 +58,7 @@ var QuizCreatorKeys = (function () {
   }
 
   function _done() {
+    if (C.state().psOpen) return QuizCreatorPassage.act('psDone', C.state().psOpen, C);
     let k = C.commit();
     C.draw(k ? C.rowSel(k) : undefined);
   }
@@ -113,6 +114,7 @@ var QuizCreatorKeys = (function () {
     let k = el.dataset.k || '';
     let v = el.dataset.v || '';
     if (qc === 'menu') return _openMenu(v);
+    if (/^ps[A-Z]/.test(qc)) return QuizCreatorPassage.act(qc, k, C);
     if (qc === 'open') return C.open(k);
     if (qc === 'add') return C.add(v);
     if (qc === 'copy') return C.copy(k);
@@ -166,7 +168,7 @@ var QuizCreatorKeys = (function () {
         e.preventDefault();
         return closeMenu(true);
       }
-      if (C.state().open && t.closest('.quiz-edit')) {
+      if ((C.state().open || C.state().psOpen) && t.closest('.quiz-edit')) {
         e.preventDefault();
         _done();
       }

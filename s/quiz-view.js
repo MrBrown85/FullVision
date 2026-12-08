@@ -126,11 +126,7 @@ var StudentQuizView = (function () {
           (n.left ? '' : ' hidden') +
           '>Next Unanswered</button></div>') +
       '<div class="sp-quiz-list">' +
-      m.questions
-        .map(function (/** @type {any} */ q, /** @type {number} */ i) {
-          return cardHtml(q, i, n.total, answers);
-        })
-        .join('') +
+      StudentQuizPassage.group(m.questions, (q, i) => cardHtml(q, i, n.total, answers), 'div') +
       '</div>' +
       '<div class="sp-quiz-foot">' +
       '<p class="sp-quiz-saved" id="sp-quiz-saved" aria-live="off">' +
@@ -430,7 +426,7 @@ var StudentQuizView = (function () {
             : '') +
           (b.questions.length
             ? '<section class="sp-quiz-card sp-quiz-mine"><h2 class="sp-quiz-h2" id="sp-quiz-returned">Your Answers</h2><ol class="sp-quiz-answers sp-quiz-ras">' +
-              b.questions.map(returnedAnswerHtml).join('') +
+              StudentQuizPassage.group(b.questions, returnedAnswerHtml, 'li') +
               '</ol></section>'
             : '')) +
       '</div>'

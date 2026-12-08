@@ -157,8 +157,8 @@ var QuizCreatorDraw = (function () {
     let full = S.qs.length >= api.limits().questions;
     let items =
       _mi('copy', q.k, I.copy, 'Copy', full) +
-      _mi('up', q.k, I.up, 'Move Up', i === 0) +
-      _mi('down', q.k, I.down, 'Move Down', i === S.qs.length - 1) +
+      _mi('up', q.k, I.up, 'Move Up', QuizCreatorPassage.moveQ(S, i, -1) < 0) +
+      _mi('down', q.k, I.down, 'Move Down', QuizCreatorPassage.moveQ(S, i, 1) < 0) +
       '<span class="qz-msep" role="separator"></span>' +
       _mi('remove', q.k, I.trash, 'Remove', false, ' is-danger');
     return (
@@ -282,21 +282,20 @@ var QuizCreatorDraw = (function () {
   function _main() {
     if (S.preview) return QuizCreatorEdit.preview(S);
     let full = S.qs.length >= api.limits().questions;
-    let list = S.qs
-      .map(function (/** @type {any} */ q, /** @type {number} */ i) {
-        if (!QuizCreatorSide.shown(S, U, q)) return '';
-        let open = q.k === S.open;
-        return (
-          '<li class="qz-item quiz-item' +
-          (open ? ' is-open' : '') +
-          '" data-k="' +
-          q.k +
-          '">' +
-          (open ? QuizCreatorEdit.editor(q, i) : _row(q, i)) +
-          '</li>'
-        );
-      })
-      .join('');
+    // A passage's questions under its row (teacher/quiz-creator-passage.js).
+    let list = QuizCreatorPassage.list(S, function (/** @type {any} */ q, /** @type {number} */ i) {
+      if (!QuizCreatorSide.shown(S, U, q)) return '';
+      let open = q.k === S.open;
+      return (
+        '<li class="qz-item quiz-item' +
+        (open ? ' is-open' : '') +
+        '" data-k="' +
+        q.k +
+        '">' +
+        (open ? QuizCreatorEdit.editor(q, i) : _row(q, i)) +
+        '</li>'
+      );
+    });
     let adds = api
       .kinds()
       .map(function (/** @type {{ kind: string, label: string }} */ k) {
@@ -320,6 +319,7 @@ var QuizCreatorDraw = (function () {
       '</ol><div class="qz-add" role="group" aria-labelledby="qz-add-h"><span class="qz-label" id="qz-add-h">Add Question</span>' +
       '<div class="qz-add-btns">' +
       adds +
+      QuizCreatorPassage.addButton(S) +
       '</div></div>'
     );
   }
@@ -362,12 +362,14 @@ var QuizCreatorDraw = (function () {
     old = QuizCardDraw.make(readers);
     QuizCreator.bind(readers);
     QuizCreatorSide.bind(readers, I);
-    let pieces = { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu };
+    let pieces = { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu, mi: _mi };
     QuizCreatorEdit.bind(readers, I, pieces);
     QuizCreatorShort.bind({ api: readers, I: I, P: pieces });
     QuizCreatorBlanks.bind({ api: readers, I: I, P: pieces });
     QuizCreatorMatch.bind({ api: readers, I: I, P: pieces });
     QuizCreatorOrder.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorPassage.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorPassage.wire();
     return {
       mountInner: function () {
         if (!_on()) return old.mountInner();
