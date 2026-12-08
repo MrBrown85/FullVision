@@ -18,7 +18,7 @@ async function meiObs(page) {
 }
 
 test.describe('Competency card evidence drawer', () => {
-  test('lists scores, adds a linked observation with a level, and leaves the levels alone', async ({ page }) => {
+  test('lists scores, adds a linked observation with no level, and leaves the levels alone', async ({ page }) => {
     await enterDemo(page);
     await page.goto('/student?id=st23&course=sci8&tab=comps');
 
@@ -54,17 +54,16 @@ test.describe('Competency card evidence drawer', () => {
     const strip = drawer.locator('.ced-capture .obsc');
     await expect(strip).toBeVisible();
     await expect(strip).toContainText('Competency: ');
-    await strip.locator('#ced-level-btn').click();
-    await strip.locator('[data-obsc="setLevel"][data-value="4"]').click();
-    await expect(strip.locator('#ced-level-btn')).toHaveText('Level: looks Extending');
+    // No Level is offered on an observation (Colin, Dec 6 2026).
+    await expect(strip.locator('#ced-level-btn')).toHaveCount(0);
     const text = 'Designed her own fair test for the pendulum';
     await strip.locator('textarea').fill(text);
     await page.keyboard.press('Enter');
 
-    // In the drawer, newest first, with its level.
+    // In the drawer, newest first, with no level.
     const obsRow = drawer.locator('.ced-obs-row').first();
     await expect(obsRow).toContainText(text);
-    await expect(obsRow.locator('.obsc-pill-level')).toHaveText('Looks Extending');
+    await expect(obsRow.locator('.obsc-pill-level')).toHaveCount(0);
     await expect(drawer.locator('.ced-list .ced-item').first()).toContainText(text);
     await expect(row.locator('.dash-tag-evidence')).toHaveText(
       scores +
@@ -74,9 +73,10 @@ test.describe('Competency card evidence drawer', () => {
         (linked === 0 ? ' observation' : ' observations'),
     );
 
-    // Saved with the competency and the level.
+    // Saved with the competency, and no level.
     const saved = (await meiObs(page)).find(o => o.text === text);
-    expect(saved).toMatchObject({ competencyId: tagId, level: 4 });
+    expect(saved).toMatchObject({ competencyId: tagId });
+    expect(saved.level == null).toBe(true);
 
     // The drawer row opens it in the Observations tab.
     await obsRow.click();
@@ -84,7 +84,7 @@ test.describe('Competency card evidence drawer', () => {
     const panelCard = page.locator('#ev-list .obs-card[data-obid="' + saved.id + '"]');
     await expect(panelCard).toHaveClass(/ev-card-hit/);
     await expect(panelCard).toContainText(text);
-    await expect(panelCard.locator('.obsc-pill-level')).toHaveText('Looks Extending');
+    await expect(panelCard.locator('.obsc-pill-level')).toHaveCount(0);
     await expect(page.locator('.ev-tl-mark[data-obid="' + saved.id + '"]')).toHaveCount(1);
 
     // Evidence only: the level badge did not move. The drawer is still open.

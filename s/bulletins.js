@@ -43,6 +43,10 @@
    message (CLAUDE.md rule 5). Nothing here is a grade. */
 (function () {
   'use strict';
+  /* In bulletins-demo.js (moved 2026-12-06). */
+  var demoAnswer = StudentBulletinsDemo.demoAnswer;
+  var demoFile = StudentBulletinsDemo.demoFile;
+  StudentBulletinsDemo.configure({ has: has });
 
   /** @type {any} */
   var w = window;
@@ -77,6 +81,11 @@
   var watcher = null; // StudentSeenWatch's, on the Bulletins tab
   /** @type {{ seen: Record<string, string>, reactions: Record<string, any> }} */
   var demoMemory = { seen: {}, reactions: {} }; // Demo Mode's Seen and reactions: this tab's memory only
+  StudentBulletinsDemo.configure({ demoMemory: demoMemory, w: w });
+  /* Reminders the student ticked off the bar: hidden from the bar on this device, still in the feed. Nothing
+     is sent (Colin, Dec 5 2026: "use a checkbox or an x"). Demo Mode keeps them in this tab only. */
+  var PINS_KEY = 'fv-s-pins-done';
+  var demoPins = {};
 
   function on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('bulletins');
@@ -133,156 +142,19 @@
     B = null;
     if (w.WebsiteAsk) w.WebsiteAsk.close();
   }
-  /* Log Out, or a new state (a sign-out): nothing of this student stays in this tab, Demo Mode's
+  /* Sign Out, or a new state (a sign-out): nothing of this student stays in this tab, Demo Mode's
      sample Seen and reactions included, nor an answer kept for the next open. */
   function forgetAll() {
     forget();
-    demoMemory = { seen: {}, reactions: {} };
-    kept = {};
-  }
-
-  /* ── Demo Mode: answered on this device ────────────────────── */
-
-  function isoAt(daysBack, hour, minute) {
-    var d = new Date();
-    d.setDate(d.getDate() - daysBack);
-    d.setHours(hour, minute, 0, 0);
-    // Never in the future: a sample "today at 10:15" read at 8 a.m. is five minutes ago.
-    return new Date(Math.min(d.getTime(), Date.now() - 5 * 60000)).toISOString();
-  }
-  function isoDay(ahead) {
-    var d = new Date();
-    d.setDate(d.getDate() + ahead);
-    return (
-      d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-    );
-  }
-  function sample(n, more) {
-    return Object.assign(
-      {
-        id: 'demo-bulletin-' + n,
-        kind: 'announcement',
-        body: '',
-        link_url: null,
-        link_title: null,
-        pinned: false,
-        pinned_until: null,
-        assessment_id: null,
-        reactions_on: false,
-        edited_at: null,
-        files: [],
-        seen_at: null,
-        reaction: null,
-      },
-      more,
-    );
-  }
-  /* The board's samples (C1, C2), for the sample class when the teacher's Demo
-     Mode has written none on this device: a reminder linked to the Science
-     Fair Proposal, a link, a photo of the board and a reading with
-     Reactions, the last two not seen yet. */
-  function demoSamples() {
-    return [
-      sample(1, {
-        kind: 'reminder',
-        body: 'Your Science Fair Proposal is due soon. Bring the question you want to test.',
-        pinned: true,
-        pinned_until: isoDay(4),
-        assessment_id: 'demo-fair',
-        posted_at: isoAt(2, 8, 42),
-        seen_at: isoAt(2, 9, 0),
-      }),
-      sample(2, {
-        body: 'Watch the first 6 minutes before class tomorrow. We’ll use it to start the cell model.',
-        link_url: 'https://www.youtube.com/watch?v=inside-a-cell',
-        link_title: 'Inside a Cell (video)',
-        posted_at: isoAt(1, 14, 30),
-        seen_at: isoAt(1, 15, 0),
-      }),
-      sample(3, {
-        files: [
-          {
-            id: 'demo-bulletin-file-board',
-            kind: 'photo',
-            title: 'Photo',
-            page_count: 1,
-            position: 1,
-            paths: ['/assets/sample-bulletins/cell-board-1.svg'],
-          },
-        ],
-        posted_at: isoAt(0, 9, 58),
-      }),
-      sample(4, {
-        body: 'Read the Cell Theory pages before Thursday’s lab. Bring one question.',
-        reactions_on: true,
-        files: [
-          {
-            id: 'demo-bulletin-file-reading',
-            kind: 'pdf',
-            title: 'Cell Theory Reading',
-            page_count: 2,
-            position: 1,
-            paths: ['/assets/sample-bulletins/cell-theory-1.svg', '/assets/sample-bulletins/cell-theory-2.svg'],
-          },
-        ],
-        posted_at: isoAt(0, 10, 15),
-      }),
-    ];
-  }
-  // The sample class's bulletins (the second sample class has none, so it opens on Assignments).
-  function demoList(student) {
-    if (student !== 'demo-cece') return [];
-    /** @type {any} */
-    var kept = null;
+    demoMemory.seen = {};
+    demoMemory.reactions = {};
+    demoPins = {};
     try {
-      kept = w.StudentData && w.StudentData.demoBulletins ? w.StudentData.demoBulletins(localStorage) : null;
+      localStorage.removeItem(PINS_KEY);
     } catch (e) {
-      kept = null;
+      /* storage off: nothing kept */
     }
-    return (kept && kept.length ? kept : demoSamples()).map(function (b) {
-      var out = Object.assign({}, b);
-      if (has(demoMemory.seen, b.id)) out.seen_at = demoMemory.seen[b.id];
-      if (has(demoMemory.reactions, b.id)) out.reaction = demoMemory.reactions[b.id];
-      return out;
-    });
-  }
-  function demoFile(student, fid) {
-    /** @type {any} */
-    var f = null;
-    demoList(student).forEach(function (b) {
-      (b.files || []).forEach(function (x) {
-        if (x.id === fid) f = x;
-      });
-    });
-    return f;
-  }
-  function demoAnswer(route, body, student) {
-    if (route === 'bulletins') {
-      var unseen = function (who) {
-        return demoList(who).filter(function (b) {
-          return !b.seen_at;
-        }).length;
-      };
-      // Every sample class's count, as the server counts every class on the device.
-      return {
-        ok: true,
-        bulletins: demoList(student),
-        new: ['demo-cece', 'demo-cece-hum'].map(function (who) {
-          return { enrollment_id: who, count: unseen(who) };
-        }),
-      };
-    }
-    if (route === 'bulletin-seen') {
-      (body.bulletin_ids || []).forEach(function (id) {
-        if (!has(demoMemory.seen, id)) demoMemory.seen[id] = new Date().toISOString();
-      });
-      return { ok: true, seen: (body.bulletin_ids || []).length };
-    }
-    if (route === 'bulletin-react') {
-      demoMemory.reactions[body.bulletin_id] = body.word;
-      return { ok: true, reaction: body.word };
-    }
-    return { ok: false, error: 'not_found' };
+    kept = {};
   }
 
   /* ── Asking ────────────────────────────────────────────────── */
@@ -503,24 +375,12 @@
     });
   }
 
-  /* The Bulletins tab opens at its New line, or at the newest bulletin when
-     nothing is new: the New line just under the header, or the foot of the
-     feed. */
+  /* The Bulletins tab opens at the top of the page, the reminder's bar and the oldest bulletin first (Colin,
+     Dec 5 2026: "it should bring users to the very top of the page"); the New line and the red count say
+     what is new. */
   function place() {
-    if (!showing() || typeof document === 'undefined' || S.bulletinFile) return;
-    var line = document.getElementById('sp-bulletin-new');
-    var head = document.querySelector('#app .sp-head');
-    var bar = document.querySelector('#app .sp-bulletin-pinbar');
-    if (line && typeof line.getBoundingClientRect === 'function') {
-      var top = line.getBoundingClientRect().top;
-      var under =
-        (head && head.getBoundingClientRect ? head.getBoundingClientRect().bottom : 0) +
-        (bar ? bar.getBoundingClientRect().height : 0);
-      if (typeof window.scrollBy === 'function') window.scrollBy(0, top - under - 8);
-      return;
-    }
-    var root = document.scrollingElement || document.documentElement;
-    if (root && typeof window.scrollTo === 'function') window.scrollTo(0, root.scrollHeight || 0);
+    if (!showing() || typeof window === 'undefined' || S.bulletinFile) return;
+    if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
   }
 
   /* ── Seen ──────────────────────────────────────────────────── */
@@ -595,6 +455,92 @@
         held.retry[id] = true;
       });
     });
+  }
+
+  /* ── The reminder's tick ───────────────────────────────────── */
+
+  function pinsDone() {
+    if (S && S.demo) return demoPins;
+    try {
+      var v = JSON.parse(localStorage.getItem(PINS_KEY) || '{}');
+      return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function keepPinDone(id) {
+    if (S && S.demo) {
+      demoPins[id] = 1;
+      return;
+    }
+    var all = pinsDone();
+    all[id] = 1;
+    // The newest 200 are plenty: an old reminder has unpinned itself long since.
+    var ids = Object.keys(all).slice(-200);
+    try {
+      localStorage.setItem(
+        PINS_KEY,
+        JSON.stringify(
+          ids.reduce(function (o, k) {
+            return ((o[k] = 1), o);
+          }, {}),
+        ),
+      );
+    } catch (e) {
+      /* storage off: hidden until the page is opened again */
+    }
+  }
+
+  /* Ticked: the circle fills, the bar fades away, and the next reminder (or none) is drawn in its place. The
+     feed under it stays where it is on screen. With Reduce Motion it only fades. */
+  function pinDone(el) {
+    if (!showing()) return;
+    var id = (el && el.getAttribute('data-bulletin')) || '';
+    var b = B.list.filter(function (x) {
+      return x.id === id && x.kind === 'reminder' && x.pinned;
+    })[0];
+    if (!b || has(pinsDone(), id)) return;
+    keepPinDone(id);
+    var bar = el.closest ? el.closest('.sp-bulletin-pinbar') : null;
+    var feed = function () {
+      var f = document.querySelector('#app .sp-bulletin-feed');
+      return f && f.getBoundingClientRect ? f.getBoundingClientRect().top : null;
+    };
+    var after = function () {
+      var was = feed();
+      redraw();
+      var now = feed();
+      if (was !== null && now !== null && now !== was && typeof window.scrollBy === 'function')
+        window.scrollBy(0, now - was);
+      var next = /** @type {HTMLElement | null} */ (document.querySelector('#app .sp-bulletin-pinbar-tick'));
+      var title = /** @type {HTMLElement | null} */ (document.querySelector('#app .sp-page-title'));
+      if (next && next.focus) next.focus({ preventScroll: true });
+      else if (title && title.focus) title.focus({ preventScroll: true });
+    };
+    if (!bar) return after();
+    bar.classList.add('sp-bulletin-pinbar-ticked');
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (typeof bar.animate !== 'function') return after();
+    var ran = false;
+    var once = function () {
+      if (ran) return;
+      ran = true;
+      after();
+    };
+    var a = bar.animate(
+      calm
+        ? [{ opacity: 1 }, { opacity: 0 }]
+        : [
+            { opacity: 1, transform: 'scale(1)' },
+            { opacity: 1, transform: 'scale(1)', offset: 0.45 },
+            { opacity: 0, transform: 'scale(0.96)' },
+          ],
+      { duration: calm ? 150 : 380, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+    );
+    a.onfinish = once;
+    a.oncancel = once;
+    setTimeout(once, 700);
   }
 
   /* ── Reactions ─────────────────────────────────────────────── */
@@ -843,7 +789,7 @@
     return B.state === 'ok' && B.list.length ? 'bulletins' : 'assignments';
   };
 
-  // s/app.js, once the class's page is drawn: Bulletins opens at its New line.
+  // s/app.js, once the class's page is drawn: Bulletins opens at the top.
   SP.bulletinsPlace = function () {
     if (showing()) place();
   };
@@ -852,9 +798,10 @@
   SP.bulletinsOf = function (state) {
     if (!on() || !state || !state.page || !B || B.student !== state.page.student.id || B.state !== 'ok') return null;
     var drawn = B.drawn;
+    var done = pinsDone();
     return {
       list: B.list.map(function (b) {
-        return Object.assign({}, b, { glide: !!drawn && !has(drawn, b.id) });
+        return Object.assign({}, b, { glide: !!drawn && !has(drawn, b.id), pin_done: has(done, b.id) });
       }),
       pictures: B.pictures,
       now: Date.now(),
@@ -874,12 +821,13 @@
 
   function onClick(act, el) {
     if (!S) return;
-    /* Log Out: the student's bulletins go. Another class (Switch Class, a card added) opens through
+    /* Sign Out: the student's bulletins go. Another class (Switch Class, a card added) opens through
        s/app.js openPage, which starts its own (bulletinsWith) before this runs: nothing to drop here. */
     if (act === 'card-done') return forgetAll();
     if (!on()) return;
     if (act === 'bulletin-link') return askLink(el);
     if (act === 'bulletin-react') return react(el);
+    if (act === 'bulletin-pin-done') return pinDone(el);
     if (act === 'tab' && showing()) {
       // Bulletins pressed (app.js has drawn it): asked again when what is here is old; opened at the New line.
       if (Date.now() - B.at >= FRESH_MS && !S.demo) read(B.student);
@@ -932,6 +880,9 @@
       var head = root.querySelector('.sp-head');
       var view = root.querySelector('.sp-view');
       if (head && view && head.offsetHeight) view.style.setProperty('--sp-bulletin-under', head.offsetHeight + 'px');
+      // And how tall the bar is, so a bulletin brought into view stops below it, never under it.
+      var pinbar = /** @type {HTMLElement | null} */ (root.querySelector('.sp-bulletin-pinbar'));
+      if (view) view.style.setProperty('--sp-bulletin-pin', (pinbar ? pinbar.offsetHeight : 0) + 'px');
       if (w.StudentBulletinsView) {
         w.StudentBulletinsView.attach(root, source);
         w.StudentBulletinsView.fitViewer(root);

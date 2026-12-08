@@ -14,9 +14,6 @@
 import { test, expect } from '@playwright/test';
 import { installedApp, lastOnIcon, WIDE_FONT } from './installed-app.js';
 import { mockAuth, seedCourse, seedStudents, seedAssessments, gotoApp } from './helpers.js';
-import { quizCardOff } from './quiz-card-off.js';
-
-test.beforeEach(({ page }) => quizCardOff(page));
 
 // The build switch and Send Work on, as Class Settings › Student Page turns them on.
 const sendWorkOn = () => {
@@ -64,16 +61,16 @@ async function rowFits(page, row, box) {
       const words = rect(row.querySelector('.fv-badge-words'));
       const input = rect(row.querySelector('input'));
       const outer = rect(document.querySelector(boxSel));
-      const small = row.querySelector('small');
+      const name = row.querySelector('.fv-badge-words');
       return {
         apart: words.right <= input.left + 0.5,
         inside: input.right <= outer.right + 0.5 && words.left >= outer.left - 0.5,
-        wraps: small.scrollWidth <= small.clientWidth + 1,
+        whole: name.scrollWidth <= name.clientWidth + 1,
       };
     },
     [row, box],
   );
-  expect(r).toEqual({ apart: true, inside: true, wraps: true });
+  expect(r).toEqual({ apart: true, inside: true, whole: true });
 }
 
 test.describe('the desktop, 1366 wide', () => {
@@ -101,7 +98,7 @@ test.describe('the desktop, 1366 wide', () => {
         const row = page.locator('.tb-badge-row');
         await expect(row).toBeVisible();
         await expect(row).toContainText('App Icon Count');
-        await expect(row.locator('small')).toHaveText('Shows how much is waiting to grade on your home-screen icon.');
+        await expect(row.locator('small')).toHaveCount(0);
         const sw = row.getByRole('switch');
         await expect(sw).not.toBeChecked();
         await expect(page.locator('.tb-user-dropdown [data-app-badge-line]')).toHaveText(

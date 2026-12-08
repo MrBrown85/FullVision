@@ -67,11 +67,12 @@ function _revisionsOf(stored) {
   return stored && _plainObject(stored.revisions) ? stored.revisions : {};
 }
 
-// The working copy of one cell, as the rule keeps it (GradeState.copyOf), or null.
+// The working copy of one cell, as the rule keeps it (GradeState.copyOf), its quiz part included, or null.
 function _revisionWorking(cid, sid, aid) {
   var a = _assessmentById(cid, aid);
   var cell = (_gradeCells(getScores(cid), getRubricChecks(cid))[aid] || {})[sid];
-  return a && cell ? GradeState.copyOf(_gradeOf(a, cell.entries, cell.checks)) : null;
+  const quiz = _quizPart({}, cid, aid, sid, getGradeReturn(cid, sid, aid));
+  return a && cell ? GradeState.copyOf(Object.assign(_gradeOf(a, cell.entries, cell.checks), quiz)) : null;
 }
 
 /* How a piece is scored now, as GradeState.partInUse takes it: the same
@@ -419,8 +420,8 @@ function _revisionRequestOk(cid, a, req, patch) {
   var out = {};
   if (!patch || 'what_to_fix' in req) {
     var fix = req.what_to_fix;
-    if (typeof fix !== 'string' || !fix.trim() || fix.length > REVISION_FIX_MAX) return null;
-    out.what_to_fix = fix;
+    if (typeof fix !== 'string' || fix.length > REVISION_FIX_MAX) return null; // empty: no words, the work says it
+    out.what_to_fix = fix.trim() ? fix : '';
   }
   if (!patch || 'revise_by' in req) {
     var by = req.revise_by == null ? null : req.revise_by;
@@ -565,7 +566,7 @@ function _reviseLive(endpoint, cid, found, extra, key) {
 }
 
 /* Return for Revision (return_for_revision), for one student and piece.
-   `request`: { what_to_fix (1 to 2000 characters), revise_by ('YYYY-MM-DD'
+   `request`: { what_to_fix (0 to 2000 characters), revise_by ('YYYY-MM-DD'
    or null), criterion_ids (criteria of the piece's rubric; [] on work with
    none), keep_grade (true: Keep this grade, the new version replaces it;
    false: Hide the grade until then) }. `key`: an idempotency key made once

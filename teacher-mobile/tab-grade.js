@@ -179,13 +179,13 @@ window.MGrade = (function () {
 
     /* A Return that returns more than the one grade on screen, or names
        nobody, asks first (Colin, 2026-11-10), in the desktop's words: "Return
-       3 Grades Now?", who is waiting, Return 3 Graded and Cancel. `then` runs
-       once the drafts are returned. */
+       3 Grades Now?", who is waiting and who a quiz leaves out, Return 3
+       Graded and Cancel. `then` runs once the drafts are returned. */
     function _askReturn(cid, aid, waiting, sids, from, then) {
       var n = waiting.length;
       MC.confirmSheet(
         GradeState.returnQuestion(n),
-        GradeState.draftsSentence(cid, waiting),
+        GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, sids),
         GradeState.returnNGraded(n),
         function () {
           if (_returnDrafts(cid, aid, sids)) MC.haptic();
@@ -380,7 +380,7 @@ window.MGrade = (function () {
         (holds ? ' aria-pressed="' + active + '"' : '') +
         ' aria-label="To Grade, ' +
         n +
-        '">To Grade<span class="m-seg-count m-seg-count-tograde" aria-hidden="true">' +
+        '">To Grade<span class="m-seg-count" aria-hidden="true">' +
         n +
         '</span></button>'
       );
@@ -422,11 +422,7 @@ window.MGrade = (function () {
           dateStr +
           '</span>' +
           (takes ? '' : '<span>' + tagCount + (tagCount !== 1 ? ' competencies' : ' competency') + '</span>') +
-          '<span>' +
-          gradedCount +
-          '/' +
-          total +
-          ' graded</span></div>';
+          '</div>';
       }
       return (
         '<div class="m-tg-row" data-action="m-grade-assess" data-aid="' +
@@ -510,13 +506,12 @@ window.MGrade = (function () {
       if (!a) return;
       var waiting = MGradePhotos.toGrade(cid, a);
       var students = getStudents(cid);
-      var graded = _gradedCountFor(a, students, getScores(cid));
       var dateStr = a.date
         ? parseLocalDate(a.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
         : 'No Date';
       var meta = [];
       if (showsCategoryBadge(cid, a)) meta.push(getAssessmentCategoryName(cid, a));
-      meta.push(dateStr, graded + '/' + students.length + ' graded');
+      meta.push(dateStr); // no "27/27 graded" count (Colin, Dec 6 2026, the grey text audit)
       var firstSt = waiting.length
         ? students.find(function (st) {
             return st.id === waiting[0];
@@ -1520,12 +1515,7 @@ window.MGrade = (function () {
       var say = function (text) {
         sheet.querySelector('.m-revision-msg').textContent = text;
       };
-      var fix = sheet.querySelector('.m-revision-fix');
-      if (!fix.value.trim()) {
-        say('Write what to fix first.');
-        fix.focus();
-        return;
-      }
+      var fix = sheet.querySelector('.m-revision-fix'); // may be empty: the feedback can be in the work itself
       var crit = sheet.querySelector('.m-revision-crit');
       var request = {
         what_to_fix: fix.value.slice(0, 2000),
@@ -1939,7 +1929,7 @@ window.MGrade = (function () {
     // The points control: − 17.5 / 24 +, and the percent under it.
     // html-safe: names go through MC.esc; ids and numbers are ours
     function _pointsHtml(cid, st, assessment, unit, tagLines, tid) {
-      var max = pointsPossibleFor(cid, st.id, assessment) || assessment.maxPoints;
+      var max = pointsPossibleFor(cid, st.id, assessment);
       var ids = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-max="' + max + '"';
       var rawScore = getPointsScore(cid, st.id, assessment.id);
       return (
@@ -1978,7 +1968,7 @@ window.MGrade = (function () {
         '">' +
         pointsPctHtml(rawScore, max, 0) +
         '</span>' +
-        _factoredHtml(assessment, rawScore, 'm-pts-fac-' + st.id + '-' + assessment.id) +
+        _factoredHtml(assessment, rawScore, max, 'm-pts-fac-' + st.id + '-' + assessment.id) +
         '</div></div>'
       );
     }
@@ -3356,10 +3346,10 @@ window.MGrade = (function () {
       return fp ? '= ' + formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf) : '';
     }
     // html-safe: the id is ours, the factor a number and the text esc'd
-    function _factoredHtml(a, value, id) {
+    function _factoredHtml(a, value, /** @type {number} */ max, id) {
       if (!factoredPoints(a, 0)) return '';
       var attrs = ' id="' + id + '" data-factor="' + MC.esc(String(a.weight)) + '"';
-      return '<span class="m-pts-factored"' + attrs + '>' + MC.esc(_factoredText(a, value)) + '</span>';
+      return '<span class="m-pts-factored"' + attrs + '>' + MC.esc(_factoredText(a, value, max)) + '</span>';
     }
 
     /* Typed points save like the desktop points box: the same clamp

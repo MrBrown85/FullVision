@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOn } from './demo-quizzes.js';
 import { quizCardOff } from './quiz-card-off.js';
 
 /* Results by Question on the Class Results panel (Quiz Answers Board, slice G9), in Demo Mode with the sample
@@ -11,7 +12,7 @@ test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
 const AID = 'sci8-quiz-plant-growth';
 
 async function openPanel(page, aid, card = false) {
-  if (!card) await quizCardOff(page);
+  await (card ? quizCardOn(page) : quizCardOff(page));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);

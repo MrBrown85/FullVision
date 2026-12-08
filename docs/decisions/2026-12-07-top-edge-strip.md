@@ -1,0 +1,12 @@
+# A Strip at the Phone App's Top Edge for iOS to Take Its Colour From (2026-12-07)
+
+Colin, Dec 7 2026, after #2447 shipped and he deleted and added the icon again: "still fuzzy up there after deleting the icon and re-adding it. it doesn't look like that in the godot games we built when fullscreen", then "search for the issue again and find out what you did wrong last fix, too".
+
+1. **The default status bar was needed but not enough.** iOS 26 blurs the top of a Home Screen web app unless WebKit finds a box to take a solid colour from. WebKit hit-tests one point, the top centre 4 px down, counting only fixed and sticky boxes, and walks up from what it hits to the first fixed or sticky box at least 90% of the width and over 10 px tall, then paints that box's background colour across the edge. With no such box the blur stays, whatever the status bar (github.com/rexdotsh/ios-pwa-top-blur, its table row "default style alone, no qualifying element: blur stays").
+2. **The phone app had no such box.** Each screen's top bar is `position: absolute` inside its screen, so WebKit never counts it. The Simulator test in `2026-12-07-status-bar-default.md` point 3 showed it: the strip behind the clock took the page's colour, which is WebKit's fallback when it finds no box. That was read then as how iOS colours the strip, and the background colour was patched instead of the cause. The Simulator never draws the blur, so it could not show the mistake.
+3. **The fix:** `#m-top-edge` (`teacher-mobile/index.html`, `styles.css`), a fixed strip across the top, 11 px tall, the top bar's colour, above the screens and below every sheet and overlay. On every tab and screen WebKit now finds it; a sheet's dimmed backdrop and the full-screen grader lie over it and give their own colour, as they should. The top bars paint nothing above 11 px, so it hides nothing; the Demo pill is 2 px shorter at top and bottom to start there (`tabs.css`). `e2e/mobile-top-edge.spec.js` holds all three.
+4. **No new install is needed.** It is a page change; the icon added after #2447 takes it on its next launch. An icon added before #2447 still runs under the clock and keeps the blur until it is added again.
+
+What it does not change: the status bar (`2026-12-07-status-bar-default.md` stands), the top bars, or the student page, whose sticky header WebKit already finds (its glass makes WebKit use the page colour, grey, for the edge).
+
+Corrects `2026-12-07-status-bar-default.md` point 3.

@@ -168,9 +168,6 @@
     return (
       '<div class="grader-sheet" role="dialog" aria-modal="true" aria-labelledby="grader-sheet-title" tabindex="-1">' +
       '<h2 class="grader-sheet-title" id="grader-sheet-title">Return for Revision</h2>' +
-      '<p class="grader-sheet-sub">' +
-      esc(displayNameWithLast(st) + ' · ' + (a.title || 'Assessment')) +
-      '</p>' +
       '<label class="grader-sheet-label" for="grader-sheet-fix">What to Fix</label>' +
       '<textarea id="grader-sheet-fix" class="grader-sheet-fix" rows="3" maxlength="2000"></textarea>' +
       '<label class="grader-sheet-label" for="grader-sheet-by">Revise By</label>' +
@@ -185,9 +182,7 @@
             .join('') +
           '</select>'
         : '') +
-      // The grade until then: kept (Hide is left out, Colin, Nov 11).
-      '<h3 class="grader-sheet-label">Until the New Version Is Graded</h3>' +
-      '<p class="grader-sheet-keep">Keep this grade. The new version replaces it.</p>' +
+      // The grade is kept until then (Hide is left out, Colin, Nov 11): no line says so, as on the phone (Dec 6 2026).
       '<p class="grader-sheet-msg" role="status"></p>' +
       '<div class="grader-sheet-actions">' +
       '<button type="button" class="btn btn-secondary" data-rv="cancel">Cancel</button>' +
@@ -222,12 +217,7 @@
     };
     var send = function () {
       if (busy) return;
-      var text = fix.value;
-      if (!text.trim()) {
-        say('Write what to fix first.');
-        fix.focus();
-        return;
-      }
+      var text = fix.value; // may be empty: the feedback can be in the work itself
       var crit = /** @type {any} */ (sheet.querySelector('.grader-sheet-crit'));
       var request = {
         what_to_fix: text.slice(0, 2000),
@@ -375,9 +365,9 @@
       '<h3 class="grader-revision-title" id="grader-revision-title">' +
       esc('Revision, Sent' + (when ? ' ' + when : '') + _revisionTiming(r)) +
       '</h3>' +
-      '<p class="grader-revision-who">You asked:</p><p class="grader-revision-said">' +
-      esc(r.what_to_fix || '') +
-      '</p>';
+      (r.what_to_fix
+        ? '<p class="grader-revision-who">You asked:</p><p class="grader-revision-said">' + esc(r.what_to_fix) + '</p>'
+        : '');
     if (r.revision_note)
       html +=
         '<p class="grader-revision-who">' +

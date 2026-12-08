@@ -261,8 +261,10 @@ var QuizCreatorEdit = (function () {
           ? _trueFalse(q)
           : q.kind === 'number'
             ? number(q)
-            : '';
-    if (q.kind !== 'text') {
+            : q.kind === 'short'
+              ? QuizCreatorShort.body(q)
+              : '';
+    if (q.kind !== 'text' && q.kind !== 'short') {
       body +=
         '<label class="qz-fld"><span class="qz-label">Explanation</span><input type="text" class="qz-field" maxlength="' +
         L.why +
@@ -333,5 +335,5 @@ var QuizCreatorEdit = (function () {
     );
   }
 
-  return { bind: bind, editor: editor, number: number, preview: preview };
+  return { bind: bind, editor: editor, number: number, preview: preview, seg: _seg };
 })();

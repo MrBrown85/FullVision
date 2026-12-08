@@ -7,18 +7,144 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="mobile-web-app-capable" content="yes" />
+    <!-- default, not black-translucent: iOS 26 blurs the top edge of a Home Screen app that runs under the clock,
+         and no page can turn that off. With default the page starts below the clock (Colin, Dec 7 2026;
+         docs/decisions/2026-12-07-status-bar-default.md). iOS reads it when the icon is added. -->
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <meta name="description" content="TeacherDashboard Mobile — quick student lookup, observations, and grading" />
     <title>FullVision</title>
     <link rel="manifest" href="../manifest.json" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png" />
+    <!-- launch images: scripts/launch-images.mjs writes these -->
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/440x956@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/440x956@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/420x912@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/420x912@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/402x874@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/402x874@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/430x932@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/430x932@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/393x852@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/393x852@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/428x926@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/428x926@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/390x844@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/390x844@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/375x812@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/375x812@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/414x896@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/414x896@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/414x896@2-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/414x896@2-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/414x736@3-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/414x736@3-dark.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: light)"
+      href="/assets/launch/375x667@2-light.png"
+    />
+    <link
+      rel="apple-touch-startup-image"
+      media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait) and (prefers-color-scheme: dark)"
+      href="/assets/launch/375x667@2-dark.png"
+    />
+    <!-- /launch images -->
     <meta name="apple-mobile-web-app-title" content="FullVision" />
     <!-- The bars' colour (--surface), so the status bar and the nav bar are one band. -->
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#2c2c2e" media="(prefers-color-scheme: dark)" />
     <link rel="preload" href="/assets/fonts/InterVariable-4.1.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/shared/fonts.css" />
+    <link rel="stylesheet" href="../shared/tokens.css" />
     <link rel="stylesheet" href="../teacher/styles.css?v=3" />
     <link rel="stylesheet" href="../shared/loading-screen.css" />
     <link rel="stylesheet" href="../shared/audio-wave.css" />
@@ -27,6 +153,8 @@
     <link rel="stylesheet" href="../teacher/writing-work.css" />
     <link rel="stylesheet" href="../teacher-mobile/styles.css" />
     <link rel="stylesheet" href="../teacher-mobile/tabs.css" />
+    <link rel="stylesheet" href="../s/bulletins.css" />
+    <link rel="stylesheet" href="../teacher-mobile/bulletins-bubbles.css" />
     <link rel="stylesheet" href="../teacher-mobile/students.css" />
     <link rel="stylesheet" href="../teacher-mobile/grade.css" />
     <link rel="stylesheet" href="../teacher-mobile/group-rows.css" />
@@ -44,6 +172,8 @@
     <script src="../shared/build-flags.js"></script>
   </head>
   <body class="mobile-mode">
+    <!-- The edge iOS reads its top colour from (styles.css, #m-top-edge). -->
+    <div id="m-top-edge" aria-hidden="true"></div>
     <!-- Mobile login screen (hidden once authenticated) -->
     <div id="m-auth" class="m-auth">
       <div class="m-auth-card">
@@ -261,14 +391,29 @@
       </nav>
     </div>
 
-    <!-- Shown during boot, the same screen as the desktop's; shell.js hides it. -->
+    <!-- Shown during boot, the same screen as the desktop's; shell.js hides it. Its first frame is in the
+         page itself, so it shows before any script runs, as the launch image does (scripts/launch-images.mjs). -->
     <div
       id="m-loading"
       class="app-loading"
       role="status"
       aria-label="Loading your classes"
       data-fv-loading="teacher"
-    ></div>
+      data-fv-drawn
+    >
+      <div class="app-loading-mark" aria-hidden="true">
+        <svg class="app-loading-logo" viewBox="0 0 64 64">
+          <rect width="64" height="64" rx="15" fill="#0071e3" />
+          <rect class="app-loading-bar" x="13" y="38" width="8" height="10" rx="2" fill="#fff" opacity="0.55" />
+          <rect class="app-loading-bar" x="23" y="31" width="8" height="17" rx="2" fill="#fff" opacity="0.7" />
+          <rect class="app-loading-bar" x="33" y="24" width="8" height="24" rx="2" fill="#fff" opacity="0.85" />
+          <rect class="app-loading-bar" x="43" y="17" width="8" height="31" rx="2" fill="#fff" />
+        </svg>
+        <div class="app-loading-shadow"></div>
+      </div>
+      <div class="app-loading-title" aria-hidden="true">FullVision</div>
+      <div class="app-loading-text" aria-hidden="true"></div>
+    </div>
     <script src="../shared/loading-screen.js"></script>
 
     <!-- Offline banner -->
@@ -295,6 +440,7 @@
     <script src="../shared/data-shape-upgrades.js"></script>
     <script src="../shared/data-draft-returned.js"></script>
     <script src="../shared/data-server-rows.js"></script>
+    <script src="../shared/data-quiz-copy.js"></script>
     <script src="../shared/data-resources.js"></script>
     <script src="../shared/data-map-helpers.js"></script>
     <script src="../shared/data-dibels.js"></script>
@@ -352,6 +498,7 @@
     <script src="../shared/calc.js"></script>
     <script src="../shared/grade-state.js"></script>
     <script src="../shared/grader.js"></script>
+    <script src="../shared/quiz-piece.js"></script>
     <script src="../shared/rubric-checks.js"></script>
     <script src="../shared/rubric-scale.js"></script>
     <script src="../shared/work-thumbs.js"></script>
@@ -384,6 +531,7 @@
     <script src="../shared/work-glance.js"></script>
     <script src="../shared/work-wall.js"></script>
     <script src="../teacher-mobile/components.js"></script>
+    <script src="../teacher-mobile/tab-slide.js"></script>
     <script src="../teacher-mobile/card-stack.js"></script>
     <script src="../teacher-mobile/student-card.js"></script>
     <script src="../teacher-mobile/students-list.js"></script>
@@ -421,6 +569,7 @@
     <script src="../teacher-mobile/split-scan-model.js"></script>
     <script src="../teacher-mobile/split-scan.js"></script>
     <script src="../shared/markup-draw.js"></script>
+    <script src="../shared/markup-paint.js"></script>
     <script src="../teacher-mobile/markup.js"></script>
     <script src="../teacher-mobile/crit-own.js"></script>
     <script src="../teacher-mobile/grade-group-rows.js"></script>
@@ -428,6 +577,7 @@
     <script src="../teacher-mobile/grade-group-moves.js"></script>
     <script src="../teacher-mobile/grade-look.js"></script>
     <script src="../teacher-mobile/grade-reader.js"></script>
+    <script src="../teacher-mobile/grade-reader-bar.js"></script>
     <script src="../teacher-mobile/revision-sheet.js"></script>
     <!-- The App Icon Count: To Grade on the home-screen icon, and its switch in Settings -->
     <script src="../shared/app-badge.js"></script>
@@ -438,9 +588,15 @@
     <script src="../teacher-mobile/pull-refresh.js"></script>
     <script src="../teacher-mobile/screen-keep.js"></script>
     <script src="../teacher-mobile/bulletins-model.js"></script>
+    <script src="../s/bulletins-tabs.js"></script>
+    <script src="../s/bulletins-view.js"></script>
+    <script src="../teacher-mobile/bulletins-pin-done.js"></script>
+    <script src="../teacher-mobile/bulletins-bubbles.js"></script>
+    <script src="../teacher-mobile/bulletins-seen.js"></script>
     <script src="../teacher-mobile/tab-bulletins.js"></script>
     <script src="../teacher-mobile/tab-bar.js"></script>
     <script src="../teacher-mobile/pin-page.js"></script>
+    <script src="../teacher-mobile/tab-room.js"></script>
     <script src="../teacher-mobile/shell.js"></script>
     <script>
       if ('serviceWorker' in navigator) {

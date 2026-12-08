@@ -235,7 +235,7 @@ test.describe('the editor', () => {
     expect(await sheet.evaluate(el => el.textContent.length)).toBe(56000);
   });
 
-  test('a sign-out (Log Out) empties the editor, and nothing of the writing is kept on the device', async ({
+  test('a sign-out (Sign Out) empties the editor, and nothing of the writing is kept on the device', async ({
     page,
   }) => {
     await demo(page);

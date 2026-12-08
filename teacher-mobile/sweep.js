@@ -495,13 +495,12 @@ window.MSweep = (function () {
     }
   }
 
-  /* Brings the panel's top (the student's name) just under the nav bar. */
+  /* Brings the panel's top (the student's name) just under the glass nav bar: the content's scroll-padding-top is
+     the bar's height, and the panel's scroll-margin-top (styles.css) the 8 px under it. */
   function _scrollToPanel(panel) {
-    var content = _el('m-sweep-content');
-    if (!content || !panel || !panel.getBoundingClientRect || !content.scrollTo) return;
-    var top = content.scrollTop + panel.getBoundingClientRect().top - content.getBoundingClientRect().top - 8;
-    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    content.scrollTo({ top: Math.max(0, top), behavior: reduce ? 'auto' : 'smooth' });
+    if (!panel || typeof panel.scrollIntoView !== 'function') return;
+    var calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    panel.scrollIntoView({ block: 'start', behavior: calm ? 'auto' : 'smooth' });
   }
 
   function _updateSave() {

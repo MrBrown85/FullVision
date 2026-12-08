@@ -104,7 +104,6 @@ describe('nothing new without revisions: every other address, and a real card', 
       assessments: [{ id: 'a1', title: 'One', date: '2026-11-01', due_date: '2026-11-09' }],
     };
     const odd = [
-      { ok: true, assessments: [{ id: 'a1', revision: { state: 'open' } }] }, // no What to Fix
       { ok: true, assessments: [{ id: 'a1', revision: { state: 'grading', what_to_fix: 'Fix it.' } }] },
       { ok: true, assessments: [{ id: 'a1', revision: 'open' }] },
       { ok: false, assessments: [{ id: 'a1', revision: { state: 'open', what_to_fix: 'Fix it.' } }] },
@@ -114,6 +113,37 @@ describe('nothing new without revisions: every other address, and a real card', 
       expect(v.work[0].revision).toBeNull();
       expect(v.work[0].kind).toBe('due');
     });
+  });
+});
+
+describe('no words from the teacher (Colin, Dec 6 2026: "only show if there is a comment from the teacher")', () => {
+  const reply = {
+    student: {},
+    course: {},
+    assessments: [{ id: 'a1', title: 'One', date: '2026-11-01', due_date: '2026-11-09' }],
+  };
+
+  it('a revision with no What to Fix is still a revision', () => {
+    for (const fix of [undefined, '', '   ']) {
+      const v = StudentView.build(reply, 'c', null, null, {
+        ok: true,
+        assessments: [{ id: 'a1', revision: { state: 'open', what_to_fix: fix } }],
+      });
+      expect(v.work[0].kind).toBe('revise');
+      expect(v.work[0].revision.whatToFix.trim()).toBe('');
+    }
+  });
+
+  it('the card draws no Your Teacher block, only the criterion, the first version and Hand In My Revision', async () => {
+    const page = await demo();
+    revs(page)['demo-lab'].what_to_fix = '';
+    await page.click('.sp-tabs-bottom [data-tab="learning"]');
+    await page.click('.sp-tabs-bottom [data-tab="assignments"]');
+    const card = cardOf(page, 'demo-lab');
+    expect(card.querySelector('.sp-revise-who')).toBeNull();
+    expect(card.querySelector('.sp-revise-fix')).toBeNull();
+    expect([...card.querySelectorAll('.sp-revise-crit-name')].map(words)).toEqual(['Labelled Drawing']);
+    expect(words(card.querySelector('[data-act="revise-open"]'))).toBe('Hand In My Revision');
   });
 });
 
@@ -321,9 +351,9 @@ describe('Hand In My Revision, with Unsend and Replace until grading starts', ()
     await page.click('[data-act="send-done"]');
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
-    expect(text(page, '#sp-logout-title')).toBe('Log Out?');
+    expect(text(page, '#sp-logout-title')).toBe('Sign Out?');
     await page.click('[data-act="card-done"]');
     expect(page.T.state().demoRevisions).toBeNull();
   });

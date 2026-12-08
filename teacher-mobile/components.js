@@ -81,10 +81,10 @@ window.MComponents = (function () {
     );
   }
 
-  /* The top bar of each tab's first screen: the Demo pill at the left (Demo
-     Mode only), the open class's name with a chevron in the middle (a tap
-     opens the class list), the sync dot and ⋯ at the right. ⋯ opens
-     Settings. The sync dot is the only place a sync problem shows.
+  /* The top bar of each tab's first screen, as the student page's header: the
+     open class's name at the left with a chevron (a tap opens the class list),
+     the Demo pill after it (Demo Mode only), the sync dot and ⋯ at the right.
+     ⋯ opens Settings. The sync dot is the only place a sync problem shows.
      opts.id names the bar; opts.rightHTML adds a button before the dot. */
   function tabBar(cid, opts) {
     opts = opts || {};
@@ -107,10 +107,10 @@ window.MComponents = (function () {
       '<div class="m-nav-bar m-tabbar" id="m-nav-bar-' +
       (opts.id || 'main') +
       '"><div class="m-tabbar-inner">' +
+      title +
       (demo
         ? '<button type="button" class="m-tabbar-demo" data-action="m-demo-menu" aria-haspopup="dialog" aria-label="Demo Mode">Demo</button>'
-        : '<span></span>') +
-      title +
+        : '') +
       '<div class="m-tabbar-right">' +
       (opts.rightHTML || '') +
       syncDot() +
@@ -280,7 +280,7 @@ window.MComponents = (function () {
         _sheetCloseCallback();
         _sheetCloseCallback = null;
       }
-    }, 350);
+    }, 240);
   }
 
   /* ── Confirm sheet ─────────────────────────────────────────────
@@ -414,9 +414,8 @@ window.MComponents = (function () {
     if (mins < 60) return mins + 'm ago';
     var hrs = Math.floor(mins / 60);
     if (hrs < 24) return hrs + 'h ago';
-    var days = Math.floor(hrs / 24);
-    if (days < 7) return days + 'd ago';
-    return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
+    // Past a day, the day as every list words it (bulletins-model.js): Yesterday, the weekday, then "Fri, Dec 4".
+    return /** @type {any} */ (window).MBulletinsModel.dayLabel(isoStr);
   }
 
   function dateGroupLabel(dateStr) {

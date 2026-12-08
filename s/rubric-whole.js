@@ -1,6 +1,6 @@
 // @ts-check
 /* The Whole Rubric's cards: every criterion with each of its levels, the
-   level given marked "You"; a Single-Point Rubric has only its goal. Drawn
+   level given outlined ("You" for a screen reader); a Single-Point Rubric has only its goal. Drawn
    on The Whole Rubric (s/page-view.js) and under See the Assignment on
    Check and Send (s/send-note.js), so a student sending work can read the
    criteria without leaving it (Philosophy 12, Nov 26 2026). Moved here

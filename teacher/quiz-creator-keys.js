@@ -66,6 +66,7 @@ var QuizCreatorKeys = (function () {
   /** @param {string} qc @param {any} q @param {string} v @param {HTMLElement} el */
   function _edit(qc, q, v, el) {
     let at = '.quiz-edit[data-k="' + q.k + '"] ';
+    if (q.kind === 'short' && QuizCreatorShort.edit(qc, q, v, C.draw)) return;
     if (qc === 'kind' && !q.answered) {
       q.kind = v;
       C.api().shapeFor(q);

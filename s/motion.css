@@ -25,16 +25,15 @@
   }
 }
 
-/* The lit tab (on a Chromebook) and the lit segment glide (shared/seg-glide.js): while the copy of the pill
-   slides, the real pills are hidden. The tabs along the bottom of a phone have no pill, and do not glide. */
-.sp-view .seg-gliding > .sp-tab,
-.sp-view .seg-gliding > .sp-segment {
+/* Every slider's lit pill glides (shared/seg-glide.js; along the bottom of a phone, s/motion.js plays it):
+   while the copy of the pill slides, the real pills are hidden. */
+.sp-app .seg-gliding > :not(.seg-glide) {
   position: relative;
   z-index: 1;
   background: transparent;
   box-shadow: none;
 }
-.sp-view .seg-glide {
+.sp-app .seg-glide {
   position: absolute;
   z-index: 0;
   pointer-events: none;

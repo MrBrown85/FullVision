@@ -280,6 +280,8 @@ function serverPage(gradingSystem) {
         created_at: null,
         score_mode: a.scoreMode || 'proficiency',
         max_points: a.maxPoints == null ? null : a.maxPoints,
+        // What the piece's quiz questions dropped for everyone are worth (2026120507); none here.
+        quiz_dropped_points: null,
         weight: 1,
         students_see_factored: false,
         rubric_id: a.rubricId || null,
@@ -590,6 +592,46 @@ describe.each(STYLES)('a %s class: the page from the cache is the page from the 
         id,
         'back',
       ]),
+    );
+  });
+});
+
+/* A quiz question dropped for everyone (decision 8; migrations/2026120507_quiz_bundle_dropped.sql): the piece's
+   total is lower for everyone and no student has an own total for it. The student page reads the dropped points the
+   server sends (quiz_dropped_points), so a student sees exactly the total, percent and level the teacher sees. */
+describe('a quiz question dropped for everyone: the student reads the teacher’s total', () => {
+  let side;
+  beforeEach(() => {
+    seed('both');
+    side = side || studentSide();
+  });
+
+  it('8 / 8 in Preview and on the student’s own page, the teacher’s level, never 8 / 10', () => {
+    const quick = getAssessments(CID).find(a => a.id === 'a-quick');
+    quick.quizDroppedPoints = 2;
+    clearProfCache();
+    const teacher = assessmentCellValue(CID, S1, quick);
+    expect(pieceTotal(quick)).toBe(8);
+    expect(teacher.outOf).toBeNull();
+    expect(studentPointsReading(CID, S1, quick, 8).text).toBe(formatPoints(8) + ' / ' + formatPoints(8) + ' · 100%');
+    const want = {
+      kind: 'points',
+      text: formatPoints(8) + ' / ' + formatPoints(8),
+      level: teacher.level,
+      outOf: formatPoints(8),
+      percent: formatPointsPercent(8, 8),
+    };
+    const preview = StudentView.fromCache(CID, S1).view.work.find(p => p.id === 'a-quick').result;
+    expect(preview).toMatchObject(want);
+    const reply = StudentView.reply(CID, S1);
+    const row = reply.assessments.find(a => a.id === 'a-quick');
+    expect(row.quiz_dropped_points).toBe(2);
+    expect(side.kept(reply).assessments.find(a => a.id === 'a-quick').quizDroppedPoints).toBe(2);
+    expect(side.view(reply).work.find(p => p.id === 'a-quick').result).toMatchObject(want);
+    // A server that sends no dropped points (before 2026120507) reads the piece's Out of, as before.
+    delete row.quiz_dropped_points;
+    expect(side.view(reply).work.find(p => p.id === 'a-quick').result.text).toBe(
+      formatPoints(8) + ' / ' + formatPoints(10),
     );
   });
 });
@@ -1191,11 +1233,11 @@ describe.each(STYLES)('a %s class: Preview as Student and the real page draw the
 describe('the parts the server now sends, drawn (S4-W1)', () => {
   beforeEach(() => seed('letter'));
 
-  it('no teacher’s name anywhere, from Preview or from a reply that carries one (Colin’s ruling 112)', () => {
+  it('no teacher’s name outside Bulletins, from Preview or from a reply that carries one (was ruling 112; Bulletins names the teacher, Dec 5 2026)', () => {
     // The teacher has a name on this device (displayName is TEACHER).
     expect(StudentView.reply(CID, S1).course).not.toHaveProperty('teacher_name');
     const { view } = StudentView.fromCache(CID, S1);
-    expect(view.course).not.toHaveProperty('teacherName');
+    expect(view.course.teacherName).toBe(''); // Preview's reply carries no name
     UIS.forEach(ui => expect(StudentPageView.html(view, ui)).not.toContain('Colin'));
     // A reply that carries teacher_name, as the database may send it: the
     // phone draws exactly what it draws without it, and never the name.
@@ -1282,12 +1324,13 @@ describe('the parts the server now sends, drawn (S4-W1)', () => {
     const { view } = StudentView.fromCache(CID, S1);
     const lab = view.work.find(p => p.id === 'a-lab');
     const fb = drawn(view, UIS[4]);
-    const crits = [...fb.querySelectorAll('ul.sp-fb-crits > li.sp-fb-criterion')];
+    // Your Rubric's cards (s/fb-rubric.js): one a criterion, its level in the corner, the comment under its box.
+    const crits = [...fb.querySelectorAll('.sp-fbr-cards > .sp-fbr-card')];
     expect(
       crits.map(c => [
-        words(c.querySelector('.sp-fb-crit-name')),
-        words(c.querySelector('.sp-level')),
-        words(c.querySelector('.sp-fb-note')),
+        words(c.querySelector('.sp-fbr-name')),
+        words(c.querySelector('.sp-fbr-given')),
+        words(c.querySelector('.sp-fbr-note')),
       ]),
     ).toEqual([
       ['Method', lab.rubric.rows[0].text, null],
@@ -1299,7 +1342,8 @@ describe('the parts the server now sends, drawn (S4-W1)', () => {
     );
     // A rubric piece's result card lists no rows (they are under Your Rubric); a competency piece's lists each.
     expect(fb.querySelector('.sp-fb-card .sp-fb-rows')).toBeNull();
-    expect(words(fb.querySelector('[data-act="whole"]'))).toBe('See the Whole Rubric');
+    // Every level of every criterion is on Your Rubric already: no See the Whole Rubric.
+    expect(fb.querySelector('[data-act="whole"]')).toBeNull();
     expect([...drawn(view, UIS[3]).querySelectorAll('.sp-fb-row .sp-fb-row-name')].map(words)).toEqual([
       'Questioning and Predicting',
       'Communicating',

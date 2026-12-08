@@ -108,7 +108,7 @@ window.WorkWall = (function () {
       return out;
     }
     if (cell.kind === 'points') {
-      var max = cell.outOf || a.maxPoints || 100;
+      var max = cell.outOf || pieceTotal(a) || 100;
       out.text = formatPoints(cell.value) + '/' + formatPoints(max);
       out.level = cell.level || 0;
       out.value = (Number(cell.value) / max) * 4;

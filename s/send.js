@@ -28,7 +28,7 @@
    (IndexedDB, through shared/photo-queue.js's store) from the press of
    Send until the server has them, so a reload or a dropped connection
    finishes the send within its two hours; after that the student sends
-   again. Every sign-out (Done, idle, another tab, midnight) empties that
+   again. Every sign-out (Log Out, another tab, another card) empties that
    store (ruling 138).
 
    A revision (S11-W1) goes the same three steps on its own routes:
@@ -2140,8 +2140,8 @@
     input: onInput,
     change: onChange,
     share: function (state) {
-      // A new state is a sign-out (StudentPage.reset: Done, 15 idle minutes, Done in another tab,
-      // midnight, signed_out): the last student's unfinished sends and thumbnails go with it, so coming
+      // A new state is a sign-out (StudentPage.reset: Log Out, Log Out in another tab, another card,
+      // signed_out): the last student's unfinished sends and thumbnails go with it, so coming
       // back online sends nothing of theirs under the next student, and so do the photos this device
       // kept for them (ruling 138, "Yes, wipe them").
       if (state !== pageState.S) {

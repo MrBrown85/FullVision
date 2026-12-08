@@ -4279,6 +4279,7 @@ function seedIfNeeded() {
   seedDemoQuiz();
   seedDemoQuizResults();
   seedDemoQuizOverrides();
+  seedDemoQuizShort();
 
   // ── Migrate old gb-notes into gb-quick-obs (one-time) ──
   Object.keys(COURSES).forEach(cid => {
@@ -5387,6 +5388,9 @@ function _demoQuizRows(rows, tags) {
     } else if (kind === 'true_false' || kind === 'number') {
       q.key.answer = row[5];
       if (kind === 'number') q.key.tolerance = row[6];
+    } else if (kind === 'short') {
+      q.key.answer = row[5];
+      q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: row[6] };
     }
     return q;
   });
@@ -5395,6 +5399,7 @@ function _demoQuizRows(rows, tags) {
 /* One student's answer on question q that earns e (as the sample's earned row says); a Number question's wrong
    answer is 12 for every other student (an answer the key's accepted answers count), 11.5 for the rest. */
 function _demoQuizAnswer(q, e, words, n) {
+  if (q.kind === 'short') return { answer: e };
   if (q.kind === 'text')
     return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
   if (q.kind === 'true_false') return { answer: e > 0 ? q.key.answer : !q.key.answer };
@@ -5424,7 +5429,7 @@ function _demoQuizOverride(sample, tags, today) {
       created: new Date('2025-10-01').toISOString(),
     };
     if (scoring) piece.scoreMode = scoring;
-    // The quiz's total; a dropped question comes off each student's own total (calc.js).
+    // The quiz's total; a dropped question comes off it for everyone (calc.js pieceTotal, from keepDropped below).
     if (scoring === 'points') piece.maxPoints = rows.reduce((n, r) => n + r[2], 0);
     pieces.push(piece);
     saveAssessments('sci8', pieces);
@@ -5447,6 +5452,7 @@ function _demoQuizOverride(sample, tags, today) {
       extras[q.id] = { for_everyone: everyone[i + 1] || null, accepted: accepted[i + 1] || null };
   });
   _safeLSSet('gb-quiz-extras-sci8', JSON.stringify(extras));
+  QuizPiece.keepDropped('sci8', aid, _quizDemoReply('sci8', aid));
   const students = getStudents('sci8') || [];
   const list = earned || DEMO_QUIZ_EARNED.map(r => [r[0], r[1].map(e => (e === null && scoring ? 1 : e)), r[2]]);
   const tries = {};
@@ -5498,9 +5504,54 @@ function _demoQuizOverride(sample, tags, today) {
   return true;
 }
 
+/* ── A sample quiz with Short Answers (Quiz Answers Board, T1) ──────
+   Two Short Answers, one whose Other Answers are To Assess and one whose
+   are Wrong, answered by six students: answers the key takes whatever
+   their capitals and spaces, one To Assess, and wrong ones. Made only while
+   the quizTypes build switch is on, and only once. A Short Answer row's
+   right answers are its accepted answers, and its last place says Other
+   Answers; each student's entry is what they typed. */
+const DEMO_QUIZ_SHORT = [
+  'sci8-quiz-plant-words',
+  'Plant Words Check',
+  null,
+  [
+    ['PA3', 'short', 1, 'What is the green pigment in leaves called?', null, ['chlorophyll'], 'assess'],
+    ['PA4', 'short', 1, 'Which gas do plants take in to make food?', null, ['carbon dioxide', 'CO2'], 'wrong'],
+    ['PA5', 'choice', 1, 'Which part of a plant takes in water?', ['The roots', 'The leaves', 'The flowers'], [0]],
+  ],
+  [
+    ['Cece', ['Chlorophyll', 'carbon dioxide', 1]],
+    ['Noor', ['chlorophyl', 'CO2', 1]],
+    ['Sam', ['chloroplast', 'oxygen', 0]],
+    ['Liam', [' chlorophyll ', 'Carbon  Dioxide', 1]],
+    ['Mateo', ['green stuff', 'co2', 0]],
+    ['Priya', ['Chlorophyll', 'carbon dioxyde', 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
+/* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
+   Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
+const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
+
+function seedDemoQuizShort() {
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
+  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT]);
+}
+
 function seedDemoQuizOverrides() {
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return false;
-  if (!COURSES.sci8) return false;
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return false;
+  return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
+}
+
+/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. The phone loads no quiz modules
+   (shared/data-quizzes.js): its Demo Mode has no sample quizzes. */
+function _seedDemoQuizSamples(samples) {
+  if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
   getAllTags('sci8').forEach(function (t) {
     if (t && (t.code === 'PA3' || t.code === 'PA4' || t.code === 'PA5')) tags[t.code] = t.id;
@@ -5509,19 +5560,35 @@ function seedDemoQuizOverrides() {
   if (!tags.PA3 || !tags.PA4 || !tags.PA5) return false;
   const today = getTodayStr();
   const done = _safeParseLS('gb-quiz-tries-sci8', null) || {};
-  return DEMO_QUIZ_OVERRIDES.filter(s => !done[s[0]])
+  return samples
+    .filter(s => !done[s[0]])
     .map(s => _demoQuizOverride(s, tags, today))
     .every(Boolean);
 }
 
-/* What Demo Mode makes once, as it turns the student page on (shared/data-demo.js): the sample drafts, and with
-   the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade is
-   a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer
-   and Complete/Incomplete to open. */
-function seedDemoAfterStudentPage() {
-  seedDemoDrafts();
-  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard')) return;
-  ['sci8-quiz-light-review', 'sci8-quiz-points-check'].forEach(aid => {
+/* What Demo Mode makes after each load turns the student page on, or finds it on (shared/data-demo.js): the sample
+   drafts the moment it is turned on, and the sample quizzes confirmed and returned on the first load that has them.
+   @param {boolean} turnedOn this load turned the student page on */
+function seedDemoAfterStudentPage(turnedOn) {
+  if (turnedOn) seedDemoDrafts();
+  seedDemoQuizReturned();
+}
+
+/* With the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade
+   is a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer and
+   Complete/Incomplete to open. Once, on the first load of a page that has the quizzes (the desktop app) with the
+   student page on, whichever page turned it on: the phone turns it on but makes no sample quiz, so this cannot wait
+   for that moment. A visitor who has already confirmed either quiz keeps what they did. Reset Demo Data runs it again. */
+function seedDemoQuizReturned() {
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return;
+  const key = 'gb-demo-quiz-returned';
+  const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
+  if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
+  const tries = aid => QuizTries.get('sci8', aid).students;
+  if (!aids.every(aid => QuizData.get('sci8', aid) && tries(aid).length)) return;
+  _safeLSSet(key, '1');
+  if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
+  aids.forEach(aid => {
     QuizTries.get('sci8', aid).students.forEach(s =>
       s.tries.forEach(t =>
         t.answers

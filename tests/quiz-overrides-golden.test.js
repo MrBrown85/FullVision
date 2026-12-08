@@ -99,18 +99,19 @@ describe('quiz overrides: the golden cases', () => {
     expect(out.marked.possible).toBe(9);
     // T1 keeps two questions: too few for a level.
     expect(comp(out, T1)).toMatchObject({ questions: 2, state: 'too_few', level: 0 });
-    // Points: dropping lowers the quiz's total for everyone (Schoology, Teams): it comes off each student's own total,
-    // so 9 of 9 on the 10-point piece, whose Out of stays as the teacher set it.
-    expect(run(qs, [sent(ALL_RIGHT())], POINTS)).toMatchObject({ score: 9, outOf: 9 });
+    // Points: dropping lowers the quiz's total for everyone (Schoology, Teams): the piece is now out of 9, so 9 of 9 is
+    // the piece's own total, no own total of the student's.
+    const dropped = { ...POINTS, maxPoints: 9 };
+    expect(run(qs, [sent(ALL_RIGHT())], dropped)).toMatchObject({ score: 9, outOf: null });
     // Wrong on c2 too: 8 / 9 (88.9%, Extending), not 8.889 / 10.
-    const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], POINTS);
+    const wrong = run(qs, [sent(swap(ALL_RIGHT(), 'c2', ['c2-b']))], dropped);
     expect(wrong.total).toMatchObject({ earned: 8, possible: 9, level: 4 });
-    expect(wrong).toMatchObject({ score: 8, outOf: 9 });
-    // A student's Doesn't Count on top of the drop comes off as well: 7 of the 7 left.
-    const own = run(qs, [sent(ALL_RIGHT(), [rv('n1', 'out')])], POINTS);
+    expect(wrong).toMatchObject({ score: 8, outOf: null });
+    // A student's Doesn't Count on top of the drop is the only thing that gives an own total: 7 of the 7 left.
+    const own = run(qs, [sent(ALL_RIGHT(), [rv('n1', 'out')])], dropped);
     expect(own).toMatchObject({ score: 7, outOf: 7 });
-    // Put back: 10 of 10, the piece's total, and nothing is out.
-    expect(run(quiz(), [sent(ALL_RIGHT())], POINTS)).toMatchObject({ score: 10, outOf: null });
+    // Put back: the piece is 10 again and nothing is out.
+    expect(run(quiz(), [sent(ALL_RIGHT())], { ...POINTS, maxPoints: 10 })).toMatchObject({ score: 10, outOf: null });
   });
 
   it('Doesn’t Count for one student: out of that student’s earned and possible only', () => {
@@ -208,6 +209,36 @@ describe('quiz overrides: the golden cases', () => {
     expect(one('m1', ['m1-c', 'm1-a'])).toEqual({ earned: 2, result: 'right' });
     expect(one('m1', ['m1-c'])).toEqual({ earned: 0, result: 'wrong' });
     expect(one('f1', true)).toEqual({ earned: 1, result: 'right' });
+  });
+
+  it('Short Answer (T1): right by its Spelling, To Assess waits, Other Answers Wrong, points by hand, accepted', () => {
+    // c3 (T1, 1 point) as a Short Answer: chlorophyll, ignoring capitals and extra spaces, not accents.
+    const rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: 'assess' };
+    const key = { answer: ['chlorophyll'], tolerance: null, why: null, rules };
+    const short = (k = key) =>
+      quiz().map(q => (q.id === 'c3' ? { id: 'c3', kind: 'short', tag_id: T1, points: 1, key: k } : q));
+    const with3 = (answer, given) => swap(ALL_RIGHT(), 'c3', answer, given);
+    // '  CHLOROPHYLL ' is spelled as the key reads it: 10 of 10, T1 level 4.
+    const right = run(short(), [sent(with3('  CHLOROPHYLL '))], POINTS);
+    expect(right.marked.questions.c3).toEqual({ earned: 1, result: 'right' });
+    expect(right).toMatchObject({ score: 10, outOf: null });
+    // 'chlorophyl' (To Assess): it waits, and so do the total and T1, until points are given.
+    const waits = run(short(), [sent(with3('chlorophyl'))]);
+    expect(waits.marked.questions.c3).toEqual({ earned: 0, result: 'waiting' });
+    expect(waits.total).toMatchObject({ earned: 9, possible: 10, state: 'waiting' });
+    expect(comp(waits, T1)).toMatchObject({ state: 'waiting' });
+    // Given 0.5 by hand: 9.5 of 10 (95%, level 4).
+    const half = run(short(), [sent(with3('chlorophyl', 0.5))], POINTS);
+    expect(half.marked.questions.c3).toEqual({ earned: 0.5, result: 'partly' });
+    expect(half).toMatchObject({ score: 9.5, outOf: null });
+    // Other Answers Wrong: 9 of 10 at once, nothing waits.
+    const wrong = run(short({ ...key, rules: { ...rules, others: 'wrong' } }), [sent(with3('chlorophyl'))]);
+    expect(wrong.marked.questions.c3).toEqual({ earned: 0, result: 'wrong' });
+    expect(wrong.total).toMatchObject({ earned: 9, possible: 10, state: 'level' });
+    // Accents count: 'chlorophýll' is not the key. Counted As Right, its Spelling reads it: ' Chlorophýll ' is right.
+    expect(run(short(), [sent(with3('chlorophýll'))]).marked.questions.c3.result).toBe('waiting');
+    const accepted = short({ ...key, accepted: ['chlorophýll'] });
+    expect(run(accepted, [sent(with3(' Chlorophýll '))]).marked.questions.c3).toEqual({ earned: 1, result: 'right' });
   });
 
   it('Best compares tries by percent: 7 of 8 (one question out) beats 8 of 10', () => {

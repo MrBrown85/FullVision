@@ -11,6 +11,12 @@ import { readFileSync } from 'fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, GOLDEN, canonical, differences, loadDemoClass, recordClass } from './helpers/golden-grades.js';
 
+// The sample quizzes: two, and three more with the quizCard switch on (G2's overrides, Demo Mode's other kinds).
+const SAMPLES = () =>
+  ['sci8-quiz-data-patterns', 'sci8-quiz-plant-growth'].concat(
+    BuildFlags.on('quizCard') ? ['sci8-quiz-light-review', 'sci8-quiz-points-check', 'sci8-quiz-journal-check'] : [],
+  );
+
 describe('golden grades with the sample quizzes answered', () => {
   let wasDemo;
   let realOn;
@@ -41,23 +47,17 @@ describe('golden grades with the sample quizzes answered', () => {
       getAssessments(cid)
         .filter(a => /^sci8-quiz-/.test(a.id))
         .map(a => a.id),
-    ).toEqual([
-      'sci8-quiz-data-patterns',
-      'sci8-quiz-plant-growth',
-      'sci8-quiz-light-review',
-      'sci8-quiz-points-check',
-      'sci8-quiz-journal-check',
-    ]);
+    ).toEqual(SAMPLES());
   });
 
   it('every grade matches tests/fixtures/golden-grades.json', () => {
     const golden = JSON.parse(readFileSync(GOLDEN, 'utf-8')).classes['demo-science-8'];
     const now = canonical(recordClass(cid).record, '');
-    // The two sample pieces are new pieces with no score: each student's level
+    // The sample pieces are new pieces with no score: each student's level
     // and percent on them is nothing (null). Every other grade is the golden one.
     const diffs = differences(golden, now);
     const newPieces = diffs.filter(d => /› work(Level|Percent) › sci8-quiz-[a-z-]+: golden nothing, now null$/.test(d));
-    expect(newPieces).toHaveLength(getStudents(cid).length * 10);
+    expect(newPieces).toHaveLength(getStudents(cid).length * 2 * SAMPLES().length);
     expect(diffs.filter(d => newPieces.indexOf(d) < 0)).toEqual([]);
   });
 });

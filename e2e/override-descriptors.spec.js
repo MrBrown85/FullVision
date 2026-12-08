@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 
 /* The override dialog (Nov 2 mockup, batch 2): each level's descriptor
    beside its button, and the calculated level marked. Demo Mode, Cece in
@@ -6,6 +7,8 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 1440, height: 900 } });
 
 test('each level shows its descriptor, and the calculated level is marked', async ({ page }) => {
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   // The demo class seeds after the curriculum bank loads.

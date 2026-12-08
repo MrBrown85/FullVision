@@ -30,7 +30,7 @@ import {
    handler's checks and its replies have been through the allow-list.
 
    The shared pieces are in e2e/student-card-fake.js; the session's rules
-   (idle, what counts as opened, races) are in
+   (no end until Log Out, what counts as opened, races) are in
    e2e/student-card-session.spec.js. */
 
 for (const size of [
@@ -40,7 +40,7 @@ for (const size of [
   test.describe('a real card on ' + size.name, () => {
     test.use(size.use);
 
-    test('the card, Is This You?, Assignments and My Learning, the page again, and Log Out', async ({ page }) => {
+    test('the card, Is This You?, Assignments and My Learning, the page again, and Sign Out', async ({ page }) => {
       const fn = school();
       const posts = await serve(page, fn);
       const errors = [];
@@ -147,10 +147,11 @@ for (const size of [
         'ok',
       ]);
 
-      // On the device: the session's token, when it ends and the class it opens. Nothing else.
+      // On the device: the session's token, its end (none: until Log Out) and the class it opens. Nothing else.
       const kept = await stored(page);
       expect(Object.keys(kept.local)).toEqual([KEY]);
-      expect(Object.keys(JSON.parse(kept.local[KEY])).sort()).toEqual(['a', 'e', 't', 'x']);
+      expect(Object.keys(JSON.parse(kept.local[KEY])).sort()).toEqual(['e', 't', 'x']);
+      expect(JSON.parse(kept.local[KEY]).x).toBe('');
       expect(JSON.parse(kept.local[KEY]).e).toBe(CECE);
       expect(kept.tab).toEqual({});
       expect(JSON.stringify(kept)).not.toMatch(/Cece|Science|P3R|0123456|2012-05|Extending/);
@@ -173,7 +174,7 @@ for (const size of [
       await expect(page.locator('.sp-ml-work .sp-ml-new-on')).toHaveCount(0);
       await expect.poll(() => routes(posts)).toEqual(['page', 'bulletins', 'quiz-list', 'rec-list', 'work', 'forms']);
 
-      // Log Out, and Log Out on the sheet that asks first.
+      // Sign Out, and Sign Out on the sheet that asks first.
       await logOut(page);
       // After Done (the artboard's board): nothing of the student, and Scan a Card.
       await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeFocused();
@@ -214,7 +215,7 @@ for (const size of [
 test.describe('a real card: the keyboard alone', () => {
   test.use(CHROMEBOOK);
 
-  test('the code, the check, the list and Log Out, without a mouse', async ({ page, browserName }) => {
+  test('the code, the check, the list and Sign Out, without a mouse', async ({ page, browserName }) => {
     // WebKit on a Mac does not stop on buttons with Tab (Safari's own setting, off by default).
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
     const fn = school();
@@ -241,7 +242,7 @@ test.describe('a real card: the keyboard alone', () => {
     await page.keyboard.type('0123456');
     await page.keyboard.press('Enter');
     await expect(page.getByRole('heading', { name: 'Assignments' })).toBeFocused();
-    // Back up the header: the gear (Settings) is its last button, and Log Out is Settings' last.
+    // Back up the header: the gear (Settings) is its last button, and Sign Out is Settings' last.
     await page.keyboard.press('Shift+Tab');
     await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();
     await page.keyboard.press('Enter');
@@ -249,8 +250,8 @@ test.describe('a real card: the keyboard alone', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(page.locator('.sp-set [data-act="logout-ask"]')).toBeFocused();
     await page.keyboard.press('Enter');
-    // Log Out? asks first, with the focus on its question; Log Out, then Cancel under it.
-    await expect(page.getByRole('heading', { name: 'Log Out?' })).toBeFocused();
+    // Sign Out? asks first, with the focus on its question; Sign Out, then Cancel under it.
+    await expect(page.getByRole('heading', { name: 'Sign Out?' })).toBeFocused();
     await page.keyboard.press('Tab');
     await expect(page.locator('.sp-logout [data-act="card-done"]')).toBeFocused();
     await page.keyboard.press('Tab');
@@ -270,7 +271,7 @@ test.describe('a real card: the keyboard alone', () => {
 });
 
 /* Issue 1935: Reflections' list (`forms`) is asked once the page is up, and its answer draws the page again.
-   An answer that landed while a sheet was open took the focus off the sheet's heading, or off Log Out?'s Cancel,
+   An answer that landed while a sheet was open took the focus off the sheet's heading, or off Sign Out?'s Cancel,
    so a keyboard user on a slow Chromebook was left on nothing. The answer is held here until the sheet is open. */
 test.describe('a real card: a late answer and an open sheet', () => {
   test.use(CHROMEBOOK);
@@ -296,8 +297,8 @@ test.describe('a real card: a late answer and an open sheet', () => {
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
   });
 
-  // Log Out?'s backdrop has its Cancel's data-act and comes first in the page: the redraw used to put the focus there.
-  test('the focus stays on Log Out?’s Cancel when Reflections’ list arrives', async ({ page, browserName }) => {
+  // Sign Out?'s backdrop has its Cancel's data-act and comes first in the page: the redraw used to put the focus there.
+  test('the focus stays on Sign Out?’s Cancel when Reflections’ list arrives', async ({ page, browserName }) => {
     test.skip(browserName === 'webkit', 'Tab skips buttons in WebKit by default');
     let release;
     const held = new Promise(r => (release = r));
@@ -311,7 +312,7 @@ test.describe('a real card: a late answer and an open sheet', () => {
     await expect(page.getByRole('heading', { name: 'Settings' })).toBeFocused();
     await page.keyboard.press('Shift+Tab');
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('heading', { name: 'Log Out?' })).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Sign Out?' })).toBeFocused();
     await page.keyboard.press('Tab');
     await page.keyboard.press('Tab');
     const cancel = page.locator('.sp-logout [data-act="logout-cancel"]');
@@ -412,7 +413,7 @@ test.describe('a real card: what stops it, and what each one says', () => {
       "That code didn't work. Check the letters and numbers on your card.",
     );
     expect(posts.map(p => p.body)).toEqual([{ route: 'card', code: 'ABC234' }]);
-    // On the card's screen (after Log Out): the card's words.
+    // On the card's screen (after Sign Out): the card's words.
     await signIn(page);
     await logOut(page);
     await page.getByRole('button', { name: 'Scan a Card' }).tap();
@@ -628,7 +629,7 @@ test.describe('a real card: a shared Chromebook', () => {
     expect((await stored(page)).local).toEqual({});
   });
 
-  test('after Log Out, Back and Forward bring back nothing of the last student', async ({ page }) => {
+  test('after Sign Out, Back and Forward bring back nothing of the last student', async ({ page }) => {
     const fn = school();
     const posts = await serve(page, fn);
     await page.goto('/login.html');
@@ -646,7 +647,7 @@ test.describe('a real card: a shared Chromebook', () => {
     expect((await stored(page)).local).toEqual({});
   });
 
-  test('a page left open is taken down when Log Out is pressed in another tab, and when Back returns to it', async ({
+  test('a page left open is taken down when Sign Out is pressed in another tab, and when Back returns to it', async ({
     page,
   }) => {
     const fn = school();
@@ -670,10 +671,10 @@ test.describe('a real card: a shared Chromebook', () => {
     expect(await page.locator('body').innerText()).not.toMatch(/Cece|Extending|Cell Structure Quiz/);
   });
 
-  test('at its midnight an open page is taken down, and the device then says the student is signed out', async ({
+  test('at an end a server gave (before Dec 7) an open page is taken down, and the device then says the student is signed out', async ({
     page,
   }) => {
-    // A session three seconds long stands in for one that ends at midnight.
+    // A session three seconds long stands in for one a server from before 2026120701 ended at midnight.
     const fn = school(null, { lasts: 3000 });
     const posts = await serve(page, fn);
     await signIn(page);
@@ -695,7 +696,7 @@ test.describe('a real card: a shared Chromebook', () => {
     await expect(page.locator('.sp-ml-row, .sp-piece')).toHaveCount(0);
   });
 
-  test('a device that kept a token past its midnight opens nothing and asks nothing', async ({ page }) => {
+  test('a device that kept a token past an end a server gave opens nothing and asks nothing', async ({ page }) => {
     const fn = school();
     const posts = await serve(page, fn);
     await page.goto('/login.html');

@@ -13,10 +13,105 @@
     <!-- The home-screen app starts here (manifest.json start_url) and goes on
          to the phone app on a phone, the desktop app on an iPad or computer.
          Each app shows its own sign-in when no one is signed in. -->
+    <link rel="stylesheet" href="/shared/fonts.css" />
+    <!-- The loading screen's first frame (shared/loading-screen.css), drawn here before the app
+         it goes on to, so the Home Screen launch image gives way to the same picture and never to a
+         white page (Colin, Dec 6 2026; scripts/launch-images.mjs). -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #f5f5f7;
+      }
+      .app-loading {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+      }
+      .app-loading-mark {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+      }
+      .app-loading-logo {
+        width: 64px;
+        height: 64px;
+      }
+      .app-loading-shadow {
+        width: 44px;
+        height: 6px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.08);
+      }
+      .app-loading-title {
+        font-family:
+          Inter,
+          -apple-system,
+          BlinkMacSystemFont,
+          'Segoe UI',
+          Roboto,
+          sans-serif;
+        font-size: 1.5rem;
+        line-height: 32px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: #1d1d1f;
+      }
+      .app-loading-text {
+        min-height: 18px;
+        line-height: 18px;
+        font-size: 0.8125rem;
+      }
+      @media (prefers-color-scheme: dark) {
+        html,
+        body {
+          background: #1c1c1e;
+        }
+        .app-loading-shadow {
+          background: rgba(255, 255, 255, 0.1);
+        }
+        .app-loading-title {
+          color: #f5f5f7;
+        }
+      }
+    </style>
     <script src="/shared/device.js"></script>
     <script>
-      location.replace(teacherAppPath());
+      // On once the frame is drawn, so the screen is never blank on the way.
+      (function () {
+        var gone = false;
+        function go() {
+          if (gone) return;
+          gone = true;
+          location.replace(teacherAppPath());
+        }
+        requestAnimationFrame(function () {
+          requestAnimationFrame(go);
+        });
+        setTimeout(go, 120);
+      })();
     </script>
   </head>
-  <body></body>
+  <body>
+    <div class="app-loading" role="status" aria-label="Opening FullVision">
+      <div class="app-loading-mark" aria-hidden="true">
+        <svg class="app-loading-logo" viewBox="0 0 64 64">
+          <rect width="64" height="64" rx="15" fill="#0071e3" />
+          <rect class="app-loading-bar" x="13" y="38" width="8" height="10" rx="2" fill="#fff" opacity="0.55" />
+          <rect class="app-loading-bar" x="23" y="31" width="8" height="17" rx="2" fill="#fff" opacity="0.7" />
+          <rect class="app-loading-bar" x="33" y="24" width="8" height="24" rx="2" fill="#fff" opacity="0.85" />
+          <rect class="app-loading-bar" x="43" y="17" width="8" height="31" rx="2" fill="#fff" />
+        </svg>
+        <div class="app-loading-shadow"></div>
+      </div>
+      <div class="app-loading-title" aria-hidden="true">FullVision</div>
+      <div class="app-loading-text" aria-hidden="true"></div>
+    </div>
+  </body>
 </html>

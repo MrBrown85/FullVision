@@ -7,10 +7,9 @@
   gap: 6px;
   padding: 0 var(--space-3);
   border: 0;
-  border-radius: 14px;
-  background: var(--active-light);
-  color: var(--link);
-  box-shadow: inset 0 0 0 2px var(--active-fill);
+  border-radius: 8px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 600;

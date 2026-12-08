@@ -338,10 +338,10 @@ describe('the teacher: the App Icon Count switch', () => {
     expect(AppBadgeTeacher.row('desktop')).toBe('');
   });
 
-  it("is drawn in the installed app: its name, what it does, and a switch that is off until it's turned on", () => {
+  it("is drawn in the installed app: its name, no grey sentence, and a switch that is off until it's turned on", () => {
     const d = rowOf('phone');
-    expect(d.querySelector('label').textContent).toContain('App Icon Count');
-    expect(d.querySelector('small').textContent).toBe('Shows how much is waiting to grade on your home-screen icon.');
+    expect(d.querySelector('label').textContent).toBe('App Icon Count');
+    expect(d.querySelector('small')).toBeNull();
     const input = d.querySelector('input[role="switch"][data-app-badge="teacher"]');
     expect(input.hasAttribute('checked')).toBe(false);
     window.isDemoMode = () => false;

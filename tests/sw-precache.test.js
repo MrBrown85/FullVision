@@ -33,6 +33,8 @@ function pageAssets(page) {
   const re = /<(?:script|link)\b[^>]*\b(?:src|href)="([^"]+)"/g;
   let m;
   while ((m = re.exec(html))) {
+    // The Home Screen launch images are iOS's, read when the icon is added: never saved.
+    if (/\brel="apple-touch-startup-image"/.test(m[0])) continue;
     const ref = m[1];
     if (/^(https?:)?\/\//.test(ref) || ref.startsWith('#') || ref.startsWith('data:')) continue;
     refs.push(ref.startsWith('/') ? ref : posix.normalize(posix.join(dir, ref)));

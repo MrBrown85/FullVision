@@ -79,7 +79,7 @@ describe('Observe feed: a page at a time', () => {
     expect(html).not.toContain('Note 49<');
     expect(html.indexOf('Note 79')).toBeLessThan(html.indexOf('Note 78'));
     expect(html).toContain('>Show More</button>');
-    expect(html).toContain('Showing 30 of 80.');
+    expect(html).not.toContain('Showing'); // no count under Show More (Colin, Dec 6 2026)
   });
 
   it('Show More adds the next 30 under them, then the last 20, then no button', () => {

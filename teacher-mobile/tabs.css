@@ -3,25 +3,26 @@
    Colours and sizes come from the tokens in teacher/styles.css. */
 
 /* ── The top bar ──────────────────────────────────────────────
-   The Demo pill at the left (Demo Mode only), the class's name and a chevron
-   in the middle (a tap lists the classes), the sync dot and ⋯ at the right.
+   As the student page's header (s/page-view.css .sp-head): the class's name
+   at the left, its words 18 px in, with a chevron (a tap lists the classes),
+   the Demo pill after it (Demo Mode only), the sync dot and ⋯ at the right.
    Every control is 44 px to a finger; the Demo pill is drawn 26 px tall in
    transparent bands that take the taps. */
 .m-tabbar-inner {
-  display: grid;
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  display: flex;
   align-items: center;
+  gap: 4px;
   height: 44px;
-  padding: 0 6px;
+  padding: 0 6px 0 10px;
 }
 .m-tabbar-demo {
-  justify-self: start;
+  flex: none;
   height: 44px;
-  margin-left: 6px;
   padding: 0 9px;
   border: 0;
-  border-block: 9px solid transparent;
-  border-radius: 13px / 22px;
+  /* 11 px, so the pill starts below the 11 px strip iOS takes its top colour from (styles.css, #m-top-edge). */
+  border-block: 11px solid transparent;
+  border-radius: 11px / 22px;
   background: var(--demo-pill-bg);
   background-clip: padding-box;
   color: var(--demo-pill-text);
@@ -32,11 +33,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 .m-tabbar-class {
+  flex: 0 1 auto;
   display: flex;
   align-items: center;
   gap: 6px;
   min-width: 0;
-  max-width: 100%;
   height: 44px;
   margin: 0;
   padding: 0 8px;
@@ -63,7 +64,8 @@ button.m-tabbar-class {
   text-overflow: ellipsis;
 }
 .m-tabbar-right {
-  justify-self: end;
+  flex: none;
+  margin-left: auto;
   display: flex;
   align-items: center;
   gap: 4px;
@@ -185,16 +187,13 @@ button.m-tabbar-class {
   padding: 0 4px;
   white-space: nowrap;
 }
-.m-obs-track .m-seg-btn:not(.m-seg-active) {
-  color: var(--text-2);
-}
 .m-obs-day {
   margin: 0;
   padding: 18px 16px 8px;
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 .m-obs-feed-end {
   height: 96px;
@@ -203,7 +202,7 @@ button.m-tabbar-class {
 /* The new-observation button, over the tab bar. */
 .m-fab {
   position: fixed;
-  bottom: calc(60px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--m-tab-space) + 11px);
   right: 16px;
   display: flex;
   align-items: center;
@@ -220,9 +219,6 @@ button.m-tabbar-class {
   z-index: var(--z-fab);
   -webkit-tap-highlight-color: transparent;
   transition: transform 0.15s;
-}
-.m-fab:active {
-  transform: scale(0.92);
 }
 .m-fab svg {
   width: 24px;
@@ -257,21 +253,14 @@ button.m-tabbar-class {
 .m-obs-more:active {
   background: var(--active-light);
 }
-.m-obs-more-count {
-  padding-top: 6px;
-  font-size: 13px;
-  color: var(--text-3);
-}
 .m-obs-card {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 14px;
   gap: 0 8px;
   align-items: start;
   background: var(--surface);
-  border-radius: 14px;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.1),
-    0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
   margin: 0 16px 8px;
   padding: 12px 10px 12px 14px;
   position: relative;
@@ -447,16 +436,12 @@ button.m-tabbar-class {
   cursor: pointer;
 }
 
-/* ── Bulletins: the fourth tab, its sheets and Post a Photo ───
-   The page is a step darker than the cards, so each bulletin stands off it. */
+/* ── Bulletins: the fourth tab, its sheets and Post a Photo (the feed: bulletins-bubbles.css) ── */
 .m-bulletin-content {
   padding-top: 12px;
-  background: var(--surface-2);
 }
-@media (prefers-color-scheme: dark) {
-  .m-bulletin-content {
-    background: var(--bg);
-  }
+.m-screen > .m-nav-bar + .m-bulletin-content {
+  padding-top: calc(var(--m-nav-space) + 12px);
 }
 .m-bulletin-actions {
   display: grid;
@@ -469,12 +454,12 @@ button.m-tabbar-class {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 44px;
+  min-height: 50px;
   padding: 8px 12px;
   border: none;
   border-radius: 12px;
-  background: var(--surface);
-  color: var(--link);
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -490,17 +475,11 @@ button.m-tabbar-class {
   opacity: 0.5;
   cursor: default;
 }
-.m-bulletin-btn:active:not(:disabled) {
-  opacity: 0.8;
-}
 .m-bulletin-acts {
   display: flex;
   flex-direction: column;
   gap: 8px;
   margin: 4px 0 8px;
-}
-.m-bulletin-btn-soft {
-  background: var(--bg);
 }
 .m-bulletin-note,
 .m-bulletin-empty {
@@ -519,82 +498,6 @@ button.m-tabbar-class {
   gap: 10px;
   padding: 0 16px 24px;
 }
-/* "Today", "Sunday": one heading for each day's cards. */
-.m-bulletin-day {
-  margin: 6px 0 -2px;
-  font-size: 13px;
-  line-height: 18px;
-  font-weight: 600;
-  color: var(--text-3);
-}
-.m-bulletin-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
-  padding: 14px;
-  border-radius: 16px;
-  background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.08),
-    0 2px 10px rgba(0, 0, 0, 0.07);
-}
-/* Only a reminder says what it is, and until when. */
-.m-bulletin-reminder {
-  align-self: flex-start;
-  padding: 3px 10px;
-  border-radius: 12px;
-  background: var(--active-light);
-  color: var(--link);
-  font-size: 13px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-.m-bulletin-words {
-  font-size: 16px;
-  line-height: 1.35;
-  color: var(--text);
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.m-bulletin-photo {
-  overflow: hidden;
-  border-radius: 10px;
-  background: var(--overlay-pressed);
-}
-.m-bulletin-photo img {
-  display: block;
-  width: 100%;
-  max-height: 260px;
-  min-height: 96px;
-  object-fit: cover;
-}
-/* A photo still on its way: the plain grey box, not the browser's
-   broken-picture mark and alt text (Colin, Nov 16). */
-.m-bulletin-photo img:not([src]) {
-  content: url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
-  background: #eceef2;
-  color: transparent;
-  font-size: 0;
-}
-/* A file and a link are tiles: the name, then what it is. */
-.m-bulletin-tile {
-  display: flex;
-  flex-direction: column;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--overlay-hover);
-  overflow-wrap: anywhere;
-}
-.m-bulletin-tile-title {
-  color: var(--link);
-  font-size: 15px;
-  font-weight: 600;
-}
-.m-bulletin-tile-sub {
-  font-size: 13px;
-  color: var(--text-2);
-}
 /* Who has not seen it is the part to act on: "8 Not Seen" is one button.
    Seen by everyone, it says so. */
 .m-bulletin-seen {
@@ -605,9 +508,9 @@ button.m-tabbar-class {
   min-height: 44px;
   padding: 0 14px;
   border: none;
-  border-radius: 22px;
-  background: var(--active-light);
-  color: var(--link);
+  border-radius: 12px;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
   font: inherit;
   font-size: 15px;
   font-weight: 600;
@@ -618,13 +521,6 @@ button.m-tabbar-class {
   padding: 0 4px;
   background: none;
   color: var(--score-3-text);
-}
-.m-bulletin-seen-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 .m-bulletin-seen.is-waiting {
   min-height: 0;
@@ -824,37 +720,6 @@ button.m-tabbar-class {
   font-size: 15px;
   color: var(--text);
 }
-.m-bulletin-switch input {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  flex: none;
-  width: 51px;
-  height: 31px;
-  margin: 0;
-  border-radius: 16px;
-  background: var(--divider-medium);
-  cursor: pointer;
-  transition: background-color 0.15s;
-}
-.m-bulletin-switch input::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 0.15s;
-}
-.m-bulletin-switch input:checked {
-  background: #34c759;
-}
-.m-bulletin-switch input:checked::after {
-  transform: translateX(20px);
-}
 .m-bulletin-msg {
   min-height: 18px;
   margin: 0;
@@ -928,10 +793,6 @@ button.m-tabbar-class {
   background: #2c2c2e;
 }
 
-/* A card's parts (drawn one by one, so a changed count changes one line). */
-.m-bulletin-part:empty {
-  display: none;
-}
 .m-bulletin-returned {
   display: flex;
   flex-direction: column;
@@ -953,27 +814,29 @@ button.m-tabbar-class {
   margin-top: 8px;
   color: var(--danger, #c62828);
 }
-/* The Settings sheet from the top bar's ⋯: Done at the right, the account,
-   rows in the form-row shape, Sign Out as a filled button. */
+/* The Settings sheet from the top bar's ⋯, laid out as the student page's
+   (s/page-view.css .sp-set-top): the title at the left, Done at the right, the
+   account, rows in the form-row shape, Sign Out as a filled button. */
 .m-set-sheet {
   padding: 4px 0 12px;
 }
 .m-set-head {
-  display: grid;
-  grid-template-columns: 64px 1fr 64px;
+  display: flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
 }
 .m-set-title {
+  flex: 1;
   margin: 0;
-  font-size: 17px;
+  padding: 4px 4px 2px;
+  font-size: 19px;
   font-weight: 700;
-  text-align: center;
   color: var(--text);
 }
 .m-set-done {
-  justify-self: end;
+  flex: none;
+  min-width: 44px;
   min-height: 44px;
   padding: 0;
   border: none;
@@ -985,8 +848,7 @@ button.m-tabbar-class {
   cursor: pointer;
 }
 .m-set-account {
-  padding: 4px 0 12px;
-  text-align: center;
+  padding: 0 4px 12px;
 }
 .m-set-name {
   font-size: 16px;
@@ -1023,8 +885,9 @@ div.m-set-row {
   cursor: default;
 }
 /* App Icon Count (shared/app-badge-teacher.js): the installed app only. Its
-   name and what it does on the left, the switch on the right; the line
-   under it says why it is off, when it is. */
+   name on the left, the switch on the right, and no grey sentence saying
+   what it does (design.md, "No grey helper text"; Colin, Dec 6 2026); the
+   line under it says why it is off, when it is. */
 .m-badge-row {
   gap: 12px;
 }
@@ -1035,45 +898,6 @@ div.m-set-row {
   gap: 2px;
   padding: 6px 0;
   min-width: 0;
-}
-.m-badge-row small {
-  font-size: 13px;
-  color: var(--text-2);
-}
-.m-badge-row input[type='checkbox'] {
-  appearance: none;
-  -webkit-appearance: none;
-  position: relative;
-  flex: none;
-  width: 51px;
-  height: 31px;
-  margin: 0;
-  border-radius: 16px;
-  background: var(--divider-medium);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-.m-badge-row input[type='checkbox']::after {
-  content: '';
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 27px;
-  height: 27px;
-  border-radius: 50%;
-  background: #fff;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
-  transition: transform 0.15s;
-}
-.m-badge-row input[type='checkbox']:checked {
-  background: #34c759;
-}
-.m-badge-row input[type='checkbox']:checked::after {
-  transform: translateX(20px);
-}
-.m-badge-row input[type='checkbox']:focus-visible {
-  outline: 2px solid var(--active);
-  outline-offset: 2px;
 }
 .m-set-list .fv-badge-line {
   margin: -4px 4px 0;
@@ -1091,10 +915,4 @@ div.m-set-row {
   margin-top: 16px;
   background: var(--score-1-bg);
   color: var(--score-1-text);
-}
-.m-set-version {
-  padding: 12px 0 4px;
-  text-align: center;
-  font-size: 12px;
-  color: var(--text-3);
 }

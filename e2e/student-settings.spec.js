@@ -8,7 +8,7 @@ import { TODAY, KEY, CHROMEBOOK, serve, stored, fits, named, contrast, signIn } 
    the live site's CSP and the student-submit function answered in the test
    (e2e/student-card-fake.js). The gear opens a sheet from the bottom on a
    phone and a small menu under the gear on a Chromebook: Switch Class (two
-   classes here), Add Another Card, Text Size, and Log Out, which asks first
+   classes here), Add Another Card, Text Size, and Sign Out, which asks first
    and takes the Text Size with the session.
 
    Set S0W1S_SHOTS to a folder to save pictures of the gear closed and open. */
@@ -45,7 +45,7 @@ async function picture(page, name) {
 
 // How big the page is drawn: the zoom on the student page's frame, and the class on <html>.
 // Writing marks are on by default since Dec 1 2026: the page's <html> carries their class (shared/writing-marks-rule.js).
-const MARKS = 'wm-marks-on';
+const MARKS = 'fv-light wm-marks-on'; // fv-light: the page stays light (shared/tokens.css)
 const drawnAt = page =>
   page.evaluate(() => ({
     zoom: getComputedStyle(document.querySelector('#app')).zoom,
@@ -59,15 +59,15 @@ for (const size of [
   test.describe('Settings on ' + size.name, () => {
     test.use(size.use);
 
-    test('the gear, Switch Class, Text Size, and Log Out clearing what Settings kept', async ({ page }) => {
+    test('the gear, Switch Class, Text Size, and Sign Out clearing what Settings kept', async ({ page }) => {
       const posts = await serve(page, twoClasses());
       const errors = [];
       page.on('pageerror', err => errors.push(String(err)));
       await signIn(page);
 
-      // The header: the class's name and block as plain text, and one gear where Log Out was.
+      // The header: the class's name and block as plain text, and one gear where Sign Out was.
       await expect(page.locator('.sp-head-class')).toHaveText('Science 8Block B');
-      await expect(page.locator('.sp-head').getByRole('button', { name: 'Log Out' })).toHaveCount(0);
+      await expect(page.locator('.sp-head').getByRole('button', { name: 'Sign Out' })).toHaveCount(0);
       const gear = page.getByRole('button', { name: 'Settings' });
       await expect(gear).toBeVisible();
       await expect(gear).toHaveAttribute('aria-haspopup', 'dialog');
@@ -170,12 +170,12 @@ for (const size of [
       await expect(page.getByRole('heading', { name: 'Assignments' })).toBeVisible();
       expect(await drawnAt(page)).toEqual({ zoom: '1.3', html: MARKS + ' sp-size-larger' });
 
-      // Log Out: last in Settings, and it asks first; Escape there is Cancel.
+      // Sign Out: last in Settings, and it asks first; Escape there is Cancel.
       await gear.click();
       const buttons = sheet.getByRole('button');
-      await expect(buttons.last()).toHaveText('Log Out');
+      await expect(buttons.last()).toHaveText('Sign Out');
       await buttons.last().click();
-      const ask = page.getByRole('alertdialog', { name: 'Log Out?' });
+      const ask = page.getByRole('alertdialog', { name: 'Sign Out?' });
       await expect(ask).toBeVisible();
       await expect(sheet).toHaveCount(0);
       await contrast(page);
@@ -184,10 +184,10 @@ for (const size of [
       await expect(gear).toBeFocused();
       expect((await stored(page)).local[KEY]).toBeTruthy();
       await gear.click();
-      await sheet.getByRole('button', { name: 'Log Out' }).click();
-      // Log Out? takes a press once it has been up a moment (a double tap is not a yes).
+      await sheet.getByRole('button', { name: 'Sign Out' }).click();
+      // Sign Out? takes a press once it has been up a moment (a double tap is not a yes).
       await page.waitForTimeout(450);
-      await ask.getByRole('button', { name: 'Log Out' }).click();
+      await ask.getByRole('button', { name: 'Sign Out' }).click();
       await expect(page.getByRole('heading', { name: 'You’re signed out' })).toBeVisible();
       // Nothing of the session or of Settings is left on the device, and the page is back at Normal.
       expect((await stored(page)).local).toEqual({});
@@ -260,7 +260,7 @@ async function demoTwoClasses(page, size) {
 }
 
 /* The review's fault 1: a zoomed vh made Settings taller than the screen
-   (Log Out below the window on a 657 px Chromebook; the title above the
+   (Sign Out below the window on a 657 px Chromebook; the title above the
    top on small phones). Settings now fits the screen and scrolls inside. */
 for (const vp of [
   { width: 1366, height: 657, phone: false },
@@ -272,7 +272,7 @@ for (const vp of [
     test.describe('Settings fits ' + vp.width + ' × ' + vp.height + ' at ' + size, () => {
       test.use({ viewport: { width: vp.width, height: vp.height }, isMobile: vp.phone, hasTouch: vp.phone });
 
-      test('the whole sheet is on the screen, every class can be seen and tapped, and Log Out reached', async ({
+      test('the whole sheet is on the screen, every class can be seen and tapped, and Sign Out reached', async ({
         page,
       }) => {
         await demoTwoClasses(page, size);
@@ -291,7 +291,7 @@ for (const vp of [
         await out.scrollIntoViewIfNeeded();
         await expect(out).toBeInViewport({ ratio: 1 });
         await out.click();
-        await expect(page.getByRole('alertdialog', { name: 'Log Out?' })).toBeVisible();
+        await expect(page.getByRole('alertdialog', { name: 'Sign Out?' })).toBeVisible();
         const ask = await page.locator('.sp-logout').boundingBox();
         expect(ask.y).toBeGreaterThanOrEqual(0);
         expect(ask.y + ask.height).toBeLessThanOrEqual(vp.height + 1);
@@ -356,12 +356,12 @@ for (const size of ['normal', 'large', 'larger']) {
   });
 }
 
-/* The review's fault 2: a double tap on Settings' Log Out landed its second
-   tap on the confirm's Log Out. Now Cancel is where the first tap was, and
-   Log Out? takes no press for its first 400 ms. */
+/* The review's fault 2: a double tap on Settings' Sign Out landed its second
+   tap on the confirm's Sign Out. Now Cancel is where the first tap was, and
+   Sign Out? takes no press for its first 400 ms. */
 for (const width of [320, 390, 430]) {
   for (const size of ['normal', 'large', 'larger']) {
-    test.describe('a double tap on Log Out at ' + width + ' px, ' + size, () => {
+    test.describe('a double tap on Sign Out at ' + width + ' px, ' + size, () => {
       test.use({ viewport: { width, height: width === 320 ? 568 : 844 }, isMobile: true, hasTouch: true });
 
       test('leaves the student signed in, 150 ms and 300 ms apart', async ({ page }) => {
@@ -382,7 +382,7 @@ for (const width of [320, 390, 430]) {
           await page.waitForTimeout(600);
           await expect(page.getByRole('heading', { name: 'You’re signed out' })).toHaveCount(0);
           await expect(page.locator('.sp-head-class')).toBeVisible();
-          // What the second tap found under it was never the confirm's Log Out.
+          // What the second tap found under it was never the confirm's Sign Out.
           const under = await page.evaluate(
             ([px, py]) => {
               const el = document.elementFromPoint(px, py);

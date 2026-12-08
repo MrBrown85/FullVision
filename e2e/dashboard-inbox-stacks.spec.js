@@ -4,8 +4,8 @@
  */
 import { test, expect } from '@playwright/test';
 import { settleNewDemo } from './demo-settled.js';
+import { dropSampleQuizzes } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
-import { quizCardOff } from './quiz-card-off.js';
 
 const LIGHT = 'sci8a21';
 const SHOTS = process.env.FV_SHOTS || '';
@@ -21,10 +21,11 @@ const shot = async (page, name) => {
 
 // With `more`, three more assessments have work waiting (11, 3 and 1 late), as the board draws.
 async function open(page, { tile = true, more = false } = {}) {
-  await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();
+  // The work stacks as the board draws them: the sample quizzes have their own spec.
+  await dropSampleQuizzes(page);
   if (!tile)
     await page.evaluate(() => {
       DashBulletins.html = () => '';

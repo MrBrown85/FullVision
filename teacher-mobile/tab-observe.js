@@ -50,15 +50,9 @@ window.MObserve = (function () {
       .join('');
   }
 
-  /* "Today", "Yesterday", else "Fri, Oct 16". */
+  /* "Today", "Yesterday", the weekday within the week, else "Fri, Oct 16", as the Bulletins tab words a day. */
   function dayLabel(ymd) {
-    var g = MC.dateGroupLabel(ymd);
-    if (g === 'Today' || g === 'Yesterday') return g;
-    var d = new Date(ymd + 'T12:00:00');
-    /** @type {Intl.DateTimeFormatOptions} */
-    var o = { weekday: 'short', month: 'short', day: 'numeric' };
-    if (d.getFullYear() !== new Date().getFullYear()) o.year = 'numeric';
-    return d.toLocaleDateString('en-CA', o);
+    return /** @type {any} */ (window).MBulletinsModel.dayLabel(ymd + 'T12:00:00');
   }
 
   /* One observation card, as the desktop feed draws it (shared/obs-card.js):
@@ -234,14 +228,7 @@ window.MObserve = (function () {
   // html-safe: fixed words and numbers.
   function _feedMoreHtml(shown, total) {
     if (shown >= total) return '';
-    return (
-      '<div class="m-obs-more-wrap"><button type="button" class="m-obs-more">Show More</button>' +
-      '<div class="m-obs-more-count">Showing ' +
-      shown +
-      ' of ' +
-      total +
-      '.</div></div>'
-    );
+    return '<div class="m-obs-more-wrap"><button type="button" class="m-obs-more">Show More</button></div>';
   }
 
   // html-safe: the empty state is fixed markup; the rest is _feedCardsHtml and _feedMoreHtml.
@@ -298,21 +285,6 @@ window.MObserve = (function () {
     if (!st) return 'Student';
     var first = st.preferred || st.firstName || displayName(st);
     return st.lastName ? first + ' ' + st.lastName.charAt(0) + '.' : first;
-  }
-
-  // The student's own words a note starts from, quoted above it (the board "Surprise Words").
-  /** @type {{ label: string, day?: string, text: string } | null} */
-  var _words = null;
-  // html-safe: the label, the day and the words go through MC.esc
-  function _wordsHtml() {
-    if (!_words) return '';
-    return (
-      '<figure class="m-sp-words"><figcaption>' +
-      MC.esc(_words.label + (_words.day ? ' \u00b7 ' + _words.day : '')) +
-      '</figcaption><blockquote>' +
-      MC.esc(_words.text) +
-      '</blockquote></figure>'
-    );
   }
 
   function _quotedNoticeHtml(label) {
@@ -383,8 +355,8 @@ window.MObserve = (function () {
     return a ? a.title || 'Assessment' : '';
   }
 
-  /* The rows only a new note has: Student first; Assessment, Competency
-     and its Level last (they were + Link on the strip). */
+  /* The rows only a new note has: Student first; Assessment and Competency last (they were + Link on the strip).
+     No Level (Colin, Dec 6 2026). */
   function _studentRowHtml() {
     return _rowHtml('m-obs-stu-row', 'students', 'Student', _studentRowValue());
   }
@@ -397,10 +369,6 @@ window.MObserve = (function () {
         'Competency',
         _selectedCompetency ? ObsCapture.competencyLabel(cid, _selectedCompetency) || 'Competency' : '',
       );
-    if (_selectedCompetency) {
-      var lv = ObsCapture.levelLabel(_selectedLevel);
-      h += _rowHtml('m-obs-level-row', 'level', 'Level', lv ? 'Looks ' + lv : '');
-    }
     return '<div id="m-obs-link-rows">' + h + '</div>';
   }
 
@@ -474,7 +442,7 @@ window.MObserve = (function () {
         },
       }) +
       '<div class="m-edit-body">' +
-      (isNew ? _wordsHtml() + _studentRowHtml() : _quotedNoticeHtml(quoted)) +
+      (isNew ? _studentRowHtml() : _quotedNoticeHtml(quoted)) +
       '<textarea class="m-sheet-textarea m-edit-text" id="m-obs-text" aria-label="Observation" placeholder="What did you notice?" rows="3">' +
       MC.esc(isNew ? _newDraft : ob.text || '') +
       '</textarea>' +
@@ -510,7 +478,6 @@ window.MObserve = (function () {
     students: 'Students',
     assessment: 'Assessment',
     competency: 'Competency',
-    level: 'Level',
   };
   /* Several can be picked in these; the others close on a tap. */
   var PICKER_MULTI = { tags: true, students: true };
@@ -584,11 +551,6 @@ window.MObserve = (function () {
         else if (!twice) rows += '<div class="m-pick-section">' + MC.esc(c.label) + '</div>';
       });
       rows += _pickRow(kind, '', 'None', !_selectedCompetency, { none: true });
-    } else if (kind === 'level') {
-      levelOrderFor(cid).forEach(function (n) {
-        rows += _pickRow(kind, String(n), ObsCapture.levelLabel(n), _selectedLevel === n);
-      });
-      rows += _pickRow(kind, '', 'No Level', !_selectedLevel, { none: true });
     }
     return rows;
   }
@@ -635,8 +597,7 @@ window.MObserve = (function () {
     else if (kind === 'competency') {
       if (_selectedCompetency !== (val || null)) _selectedLevel = null;
       _selectedCompetency = val || null;
-    } else if (kind === 'level') _selectedLevel = val ? Number(val) : null;
-    else if (kind === 'tags') toggleDim(val);
+    } else if (kind === 'tags') toggleDim(val);
     else if (kind === 'students') {
       var i = _selectedStudents.indexOf(val);
       if (i >= 0) _selectedStudents.splice(i, 1);
@@ -695,12 +656,10 @@ window.MObserve = (function () {
      The + button opens it empty; "Write Your Own…" opens it for one
      student. Unsent text waits for next time. */
   var _newDraft = '';
-  // `words`: the student's own words to quote at the top ({ label, day, text }), from the profile's + Observe.
-  function presentNewObsSheet(cid, presetSid, words) {
+  function presentNewObsSheet(cid, presetSid) {
     resetSheetState();
     // presetSid: one student's id, or a list of them (the students who have not seen a bulletin).
     _selectedStudents = Array.isArray(presetSid) ? presetSid.slice() : presetSid ? [presetSid] : [];
-    _words = words || null;
     MC.presentSheet(_editSheetHtml(cid, null, null, null), {
       onClose: function () {
         var ta = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('m-obs-text'));
@@ -709,10 +668,13 @@ window.MObserve = (function () {
       },
     });
     _updateSubmitState();
-    setTimeout(function () {
-      var ta = document.getElementById('m-obs-text');
-      if (ta) ta.focus();
-    }, 400);
+    _focusWords();
+  }
+
+  // The words box takes the cursor inside the tap, as the sheet rises: 400 ms later iOS moved the sheet a second time.
+  function _focusWords() {
+    var ta = document.getElementById('m-obs-text');
+    if (ta && ta.focus) ta.focus({ preventScroll: true });
   }
 
   /* ── Edit Observation Sheet ──────────────────────────────────── */
@@ -739,10 +701,7 @@ window.MObserve = (function () {
     });
     var quoted = ObsCard.parts(full, ObsCard.context(cid)).quoted;
     MC.presentSheet(_editSheetHtml(cid, full, student, quoted), { onClose: resetSheetState });
-    setTimeout(function () {
-      var ta = document.getElementById('m-obs-text');
-      if (ta) ta.focus();
-    }, 400);
+    _focusWords();
   }
 
   /* ── Sheet state management ─────────────────────────────────── */
@@ -761,7 +720,6 @@ window.MObserve = (function () {
   var _editingSid = null;
 
   function resetSheetState() {
-    _words = null;
     _selectedStudents = [];
     _selectedSentiment = null;
     _selectedContext = null;
@@ -1085,6 +1043,10 @@ window.MObserve = (function () {
       '</div><button type="button" class="m-edit-cancel m-quick-cancel" data-action="m-sheet-cancel">Cancel</button></div>' +
       '<div class="m-quick-rows" role="list" aria-labelledby="m-quick-title">';
 
+    html += // Write Your Own first, then the one-tap starters (Colin, Dec 6 2026)
+      '<button class="m-quick-row m-quick-own" data-action="m-obs-quick-compose" data-sid="' +
+      sid +
+      '"><span class="m-quick-row-text">Write Your Own\u2026</span><span class="m-quick-row-car" aria-hidden="true">\u203a</span></button>';
     var starters = quickStarters();
     starters.items.forEach(function (tmpl) {
       html +=
@@ -1099,11 +1061,7 @@ window.MObserve = (function () {
         // One tap posts it: the row says Post, not a › that opens something.
         '</span><span class="m-quick-row-post" aria-hidden="true">Post</span></button>';
     });
-    html +=
-      '<button class="m-quick-row m-quick-own" data-action="m-obs-quick-compose" data-sid="' +
-      sid +
-      '"><span class="m-quick-row-text">Write Your Own\u2026</span><span class="m-quick-row-car" aria-hidden="true">\u203a</span></button>' +
-      '</div>';
+    html += '</div>';
     if (starters.suggested) {
       html +=
         '<div class="m-quick-note">To keep one of your own, turn on Also Save as Starter when you write it.</div>';

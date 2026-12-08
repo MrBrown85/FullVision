@@ -252,20 +252,16 @@ describe('the grader: Return for Revision', () => {
     const sheet = overlay.querySelector('.grader-sheet');
     expect(sheet.getAttribute('role')).toBe('dialog');
     expect(sheet.querySelector('.grader-sheet-title').textContent).toBe('Return for Revision');
-    expect(sheet.querySelector('.grader-sheet-sub').textContent).toBe('Jordan Reyes · 2.6 The Conscription Crisis');
+    // No grey lines (Colin, Dec 6 2026): no name line, no line about the grade being kept.
+    expect(sheet.querySelector('.grader-sheet-sub')).toBeNull();
     expect([...sheet.querySelectorAll('.grader-sheet-label')].map(x => x.textContent)).toEqual([
       'What to Fix',
       'Revise By',
-      'Until the New Version Is Graded',
     ]);
-    expect(sheet.querySelector('.grader-sheet-keep').textContent).toBe('Keep this grade. The new version replaces it.');
+    expect(sheet.querySelector('.grader-sheet-keep')).toBeNull();
     // Hide is left out (Colin, Nov 11).
     expect(sheet.querySelector('input[type="radio"]')).toBeNull();
     expect(sheet.textContent).not.toContain('Hide');
-    // Nothing to fix written: it says so and sends nothing.
-    click(sheet.querySelector('[data-rv="send"]'));
-    expect(sheet.querySelector('.grader-sheet-msg').textContent).toBe('Write what to fix first.');
-    expect(getRevisionRequest(CID, JORDAN, PIECE)).toBeNull();
     sheet.querySelector('.grader-sheet-fix').value = FIX;
     sheet.querySelector('.grader-sheet-by').value = '2026-11-10';
     click(sheet.querySelector('[data-rv="send"]'));

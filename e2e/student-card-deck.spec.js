@@ -4,7 +4,7 @@ import { PHONE, CHROMEBOOK, fits, named, contrast, shot } from './student-card-f
 /* The Assignments tab (Colin, 2026-11-14), in Demo Mode, against the built
    site with the live site's CSP: To Do and Coming Up, the cards one
    under another on a phone, the list and the card side by side on a
-   Chromebook, and Log Out asking first. Nothing is sent. */
+   Chromebook, and Sign Out asking first. Nothing is sent. */
 
 async function demo(page) {
   const posts = [];
@@ -87,17 +87,17 @@ test.describe('on a phone', () => {
     expect(posts).toEqual([]);
   });
 
-  test('Log Out asks first; Cancel keeps the page', async ({ page }) => {
+  test('Sign Out asks first; Cancel keeps the page', async ({ page }) => {
     const posts = await demo(page);
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Log Out' }).click();
-    const sheet = page.getByRole('alertdialog', { name: 'Log Out?' });
+    await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Sign Out' }).click();
+    const sheet = page.getByRole('alertdialog', { name: 'Sign Out?' });
     await expect(sheet).toBeVisible();
     await expect(sheet).toContainText('You’ll need your card to open your page again.');
     await expect(page.locator('#sp-logout-title')).toBeFocused();
     await named(page);
     await contrast(page);
-    await page.waitForTimeout(450); // Log Out? takes a press once it has been up a moment.
+    await page.waitForTimeout(450); // Sign Out? takes a press once it has been up a moment.
     await sheet.getByRole('button', { name: 'Cancel' }).click();
     await expect(sheet).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Settings' })).toBeFocused();

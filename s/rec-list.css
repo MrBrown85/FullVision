@@ -5,7 +5,7 @@
   padding: 0;
   background: #fff;
   border-radius: 16px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
 }
@@ -78,7 +78,7 @@
 }
 .sp-rec-play-white {
   background: #fff;
-  color: var(--sp-blue-fill);
+  color: var(--active-fill);
 }
 .sp-rec-play-big {
   width: 52px;
@@ -128,7 +128,7 @@
   font-size: 12px;
   font-weight: 700;
   color: #fff;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   border-radius: 6px;
   padding: 2px 7px;
 }
@@ -164,7 +164,7 @@
 .sp-rec-name {
   height: 44px;
   width: 100%;
-  border: 2px solid var(--sp-blue-fill);
+  border: 2px solid var(--active-fill);
   border-radius: 12px;
   padding: 0 12px;
   font-size: 17px;
@@ -184,8 +184,8 @@
   height: 44px;
   flex: none;
   border-radius: 50%;
-  background: var(--sp-fill);
-  color: var(--sp-text-2);
+  background: var(--surface-2);
+  color: var(--text-2);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -206,7 +206,7 @@
   display: block;
   height: 100%;
   border-radius: 4px;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
 }
 
 /* A part's sheet (artboard 30) */
@@ -243,7 +243,7 @@
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: var(--sp-line);
+  background: var(--border);
 }
 .sp-rec-sheet-head {
   display: flex;
@@ -279,7 +279,7 @@
   height: 36px;
   padding: 10px;
   border-radius: 50%;
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-rec-wave,
 .sp-rec-wave-small,
@@ -301,7 +301,7 @@
 }
 .sp-rec-wave i.on,
 .sp-rec-wave-small i.on {
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
 }
 .sp-rec-acts {
   display: flex;
@@ -320,7 +320,7 @@
   align-items: center;
   gap: 12px;
   font-size: 17px;
-  color: var(--sp-text);
+  color: var(--text);
   text-align: left;
 }
 .sp-rec-act:last-child {
@@ -330,7 +330,7 @@
   color: #8e8e93;
 }
 .sp-rec-act.is-danger {
-  color: var(--sp-red);
+  color: var(--red);
 }
 .sp-rec-ask {
   display: flex;

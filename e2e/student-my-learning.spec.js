@@ -74,7 +74,7 @@ test('a Proficiency class: You’re at and Your Work, with no Work On Next', asy
     },
     { cid: at.cid, sid: at.sid },
   );
-  await expect(screen.locator('.sp-ml-period')).toHaveText('This Year So Far');
+  await expect(screen.locator('.sp-ml-period')).toHaveCount(0);
   await expect(screen.locator('.sp-ml-at-word')).toHaveText(want.word);
   await expect(screen.locator('.sp-ml-overall .sp-ml-ladder')).toBeVisible();
   // No Work On Next on the student page (Colin, Nov 17: "It seems like clutter").

@@ -7,11 +7,14 @@
  * pages, the phone and the student page, and, for the surfaces that animate
  * when opened (the New Assessment dialog, a toast, the student list, the Help
  * panel, a phone tab and a student tab), each animation's timing and its look
- * at five points along it. Any difference fails.
+ * at five points along it. Any difference fails. Retaken once on purpose, Dec 6
+ * 2026, for one line: the student page's redesigned tab bar (#2408) gives the
+ * lit tab a 0.22 s transform transition in place of the 100 ms scale.
  *
  * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity, then prettier --write the fixture.
  */
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { readFileSync, writeFileSync, existsSync } from 'fs';
 import { resolve } from 'path';
 
@@ -128,6 +131,8 @@ const sampleAnimations = () => {
 
 async function teacherDemo(page, route) {
   await page.route('**/help/index.json', r => r.fulfill({ contentType: 'application/json', body: '[]' }));
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);

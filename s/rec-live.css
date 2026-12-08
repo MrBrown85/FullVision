@@ -23,21 +23,21 @@
   gap: 8px;
   font-size: 16px;
   font-weight: 600;
-  color: var(--sp-red);
+  color: var(--red);
 }
 .sp-rec-dot {
   width: 10px;
   height: 10px;
   flex: none;
   border-radius: 50%;
-  background: var(--sp-red);
+  background: var(--red);
 }
 .sp-rec-state .sp-rec-dot {
   width: 12px;
   height: 12px;
 }
 .is-paused .sp-rec-state {
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 /* Paused: the dot becomes two small bars. */
 .is-paused .sp-rec-dot {
@@ -67,10 +67,10 @@
   min-width: 0;
   height: 3px;
   border-radius: 3px;
-  background: var(--sp-line);
+  background: var(--border);
 }
 .sp-rec-wave-big i.on {
-  background: var(--sp-red);
+  background: var(--red);
 }
 .is-paused .sp-rec-wave-big i.on {
   background: #c7c7cc;
@@ -84,7 +84,7 @@
   gap: 8px;
   border: 0;
   border-radius: 12px;
-  background: var(--sp-red);
+  background: var(--red);
   color: #fff;
   font-size: 17px;
   font-weight: 700;
@@ -114,7 +114,7 @@
   border: 0;
   padding: 0;
   background: #fff;
-  box-shadow: 0 0 0 2px var(--sp-line);
+  box-shadow: 0 0 0 2px var(--border);
 }
 .sp-rec-mid-sm .sp-rec-big {
   width: 72px;
@@ -139,7 +139,7 @@
   width: 9px;
   height: 100%;
   border-radius: 3px;
-  background: var(--sp-text);
+  background: var(--text);
 }
 .sp-rec-mid-sm .sp-rec-big-bars {
   height: 28px;
@@ -152,7 +152,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: var(--sp-red);
+  background: var(--red);
   opacity: 0;
   transform: translate(-50%, -50%) scale(0.6);
 }
@@ -198,9 +198,9 @@
   gap: 10px;
   padding: 14px;
   border-radius: 12px;
-  background: var(--sp-amber-soft);
+  background: var(--amber-soft);
   box-shadow: inset 0 0 0 1px #f5c88a;
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-rec-warn[hidden] {
   display: none;
@@ -232,7 +232,7 @@
 .sp-rec-level i {
   flex: 1;
   border-radius: 2px;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
 }
 
 /* The script */
@@ -253,7 +253,7 @@
   justify-content: space-between;
   padding: 10px 16px;
   background: #fff;
-  border-bottom: 1px solid var(--sp-fill);
+  border-bottom: 1px solid var(--surface-2);
 }
 .sp-rec-switch-label {
   display: flex;
@@ -280,7 +280,7 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 .sp-rec-switch.on {
-  background: var(--sp-blue);
+  background: var(--active);
 }
 .sp-rec-switch.on::after {
   left: auto;
@@ -337,7 +337,7 @@
   height: 36px;
   border: 0;
   border-radius: 8px;
-  background: var(--sp-fill);
+  background: var(--surface-2);
   font-size: 14px;
   font-weight: 700;
 }
@@ -366,7 +366,7 @@
   margin: 12px 16px;
   background: #fff;
   border-radius: 16px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   padding: 22px 20px;
   overflow-y: auto;
   line-height: 1.5;
@@ -388,7 +388,7 @@
 }
 .sp-rec-line.is-now {
   background: #e8f1ff;
-  color: var(--sp-text);
+  color: var(--text);
   font-weight: 600;
 }
 
@@ -401,7 +401,7 @@
   align-self: flex-end;
   width: 100%;
   max-width: 330px;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
   border-radius: 22px 22px 6px 22px;
   padding: 14px 16px;
@@ -478,23 +478,23 @@
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .sp-rec-limit[data-kind='soon'] {
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-rec-limit[data-kind='over'] {
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 /* Both timers: the big one, and the one in the top bar while the script shows. */
 [data-rtime].is-over {
-  color: var(--sp-amber);
+  color: var(--amber);
 }
 .has-script .sp-rec-limit {
   padding: 8px 16px;
   background: #fff;
-  border-bottom: 1px solid var(--sp-fill);
+  border-bottom: 1px solid var(--surface-2);
 }
 
 /* Get Ready (s/rec-ready.js): the microphone, rings that follow the voice, and Start Recording. */
@@ -519,13 +519,13 @@
   display: none;
 }
 .sp-rdy-plain {
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-rdy-heard {
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-rdy-quiet {
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-rdy-mic {
   position: relative;
@@ -557,7 +557,7 @@
   height: 76px;
   border-radius: 50%;
   background: #fff;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
   display: flex;
   align-items: center;
@@ -566,7 +566,7 @@
 }
 .is-heard .sp-rdy-disc,
 .is-counting .sp-rdy-disc {
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-rdy-go-wrap {
   display: flex;
@@ -580,8 +580,8 @@
   height: 96px;
   border-radius: 50%;
   border: 6px solid #fff;
-  background: var(--sp-red);
-  box-shadow: 0 0 0 2px var(--sp-line);
+  background: var(--red);
+  box-shadow: 0 0 0 2px var(--border);
   display: flex;
   align-items: center;
   justify-content: center;

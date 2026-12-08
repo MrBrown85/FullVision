@@ -108,7 +108,7 @@ window.WritingReturned = (function () {
         S.workWriting = got
           ? { id: id, state: 'ready', body: got.body, comments: got.comments }
           : { id: id, state: 'none' };
-        StudentPage.paint();
+        FbRubric.paintWork(id, true);
       },
       function () {
         if (S && S.workWriting === mine) S.workWriting = { id: id, state: 'failed' };
@@ -191,7 +191,7 @@ window.WritingReturned = (function () {
       click: function (/** @type {string} */ act, /** @type {any} */ el) {
         if (!S) return;
         if (act === 'card-done' || act === 'class-open' || act === 'card-add') S.workWriting = null;
-        else if ((act === 'work' || act === 'work-retry') && S.work) load(S.work);
+        else if (/^(work|work-retry|feedback)$/.test(act) && S.work) load(S.work); // feedback: it may open on Your Work
         void el;
       },
       drawn: drawn,

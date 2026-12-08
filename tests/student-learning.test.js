@@ -423,7 +423,8 @@ describe('the My Learning screens (s/page-view.js)', () => {
     const l = view.learning;
     let box = drawn(view);
     const card = box.querySelector('.sp-ml-overall');
-    expect(words(card.querySelector('.sp-ml-period'))).toBe('This Year So Far');
+    // No "This Year So Far" line over the grade (Colin, Dec 6 2026: "unnecessary").
+    expect(card.textContent).not.toContain('This Year So Far');
     // The heading is for a screen reader once the grade is there.
     expect(box.querySelector('.sp-ml-title').classList.contains('sp-hidden-title')).toBe(true);
     if (system === 'proficiency') {
@@ -474,7 +475,7 @@ describe('the My Learning screens (s/page-view.js)', () => {
     expect(box.textContent).not.toContain('a month ago');
   });
 
-  it('the ladder: every step reached in the student’s own level’s colour, You on theirs', () => {
+  it('the ladder: every step reached in the student’s own level’s colour, theirs outlined, no You tag', () => {
     seed('proficiency', { show: true });
     const view = viewOf();
     const at = view.learning.overall.level;
@@ -482,7 +483,7 @@ describe('the My Learning screens (s/page-view.js)', () => {
     const ladder = drawn(view).querySelector('.sp-ml-overall .sp-ml-ladder');
     expect(ladder.classList.contains('sp-ml-at-' + at)).toBe(true);
     expect(ladder.querySelectorAll('.sp-ml-bar-on')).toHaveLength(at);
-    expect(ladder.querySelectorAll('.sp-ml-you')).toHaveLength(1);
+    expect(ladder.textContent).not.toContain('You');
     expect(ladder.querySelector('.sp-ml-step-on').classList.contains('sp-ml-step-' + at)).toBe(true);
   });
 

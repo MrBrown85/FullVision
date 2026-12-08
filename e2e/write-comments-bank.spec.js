@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 
 /* Sentences of the teacher's own and the bank's other wordings, in the new
    boxes (docs/plans/write-comments-plan.md, decisions 6 and 11): Write Your
@@ -7,6 +8,8 @@ import { test, expect } from '@playwright/test';
 test.use({ viewport: { width: 1440, height: 1100 } });
 
 async function open(page, student = 'st1') {
+  // The sample class's grades as they were: Demo Mode's confirm and return of two sample quizzes is not made.
+  await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => getAssessments('sci8').length > 0);

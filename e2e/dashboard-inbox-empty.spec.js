@@ -8,7 +8,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
-import { quizCardOff } from './quiz-card-off.js';
+import { gradeSampleQuizzes } from './demo-quizzes.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -54,7 +54,6 @@ const EXPIRING = () => {
 // Everything assessed and returned; with `tile: false` no Bulletins slot is drawn.
 async function open(page, { tile = true } = {}) {
   await page.addInitScript(EXPIRING);
-  await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();
@@ -83,8 +82,10 @@ async function open(page, { tile = true } = {}) {
       const back = GraderWork.workCounts(cid, a.id, ids).ids.toreturn;
       if (back.length) Grader.returnGrades(cid, a.id, back);
     });
-    PageDashboard.render();
   });
+  // The sample quizzes too, once the quizCard switch counts them.
+  await gradeSampleQuizzes(page);
+  await page.evaluate(() => PageDashboard.render());
   await page.locator('#dash-inbox').waitFor();
 }
 

@@ -915,9 +915,13 @@ create table student_submit.card_key (
 -- A signed-in student device (2026110904_student_sessions_page). A session
 -- belongs to the device, not to a card; device_session_enrollment lists the
 -- classes it has opened, one per card added. A card checked from the start
--- screen starts a fresh session; only Add Another Card joins one. It ends at
--- the next midnight in the class's time zone, or on Done (the row is
--- deleted; any card scan deletes rows past their midnight). card,
+-- screen starts a fresh session; only Add Another Card joins one. It has no
+-- end (2026120701_card_session_until_log_out; it ended at the next midnight
+-- before): it lasts until Done (the row is deleted) or another card is
+-- recognised on the device. A class's card stopped, reprinted or past its
+-- last day, or the student withdrawn, refuses that class (_card_refusal),
+-- and the page then ends the session; one card scan in fifty deletes the
+-- sessions none of whose cards opens any more. card,
 -- verify_card, page, seen and done are the edge function's; _returned_grade
 -- is the only function in the schema that reads a grade.
 -- page also sends, to read (2026111103_student_page_fields; the contract is
@@ -942,7 +946,7 @@ create table student_submit.device_session (
   id uuid primary key default gen_random_uuid(),
   token_hash text not null unique,                                    -- the phone holds the token
   created_at timestamptz not null default now(),
-  expires_at timestamptz not null
+  expires_at timestamptz                                              -- null: no end (2026120701); one from before may have one
 );
 create table student_submit.device_session_enrollment (
   session_id uuid not null references student_submit.device_session(id) on delete cascade,
@@ -1157,7 +1161,7 @@ create table revision_request (
   assessment_id uuid        not null,
   enrollment_id uuid        not null,
   state         text        not null default 'open',                -- open | done (its revision's grade was returned) | cancelled; sent and grading are read from the submissions
-  what_to_fix   text        not null,                               -- 1..2000 characters
+  what_to_fix   text        not null,                               -- 0..2000 characters; '' is no note (2026120601)
   revise_by     date,
   criterion_ids uuid[]      not null default '{}',                  -- criteria of the piece's rubric
   keep_grade    boolean     not null default true,                  -- always true: Hide is not in Batch C (a request for it answers hide_not_available)
@@ -1270,6 +1274,7 @@ create table push_subscription (
 -- `submission_target_gone`      after  delete (row) on submission → _submission_target_gone(): an unfinished send goes with the work it was to replace or add to
 -- `submission_file_removed`     after  delete (row) on submission_file → _submission_file_removed(): both files are queued in submission_file_removal
 -- `fv_teacher_sign_in_deleted`  after  delete on auth.users     → _fv_teacher_sign_in_deleted() (soft-deletes the teacher)
+-- `course_sync_cursor_quiz_question|question_gone|answer|review|review_added|review_gone_gradebook` after a teacher's change that moves a quiz piece's dropped points or who waits: quiz_question's points, kind, archived_at or for_everyone changed in value, or a question deleted; quiz_answer's given_points changed in value; quiz_review's reason changed in value, or a row with a reason added or removed → _touch_course_sync_cursor_from_trigger('gradebook', 'assessment'): the class's version moves, so get_class_bundle's quiz_dropped_points and quiz_assessing are read again. No student quiz path fires one; review_quiz_answer, save_quiz and set_quiz_question_for_everyone take the class lock before their rows, and an Unassign (assessment_draft_guard) takes the piece's quiz row before it (2026120507, not applied)
 
 -- ─── Publications ───────────────────────────────────────────────────────────
 -- `course_sync_cursor` is the intended narrow Realtime surface for v2 course invalidation:

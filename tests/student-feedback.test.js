@@ -56,13 +56,24 @@ async function openFeedback(page, title) {
   await page.click('[data-tab="learning"]');
   const p = piece(page, title);
   await page.click('.sp-ml-row[data-act="feedback"][data-piece="' + p.id + '"]');
+  // A piece with notes on its pages opens on Your Work; these tests read Your Rubric.
+  if (q(page, '[data-act="fb-rubric"][aria-pressed="false"]')) await page.click('[data-act="fb-rubric"]');
   return p;
 }
+// Your Rubric's cards (s/fb-rubric.js): each criterion's name, the level given, the teacher's comment on it.
 const critWords = page =>
-  qa(page, '.sp-fb-criterion').map(c => [
-    words(c.querySelector('.sp-fb-crit-name')),
-    words(c.querySelector('.sp-level')),
-    words(c.querySelector('.sp-fb-note')),
+  qa(page, '.sp-fbr-card').map(c => [
+    words(c.querySelector('.sp-fbr-name')),
+    words(c.querySelector('.sp-fbr-given')),
+    words(c.querySelector('.sp-fbr-note')),
+  ]);
+// A card's levels as drawn, highest first: [name, its words ('' while folded), theirs, folded].
+const levelsOf = card =>
+  [...card.querySelectorAll('.sp-fbr-level')].map(li => [
+    words(li.querySelector('.sp-fbr-lvname')).replace(/^Your level: /, ''),
+    [...li.querySelectorAll('.sp-fbr-words')].map(words).join(' '),
+    li.classList.contains('sp-fbr-you'),
+    li.classList.contains('sp-fbr-folded'),
   ]);
 
 const crit = (page, name) =>
@@ -273,26 +284,36 @@ describe.each(['proficiency', 'letter', 'both'])('Your Result in a %s class', sy
 });
 
 describe('Your Rubric', () => {
-  it('a Rubric: each criterion’s name, the level given and the teacher’s comment on it, and nothing more', async () => {
+  it('a Rubric: each criterion as the rubric runs, highest first, their level outlined, the comment under it', async () => {
     const page = await demo();
     const p = await openFeedback(page, 'Cell Microscope Lab');
-    expect(words(q(page, '.sp-fb-section'))).toBe('Your Rubric');
-    expect(q(page, 'ul.sp-fb-crits')).toBeTruthy();
+    // Your Work and Your Rubric are one switch; Your Rubric is on.
+    expect(qa(page, '.sp-fbr-tab').map(words)).toEqual(['Your Work', 'Your Rubric']);
+    expect(q(page, '[data-act="fb-rubric"]').getAttribute('aria-pressed')).toBe('true');
     expect(critWords(page)).toEqual([
       ['Method', 'Proficient', 'Every step is there, in order.'],
       ['Labelled Drawing', 'Developing +', 'Label the nucleus and the cell wall.'],
     ]);
     expect(critWords(page)).toEqual(p.rubric.rows.map(r => [r.name, r.text, r.comment]));
-    // What each level means is on The Whole Rubric, not here.
-    const fb = words(q(page, '.sp-feedback'));
-    for (const gone of ['Means Here', 'To Reach', 'What You Showed', 'The Goal', 'Counts toward']) {
-      expect(fb).not.toContain(gone);
-    }
-    for (const row of p.rubric.rows) {
-      for (const d of row.descriptors) expect(fb).not.toContain(d);
-    }
-    expect(qa(page, '.sp-fb-criterion .sp-fb-part')).toHaveLength(0);
-    expect(words(q(page, '[data-act="whole"]'))).toBe('See the Whole Rubric');
+    // Theirs and the one above are open; the rest fold to their names. The plus sits in a dot by the name.
+    const drawing = p.rubric.rows[1];
+    const card = qa(page, '.sp-fbr-card')[1];
+    expect(levelsOf(card)).toEqual([
+      ['Extending', '', false, true],
+      ['Proficient', drawing.descriptors[2], false, false],
+      ['Developing+', drawing.descriptors[1], true, false],
+      ['Emerging', '', false, true],
+    ]);
+    expect(words(card.querySelector('.sp-fbr-you .sp-fbr-sign'))).toBe('+');
+    // The comment sits right under their box.
+    expect(card.querySelector('.sp-fbr-you').nextElementSibling.classList.contains('sp-fbr-saidrow')).toBe(true);
+    // No way to a whole rubric elsewhere: this is it.
+    expect(q(page, '[data-act="whole"]')).toBeNull();
+    // A folded level opens where it is, and shuts again.
+    await page.click('[data-act="fb-fold"]');
+    expect(levelsOf(qa(page, '.sp-fbr-card')[0])[2][1]).toBe(p.rubric.rows[0].descriptors[1]);
+    await page.click('[data-act="fb-fold"][aria-expanded="true"]');
+    expect(levelsOf(qa(page, '.sp-fbr-card')[0])[2][1]).toBe('');
   });
 
   it('a criterion with no comment shows its name and level alone', async () => {
@@ -304,25 +325,21 @@ describe('Your Rubric', () => {
       ['Method', 'Extending', ''],
       ['Labelled Drawing', 'Developing +', ''],
     ]);
-    expect(qa(page, '.sp-fb-note')).toHaveLength(0);
-    expect(words(q(page, '.sp-feedback'))).not.toContain(LEVEL_WORDS[3]);
+    expect(qa(page, '.sp-fbr-note, .sp-fbr-said')).toHaveLength(0);
   });
 
-  it('an Advanced Rubric: the level and the comment; the boxes are on The Whole Rubric, ticked ones marked', async () => {
+  it('an Advanced Rubric: the level, the comment, and the boxes under the levels that are open, ticked ones marked', async () => {
     const { page } = await real(boardsPage());
     await openFeedback(page, 'Conscription Advanced');
     expect(critWords(page)).toEqual([['Support and Opposition', 'Proficient', 'Add the unity link.']]);
-    expect(qa(page, '.sp-fb-crits .sp-fb-check')).toHaveLength(0);
-    expect(words(q(page, '.sp-feedback'))).not.toContain('Explains Borden’s reason with a fact');
-    await page.click('[data-act="whole"]');
-    const checks = qa(page, '.sp-whole .sp-fb-check').map(k => [
-      words(k),
-      !k.querySelector('.sp-fb-box').classList.contains('sp-fb-box-open'),
+    const checks = qa(page, '.sp-fbr-card .sp-fbr-check').map(k => [
+      words(k).replace(/, (not )?ticked$/, ''),
+      !k.classList.contains('sp-fbr-check-open'),
     ]);
     expect(checks).toEqual([
+      ['Links the groups to Canadian unity', false],
       ['Explains Borden’s reason with a fact', true],
       ['Gives each group’s own reason', true],
-      ['Links the groups to Canadian unity', false],
     ]);
   });
 
@@ -373,30 +390,12 @@ describe('no What the Levels Mean', () => {
 });
 
 describe('The Whole Rubric', () => {
-  it('every level of every criterion, the one given marked You with its level; back to Your Feedback', async () => {
+  it('Your Feedback no longer sends the student to it: Your Rubric is the whole rubric, theirs outlined', async () => {
     const page = await demo();
-    const p = await openFeedback(page, 'Cell Microscope Lab');
-    await page.click('[data-act="whole"]');
-    expect(words(q(page, '.sp-fb-title'))).toBe('The Whole Rubric');
-    expect(words(q(page, '.sp-fb-sub'))).toBe('Cell Microscope Lab');
-    const cards = qa(page, '.sp-whole .sp-fb-card');
-    expect(cards.map(c => words(c.querySelector('.sp-fb-crit-name')))).toEqual(['Method', 'Labelled Drawing']);
-    const levels = [...cards[1].querySelectorAll('.sp-fb-whole-level')].map(li => [
-      words(li.querySelector('.sp-fb-whole-name')),
-      words(li.querySelector('.sp-fb-whole-words')),
-      li.classList.contains('sp-fb-you'),
-    ]);
-    const drawing = p.rubric.rows[1];
-    expect(levels).toEqual([
-      ['Emerging', drawing.descriptors[0], false],
-      [drawing.text + 'You', drawing.descriptors[1], true],
-      ['Proficient', drawing.descriptors[2], false],
-      ['Extending', drawing.descriptors[3], false],
-    ]);
-    expect(drawing.text).toBe('Developing +');
-    expect(words(q(page, '[data-act="whole-close"]'))).toBe('Your Feedback');
-    await page.click('[data-act="whole-close"]');
-    expect(words(q(page, '.sp-fb-title'))).toBe('Cell Microscope Lab');
+    await openFeedback(page, 'Cell Microscope Lab');
+    expect(q(page, '[data-act="whole"]')).toBeNull();
+    expect(words(q(page, '.sp-feedback'))).not.toContain('See the Whole Rubric');
+    expect(qa(page, '.sp-fbr-card').map(c => c.querySelectorAll('.sp-fbr-level').length)).toEqual([4, 4]);
   });
 });
 

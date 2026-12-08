@@ -394,7 +394,7 @@
         // Month and day only: the header and the key carry the year.
         dateText: date ? formatShortDate(date, date) : '',
         dateLong: date ? formatDate(date) : '',
-        outOf: isPointsScored(a) && !isCompletionScored(a) ? Number(a.maxPoints) || 100 : null,
+        outOf: isPointsScored(a) && !isCompletionScored(a) ? pieceTotal(a) || 100 : null,
         complete: isCompletionScored(a),
         catId: cat ? cat.id : '',
         catName: cat ? cat.name || 'Category' : 'No Category',

@@ -6,7 +6,13 @@
   'use strict';
 
   /* Handed over by StudentPageView (configure). */
-  var BACK_ARROW, NEXT_ARROW, SEP, feedbackPiece, pieceIn, reflectButtonHtml;
+  /** @type {any} */ let BACK_ARROW;
+  /** @type {any} */ let NEXT_ARROW;
+  /** @type {any} */ let SEP;
+  /** @type {any} */ let feedbackPiece;
+  /** @type {any} */ let pieceIn;
+  /** @type {any} */ let reflectButtonHtml;
+  /** @param {any} h */
   function configure(h) {
     if ('BACK_ARROW' in h) BACK_ARROW = h.BACK_ARROW;
     if ('NEXT_ARROW' in h) NEXT_ARROW = h.NEXT_ARROW;
@@ -33,6 +39,7 @@
      photo is shown as it was sent. */
 
   // "2 pages · 3 notes on your work" (the board's); with no note, "1 page with marks" (mine).
+  /** @param {any} m */
   function marksLine(m) {
     if (!m) return '';
     var pages = m.pages === 1 ? '1 page' : m.pages + ' pages';
@@ -41,15 +48,18 @@
   }
 
   // "1 page", "2 pages": what is there when no marks were given.
+  /** @param {any} n */
   function pagesLine(n) {
     return n === 1 ? '1 page' : n + ' pages';
   }
 
   // Can See Your Work open on piece `p`: pages handed in, or marks given on them.
+  /** @param {any} p */
   function canSeeWork(p) {
     return !!(p && (p.marks || p.pages > 0));
   }
 
+  /** @param {any} p */
   function seeWorkHtml(p) {
     if (!canSeeWork(p)) return '';
     return (
@@ -63,6 +73,7 @@
     );
   }
 
+  /** @param {any} ui @param {any} p */
   function workOpen(ui, p) {
     return !!(ui.work && p && ui.work === p.id && canSeeWork(p));
   }
@@ -70,6 +81,7 @@
   /* See Your Work open with nothing under it but the list: opened from a
      row on My Learning (a piece with pages and no feedback) or from the
      card of work sent. With Your Feedback under it, feedbackBody draws it. */
+  /** @param {any} view @param {any} ui */
   function workPiece(view, ui) {
     if (!view || !ui.work || feedbackPiece(view, ui)) return null;
     var p = pieceIn(view.work, ui.work);
@@ -80,6 +92,7 @@
   var PAGE_URL = /^(blob:|(\.\.)?\/assets\/sample-(work|handouts)\/)[^"'<>\s]*$/;
 
   // The pages fetched for piece `p`, when they are in: [ { url, marks } ], or null.
+  /** @param {any} ui @param {any} p */
   function readyPages(ui, p) {
     var got = ui.workPages && p && ui.workPages.id === p.id ? ui.workPages : null;
     if (!got || got.state !== 'ready') return null;
@@ -88,173 +101,166 @@
     });
   }
 
-  var INKS = { red: 'red', green: 'green', blue: 'blue' };
-  var MARK_TYPES = { pen: 1, highlight: 1, note: 1, tick: 1, cross: 1 };
+  // The note open on a page, by number from 1: "piece|page" → n. Tap a number to open, tap it or the page to shut.
+  /** @type {{ key: string, n: number }} */
+  let noteAt = { key: '', n: 0 };
 
-  // A place on the page, 0 to 1 from its top left, as a percent; null when it is not one.
-  function placeOf(v) {
-    return typeof v === 'number' && isFinite(v) && v >= 0 && v <= 1 ? Math.round(v * 10000) / 100 : null;
-  }
-  function inkOf(m, fallback) {
-    return 'sp-ink-' + (INKS[m.color] || fallback);
-  }
-  function placed(x, y) {
-    return ' style="left:' + x + '%;top:' + y + '%"';
-  }
-
-  /* One page's marks, drawn over the photo: lines and highlights in one
-     drawing the size of the page; ticks, crosses and numbered notes placed
-     on it. The notes' words are listed under the page, by number. Anything
-     that is not a mark of the contract's five kinds, or has no place on
-     the page, is left out. */
-  function marksHtml(marks) {
-    var all = marks && typeof marks === 'object' && Array.isArray(marks.marks) ? marks.marks.slice(0, 500) : [];
-    var lines = '';
-    var over = '';
-    var notes = [];
-    all.forEach(function (m) {
-      if (!m || typeof m !== 'object' || !MARK_TYPES[m.type]) return;
-      if (m.type === 'pen' || m.type === 'highlight') {
-        var pts = (Array.isArray(m.points) ? m.points : [])
-          .map(function (pt) {
-            var x = Array.isArray(pt) ? placeOf(pt[0]) : null;
-            var y = Array.isArray(pt) ? placeOf(pt[1]) : null;
-            return x == null || y == null ? null : x + ',' + y;
-          })
-          .filter(Boolean);
-        if (pts.length < 2) return;
-        lines +=
-          '<polyline class="sp-work-' +
-          m.type +
-          ' ' +
-          inkOf(m, m.type === 'highlight' ? 'blue' : 'red') +
-          '" points="' +
-          pts.join(' ') +
-          '" vector-effect="non-scaling-stroke"/>';
-        return;
-      }
-      var x = placeOf(m.x);
-      var y = placeOf(m.y);
-      if (x == null || y == null) return;
-      if (m.type === 'note') {
-        var words = typeof m.text === 'string' ? m.text.trim().slice(0, 500) : '';
-        if (!words) return;
-        notes.push(words);
-        over += '<span class="sp-work-pin"' + placed(x, y) + '>' + notes.length + '</span>';
-        return;
-      }
-      over +=
-        '<span class="sp-work-mark ' +
-        inkOf(m, m.type === 'tick' ? 'green' : 'red') +
+  // The way between the pages, on the page itself: a round arrow at each side, none past the first or last.
+  /** @param {any} i @param {any} n */
+  function arrowsHtml(i, n) {
+    if (n < 2) return '';
+    let arrow = function (to, cls, label, off) {
+      return (
+        '<button type="button" class="sp-work-turn ' +
+        cls +
+        '" data-act="work-page" data-page="' +
+        to +
+        '" aria-label="' +
+        label +
         '"' +
-        placed(x, y) +
+        (off ? ' disabled' : '') +
         '>' +
-        (m.type === 'tick' ? '✓' : '✗') +
-        '</span>';
-    });
-    return {
-      over:
-        (lines
-          ? '<svg class="sp-work-ink" viewBox="0 0 100 100" preserveAspectRatio="none" focusable="false">' +
-            lines +
-            '</svg>'
-          : '') + over,
-      notes: notes,
+        BACK_ARROW +
+        '</button>'
+      );
     };
-  }
-
-  function workPageHtml(view, ui, pages, p) {
-    var n = pages.length;
-    var i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
-    var page = pages[i];
-    // Show Marks is there only on a piece the student was given marks on.
-    var marked = !!(p && p.marks);
-    var showing = marked && !ui.marksOff;
-    var drawn = showing ? marksHtml(page.marks) : { over: '', notes: [] };
-    var alt = 'Your page ' + (i + 1) + (showing && drawn.over ? ' with your teacher’s marks' : '');
-    var dots = '';
-    for (var k = 0; k < n; k++) dots += '<span class="sp-work-dot' + (k === i ? ' sp-work-dot-on' : '') + '"></span>';
     return (
-      '<figure class="sp-work-page"><img class="sp-work-img" src="' +
-      esc(page.url) +
-      '" alt="' +
-      esc(alt) +
-      '"><div class="sp-work-over" aria-hidden="true">' +
-      drawn.over +
-      '</div></figure>' +
-      (drawn.notes.length
-        ? '<ol class="sp-work-notes" aria-label="Notes on This Page">' +
-          drawn.notes
-            .map(function (t, k) {
-              return (
-                '<li><span class="sp-work-pin sp-work-pin-in" aria-hidden="true">' +
-                (k + 1) +
-                '</span><span>' +
-                esc(t) +
-                '</span></li>'
-              );
-            })
-            .join('') +
-          '</ol>'
-        : '') +
-      // The way between the pages and Show Marks; one page with no marks needs neither.
-      (n > 1 || marked
-        ? '<div class="sp-work-bar">' +
-          (n > 1
-            ? '<button type="button" class="sp-head-icon" data-act="work-page" data-page="' +
-              (i - 1) +
-              '" aria-label="Previous Page"' +
-              (i === 0 ? ' disabled' : '') +
-              '>' +
-              BACK_ARROW +
-              '</button><span class="sp-work-dots" role="img" aria-label="' +
-              esc('Page ' + (i + 1) + ' of ' + n) +
-              '">' +
-              dots +
-              '</span><button type="button" class="sp-head-icon sp-work-next" data-act="work-page" data-page="' +
-              (i + 1) +
-              '" aria-label="Next Page"' +
-              (i === n - 1 ? ' disabled' : '') +
-              '>' +
-              BACK_ARROW +
-              '</button>'
-            : '') +
-          (marked
-            ? '<button type="button" class="sp-work-switch" role="switch" data-act="work-marks" aria-checked="' +
-              (showing ? 'true' : 'false') +
-              '"><span class="sp-work-track" aria-hidden="true"><span class="sp-work-knob"></span></span><span>Show Marks</span></button>'
-            : '') +
-          '</div>'
-        : '')
+      arrow(i - 1, 'sp-work-prev', 'Previous Page', i === 0) + arrow(i + 1, 'sp-work-next', 'Next Page', i === n - 1)
     );
   }
 
-  /* See Your Work: the way back (to Your Feedback, the card of work sent,
-     or My Learning, whichever it was opened from), the piece's title, which
-     page this is, the page with the marks the student was given over it,
-     Show Marks when there are marks, and a way between the pages. */
-  function seeWorkPaneHtml(view, ui, p) {
+  // Every page small, in a row under it, the one showing outlined; the row slides to keep it in view (settle).
+  /** @param {any} pages @param {any} i */
+  function thumbsStripHtml(pages, i) {
+    if (pages.length < 2) return '';
+    return (
+      '<div class="sp-work-thumbs" role="group" aria-label="' +
+      esc('Page ' + (i + 1) + ' of ' + pages.length) +
+      '">' +
+      pages
+        .map(function (pg, k) {
+          return (
+            '<button type="button" class="sp-work-th' +
+            (k === i ? ' sp-work-th-on' : '') +
+            '" data-act="work-page" data-page="' +
+            k +
+            '" aria-label="' +
+            esc('Page ' + (k + 1)) +
+            '"' +
+            (k === i ? ' aria-current="true"' : '') +
+            '><img src="' +
+            esc(pg.url) +
+            '" alt=""><span>' +
+            (k + 1) +
+            '</span></button>'
+          );
+        })
+        .join('') +
+      '</div>'
+    );
+  }
+
+  /** @param {any} showing */
+  function marksSwitchHtml(showing) {
+    return (
+      '<div class="sp-work-bar"><button type="button" class="sp-work-switch" role="switch" data-act="work-marks" aria-checked="' +
+      (showing ? 'true' : 'false') +
+      '"><span class="sp-work-track" aria-hidden="true"><span class="sp-work-knob"></span></span><span>Show Marks</span></button></div>'
+    );
+  }
+
+  /* A page of the work, whole, never cut: the photo with the marks the student was given over it, the arrows on
+     it, which page this is, then every page small, Show Marks, and the notes written out. Inside Your Feedback
+     (`inline`) the page's number holds the focus a turn of the page leaves on it. */
+  /** @param {any} view @param {any} ui @param {any} pages @param {any} p @param {any} inline */
+  function workPageHtml(view, ui, pages, p, inline) {
+    var n = pages.length;
+    var i = Math.max(0, Math.min(n - 1, Number(ui.workPage) || 0));
+    var page = pages[i];
+    let marked = !!(p && p.marks); // Show Marks is there only on a piece the student was given marks on.
+    var showing = marked && !ui.marksOff;
+    let key = p.id + '|' + i;
+    let open = showing && noteAt.key === key ? noteAt.n : 0;
+    let drawn = showing ? WorkMarks.marksHtml(page.marks, open) : { over: '', notes: [] };
+    var alt = 'Your page ' + (i + 1) + (showing && drawn.over ? ' with your teacher’s marks' : '');
+    let num = n > 1 ? esc(i + 1 + ' / ' + n) : '';
+    return (
+      '<figure class="sp-work-page"' +
+      (open ? ' data-act="work-note" data-note="0"' : '') +
+      '><img class="sp-work-img" src="' +
+      esc(page.url) +
+      '" alt="' +
+      esc(alt) +
+      '"><div class="sp-work-over">' +
+      drawn.over +
+      '</div>' +
+      arrowsHtml(i, n) +
+      (num
+        ? '<span class="sp-work-num"' + (inline ? ' id="sp-work-title" tabindex="-1"' : '') + '>' + num + '</span>'
+        : '') +
+      '</figure>' +
+      thumbsStripHtml(pages, i) +
+      (marked ? marksSwitchHtml(showing) : '') +
+      WorkMarks.notesListHtml(drawn.notes, open)
+    );
+  }
+
+  // A tap on a note's number, or on the page with a note open: the note opens, or shuts. The page's state stays.
+  /** @param {any} next @param {any} view @param {any} act @param {any} el */
+  function press(next, view, act, el) {
+    let p = view && next.work ? pieceIn(view.work, next.work) : null;
+    if (!p || !p.marks) return null;
+    let n = Number((el && el.getAttribute && el.getAttribute('data-note')) || 0) || 0;
+    let key = p.id + '|' + Math.max(0, Number(next.workPage) || 0);
+    noteAt = n && !(noteAt.key === key && noteAt.n === n) ? { key: key, n: n } : { key: '', n: 0 };
+    return { ui: next, focus: noteAt.n ? '.sp-work-pin[data-note="' + n + '"]' : '.sp-work-page', stay: true };
+  }
+
+  // After drawing: the row of small pages slides so the one showing is in its middle.
+  /** @param {any} root */
+  function settle(root) {
+    let on = root && root.querySelector ? root.querySelector('.sp-work-th-on') : null;
+    let strip = on && on.parentElement;
+    if (!strip) return;
+    strip.scrollLeft = Math.max(0, on.offsetLeft - strip.offsetLeft - (strip.clientWidth - on.offsetWidth) / 2);
+  }
+
+  /* Your Work inside Your Feedback: the writing sent with it and the pages, as See Your Work draws them. */
+  /** @param {any} view @param {any} ui @param {any} p */
+  function inlineHtml(view, ui, p) {
+    return '<div class="sp-work sp-work-inline">' + bodyHtml(view, ui, p, true) + '</div>';
+  }
+
+  // The pages, or why they are not here: loading, failed, or none that can be shown.
+  /** @param {any} view @param {any} ui @param {any} p @param {any} inline */
+  function bodyHtml(view, ui, p, inline) {
     var got = ui.workPages && ui.workPages.id === p.id ? ui.workPages : null;
-    var pages = readyPages(ui, p) || [];
-    var i = Math.max(0, Math.min(pages.length - 1, Number(ui.workPage) || 0));
+    let pages = readyPages(ui, p) || [];
     // Writing sent with the work comes first, with the teacher's comments (s/writing-returned.js).
     var wr = window.WritingReturned ? window.WritingReturned.html(ui, p) : '';
-    var body;
     if (got && got.state === 'failed') {
-      body =
+      return (
         '<p class="sp-lead sp-msg" role="alert">Your work didn’t load. Check your internet and try again.</p>' +
         '<button type="button" class="sp-btn sp-btn-tint sp-work-retry" data-act="work-retry" data-piece="' +
         esc(p.id) +
-        '">Try Again</button>';
-    } else if (!got || got.state !== 'ready') {
-      body = '<p class="sp-lead sp-msg-calm" role="status">Getting your work…</p>';
-    } else if (!pages.length) {
+        '">Try Again</button>'
+      );
+    }
+    if (!got || got.state !== 'ready') return '<p class="sp-lead sp-msg-calm" role="status">Getting your work…</p>';
+    if (!pages.length) {
       // Pages that came but can't be shown still say so; writing alone needs no such line.
       var none = '<p class="sp-lead sp-msg-calm">Your pages can’t be shown here.</p>';
-      body = wr + (!wr || (Array.isArray(got.pages) && got.pages.length) ? none : '');
-    } else {
-      body = wr + workPageHtml(view, ui, pages, p);
+      return wr + (!wr || (Array.isArray(got.pages) && got.pages.length) ? none : '');
     }
+    return wr + workPageHtml(view, ui, pages, p, inline);
+  }
+
+  /* See Your Work: the way back (to Your Feedback, the card of work sent, or My Learning, whichever it was opened
+     from), the piece's title, which page this is, and the pages. */
+  /** @param {any} view @param {any} ui @param {any} p */
+  function seeWorkPaneHtml(view, ui, p) {
+    let pages = readyPages(ui, p) || [];
+    let i = Math.max(0, Math.min(pages.length - 1, Number(ui.workPage) || 0));
     return (
       '<section class="sp-feedback sp-work" aria-labelledby="sp-work-title">' +
       '<div class="sp-work-head"><button type="button" class="sp-head-icon" data-act="work-close" aria-label="Back">' +
@@ -264,7 +270,7 @@
       '</h1>' +
       (pages.length ? '<p class="sp-fb-sub">' + esc('Page ' + (i + 1) + ' of ' + pages.length) + '</p>' : '') +
       '</div></div>' +
-      body +
+      bodyHtml(view, ui, p, false) +
       reflectButtonHtml(view, p) +
       '</section>'
     );
@@ -281,5 +287,8 @@
     seeWorkPaneHtml: seeWorkPaneHtml,
     workOpen: workOpen,
     workPiece: workPiece,
+    inlineHtml: inlineHtml,
+    press: press,
+    settle: settle,
   };
 })();

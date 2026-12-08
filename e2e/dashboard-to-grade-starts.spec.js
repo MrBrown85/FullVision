@@ -6,10 +6,9 @@
  */
 import { test, expect } from '@playwright/test';
 import { settleNewDemo } from './demo-settled.js';
-import { quizCardOff } from './quiz-card-off.js';
+import { gradeSampleQuizzes } from './demo-quizzes.js';
 
 async function open(page) {
-  await quizCardOff(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();
@@ -66,8 +65,10 @@ test('with nothing to grade To Grade shows the Inbox and rings it; no grader ope
         Grader.setOverallComment(cid, sid, a.id, 'Seen.'),
       ),
     );
-    PageDashboard.render();
   });
+  // The sample quizzes too, once the quizCard switch counts them.
+  await gradeSampleQuizzes(page);
+  await page.evaluate(() => PageDashboard.render());
   await expect(page.locator('.dash-glance-tograde .dash-glance-value')).toHaveText('0');
   await page.locator('.dash-glance-tograde').click();
   await expect(page.locator('#dash-inbox')).toHaveClass(/is-ring/);

@@ -11,6 +11,7 @@ window.QuizCardGradeDraw = (function () {
   /** @type {Record<string, string>} */
   const ICONS = {
     person: LINE_ICONS.student,
+    lock: LINE_ICONS.lock,
     reopen: LINE_ICONS.undo,
     results: LINE_ICONS.results,
     send: LINE_ICONS.send,
@@ -38,8 +39,8 @@ window.QuizCardGradeDraw = (function () {
     LATE: { word: 'Late', icon: 'late', on: 'is-late' },
   };
 
-  /** @param {number} n @param {string} one @param {string} many */
-  const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+  /** @type {(n: number, one: string, many: string) => string} */
+  const plural = G.QuizCardDraw.plural;
   /** @param {number} v */
   const pts = v => String(G.formatPoints(v));
   /** @param {number} earned @param {number} possible */
@@ -78,11 +79,7 @@ window.QuizCardGradeDraw = (function () {
       ICONS[icon] +
       esc(word) +
       '</button>';
-    const undo = v.undo
-      ? '<div class="quiz-undo" role="status"><span>' +
-        esc(G.QuizCardUndo.text(v)) +
-        '</span><button type="button" data-qg="undo">Undo</button></div>'
-      : '';
+    const undo = v.undo ? G.QuizCardKit.undoBar('', G.QuizCardUndo.text(v), 'data-qg="undo"') : '';
     const confirm = v.confirm
       ? _btn(
           'btn btn-primary quiz-grade-confirm',
@@ -274,7 +271,7 @@ window.QuizCardGradeDraw = (function () {
     else if (c.state !== 'not_sent')
       control =
         '<div class="rsg-levels" role="group" aria-label="' +
-        esc((tag ? tag.name : 'Competency') + ' for ' + s.name) +
+        esc(tag.name + ' for ' + s.name) +
         '">' +
         [1, 2, 3, 4]
           .map(
@@ -302,7 +299,7 @@ window.QuizCardGradeDraw = (function () {
     return (
       '<div class="quiz-grade-crit"><span class="quiz-grade-crit-name">' +
       ICONS.tag +
-      esc(tag ? tag.name : 'Competency') +
+      esc(tag.name) +
       '</span>' +
       control +
       '<span class="quiz-grade-of">' +

@@ -12,7 +12,7 @@
  *   no token, and shows Sent (already_sent too); a refusal says why.
  * - The phone reports `forms` also lists are not on the card's page
  *   (Colin, 2026-11-14): no Reports tab, and `report` is never asked.
- * - Nothing outlasts the session: Log Out, then the next student is asked
+ * - Nothing outlasts the session: Sign Out, then the next student is asked
  *   their own `forms`, and this tab keeps no draft.
  * The stand-in answers only these routes; the rest of the function is the
  * real handler over the stand-in database.
@@ -100,7 +100,7 @@ function routes(world) {
 }
 
 function school(world) {
-  const fn = fakeStudentSubmit({ cards: [sampleCard(TODAY)] });
+  const fn = fakeStudentSubmit({ cards: [sampleCard(TODAY)], lasts: world && world.lasts });
   fn.state.cards.K7M4QX2P = sampleCard(TODAY, {
     code: 'K7M4QX2P',
     enrollment: OMAR,
@@ -244,7 +244,7 @@ describe('a phone report', () => {
 });
 
 describe('nothing outlasts the session', () => {
-  it('Log Out, then another student signs in and is asked their own `forms`; no draft is left', async () => {
+  it('Sign Out, then another student signs in and is asked their own `forms`; no draft is left', async () => {
     const page = await signIn(school({}));
     await openQuestions(page);
     page.type('#q-q1', 'Half an answer');
@@ -253,7 +253,7 @@ describe('nothing outlasts the session', () => {
     await page.click('[data-act="back"]');
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(page.tab).toEqual({});
@@ -270,12 +270,13 @@ describe('nothing outlasts the session', () => {
   });
 });
 
-/* Fifteen minutes with no activity signs the page out (DECISIONS, "Student
-   page build rulings" 4). A reflection opened from the page is never taken
-   down mid-answer, but a key or a touch on it was not counted as activity
-   either: a student who wrote for more than fifteen minutes was signed out,
-   and the answers deleted, on going back to the page (Nov 25 2026). */
-describe('writing a reflection is activity', () => {
+/* Fifteen minutes with no activity signed the page out (DECISIONS, "Student
+   page build rulings" 4), and a student who wrote a reflection for more than
+   fifteen minutes was signed out, the answers deleted, on going back to the
+   page (Nov 25 2026). Since Dec 7 nothing on the device ends a session
+   (Colin: a card stays signed in until Log Out), so however long the writing
+   takes, Back opens the page with the draft kept. */
+describe('writing a reflection never signs the student out', () => {
   const MIN = 60 * 1000;
   const afterBack = async page => {
     await page.click('[data-act="back"]');
@@ -305,31 +306,32 @@ describe('writing a reflection is activity', () => {
 
   it('a touch before the page has started, or with nobody signed in, is not an error', async () => {
     const page = school({});
-    // Before start() the page has no state yet. Every touch, key and scroll comes here (s/app.js, active),
-    // and this threw on each of them (found by main's browser tests, Nov 25).
-    expect(() => page.T.active()).not.toThrow();
+    // Before start() the page has no state yet (found by main's browser tests, Nov 25, when touches were counted).
+    for (const name of ['keydown', 'pointerdown', 'scroll']) expect(() => page.fire(name)).not.toThrow();
     await page.start('#P3R8-WDK4');
-    expect(() => page.T.active()).not.toThrow();
+    for (const name of ['keydown', 'pointerdown', 'scroll']) expect(() => page.fire(name)).not.toThrow();
   });
 
-  it('sixteen minutes with the form untouched: Back signs out, as it did', async () => {
+  it('two hours with the form untouched: Back opens the page, the draft kept, nothing sent to end it', async () => {
     const page = await signIn(school({}));
     await openQuestions(page);
-    page.advance(16 * MIN);
+    page.type('#q-q1', 'Half an answer');
+    await new Promise(r => setTimeout(r, 450)); // the draft is kept once the student pauses
+    page.advance(120 * MIN);
     await afterBack(page);
-    expect(page.T.state().screen).not.toBe('assignments');
-    expect(bodies(page, 'done').length).toBe(1);
-    expect(page.tab).toEqual({});
+    expect(page.T.state().screen).toBe('assignments');
+    expect(Object.keys(page.tab)).toEqual(['fv-s-card-drafts']);
+    expect(bodies(page, 'done')).toEqual([]);
   });
 
-  it('a touch after the fifteen minutes does not bring the session back', async () => {
-    const page = await signIn(school({}));
+  it('an end a server gave (before Dec 7) that passed on the form: Back signs out, and a touch does not bring it back', async () => {
+    const page = await signIn(school({ lasts: 10 * MIN }));
     await openQuestions(page);
     page.advance(16 * MIN);
     page.fire('keydown');
     await afterBack(page);
     expect(page.T.state().screen).not.toBe('assignments');
-    expect(bodies(page, 'done').length).toBe(1);
+    expect(page.tab).toEqual({});
   });
 });
 

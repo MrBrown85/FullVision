@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { quizCardOn, quizzesWaiting } from './demo-quizzes.js';
 import { quizCardOff } from './quiz-card-off.js';
 
 /* A quiz graded in its own card on Assignments, By Student (Quiz Answers Board, slice G3), in Demo Mode with
@@ -16,7 +17,8 @@ const POINTS = 'sci8-quiz-points-check';
 const COMPLETE = 'sci8-quiz-journal-check';
 
 async function demo(page, card) {
-  if (!card) await quizCardOff(page);
+  // Grades the sample quizzes from the start: Demo Mode's one-time confirm and return of two of them is done.
+  await (card ? quizzesWaiting(page) : quizCardOff(page));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
@@ -105,7 +107,8 @@ test('a Text answer’s points, and a comment that is For the Student until swit
   await demo(page, true);
   const card = await openCard(page, PLANT);
   await row(card, 'Noor Al-Rashid').click();
-  await expect(card.locator('.quiz-grade-waitbar .quiz-grade-jump')).toHaveText('Assess Question 7');
+  // Numbered by the key, as By Question numbers it, whatever order Noor saw.
+  await expect(card.locator('.quiz-grade-waitbar .quiz-grade-jump')).toHaveText('Assess Question 8');
   await card.locator('.quiz-grade-jump').click();
   const box = card.locator('.quiz-grade-ask .quiz-grade-pts-box');
   await expect(box).toBeFocused();
@@ -144,24 +147,16 @@ test('Next Student moves down the students who sent it', async ({ page }) => {
   await expect(card.getByRole('button', { name: 'Previous Student' })).toBeEnabled();
 });
 
-test('a points quiz has one Score, confirmed in Demo Mode, and a returned grade cannot be Excused', async ({
-  page,
-}) => {
+test('a points quiz has one Score, dashed, and Excused and Late', async ({ page }) => {
   await demo(page, true);
   const card = await openCard(page, POINTS);
-  await expect(card.locator('.quiz-grade-scorebox:not(.is-suggested)')).toBeVisible();
+  await expect(card.locator('.quiz-grade-scorebox.is-suggested')).toBeVisible();
   await expect(card.locator('.rsg-levels')).toHaveCount(0);
   await expect(card.getByRole('button', { name: 'By Competency' })).toHaveCount(0);
-  await expect(card.locator('[data-qg="status"][data-status="EXC"]')).toBeDisabled();
-});
-
-test('a student can be Excused and put back on a quiz still waiting', async ({ page }) => {
-  await demo(page, true);
-  const waiting = await openCard(page, COMPLETE);
-  await waiting.locator('[data-qg="status"][data-status="EXC"]').click();
-  await expect(waiting.locator('.quiz-grade-row').first()).toContainText('Excused');
-  await waiting.locator('[data-qg="status"][data-status="EXC"]').click();
-  await expect(waiting.locator('.quiz-grade-row').first()).not.toContainText('Excused');
+  await card.locator('[data-qg="status"][data-status="EXC"]').click();
+  await expect(card.locator('.quiz-grade-row').first()).toContainText('Excused');
+  await card.locator('[data-qg="status"][data-status="EXC"]').click();
+  await expect(card.locator('.quiz-grade-row').first()).not.toContainText('Excused');
 });
 
 test('Complete/Incomplete: the real buttons, a dashed suggestion, and the C and I keys', async ({ page }) => {
@@ -180,6 +175,7 @@ test('Complete/Incomplete: the real buttons, a dashed suggestion, and the C and 
 });
 
 test('the Inbox stack opens the quiz in its card', async ({ page }) => {
+  await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();

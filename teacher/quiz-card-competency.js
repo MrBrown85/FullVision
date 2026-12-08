@@ -9,24 +9,26 @@ window.QuizCardCompetency = (function () {
 
   const G = /** @type {any} */ (window);
 
-  /** The first Text answer of the student's counted try that waits, as its place in their own order, or 0.
-   * @param {any} m @param {any} s */
-  function _waiting(m, s) {
-    const t = s.sug.counted;
-    const raw = t && s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id);
-    if (!raw) return 0;
-    const at = G.QuizResults.parts
-      .ordered(m.questions, raw)
-      .findIndex((/** @type {any} */ q) => (t.questions[q.id] || {}).result === 'waiting');
-    return at + 1;
+  /** The answer a waiting cell waits on, numbered by the key as every view numbers it, or 0: on the try that matters
+   * (the one that counts, or under Best of N the try the best waits on, as By Student shows it), this competency's
+   * first answer To Assess, else the try's first. @param {any} m @param {any} s @param {string} tagId */
+  function _waiting(m, s, tagId) {
+    const { t } = G.QuizCardKit.shownTry(s);
+    if (!t) return 0;
+    const qs = G.QuizCardKit.keyOrder(m);
+    const waits = (/** @type {any} */ q) => (t.questions[q.id] || {}).result === 'waiting';
+    const at = qs.findIndex((/** @type {any} */ q) => q.tag_id === tagId && waits(q));
+    return (at >= 0 ? at : qs.findIndex(waits)) + 1;
   }
 
   /** One cell: the level as a button to its student, or what keeps it from one. @param {any} m @param {any} s @param {any} c */
   function _cell(m, s, c) {
     const who = 'data-qq="student" data-sid="' + esc(s.sid) + '"';
     const fig = '<span class="quiz-of">' + esc(G.QuizCardGradeDraw.kit.outOf(c.earned, c.possible)) + '</span>';
-    if (c.state === 'waiting')
-      return G.QuizCardGradeDraw.kit.btn('quiz-grade-jump', who, 'down', 'Assess Question ' + (_waiting(m, s) || ''));
+    if (c.state === 'waiting') {
+      const n = _waiting(m, s, c.tagId);
+      return G.QuizCardGradeDraw.kit.btn('quiz-grade-jump', who, 'down', n ? 'Assess Question ' + n : 'Assess');
+    }
     if (c.state === 'too_few')
       return '<span class="quiz-cell"><span class="quiz-none">Too Few Questions</span>' + fig + '</span>';
     const level = c.held ? c.held.level : c.suggested ? c.suggested.level : 0;

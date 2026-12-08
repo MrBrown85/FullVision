@@ -198,7 +198,7 @@ describe('the switch follows the permission; Off goes with the session', () => {
     expect(dev.icon.filter(n => n !== 'clear')).toEqual([]);
   });
 
-  it('turned Off is kept in the session’s one entry; the next sign-in is On again; Log Out takes it', async () => {
+  it('turned Off is kept in the session’s one entry; the next sign-in is On again; Sign Out takes it', async () => {
     const dev = device({ permission: 'granted' });
     const store = {};
     const page = await signedIn(dev, store);
@@ -215,7 +215,7 @@ describe('the switch follows the permission; Off goes with the session', () => {
     await again.settle();
     expect(again.run('StudentPage.iconCount()')).toBe(false);
     expect(dev.icon[dev.icon.length - 1]).toBe('clear');
-    // Log Out takes the choice with the session.
+    // Sign Out takes the choice with the session.
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
     page.advance(500);

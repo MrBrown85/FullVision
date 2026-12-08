@@ -45,9 +45,10 @@
     return (
       '<div class="m-sc-level l' +
       (grade.level || lv) +
-      '"><span class="m-sc-word">' +
+      // The word alone, as the student's My Learning headline has it: no line over it (Colin, Dec 6 2026).
+      '"><span class="m-sc-at"><span class="m-sc-word">' +
       esc(word) +
-      '</span>' +
+      '</span></span>' +
       (bars ? '<span class="m-sc-bars" aria-hidden="true">' + bars + '</span>' : '') +
       '</div>'
     );
@@ -64,7 +65,7 @@
       return { text: cell.mark === 'complete' ? 'Complete' : 'Incomplete', tone: cell.mark === 'complete' ? '3' : '1' };
     if (cell.kind === 'points')
       return {
-        text: formatPoints(cell.value) + ' / ' + formatPoints(cell.outOf || a.maxPoints || 100),
+        text: formatPoints(cell.value) + ' / ' + formatPoints(cell.outOf || pieceTotal(a) || 100),
         tone: String(cell.level || 0),
       };
     if (cell.kind === 'level' || (cell.kind === 'dibels' && cell.text !== '—'))

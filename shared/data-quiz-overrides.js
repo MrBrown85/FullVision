@@ -93,7 +93,8 @@ function reviewQuizAnswer(cid, aid, attemptId, questionId, reason, points) {
 /**
  * The teacher's note on one answer and its switch (note_quiz_answer): For the Student (onlyMe false, the
  * default) shows under the answer once the quiz is returned; Only Me never reaches the student. An empty note
- * takes it away. One note for everyone with an answer is one call per student. A Promise of { ok }.
+ * takes it away. Where grades wait for Return, each change waits for the next Return, as a score does. One note
+ * for everyone with an answer is one call per student. A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
  * @param {string | null} note @param {boolean} [onlyMe]
  */
@@ -106,17 +107,23 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
     row.note = text || null;
     row.note_only_me = text ? mine : false;
   };
-  return _qoWriteReview(cid, aid, attemptId, questionId, change, 'note_quiz_answer', {
-    p_note: text || null,
-    p_only_me: mine,
-  });
+  // A For the Student note is in the grade's copy (data-quiz-copy.js): the Draft and Returned rule runs on it.
+  return _quizGradeWrite(cid, aid, () =>
+    _qoWriteReview(cid, aid, attemptId, questionId, change, 'note_quiz_answer', {
+      p_note: text || null,
+      p_only_me: mine,
+    }),
+  );
 }
 
 /* One accepted answer as set_quiz_accepted stores it: a choice question's ids sorted (one on a single-answer
-   question), true or false, or a number; null when it is not one for this question (a Text question has none). */
+   question), true or false, a number, or a short answer as the student gave it; null when it is not one for this
+   question (a Text question has none). */
 /** @param {any} q @param {any} answer */
 function _qoAcceptedForm(q, answer) {
   if (q.kind === 'true_false') return answer === true || answer === false ? answer : null;
+  if (q.kind === 'short')
+    return typeof answer === 'string' && answer && [...answer].length <= QUIZ_SHORT_MAX ? answer : null;
   if (q.kind === 'number')
     return typeof answer === 'number' && isFinite(answer) && Math.abs(answer) <= QUIZ_NUMBER_MAX ? answer : null;
   if (q.kind !== 'choice' || !Array.isArray(answer) || !answer.length) return null;
@@ -179,8 +186,8 @@ function setQuizForEveryone(cid, aid, questionId, value) {
 }
 
 /**
- * Count As Right (accept true) or Stop Counting (false) for one answer to a Choice, True or False or Number
- * question (set_quiz_accepted): kept with the answer key, never sent to a student before the return; at most 50
+ * Count As Right (accept true) or Stop Counting (false) for one answer to a Choice, True or False, Number or Short
+ * Answer question (set_quiz_accepted): kept with the answer key, never sent to a student before the return; at most 50
  * a question. A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} questionId @param {any} answer @param {boolean} accept
  */
@@ -205,5 +212,4 @@ function setQuizAccepted(cid, aid, questionId, answer, accept) {
   note: noteQuizAnswer,
   forEveryone: setQuizForEveryone,
   accept: setQuizAccepted,
-  REVIEW_REASONS: QUIZ_REVIEW_REASONS,
 };

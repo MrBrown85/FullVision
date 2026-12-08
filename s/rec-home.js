@@ -104,7 +104,7 @@ window.RecHome = (function () {
       pct +
       '" aria-valuemin="0" aria-valuemax="100">' +
       segs +
-      (rest ? '<span style="flex:' + rest + ';background:var(--sp-fill)"></span>' : '') +
+      (rest ? '<span style="flex:' + rest + ';background:var(--surface-2)"></span>' : '') +
       '</div></div>'
     );
   }

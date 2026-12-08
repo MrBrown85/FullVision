@@ -158,14 +158,12 @@ window.CompetencyEvidence = (function () {
   function obsRowHtml(ob) {
     var full = String(ob.text || '').trim();
     var first = firstLine(full);
-    var lvl = typeof ObsCapture !== 'undefined' ? ObsCapture.levelLabel(ob.level) : '';
     var s = ob.sentiment && OBS_SENTIMENTS[ob.sentiment];
     var label =
       'Observation, ' +
       formatDate(obDay(ob)) +
       (s ? ', ' + s.label : '') +
       (isPrivateObservation(ob) ? ', Private' : '') +
-      (lvl ? ', looks ' + lvl : '') +
       ': ' +
       full +
       '. Show in Evidence.';
@@ -188,13 +186,6 @@ window.CompetencyEvidence = (function () {
       '</span><span class="ced-obs-full">' +
       esc(full) +
       '</span></span>' +
-      (lvl
-        ? '<span class="obs-pill obsc-pill-level" data-level="' +
-          ob.level +
-          '" title="Looks like this level. Evidence only, not a grade.">Looks ' +
-          esc(lvl) +
-          '</span>'
-        : '') +
       '</span>' +
       '<span class="tag-assess-date">' +
       formatDate(obDay(ob)) +

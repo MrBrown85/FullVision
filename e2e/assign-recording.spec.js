@@ -5,9 +5,6 @@
  */
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
-import { quizCardOff } from './quiz-card-off.js';
-
-test.beforeEach(({ page }) => quizCardOff(page));
 
 const PIECE = 'sci8a21';
 const SHOTS = process.env.FV_SHOTS || '';
@@ -193,7 +190,8 @@ test.describe('with the switch off', () => {
   test('the card and the Inbox are as they were', async ({ page }) => {
     await start(page, { flag: false });
     await page.waitForSelector('.dash-inbox-stack');
-    await expect(page.locator('.aa-sheet, .aa-min')).toHaveCount(0);
+    // A quiz's stack wears .aa-min for its caption (qz-assess): it is not a recording's.
+    await expect(page.locator('.aa-sheet, .aa-min:not(.qz-assess)')).toHaveCount(0);
     await openAssignments(page);
     const card = page.locator('#ac-' + PIECE);
     await expect(card.locator('.aa-chip, .aa-listen, .aa-grade')).toHaveCount(0);

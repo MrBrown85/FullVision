@@ -291,7 +291,7 @@ window.PageStudent = (function () {
   /* A score entry from getTagScores as teachers write it: 3+, or 8/10. */
   function _entryText(entry, assess) {
     if (assess && isPointsScored(assess) && !isCompletionScored(assess) && entry.rawPoints != null) {
-      return formatPoints(entry.rawPoints) + '/' + formatPoints(entry.outOf || assess.maxPoints || 100);
+      return formatPoints(entry.rawPoints) + '/' + formatPoints(entry.outOf || pieceTotal(assess) || 100);
     }
     var level = entry.level != null ? entry.level : entry.score;
     return formatScoreLevel(level, entry.mod) || String(level);
@@ -734,7 +734,7 @@ window.PageStudent = (function () {
     // A marked score wears its level's colour (calc.js gives the level).
     var lv = cell.level > 0 ? roundLevel(cell.level) : 0;
     if (cell.kind === 'points') {
-      var max = cell.outOf || a.maxPoints || 100;
+      var max = cell.outOf || pieceTotal(a) || 100;
       return {
         main: formatPointsPercent(cell.value, max),
         sub: formatPoints(cell.value) + ' / ' + formatPoints(max),

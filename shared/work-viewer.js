@@ -109,11 +109,11 @@
     var imgs = r.pages
       .map(function (/** @type {any} */ f, /** @type {number} */ i) {
         return (
-          '<img class="wv-img" data-work-pic data-work-which="page" data-work-first="thumb" data-page="' +
+          '<div class="wv-page"><img class="wv-img" data-work-pic data-work-which="page" data-work-first="thumb" data-page="' +
           i +
           '" alt="' +
           esc(who + "'s page " + (i + 1)) +
-          '">'
+          '"></div>'
         );
       })
       .join('');
@@ -171,15 +171,23 @@
     _pics.releaseAll();
     // html-safe: every name, title and note goes through esc; the rest is fixed markup and numbers
     _v.box.innerHTML = _barHtml(r) + _stageHtml(r) + _footHtml(r);
-    var pages = r.pages;
+    const pages = r.pages;
+    const it = r.it;
     Array.prototype.forEach.call(
       _v.box.querySelectorAll('.wv-img'),
       function (/** @type {any} */ img, /** @type {number} */ i) {
         img.style.setProperty('--wv-ratio', String(_ratio(pages[i])));
         img.addEventListener('load', _measured);
+        _marks(it.cid, pages[i], img);
       },
     );
     _turn();
+  }
+
+  /** The teacher's marks over the page, as Mark Up saved them (shared/markup-paint.js).
+   * @param {string} cid @param {any} file @param {HTMLImageElement} img */
+  function _marks(cid, file, img) {
+    if (window.MarkupPaint && file && file.id) MarkupPaint.paint(img, (getPageMarkup(cid, file.id) || {}).marks);
   }
 
   /* Once a page is in, its own proportions. @param {Event} e */

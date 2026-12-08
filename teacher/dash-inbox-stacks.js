@@ -532,7 +532,7 @@ window.DashInboxStacks = (function () {
     if (!first || !first.studentIds.length) {
       // Only quizzes wait: the first one's results (G6).
       const quiz = DashInboxQuiz.first(DashInboxQueue.build(cid, {}));
-      return !!quiz && DashInboxQuiz.open(cid, quiz.aid, redraw);
+      return !!quiz && DashInboxQuiz.open(cid, quiz.aid);
     }
     _grade(cid, first.aid, first.studentIds[0], redraw);
     return true;
@@ -552,7 +552,7 @@ window.DashInboxStacks = (function () {
       _set(cid, _st.open === aid ? null : aid, ctx.redrawTile || ctx.redraw);
       return true;
     }
-    if (kind === 'stack-quiz') return DashInboxQuiz.open(cid, aid, ctx.redraw);
+    if (kind === 'stack-quiz') return DashInboxQuiz.open(cid, aid);
     if (kind === 'stack-close') {
       _set(cid, null, ctx.redrawTile || ctx.redraw);
       return true;

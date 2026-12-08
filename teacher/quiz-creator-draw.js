@@ -65,6 +65,7 @@ var QuizCreatorDraw = (function () {
     true_false: _svg('<path d="M1.5 8.5l2 2 3.5-4"></path><path d="M10 5.5l4.5 4.5M14.5 5.5L10 10"></path>'),
     number: _svg('<path d="M6 2.5l-1.5 11M11.5 2.5l-1.5 11M2.5 6h11M2 10.5h11"></path>'),
     text: _svg('<path d="M2 4h12M2 8h12M2 12h7.5"></path>'),
+    short: _svg('<rect x="1.5" y="5" width="13" height="6" rx="1.5"></rect><path d="M4 8h4"></path>'),
     chev: _svg('<path d="M4.5 6.5L8 10l3.5-3.5"></path>'),
     check: _svg('<path d="M3.5 8.5l3 3 6-6.5"></path>'),
     lock: _svg(
@@ -355,7 +356,9 @@ var QuizCreatorDraw = (function () {
     old = QuizCardDraw.make(readers);
     QuizCreator.bind(readers);
     QuizCreatorSide.bind(readers, I);
-    QuizCreatorEdit.bind(readers, I, { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu });
+    let pieces = { err: _err, bad: _bad, tag: _tag, menu: _menu, radio: _radio, qMenu: _qMenu };
+    QuizCreatorEdit.bind(readers, I, pieces);
+    QuizCreatorShort.bind({ api: readers, I: I, P: pieces });
     return {
       mountInner: function () {
         if (!_on()) return old.mountInner();

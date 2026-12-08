@@ -108,12 +108,15 @@
     }, 2200);
   }
 
-  // Fills every empty <div data-fv-loading="…"> already on the page.
+  /* Fills every <div data-fv-loading="…"> already on the page that is empty or
+     holds only the first frame the page drew itself (data-fv-drawn), so the
+     logo shows before this file has loaded. */
   function mount() {
     var els = document.querySelectorAll('[data-fv-loading]');
     for (var n = 0; n < els.length; n++) {
       var el = els[n];
-      if (el.firstChild) continue;
+      if (el.firstChild && !el.hasAttribute('data-fv-drawn')) continue;
+      el.removeAttribute('data-fv-drawn');
       var kind = el.getAttribute('data-fv-loading');
       el.classList.add('app-loading');
       // html-safe: inner() is fixed markup with one escaped line.

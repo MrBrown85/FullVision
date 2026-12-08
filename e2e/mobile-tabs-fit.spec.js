@@ -66,16 +66,17 @@ for (const width of [320, 375, 390]) {
     test(`Bulletins and its top bar fit at ${width} px, ${font} font`, async ({ page }) => {
       await page.setViewportSize({ width, height: 667 });
       await open(page, 'bulletins');
-      await expect(page.locator('.m-bulletin-card').first()).toBeVisible();
+      await expect(page.locator('.m-bubble-item').first()).toBeVisible();
       await useFont(page, font);
       expect(await barProblems(page)).toEqual([]);
       const out = await page.evaluate(() => {
         const bad = [];
-        document.querySelectorAll('#m-bulletin-feed .m-bulletin-card').forEach(card => {
-          const box = card.getBoundingClientRect();
-          card.querySelectorAll('.m-bulletin-tile, .m-bulletin-seen, .m-bulletin-reminder').forEach(e => {
+        // Each bubble and the line under it stay inside the feed, and the Seen button is a finger wide.
+        const feed = document.getElementById('m-bulletin-feed').getBoundingClientRect();
+        document.querySelectorAll('#m-bulletin-feed .m-bubble-item').forEach(item => {
+          item.querySelectorAll('.sp-bulletin, .sp-bulletin-link, .sp-bulletin-react, .m-bulletin-seen').forEach(e => {
             const r = e.getBoundingClientRect();
-            if (r.width > 0 && (r.right > box.right + 0.6 || r.left < box.left - 0.6)) bad.push(String(e.className));
+            if (r.width > 0 && (r.right > feed.right + 0.6 || r.left < feed.left - 0.6)) bad.push(String(e.className));
             if (e.matches('.m-bulletin-seen') && r.height < 43.5) bad.push('Seen button under 44 px');
           });
         });

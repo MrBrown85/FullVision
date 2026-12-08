@@ -3,9 +3,10 @@ title: Grade a Quiz
 section: Assignments
 order: 4
 summary: A quiz is graded in its own card on Assignments, by student, by question or by competency. Nothing reaches students until the quiz is returned.
-checked: 2026-12-05
+checked: 2026-12-08
 pages:
   - /assignments
+  - /dashboard
 demo: /assignments
 keywords:
   - quiz
@@ -15,25 +16,34 @@ keywords:
   - drop
   - update
   - return
+  - inbox
 labels:
   - To Grade
   - Answered
-  - Text
+  - To Assess
+  - Not Sent
   - By Student
   - By Question
   - By Competency
+  - Next Student
+  - Assess Question
+  - Change Points
+  - Back to the Key
+  - Doesn’t Count for
+  - Count It for
+  - Reopen for
   - Count As Right
   - Give Everyone Full Points
   - Drop This Question
   - Put It Back
-  - Change Points
-  - Back to the Key
-  - Doesn’t Count for
   - Add a Comment
   - For the Student
   - Only Me
   - Confirm
+  - Undo
+  - Return
   - Update and Return
+  - Results Screen
   - Results by Question
 next:
   - make-a-quiz
@@ -49,42 +59,48 @@ shots:
     selector: '.quiz-grade'
 ---
 
-A quiz is graded in its own card on Assignments. Students' answers are marked as they come in, and only a **Text** answer waits for points. How a quiz is written is in [Make a Quiz](make-a-quiz).
+A quiz is graded in its own card on Assignments. Each answer is marked from the key as it comes in, and only a written answer waits for the teacher's points. Levels and scores are suggested from the marks and count only once they are confirmed. How a quiz is written is in [Make a Quiz](make-a-quiz).
 
 ## Find a Quiz to Grade
 
-A quiz with an answer waiting counts in **To Grade** on the Dashboard and in the Inbox, where it is one stack. Opening the stack, or selecting the line on the quiz's card on Assignments (such as 12 **Answered** · Confirm Levels), opens the card.
+A quiz with answers waiting counts in **To Grade** on the Dashboard and on Assignments, and it is one stack in the Inbox. The quiz's card on Assignments has a line such as 18 **Answered** · Confirm Levels. Selecting the line, or the Inbox stack, opens the card on its grading.
 
 ![A quiz's card, graded By Student](img/grade-a-quiz.jpg 'The card lists the students, with one student’s answers beside the list.')
 
 ## Grade One Student at a Time
 
-**By Student** lists the students and shows one student's answers. A multiple-choice, true or false, or number answer is marked Right, Partly Right or Not Right from the key. A **Text** answer waits at To Assess until points are typed, or stepped by half a point.
+**By Student** lists the class with each student's total, such as 9 / 13. A student whose written answer waits reads **To Assess**, and one who sent nothing reads **Not Sent**. Selecting a student shows their answers beside the list; **Next Student** moves down it.
 
+- A choice, true or false or number answer is marked Right, Partly Right or Not Right from the key. A written answer waits for points, typed in its box or stepped by half a point. **Assess Question** jumps to the first answer still waiting.
 - **Change Points** gives one student's answer a different score. **Back to the Key** undoes it.
-- **Doesn’t Count for** a student takes the question out for that student alone. Their own total is then smaller: 8 / 9 rather than 8 / 10.
-- On a quiz graded in levels, select a level for each competency. A suggestion shows dashed and is saved only when it is selected or confirmed.
+- **Doesn’t Count for** a student takes the question out for that student alone, and their own total is smaller: 8 / 9 rather than 8 / 10. **Count It for** that student puts it back.
+- On a quiz graded in levels, each competency shows its suggested level, dashed. Selecting a level saves it at once.
+- **Reopen for** a student gives them one more try. It asks first.
 
 ## Grade One Question at a Time
 
-**By Question** groups equal answers, so one decision covers every student who gave that answer.
+**By Question** lists the questions with how many students were right. Selecting one groups equal answers, so one decision covers every student who gave that answer. A written answer has its own box for each student.
 
-- **Count As Right** adds a wrong answer to the key, for everyone who gave it and anyone who answers later.
+- **Count As Right** adds a wrong answer to the key, for everyone who gave it and anyone who answers later. **Back to the Key** on that answer takes it out again.
 - **Give Everyone Full Points** gives every student full points for the question, whatever they answered.
-- **Drop This Question** removes it for everyone and lowers the quiz's total for everyone. It asks first, and **Put It Back** reverses either.
+- **Drop This Question** takes the question out for everyone and lowers the quiz's total for everyone: 13 becomes 11 when a 2-point question is dropped. **Put It Back** reverses either.
 
-**By Competency** (levels quizzes only) shows each student's level for each competency.
+Each of the three asks first. Points typed for a group of answers show a bar naming them, with **Undo**.
+
+**By Competency** (a quiz graded in levels) is a table of each student's level and points on each competency, with their total.
 
 ## Comments
 
-**Add a Comment** on an answer opens a box with **For the Student** and **Only Me**. A For the Student comment shows under that answer on the Student Page once the quiz is returned, and in a class that holds grades, only as of the last return. An Only Me comment never reaches a student.
+**Add a Comment** under an answer opens a box with **For the Student** and **Only Me**. A For the Student comment shows under that answer on the Student Page once the quiz is returned; in a class that holds grades, it shows as of the last return. An Only Me comment never reaches a student.
 
-## Confirm, Update and Return
+## Confirm, Return and Update
 
-**Confirm** turns the remaining dashed suggestions into grades. A level selected in the card is saved at once.
+**Confirm** (Confirm 15 Students) turns every dashed suggestion into a grade. It asks first, naming how many levels or scores it writes, and leaves out a student whose written answer still waits. **Undo** takes back the whole Confirm until the grades are returned.
 
-When an override changes a grade already confirmed, the card keeps the grade as it was and says so. **Update and Return** (Update N Levels in a class that does not hold grades) applies the changes, and a grade that was returned goes back to To Return. Students see nothing until it is returned.
+In a class that holds grades, the confirmed grades are drafts until **Return** (Return 16 Graded) on the card sends them. A student whose written answer still waits is not returned.
 
-## Class Results
+When a change made after Confirm moves a grade, such as a dropped question or an answer counted as right, the card keeps the grade as it was and says so. **Update and Return** writes the new grades and returns them to the students who had them; in a class that does not hold grades, Update N Levels writes them. A change that moves only the marks on each question reads Update N Students, and students see the new marks when their grade is next returned.
 
-Class Results shows **Results by Question**: how many students were right, partly right and not right on each question.
+## Results
+
+**Results Screen** opens the quiz's results, with every student's answers and the suggested levels. In the Gradebook, Class Results shows **Results by Question**: how many students were right, partly right and not right on each question, and the wrong answer picked most. Selecting a question opens it in the card.

@@ -387,6 +387,40 @@ describe('student-submit: the card route', () => {
   });
 });
 
+describe('student-submit: a session with no end (2026120701, Colin, Dec 7: until Log Out)', () => {
+  it("verify and page pass the database's null expires_at through as null, never dropped or made up", async () => {
+    const noEnd = {
+      verify_card: () => ({
+        ok: true,
+        new_session: true,
+        expires_at: null,
+        enrollment_id: CECE,
+        classes: clone(CLASSES),
+      }),
+      page: () => Object.assign(clone(PAGE_OK), { expires_at: null }),
+    };
+    const { handle } = setup(noEnd);
+    const v = await (await handle(post({ route: 'verify', code: CODE, birthday: '2012-05-15' }))).json();
+    expect(v).toEqual({
+      ok: true,
+      session_token: NEW_SESSION,
+      expires_at: null,
+      enrollment_id: CECE,
+      classes: CLASSES,
+    });
+    const pg = await (await handle(post({ route: 'page', session: NEW_SESSION, enrollment_id: CECE }))).json();
+    expect(pg.ok).toBe(true);
+    expect('expires_at' in pg).toBe(true);
+    expect(pg.expires_at).toBeNull();
+  });
+
+  it('a session from before it still has its end, passed as it is', async () => {
+    const { handle } = setup();
+    const v = await (await handle(post({ route: 'verify', code: CODE, birthday: '2012-05-15' }))).json();
+    expect(v.expires_at).toBe(EXPIRES);
+  });
+});
+
 describe('student-submit: verify for a card', () => {
   it('checks the birthday, student number or card password and starts the device session', async () => {
     const { handle, calls } = setup();

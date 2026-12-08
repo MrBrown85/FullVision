@@ -16,8 +16,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from
 import { parseHTML } from 'linkedom';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 import { ungradeLabNotSent } from './helpers/demo-lab-not-in.js';
+import { phoneReadsNoQuiz } from './helpers/phone-no-quiz.js';
 import { answerDemoGroups } from './helpers/demo-groups-answered.js';
-import { quizToGrade } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -77,6 +77,7 @@ function grading(opts) {
   return stack();
 }
 
+phoneReadsNoQuiz();
 beforeAll(() => {
   wasDemo = window.isDemoMode;
   runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
@@ -132,7 +133,7 @@ describe('with the student page and Send Work on', () => {
     // Ten sent (one on paper): everyone else is not in.
     expect(MGradePhotos.notIn(CID, a)).toHaveLength(getStudents(CID).length - 10);
     // 2 on the lab, and 6 on Light Refraction Lab (Aiden's pair counts once).
-    expect(MGradePhotos.classToGrade(CID)).toBe(8 + quizToGrade(CID));
+    expect(MGradePhotos.classToGrade(CID)).toBe(8);
     // A grade started is no longer waiting.
     Grader.setOverallComment(CID, 'st2', LAB, 'Good labels.');
     expect(MGradePhotos.toGrade(CID, a)).toEqual(['st3']);
@@ -142,7 +143,7 @@ describe('with the student page and Send Work on', () => {
     const root = picker();
     const seg = root.querySelector('[data-val="tograde"]');
     expect(seg.classList.contains('m-seg-active')).toBe(true);
-    expect(seg.textContent).toBe('To Grade' + (8 + quizToGrade(CID)));
+    expect(seg.textContent).toBe('To Grade8');
     const row = root.querySelector('.m-tg-row[data-aid="' + LAB + '"]');
     expect(row.hidden).toBe(false);
     expect(row.querySelector('.m-tg-pill').textContent).toBe('2 to Grade');

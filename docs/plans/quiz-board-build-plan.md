@@ -33,6 +33,8 @@ Artboards: Inbox, Overrides, Letter, Math10, French9, Careers8 (the "Also in Blo
 - **G5 By Competency, Confirm and Update and Return.** Confirm asks with the count and offers Undo; Update N Levels and Use It after a confirmed grade's suggestion changes; Update and Return N lists each move; Changed Since Returned and re-return; the card line's "· N Changed" filters By Student; Record an Observation for These N.
 - **G6 To Grade and the Inbox.** A quiz counts in To Grade and the app icon while any answer waits (call 2; `GraderWork.workOn` in `shared/grader.js`). The Inbox's quiz stack ("N to Assess") opens the card.
 - **G7 The student page.** For the Student comments under each answer on a returned quiz (`s/quiz-view.js`), the overridden results, and the same in the teacher's Preview as a Student.
+- **G7b A note changed after Return.** A note changed after Return needs Return again. Folded into G7c before it merged (#2398).
+- **G7c The student sees what was last returned (migration 2026120505).** The confirmed try, its marking and its For the Student notes go into the grade's copy, so the grade_return rule holds each change as a draft until Return, and `quiz_result` reads the copy, never a time (`docs/decisions/2026-12-05-quiz-returned-copy.md`). Existing returned quizzes keep showing what they show; one with something newer becomes "to return". A question left out with a note is archived. In a class that returns at once, a marking or note change shows the piece as New. Demo Mode by the same rule (`shared/data-quiz-copy.js`). **Colin's review: it changes existing grade rows.**
 - **G9 Results by Question on Class Results.** A quiz's Class Results panel lists each question with Right / Partly Right / Not Right counts, % right and the most common wrong answer, like Schoology's Item Analysis (Colin, Dec 5). Read only; no migration.
 - **G8 Turn it on.** `quizCard` on, help article, status.
 
@@ -61,6 +63,22 @@ Artboards: Types, Types2. Each slice is one type end to end: its migration, `cal
 - **T8 Text Assessed by Level** (Assessed By Points / Level, Descriptors from the competency's wording). **Colin's review: grade math.**
 
 Turns `quizTypes` on after T8, or earlier per type if Colin asks.
+
+T0 (migration `2026120506_quiz_types.sql`, not applied) stores the key and answers of every type but T6, so T1–T5, T7 and T8 are app code only. The shapes: `docs/decisions/2026-12-05-quiz-type-storage.md`.
+
+### T6 Picture storage, for Colin to see before it is built
+
+Not built and not in T0. Proposed, as the handouts and the students' photos are stored now:
+
+- **Where.** A private Storage bucket, `quiz-pictures`, in `gradebook-prod` (`ca-central-1`, Canada). Nothing goes to another service. Path `<course id>/<quiz id>/<picture id>.webp`.
+- **What is kept.** A table `quiz_picture` (id, quiz, class, Description for Screen Readers 1 to 300 characters, size, uploading or ready), one row a picture; a question names its picture in `quiz_question.body` (`picture`: the picture's id). `save_quiz` already takes `picture` (a version-4 UUID) on every kind since T0, so T6 does not replace it again: the picture is checked against the quiz when a link is made, and an id that is not the quiz's gives none. Row security as the quiz's; the teacher's own class only.
+- **Before upload, in the teacher's browser.** Resized to 1600 px on the long side, saved as WebP, which drops the photo's location and camera data. 2 MB at most after that. JPEG, PNG, WebP and HEIC in.
+- **Upload.** As handouts: `start_quiz_picture_upload` makes the row and the path, the browser uploads to that path only, `finish_quiz_picture_upload` checks the size and marks it ready. Both idempotent.
+- **The student.** Only through the `student-submit` edge function: a link that works for 10 minutes, for a picture on a question of a quiz the student may open (or has had returned). No public link, ever.
+- **Removed.** A question's picture removed, the question or the quiz deleted, or the class deleted: the file goes through `submission_file_removal`, as a removed handout's pages do.
+- **Copied.** Copying a quiz to another class copies the file to the new class's path, so each class's quiz stands alone.
+
+Calls for Colin: the 2 MB cap and the 1600 px size; a picture on each choice as well as on the question (the board draws the question only); whether HEIC from an iPhone is needed.
 
 ## Stage 3: Late Writers and Corrections
 

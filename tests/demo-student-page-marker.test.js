@@ -78,9 +78,10 @@ describe('the first load', () => {
     const ids = getStudents(CID).map(s => s.id);
     const first = GraderWork.classWorkCounts(CID, ids);
     expect(getCourseSendWork(CID).send_work).toBe(true);
-    // Maya and Liv's Light Refraction Lab are drafts: to return, not to grade. The sample quizzes still waiting
-    // (Plant Growth 18, the Growth Journal 5) are to grade; the other two were returned.
-    expect(first).toMatchObject({ tograde: 4 + 18 + 5, toreturn: 2 });
+    // Maya and Liv's Light Refraction Lab are drafts: to return, not to grade. With the quizCard switch on, the
+    // sample quizzes still waiting (Plant Growth 18, the Growth Journal 5) are to grade; the other two were returned.
+    const quizzes = BuildFlags.on('quizCard') ? 18 + 5 : 0;
+    expect(first).toMatchObject({ tograde: 4 + quizzes, toreturn: 2 });
     // The next load (seedIfNeeded again) changes nothing.
     seedIfNeeded();
     expect(GraderWork.classWorkCounts(CID, ids)).toMatchObject({ tograde: first.tograde, toreturn: first.toreturn });

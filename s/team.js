@@ -260,7 +260,7 @@
       if (name === 'team-join') joinNow();
     },
     share: function (/** @type {any} */ state) {
-      // A new state is a sign-out (Done, idle, midnight): the last student's groups are nobody's now.
+      // A new state is a sign-out (Log Out, another tab, another card): the last student's groups are nobody's now.
       if (state !== S) {
         stopPoll();
         known = {};

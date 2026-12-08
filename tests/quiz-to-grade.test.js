@@ -42,7 +42,8 @@ const textQ = () => ({
 });
 
 const realOn = BuildFlags.on;
-function seed() {
+// On: as a device turns it on. Off: stubbed, the only way once the switch is on by default.
+function seed(flag) {
   localStorage.clear();
   clearClass(CID);
   seedClass(CID, {
@@ -65,6 +66,8 @@ function seed() {
     statuses: { [sid('Cara') + ':' + QZ]: 'NS', [sid('Dev') + ':' + QZ]: 'EXC' },
     courseConfigs: { student_page_enabled: true, return_grades: 'on_return' },
   });
+  if (flag) localStorage.setItem('fv-build-quizCard', '1');
+  else BuildFlags.on = name => name !== 'quizCard' && realOn(name);
   const saved = _quizDemoSave(
     CID,
     QZ,
@@ -131,14 +134,13 @@ afterEach(() => {
 
 describe('a quiz in To Grade', () => {
   it('counts nothing while the quizCard switch is off', () => {
-    seed();
-    BuildFlags.on = name => name !== 'quizCard' && realOn(name);
+    seed(false);
     expect(waiting()).toBe(0);
     expect(GraderQuiz.work(CID, QZ)).toBe(null);
   });
 
   it('counts a sent try that is not confirmed or has a Text answer waiting, and no one else', () => {
-    seed();
+    seed(true);
     // Ava (assessed, unconfirmed), Ben (Text waiting), Eli (unconfirmed). Not Cara (Missing), Dev (Excused), Gus (sent nothing).
     expect(waitingIds()).toEqual([sid('Ava'), sid('Ben'), sid('Eli')]);
     expect(waiting()).toBe(3);
@@ -149,7 +151,7 @@ describe('a quiz in To Grade', () => {
   });
 
   it('leaves the count once the answer is assessed and the levels confirmed', async () => {
-    seed();
+    seed(true);
     confirm();
     await idle();
     // Ben's Text answer still waits, so Confirm stores nothing for him.
@@ -164,7 +166,7 @@ describe('a quiz in To Grade', () => {
   });
 
   it('counts a confirmed student again when their counted try has since changed', async () => {
-    seed();
+    seed(true);
     QuizTries.mark(CID, QZ, triesOf('Ben')[0].attempt_id, textId(), 1, null);
     await idle();
     confirm();
@@ -178,7 +180,7 @@ describe('a quiz in To Grade', () => {
 
 describe('the Inbox quiz stack', () => {
   it('is one stack with its counts, and is not in the grader queue', () => {
-    seed();
+    seed(true);
     const q = DashInboxQueue.build(CID, {});
     expect(q.on).toBe(true);
     expect(q.toGrade).toBe(3);
@@ -193,7 +195,7 @@ describe('the Inbox quiz stack', () => {
   });
 
   it('draws as a quiz stack that opens the results, with the answers to assess in its caption', () => {
-    seed();
+    seed(true);
     const html = DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, {}));
     expect(html).toContain('data-dash-inbox="stack-quiz"');
     expect(html).toContain('qz-sheet');
@@ -202,7 +204,7 @@ describe('the Inbox quiz stack', () => {
   });
 
   it('says Ready to Confirm when only levels wait', async () => {
-    seed();
+    seed(true);
     QuizTries.mark(CID, QZ, triesOf('Ben')[0].attempt_id, textId(), 1, null);
     await idle();
     const html = DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, {}));
@@ -210,8 +212,7 @@ describe('the Inbox quiz stack', () => {
   });
 
   it('is not drawn with the switch off', () => {
-    seed();
-    BuildFlags.on = name => name !== 'quizCard' && realOn(name);
+    seed(false);
     expect(DashInboxQueue.build(CID, {}).stacks).toEqual([]);
   });
 });

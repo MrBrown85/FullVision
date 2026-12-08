@@ -2,9 +2,9 @@
 /* A quiz's answers to one question, folded into rows (Quiz Answers Board, slice G4; Overrides, Math10 and French9 of
    the board). The same answer is one row: a Choice by its set of choices, True or False, a Number by its value, a
    Text answer by its words with capitals and extra spaces ignored and accents never (French: Éte and été are one
-   answer, ete is another). Right answers fold into one row, a wrong answer only one student gave folds into Other
-   Answers, and on a Text question the answers given once stand apart as Answers Given Once. It reads the model
-   QuizResults.model builds and draws and writes nothing. */
+   answer, ete is another), a Short Answer by its words as its key's Spelling reads them. Right answers fold into one
+   row, a wrong answer only one student gave folds into Other Answers, and on a Text question the answers given once
+   stand apart as Answers Given Once. It reads the model QuizResults.model builds and draws and writes nothing. */
 window.QuizCardGroups = (function () {
   'use strict';
 
@@ -17,6 +17,7 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'choice') return 'c:' + JSON.stringify(Array.isArray(x) ? x.slice().sort() : x);
     if (q.kind === 'true_false') return 't:' + x;
     if (q.kind === 'number') return 'n:' + Number(x);
+    if (q.kind === 'short') return 's:' + quizSpelled(x, (q.key || {}).rules || {});
     return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
@@ -27,6 +28,7 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'choice') return Array.isArray(x) && x.length ? x.slice().sort() : null;
     if (q.kind === 'true_false') return x === true || x === false ? x : null;
     if (q.kind === 'number') return typeof x === 'number' ? x : null;
+    if (q.kind === 'short') return typeof x === 'string' && x.trim() ? x : null;
     return null;
   }
 
@@ -40,19 +42,32 @@ window.QuizCardGroups = (function () {
     const out = [];
     m.students.forEach((/** @type {any} */ s) => {
       if (!s.sug.tries.length || s.status === 'EXC') return;
-      const t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
-      const raw = s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id);
+      const { t, raw } = G.QuizCardKit.shownTry(s);
       if (!raw) return;
       out.push({
         s: s,
         attempt: raw.attempt_id,
         a: (raw.answers || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
         v: (raw.reviews || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
-        r: t.questions[q.id] || { earned: 0, result: 'wrong' },
+        r: t.questions[q.id],
       });
     });
     return out;
   }
+
+  /** How the key and its accepted answers mark an answer, with no student's review or points given by hand, and as if
+   * the question were not given Full Points or Dropped: right, wrong, or waiting (a Short Answer the key does not take).
+   * Every answer in a row marks the same, so this is the row's. @param {any} q @param {any} a */
+  const byKey = (q, a) =>
+    G.QuizResults.markPlain(q, [
+      {
+        attempt_id: '',
+        try: 1,
+        sent_at: 'key',
+        reviews: [],
+        answers: a ? [{ question_id: q.id, answer: a.answer }] : [],
+      },
+    ]).result;
 
   /** What a row's answers say, the most common wording first. @param {Record<string, number>} texts */
   const _said = texts =>
@@ -105,11 +120,19 @@ window.QuizCardGroups = (function () {
     const has = (/** @type {any} */ f) => _accepted(q).some(x => JSON.stringify(x) === JSON.stringify(f));
     const count = (/** @type {any} */ b) =>
       b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form };
-    const key = (/** @type {any} */ b) => plain(b) && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
+    // The key's row: answers the key takes, marked right for everyone. A Short Answer given full points by hand is not
+    // the key's, so it stays with the answers given once.
+    const key = (/** @type {any} */ b) =>
+      plain(b) && byKey(q, b.who[0].a) === 'right' && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
     const rights = buckets.filter(key);
-    const once = buckets.filter(b => !key(b) && plain(b) && b.who.length === 1);
-    const rest = buckets.filter(b => !key(b) && !(once.length > 1 && once.indexOf(b) >= 0));
+    // A Short Answer given once stands apart, as a Text one does, so each one To Assess has its own points box in view
+    // and stays there once assessed. Any other kind folds its wrong answers given once into Other Answers.
+    const apart = q.kind === 'short';
+    const single = buckets.filter(b => !key(b) && (apart || plain(b)) && b.who.length === 1);
+    const once = apart || single.length > 1 ? single : [];
+    const rest = buckets.filter(b => !key(b) && once.indexOf(b) < 0);
     if (rights.length) out.rows.push(_rightRow(q, rights, has));
+    if (apart) out.once = once.map(b => row(b, { accept: count(b) }));
     rest
       .sort((x, y) => (y.who[0].r.earned || 0) - (x.who[0].r.earned || 0) || y.who.length - x.who.length)
       .forEach(b =>
@@ -120,7 +143,7 @@ window.QuizCardGroups = (function () {
           }),
         ),
       );
-    if (once.length > 1) {
+    if (!apart && once.length) {
       const who = once.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
       out.rows.push(
         _answerRow(
@@ -143,7 +166,7 @@ window.QuizCardGroups = (function () {
   /**
    * One question's rows. rows: a Text question's answers given more than once, or every other kind's answers folded
    * (the right ones in one row, the wrong ones each in their own, those only one student gave in Other Answers);
-   * once: a Text question's answers given once. done and right count the answers that are assessed, for the
+   * once: a Text or Short Answer question's answers given once. done and right count the answers that are assessed, for the
    * question's meter.
    * @param {any} m @param {any} q
    */
@@ -179,12 +202,18 @@ window.QuizCardGroups = (function () {
       return out;
     }
     if (q.for_everyone) {
-      out.rows = buckets.map(b => row(b, { fixed: true }));
+      // Full Points for everyone: each row still reads as the key marks it, never as one student's review does, the
+      // right answer first.
+      const plain = (/** @type {any} */ b) => (b.plain = b.plain || byKey(q, b.who[0].a));
+      out.rows = buckets
+        .slice()
+        .sort((x, y) => Number(plain(y) === 'right') - Number(plain(x) === 'right') || y.who.length - x.who.length)
+        .map(b => row(b, { fixed: true, plain: plain(b) }));
       return out;
     }
     _fold(q, buckets, out, row);
     return out;
   }
 
-  return { keyOf: keyOf, formOf: formOf, entries: entries, layout: layout };
+  return { keyOf: keyOf, formOf: formOf, byKey: byKey, entries: entries, layout: layout };
 })();

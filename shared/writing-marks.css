@@ -84,10 +84,10 @@ html.wm-marks-on .wc-mark.is-lit {
 }
 .sp-wr-hl,
 .sp-wr-sym {
-  background: var(--sp-card);
-  border: 1px solid var(--sp-line);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   padding: 8px;
 }
 .sp-wr-hl[hidden],
@@ -109,19 +109,19 @@ html.wm-marks-on .wc-mark.is-lit {
   padding: 0 10px;
   border: 0;
   border-radius: 8px;
-  background: var(--sp-fill);
-  color: var(--sp-text);
+  background: var(--surface-2);
+  color: var(--text);
   font: inherit;
   font-size: 15px;
   cursor: pointer;
 }
 .sp-wr-key:focus-visible,
 .sp-wr-tab:focus-visible {
-  outline: 2px solid var(--sp-blue);
+  outline: 2px solid var(--active);
   outline-offset: -2px;
 }
 .sp-wr-hl-key[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--sp-text);
+  box-shadow: inset 0 0 0 2px var(--text);
 }
 .sp-wr-swatch {
   flex: none;
@@ -148,13 +148,13 @@ html.wm-marks-on .wc-mark.is-lit {
   border: 0;
   border-radius: 6px;
   background: none;
-  color: var(--sp-text);
+  color: var(--text);
   font: inherit;
   font-size: 14px;
   cursor: pointer;
 }
 .sp-wr-tab[aria-selected='true'] {
-  background: var(--sp-card);
+  background: var(--surface);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   font-weight: 600;
 }

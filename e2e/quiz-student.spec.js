@@ -83,6 +83,50 @@ test('take the quiz, leave part way, come back to the same order and answers, se
   expect(errors).toEqual([]);
 });
 
+test('a tap that takes the focus from a typed answer lands where the finger is, though the Send row pins back there', async ({
+  page,
+}) => {
+  /* While a field has the focus on a phone, the Send row sits at the page's end; it is pinned back to the bottom
+     of the screen when the field lets go, which is the press. s/keyboard-settle.js holds it until the tap's click
+     has run, or the release found the row and the tap was lost (this spec's first test failed 1 run in 3). */
+  await demo(page);
+  await start(page).click();
+  const foot = page.locator('.sp-quiz-foot');
+  const box = page.locator('.sp-quiz-q textarea').first();
+  const pinned = await foot.boundingBox();
+  const x = pinned.x + pinned.width / 2;
+  const y = pinned.y + pinned.height / 2;
+  await box.fill('The line goes up each week.');
+  // Scroll, keeping the focus, until what lies under that point is the quiz itself: not the row, not a field.
+  const clear = await page.evaluate(
+    ([px, py]) => {
+      for (let top = 0; top < document.documentElement.scrollHeight; top += 60) {
+        window.scrollTo(0, top);
+        const el = document.elementFromPoint(px, py);
+        if (el && !el.closest('.sp-quiz-foot') && !el.closest('input, textarea, [contenteditable]')) return true;
+      }
+      return false;
+    },
+    [x, y],
+  );
+  expect(clear).toBe(true);
+  expect(await foot.evaluate(el => getComputedStyle(el).position)).toBe('static');
+  await page.evaluate(() => {
+    window.__tapped = null;
+    document.addEventListener('click', e => (window.__tapped = e.target.closest('.sp-quiz-foot') ? 'row' : 'quiz'), {
+      once: true,
+    });
+  });
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await expect(box).not.toBeFocused();
+  expect(await foot.evaluate(el => getComputedStyle(el).position)).toBe('static');
+  await page.mouse.up();
+  expect(await page.evaluate(() => window.__tapped)).toBe('quiz');
+  // The hold lets go once the tap has run (the row is pinned again unless the tap gave the focus to a field).
+  await expect(page.locator('html')).not.toHaveClass(/sp-bars-held/);
+});
+
 test('every target is 44 px and nothing is cut off at 200% zoom', async ({ page }) => {
   await demo(page);
   await start(page).click();
@@ -99,16 +143,16 @@ test('every target is 44 px and nothing is cut off at 200% zoom', async ({ page 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('Log Out leaves nothing of the answers on the device', async ({ page }) => {
+test('Sign Out leaves nothing of the answers on the device', async ({ page }) => {
   await demo(page);
   await start(page).click();
   await answer(page, page.locator('.sp-quiz-q').first());
   await page.locator('[data-act="quiz-back"]').click();
   await page.locator('.sp-gear').click();
   await page.locator('.sp-set-out').click();
-  await page.waitForTimeout(500); // Log Out? takes no press for 400 ms
+  await page.waitForTimeout(500); // Sign Out? takes no press for 400 ms
   await page
-    .getByRole('button', { name: /^Log Out$/ })
+    .getByRole('button', { name: /^Sign Out$/ })
     .last()
     .click();
   const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
@@ -116,7 +160,7 @@ test('Log Out leaves nothing of the answers on the device', async ({ page }) => 
   expect(kept.replace('fv-build-quizzes', '')).not.toMatch(/quiz/i);
 });
 
-test('Demo Mode keeps the sample progress on the device across a reload, and Log Out clears it', async ({ page }) => {
+test('Demo Mode keeps the sample progress on the device across a reload, and Sign Out clears it', async ({ page }) => {
   await demo(page);
   await start(page).click();
   await answer(page, page.locator('.sp-quiz-q').first());
@@ -132,9 +176,9 @@ test('Demo Mode keeps the sample progress on the device across a reload, and Log
   await page.locator('[data-act="quiz-back"]').click();
   await page.locator('.sp-gear').click();
   await page.locator('.sp-set-out').click();
-  await page.waitForTimeout(500); // Log Out? takes no press for 400 ms
+  await page.waitForTimeout(500); // Sign Out? takes no press for 400 ms
   await page
-    .getByRole('button', { name: /^Log Out$/ })
+    .getByRole('button', { name: /^Sign Out$/ })
     .last()
     .click();
   const left = await page.evaluate(() =>

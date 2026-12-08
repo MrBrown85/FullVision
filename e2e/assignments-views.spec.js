@@ -18,9 +18,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { openView } from './helpers.js';
-import { quizCardOff } from './quiz-card-off.js';
-
-test.beforeEach(({ page }) => quizCardOff(page));
 
 // No script error anywhere in this file: each page's errors are kept and checked when its test ends.
 const ERRORS = new WeakMap();
@@ -403,7 +400,13 @@ test.describe('counts and To Return', () => {
     page,
   }) => {
     await page.setViewportSize({ width: 1360, height: 800 });
-    await openDemo(page);
+    // One digit to start: the sample's work alone, without the sample quizzes the quizCard switch counts.
+    await openDemo(page, () =>
+      saveAssessments(
+        'sci8',
+        getAssessments('sci8').filter(a => !/^sci8-quiz-/.test(a.id)),
+      ),
+    );
     expect(await page.locator('.atb-show .assess-tograde-n').innerText()).toMatch(/^\d$/);
     for (let w = 1360; w <= 1460; w += 2) {
       await page.setViewportSize({ width: w, height: 800 });
