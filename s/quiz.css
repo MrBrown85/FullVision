@@ -692,7 +692,7 @@
 }
 
 /* A passage and the questions under it (Quiz Answers Board, slice T7; s/quiz-passage.js): the passage drawn once, at
-   the top of its group, its text kept as typed (paragraphs and line breaks), Hide Passage keeping its words whole and
+   the top of its group, its text kept as typed (paragraphs and line breaks), Hide Passage on one line where it fits and
    taking a line of its own under the title when the screen is narrow. In Your Answers the passage is a tinted block
    among the rows, not a card in a card. */
 .sp-quiz-ps-group {
@@ -717,10 +717,13 @@
   font-weight: 700;
   overflow-wrap: anywhere;
 }
+/* Hide Passage keeps to one line while it fits, and wraps its words where even a line of its own is too narrow (the
+   returned view's block at the largest Text Size), rather than running out of the block. */
 .sp-quiz-ps-btn {
-  flex: none;
+  flex: 0 1 auto;
+  min-width: 0;
   margin-left: auto;
-  white-space: nowrap;
+  text-align: start;
 }
 .sp-quiz-ps-btn > span {
   display: inline-flex;
