@@ -17,8 +17,6 @@ window.QuizCardLater = (function () {
   const CALENDAR =
     SVG + '<rect x="2" y="3" width="12" height="11" rx="1.5"/><path d="M2 6.5h12M5.5 1.5v3M10.5 1.5v3"/></svg>';
   const CLOCK = SVG + '<circle cx="8" cy="8" r="6"/><path d="M8 4.8V8l2.2 1.4"/></svg>';
-  // Not written CSS.escape(: the scores guard matches calls by name and would take it for another file's escape().
-  const _cssq = (/** @type {string} */ v) => G.CSS['escape'](v);
 
   /** @param {any} v the card's view (QuizCardGrade.read) */
   const _on = v => !!G.QuizLater && G.QuizLater.on(v.m.cid) && !v.m.a.isDraft;
@@ -102,7 +100,7 @@ window.QuizCardLater = (function () {
     const has = !!G.QuizLater.day(at.cid, at.aid, at.sid) && status !== 'NS' && status !== 'EXC';
     if (!has && (status === 'NS' || status === 'EXC')) G.Grader.setStatus(at.cid, at.sid, at.aid, null);
     G.QuizLater.set(at.cid, at.aid, at.sid, has ? null : G.QuizLater.day(at.cid, at.aid, at.sid) || _tomorrow(at.cid));
-    G.QuizCardGrade.redraw(at.aid, '[data-ql="later"][data-sid="' + _cssq(at.sid) + '"]');
+    G.QuizCardGrade.redraw(at.aid, '[data-ql="later"][data-sid="' + G.CSS['escape'](at.sid) + '"]');
   }
 
   /** Missing or Excused turned on for a student with a day: the day comes off first (the card's own click sets the
@@ -119,7 +117,7 @@ window.QuizCardLater = (function () {
     const at = _mine(el);
     if (!at) return;
     if (/^\d{4}-\d{2}-\d{2}$/.test(el.value)) G.QuizLater.set(at.cid, at.aid, at.sid, el.value);
-    G.QuizCardGrade.redraw(at.aid, '[data-ql="day"][data-sid="' + _cssq(at.sid) + '"]');
+    G.QuizCardGrade.redraw(at.aid, '[data-ql="day"][data-sid="' + G.CSS['escape'](at.sid) + '"]');
   }
 
   document.addEventListener('click', e => {

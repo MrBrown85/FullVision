@@ -16,12 +16,12 @@
    Nothing here works out a grade. Dark until the quizCard and quizBlocks build switches are on. */
 
 /** @type {Record<string, string | null>} */
-var _qlPending = {}; // 'aid|sid' → the day sent and not yet answered (null: taken off)
+const _qlPending = {}; // 'aid|sid' → the day sent and not yet answered (null: taken off)
 
 /** Whether Writes Later shows on this device for a class: both build switches, and Demo Mode, or a signed-in class
  * whose server sends the days (the bundle carries quiz_later once 2026120801 is applied). @param {string} cid */
 function quizLaterOn(cid) {
-  if (typeof BuildFlags === 'undefined' || !BuildFlags.on('quizCard') || !BuildFlags.on('quizBlocks')) return false;
+  if (!BuildFlags.on('quizCard') || !BuildFlags.on('quizBlocks')) return false;
   if (_quizOnDevice(cid)) return true;
   return (getAssessments(cid) || []).some((/** @type {any} */ a) => a && a.quizLater !== undefined);
 }
@@ -97,7 +97,7 @@ function setQuizWriteLater(cid, aid, sid, day) {
  */
 function quizLaterWindow(cid, aid, sid, today) {
   const day = quizLaterDay(cid, aid, sid);
-  const held = typeof getQuiz === 'function' ? getQuiz(cid, aid) : null;
+  const held = getQuiz(cid, aid);
   if (!day || !held || !held.quiz) return null;
   const now = today || courseToday(cid);
   const q = held.quiz;
@@ -114,8 +114,8 @@ function quizLaterWindow(cid, aid, sid, today) {
  * @param {string} cid @param {string} aid @returns {string[]} student ids, in class-list order
  */
 function quizLaterWaiting(cid, aid) {
-  const held = typeof getQuiz === 'function' ? getQuiz(cid, aid) : null;
-  const tries = typeof getQuizTries === 'function' ? getQuizTries(cid, aid) : null;
+  const held = getQuiz(cid, aid);
+  const tries = getQuizTries(cid, aid);
   if (!held || !held.quiz || held.quiz.shows === 'grade' || !tries) return [];
   const days = quizLaterDays(cid, aid);
   /** @type {Record<string, boolean>} */
@@ -179,15 +179,13 @@ function quizLaterWord(cid, day) {
   return 'Writes ' + formatShortDate(day, courseToday(cid));
 }
 
-if (typeof window !== 'undefined') {
-  /** @type {any} */ (window).QuizLater = {
-    on: quizLaterOn,
-    days: quizLaterDays,
-    day: quizLaterDay,
-    set: setQuizWriteLater,
-    window: quizLaterWindow,
-    waiting: quizLaterWaiting,
-    holds: quizLaterHolds,
-    word: quizLaterWord,
-  };
-}
+/** @type {any} */ (window).QuizLater = {
+  on: quizLaterOn,
+  days: quizLaterDays,
+  day: quizLaterDay,
+  set: setQuizWriteLater,
+  window: quizLaterWindow,
+  waiting: quizLaterWaiting,
+  holds: quizLaterHolds,
+  word: quizLaterWord,
+};

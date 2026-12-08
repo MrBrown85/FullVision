@@ -10,7 +10,7 @@
 window.StudentQuizLater = (function () {
   'use strict';
 
-  var DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
   /** A day as a date ("YYYY-MM-DD"), or ''. @param {unknown} v */
   function day(v) {
@@ -24,8 +24,8 @@ window.StudentQuizLater = (function () {
    */
   function mark(p, it) {
     if (!it) return false;
-    var writes = day(it.writes_on);
-    var opens = day(it.opens_on);
+    const writes = day(it.writes_on);
+    const opens = day(it.opens_on);
     if (writes) p.dueDate = writes;
     p.quizOpensOn = opens;
     return !!opens;
@@ -33,7 +33,7 @@ window.StudentQuizLater = (function () {
 
   /** "Dec 9", as the card writes a day. @param {string} d */
   function shortDay(d) {
-    var at = new Date(d + 'T12:00:00');
+    const at = new Date(d + 'T12:00:00');
     return isNaN(at.getTime()) ? d : at.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
@@ -42,14 +42,14 @@ window.StudentQuizLater = (function () {
     return p && p.quizOpensOn ? 'Opens ' + shortDay(p.quizOpensOn) : '';
   }
 
-  var CLOCK =
+  const CLOCK =
     '<svg class="sp-quiz-held-ic" viewBox="0 0 16 16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="8" cy="8" r="6.25"></circle><path d="M8 4.75V8l2.25 1.5"></path></svg>';
 
   /** Above the student's own answers while the answers wait: when they will see which were right. '' otherwise.
    * @param {any} b the returned view (StudentQuizModel.resultFrom) */
   function held(b) {
     if (!b || !b.wait) return '';
-    var what = b.shows === 'answers' ? 'which were right, and the right answers,' : 'which were right';
+    const what = b.shows === 'answers' ? 'which were right, and the right answers,' : 'which were right';
     return (
       '<p class="sp-quiz-held">' +
       CLOCK +
@@ -63,12 +63,12 @@ window.StudentQuizLater = (function () {
    * with the student's own answer alone. @param {any} out the returned view @param {boolean} wait */
   function demo(out, wait) {
     if (!wait || !out.questions) return out;
-    var keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
+    const keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
     return Object.assign({}, out, {
       wait: true,
       questions: out.questions.map(function (/** @type {any} */ q) {
         /** @type {Record<string, any>} */
-        var one = {};
+        const one = {};
         keep.forEach(function (k) {
           one[k] = q[k];
         });
