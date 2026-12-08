@@ -1684,7 +1684,7 @@ window.ClassResults = (function () {
     var marked = [];
     sids.forEach(function (sid) {
       var cell = assessmentCellValue(cid, sid, a);
-      if (cell.kind === 'none' && !cell.status && canSetAssignmentStatus(cid, sid, aid, status)) {
+      if (cell.kind === 'none' && !cell.status && canFillBlank(cid, sid, aid, status)) {
         statuses[sid + ':' + aid] = status;
         marked.push(sid);
       }

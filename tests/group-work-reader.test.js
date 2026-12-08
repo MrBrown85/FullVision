@@ -11,6 +11,7 @@ import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
+import { quizToGrade } from './helpers/quiz-to-grade.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
@@ -99,8 +100,9 @@ describe('single students: the answers as they were (pin)', () => {
     // Light Refraction Lab (ruling 115) adds its own: 6 to grade (Ines,
     // Sofia, Marcus, Maya, Liv, and Aiden's pair once; no drafts here, as
     // the class did not hold grades when it was seeded), 20 not in, 1 group.
-    expect([all.tograde, all.notin, all.groups]).toEqual([7, 22, 1]);
-    expect(all.pieces).toEqual([
+    // The sample quizzes (switch on) wait too: left out here.
+    expect([all.tograde - quizToGrade(CID), all.notin, all.groups]).toEqual([7, 22, 1]);
+    expect(all.pieces.filter(p => !/^sci8-quiz-/.test(p.aid))).toEqual([
       { aid: LAB, tograde: 1, toreturn: 0, notin: 1 },
       { aid: 'sci8a4', tograde: 0, toreturn: 0, notin: 1 },
       { aid: 'sci8a21', tograde: 6, toreturn: 0, notin: 20 },

@@ -329,7 +329,7 @@
      class's other returned grades are: Cece's try with these answers, marked as below, 6 of 10, Developing. Nothing here
      works out a grade (right and wrong are decided in calc.js, which the student page never names for a quiz). The try keeps
      the order the student's own last sent try was shown in. Kept on the device with the rest of the sample's progress.
-     @param {{ shows?: string, addTotal?: boolean }} [opts] */
+     @param {{ shows?: string, addTotal?: boolean, wait?: boolean }} [opts] */
   var DEMO_TRY = {
     answers: {
       dq1: ['dq1-a'],
@@ -382,6 +382,7 @@
       marked: demoMarked(o.out),
       counted_try: counted.number,
       at: new Date().toISOString(),
+      wait: o.wait === true, // a classmate still writes it (Writes Later)
     };
     demoKeep();
     return true;
@@ -424,7 +425,7 @@
       }
       return item;
     });
-    return out;
+    return w.StudentQuizLater ? w.StudentQuizLater.demo(out, r.wait) : out;
   }
   /** @param {any} map @param {string} key */
   function has(map, key) {
@@ -526,6 +527,8 @@
         can_answer: r.can_answer === true,
         closed: r.closed === true,
         has_open_try: r.has_open_try === true,
+        writes_on: r.writes_on,
+        opens_on: r.opens_on,
       };
     });
     return items;
@@ -593,6 +596,7 @@
       }
       if (!it || (p.kind !== 'due' && p.kind !== 'missing')) return;
       p.quiz = true;
+      if (w.StudentQuizLater && w.StudentQuizLater.mark(p, it)) return; // Opens Dec 9: not open to this student yet
       var more = it.tries_left == null || it.tries_left > 0;
       // Closed before it was sent (a try is open and cannot be answered), or closed with none started.
       /* Closed with something of the student's to see (a try sent or left open) reads See Your Quiz, its closed date

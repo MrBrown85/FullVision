@@ -64,6 +64,30 @@ describe('one trim for every typed answer', () => {
   });
 });
 
+describe('calc.js reads an answer by the same rule', () => {
+  const marked = answer =>
+    quizSuggestions(
+      [{ id: 't1', kind: 'text', tag_id: null, points: 2, key: { answer: null } }],
+      null,
+      [{ attempt_id: 'a1', try: 1, sent_at: '2026-12-08T10:00:00Z', answers: [{ question_id: 't1', answer }] }],
+      { tries: 1, counts: 'best', scoring: 'points', tagIds: [] },
+    ).tries[0];
+
+  it('a lone em space is an answer, as the page and the server keep it; no-break spaces alone are none', () => {
+    expect(M.isAnswered({ kind: 'text' }, '\u2003')).toBe(true);
+    expect(marked('\u2003').blank).toBe(0);
+    expect(M.isAnswered({ kind: 'text' }, '\u00a0\u202f')).toBe(false);
+    expect(marked('\u00a0\u202f').blank).toBe(1);
+  });
+
+  it('Ignore Extra Spaces makes every run of white space one space, then trims by the rule', () => {
+    const rules = { ignore_spaces: true };
+    expect(quizSpelled('\u2003Paris\u00a0', rules)).toBe('Paris');
+    expect(quizSpelled(' Le  \u202f Havre ', rules)).toBe('Le Havre');
+    expect(quizSpelled('\u2003Paris', { ignore_spaces: false })).toBe('\u2003Paris');
+  });
+});
+
 describe('an item added during a try takes a fair place', () => {
   const steps = ['s1', 's2', 's3', 's4'];
   // A try's own order, as _quiz_new_order makes it: a uniform shuffle (here a seeded one).

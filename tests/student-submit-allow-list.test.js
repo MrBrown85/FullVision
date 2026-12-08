@@ -493,8 +493,27 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
   };
   const REFUSAL = ['ok', 'error'];
 
+  // The functions as they stand now (migrations/baseline/30-functions.sql), for those later files patched in place.
+  const BASE = read('migrations/baseline/30-functions.sql');
+  const baseObjects = name => {
+    const at = BASE.indexOf('CREATE OR REPLACE FUNCTION ' + name + '(');
+    expect(at, name).toBeGreaterThan(-1);
+    const open = BASE.indexOf('$function$', at);
+    const text = BASE.slice(open, BASE.indexOf('$function$', open + 1)).replace(/--.*$/gm, '');
+    const found = [];
+    let i = -1;
+    while ((i = text.indexOf('jsonb_build_object(', i + 1)) >= 0) {
+      const list = args(text, i + 'jsonb_build_object('.length);
+      found.push(list.filter((_, n) => n % 2 === 0).map(k => /^'([a-z0-9_]+)'$/.exec(k)[1]));
+    }
+    return found;
+  };
+
   it('each function builds these objects, in this order, and no others', () => {
-    expect(mq2Objects('student_submit.quiz')).toEqual([REFUSAL, REFUSAL, REFUSAL, Q.quiz, Q.info, Q.try]);
+    // MQ2 built the quiz's info without opens_on and writes_on; Writes Later (2026120801) adds both at its end.
+    expect(mq2Objects('student_submit.quiz')).toEqual([REFUSAL, REFUSAL, REFUSAL, Q.quiz, Q.info.slice(0, 4), Q.try]);
+    expect(Q.info.slice(4)).toEqual(['opens_on', 'writes_on']);
+    expect(baseObjects('student_submit.quiz')).toEqual([REFUSAL, REFUSAL, REFUSAL, Q.quiz, Q.info, Q.try]);
     expect(mq2Objects('student_submit._quiz_questions')).toEqual([Q.question, Q.choice]);
     expect(mq2Objects('student_submit.quiz_save')).toEqual([
       REFUSAL,
@@ -506,8 +525,12 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
       Q.save,
     ]);
     expect(mq2Objects('student_submit.quiz_send')).toEqual([REFUSAL, REFUSAL, REFUSAL, REFUSAL, Q.send]);
-    // The helpers' own objects never reach the phone as they are: quiz reads them.
+    // The helpers' own objects never reach the phone as they are: quiz reads them. The window is for one student since
+    // 2026120801.
     expect(mq2Objects('student_submit._quiz_window')).toEqual([['tries', 'open', 'closes_on']]);
+    expect(baseObjects('student_submit._quiz_window')).toEqual([
+      ['tries', 'open', 'closes_on', 'opens_on', 'writes_on'],
+    ]);
     expect(mq2Objects('student_submit._quiz_new_order')).toEqual([['questions', 'choices']]);
   });
 
@@ -525,7 +548,9 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
           .map(k => /^'([a-z0-9_]+)'$/.exec(k)[1]),
       );
     }
-    expect(found).toEqual([REFUSAL, Q.list, Q.listed]);
+    // 2026111807 built each entry without opens_on and writes_on; Writes Later (2026120801) adds both at its end.
+    expect(found).toEqual([REFUSAL, Q.list, Q.listed.slice(0, 5)]);
+    expect(baseObjects('student_submit.quiz_list')).toEqual([REFUSAL, Q.list, Q.listed]);
   });
 
   it('a reply with a made-up key at every level comes out with exactly the SQL’s keys', async () => {
@@ -538,7 +563,7 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
     };
     const QUIZ = {
       ok: true,
-      quiz: { tries: 1, tries_left: 0, closed: false, closes_on: null },
+      quiz: { tries: 1, tries_left: 0, closed: false, closes_on: null, opens_on: null, writes_on: null },
       try: { number: 1, sent: false, started_at: AT, sent_at: null, reopened: false },
       sent_tries: 0,
       can_answer: true,
@@ -677,6 +702,13 @@ describe('quiz-result after the overrides: the route copies exactly the keys the
       REFUSAL,
       REFUSAL,
       ['ok', 'returned'],
+      // Writes Later (2026120801): the answers wait for a classmate: wait, the total, and each question with the
+      // student's own answer alone.
+      [...Q.result.slice(0, 3), ...Q.wait],
+      ['total'],
+      Q.total,
+      ['questions'],
+      Q.held,
       ['ok', 'returned', 'shows'],
       ['total'],
       Q.total,

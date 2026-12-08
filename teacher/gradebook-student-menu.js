@@ -95,7 +95,7 @@
         out.both.push(a);
       } else if (status === 'EXC') out.excused.push(a);
       else if (status === 'LATE') out.late.push(a);
-      else if (assessmentCellValue(cid, sid, a).kind === 'none' && canSetAssignmentStatus(cid, sid, a.id, 'NS')) {
+      else if (assessmentCellValue(cid, sid, a).kind === 'none' && canFillBlank(cid, sid, a.id, 'NS')) {
         out.blank.push(a);
         out.both.push(a);
       }
