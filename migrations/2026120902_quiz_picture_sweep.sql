@@ -56,10 +56,11 @@
 -- == Locks ==
 -- Applying it: replacing the procedure and making the function take no table lock; a run of the nightly job already
 -- going keeps its old text. The nightly run: one class a transaction, holding nothing when it starts; the class's lock
--- first, then the picture rows (skipping a locked one). save_quiz, start_quiz_picture_upload,
--- finish_quiz_picture_upload, set_quiz_picture_description and removing a quiz each take the class's lock before any
--- picture row, so neither side ever holds a picture row while waiting for the class's lock: no deadlock (rehearsed,
--- with the reverse order shown to deadlock).
+-- first, then the picture rows, passing by any another session holds. So it never waits on a picture row, and holds
+-- nothing while it waits for the class's lock: it cannot be one side of a deadlock. save_quiz,
+-- start_quiz_picture_upload, finish_quiz_picture_upload and set_quiz_picture_description take the class's lock before
+-- any picture row too. Rehearsed against each of them, removing a quiz and delete_assessment, in both orders; written
+-- with the picture rows locked before the class's lock, the sweep deadlocks with start_quiz_picture_upload.
 --
 -- == How to apply ==
 -- Only on the owner's OK (rule 1). Tested on a throwaway PostgreSQL 17, ICU en-US and C
