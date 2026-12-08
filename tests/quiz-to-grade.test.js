@@ -215,4 +215,45 @@ describe('the Inbox quiz stack', () => {
     seed(false);
     expect(DashInboxQueue.build(CID, {}).stacks).toEqual([]);
   });
+
+  // G8: a quiz stack had no dot, and was placed by its newest try where every other stack goes by its oldest work.
+  it('has the new-work dot when a try came in since the last look, and none before', () => {
+    seed(true);
+    // Ava sent on the 13th, Ben on the 14th, Eli on the 15th.
+    const since = seen => DashInboxQueue.build(CID, { seen }).stacks[0];
+    expect(since('2026-11-14T00:00:00.000Z').isNew).toBe(true);
+    expect(since('2026-11-16T00:00:00.000Z').isNew).toBe(false);
+    expect(since(null).isNew).toBe(false);
+    const html = DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, { seen: '2026-11-14T00:00:00.000Z' }));
+    expect(html).toContain('dash-inbox-stack-dot');
+    expect(html).toContain('Light Check, 3 to grade, 1 to assess, new work. Open the results.');
+    expect(DashInboxStacks.html(CID, null, DashInboxQueue.build(CID, {}))).not.toContain('dash-inbox-stack-dot');
+  });
+
+  it('is placed by its oldest waiting try, as every stack is by its oldest waiting work', () => {
+    seed(true);
+    expect(GraderQuiz.work(CID, QZ)).toMatchObject({
+      at: '2026-11-15T18:20:00.000Z',
+      from: '2026-11-13T18:20:00.000Z',
+    });
+    expect(DashInboxQueue.build(CID, {}).stacks[0].at).toBe('2026-11-13T18:20:00.000Z');
+  });
+
+  it('never goes ahead of a stack with late work; otherwise newest work first', () => {
+    const at = d => '2026-11-' + d + 'T18:00:00.000Z';
+    const stacks = [
+      { title: 'Old Map', at: at(10), late: false },
+      { title: 'Light Check', at: at(14), late: false, quiz: {} },
+      { title: 'Lab Report', at: at(12), late: true },
+      { title: 'Essay', at: at(16), late: false },
+      { title: 'Poster', at: at(11), late: false, quiz: {} },
+    ];
+    DashInboxQuiz.order(stacks);
+    // The late Lab Report (the 12th) comes before the newer quiz, which goes just after it; the older quiz keeps its place.
+    expect(stacks.map(s => s.title)).toEqual(['Essay', 'Lab Report', 'Light Check', 'Poster', 'Old Map']);
+    // With no late work, newest first, quiz or not.
+    const plain = stacks.map(s => Object.assign({}, s, { late: false }));
+    DashInboxQuiz.order(plain);
+    expect(plain.map(s => s.title)).toEqual(['Essay', 'Light Check', 'Lab Report', 'Poster', 'Old Map']);
+  });
 });
