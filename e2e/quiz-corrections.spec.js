@@ -156,6 +156,10 @@ test.describe('Quiz Settings', () => {
       for (const font of FONTS) {
         await useFont(page, font);
         expect(await overflow(), width + ', ' + font).toEqual([]);
+        if (process.env.FIX_SHOTS && font === 'page') {
+          await page.locator('.qz-set-row[data-v="fix"]').evaluate(el => el.scrollIntoView({ block: 'center' }));
+          await page.screenshot({ path: process.env.FIX_SHOTS + '/settings-' + width + '.png' });
+        }
       }
     }
     await page.locator('.af-actions [data-action="saveEditAssess"]').first().click();

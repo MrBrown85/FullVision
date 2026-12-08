@@ -57,13 +57,15 @@
    Stage 3) is on since H3, the stage's last slice: a quiz's card offers
    Writes Later (H2), and the Quiz Creator Corrections (H3), only behind it
    and behind quizCard, which stays off until G8, so nothing of Stage 3 shows
-   before the card does. Demo Mode's returned sample has Corrections on.
+   before the card does. Demo Mode's returned sample has Corrections on. Like
+   quizCreator2, a device can still turn it OFF ('fv-build-quizBlocks' is
+   '0'): Stage 3's escape hatch.
 
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
    turns it off again. For a flag that is off by default that clears the
-   key; for those five it sets the key to '0', and '0' wins over their
+   key; for those six it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 (function () {
@@ -88,7 +90,14 @@
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
-  const DEVICE_OFF = { recordings: true, workTogether: true, writingMarks: true, keepFile: true, quizCreator2: true };
+  const DEVICE_OFF = {
+    recordings: true,
+    workTogether: true,
+    writingMarks: true,
+    keepFile: true,
+    quizCreator2: true,
+    quizBlocks: true,
+  };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
   function fromAddress(key, value) {
