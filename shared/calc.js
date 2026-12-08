@@ -916,8 +916,8 @@ function _quizMarkAnswer(q, a, v, k) {
   if (why === 'answer' && v.points != null) return given(v.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
-  const unit = q.kind === 'number' && q.body ? quizNumberResult(q, a.answer, k) : '';
-  if (unit) return r(unit === 'right' ? worth : 0, unit);
+  const withUnit = q.kind === 'number' && q.body ? quizNumberResult(q, a.answer, k) : '';
+  if (withUnit) return r(withUnit === 'right' ? worth : 0, withUnit);
   if (q.kind === 'blanks' || q.kind === 'match' || q.kind === 'order') {
     const right = q.kind === 'match' ? quizMatchRight : q.kind === 'order' ? quizOrderRight : quizBlanksRight;
     const b = right(q, a.answer, k);

@@ -117,9 +117,10 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
 }
 
 /* One accepted answer as set_quiz_accepted stores it: a choice question's ids sorted (one on a single-answer
-   question), true or false, a number (or one typed as text), or a short, blanks, matching or ordering answer as the student gave it, kept as
-   the server keeps it (fv_private.quiz_answer_of; shared/quiz-try-rules.js, shared/quiz-blanks.js, shared/quiz-match.js,
-   shared/quiz-order.js); null when it is not one for this question (a Text question has none). */
+   question), true or false, a number (or one typed as text), or a short, blanks, matching or ordering answer as the
+   student gave it, kept as the server keeps it (fv_private.quiz_answer_of; shared/quiz-try-rules.js,
+   shared/quiz-blanks.js, shared/quiz-match.js, shared/quiz-order.js, shared/quiz-number.js); null when it is not one
+   for this question (a Text question has none). */
 /** @param {any} q @param {any} answer */
 function _qoAcceptedForm(q, answer) {
   if (q.kind === 'true_false') return answer === true || answer === false ? answer : null;
