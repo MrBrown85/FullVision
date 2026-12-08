@@ -169,7 +169,7 @@ const SHOTS = [
       await tickRubric(page);
       await pause(page, 600);
       // The rubric half of the grader: ticks and the suggested level, from
-      // the first criterion to the foot of the last one that shows whole
+      // the first criterion to the foot of the second, or of the last one that shows whole
       // above the pinned Overall Comment, so no criterion is cut off.
       return {
         clip: await page.evaluate(() => {
@@ -177,7 +177,8 @@ const SHOTS = [
             c.getBoundingClientRect(),
           );
           const foot = document.querySelector('.grader-panel-col .grdt-overall').getBoundingClientRect();
-          const whole = crits.filter(r => r.bottom <= foot.top);
+          // Two at most, so the picture stays wider than it is tall.
+          const whole = crits.filter(r => r.bottom <= foot.top).slice(0, 2);
           const first = crits[0];
           const last = whole[whole.length - 1] || first;
           // Half the gap between criteria above and below, so neither the
@@ -518,12 +519,13 @@ const SHOTS = [
     width: 390,
     height: 844,
     async run(page, base) {
-      // The phone's grader on the first sent piece, scored Proficient.
+      // The phone's grader on the first sent piece of work, scored Proficient.
       if (!/teacher-mobile/.test(page.url())) await page.goto(base + '/teacher-mobile/');
       await pause(page, 1500);
       await page.locator('.m-tab-item[data-tab=grade]').click();
       await pause(page, 1000);
-      await page.locator('.m-tg-pill').first().click();
+      // The first piece with a photo: a quiz's pill opens its card on a computer.
+      await page.locator('.m-tg-pill:has(svg)').first().click();
       await pause(page, 1800);
       await page.locator('.m-level-btn[aria-label="3, Proficient"]:visible').first().click();
       await pause(page, 1500);
