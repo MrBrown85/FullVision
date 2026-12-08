@@ -31,23 +31,30 @@ window.DashInboxQuiz = (function () {
     };
   }
 
+  /* The sheet's marks are drawn, not lettered: at 15 px a ✓ as text was 9 px type, under the app's 12 px floor. */
+  const MARK = {
+    'is-right': '<path d="M4.6 8.4 7 10.7 11.4 5.7"/>',
+    'is-wrong': '<path d="M5.6 5.6l4.8 4.8M10.4 5.6l-4.8 4.8"/>',
+    'is-waiting': '<path d="M6.2 6.4a1.9 1.9 0 1 1 2.5 1.8c-.5.2-.7.6-.7 1.1v.3"/><path d="M8 11.7v.1"/>',
+  };
+
   /** The marks and lines on the top sheet: decorative, as drawn.
    * @returns {string} */
   function _sheet() {
     return [
-      ['is-right', '✓', 78],
-      ['is-right', '✓', 56],
-      ['is-wrong', '✗', 70],
-      ['is-waiting', '?', 62],
+      ['is-right', 78],
+      ['is-right', 56],
+      ['is-wrong', 70],
+      ['is-waiting', 62],
     ]
       .map(function (l) {
         return (
           '<span class="qz-line"><span class="quiz-mk ' +
           l[0] +
-          '">' +
+          '"><svg viewBox="0 0 16 16" focusable="false">' +
+          MARK[/** @type {string} */ (l[0])] +
+          '</svg></span><i style="width: ' +
           l[1] +
-          '</span><i style="width: ' +
-          l[2] +
           '%"></i></span>'
         );
       })

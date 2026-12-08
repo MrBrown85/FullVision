@@ -682,8 +682,16 @@
 .qz-line .quiz-mk {
   width: 15px;
   height: 15px;
-  font-size: 9px;
   flex-shrink: 0;
+}
+.qz-line .quiz-mk svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .qz-line i {
   display: block;
