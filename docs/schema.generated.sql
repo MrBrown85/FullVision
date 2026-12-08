@@ -1062,6 +1062,7 @@ table public.quiz_answer (rls on)
   given_points numeric
   note text
   given_level smallint
+  version integer
   constraint quiz_answer_answer_check CHECK (((jsonb_typeof(answer) = ANY (ARRAY['array'::text, 'boolean'::text, 'number'::text, 'object'::text])) OR ((jsonb_typeof(answer) = 'string'::text) AND (char_length((answer #>> '{}'::text[])) <= 5000))))
   constraint quiz_answer_attempt_fkey FOREIGN KEY (attempt_id, assessment_id) REFERENCES public.quiz_attempt(id, assessment_id) ON DELETE CASCADE
   constraint quiz_answer_given_level_check CHECK (((given_level >= 1) AND (given_level <= 4)))
@@ -1069,6 +1070,7 @@ table public.quiz_answer (rls on)
   constraint quiz_answer_note_check CHECK (((char_length(note) >= 1) AND (char_length(note) <= 1000)))
   constraint quiz_answer_pkey PRIMARY KEY (attempt_id, question_id)
   constraint quiz_answer_question_fkey FOREIGN KEY (question_id, assessment_id) REFERENCES public.quiz_question(id, assessment_id) ON DELETE CASCADE
+  constraint quiz_answer_version_check CHECK ((version >= 1))
   CREATE UNIQUE INDEX quiz_answer_pkey ON public.quiz_answer USING btree (attempt_id, question_id)
   CREATE INDEX quiz_answer_question_idx ON public.quiz_answer USING btree (question_id)
   CREATE TRIGGER course_sync_cursor_quiz_answer_gradebook AFTER UPDATE OF given_points ON public.quiz_answer FOR EACH ROW WHEN ((old.given_points IS DISTINCT FROM new.given_points)) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
@@ -1131,6 +1133,7 @@ table public.quiz_key (rls on)
   constraint quiz_key_why_check CHECK (((char_length(why) >= 1) AND (char_length(why) <= 500)))
   CREATE UNIQUE INDEX quiz_key_pkey ON public.quiz_key USING btree (question_id)
   CREATE TRIGGER course_sync_cursor_quiz_key_gradebook AFTER UPDATE OF answer, tolerance, accepted, rules ON public.quiz_key FOR EACH ROW WHEN (((old.answer IS DISTINCT FROM new.answer) OR (old.tolerance IS DISTINCT FROM new.tolerance) OR (old.accepted IS DISTINCT FROM new.accepted) OR (old.rules IS DISTINCT FROM new.rules))) EXECUTE FUNCTION fv_private.quiz_key_touch()
+  CREATE TRIGGER quiz_key_unit_seen AFTER UPDATE OF rules ON public.quiz_key FOR EACH ROW WHEN ((COALESCE(((old.rules -> 'unit_required'::text) = 'true'::jsonb), false) IS DISTINCT FROM COALESCE(((new.rules -> 'unit_required'::text) = 'true'::jsonb), false))) EXECUTE FUNCTION fv_private.quiz_key_unit_seen()
 table public.quiz_passage (rls on)
   id uuid not null
   assessment_id uuid not null
@@ -1144,6 +1147,7 @@ table public.quiz_passage (rls on)
   CREATE INDEX quiz_passage_assessment_idx ON public.quiz_passage USING btree (assessment_id)
   CREATE UNIQUE INDEX quiz_passage_id_assessment_key ON public.quiz_passage USING btree (id, assessment_id)
   CREATE UNIQUE INDEX quiz_passage_pkey ON public.quiz_passage USING btree (id)
+  CREATE TRIGGER quiz_passage_seen AFTER UPDATE OF title, text ON public.quiz_passage FOR EACH ROW WHEN (((old.title IS DISTINCT FROM new.title) OR (old.text IS DISTINCT FROM new.text))) EXECUTE FUNCTION fv_private.quiz_passage_seen()
 table public.quiz_picture (rls on)
   id uuid not null
   assessment_id uuid not null
@@ -1179,6 +1183,7 @@ table public.quiz_question (rls on)
   for_everyone text
   body jsonb
   passage_id uuid
+  version integer not null default 1
   constraint quiz_question_archived_check CHECK (((archived_at IS NULL) = ("position" IS NOT NULL)))
   constraint quiz_question_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.quiz(assessment_id) ON DELETE CASCADE
   constraint quiz_question_body_check CHECK ((jsonb_typeof(body) = 'object'::text))
@@ -1194,6 +1199,7 @@ table public.quiz_question (rls on)
   constraint quiz_question_position_check CHECK ((("position" >= 1) AND ("position" <= 100)))
   constraint quiz_question_position_key UNIQUE (assessment_id, "position") DEFERRABLE INITIALLY DEFERRED
   constraint quiz_question_prompt_check CHECK (((char_length(prompt) >= 1) AND (char_length(prompt) <= 1000)))
+  constraint quiz_question_version_check CHECK ((version >= 1))
   CREATE UNIQUE INDEX quiz_question_id_assessment_key ON public.quiz_question USING btree (id, assessment_id)
   CREATE INDEX quiz_question_passage_idx ON public.quiz_question USING btree (passage_id) WHERE (passage_id IS NOT NULL)
   CREATE UNIQUE INDEX quiz_question_pkey ON public.quiz_question USING btree (id)
@@ -1203,6 +1209,7 @@ table public.quiz_question (rls on)
   CREATE TRIGGER course_sync_cursor_quiz_question_gone_gradebook AFTER DELETE ON public.quiz_question FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
   CREATE TRIGGER course_sync_cursor_quiz_question_gradebook AFTER UPDATE OF points, kind, archived_at, for_everyone ON public.quiz_question FOR EACH ROW WHEN (((old.points IS DISTINCT FROM new.points) OR (old.kind IS DISTINCT FROM new.kind) OR (old.archived_at IS DISTINCT FROM new.archived_at) OR (old.for_everyone IS DISTINCT FROM new.for_everyone))) EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')
   CREATE CONSTRAINT TRIGGER quiz_question_picture AFTER DELETE OR UPDATE OF body ON public.quiz_question DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((old.body ? 'picture'::text)) EXECUTE FUNCTION public._quiz_picture_unlinked()
+  CREATE TRIGGER quiz_question_seen BEFORE UPDATE OF kind, prompt, choices, multiple, body, passage_id ON public.quiz_question FOR EACH ROW WHEN (((old.kind IS DISTINCT FROM new.kind) OR (old.prompt IS DISTINCT FROM new.prompt) OR (old.choices IS DISTINCT FROM new.choices) OR (old.multiple IS DISTINCT FROM new.multiple) OR (old.body IS DISTINCT FROM new.body) OR (old.passage_id IS DISTINCT FROM new.passage_id))) EXECUTE FUNCTION fv_private.quiz_question_seen()
 table public.quiz_review (rls on)
   attempt_id uuid not null
   question_id uuid not null
@@ -2702,7 +2709,7 @@ function student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_a
 function student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_picture(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_picture_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
-function student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text) returns jsonb security definer
+function student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text, p_version integer) returns jsonb security definer
 function student_submit.quiz_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.rec(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.rec_feedback(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer

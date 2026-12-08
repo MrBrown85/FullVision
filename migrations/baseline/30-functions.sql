@@ -632,6 +632,19 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_key_unit_seen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- 2026120901: Unit Required turned on or off hides or shows the unit beside the box (2026120805), so the question's
+-- version moves. Its row is already held by save_quiz, which writes the question just before its key.
+begin
+    update public.quiz_question set version = version + 1 where id = new.question_id;
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.quiz_number_read(p_answer jsonb, p_body jsonb, OUT value double precision, OUT unit text)
  RETURNS record
  LANGUAGE plpgsql
@@ -825,6 +838,20 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_passage_seen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- 2026120901: a passage's title or text changed, so each question under it moves its version. save_quiz writes the
+-- passages after the quiz's row and the class's lock and before the questions, so this takes nothing out of order.
+begin
+    update public.quiz_question set version = version + 1
+     where passage_id = new.id and assessment_id = new.assessment_id and archived_at is null;
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.quiz_picture_path_parts(p_name text)
  RETURNS TABLE(course_id uuid, assessment_id uuid, picture_id uuid, mime text)
  LANGUAGE sql
@@ -864,6 +891,30 @@ AS $function$
                       and p.status = 'uploading'
                       and p.created_at >= now() - _work_hold()
                       and fv_owns_assessment(p.assessment_id));
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_question_seen()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- 2026120901: what the student sees of a question changed, so its version moves. Choices and items to match are
+-- compared by id (a place in the list is not shown: each try keeps its own order, and an Ordering question's list is
+-- its key). Points, competency, position and the key are not here: the student sees none of them while writing.
+begin
+    if new.kind is distinct from old.kind or new.prompt is distinct from old.prompt
+       or new.multiple is distinct from old.multiple or new.passage_id is distinct from old.passage_id
+       or (new.body - 'items') is distinct from (old.body - 'items')
+       or (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(new.choices) = 'array' then new.choices end) e)
+          is distinct from
+          (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(old.choices) = 'array' then old.choices end) e)
+       or (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(new.body->'items') = 'array' then new.body->'items' end) e)
+          is distinct from
+          (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(old.body->'items') = 'array' then old.body->'items' end) e) then
+        new.version := old.version + 1;
+    end if;
+    return new;
+end;
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.quiz_short_waits(p_answer jsonb, p_key_answer jsonb, p_accepted jsonb, p_rules jsonb)
@@ -930,6 +981,20 @@ AS $function$
                                                    || chr(8239) || chr(8287) || chr(12288) || chr(65279) || ']+', ' ', 'g'), ' ')
                                 else a.s end as s
                       from (select normalize(p_text, nfc) as s) a) b) c;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_try_changed(p_attempt_id uuid)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120901: the questions this try answered before their latest change (an answer from before then reads as
+    -- version 1), in id order. Only questions still on the quiz.
+    select coalesce(jsonb_agg(to_jsonb(a.question_id::text) order by a.question_id::text collate "C"), '[]'::jsonb)
+      from public.quiz_answer a
+      join public.quiz_question x on x.id = a.question_id and x.archived_at is null
+     where a.attempt_id = p_attempt_id and coalesce(a.version, 1) < x.version;
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.quiz_unit_hidden(p_question_id uuid)
@@ -10965,7 +11030,9 @@ begin
                                   'marked', t.marked, 'marked_at', t.marked_at,
                                   'answers', coalesce((
                                       select jsonb_agg(jsonb_build_object('question_id', a.question_id, 'answer', a.answer, 'saved_at', a.saved_at,
-                                                                          'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note) order by a.question_id)
+                                                                          'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note,
+                                                                          -- 2026120901: given to an older version of the question.
+                                                                          'before_change', coalesce(a.version, 1) < coalesce((select x.version from quiz_question x where x.id = a.question_id), 1)) order by a.question_id)
                                         from quiz_answer a where a.attempt_id = t.id), '[]'::jsonb),
                                   -- 2026120501: the teacher's word on each answer (quiz_review).
                                   'reviews', coalesce((
@@ -19481,7 +19548,13 @@ begin
         -- This try's own answers, to the questions it shows.
         'answers', coalesce((select jsonb_object_agg(a.question_id::text, a.answer)
                                from quiz_answer a join quiz_question x on x.id = a.question_id and x.archived_at is null
-                              where a.attempt_id = _t.id), '{}'::jsonb));
+                              where a.attempt_id = _t.id), '{}'::jsonb),
+        -- 2026120901: each question's version, which the page sends back with an answer, and the questions this open
+        -- try answered before the teacher's latest change to them (the student checks those again).
+        'versions', case when _t.id is null then '{}'::jsonb
+                         else coalesce((select jsonb_object_agg(x.id::text, x.version) from quiz_question x
+                                         where x.assessment_id = p_assessment_id and x.archived_at is null), '{}'::jsonb) end,
+        'changed', case when _t.id is not null and _t.sent_at is null then fv_private.quiz_try_changed(_t.id) else '[]'::jsonb end);
 end;
 $function$;
 
@@ -19826,7 +19899,7 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text)
+CREATE OR REPLACE FUNCTION student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text, p_version integer DEFAULT NULL::integer)
  RETURNS jsonb
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -19909,13 +19982,18 @@ begin
         delete from quiz_answer where attempt_id = _t.id and question_id = _q.id;
         _at := clock_timestamp();
     else
-        insert into quiz_answer (attempt_id, question_id, assessment_id, answer, saved_at)
-        values (_t.id, _q.id, p_assessment_id, _a, clock_timestamp())
+        -- 2026120901: the version the page showed the question at (1 to the question's own), else the question's own.
+        insert into quiz_answer (attempt_id, question_id, assessment_id, answer, saved_at, version)
+        values (_t.id, _q.id, p_assessment_id, _a, clock_timestamp(),
+                case when p_version between 1 and _q.version then p_version else _q.version end)
         on conflict (attempt_id, question_id) do update
-            set answer = excluded.answer, saved_at = excluded.saved_at, given_points = null, given_level = null, note = null
+            set answer = excluded.answer, saved_at = excluded.saved_at, given_points = null, given_level = null, note = null,
+                version = excluded.version
         returning saved_at into _at;
     end if;
-    return jsonb_build_object('ok', true, 'question_id', _q.id, 'saved_at', _at);
+    -- 2026120901: the question's version now, and the questions this try answered before their latest change.
+    return jsonb_build_object('ok', true, 'question_id', _q.id, 'saved_at', _at, 'version', _q.version,
+                              'changed', fv_private.quiz_try_changed(_t.id));
 end;
 $function$;
 
