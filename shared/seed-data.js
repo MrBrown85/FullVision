@@ -5971,11 +5971,14 @@ const DEMO_QUIZ_PASSAGE = [
 ];
 
 /* A sample's questions with its passage, when it has one (DEMO_QUIZ_PASSAGE's tenth place), and the passage's
-   picture on the question it names: the app's own sample file, kept as a picture of this quiz (T6). */
+   picture on the question it names: the app's own sample file, kept as a picture of this quiz (T6). The teacher's
+   phone loads neither the pictures' data nor the sample (s/quiz-picture.js): there the question has no picture, and
+   the class still loads. */
 function _demoQuizPassage(payload, passage, aid) {
   if (!passage) return payload;
-  const pic = StudentQuizPicture.SAMPLE;
-  if (passage.picture != null && window.QuizPictures) {
+  const W = /** @type {any} */ (window);
+  if (passage.picture != null && W.QuizPictures && W.StudentQuizPicture) {
+    const pic = W.StudentQuizPicture.SAMPLE;
     window.QuizPictures.sample('sci8', aid, pic.id, pic.url, pic.description);
     payload.questions[passage.picture].body = Object.assign({}, payload.questions[passage.picture].body, {
       picture: pic.id,

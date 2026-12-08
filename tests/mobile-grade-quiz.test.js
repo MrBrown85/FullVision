@@ -70,6 +70,26 @@ afterEach(() => {
 });
 
 describe('the phone counts quizzes in To Grade as the desktop does', () => {
+  /* The phone loads neither the pictures' data (QuizPictures) nor the student page's sample picture
+     (StudentQuizPicture): with quizTypes on, Demo Mode's passage sample once threw there and the phone never
+     loaded. Its question has no picture on the phone, and every sample is made. */
+  it('with quizTypes on, Demo Mode loads without the picture modules, as the phone does', () => {
+    const kept = { pic: window.StudentQuizPicture, data: window.QuizPictures };
+    delete window.StudentQuizPicture;
+    delete window.QuizPictures;
+    try {
+      expect(BuildFlags.on('quizTypes')).toBe(true);
+      expect(() => seedDemo(true)).not.toThrow();
+      const trial = QuizData.get(CID, 'sci8-quiz-bean-trial');
+      expect(trial.passages).toHaveLength(1);
+      expect(trial.questions.some(q => q.body && q.body.picture)).toBe(false);
+      expect(GraderWork.classWorkCounts(CID).tograde).toBeGreaterThan(0);
+    } finally {
+      window.StudentQuizPicture = kept.pic;
+      window.QuizPictures = kept.data;
+    }
+  });
+
   it('To Grade and the Grade tab’s badge are GraderWork’s count, quizzes included', () => {
     seedDemo(true);
     const all = GraderWork.classWorkCounts(CID).tograde;
