@@ -633,6 +633,13 @@
   width: 160px;
   font-variant-numeric: tabular-nums;
 }
+/* Number With a Unit (T5): the Unit box, and its switches, each hidden until it applies */
+.qz-unitf {
+  width: 120px;
+}
+.qz-rules .qz-line[hidden] {
+  display: none;
+}
 
 /* Short Answer (T1): accepted answers, Spelling, Other Answers, Test an Answer */
 .qz-ans-list {
@@ -1280,6 +1287,19 @@
 }
 .qz-pv-box.is-tall {
   height: 88px;
+}
+/* A Number's box with its unit beside it (T5) */
+.qz-pv-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qz-pv-line .qz-pv-box {
+  flex: 1;
+}
+.qz-pv-unit {
+  font-size: var(--text-md);
+  font-weight: 500;
 }
 
 /* Fill in the Blanks as the student sees it: the Word Bank, and boxes all one width */

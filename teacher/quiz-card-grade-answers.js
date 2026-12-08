@@ -14,9 +14,13 @@ window.QuizCardGradeAnswers = (function () {
    * Question 3", or with ' on', "Doesn’t Count for Noor on Question 3". @param {string} word @param {any} x @param {string} [join] */
   const _named = (word, x, join) => ' aria-label="' + esc(word + (join || ' for') + ' Question ' + x.n) + '"';
 
-  /** Given points by hand: a Text answer, or a Short Answer To Assess or once given them. @param {any} x */
+  /** Given points by hand: a Text answer, or a Short Answer or a Number With a Unit To Assess or once given them.
+   * @param {any} x */
   const _byHand = x =>
-    x.q.kind === 'text' || (x.q.kind === 'short' && !!x.a && (x.r.result === 'waiting' || x.a.given_points != null));
+    x.q.kind === 'text' ||
+    ((x.q.kind === 'short' || x.q.kind === 'number') &&
+      !!x.a &&
+      (x.r.result === 'waiting' || x.a.given_points != null));
 
   /** The points box for a Text answer: typed, or by half a point, dashed until assessed. With `own` it is Change Points on
    * any other answer, a score the teacher gave this answer alone. @param {any} v @param {any} x @param {boolean} [own] */

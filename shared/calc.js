@@ -842,6 +842,30 @@ function quizOrderRight(q, ans, k) {
   return { right: got.length, of: firsts.length, ids: got };
 }
 
+/** Number With a Unit (2026120506; a number question with a body): right, wrong or waiting. The answer, typed as text
+   (shared/quiz-number.js reads it) or a number, is right when its number is the key's within the tolerance, as a plain
+   Number's is, or exactly one of the key's accepted answers (with Unit Required, typed with the same unit). With Unit
+   Required, a right number must be typed with the key's unit (capitals, spaces and a closing full stop ignored); one
+   with no unit or another unit is Wrong or waits To Assess, as Missing Unit says. Without it the unit is not marked.
+   An answer that is not a number the question takes is wrong. @param {any} q @param {any} ans @param {any} k */
+function quizNumberResult(q, ans, k) {
+  const read = (/** @type {any} */ x) =>
+    typeof x === 'number' ? (isFinite(x) ? { value: x, unit: '' } : null) : quizNumberRead(x, q.body);
+  const said = read(ans);
+  const rules = k.rules || {};
+  const unit = rules.unit_required === true && !!q.body.unit;
+  const sameUnit = (/** @type {string} */ u) => !unit || quizNumberUnit(u) === quizNumberUnit(said && said.unit);
+  const near = (/** @type {number} */ want, /** @type {number} */ within) =>
+    !!said && _onPaper(Math.abs(said.value - want)) <= _onPaper(within);
+  const counted = (Array.isArray(k.accepted) ? k.accepted : []).some(x => {
+    const w = read(x);
+    return !!w && near(w.value, 0) && sameUnit(w.unit);
+  });
+  if (counted) return 'right';
+  if (typeof k.answer !== 'number' || !near(k.answer, Number(k.tolerance) || 0)) return 'wrong';
+  return sameUnit(q.body.unit) ? 'right' : rules.missing_unit === 'assess' ? 'waiting' : 'wrong';
+}
+
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
    Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
    answer exactly (a Short Answer's by its Spelling).
@@ -873,7 +897,8 @@ function _quizRightAnswer(q, ans, k) {
    take, or left empty, earns nothing. Matching shares its points among its items in the same way, for each one
    matched right (quizMatchRight), when its Scoring is Each Pair; All or Nothing earns them only with every item
    right. Ordering shares its points among the right order's neighbouring pairs, for each one the answer keeps
-   (quizOrderRight), when its Scoring is Partial Credit; All or Nothing earns them only in the right order. Points
+   (quizOrderRight), when its Scoring is Partial Credit; All or Nothing earns them only in the right order. A Number
+   With a Unit is marked by quizNumberResult, and one To Assess is given points by hand as a Short Answer is. Points
    never go above what the question is worth now.
    @param {any} q @param {any} a the answer, or none @param {any} v the teacher's review of it, or none @param {any} k */
 function _quizMarkAnswer(q, a, v, k) {
@@ -887,10 +912,12 @@ function _quizMarkAnswer(q, a, v, k) {
   if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
   if (why === 'changed' && v.points != null) return given(v.points);
   if (why === 'right' || q.for_everyone === 'full_points') return r(worth, 'right');
-  if ((q.kind === 'text' || q.kind === 'short') && a && a.given_points != null) return given(a.given_points);
+  if (['text', 'short', 'number'].indexOf(q.kind) >= 0 && a && a.given_points != null) return given(a.given_points);
   if (why === 'answer' && v.points != null) return given(v.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
+  const unit = q.kind === 'number' && q.body ? quizNumberResult(q, a.answer, k) : '';
+  if (unit) return r(unit === 'right' ? worth : 0, unit);
   if (q.kind === 'blanks' || q.kind === 'match' || q.kind === 'order') {
     const right = q.kind === 'match' ? quizMatchRight : q.kind === 'order' ? quizOrderRight : quizBlanksRight;
     const b = right(q, a.answer, k);

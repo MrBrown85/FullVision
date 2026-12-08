@@ -28,16 +28,20 @@ var QuizCreatorEdit = (function () {
     return !!q.answered;
   }
 
-  /* "Accepts 12.4 to 12.6": the right answer's range in the teacher's figures. */
+  /* "Accepts 12.4 to 12.6": the right answer's range in the teacher's figures; with Fractions Accepted its forms
+     (teacher/quiz-creator-number.js). */
   /** @param {any} q */
   function _rangeWords(q) {
+    if (QuizCreatorNumber.rangeWords(q)) return QuizCreatorNumber.rangeWords(q);
     let r = QuizCardDraw.range(String(q.answer).trim(), String(q.within).trim());
     if (!r) return '';
     return r[0] === r[1] ? 'Accepts ' + r[0] + ' Only' : 'Accepts ' + r[0] + ' to ' + r[1];
   }
-  // html-safe: the typed numbers through esc
+  // html-safe: the typed numbers through esc; the unit and its switches through QuizCreatorNumber
   /** @param {any} q */
   function number(q) {
+    // Number With a Unit (slice T5): its Unit and switches, behind quizTypes.
+    let unit = BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
     /** @param {string} f @param {string} label @param {string} more */
     let box = function (f, label, more) {
       return (
@@ -59,13 +63,15 @@ var QuizCreatorEdit = (function () {
       '<div class="qz-nums">' +
       box('answer', 'Right Answer', '') +
       box('within', 'Within', ' placeholder="Exactly"') +
+      (unit ? QuizCreatorNumber.field(q, P.bad(q, 'unit')) : '') +
       '<span class="qz-chip is-range quiz-range" id="quiz-range-' +
       q.k +
       '">' +
       esc(_rangeWords(q)) +
       '</span></div>' +
       P.err(q, 'answer') +
-      P.err(q, 'within')
+      P.err(q, 'within') +
+      (unit ? P.err(q, 'unit') + QuizCreatorNumber.switches(q) : '')
     );
   }
 
@@ -325,7 +331,13 @@ var QuizCreatorEdit = (function () {
                   .map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>')
                   .join('') +
                 '</ul>'
-              : '<div class="qz-pv-box' + (q.kind === 'text' ? ' is-tall' : '') + '"></div>';
+              : '<div class="qz-pv-line"><div class="qz-pv-box' +
+                (q.kind === 'text' ? ' is-tall' : '') +
+                '"></div>' +
+                (q.kind === 'number' && quizTrim(q.unit)
+                  ? '<span class="qz-pv-unit">' + esc(quizTrim(q.unit)) + '</span>'
+                  : '') +
+                '</div>';
       return (
         '<li class="qz-pv-q"><div class="qz-pv-n">Question ' +
         (i + 1) +

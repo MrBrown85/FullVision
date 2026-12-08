@@ -70,6 +70,7 @@ var QuizCreatorKeys = (function () {
     if (q.kind === 'blanks' && QuizCreatorBlanks.edit(qc, q, v, C.draw)) return;
     if (q.kind === 'match' && QuizCreatorMatch.edit(qc, q, v, C.draw)) return;
     if (q.kind === 'order' && QuizCreatorOrder.edit(qc, q, v, C.draw)) return;
+    if (q.kind === 'number' && QuizCreatorNumber.edit(qc, q, v, C.draw)) return;
     if (qc === 'kind' && !q.answered) {
       q.kind = v;
       C.api().shapeFor(q);

@@ -965,3 +965,68 @@ describe('an ordering question', () => {
     expect(r.questions[0]).toEqual({ ...view.questions[0], accepted: [[C2, C1, S3]] });
   });
 });
+
+/* Number With a Unit (2026120506, 6; Quiz Answers Board, slice T5): a number question carries its body, { unit,
+   fractions }, when it has one, and none when it has none; its answer may be the text as typed, and an answer counted
+   as right a number or that text. */
+describe('a number question with a unit', () => {
+  const QN = '96969696-0000-4000-8000-000000000007';
+  const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };
+  const NUM = {
+    id: QN,
+    number: 1,
+    kind: 'number',
+    prompt: 'How much flour?',
+    points: 1,
+    multiple: false,
+    choices: null,
+  };
+
+  it('quiz passes on its unit and Fractions and the answer as typed; a plain number question carries no body', async () => {
+    const unit = { ...NUM, body: { unit: 'cups', fractions: true, answer: 2.25 }, key: KEY_MARK };
+    const plain = { ...NUM, id: C1, body: null };
+    const said = { ...QUIZ, questions: [unit, plain], answers: { [QN]: '2 1/4 cups', [C1]: 12 } };
+    const r = (await setup(() => said).send(OPEN)).body;
+    expect(r.questions).toEqual([
+      { ...NUM, body: { unit: 'cups', fractions: true } },
+      { ...NUM, id: C1 },
+    ]);
+    expect(r.answers).toEqual({ [QN]: '2 1/4 cups', [C1]: 12 });
+    expect(JSON.stringify(r)).not.toMatch(/ZQX|2\.25/);
+  });
+
+  it('quiz fails on a unit past 20 characters, an empty one, or a Fractions that is not true', async () => {
+    for (const body of [{ unit: 'x'.repeat(21) }, { unit: '' }, { fractions: 'yes' }, { unit: 4 }]) {
+      const said = { ...QUIZ, questions: [{ ...NUM, body }], answers: {} };
+      expect((await setup(() => said).send(OPEN)).status).toBe(500);
+    }
+  });
+
+  it('quiz-save sends a number typed as text as JSON', async () => {
+    const t = setup(() => ({ ok: true, question_id: QN, saved_at: AT }));
+    await t.send({ ...SAVE, question_id: QN, answer: '9/4 cups' });
+    expect(JSON.parse(t.calls[0][1][4])).toBe('9/4 cups');
+  });
+
+  it('quiz-result passes on the typed answer, the key, and answers counted as right as numbers or text', async () => {
+    const view = {
+      ok: true,
+      returned: true,
+      shows: 'answers',
+      questions: [
+        {
+          ...NUM,
+          body: { unit: 'cups' },
+          your_answer: '2 1/4',
+          result: 'waiting',
+          note: null,
+          answer: 2.25,
+          why: null,
+          accepted: ['2.25 cup', 2.5, ['x'], { [C1]: 'y' }],
+        },
+      ],
+    };
+    const r = (await setup(() => view).send(ASK)).body;
+    expect(r.questions[0]).toEqual({ ...view.questions[0], accepted: ['2.25 cup', 2.5] });
+  });
+});

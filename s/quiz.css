@@ -231,6 +231,39 @@
 .sp-quiz .sp-quiz-number {
   max-width: 11em;
 }
+/* Number With a Unit: the unit beside the box (below it where the line is too narrow for both), and under them what
+   the box reads as, a chip: "= 2.25", or "Not a Number" in amber. */
+.sp-quiz-num {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.sp-quiz-num .sp-quiz-number {
+  flex: 1 1 8em;
+  min-width: 0;
+}
+.sp-quiz-unit {
+  min-width: 0;
+  font-size: 16px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-hint.sp-quiz-read {
+  justify-self: start;
+  align-self: flex-start;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg, #f5f5f7);
+  color: var(--text, #1d1d1f);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.sp-quiz-hint.sp-quiz-read.is-warn {
+  background: var(--amber-soft, #fff1db);
+  color: var(--amber-text, #8a4b00);
+}
 /* Fill in the Blanks: the Word Bank, then the sentence with a box in each blank, every box one width so none tells
    the answer's length. The lines stand apart enough for a 44px box. */
 .sp-quiz-bank {

@@ -90,7 +90,13 @@ var QuizCreator = (function () {
       x.kind,
       Array.isArray(x.answer) ? x.answer.slice().sort() : x.answer,
       String(x.within).trim(),
-      x.kind === 'short' ? [api.accepted(x).sort(), x.rules] : _own(x) ? _own(x).keyOf(x) : null,
+      x.kind === 'short'
+        ? [api.accepted(x).sort(), x.rules]
+        : x.kind === 'number'
+          ? QuizCreatorNumber.keyOf(x)
+          : _own(x)
+            ? _own(x).keyOf(x)
+            : null,
     ]);
   }
   /** The file a kind with its own editor is kept by. @param {any} x */
@@ -107,11 +113,13 @@ var QuizCreator = (function () {
     let key = { answer: x.answer, tolerance: /** @type {number | null} */ (null), rules: x.rules };
     if (x.kind === 'short') key.answer = api.accepted(x);
     if (_own(x)) return _own(x).toSave(x, { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: {} });
+    const out = { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key };
     if (x.kind === 'number') {
       key.answer = Number(String(x.answer).trim());
       key.tolerance = String(x.within).trim() ? Number(String(x.within).trim()) : null;
+      QuizCreatorNumber.toSave(x, out);
     }
-    return { id: x.id, kind: x.kind, points: api.pts(x), tag_id: x.tag, key: key };
+    return out;
   }
   /* Students whose quiz total moves from was to now, read from the results
      screen's own model of each (teacher/quiz-results.js, calc.js's marking);

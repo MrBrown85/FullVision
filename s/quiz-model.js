@@ -67,7 +67,7 @@ var StudentQuizModel = (function () {
       choices = list;
     }
     const own = BODIED()[raw.kind];
-    const body = own && own.bodyFrom ? own.bodyFrom(raw.body) : null;
+    const body = raw.kind === 'number' ? StudentQuizNumber.bodyFrom(raw.body) : own?.bodyFrom?.(raw.body) || null;
     if (own && own.bodyFrom && !body) return null;
     return {
       id: String(raw.id),
@@ -94,7 +94,7 @@ var StudentQuizModel = (function () {
       return keep.length ? keep : undefined;
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
-    if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
+    if (q.kind === 'number') return StudentQuizNumber.kept(q, v);
     if (q.kind === 'text' || q.kind === 'short') return quizAnswerText(v) !== '' ? v : undefined;
     return BODIED()[q.kind] ? BODIED()[q.kind].kept(q, v) : undefined;
   }
@@ -207,7 +207,7 @@ var StudentQuizModel = (function () {
   /** The words for an answer that is shown, not drawn as a control. @param {any} q @param {unknown} a */
   function describe(q, a) {
     if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
-    if (BODIED()[q.kind]) return BODIED()[q.kind].describe(q, a);
+    if (BODIED()[q.kind] || q.kind === 'number') return (BODIED()[q.kind] || StudentQuizNumber).describe(q, a);
     var v = answerKept(q, a);
     if (v === undefined) return '';
     if (q.kind === 'choice') {
@@ -474,7 +474,7 @@ var StudentQuizModel = (function () {
       return keep.length ? keep : undefined;
     }
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
-    if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
+    if (q.kind === 'number') return StudentQuizNumber.kept(q, v);
     if (q.kind === 'blanks') return StudentQuizBlanks.keyKept(q, v);
     if (q.kind === 'match' || q.kind === 'order') return BODIED()[q.kind].kept(q, v);
     if (q.kind !== 'short') return undefined;

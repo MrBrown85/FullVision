@@ -960,7 +960,7 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
             tag_id: tag,
             key: _quizKeyOf(q),
           };
-          if (q.kind === 'blanks' || q.kind === 'match') out.body = JSON.parse(JSON.stringify(q.body));
+          if (q.body) out.body = JSON.parse(JSON.stringify(q.body));
           if (QUIZ_CHOICE_KINDS.indexOf(q.kind) >= 0) {
             out.choices = (q.choices || []).map(function (/** @type {any} */ c) {
               return { id: c.id, text: c.text };

@@ -17,6 +17,9 @@ window.QuizCardGroups = (function () {
     if (x == null || (typeof x === 'string' && !x.trim()) || (Array.isArray(x) && !x.length)) return 'none';
     if (q.kind === 'choice') return 'c:' + JSON.stringify(Array.isArray(x) ? x.slice().sort() : x);
     if (q.kind === 'true_false') return 't:' + x;
+    // A Number typed as text folds by what it reads as: its number, and its unit as calc.js compares units.
+    const n = q.kind === 'number' && typeof x === 'string' ? quizNumberRead(x, q.body) : null;
+    if (n) return 'n:' + n.value + ' ' + quizNumberUnit(n.unit);
     if (q.kind === 'number') return 'n:' + Number(x);
     if (q.kind === 'short') return 's:' + quizSpelled(x, (q.key || {}).rules || {});
     // Fill in the Blanks: each blank's words as its Spelling reads them.
@@ -33,7 +36,7 @@ window.QuizCardGroups = (function () {
     const x = a ? a.answer : null;
     if (q.kind === 'choice') return Array.isArray(x) && x.length ? x.slice().sort() : null;
     if (q.kind === 'true_false') return x === true || x === false ? x : null;
-    if (q.kind === 'number') return typeof x === 'number' ? x : null;
+    if (q.kind === 'number') return typeof x === 'number' || (typeof x === 'string' && x.trim()) ? x : null;
     if (q.kind === 'short') return typeof x === 'string' && x.trim() ? x : null;
     if (q.kind === 'match') return quizMatchForm(q, x);
     if (q.kind === 'order') return quizOrderForm(q, x);

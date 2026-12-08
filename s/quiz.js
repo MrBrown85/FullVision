@@ -165,7 +165,9 @@
       multiple: false,
       choices: TYPES ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
-  ].concat(TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder].map(x => x.SAMPLE.question) : []);
+  ].concat(
+    TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder, StudentQuizNumber].map(x => x.SAMPLE.question) : [],
+  );
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
      try, and demoResult, which sends what the quiz's `shows` allows), as the real key is read only by `quiz-result`. */
@@ -183,6 +185,7 @@
     dq7: StudentQuizBlanks.SAMPLE.key,
     dq8: StudentQuizMatch.SAMPLE.key,
     dq9: StudentQuizOrder.SAMPLE.key,
+    dq10: StudentQuizNumber.SAMPLE.key,
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -342,9 +345,10 @@
       dq7: StudentQuizBlanks.SAMPLE.answer,
       dq8: StudentQuizMatch.SAMPLE.answer,
       dq9: StudentQuizOrder.SAMPLE.answer,
+      dq10: StudentQuizNumber.SAMPLE.answer,
     },
-    earned: TYPES ? 9.5 : 6,
-    possible: TYPES ? 16 : 10,
+    earned: TYPES ? 10.5 : 6,
+    possible: TYPES ? 17 : 10,
     level: 2,
     questions: {
       dq1: { earned: 1, result: 'right' },
@@ -356,6 +360,7 @@
       dq7: { earned: 1, result: 'partly' },
       dq8: { earned: 1.5, result: 'partly' },
       dq9: { earned: 1, result: 'partly' },
+      dq10: { earned: 1, result: 'right' },
     },
   };
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */

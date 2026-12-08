@@ -179,6 +179,7 @@ var QuizBuilder = (function () {
     if (q.kind === 'blanks' && q.sentence == null) QuizCreatorBlanks.fresh(q);
     if (q.kind === 'match' && q.pairs == null) QuizCreatorMatch.fresh(q);
     if (q.kind === 'order') QuizCreatorOrder.fresh(q);
+    if (q.kind === 'number') QuizCreatorNumber.fresh(q);
   }
 
   /* From list_quiz's shape (or a save's payload) to the card's. */
@@ -211,7 +212,7 @@ var QuizBuilder = (function () {
         answered: r.answered === true,
         left: false,
       };
-      if (_own(r)) _own(r).fromSaved(q, r);
+      if (_own(r) || r.kind === 'number') (_own(r) || QuizCreatorNumber).fromSaved(q, r);
       return q;
     });
     var settings = Object.assign({}, _data().defaults());
@@ -249,7 +250,7 @@ var QuizBuilder = (function () {
       qs: S.picked
         ? S.qs.map(function (/** @type {any} */ q) {
             let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
-            key.push(q.reuse, q.score, q.steps);
+            key.push(q.reuse, q.score, q.steps, q.unit, q.fractions, q.unitReq, q.missing);
             return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,
@@ -438,6 +439,7 @@ var QuizBuilder = (function () {
       if (w && (!/^(\d+(\.\d+)?|\.\d+)$/.test(w) || Number(w) > L.number)) {
         out.push({ field: 'within', text: 'Within is a number of 0 or more. Leave it blank for exactly.' });
       }
+      QuizCreatorNumber.problems(q, out);
     }
     var p = _pts(q);
     if (!isFinite(p) || p < 0 || p > L.points) {
@@ -895,7 +897,7 @@ var QuizBuilder = (function () {
     }
     if (f === 'points') _drawCounts();
     if (q.kind === 'short') QuizCreatorShort.typed(q, f, v);
-    if (_own(q)) _own(q).typed(q, f, v, t);
+    if (_own(q) || q.kind === 'number') (_own(q) || QuizCreatorNumber).typed(q, f, v, t);
     if (q.kind === 'number' && (f === 'answer' || f === 'within')) {
       var line = $('quiz-range-' + q.k);
       if (line) {
@@ -1394,6 +1396,7 @@ var QuizBuilder = (function () {
       out.key.answer = Number(String(q.answer).trim());
       var w = String(q.within).trim();
       out.key.tolerance = w ? Number(w) : null;
+      QuizCreatorNumber.toSave(q, out);
     }
     return out;
   }

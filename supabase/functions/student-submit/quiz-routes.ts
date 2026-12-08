@@ -51,6 +51,13 @@
 // order, an array as a choice answer is; its key the items' ids in the right
 // order.
 //
+// Number With a Unit (2026120506, 6): a number question may carry body,
+// { unit, fractions }, the unit printed beside the box and Fractions, which
+// hold no key data; a question with none carries no body, as before. With a
+// body the answer may be the text as typed ("2 1/4 cups"), a string, as a
+// short answer is; its key is a number, and an answer counted as right may be
+// either.
+//
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
 // here, every value a parameter; the request's shape checked before the
@@ -64,7 +71,7 @@
 // database's functions only quiz_result reads it, and only for a quiz
 // returned and closed to that student; these lists are the second look: a
 // question carries only its id, number, kind, prompt, points, multiple and
-// choices (and a blanks or match question its body, which holds no key data), a
+// choices (and a blanks, match or number question its body, which holds no key data), a
 // choice only its id and text, an answer only a raw answer's
 // shape under a question shown. quiz-result adds your_answer, result and
 // note only when the quiz shows which were right, and answer, why and
@@ -125,6 +132,8 @@ export const MAX_BLANKS = 20;
 export const MAX_PARTS = 200;
 export const MAX_PART = 1000;
 export const MAX_BANK = 40;
+/** A number question's unit is 1 to 20 characters. */
+export const MAX_UNIT = 20;
 
 // The caller's hashed address comes after the ids, as every student_submit function takes it; quiz's new_try after it.
 // The answer goes as JSON text typed as text and then cast to jsonb: typed as jsonb straight away, postgres.js would
@@ -278,6 +287,22 @@ function matchPairs(v: unknown): Json | null {
   return n && n <= MAX_ITEMS ? out : null;
 }
 
+/* A number question's body, rebuilt: its unit (1 to MAX_UNIT characters) and Fractions (true only), either or both;
+   null when it has neither, so a plain number question carries none. Anything else is thrown out (the reply fails). */
+function numberBody(v: unknown): Json | null {
+  if (v == null) return null;
+  const b = isObject(v) ? v : {};
+  const out: Json = {};
+  if (b.unit !== undefined) {
+    const u = text(b.unit);
+    if (!u || [...u].length > MAX_UNIT) throw new TypeError('unit');
+    out.unit = u;
+  }
+  if (b.fractions !== undefined && b.fractions !== true) throw new TypeError('fractions');
+  if (b.fractions === true) out.fractions = true;
+  return Object.keys(out).length ? out : null;
+}
+
 /** An answer as the database sends one back, of a raw answer's shape, or undefined (then it is left out). */
 function sentAnswer(v: unknown): unknown {
   if (typeof v === 'boolean') return v;
@@ -291,7 +316,8 @@ function sentAnswer(v: unknown): unknown {
 }
 
 /* One question, rebuilt: its id, a whole number, a known kind, its words, points, multiple, and its choices (id and
-   text only) on a choice, match or order question, null otherwise; a blanks or match question's body. */
+   text only) on a choice, match or order question, null otherwise; a blanks or match question's body, and a number
+   question's when it has one. */
 function question(q: unknown): Json {
   const x = isObject(q) ? q : {};
   const kind = typeof x.kind === 'string' && KINDS.includes(x.kind) ? x.kind : null;
@@ -316,6 +342,8 @@ function question(q: unknown): Json {
   };
   if (kind === 'blanks') out.body = blanksBody(x.body);
   if (kind === 'match') out.body = matchBody(x.body);
+  const unit = kind === 'number' ? numberBody(x.body) : null;
+  if (unit) out.body = unit;
   return out;
 }
 
@@ -348,15 +376,17 @@ function blanksKey(v: unknown): Json | null {
 }
 
 /* The key's other right answers (quiz_key.accepted): each of a raw answer's shape (ids, a boolean, a number, a short
-   answer's words, blanks' texts or the items' matches), at most MAX_ACCEPTED; anything else is left out, and none is
-   null. */
-function acceptedAnswers(v: unknown, kind: unknown): unknown[] | null {
+   answer's words, blanks' texts or the items' matches; with `typed`, a number question with a body, also a number
+   typed as text), at most MAX_ACCEPTED; anything else is left out, and none is null. */
+function acceptedAnswers(v: unknown, kind: unknown, typed: boolean): unknown[] | null {
   if (!Array.isArray(v) || v.length > MAX_ACCEPTED) return null;
   const want = kind === 'short' ? 'string' : kind === 'blanks' || kind === 'match' ? 'blanks' : 'other';
   const of = (a: unknown) => (typeof a === 'string' ? 'string' : isObject(a) ? 'blanks' : 'other');
+  // On a number question with a body (a unit or Fractions), one counted as right may be typed as text.
+  const fits = (a: unknown) => of(a) === want || (typed && typeof a === 'string');
   const out = v
     .map(a => (kind === 'match' ? (matchPairs(a) ?? undefined) : sentAnswer(a)))
-    .filter(a => a !== undefined && of(a) === want);
+    .filter(a => a !== undefined && fits(a));
   return out.length ? out : null;
 }
 
@@ -387,7 +417,7 @@ export function resultReply(r: Json): Json {
     if (shows === 'answers') {
       one.answer = keyAnswer(x.answer, one.kind);
       one.why = text(x.why);
-      one.accepted = acceptedAnswers(x.accepted, one.kind);
+      one.accepted = acceptedAnswers(x.accepted, one.kind, one.kind === 'number' && !!one.body);
     }
     return one;
   });

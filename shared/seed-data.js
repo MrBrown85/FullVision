@@ -5388,6 +5388,8 @@ function _demoQuizRows(rows, tags) {
     } else if (kind === 'true_false' || kind === 'number') {
       q.key.answer = row[5];
       if (kind === 'number') q.key.tolerance = row[6];
+      // A Number With a Unit: row[4] is its body and its rules.
+      if (kind === 'number' && row[4]) [q.body, q.key.rules] = row[4];
     } else if (kind === 'short') {
       q.key.answer = row[5];
       q.key.rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: row[6] };
@@ -5450,6 +5452,8 @@ function _demoQuizAnswer(q, e, words, n) {
   if (q.kind === 'text')
     return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
   if (q.kind === 'true_false') return { answer: e > 0 ? q.key.answer : !q.key.answer };
+  // A Number With a Unit's answer is the text the student typed.
+  if (q.kind === 'number' && typeof e === 'string') return { answer: e };
   if (q.kind === 'number') return { answer: e > 0 ? q.key.answer : n % 2 === 0 ? 12 : 11.5 };
   const right = q.key.answer;
   const wrong = q.choices.filter(c => right.indexOf(c.id) < 0).map(c => c.id);
@@ -5846,13 +5850,69 @@ const DEMO_QUIZ_ORDER = [
   [],
 ];
 
+/* ── A sample quiz with Numbers With a Unit (Quiz Answers Board, T5) ──────
+   Two numbers with a unit, one with Fractions Accepted and Unit Required
+   (Missing Unit To Assess) and one with a Within and no Unit Required,
+   answered by the same six students: a decimal, a fraction, a mixed number,
+   a decimal comma, one with no unit (To Assess), one with another unit (To
+   Assess), and wrong numbers. A number row's fifth place is its body and
+   its rules; each student's entry for it is what they typed. */
+const DEMO_QUIZ_UNIT = [
+  'sci8-quiz-measuring',
+  'Measuring Check',
+  null,
+  [
+    [
+      'PA3',
+      'number',
+      1,
+      'A seedling grows 3/4 cm each day. How much does it grow in 3 days?',
+      [
+        { unit: 'cm', fractions: true },
+        { unit_required: true, missing_unit: 'assess' },
+      ],
+      2.25,
+      null,
+    ],
+    [
+      'PA4',
+      'number',
+      1,
+      'A bean plant was 12.4 cm tall on Monday and 15.1 cm on Friday. How many centimetres did it grow?',
+      [{ unit: 'cm' }, { unit_required: false, missing_unit: 'assess' }],
+      2.7,
+      0.05,
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which tool measures the volume of a liquid most exactly?',
+      ['A graduated cylinder', 'A beaker', 'A ruler'],
+      [0],
+    ],
+  ],
+  [
+    ['Cece', ['2.25 cm', '2.7 cm', 1]],
+    ['Noor', ['9/4 cm', '2,7', 1]],
+    ['Sam', ['2 1/4', '2.75 cm', 0]],
+    ['Liam', ['2 1/4 cm', '3 cm', 1]],
+    ['Mateo', ['2.5 cm', '27 mm', 0]],
+    ['Priya', ['2.25 mm', '2.7', 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
 /* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
    Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
 const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
 
 function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
-  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS, DEMO_QUIZ_MATCH, DEMO_QUIZ_ORDER]);
+  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS, DEMO_QUIZ_MATCH, DEMO_QUIZ_ORDER, DEMO_QUIZ_UNIT]);
 }
 
 function seedDemoQuizOverrides() {

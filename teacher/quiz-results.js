@@ -498,7 +498,7 @@ var QuizResults = (function () {
         })
         .join('; ');
     if (q.kind === 'true_false') return k.answer ? 'True' : 'False';
-    if (q.kind === 'number') return String(k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
+    if (q.kind === 'number') return quizNumberWords(q, k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
     if (q.kind === 'blanks') return quizBlanksWords(q.body, k.answer);
     if (q.kind === 'match') return quizMatchWords(q, k.answer);
     if (q.kind === 'order') return quizOrderWords(q, k.answer);
@@ -660,8 +660,9 @@ var QuizResults = (function () {
       .map(function (/** @type {any} */ q, /** @type {number} */ i) {
         var r = tm.questions[q.id] || { earned: 0, result: 'wrong' };
         var a = answers[q.id];
+        const hand = /^(short|number)$/.test(q.kind) && !!a && (r.result === 'waiting' || a.given_points != null);
         var extra = '';
-        if (q.kind === 'text' || (q.kind === 'short' && a && (r.result === 'waiting' || a.given_points != null)))
+        if (q.kind === 'text' || hand)
           extra =
             '<div class="quiz-yours">' +
             esc(a ? String(a.answer) : 'No answer') +

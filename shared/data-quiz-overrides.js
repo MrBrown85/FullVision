@@ -117,7 +117,7 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
 }
 
 /* One accepted answer as set_quiz_accepted stores it: a choice question's ids sorted (one on a single-answer
-   question), true or false, a number, or a short, blanks, matching or ordering answer as the student gave it, kept as
+   question), true or false, a number (or one typed as text), or a short, blanks, matching or ordering answer as the student gave it, kept as
    the server keeps it (fv_private.quiz_answer_of; shared/quiz-try-rules.js, shared/quiz-blanks.js, shared/quiz-match.js,
    shared/quiz-order.js); null when it is not one for this question (a Text question has none). */
 /** @param {any} q @param {any} answer */
@@ -130,6 +130,9 @@ function _qoAcceptedForm(q, answer) {
     const said = quizAnswerText(answer);
     return said && [...said].length <= QUIZ_SHORT_MAX ? said : null;
   }
+  // A number typed as text, on a question with a unit or Fractions (shared/quiz-number.js), is kept as typed.
+  if (q.kind === 'number' && typeof answer === 'string')
+    return q.body && quizNumberRead(answer, q.body) ? quizAnswerText(answer) : null;
   if (q.kind === 'number')
     return typeof answer === 'number' && isFinite(answer) && Math.abs(answer) <= QUIZ_NUMBER_MAX ? answer : null;
   if (q.kind !== 'choice' || !Array.isArray(answer) || !answer.length) return null;

@@ -19,8 +19,12 @@ window.QuizCardOverride = (function () {
   const _last = {}; // aid → the last group points change on that card, so Undo can put it back
 
   /** A Text or Short Answer question's answers are given points by hand (mark_quiz_answer), as By Student gives
-   * them and as calc.js reads them first. @param {any} q */
-  const byHand = q => q.kind === 'text' || q.kind === 'short';
+   * them and as calc.js reads them first; so are a Number With a Unit's To Assess (a row that waits, or was given
+   * points so). @param {any} q @param {any[]} who */
+  const byHand = (q, who) =>
+    q.kind === 'text' ||
+    q.kind === 'short' ||
+    (q.kind === 'number' && who.some(x => x.a && (x.r.result === 'waiting' || x.a.given_points != null)));
 
   /** Points for This Answer, for everyone in the row (a Choice, True or False or Number question), or the points a
    * Text or Short Answer is given by hand. A student with a Change Points, Count As Right or Doesn't Count of their
@@ -28,7 +32,7 @@ window.QuizCardOverride = (function () {
    * @param {any} m @param {any} q @param {any[]} who @param {number | null} pts */
   function points(m, q, who, pts) {
     const [cid, aid] = _at(m);
-    const text = byHand(q);
+    const text = byHand(q, who);
     const mine = text ? who : who.filter(x => !(x.v && OWN.indexOf(x.v.reason) >= 0));
     const first = who[0] && who[0].a ? G.QuizResults.parts.answerText(q, who[0].a) : '';
     _last[aid] = {
@@ -87,7 +91,7 @@ window.QuizCardOverride = (function () {
    * @param {any} m @param {any} q @param {any[]} who */
   function back(m, q, who) {
     const mine = who.filter(x => x.v && (x.v.reason === 'answer' || x.v.reason === 'changed'));
-    const given = byHand(q) ? who.filter(x => x.a && x.a.given_points != null) : [];
+    const given = byHand(q, who) ? who.filter(x => x.a && x.a.given_points != null) : [];
     return Promise.all([
       all(given, x => G.QuizTries.mark(m.cid, m.aid, x.attempt, q.id, null, null)),
       all(mine, x => review(m, q, x, null)),

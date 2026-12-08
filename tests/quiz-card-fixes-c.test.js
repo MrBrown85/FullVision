@@ -89,6 +89,8 @@ describe('Demo Mode’s sample quizzes when the phone turned the student page on
       ['sci8-quiz-cell-parts', 6],
       // Ordering (T4): six students' answers, all marked by the key, wait for Confirm.
       ['sci8-quiz-how-we-see', 6],
+      // Number With a Unit (T5): six students' answers, two To Assess (no unit, another unit), wait for Confirm.
+      ['sci8-quiz-measuring', 6],
     ]);
     [LIGHT, POINTS].forEach(aid => {
       const n = confirmed(aid).length;

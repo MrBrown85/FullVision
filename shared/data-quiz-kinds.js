@@ -1,8 +1,8 @@
 // @ts-check
 /* A quiz question's answer key for shared/data-quizzes.js: checked for its kind as save_quiz checks it (True or
    False, Text, and the kinds 2026120506 added, docs/decisions/2026-12-05-quiz-type-storage.md; Short Answer, then
-   Fill in the Blanks, Matching and Ordering, Quiz Answers Board, Stage 4, T1 to T4), with the body a kind shows the student, and as it is
-   saved. */
+   Fill in the Blanks, Matching, Ordering and Number With a Unit, Quiz Answers Board, Stage 4, T1 to T5), with the body a
+   kind shows the student, and as it is saved. */
 
 const QUIZ_SHORT_MAX = 200;
 const QUIZ_SHORT_ANSWERS_MAX = 20;
@@ -121,12 +121,31 @@ function _quizOrderProblem(q) {
   return _quizScoreBad(q.key.rules, 'steps') ? 'rules' : null;
 }
 
+/** A Number With a Unit's body and rules (T5): the body { unit, fractions }, or none; a unit of 1 to 20 characters
+   with no space at either end, Fractions only as true; rules { unit_required, missing_unit: wrong | assess } only with
+   a unit. 'body', 'rules', or nothing; the answer and tolerance are checked as every number's are. @param {any} q */
+function _quizNumberProblem(q) {
+  const b = q.body;
+  const r = q.key.rules;
+  const unit = (/** @type {unknown} */ u) =>
+    u === undefined || (typeof u === 'string' && !!u && u === _quizText(u) && [...u].length <= QUIZ_NUMBER_UNIT_MAX);
+  const names = _plainObject(b) ? Object.keys(b) : [];
+  if (b != null && (!names.length || names.some(x => x !== 'unit' && x !== 'fractions'))) return 'body';
+  if (b != null && (!unit(b.unit) || (b.fractions !== undefined && b.fractions !== true))) return 'body';
+  if (r == null) return null;
+  const ok = _plainObject(r) && Object.keys(r).sort().join() === 'missing_unit,unit_required';
+  return ok && b && b.unit && _quizBool(r.unit_required) && ['wrong', 'assess'].includes(r.missing_unit)
+    ? null
+    : 'rules';
+}
+
 /** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
    @param {any} q */
 function quizKeyProblem(q) {
   const key = q.key;
   if (q.kind === 'match') return _quizMatchProblem(q);
   if (q.kind === 'order') return _quizOrderProblem(q);
+  if (q.kind === 'number') return _quizNumberProblem(q);
   if (q.kind !== 'blanks' && q.body != null) return 'body';
   if (q.kind === 'true_false' && !_quizBool(key.answer)) return 'answer';
   if (q.kind === 'text' && key.answer != null) return 'answer';
