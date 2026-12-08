@@ -100,6 +100,7 @@ revoke all on table public.quiz_key from public;
 revoke all on table public.quiz_passage from public;
 revoke all on table public.quiz_question from public;
 revoke all on table public.quiz_review from public;
+revoke all on table public.quiz_write_later from public;
 revoke all on table public.recording_comments from public;
 revoke all on table public.recording_part from public;
 revoke all on table public.recording_take from public;
@@ -940,6 +941,8 @@ revoke all on routine public.set_quiz_accepted(p_question_id uuid, p_answer json
 grant execute on routine public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) from public;
 grant execute on routine public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) to authenticated;
+revoke all on routine public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) from public;
+grant execute on routine public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) from public;
 grant execute on routine public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) to service_role;
@@ -1086,7 +1089,7 @@ revoke all on routine student_submit._original_uploading(p_submission_id uuid) f
 revoke all on routine student_submit._part(p_id uuid) from public;
 revoke all on routine student_submit._quiz_new_order(p_assessment_id uuid) from public;
 revoke all on routine student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) from public;
-revoke all on routine student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid) from public;
+revoke all on routine student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid) from public;
 revoke all on routine student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid) from public;
 revoke all on routine student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean) from public;
 revoke all on routine student_submit._rec_grading(p_assessment_id uuid, p_members uuid[], p_submission_id uuid) from public;

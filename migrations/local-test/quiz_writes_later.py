@@ -378,9 +378,11 @@ def scen_apply():
     rows0 = row_checksums(d.c); cols0 = table_columns(d.c)
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = differences(cat0, catalog(d.c))
+    # The table's three foreign keys add internal triggers on the tables they name, and the table has its comment.
     names = ('get_class_bundle', 'student_submit.quiz', '_quiz_window', 'set_quiz_write_later', 'quiz_write_later',
-             'depends ')
-    ok('apply: only the table, the window, set_quiz_write_later and the six functions change',
+             'depends ', 'internal triggers assessment ', 'internal triggers enrollment ', 'internal triggers quiz ',
+             'comments on pg_class ')
+    ok('apply: only the table (its keys and comment), the window, set_quiz_write_later and the six functions change',
        came and all(any(n in l for n in names) for l in gone + came), [l for l in gone + came if not any(n in l for n in names)])
     rows1 = row_checksums(d.c, cols0)
     ok('apply: no existing row changes', all(rows1[k] == rows0[k] for k in rows0), [k for k in rows0 if rows1.get(k) != rows0[k]])
