@@ -113,8 +113,9 @@ html.sp-size-larger .hv-layer.hv-whole {
   flex-direction: column;
   gap: 2px;
 }
-/* Opened from the Home Screen the page runs up under the clock
-   (index.html, black-translucent): the sign-in screens start below it. */
+/* An icon added before Dec 7 2026 runs the page up under the clock
+   (index.html was black-translucent): the sign-in screens start below it.
+   Added since, the page starts below the clock and the inset is 0. */
 @media (display-mode: standalone) {
   .sp-head {
     padding-top: calc(14px + env(safe-area-inset-top));
