@@ -1581,11 +1581,10 @@ body.offline-active #app-dock {
 }
 /* To Grade's count holds two digits' room, so it falling from 30 to 4 as a
    filter narrows the cards moves no control (a class that gives a quiz waits
-   on 30 at once). The 0.08em is two digits' letter-spacing where text is
-   spaced 0.04em (the wide stand-in font), so the room is "88" as AssignViews
-   measures it. */
+   on 30 at once). The 0.1em holds two digits' letter-spacing where text is
+   spaced 0.04em (the wide stand-in font), with a hair to spare for rounding. */
 .atb-show [data-show='tograde'] .atb-badge {
-  min-width: calc(2ch + 0.08em + 10px);
+  min-width: calc(2ch + 0.1em + 10px);
 }
 /* To Grade holds its badge's room when there is nothing to grade. */
 .atb-badge-off {

@@ -269,8 +269,7 @@
     var a = sid && _assessmentById(pageState.activeCourse, aid);
     return a && (!a.collaboration || a.collaboration === 'individual') ? { aid: aid, sid: sid } : { aid: aid };
   }
-  // Typing in a box saves on Enter or on leaving it, so a key that is not
-  // Enter there brings nothing up to date (a key was two page-wide sweeps).
+  // A key typed in a box saves nothing until Enter or leaving it (a key was two page-wide sweeps).
   function _typingKey(e) {
     var t = e.target;
     if (e.type !== 'keyup' || e.key === 'Enter' || !t) return false;
@@ -282,7 +281,8 @@
   // After an event that may have saved a grade: the Missing | Excused locks,
   // then the Draft marks and counts to return (S1-F2), for what it touched.
   function _afterGradingEvent(e) {
-    if (_typingKey(e)) return;
+    // The new or edit form grades nothing (Save Changes draws the page again): each of its events swept every count.
+    if (_typingKey(e) || (e.target && e.target.closest && e.target.closest('#new-assess-form'))) return;
     var scope = _eventScope(e);
     setTimeout(function () {
       _syncStatusLocks(scope);
