@@ -1,8 +1,8 @@
 -- Undo for migrations/2026120507_quiz_bundle_dropped.sql (2026-12-05). Deletes nothing: no row was written.
--- It drops the six triggers and puts get_class_bundle, review_quiz_answer, student_submit.page, save_quiz and
--- set_quiz_question_for_everyone back byte for byte (their live md5s, migrations/baseline), by taking the file's edits
--- to each out. Safe to run twice, and on a database the file never touched. It stops with nothing changed if any of
--- the five is neither live's nor as the file leaves it.
+-- It drops the six triggers and puts get_class_bundle, review_quiz_answer, student_submit.page, save_quiz,
+-- set_quiz_question_for_everyone and _assessment_draft_guard back byte for byte (their live md5s,
+-- migrations/baseline), by taking the file's edits to each out. Safe to run twice, and on a database the file never
+-- touched. It stops with nothing changed if any of the six is neither live's nor as the file leaves it.
 begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
@@ -93,7 +93,8 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN undo-lock-first
             ('public.save_quiz(uuid,jsonb,uuid)', '120f34d32d38203d2259d8df0078afe4', '450b803d67b609db84966c21a7af3fe7'),
-            ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'c40080474dd74123ff4d3247142ab784', 'bf5e7f9eff36a09e330e5fe3ff8fa3b8')
+            ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'c40080474dd74123ff4d3247142ab784', 'bf5e7f9eff36a09e330e5fe3ff8fa3b8'),
+            ('public._assessment_draft_guard()', '5d9bedb5d58db88a59471b836ce6991c', '31eca49f234aab74ef77949c0eba75b5')
             -- FINGERPRINTS-END
         ) as v(sig, live, becomes)
     loop
@@ -113,6 +114,10 @@ begin
             $a$
     -- 2026120507: the class's lock before the question's row (the quiz_question triggers take it).
     perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));$a$, '');
+        _def := replace(_def, $a$    -- 2026120507: the piece's quiz row first. save_quiz holds that row, then takes the class's lock; an
+    -- Unassign that moves the due date past the quiz's Until day updates the row after this (assessment_due_moves_quiz).
+    perform 1 from quiz where assessment_id = new.id for no key update;
+$a$, '');
         execute _def;
         if md5(pg_get_functiondef(to_regprocedure(_e.sig))) <> _e.live then
             raise exception '% did not come back as live''s. Nothing was changed.', _e.sig;

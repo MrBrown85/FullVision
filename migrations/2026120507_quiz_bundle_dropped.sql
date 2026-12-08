@@ -41,6 +41,10 @@
 --                             (changing a piece's competencies) holds it while it waits on those rows, so a Save that
 --                             changes a question's points, or Drop This Question, would otherwise deadlock with it.
 --                             Nothing else in either changes. Exact edits (two in save_quiz), behind their live md5s.
+--   public._assessment_draft_guard (the trigger on an Unassign) takes the piece's quiz row (for no key update) before
+--                             the class's lock: an Unassign that also moves the due date past the quiz's Until day
+--                             updates that row after taking the class's lock, while a Save holds the row and waits on
+--                             the class's lock. Nothing else in it changes. One exact edit, behind its live md5.
 --   Short Answer: quiz_assessing counts Text answers only. A Short Answer the key does not take also waits in
 --     calc.js, but that needs the key's spelling rules in SQL; Short Answer is behind the quizTypes build switch
 --     (off) and live has none (2026-12-07). It is owed before quizTypes turns on (docs/status/quizzes.md).
@@ -83,8 +87,8 @@
 -- the total the student page shows at once, as a change of the piece's Out of does.
 --
 -- == The checks it makes first ==
--- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the five functions it
--- patches and the three quiz tables; each of the five is the one it was tested against or as this file leaves it (a
+-- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the six functions it
+-- patches and the three quiz tables; each of the six is the one it was tested against or as this file leaves it (a
 -- second run); the trigger function it calls and the class's lock are live's; the columns it reads are there. Its
 -- last step checks everything came out as written, grants included.
 --
@@ -98,8 +102,10 @@
 -- quiz_question, quiz_answer and quiz_review: share row exclusive while each trigger is made, for a moment. A save in
 -- flight is waited for up to five seconds; past that the file stops with "lock timeout" and nothing is applied: run
 -- it again. Once applied, an override (review_quiz_answer), points given on a Text answer (mark_quiz_answer), Drop
--- This Question or Full Points (set_quiz_question_for_everyone) and a Save that changes or deletes a question
--- (save_quiz) take the class's lock, as a score save does.
+-- This Question or Full Points (set_quiz_question_for_everyone) and every Save of a quiz (save_quiz) take the class's
+-- lock, as a score save does; an Unassign of a piece with a quiz waits for a Save of that quiz in progress.
+-- Left as it is, and rare: a class deleted outright (clear_data, the retention clean-up) while one of its quizzes is
+-- being saved can end one of the two with a deadlock, which the app's retry answers.
 --
 -- == How to apply ==
 -- Only on the owner's OK. Tested on a throwaway PostgreSQL 17, ICU en-US and C
@@ -113,7 +119,7 @@
 --      that the version live runs is the one main had before this change.
 --   5. migrations/baseline/, docs/schema.generated.sql and schema.sql in this pull request are as live will be
 --      after the apply; CI's checks job compares them with live.
--- Undo: local-test/quiz-bundle-dropped-undo.sql. It puts the five functions back byte for byte and drops the six
+-- Undo: local-test/quiz-bundle-dropped-undo.sql. It puts the six functions back byte for byte and drops the six
 -- triggers. It deletes nothing. The edge function needs no undo: it passes on only what the database sends.
 begin;
 set local lock_timeout = '5s';
@@ -136,8 +142,9 @@ begin
        or (select proowner from pg_proc where oid = to_regprocedure('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)')) is distinct from _me
        or (select proowner from pg_proc where oid = to_regprocedure('student_submit.page(text,uuid,text)')) is distinct from _me
        or (select proowner from pg_proc where oid = to_regprocedure('public.save_quiz(uuid,jsonb,uuid)')) is distinct from _me
-       or (select proowner from pg_proc where oid = to_regprocedure('public.set_quiz_question_for_everyone(uuid,text,uuid)')) is distinct from _me then
-        raise exception 'Run this as the owner of the five functions it patches and the quiz tables (% is not). Nothing was changed.', current_user;
+       or (select proowner from pg_proc where oid = to_regprocedure('public.set_quiz_question_for_everyone(uuid,text,uuid)')) is distinct from _me
+       or (select proowner from pg_proc where oid = to_regprocedure('public._assessment_draft_guard()')) is distinct from _me then
+        raise exception 'Run this as the owner of the six functions it patches and the quiz tables (% is not). Nothing was changed.', current_user;
     end if;
     -- The trigger function the triggers call and the class's lock, as live has them.
     for _f in
@@ -162,7 +169,8 @@ begin
             ('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)', '2ce2ba55fc43a4d312e5023b589a195b', '387dae89b22a94ae607f54ee8d18c96c'),
             ('student_submit.page(text,uuid,text)', 'b7a634670f440fb67b6470a2c94f8154', '446c4bba14ce21ba775f453fa6b4ed34'),
             ('public.save_quiz(uuid,jsonb,uuid)', '120f34d32d38203d2259d8df0078afe4', '450b803d67b609db84966c21a7af3fe7'),
-            ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'c40080474dd74123ff4d3247142ab784', 'bf5e7f9eff36a09e330e5fe3ff8fa3b8')
+            ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'c40080474dd74123ff4d3247142ab784', 'bf5e7f9eff36a09e330e5fe3ff8fa3b8'),
+            ('public._assessment_draft_guard()', '5d9bedb5d58db88a59471b836ce6991c', '31eca49f234aab74ef77949c0eba75b5')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -279,12 +287,17 @@ begin
 end
 $patch$;
 
--- == 4. save_quiz and set_quiz_question_for_everyone take the class's lock before a question's row ==
+-- == 4. save_quiz and set_quiz_question_for_everyone take the class's lock before a question's row; an Unassign
+--       takes the quiz's row before the class's lock ==
 -- The quiz_question triggers below take the class's lock after a question's row. Taken there, a Save that changes a
 -- question's points (holding the quiz and the piece's competencies) or Drop This Question (holding its question)
 -- would wait on the class's lock while update_assessment, changing the piece's competencies, holds it and waits on
 -- those rows: a deadlock. Each now takes the class's lock right after the quiz's row, before any competency or
 -- question, as confirm_quiz and note_quiz_answer do (2026120505): the piece, the quiz, the class, then rows.
+-- update_assessment Unassigning a piece (is_draft false to true) takes the class's lock in the trigger
+-- assessment_draft_guard before the row's update, and with the due date moved past the quiz's Until day,
+-- assessment_due_moves_quiz then updates the quiz's row: against a Save holding that row and waiting on the class's
+-- lock, a deadlock. _assessment_draft_guard now takes the quiz's row (for no key update, as that update does) first.
 do $patch$
 declare
     _e     record;
@@ -307,7 +320,13 @@ begin
              $a$    perform 1 from quiz where assessment_id = _a for key share;$a$,
              $b$    perform 1 from quiz where assessment_id = _a for key share;
     -- 2026120507: the class's lock before the question's row (the quiz_question triggers take it).
-    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));$b$)
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _a));$b$),
+            ('public._assessment_draft_guard()',
+             $a$    perform _grade_return_lock(new.course_id);$a$,
+             $b$    -- 2026120507: the piece's quiz row first. save_quiz holds that row, then takes the class's lock; an
+    -- Unassign that moves the due date past the quiz's Until day updates the row after this (assessment_due_moves_quiz).
+    perform 1 from quiz where assessment_id = new.id for no key update;
+    perform _grade_return_lock(new.course_id);$b$)
         ) as v(sig, edit_from, edit_to)
     loop
         _def := pg_get_functiondef(to_regprocedure(_e.sig));
@@ -397,6 +416,12 @@ begin
     if _md5 <> 'bf5e7f9eff36a09e330e5fe3ff8fa3b8' then
     -- FINGERPRINTS-END
         _bad := _bad || format('set_quiz_question_for_everyone has md5 %s', _md5);
+    end if;
+    _md5 := md5(pg_get_functiondef(to_regprocedure('public._assessment_draft_guard()')));
+    -- FINGERPRINTS-BEGIN after-dg
+    if _md5 <> '31eca49f234aab74ef77949c0eba75b5' then
+    -- FINGERPRINTS-END
+        _bad := _bad || format('_assessment_draft_guard has md5 %s', _md5);
     end if;
     if not has_function_privilege('authenticated', 'public.get_class_bundle(uuid,bigint)', 'execute')
        or has_function_privilege('anon', 'public.get_class_bundle(uuid,bigint)', 'execute') then

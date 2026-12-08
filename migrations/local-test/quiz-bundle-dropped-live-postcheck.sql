@@ -14,6 +14,8 @@ select check_name, case when good then 'ok' else 'NOT OK' end as result
      md5(pg_get_functiondef(to_regprocedure('public.save_quiz(uuid,jsonb,uuid)'))) = '450b803d67b609db84966c21a7af3fe7'),
     ('set_quiz_question_for_everyone is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('public.set_quiz_question_for_everyone(uuid,text,uuid)'))) = 'bf5e7f9eff36a09e330e5fe3ff8fa3b8'),
+    ('_assessment_draft_guard is as the file leaves it',
+     md5(pg_get_functiondef(to_regprocedure('public._assessment_draft_guard()'))) = '31eca49f234aab74ef77949c0eba75b5'),
     ('the trigger function is live''s',
      md5(pg_get_functiondef(to_regprocedure('public._touch_course_sync_cursor_from_trigger()'))) = '225aac90e5534c2826298d084e77991c'),
     -- FINGERPRINTS-END

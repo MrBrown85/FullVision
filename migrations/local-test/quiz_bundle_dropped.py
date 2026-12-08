@@ -27,11 +27,13 @@ owner (the file reads them; how they were sent does not matter to it).
   competency_race  update_assessment changing a piece's competencies (the class's lock through its row's trigger,
             then the competency rows, then the question's competency at commit) against a Save changing a question's
             points and against Drop This Question: both save. With save_quiz or set_quiz_question_for_everyone as
-            live has it (the class's lock taken late, through the quiz_question trigger): 40P01.
+            live has it (the class's lock taken late, through the quiz_question trigger): 40P01. An Unassign that moves
+            the due date past the quiz's Until day against a Save: both save; with _assessment_draft_guard as live has
+            it (the class's lock, then the quiz's row): 40P01.
   apply     the fingerprint check returns no rows, the pre-check only count rows; each guard stops with the catalog
-            unchanged; only the five functions and the six triggers change; no row changes; the md5s; a second run
+            unchanged; only the six functions and the six triggers change; no row changes; the md5s; a second run
             changes nothing; the post-check; plain ASCII.
-  undo      puts the five functions back at live's md5s and drops the triggers, touching no row; a second run, and a
+  undo      puts the six functions back at live's md5s and drops the triggers, touching no row; a second run, and a
             database without the file, change nothing; each changed function stops it; the file applies again.
   collations ICU en-US and C: the same md5s, post-check rows and bundle keys.
 """
@@ -67,7 +69,10 @@ SAVE_AFTER = '450b803d67b609db84966c21a7af3fe7'
 FOREVERY = 'public.set_quiz_question_for_everyone(uuid,text,uuid)'
 FOREVERY_LIVE = 'c40080474dd74123ff4d3247142ab784'
 FOREVERY_AFTER = 'bf5e7f9eff36a09e330e5fe3ff8fa3b8'
-PATCHED = ((BUNDLE, LIVE, AFTER), (REVIEW, REVIEW_LIVE, REVIEW_AFTER), (PAGE, PAGE_LIVE, PAGE_AFTER),
+GUARD = 'public._assessment_draft_guard()'
+GUARD_LIVE = '5d9bedb5d58db88a59471b836ce6991c'
+GUARD_AFTER = '31eca49f234aab74ef77949c0eba75b5'
+PATCHED = ((GUARD, GUARD_LIVE, GUARD_AFTER), (BUNDLE, LIVE, AFTER), (REVIEW, REVIEW_LIVE, REVIEW_AFTER), (PAGE, PAGE_LIVE, PAGE_AFTER),
            (SAVE, SAVE_LIVE, SAVE_AFTER), (FOREVERY, FOREVERY_LIVE, FOREVERY_AFTER))
 TRIGGERS = ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_question_gone_gradebook',
             'course_sync_cursor_quiz_answer_gradebook', 'course_sync_cursor_quiz_review_gradebook',
@@ -315,7 +320,8 @@ def scen_apply():
        and sorted(pre) == sorted([['count: quiz questions dropped for everyone', '0'], ['count: Text answers on a sent try still to assess', '1']]), pre)
     cat0 = catalog(d.c)
     for sig, old, new in ((BUNDLE, 'declare', 'declare '), (TOUCH, 'declare', 'declare '), (REVIEW, 'declare', 'declare '),
-                          (PAGE, 'declare', 'declare '), (SAVE, 'declare', 'declare '), (FOREVERY, 'declare', 'declare ')):
+                          (PAGE, 'declare', 'declare '), (SAVE, 'declare', 'declare '), (FOREVERY, 'declare', 'declare '),
+                          (GUARD, 'begin', 'begin ')):
         defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig)
         d.run(defn.replace(old, new, 1)); c1 = catalog(d.c)
         r = d.file(FILE)
@@ -326,8 +332,8 @@ def scen_apply():
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = differences(cat0, catalog(d.c))
     names = ('get_class_bundle', 'review_quiz_answer', 'student_submit.page', 'save_quiz', 'set_quiz_question_for_everyone',
-             'depends pg_trigger ') + TRIGGERS
-    ok('apply: only the five functions and the six triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
+             '_assessment_draft_guard', 'depends pg_trigger ') + TRIGGERS
+    ok('apply: only the six functions and the six triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
     rows1 = row_checksums(d.c, cols0)
     ok('apply: no existing row changes', all(rows1[k] == rows0[k] for k in rows0), [k for k in rows0 if rows1.get(k) != rows0[k]])
     ok('apply: the md5s are the ones the file, the post-check and the undo carry',
@@ -337,7 +343,7 @@ def scen_apply():
     cat1 = catalog(d.c)
     r = d.file(FILE); ok('apply: a second run changes nothing', r == 'ok' and catalog(d.c) == cat1, r)
     r = d.file(POST); post = d.rows
-    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 12 and all(x[1] == 'ok' for x in post), post)
+    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 13 and all(x[1] == 'ok' for x in post), post)
     ok('apply: Cece\'s answer shows as to assess', asm(w, w.pts)['quiz_assessing'] == [ix(w, w.cece)])
     for f in FILES:
         raw = text_of(f); ok('apply: %s is plain ASCII, no backslash' % f, all(ord(ch) < 128 for ch in raw) and '\\' not in raw)
@@ -352,7 +358,7 @@ def scen_undo():
     tried(w, w.cece, w.pts, {w.q[1]: 'Because.'}); FE(w, w.q[3], 'dropped')
     rows1 = row_checksums(d.c)
     r = d.file(UNDO); ok('undo: runs', r == 'ok', r)
-    ok("undo: the five functions are live's again, byte for byte",
+    ok("undo: the six functions are live's again, byte for byte",
        all(md5(d, sig) == live for sig, live, _ in PATCHED), [md5(d, sig) for sig, _, _ in PATCHED])
     ok('undo: no row is touched', row_checksums(d.c) == rows1)
     ok('undo: the catalog is as before the file', differences(cat0, catalog(d.c)) == ([], []), differences(cat0, catalog(d.c)))
@@ -373,9 +379,9 @@ def scen_undo():
     r = d.file(UNDO)
     ok('undo: a changed student_submit.page stops it, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
     d.run(defn)
-    for sig in (SAVE, FOREVERY):
+    for sig, word in ((SAVE, 'declare'), (FOREVERY, 'declare'), (GUARD, 'begin')):
         defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig)
-        d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
+        d.run(defn.replace(word, word + ' ', 1)); c1 = catalog(d.c)
         r = d.file(UNDO)
         ok('undo: a changed %s stops it, nothing changed' % sig, r.startswith('STOPPED') and catalog(d.c) == c1, r)
         d.run(defn)
@@ -486,6 +492,7 @@ def scen_competency_race():
     the quiz_question trigger), each would deadlock with it. With the file each takes the class's lock first."""
     w = world('comprace', with_file=False); d = w.d
     live = {sig: d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig) for sig in (SAVE, FOREVERY)}
+    live_guard = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % GUARD)
     r = d.file(FILE); ok('(setup comprace) the file applies', r == 'ok', r)
     subj = str(d.one('select id from subject where course_id = :c', c=w.c))
     sec = str(T(d, "upsert_section(null, :s, 'Questioning', p_idempotency_key => gen_random_uuid())", A, s=subj))
@@ -508,10 +515,28 @@ def scen_competency_race():
         # The piece's competency rows held: update_assessment stops there, holding the class's lock.
         return held_race(w, ('1 from assessment_tag where assessment_id = cast(:a as uuid) for key share', dict(a=a)),
                          retag(a), ("set_quiz_question_for_everyone(cast(:q as uuid), 'dropped', null)", dict(q=ids[0])))
+    def unassign_race():
+        # Due in two days, the quiz open until four; Unassigned with the due date moved to twelve (past the Until
+        # day), against a plain Save of the quiz, while another session holds the class's lock.
+        day = lambda n: d.one('select (current_date + %d)::text' % n)
+        a = str(T(d, "create_assessment(:c, 'U', p_due_date => cast(:due as date), p_score_mode => 'points', p_max_points => 4, "
+                     "p_is_draft => false)", A, c=w.c, due=day(2)))
+        r = tsave(w, a, payload([textq('Why?')], after_due='until', accept_until=day(4)))
+        p = payload([dict(textq('Why?'), id=r['questions'][0]['id'])], after_due='until', accept_until=day(4))
+        p['updated_at'] = qs.last_read(d, a)
+        return held_race(w, ('1 from course_sync_cursor where course_id = cast(:c as uuid) for update', dict(c=w.c)),
+                         ('update_assessment(cast(:a as uuid), cast(:p as jsonb), null)',
+                          dict(a=a, p=json.dumps({'is_draft': True, 'due_date': day(12)}))),
+                         ('save_quiz(cast(:a as uuid), cast(:q as jsonb), null)', dict(a=a, q=json.dumps(p))))
     ok('competency race: a Save changing a question\'s points against update_assessment changing the competencies: both save',
        save_race() == {'first': '', 'second': ''})
+    ok('competency race: an Unassign moving the due date past the quiz\'s Until day against a Save: both save',
+       unassign_race() == {'first': '', 'second': ''})
     ok('competency race: Drop This Question against update_assessment removing its competency: both save',
        drop_race() == {'first': '', 'second': ''})
+    d.run(live_guard)
+    r = unassign_race()
+    ok('competency race: with _assessment_draft_guard as live has it, one call dies with a deadlock', '40P01' in r.values(), r)
     for sig, defn in live.items(): d.run(defn)
     r = save_race(); ok('competency race: with save_quiz as live has it, one call dies with a deadlock', '40P01' in r.values(), r)
     r = drop_race()

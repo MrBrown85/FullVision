@@ -1023,6 +1023,9 @@ begin
     -- own: a writer holding the class's lock that then needed the row would deadlock against
     -- it (review of PR 1484).
     -- Known gap: upsert_dibels_score takes no class lock (see the file's header).
+    -- 2026120507: the piece's quiz row first. save_quiz holds that row, then takes the class's lock; an
+    -- Unassign that moves the due date past the quiz's Until day updates the row after this (assessment_due_moves_quiz).
+    perform 1 from quiz where assessment_id = new.id for no key update;
     perform _grade_return_lock(new.course_id);
     if exists (select 1 from score x where x.assessment_id = new.id
                   and (x.value is not null or nullif(btrim(x.status), '') is not null

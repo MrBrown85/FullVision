@@ -8,6 +8,7 @@
 select v.sig, v.expected, coalesce(md5(pg_get_functiondef(to_regprocedure(v.sig))), 'absent') as live
   from (values
     -- FINGERPRINTS-BEGIN live
+    ('public._assessment_draft_guard()', '5d9bedb5d58db88a59471b836ce6991c'),
     ('public._grade_return_lock_first(uuid)', '4d85813e08aaeb108cda95d85f3d66e4'),
     ('public._touch_course_sync_cursor(uuid,text)', 'b0b9eb6dbbe09e9edc5640cde262248d'),
     ('public._touch_course_sync_cursor_from_trigger()', '225aac90e5534c2826298d084e77991c'),
