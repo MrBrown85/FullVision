@@ -1179,7 +1179,7 @@ describe('a question under a passage', () => {
   });
 });
 
-/* Text Assessed by Level (2026120506, 8; 2026120802; Quiz Answers Board, slice T8): a Text question carries its body,
+/* Text Assessed by Level (2026120506, 8; 2026120803; Quiz Answers Board, slice T8): a Text question carries its body,
    Long Answer and the four descriptors, on quiz and on quiz-result; a returned answer given a level carries it with
    result level, 1 to 4, and nothing else does. The edge function changes, so it is deployed again. */
 describe('a Text question assessed by level', () => {

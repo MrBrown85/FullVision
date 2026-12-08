@@ -5329,7 +5329,7 @@ begin
                                          when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' - 'level' <> '{}'::jsonb then true
                                          when jsonb_typeof(v->'earned') is distinct from 'number' or v->>'result' is null
                                               or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out', 'level') then true
-                                         -- 2026120802: a Text answer assessed by level: its level, 1 to 4, with result
+                                         -- 2026120803: a Text answer assessed by level: its level, 1 to 4, with result
                                          -- level and earned 0, on a Text question with descriptors only; a level
                                          -- goes with result level and result level with a level.
                                          when v->>'result' = 'level' or v ? 'level' then
@@ -19229,7 +19229,7 @@ begin
                                  'result', m.result)
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
                           || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
-                          -- 2026120802: the level a Text answer assessed by level was given, as the copy's marking has it.
+                          -- 2026120803: the level a Text answer assessed by level was given, as the copy's marking has it.
                           || case when m.level is not null then jsonb_build_object('level', m.level) else '{}'::jsonb end
                           || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)

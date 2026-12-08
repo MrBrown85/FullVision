@@ -132,6 +132,25 @@ describe('the Quiz Creator’s Text question', () => {
     grade = 'proficiency';
   });
 
+  it('a question kept By Level where it is not offered stops the save until Points is chosen', () => {
+    const q = fresh();
+    QuizCreatorLevel.edit('assess', q, 'level', () => {});
+    const said = () => {
+      const list = [];
+      QuizCreatorLevel.problems(q, list);
+      return list.map(x => x.field);
+    };
+    expect(said()).toEqual([]);
+    mode = 'points';
+    expect(said()).toEqual(['assess']);
+    mode = 'competencies';
+    grade = 'letter';
+    expect(said()).toEqual(['assess']);
+    QuizCreatorLevel.edit('assess', q, 'points', () => {});
+    expect(said()).toEqual([]);
+    grade = 'proficiency';
+  });
+
   it('draws Long Answer, the four Descriptors by level, and Levels in the preview', () => {
     const q = fresh();
     expect(draw(QuizCreatorLevel.body(q)).querySelector('[role="switch"]').getAttribute('aria-checked')).toBe('true');
@@ -269,6 +288,12 @@ describe('Demo Mode’s sample quiz Explaining Plant Growth', () => {
     expect([cell(sam, 0).state, cell(sam, 1).state, sam.sug.waiting]).toEqual(['waiting', 'waiting', 2]);
     // Mateo left PA4's blank: no evidence there, Too Few Questions.
     expect(cell(who(m, 'Mateo'), 1).state).toBe('too_few');
+  });
+
+  it('beside each suggestion, what it is made of: the points and the level, or the level alone', () => {
+    const cece = who(model(), 'Cece');
+    expect(QuizCardLevel.evidence(cell(cece, 0))).toBe('3 / 3 · Proficient');
+    expect(QuizCardLevel.evidence(cell(cece, 1))).toBe('Extending');
   });
 
   it('By Student: the four levels on each written answer, no points box; a level saves at once and follows', async () => {

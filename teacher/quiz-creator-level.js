@@ -26,8 +26,9 @@ window.QuizCreatorLevel = (function () {
   /** Assessed by level. @param {any} q */
   const on = q => q.kind === 'text' && !!q.byLevel;
   /** Whether Assessed By is drawn: offered here, or the question is by level already. @param {any} q */
-  const _offered = q =>
-    _flag() && q.kind === 'text' && (on(q) || quizLevelOffered(api.mode(), courseGradeMode(api.state().cid)));
+  /** By Level offered on this quiz: Competencies scoring, outside a Letter class (calc.js quizLevelOffered). */
+  const _here = () => quizLevelOffered(api.mode(), courseGradeMode(api.state().cid));
+  const _offered = (/** @type {any} */ q) => _flag() && q.kind === 'text' && (on(q) || _here());
 
   /* Made right for a Text question: Long Answer on (as every Text answer's box is now), by points. */
   /** @param {any} q */
@@ -69,6 +70,12 @@ window.QuizCreatorLevel = (function () {
   function problems(q, list) {
     if (on(q) && (q.levels || []).some((/** @type {string} */ d) => !quizTrim(d) || [...quizTrim(d)].length > MAX))
       list.push({ field: 'levels', text: 'Write each level’s descriptor, up to 300 characters.' });
+    // Kept By Level where it is not offered (Points scoring, or a Letter class), it would feed nothing: Points it is.
+    if (on(q) && !_here())
+      list.push({
+        field: 'assess',
+        text: 'By Level counts only on Competencies scoring outside a Letter class. Choose Points.',
+      });
   }
 
   /* As save_quiz takes it, into the question given, which it returns (a card question as calc.js reads it, for the
@@ -143,7 +150,8 @@ window.QuizCreatorLevel = (function () {
       long +
       `<div class="qz-fld"><span class="qz-label" id="qz-desc-${k}">Descriptors</span>` +
       `<ul class="qz-descs" aria-labelledby="qz-desc-${k}">${rows}</ul></div>` +
-      P.err(q, 'levels')
+      P.err(q, 'levels') +
+      P.err(q, 'assess')
     );
   }
 
@@ -156,7 +164,7 @@ window.QuizCreatorLevel = (function () {
       QuizCreatorEdit.seg('assess', q.k, v, (v === 'level') === on(q)) + '>' + label + '</button>';
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-ab-${q.k}">Assessed By</span>` +
-      `<div class="qz-seg" role="radiogroup" aria-labelledby="qz-ab-${q.k}">` +
+      `<div class="qz-seg" role="radiogroup" aria-labelledby="qz-ab-${q.k}"${P.bad(q, 'assess')}>` +
       seg('points', 'Points') +
       seg('level', 'Level') +
       '</div></div>'

@@ -194,7 +194,7 @@ export const SENT = {
   note: ['note'],
   answers: ['answer', 'why'],
   accepted: ['accepted'],
-  // 2026120802: a Text answer assessed by level carries its level (1 to 4) with result level, as the copy has it.
+  // 2026120803: a Text answer assessed by level carries its level (1 to 4) with result level, as the copy has it.
   level: ['level'],
   // 2026120801: the answers wait for a classmate who writes later: wait, and each question with your_answer alone.
   wait: ['wait'],
@@ -204,7 +204,7 @@ export const SENT = {
 };
 
 /** What When Returned Students See may be, and what a question's result may be (confirm_quiz's six: out, a
-    question that does not count for this student, since 2026120501; level, a Text answer given a level, 2026120802). */
+    question that does not count for this student, since 2026120501; level, a Text answer given a level, 2026120803). */
 export const SHOWS = ['grade', 'right', 'answers'];
 export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'];
 /** A descriptor of a Text question assessed by level is 1 to 300 characters (save_quiz, 2026120506). */
@@ -324,8 +324,6 @@ function matchPairs(v: unknown): Json | null {
   return n && n <= MAX_ITEMS ? out : null;
 }
 
-/* A number question's body, rebuilt: its unit (1 to MAX_UNIT characters) and Fractions (true only), either or both;
-   null when it has neither, so a plain number question carries none. Anything else is thrown out (the reply fails). */
 /* A Text question's body (2026120506, 8; slice T8): Long Answer as a boolean and the four descriptors of a question
    assessed by level, each 1 to MAX_DESCRIPTOR characters; null for none. */
 function textBody(v: unknown): Json | null {
@@ -341,6 +339,8 @@ function textBody(v: unknown): Json | null {
   return Object.keys(out).length ? out : null;
 }
 
+/* A number question's body, rebuilt: its unit (1 to MAX_UNIT characters) and Fractions (true only), either or both;
+   null when it has neither, so a plain number question carries none. Anything else is thrown out (the reply fails). */
 function numberBody(v: unknown): Json | null {
   if (v == null) return null;
   const b = isObject(v) ? v : {};

@@ -144,12 +144,6 @@ window.ClassResultsQuiz = (function () {
     });
   }
 
-  const BOOK =
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M8 4c-1.5-1.2-3.5-1.5-6.5-1.5v10c3 0 5 .3 6.5 1.5 1.5-1.2 3.5-1.5 6.5-1.5v-10c-3 0-5 .3-6.5 1.5z"/>' +
-    '<path d="M8 4v10"/></svg>';
-
   /** @param {string} cls @param {string} sym @param {number} n @param {string} word */
   function _count(cls, sym, n, word) {
     return (
@@ -297,7 +291,9 @@ window.ClassResultsQuiz = (function () {
           // A passage's title above the first of its questions.
           const head = r.ps && (i === 0 || rows[i - 1].ps !== r.ps);
           return (
-            (head ? '<li class="crq-ps" aria-hidden="true">' + BOOK + esc(r.ps) + '</li>' : '') + _row(r, cid, a.id)
+            (head
+              ? '<li class="crq-ps" aria-hidden="true">' + StudentQuizPassage.ICONS.book + esc(r.ps) + '</li>'
+              : '') + _row(r, cid, a.id)
           );
         })
         .join('') +

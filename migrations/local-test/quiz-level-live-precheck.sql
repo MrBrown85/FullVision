@@ -1,4 +1,4 @@
--- Read-only pre-check, before the apply for migrations/2026120802_quiz_level.sql (2026-12-08).
+-- Read-only pre-check, before the apply for migrations/2026120803_quiz_level.sql (2026-12-08).
 -- SELECTs only. It returns the rows that differ from what the file was written and tested against, and the count
 -- row (what the file meets). Only the count row means ready. Run it with public on the search path, as Supabase's
 -- SQL tools do: an md5 of pg_get_functiondef depends on it.
