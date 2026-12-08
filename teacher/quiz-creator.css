@@ -1185,6 +1185,11 @@
 .qz-switch[aria-checked='true'] span {
   transform: translateX(18px);
 }
+/* Locked once students have answered (Fractions Accepted): on, and not pressable. */
+.qz-switch[disabled] {
+  cursor: default;
+  opacity: 0.5;
+}
 .qz-radios {
   display: grid;
   gap: var(--space-1);

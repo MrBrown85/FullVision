@@ -1012,26 +1012,22 @@ function quizShortResult(key, a) {
 const QUIZ_POINTS_BACK = /** @type {Record<string, number>} */ ({ none: 0, half: 0.5, all: 1 });
 
 /** Corrections (H3 of docs/plans/quiz-board-build-plan.md; docs/decisions/2026-12-08-quiz-corrections.md): an answer
-   the student fixed after the quiz came back. A right fix (the key's answer or one of its accepted answers, as an answer
-   is marked; a Number With a Unit's by quizNumberResult, so "2.25 cups" and "9/4" read as the answer would) earns back
-   None, Half or All of the points the answer missed: on a 2-point question marked Not Right, Half gives 1. A fix that
-   is not right changes nothing. Only what the key marked can be fixed: never a Text answer or an answer given points
-   by hand, one that does not count, one already full, one waiting to be assessed,
-   Change Points or Count As Right for this student, or Full Points for Everyone, which stand as the teacher set them.
-   The server offers a fix by the same rule (quiz_result's can_fix, 2026120802). Points back are on paper and never
-   above what the question is worth. The mark, { earned, result }, and how the fix went, 'back' or 'not_right'; null
-   when no fix applies.
+   the student fixed after the quiz came back. A right fix (as an answer is marked; a Number With a Unit's Right by
+   quizNumberResult) earns back None, Half or All of the points the answer missed: on a 2-point question marked Not
+   Right, Half gives 1. A fix that is not right changes nothing. Only what the key marked can be fixed: never a Text
+   answer or one given points by hand, one that does not count, one already full, one waiting to be assessed, Change
+   Points or Count As Right for this student, or Full Points for Everyone, which stand as the teacher set them. The
+   server offers a fix by the same rule (quiz_result's can_fix, 2026120802). Points back are on paper and never above
+   what the question is worth. The mark, { earned, result }, and how the fix went, 'back' or 'not_right'; null when no
+   fix applies.
    @param {any} q @param {any} mark @param {any} fix @param {any} a the answer @param {any} v @param {any} k @param {any} back */
 function _quizFixed(q, mark, fix, a, v, k, back) {
   const share = QUIZ_POINTS_BACK[back];
   const why = v ? v.reason : null;
   const worth = _quizWorth(q);
   if (!fix || share === undefined || q.kind === 'text' || why === 'changed' || why === 'right') return null;
-  if (a && a.given_points != null) return null;
   if (q.for_everyone === 'full_points' || mark.result === 'out' || mark.result === 'waiting') return null;
-  if (!(mark.earned < worth)) return null;
-  // A Number With a Unit's fix is read and marked as its answer is (quizNumberResult): its unit, Unit Required, Missing
-  // Unit and fractions. Only Right is right: a fix that would wait To Assess is not.
+  if (!(mark.earned < worth) || (a && a.given_points != null)) return null;
   const right = q.kind === 'number' && q.body ? quizNumberResult(q, fix.answer, k) === 'right' : null;
   if (!(right === null ? _quizRightAnswer(q, fix.answer, k) : right)) return { mark: mark, how: 'not_right' };
   const earned = Math.min(worth, _onPaper(mark.earned + (worth - mark.earned) * share));
