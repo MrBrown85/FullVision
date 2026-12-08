@@ -8,7 +8,8 @@ with want(sig, md5) as (values
     ('public._touch_course_sync_cursor(uuid,text)', 'b0b9eb6dbbe09e9edc5640cde262248d'),
     ('public._touch_course_sync_cursor_from_trigger()', '225aac90e5534c2826298d084e77991c'),
     ('public.get_class_bundle(uuid,bigint)', '9f9e33b40a8761d6573f8c785bf58831'),
-    ('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)', '2ce2ba55fc43a4d312e5023b589a195b')
+    ('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)', '2ce2ba55fc43a4d312e5023b589a195b'),
+    ('student_submit.page(text,uuid,text)', 'b7a634670f440fb67b6470a2c94f8154')
     -- FINGERPRINTS-END
 ),
 checks(check_name, value) as (
@@ -19,20 +20,29 @@ checks(check_name, value) as (
     select 'a trigger the file makes is already there', t.tgname::text
       from pg_trigger t
      where not t.tgisinternal
-       and t.tgname in ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_answer_gradebook',
-                        'course_sync_cursor_quiz_review_gradebook')
+       and t.tgname in ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_question_gone_gradebook',
+                        'course_sync_cursor_quiz_answer_gradebook', 'course_sync_cursor_quiz_review_gradebook',
+                        'course_sync_cursor_quiz_review_rows_gradebook')
     union all
     select 'PostgreSQL major version', current_setting('server_version_num')
      where current_setting('server_version_num')::int / 10000 <> 17
     union all
-    select 'the role running this does not own get_class_bundle, review_quiz_answer and the quiz tables', current_user::text
+    select 'the role running this does not own the three functions and the quiz tables', current_user::text
      where exists (select 1 from pg_proc p
                     where p.oid in (to_regprocedure('public.get_class_bundle(uuid,bigint)'),
-                                    to_regprocedure('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)'))
+                                    to_regprocedure('public.review_quiz_answer(uuid,uuid,text,numeric,uuid)'),
+                                    to_regprocedure('student_submit.page(text,uuid,text)'))
                       and p.proowner is distinct from (select oid from pg_roles where rolname = current_user))
         or exists (select 1 from pg_class c
                     where c.oid in (to_regclass('public.quiz_question'), to_regclass('public.quiz_answer'), to_regclass('public.quiz_review'))
                       and c.relowner is distinct from (select oid from pg_roles where rolname = current_user))
+    union all
+    -- No student path may take the class's lock: a student writes answers only on a try not sent, where given_points
+    -- is always null, so the quiz_answer trigger never fires for one. A row here would break that.
+    select 'answers with points given on a try not sent', count(*)::text
+      from public.quiz_answer an join public.quiz_attempt t on t.id = an.attempt_id
+     where t.sent_at is null and an.given_points is not null
+    having count(*) > 0
     union all
     -- What the file meets. It changes none of these rows.
     select 'count: quiz questions dropped for everyone', (select count(*) from public.quiz_question
@@ -44,6 +54,8 @@ checks(check_name, value) as (
           join public.quiz_question q on q.id = an.question_id
           left join public.quiz_review v on v.attempt_id = an.attempt_id and v.question_id = an.question_id
          where q.kind = 'text' and q.archived_at is null and q.for_everyone is null
-           and an.given_points is null and v.reason is null)::text
+           and an.given_points is null and v.reason is null
+           and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
+                              and sc.assessment_id = t.assessment_id and sc.status in ('NS', 'EXC')))::text
 )
 select * from checks order by check_name collate "C", value collate "C";

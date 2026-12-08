@@ -153,14 +153,14 @@ var StudentData = (function () {
       dueDate: str(row.due_date).slice(0, 10),
       scoreMode: MODES[row.score_mode] || 'proficiency',
       maxPoints: num(row.max_points),
+      quizDroppedPoints: num(row.quiz_dropped_points) || 0, // a question dropped for everyone: calc.js's pieceTotal
       weight: num(row.weight),
       tagIds: (row.tag_ids || []).map(str),
       rubricId: row.rubric_id ? str(row.rubric_id) : '',
       status: STATUSES[row.status] || null,
       returnedAt: row.returned_at ? str(row.returned_at) : '',
-      // When the teacher made the piece, under the name calc.js reads. Two
-      // pieces with one date: the one made later counts later (Colin, Nov
-      // 10). '' until the server sends it.
+      // When the teacher made the piece, under the name calc.js reads. Two pieces with one date: the one made
+      // later counts later (Colin, Nov 10). '' until the server sends it.
       created_at: row.created_at ? str(row.created_at) : '',
       description: text(row.description),
       moduleName: text(row.module_name),

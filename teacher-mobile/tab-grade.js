@@ -1968,7 +1968,7 @@ window.MGrade = (function () {
         '">' +
         pointsPctHtml(rawScore, max, 0) +
         '</span>' +
-        _factoredHtml(assessment, rawScore, 'm-pts-fac-' + st.id + '-' + assessment.id) +
+        _factoredHtml(assessment, rawScore, max, 'm-pts-fac-' + st.id + '-' + assessment.id) +
         '</div></div>'
       );
     }
@@ -3346,10 +3346,10 @@ window.MGrade = (function () {
       return fp ? '= ' + formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf) : '';
     }
     // html-safe: the id is ours, the factor a number and the text esc'd
-    function _factoredHtml(a, value, id) {
+    function _factoredHtml(a, value, /** @type {number} */ max, id) {
       if (!factoredPoints(a, 0)) return '';
       var attrs = ' id="' + id + '" data-factor="' + MC.esc(String(a.weight)) + '"';
-      return '<span class="m-pts-factored"' + attrs + '>' + MC.esc(_factoredText(a, value)) + '</span>';
+      return '<span class="m-pts-factored"' + attrs + '>' + MC.esc(_factoredText(a, value, max)) + '</span>';
     }
 
     /* Typed points save like the desktop points box: the same clamp

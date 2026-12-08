@@ -7270,7 +7270,10 @@ begin
                                 where t.assessment_id = asm.id and t.sent_at is not null
                                   and asm.score_mode is distinct from 'complete'
                                   and q.kind = 'text' and q.archived_at is null and q.for_everyone is null
-                                  and an.given_points is null and v.reason is null) w)
+                                  and an.given_points is null and v.reason is null
+                                  -- Not one marked Not Submitted or Excused here, whom no Return gives a grade.
+                                  and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
+                                                     and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))) w)
                    ) order by asm.ix)
               from asm left join asm_tags on asm_tags.assessment_id = asm.id), '[]'::jsonb),
         'categories', coalesce((
@@ -18422,6 +18425,10 @@ begin
                            'id', a.id, 'title', a.title, 'date', a.date_assigned, 'due_date', a.due_date,
                            'score_mode', a.score_mode, 'max_points', a.max_points, 'weight', a.weight,
                            'students_see_factored', a.students_see_factored,
+                           -- 2026120507: a quiz piece's points dropped for everyone, as get_class_bundle sends them.
+                           'quiz_dropped_points', (select sum(q.points) from public.quiz_question q
+                                                    where q.assessment_id = a.id and q.archived_at is null
+                                                      and q.for_everyone = 'dropped'),
                            'rubric_id', a.rubric_id, 'created_at', a.created_at,
                            'tag_ids', coalesce((select jsonb_agg(x.tag_id order by x.tag_id)
                                                   from assessment_tag x

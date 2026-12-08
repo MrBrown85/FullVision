@@ -280,6 +280,8 @@ function serverPage(gradingSystem) {
         created_at: null,
         score_mode: a.scoreMode || 'proficiency',
         max_points: a.maxPoints == null ? null : a.maxPoints,
+        // What the piece's quiz questions dropped for everyone are worth (2026120507); none here.
+        quiz_dropped_points: null,
         weight: 1,
         students_see_factored: false,
         rubric_id: a.rubricId || null,
@@ -590,6 +592,46 @@ describe.each(STYLES)('a %s class: the page from the cache is the page from the 
         id,
         'back',
       ]),
+    );
+  });
+});
+
+/* A quiz question dropped for everyone (decision 8; migrations/2026120507_quiz_bundle_dropped.sql): the piece's
+   total is lower for everyone and no student has an own total for it. The student page reads the dropped points the
+   server sends (quiz_dropped_points), so a student sees exactly the total, percent and level the teacher sees. */
+describe('a quiz question dropped for everyone: the student reads the teacher’s total', () => {
+  let side;
+  beforeEach(() => {
+    seed('both');
+    side = side || studentSide();
+  });
+
+  it('8 / 8 in Preview and on the student’s own page, the teacher’s level, never 8 / 10', () => {
+    const quick = getAssessments(CID).find(a => a.id === 'a-quick');
+    quick.quizDroppedPoints = 2;
+    clearProfCache();
+    const teacher = assessmentCellValue(CID, S1, quick);
+    expect(pieceTotal(quick)).toBe(8);
+    expect(teacher.outOf).toBeNull();
+    expect(studentPointsReading(CID, S1, quick, 8).text).toBe(formatPoints(8) + ' / ' + formatPoints(8) + ' · 100%');
+    const want = {
+      kind: 'points',
+      text: formatPoints(8) + ' / ' + formatPoints(8),
+      level: teacher.level,
+      outOf: formatPoints(8),
+      percent: formatPointsPercent(8, 8),
+    };
+    const preview = StudentView.fromCache(CID, S1).view.work.find(p => p.id === 'a-quick').result;
+    expect(preview).toMatchObject(want);
+    const reply = StudentView.reply(CID, S1);
+    const row = reply.assessments.find(a => a.id === 'a-quick');
+    expect(row.quiz_dropped_points).toBe(2);
+    expect(side.kept(reply).assessments.find(a => a.id === 'a-quick').quizDroppedPoints).toBe(2);
+    expect(side.view(reply).work.find(p => p.id === 'a-quick').result).toMatchObject(want);
+    // A server that sends no dropped points (before 2026120507) reads the piece's Out of, as before.
+    delete row.quiz_dropped_points;
+    expect(side.view(reply).work.find(p => p.id === 'a-quick').result.text).toBe(
+      formatPoints(8) + ' / ' + formatPoints(10),
     );
   });
 });

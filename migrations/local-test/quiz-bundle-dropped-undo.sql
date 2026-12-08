@@ -1,7 +1,8 @@
 -- Undo for migrations/2026120507_quiz_bundle_dropped.sql (2026-12-05). Deletes nothing: no row was written.
--- It drops the three triggers and puts get_class_bundle and review_quiz_answer back byte for byte (their live md5s,
--- migrations/baseline), by taking the file's edit to each out. Safe to run twice, and on a database the file never
--- touched. It stops with nothing changed if either function is neither live's nor as the file leaves it.
+-- It drops the five triggers and puts get_class_bundle, review_quiz_answer and student_submit.page back byte for byte
+-- (their live md5s, migrations/baseline), by taking the file's edit to each out. Safe to run twice, and on a database
+-- the file never touched. It stops with nothing changed if any of the three is neither live's nor as the file leaves
+-- it.
 begin;
 set local lock_timeout = '5s';
 set local search_path = public, pg_temp;
@@ -12,13 +13,13 @@ declare
     _md5   text := md5(pg_get_functiondef(to_regprocedure('public.get_class_bundle(uuid,bigint)')));
     _at    int;
     _end   int;
-    _tail  text := ' and v.reason is null) w)';
+    _tail  text := $a$ and sc.status in ('NS', 'EXC'))) w)$a$;
 begin
     -- FINGERPRINTS-BEGIN undo
     if _md5 = '9f9e33b40a8761d6573f8c785bf58831' then
         return;  -- live's already
     end if;
-    if _md5 <> '86c3e4f0cb2a4da8c3f6fd39fed5365e' then
+    if _md5 <> '34f907b4d3dc6f442f37e4f82267fd55' then
     -- FINGERPRINTS-END
         raise exception 'get_class_bundle is neither live''s nor as 2026120507 leaves it (md5 %). Nothing was changed.', _md5;
     end if;
@@ -56,8 +57,36 @@ begin
 end
 $undo$;
 
+do $undo$
+declare
+    _sig   text := 'student_submit.page(text,uuid,text)';
+    _def   text := pg_get_functiondef(to_regprocedure(_sig));
+    _md5   text := md5(pg_get_functiondef(to_regprocedure(_sig)));
+    _edit  text := $a$
+                           -- 2026120507: a quiz piece's points dropped for everyone, as get_class_bundle sends them.
+                           'quiz_dropped_points', (select sum(q.points) from public.quiz_question q
+                                                    where q.assessment_id = a.id and q.archived_at is null
+                                                      and q.for_everyone = 'dropped'),$a$;
+begin
+    -- FINGERPRINTS-BEGIN undo-page
+    if _md5 = 'b7a634670f440fb67b6470a2c94f8154' then
+        return;  -- live's already
+    end if;
+    if _md5 <> '446c4bba14ce21ba775f453fa6b4ed34' then
+    -- FINGERPRINTS-END
+        raise exception 'student_submit.page is neither live''s nor as 2026120507 leaves it (md5 %). Nothing was changed.', _md5;
+    end if;
+    execute replace(_def, _edit, '');
+    if md5(pg_get_functiondef(to_regprocedure(_sig))) <> 'b7a634670f440fb67b6470a2c94f8154' then
+        raise exception 'student_submit.page did not come back as live''s. Nothing was changed.';
+    end if;
+end
+$undo$;
+
 drop trigger if exists course_sync_cursor_quiz_question_gradebook on public.quiz_question;
+drop trigger if exists course_sync_cursor_quiz_question_gone_gradebook on public.quiz_question;
 drop trigger if exists course_sync_cursor_quiz_answer_gradebook on public.quiz_answer;
 drop trigger if exists course_sync_cursor_quiz_review_gradebook on public.quiz_review;
+drop trigger if exists course_sync_cursor_quiz_review_rows_gradebook on public.quiz_review;
 
 commit;

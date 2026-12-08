@@ -35,6 +35,8 @@ sys.path.insert(0, HERE)
 from card_codes_common import Db, ok, finish, sqlstate, text_of
 from catalog import catalog, differences, row_checksums, table_columns
 from quizzes_student import T, A, choice, textq, payload, tsave
+import quizzes_student as qs
+import quiz_returned as qr  # also Db.verify: the hashed-token sign-in the student's world needs
 
 FILE = '../2026120507_quiz_bundle_dropped.sql'
 UNDO = 'quiz-bundle-dropped-undo.sql'
@@ -45,12 +47,16 @@ FILES = (FILE, UNDO, PRE, POST, FPS)
 BUNDLE = 'public.get_class_bundle(uuid,bigint)'
 TOUCH = 'public._touch_course_sync_cursor_from_trigger()'
 LIVE = '9f9e33b40a8761d6573f8c785bf58831'
-AFTER = '86c3e4f0cb2a4da8c3f6fd39fed5365e'
+AFTER = '34f907b4d3dc6f442f37e4f82267fd55'
 REVIEW = 'public.review_quiz_answer(uuid,uuid,text,numeric,uuid)'
 REVIEW_LIVE = '2ce2ba55fc43a4d312e5023b589a195b'
 REVIEW_AFTER = '387dae89b22a94ae607f54ee8d18c96c'
-TRIGGERS = ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_answer_gradebook',
-            'course_sync_cursor_quiz_review_gradebook')
+PAGE = 'student_submit.page(text,uuid,text)'
+PAGE_LIVE = 'b7a634670f440fb67b6470a2c94f8154'
+PAGE_AFTER = '446c4bba14ce21ba775f453fa6b4ed34'
+TRIGGERS = ('course_sync_cursor_quiz_question_gradebook', 'course_sync_cursor_quiz_question_gone_gradebook',
+            'course_sync_cursor_quiz_answer_gradebook', 'course_sync_cursor_quiz_review_gradebook',
+            'course_sync_cursor_quiz_review_rows_gradebook')
 
 def md5(d, sig): return d.one("select md5(pg_get_functiondef(to_regprocedure('%s')))" % sig)
 def applied(d): return md5(d, BUNDLE) != LIVE
@@ -135,6 +141,12 @@ def scen_keys():
         ok('keys: %s on Cece\'s answer assesses it' % reason, asm(w, w.pts)['quiz_assessing'] is None, asm(w, w.pts))
         RV(w, tc, w.q[1], None)
     ok('keys: taken off again, Cece waits', asm(w, w.pts)['quiz_assessing'] == [ce])
+    for st in ('NS', 'EXC'):
+        T(d, 'set_score_status(:e, :a, :s)', A, e=w.cece, a=w.pts, s=st)
+        ok('keys: Cece marked %s on the piece: no Return gives her a grade, so she is not waiting' % st,
+           asm(w, w.pts)['quiz_assessing'] is None, asm(w, w.pts))
+    T(d, 'set_score_status(:e, :a, null)', A, e=w.cece, a=w.pts)
+    ok('keys: the status taken off, Cece waits again', asm(w, w.pts)['quiz_assessing'] == [ce])
     for v in ('full_points', 'dropped'):
         FE(w, w.q[1], v)
         ok('keys: the Text question %s for everyone: nobody waits' % v, asm(w, w.pts)['quiz_assessing'] is None)
@@ -144,21 +156,136 @@ def scen_keys():
     d.close()
 
 # == version ==
+def sworld(tag):
+    """quizzes_student.py's world (Science 8, its students signed in on their cards; a2: two tries, in order, a
+    choice, a True or False and a Text question), as live has it, then this file."""
+    keep = qs.applied
+    qs.applied = lambda d: False
+    try:
+        w = qs.world('qb_' + tag, with_file=False)
+    finally:
+        qs.applied = keep
+    if applied(w.d):
+        r = w.d.file(UNDO); ok('(setup %s) the baseline has this file: its undo runs first' % tag, r == 'ok', r)
+    r = w.d.file(FILE); ok('(setup %s) the file applies' % tag, r == 'ok', r)
+    return w
+
+def resave(w, a):
+    """save_quiz with the quiz as it is, as the app sends it (the key's answer, tolerance and why)."""
+    p = qs.as_sent(T(w.d, 'list_quiz(:a)', a=a))
+    for x in p['questions']: x['key'] = {k: x['key'][k] for k in ('answer', 'tolerance', 'why')}
+    return tsave(w, a, p)
+
 def scen_version():
-    w = world('version'); d = w.d
+    """Through the real functions: what a student and a teacher do, and whether the class's version moves."""
+    w = sworld('version'); d = w.d; a = w.a2; q = w.q2
     v0 = version(w)
-    t = tried(w, w.cece, w.pts, {w.q[1]: 'Because.'}, sent=False)
-    d.run("update quiz_answer set answer = '\"Because light.\"' where attempt_id = :t", t=t)
-    d.run('update quiz_attempt set sent_at = now() where id = :t', t=t)
-    ok('version: a student\'s answer saved and a try sent move nothing', version(w) == v0, (v0, version(w)))
-    FE(w, w.q[3], 'dropped'); v1 = version(w)
-    ok('version: Drop This Question moves it', v1 > v0, (v0, v1))
-    MK(w, t, w.q[1], 2); v2 = version(w)
+    r = qs.Q(w, a=a); ok('version: Cece starts her first try', r.get('ok'), r)
+    qs.SV(w, q[2], 'Because light.', a=a); qs.SV(w, q[2], 'Because of the light.', a=a)
+    qs.SV(w, q[0], [w.qs2[0]['choices'][0]['id']], a=a)
+    ok('version: a student\'s answers saved, and one saved again (given_points = null each time), move nothing',
+       version(w) == v0, (v0, version(w)))
+    r = qs.SD(w, a=a); ok('version: Cece sends', r.get('ok'), r)
+    ok('version: a try sent moves nothing', version(w) == v0, (v0, version(w)))
+    r = qs.Q(w, a=a, new_try=True); qs.SV(w, q[2], 'Second try.', a=a)
+    ok('version: a second try started and saved moves nothing', version(w) == v0, (v0, version(w)))
+    resave(w, a); v1 = version(w); resave(w, a)
+    ok('version: the quiz saved twice with nothing changed (save_quiz sets points and kind again) moves nothing',
+       version(w) == v1, (v1, version(w)))
+    t = qr.try_id(d, a, w.cece, 1)
+    MK(w, t, q[2], 2); v2 = version(w)
     ok('version: points given on a Text answer move it', v2 > v1, (v1, v2))
-    RV(w, t, w.q[1], 'out'); v3 = version(w)
+    MK(w, t, q[2], 2)
+    ok('version: the same points given again move nothing', version(w) == v2, (v2, version(w)))
+    RV(w, t, q[2], 'out'); v3 = version(w)
     ok('version: an override on one answer moves it', v3 > v2, (v2, v3))
+    RV(w, t, q[2], 'out')
+    ok('version: the same override again moves nothing', version(w) == v3, (v3, version(w)))
+    FE(w, q[0], 'dropped'); v4 = version(w)
+    ok('version: Drop This Question moves it', v4 > v3, (v3, v4))
     b = T(d, 'get_class_bundle(:c, cast(:v as bigint))', A, c=w.c, v=v2)
     ok('version: the bundle read at the old version is read again, not not_modified', not b.get('not_modified'), list(b)[:3])
+    page = qs.S(d, "student_submit.page(:t, :e, 'ip')", t=w.tok[w.cece], e=w.cece)
+    row = [x for x in page['assessments'] if x['id'] == a][0]
+    ok('version: the student page sends the dropped points, as the bundle does',
+       float(row['quiz_dropped_points']) == 1 and float(asm(w, a)['quiz_dropped_points']) == 1, row.get('quiz_dropped_points'))
+    ok('version: and none on a piece with none dropped',
+       all(x.get('quiz_dropped_points') is None for x in page['assessments'] if x['id'] != a), page['assessments'])
+    d.close()
+
+# == student paths: no deadlock with the teacher's writes ==
+def srace(w, student_first, teacher, student_then):
+    """A student's session runs student_first (its quiz lock taken) and holds it; the teacher's call starts; once
+    it waits or ends, the student runs student_then and commits: the SQLSTATE each ends with, '' when it saves."""
+    d = w.d; out = {}
+    s = d.other(); s.run("set deadlock_timeout = '100ms'"); s.run("set statement_timeout = '30s'"); s.run('set role service_role')
+    tc = tconn(d); blocked = waits(d, tc)
+    def call(sql, kw):
+        try: tc.run('select ' + sql, **kw); out['teacher'] = ''
+        except Exception as e: out['teacher'] = sqlstate(e)
+    try:
+        s.run('begin')
+        for sql, kw in student_first: s.run('select ' + sql, **kw)
+        th = threading.Thread(target=call, args=teacher); th.start()
+        until(lambda: blocked() or not th.is_alive())
+        for sql, kw in student_then:
+            r = s.run('select ' + sql, **kw)[0][0]
+            if not r.get('ok'): raise RuntimeError('refused: %s' % r)
+        s.run('commit'); out['student'] = ''
+    except Exception as e:
+        out['student'] = sqlstate(e) or str(e)[:120]
+        try: s.run('rollback')
+        except Exception: pass
+    th.join(40); s.close(); tc.close()
+    return out
+
+def scen_student_race():
+    """confirm_quiz takes the class's lock, then each student's quiz lock; a student's save, send and new try take the
+    quiz lock. With every teacher write that the triggers make take the class's lock, against a student holding the
+    quiz lock: neither dies. A student path that took the class's lock after its quiz lock would deadlock here."""
+    w = sworld('srace'); d = w.d; a = w.a2; q = w.q2
+    for e in (w.cece, w.dev):
+        qs.Q(w, e=e, a=a); qs.SV(w, q[2], 'First try.', e=e, a=a); qs.SD(w, e=e, a=a)
+    qs.Q(w, e=w.cece, a=a, new_try=True)
+    t1 = qr.try_id(d, a, w.cece, 1); td = qr.try_id(d, a, w.dev, 1)
+    def sv(e, text): return ("student_submit.quiz_save(:t, :e, :a, :q, cast(:v as jsonb), 'ip')",
+                             dict(t=w.tok[e], e=e, a=a, q=q[2], v=json.dumps(text)))
+    def sd(e): return ("student_submit.quiz_send(:t, :e, :a, 'ip')", dict(t=w.tok[e], e=e, a=a))
+    def start(e): return ("student_submit.quiz(:t, :e, :a, 'ip', true)", dict(t=w.tok[e], e=e, a=a))
+    confirm = lambda: ('confirm_quiz(:a, cast(:m as jsonb), null)',
+                       dict(a=a, m=json.dumps([{'attempt_id': t1, 'marked': None}, {'attempt_id': td, 'marked': None}])))
+    teachers = {
+        'confirm_quiz': confirm,
+        'mark_quiz_answer': lambda: ('mark_quiz_answer(:t, :q, 1, null, null)', dict(t=t1, q=q[2])),
+        'review_quiz_answer': lambda: ('review_quiz_answer(:t, :q, :r, null, null)', dict(t=t1, q=q[2], r='right')),
+        'note_quiz_answer': lambda: ('note_quiz_answer(:t, :q, :n, false, null)', dict(t=t1, q=q[2], n='Say more.')),
+        'set_quiz_question_for_everyone': lambda: ('set_quiz_question_for_everyone(:q, :v, null)', dict(q=q[0], v='full_points')),
+    }
+    # The student's session holds the quiz lock as quiz_save, quiz_send and quiz take it first, while the teacher's
+    # call starts; then the real calls run on: Cece's save, a save again and a send; Dev's new try, a save and a send.
+    def held(e): return ("pg_advisory_xact_lock(hashtext('fv.quiz'), hashtext(cast(:a as text) || ':' || cast(:e as text)))",
+                         dict(a=a, e=e))
+    plays = {
+        'a save, a save again and a send': (w.cece, lambda: [held(w.cece)],
+                                            lambda: [sv(w.cece, 'Held.'), sv(w.cece, 'Again.'), sd(w.cece)]),
+        'a new try started, saved and sent': (w.dev, lambda: [held(w.dev)], lambda: [start(w.dev), sv(w.dev, 'Next.'), sd(w.dev)]),
+    }
+    for pname, (e, first, then) in plays.items():
+        for tname, teacher in teachers.items():
+            r = srace(w, first(), teacher(), then())
+            ok('student race: %s against %s: both save' % (pname, tname), r == {'student': '', 'teacher': ''}, r)
+            # Ready for the next pair: the student back on an open try, the teacher's marks taken off.
+            T(d, "reopen_quiz(:a, :e, null)", A, a=a, e=e)
+            if e == w.cece: qs.Q(w, e=e, a=a)
+            d.run('update quiz_answer set given_points = null where attempt_id = :t', t=t1)
+            d.run('delete from quiz_review'); d.run('update quiz_question set for_everyone = null')
+    # The trigger as first written (no WHEN: it fired whenever given_points was in the SET list, as every save has it).
+    d.run('drop trigger course_sync_cursor_quiz_answer_gradebook on public.quiz_answer')
+    d.run("create trigger course_sync_cursor_quiz_answer_gradebook after update of given_points on public.quiz_answer "
+          "for each row execute function public._touch_course_sync_cursor_from_trigger('gradebook', 'assessment')")
+    e, first, then = plays['a save, a save again and a send']
+    r = srace(w, first(), teachers['confirm_quiz'](), then())
+    ok('student race: with the quiz_answer trigger firing on every save, one call dies with a deadlock', '40P01' in r.values(), r)
     d.close()
 
 # == apply ==
@@ -170,7 +297,8 @@ def scen_apply():
     ok('apply: the pre-check returns only the two count rows (0 dropped, 1 to assess)', r == 'ok'
        and sorted(pre) == sorted([['count: quiz questions dropped for everyone', '0'], ['count: Text answers on a sent try still to assess', '1']]), pre)
     cat0 = catalog(d.c)
-    for sig, old, new in ((BUNDLE, 'declare', 'declare '), (TOUCH, 'declare', 'declare '), (REVIEW, 'declare', 'declare ')):
+    for sig, old, new in ((BUNDLE, 'declare', 'declare '), (TOUCH, 'declare', 'declare '), (REVIEW, 'declare', 'declare '),
+                          (PAGE, 'declare', 'declare ')):
         defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % sig)
         d.run(defn.replace(old, new, 1)); c1 = catalog(d.c)
         r = d.file(FILE)
@@ -180,17 +308,18 @@ def scen_apply():
     rows0 = row_checksums(d.c); cols0 = table_columns(d.c)
     r = d.file(FILE); ok('apply: the file applies', r == 'ok', r)
     gone, came = differences(cat0, catalog(d.c))
-    names = ('get_class_bundle', 'review_quiz_answer', 'depends pg_trigger ') + TRIGGERS
-    ok('apply: only get_class_bundle, review_quiz_answer and the three triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
+    names = ('get_class_bundle', 'review_quiz_answer', 'student_submit.page', 'depends pg_trigger ') + TRIGGERS
+    ok('apply: only the three functions and the five triggers change', came and all(any(n in l for n in names) for l in gone + came), gone + came)
     rows1 = row_checksums(d.c, cols0)
     ok('apply: no existing row changes', all(rows1[k] == rows0[k] for k in rows0), [k for k in rows0 if rows1.get(k) != rows0[k]])
     ok('apply: the md5s are the ones the file, the post-check and the undo carry',
-       md5(d, BUNDLE) == AFTER and md5(d, REVIEW) == REVIEW_AFTER
-       and all(AFTER in text_of(f) and REVIEW_AFTER in text_of(f) for f in (FILE, POST, UNDO)), (md5(d, BUNDLE), md5(d, REVIEW)))
+       md5(d, BUNDLE) == AFTER and md5(d, REVIEW) == REVIEW_AFTER and md5(d, PAGE) == PAGE_AFTER
+       and all(m in text_of(f) for m in (AFTER, REVIEW_AFTER, PAGE_AFTER) for f in (FILE, POST, UNDO)),
+       (md5(d, BUNDLE), md5(d, REVIEW), md5(d, PAGE)))
     cat1 = catalog(d.c)
     r = d.file(FILE); ok('apply: a second run changes nothing', r == 'ok' and catalog(d.c) == cat1, r)
     r = d.file(POST); post = d.rows
-    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 9 and all(x[1] == 'ok' for x in post), post)
+    ok('apply: the post-check says ok on every row', r == 'ok' and len(post) == 10 and all(x[1] == 'ok' for x in post), post)
     ok('apply: Cece\'s answer shows as to assess', asm(w, w.pts)['quiz_assessing'] == [ix(w, w.cece)])
     for f in FILES:
         raw = text_of(f); ok('apply: %s is plain ASCII, no backslash' % f, all(ord(ch) < 128 for ch in raw) and '\\' not in raw)
@@ -205,8 +334,9 @@ def scen_undo():
     tried(w, w.cece, w.pts, {w.q[1]: 'Because.'}); FE(w, w.q[3], 'dropped')
     rows1 = row_checksums(d.c)
     r = d.file(UNDO); ok('undo: runs', r == 'ok', r)
-    ok("undo: get_class_bundle and review_quiz_answer are live's again, byte for byte",
-       md5(d, BUNDLE) == LIVE and md5(d, REVIEW) == REVIEW_LIVE, (md5(d, BUNDLE), md5(d, REVIEW)))
+    ok("undo: the three functions are live's again, byte for byte",
+       md5(d, BUNDLE) == LIVE and md5(d, REVIEW) == REVIEW_LIVE and md5(d, PAGE) == PAGE_LIVE,
+       (md5(d, BUNDLE), md5(d, REVIEW), md5(d, PAGE)))
     ok('undo: no row is touched', row_checksums(d.c) == rows1)
     ok('undo: the catalog is as before the file', differences(cat0, catalog(d.c)) == ([], []), differences(cat0, catalog(d.c)))
     r = d.file(UNDO); ok('undo: a second run changes nothing', r == 'ok' and catalog(d.c) == cat0, r)
@@ -220,6 +350,11 @@ def scen_undo():
     d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
     r = d.file(UNDO)
     ok('undo: a changed review_quiz_answer stops it, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
+    d.run(defn)
+    defn = d.one("select pg_get_functiondef(to_regprocedure('%s'))" % PAGE)
+    d.run(defn.replace('declare', 'declare ', 1)); c1 = catalog(d.c)
+    r = d.file(UNDO)
+    ok('undo: a changed student_submit.page stops it, nothing changed', r.startswith('STOPPED') and catalog(d.c) == c1, r)
     d.close()
 
 # == collations ==
@@ -239,7 +374,7 @@ def scen_collations():
         ok('collations %s: the post-check says ok on every row' % tag, r == 'ok' and post and all(x[1] == 'ok' for x in post), post)
         tried(w, w.dev, w.pts, {w.q[1]: 'Sun.'}); tried(w, w.cece, w.pts, {w.q[2]: 'Grow.'}); FE(w, w.q[3], 'dropped')
         a = asm(w, w.pts)
-        seen_[tag] = (md5(d, BUNDLE), md5(d, REVIEW), post, a['quiz_assessing'], float(a['quiz_dropped_points']))
+        seen_[tag] = (md5(d, BUNDLE), md5(d, REVIEW), md5(d, PAGE), post, a['quiz_assessing'], float(a['quiz_dropped_points']))
         d.close()
     ok('collations: the same md5, post-check rows and keys under ICU en-US and under C', seen_['icu'] == seen_['c'], seen_)
 
@@ -299,7 +434,7 @@ def scen_race():
     ok('race: with review_quiz_answer as live has it, one call dies with a deadlock', '40P01' in r.values(), r)
     w.d.close()
 
-SCENARIOS = {'race': scen_race, 'keys': scen_keys, 'version': scen_version, 'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
+SCENARIOS = {'race': scen_race, 'student_race': scen_student_race, 'keys': scen_keys, 'version': scen_version, 'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
 if __name__ == '__main__':
     for name in (sys.argv[1:] or SCENARIOS):
         SCENARIOS[name]()
