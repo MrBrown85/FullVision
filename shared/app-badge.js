@@ -19,8 +19,8 @@
    subscription on the site's worker, sw.js, to the server's key below);
    shared/app-badge-teacher.js keeps the server told
    (save_push_subscription, delete_push_subscription), and the server's
-   badge-push sends. A student's number is never pushed (Colin, Nov 30: a
-   student's sign-in ends at midnight, and push is not tied to the card):
+   badge-push sends. A student's number is never pushed (Colin, Nov 30:
+   push is for teachers, and it is not tied to the card):
    it is set each time they open their page, and their switch only asks the
    permission the icon's number needs. */
 /** @type {any} */ (window).AppBadge = (function () {

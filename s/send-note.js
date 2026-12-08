@@ -18,7 +18,7 @@
 
    The draft. Back keeps the photos and the note of a send not yet started,
    one for each piece, in this tab's memory only: Hand In My Work on that piece
-   opens them again. A sign-out (Done, 15 idle minutes, another class) lets
+   opens them again. A sign-out (Log Out, another card, another class) lets
    them go with the rest of the student's sends (s/send.js, share). */
 (function () {
   'use strict';

@@ -1,0 +1,9 @@
+# Card Stays Signed In
+
+A student's card stays signed in until the student taps Log Out (`docs/decisions/2026-12-07-card-stays-signed-in.md`; supersedes the 15-minute idle sign-out and the midnight end). The student page (`s/app.js`) has no idle timer, counts no activity and keeps no last-touched time; a session with no end sets no timer and no tick. A session that still has an end (one a server from before the migration gave) ends at it, and the end goes at the page's next read once the server gives none. Demo Mode's sessions have no end. The recording screen no longer pings the page to keep it awake (`s/rec-flow.js`). Help: "Where Your Data Lives", A Student's Device.
+
+The server's half is `migrations/2026120701_card_session_until_log_out.sql`: `device_session.expires_at` may be null; `verify_card` starts a session with none and takes the end off one Add Another Card joins; `_device_session` reads null as live; `_card_lookup` also deletes, one scan in fifty, the sessions none of whose cards opens any more. Rehearsed on PostgreSQL 17 (`migrations/local-test/sections/2026-12-07-card-session-until-log-out.md`). The student-submit edge function passes a null `expires_at` through unchanged and needs no deploy.
+
+Tests: `tests/student-card-session.test.js` ("nobody touching the page never ends the session"), `tests/student-card-wired.test.js` (what is kept; the migration landing while a student is signed in), `tests/student-card-sign-in.test.js`, `tests/student-card-forms-wired.test.js`, `tests/quiz-exits.test.js`, `tests/quiz-returned-student.test.js`, `tests/student-send-cross-student.test.js`, `tests/student-submit-card-handler.test.js`; browser specs `e2e/student-card-session.spec.js` and `e2e/student-card-wired.spec.js`.
+
+Built Dec 7 2026. The migration is not applied; it goes to live out of school hours, with the student page released the same evening. Not released.

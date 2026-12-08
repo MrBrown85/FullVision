@@ -121,7 +121,7 @@ describe('After Done', () => {
     expect(page.root().querySelector('.sp-msg')).toBeNull();
   });
 
-  it('only Sign Out shows it: midnight and fifteen idle minutes still say so on the card’s first screen', async () => {
+  it('only Sign Out shows it: an end a server gave (before Dec 7) still says so on the card’s first screen', async () => {
     const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     const ends = Date.parse(JSON.parse(dev.store[KEY]).x);
@@ -265,7 +265,8 @@ describe('Switching Classes: Settings', () => {
   });
 
   it('a class’s page that lands after the student was signed out is not drawn', async () => {
-    const dev = school();
+    // A server from before 2026120701, whose sessions end: the end comes while the page loads.
+    const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     await addCard(page, 'K7M4-QX2P');
     page.type('#sp-ident', '0123456');
@@ -283,7 +284,7 @@ describe('Switching Classes: Settings', () => {
     await page.click('[data-act="settings-open"]');
     page.tap('.sp-class[data-enrollment="' + CECE + '"]');
     await until(() => asked, 'Science 8 asked for');
-    // Science 8 is still loading when fifteen idle minutes pass.
+    // Science 8 is still loading when the session's end passes.
     page.advance(16 * 60 * 1000);
     page.runTicks();
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
@@ -372,7 +373,8 @@ describe('Switching Classes: what stops Add Another Card', () => {
   });
 
   it('a card’s answer that lands after the student was signed out is dropped', async () => {
-    const dev = school();
+    // A server from before 2026120701, whose sessions end: the end comes while the code is checked.
+    const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     let release;
     let asked = false;
@@ -413,8 +415,22 @@ describe('Switching Classes: what stops Add Another Card', () => {
     expect(head(page)).toBe('Humanities 8 · Block A');
   });
 
-  it('fifteen idle minutes on the add screen sign the student out, as on the page', async () => {
+  it('a day on the add screen with nobody touching it: still signed in, still adding (Colin, Dec 7)', async () => {
     const dev = school();
+    const page = await signIn(dev);
+    await page.click('[data-act="settings-open"]');
+    await page.click('.sp-sheet [data-act="card-add"]');
+    page.advance(24 * 60 * 60 * 1000);
+    page.runTicks();
+    page.T.checkSession();
+    expect(dev.store[KEY]).toBeTruthy();
+    expect(page.T.adding()).not.toBeNull();
+    expect(has(page, '#sp-code')).toBe(true);
+    expect(page.calls.filter(c => c.body.route === 'done')).toEqual([]);
+  });
+
+  it('an end a server gave (before Dec 7) passing on the add screen signs the student out, as on the page', async () => {
+    const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-sheet [data-act="card-add"]');
@@ -710,7 +726,7 @@ describe('Settings: Text Size and Sign Out (Colin, 2026-11-17: the gear)', () =>
     // Kept beside the token, and nothing else changed.
     const kept = JSON.parse(dev.store[KEY]);
     expect(kept).toMatchObject({ t: before.t, x: before.x, e: before.e, z: 'larger' });
-    expect(Object.keys(kept).sort()).toEqual(['a', 'e', 't', 'x', 'z']);
+    expect(Object.keys(kept).sort()).toEqual(['e', 't', 'x', 'z']);
     await page.click('.sp-set-done');
     expect(viewSize(page)).toBe('larger');
     // Opened again on this device: the same size.
@@ -768,7 +784,7 @@ describe('Settings: Text Size and Sign Out (Colin, 2026-11-17: the gear)', () =>
     await page.click('.sp-set-done');
   };
 
-  it('midnight and fifteen idle minutes take the size with the session', async () => {
+  it('an end a server gave takes the size with the session; a day untouched keeps both', async () => {
     const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     await chooseSize(page, 'larger');
@@ -780,11 +796,12 @@ describe('Settings: Text Size and Sign Out (Colin, 2026-11-17: the gear)', () =>
     const two = await signIn(idle);
     await chooseSize(two, 'large');
     expect(JSON.parse(idle.store[KEY]).z).toBe('large');
-    two.advance(16 * 60 * 1000);
+    two.advance(24 * 60 * 60 * 1000);
     two.runTicks();
-    expect(idle.store).toEqual({});
-    expect(two.T.state().textSize).toBe('');
-    expect(viewSize(await signIn(idle))).toBe('normal');
+    two.T.checkSession();
+    expect(JSON.parse(idle.store[KEY]).z).toBe('large');
+    expect(two.T.state().textSize).toBe('large');
+    expect(viewSize(await idle.open(''))).toBe('large');
   });
 
   it('a page refused when it opens (the class’s page turned off) takes the size with the session', async () => {

@@ -223,7 +223,9 @@ export function sampleCard(today, more) {
  * The function and its stand-in database.
  *   cards     the live cards, each as sampleCard() gives one
  *   now       () => milliseconds; the database's clock
- *   lasts     how long a new session lasts, in milliseconds (default 6 hours)
+ *   lasts     how long a new session lasts, in milliseconds. Left out, a session
+ *             has no end (2026120701: until Log Out); given, the stand-in is
+ *             a database from before that, whose sessions end.
  *   cardKey   what STUDENT_CARD_KEY is set to. Left out, a made-up key.
  *             null is no key; a string that is not 64 hex characters is a
  *             malformed one.
@@ -253,7 +255,7 @@ export function fakeStudentSubmit(opts = {}) {
   }
   const state = {
     cards: {},
-    sessions: {}, // token → { expires, cards: { enrollment: code } }
+    sessions: {}, // token → { expires (null: no end), cards: { enrollment: code } }
     seen: {}, // 'enrollment:assessment' → when
     addressLocked: false,
     down: false,
@@ -266,7 +268,7 @@ export function fakeStudentSubmit(opts = {}) {
 
   const live = token => {
     const s = state.sessions[token];
-    return s && Date.parse(s.expires) > now() ? s : null;
+    return s && (s.expires == null || Date.parse(s.expires) > now()) ? s : null;
   };
   const refusal = k =>
     k.stopped ? 'card_stopped' : k.withdrawn ? 'not_found' : k.closed ? 'closed' : k.expired ? 'card_expired' : null;
@@ -348,7 +350,10 @@ export function fakeStudentSubmit(opts = {}) {
         if (!/^[0-9a-f]{64}$/.test(String(newHash))) throw new Error('the database was handed no session hash');
         made += 1;
         fresh = newHash;
-        s = state.sessions[fresh] = { expires: new Date(now() + (opts.lasts || 6 * 3600e3)).toISOString(), cards: {} };
+        s = state.sessions[fresh] = {
+          expires: opts.lasts ? new Date(now() + opts.lasts).toISOString() : null,
+          cards: {},
+        };
       }
       s.cards[k.enrollment] = norm(k.code);
       k.wrong = 0;

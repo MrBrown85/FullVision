@@ -536,17 +536,18 @@ describe('the page won’t open: each refusal has its line', () => {
   });
 });
 
-describe('the session: one token, kept until midnight, Done or fifteen idle minutes', () => {
-  it('keeps the token, when it ends, which class it opens and when it was last touched, and nothing else anywhere', async () => {
+describe('the session: one token, kept until Log Out (Colin, Dec 7), or an end a server from before gave it', () => {
+  it('keeps the token, its end (none) and which class it opens, and nothing else anywhere', async () => {
     const dev = school();
     const page = await signIn(dev);
     expect(Object.keys(dev.store)).toEqual([KEY]);
     const kept = JSON.parse(dev.store[KEY]);
-    expect(Object.keys(kept).sort()).toEqual(['a', 'e', 't', 'x']);
-    expect(typeof kept.a).toBe('number');
+    expect(Object.keys(kept).sort()).toEqual(['e', 't', 'x']);
     expect(sha256(kept.t)).toBe(Object.keys(dev.fn.state.sessions)[0]);
     expect(kept.e).toBe(CECE);
-    expect(kept.x).toBe(dev.fn.state.sessions[sha256(kept.t)].expires);
+    // No end: the server gave none.
+    expect(dev.fn.state.sessions[sha256(kept.t)].expires).toBeNull();
+    expect(kept.x).toBe('');
     // No name, class, code, birthday, student number or grade, in either store.
     const stored = JSON.stringify(dev.store) + JSON.stringify(page.tab);
     for (const secret of ['Cece', 'Science', 'P3R', '0123456', '2012', 'Extending', 'Quiz', '8 / 10']) {
@@ -645,8 +646,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(page.root().querySelector('.sp-signed-out')).toBeTruthy();
   });
 
-  it('at its midnight an open page is taken down and the token is gone', async () => {
-    // Ten minutes long, so its end comes before the fifteen idle minutes do.
+  it('a session with an end (a server from before Dec 7): at it an open page is taken down and the token is gone', async () => {
     const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     const ends = Date.parse(JSON.parse(dev.store[KEY]).x);
@@ -663,8 +663,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(page.root().innerHTML).not.toContain('Cece');
   });
 
-  it('a device opened after midnight asks nothing and says the student is signed out', async () => {
-    // Ten minutes long, so its end comes before the fifteen idle minutes do.
+  it('a device opened after a session’s end (a server from before Dec 7) asks nothing and says the student is signed out', async () => {
     const dev = school({ lasts: 10 * 60 * 1000 });
     await signIn(dev);
     expect(dev.store[KEY]).toBeTruthy();
@@ -676,6 +675,25 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
     expect(page.root().querySelector('form[data-form="card"]')).toBeTruthy();
     expect(dev.store).toEqual({});
+  });
+
+  it('the migration lands while a student is signed in: the end the page kept goes at its next read, and it stays', async () => {
+    const dev = school({ lasts: 10 * 60 * 1000 });
+    await signIn(dev);
+    const kept = JSON.parse(dev.store[KEY]);
+    expect(kept.x).not.toBe('');
+    // 2026120701 is applied: the server takes the end off every live session.
+    dev.fn.state.sessions[sha256(kept.t)].expires = null;
+    const page = await dev.open('');
+    expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
+    expect(JSON.parse(dev.store[KEY]).x).toBe('');
+    // Past the end it had: still signed in.
+    page.advance(60 * 60 * 1000);
+    page.runTimers();
+    page.runTicks();
+    page.T.checkSession();
+    expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
+    expect(dev.store[KEY]).toBeTruthy();
   });
 
   it('Done in another tab takes this tab’s page down too', async () => {
@@ -694,7 +712,8 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
   });
 
   it('in a private window nothing can be kept: the page still opens, for this tab, and Sign Out still ends it', async () => {
-    const dev = school();
+    // A server from before 2026120701, whose sessions end.
+    const dev = school({ lasts: 6 * 60 * 60 * 1000 });
     const page = openStudentPage({ noStorage: true });
     page.server = body => dev.fn.handle(body);
     await page.start('#P3R8-WDK4');
@@ -705,7 +724,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     // The session's check does not mistake "nothing kept" for "signed out elsewhere".
     page.T.checkSession();
     expect(page.root().querySelector('.sp-page-title').textContent).toBe('My Learning');
-    // Its midnight still takes the page down.
+    // Its end still takes the page down.
     const token = Object.keys(dev.fn.state.sessions)[0];
     page.T.checkSession(Date.parse(dev.fn.state.sessions[token].expires) + 1);
     expect(page.root().querySelector(LIST)).toBeNull();
@@ -1377,7 +1396,7 @@ describe('the page sends nothing anywhere else', () => {
     const app = read('s/app.js');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
     expect(app.match(/sessionStorage\./g)).toHaveLength(3);
-    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };');
+    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');
     expect(read('s/settings.js')).toContain("return z === 'large' || z === 'larger' ? z : '';");
