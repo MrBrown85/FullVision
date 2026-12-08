@@ -124,16 +124,22 @@ describe('a returned or open Fill in the Blanks, as the edge function sends it',
     body: { ...BODY, bank: ['cells', 'chloroplasts'] },
   };
 
-  it('passes the body on a blanks question only, and the answer object', () => {
+  it('passes the body on a blanks question and a Text one only, and the answer object', () => {
     const r = quizReply({
       quiz: { tries: 1, tries_left: 1, closed: false },
       try: { number: 1, sent: false },
       can_answer: true,
-      questions: [Q, { ...Q, id: '91919191-0000-4000-8000-000000000002', kind: 'text', body: { long: true } }],
+      questions: [
+        Q,
+        { ...Q, id: '91919191-0000-4000-8000-000000000002', kind: 'true_false', body: { long: true } },
+        { ...Q, id: '91919191-0000-4000-8000-000000000003', kind: 'text', body: { long: false, extra: 1 } },
+      ],
       answers: { [Q.id]: { [B1]: 'chloroplast' } },
     });
     expect(r.questions[0].body).toEqual({ parts: BODY.parts, bank: ['cells', 'chloroplasts'] });
     expect(r.questions[1]).not.toHaveProperty('body');
+    // A Text question's body is its Long Answer and descriptors (slice T8), nothing else.
+    expect(r.questions[2].body).toEqual({ long: false });
     expect(r.answers).toEqual({ [Q.id]: { [B1]: 'chloroplast' } });
     // A blank's id that is not one, or a body with no blank, fails the reply.
     expect(() => quizReply({ questions: [{ ...Q, body: { parts: ['x'] } }] })).toThrow();

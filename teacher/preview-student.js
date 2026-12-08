@@ -299,6 +299,7 @@ window.PreviewStudent = (function () {
           passage: quizPassageOf(held, qu),
           your_answer: by[qu.id] === undefined ? null : by[qu.id],
           result: m ? m.result : null,
+          level: m ? m.level : undefined, // assessed by level (T8), as quiz_result sends it
           note: given.notes[qu.id] || null,
         };
         // A question the marking never saw (added since) was never returned: no answer, no why.

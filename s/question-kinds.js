@@ -574,7 +574,7 @@ var StudentQuestionKinds = (function () {
     if (q.kind === 'choice') return quizChoiceBody(q, v);
     if (q.kind === 'true_false') return trueFalseBody(q, v);
     if (q.kind === 'number') return q.body ? StudentQuizNumber.body(q, v) : numberBody(q, v);
-    if (q.kind === 'text') return textBody(q, v, q.prompt || '');
+    if (q.kind === 'text') return textBody(StudentQuizLevel.asText(q), v, q.prompt || '') + StudentQuizLevel.levels(q);
     if (q.kind === 'short') return shortBody(q, v);
     /** @type {Record<string, any>} */
     const files = { blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder };

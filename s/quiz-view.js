@@ -360,7 +360,7 @@ var StudentQuizView = (function () {
 
   /** @param {any} q */
   function returnedAnswerHtml(q) {
-    var k = q.result ? MARKS[q.result] : null;
+    var k = q.result === 'level' ? StudentQuizLevel.mark(q) : q.result ? MARKS[q.result] : null;
     var said = M.describe(q, q.yours);
     var lines = '';
     var mineWords = q.kind === 'choice' || q.kind === 'true_false' ? 'You chose: ' : 'Your answer: ';
@@ -378,6 +378,7 @@ var StudentQuizView = (function () {
       if (also.length) lines += '<p class="sp-quiz-ra-key">' + esc('Also accepted: ' + also.join('; ')) + '</p>';
       if (q.why) lines += '<p class="sp-quiz-ra-why">' + esc(q.why) + '</p>';
     }
+    lines += StudentQuizLevel.line(q);
     if (q.note) {
       lines +=
         '<p class="sp-quiz-ra-note"><span class="sp-quiz-ra-by">From Your Teacher</span> ' + esc(q.note) + '</p>';

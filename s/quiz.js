@@ -167,7 +167,7 @@
     },
   ].concat(
     TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder, StudentQuizNumber].map(x => x.SAMPLE.question) : [],
-    TYPES ? StudentQuizPassage.SAMPLE.questions : [],
+    TYPES ? StudentQuizPassage.SAMPLE.questions.concat(StudentQuizLevel.SAMPLE.questions) : [],
   );
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
@@ -188,6 +188,7 @@
     dq9: StudentQuizOrder.SAMPLE.key,
     dq10: StudentQuizNumber.SAMPLE.key,
     ...StudentQuizPassage.SAMPLE.keys,
+    ...StudentQuizLevel.SAMPLE.keys,
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -337,6 +338,7 @@
       dq9: StudentQuizOrder.SAMPLE.answer,
       dq10: StudentQuizNumber.SAMPLE.answer,
       ...StudentQuizPassage.SAMPLE.answers,
+      ...StudentQuizLevel.SAMPLE.answers,
     },
     earned: TYPES ? 11.5 : 6,
     possible: TYPES ? 19 : 10,
@@ -353,6 +355,7 @@
       dq9: { earned: 1, result: 'partly' },
       dq10: { earned: 1, result: 'right' },
       ...StudentQuizPassage.SAMPLE.marks,
+      ...StudentQuizLevel.SAMPLE.marks,
     },
   };
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
@@ -418,6 +421,7 @@
         passage: /** @type {any} */ (q).passage,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
+        level: mark ? mark.level : undefined, // assessed by level (T8), as quiz_result sends it
         note: has(DEMO_NOTES, id) ? DEMO_NOTES[id] : null,
       };
       if (r.shows === 'answers') {

@@ -67,7 +67,8 @@ var StudentQuizModel = (function () {
       choices = list;
     }
     const own = BODIED()[raw.kind];
-    const body = raw.kind === 'number' ? StudentQuizNumber.bodyFrom(raw.body) : own?.bodyFrom?.(raw.body) || null;
+    const kit = raw.kind === 'number' ? StudentQuizNumber : raw.kind === 'text' ? StudentQuizLevel : own;
+    const body = kit?.bodyFrom?.(raw.body) || null;
     if (own && own.bodyFrom && !body) return null;
     return {
       id: String(raw.id),
@@ -459,7 +460,7 @@ var StudentQuizModel = (function () {
      "why" line are read only with `answers`. Nothing here is kept: s/quiz.js holds a result in memory
      and lets it go at every way out. */
   var SHOWS = { grade: 1, right: 1, answers: 1 };
-  const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1 };
+  const RESULTS = { right: 1, partly: 1, wrong: 1, waiting: 1, out: 1, level: 1 };
   var WHY_MAX = 500;
   const NOTE_MAX = 1000;
 
@@ -531,6 +532,7 @@ var StudentQuizModel = (function () {
           passage: q.passage,
           yours: answerKept(q, raw.your_answer),
           result: typeof raw.result === 'string' && has(RESULTS, raw.result) ? raw.result : null,
+          level: StudentQuizLevel.levelFrom(q, raw.level), // assessed by level (T8): 1 to 4, or 0
           answer: key,
           accepted: also.filter(function (/** @type {unknown} */ a) {
             return a !== undefined;

@@ -765,3 +765,101 @@
 .sp-quiz-held + .sp-quiz-ras .sp-quiz-mk {
   display: none;
 }
+
+/* Text Assessed by Level (slice T8; s/quiz-level.js): Levels under the box, opening the four descriptors, each level's
+   name coloured; on a returned answer the mark is a dot in the level's colour and the level and its descriptor sit
+   under the answer. */
+.sp-quiz-lvs {
+  display: grid;
+  gap: 8px;
+  margin-top: 4px;
+  min-width: 0;
+}
+.sp-quiz-lv-btn {
+  justify-self: start;
+  gap: 4px;
+  white-space: nowrap;
+}
+.sp-quiz-lv-btn svg {
+  flex: none;
+  transition: transform 160ms ease;
+}
+.sp-quiz-lv-btn[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
+.sp-quiz-lv-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-quiz-lv-list[hidden] {
+  display: none;
+}
+.sp-quiz-lv-list > li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 4px 10px;
+  align-items: start;
+  font-size: 15px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-lv {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.sp-quiz-lv.l1 {
+  background: var(--score-1-bg);
+  color: var(--score-1-text);
+}
+.sp-quiz-lv.l2 {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.sp-quiz-lv.l3 {
+  background: var(--score-3-bg);
+  color: var(--score-3-text);
+}
+.sp-quiz-lv.l4 {
+  background: var(--score-4-bg);
+  color: var(--score-4-text);
+}
+.sp-quiz-mk-l1 {
+  background: var(--score-1);
+}
+.sp-quiz-mk-l2 {
+  background: var(--score-2);
+}
+.sp-quiz-mk-l3 {
+  background: var(--score-3);
+}
+.sp-quiz-mk-l4 {
+  background: var(--score-4);
+}
+.sp-quiz-ra-lv {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 4px 8px;
+  margin: 2px 0 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.sp-quiz-ra-lvd {
+  flex: 1 1 12em;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-quiz-lv-btn svg {
+    transition: none;
+  }
+}

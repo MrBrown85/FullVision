@@ -715,10 +715,13 @@ describe('quiz-result after the overrides: the route copies exactly the keys the
       ['questions'],
       Q.right,
       Q.note,
+      // 2026120802: a Text answer given a level carries it.
+      Q.level,
       Q.answers,
       Q.accepted,
     ]);
     expect(Q.note).toEqual(['note']);
+    expect(Q.level).toEqual(['level']);
     expect(Q.accepted).toEqual(['accepted']);
   });
 

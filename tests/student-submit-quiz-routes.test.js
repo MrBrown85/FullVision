@@ -126,6 +126,7 @@ describe('the routes', () => {
       note: ['note'],
       answers: ['answer', 'why'],
       accepted: ['accepted'],
+      level: ['level'],
       wait: ['wait'],
       held: ['your_answer'],
     });
@@ -1166,5 +1167,74 @@ describe('a question under a passage', () => {
     };
     const r = (await setup(() => view).send(ASK)).body;
     expect(r.questions).toEqual(view.questions);
+  });
+});
+
+/* Text Assessed by Level (2026120506, 8; 2026120802; Quiz Answers Board, slice T8): a Text question carries its body,
+   Long Answer and the four descriptors, on quiz and on quiz-result; a returned answer given a level carries it with
+   result level, 1 to 4, and nothing else does. The edge function changes, so it is deployed again. */
+describe('a Text question assessed by level', () => {
+  const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };
+  const LEVELS = ['Is beginning to.', 'Partly.', 'Consistently.', 'With depth.'];
+  const TEXT = {
+    id: Q1,
+    number: 1,
+    kind: 'text',
+    prompt: 'How is tension built?',
+    points: 0,
+    multiple: false,
+    choices: null,
+  };
+
+  it('quiz passes on Long Answer and the descriptors, and nothing more of the body', async () => {
+    const said = {
+      ...QUIZ,
+      questions: [
+        { ...TEXT, body: { long: false, levels: LEVELS, rules: KEY_MARK } },
+        { ...TEXT, id: C1, number: 2, body: null },
+      ],
+      answers: {},
+    };
+    const r = (await setup(() => said).send(OPEN)).body;
+    expect(r.questions).toEqual([
+      { ...TEXT, body: { long: false, levels: LEVELS } },
+      { ...TEXT, id: C1, number: 2 },
+    ]);
+    expect(JSON.stringify(r)).not.toMatch(/ZQX|rules/);
+  });
+
+  it('quiz fails on three descriptors, an empty one or one past 300 characters', async () => {
+    for (const levels of [LEVELS.slice(0, 3), ['', ...LEVELS.slice(1)], ['x'.repeat(301), ...LEVELS.slice(1)], 'all']) {
+      const said = { ...QUIZ, questions: [{ ...TEXT, body: { levels } }], answers: {} };
+      expect((await setup(() => said).send(OPEN)).status).toBe(500);
+    }
+    const said = {
+      ...QUIZ,
+      questions: [{ ...TEXT, body: { levels: ['é'.repeat(300), ...LEVELS.slice(1)] } }],
+      answers: {},
+    };
+    expect((await setup(() => said).send(OPEN)).status).toBe(200);
+  });
+
+  it('quiz-result passes on the level with result level only, 1 to 4', async () => {
+    const one = (result, level) => ({
+      ...TEXT,
+      body: { levels: LEVELS },
+      your_answer: 'Short.',
+      result,
+      level,
+      note: null,
+    });
+    const view = {
+      ok: true,
+      returned: true,
+      shows: 'right',
+      questions: [one('level', 3), one('waiting', 3), one('level', 5), one('level', '2'), one('level', 2.5)],
+    };
+    const r = (await setup(() => view).send(ASK)).body;
+    expect(r.questions[0]).toEqual(one('level', 3));
+    const { level: _l, ...plain } = one('waiting', 3);
+    expect(r.questions[1]).toEqual(plain);
+    for (const q of r.questions.slice(2)) expect(q).not.toHaveProperty('level');
   });
 });

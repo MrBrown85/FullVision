@@ -183,15 +183,19 @@ export const SENT = {
   note: ['note'],
   answers: ['answer', 'why'],
   accepted: ['accepted'],
+  // 2026120802: a Text answer assessed by level carries its level (1 to 4) with result level, as the copy has it.
+  level: ['level'],
   // 2026120801: the answers wait for a classmate who writes later: wait, and each question with your_answer alone.
   wait: ['wait'],
   held: ['your_answer'],
 };
 
-/** What When Returned Students See may be, and what a question's result may be (confirm_quiz's five: out, a
-    question that does not count for this student, since 2026120501). */
+/** What When Returned Students See may be, and what a question's result may be (confirm_quiz's six: out, a
+    question that does not count for this student, since 2026120501; level, a Text answer given a level, 2026120802). */
 export const SHOWS = ['grade', 'right', 'answers'];
-export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out'];
+export const RESULTS = ['right', 'partly', 'wrong', 'waiting', 'out', 'level'];
+/** A descriptor of a Text question assessed by level is 1 to 300 characters (save_quiz, 2026120506). */
+export const MAX_DESCRIPTOR = 300;
 /** A question has at most 50 other right answers (quiz_key.accepted, 2026120501). */
 export const MAX_ACCEPTED = 50;
 /** A teacher's note is 1 to 1000 characters (quiz_review.note). */
@@ -308,6 +312,21 @@ function matchPairs(v: unknown): Json | null {
 
 /* A number question's body, rebuilt: its unit (1 to MAX_UNIT characters) and Fractions (true only), either or both;
    null when it has neither, so a plain number question carries none. Anything else is thrown out (the reply fails). */
+/* A Text question's body (2026120506, 8; slice T8): Long Answer as a boolean and the four descriptors of a question
+   assessed by level, each 1 to MAX_DESCRIPTOR characters; null for none. */
+function textBody(v: unknown): Json | null {
+  if (v == null) return null;
+  const b = isObject(v) ? v : {};
+  const out: Json = {};
+  if (b.long !== undefined) out.long = bool(b.long);
+  if (b.levels !== undefined) {
+    const ls = list(b.levels).map(d => text(d));
+    if (ls.length !== 4 || ls.some(d => !d || [...d].length > MAX_DESCRIPTOR)) throw new TypeError('levels');
+    out.levels = ls;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
 function numberBody(v: unknown): Json | null {
   if (v == null) return null;
   const b = isObject(v) ? v : {};
@@ -373,7 +392,7 @@ function question(q: unknown): Json {
   };
   if (kind === 'blanks') out.body = blanksBody(x.body);
   if (kind === 'match') out.body = matchBody(x.body);
-  const unit = kind === 'number' ? numberBody(x.body) : null;
+  const unit = kind === 'number' ? numberBody(x.body) : kind === 'text' ? textBody(x.body) : null;
   if (unit) out.body = unit;
   const under = passage(x.passage);
   if (under) out.passage = under;
@@ -457,6 +476,7 @@ export function resultReply(r: Json): Json {
       result: typeof x.result === 'string' && RESULTS.includes(x.result) ? x.result : null,
       note: noteText(x.note),
     };
+    if (one.result === 'level' && [1, 2, 3, 4].includes(x.level as number)) one.level = x.level;
     if (shows === 'answers') {
       one.answer = keyAnswer(x.answer, one.kind);
       one.why = text(x.why);

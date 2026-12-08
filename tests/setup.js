@@ -416,6 +416,7 @@ load('s/quiz-order.js');
 load('shared/quiz-number.js');
 load('s/quiz-number.js');
 load('s/quiz-passage.js');
+load('s/quiz-level.js');
 load('shared/data-quiz-kinds.js');
 load('shared/data-quiz-passages.js');
 load('shared/data-quizzes.js');
