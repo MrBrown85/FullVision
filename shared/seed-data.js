@@ -5418,6 +5418,11 @@ function _demoQuizRows(rows, tags) {
       q.key.answer = {};
       q.body.items.forEach((x, i) => (q.key.answer[x.id] = q.choices[i].id));
       q.key.rules = { score: row[6] };
+    } else if (kind === 'order') {
+      // The items in the right order; row[5] Scoring.
+      q.choices = row[4].map(text => ({ id: quizNewId(), text: text }));
+      q.key.answer = q.choices.map(c => c.id);
+      q.key.rules = { score: row[5] };
     }
     return q;
   });
@@ -5440,6 +5445,8 @@ function _demoQuizAnswer(q, e, words, n) {
     });
     return { answer: quizMatchForm(q, picked) };
   }
+  // An order as the places of the right order's items, or none (left as the try showed it).
+  if (q.kind === 'order') return { answer: e ? e.map(i => q.choices[i].id) : '' };
   if (q.kind === 'text')
     return { answer: typeof e === 'string' ? e : words, given_points: typeof e === 'number' ? e : null };
   if (q.kind === 'true_false') return { answer: e > 0 ? q.key.answer : !q.key.answer };
@@ -5543,12 +5550,12 @@ function _demoQuizOverride(sample, tags, today) {
   return true;
 }
 
-/* A sample try's order, as _quiz_new_order makes one: its seed, the questions, and a matching question's matches
-   mixed by the seed (shared/quiz-try-rules.js), so every teacher read shows them as the student page would. */
+/* A sample try's order, as _quiz_new_order makes one: its seed, the questions, and a matching question's matches and
+   an ordering question's items mixed by the seed (shared/quiz-try-rules.js), so every teacher read shows them as the student page would. */
 function _demoQuizOrder(qs) {
   const seed = quizNewId();
   const choices = {};
-  qs.filter(q => q.kind === 'match').forEach(q => {
+  qs.filter(q => q.kind === 'match' || q.kind === 'order').forEach(q => {
     choices[q.id] = quizItemOrder(
       q.choices.map(c => c.id),
       [],
@@ -5781,13 +5788,70 @@ const DEMO_QUIZ_MATCH = [
   [],
 ];
 
+/* ── A sample quiz with Ordering (Quiz Answers Board, T4) ──────
+   Two ordering questions, one scored Partial Credit and one All or Nothing,
+   answered by the same six students: the right order, two steps swapped
+   (a share of the points for each neighbour kept), the order reversed, and
+   one left as the try showed it. An ordering row's items are in the right
+   order; each student's entry is the places of the items in the order they
+   put them, null for none. */
+const DEMO_QUIZ_ORDER = [
+  'sci8-quiz-how-we-see',
+  'How We See Check',
+  null,
+  [
+    [
+      'PA3',
+      'order',
+      2,
+      'Put the steps of how we see an object in order.',
+      [
+        'Light reflects off the object',
+        'Light enters the cornea',
+        'The lens focuses the light',
+        'The retina detects the light',
+        'The optic nerve carries the signal to the brain',
+      ],
+      'steps',
+    ],
+    [
+      'PA4',
+      'order',
+      1,
+      'Put these in order from the shortest wavelength to the longest.',
+      ['Gamma rays', 'X-rays', 'Visible light', 'Radio waves'],
+      'all',
+    ],
+    [
+      'PA5',
+      'choice',
+      1,
+      'Which part of the eye changes size to let in more or less light?',
+      ['The pupil', 'The retina', 'The optic nerve'],
+      [0],
+    ],
+  ],
+  [
+    ['Cece', [[0, 1, 2, 3, 4], [0, 1, 2, 3], 1]],
+    ['Noor', [[0, 2, 1, 3, 4], [0, 1, 2, 3], 1]],
+    ['Sam', [[0, 2, 1, 3, 4], [1, 0, 2, 3], 0]],
+    ['Liam', [[0, 1, 2, 4, 3], null, 1]],
+    ['Mateo', [[4, 3, 2, 1, 0], [0, 2, 1, 3], 0]],
+    ['Priya', [[0, 1, 2, 3, 4], [0, 1, 2, 3], 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+];
+
 /* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
    Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
 const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
 
 function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
-  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS, DEMO_QUIZ_MATCH]);
+  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS, DEMO_QUIZ_MATCH, DEMO_QUIZ_ORDER]);
 }
 
 function seedDemoQuizOverrides() {

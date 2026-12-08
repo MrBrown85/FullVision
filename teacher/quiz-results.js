@@ -482,6 +482,7 @@ var QuizResults = (function () {
     }
     if (q.kind === 'true_false') return a.answer === true ? 'True' : a.answer === false ? 'False' : 'No answer';
     if (q.kind === 'match') return quizMatchWords(q, a.answer);
+    if (q.kind === 'order') return quizOrderWords(q, a.answer);
     return q.kind === 'blanks' ? quizBlanksWords(q.body, a.answer) : String(a.answer);
   }
   /** @param {any} q */
@@ -500,6 +501,7 @@ var QuizResults = (function () {
     if (q.kind === 'number') return String(k.answer) + (k.tolerance ? ', give or take ' + k.tolerance : '');
     if (q.kind === 'blanks') return quizBlanksWords(q.body, k.answer);
     if (q.kind === 'match') return quizMatchWords(q, k.answer);
+    if (q.kind === 'order') return quizOrderWords(q, k.answer);
     return q.kind === 'short' ? (k.answer || []).join('; ') : '';
   }
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup

@@ -117,14 +117,15 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
 }
 
 /* One accepted answer as set_quiz_accepted stores it: a choice question's ids sorted (one on a single-answer
-   question), true or false, a number, or a short, blanks or matching answer as the student gave it, kept as the
-   server keeps it (fv_private.quiz_answer_of; shared/quiz-try-rules.js, shared/quiz-blanks.js, shared/quiz-match.js);
-   null when it is not one for this question (a Text question has none). */
+   question), true or false, a number, or a short, blanks, matching or ordering answer as the student gave it, kept as
+   the server keeps it (fv_private.quiz_answer_of; shared/quiz-try-rules.js, shared/quiz-blanks.js, shared/quiz-match.js,
+   shared/quiz-order.js); null when it is not one for this question (a Text question has none). */
 /** @param {any} q @param {any} answer */
 function _qoAcceptedForm(q, answer) {
   if (q.kind === 'true_false') return answer === true || answer === false ? answer : null;
   if (q.kind === 'blanks') return quizBlanksForm(q.body, answer);
   if (q.kind === 'match') return quizMatchForm(q, answer);
+  if (q.kind === 'order') return quizOrderForm(q, answer);
   if (q.kind === 'short') {
     const said = quizAnswerText(answer);
     return said && [...said].length <= QUIZ_SHORT_MAX ? said : null;
@@ -192,7 +193,7 @@ function setQuizForEveryone(cid, aid, questionId, value) {
 
 /**
  * Count As Right (accept true) or Stop Counting (false) for one answer to a Choice, True or False, Number, Short
- * Answer, Fill in the Blanks or Matching question (set_quiz_accepted): kept with the answer key, never sent to a
+ * Answer, Fill in the Blanks, Matching or Ordering question (set_quiz_accepted): kept with the answer key, never sent to a
  * student before the return; at most 50 a question. A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} questionId @param {any} answer @param {boolean} accept
  */

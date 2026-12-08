@@ -165,7 +165,7 @@
       multiple: false,
       choices: TYPES ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
-  ].concat(TYPES ? [StudentQuizBlanks.SAMPLE.question, StudentQuizMatch.SAMPLE.question] : []);
+  ].concat(TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder].map(x => x.SAMPLE.question) : []);
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
      try, and demoResult, which sends what the quiz's `shows` allows), as the real key is read only by `quiz-result`. */
@@ -182,6 +182,7 @@
     dq6: { answer: TYPES ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
     dq7: StudentQuizBlanks.SAMPLE.key,
     dq8: StudentQuizMatch.SAMPLE.key,
+    dq9: StudentQuizOrder.SAMPLE.key,
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -340,9 +341,10 @@
       dq6: TYPES ? 'Centimetres' : ['dq6-a'],
       dq7: StudentQuizBlanks.SAMPLE.answer,
       dq8: StudentQuizMatch.SAMPLE.answer,
+      dq9: StudentQuizOrder.SAMPLE.answer,
     },
-    earned: TYPES ? 8.5 : 6,
-    possible: TYPES ? 14 : 10,
+    earned: TYPES ? 9.5 : 6,
+    possible: TYPES ? 16 : 10,
     level: 2,
     questions: {
       dq1: { earned: 1, result: 'right' },
@@ -353,6 +355,7 @@
       dq6: { earned: 1, result: 'right' },
       dq7: { earned: 1, result: 'partly' },
       dq8: { earned: 1.5, result: 'partly' },
+      dq9: { earned: 1, result: 'partly' },
     },
   };
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
@@ -718,7 +721,9 @@
     if (!card) return;
     if (typeof card.scrollIntoView === 'function') card.scrollIntoView({ block: 'start', behavior: 'auto' });
     /** @type {any} */
-    var first = card.querySelector('input, textarea, [role="radio"][tabindex="0"], [role="checkbox"]');
+    var first = card.querySelector(
+      'input, textarea, [role="radio"][tabindex="0"], [role="checkbox"], [aria-disabled="false"]',
+    );
     if (first && typeof first.focus === 'function') first.focus({ preventScroll: true });
   }
 
@@ -970,6 +975,20 @@
     refreshNow(q);
   }
 
+  /** A choice pressed, or an ordering's item moved (s/quiz-order.js): drawn in place, then kept.
+   * @param {any} q @param {string} act @param {any} el */
+  function pressed(q, act, el) {
+    if (act === 'quiz-move') {
+      const mv = StudentQuizOrder.pressed(q.m, q.answers, el);
+      if (mv) StudentQuizOrder.place(appRoot(), mv);
+      return mv && mv.value ? changed(q, mv.q, mv.value, true) : undefined;
+    }
+    const hit = V.pressed(q.m, q.answers, el);
+    if (!hit) return;
+    V.setChoices(appRoot(), hit.q, hit.value);
+    changed(q, hit.q, hit.value, true);
+  }
+
   /** @param {string} act @param {any} el */
   function onClick(act, el) {
     if (!S) return;
@@ -986,12 +1005,7 @@
     if (act === 'quiz-back') return leave();
     if (act === 'quiz-look' && q.mode === 'returned') return lookAt(Number(attr('data-pos')) || 1);
     if (act === 'quiz-retry') return load(q, false, true);
-    if (act === 'quiz-pick' && q.mode === 'take' && q.m) {
-      var hit = V.pressed(q.m, q.answers, el);
-      if (!hit) return;
-      V.setChoices(appRoot(), hit.q, hit.value);
-      return changed(q, hit.q, hit.value, true);
-    }
+    if ((act === 'quiz-pick' || act === 'quiz-move') && q.mode === 'take' && q.m) return pressed(q, act, el);
     if (act === 'quiz-next' && q.m) {
       var n = M.counts(q.m, q.answers);
       if (n.next) scrollToQuestion(n.next);

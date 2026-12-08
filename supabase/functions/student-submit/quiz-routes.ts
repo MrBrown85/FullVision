@@ -45,6 +45,12 @@
 // answer is an object, each item's id to a match's id, as a blanks answer is
 // each blank's id to its text; its key each item's id to its match's id.
 //
+// Ordering (2026120506, 5): an order question carries choices, its items in
+// the try's order (never the key's: the server mixes them when the try
+// starts), and no body. Its answer is every item's id once, in the student's
+// order, an array as a choice answer is; its key the items' ids in the right
+// order.
+//
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
 // here, every value a parameter; the request's shape checked before the
@@ -105,9 +111,9 @@ export const MAX_TEXT = 5000;
 export const MAX_TEXT_SENT = 20_000;
 /** A number answer is -10^12 to 10^12. */
 export const MAX_NUMBER = 1e12;
-/** The kinds a question may be; short, blanks and match since 2026120506. A short answer's key, and each blank's, is 1
-    to 20 answers of 1 to 200 characters. */
-export const KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match'];
+/** The kinds a question may be; short, blanks, match and order since 2026120506. A short answer's key, and each
+    blank's, is 1 to 20 answers of 1 to 200 characters. */
+export const KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match', 'order'];
 /** A match question has 2 to 20 items to match, each 1 to 300 characters. */
 export const MAX_ITEMS = 20;
 export const MAX_ITEM = 300;
@@ -285,13 +291,13 @@ function sentAnswer(v: unknown): unknown {
 }
 
 /* One question, rebuilt: its id, a whole number, a known kind, its words, points, multiple, and its choices (id and
-   text only) on a choice or match question, null otherwise; a blanks or match question's body. */
+   text only) on a choice, match or order question, null otherwise; a blanks or match question's body. */
 function question(q: unknown): Json {
   const x = isObject(q) ? q : {};
   const kind = typeof x.kind === 'string' && KINDS.includes(x.kind) ? x.kind : null;
   if (!uuid(x.id) || !kind || !whole(x.number, 1, MAX_QUESTIONS * 10)) throw new TypeError('question');
   const choices =
-    kind === 'choice' || kind === 'match'
+    kind === 'choice' || kind === 'match' || kind === 'order'
       ? list(x.choices).map(c => {
           const y = isObject(c) ? c : {};
           if (!uuid(y.id)) throw new TypeError('choice');
@@ -313,8 +319,9 @@ function question(q: unknown): Json {
   return out;
 }
 
-/* The key's answer as save_quiz keeps it: ids for a choice question, a boolean, a number, a short answer's accepted
-   answers, each blank's or item's, or null (a text question). Anything else is left out as null. */
+/* The key's answer as save_quiz keeps it: ids for a choice question (an order question's in the right order), a
+   boolean, a number, a short answer's accepted answers, each blank's or item's, or null (a text question). Anything
+   else is left out as null. */
 function keyAnswer(v: unknown, kind: unknown): unknown {
   if (kind === 'blanks') return blanksKey(v);
   if (kind === 'match') return matchPairs(v);

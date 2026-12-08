@@ -792,6 +792,7 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
       'Short Answer',
       'Fill in the Blanks',
       'Matching',
+      'Ordering',
     ]);
     expect(adds[4].querySelector('svg')).not.toBeNull();
     kind(q(0).k, 'short');
@@ -1305,5 +1306,198 @@ describe('Matching in the Quiz Creator, with quizTypes on', () => {
     expect(worded.map(b => b.textContent)).toEqual(['Add Pair', 'Add Extra Match']);
     worded.forEach(b => expect(b.querySelector('svg')).not.toBeNull());
     expect(e.querySelector('[data-qc="rmPair"]').getAttribute('aria-label')).toBe('Remove pair 1');
+  });
+});
+
+describe('Ordering in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const items = k => Array.from(edit(k).querySelectorAll('[data-quiz-f="item"]'));
+  const words = k => items(k).map(x => x.value);
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+  const STEPS = ['Arrest', 'Charge laid', 'First appearance', 'Trial'];
+  /* The four kinds as writeQuiz writes them, then an Ordering with its four steps typed in the right order. */
+  async function orderQuiz() {
+    await newQuiz();
+    writeQuiz();
+    add('order');
+    const k = q(4).k;
+    type(edit(k).querySelector('.quiz-prompt'), 'Put the steps of Sam’s case in order.');
+    click(edit(k).querySelector('[data-qc="addItem"]'));
+    click(edit(k).querySelector('[data-qc="addItem"]'));
+    STEPS.forEach((t, j) => type(items(k)[j], t));
+    return k;
+  }
+
+  it('is on the Add Question bar with its icon; two items to start, Partial Credit; Add Item focuses the new one', async () => {
+    await newQuiz();
+    add('order');
+    const k = model().qs.slice(-1)[0].k;
+    expect(mount().querySelector('.qz-add [data-v="order"] svg')).not.toBeNull();
+    expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Ordering');
+    expect(items(k)).toHaveLength(2);
+    expect(edit(k).querySelectorAll('[data-qc="rmItem"][disabled]')).toHaveLength(2);
+    expect(edit(k).querySelector('[data-qc="score"][data-v="steps"]').getAttribute('aria-checked')).toBe('true');
+    expect(edit(k).querySelector('[data-qc="itemUp"][data-v="0"]').disabled).toBe(true);
+    expect(edit(k).querySelector('[data-qc="itemDown"][data-v="1"]').disabled).toBe(true);
+    click(edit(k).querySelector('[data-qc="addItem"]'));
+    expect(document.activeElement).toBe(items(k)[2]);
+    expect(edit(k).querySelectorAll('[data-qc="rmItem"]:not([disabled])')).toHaveLength(3);
+  });
+
+  it('a Choice switched to Ordering keeps its choices as the items', async () => {
+    await newQuiz();
+    writeQuiz();
+    const k = q(0).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    const was = q(0).choices.map(c => c.text);
+    kind(k, 'order');
+    expect(words(k)).toEqual(was);
+  });
+
+  it('Move Up and Move Down change the right order, keep the focus on the item, and say where it landed', async () => {
+    const k = await orderQuiz();
+    click(edit(k).querySelector('[data-qc="itemDown"][data-v="1"]'));
+    expect(words(k)).toEqual(['Arrest', 'First appearance', 'Charge laid', 'Trial']);
+    expect(document.activeElement).toBe(edit(k).querySelector('[data-qc="itemDown"][data-v="2"]'));
+    expect(document.getElementById('qz-order-said').textContent).toBe('Charge laid moved to 3 of 4.');
+    // Down again lands it last: its Move Down is off there, so the focus goes to its Move Up.
+    click(edit(k).querySelector('[data-qc="itemDown"][data-v="2"]'));
+    expect(words(k)).toEqual(['Arrest', 'First appearance', 'Trial', 'Charge laid']);
+    expect(document.activeElement).toBe(edit(k).querySelector('[data-qc="itemUp"][data-v="3"]'));
+    click(edit(k).querySelector('[data-qc="itemUp"][data-v="3"]'));
+    click(edit(k).querySelector('[data-qc="itemUp"][data-v="2"]'));
+    expect(words(k)).toEqual(STEPS);
+    expect(document.getElementById('qz-order-said').textContent).toBe('Charge laid moved to 2 of 4.');
+  });
+
+  it('its items and Scoring go into the choices and key as the contract sets them', async () => {
+    const k = await orderQuiz();
+    const p = QuizBuilder._payload();
+    const out = p.questions[4];
+    expect(out).toMatchObject({ kind: 'order', prompt: 'Put the steps of Sam’s case in order.', points: 1 });
+    expect(out.choices.map(c => c.text)).toEqual(STEPS);
+    expect(out.choices.every(c => V4.test(c.id))).toBe(true);
+    expect(out.body).toBeUndefined();
+    expect(out.key).toEqual({
+      answer: out.choices.map(c => c.id),
+      tolerance: null,
+      why: null,
+      rules: { score: 'steps' },
+    });
+    expect(QuizData.problem(p, [T1, T2])).toBeNull();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    click(edit(k).querySelector('[data-qc="itemUp"][data-v="3"]'));
+    const again = QuizBuilder._payload().questions[4];
+    expect(again.choices.map(c => c.text)).toEqual(['Arrest', 'Charge laid', 'Trial', 'First appearance']);
+    expect(again.key.answer).toEqual(again.choices.map(c => c.id));
+    expect(again.key.rules).toEqual({ score: 'all' });
+  });
+
+  it('a save stops at items it cannot keep, and says why beside them', async () => {
+    const k = await orderQuiz();
+    const n = getAssessments(CID).length;
+    const cases = [
+      [() => type(items(k)[1], ' '), 'Write each item, or remove the empty one.'],
+      [() => type(items(k)[1], 'Arrest'), 'Two items read the same. Make each one different.'],
+    ];
+    for (const [change, said] of cases) {
+      change();
+      await save();
+      expect(getAssessments(CID)).toHaveLength(n);
+      expect(edit(k).querySelector('#quiz-err-' + k + '-items').textContent).toBe(said);
+    }
+  });
+
+  it('the round trip: saved and opened again, its items in the right order and Scoring are as written', async () => {
+    const k = await orderQuiz();
+    click(edit(k).querySelector('[data-qc="score"][data-v="all"]'));
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(mount().querySelector('.quiz-row[data-k="' + q(4).k + '"]'));
+    expect(words(q(4).k)).toEqual(STEPS);
+    expect(edit(q(4).k).querySelector('[data-qc="score"][data-v="all"]').getAttribute('aria-checked')).toBe('true');
+  });
+
+  it('once answered: no item added or removed; a move changes the key and the scores, named on the Undo', async () => {
+    await orderQuiz();
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    const [s1, s2, s3, s4] = saved.choices.map(x => x.id);
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: [s1, s2, s4, s3] }],
+      [BEN]: [{ question_id: saved.id, answer: [s1, s2, s3, s4] }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    expect(edit(k).querySelector('[data-qc="addItem"]')).toBeNull();
+    expect(edit(k).querySelectorAll('[data-qc="rmItem"]:not([disabled])')).toHaveLength(0);
+    // First appearance and Trial swapped in the key: Ava's order is now the right one, Ben's is not.
+    click(edit(k).querySelector('[data-qc="itemDown"][data-v="2"]'));
+    type(items(k)[0], 'Arrested');
+    click(edit(k).querySelector('[data-qc="done"]'));
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Question 5 key changed. 2 scores change.Undo');
+    const out = QuizBuilder._payload().questions[4];
+    expect(out.choices.map(x => x.id)).toEqual([s1, s2, s4, s3]);
+    expect(out.key.answer).toEqual([s1, s2, s4, s3]);
+    expect(out.choices[0].text).toBe('Arrested');
+  });
+
+  it('Preview as a Student: the items mixed, each with its grip and arrows, nothing to press', async () => {
+    await orderQuiz();
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    const shown = Array.from(pv.querySelectorAll('.qz-pv-ord-t')).map(x => x.textContent);
+    expect(shown.slice().sort()).toEqual(STEPS.slice().sort());
+    expect(shown).not.toEqual(STEPS);
+    expect(pv.querySelectorAll('.qz-pv-ord li .qz-pv-mv svg')).toHaveLength(8);
+    expect(pv.querySelectorAll('button')).toHaveLength(0);
+  });
+
+  it('no grey helper text, Title Case labels, no Explanation, and an icon on every button', async () => {
+    const k = await orderQuiz();
+    const e = edit(k);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
+    expect(labels).toEqual(expect.arrayContaining(['Right Order', 'Scoring']));
+    expect(e.textContent).not.toContain('Explanation');
+    expect(Array.from(e.querySelectorAll('[data-qc="score"]')).map(b => b.textContent)).toEqual([
+      'Partial Credit',
+      'All or Nothing',
+    ]);
+    const add = e.querySelector('[data-qc="addItem"]');
+    expect(add.textContent).toBe('Add Item');
+    expect(add.querySelector('svg')).not.toBeNull();
+    const icons = Array.from(e.querySelectorAll('.qz-ord-row .qz-icon'));
+    expect(icons).toHaveLength(12);
+    icons.forEach(b => expect(b.querySelector('svg')).not.toBeNull());
+    expect(icons.slice(0, 3).map(b => b.getAttribute('aria-label'))).toEqual([
+      'Move item 1 up',
+      'Move item 1 down',
+      'Remove item 1',
+    ]);
   });
 });

@@ -306,6 +306,66 @@
   min-width: 0;
   max-width: 100%;
 }
+/* Ordering: each item a row with its grip, its words and Move Up and Move Down at 44px; a long item wraps beside
+   them. A button at an end stays where it is, dimmed. */
+.sp-quiz-order {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-quiz-ord {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0 4px 0 12px;
+  border-radius: 12px;
+  background: var(--surface, #fff);
+  box-shadow: inset 0 0 0 1px var(--border, #d1d1d6);
+}
+.sp-quiz-grip {
+  display: inline-flex;
+  flex: none;
+  margin-right: 8px;
+  color: var(--text-2, #636366);
+}
+.sp-quiz-ord-t {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 0;
+  font-size: 16px;
+  overflow-wrap: anywhere;
+}
+.sp-quiz-mv {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--text, #1d1d1f);
+}
+.sp-quiz-mv:active {
+  background: rgba(118, 118, 128, 0.12);
+}
+.sp-quiz-mv[aria-disabled='true'] {
+  color: var(--text-2, #636366);
+  opacity: 0.45;
+}
+.sp-quiz-said {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
 .sp-quiz-hint {
   margin: 0;
   font-size: 13px;

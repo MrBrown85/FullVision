@@ -576,7 +576,7 @@ var StudentQuestionKinds = (function () {
     if (q.kind === 'number') return numberBody(q, v);
     if (q.kind === 'text') return textBody(q, v, q.prompt || '');
     if (q.kind === 'short') return shortBody(q, v);
-    const own = /** @type {Record<string, any>} */ ({ blanks: StudentQuizBlanks, match: StudentQuizMatch })[q.kind];
+    const own = { blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder }[q.kind];
     return own ? own.body(q, v) : '';
   }
 

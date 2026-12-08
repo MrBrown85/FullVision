@@ -818,6 +818,23 @@ function quizMatchRight(q, ans, k) {
   return { right: got.length, of: ids.length, ids: got };
 }
 
+/** Ordering (2026120506): of the right order's neighbouring pairs (each item and the one just after it in the key), how
+   many the answer also has next to each other, in that order, out of how many there are (one fewer than the items).
+   Only the right order has them all. An answer the teacher counted as right (one of the key's accepted answers) has
+   them all when it is that order exactly. With the ids of the items whose right neighbour follows them.
+   @param {any} q @param {any} ans @param {any} k @returns {{ right: number, of: number, ids: string[] }} */
+function quizOrderRight(q, ans, k) {
+  const key = /** @type {string[]} */ (Array.isArray(k.answer) ? k.answer.map(String) : []);
+  const said = /** @type {unknown[]} */ (Array.isArray(ans) ? ans : []);
+  const firsts = key.slice(0, -1);
+  const same = (/** @type {any} */ x) =>
+    Array.isArray(x) && x.length === said.length && x.every((id, i) => id === said[i]);
+  const next = (/** @type {string} */ id, /** @type {number} */ i) =>
+    said.indexOf(id) >= 0 && said[said.indexOf(id) + 1] === key[i + 1];
+  const got = said.length && (Array.isArray(k.accepted) ? k.accepted : []).some(same) ? firsts : firsts.filter(next);
+  return { right: got.length, of: firsts.length, ids: got };
+}
+
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
    Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
    answer exactly (a Short Answer's by its Spelling).
@@ -848,7 +865,9 @@ function _quizRightAnswer(q, ans, k) {
    earns its points shared equally among its blanks, for each one right (quizBlanksRight); a blank the key does not
    take, or left empty, earns nothing. Matching shares its points among its items in the same way, for each one
    matched right (quizMatchRight), when its Scoring is Each Pair; All or Nothing earns them only with every item
-   right. Points never go above what the question is worth now.
+   right. Ordering shares its points among the right order's neighbouring pairs, for each one the answer keeps
+   (quizOrderRight), when its Scoring is Partial Credit; All or Nothing earns them only in the right order. Points
+   never go above what the question is worth now.
    @param {any} q @param {any} a the answer, or none @param {any} v the teacher's review of it, or none @param {any} k */
 function _quizMarkAnswer(q, a, v, k) {
   const worth = _quizWorth(q);
@@ -865,8 +884,8 @@ function _quizMarkAnswer(q, a, v, k) {
   if (why === 'answer' && v.points != null) return given(v.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
-  if (q.kind === 'blanks' || q.kind === 'match') {
-    const b = (q.kind === 'match' ? quizMatchRight : quizBlanksRight)(q, a.answer, k);
+  if (q.kind === 'blanks' || q.kind === 'match' || q.kind === 'order') {
+    const b = ({ match: quizMatchRight, order: quizOrderRight }[q.kind] || quizBlanksRight)(q, a.answer, k);
     const share = (k.rules || {}).score === 'all' ? 0 : _onPaper((worth * b.right) / b.of);
     return given(!b.of ? 0 : b.right === b.of ? worth : share);
   }
@@ -4878,6 +4897,7 @@ window.Calc = {
   quizSpelled,
   quizBlanksRight,
   quizMatchRight,
+  quizOrderRight,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,

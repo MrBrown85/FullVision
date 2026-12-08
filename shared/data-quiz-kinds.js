@@ -1,7 +1,7 @@
 // @ts-check
 /* A quiz question's answer key for shared/data-quizzes.js: checked for its kind as save_quiz checks it (True or
    False, Text, and the kinds 2026120506 added, docs/decisions/2026-12-05-quiz-type-storage.md; Short Answer, then
-   Fill in the Blanks, Quiz Answers Board, Stage 4, T1 and T2), with the body a kind shows the student, and as it is
+   Fill in the Blanks, Matching and Ordering, Quiz Answers Board, Stage 4, T1 to T4), with the body a kind shows the student, and as it is
    saved. */
 
 const QUIZ_SHORT_MAX = 200;
@@ -9,8 +9,11 @@ const QUIZ_SHORT_ANSWERS_MAX = 20;
 const QUIZ_BLANKS_MAX = 20;
 const QUIZ_BLANK_PART_MAX = 1000;
 const QUIZ_BANK_MAX = 40;
-/** The kinds save_quiz takes so far: the four first, then Short Answer, Fill in the Blanks and Matching (T1 to T3). */
-const QUIZ_KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match'];
+/** The kinds save_quiz takes so far: the four first, then Short Answer, Fill in the Blanks, Matching and Ordering (T1
+   to T4). */
+const QUIZ_KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match', 'order'];
+/** The kinds whose choices are saved: a choice question's, a matching's matches, an ordering's items. */
+const QUIZ_CHOICE_KINDS = ['choice', 'match', 'order'];
 
 /** Accepted answers as save_quiz takes them: 1 to 20, each 1 to 200 characters with no space at either end.
    @param {unknown} said @param {boolean} once each once (a Short Answer's) */
@@ -99,10 +102,23 @@ function _quizMatchProblem(q) {
     (!q.body.reuse && picked.some((m, i) => picked.indexOf(m) !== i))
   )
     return 'answer';
-  const rules = q.key.rules;
-  return _plainObject(rules) && Object.keys(rules).join() === 'score' && ['each', 'all'].indexOf(rules.score) >= 0
-    ? null
-    : 'rules';
+  return _quizScoreBad(q.key.rules, 'each') ? 'rules' : null;
+}
+
+/** Scoring, { score }: the kind's partial credit ('each' a matching's, 'steps' an ordering's) or All or Nothing.
+   @param {any} rules @param {string} partial */
+function _quizScoreBad(rules, partial) {
+  return !_plainObject(rules) || Object.keys(rules).join() !== 'score' || [partial, 'all'].indexOf(rules.score) < 0;
+}
+
+/** An Ordering key: its items' ids (the choices) in the order they are listed, which is the right order; Scoring
+   Partial Credit or All or Nothing. No body. 'body', 'answer', 'rules', or nothing. @param {any} q */
+function _quizOrderProblem(q) {
+  if (q.body != null) return 'body';
+  const ids = (q.choices || []).map((/** @type {any} */ c) => c.id);
+  const said = q.key.answer;
+  if (!Array.isArray(said) || said.length !== ids.length || said.some((id, i) => id !== ids[i])) return 'answer';
+  return _quizScoreBad(q.key.rules, 'steps') ? 'rules' : null;
 }
 
 /** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
@@ -110,6 +126,7 @@ function _quizMatchProblem(q) {
 function quizKeyProblem(q) {
   const key = q.key;
   if (q.kind === 'match') return _quizMatchProblem(q);
+  if (q.kind === 'order') return _quizOrderProblem(q);
   if (q.kind !== 'blanks' && q.body != null) return 'body';
   if (q.kind === 'true_false' && !_quizBool(key.answer)) return 'answer';
   if (q.kind === 'text' && key.answer != null) return 'answer';

@@ -37,6 +37,7 @@ window.ClassResultsQuiz = (function () {
     });
     if (q.kind === 'text') return { n: n, top: null };
     if (q.kind === 'blanks' || q.kind === 'match') return { n: n, top: _partTop(lay.es, q) };
+    if (q.kind === 'order') return { n: n, top: _stepTop(lay.es, q) };
     /** @type {{ text: string, count: number }[]} */
     const wrong = [];
     lay.rows.forEach(function (/** @type {any} */ r) {
@@ -50,6 +51,29 @@ window.ClassResultsQuiz = (function () {
       return y.count - x.count;
     });
     return { n: n, top: wrong[0] || null };
+  }
+
+  /** Ordering: the wrong neighbour placed most, "Charge laid → Trial": an item and the one an answer puts just after it
+   * where the right order has another (calc.js says which items keep their neighbour), the first named wins a tie.
+   * @param {any[]} es @param {any} q */
+  function _stepTop(es, q) {
+    /** @type {Record<string, { text: string, count: number }>} */
+    const by = {};
+    /** @type {{ text: string, count: number }[]} */
+    const wrong = [];
+    es.forEach(function (/** @type {any} */ x) {
+      const said = x.r.result === 'out' || !x.a ? null : quizOrderForm(q, x.a.answer);
+      if (!said) return;
+      const kept = quizOrderRight(q, said, q.key || {}).ids;
+      said.slice(0, -1).forEach(function (id, i) {
+        if (kept.indexOf(id) >= 0) return;
+        const k = id + '|' + said[i + 1];
+        if (!by[k])
+          wrong.push((by[k] = { text: quizOrderText(q, id) + ' → ' + quizOrderText(q, said[i + 1]), count: 0 }));
+        by[k].count++;
+      });
+    });
+    return wrong.sort((x, y) => y.count - x.count)[0] || null;
   }
 
   /** Fill in the Blanks and Matching: the word typed most in one blank, or the match picked most for one item, that

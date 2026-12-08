@@ -908,3 +908,60 @@ describe('a matching question', () => {
     expect((await setup(() => bad).send(ASK)).body.questions[0].answer).toBeNull();
   });
 });
+
+/* Ordering (2026120506, 5; Quiz Answers Board, slice T4): an order question carries its items as choices, in the try's
+   order, and no body; its answer, its key and an answer counted as right are every item's id once, in an order. */
+describe('an ordering question', () => {
+  const QO = '96969696-0000-4000-8000-000000000006';
+  const S3 = 'c3c3c3c3-0000-4000-8000-000000000003';
+  const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };
+  const ORDER = {
+    id: QO,
+    number: 1,
+    kind: 'order',
+    prompt: 'Put the steps in order.',
+    points: 2,
+    multiple: false,
+    choices: [
+      { id: S3, text: 'Trial' },
+      { id: C1, text: 'Arrest' },
+      { id: C2, text: 'Charge laid' },
+    ],
+  };
+
+  it('quiz passes on its items in the try’s order and the saved order; a body never passes', async () => {
+    const keyed = { ...ORDER, body: { answer: [C1, C2, S3] }, key: KEY_MARK };
+    const said = { ...QUIZ, questions: [keyed], answers: { [QO]: [C1, S3, C2] } };
+    const r = (await setup(() => said).send(OPEN)).body;
+    expect(r.questions).toEqual([ORDER]);
+    expect(r.answers).toEqual({ [QO]: [C1, S3, C2] });
+    expect(JSON.stringify(r)).not.toMatch(/ZQX/);
+  });
+
+  it('quiz-save sends the order as JSON', async () => {
+    const t = setup(() => ({ ok: true, question_id: QO, saved_at: AT }));
+    await t.send({ ...SAVE, question_id: QO, answer: [C2, C1, S3] });
+    expect(JSON.parse(t.calls[0][1][4])).toEqual([C2, C1, S3]);
+  });
+
+  it('quiz-result passes on the right order and an order counted as right; any other shape is left out', async () => {
+    const view = {
+      ok: true,
+      returned: true,
+      shows: 'answers',
+      questions: [
+        {
+          ...ORDER,
+          your_answer: [C2, C1, S3],
+          result: 'partly',
+          note: null,
+          answer: [C1, C2, S3],
+          why: null,
+          accepted: [[C2, C1, S3], { [C1]: C2 }, ['not an id'], KEY_MARK],
+        },
+      ],
+    };
+    const r = (await setup(() => view).send(ASK)).body;
+    expect(r.questions[0]).toEqual({ ...view.questions[0], accepted: [[C2, C1, S3]] });
+  });
+});

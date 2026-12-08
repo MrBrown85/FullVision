@@ -254,6 +254,9 @@ var QuizCreatorEdit = (function () {
   /** @param {any} q @param {number} i */
   function editor(q, i) {
     let L = api.limits();
+    // The kinds with their own editor, none with an Explanation.
+    let own = { short: QuizCreatorShort, blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder };
+    let kit = /** @type {Record<string, any>} */ (own)[q.kind];
     let body =
       q.kind === 'choice'
         ? _choices(q)
@@ -261,14 +264,9 @@ var QuizCreatorEdit = (function () {
           ? _trueFalse(q)
           : q.kind === 'number'
             ? number(q)
-            : q.kind === 'short'
-              ? QuizCreatorShort.body(q)
-              : q.kind === 'blanks'
-                ? QuizCreatorBlanks.body(q)
-                : q.kind === 'match'
-                  ? QuizCreatorMatch.body(q)
-                  : '';
-    if (['text', 'short', 'blanks', 'match'].indexOf(q.kind) < 0) {
+            : '';
+    if (kit) body = kit.body(q);
+    else if (q.kind !== 'text') {
       body +=
         '<label class="qz-fld"><span class="qz-label">Explanation</span><input type="text" class="qz-field" maxlength="' +
         L.why +
@@ -317,8 +315,8 @@ var QuizCreatorEdit = (function () {
       let answer =
         q.kind === 'blanks'
           ? QuizCreatorBlanks.preview(q)
-          : q.kind === 'match'
-            ? QuizCreatorMatch.preview(q)
+          : q.kind === 'match' || q.kind === 'order'
+            ? (q.kind === 'match' ? QuizCreatorMatch : QuizCreatorOrder).preview(q)
             : opts
               ? '<ul class="qz-pv-opts' +
                 (q.multiple ? ' is-box' : '') +

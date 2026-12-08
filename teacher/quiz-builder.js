@@ -46,6 +46,7 @@ var QuizBuilder = (function () {
             { kind: 'short', label: 'Short Answer' },
             { kind: 'blanks', label: 'Fill in the Blanks' },
             { kind: 'match', label: 'Matching' },
+            { kind: 'order', label: 'Ordering' },
           ]
         : [],
     );
@@ -150,8 +151,8 @@ var QuizBuilder = (function () {
     return q;
   }
 
-  /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching). @param {any} q */
-  const _own = q => /** @type {any} */ ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch })[q.kind];
+  /** The file a kind with its own editor is kept by (Fill in the Blanks, Matching, Ordering). @param {any} q */
+  const _own = q => ({ blanks: QuizCreatorBlanks, match: QuizCreatorMatch, order: QuizCreatorOrder })[q.kind];
 
   /* A question's fields made right for its kind; what still fits is kept. */
   /** @param {any} q */
@@ -176,6 +177,7 @@ var QuizBuilder = (function () {
     if (q.kind === 'short' && !q.answers) QuizCreatorShort.fresh(q);
     if (q.kind === 'blanks' && q.sentence == null) QuizCreatorBlanks.fresh(q);
     if (q.kind === 'match' && q.pairs == null) QuizCreatorMatch.fresh(q);
+    if (q.kind === 'order') QuizCreatorOrder.fresh(q);
   }
 
   /* From list_quiz's shape (or a save's payload) to the card's. */
@@ -200,7 +202,7 @@ var QuizBuilder = (function () {
         multiple: r.multiple === true,
         points: String(r.points == null ? 1 : r.points),
         tag: r.tag_id || null,
-        answer: ['text', 'short', 'blanks', 'match'].indexOf(r.kind) >= 0 ? null : answer,
+        answer: ['text', 'short', 'blanks', 'match', 'order'].indexOf(r.kind) >= 0 ? null : answer,
         answers: r.kind === 'short' ? answer.slice() : null,
         rules: r.kind === 'short' ? Object.assign({}, key.rules) : null,
         within: r.kind === 'number' && key.tolerance != null ? String(key.tolerance) : '',
@@ -246,7 +248,7 @@ var QuizBuilder = (function () {
       qs: S.picked
         ? S.qs.map(function (/** @type {any} */ q) {
             let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
-            key.push(q.reuse, q.score);
+            key.push(q.reuse, q.score, q.steps);
             return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,

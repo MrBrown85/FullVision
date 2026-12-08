@@ -344,6 +344,49 @@ describe('quiz overrides: the golden cases', () => {
     });
   });
 
+  it('Ordering (T4): Partial Credit shares the points among the right order’s neighbouring pairs; All or Nothing only in order', () => {
+    // m1 (T3, 2 points) as five items, saved in the right order a b c d e: four neighbouring pairs, 0.5 points each.
+    const choices = ['a', 'b', 'c', 'd', 'e'].map(id => ({ id, text: id.toUpperCase() }));
+    const right = ['a', 'b', 'c', 'd', 'e'];
+    const key = score => ({ answer: right, tolerance: null, why: null, rules: { score } });
+    const order = (k = key('steps'), items = choices) =>
+      quiz().map(q => (q.id === 'm1' ? { id: 'm1', kind: 'order', tag_id: T3, points: 2, choices: items, key: k } : q));
+    const mark = (k, answer, reviews) =>
+      run(order(k), [sent(swap(ALL_RIGHT(), 'm1', answer), reviews)], POINTS).marked.questions.m1;
+    // The right order: all the points, 10 of 10.
+    expect(mark(key('steps'), right)).toEqual({ earned: 2, result: 'right' });
+    expect(run(order(), [sent(swap(ALL_RIGHT(), 'm1', right))], POINTS)).toMatchObject({ score: 10, outOf: null });
+    // Two neighbours swapped (a c b d e): only d→e is kept, 0.5 of 2.
+    expect(mark(key('steps'), ['a', 'c', 'b', 'd', 'e'])).toEqual({ earned: 0.5, result: 'partly' });
+    // The last moved to the front (e a b c d): a→b, b→c, c→d kept, 1.5 of 2; a pair is a pair wherever it stands.
+    expect(mark(key('steps'), ['e', 'a', 'b', 'c', 'd'])).toEqual({ earned: 1.5, result: 'partly' });
+    // Reversed: no pair is in its order, nothing.
+    expect(mark(key('steps'), ['e', 'd', 'c', 'b', 'a'])).toEqual({ earned: 0, result: 'wrong' });
+    // All or Nothing: only the right order earns anything.
+    expect(mark(key('all'), ['e', 'a', 'b', 'c', 'd'])).toEqual({ earned: 0, result: 'wrong' });
+    expect(mark(key('all'), right)).toEqual({ earned: 2, result: 'right' });
+    // No answer (left as the try showed it) earns nothing.
+    expect(run(order(), [sent(drop(ALL_RIGHT(), 'm1'))], POINTS).marked.questions.m1).toEqual({
+      earned: 0,
+      result: 'wrong',
+    });
+    // Four items on 2 points: three pairs, each two thirds of a point, on paper.
+    const four = order({ ...key('steps'), answer: ['a', 'b', 'c', 'd'] }, choices.slice(0, 4));
+    expect(run(four, [sent(swap(ALL_RIGHT(), 'm1', ['a', 'b', 'd', 'c']))]).marked.questions.m1).toEqual({
+      earned: 0.666666666667,
+      result: 'partly',
+    });
+    // Counted As Right, All or Nothing: that order earns all the points; another does not.
+    const counted = { ...key('all'), accepted: [['a', 'c', 'b', 'd', 'e']] };
+    expect(mark(counted, ['a', 'c', 'b', 'd', 'e'])).toEqual({ earned: 2, result: 'right' });
+    expect(mark(counted, ['e', 'a', 'b', 'c', 'd']).earned).toBe(0);
+    // Change Points for this student comes first, as on every kind.
+    expect(mark(key('all'), ['e', 'a', 'b', 'c', 'd'], [rv('m1', 'changed', 1)])).toEqual({
+      earned: 1,
+      result: 'partly',
+    });
+  });
+
   it('Best compares tries by percent: 7 of 8 (one question out) beats 8 of 10', () => {
     const first = sent(swap(ALL_RIGHT(), 'm1', ['m1-c']), [], 1); // 8 of 10
     const second = sent(swap(swap(ALL_RIGHT(), 'n1', 3), 'c1', ['c1-b']), [rv('n1', 'out')], 2); // 7 of 8

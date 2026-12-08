@@ -71,6 +71,7 @@ var QuizCreatorDraw = (function () {
       '<circle cx="3" cy="4" r="1.5"></circle><circle cx="3" cy="12" r="1.5"></circle><circle cx="13" cy="4" r="1.5"></circle>' +
         '<circle cx="13" cy="12" r="1.5"></circle><path d="M4.5 4.5l7 7M4.5 11.5l7-7"></path>',
     ),
+    order: _svg('<path d="M6 3.5h8M6 8h8M6 12.5h8"></path><path d="M2 2.5v3M1.5 10.5h1.5l-1.5 2.5h1.5"></path>'),
     chev: _svg('<path d="M4.5 6.5L8 10l3.5-3.5"></path>'),
     check: _svg('<path d="M3.5 8.5l3 3 6-6.5"></path>'),
     lock: _svg(
@@ -366,6 +367,7 @@ var QuizCreatorDraw = (function () {
     QuizCreatorShort.bind({ api: readers, I: I, P: pieces });
     QuizCreatorBlanks.bind({ api: readers, I: I, P: pieces });
     QuizCreatorMatch.bind({ api: readers, I: I, P: pieces });
+    QuizCreatorOrder.bind({ api: readers, I: I, P: pieces });
     return {
       mountInner: function () {
         if (!_on()) return old.mountInner();

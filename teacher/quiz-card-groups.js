@@ -3,7 +3,7 @@
    the board). The same answer is one row: a Choice by its set of choices, True or False, a Number by its value, a
    Text answer by its words with capitals and extra spaces ignored and accents never (French: Éte and été are one
    answer, ete is another), a Short Answer by its words as its key's Spelling reads them, Fill in the Blanks blank by
-   blank the same way, and a Matching answer by its pairs. Right answers fold into one
+   blank the same way, a Matching answer by its pairs, and an Ordering by its order. Right answers fold into one
    row, a wrong answer only one student gave folds into Other Answers, and on a Text question the answers given once
    stand apart as Answers Given Once. It reads the model QuizResults.model builds and draws and writes nothing. */
 window.QuizCardGroups = (function () {
@@ -23,6 +23,7 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'blanks')
       return 'b:' + JSON.stringify(quizBlankIds(q.body).map(id => quizSpelled(x[id] || '', (q.key || {}).rules || {})));
     if (q.kind === 'match') return 'm:' + JSON.stringify(quizMatchForm(q, x));
+    if (q.kind === 'order') return 'o:' + JSON.stringify(quizOrderForm(q, x));
     return 's:' + String(x).normalize('NFC').trim().replace(/\s+/g, ' ').toLowerCase();
   }
 
@@ -35,6 +36,7 @@ window.QuizCardGroups = (function () {
     if (q.kind === 'number') return typeof x === 'number' ? x : null;
     if (q.kind === 'short') return typeof x === 'string' && x.trim() ? x : null;
     if (q.kind === 'match') return quizMatchForm(q, x);
+    if (q.kind === 'order') return quizOrderForm(q, x);
     return q.kind === 'blanks' ? quizBlanksForm(q.body, x) : null;
   }
 

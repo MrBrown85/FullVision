@@ -23,9 +23,9 @@
 var StudentQuizModel = (function () {
   'use strict';
 
-  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1 };
-  // The kinds with a body, each read and drawn by its own file.
-  const BODIED = () => /** @type {Record<string, any>} */ ({ blanks: StudentQuizBlanks, match: StudentQuizMatch });
+  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1, order: 1 };
+  // The kinds read and drawn by their own file; those with a body read it through bodyFrom.
+  const BODIED = () => ({ blanks: StudentQuizBlanks, match: StudentQuizMatch, order: StudentQuizOrder });
   var NUMBER_MAX = 1e12;
   var TEXT_MAX = 5000;
   var CHOICES_MAX = 20;
@@ -54,7 +54,7 @@ var StudentQuizModel = (function () {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
     var choices = null;
-    if (raw.kind === 'choice' || raw.kind === 'match') {
+    if (raw.kind === 'choice' || raw.kind === 'match' || raw.kind === 'order') {
       var list = (Array.isArray(raw.choices) ? raw.choices : [])
         .filter(function (/** @type {any} */ c) {
           return c && str(c.id) && typeof c.text === 'string';
@@ -67,8 +67,8 @@ var StudentQuizModel = (function () {
       choices = list;
     }
     const own = BODIED()[raw.kind];
-    const body = own ? own.bodyFrom(raw.body) : null;
-    if (own && !body) return null;
+    const body = own && own.bodyFrom ? own.bodyFrom(raw.body) : null;
+    if (own && own.bodyFrom && !body) return null;
     return {
       id: String(raw.id),
       number: whole(raw.number),
@@ -476,7 +476,7 @@ var StudentQuizModel = (function () {
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
     if (q.kind === 'blanks') return StudentQuizBlanks.keyKept(q, v);
-    if (q.kind === 'match') return StudentQuizMatch.kept(q, v);
+    if (q.kind === 'match' || q.kind === 'order') return BODIED()[q.kind].kept(q, v);
     if (q.kind !== 'short') return undefined;
     // A Short Answer's key is its accepted answers; one counted right by the teacher is a single answer.
     const words = typeof v === 'string' ? [v] : v;
