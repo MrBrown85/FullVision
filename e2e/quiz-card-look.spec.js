@@ -3,8 +3,9 @@ import { FONTS, useFont } from './wide-font.js';
 
 /* How a quiz's card looks (Quiz Answers Board, batch C of the card fixes; the Letter artboard), in Demo Mode with the
    quizCard switch on: every word in the page's ink, no grey; an answer's links to the right of the answer, shown on
-   the answer pointed at, which is tinted; By Question's list two lines a question; and the card's Return N Graded a
-   44 px button with its icon. At 1280, 1440 and 1680 wide, in the page's font and in a wide one. */
+   the answer pointed at, which is tinted; By Question's list two lines a question; and the card's Return N Graded
+   with its icon, the size of its row's Grade Submissions and ⋯. At 1280, 1440 and 1680 wide, in the page's font and
+   in a wide one. */
 
 test.use({ serviceWorkers: 'block' });
 
@@ -93,16 +94,40 @@ for (const width of [1280, 1440, 1680])
       },
     );
 
-test('the card’s Return N Graded is 44 px tall with its icon, and its words fit', async ({ page }) => {
-  const card = await openCard(page, 1440, 'wide');
-  await card.getByRole('button', { name: /^Confirm \d+ Students$/ }).click();
-  await page.locator('.confirm-ok').click();
-  const give = page.locator('#ac-' + PLANT + ' .assess-return-btn');
-  await expect(give).toBeVisible();
-  await expect(give.locator('svg')).toHaveCount(1);
-  const fit = await give.evaluate(el => {
-    const r = el.getBoundingClientRect();
-    return { h: Math.round(r.height), fits: el.scrollWidth <= el.clientWidth + 1 };
-  });
-  expect(fit).toEqual({ h: 44, fits: true });
-});
+for (const width of [1280, 1440, 1680])
+  for (const font of FONTS)
+    test(
+      width +
+        ' wide, ' +
+        font +
+        ' font: the card’s Return N Graded is its row’s size, with its icon, and its words fit',
+      async ({ page }) => {
+        const card = await openCard(page, width, font);
+        await card.getByRole('button', { name: /^Confirm \d+ Students$/ }).click();
+        await page.locator('.confirm-ok').click();
+        const head = page.locator('#ac-' + PLANT + ' .assess-header-actions');
+        const give = head.locator('.assess-return-btn');
+        await expect(give).toBeVisible();
+        await expect(give.locator('svg')).toHaveCount(1);
+        // Every button on the card's row is one height: Return N Graded, ⋯, and Grade Submissions where a card has it.
+        const sizes = await head.evaluate(el => {
+          const tall = [...el.querySelectorAll('button')]
+            .filter(b => b.getBoundingClientRect().height > 0)
+            .map(b => Math.round(b.getBoundingClientRect().height));
+          const give = el.querySelector('.assess-return-btn');
+          const r = give.getBoundingClientRect();
+          const row = el.getBoundingClientRect();
+          return {
+            give: Math.round(r.height),
+            more: Math.round(el.querySelector('.assess-more-btn').getBoundingClientRect().height),
+            same: tall.length > 1 && tall.every(h => h === tall[0]),
+            fits: give.scrollWidth <= give.clientWidth + 1,
+            inRow: r.left >= row.left - 1 && r.right <= row.right + 1,
+          };
+        });
+        expect(sizes).toEqual({ give: 28, more: 28, same: true, fits: true, inRow: true });
+        // Grade Submissions, on the cards that have it, is the same 28 px.
+        const grade = page.locator('.assess-grade-work-btn[data-action="gradeSubmissions"]').first();
+        if (await grade.count()) expect(Math.round((await grade.boundingBox()).height)).toBe(28);
+      },
+    );
