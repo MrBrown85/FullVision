@@ -810,14 +810,15 @@ function quizLevelAverage(levels) {
 /** A level-assessed answer's mark: its level once the teacher gave one (result level, earned 0), waiting until then,
    and a blank one as the blank rule says. @param {any} a the answer, or none */
 function _quizMarkLevel(a) {
-  const blank = !a || a.answer == null || (typeof a.answer === 'string' && !a.answer.trim());
+  const blank = _quizBlank(a);
   const lv = blank ? QUIZ_LEVEL_RULES.blank : Number(a.given_level) || null;
   if (lv && lv >= 1 && lv <= 4) return { earned: 0, result: 'level', level: lv };
   return { earned: 0, result: blank ? 'wrong' : 'waiting' };
 }
 /** A competency with level-assessed questions (lv): its pieces of evidence are each one's level, and its points
    questions' level when there are QUIZ_LEVEL_RULES.pointsFloor of them; the suggestion is their average. It waits
-   while any of its questions waits. Sets c.state, c.level and c.levels (each given level).
+   while any of its questions waits. Sets c.state, c.level, c.levels (each given level) and c.fromPoints (whether the
+   points questions are a piece), which quizCompetencyEvidence reads.
    @param {any} c @param {any[]} mine its points questions @param {any[]} lv @param {any} s @param {any} [scale] */
 function _quizCompetencyByLevel(c, mine, lv, s, scale) {
   const counted = s.counted;
@@ -826,12 +827,21 @@ function _quizCompetencyByLevel(c, mine, lv, s, scale) {
   c.levels = marks.filter(m => m.result === 'level').map(m => m.level);
   const pieces = c.levels.slice();
   const fromPoints = mine.length >= QUIZ_LEVEL_RULES.pointsFloor && c.possible > 0;
+  c.fromPoints = fromPoints;
   if (fromPoints) pieces.push(pointsToProf(c.earned, c.possible, scale));
   const waits = s.held || marks.some(m => m.result === 'waiting');
   const byHand = QUIZ_LEVEL_RULES.mixed === 'by_hand' && mine.length > 0;
   c.state = !s.last ? 'not_sent' : waits ? 'waiting' : byHand ? 'by_hand' : pieces.length ? 'level' : 'too_few';
   c.level = c.state === 'level' ? quizLevelAverage(pieces) : 0;
   return c;
+}
+/** What a competency's suggestion is made of, for the card to show beside it: its points earned of possible, when
+   they are a piece, and each level given (T8). A competency with no level-assessed question is its points alone, as
+   before; one whose only evidence is levels has no points. @param {any} c one of quizSuggestions' competencies
+   @returns {{ points: { earned: number, possible: number } | null, levels: number[] }} */
+function quizCompetencyEvidence(c) {
+  if (!c.levels) return { points: { earned: c.earned, possible: c.possible }, levels: [] };
+  return { points: c.fromPoints ? { earned: c.earned, possible: c.possible } : null, levels: c.levels.slice() };
 }
 /** What a quiz's questions dropped for everyone are worth: get_class_bundle's quiz_dropped_points. @param {any[]} qs */
 function quizDroppedPoints(qs) {
@@ -1005,8 +1015,9 @@ function _quizBlank(a) {
 
 /** One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out
    every question that does not count for this student. Complete/Incomplete marks no answer, so none waits.
-   @param {any[]} qs @param {any} key @param {any} t @param {boolean} complete */
-function _quizMarkTry(qs, key, t, complete) {
+   @param {any[]} qs @param {any} key @param {any} t @param {boolean} complete
+   @param {boolean} levels whether a level-assessed answer waits (not on Points scoring) */
+function _quizMarkTry(qs, key, t, complete, levels) {
   const by = /** @type {Record<string, any>} */ ({});
   const said = /** @type {Record<string, any>} */ ({});
   const got = /** @type {Record<string, any>} */ ({});
@@ -1022,7 +1033,9 @@ function _quizMarkTry(qs, key, t, complete) {
     questions: got,
   });
   m.earned = _quizSum(live, q => got[q.id].earned);
-  m.waiting = complete ? 0 : live.filter(q => got[q.id].result === 'waiting').length;
+  // A level-assessed answer waits only where levels count (Competencies scoring): on Points it holds no score.
+  const waits = (/** @type {any} */ q) => got[q.id].result === 'waiting' && (levels || !quizByLevel(q));
+  m.waiting = complete ? 0 : live.filter(waits).length;
   m.blank = live.filter(q => _quizBlank(by[q.id])).length;
   return m;
 }
@@ -1082,7 +1095,7 @@ function quizSuggestions(questions, key, tries, settings, scale) {
   const marks = (tries || [])
     .filter(t => t && t.sent_at)
     .sort((a, b) => a.try - b.try)
-    .map(t => _quizMarkTry(qs, key, t, complete));
+    .map(t => _quizMarkTry(qs, key, t, complete, set.scoring !== 'points'));
   // One whole try counts: the last sent (Latest, and a one-try quiz), or the higher total, the later on a tie (Best,
   // which waits while any try has a Text answer waiting). Complete/Incomplete: the last, or under Best the last
   // with no blank answer; it never waits.
@@ -4987,6 +5000,7 @@ window.Calc = {
   quizSuggestions,
   quizShortResult,
   quizByLevel,
+  quizCompetencyEvidence,
   quizLevelOffered,
   quizLevelAverage,
   quizSpelled,

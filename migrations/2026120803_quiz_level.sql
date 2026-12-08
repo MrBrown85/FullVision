@@ -83,8 +83,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
-            ('public.confirm_quiz(uuid,jsonb,uuid)', '33a12ff2fb7aedb0174eb78a951365ce', '06ab90c56347cd27aa8c84c5b78e15ea'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'c55cc4a474d79165f71ae5a5cfde3ae0')
+            ('public.confirm_quiz(uuid,jsonb,uuid)', '33a12ff2fb7aedb0174eb78a951365ce', '332a220a1e9b58ea2968b6ca7879438a'),
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'de08171506b08e15efb7b72a81a002fe')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -115,7 +115,7 @@ declare
           $a$                                         when jsonb_typeof(v) <> 'object' or v - 'earned' - 'result' - 'level' <> '{}'::jsonb then true
                                          when jsonb_typeof(v->'earned') is distinct from 'number' or v->>'result' is null
                                               or v->>'result' not in ('right', 'partly', 'wrong', 'waiting', 'out', 'level') then true
-                                         -- 2026120802: a Text answer assessed by level: its level, 1 to 4, with result
+                                         -- 2026120803: a Text answer assessed by level: its level, 1 to 4, with result
                                          -- level and earned 0, on a Text question with descriptors only; a level
                                          -- goes with result level and result level with a level.
                                          when v->>'result' = 'level' or v ? 'level' then
@@ -129,7 +129,7 @@ declare
     array['student_submit.quiz_result(text,uuid,uuid,text)',
           $a$                          || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))$a$,
           $a$                          || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
-                          -- 2026120802: the level a Text answer assessed by level was given, as the copy's marking has it.
+                          -- 2026120803: the level a Text answer assessed by level was given, as the copy's marking has it.
                           || case when m.level is not null then jsonb_build_object('level', m.level) else '{}'::jsonb end$a$],
     array['student_submit.quiz_result(text,uuid,uuid,text)',
           $a$                 left join lateral (select x.v->'result' as result, true as marked$a$,
@@ -169,8 +169,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('public.confirm_quiz(uuid,jsonb,uuid)', '06ab90c56347cd27aa8c84c5b78e15ea'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'c55cc4a474d79165f71ae5a5cfde3ae0')
+            ('public.confirm_quiz(uuid,jsonb,uuid)', '332a220a1e9b58ea2968b6ca7879438a'),
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'de08171506b08e15efb7b72a81a002fe')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop

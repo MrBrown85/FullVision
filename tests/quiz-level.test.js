@@ -190,4 +190,29 @@ describe('Rule 4: where By Level is offered; Points scoring reads the total', ()
     expect([out.score, out.total.level]).toEqual([1, pointsToProf(1, 2)]);
     expect(out.competencies.every(c => c.state === 'total' && c.level === out.total.level)).toBe(true);
   });
+
+  it('on Points scoring a level-assessed answer not yet given a level holds no score: nothing waits', () => {
+    const qs = [choice('a', T1), choice('b', T1), level('l', T1)];
+    const t = sent([right(qs[0]), right(qs[1]), said(qs[2], null)]);
+    const out = run(qs, t, { scoring: 'points', maxPoints: 2 });
+    expect([out.waiting, out.total.state, out.score]).toEqual([0, 'level', 2]);
+    expect(out.counted.questions.l.result).toBe('waiting');
+    // On Competencies scoring the same answer waits.
+    expect(run(qs, t).waiting).toBe(1);
+  });
+});
+
+describe('what a competency’s suggestion is made of (quizCompetencyEvidence)', () => {
+  it('points alone with no level-assessed question; levels alone with no points piece; both when mixed', () => {
+    const qs = ['a', 'b', 'c', 'd'].map(id => choice(id, T1)).concat([level('l', T1), level('m', T2)]);
+    const t = sent([right(qs[0]), right(qs[1]), right(qs[2]), wrong(qs[3]), said(qs[4], 2), said(qs[5], 4)]);
+    const out = run(qs.concat([choice('e', T3)]), sent([...t.answers]));
+    expect(quizCompetencyEvidence(comp(out, T1))).toEqual({ points: { earned: 3, possible: 4 }, levels: [2] });
+    expect(quizCompetencyEvidence(comp(out, T2))).toEqual({ points: null, levels: [4] });
+    expect(quizCompetencyEvidence(comp(out, T3))).toEqual({ points: { earned: 0, possible: 1 }, levels: [] });
+    // Two points questions are too few to be a piece: the level alone.
+    const few = [choice('a', T1), choice('b', T1), level('l', T1)];
+    const c = comp(run(few, sent([right(few[0]), right(few[1]), said(few[2], 3)])), T1);
+    expect(quizCompetencyEvidence(c)).toEqual({ points: null, levels: [3] });
+  });
 });

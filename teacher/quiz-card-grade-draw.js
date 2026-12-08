@@ -45,6 +45,13 @@ window.QuizCardGradeDraw = (function () {
   const pts = v => String(G.formatPoints(v));
   /** @param {number} earned @param {number} possible */
   const outOf = (earned, possible) => pts(earned) + ' / ' + pts(possible);
+  /** What a competency's suggestion is made of (calc.js quizCompetencyEvidence): "3 / 4", "3 / 4 · Developing", or
+   * "Developing" alone where levels are its only evidence (slice T8). @param {any} c */
+  const evidence = c => {
+    const e = G.quizCompetencyEvidence(c);
+    const words = e.levels.map((/** @type {number} */ n) => G.scoreLevelText(n, 0));
+    return (e.points ? [outOf(e.points.earned, e.points.possible)] : []).concat(words).join(' · ');
+  };
 
   /** A button with its icon and word. @param {string} cls @param {string} data @param {string} icon @param {string} word @param {boolean} [off] */
   function _btn(cls, data, icon, word, off) {
@@ -298,8 +305,7 @@ window.QuizCardGradeDraw = (function () {
           )
           .join('') +
         '</div>';
-    const fig =
-      c.state === 'too_few' ? 'Too Few Questions' : c.state === 'level' || c.held ? outOf(c.earned, c.possible) : '';
+    const fig = c.state === 'too_few' ? 'Too Few Questions' : c.state === 'level' || c.held ? evidence(c) : '';
     return (
       '<div class="quiz-grade-crit"><span class="quiz-grade-crit-name">' +
       ICONS.tag +
@@ -392,5 +398,5 @@ window.QuizCardGradeDraw = (function () {
     );
   }
 
-  return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts, icons: ICONS, plural: plural } };
+  return { panel: panel, kit: { btn: _btn, outOf: outOf, evidence: evidence, pts: pts, icons: ICONS, plural: plural } };
 })();

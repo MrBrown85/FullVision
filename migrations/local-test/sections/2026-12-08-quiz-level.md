@@ -1,6 +1,6 @@
-# Text Assessed by Level: a Level on a Confirmed and a Returned Answer (2026120802, 2026-12-08)
+# Text Assessed by Level: a Level on a Confirmed and a Returned Answer (2026120803, 2026-12-08)
 
-`quiz_level.py` proves `../2026120802_quiz_level.sql` (T8 of the Quiz Answers Board build; `docs/decisions/2026-12-08-quiz-text-by-level.md`) on a database rebuilt from the repo. The database it is given is only a template: each scenario runs on its own copy, made and dropped there. A template that already carries the file (this branch's baseline does) is taken back by the undo first. `fingerprints` writes the md5 lists the file, the undo and the two read-only files carry.
+`quiz_level.py` proves `../2026120803_quiz_level.sql` (T8 of the Quiz Answers Board build; `docs/decisions/2026-12-08-quiz-text-by-level.md`) on a database rebuilt from the repo. The database it is given is only a template: each scenario runs on its own copy, made and dropped there. A template that already carries the file (this branch's baseline does) is taken back by the undo first. `fingerprints` writes the md5 lists the file, the undo and the two read-only files carry.
 
 ```bash
 DATABASE_URL=postgresql://postgres@127.0.0.1:<port>/<db> node ../../scripts/db-rebuild.mjs --check     # an empty local database, ICU en-US

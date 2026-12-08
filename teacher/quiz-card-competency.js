@@ -24,7 +24,7 @@ window.QuizCardCompetency = (function () {
   /** One cell: the level as a button to its student, or what keeps it from one. @param {any} m @param {any} s @param {any} c */
   function _cell(m, s, c) {
     const who = 'data-qq="student" data-sid="' + esc(s.sid) + '"';
-    const fig = '<span class="quiz-of">' + esc(G.QuizCardGradeDraw.kit.outOf(c.earned, c.possible)) + '</span>';
+    const fig = '<span class="quiz-of">' + esc(G.QuizCardGradeDraw.kit.evidence(c)) + '</span>';
     if (c.state === 'waiting') {
       const n = _waiting(m, s, c.tagId);
       return G.QuizCardGradeDraw.kit.btn('quiz-grade-jump', who, 'down', n ? 'Assess Question ' + n : 'Assess');
