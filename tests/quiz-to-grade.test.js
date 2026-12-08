@@ -9,7 +9,7 @@
  * and was confirmed; Gus sent nothing.
  */
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const CID = 'quiz-tograde';
@@ -255,5 +255,49 @@ describe('the Inbox quiz stack', () => {
     const plain = stacks.map(s => Object.assign({}, s, { late: false }));
     DashInboxQuiz.order(plain);
     expect(plain.map(s => s.title)).toEqual(['Essay', 'Light Check', 'Lab Report', 'Poster', 'Old Map']);
+  });
+});
+
+/* G8: Assignments counts Returns after every click and key, asking every piece whether it is a quiz, and each ask parsed
+   Demo Mode's quiz stores again (once per question for the answered flags): building a quiz by the keyboard took three
+   times as long with the switch on. The stores are parsed once while their text is unchanged. */
+describe('reading the quizzes for the counts', () => {
+  it('reads no tries for a piece that is not a quiz', () => {
+    seed(true);
+    saveAssessments(
+      CID,
+      getAssessments(CID).concat([
+        { id: 'qt-plain', title: 'Plain', tagIds: [T1], date: '2026-11-11', type: 'summative' },
+      ]),
+    );
+    const read = vi.spyOn(QuizTries, 'get');
+    try {
+      expect(QuizResults.model(CID, 'qt-plain')).toBe(null);
+      expect(read).not.toHaveBeenCalled();
+    } finally {
+      read.mockRestore();
+    }
+  });
+
+  it('parses the stores once while they are unchanged, and reads a change at once', async () => {
+    seed(true);
+    const stores = () => ['gb-quiz-tries-' + CID, 'gb-quizzes-' + CID].map(k => localStorage.getItem(k));
+    GraderQuiz.work(CID, QZ);
+    await idle();
+    const parse = vi.spyOn(JSON, 'parse');
+    const parsed = () => parse.mock.calls.filter(c => stores().indexOf(c[0]) >= 0).length;
+    try {
+      for (let i = 0; i < 3; i++) {
+        expect(GraderQuiz.work(CID, QZ).toAssess).toBe(1);
+        await idle();
+      }
+      expect(parsed()).toBe(0);
+      // A change is read at once: Ben's Text answer assessed.
+      QuizTries.mark(CID, QZ, triesOf('Ben')[0].attempt_id, textId(), 1, null);
+      await idle();
+      expect(GraderQuiz.work(CID, QZ).toAssess).toBe(0);
+    } finally {
+      parse.mockRestore();
+    }
   });
 });
