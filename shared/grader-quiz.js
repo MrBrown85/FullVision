@@ -240,6 +240,19 @@ window.GraderQuiz = (function () {
       });
   }
 
+  /**
+   * One piece's quiz, then its tries when it has one, read on this same queue: Assignments' card line asks here
+   * (teacher/quiz-card-line.js), so a page never has more than AT_ONCE quiz reads going, whoever asks. Not behind the
+   * quizCard switch: the line is drawn with the quizzes switch alone. done() runs once both are read.
+   * @param {string} cid @param {string} aid @param {() => void} done
+   */
+  function readPiece(cid, aid, done) {
+    if (!cid || !aid || !window.QuizData || !window.QuizTries) return;
+    _readAt[cid + '|' + aid] = Date.now();
+    _queue.push({ cid: cid, aid: aid, changed: done });
+    _pump();
+  }
+
   /** For tests: forget what this page has read and when. */
   function _forget() {
     _readAt = {};
@@ -253,6 +266,7 @@ window.GraderQuiz = (function () {
     work: quizWork,
     waitingInClass: waitingInClass,
     load: loadQuizzes,
+    read: readPiece,
     forget: _forget,
   };
 })();
