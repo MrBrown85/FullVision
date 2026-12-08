@@ -107,7 +107,8 @@ test('a Text answer’s points, and a comment that is For the Student until swit
   await demo(page, true);
   const card = await openCard(page, PLANT);
   await row(card, 'Noor Al-Rashid').click();
-  await expect(card.locator('.quiz-grade-waitbar .quiz-grade-jump')).toHaveText('Assess Question 7');
+  // Numbered by the key, as By Question numbers it, whatever order Noor saw.
+  await expect(card.locator('.quiz-grade-waitbar .quiz-grade-jump')).toHaveText('Assess Question 8');
   await card.locator('.quiz-grade-jump').click();
   const box = card.locator('.quiz-grade-ask .quiz-grade-pts-box');
   await expect(box).toBeFocused();

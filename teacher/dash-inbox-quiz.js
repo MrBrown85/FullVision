@@ -95,18 +95,12 @@ window.DashInboxQuiz = (function () {
     );
   }
 
-  /** Open the quiz in its card on Assignments, or its results where the card is not drawn; the Inbox is drawn
-   * again as they close. True when it opened.
-   * @param {string} cid @param {string} aid @param {() => void} redraw */
-  function openResults(cid, aid, redraw) {
-    let router = /** @type {any} */ (window).Router;
-    if (router && /** @type {any} */ (window).QuizCardGrade) {
-      router.navigate('/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid));
-      return true;
-    }
-    let QR = /** @type {any} */ (window).QuizResults;
-    if (!QR || !QR.open) return false;
-    QR.open(cid, aid, { onClose: redraw });
+  /** Open the quiz in its card on Assignments. A stack is only made with the quizCard switch on, so the card is
+   * always there. True: it opened. @param {string} cid @param {string} aid */
+  function openResults(cid, aid) {
+    /** @type {any} */ (window).Router.navigate(
+      '/assignments?course=' + encodeURIComponent(cid) + '&open=' + encodeURIComponent(aid),
+    );
     return true;
   }
 

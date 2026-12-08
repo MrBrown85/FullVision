@@ -36,21 +36,23 @@ window.QuizCardGroups = (function () {
   const wordsOf = (q, a) => (a ? String(G.QuizResults.parts.answerText(q, a)).replace(/\s+/g, ' ').trim() : '');
 
   /** One question's answers from every student whose sent try counts and who is not Excused: each with the student, the
-   * try, the answer, the teacher's review of it and how it was marked. @param {any} m @param {any} q */
+   * try, the answer, the teacher's review of it and how it was marked; with Full Points for everyone, `plain` is how it
+   * marks without them. @param {any} m @param {any} q */
   function entries(m, q) {
     /** @type {any[]} */
     const out = [];
+    const full = q.for_everyone === 'full_points';
     m.students.forEach((/** @type {any} */ s) => {
       if (!s.sug.tries.length || s.status === 'EXC') return;
-      const t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
-      const raw = s.row.tries.find((/** @type {any} */ x) => x.attempt_id === t.attempt_id);
+      const { t, raw } = G.QuizCardKit.shownTry(s);
       if (!raw) return;
       out.push({
         s: s,
         attempt: raw.attempt_id,
         a: (raw.answers || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
         v: (raw.reviews || []).find((/** @type {any} */ x) => x.question_id === q.id) || null,
-        r: t.questions[q.id] || { earned: 0, result: 'wrong' },
+        r: t.questions[q.id],
+        plain: full ? G.QuizResults.markPlain(q, [raw]).result : '',
       });
     });
     return out;
@@ -109,9 +111,14 @@ window.QuizCardGroups = (function () {
       b.form === null || has(b.form) ? null : { raw: _said(b.texts), form: b.form };
     const key = (/** @type {any} */ b) => plain(b) && b.who.every((/** @type {any} */ x) => x.r.result === 'right');
     const rights = buckets.filter(key);
-    const once = buckets.filter(b => !key(b) && plain(b) && b.who.length === 1);
-    const rest = buckets.filter(b => !key(b) && !(once.length > 1 && once.indexOf(b) >= 0));
+    // A Short Answer given once stands apart, as a Text one does, so each one To Assess has its own points box in view
+    // and stays there once assessed. Any other kind folds its wrong answers given once into Other Answers.
+    const apart = q.kind === 'short';
+    const single = buckets.filter(b => !key(b) && (apart || plain(b)) && b.who.length === 1);
+    const once = apart || single.length > 1 ? single : [];
+    const rest = buckets.filter(b => !key(b) && once.indexOf(b) < 0);
     if (rights.length) out.rows.push(_rightRow(q, rights, has));
+    if (apart) out.once = once.map(b => row(b, { accept: count(b) }));
     rest
       .sort((x, y) => (y.who[0].r.earned || 0) - (x.who[0].r.earned || 0) || y.who.length - x.who.length)
       .forEach(b =>
@@ -122,7 +129,7 @@ window.QuizCardGroups = (function () {
           }),
         ),
       );
-    if (once.length > 1) {
+    if (!apart && once.length) {
       const who = once.reduce((all, b) => all.concat(b.who), /** @type {any[]} */ ([]));
       out.rows.push(
         _answerRow(
@@ -145,7 +152,7 @@ window.QuizCardGroups = (function () {
   /**
    * One question's rows. rows: a Text question's answers given more than once, or every other kind's answers folded
    * (the right ones in one row, the wrong ones each in their own, those only one student gave in Other Answers);
-   * once: a Text question's answers given once. done and right count the answers that are assessed, for the
+   * once: a Text or Short Answer question's answers given once. done and right count the answers that are assessed, for the
    * question's meter.
    * @param {any} m @param {any} q
    */
@@ -181,7 +188,12 @@ window.QuizCardGroups = (function () {
       return out;
     }
     if (q.for_everyone) {
-      out.rows = buckets.map(b => row(b, { fixed: true }));
+      // Full Points for everyone: each row still reads as its key marks it, the right answer first.
+      const plain = (/** @type {any} */ b) => b.who[0].plain || '';
+      out.rows = buckets
+        .slice()
+        .sort((x, y) => Number(plain(y) === 'right') - Number(plain(x) === 'right') || y.who.length - x.who.length)
+        .map(b => row(b, { fixed: true, plain: plain(b) }));
       return out;
     }
     _fold(q, buckets, out, row);

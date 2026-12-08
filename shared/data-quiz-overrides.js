@@ -212,5 +212,4 @@ function setQuizAccepted(cid, aid, questionId, answer, accept) {
   note: noteQuizAnswer,
   forEveryone: setQuizForEveryone,
   accept: setQuizAccepted,
-  REVIEW_REASONS: QUIZ_REVIEW_REASONS,
 };

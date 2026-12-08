@@ -80,13 +80,16 @@ test('Give Everyone Full Points asks first, shows Put It Back, and Drop This Que
   await expect(card.locator('.qq-state')).toHaveCount(0);
   await card.getByRole('button', { name: 'Give Everyone Full Points' }).click();
   await page.locator('.confirm-ok').click();
-  await expect(card.locator('.qq-state')).toContainText('Full points for everyone.');
+  await expect(card.locator('.qq-state')).toContainText('Full Points for Everyone');
+  // Which answer was right still shows: the key's answer reads Right, every other Not Right.
+  await expect(card.locator('.qq-group').first().locator('.quiz-mk')).toHaveAttribute('aria-label', 'Right');
+  await expect(card.locator('.qq-group').nth(1).locator('.quiz-mk')).toHaveAttribute('aria-label', 'Not Right');
   await card.getByRole('button', { name: 'Put It Back' }).click();
   await expect(card.locator('.qq-state')).toHaveCount(0);
   await card.getByRole('button', { name: 'Drop This Question' }).click();
   await expect(page.locator('.confirm-message')).toContainText('It counts for no one');
   await page.locator('.confirm-ok').click();
-  await expect(card.locator('.qq-state')).toContainText('Dropped');
+  await expect(card.locator('.qq-state')).toContainText('Dropped for Everyone');
   await card.getByRole('button', { name: 'Put It Back' }).click();
   await expect(card.locator('.qq-state')).toHaveCount(0);
 });
@@ -110,7 +113,8 @@ test('By Student: Change Points and Doesn’t Count on one answer', async ({ pag
   const ans = card.locator('.quiz-ans').first();
   await ans.hover();
   await ans.getByRole('button', { name: 'Change Points' }).click();
-  await ans.locator('[data-qq="cpts"][data-by="0.5"]').click();
+  // The first answer is Question 1, right and worth 1 point: Change Points takes half a point off.
+  await ans.locator('[data-qq="cpts"][data-by="-0.5"]').click();
   await expect(ans.getByRole('button', { name: 'Back to the Key' })).toBeVisible();
   await ans.getByRole('button', { name: 'Back to the Key' }).click();
   await ans.hover();
