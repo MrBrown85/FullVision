@@ -90,14 +90,16 @@
 --                             draft and who has a sent Short Answer that quiz_short_waits says waits, or a sent Number
 --                             With a Unit that quiz_number_waits says waits, under the same conditions as a Text answer
 --                             (no points given, no override, the question not archived, dropped or given full points,
---                             the student not Not Submitted or Excused, not a Complete/Incomplete piece). Drafts only:
---                             a Return returns drafts alone (shared/grader.js reads QuizPiece.assessing for them), so
---                             no other student's answers need reading. The drafts are read first and each student's
---                             answers only until one waits; the key's rules before the answer. Text answers are named
---                             as before. Time, the review's case (six quizzes of 40 Short Answers and Numbers With a
---                             Unit, 30 students, PostgreSQL 17.12 on a Mac): 4.3 ms before the file; 4.5 ms with it and
---                             no draft; 11.5 ms with every grade a draft; 60 ms with every grade a draft and no answer
---                             waiting, every answer read to the end (local-test quiz_types_finish.py perf).
+--                             the student not Not Submitted or Excused, not a Complete/Incomplete piece). Every
+--                             student is read, a draft, a returned grade or none: a grade this device makes a draft
+--                             later (typed by hand, or a returned grade edited) moves the class's version as the
+--                             device's own echo and does not reload the bundle, so a list of drafts alone would let
+--                             Return give that grade with an answer still to assess. Each student's answers are read
+--                             only until one waits, the key's rules before the answer. Text answers are named as
+--                             before. Time, the review's case (six quizzes of 40 Short Answers and Numbers With a Unit,
+--                             30 students, PostgreSQL 17.12 on a Mac): 4.4 ms before the file; 13 ms with it, answers
+--                             waiting; 66 ms with no answer waiting, every answer read to the end, the most it reads
+--                             (local-test quiz_types_finish.py perf).
 --   public.set_quiz_accepted  one exact edit: the class's lock (_grade_return_lock_first) after the piece and its quiz,
 --                             before the key's row, since the new trigger takes it through the class's version. The
 --                             order every quiz writer takes: piece, quiz, class, then rows.
@@ -212,7 +214,7 @@ begin
             -- FINGERPRINTS-BEGIN replaces
             ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', 'ecd2deb4726f41d8c61b8587f1e221fc'),
             ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '228c204183510957587d892752c0a4c5'),
-            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'daefb5ce2d17f6723111db95c5142f04'),
+            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'f1a9e13f5b152e62feeda5f5fb3d934b'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f', 'cd248a5baed76c86c268ff175f083533')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
@@ -731,17 +733,16 @@ declare
                                                      and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
                                -- 2026120805: and a Short Answer the key does not take, its Other Answers To Assess, and
                                -- a Number With a Unit typed without the unit Unit Required asks for, Missing Unit To
-                               -- Assess, as shared/calc.js marks them; read only for a student whose grade on the piece
-                               -- waits as a draft (the only one a Return returns: QuizPiece.assessing is read for drafts
-                               -- alone), the key's rules before the answer. The drafts are read first, so a piece with
-                               -- none (every piece returned) costs nothing here.
+                               -- Assess, as shared/calc.js marks them. Every student is read, whatever their grade's
+                               -- state: a grade made a draft later on this device moves the class's version as the
+                               -- device's own echo, so a list that left out students without a draft would stay wrong
+                               -- until another device's change. Each student's answers are read only until one waits,
+                               -- the key's rules before the answer.
                                union
                                select enr.ix
-                                 from public.grade_return g
-                                 join enr on enr.id = g.enrollment_id
-                                where g.assessment_id = asm.id and g.is_draft
-                                  and asm.score_mode is distinct from 'complete'
-                                  and not exists (select 1 from public.score sc where sc.enrollment_id = g.enrollment_id
+                                 from enr
+                                where asm.score_mode is distinct from 'complete'
+                                  and not exists (select 1 from public.score sc where sc.enrollment_id = enr.id
                                                      and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
                                   and exists (
                                       select 1
@@ -750,7 +751,7 @@ declare
                                         join public.quiz_question q on q.id = an.question_id and q.assessment_id = asm.id
                                         left join public.quiz_key k on k.question_id = q.id
                                         left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
-                                       where t.enrollment_id = g.enrollment_id and t.assessment_id = asm.id and t.sent_at is not null
+                                       where t.enrollment_id = enr.id and t.assessment_id = asm.id and t.sent_at is not null
                                          and q.kind in ('short', 'number') and q.archived_at is null and q.for_everyone is null
                                          and an.given_points is null and v.reason is null
                                          and ((q.kind = 'short' and (k.rules->'others') is distinct from '"wrong"'::jsonb
@@ -758,7 +759,9 @@ declare
                                               or (q.kind = 'number' and k.rules->'unit_required' = 'true'::jsonb
                                                   and k.rules->'missing_unit' = '"assess"'::jsonb
                                                   and fv_private.quiz_number_waits(an.answer, q.body, k.answer, k.tolerance,
-                                                                                   k.accepted, k.rules))))) w)$a$],
+                                                                                   k.accepted, k.rules)))
+                                      -- Kept a subquery a student at a time, so it stops at the first answer that waits.
+                                      offset 0)) w)$a$],
     array['public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
           $a$    perform 1 from quiz where assessment_id = _q.assessment_id for key share;
 $a$,
@@ -804,7 +807,7 @@ begin
             -- FINGERPRINTS-BEGIN after
             ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc'),
             ('student_submit._quiz_new_order(uuid)', '228c204183510957587d892752c0a4c5'),
-            ('public.get_class_bundle(uuid,bigint)', 'daefb5ce2d17f6723111db95c5142f04'),
+            ('public.get_class_bundle(uuid,bigint)', 'f1a9e13f5b152e62feeda5f5fb3d934b'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'cd248a5baed76c86c268ff175f083533'),
             ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),
             ('fv_private.quiz_spelled(text,jsonb)', 'ddfffc6748b06e74cef65b1df48b204b'),

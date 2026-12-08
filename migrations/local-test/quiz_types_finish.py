@@ -30,7 +30,7 @@ signed in on their cards); the question shapes are quiz_types.py's. parity runs 
             moved by one, which made one order twice as likely); added whole, mixed again by the seed and #1 to #11.
   perf      get_class_bundle with six quizzes of 40 Short Answers and Numbers With a Unit sent by 30 students: before
             the file, with it and no draft, with every grade a draft, and with every grade a draft and nothing waiting.
-  short     (only a student whose grade waits as a draft is read; Text answers as before) quiz_assessing with a Short Answer: a sent answer the key does not take waits (named); one its Spelling
+  short     (every student is read: a draft, a returned grade, or none) quiz_assessing with a Short Answer: a sent answer the key does not take waits (named); one its Spelling
             takes, one counted as right, one given points, an override, the question dropped or given full points,
             Other Answers Wrong, Not Submitted, Excused, a try not sent, and a Complete/Incomplete piece do not; Count
             As Right and Stop Counting move it and the class's version; a Save that changes the Spelling moves both;
@@ -356,8 +356,7 @@ def short_piece(w, title, mode='proficiency', qs_=None):
     return a, [x['id'] for x in r['questions']]
 def sent_try(w, e, a, answers, sent=True, draft=True):
     """A try put in as the owner; with draft, the student's grade on the piece waits as a draft (as after Confirm in a
-    class that holds grades until Return), the only students a Return returns and so the only ones quiz_assessing
-    reads a Short Answer or a Number With a Unit for."""
+    class that holds grades until Return). quiz_assessing reads every student, draft or not."""
     t = qb.tried(w, e, a, answers, sent)
     if draft:
         w.d.run('insert into grade_return (enrollment_id, assessment_id, is_draft) values (:e, :a, true) '
@@ -407,7 +406,11 @@ def scen_short():
     qb.NT(w, tc, q[0], 'Look again.')
     ok('short: a note alone does not assess it', waiting(w, a) == [ce])
     d.run("update grade_return set is_draft = false, returned_at = now() where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
-    ok('short: her grade returned (no draft): no Return would return it, so she is not read', waiting(w, a) == [])
+    ok('short: her grade returned (no draft): still named, as a later edit on this device makes it a draft the device '
+       'reads as its own echo and never reloads', waiting(w, a) == [ce])
+    d.run('delete from grade_return where enrollment_id = :e and assessment_id = :a', e=w.cece, a=a)
+    ok('short: no grade row at all (a first grade typed by hand comes later): named', waiting(w, a) == [ce])
+    d.run("insert into grade_return (enrollment_id, assessment_id, is_draft, returned_at) values (:e, :a, false, now())", e=w.cece, a=a)
     d.run("update grade_return set is_draft = true, returned_at = null where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
     ok('short: a draft again: she waits', waiting(w, a) == [ce])
     # Other Answers Wrong: an answer the key does not take is wrong, never waiting.
@@ -478,7 +481,10 @@ def scen_number():
         undo()
     ok('number: ... and waits again', waiting(w, a) == [ce])
     d.run("update grade_return set is_draft = false, returned_at = now() where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
-    ok('number: her grade returned (no draft): she is not read', waiting(w, a) == [])
+    ok('number: her grade returned (no draft): still named', waiting(w, a) == [ce])
+    d.run('delete from grade_return where enrollment_id = :e and assessment_id = :a', e=w.cece, a=a)
+    ok('number: no grade row at all: named', waiting(w, a) == [ce])
+    d.run("insert into grade_return (enrollment_id, assessment_id, is_draft) values (:e, :a, true)", e=w.cece, a=a)
     d.run("update grade_return set is_draft = true, returned_at = null where enrollment_id = :e and assessment_id = :a", e=w.cece, a=a)
     # Numbers no double holds, as Count As Right put in by hand could store them: the read never stops the bundle.
     d.run("update quiz_key set accepted = '[1e-400, 1e400, 5e-324]'::jsonb where question_id = :q", q=q[0])
@@ -541,11 +547,10 @@ def scen_perf():
           "where assessment_id = any (cast(:a as uuid[])) and kind = 'short')", a=pieces)
     none_wait = timed()
     left = sum(len(x.get('quiz_assessing') or []) for x in qb.bundle(w).get('gradebook')['assessments'])
-    print('perf: before the file %.1f ms; with it, no draft %.1f ms; every grade a draft %.1f ms (%d named); '
+    print('perf: before the file %.1f ms; with it, answers waiting, no draft %.1f ms; every grade a draft %.1f ms (%d named); '
           'every grade a draft and nothing waiting %.1f ms' % (before, with_file, drafts, named, none_wait))
-    ok('perf: with no grade a draft the bundle costs what it did before the file (%.1f ms, before %.1f ms)' % (with_file, before),
-       with_file < before * 1.5 + 2, (before, with_file))
-    ok('perf: with every grade a draft, under 40 ms (%.1f ms) and the students named' % drafts, drafts < 40 and named > 0, (drafts, named))
+    ok('perf: with the file and answers waiting, under 40 ms (%.1f ms without drafts, %.1f ms with)' % (with_file, drafts),
+       with_file < 40 and drafts < 40 and named > 0, (with_file, drafts, named))
     ok('perf: every grade a draft and every answer read to the end, under 150 ms (%.1f ms), nobody named' % none_wait,
        none_wait < 150 and left == 0, (none_wait, left))
     d.close()

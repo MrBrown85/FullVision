@@ -7834,17 +7834,16 @@ begin
                                                      and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
                                -- 2026120805: and a Short Answer the key does not take, its Other Answers To Assess, and
                                -- a Number With a Unit typed without the unit Unit Required asks for, Missing Unit To
-                               -- Assess, as shared/calc.js marks them; read only for a student whose grade on the piece
-                               -- waits as a draft (the only one a Return returns: QuizPiece.assessing is read for drafts
-                               -- alone), the key's rules before the answer. The drafts are read first, so a piece with
-                               -- none (every piece returned) costs nothing here.
+                               -- Assess, as shared/calc.js marks them. Every student is read, whatever their grade's
+                               -- state: a grade made a draft later on this device moves the class's version as the
+                               -- device's own echo, so a list that left out students without a draft would stay wrong
+                               -- until another device's change. Each student's answers are read only until one waits,
+                               -- the key's rules before the answer.
                                union
                                select enr.ix
-                                 from public.grade_return g
-                                 join enr on enr.id = g.enrollment_id
-                                where g.assessment_id = asm.id and g.is_draft
-                                  and asm.score_mode is distinct from 'complete'
-                                  and not exists (select 1 from public.score sc where sc.enrollment_id = g.enrollment_id
+                                 from enr
+                                where asm.score_mode is distinct from 'complete'
+                                  and not exists (select 1 from public.score sc where sc.enrollment_id = enr.id
                                                      and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
                                   and exists (
                                       select 1
@@ -7853,7 +7852,7 @@ begin
                                         join public.quiz_question q on q.id = an.question_id and q.assessment_id = asm.id
                                         left join public.quiz_key k on k.question_id = q.id
                                         left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
-                                       where t.enrollment_id = g.enrollment_id and t.assessment_id = asm.id and t.sent_at is not null
+                                       where t.enrollment_id = enr.id and t.assessment_id = asm.id and t.sent_at is not null
                                          and q.kind in ('short', 'number') and q.archived_at is null and q.for_everyone is null
                                          and an.given_points is null and v.reason is null
                                          and ((q.kind = 'short' and (k.rules->'others') is distinct from '"wrong"'::jsonb
@@ -7861,7 +7860,9 @@ begin
                                               or (q.kind = 'number' and k.rules->'unit_required' = 'true'::jsonb
                                                   and k.rules->'missing_unit' = '"assess"'::jsonb
                                                   and fv_private.quiz_number_waits(an.answer, q.body, k.answer, k.tolerance,
-                                                                                   k.accepted, k.rules))))) w)
+                                                                                   k.accepted, k.rules)))
+                                      -- Kept a subquery a student at a time, so it stops at the first answer that waits.
+                                      offset 0)) w)
                    ) order by asm.ix)
               from asm left join asm_tags on asm_tags.assessment_id = asm.id), '[]'::jsonb),
         'categories', coalesce((

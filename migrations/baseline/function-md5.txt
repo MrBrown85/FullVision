@@ -273,7 +273,7 @@ public.fv_section_proficiency(p_enrollment_id uuid, p_section_id uuid) 7712c1ae1
 public.fv_status_counts(p_enrollment_id uuid, p_course_id uuid) 099ffee42b63f7a6ff8f9aca37402e79 1279
 public.fv_teacher_to_grade(p_teacher_id uuid) b7252f3474a3fae76f8c0e4b73bc65c2 402
 public.get_assessment_detail(p_assessment_id uuid) 55d1f49f14d78a713eebadfd20417afa 4731
-public.get_class_bundle(p_course_id uuid, p_if_version bigint) daefb5ce2d17f6723111db95c5142f04 28655
+public.get_class_bundle(p_course_id uuid, p_if_version bigint) f1a9e13f5b152e62feeda5f5fb3d934b 28736
 public.get_class_dashboard(p_course_id uuid) 24c3e969c92abb6390a1f42289bdd51c 8296
 public.get_gradebook(p_course_id uuid) 7c685561e2564210b3737d241e16d754 6984
 public.get_learning_map(p_course_id uuid) 151c16b70a6f7e70a87985463c62123d 4620

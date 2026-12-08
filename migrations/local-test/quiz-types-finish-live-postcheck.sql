@@ -4,7 +4,7 @@ with want(sig, after_md5) as (values
     -- FINGERPRINTS-BEGIN postcheck
     ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc'),
     ('student_submit._quiz_new_order(uuid)', '228c204183510957587d892752c0a4c5'),
-    ('public.get_class_bundle(uuid,bigint)', 'daefb5ce2d17f6723111db95c5142f04'),
+    ('public.get_class_bundle(uuid,bigint)', 'f1a9e13f5b152e62feeda5f5fb3d934b'),
     ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'cd248a5baed76c86c268ff175f083533'),
     ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),
     ('fv_private.quiz_spelled(text,jsonb)', 'ddfffc6748b06e74cef65b1df48b204b'),

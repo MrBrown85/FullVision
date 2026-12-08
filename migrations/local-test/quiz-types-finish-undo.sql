@@ -25,7 +25,7 @@ begin
             -- FINGERPRINTS-BEGIN undo
             ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17', 'ecd2deb4726f41d8c61b8587f1e221fc'),
             ('student_submit._quiz_new_order(uuid)', '8303f7bac78e3026473a56e7e9de7929', '228c204183510957587d892752c0a4c5'),
-            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'daefb5ce2d17f6723111db95c5142f04'),
+            ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663', 'f1a9e13f5b152e62feeda5f5fb3d934b'),
             ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'a8480533e9755f21fcfd3c099206d16f', 'cd248a5baed76c86c268ff175f083533')
             -- FINGERPRINTS-END
         ) as v(fn, live, file)
@@ -123,17 +123,16 @@ declare
                                                      and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
                                -- 2026120805: and a Short Answer the key does not take, its Other Answers To Assess, and
                                -- a Number With a Unit typed without the unit Unit Required asks for, Missing Unit To
-                               -- Assess, as shared/calc.js marks them; read only for a student whose grade on the piece
-                               -- waits as a draft (the only one a Return returns: QuizPiece.assessing is read for drafts
-                               -- alone), the key's rules before the answer. The drafts are read first, so a piece with
-                               -- none (every piece returned) costs nothing here.
+                               -- Assess, as shared/calc.js marks them. Every student is read, whatever their grade's
+                               -- state: a grade made a draft later on this device moves the class's version as the
+                               -- device's own echo, so a list that left out students without a draft would stay wrong
+                               -- until another device's change. Each student's answers are read only until one waits,
+                               -- the key's rules before the answer.
                                union
                                select enr.ix
-                                 from public.grade_return g
-                                 join enr on enr.id = g.enrollment_id
-                                where g.assessment_id = asm.id and g.is_draft
-                                  and asm.score_mode is distinct from 'complete'
-                                  and not exists (select 1 from public.score sc where sc.enrollment_id = g.enrollment_id
+                                 from enr
+                                where asm.score_mode is distinct from 'complete'
+                                  and not exists (select 1 from public.score sc where sc.enrollment_id = enr.id
                                                      and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))
                                   and exists (
                                       select 1
@@ -142,7 +141,7 @@ declare
                                         join public.quiz_question q on q.id = an.question_id and q.assessment_id = asm.id
                                         left join public.quiz_key k on k.question_id = q.id
                                         left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
-                                       where t.enrollment_id = g.enrollment_id and t.assessment_id = asm.id and t.sent_at is not null
+                                       where t.enrollment_id = enr.id and t.assessment_id = asm.id and t.sent_at is not null
                                          and q.kind in ('short', 'number') and q.archived_at is null and q.for_everyone is null
                                          and an.given_points is null and v.reason is null
                                          and ((q.kind = 'short' and (k.rules->'others') is distinct from '"wrong"'::jsonb
@@ -150,7 +149,9 @@ declare
                                               or (q.kind = 'number' and k.rules->'unit_required' = 'true'::jsonb
                                                   and k.rules->'missing_unit' = '"assess"'::jsonb
                                                   and fv_private.quiz_number_waits(an.answer, q.body, k.answer, k.tolerance,
-                                                                                   k.accepted, k.rules))))) w)$a$,
+                                                                                   k.accepted, k.rules)))
+                                      -- Kept a subquery a student at a time, so it stops at the first answer that waits.
+                                      offset 0)) w)$a$,
           $a$                                  and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
                                                      and sc.assessment_id = asm.id and sc.status in ('NS', 'EXC'))) w)$a$],
     array['public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
