@@ -189,9 +189,18 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     expect(mount().querySelector('#quiz-head').textContent).toBe('1 Question, 1 Point');
     expect(open().querySelector('.qz-edit-label').textContent).toBe('Question 1');
     expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Choice');
-    // Add Question: the four kinds, each with its icon.
+    // Add Question: every kind, the two used most first, each with its icon (quizTypes is on).
     const adds = Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'));
-    expect(adds.map(b => b.textContent)).toEqual(['Choice', 'True or False', 'Number', 'Text']);
+    expect(adds.map(b => b.textContent)).toEqual([
+      'Choice',
+      'Short Answer',
+      'True or False',
+      'Number',
+      'Text',
+      'Fill in the Blanks',
+      'Matching',
+      'Ordering',
+    ]);
     adds.forEach(b => expect(b.querySelector('svg')).not.toBeNull());
     // No grey helper sentences in the editor.
     expect(open().querySelector('.cm-hint')).toBeNull();
@@ -296,14 +305,24 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     const btn = () => open().querySelector('.qz-type');
     click(btn());
     const items = Array.from(mount().querySelectorAll('.qz-menu [role="menuitemradio"]'));
-    expect(items.map(i => i.textContent)).toEqual(['Choice', 'True or False', 'Number', 'Text']);
+    // In the Add Question bar's order: Choice and Short Answer first.
+    expect(items.map(i => i.textContent)).toEqual([
+      'Choice',
+      'Short Answer',
+      'True or False',
+      'Number',
+      'Text',
+      'Fill in the Blanks',
+      'Matching',
+      'Ordering',
+    ]);
     items.forEach(i => expect(i.querySelector('svg')).not.toBeNull());
     expect(mount().querySelector('.qz-menu [aria-checked="true"]').dataset.v).toBe('choice');
     expect(document.activeElement).toBe(mount().querySelector('.qz-menu [aria-checked="true"]'));
     expect(btn().getAttribute('aria-expanded')).toBe('true');
     // Down moves through it.
     key(document.activeElement, 'ArrowDown');
-    expect(document.activeElement.dataset.v).toBe('true_false');
+    expect(document.activeElement.dataset.v).toBe('short');
     const e = key(document.activeElement, 'Escape');
     expect(e.defaultPrevented).toBe(true);
     expect(mount().querySelector('.qz-menu')).toBeNull();
@@ -786,22 +805,29 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     const adds = Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'));
     expect(adds.map(b => b.textContent)).toEqual([
       'Choice',
+      'Short Answer',
       'True or False',
       'Number',
       'Text',
-      'Short Answer',
       'Fill in the Blanks',
       'Matching',
       'Ordering',
     ]);
-    expect(adds[4].querySelector('svg')).not.toBeNull();
+    expect(adds[1].querySelector('svg')).not.toBeNull();
     kind(q(0).k, 'short');
     expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Short Answer');
     closePages();
     clearClass(CID);
-    FLAGS = ['quizzes', 'quizCreator2'];
+    // Turned off on the device (the escape hatch): the first four kinds, as they were.
+    FLAGS = ['quizzes', 'quizCreator2', '!quizTypes'];
     await newQuiz();
     expect(mount().querySelector('.qz-add [data-v="short"]')).toBeNull();
+    expect(Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'), b => b.textContent)).toEqual([
+      'Choice',
+      'True or False',
+      'Number',
+      'Text',
+    ]);
   });
 
   it('its accepted answers, Spelling and Other Answers go into the key as the contract sets it', async () => {
@@ -1735,7 +1761,7 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
   });
 
   it('with quizTypes off, a Number is as it was: no Unit and no switches', async () => {
-    FLAGS = ['quizzes', 'quizCreator2'];
+    FLAGS = ['quizzes', 'quizCreator2', '!quizTypes'];
     await newQuiz();
     writeQuiz();
     click(mount().querySelector('.quiz-row[data-k="' + q(2).k + '"]'));
@@ -1821,10 +1847,10 @@ describe('a Passage in the Quiz Creator, with quizTypes on', () => {
       ['Done', true],
     ]);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    // With quizTypes off there is no Add Passage.
+    // With quizTypes turned off on the device there is no Add Passage.
     closePages();
     clearClass(CID);
-    FLAGS = ['quizzes', 'quizCreator2'];
+    FLAGS = ['quizzes', 'quizCreator2', '!quizTypes'];
     await newQuiz();
     expect(mount().querySelector('[data-qc="psNew"]')).toBeNull();
   });

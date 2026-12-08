@@ -35,21 +35,25 @@ var QuizBuilder = (function () {
       });
       return k ? k.label : fallback;
     };
+    var more = BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
+    // The two kinds teachers use most first, on the Add Question bar and in the type menu alike.
     return [
       { kind: 'choice', label: name('choice', 'Choice') },
+      more ? { kind: 'short', label: 'Short Answer' } : null,
       { kind: 'true_false', label: 'True or False' },
       { kind: 'number', label: 'Number' },
       { kind: 'text', label: name('text', 'Text') },
-    ].concat(
-      BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2')
-        ? [
-            { kind: 'short', label: 'Short Answer' },
-            { kind: 'blanks', label: 'Fill in the Blanks' },
-            { kind: 'match', label: 'Matching' },
-            { kind: 'order', label: 'Ordering' },
-          ]
-        : [],
-    );
+    ]
+      .concat(
+        more
+          ? [
+              { kind: 'blanks', label: 'Fill in the Blanks' },
+              { kind: 'match', label: 'Matching' },
+              { kind: 'order', label: 'Ordering' },
+            ]
+          : [],
+      )
+      .filter(Boolean);
   }
 
   /** @type {any} */

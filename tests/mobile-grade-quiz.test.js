@@ -78,7 +78,10 @@ describe('the phone counts quizzes in To Grade as the desktop does', () => {
     const root = picker();
     expect(root.querySelector('[data-val="tograde"] .m-seg-count').textContent).toBe(String(all));
     MGradePhotos.syncTabBadge(CID);
-    expect(document.querySelector('.m-tab-item[data-tab="grade"] .m-tab-badge').textContent).toBe(String(all));
+    // The tab's badge holds three characters: past 99 it reads 99+ (with quizTypes on, Demo Mode's count is past it).
+    expect(document.querySelector('.m-tab-item[data-tab="grade"] .m-tab-badge').textContent).toBe(
+      all > 99 ? '99+' : String(all),
+    );
   });
 
   it('lists a quiz with answers waiting under To Grade, with its count and no camera', () => {
