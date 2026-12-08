@@ -39,10 +39,16 @@ window.QuizCreatorMatch = (function () {
     const key = (r.key && r.key.answer) || {};
     const all = /** @type {{ id: string, text: string }[]} */ (r.choices || []);
     const text = (/** @type {string} */ id) => (all.find(c => c.id === id) || { text: '' }).text;
-    // was: the match the pair had when saved, which Matches Can Repeat may share with other pairs.
+    // was: the match the pair had when saved, which Matches Can Repeat may share with other pairs. Only the first pair
+    // with a shared match keeps its id; the others have their own, so one reworded later is a match of its own, while
+    // pairs whose matches read the same still go out as one (_matches).
+    /** @type {string[]} */
+    const seen = [];
     q.pairs = quizMatchItems(r.body).map(x => {
-      const m = key[x.id] || newId();
-      return { id: x.id, l: x.text, m: m, r: text(key[x.id]), was: m };
+      const was = key[x.id] || '';
+      const m = was && seen.indexOf(was) < 0 ? was : newId();
+      seen.push(was);
+      return { id: x.id, l: x.text, m: m, r: text(was), was: was };
     });
     const used = Object.keys(key).map(k => key[k]);
     q.decoys = all.filter(c => used.indexOf(c.id) < 0).map(c => ({ id: c.id, text: c.text }));
@@ -52,8 +58,8 @@ window.QuizCreatorMatch = (function () {
   }
 
   /* The matches as saved: each pair's (one per wording with Matches Can Repeat, else one per pair), then the Extra
-     Matches; and each item's match. Pairs that shared a match when saved and now read differently are two matches:
-     the later pair's is given an id of its own, kept, so no two matches ever go out with one id. */
+     Matches; and each item's match. Each pair has a match id of its own (fromSaved), so no two matches ever go out
+     with one id. */
   /** @param {any} q */
   function _matches(q) {
     /** @type {{ id: string, text: string }[]} */
@@ -63,7 +69,6 @@ window.QuizCreatorMatch = (function () {
     q.pairs.forEach((/** @type {any} */ p) => {
       const t = quizTrim(p.r);
       let hit = q.reuse ? list.find(m => m.text === t) : null;
-      if (!hit && list.some(m => m.id === p.m)) p.m = newId();
       if (!hit) list.push((hit = { id: p.m, text: t }));
       answer[p.id] = hit.id;
     });

@@ -14,8 +14,8 @@ function esc(value) {
     .replace(/'/g, '&#39;');
 }
 
-/* A 16 px icon, hidden from screen readers and drawn in the text's colour: a line drawing from fixed SVG markup
-   (never typed text), as the quiz screens' arrows, chevrons, book and eye are. */
+/** A 16 px icon, hidden from screen readers and drawn in the text's colour: a line drawing from fixed SVG markup
+   (never typed text), as the quiz screens' arrows, chevrons, book and eye are. @param {string} body */
 function icon16(body) {
   return (
     '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +

@@ -325,7 +325,7 @@ window.ClassResultsQuiz = (function () {
       rows.length +
       (rows.length === 1 ? ' Question' : ' Questions') +
       '</span></h3>' +
-      _key(rows.some(r => !!r.levels)) +
+      _key(rows.some((/** @type {any} */ r) => !!r.levels)) +
       '</div>' +
       '<ol class="crq-list" aria-label="Results by Question">' +
       rows
