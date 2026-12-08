@@ -94,7 +94,7 @@ test('By Competency: dashed suggestions, a step marked Changed, Best of 2 Tries,
   await shot(page, 'results-stepped');
 });
 
-test('By Question assesses short answers down one column; By Student shows one student in their own order', async ({
+test('By Question assesses short answers down one column; By Student shows one student in the key’s order', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
@@ -130,6 +130,18 @@ test('By Question assesses short answers down one column; By Student shows one s
   await page.locator('.quiz-who-list [data-sid]').filter({ hasText: 'Sam Blackwood' }).click();
   await expect(page.locator('.quiz-tries')).toContainText('Best of 2 Tries: Try 2 counts.');
   await expect(page.locator('.quiz-ans')).toHaveCount(10);
+  // Numbered by the key, as By Question and the quiz's card number them, though Sam saw them in another order.
+  const order = await page.evaluate(aid => {
+    const sid = getStudents('sci8').find(x => x.firstName === 'Sam').id;
+    const qs = QuizData.get('sci8', aid).questions;
+    const tries = QuizTries.get('sci8', aid).students.find(s => s.enrollment_id === sid).tries;
+    return { key: qs.map(q => q.id), prompts: qs.map(q => q.prompt), saw: tries[1].question_order.questions };
+  }, AID);
+  expect(order.saw).not.toEqual(order.key);
+  const lines = page.locator('.quiz-ans .quiz-ans-body > div:first-child');
+  await expect(lines).toHaveCount(10);
+  for (let i = 0; i < 10; i++)
+    expect(await lines.nth(i).textContent()).toMatch('Question ' + (i + 1) + ' ' + order.prompts[i]);
   await page.locator('[data-quiz-act="try"][data-try="1"]').click();
   await expect(page.locator('[data-quiz-act="try"][data-try="1"]')).toHaveAttribute('aria-pressed', 'true');
   await shot(page, 'results-student');

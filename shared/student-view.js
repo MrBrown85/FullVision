@@ -292,11 +292,10 @@ window.StudentView = (function () {
       var scoring = scoringOf(cid, a);
       var grade = dibels ? null : givenCopy(cid, sid, a, status, scoring, returned);
       var hidden = status === 'NS' || status === 'EXC';
-      // When it came back. A grade given with no return date was there before
-      // the rule was kept (no row; or a row this device made when a draft
-      // was saved over it, which keeps the old grade as returned_copy and no
-      // date). The server's first batch dated those the day it was applied,
-      // which this device does not know, so the piece's own date stands in.
+      // When it came back. A grade given with no return date was there before the rule was kept (no row; or a
+      // row this device made when a draft was saved over it, which keeps the old grade as returned_copy and no
+      // date). The server's first batch dated those the day it was applied, which this device does not know, so
+      // the piece's own date stands in.
       var returnedAt = row && row.returned_at ? row.returned_at : null;
       if (!returnedAt && grade) returnedAt = a.date || a.dueDate || today;
       var tagIds = (a.tagIds || a.tag_ids || []).filter(function (id) {
@@ -314,6 +313,7 @@ window.StudentView = (function () {
         created_at: a.created_at || a.createdAt || null,
         score_mode: dibels ? 'dibels' : str(a.scoreMode || a.score_mode) || 'proficiency',
         max_points: num(a.maxPoints != null ? a.maxPoints : a.max_points),
+        quiz_dropped_points: num(a.quizDroppedPoints),
         weight: num(a.weight),
         students_see_factored: !!(a.studentsSeeFactored || a.students_see_factored),
         rubric_id: a.rubricId || a.rubric_id || null,
@@ -356,21 +356,22 @@ window.StudentView = (function () {
 
   var STATUSES = { NS: 'NS', EXC: 'EXC', LATE: 'LATE' };
 
-  /* The result line, worded by calc.js and constants.js as the student
-     page's list words it. A level or points result also carries the 1-4
-     band its colour comes from (calc.js's), and points their parts for
-     Your Feedback: the score, the most, the percent (formatPointsPercent)
-     and how full its bar is. */
+  // A piece's total for everyone, as calc.js reads it: a quiz question dropped for everyone off (2026120507).
+  function rowTotal(/** @type {any} */ r) {
+    return pieceTotal({ scoreMode: r.score_mode, maxPoints: r.max_points, quizDroppedPoints: r.quiz_dropped_points });
+  }
+
+  /* The result line, worded by calc.js and constants.js as the student page's list words it. A level or points
+     result also carries the 1-4 band its colour comes from (calc.js's), and points their parts for Your Feedback:
+     the score, the most, the percent (formatPointsPercent) and how full its bar is. */
   function resultOf(cid, a, cell) {
     var out = { kind: 'none', text: '', word: '' };
     if (!cell) return out;
     if (cell.kind === 'level') {
-      // A level reads as its proficiency with its + or − (calc.js
-      // studentMarkText), never a figure out of 4 (DECISIONS,
-      // "Student-facing levels are proficiencies", 2026-11-12):
-      // "Proficient +" in a Proficiency class, "Proficient + · 83%" in a
-      // Both class (the piece's %), the gradebook cell's % in a Letter
-      // class. The word is in the text, so it is not said again beside it.
+      // A level reads as its proficiency with its + or − (calc.js studentMarkText), never a figure out of 4
+      // (DECISIONS, "Student-facing levels are proficiencies", 2026-11-12): "Proficient +" in a Proficiency class,
+      // "Proficient + · 83%" in a Both class (the piece's %), the gradebook cell's % in a Letter class. The word is
+      // in the text, so it is not said again beside it.
       out.kind = 'level';
       if (courseGradeMode(cid) === 'letter') {
         out.text = str(cell.text);
@@ -383,7 +384,7 @@ window.StudentView = (function () {
     } else if (cell.kind === 'points') {
       // Out of the student's own total when a question didn't count for them (calc.js's cell: pointsOwnTotal), else the
       // piece's: 8 / 9, never 8 / 10.
-      const max = num(cell.outOf) || num(a.max_points) || 100;
+      const max = num(cell.outOf) || rowTotal(a) || 100;
       var fp = (a.students_see_factored && factoredPoints(a, cell.value, max)) || { points: cell.value, outOf: max };
       out.kind = 'points';
       out.text = formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf);
@@ -578,7 +579,7 @@ window.StudentView = (function () {
     var then = '';
     if (res.kind === 'complete' && v != null) then = v > 0 ? 'Complete' : 'Incomplete';
     else if (res.kind === 'points' && v != null && typeof formatPoints === 'function') {
-      const sawOf = num(previous.out_of) || row.max_points || 100; // never today's own total
+      const sawOf = num(previous.out_of) || rowTotal(row) || 100; // never today's own total
       then = formatPoints(res.factor ? v * res.factor : v) + ' / ' + formatPoints(sawOf * (res.factor || 1));
     }
     if (then && res.text && then !== res.text) res.was = then;
@@ -1281,9 +1282,8 @@ window.StudentView = (function () {
       today: todayIn(cid),
       changes: changes,
       questionnaires: questionnairesOf(page),
-      // My Learning: fromCache fills it when the class shows it. The
-      // server's `page` sends nothing for it yet, so on the student's own
-      // device it stays null and the tab says it is off.
+      // My Learning: fromCache fills it when the class shows it. The server's `page` sends nothing for it yet, so
+      // on the student's own device it stays null and the tab says it is off.
       learning: null,
       // Reflect on Feedback (S10): on only when the class's switch is (the `feedback` reply says so).
       reflectOn: !!(

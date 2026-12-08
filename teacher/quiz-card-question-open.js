@@ -49,8 +49,8 @@ window.QuizCardQuestionOpen = (function () {
     return '<div class="qq-peek" role="tooltip"><ul class="qq-peek-names">' + names + '</ul>' + more + '</div>';
   }
 
-  /** Other Answers opened: each one with its points. @param {any} q @param {any} r */
-  function _others(q, r) {
+  /** Other Answers opened: each one with its points. @param {any} q @param {any} r @param {number} n the question's number */
+  function _others(q, r, n) {
     const max = Number(q.points) || 0;
     return (
       '<ul class="qq-others">' +
@@ -67,7 +67,7 @@ window.QuizCardQuestionOpen = (function () {
             esc(o.who[0].s.name) +
             '</button>' +
             (o.accept ? _accept(q, o) : '') +
-            _pts(_attrs(q.id, o.id), o.e, max, 'Points for ' + o.who[0].s.name) +
+            _pts(_attrs(q.id, o.id), o.e, max, 'Points for ' + o.who[0].s.name, n) +
             '</li>',
         )
         .join('') +
@@ -79,7 +79,7 @@ window.QuizCardQuestionOpen = (function () {
    * @param {any} z @param {any} r */
   function _open(z, r) {
     const q = z.q;
-    if (r.other) return _others(q, r);
+    if (r.other) return _others(q, r, z.at + 1);
     const take = (r.take || [])
       .map((/** @type {any} */ t) =>
         _btn(

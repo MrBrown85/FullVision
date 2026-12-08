@@ -240,6 +240,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/grade-state.js` (the Draft and Returned rule; a class whose student page is off returns every save at once)
 - `shared/grader.js` (`Grader`, the one module a screen writes a grade through)
 - `shared/grader-quiz.js` (`GraderQuiz`: a quiz counts in To Grade while an answer waits, behind the `quizCard` switch)
+- `shared/quiz-piece.js` (`QuizPiece`: a quiz piece's dropped points and waiting students from the class bundle, 2026120507; who a Return leaves out)
 - `shared/rubric-draft.js`
 - `shared/rubric-checks.js`
 - `shared/rubric-comments.js` (`RubricComments`, the Comment Bank per rubric: pure helpers and the two Add to Bank writes)

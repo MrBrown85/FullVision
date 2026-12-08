@@ -161,7 +161,7 @@
           sc.date || a.dueDate || a.date || '',
           a.title || '',
           t.label || '',
-          _cmRecordScoreText(a.scoreMode || a.score_mode || 'proficiency', sc.score, sc.outOf || a.maxPoints, sc.mod),
+          _cmRecordScoreText(a.scoreMode || a.score_mode || 'proficiency', sc.score, sc.outOf || pieceTotal(a), sc.mod),
           status || '',
           sc.comment || '',
         ];

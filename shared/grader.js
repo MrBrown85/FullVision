@@ -631,10 +631,10 @@ window.Grader = (function () {
   }
 
   /* GradeState.draftsIn and draftsReturned, less the pieces held for a revision and a quiz's students with an
-     answer still to assess (GraderQuiz.work): who a Return N Graded returns, and its N. */
+     answer still to assess (QuizPiece.assessing): who a Return N Graded returns, and its N. */
   function _returnable(cid, aid) {
-    const quiz = window.GraderQuiz ? window.GraderQuiz.work(cid, aid) : null;
-    return (/** @type {string} */ sid) => !heldForRevision(cid, sid, aid) && !(quiz && quiz.assessing[sid]);
+    const waits = window.QuizPiece ? window.QuizPiece.assessing(cid, aid) : {};
+    return (/** @type {string} */ sid) => !heldForRevision(cid, sid, aid) && !waits[sid];
   }
   function draftsIn(cid, aid, studentIds) {
     return GradeState.draftsIn(cid, aid, studentIds).filter(_returnable(cid, aid));

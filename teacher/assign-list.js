@@ -143,7 +143,7 @@
   /** @param {string} cid @param {any} a */
   function scoringLabel(cid, a) {
     var kind = scoringOf(cid, a);
-    if (kind === 'points') return G.formatPoints(Number(a.maxPoints || a.max_points) || 100) + ' Points';
+    if (kind === 'points') return G.formatPoints(G.pieceTotal(a) || Number(a.max_points) || 100) + ' Points';
     if (kind === 'rubric') return G.getRubricById(cid, a.rubricId).name || 'Rubric';
     return SCORING.filter(function (s) {
       return s.value === kind;
