@@ -57,8 +57,8 @@
    quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
    Stage 3) is on since H3, the stage's last slice: a quiz's card offers
    Writes Later (H2), and the Quiz Creator Corrections (H3), only behind it
-   and behind quizCard, which stays off until G8, so nothing of Stage 3 shows
-   before the card does. Demo Mode's returned sample has Corrections on. Like
+   and behind quizCard (on since G8), so nothing of Stage 3 shows without
+   the card. Demo Mode's returned sample has Corrections on. Like
    quizCreator2, a device can still turn it OFF ('fv-build-quizBlocks' is
    '0'): Stage 3's escape hatch.
 
