@@ -5509,7 +5509,7 @@ function _demoQuizOverride(sample, tags, today) {
     : _quizDemoSave(
         'sci8',
         aid,
-        _demoQuizPassage(Object.assign(settings, { questions: _demoQuizRows(rows, tags) }), passage),
+        _demoQuizPassage(Object.assign(settings, { questions: _demoQuizRows(rows, tags) }), passage, aid),
         [tags.PA3, tags.PA4, tags.PA5],
       );
   if (!saved.ok) return false;
@@ -5966,12 +5966,21 @@ const DEMO_QUIZ_PASSAGE = [
       'corner. Both trays got the same water each day.\n\nAfter three weeks, the plants in Tray A were about 12 cm ' +
       'tall and green. The plants in Tray B were about 7 cm tall, thin and pale.',
     under: [0, 1, 2],
+    picture: 1, // the bar graph of the two trays, on its second question (T6)
   },
 ];
 
-/* A sample's questions with its passage, when it has one (DEMO_QUIZ_PASSAGE's tenth place). */
-function _demoQuizPassage(payload, passage) {
+/* A sample's questions with its passage, when it has one (DEMO_QUIZ_PASSAGE's tenth place), and the passage's
+   picture on the question it names: the app's own sample file, kept as a picture of this quiz (T6). */
+function _demoQuizPassage(payload, passage, aid) {
   if (!passage) return payload;
+  const pic = StudentQuizPicture.SAMPLE;
+  if (passage.picture != null && window.QuizPictures) {
+    window.QuizPictures.sample('sci8', aid, pic.id, pic.url, pic.description);
+    payload.questions[passage.picture].body = Object.assign({}, payload.questions[passage.picture].body, {
+      picture: pic.id,
+    });
+  }
   const id = quizNewId();
   payload.passages = [{ id: id, title: passage.title, text: passage.text }];
   passage.under.forEach(i => (payload.questions[i].passage_id = id));

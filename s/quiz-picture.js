@@ -1,0 +1,223 @@
+// @ts-check
+/* A picture on a quiz question, shown (Quiz Answers Board, Stage 4, slice T6; board Types2): under the question's
+   words, with View Full Size, on the student page, in Preview as a Student, in the Quiz Creator's preview, in the
+   quiz's card and on Class Results. Its Description for Screen Readers is the picture's alt text.
+
+   Where a picture comes from is the page's own `source` (pid, aid, cid) → Promise of { url, description } or null:
+   on the student page the student-submit edge function's quiz-picture route (a link for 10 minutes, fetched and shown
+   from a blob: address), on the teacher's pages shared/data-quiz-pictures.js. A picture is asked for once a page and
+   filled into every <img> that names it when it comes, so a redraw does not ask again.
+
+   View Full Size opens the picture alone over the page, a dialog with Close; Escape, Close or a press outside the
+   picture closes it and the focus goes back to the button that opened it. It fades in (Reduce Motion keeps the fade).
+   Text reaches the HTML only through esc. */
+window.StudentQuizPicture = (function () {
+  'use strict';
+
+  /** @param {string} d */
+  const svg = d =>
+    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+    d +
+    '</svg>';
+  const ZOOM = svg('<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/>');
+  const CLOSE = svg('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>');
+  const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  /** pid → what is known of it once asked. @type {Record<string, { url: string, description: string } | null>} */
+  const known = {};
+  /** @type {Record<string, Promise<void> | undefined>} */
+  const asking = {};
+  /** @type {((pid: string, aid: string, cid: string) => Promise<{ url: string, description: string } | null>) | null} */
+  let source = null;
+  /** @type {HTMLElement | null} */
+  let opener = null;
+
+  /** A question's picture as a reply sends it: a version-4 UUID (the student's route puts it on the question, the
+   *  teacher's quiz in the body), or null. @param {any} raw */
+  function from(raw) {
+    const pid = raw && (raw.picture || (raw.body && raw.body.picture));
+    return typeof pid === 'string' && V4.test(pid.toLowerCase()) ? pid.toLowerCase() : null;
+  }
+
+  /** Where this page's pictures come from. @param {typeof source} fn */
+  function setSource(fn) {
+    source = fn;
+  }
+
+  /** Every <img> naming the picture, filled. @param {string} pid */
+  function fill(pid) {
+    const k = known[pid];
+    if (!k) return;
+    document.querySelectorAll('img[data-pic-img="' + pid + '"]').forEach(el => {
+      const img = /** @type {HTMLImageElement} */ (el);
+      if (img.getAttribute('src') !== k.url) img.src = k.url;
+      if (!img.dataset.picAlt) img.alt = k.description;
+      const box = img.closest('.sp-quiz-pic');
+      if (box) box.removeAttribute('aria-busy');
+    });
+  }
+
+  /** Asked once a page; a failed ask is asked again on the next drawing. @param {string} pid @param {string} aid @param {string} cid */
+  function ask(pid, aid, cid) {
+    if (known[pid] || asking[pid] || !source) return;
+    asking[pid] = Promise.resolve(source(pid, aid, cid))
+      .then(got => {
+        if (got && got.url) known[pid] = { url: got.url, description: String(got.description || '') };
+        fill(pid);
+      })
+      .then(null, () => {})
+      .then(() => {
+        delete asking[pid];
+      });
+  }
+
+  /**
+   * The picture under a question's words. opts: aid and cid (where it is from), alt (the teacher's words as typed, in
+   * the Quiz Creator), zoom (View Full Size, on unless false), small (a thumbnail, in the card and Class Results).
+   * @param {string | null} pid @param {{ aid?: string, cid?: string, alt?: string, zoom?: boolean, small?: boolean }} [opts]
+   */
+  // html-safe: the description through esc; the id is a checked UUID and the address a blob: or the app's own
+  function figure(pid, opts) {
+    if (!pid) return '';
+    const o = opts || {};
+    const k = known[pid];
+    ask(pid, o.aid || '', o.cid || '');
+    const alt = o.alt != null ? o.alt : k ? k.description : '';
+    const img =
+      `<img class="sp-quiz-pic-img" data-pic-img="${pid}" alt="${esc(alt)}"` +
+      (o.alt != null ? ' data-pic-alt="1"' : '') +
+      (k ? ` src="${esc(k.url)}"` : '') +
+      '>';
+    const zoom =
+      o.zoom === false
+        ? ''
+        : `<button type="button" class="sp-quiz-pic-zoom" data-pic-zoom="${pid}" aria-label="View Full Size">${ZOOM}</button>`;
+    return (
+      `<figure class="sp-quiz-pic${o.small ? ' is-small' : ''}" data-pic="${pid}"${k ? '' : ' aria-busy="true"'}>` +
+      img +
+      zoom +
+      '</figure>'
+    );
+  }
+
+  /**
+   * A small picture beside a question's words in a row that is itself a button (Class Results): phrasing content, no
+   * View Full Size of its own, and no alt text (the row's own name says it has a picture).
+   * @param {string | null} pid @param {{ aid?: string, cid?: string }} [opts]
+   */
+  function thumb(pid, opts) {
+    if (!pid) return '';
+    const o = opts || {};
+    const k = known[pid];
+    ask(pid, o.aid || '', o.cid || '');
+    return (
+      `<span class="sp-quiz-pic-thumb"><img class="sp-quiz-pic-img" data-pic-img="${pid}" data-pic-alt="1" alt=""` +
+      (k ? ` src="${esc(k.url)}"` : '') +
+      '></span>'
+    );
+  }
+
+  /**
+   * A question's card with its picture put just under its words: every kind's card starts with its words in an
+   * element of class sp-q (s/question-kinds.js and the kinds' own files), whose text is escaped, so the picture goes
+   * after the first tag that closes it. A card with no picture is as it was.
+   * @param {string} html @param {string | null} pid @param {{ aid?: string, cid?: string }} [opts]
+   */
+  function under(html, pid, opts) {
+    if (!pid) return html;
+    const m = /<(label|div) class="sp-q"[^>]*>/.exec(html);
+    const end = m ? html.indexOf('</' + m[1] + '>', m.index) : -1;
+    if (!m || end < 0) return figure(pid, opts) + html;
+    const at = end + m[1].length + 3;
+    return html.slice(0, at) + figure(pid, opts) + html.slice(at);
+  }
+
+  /* ── View Full Size ──────────────────────────────────────────────────── */
+
+  /** @param {HTMLElement} btn */
+  function zoom(btn) {
+    const pid = btn.dataset.picZoom || '';
+    const k = known[pid];
+    if (!k) return;
+    close();
+    opener = btn;
+    const from = /** @type {HTMLImageElement | null} */ (document.querySelector('img[data-pic-img="' + pid + '"]'));
+    const box = document.createElement('div');
+    box.className = 'sp-quiz-big';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Picture, Full Size');
+    // html-safe: fixed words and an icon; the picture's address and words are set as properties below
+    box.innerHTML =
+      `<button type="button" class="sp-quiz-big-close" data-pic-close>${CLOSE}Close</button>` +
+      '<img class="sp-quiz-big-img" alt="">';
+    const img = /** @type {HTMLImageElement} */ (box.querySelector('img'));
+    img.src = k.url;
+    img.alt = from ? from.alt : k.description;
+    document.body.appendChild(box);
+    /** @type {HTMLElement} */ (box.querySelector('[data-pic-close]')).focus();
+  }
+
+  function close() {
+    const box = document.querySelector('.sp-quiz-big');
+    if (!box) return;
+    box.remove();
+    const back = opener;
+    opener = null;
+    if (back && back.isConnected) back.focus();
+  }
+
+  document.addEventListener('click', e => {
+    const t = /** @type {HTMLElement | null} */ (e.target);
+    if (!t || !t.closest) return;
+    const btn = /** @type {HTMLElement | null} */ (t.closest('[data-pic-zoom]'));
+    if (btn) {
+      e.preventDefault();
+      return zoom(btn);
+    }
+    if (t.closest('[data-pic-close]') || (t.closest('.sp-quiz-big') && !t.closest('.sp-quiz-big-img'))) close();
+  });
+  document.addEventListener('keydown', e => {
+    if (!document.querySelector('.sp-quiz-big')) return;
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    } else if (e.key === 'Tab') {
+      // Close is the one thing to reach while it is open.
+      e.preventDefault();
+      const c = /** @type {HTMLElement | null} */ (document.querySelector('.sp-quiz-big [data-pic-close]'));
+      if (c) c.focus();
+    }
+  });
+
+  /* Demo Mode's sample picture, a file of the app's own: a bar graph of the two trays of the bean plant trial. */
+  const SAMPLE = {
+    id: 'e3b1f6c2-5d4a-4f8e-9a71-2c6d8b0f4a13',
+    url: '/assets/sample-quiz/bean-trial.svg',
+    description:
+      'Bar graph of the bean plants after three weeks: Tray A, by the window, 12 cm tall; Tray B, in a dark corner, 7 cm tall.',
+  };
+  /** The quiz-picture route as Demo Mode's student page answers it: the sample, or not found. @param {any} body */
+  function demo(body) {
+    return body && body.picture_id === SAMPLE.id
+      ? { ok: true, url: SAMPLE.url, description: SAMPLE.description, mime: 'image/svg+xml' }
+      : { ok: false, error: 'not_found' };
+  }
+
+  /**
+   * What the quiz-picture route answered, made something to show: the file fetched from its 10-minute link and shown
+   * from a blob: address, with its Description; null when it could not be.
+   * @param {any} res
+   */
+  function fromRoute(res) {
+    if (!res || res.ok !== true || typeof res.url !== 'string') return Promise.resolve(null);
+    return fetch(res.url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' })
+      .then(r => (r.ok ? r.blob() : null))
+      .then(b => (b ? { url: URL.createObjectURL(b), description: String(res.description || '') } : null))
+      .then(null, () => null);
+  }
+
+  return { from, setSource, figure, thumb, under, ask, fill, close, known, SAMPLE, demo, fromRoute };
+})();

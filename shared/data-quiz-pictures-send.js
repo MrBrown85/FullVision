@@ -1,0 +1,207 @@
+// @ts-check
+/* A picture on a quiz question, sent: the save that keeps it, its start and finish through the photo queue, and its
+   Description changed later (Quiz Answers Board, Stage 4, slice T6). The records and reading are
+   shared/data-quiz-pictures.js's (QuizPictureStore), which says how it all fits; this file makes window.QuizPictures. */
+(() => {
+  'use strict';
+
+  const { BUCKET, KEY, QUIET, PATH, EXT, TYPE, held, load, keep, change, pathOf, live, fromServer, forgetQueued } =
+    QuizPictureStore;
+
+  /* ── Saving ──────────────────────────────────────────────────────────── */
+
+  /** The pictures a save's payload names, each once. @param {any} payload @returns {string[]} */
+  function named(payload) {
+    const out = /** @type {string[]} */ ([]);
+    ((payload && payload.questions) || []).forEach((/** @type {any} */ q) => {
+      const pid = q && q.body && q.body.picture;
+      if (typeof pid === 'string' && out.indexOf(pid) < 0) out.push(pid);
+    });
+    return out;
+  }
+
+  /**
+   * After saveQuiz (shared/data-quizzes.js): each picture the saved quiz names that is held on this page is kept,
+   * and starts once the save has answered; a saved picture's Description changed since goes too. `result` is handed
+   * back as it is.
+   * @template T @param {string} cid @param {string} aid @param {any} payload @param {T} result @returns {T}
+   */
+  function saved(cid, aid, payload, result) {
+    named(payload).forEach(pid => {
+      if (held[pid]) return void keepHeld(cid, aid, pid);
+      const r = load(cid)[pid];
+      if (r && live() && r.status !== 'waiting' && r.description && r.description !== r.sent) sendDescription(cid, r);
+    });
+    return result;
+  }
+
+  /** A held picture into the photo queue (both modes) and its record; signed in, its start once the save answered. @param {string} cid @param {string} aid @param {string} pid */
+  async function keepHeld(cid, aid, pid) {
+    const h = held[pid];
+    const blob = h ? await h.blob : null;
+    if (!h || !blob) return;
+    const q = /** @type {any} */ (live() ? _wireWorkQueue() : window.PhotoQueue);
+    const res = q
+      ? await q.addHandout({ course: cid, assessment: aid, resource: pid }, [{ blob, mime: h.mime }])
+      : null;
+    if (!res || !res.ok) return; // kept on this page only; the editor still shows it
+    const all = load(cid);
+    all[pid] = {
+      id: pid,
+      aid: aid,
+      description: h.description,
+      sent: null,
+      mime: h.mime,
+      bytes: blob.size,
+      status: live() ? 'waiting' : 'ready',
+      file: 'photo-queue:' + res.ids[0],
+      key: _newEntryId(),
+      qids: res.ids,
+    };
+    keep(cid, all);
+    delete held[pid];
+    if (live()) Promise.resolve(_quizChain[aid]).then(() => start(cid, pid));
+  }
+
+  /**
+   * start_quiz_picture_upload, keyed so a retry is the same start; then the waiting file takes the path it names and
+   * goes up. Called again on the next load while it has not answered (offline, the quiz's save still on its way).
+   * @param {string} cid @param {string} pid
+   */
+  async function start(cid, pid) {
+    const r = load(cid)[pid];
+    const aid = r && _resolveKnownId('assessment', r.aid);
+    if (!r || r.status !== 'waiting' || !_isUuid(aid)) return;
+    const res = await _callRpcWithAuthGuard(
+      'start_quiz_picture_upload',
+      {
+        p_assessment_id: aid,
+        p_picture_id: pid,
+        p_description: r.description || 'Picture',
+        p_mime: r.mime,
+        p_bytes: r.bytes,
+        p_idempotency_key: r.key,
+      },
+      QUIET,
+    );
+    const err = res && res.error;
+    // A refusal of its shape (22023): never sent again. Anything else waits for the next try.
+    if (err) return void (String(err.code || '') === '22023' ? giveUp(cid, pid) : null);
+    const row = _rpcObject(res.data) || {};
+    const want = pathOf(cid, aid, pid, r.mime);
+    if (row.status === 'ready') {
+      fromServer(cid, row);
+      return void forgetQueued(r);
+    }
+    const q = /** @type {any} */ (_wireWorkQueue());
+    if (row.path !== want || !q || (r.qids || []).length !== 1) return void giveUp(cid, pid);
+    await q.ready();
+    if (aid !== r.aid) await q.rekey(r.aid, aid);
+    const placed = await q.placeHandout({ [/** @type {string[]} */ (r.qids)[0]]: want });
+    if (!placed || !placed.ok) return void giveUp(cid, pid);
+    change(cid, pid, x => Object.assign(x, { aid: aid, status: 'uploading', path: want, sent: x.description }));
+    q.send();
+  }
+
+  /** The picture is given up here: its record and its waiting file go (the server sweeps what it kept). @param {string} cid @param {string} pid */
+  function giveUp(cid, pid) {
+    const r = load(cid)[pid];
+    change(cid, pid, () => null);
+    if (r) forgetQueued(r);
+  }
+
+  /** set_quiz_picture_description through the outbox, behind the quiz's own save. @param {string} cid @param {QuizPictureRecord} r */
+  function sendDescription(cid, r) {
+    const key = _newEntryId();
+    const params = { p_picture_id: r.id, p_description: r.description, p_idempotency_key: key };
+    _writeRpc('set_quiz_picture_description', params, { entryId: key, key: 'id:' + r.aid }).then(
+      (/** @type {any} */ res) => {
+        if (res && !res.error) change(cid, r.id, x => Object.assign(x, { sent: r.description }));
+      },
+    );
+  }
+
+  /* ── The photo queue's turns (shared/data-student-work.js) ───────────── */
+
+  /**
+   * The photo queue's upload for a quiz picture: to quiz-pictures with its type, never over a file. null for any
+   * other path. @param {any} sb @param {string} path @param {Blob} blob
+   */
+  function upload(sb, path, blob) {
+    const m = PATH.exec(String(path || ''));
+    if (!m) return null;
+    const type = TYPE[m[4]];
+    return Promise.resolve(_signInWait)
+      .then(() =>
+        sb.storage.from(BUCKET).upload(path, new Blob([blob], { type }), { contentType: type, upsert: false }),
+      )
+      .then((/** @type {any} */ res) => ({ error: (res && res.error) || null }));
+  }
+
+  /** Whether a photo queue batch is a quiz picture's. @param {any} batch */
+  function isBatch(batch) {
+    return !!batch && batch.kind === 'handout' && PATH.test(String(((batch.files || [])[0] || {}).path || ''));
+  }
+
+  /**
+   * The photo queue's commit for a quiz picture: finish_quiz_picture_upload under the batch's key. { error } as the
+   * queue reads it: none once ready or gone, a passing one while the file is missing (it goes again).
+   * @param {any} batch
+   */
+  async function commit(batch) {
+    const pid = batch.ids && batch.ids.resource;
+    const m = PATH.exec(String(((batch.files || [])[0] || {}).path || ''));
+    if (!_isUuid(pid) || !m) return { error: { message: 'no picture id', status: 422 } };
+    const cid = m[1];
+    const res = await _callRpcWithAuthGuard(
+      'finish_quiz_picture_upload',
+      { p_picture_id: pid, p_idempotency_key: batch.key },
+      QUIET,
+    );
+    if (!res || res.error) return { error: (res && res.error) || { message: 'no answer', status: 503 } };
+    const row = _rpcObject(res.data) || {};
+    if (row.status === 'ready') {
+      fromServer(cid, row);
+      change(cid, pid, x => Object.assign(x, { status: 'ready', file: x.path || '' }));
+      return { error: null };
+    }
+    if (row.status === 'uploading' && row.missing === true) {
+      const q = /** @type {any} */ (window.PhotoQueue);
+      const pages = q ? q.pages() : [];
+      await Promise.all(
+        pages
+          .filter((/** @type {any} */ p) => p.batch === batch.key)
+          .map((/** @type {any} */ p) => Promise.resolve(q.retry(p.id, { again: true })).then(null, () => {})),
+      );
+      return { error: { message: 'missing_pages', status: 503 } };
+    }
+    // Another type or size (it cannot be sent again: no file is ever replaced), or the picture is gone.
+    change(cid, pid, () => null);
+    return { error: null };
+  }
+
+  /** On load, signed in: each picture saved here whose start had not answered starts. */
+  function resume() {
+    if (!live()) return;
+    Object.keys(localStorage)
+      .filter(k => k.indexOf(KEY) === 0)
+      .forEach(k => {
+        const cid = k.slice(KEY.length);
+        const all = load(cid);
+        Object.keys(all).forEach(pid => {
+          if (all[pid].status === 'waiting') start(cid, pid);
+        });
+      });
+  }
+  window.addEventListener('load', () => setTimeout(() => Promise.resolve(_signInWait).then(resume), 0));
+  window.addEventListener('online', resume);
+
+  /** @type {any} */ (window).QuizPictures = Object.assign({}, QuizPictureStore, {
+    saved,
+    upload,
+    isBatch,
+    commit,
+    resume,
+    named,
+  });
+})();

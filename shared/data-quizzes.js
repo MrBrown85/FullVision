@@ -125,6 +125,16 @@ function probeQuizzes(cid) {
   return read.loading;
 }
 
+/* The pictures on a quiz's questions (shared/data-quiz-pictures.js), or a stand-in where that file is not loaded. */
+function _quizPics() {
+  const none = {
+    saved: (/** @type {any[]} */ ...a) => a[3],
+    forget: () => {},
+    copied: (/** @type {any[]} */ ...a) => a[2],
+  };
+  return window.QuizPictures || none;
+}
+
 /* ── Pure helpers ───────────────────────────────────────────────────────── */
 
 /** A lower-case version-4 UUID, made on this device (a choice's id). */
@@ -777,7 +787,8 @@ var QUIZ_STALE_DETAIL = 'This quiz was changed somewhere else. Open it again bef
  */
 function saveQuiz(cid, aid, payload, tagIds) {
   if (!cid || !aid) return { ok: false };
-  if (_quizOnDevice(cid)) return _quizDemoSave(cid, aid, payload, tagIds || []);
+  // The pictures it names are kept and sent after it (shared/data-quiz-pictures.js).
+  if (_quizOnDevice(cid)) return _quizPics().saved(cid, aid, payload, _quizDemoSave(cid, aid, payload, tagIds || []));
   if (!quizzesOffered(cid)) return { ok: false };
   _quizListen();
   var key = _newEntryId();
@@ -834,7 +845,7 @@ function saveQuiz(cid, aid, payload, tagIds) {
     });
   _quizChain[aid] = done;
   _trackPendingSync(done);
-  return { ok: true };
+  return _quizPics().saved(cid, aid, payload, { ok: true });
 }
 
 /**
@@ -887,6 +898,7 @@ function quizLoadFacts(cid) {
 function forgetQuiz(cid, aid) {
   if (!cid || !aid) return;
   quizDropUnsent(cid, aid);
+  _quizPics().forget(cid, aid);
   // What Confirm wrote on it (shared/data-quiz-tries.js), on any device.
   if (typeof setQuizWritten === 'function') setQuizWritten(cid, aid, {});
   if (!_isDemoSession()) return;
@@ -971,7 +983,8 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
           }
           return out;
         });
-        var problem = quizPayloadProblem(quizPassagesCopied(reply, payload), tags);
+        var copy = _quizPics().copied(srcCid, srcAid, quizPassagesCopied(reply, payload));
+        var problem = quizPayloadProblem(copy, tags);
         if (problem) {
           console.warn('The quiz was not copied:', problem);
           return { copied: false, unmatched: 0, notOffered: false };

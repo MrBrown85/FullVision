@@ -129,6 +129,7 @@ window.ClassResultsQuiz = (function () {
         prompt: String(q.prompt || ''),
         // The passage it sits under (slice T7), or ''.
         ps: (quizPassageOf(held, q) || { title: '' }).title,
+        pic: StudentQuizPicture.from(q), // its picture (T6), or null
         tag: tag ? tag.name : '',
         dropped: q.for_everyone === 'dropped',
         full: q.for_everyone === 'full_points',
@@ -169,6 +170,7 @@ window.ClassResultsQuiz = (function () {
       ', ' +
       under +
       r.prompt +
+      (r.pic ? ', with a picture' : '') +
       (r.full ? '. Full Points for everyone. ' : '. ') +
       (r.levels
         ? r.levels
@@ -227,6 +229,7 @@ window.ClassResultsQuiz = (function () {
       '">' +
       esc(r.prompt) +
       '</span>' +
+      StudentQuizPicture.thumb(r.pic, { aid: aid, cid: cid }) +
       (r.tag ? '<span class="crq-tag" title="' + esc(r.tag) + '">' + esc(r.tag) + '</span>' : '') +
       (r.full ? '<span class="crq-tag">Full Points</span>' : '') +
       '</span>' +

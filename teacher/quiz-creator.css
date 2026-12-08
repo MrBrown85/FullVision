@@ -1580,3 +1580,71 @@
     transition: none;
   }
 }
+
+/* A picture on a question (T6; board Types2): Add Picture on the bar; Paste, Drop or Choose a Picture; the picture
+   beside its Description for Screen Readers, Replace and Remove. Under 760 px of card the Description goes below. */
+.qz-chip.is-warn {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.qz-pic-drop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 120px;
+  box-sizing: border-box;
+  padding: var(--space-4);
+  border: 2px dashed var(--divider-strong);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.qz-pic-drop-ic {
+  display: inline-flex;
+  color: var(--text-2);
+}
+.qz-pic-drop-t {
+  flex: 1 1 160px;
+  font-weight: 600;
+}
+.qz-pic {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+  container-type: inline-size;
+}
+@container (max-width: 560px) {
+  .qz-pic {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.qz-pic-side {
+  display: grid;
+  gap: var(--space-3);
+  align-content: start;
+  min-width: 0;
+}
+.qz-pic-side > .qz-chip {
+  justify-self: start;
+}
+.qz-pic-side > .qz-chip[hidden] {
+  display: none;
+}
+.qz-pic-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-left: calc(var(--space-2) * -1);
+}
+.qz .qz-alt {
+  height: auto;
+  min-height: 64px;
+  padding: var(--space-2) var(--space-3);
+  resize: vertical;
+  line-height: 1.45;
+  font-family: var(--font-base);
+}
+.qz-pv-q .sp-quiz-pic {
+  max-width: 480px;
+}

@@ -257,6 +257,7 @@
 
   /** What the three routes would answer, from this tab's memory. @param {string} route @param {any} body */
   function demoAsk(route, body) {
+    if (route === 'quiz-picture') return StudentQuizPicture.demo(body);
     var st = demoLoad();
     try {
       return demoStep(st, route, body);
@@ -419,6 +420,7 @@
         choices: q.choices,
         body: /** @type {any} */ (q).body,
         passage: /** @type {any} */ (q).passage,
+        picture: /** @type {any} */ (q).picture,
         your_answer: has(tried.answers, id) ? tried.answers[id] : null,
         result: mark ? mark.result : null,
         level: mark ? mark.level : undefined, // assessed by level (T8), as quiz_result sends it
@@ -490,6 +492,13 @@
       },
     );
   }
+
+  // A question's picture: one link from the quiz-picture route, for the quiz open on the page (s/quiz-picture.js).
+  StudentQuizPicture.setSource((pid, aid) =>
+    ask('quiz-picture', { assessment_id: aid || (Q && Q.aid), picture_id: pid }, Q ? Q.student : undefined).then(
+      StudentQuizPicture.fromRoute,
+    ),
+  );
 
   /* ── The piece, and what the card says ─────────────────── */
 

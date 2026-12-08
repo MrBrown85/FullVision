@@ -213,6 +213,7 @@ var QuizBuilder = (function () {
         left: false,
       };
       if (_own(r) || r.kind === 'number') (_own(r) || QuizCreatorNumber).fromSaved(q, r);
+      QuizCreatorPicture.fromSaved(q, r, S.cid); // a picture on any kind (T6)
       return q;
     });
     qs = QuizCreatorPassage.fromReply(S, reply, qs, (reply && reply.questions) || []);
@@ -254,7 +255,7 @@ var QuizBuilder = (function () {
         ? S.qs.map(function (/** @type {any} */ q) {
             let key = [q.answer, q.within, q.why, q.answers, q.rules, q.sentence, q.alts, q.bank, q.pairs, q.decoys];
             key.push(q.reuse, q.score, q.steps, q.unit, q.fractions, q.unitReq, q.missing, q.ps);
-            key.push(q.byLevel, q.long, q.levels);
+            key.push(q.byLevel, q.long, q.levels, QuizCreatorPicture.stateOf(q));
             return [q.id, q.kind, q.prompt, q.choices, q.multiple, q.points, q.tag].concat(key);
           })
         : null,
@@ -446,6 +447,7 @@ var QuizBuilder = (function () {
       }
       QuizCreatorNumber.problems(q, out);
     }
+    QuizCreatorPicture.problems(q, out);
     var p = _pts(q);
     if (!isFinite(p) || p < 0 || p > L.points) {
       out.push({ field: 'points', text: 'Points are a whole number from 0 to ' + L.points + '.' });
@@ -1237,6 +1239,7 @@ var QuizBuilder = (function () {
       }
     }
     S.sig = '';
+    QuizCreatorPicture.read(S, _draw, _state); // the Descriptions this device has not read
   }
 
   /* The Student Work card's answers wait, quietly, while the saved quiz is read. */
@@ -1403,6 +1406,7 @@ var QuizBuilder = (function () {
       out.key.tolerance = w ? Number(w) : null;
       QuizCreatorNumber.toSave(q, out);
     }
+    QuizCreatorPicture.toSave(q, out);
     return out;
   }
 
@@ -1431,6 +1435,7 @@ var QuizBuilder = (function () {
       }),
     };
     S.ready = null;
+    QuizCreatorPicture.beforeSave(S); // each picture's Description, for the save to send
     var res = d.save(cid, aid, ready.payload, ready.tags);
     if (res && res.ok === false && res.error) console.warn('Quiz not saved:', res.error);
     if (res && res.quiz && res.quiz.quiz) S.updatedAt = res.quiz.quiz.updated_at;
