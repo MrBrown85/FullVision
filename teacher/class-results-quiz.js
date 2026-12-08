@@ -129,6 +129,7 @@ window.ClassResultsQuiz = (function () {
         prompt: String(q.prompt || ''),
         // The passage it sits under (slice T7), or ''.
         ps: (quizPassageOf(held, q) || { title: '' }).title,
+        pic: StudentQuizPicture.from(q), // its picture (T6), or null
         tag: tag ? tag.name : '',
         dropped: q.for_everyone === 'dropped',
         full: q.for_everyone === 'full_points',
@@ -169,6 +170,7 @@ window.ClassResultsQuiz = (function () {
       ', ' +
       under +
       r.prompt +
+      (r.pic ? ', with a picture' : '') +
       (r.full ? '. Full Points for everyone. ' : '. ') +
       (r.levels
         ? r.levels
@@ -206,6 +208,15 @@ window.ClassResultsQuiz = (function () {
     );
   }
 
+  /** The row's number, its question's words and its picture (T6), if it has one. @param {any} r @param {string} cid
+   * @param {string} aid */
+  // html-safe: the words through esc; the picture through StudentQuizPicture.thumb
+  function _stem(r, cid, aid) {
+    const words = esc(r.prompt);
+    const pic = StudentQuizPicture.thumb(r.pic, { aid: aid, cid: cid });
+    return `<span class="crq-q"><b>${r.n}</b><span class="crq-stem" title="${words}">${words}</span>${pic}`;
+  }
+
   /** @param {any} r @param {string} cid @param {string} aid */
   function _row(r, cid, aid) {
     const top = r.top ? 'Most Picked Wrong: “' + r.top.text + '” (' + r.top.count + ')' : '';
@@ -220,13 +231,7 @@ window.ClassResultsQuiz = (function () {
       '" aria-label="' +
       esc(say) +
       '">' +
-      '<span class="crq-q"><b>' +
-      r.n +
-      '</b><span class="crq-stem" title="' +
-      esc(r.prompt) +
-      '">' +
-      esc(r.prompt) +
-      '</span>' +
+      _stem(r, cid, aid) +
       (r.tag ? '<span class="crq-tag" title="' + esc(r.tag) + '">' + esc(r.tag) + '</span>' : '') +
       (r.full ? '<span class="crq-tag">Full Points</span>' : '') +
       '</span>' +

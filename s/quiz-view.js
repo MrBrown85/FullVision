@@ -103,7 +103,7 @@ var StudentQuizView = (function () {
       '</span><span class="sp-quiz-st" aria-live="off">' +
       (done ? 'Answered' : 'Not Answered') +
       '</span></div>' +
-      StudentQuestionKinds.quizBody(q, answers[q.id]) +
+      StudentQuizPicture.under(StudentQuestionKinds.quizBody(q, answers[q.id]), q.picture) +
       '</section>'
     );
   }
@@ -399,6 +399,7 @@ var StudentQuizView = (function () {
       '</span> ' +
       esc(q.prompt) +
       '</p>' +
+      StudentQuizPicture.figure(q.picture) +
       lines +
       '</div></li>'
     );

@@ -50,7 +50,10 @@
 //   <course>/<bulletin_file>/<n>.jpg          n from 1 to 20
 // and is taken by signDownloads and remove only, each told that bucket
 // (BULLETIN_BUCKET); in it no other shape is taken, and in the other two
-// buckets no bulletin page's. Only the database names paths; this is a
+// buckets no bulletin page's. A picture on a quiz question
+// (migrations/2026120804_quiz_pictures.sql) is in quiz-pictures, as
+//   <course>/<assessment>/<picture>.<webp|jpg>
+// and is taken by signDownloads and remove only (QUIZ_PICTURE_BUCKET). Only the database names paths; this is a
 // second look, so a path with anything else in it (a dot-dot, a slash too
 // many, a query) never reaches the Storage service, from any caller.
 //
@@ -163,6 +166,23 @@ export function bulletinPathParts(path: unknown): { course: string; file: string
   return m ? { course: m[1], file: m[2], page: Number(m[3]) } : null;
 }
 
+/** The pictures on quiz questions (2026120804): private, 2 MB, image/webp and image/jpeg only. */
+export const QUIZ_PICTURE_BUCKET = 'quiz-pictures';
+
+/** A picture on a quiz question in QUIZ_PICTURE_BUCKET: <course>/<assessment>/<picture>.webp, or .jpg for a JPEG. */
+export const QUIZ_PICTURE_PATH = new RegExp(`^(${ID})/(${ID})/(${ID})\\.(webp|jpg)$`);
+
+/** A quiz picture's parts (its type from the extension), or null when it is not one. */
+export function quizPicturePathParts(
+  path: unknown,
+): { course: string; assessment: string; picture: string; mime: 'image/webp' | 'image/jpeg' } | null {
+  if (typeof path !== 'string') return null;
+  const m = QUIZ_PICTURE_PATH.exec(path);
+  return m
+    ? { course: m[1], assessment: m[2], picture: m[3], mime: m[4] === 'webp' ? 'image/webp' : 'image/jpeg' }
+    : null;
+}
+
 /** A path's parts, or null when it is not one of the bucket's two shapes. */
 export function pathParts(path: unknown): PathParts | null {
   if (typeof path !== 'string') return null;
@@ -177,7 +197,8 @@ export type Read = { bytes: Uint8Array<ArrayBuffer> } | 'missing' | 'too_large';
 export type Store = {
   // bucket: ORIGINAL_BUCKET for a Word file's original, AUDIO_BUCKET for a recording's part; left out, student-photos.
   signUpload: (path: string, bucket?: string) => Promise<string>;
-  // bucket: FILE_BUCKET for a handout file, BULLETIN_BUCKET for a bulletin page; left out, student-photos.
+  // bucket: FILE_BUCKET for a handout file, BULLETIN_BUCKET for a bulletin page, QUIZ_PICTURE_BUCKET for a quiz
+  // picture; left out, student-photos.
   signDownloads: (paths: string[], seconds: number, bucket?: string) => Promise<Record<string, string>>;
   // head: only the file's first maxBytes (a Range request), never 'too_large' (a recording's part, 2026120101).
   read: (path: string, maxBytes: number, bucket?: string, head?: boolean) => Promise<Read>;
@@ -199,7 +220,8 @@ function checked(path: string): string {
 
 // A path signDownloads and remove take: in student-photos a student's page or thumbnail, or a
 // teacher's handout page; in handout-files a handout file; in bulletin-files a bulletin page; in
-// work-originals a Word file's original; in student-audio a recording's part; in student-takes a take's piece; and nothing else. Any other bucket: none.
+// work-originals a Word file's original; in student-audio a recording's part; in student-takes a take's piece; in
+// quiz-pictures a picture on a quiz question; and nothing else. Any other bucket: none.
 function checkedOrHandout(path: string, bucket: string): string {
   if (bucket === FILE_BUCKET) {
     if (!HANDOUT_FILE_PATH.test(path)) throw new StorageError('path', 0);
@@ -211,6 +233,8 @@ function checkedOrHandout(path: string, bucket: string): string {
     if (!TAKE_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket === BULLETIN_BUCKET) {
     if (!BULLETIN_PATH.test(path)) throw new StorageError('path', 0);
+  } else if (bucket === QUIZ_PICTURE_BUCKET) {
+    if (!QUIZ_PICTURE_PATH.test(path)) throw new StorageError('path', 0);
   } else if (bucket !== BUCKET || (!PATH.test(path) && !HANDOUT_PATH.test(path))) {
     throw new StorageError('path', 0);
   }

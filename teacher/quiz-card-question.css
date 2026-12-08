@@ -362,3 +362,8 @@
 .qq-colrow > .quiz-level {
   grid-column: 2 / -1;
 }
+
+/* The open question's picture (T6), with View Full Size: no wider than it needs to be read. */
+.quiz-grade-body > .sp-quiz-pic {
+  max-width: 420px;
+}
