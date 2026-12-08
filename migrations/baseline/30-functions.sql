@@ -16039,9 +16039,14 @@ CREATE OR REPLACE FUNCTION student_submit._quiz_questions(p_assessment_id uuid, 
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'student_submit', 'pg_temp'
 AS $function$
-    -- The active questions in this order: those it names, as it names them, then any added since, by position;
-    -- within a question the choices it names, then any added since, in the teacher's order. Numbered 1, 2, ...
-    -- Only what a student may see: no key, no competency, no position, nothing archived.
+    -- The active questions in this order: those it names, as it names them, then any added since, by position.
+    -- Numbered 1, 2, ... Only what a student may see: no key, no competency, no position, nothing archived.
+    -- A choice question's choices: those the order names, as it names them, then any added since, in the teacher's
+    -- order. A matching question's matches and an ordering question's items (2026120702): each is given
+    -- md5(seed || id); those the order names take those values back in rising order, in the order's order, so they
+    -- keep it; then all are sorted. One added since the try started (the order does not name it) lands at any place
+    -- with the same chance, the same place each time, and never where the key has it by rule (an ordering's items are
+    -- saved in the right order). A question added whole is mixed by the seed alone.
     with q as (
         select x.id, x.position, x.kind, x.prompt, x.points, x.multiple, x.choices, x.body, x.passage_id,
                (select min(o.n) from jsonb_array_elements_text(p_order->'questions') with ordinality o(id, n)
@@ -16053,14 +16058,20 @@ AS $function$
                -- 2026120506: what the kind shows the student (no key data), and the passage it sits under.
                'body', k.body,
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),
-               'choices', (select jsonb_agg(jsonb_build_object('id', e->'id', 'text', e->'text')
-                                            order by (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
-                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last,
-                                                     -- 2026120506: the matches or items of a question added after
-                                                     -- the try started, mixed by its seed.
-                                                     case when k.kind in ('match', 'order')
-                                                          then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end, t)
-                             from jsonb_array_elements(k.choices) with ordinality c(e, t)))
+               'choices', (with c as (
+                               -- Each choice: its place in the order (none if added since), and its draw.
+                               select x.e, x.t,
+                                      (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
+                                                       with ordinality o(id, n) where o.id = (x.e->>'id') collate "C") as n,
+                                      md5(coalesce(p_order->>'seed', p_order::text) || (x.e->>'id')) as h
+                                 from jsonb_array_elements(k.choices) with ordinality x(e, t)),
+                           -- The r-th choice the order names, and the r-th smallest draw among them.
+                           named as (select c.t, row_number() over (order by c.n, c.t) as r from c where c.n is not null),
+                           drawn as (select c.h, row_number() over (order by c.h collate "C") as r from c where c.n is not null)
+                           select jsonb_agg(jsonb_build_object('id', c.e->'id', 'text', c.e->'text')
+                                            order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
+                                                     c.n nulls last, c.t)
+                             from c left join named m on m.t = c.t left join drawn d on d.r = m.r))
                order by k.num), '[]'::jsonb)
       from k;
 $function$;
@@ -18782,8 +18793,9 @@ begin
                 end if;
             end if;
         elsif jsonb_typeof(p_answer) = 'string' then
-            -- White space at either end trimmed (ASCII's, the same under every collation).
-            _a := to_jsonb(regexp_replace((p_answer #>> '{}') collate "C", '^[[:space:]]+|[[:space:]]+$', '', 'g'));
+            -- White space at either end trimmed: ASCII's and the no-break spaces 160 and 8239, as every typed
+            -- answer is (fv_private.quiz_answer_of; the student page's rule, shared/quiz-try-rules.js; 2026120702).
+            _a := to_jsonb(btrim(p_answer #>> '{}', chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239)));
             if char_length(_a #>> '{}') not between 1 and 5000 then
                 _a := null;
             end if;
