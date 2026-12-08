@@ -408,6 +408,8 @@ load('teacher/question-cards.js');
 load('shared/quiz-try-rules.js');
 load('shared/quiz-blanks.js');
 load('s/quiz-blanks.js');
+load('shared/quiz-match.js');
+load('s/quiz-match.js');
 load('shared/data-quiz-kinds.js');
 load('shared/data-quizzes.js');
 load('shared/data-quiz-tries.js');

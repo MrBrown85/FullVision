@@ -805,6 +805,19 @@ function quizBlanksRight(q, ans, k) {
   return { right: got.length, of: ids.length, ids: got };
 }
 
+/** Matching (2026120506): of its items, how many the answer matches as the key does, out of how many it has, and their
+   ids. An Extra Match is never an item's, so it is never right. An answer the teacher counted as right (one of the
+   key's accepted answers) matches every item when it is that answer exactly. @param {any} q @param {any} ans
+   @param {any} k @returns {{ right: number, of: number, ids: string[] }} */
+function quizMatchRight(q, ans, k) {
+  const ids = ((q.body && q.body.items) || []).map((/** @type {any} */ x) => String(x.id));
+  const said = ans && typeof ans === 'object' && !Array.isArray(ans) ? ans : {};
+  const same = (/** @type {any} */ x, /** @type {string} */ id) => !!said[id] && said[id] === (x || {})[id];
+  const all = (/** @type {any} */ x) => ids.every(id => same(x, id) || (!said[id] && !(x || {})[id]));
+  const got = (Array.isArray(k.accepted) ? k.accepted : []).some(all) ? ids : ids.filter(id => same(k.answer, id));
+  return { right: got.length, of: ids.length, ids: got };
+}
+
 /** Right: a Choice's exact set of choices, the True or False, a Number within the tolerance, ends in, on paper, a
    Short Answer spelled as one of its accepted answers; or one of the key's accepted answers (2026120501), that
    answer exactly (a Short Answer's by its Spelling).
@@ -833,7 +846,9 @@ function _quizRightAnswer(q, ans, k) {
    accepted answers. No answer earns 0, and a Text answer with no points waits. A Short Answer is a Text one once
    given points by hand; one the key does not take waits too, unless its Other Answers are Wrong. Fill in the Blanks
    earns its points shared equally among its blanks, for each one right (quizBlanksRight); a blank the key does not
-   take, or left empty, earns nothing. Points never go above what the question is worth now.
+   take, or left empty, earns nothing. Matching shares its points among its items in the same way, for each one
+   matched right (quizMatchRight), when its Scoring is Each Pair; All or Nothing earns them only with every item
+   right. Points never go above what the question is worth now.
    @param {any} q @param {any} a the answer, or none @param {any} v the teacher's review of it, or none @param {any} k */
 function _quizMarkAnswer(q, a, v, k) {
   const worth = _quizWorth(q);
@@ -850,9 +865,10 @@ function _quizMarkAnswer(q, a, v, k) {
   if (why === 'answer' && v.points != null) return given(v.points);
   if (!a) return r(0, 'wrong');
   if (q.kind === 'text') return r(0, 'waiting');
-  if (q.kind === 'blanks') {
-    const b = quizBlanksRight(q, a.answer, k);
-    return given(!b.of ? 0 : b.right === b.of ? worth : _onPaper((worth * b.right) / b.of));
+  if (q.kind === 'blanks' || q.kind === 'match') {
+    const b = (q.kind === 'match' ? quizMatchRight : quizBlanksRight)(q, a.answer, k);
+    const share = (k.rules || {}).score === 'all' ? 0 : _onPaper((worth * b.right) / b.of);
+    return given(!b.of ? 0 : b.right === b.of ? worth : share);
   }
   if (_quizRightAnswer(q, a.answer, k)) return r(worth, 'right');
   return q.kind === 'short' && (k.rules || {}).others !== 'wrong' ? r(0, 'waiting') : r(0, 'wrong');
@@ -4861,6 +4877,7 @@ window.Calc = {
   quizShortResult,
   quizSpelled,
   quizBlanksRight,
+  quizMatchRight,
   getCategoryWeights,
   getAssessmentWeight,
   getAssessmentOverallScore,

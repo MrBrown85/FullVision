@@ -231,7 +231,8 @@ function quizPayloadProblem(p, tagIds) {
       if (typeof q.id !== 'string' || seen[q.id]) return bad(at + 'id');
       seen[q.id] = true;
     }
-    if (['choice', 'true_false', 'number', 'text', 'short', 'blanks'].indexOf(q.kind) < 0) return bad(at + 'kind');
+    if (['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match'].indexOf(q.kind) < 0)
+      return bad(at + 'kind');
     var prompt = _quizText(q.prompt);
     if (typeof q.prompt !== 'string' || !prompt || prompt.length > QUIZ_PROMPT_MAX) return bad(at + 'prompt');
     if (q.multiple != null && !_quizBool(q.multiple)) return bad(at + 'multiple');
@@ -243,7 +244,7 @@ function quizPayloadProblem(p, tagIds) {
     }
     /** @type {string[]} */
     var ids = [];
-    if (q.kind === 'choice') {
+    if (q.kind === 'choice' || q.kind === 'match') {
       if (!Array.isArray(q.choices) || q.choices.length < QUIZ_CHOICES_MIN || q.choices.length > QUIZ_CHOICES_MAX) {
         return bad(at + 'choices');
       }
@@ -372,7 +373,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
           kind: q.kind,
           prompt: _quizText(q.prompt),
           choices:
-            q.kind === 'choice'
+            q.kind === 'choice' || q.kind === 'match'
               ? q.choices.map(function (/** @type {any} */ c) {
                   return { id: c.id, text: _quizText(c.text) };
                 })
@@ -960,8 +961,8 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
             tag_id: tag,
             key: _quizKeyOf(q),
           };
-          if (q.kind === 'blanks') out.body = JSON.parse(JSON.stringify(q.body));
-          if (q.kind === 'choice') {
+          if (q.kind === 'blanks' || q.kind === 'match') out.body = JSON.parse(JSON.stringify(q.body));
+          if (q.kind === 'choice' || q.kind === 'match') {
             out.choices = (q.choices || []).map(function (/** @type {any} */ c) {
               return { id: c.id, text: c.text };
             });

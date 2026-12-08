@@ -23,7 +23,9 @@
 var StudentQuizModel = (function () {
   'use strict';
 
-  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1 };
+  var KINDS = { choice: 1, true_false: 1, number: 1, text: 1, short: 1, blanks: 1, match: 1 };
+  // The kinds with a body, each read and drawn by its own file.
+  const BODIED = () => /** @type {Record<string, any>} */ ({ blanks: StudentQuizBlanks, match: StudentQuizMatch });
   var NUMBER_MAX = 1e12;
   var TEXT_MAX = 5000;
   var CHOICES_MAX = 20;
@@ -52,7 +54,7 @@ var StudentQuizModel = (function () {
     if (!raw || typeof raw !== 'object' || !str(raw.id) || !has(KINDS, raw.kind) || !str(raw.prompt).trim())
       return null;
     var choices = null;
-    if (raw.kind === 'choice') {
+    if (raw.kind === 'choice' || raw.kind === 'match') {
       var list = (Array.isArray(raw.choices) ? raw.choices : [])
         .filter(function (/** @type {any} */ c) {
           return c && str(c.id) && typeof c.text === 'string';
@@ -64,8 +66,9 @@ var StudentQuizModel = (function () {
       if (list.length < 2) return null;
       choices = list;
     }
-    const body = raw.kind === 'blanks' ? StudentQuizBlanks.bodyFrom(raw.body) : null;
-    if (raw.kind === 'blanks' && !body) return null;
+    const own = BODIED()[raw.kind];
+    const body = own ? own.bodyFrom(raw.body) : null;
+    if (own && !body) return null;
     return {
       id: String(raw.id),
       number: whole(raw.number),
@@ -93,7 +96,7 @@ var StudentQuizModel = (function () {
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
     if (q.kind === 'text' || q.kind === 'short') return quizAnswerText(v) !== '' ? v : undefined;
-    return q.kind === 'blanks' ? StudentQuizBlanks.kept(q, v) : undefined;
+    return BODIED()[q.kind] ? BODIED()[q.kind].kept(q, v) : undefined;
   }
 
   /**
@@ -204,7 +207,7 @@ var StudentQuizModel = (function () {
   /** The words for an answer that is shown, not drawn as a control. @param {any} q @param {unknown} a */
   function describe(q, a) {
     if (q.kind === 'short' && Array.isArray(a)) return a.join('; ');
-    if (q.kind === 'blanks') return StudentQuizBlanks.describe(q, a);
+    if (BODIED()[q.kind]) return BODIED()[q.kind].describe(q, a);
     var v = answerKept(q, a);
     if (v === undefined) return '';
     if (q.kind === 'choice') {
@@ -473,6 +476,7 @@ var StudentQuizModel = (function () {
     if (q.kind === 'true_false') return typeof v === 'boolean' ? v : undefined;
     if (q.kind === 'number') return typeof v === 'number' && isFinite(v) ? v : undefined;
     if (q.kind === 'blanks') return StudentQuizBlanks.keyKept(q, v);
+    if (q.kind === 'match') return StudentQuizMatch.kept(q, v);
     if (q.kind !== 'short') return undefined;
     // A Short Answer's key is its accepted answers; one counted right by the teacher is a single answer.
     const words = typeof v === 'string' ? [v] : v;

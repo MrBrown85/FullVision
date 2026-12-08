@@ -65,10 +65,49 @@ function quizBlanksOf(b) {
   return ids.length && ids.length <= QUIZ_BLANKS_MAX && bankOk ? ids : null;
 }
 
+/** A Matching body, { items, reuse }: 2 to 20 items to match, each { id, text } with a version-4 UUID used once and 1
+   to 300 characters, and Matches Can Repeat. Its items' ids, or null when it is not one. @param {any} b
+   @returns {string[] | null} */
+function quizMatchOf(b) {
+  if (!_plainObject(b) || Object.keys(b).sort().join() !== 'items,reuse' || !_quizBool(b.reuse)) return null;
+  if (!Array.isArray(b.items) || new TextEncoder().encode(JSON.stringify(b)).length > 20000) return null;
+  /** @type {string[]} */
+  const ids = [];
+  for (const x of b.items) {
+    const t = _plainObject(x) && Object.keys(x).sort().join() === 'id,text' ? _quizText(x.text) : '';
+    if (!t || typeof x.text !== 'string' || [...t].length > 300 || !_QUIZ_V4.test(x.id) || ids.indexOf(x.id) >= 0)
+      return null;
+    ids.push(x.id);
+  }
+  return ids.length >= 2 && ids.length <= QUIZ_BLANKS_MAX ? ids : null;
+}
+
+/** A Matching key: each item's id to one of its matches' ids, each match once unless Matches Can Repeat; Scoring Each
+   Pair or All or Nothing. 'body', 'answer', 'rules', or nothing. @param {any} q */
+function _quizMatchProblem(q) {
+  const ids = quizMatchOf(q.body);
+  if (!ids) return 'body';
+  const said = q.key.answer;
+  const matches = (q.choices || []).map((/** @type {any} */ c) => c.id);
+  const picked = ids.map(id => (_plainObject(said) ? said[id] : null));
+  if (
+    !_plainObject(said) ||
+    _quizSorted(Object.keys(said)).join() !== _quizSorted(ids).join() ||
+    picked.some(m => matches.indexOf(m) < 0) ||
+    (!q.body.reuse && picked.some((m, i) => picked.indexOf(m) !== i))
+  )
+    return 'answer';
+  const rules = q.key.rules;
+  return _plainObject(rules) && Object.keys(rules).join() === 'score' && ['each', 'all'].indexOf(rules.score) >= 0
+    ? null
+    : 'rules';
+}
+
 /** What is wrong with a question's key for its kind, or its body: 'answer', 'rules', 'body', or nothing.
    @param {any} q */
 function quizKeyProblem(q) {
   const key = q.key;
+  if (q.kind === 'match') return _quizMatchProblem(q);
   if (q.kind !== 'blanks' && q.body != null) return 'body';
   if (q.kind === 'true_false' && !_quizBool(key.answer)) return 'answer';
   if (q.kind === 'text' && key.answer != null) return 'answer';

@@ -278,6 +278,34 @@
   font-size: 16px;
   line-height: normal;
 }
+/* Matching: each item with its drop-down beside it, or under it at the whole width where the line is too narrow for
+   both, so a picked match has the most room the line gives. */
+.sp-quiz-pairs {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sp-quiz-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.sp-quiz-pair-item {
+  flex: 1 1 10em;
+  min-width: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.sp-quiz .sp-quiz-pick {
+  flex: 1 1 18em;
+  width: auto;
+  min-width: 0;
+  max-width: 100%;
+}
 .sp-quiz-hint {
   margin: 0;
   font-size: 13px;

@@ -165,7 +165,7 @@
       multiple: false,
       choices: TYPES ? null : choice('dq6', ['Centimetres', 'Grams', 'Litres']),
     },
-  ].concat(TYPES ? [StudentQuizBlanks.SAMPLE.question] : []);
+  ].concat(TYPES ? [StudentQuizBlanks.SAMPLE.question, StudentQuizMatch.SAMPLE.question] : []);
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
      try, and demoResult, which sends what the quiz's `shows` allows), as the real key is read only by `quiz-result`. */
@@ -181,6 +181,7 @@
     dq5: { answer: null, tolerance: null, why: null },
     dq6: { answer: TYPES ? ['centimetres', 'cm'] : ['dq6-a'], tolerance: null, why: null },
     dq7: StudentQuizBlanks.SAMPLE.key,
+    dq8: StudentQuizMatch.SAMPLE.key,
   };
   /* The teacher's comments on two answers, For the Student, as quiz-result sends them once the sample is returned. */
   /** @type {Record<string, string>} */
@@ -338,9 +339,10 @@
       dq5: 'The plants with more light grew taller each week.',
       dq6: TYPES ? 'Centimetres' : ['dq6-a'],
       dq7: StudentQuizBlanks.SAMPLE.answer,
+      dq8: StudentQuizMatch.SAMPLE.answer,
     },
-    earned: TYPES ? 7 : 6,
-    possible: TYPES ? 12 : 10,
+    earned: TYPES ? 8.5 : 6,
+    possible: TYPES ? 14 : 10,
     level: 2,
     questions: {
       dq1: { earned: 1, result: 'right' },
@@ -350,6 +352,7 @@
       dq5: { earned: 2, result: 'partly' },
       dq6: { earned: 1, result: 'right' },
       dq7: { earned: 1, result: 'partly' },
+      dq8: { earned: 1.5, result: 'partly' },
     },
   };
   /** The sample's marking; `out` names a question that does not count, left out of what the total is out of. @param {string} [out] */
@@ -1024,7 +1027,7 @@
   function onInput(el) {
     var q = Q;
     if (!S || S.screen !== 'quiz' || !q || q.mode !== 'take' || !q.m || !el || !el.getAttribute) return;
-    if (['text', 'number', 'short', 'blanks'].indexOf(el.getAttribute('data-kind')) < 0) return;
+    if (['text', 'number', 'short', 'blanks', 'match'].indexOf(el.getAttribute('data-kind')) < 0) return;
     var hit = V.typed(q.m, el);
     if (!hit) return;
     if (hit.q.kind === 'number' && typeof document !== 'undefined') {
