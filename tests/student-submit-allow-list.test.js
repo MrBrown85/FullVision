@@ -510,9 +510,18 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
   };
 
   it('each function builds these objects, in this order, and no others', () => {
-    // MQ2 built the quiz's info without opens_on and writes_on; Writes Later (2026120801) adds both at its end.
-    expect(mq2Objects('student_submit.quiz')).toEqual([REFUSAL, REFUSAL, REFUSAL, Q.quiz, Q.info.slice(0, 4), Q.try]);
+    // MQ2 built the quiz's info without opens_on and writes_on; Writes Later (2026120801) adds both at its end. A
+    // question changed while writing (2026120901) adds versions and changed at the end of the answer.
+    expect(mq2Objects('student_submit.quiz')).toEqual([
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      Q.quiz.slice(0, 8),
+      Q.info.slice(0, 4),
+      Q.try,
+    ]);
     expect(Q.info.slice(4)).toEqual(['opens_on', 'writes_on']);
+    expect(Q.quiz.slice(8)).toEqual(['versions', 'changed']);
     expect(baseObjects('student_submit.quiz')).toEqual([REFUSAL, REFUSAL, REFUSAL, Q.quiz, Q.info, Q.try]);
     expect(mq2Objects('student_submit._quiz_questions')).toEqual([Q.question, Q.choice]);
     expect(mq2Objects('student_submit.quiz_save')).toEqual([
@@ -522,8 +531,19 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
       REFUSAL,
       REFUSAL,
       [...REFUSAL, 'question_id'],
+      Q.save.slice(0, 3),
+    ]);
+    // 2026120901: quiz_save, taking the version shown, also answers the question's version and the try's changed list.
+    expect(baseObjects('student_submit.quiz_save')).toEqual([
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      REFUSAL,
+      [...REFUSAL, 'question_id'],
       Q.save,
     ]);
+    expect(Q.save.slice(3)).toEqual(['version', 'changed']);
     expect(mq2Objects('student_submit.quiz_send')).toEqual([REFUSAL, REFUSAL, REFUSAL, REFUSAL, Q.send]);
     // The helpers' own objects never reach the phone as they are: quiz reads them. The window is for one student since
     // 2026120801.
@@ -580,6 +600,8 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
         },
       ],
       answers: { [U(1)]: [U(2)] },
+      versions: { [U(1)]: 2 },
+      changed: [U(1)],
     };
     const said = extra(QUIZ);
     // answers is an object keyed by question: a made-up key there is not a question shown.
@@ -589,7 +611,11 @@ describe('quizzes: the routes copy exactly the keys the SQL builds', () => {
     expect(r.body).toEqual(QUIZ);
     expect(JSON.stringify(r.body)).not.toMatch(/LEAK|made_up|tag_id|00000009/);
     for (const [name, sent, want] of [
-      ['quiz-save', { ok: true, question_id: U(1), saved_at: AT }, { ok: true, question_id: U(1), saved_at: AT }],
+      [
+        'quiz-save',
+        { ok: true, question_id: U(1), saved_at: AT, version: 2, changed: [U(1)] },
+        { ok: true, question_id: U(1), saved_at: AT, version: 2, changed: [U(1)] },
+      ],
       [
         'quiz-send',
         { ok: true, try: 1, sent_at: AT, tries_left: 0, can_try_again: false },

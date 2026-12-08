@@ -441,8 +441,11 @@ def scen_undo():
     ok('undo: every function back at live\'s md5s', now_md5s(d) == live_md5s(), now_md5s(d))
     # A dropped column stays in the catalog as dropped (PostgreSQL keeps its place): the one difference allowed.
     gone, came = differences(cat0, catalog(d.c))
-    ok('undo: the catalog is as before the file, but for the two columns kept as dropped',
-       gone == [] and sorted(came) == ['dropped columns public.quiz_answer | 1', 'dropped columns public.quiz_question | 1'], (gone, came))
+    def dropped(lines): return {l.split(' | ')[0]: int(l.split(' | ')[1]) for l in lines if l.startswith('dropped columns ')}
+    was, now = dropped(gone), dropped(came)
+    ok('undo: the catalog is as before the file, but for one more column kept as dropped on each of the two tables',
+       all(l.startswith('dropped columns ') for l in gone + came) and sorted(now) == ['dropped columns public.quiz_answer', 'dropped columns public.quiz_question']
+       and all(now[k] == was.get(k, 0) + 1 for k in now), (gone, came))
     ok('undo: no row changed on live\'s columns', row_checksums(d.c, cols) == rows)
     r = SV(w, qq[1], False, a=a)
     ok('undo: the six-argument call saves, as before the file', r['ok'] and set(r) == {'ok', 'question_id', 'saved_at'}, r)
