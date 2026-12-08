@@ -12,7 +12,7 @@ interface Window {
     isBatch(batch: any): boolean;
     commit(batch: any): Promise<{ error: any }>;
     copied(srcCid: string, srcAid: string, payload: any): any;
-    forget(cid: string, aid: string): void;
+    forget(cid: string, aid?: string): void;
     sample(cid: string, aid: string, pid: string, address: string, words: string): void;
     resume(): void;
     named(payload: any): string[];

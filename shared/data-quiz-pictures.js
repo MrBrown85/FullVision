@@ -240,14 +240,14 @@ const QuizPictureStore = (() => {
   }
 
   /**
-   * A quiz deleted in Demo Mode (forgetQuiz): its pictures and their kept files go. Signed in, the server takes them
-   * with the quiz; what this device kept of them goes too.
-   * @param {string} cid @param {string} aid
+   * A quiz deleted in Demo Mode (forgetQuiz), or with no quiz named every quiz of a class going (a class deleted): its
+   * pictures and their kept files go. Signed in, the server takes them with the quiz; what this device kept goes too.
+   * @param {string} cid @param {string} [aid]
    */
   function forget(cid, aid) {
     const all = load(cid);
     Object.keys(all).forEach(pid => {
-      if (all[pid].aid !== aid) return;
+      if (aid && all[pid].aid !== aid) return;
       forgetQueued(all[pid]);
       delete all[pid];
     });
