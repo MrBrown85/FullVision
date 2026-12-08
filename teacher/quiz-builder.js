@@ -391,7 +391,7 @@ var QuizBuilder = (function () {
     return letter || !hasComps ? 'points' : 'competencies';
   }
   function _scoringOk() {
-    return ['competencies', 'points'].indexOf(_mode()) >= 0;
+    return ['competencies', 'points', 'complete'].indexOf(_mode()) >= 0; // the card grades all three (quiz board G3)
   }
 
   /** @param {any} q */
@@ -462,7 +462,7 @@ var QuizBuilder = (function () {
       return 'A quiz is for students working on their own. Choose Individual under Students, or another answer above.';
     }
     if (!_scoringOk()) {
-      return 'A quiz is scored by Competencies or Points. Choose one of them under Scoring, or another answer above.';
+      return 'A quiz is scored by Competencies, Points or Complete/Incomplete. Choose one under Scoring, or another answer above.';
     }
     if (!S.qs.length) return 'Add a question, or choose another answer above.';
     if (_mode() === 'points') {
@@ -1365,6 +1365,7 @@ var QuizBuilder = (function () {
       add_total: !!s.add_total,
       after_due: s.after_due || 'keep',
       accept_until: s.after_due === 'until' ? s.accept_until || null : null,
+      corrections: ['none', 'half', 'all'].indexOf(s.corrections) >= 0 ? s.corrections : null,
       questions: S.qs.map(function (/** @type {any} */ q) {
         return _questionOut(q, tags);
       }),

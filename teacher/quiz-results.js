@@ -93,8 +93,8 @@ var QuizResults = (function () {
    */
   function model(cid, aid, changes, swap) {
     var a = _piece(cid, aid);
-    var quiz = !!G.QuizData ? G.QuizData.get(cid, aid) : null;
-    var tries = !!G.QuizTries ? G.QuizTries.get(cid, aid) : null;
+    var quiz = a && !!G.QuizData ? G.QuizData.get(cid, aid) : null;
+    var tries = quiz && quiz.quiz && !!G.QuizTries ? G.QuizTries.get(cid, aid) : null; // none read for a non-quiz
     if (!a || !quiz || !quiz.quiz || !tries) return null;
     var points = isPointsScored(a);
     var questions = swap || quiz.questions || [];
@@ -115,6 +115,7 @@ var QuizResults = (function () {
       scoring: points ? (isCompletionScored(a) ? 'complete' : 'points') : 'competencies',
       tagIds: tagIds,
       maxPoints: pieceTotal(a),
+      back: quiz.quiz.corrections || null, // Corrections' Points Back (calc.js _quizFixed)
     };
     var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
     var rows = {};
@@ -337,6 +338,7 @@ var QuizResults = (function () {
         scoring: m.points ? 'points' : 'competencies',
         tagIds: m.tags.map((/** @type {any} */ x) => x.id),
         maxPoints: pieceTotal(m.a),
+        back: m.quiz.corrections || null,
       },
       typeof getGradingScale === 'function' ? getGradingScale(m.cid) : undefined,
     );

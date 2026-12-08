@@ -8,7 +8,7 @@ with want(sig, md5) as (values
     -- what quiz_result calls.
     -- FINGERPRINTS-BEGIN precheck
     ('public.confirm_quiz(uuid,jsonb,uuid)', '33a12ff2fb7aedb0174eb78a951365ce'),
-    ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8'),
+    ('student_submit.quiz_result(text,uuid,uuid,text)', '236b911d6dc093d59df5dee7d13b1075'),
     ('public.level_quiz_answer(uuid,uuid,integer,uuid)', '2eb83e0132ab87da65451793aad0bae5'),
     ('public._grade_copy(uuid,uuid)', 'bdb136d271ad936d633d7029fae91642'),
     ('student_submit._quiz_questions(uuid,jsonb)', '45b77116ae56a65b8686021536d40c17'),

@@ -1007,6 +1007,33 @@ function quizShortResult(key, a) {
   return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: a }, null, key).result;
 }
 
+/* Corrections' Points Back (quiz.corrections, 2026120802): what share of the points a Not Right answer missed a right
+   fix earns back. Corrections off (null) is none of these, and a fix then counts for nothing. */
+const QUIZ_POINTS_BACK = /** @type {Record<string, number>} */ ({ none: 0, half: 0.5, all: 1 });
+
+/** Corrections (H3 of docs/plans/quiz-board-build-plan.md; docs/decisions/2026-12-08-quiz-corrections.md): an answer
+   the student fixed after the quiz came back. A right fix (the key's answer or one of its accepted answers, as an answer
+   is marked) earns back None, Half or All of the points the answer missed: on a 2-point question marked Not Right,
+   Half gives 1. A fix that is not right changes nothing. Only what the key marked can be fixed: never a Text answer
+   or a Short Answer given points by hand, one that does not count, one already full, one waiting to be assessed,
+   Change Points or Count As Right for this student, or Full Points for Everyone, which stand as the teacher set them.
+   The server offers a fix by the same rule (quiz_result's can_fix, 2026120802). Points back are on paper and never
+   above what the question is worth. The mark, { earned, result }, and how the fix went, 'back' or 'not_right'; null
+   when no fix applies.
+   @param {any} q @param {any} mark @param {any} fix @param {any} a the answer @param {any} v @param {any} k @param {any} back */
+function _quizFixed(q, mark, fix, a, v, k, back) {
+  const share = QUIZ_POINTS_BACK[back];
+  const why = v ? v.reason : null;
+  const worth = _quizWorth(q);
+  if (!fix || share === undefined || q.kind === 'text' || why === 'changed' || why === 'right') return null;
+  if (q.kind === 'short' && a && a.given_points != null) return null;
+  if (q.for_everyone === 'full_points' || mark.result === 'out' || mark.result === 'waiting') return null;
+  if (!(mark.earned < worth)) return null;
+  if (!_quizRightAnswer(q, fix.answer, k)) return { mark: mark, how: 'not_right' };
+  const earned = Math.min(worth, _onPaper(mark.earned + (worth - mark.earned) * share));
+  return { mark: { earned, result: quizResult(earned, worth) }, how: 'back' };
+}
+
 /** An answer left blank: none, or nothing in it once trimmed by quizAnswerText. @param {any} a */
 function _quizBlank(a) {
   const x = a ? a.answer : null;
@@ -1014,16 +1041,27 @@ function _quizBlank(a) {
 }
 
 /** One sent try, marked: each question's mark, and its earned, possible, waiting and blank answers, leaving out
-   every question that does not count for this student. Complete/Incomplete marks no answer, so none waits.
-   @param {any[]} qs @param {any} key @param {any} t @param {boolean} complete
-   @param {boolean} levels whether a level-assessed answer waits (not on Points scoring) */
-function _quizMarkTry(qs, key, t, complete, levels) {
+   every question that does not count for this student. Complete/Incomplete marks no answer, so none waits. With
+   Corrections on (back), a fix the student sent moves its answer's mark (_quizFixed), and `fixed` says how each went.
+   @param {any[]} qs @param {any} key @param {any} t @param {boolean} complete @param {any} [back]
+   @param {boolean} [levels] whether a level-assessed answer waits (not on Points scoring) */
+function _quizMarkTry(qs, key, t, complete, back, levels) {
   const by = /** @type {Record<string, any>} */ ({});
   const said = /** @type {Record<string, any>} */ ({});
   const got = /** @type {Record<string, any>} */ ({});
+  const fixes = /** @type {Record<string, any>} */ ({});
+  const fixed = /** @type {Record<string, string>} */ ({});
   (t.answers || []).forEach((/** @type {any} */ a) => (by[a.question_id] = a));
   (t.reviews || []).forEach((/** @type {any} */ v) => (said[v.question_id] = v));
-  qs.forEach(q => (got[q.id] = _quizMarkAnswer(q, by[q.id], said[q.id], (key && key[q.id]) || q.key || {})));
+  (t.fixes || []).forEach((/** @type {any} */ f) => (fixes[f.question_id] = f));
+  qs.forEach(q => {
+    const k = (key && key[q.id]) || q.key || {};
+    got[q.id] = _quizMarkAnswer(q, by[q.id], said[q.id], k);
+    const fix = _quizFixed(q, got[q.id], fixes[q.id], by[q.id], said[q.id], k, back);
+    if (!fix) return;
+    got[q.id] = fix.mark;
+    fixed[q.id] = fix.how;
+  });
   const live = qs.filter(q => got[q.id].result !== 'out');
   const m = /** @type {any} */ ({
     attempt_id: t.attempt_id,
@@ -1031,6 +1069,7 @@ function _quizMarkTry(qs, key, t, complete, levels) {
     sent_at: t.sent_at,
     possible: _quizSum(live, _quizWorth),
     questions: got,
+    fixed: fixed,
   });
   m.earned = _quizSum(live, q => got[q.id].earned);
   // A level-assessed answer waits only where levels count (Competencies scoring): on Points it holds no score.
@@ -1079,7 +1118,8 @@ function _quizScore(counted, complete, full, piece) {
    nothing is written, and only Grader.confirmQuiz makes one a score. questions (list_quiz's active ones, each with
    its for_everyone), key (by question id, or each question's own, with its accepted answers), tries (the student's
    sent ones, list_quiz_tries, each with its reviews), settings { tries, counts, scoring (competencies, points or
-   complete), tagIds, maxPoints (the piece's total for everyone, pieceTotal: a dropped question off) }, scale (the
+   complete), tagIds, maxPoints (the piece's total for everyone, pieceTotal: a dropped question off), back (Corrections'
+   Points Back, none, half or all, or none given when off: _quizFixed) }, scale (the
    class's Points to Proficiency table). score is what Points scoring writes, the points earned. outOf is the
    student's own total, written with it (score.out_of, 2026120502), or null when it is the piece's: when a question
    does not count for this student alone (Doesn't Count), their score is out of what still counts, 8 / 9 on a
@@ -1095,7 +1135,7 @@ function quizSuggestions(questions, key, tries, settings, scale) {
   const marks = (tries || [])
     .filter(t => t && t.sent_at)
     .sort((a, b) => a.try - b.try)
-    .map(t => _quizMarkTry(qs, key, t, complete, set.scoring !== 'points'));
+    .map(t => _quizMarkTry(qs, key, t, complete, set.back, set.scoring !== 'points'));
   // One whole try counts: the last sent (Latest, and a one-try quiz), or the higher total, the later on a tie (Best,
   // which waits while any try has a Text answer waiting). Complete/Incomplete: the last, or under Best the last
   // with no blank answer; it never waits.

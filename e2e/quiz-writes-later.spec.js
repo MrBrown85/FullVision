@@ -19,7 +19,7 @@ async function demo(page, blocks) {
   await page.evaluate(on => {
     localStorage.setItem('fv-build-quizCard', '1');
     if (on) localStorage.setItem('fv-build-quizBlocks', '1');
-    else localStorage.removeItem('fv-build-quizBlocks');
+    else localStorage.setItem('fv-build-quizBlocks', '0'); // on by default since H3; a device can turn it off
     setStudentPageSwitch('sci8', true);
     localStorage.setItem('gb-demo-quiz-returned', '1');
   }, blocks);

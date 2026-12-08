@@ -265,6 +265,11 @@ begin
             execute 'insert into public.quiz_picture (id, assessment_id, course_id, description, mime, bytes, status) values ($1, $2, $3, $4, ''image/webp'', 10, ''ready'')'
                using qpic, a_pts, c, p_mark || ' Picture';
         end if;
+        -- A fix of that answer, once 2026120802 is applied (until then the table is missing).
+        if to_regclass('public.quiz_fix') is not null then
+            execute 'insert into public.quiz_fix (attempt_id, question_id, assessment_id, answer, why) values ($1, $2, $3, to_jsonb($4::text), $5)'
+               using qa, qz, a_pts, p_mark || ' Quiz fix', p_mark || ' What went wrong';
+        end if;
     end if;
     -- A bulletin with a file, seen and reacted to, once 2026111801 is applied (until then the tables are missing).
     if to_regclass('public.bulletin') is not null then

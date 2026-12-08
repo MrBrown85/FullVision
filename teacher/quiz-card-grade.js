@@ -27,11 +27,11 @@ window.QuizCardGrade = (function () {
   const _of = (/** @type {string} */ aid) =>
     S[aid] || (S[aid] = { sid: '', done: null, view: 'student', open: {}, only: {}, edit: {} });
 
-  /** The card's own state, pointed at a student who is in the class. @param {any} m */
-  function _state(m) {
+  /** The card's own state, pointed at a student the card lists. @param {any} m @param {any[]} [list] */
+  function _state(m, list = m.students) {
     const st = _of(m.aid);
-    if (!m.students.some((/** @type {any} */ s) => s.sid === st.sid)) {
-      const first = m.students.find((/** @type {any} */ s) => s.sug.tries.length) || m.students[0];
+    if (!list.some((/** @type {any} */ s) => s.sid === st.sid)) {
+      const first = list.find((/** @type {any} */ s) => s.sug.tries.length) || list[0];
       st.sid = first ? first.sid : '';
     }
     return st;
@@ -61,6 +61,8 @@ window.QuizCardGrade = (function () {
         noteOpen: !!st.open[key] || !!(review && review.note),
         edit: !!st.edit[key],
         onlyMe: !!st.only[key],
+        fix: G.QuizCardFix.byQuestion(raw)[q.id] || null, // Corrections: the fix sent, and calc.js's word on it
+        fixed: (t.fixed || {})[q.id] || '',
       };
     });
   }
@@ -73,9 +75,10 @@ window.QuizCardGrade = (function () {
   function read(cid, aid) {
     const m = G.QuizResults.model(cid, aid);
     if (!m) return null;
-    const st = _state(m);
-    const at = m.students.findIndex((/** @type {any} */ s) => s.sid === st.sid);
-    const s = m.students[at];
+    const list = G.QuizCardKit.listed(m); // Assignments' To Grade or Not In, as on every card
+    const st = _state(m, list);
+    const at = list.findIndex((/** @type {any} */ s) => s.sid === st.sid);
+    const s = list[at];
     if (!s) return null;
     const sent = (/** @type {any} */ x) => x.sug.tries.length > 0;
     const { t, raw } = G.QuizCardKit.shownTry(s);
@@ -86,6 +89,7 @@ window.QuizCardGrade = (function () {
     return {
       split: split,
       m: m,
+      list: list,
       s: s,
       kind: m.points ? (G.isCompletionScored(m.a) ? 'mark' : 'score') : 'levels',
       view: st.view,
@@ -95,8 +99,8 @@ window.QuizCardGrade = (function () {
       confirm: m.a.isDraft ? 0 : plan.students,
       plan: plan,
       undo: G.QuizCardUndo.of(m, st.done),
-      prev: m.students.slice(0, at).reverse().find(sent) || null,
-      next: m.students.slice(at + 1).find(sent) || null,
+      prev: list.slice(0, at).reverse().find(sent) || null,
+      next: list.slice(at + 1).find(sent) || null,
     };
   }
 
@@ -142,6 +146,8 @@ window.QuizCardGrade = (function () {
     const el = focus && /** @type {HTMLElement | null} */ (mount.querySelector(focus));
     if (el) el.focus({ preventScroll: true });
     G.QuizCardLine.fill(v.m.cid, v.m.a);
+    // The headers' To Grade and the bar's follow the card, once GraderQuiz lets go of this pass's reading.
+    if (G.AssignCardOpen) Promise.resolve().then(() => G.AssignCardOpen.refreshCounts());
   }
 
   /** A card opened by its chevron before its quiz was read draws as this once it has been. @param {string} cid @param {any} a */
@@ -369,7 +375,7 @@ window.QuizCardGrade = (function () {
     if (!v || v.kind !== 'mark' || !v.s.sug.tries.length || v.s.locked) return;
     e.preventDefault();
     _mark(v, v.s.sid, mark);
-    const after = v.m.students.slice(v.m.students.indexOf(v.s) + 1);
+    const after = v.list.slice(v.list.indexOf(v.s) + 1);
     const next =
       after.find((/** @type {any} */ s) => s.sug.tries.length && s.heldPoints == null && s !== v.s) || v.next;
     _pick(v.m.cid, aid, (next || v.s).sid);

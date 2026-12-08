@@ -6102,8 +6102,8 @@ const DEMO_QUIZ_LEVEL = [
   [],
 ];
 
-/* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
-   Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
+/* The quizzes' data layer and results: the desktop app and, since G8, the teacher's phone load both (the phone counts
+   quizzes in To Grade). A page without them makes no sample quiz (it stopped the phone's Demo Mode loading once). */
 const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
 
 function seedDemoQuizShort() {
@@ -6124,8 +6124,8 @@ function seedDemoQuizOverrides() {
   return _seedDemoQuizSamples(DEMO_QUIZ_OVERRIDES);
 }
 
-/* Each sample quiz in Science 8 not made before, on its PA3 to PA5. The phone loads no quiz modules
-   (shared/data-quizzes.js): its Demo Mode has no sample quizzes. */
+/* Each sample quiz in Science 8 not made before, on its PA3 to PA5, where the quiz modules are loaded
+   (shared/data-quizzes.js; the desktop and the phone). */
 function _seedDemoQuizSamples(samples) {
   if (typeof _quizDemoReply !== 'function' || !COURSES.sci8) return false;
   const tags = {};
@@ -6152,16 +6152,17 @@ function seedDemoAfterStudentPage(turnedOn) {
 
 /* With the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade
    is a believable few. Plant Growth just came in and the Growth Journal waits, which leaves a waiting Text answer and
-   Complete/Incomplete to open. Once, on the first load of a page that has the quizzes (the desktop app) with the
-   student page on, whichever page turned it on: the phone turns it on but makes no sample quiz, so this cannot wait
-   for that moment. A visitor who has already confirmed either quiz keeps what they did. Reset Demo Data runs it again. */
+   Complete/Incomplete to open. Once, on the first load of a page that has the quizzes (the desktop app or the phone)
+   with the student page on, whichever page turned it on, while both quizzes are still on their pieces (a piece taken
+   away leaves nothing to confirm). A visitor who has already confirmed either quiz keeps what they did. Reset Demo
+   Data runs it again. */
 function seedDemoQuizReturned() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !_demoQuizPage()) return;
   const key = 'gb-demo-quiz-returned';
   const aids = ['sci8-quiz-light-review', 'sci8-quiz-points-check'];
   if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
   const tries = aid => QuizTries.get('sci8', aid).students;
-  if (!aids.every(aid => QuizData.get('sci8', aid) && tries(aid).length)) return;
+  if (!aids.every(aid => QuizResults.model('sci8', aid) && tries(aid).length)) return;
   _safeLSSet(key, '1');
   if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
   aids.forEach(aid => {
@@ -6183,4 +6184,59 @@ function seedDemoQuizReturned() {
       getStudents('sci8').map(s => s.id),
     );
   });
+  _seedDemoQuizFixes();
+}
+
+/* Corrections (quiz slice H3): once Light and Growth Review is returned, it has Corrections on with Half points back
+   (call 6), and three students have sent fixes: Cece fixed Question 7 right (Half Back) and Question 9 to another
+   wrong choice (Fix Not Right); Marcus fixed Questions 1 and 7 right and said what went wrong; Sam fixed Question 6 to
+   another wrong choice, which moves nothing. The teacher has already updated and returned the quiz with them, as
+   Update and Return does, so the card says "3 Sent Fixes" with each fix on its answer, and To Grade is unchanged.
+   Behind the quizBlocks switch, as Corrections is. */
+const DEMO_QUIZ_FIXES = {
+  Cece: [
+    [7, true, ''],
+    [9, false, 'I mixed up the two trays.'],
+  ],
+  Marcus: [
+    [1, true, 'I picked the pie chart because it looked nicer. A line graph shows change over the weeks.'],
+    [7, true, 'I only looked at the tray with the most light.'],
+  ],
+  Sam: [[6, false, 'I guessed.']],
+};
+function _seedDemoQuizFixes() {
+  if (!BuildFlags.on('quizBlocks')) return;
+  const aid = 'sci8-quiz-light-review';
+  const store = _quizDemoLoad('sci8');
+  const quiz = store.quizzes[aid];
+  const all = _safeParseLS('gb-quiz-tries-sci8', null) || {};
+  if (!quiz || !quiz.quiz || !all[aid]) return;
+  quiz.quiz.corrections = 'half';
+  _safeLSSet(_quizDemoKey('sci8'), JSON.stringify(store));
+  const qs = _quizDemoReply('sci8', aid).questions;
+  const students = getStudents('sci8') || [];
+  const at = new Date().toISOString();
+  Object.keys(DEMO_QUIZ_FIXES).forEach(name => {
+    const st = students.find(s => s && s.firstName === name);
+    const mine = st && all[aid][st.id];
+    if (!mine || !mine.tries || !mine.tries[0]) return;
+    mine.tries[0].fixes = DEMO_QUIZ_FIXES[name].map(([n, right, why]) => {
+      const q = qs[n - 1];
+      const said = (mine.tries[0].answers.find(a => a.question_id === q.id) || {}).answer || [];
+      const wrong = q.choices.map(c => c.id).filter(id => q.key.answer.indexOf(id) < 0 && said.indexOf(id) < 0);
+      return { question_id: q.id, answer: right ? q.key.answer.slice() : [wrong[0]], why: why || null, sent_at: at };
+    });
+  });
+  _safeLSSet('gb-quiz-tries-sci8', JSON.stringify(all));
+  // The teacher has already taken the fixes in (Update and Return), so To Grade is the few G8 settled on.
+  Grader.confirmQuiz(
+    'sci8',
+    aid,
+    GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+  );
+  Grader.returnGrades(
+    'sci8',
+    aid,
+    students.map(s => s.id),
+  );
 }

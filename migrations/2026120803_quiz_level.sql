@@ -84,7 +84,7 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
             ('public.confirm_quiz(uuid,jsonb,uuid)', '33a12ff2fb7aedb0174eb78a951365ce', '332a220a1e9b58ea2968b6ca7879438a'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'de08171506b08e15efb7b72a81a002fe')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', '236b911d6dc093d59df5dee7d13b1075', '0032aafee443fb255a08226dbe256fbe')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -170,7 +170,7 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN after
             ('public.confirm_quiz(uuid,jsonb,uuid)', '332a220a1e9b58ea2968b6ca7879438a'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'de08171506b08e15efb7b72a81a002fe')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', '0032aafee443fb255a08226dbe256fbe')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop

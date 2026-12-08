@@ -95,6 +95,7 @@ window.QuizCardGradeDraw = (function () {
       (v.kind === 'levels' ? view('tag', 'By Competency', v.view === 'competency', 'competency') : '') +
       '</div><div class="quiz-grade-bar-end">' +
       G.QuizCardLater.chip(v) +
+      G.QuizCardFix.endButton(v) + // Show Answers to Everyone (Corrections)
       _btn('quiz-grade-btn is-quiet', 'data-qg="results"', 'results', 'Results Screen') +
       undo +
       G.QuizCardUpdate.bar(v) +
@@ -199,6 +200,7 @@ window.QuizCardGradeDraw = (function () {
       '" tabindex="-1">' +
       esc(s.name) +
       '</h3>' +
+      G.QuizCardFix.since(v, s) +
       total +
       tries +
       (s.row.reopened ? '<span class="quiz-tag">Reopened</span>' : '') +
