@@ -339,7 +339,7 @@ var QuizCreatorEdit = (function () {
                   : '') +
                 '</div>';
       return (
-        QuizCreatorPassage.pvHead(S, i) +
+        QuizCreatorPassageDraw.pvHead(S, i) +
         '<li class="qz-pv-q"><div class="qz-pv-n">Question ' +
         (i + 1) +
         '</div><div class="qz-pv-p">' +

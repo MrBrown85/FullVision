@@ -522,7 +522,6 @@ var StudentQuizModel = (function () {
             : [];
         questions.push({
           id: q.id,
-          number: i + 1,
           kind: q.kind,
           prompt: q.prompt,
           points: q.points,

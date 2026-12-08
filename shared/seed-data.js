@@ -5462,7 +5462,7 @@ function _demoQuizAnswer(q, e, words, n) {
 }
 
 function _demoQuizOverride(sample, tags, today) {
-  const [aid, title, scoring, rows, earned, everyone, accepted, reviews, excused] = sample;
+  const [aid, title, scoring, rows, earned, everyone, accepted, reviews, excused, passage] = sample;
   const pieces = getAssessments('sci8') || [];
   if (!pieces.some(a => a && a.id === aid)) {
     const piece = {
@@ -5489,11 +5489,12 @@ function _demoQuizOverride(sample, tags, today) {
   const settings = Object.assign(quizDefaults(), { after_due: 'stop', updated_at: null });
   const saved = kept.quiz
     ? { ok: true, quiz: kept }
-    : _quizDemoSave('sci8', aid, Object.assign(settings, { questions: _demoQuizRows(rows, tags) }), [
-        tags.PA3,
-        tags.PA4,
-        tags.PA5,
-      ]);
+    : _quizDemoSave(
+        'sci8',
+        aid,
+        _demoQuizPassage(Object.assign(settings, { questions: _demoQuizRows(rows, tags) }), passage),
+        [tags.PA3, tags.PA4, tags.PA5],
+      );
   if (!saved.ok) return false;
   const qs = saved.quiz.questions;
   // Full Points, Dropped and accepted answers, as shared/data-quiz-overrides.js keeps them in Demo Mode.
@@ -5906,13 +5907,74 @@ const DEMO_QUIZ_UNIT = [
   [],
 ];
 
+/* ── A sample quiz with a Passage (Quiz Answers Board, T7) ──────
+   A short passage with three questions under it (a True or False, a
+   choice and a Text worth 2) and one question under no passage, answered
+   by the same six students; the Text answers wait to be assessed. Its
+   tenth place is the passage: its title, its text and the rows under it.
+   A passage scores nothing. */
+const DEMO_QUIZ_PASSAGE = [
+  'sci8-quiz-bean-trial',
+  'Reading a Plant Trial',
+  null,
+  [
+    ['PA3', 'true_false', 1, 'Both trays got the same amount of water.', null, true],
+    [
+      'PA4',
+      'choice',
+      1,
+      'What was different between the two trays?',
+      ['The light they got', 'The water they got', 'The seeds they used'],
+      [0],
+    ],
+    ['PA5', 'text', 2, 'Which tray grew better, and what in the passage tells you so?'],
+    ['PA4', 'choice', 1, 'Which unit is plant height measured in?', ['Centimetres', 'Grams', 'Litres'], [0]],
+  ],
+  [
+    ['Cece', [1, 1, 'Tray A grew better. Its plants were 12 cm tall and green.', 1]],
+    ['Noor', [1, 0, 'Tray A, because it sat by the window.', 1]],
+    ['Sam', [0, 0, 'Tray B was in the dark.', 0]],
+    ['Liam', [1, 1, 'Tray A. Its plants were taller and green, not pale.', 1]],
+    ['Mateo', [0, 1, 'Tray A grew more.', 1]],
+    ['Priya', [1, 1, 'Tray A, 12 cm against 7 cm.', 1]],
+  ],
+  {},
+  {},
+  [],
+  [],
+  {
+    title: 'The Bean Plant Trial',
+    text:
+      'A class grew bean plants in two trays for three weeks. Tray A sat by the window and Tray B sat in a dark ' +
+      'corner. Both trays got the same water each day.\n\nAfter three weeks, the plants in Tray A were about 12 cm ' +
+      'tall and green. The plants in Tray B were about 7 cm tall, thin and pale.',
+    under: [0, 1, 2],
+  },
+];
+
+/* A sample's questions with its passage, when it has one (DEMO_QUIZ_PASSAGE's tenth place). */
+function _demoQuizPassage(payload, passage) {
+  if (!passage) return payload;
+  const id = quizNewId();
+  payload.passages = [{ id: id, title: passage.title, text: passage.text }];
+  passage.under.forEach(i => (payload.questions[i].passage_id = id));
+  return payload;
+}
+
 /* The quizzes' data layer and results are loaded on the desktop app only; the teacher's phone loads neither, so Demo
    Mode makes no sample quiz there (with the quizCard switch on it stopped the phone's Demo Mode from loading). */
 const _demoQuizPage = () => !!(/** @type {any} */ (window).QuizData && /** @type {any} */ (window).QuizResults);
 
 function seedDemoQuizShort() {
   if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizTypes') || !_demoQuizPage()) return false;
-  return _seedDemoQuizSamples([DEMO_QUIZ_SHORT, DEMO_QUIZ_BLANKS, DEMO_QUIZ_MATCH, DEMO_QUIZ_ORDER, DEMO_QUIZ_UNIT]);
+  return _seedDemoQuizSamples([
+    DEMO_QUIZ_SHORT,
+    DEMO_QUIZ_BLANKS,
+    DEMO_QUIZ_MATCH,
+    DEMO_QUIZ_ORDER,
+    DEMO_QUIZ_UNIT,
+    DEMO_QUIZ_PASSAGE,
+  ]);
 }
 
 function seedDemoQuizOverrides() {

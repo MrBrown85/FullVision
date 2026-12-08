@@ -1682,3 +1682,213 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     expect(QuizBuilder._payload().questions[2].key).toEqual({ answer: 12.5, tolerance: 0.1, why: null });
   });
 });
+
+describe('a Passage in the Quiz Creator, with quizTypes on', () => {
+  let wasDemo;
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-18T18:00:00.000Z'));
+    wasDemo = window.isDemoMode;
+    window.isDemoMode = () => true;
+    localStorage.clear();
+    FLAGS = ['quizzes', 'quizCreator2', 'quizTypes'];
+  });
+  afterEach(() => {
+    closePages();
+    clearClass(CID);
+    vi.useRealTimers();
+    window.isDemoMode = wasDemo;
+    localStorage.clear();
+    FLAGS = [];
+  });
+  const ps = () => mount().querySelector('.qz-ps-edit');
+  const row = () => mount().querySelector('.qz-ps-row');
+  // A ⋯ menu open (pressed again it would close), then its item.
+  const menuOf = (k, qc) => {
+    const btn = mount().querySelector('[data-qc="menu"][data-v="row:' + k + '"]');
+    if (btn.getAttribute('aria-expanded') !== 'true') click(btn);
+    return mount().querySelector('.qz-menu [data-qc="' + qc + '"]');
+  };
+  const order = () => model().qs.map(x => x.prompt);
+  /* writeQuiz's four, then a passage with two True or False questions under it. */
+  async function passageQuiz() {
+    await newQuiz();
+    writeQuiz();
+    click(mount().querySelector('[data-qc="psNew"]'));
+    type(ps().querySelector('.qz-ps-title'), 'The Backpack Search');
+    type(ps().querySelector('.qz-ps-text'), 'Police stopped a car.\n\nThe judge left the evidence out.');
+    for (const [prompt, tf] of [
+      ['The officer asked first.', 'False'],
+      ['The judge left the evidence out.', 'True'],
+    ]) {
+      if (!ps()) click(row());
+      click(ps().querySelector('[data-qc="psAdd"]'));
+      const k = model().open;
+      kind(k, 'true_false');
+      type(edit(k).querySelector('.quiz-prompt'), prompt);
+      click(edit(k).querySelector('[data-quiz-tf="' + tf + '"]'));
+      click(edit(k).querySelector('[data-qc="done"]'));
+    }
+    return model().passages[0];
+  }
+
+  it('Add Passage opens it as the board draws it: Title, Passage, Questions Under This Passage, each named', async () => {
+    await newQuiz();
+    const btn = mount().querySelector('.qz-add [data-qc="psNew"]');
+    expect(btn.textContent).toBe('Passage');
+    expect(btn.querySelector('svg')).not.toBeNull();
+    click(btn);
+    const e = ps();
+    expect(e.getAttribute('role')).toBe('group');
+    expect(document.getElementById(e.getAttribute('aria-labelledby')).textContent).toBe('Passage');
+    expect(document.activeElement).toBe(e.querySelector('.qz-ps-title'));
+    expect(e.querySelector('.qz-ps-title').getAttribute('aria-label')).toBe('Passage Title');
+    expect(e.querySelector('.qz-ps-title').getAttribute('maxlength')).toBe('200');
+    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage');
+    expect(e.querySelector('.qz-ps-text').getAttribute('maxlength')).toBe('10000');
+    expect(e.querySelector('.qz-label').textContent).toBe('Questions Under This Passage');
+    const words = Array.from(e.querySelectorAll('button')).map(b => [b.textContent, !!b.querySelector('svg')]);
+    expect(words).toEqual([
+      ['Add a Question Under This Passage', true],
+      ['Done', true],
+    ]);
+    expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
+    // With quizTypes off there is no Add Passage.
+    closePages();
+    clearClass(CID);
+    FLAGS = ['quizzes', 'quizCreator2'];
+    await newQuiz();
+    expect(mount().querySelector('[data-qc="psNew"]')).toBeNull();
+  });
+
+  it('its questions go under it, numbered with the rest, and are saved with its id; the passage scores nothing', async () => {
+    const p = await passageQuiz();
+    expect(order().slice(4)).toEqual(['The officer asked first.', 'The judge left the evidence out.']);
+    expect(row().textContent).toBe('The Backpack SearchQuestions 5 to 6');
+    expect(row().getAttribute('aria-label')).toBe('Passage: The Backpack Search. Open to edit');
+    const under = mount().querySelector('.qz-ps-list');
+    expect(under.getAttribute('aria-label')).toBe('Questions Under The Backpack Search');
+    expect(Array.from(under.querySelectorAll('.qz-num')).map(x => x.textContent)).toEqual(['5', '6']);
+    expect(mount().querySelector('#quiz-head').textContent).toBe('6 Questions, 7 Points');
+    const sent = QuizBuilder._payload();
+    expect(sent.passages).toEqual([
+      { id: p.id, title: 'The Backpack Search', text: 'Police stopped a car.\n\nThe judge left the evidence out.' },
+    ]);
+    expect(sent.questions.map(x => x.passage_id)).toEqual([undefined, undefined, undefined, undefined, p.id, p.id]);
+    expect(QuizData.problem(sent, [T1, T2])).toBeNull();
+  });
+
+  it('an unfinished passage stops the save and says what is missing beside it', async () => {
+    await newQuiz();
+    writeQuiz();
+    click(mount().querySelector('[data-qc="psNew"]'));
+    const n = getAssessments(CID).length;
+    await save();
+    expect(getAssessments(CID)).toHaveLength(n);
+    expect(mount().querySelector('#quiz-why').textContent).toBe(
+      'Finish each passage: its title, the passage, and a question under it.',
+    );
+    const pk = model().passages[0].k;
+    expect(ps().querySelector('#qz-ps-err-' + pk + '-title').textContent).toBe('Write the passage’s title.');
+    expect(ps().querySelector('.qz-ps-title').getAttribute('aria-invalid')).toBe('true');
+    expect(ps().querySelector('#qz-ps-err-' + pk + '-qs').textContent).toBe('Add a question under this passage.');
+    click(ps().querySelector('[data-qc="psDone"]'));
+    expect(row().querySelector('.qz-row-bad').textContent).toBe('Write the passage’s title.');
+  });
+
+  it('the round trip: saved and opened again, the passage holds its questions; a question opens from its list', async () => {
+    await passageQuiz();
+    const sent = QuizBuilder._payload();
+    await save();
+    await reopen(made().id);
+    expect(QuizBuilder.snapshot()).toBe('');
+    const back = QuizBuilder._payload();
+    expect(back.passages.map(x => x.id)).toEqual(sent.passages.map(x => x.id));
+    back.questions.forEach(x => delete x.id);
+    expect({ ...back, updated_at: null }).toEqual(sent);
+    click(row());
+    expect(Array.from(ps().querySelectorAll('.qz-ps-kid')).map(b => b.textContent)).toEqual([
+      '5The officer asked first.True or False1 Point',
+      '6The judge left the evidence out.True or False1 Point',
+    ]);
+    click(ps().querySelectorAll('.qz-ps-kid')[1]);
+    expect(ps()).toBeNull();
+    expect(model().open).toBe(q(5).k);
+    expect(document.activeElement).toBe(edit(q(5).k).querySelector('.quiz-prompt'));
+  });
+
+  it('Move Up and Move Down keep a passage’s questions together; a passage moves whole; Undo puts it back', async () => {
+    const p = await passageQuiz();
+    expect(menuOf(p.k, 'psDown').disabled).toBe(true);
+    // The first question under the passage cannot leave it upward; the last cannot leave it downward.
+    expect(menuOf(q(4).k, 'up').disabled).toBe(true);
+    expect(menuOf(q(4).k, 'down').disabled).toBe(false);
+    expect(menuOf(q(5).k, 'down').disabled).toBe(true);
+    click(menuOf(q(4).k, 'down'));
+    expect(order().slice(4)).toEqual(['The judge left the evidence out.', 'The officer asked first.']);
+    // Question 4, under no passage, moves down past the whole passage.
+    click(menuOf(q(3).k, 'down'));
+    expect(order().slice(3)).toEqual([
+      'The judge left the evidence out.',
+      'The officer asked first.',
+      'What would you test next?',
+    ]);
+    expect(row().textContent).toBe('The Backpack SearchQuestions 4 to 5');
+    // The passage moves up past Question 3, whole.
+    click(menuOf(p.k, 'psUp'));
+    expect(order()).toEqual([
+      'Which is a producer?',
+      'A hawk is a producer.',
+      'The judge left the evidence out.',
+      'The officer asked first.',
+      'Average height at week 4, in cm?',
+      'What would you test next?',
+    ]);
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Passage moved up.Undo');
+    click(mount().querySelector('.qz-undo button'));
+    expect(order()[2]).toBe('Average height at week 4, in cm?');
+  });
+
+  it('Remove Passage keeps its questions under no passage; Undo brings the passage back', async () => {
+    const p = await passageQuiz();
+    click(menuOf(p.k, 'psRemove'));
+    expect(model().passages).toEqual([]);
+    expect(model().qs.map(x => x.ps || null)).toEqual([null, null, null, null, null, null]);
+    expect(QuizBuilder._payload().passages).toBeUndefined();
+    expect(mount().querySelector('.qz-undo').textContent).toBe('Passage removed. Its questions stay.Undo');
+    click(mount().querySelector('.qz-undo button'));
+    expect(model().passages.map(x => x.title)).toEqual(['The Backpack Search']);
+    expect(
+      QuizBuilder._payload()
+        .questions.slice(4)
+        .map(x => x.passage_id),
+    ).toEqual([p.id, p.id]);
+  });
+
+  it('Escape in the open passage is Done; the focus goes to its row', async () => {
+    await passageQuiz();
+    click(row());
+    const e = key(ps().querySelector('.qz-ps-title'), 'Escape');
+    expect(e.defaultPrevented).toBe(true);
+    expect(ps()).toBeNull();
+    expect(document.activeElement).toBe(row());
+  });
+
+  it('Preview as a Student: the passage above its first question, with Hide Passage', async () => {
+    const p = await passageQuiz();
+    click(mount().querySelector('[data-qc="preview"]'));
+    const items = mount().querySelectorAll('.qz-pv-list > li');
+    expect(items).toHaveLength(7);
+    expect(items[4].classList.contains('qz-pv-ps')).toBe(true);
+    expect(items[4].querySelector('.qz-pv-ps-h span').textContent).toBe('The Backpack Search');
+    expect(items[4].querySelector('.qz-pv-ps-t').textContent).toBe(p.text);
+    const hide = items[4].querySelector('[data-qc="psPv"]');
+    expect(hide.textContent).toBe('Hide Passage');
+    click(hide);
+    const now = mount().querySelector('[data-qc="psPv"]');
+    expect(now.textContent).toBe('Show Passage');
+    expect(now.getAttribute('aria-expanded')).toBe('false');
+    expect(mount().querySelector('.qz-pv-ps-t')).toBeNull();
+    expect(document.activeElement).toBe(now);
+  });
+});

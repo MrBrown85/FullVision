@@ -112,9 +112,8 @@ var QuizBuilder = (function () {
       // A new quiz closes on the due date (the board); a saved one keeps its own.
       settings: d ? Object.assign(d.defaults(), { after_due: 'stop' }) : {},
       qs: [],
-      passages: [], // teacher/quiz-creator-passage.js
+      passages: [], // and psOpen, the one open: teacher/quiz-creator-passage.js
       open: null,
-      psOpen: null, // the passage open, when one is
       tried: false,
       msg: '',
       preview: false,
@@ -217,7 +216,7 @@ var QuizBuilder = (function () {
       if (_own(r) || r.kind === 'number') (_own(r) || QuizCreatorNumber).fromSaved(q, r);
       return q;
     });
-    const ps = QuizCreatorPassage.fromReply(S, reply, qs, (reply && reply.questions) || []);
+    qs = QuizCreatorPassage.fromReply(S, reply, qs, (reply && reply.questions) || []);
     var settings = Object.assign({}, _data().defaults());
     if (quiz) {
       Object.keys(settings).forEach(function (k) {
@@ -226,8 +225,7 @@ var QuizBuilder = (function () {
     }
     return {
       settings: settings,
-      qs: ps.qs,
-      passages: ps.passages,
+      qs: qs,
       updatedAt: quiz && typeof quiz.updated_at === 'string' ? quiz.updated_at : null,
     };
   }
@@ -465,13 +463,12 @@ var QuizBuilder = (function () {
       return 'A quiz is scored by Competencies or Points. Choose one of them under Scoring, or another answer above.';
     }
     if (!S.qs.length) return 'Add a question, or choose another answer above.';
-    if (QuizCreatorPassage.problem(S)) return QuizCreatorPassage.problem(S);
     if (_mode() === 'points') {
       var t = _total();
       if (t <= 0) return 'On Points, give at least one question some points.';
       if (t > 9999) return 'On Points, a quiz can be worth up to 9,999 points in all.';
     }
-    return '';
+    return QuizCreatorPassage.problem(S);
   }
 
   /* The drawing is teacher/quiz-card-draw.js, or the Quiz Creator's behind quizCreator2 (teacher/quiz-creator-draw.js). */
@@ -757,7 +754,6 @@ var QuizBuilder = (function () {
     var m = _fromReply(reply);
     S.settings = reply.quiz ? m.settings : Object.assign(_data().defaults(), { after_due: 'stop' });
     S.qs = m.qs;
-    S.passages = m.passages;
     S.updatedAt = m.updatedAt;
     S.picked = !!reply.quiz;
     S.existed = !!reply.quiz;
@@ -1209,7 +1205,6 @@ var QuizBuilder = (function () {
       var m = _fromReply(reply);
       S.settings = m.settings;
       S.qs = m.qs;
-      S.passages = m.passages;
       S.picked = true;
       S.existed = true;
       S.updatedAt = m.updatedAt;
@@ -1233,7 +1228,6 @@ var QuizBuilder = (function () {
         var u = _fromReply(_payloadAsReply(unsent.payload));
         S.settings = u.settings;
         S.qs = u.qs;
-        S.passages = u.passages;
         S.picked = true;
         S.updatedAt = u.updatedAt;
         S.msg = unsent.message;

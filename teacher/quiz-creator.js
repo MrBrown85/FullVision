@@ -301,6 +301,7 @@ var QuizCreator = (function () {
   function _wire() {
     if (wired === document) return;
     wired = document;
+    QuizCreatorPassage.wire();
     QuizCreatorKeys.wire(document, {
       on: _on,
       state: _S,

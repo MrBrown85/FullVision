@@ -283,7 +283,7 @@ var QuizCreatorDraw = (function () {
     if (S.preview) return QuizCreatorEdit.preview(S);
     let full = S.qs.length >= api.limits().questions;
     // A passage's questions under its row (teacher/quiz-creator-passage.js).
-    let list = QuizCreatorPassage.list(S, function (/** @type {any} */ q, /** @type {number} */ i) {
+    let list = QuizCreatorPassageDraw.list(S, function (/** @type {any} */ q, /** @type {number} */ i) {
       if (!QuizCreatorSide.shown(S, U, q)) return '';
       let open = q.k === S.open;
       return (
@@ -319,7 +319,7 @@ var QuizCreatorDraw = (function () {
       '</ol><div class="qz-add" role="group" aria-labelledby="qz-add-h"><span class="qz-label" id="qz-add-h">Add Question</span>' +
       '<div class="qz-add-btns">' +
       adds +
-      QuizCreatorPassage.addButton(S) +
+      QuizCreatorPassageDraw.addButton(S) +
       '</div></div>'
     );
   }
@@ -368,8 +368,8 @@ var QuizCreatorDraw = (function () {
     QuizCreatorBlanks.bind({ api: readers, I: I, P: pieces });
     QuizCreatorMatch.bind({ api: readers, I: I, P: pieces });
     QuizCreatorOrder.bind({ api: readers, I: I, P: pieces });
-    QuizCreatorPassage.bind({ api: readers, I: I, P: pieces });
-    QuizCreatorPassage.wire();
+    QuizCreatorPassage.bind(readers);
+    QuizCreatorPassageDraw.bind({ api: readers, I: I, P: pieces });
     return {
       mountInner: function () {
         if (!_on()) return old.mountInner();

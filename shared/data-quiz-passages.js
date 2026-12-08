@@ -5,9 +5,9 @@
    question names its own in `passage_id`; list_quiz answers them the same way. Checked here as save_quiz checks them,
    so Demo Mode never keeps a quiz the server would refuse. */
 
-var QUIZ_PASSAGES_MAX = 50;
-var QUIZ_PASSAGE_TITLE_MAX = 200;
-var QUIZ_PASSAGE_TEXT_MAX = 10000;
+const QUIZ_PASSAGES_MAX = 50;
+const QUIZ_PASSAGE_TITLE_MAX = 200;
+const QUIZ_PASSAGE_TEXT_MAX = 10000;
 
 /**
  * What save_quiz would refuse in a quiz's passages, or in a question's passage_id: its detail, or null. Passages may
@@ -61,14 +61,15 @@ function quizPassagesKept(payload) {
 
 /**
  * A quiz's passages onto a copy of it in another class: each with a new id, and the copy's questions' passage_id
- * moved to match, so each class's quiz stands alone (a passage's id is its quiz's own). Nothing when it has none.
+ * moved to match, so each class's quiz stands alone (a passage's id is its quiz's own). The payload back; nothing
+ * added when the source has none.
  * @param {{ passages?: any[], questions: any[] }} reply the source @param {any} payload the copy, its questions in
  *   the source's order
  */
 function quizPassagesCopied(reply, payload) {
   /** @type {Record<string, string>} */
   const ids = {};
-  if (!(reply.passages || []).length) return;
+  if (!(reply.passages || []).length) return payload;
   payload.passages = (reply.passages || []).map(p => {
     ids[p.id] = quizNewId();
     return { id: ids[p.id], title: p.title, text: p.text };
@@ -77,4 +78,5 @@ function quizPassagesCopied(reply, payload) {
     const from = reply.questions[i];
     if (from && ids[/** @type {any} */ (from).passage_id]) q.passage_id = ids[/** @type {any} */ (from).passage_id];
   });
+  return payload;
 }

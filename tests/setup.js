@@ -431,6 +431,7 @@ load('teacher/quiz-creator-match.js');
 load('teacher/quiz-creator-order.js');
 load('teacher/quiz-creator-number.js');
 load('teacher/quiz-creator-passage.js');
+load('teacher/quiz-creator-passage-draw.js');
 load('teacher/quiz-creator-side.js');
 load('teacher/quiz-creator-draw.js');
 load('teacher/quiz-builder.js');

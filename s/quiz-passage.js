@@ -32,7 +32,7 @@ window.StudentQuizPassage = (function () {
   const shut = {}; // passages the student hid, by id
 
   /** A question's passage as a reply sends it: { id, title, text }, or null under none. @param {unknown} raw */
-  function from(raw) {
+  function passageFrom(raw) {
     const p = /** @type {any} */ (raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : {});
     if (typeof p.id !== 'string' || !p.id || typeof p.title !== 'string' || typeof p.text !== 'string') return null;
     const title = p.title.trim().slice(0, TITLE_MAX);
@@ -46,7 +46,7 @@ window.StudentQuizPassage = (function () {
   /** The passage's title, its Hide Passage or Show Passage, and its text.
    * @param {{ id: string, title: string, text: string }} p */
   // html-safe: the title and text through esc; the ids through slug
-  function head(p) {
+  function passageHead(p) {
     const id = slug(p.id);
     const hid = !!shut[id];
     return (
@@ -86,7 +86,7 @@ window.StudentQuizPassage = (function () {
    * of its own inside it).
    * @param {any[]} qs in the order shown @param {(q: any, i: number) => string} draw @param {'div' | 'li'} tag
    */
-  function group(qs, draw, tag) {
+  function passageRuns(qs, draw, tag) {
     let out = '';
     for (let i = 0; i < qs.length;) {
       const p = qs[i].passage;
@@ -103,7 +103,7 @@ window.StudentQuizPassage = (function () {
         ' class="sp-quiz-ps-group" role="group" aria-labelledby="sp-quiz-ps-' +
         slug(p.id) +
         '">' +
-        head(p) +
+        passageHead(p) +
         (tag === 'li' ? '<ol class="sp-quiz-answers sp-quiz-ras">' + run + '</ol>' : run) +
         '</' +
         tag +
@@ -113,7 +113,7 @@ window.StudentQuizPassage = (function () {
   }
 
   /** Hide Passage or Show Passage pressed: drawn in place, the press keeping its focus. @param {Element} el */
-  function toggle(el) {
+  function passageToggle(el) {
     const id = slug(el.getAttribute('data-ps') || '');
     const text = el.ownerDocument.getElementById('sp-quiz-ps-t-' + id);
     const hide = /** @type {HTMLElement | null} */ (el.querySelector('.sp-quiz-ps-hide'));
@@ -170,5 +170,5 @@ window.StudentQuizPassage = (function () {
     marks: { dq11: { earned: 1, result: 'right' }, dq12: { earned: 0, result: 'wrong' } },
   };
 
-  return { SAMPLE: SAMPLE, from: from, group: group, toggle: toggle };
+  return { SAMPLE: SAMPLE, from: passageFrom, group: passageRuns, toggle: passageToggle };
 })();

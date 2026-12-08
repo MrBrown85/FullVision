@@ -319,3 +319,41 @@
     transition: transform 180ms var(--ease-out);
   }
 }
+
+/* The passage the open question sits under (slice T7): its title and Show Passage, its text below when shown, kept as
+   typed. */
+.qq-ps {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--bg);
+}
+.qq-ps-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+.qq-ps-h {
+  display: inline-flex;
+  flex: 1 1 12em;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.qq-ps-h svg {
+  flex: none;
+}
+.qq-ps-t {
+  font-size: var(--text-sm);
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.qq-ps-t[hidden] {
+  display: none;
+}

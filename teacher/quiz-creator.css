@@ -1408,6 +1408,12 @@
 /* A Passage (T7; teacher/quiz-creator-passage.js): its row with a book where a number goes and the questions under it
    set in below; open, the board's Title, Passage, Questions Under This Passage and Add a Question Under This Passage;
    in Preview as a Student, the passage above its questions with Hide Passage. */
+/* The column never grows past the card: a long passage wraps rather than widening its box. */
+.qz-ps-edit,
+.qz-ps-edit .qz-fld,
+.qz-ps-kids {
+  grid-template-columns: minmax(0, 1fr);
+}
 .qz-ps-row .qz-num {
   display: inline-flex;
   align-items: center;

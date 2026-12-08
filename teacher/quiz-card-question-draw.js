@@ -225,6 +225,50 @@ window.QuizCardQuestionDraw = (function () {
     );
   }
 
+  /** @param {string} d */
+  const _svg = d =>
+    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+    d +
+    '</svg>';
+  const PS = {
+    book: _svg(
+      '<path d="M8 4c-1.5-1.2-3.5-1.5-6.5-1.5v10c3 0 5 .3 6.5 1.5 1.5-1.2 3.5-1.5 6.5-1.5v-10c-3 0-5 .3-6.5 1.5z"/><path d="M8 4v10"/>',
+    ),
+    show: _svg('<path d="M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/>'),
+    hide: _svg(
+      '<path d="M1.5 8S4 3.5 8 3.5c1.2 0 2.3.4 3.2.9M14.5 8S12 12.5 8 12.5c-1.2 0-2.3-.4-3.2-.9"/><path d="M2.5 13.5l11-11"/>',
+    ),
+  };
+
+  /** The passage the open question sits under (slice T7): its title, and Show Passage or Hide Passage with its text.
+   * A passage scores nothing. @param {any} z */
+  // html-safe: the passage's title and text through esc
+  function _passage(z) {
+    const p = z.passage;
+    if (!p) return '';
+    const id = 'qq-ps-' + esc(z.aid);
+    return (
+      '<div class="qq-ps"><div class="qq-ps-top"><span class="qq-ps-h">' +
+      PS.book +
+      '<span>' +
+      esc(p.title) +
+      '</span></span><button type="button" class="quiz-grade-btn is-quiet" data-qq="passage" aria-expanded="' +
+      z.psShown +
+      '" aria-controls="' +
+      id +
+      '">' +
+      (z.psShown ? PS.hide + 'Hide Passage' : PS.show + 'Show Passage') +
+      '</button></div><div class="qq-ps-t" id="' +
+      id +
+      '"' +
+      (z.psShown ? '' : ' hidden') +
+      '>' +
+      esc(p.text) +
+      '</div></div>'
+    );
+  }
+
   /** The open question's heading and its Previous and Next buttons. @param {any} z */
   function _head(z) {
     const q = z.q;
@@ -259,6 +303,7 @@ window.QuizCardQuestionDraw = (function () {
       _list(z) +
       _head(z) +
       '<div class="quiz-grade-body">' +
+      _passage(z) +
       meter +
       _acts(z) +
       G.QuizCardOverride.undoBar(z.aid, q.id) +

@@ -65,7 +65,7 @@ test.describe('the student’s Number With a Unit', () => {
         await expect(read).toHaveText('= 2.25');
         await expect(read).not.toHaveClass(/is-warn/);
         await expect(card.locator('.sp-quiz-st')).toHaveText('Answered');
-        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 10 answered');
+        await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 12 answered');
         await box.fill('two cm');
         await expect(read).toHaveText('Not a Number');
         await expect(read).toHaveClass(/is-warn/);
@@ -139,7 +139,7 @@ test.describe('the student’s Number With a Unit', () => {
       .click();
     await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
     await expect(page.locator('.sp-quiz[data-quiz-mode="returned"]')).toBeVisible();
-    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*10.5 of 17/);
+    await expect(page.locator('.sp-quiz-totalcard')).toContainText(/Your Total\s*11.5 of 19/);
     const row = page.locator('.sp-quiz-ra', { hasText: PROMPT });
     await expect(row.locator('.sp-quiz-ra-n')).toContainText('Right');
     await expect(row.locator('.sp-quiz-ra-yours')).toHaveText('Your answer: 2 1/4 cm');

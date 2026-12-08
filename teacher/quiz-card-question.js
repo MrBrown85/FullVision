@@ -12,7 +12,7 @@ window.QuizCardQuestion = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  /** @type {Record<string, { n: number, open: Record<string, boolean>, only: Record<string, boolean> }>} */
+  /** @type {Record<string, { n: number, open: Record<string, boolean>, only: Record<string, boolean>, ps?: boolean }>} */
   const Z = {}; // aid → what this page has open on that card's By Question
   const ROW_ACTS = ['full', 'drop', 'restore', 'accept', 'stop', 'back', 'toggle', 'pts'];
 
@@ -48,6 +48,9 @@ window.QuizCardQuestion = (function () {
       aid: m.aid,
       m: m,
       q: q,
+      // The passage it sits under (slice T7), its text shown on Show Passage.
+      passage: quizPassageOf(G.QuizData.get(m.cid, m.aid), q),
+      psShown: !!z.ps,
       at: at,
       questions: questions,
       layout: lay,
@@ -280,6 +283,10 @@ window.QuizCardQuestion = (function () {
     }
     if (act === 'edit' || act === 'out' || act === 'cback' || act === 'cpts') return _own(mount, v, el);
     if (act === 'comment' || act === 'who' || act === 'owho') return _comments(mount, v, el);
+    if (act === 'passage') {
+      z.ps = !z.ps;
+      return _then(mount, null, '[data-qq="passage"]');
+    }
     return undefined;
   }
 

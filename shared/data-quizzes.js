@@ -332,7 +332,7 @@ function _quizDemoReply(cid, aid) {
       });
     },
   );
-  var quiz = Object.assign({ assessment_id: aid }, one.quiz);
+  const quiz = Object.assign({ assessment_id: aid }, one.quiz);
   return { quiz: quiz, questions: _qoExtras(cid, questions), archived: [], passages: one.passages || [] };
 }
 
@@ -361,9 +361,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
       _quizKeepUnsent(cid, aid, payload, stale);
       return { ok: false, error: stale };
     }
-    var settings = Object.assign({}, payload);
-    delete settings.questions;
-    delete settings.passages;
+    var settings = Object.assign({}, payload, { questions: undefined, passages: undefined });
     store.quizzes[aid] = {
       quiz: Object.assign(settings, { updated_at: _quizNextStamp(storedAt) }),
       passages: quizPassagesKept(payload),
@@ -973,8 +971,7 @@ function copyQuiz(srcCid, srcAid, dstCid, dstAid, mapTag, dstTagIds) {
           }
           return out;
         });
-        quizPassagesCopied(reply, payload);
-        var problem = quizPayloadProblem(payload, tags);
+        var problem = quizPayloadProblem(quizPassagesCopied(reply, payload), tags);
         if (problem) {
           console.warn('The quiz was not copied:', problem);
           return { copied: false, unmatched: 0, notOffered: false };

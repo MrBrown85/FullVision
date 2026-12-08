@@ -115,6 +115,7 @@ window.ClassResultsQuiz = (function () {
    * @param {any} m
    */
   function stats(m) {
+    const held = G.QuizData ? G.QuizData.get(m.cid, m.aid) : null;
     return (m.questions || []).map(function (/** @type {any} */ q, /** @type {number} */ i) {
       const t = _tally(m, q);
       const assessed = t.n.right + t.n.partly + t.n.wrong;
@@ -125,6 +126,8 @@ window.ClassResultsQuiz = (function () {
         id: q.id,
         n: i + 1,
         prompt: String(q.prompt || ''),
+        // The passage it sits under (slice T7), or ''.
+        ps: (quizPassageOf(held, q) || { title: '' }).title,
         tag: tag ? tag.name : '',
         dropped: q.for_everyone === 'dropped',
         full: q.for_everyone === 'full_points',
@@ -137,6 +140,12 @@ window.ClassResultsQuiz = (function () {
       };
     });
   }
+
+  const BOOK =
+    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M8 4c-1.5-1.2-3.5-1.5-6.5-1.5v10c3 0 5 .3 6.5 1.5 1.5-1.2 3.5-1.5 6.5-1.5v-10c-3 0-5 .3-6.5 1.5z"/>' +
+    '<path d="M8 4v10"/></svg>';
 
   /** @param {string} cls @param {string} sym @param {number} n @param {string} word */
   function _count(cls, sym, n, word) {
@@ -155,11 +164,13 @@ window.ClassResultsQuiz = (function () {
 
   /** @param {any} r @param {string} top */
   function _say(r, top) {
-    if (r.dropped) return 'Question ' + r.n + ', ' + r.prompt + '. Dropped. Open this question';
+    const under = r.ps ? 'under the passage ' + r.ps + ', ' : '';
+    if (r.dropped) return 'Question ' + r.n + ', ' + under + r.prompt + '. Dropped. Open this question';
     return (
       'Question ' +
       r.n +
       ', ' +
+      under +
       r.prompt +
       (r.full ? '. Full Points for everyone. ' : '. ') +
       r.right +
@@ -266,8 +277,12 @@ window.ClassResultsQuiz = (function () {
       '<span class="quiz-mk is-partly">½</span> Partly Right <span class="quiz-mk is-wrong">✗</span> Not Right</span></div>' +
       '<ol class="crq-list" aria-label="Results by Question">' +
       rows
-        .map(function (/** @type {any} */ r) {
-          return _row(r, cid, a.id);
+        .map(function (/** @type {any} */ r, /** @type {number} */ i) {
+          // A passage's title above the first of its questions.
+          const head = r.ps && (i === 0 || rows[i - 1].ps !== r.ps);
+          return (
+            (head ? '<li class="crq-ps" aria-hidden="true">' + BOOK + esc(r.ps) + '</li>' : '') + _row(r, cid, a.id)
+          );
         })
         .join('') +
       '</ol></section>'
