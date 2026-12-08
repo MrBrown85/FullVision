@@ -568,7 +568,7 @@ window.StudentView = (function () {
     rows.forEach(function (r) {
       var p = before[r.id];
       var was = p && /** @type {number} */ (num(p.value)) > 0 ? scoreLevelText(num(p.value), num(p.modifier) || 0) : '';
-      if (was && was !== r.text) r.was = was;
+      if (was && was !== r.text) Object.assign(r, { was: was, wasLevel: num(p.value) });
     });
     /* A piece with a result only (points, or Complete/Incomplete) has no
        rows: its Your Result says what it was, worded as resultOf words a
@@ -890,7 +890,7 @@ window.StudentView = (function () {
   var REVISION_STATES = { open: 'open', sent: 'sent', returned: 'returned' };
   var REVISION_PAGE = /^(blob:|data:image\/jpeg|\/assets\/sample-work\/|\.\.\/assets\/sample-work\/)[^"'<>\s]*$/;
   function revisionOf(r) {
-    if (!r || typeof r !== 'object' || !REVISION_STATES[r.state] || !text(r.what_to_fix).trim()) return null;
+    if (!r || typeof r !== 'object' || !REVISION_STATES[r.state]) return null; // no words from the teacher is fine
     var pages = function (v) {
       return list(v).filter(function (u) {
         return typeof u === 'string' && REVISION_PAGE.test(u);
@@ -1267,7 +1267,7 @@ window.StudentView = (function () {
           course.grading_system === 'letter' || course.grading_system === 'both'
             ? course.grading_system
             : 'proficiency',
-        // course.teacher_name is never read (Colin's ruling 112, "Leave the name off.").
+        teacherName: str(course.teacher_name), // over bulletins (Colin, Dec 5 2026; was ruling 112)
       },
       // To Do holds work still to hand in, a revision asked for among it (S11-F2).
       counts: {

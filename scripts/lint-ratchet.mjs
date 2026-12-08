@@ -25,6 +25,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-shape-upgrades.js',
   'shared/data-draft-returned.js',
   'shared/data-server-rows.js',
+  'shared/data-quiz-copy.js',
   'shared/data-resources.js',
   'shared/data-map-helpers.js',
   'shared/data-dibels.js',

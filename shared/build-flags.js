@@ -49,6 +49,10 @@
    it OFF ('fv-build-quizCreator2' is '0'), which draws the Quiz card as
    before: the escape hatch, and how today's card keeps its tests.
 
+   quizTypes (More Question Types, docs/plans/quiz-board-build-plan.md
+   Stage 4) is off until T8 turns it on: the Quiz Creator offers Short
+   Answer only behind it.
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
@@ -73,6 +77,7 @@
     assignCalendar: true,
     quizCard: false,
     quizCreator2: true,
+    quizTypes: false,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */

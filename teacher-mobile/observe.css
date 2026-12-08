@@ -84,6 +84,12 @@
 .m-obs-edit .obs-band-tab.on[data-sentiment] {
   border: none;
   font-weight: 600;
+  /* The picked type's words on its colour, as the desktop has them (teacher/obs-capture.css): the grey above, which
+     this sheet's tabs take at rest, left Strength grey on green (Colin, Dec 6 2026: "that doesn't look good at all"). */
+  color: #fff;
+}
+.m-obs-edit .obs-band-tab.on[data-sentiment='note'] {
+  color: var(--obs-note-on);
 }
 
 /* Student, Context, Assessment, Competency, Level: a grey row, the value in link blue. */

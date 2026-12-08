@@ -1,7 +1,7 @@
 /**
  * The student page's shell (S4-F1; redesigned 2026-11-14): the three tabs,
  * To Do and Coming Up with their counts, My Learning's list of work,
- * and Log Out, drawn from shared/student-view.js.
+ * and Sign Out, drawn from shared/student-view.js.
  *
  * The page runs as a browser loads it (tests/helpers/student-page-context.js),
  * in Demo Mode and against the student-submit function's real handler over a
@@ -288,12 +288,12 @@ describe('the page draws from student-view.js, and never throws into a draw', ()
 });
 
 describe('the frame', () => {
-  it('the class’s name with its block, and the gear (Settings) where Log Out was', async () => {
+  it('the class’s name with its block, and the gear (Settings) where Sign Out was', async () => {
     const { page } = await real();
     const head = page.root().querySelector('.sp-view .sp-head');
     expect(head.querySelector('.sp-head-title').textContent).toBe('Science 8');
     expect(head.querySelector('.sp-pill').textContent).toBe('Block B');
-    // The header holds no Log Out and no class picker: one gear, the header's last button.
+    // The header holds no Sign Out and no class picker: one gear, the header's last button.
     expect(head.querySelector('[data-act="logout-ask"]')).toBeNull();
     expect(head.querySelector('[data-act="classes-open"]')).toBeNull();
     const gear = [...head.querySelectorAll('button')].pop();
@@ -309,23 +309,23 @@ describe('the frame', () => {
     expect(page.root().querySelector('#sp-search')).toBeNull();
   });
 
-  it('Log Out asks first; Cancel, or a tap off the sheet, leaves the page as it was', async () => {
+  it('Sign Out asks first; Cancel, or a tap off the sheet, leaves the page as it was', async () => {
     const { page } = await real();
     const asked = page.calls.length;
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     const sheet = page.root().querySelector('.sp-logout');
     expect(sheet.getAttribute('role')).toBe('alertdialog');
-    expect(sheet.querySelector('#sp-logout-title').textContent).toBe('Log Out?');
+    expect(sheet.querySelector('#sp-logout-title').textContent).toBe('Sign Out?');
     expect(sheet.querySelector('.sp-lead').textContent).toBe('You’ll need your card to open your page again.');
-    // One under the other, Cancel last: where Settings' Log Out was, so a double tap cancels.
+    // One under the other, Cancel last: where Settings' Sign Out was, so a double tap cancels.
     expect([...sheet.querySelectorAll('button')].map(b => [b.textContent, b.getAttribute('data-act')])).toEqual([
-      ['Log Out', 'card-done'],
+      ['Sign Out', 'card-done'],
       ['Cancel', 'logout-cancel'],
     ]);
-    // Log Out? stands in for Settings, and Cancel goes back to the page.
+    // Sign Out? stands in for Settings, and Cancel goes back to the page.
     expect(page.root().querySelector('.sp-set')).toBeNull();
     await page.click('.sp-logout [data-act="logout-cancel"]');
     expect(page.root().querySelector('.sp-logout')).toBeNull();
@@ -333,7 +333,7 @@ describe('the frame', () => {
     expect(pressed(page)).toBe('To Do 2');
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('.sp-sheet-back[data-act="logout-cancel"]');
     expect(page.root().querySelector('.sp-logout')).toBeNull();

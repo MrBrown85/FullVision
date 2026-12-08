@@ -109,7 +109,7 @@
   color: #1d1d1f;
   font-size: 15px;
 }
-/* The student page's sheets (Settings, Log Out?) are fixed to the
+/* The student page's sheets (Settings, Sign Out?) are fixed to the
    student's screen. Here the device is that screen: the transform makes
    it what they are fixed to, and they sit inside its 12 px bezel. Lengths
    inside the page are divided by its Text Size zoom (--sp-zoom), as on the

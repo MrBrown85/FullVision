@@ -9,9 +9,10 @@
  *    neither;
  *  - a reply that arrives for a card or a session that is no longer the
  *    current one is dropped;
- *  - a session ends at midnight, on Done, and after 15 minutes with no
- *    activity, and a page opened or shown again after that never draws the
- *    list;
+ *  - a session has no end: it lasts until Log Out, however long nobody
+ *    touches it (Colin, Dec 7, 2026120701); one a server from before that
+ *    gave an end ends then, and a page opened or shown again after that
+ *    never draws the list;
  *  - a returned piece counts as opened only once its row has been on
  *    screen in a visible tab.
  *
@@ -261,7 +262,7 @@ describe('before the page knows whether a code is a card or a slip, it speaks as
     const first = await signIn(dev);
     await first.click('[data-act="settings-open"]');
     await first.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     first.advance(500);
     await first.click('[data-act="card-done"]');
     await first.click('[data-act="card-restart"]');
@@ -409,7 +410,7 @@ describe('a reply for a card or a session that is no longer the current one is d
     expect(text(tab)).not.toContain('Checking');
   });
 
-  it('Try Again on results, then Log Out: the signed-out screen is not drawn again when the results arrive', async () => {
+  it('Try Again on results, then Sign Out: the signed-out screen is not drawn again when the results arrive', async () => {
     const dev = school();
     const page = dev.tab();
     page.net.fail = src => /calc\.js$/.test(src);
@@ -421,10 +422,10 @@ describe('a reply for a card or a session that is no longer the current one is d
     expect(page.root().querySelector('[data-act="grades-retry"]')).toBeTruthy();
     page.net.fail = () => false;
     page.tap('[data-act="grades-retry"]');
-    // Log Out, and Log Out on its sheet, before the results are in.
+    // Sign Out, and Sign Out on its sheet, before the results are in.
     page.tap('[data-act="settings-open"]');
     page.tap('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     page.tap('[data-act="card-done"]');
     const shown = page.root().firstElementChild;
@@ -477,7 +478,7 @@ describe('a reply for a card or a session that is no longer the current one is d
 
 describe('a session’s end is checked before the list can be drawn again', () => {
   it('at its end time the page takes itself down, with nobody touching it', async () => {
-    // Ten minutes long, so its end comes before the fifteen idle minutes do.
+    // A server from before 2026120701, whose sessions end.
     const dev = school({ lasts: 10 * MIN });
     const page = await signIn(dev);
     page.advance(10 * MIN + 1000);
@@ -507,34 +508,13 @@ describe('a session’s end is checked before the list can be drawn again', () =
     expect(dev.store).toEqual({});
   });
 
-  it('the clock jumps sixteen idle minutes with no event: the next tick signs out as Done does, once', async () => {
-    const dev = school();
-    const page = await signIn(dev);
-    const token = JSON.parse(dev.store[KEY]).t;
-    page.advance(14 * MIN);
-    page.runTicks();
-    expect(page.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
-    page.advance(2 * MIN);
-    page.runTicks();
-    page.runTicks();
-    await page.settle();
-    expect(page.root().querySelector(LIST)).toBeNull();
-    expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    expect(page.calls.filter(c => c.body.route === 'done').map(c => c.body)).toEqual([
-      { route: 'done', session: token },
-    ]);
-    expect(dev.store).toEqual({});
-  });
-
-  it('a last-activity time in the future (the clock was set back) does not keep a session alive', async () => {
-    const dev = school();
+  it('an entry kept by the page before Dec 7 (a last-touched time, a midnight end) still opens the page', async () => {
+    const dev = school({ lasts: 3 * 60 * MIN });
     await signIn(dev);
     const kept = JSON.parse(dev.store[KEY]);
-    dev.store[KEY] = JSON.stringify(Object.assign(kept, { a: Date.now() + 5 * 60 * MIN }));
+    dev.store[KEY] = JSON.stringify(Object.assign(kept, { a: Date.now() - 5 * 60 * MIN }));
     const page = await dev.open('');
-    expect(page.root().querySelector(LIST)).toBeNull();
-    expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    expect(dev.store).toEqual({});
+    expect(page.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
   });
 
   it('a hidden tab is covered, and uncovered only after the session has been checked', async () => {
@@ -581,7 +561,7 @@ describe('a session’s end is checked before the list can be drawn again', () =
   );
 
   it('the device opened again after midnight draws nothing of the list and asks nothing', async () => {
-    // Ten minutes long, so its end comes before the fifteen idle minutes do.
+    // A server from before 2026120701, whose sessions end.
     const dev = school({ lasts: 10 * MIN });
     await signIn(dev);
     const page = dev.tab();
@@ -598,86 +578,53 @@ describe('a session’s end is checked before the list can be drawn again', () =
   });
 });
 
-describe('fifteen minutes with no activity ends the session, as Done does', () => {
-  it('fourteen minutes stays; fifteen signs out, tells the server once, and clears the device', async () => {
+describe('nobody touching the page never ends the session (Colin, Dec 7: until Log Out)', () => {
+  it('a session with no end sets no timer and no tick, and a day untouched leaves it signed in', async () => {
     const dev = school();
     const page = await signIn(dev);
-    const token = JSON.parse(dev.store[KEY]).t;
-    page.advance(14 * MIN);
-    page.T.checkSession();
-    expect(page.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
-    expect(dev.store[KEY]).toBeTruthy();
-
-    page.advance(1 * MIN);
-    page.T.checkSession();
-    await page.settle();
-    expect(page.root().querySelector(LIST)).toBeNull();
-    expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    expect(page.root().querySelector('.sp-msg').getAttribute('role')).toBe('status');
-    expect(text(page)).not.toContain('Cece');
-    expect(dev.store).toEqual({});
-    expect(dev.fn.state.sessions).toEqual({});
-    // Every way the page can notice says so again; the server is told once.
+    expect(JSON.parse(dev.store[KEY]).x).toBe('');
+    page.advance(24 * 60 * MIN);
+    page.runTimers();
+    page.runTicks();
     page.T.checkSession();
     page.fire('pageshow');
     page.fire('focus');
     page.hide();
     page.show();
     await page.settle();
-    expect(page.calls.filter(c => c.body.route === 'done').map(c => c.body)).toEqual([
-      { route: 'done', session: token },
-    ]);
+    expect(page.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
+    expect(page.root().querySelector(LIST)).not.toBeNull();
+    expect(routes(page)).not.toContain('done');
+    expect(dev.store[KEY]).toBeTruthy();
+    expect(Object.keys(dev.fn.state.sessions)).toHaveLength(1);
   });
 
   it.each(['pointerdown', 'keydown', 'scroll', 'touchstart', 'pointermove', 'wheel'])(
-    '%s is activity: the fifteen minutes start again',
+    '%s is nothing to the session: it writes nothing to the device',
     async name => {
       const dev = school();
       const page = await signIn(dev);
+      const before = dev.store[KEY];
       page.advance(10 * MIN);
       page.fire(name);
-      page.advance(10 * MIN); // twenty minutes since the sign-in, ten since the activity
-      page.T.checkSession();
+      expect(dev.store[KEY]).toBe(before);
       expect(page.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
-      page.advance(5 * MIN);
-      page.T.checkSession();
-      expect(page.root().querySelector(LIST)).toBeNull();
-      expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
     },
   );
 
-  it('opening the page is not activity, and a touch after the fifteen minutes does not bring it back', async () => {
-    const dev = school();
-    await signIn(dev);
-    // Someone opens the page ten minutes later and touches nothing.
-    const again = dev.tab();
-    again.advance(10 * MIN);
-    await again.start('');
-    expect(again.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
-    again.advance(5 * MIN);
-    // The first thing that happens is a touch.
-    again.fire('pointerdown');
-    await again.settle();
-    expect(again.root().querySelector(LIST)).toBeNull();
-    expect(again.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    expect(dev.store).toEqual({});
-  });
-
-  it('the time of the last activity is kept with the session, and nothing else is', async () => {
+  it('the token, any end and the class are kept with the session, and nothing else is', async () => {
     const dev = school();
     const page = await signIn(dev);
     const kept = () => JSON.parse(dev.store[KEY]);
-    expect(Object.keys(kept()).sort()).toEqual(['a', 'e', 't', 'x']);
-    const first = kept().a;
-    expect(Math.abs(first - Date.now())).toBeLessThan(5000);
+    expect(Object.keys(kept()).sort()).toEqual(['e', 't', 'x']);
     page.advance(3 * MIN);
     page.fire('keydown');
-    expect(kept().a - first).toBeGreaterThanOrEqual(3 * MIN - 1000);
+    expect(Object.keys(kept()).sort()).toEqual(['e', 't', 'x']);
     expect(Object.keys(dev.store)).toEqual([KEY]);
   });
 
   it.each(['load', 'pageshow', 'show'])(
-    'reopened after fifteen idle minutes (%s): the signed-out screen, never the list, and done sent once',
+    'reopened a week later (%s): the student’s page again, and nothing sent to end it',
     async how => {
       const dev = school();
       const first = await signIn(dev);
@@ -685,70 +632,47 @@ describe('fifteen minutes with no activity ends the session, as Done does', () =
       let page = first;
       if (how === 'load') {
         page = dev.tab();
-        page.advance(16 * MIN);
-        const frames = [];
-        page.T.start(page.root(), '');
-        frames.push(page.root().querySelectorAll(LIST).length);
-        await page.settle();
-        frames.push(page.root().querySelectorAll(LIST).length);
-        expect(frames).toEqual([0, 0]);
-        expect(routes(page)).toEqual(['done']);
+        page.advance(7 * 24 * 60 * MIN);
+        await page.start('');
       } else {
         if (how === 'pageshow') page.fire('pagehide');
         else page.hide();
-        page.advance(16 * MIN); // the lid was closed: no timer ran
-        let atUncover = null;
-        const html = page.ctx.document.documentElement;
-        const remove = html.classList.remove.bind(html.classList);
-        html.classList.remove = name => {
-          if (name === 'sp-away') atUncover = page.root().querySelectorAll(LIST).length;
-          return remove(name);
-        };
+        page.advance(7 * 24 * 60 * MIN); // the lid was closed: no timer ran
         if (how === 'show') page.show();
         else page.fire('pageshow');
         await page.settle();
-        expect(atUncover).toBe(0);
-        expect(page.calls.filter(c => c.body.route === 'done')).toHaveLength(1);
       }
-      expect(page.root().querySelector(LIST)).toBeNull();
-      expect(page.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-      expect(page.calls.filter(c => c.body.route === 'done')[0].body).toEqual({ route: 'done', session: token });
-      expect(dev.store).toEqual({});
-      expect(dev.fn.state.sessions).toEqual({});
-      expect(text(page)).not.toMatch(/Cece|Energy Transfer/);
+      expect(page.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
+      expect(page.calls.filter(c => c.body.route === 'done')).toHaveLength(0);
+      expect(JSON.parse(dev.store[KEY]).t).toBe(token);
+      expect(Object.keys(dev.fn.state.sessions)).toHaveLength(1);
     },
   );
 
-  it('two tabs: activity in one keeps the other signed in, and when both go idle the server is told once', async () => {
+  it('two tabs left a day: both stay signed in; Log Out in one signs the other out, and the server is told once', async () => {
     const dev = school();
     const one = await signIn(dev);
     const two = await dev.open('');
     expect(two.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
     const token = JSON.parse(dev.store[KEY]).t;
-
-    // Ten minutes on, the student is working in tab one.
-    one.advance(10 * MIN);
-    two.advance(10 * MIN);
-    one.fire('pointerdown');
-    // Ten more: twenty since tab two was last touched, ten since tab one was.
-    one.advance(10 * MIN);
-    two.advance(10 * MIN);
-    two.T.checkSession();
+    one.advance(24 * 60 * MIN);
+    two.advance(24 * 60 * MIN);
     one.T.checkSession();
-    expect(two.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
-    expect(one.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
-
-    // Five more with nothing in either.
-    one.advance(5 * MIN);
-    two.advance(5 * MIN);
     two.T.checkSession();
-    one.T.checkSession();
+    one.runTicks();
+    two.runTicks();
+    for (const tab of [one, two]) expect(tab.root().querySelector('.sp-page-title').textContent).toMatch(PAGE_UP);
+
+    // Log Out in tab one; tab two hears of it through the device's storage.
+    await one.click('[data-act="settings-open"]');
+    await one.click('.sp-set [data-act="logout-ask"]');
+    one.advance(500); // Sign Out? takes presses once it has been up a moment
+    await one.click('[data-act="card-done"]');
+    two.fire('storage');
     await one.settle();
     await two.settle();
-    for (const tab of [one, two]) {
-      expect(tab.root().querySelector(LIST)).toBeNull();
-      expect(tab.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
-    }
+    for (const tab of [one, two]) expect(tab.root().querySelector(LIST)).toBeNull();
+    expect(two.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
     const done = one.calls.concat(two.calls).filter(c => c.body.route === 'done');
     expect(done.map(c => c.body)).toEqual([{ route: 'done', session: token }]);
     expect(dev.store).toEqual({});
@@ -1078,7 +1002,7 @@ describe('"opened" means the row was on screen in a visible tab', () => {
     page.onScreen(() => true);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     page.advance(800);

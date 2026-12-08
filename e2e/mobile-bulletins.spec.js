@@ -78,7 +78,7 @@ test('the fourth tab is last; Post a Photo shows the photo, a caption and the fa
   await expect(tabs.nth(3)).toBeVisible();
   await openTab(page);
   await expect(page.locator('#m-screen-bulletins .m-tabbar-name')).toHaveText('Science 8');
-  await expect(page.locator('.m-bulletin-card').first()).toBeVisible();
+  await expect(page.locator('.m-bubble-item').first()).toBeVisible();
   expect(await atRest(page)).toEqual({ camera: false, sheet: false, backdrop: 'none', inputs: 0 });
 
   await page.locator('[data-m-bulletin="photo"]').click();
@@ -98,12 +98,12 @@ test('the fourth tab is last; Post a Photo shows the photo, a caption and the fa
   await cam.locator('[data-m-bulletin-cam="post"]').click();
   await expect(cam).toHaveCount(0);
 
-  const first = page.locator('.m-bulletin-card').first();
-  // Posted just now: it is under Today, and a photo of the board says nothing of its kind.
-  await expect(page.locator('#m-bulletin-feed > :first-child')).toHaveText('Today');
-  await expect(first.locator('.m-bulletin-photo img')).toHaveAttribute('alt', 'Photo of the board');
-  await expect(first.locator('.m-bulletin-words')).toHaveText('Tonight’s question');
-  await expect(first.locator('.m-bulletin-photo img')).toHaveAttribute('src', /^data:image\/jpeg/);
+  // Posted just now: the newest, so the last bubble, under Today, as students see it.
+  const first = page.locator('.m-bubble-item').last();
+  await expect(page.locator('#m-bulletin-feed > .sp-bulletin-day').last()).toHaveText('Today');
+  await expect(first.locator('.sp-bulletin-kind')).toHaveText('Photo of the Board');
+  await expect(first.locator('.sp-bulletin-words')).toHaveText('Tonight’s question');
+  await expect(first.locator('.sp-bulletin-file-img')).toHaveAttribute('src', /^data:image\/jpeg/);
   await expect(first.locator('.m-bulletin-seen')).toHaveText('Not Seen Yet');
   expect(await atRest(page)).toEqual({ camera: false, sheet: false, backdrop: 'none', inputs: 0 });
 });
@@ -132,9 +132,9 @@ test('Write a Bulletin posts a reminder with its last day and its assignment', a
   await sheet.locator('[data-m-bulletin="post"]').click();
   await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
 
-  const card = page.locator('.m-bulletin-card', { hasText: 'Bring your signed lab safety form' });
+  const card = page.locator('.m-bubble-item', { hasText: 'Bring your signed lab safety form' });
   await expect(card).toHaveCount(1);
-  await expect(card.locator('.m-bulletin-reminder')).toHaveText(/^Reminder · Until /);
+  await expect(card.locator('.sp-bulletin-kind')).toHaveText(/^Reminder · Until /);
   const kept = await page.evaluate(
     () => getBulletins(getActiveCourse()).filter(b => b.body === 'Bring your signed lab safety form on Thursday.')[0],
   );
@@ -158,11 +158,17 @@ test('who has seen it: the sheet lists the students not seen first, with Show It
   await seen.click();
   const sheet = page.locator('#m-bulletin-seen-sheet');
   await expect(sheet).toBeVisible();
-  await expect(sheet.locator('.m-bulletin-sec')).toHaveText('Not Seen Yet · ' + n);
+  // Headings and names, no counts and no grey lines (Colin, Dec 6 2026, the text audit).
+  await expect(sheet.locator('.m-bulletin-hint')).toHaveCount(0);
+  await expect(sheet.locator('.m-bulletin-sec').first()).toHaveText('Not Seen Yet');
   await expect(sheet.locator('.m-bulletin-names').first().locator('.m-cell')).toHaveCount(n);
-  await expect(sheet.locator('[data-m-bulletin="again"]')).toHaveText('Show It Again on These ' + n + ' Phones');
-  await expect(sheet.locator('[data-m-bulletin="observe-these"]')).toHaveText('Observe These ' + n);
-  await expect(sheet.locator('[data-m-bulletin="show-seen"]')).toHaveText(/^Show Who Has Seen It \(\d+\)$/);
+  const names = await sheet.locator('.m-bulletin-names').first().locator('.m-cell-title').allTextContents();
+  const again = sheet.locator('[data-m-bulletin="again"]');
+  await expect(again).toHaveText('Show It Again');
+  // A screen reader hears whom it is for.
+  await expect(again).toHaveAttribute('aria-label', new RegExp('^Show It Again to ' + names[0]));
+  await expect(sheet.locator('[data-m-bulletin="observe-these"]')).toHaveText('Record an Observation');
+  await expect(sheet.locator('[data-m-bulletin="show-seen"]')).toHaveText('Show Who Has Seen It');
   await sheet.locator('[data-m-bulletin="again"]').click();
   await expect(sheet.locator('[data-m-bulletin="again"]')).toBeDisabled();
   await sheet.locator('[data-m-bulletin="close"]').click();
@@ -274,26 +280,29 @@ test("an old 'fv-build-bulletins' of 0 changes nothing: four tabs, and a remembe
   await expect(page.locator('#m-screen-bulletins')).toBeVisible();
 });
 
-test('with motion on: a new photo glides in at the top, and the feed is not drawn again for a read that changed nothing', async ({
+test('with motion on: a new photo comes in last, the feed stays at its newest, and nothing is drawn again for a read that changed nothing', async ({
   page,
 }) => {
   await openPhone(page, { motion: true });
   await openTab(page);
-  const first = page.locator('.m-bulletin-card').first();
-  await first.evaluate(el => (el.dataset.mark = 'kept'));
+  const last = page.locator('.m-bubble-item').last();
+  await last.locator('.sp-bulletin').evaluate(el => (el.dataset.mark = 'kept'));
   await page.evaluate(() => MBulletins.refresh(true));
-  await expect(page.locator('.m-bulletin-card').first()).toHaveAttribute('data-mark', 'kept');
+  await expect(page.locator('.m-bubble-item').last().locator('.sp-bulletin')).toHaveAttribute('data-mark', 'kept');
   await page.locator('[data-m-bulletin="photo"]').click();
   await page.locator('#m-bulletin-camera input[type=file]').setInputFiles(await boardPhoto(page));
   await expect(page.locator('#m-bulletin-caption')).toBeVisible({ timeout: 15000 });
   await page.locator('[data-m-bulletin-cam="post"]').click();
-  const added = page.locator('.m-bulletin-card').first();
-  await expect(added.locator('.m-bulletin-photo img')).toHaveAttribute('alt', 'Photo of the board');
-  // The card that was first is the same element, moved down (it was not drawn again).
-  await expect(page.locator('.m-bulletin-card[data-mark="kept"]')).toHaveCount(1);
+  const added = page.locator('.m-bubble-item').last();
+  await expect(added.locator('.sp-bulletin-kind')).toHaveText('Photo of the Board');
+  // The bubble that was last is the same element, now one up (it was not drawn again).
+  await expect(page.locator('.sp-bulletin[data-mark="kept"]')).toHaveCount(1);
+  // At the newest when it came in, the feed is still at its end.
+  const feed = page.locator('#m-screen-bulletins .m-screen-content');
+  await expect.poll(() => feed.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
 });
 
-test('the tab as the board draws it: its own top bar, day headings, tiles, and "8 Not Seen" or "All Seen"', async ({
+test('the tab as the board draws it (B): the students’ bubbles, oldest first, opened at the newest; "8 Not Seen" and the answers under each', async ({
   page,
 }) => {
   // Midday in Vancouver: the runners' browsers are on UTC, so from 4 p.m. in Vancouver a bulletin
@@ -303,33 +312,74 @@ test('the tab as the board draws it: its own top bar, day headings, tiles, and "
   await page.clock.install({ time: noon });
   await openPhone(page);
   await openTab(page);
-  // The top bar: the Demo pill, the class's name with a chevron, the sync dot and ⋯. No large title.
+  // The top bar: the class's name, the Demo pill, the sync dot and ⋯. No large title.
   const bar = page.locator('#m-screen-bulletins .m-tabbar');
   await expect(bar.locator('.m-tabbar-demo')).toBeVisible();
   await expect(bar.locator('.m-tabbar-name')).toHaveText('Science 8');
   await expect(bar.locator('#sync-indicator-dot')).toBeVisible();
   await expect(bar.locator('[data-action="m-settings"]')).toBeVisible();
   await expect(page.locator('#m-screen-bulletins .m-title-large')).toHaveCount(0);
-  // The page is a step darker than the cards, which stand off it.
-  const tone = await page.evaluate(() => {
-    const body = getComputedStyle(document.querySelector('.m-bulletin-content')).backgroundColor;
-    const card = getComputedStyle(document.querySelector('.m-bulletin-card'));
-    return { body, card: card.backgroundColor, shadow: card.boxShadow };
+  // Drawn by the student page's own code: bubbles under day headings, the last day Today, oldest first.
+  await expect(page.locator('#m-bulletin-feed .sp-bulletin').first()).toBeVisible();
+  await expect(page.locator('#m-bulletin-feed > .sp-bulletin-day').last()).toHaveText('Today');
+  const times = await page
+    .locator('#m-bulletin-feed .sp-bulletin time')
+    .evaluateAll(ts => ts.map(t => Date.parse(t.getAttribute('datetime'))));
+  expect(times).toEqual([...times].sort((a, b) => a - b));
+  // The active reminder's bar, held under the top bar, as students have it, with their tick (bulletins-pin-done.js).
+  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar')).toBeVisible();
+  await expect(page.locator('.m-bubbles .sp-bulletin-pinbar-tick')).toHaveAttribute('aria-label', 'Hide This Reminder');
+  // Opened at the newest, with Post a Photo and Write a Bulletin under it.
+  const feed = page.locator('#m-screen-bulletins .m-screen-content');
+  await expect.poll(() => feed.evaluate(el => el.scrollHeight - el.scrollTop - el.clientHeight)).toBeLessThan(2);
+  await expect(page.locator('[data-m-bulletin="photo"]')).toBeInViewport();
+  // Scrolled back to the oldest, Post a Photo and Write a Bulletin stay just above the tab bar, and no bubble
+  // shows between them and it (Colin, Dec 6: scrolling down to them was a downgrade).
+  await feed.evaluate(el => el.scrollTo(0, 0));
+  await expect.poll(() => feed.evaluate(el => el.scrollTop)).toBe(0);
+  const pinned = await page.evaluate(() => {
+    const head = document.getElementById('m-bulletin-head').getBoundingClientRect();
+    const tabs = document.getElementById('m-tab-bar').getBoundingClientRect();
+    const x = innerWidth / 2;
+    const between = document.elementFromPoint(x, (head.bottom + tabs.top) / 2);
+    return {
+      gap: tabs.top - head.bottom,
+      photo: document.elementFromPoint(x / 2, head.bottom - 30)?.closest('[data-m-bulletin]')?.dataset.mBulletin,
+      bubbleBetween: !!between?.closest('.sp-bulletin, .m-bubble-item'),
+    };
   });
-  expect(tone.body).not.toBe(tone.card);
-  expect(tone.shadow).not.toBe('none');
-  // A day heading, not each card's kind and time.
-  await expect(page.locator('.m-bulletin-day').first()).toHaveText('Today');
-  await expect(page.locator('.m-bulletin-kind, .m-bulletin-time')).toHaveCount(0);
-  // A file and a link are tiles: the name, then what it is.
-  const tile = page.locator('.m-bulletin-tile').first();
-  await expect(tile.locator('.m-bulletin-tile-title')).toBeVisible();
-  await expect(tile.locator('.m-bulletin-tile-sub')).toBeVisible();
-  // "8 Not Seen" as one button (read out in full), or "All Seen".
-  const open = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).first();
+  expect(pinned.gap).toBeGreaterThanOrEqual(0);
+  expect(pinned.gap).toBeLessThan(24);
+  expect(pinned.photo).toBe('photo');
+  expect(pinned.bubbleBetween).toBe(false);
+  await feed.evaluate(el => el.scrollTo(0, el.scrollHeight));
+  // No reaction buttons for the teacher, and no grey counts under a bubble (Colin, Dec 6 2026).
+  await expect(page.locator('.m-bubbles .sp-bulletin-react')).toHaveCount(0);
+  await expect(page.locator('.m-bubble-under', { hasText: /Got It|Have a Question/ })).toHaveCount(0);
+  // Under a bubble: "8 Not Seen" as one button (read out in full), or "All Seen".
+  const open = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).last();
   await expect(open).toHaveText(/^\d+ Not Seen$/);
   await expect(open).toHaveAttribute('aria-label', /^Seen by \d+ of \d+ · \d+ Not Seen$/);
   await expect(page.locator('.m-bulletin-seen.is-all').first()).toHaveText('All Seen');
+  // Who answered what is in the Seen sheet, the question first.
+  const asked = await page.evaluate(() => {
+    const b = getBulletins(getActiveCourse()).find(x => x.reactions_on && x.reactions && x.reactions.question > 0);
+    return b ? String(b.id) : '';
+  });
+  expect(asked).not.toBe('');
+  await page.locator('.m-bulletin-seen[data-id="' + asked + '"]').click();
+  const sheet = page.locator('#m-bulletin-seen-sheet');
+  await expect(sheet.locator('.m-bulletin-sec', { hasText: 'Have a Question' })).toHaveCount(1);
+  const heads = await sheet.locator('.m-bulletin-sec').allInnerTexts();
+  expect(heads.findIndex(h => h.startsWith('Have a Question'))).toBeLessThan(
+    heads.findIndex(h => h.startsWith('Got It')),
+  );
+  await sheet.locator('[data-m-bulletin="close"]').click();
+  // A page of a file opens full size, and Back closes it.
+  await page.locator('.m-bubbles .sp-bulletin-file-slide').first().click();
+  await expect(page.locator('#m-bubble-viewer .sp-bulletin-viewer-title')).toBeVisible();
+  await page.locator('#m-bubble-viewer .sp-bulletin-viewer-back').click();
+  await expect(page.locator('#m-bubble-viewer')).toHaveCount(0);
 });
 
 test('Write a Bulletin and Post a Photo say nothing of where they post; Let Students React is a row with its switch at the right', async ({
@@ -361,10 +411,88 @@ test('Write a Bulletin and Post a Photo say nothing of where they post; Let Stud
   await expect(page.locator('#m-bulletin-camera')).not.toContainText('Posts to');
 });
 
-test('8 Not Seen: Observe These starts one observation on the students who have not seen it', async ({ page }) => {
+test('the tick clears the reminder’s bar from this phone only, as a student’s does, and it stays gone', async ({
+  page,
+}) => {
   await openPhone(page);
   await openTab(page);
-  const seen = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).first();
+  const bar = page.locator('.m-bubbles .sp-bulletin-pinbar');
+  const id = await bar.locator('.sp-bulletin-pinbar-tick').getAttribute('data-bulletin');
+  await bar.locator('.sp-bulletin-pinbar-tick').click();
+  await expect(bar).toHaveCount(0);
+  // Still pinned for the students, and still in the feed.
+  expect(await page.evaluate(id => getBulletins(getActiveCourse()).filter(b => b.id === id)[0].pinned, id)).toBe(true);
+  await expect(page.locator('.m-bubble-item[data-id="' + id + '"]')).toHaveCount(1);
+  // Kept on this phone: opened again, the bar stays gone.
+  await page.reload();
+  await expect(page.locator('#m-tab-bar')).toBeVisible();
+  await openTab(page);
+  await expect(page.locator('.m-bubbles .sp-bulletin-item, #m-bulletin-feed .sp-bulletin').first()).toBeVisible();
+  await expect(bar).toHaveCount(0);
+});
+
+test('the Seen sheet opens with its names in, never a Loading line; a slow read opens it empty and fills it', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const id = await page.locator('.m-bulletin-seen').first().getAttribute('data-id');
+  const ids = await page.evaluate(() => sortStudents(getStudents(getActiveCourse()), 'alpha').map(s => s.id));
+  const answer = { ok: true, seen: ids.slice(2), not_seen: ids.slice(0, 2), paused: [], no_card: [] };
+  const sheet = page.locator('#m-bulletin-seen-sheet');
+  for (const ms of [200, 1500]) {
+    await page.evaluate(
+      ([ms, answer]) => {
+        window.__sheets = [];
+        new MutationObserver(() => {
+          const s = document.getElementById('m-bulletin-seen-sheet');
+          if (s) window.__sheets.push(s.textContent);
+        }).observe(document.body, { childList: true, subtree: true, characterData: true });
+        window.getBulletinSeen = () => new Promise(r => setTimeout(() => r(answer), ms));
+      },
+      [ms, answer],
+    );
+    // A new bulletin each time, so nothing read before is kept.
+    await page.evaluate(
+      id => MBulletins.openSeen(id),
+      ms === 200 ? id : await page.locator('.m-bulletin-seen').nth(1).getAttribute('data-id'),
+    );
+    await expect(sheet.locator('.m-bulletin-names').first().locator('.m-cell')).toHaveCount(2);
+    expect((await page.evaluate(() => window.__sheets)).some(t => /Loading/.test(t))).toBe(false);
+    await sheet.locator('[data-m-bulletin="close"]').click();
+    await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+  }
+});
+
+test('the students not counted are named under Page Paused and No Card Yet, with no grey lines or counts', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const id = await page.locator('.m-bulletin-seen').first().getAttribute('data-id');
+  const ids = await page.evaluate(() => sortStudents(getStudents(getActiveCourse()), 'alpha').map(s => s.id));
+  await page.evaluate(
+    ([id, ids]) => {
+      window.getBulletinSeen = () =>
+        Promise.resolve({ ok: true, seen: ids.slice(3), not_seen: [], paused: [ids[0]], no_card: ids.slice(1, 3) });
+      MBulletins.openSeen(id);
+    },
+    [id, ids],
+  );
+  const sheet = page.locator('#m-bulletin-seen-sheet');
+  await expect(sheet.locator('.m-bulletin-sec')).toHaveText(['Page Paused', 'No Card Yet']);
+  await expect(sheet.locator('.m-bulletin-names').nth(0).locator('.m-cell')).toHaveCount(1);
+  await expect(sheet.locator('.m-bulletin-names').nth(1).locator('.m-cell')).toHaveCount(2);
+  await expect(sheet.locator('.m-bulletin-hint')).toHaveCount(0);
+  await expect(sheet).not.toContainText('Everyone');
+});
+
+test('8 Not Seen: Record an Observation starts one observation on the students who have not seen it', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const seen = page.locator('.m-bulletin-seen:not(.is-all)', { hasText: 'Not Seen' }).last();
   const n = Number(/^(\d+) Not Seen$/.exec((await seen.innerText()).trim())[1]);
   await seen.click();
   const sheet = page.locator('#m-bulletin-seen-sheet');
@@ -569,7 +697,7 @@ test('signed in: posted offline, then three hours later back online, it posts on
   await signedIn(page);
   await context.setOffline(true);
   await postPhoto(page, 'From the bus');
-  await expect(page.locator('.m-bulletin-card').first()).toContainText('Not Sent Yet');
+  await expect(page.locator('.m-bubble-item').first()).toContainText('Not Sent Yet');
   await page.evaluate(cid => {
     const k = 'gb-bulletins-pending-' + cid;
     const list = JSON.parse(localStorage.getItem(k));
@@ -585,8 +713,8 @@ test('signed in: posted offline, then three hours later back online, it posts on
   const taken = await page.evaluate(() => Object.keys(JSON.parse(localStorage.getItem('e2e-blt-server')).byKey));
   expect(taken.length).toBe(1);
   expect((await serverRows(page)).length).toBe(1);
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(1);
-  await expect(page.locator('.m-bulletin-card').first()).toContainText('Not Seen Yet');
+  await expect(page.locator('.m-bubble-item')).toHaveCount(1);
+  await expect(page.locator('.m-bubble-item').first()).toContainText('Not Seen Yet');
 });
 
 test('signed in: deleted on the desktop while its photo was on its way, the phone lets it go and gives the words back', async ({
@@ -606,7 +734,7 @@ test('signed in: deleted on the desktop while its photo was on its way, the phon
   });
   await page.evaluate(() => window.PhotoQueue.send({ force: true }));
   await page.evaluate(() => MBulletins.refresh(true));
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(0, { timeout: 15000 });
+  await expect(page.locator('.m-bubble-item')).toHaveCount(0, { timeout: 15000 });
   expect((await rpcs(page, 'post_bulletin')).length).toBe(1);
   expect(await serverRows(page)).toEqual([]);
   await page.locator('[data-m-bulletin="write"]').click();
@@ -623,15 +751,15 @@ test('signed in: Take It Back while the post is on its way: the card goes at onc
   });
   await postPhoto(page, 'Not this one');
   await expect.poll(async () => (await rpcs(page, 'post_bulletin')).length).toBe(1);
-  const card = page.locator('.m-bulletin-card').first();
+  const card = page.locator('.m-bubble-item').first();
   await card.locator('[data-m-bulletin="take-back"]').click();
   await page.locator('#m-sheet-container .m-bulletin-confirm-ok').click();
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(0);
+  await expect(page.locator('.m-bubble-item')).toHaveCount(0);
   await page.evaluate(() => window.__bltReleasePost());
   await expect.poll(async () => (await rpcs(page, 'delete_bulletin')).length, { timeout: 15000 }).toBe(1);
   expect((await rpcs(page, 'delete_bulletin'))[0].p_idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
   await page.evaluate(() => MBulletins.refresh(true));
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(0);
+  await expect(page.locator('.m-bubble-item')).toHaveCount(0);
   expect(await rpcs(page, 'storage.upload')).toEqual([]);
   expect(await serverRows(page)).toEqual([]);
 });
@@ -670,7 +798,7 @@ test('signed in: the post held, a list read took its row, its photo went up and 
   expect(await serverRows(page)).toEqual([]);
   await page.evaluate(() => window.__bltReleaseAnswer());
   await page.evaluate(() => MBulletins.refresh(true));
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(0);
+  await expect(page.locator('.m-bubble-item')).toHaveCount(0);
   expect((await rpcs(page, 'post_bulletin')).length).toBe(1);
 });
 
@@ -686,17 +814,17 @@ test('signed in: Delete This Bulletin hides it at once and while it waits, acros
   await page.locator('.m-bulletin-seen').first().click();
   await page.locator('#m-bulletin-seen-sheet [data-m-bulletin="delete"]').click();
   await page.locator('.m-bulletin-confirm-ok').click();
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(0);
+  await expect(page.locator('.m-bubble-item')).toHaveCount(0);
   await page.reload();
   await expect(page.locator('#m-screen-bulletins')).toBeVisible({ timeout: 15000 });
   await page.evaluate(() => MBulletins.refresh(true));
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(0);
+  await expect(page.locator('.m-bubble-item')).toHaveCount(0);
   // The server refuses it: the card comes back with the refusal's plain sentence, and the failed write is let go.
   await page.evaluate(() => {
     localStorage.setItem('e2e-delete-refuse', '1');
     localStorage.removeItem('e2e-delete-hold');
   });
-  await expect(page.locator('.m-bulletin-card')).toHaveCount(1, { timeout: 15000 });
+  await expect(page.locator('.m-bubble-item')).toHaveCount(1, { timeout: 15000 });
   await expect(page.locator('.m-bulletin-note-line')).toHaveText(
     'Bulletins could not be saved. Try again in a moment.',
   );

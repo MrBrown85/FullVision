@@ -219,9 +219,9 @@ window.MMarkUp = (function () {
     _releaseImg();
     if (_ro) _ro.disconnect();
     _ro = null;
-    var root = document.getElementById('m-markup');
-    if (root) root.remove();
+    document.querySelectorAll('#m-markup').forEach(el => el.remove());
     document.removeEventListener('keydown', _onKey);
+    if (window.MGradePhotos) MGradePhotos.hydrate(document.body, _s.cid); // the pages under it show the marks saved
     _s = /** @type {MarkupState | null} */ (null);
   }
 

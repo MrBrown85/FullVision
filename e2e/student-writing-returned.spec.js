@@ -3,7 +3,7 @@ import { PHONE, CHROMEBOOK, fits, named, shot } from './student-card-fake.js';
 
 /* Returned writing with the teacher's comments on the student's page (Write Your Work, W7; s/writing-returned.js,
    s/page-work.js), in Demo Mode at #demo-card-send with the build flag studentWriting on: Cece's Cell Microscope
-   Lab came back with typed writing beside its photo and two comments. See Your Work shows the writing first, each
+   Lab came back with typed writing beside its photo and two comments. Your Work shows the writing first, each
    commented passage tinted and numbered; on a phone each comment sits under its paragraph, on a Chromebook in a
    column beside the sheet, level with its words; the photo with its marks follows. Nothing is asked of the server. */
 
@@ -24,7 +24,8 @@ async function open(page, flag = true) {
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
   await page.locator('.sp-tab[data-tab="learning"]').locator('visible=true').first().click();
   await page.locator('.sp-ml-work .sp-ml-row[data-piece="demo-lab"]').click();
-  await page.getByRole('button', { name: /See Your Work/ }).click();
+  // Notes on its page: Your Feedback opens on Your Work, the writing and the photo inside it.
+  await expect(page.getByRole('button', { name: 'Your Work' })).toHaveAttribute('aria-pressed', 'true');
   return { errors, posts };
 }
 
@@ -41,7 +42,7 @@ for (const [where, device] of [
     test.use(device);
     const wide = where === 'on a Chromebook';
 
-    test('See Your Work: the writing first, its comments tinted and numbered, the photo after', async ({ page }) => {
+    test('Your Work: the writing first, its comments tinted and numbered, the photo after', async ({ page }) => {
       const { errors, posts } = await open(page);
       const sheet = page.getByRole('article', { name: 'Your writing, with your teacher’s comments' });
       await expect(sheet).toBeVisible();

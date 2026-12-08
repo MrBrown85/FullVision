@@ -189,7 +189,7 @@ var StudentPage = (function () {
       segment: 'outstanding', // the Assignments tab: outstanding | upcoming
       pick: '', // the Assignments tab: the card picked
       card: '', // My Learning: the card of a piece sent, open
-      logout: false, // Log Out? is asking
+      logout: false, // Sign Out? is asking
       feedback: '', // the piece Your Feedback is open on
       whole: false, // The Whole Rubric is showing for that piece
       work: '', // Your Feedback: See Your Work is open on this piece (s/feedback.js, S9-F3)
@@ -711,7 +711,7 @@ var StudentPage = (function () {
       if (f.drawn) f.drawn(root, S);
     });
     var f = focusSel ? root.querySelector(focusSel) : null;
-    if (f && f.focus) f.focus({ preventScroll: false });
+    if (f && !(f.tagName === 'SELECT' && window.SendWordFrom && window.SendWordFrom.touch())) f.focus(); // a phone's picker opens on focus
   }
 
   /* A redraw the student did not ask for (an answer from the server, a
@@ -994,15 +994,15 @@ var StudentPage = (function () {
       ident.password = typed;
     } else {
       var some = m || dd || y;
-      if (some && !(m && dd && y)) {
+      if (some && !(m && dd && y) && !typed) {
         S.message = 'Choose the month, day and year you were born.';
         paint(card ? '#sp-bm' : undefined);
         return Promise.resolve();
       }
-      if (some) ident.birthday = y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
+      if (m && dd && y) ident.birthday = y + '-' + String(m).padStart(2, '0') + '-' + String(dd).padStart(2, '0');
       if (typed) ident.student_number = typed;
       if (typed && S.data.also_password && typed.length <= 16) ident.password = typed;
-      if (!some && !typed) {
+      if (!some && !typed && !(card && S.demo)) {
         S.message = 'Choose your birthday or type your student number.';
         paint(back);
         return Promise.resolve();

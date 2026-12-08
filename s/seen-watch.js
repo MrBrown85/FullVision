@@ -35,6 +35,27 @@
     return typeof document !== 'undefined' && document.visibilityState === 'hidden';
   }
 
+  /** @param {string} sel */
+  function rectOf(sel) {
+    var el = document.querySelector(sel);
+    return el && typeof el.getBoundingClientRect === 'function' ? el.getBoundingClientRect() : null;
+  }
+
+  // The header stays over the top of the list: a row under it is not on screen.
+  // Heights as drawn on the screen (getBoundingClientRect), so a Text Size's zoom is counted.
+  function coveredTop() {
+    var r = rectOf('.sp-head');
+    return (r && r.height) || 0;
+  }
+
+  // On a phone the tabs sit over the bottom of the list: a row under them is not on screen either. The bar
+  // floats a little above the screen's edge (s/page-view.css), so all from its top down is covered.
+  function coveredBottom() {
+    var r = rectOf('.sp-tabs-bottom');
+    if (!r || typeof window.innerHeight !== 'number' || r.top <= window.innerHeight / 2) return 0;
+    return Math.max(window.innerHeight - r.top, 0);
+  }
+
   /** @param {any} o */
   function watch(o) {
     if (typeof IntersectionObserver !== 'function' || typeof document === 'undefined') return null;
@@ -42,16 +63,8 @@
     if (!rows.length) return null;
     /** @type {{ observer: any, since: Record<string, number>, timer: any, stopped: boolean }} */
     var w = { observer: null, since: {}, timer: 0, stopped: false };
-    // The header stays over the top of the list: a row under it is not on screen.
-    // Heights as drawn on the screen (getBoundingClientRect), so a Text Size's zoom is counted.
-    var head = document.querySelector('.sp-head');
-    var headRect = head && typeof head.getBoundingClientRect === 'function' ? head.getBoundingClientRect() : null;
-    var under = (headRect && headRect.height) || 0;
-    // On a phone the tabs sit over the bottom of the list: a row under them is not on screen either.
-    var bar = document.querySelector('.sp-tabs-bottom');
-    var rect = bar && typeof bar.getBoundingClientRect === 'function' ? bar.getBoundingClientRect() : null;
-    var over =
-      rect && typeof window.innerHeight === 'number' && rect.top > window.innerHeight / 2 ? rect.height || 0 : 0;
+    var under = coveredTop();
+    var over = coveredBottom();
 
     /* Rows are in view. When the first of them has been there long enough,
        the ones that have are told to the server. */

@@ -199,14 +199,12 @@ describe('⋯', () => {
     expect(doc.querySelector('.m-more-hint')).toBeNull();
   });
 
-  it('Missing and Excused are off, with the reason, on work with a score', () => {
+  it('Missing and Excused are off on work with a score, with no grey sentence (Colin, Dec 6 2026)', () => {
     globalThis.canSetAssignmentStatus = () => false;
     open();
     const pills = [...sheet().querySelectorAll('.m-status-pill')];
     expect(pills.map(b => b.hasAttribute('disabled'))).toEqual([false, true, true]);
-    expect(sheet().querySelector('.m-more-hint').textContent).toBe(
-      'Clear the score and comment to mark Missing or Excused.',
-    );
+    expect(sheet().querySelector('.m-more-hint')).toBeNull();
   });
 
   it('a status that is set is the pressed one', () => {

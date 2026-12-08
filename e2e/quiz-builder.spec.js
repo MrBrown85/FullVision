@@ -328,7 +328,7 @@ test('builds the board’s quiz with the keyboard alone, and it is kept with its
       expect(q.key.answer.slice().sort()).toEqual(b.right.map(r => q.choices[r].id).sort());
     }
     if (b.kind === 'True or False') expect(q.key.answer).toBe(false);
-    if (b.kind === 'Number') expect(q.key).toEqual({ answer: 12.5, tolerance: 0.1, why: b.why });
+    if (b.kind === 'Number') expect(q.key).toEqual({ answer: 12.5, tolerance: 0.1, why: b.why, rules: null });
   });
   // The key is not in the questions' store.
   expect(kept.questionsStore).not.toContain('Add the four trays');

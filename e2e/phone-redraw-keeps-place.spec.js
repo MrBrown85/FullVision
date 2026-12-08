@@ -156,7 +156,7 @@ test('the Grade list keeps its segment and scroll, and Bulletins its scroll', as
 
   await page.locator('.m-tab-item[data-tab="bulletins"]').click();
   const feed = page.locator('#m-screen-bulletins .m-screen-content');
-  await expect(page.locator('#m-bulletin-feed .m-bulletin-card').first()).toBeVisible();
+  await expect(page.locator('#m-bulletin-feed .m-bubble-item').first()).toBeVisible();
   // As far down as the feed goes (its pictures give it height as they load).
   await expect.poll(() => feed.evaluate(el => el.scrollHeight - el.clientHeight)).toBeGreaterThan(20);
   await feed.evaluate(el => (el.scrollTop = 150));

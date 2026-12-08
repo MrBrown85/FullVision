@@ -1,5 +1,7 @@
 # The Student Page Moves Like an App (2026-12-04)
 
+Superseded by `2026-12-05-tab-bar-glide.md` (point 2 only).
+
 Colin, Dec 4 2026: "there needs to be animations on the student app. it's really sudden. the experience isn't very good at all." On the board's first tab slides: "i don't want the slide animation in the tray, that's not necessary. i want slides on the actual screen, like it's a real app that they already know how to use. i want it familiar for them. like instagram or snapchat or whatever." He approved the board ("Yes, make the board" … then "yeah" to building it as drawn). Adds to `docs/design.md`, "Motion"; the timings are the board's (`Main.dc.html`, `Record.dc.html`).
 
 1. **A tab slides the screen.** Tapping a tab slides the page sideways to that tab's page in 280 ms, ease-out, the way the tab lies in the bar. On a phone a sideways swipe on the page moves it with the finger one to one, the next tab's page beside it; let go past a fifth of the width (or flicked) it goes on to that tab, else it slides back. The first and last tabs stop at their edge. A swipe that starts up or down scrolls (the first 8 px decide), and a box that scrolls sideways itself (a handout's pages on a card) keeps its own swipe.

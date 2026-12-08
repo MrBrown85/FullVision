@@ -6,8 +6,8 @@ import { C1, PAGE_JPEG } from '../tests/helpers/fake-send-world.js';
 /* See Your Work from My Learning (DECISIONS, "See Your Work from My
    Learning (2026-11-18)"), against the built site with the live site's
    CSP. Demo Mode (#demo-card-send): the quiz Ms. Rivera scanned in opens
-   its two pages with no marks and no Show Marks; the lab keeps its marks,
-   on the page; a piece with neither has no See Your Work; a press made up
+   its two pages with no marks and no Show Marks; the lab's Your Feedback
+   opens on Your Work, its marks on the page; a piece with neither has no See Your Work; a press made up
    for a piece not on the page opens nothing. A real card: the teacher's
    scan of a returned piece is fetched from its own session's links and
    drawn from blob: addresses; another student's pages are refused. */
@@ -82,10 +82,11 @@ for (const [where, device] of [
       await page.getByRole('button', { name: 'Back', exact: true }).click();
       await expect(see).toBeFocused();
 
-      // The lab: its marks, on the page.
+      // The lab, a rubric piece with notes on its page: Your Feedback opens on Your Work, its marks on the page.
       await myLearning(page);
       await mlRow(page, 'demo-lab').click();
-      await page.getByRole('button', { name: /See Your Work/ }).click();
+      await expect(page.getByRole('button', { name: 'Your Work' })).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.getByRole('button', { name: /See Your Work/ })).toHaveCount(0);
       await expect(page.getByRole('switch', { name: 'Show Marks' })).toHaveAttribute('aria-checked', 'true');
       await expect(page.locator('.sp-work-over .sp-work-pin')).toHaveCount(3);
       await expect
@@ -94,7 +95,6 @@ for (const [where, device] of [
       await marksOnPage(page);
 
       // Neither pages nor marks: Your Feedback as it was, no See Your Work.
-      await page.getByRole('button', { name: 'Back', exact: true }).click();
       await myLearning(page);
       await mlRow(page, 'demo-kmt').click();
       await expect(page.getByRole('heading', { level: 1, name: 'KMT & States of Matter Lab' })).toBeVisible();

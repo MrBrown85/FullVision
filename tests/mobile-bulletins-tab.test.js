@@ -76,16 +76,6 @@ describe('the feed’s model', () => {
     expect(MB.seenLine(bulletin({ waiting: true, key: 'k' }))).toMatchObject({ waiting: true, text: 'Not Sent Yet' });
   });
 
-  it('the students not counted, named when one or two', () => {
-    expect(MB.pausedText([])).toBe('');
-    expect(MB.pausedText(['Jordan Kim'])).toBe('Jordan Kim Not Counted (Page Paused)');
-    expect(MB.pausedText(['Jordan Kim', 'Ava Li'])).toBe('Jordan Kim and Ava Li Not Counted (Page Paused)');
-    expect(MB.pausedText(['A', 'B', 'C'])).toBe('3 Not Counted (Page Paused)');
-    expect(MB.noCardText(0)).toBe('');
-    expect(MB.noCardText(1)).toBe('1 Has No Card Yet');
-    expect(MB.noCardText(4)).toBe('4 Have No Card Yet');
-  });
-
   it('is newest first, a waiting bulletin by when it was made; a pinned reminder is not lifted above it', () => {
     const cards = MB.feedModel(
       [
@@ -184,5 +174,86 @@ describe('the fourth tab', () => {
 
   it('a tab draw leaves Bulletins, and with the flag off returns the shell’s own screen untouched', () => {
     expect(MB.tab('students', 'c1', '<div>students</div>')).toBe('<div>students</div>');
+  });
+});
+
+describe('the feed as the students’ bubbles (Teacher Bulletins Board, B)', () => {
+  const MBB = globalThis.MBulletinBubbles;
+
+  it('is oldest first, a waiting bulletin by when it was made, each drawn as seen and pressed by nobody', () => {
+    const list = MBB.viewList([
+      bulletin({ id: 'new', posted_at: at(18, 9, 0) }),
+      bulletin({ id: 'old', posted_at: at(16, 8, 0) }),
+      bulletin({ id: 'waiting:k', waiting: true, key: 'k', posted_at: null, created_at: at(18, 10, 0) }),
+    ]);
+    expect(list.map(b => b.id)).toEqual(['old', 'new', 'waiting:k']);
+    expect(list.every(b => b.seen === true && b.fresh === false && b.reaction === null)).toBe(true);
+    expect(list[2].posted_at).toBe(at(18, 10, 0));
+  });
+
+  it('carries no class counts into the student page’s drawing, and a waiting reminder is not pinned yet', () => {
+    const [b] = MBB.viewList([
+      bulletin({
+        kind: 'reminder',
+        pinned: true,
+        waiting: true,
+        key: 'k',
+        reactions_on: true,
+        reactions: { got_it: 3, done: 0, question: 1 },
+      }),
+    ]);
+    expect(b.pinned).toBe(false);
+    expect('seen_count' in b || 'reactions' in b || 'can_see' in b).toBe(false);
+    const html = globalThis.StudentBulletinsView.bubble({ work: [] }, { list: [b], pictures: {}, preview: true }, b);
+    // No reaction buttons for the teacher (Colin, Dec 6 2026), and no count.
+    expect(b.reactions_on).toBe(false);
+    expect(html).not.toContain('aria-pressed');
+    expect(html).not.toMatch(/>\s*\d+\s*</);
+  });
+
+  it('keeps a file still on its way, and a posted file only once it is ready', () => {
+    const [w, p] = MBB.viewList([
+      bulletin({
+        id: 'waiting:k',
+        waiting: true,
+        key: 'k',
+        created_at: at(18, 8),
+        files: [{ id: 'f1', kind: 'photo', status: 'uploading', paths: [] }],
+      }),
+      bulletin({
+        id: 'p',
+        files: [
+          { id: 'f2', kind: 'pdf', status: 'uploading', paths: [] },
+          { id: 'f3', kind: 'photo', status: 'ready', paths: ['x'] },
+        ],
+      }),
+    ]);
+    expect(w.files.map(f => f.id)).toEqual(['f1']);
+    expect(p.files.map(f => f.id)).toEqual(['f3']);
+  });
+
+  it('the line under a bubble: "8 Not Seen", All Seen, Not Sent Yet with Take It Back, and no grey counts', () => {
+    const open = MBB.underHtml(
+      bulletin({ reactions_on: true, reactions: { got_it: 14, done: 0, question: 2 } }),
+      '',
+      false,
+    );
+    expect(open).toContain('data-m-bulletin="seen"');
+    expect(open).toContain('>8 Not Seen<');
+    expect(open).toContain('aria-label="Seen by 18 of 26 · 8 Not Seen"');
+    expect(open).not.toContain('Got It');
+    expect(open).not.toContain('m-bubble-reacts');
+    expect(MBB.underHtml(bulletin({ seen: 26 }), '', false)).toContain('All Seen');
+    const wait = MBB.underHtml(bulletin({ waiting: true, key: 'k1' }), '', true);
+    expect(wait).toContain('Not Sent Yet');
+    expect(wait).toContain('data-m-bulletin="take-back" data-key="k1"');
+    expect(MBB.underHtml(bulletin({ waiting: true, key: 'k1' }), '', false)).not.toContain('Take It Back');
+    expect(MBB.underHtml(bulletin(), 'It could not be deleted.', false)).toContain(
+      'role="status">It could not be deleted.',
+    );
+  });
+
+  it('escapes the words it draws', () => {
+    expect(MBB.underHtml(bulletin(), '<b>x</b>', false)).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 });

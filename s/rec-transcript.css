@@ -10,8 +10,8 @@
   min-height: 48px;
   border-radius: 12px;
   background: #fff;
-  border: 2px solid var(--sp-blue-fill);
-  color: var(--sp-said-text);
+  border: 2px solid var(--active-fill);
+  color: var(--said-text);
   font-size: 16px;
   font-weight: 600;
 }
@@ -31,7 +31,7 @@
   border: 0;
   border-radius: 12px;
   background: #e8f1ff;
-  color: var(--sp-said-text);
+  color: var(--said-text);
   font: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -47,12 +47,12 @@
   min-width: 0;
 }
 .sp-trh-chip-ready {
-  background: var(--sp-green-tint);
-  color: var(--sp-green);
+  background: var(--green-tint);
+  color: var(--green);
 }
 .sp-trh-chip-fail {
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
 }
 .sp-trh-pct {
   font-variant-numeric: tabular-nums;
@@ -82,7 +82,7 @@
   display: block;
   height: 100%;
   border-radius: 3px;
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   transition: width 200ms var(--motion-ease);
 }
 @media (prefers-reduced-motion: reduce) {
@@ -119,11 +119,11 @@
   justify-content: center;
 }
 .sp-trm-done {
-  background: var(--sp-green-deep);
+  background: var(--green-deep);
   color: #fff;
 }
 .sp-trm-ring {
-  border: 3px solid var(--sp-blue-fill);
+  border: 3px solid var(--active-fill);
   border-right-color: #d6e4f5;
 }
 .sp-trm-ring svg {
@@ -145,7 +145,7 @@
 .sp-trm-of {
   font-size: 14px;
   font-weight: 700;
-  color: var(--sp-said-text);
+  color: var(--said-text);
   text-align: right;
   white-space: nowrap;
 }
@@ -191,10 +191,10 @@
   flex: 1;
   min-width: 0;
   min-height: 44px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 10px;
   background: #fff;
-  color: var(--sp-text);
+  color: var(--text);
   font: inherit;
   font-weight: 500;
   padding: 0 10px;
@@ -237,8 +237,8 @@
   overflow-wrap: anywhere;
 }
 .sp-trs-line.is-lit {
-  background: var(--sp-said);
-  color: var(--sp-text);
+  background: var(--said);
+  color: var(--text);
   font-weight: 600;
 }
 .sp-trs-none {
@@ -256,7 +256,7 @@
   padding: 0 16px;
   background: #fff;
   border-radius: 14px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
 }
 .sp-trs-send label {
   display: flex;
@@ -280,7 +280,7 @@
   width: 51px;
   height: 31px;
   border-radius: 16px;
-  background: var(--sp-fill);
+  background: var(--surface-2);
   position: relative;
   display: block;
 }
@@ -296,7 +296,7 @@
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 }
 .sp-trs-sw[aria-checked='true'] i {
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
 }
 .sp-trs-sw[aria-checked='true'] i::after {
   left: 22px;

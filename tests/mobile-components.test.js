@@ -160,9 +160,11 @@ describe('MComponents.relativeTime', () => {
     expect(MComponents.relativeTime(twoHoursAgo)).toBe('2h ago');
   });
 
-  it('shows days ago', () => {
+  it('says the weekday within the week', () => {
     const threeDaysAgo = new Date(Date.now() - 3 * 86400000).toISOString();
-    expect(MComponents.relativeTime(threeDaysAgo)).toBe('3d ago');
+    expect(MComponents.relativeTime(threeDaysAgo)).toMatch(
+      /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$/,
+    );
   });
 
   it('shows date for older entries', () => {
@@ -318,14 +320,16 @@ describe('MComponents.relativeTime edge cases', () => {
     expect(MComponents.relativeTime(twentyThreeHoursAgo)).toBe('23h ago');
   });
 
-  it('shows 1d ago at exactly 24 hours', () => {
+  it('says Yesterday at exactly 24 hours', () => {
     const oneDayAgo = new Date(Date.now() - 24 * 3600000).toISOString();
-    expect(MComponents.relativeTime(oneDayAgo)).toBe('1d ago');
+    expect(MComponents.relativeTime(oneDayAgo)).toBe('Yesterday');
   });
 
-  it('shows 6d ago just before the week boundary', () => {
+  it('says the weekday just before the week boundary', () => {
     const sixDaysAgo = new Date(Date.now() - 6 * 86400000).toISOString();
-    expect(MComponents.relativeTime(sixDaysAgo)).toBe('6d ago');
+    expect(MComponents.relativeTime(sixDaysAgo)).toMatch(
+      /^(Sunday|Monday|Tuesday|Wednesday|Thursday|Friday|Saturday)$/,
+    );
   });
 
   it('shows formatted date at 7+ days', () => {

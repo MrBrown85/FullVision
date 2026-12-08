@@ -50,8 +50,8 @@ function offScale(file) {
 
 describe('the spacing scale', () => {
   it('defines --space-1 to --space-12 as 4 px steps', () => {
-    const styles = readFileSync('teacher/styles.css', 'utf-8');
-    for (const n of [1, 2, 3, 4, 5, 6, 8, 10, 12]) expect(styles).toContain(`--space-${n}: ${n * 4}px;`);
+    const tokens = readFileSync('shared/tokens.css', 'utf-8');
+    for (const n of [1, 2, 3, 4, 5, 6, 8, 10, 12]) expect(tokens).toContain(`--space-${n}: ${n * 4}px;`);
   });
 
   for (const file of ON_SCALE)

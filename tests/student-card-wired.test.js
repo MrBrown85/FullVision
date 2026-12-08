@@ -11,7 +11,8 @@
  * called.
  */
 import { sha256 } from './helpers/session-hash.js';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { parseHTML } from 'linkedom';
 import { openStudentPage } from './helpers/student-page-context.js';
 import {
   CECE,
@@ -193,7 +194,7 @@ describe('a real card: the code, Is This You?, the Assignments list', () => {
     await scrollThroughAll(page);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(routes(page)).toEqual([
@@ -412,7 +413,7 @@ describe('a card that won’t open says why', () => {
     const page = await signIn(dev);
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     await page.click('[data-act="card-restart"]');
@@ -535,17 +536,18 @@ describe('the page won’t open: each refusal has its line', () => {
   });
 });
 
-describe('the session: one token, kept until midnight, Done or fifteen idle minutes', () => {
-  it('keeps the token, when it ends, which class it opens and when it was last touched, and nothing else anywhere', async () => {
+describe('the session: one token, kept until Log Out (Colin, Dec 7), or an end a server from before gave it', () => {
+  it('keeps the token, its end (none) and which class it opens, and nothing else anywhere', async () => {
     const dev = school();
     const page = await signIn(dev);
     expect(Object.keys(dev.store)).toEqual([KEY]);
     const kept = JSON.parse(dev.store[KEY]);
-    expect(Object.keys(kept).sort()).toEqual(['a', 'e', 't', 'x']);
-    expect(typeof kept.a).toBe('number');
+    expect(Object.keys(kept).sort()).toEqual(['e', 't', 'x']);
     expect(sha256(kept.t)).toBe(Object.keys(dev.fn.state.sessions)[0]);
     expect(kept.e).toBe(CECE);
-    expect(kept.x).toBe(dev.fn.state.sessions[sha256(kept.t)].expires);
+    // No end: the server gave none.
+    expect(dev.fn.state.sessions[sha256(kept.t)].expires).toBeNull();
+    expect(kept.x).toBe('');
     // No name, class, code, birthday, student number or grade, in either store.
     const stored = JSON.stringify(dev.store) + JSON.stringify(page.tab);
     for (const secret of ['Cece', 'Science', 'P3R', '0123456', '2012', 'Extending', 'Quiz', '8 / 10']) {
@@ -589,16 +591,16 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
   });
 
-  it('Log Out ends it: the server is told, the token is gone, and nothing of the student is left on the page', async () => {
+  it('Sign Out ends it: the server is told, the token is gone, and nothing of the student is left on the page', async () => {
     const dev = school();
     const page = await signIn(dev);
     const token = JSON.parse(dev.store[KEY]).t;
-    // Log Out is in Settings, behind the gear, not in the header.
+    // Sign Out is in Settings, behind the gear, not in the header.
     expect(page.root().querySelector('[data-act="logout-ask"]')).toBeNull();
     await page.click('[data-act="settings-open"]');
-    expect(page.root().querySelector('.sp-set [data-act="logout-ask"]').textContent).toBe('Log Out');
+    expect(page.root().querySelector('.sp-set [data-act="logout-ask"]').textContent).toBe('Sign Out');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(page.calls[page.calls.length - 1].body).toEqual({ route: 'done', session: token });
@@ -636,7 +638,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     };
     await page.click('[data-act="settings-open"]');
     await page.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     page.advance(500);
     await page.click('[data-act="card-done"]');
     expect(dev.store).toEqual({});
@@ -644,8 +646,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(page.root().querySelector('.sp-signed-out')).toBeTruthy();
   });
 
-  it('at its midnight an open page is taken down and the token is gone', async () => {
-    // Ten minutes long, so its end comes before the fifteen idle minutes do.
+  it('a session with an end (a server from before Dec 7): at it an open page is taken down and the token is gone', async () => {
     const dev = school({ lasts: 10 * 60 * 1000 });
     const page = await signIn(dev);
     const ends = Date.parse(JSON.parse(dev.store[KEY]).x);
@@ -662,8 +663,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(page.root().innerHTML).not.toContain('Cece');
   });
 
-  it('a device opened after midnight asks nothing and says the student is signed out', async () => {
-    // Ten minutes long, so its end comes before the fifteen idle minutes do.
+  it('a device opened after a session’s end (a server from before Dec 7) asks nothing and says the student is signed out', async () => {
     const dev = school({ lasts: 10 * 60 * 1000 });
     await signIn(dev);
     expect(dev.store[KEY]).toBeTruthy();
@@ -677,6 +677,25 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(dev.store).toEqual({});
   });
 
+  it('the migration lands while a student is signed in: the end the page kept goes at its next read, and it stays', async () => {
+    const dev = school({ lasts: 10 * 60 * 1000 });
+    await signIn(dev);
+    const kept = JSON.parse(dev.store[KEY]);
+    expect(kept.x).not.toBe('');
+    // 2026120701 is applied: the server takes the end off every live session.
+    dev.fn.state.sessions[sha256(kept.t)].expires = null;
+    const page = await dev.open('');
+    expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
+    expect(JSON.parse(dev.store[KEY]).x).toBe('');
+    // Past the end it had: still signed in.
+    page.advance(60 * 60 * 1000);
+    page.runTimers();
+    page.runTicks();
+    page.T.checkSession();
+    expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
+    expect(dev.store[KEY]).toBeTruthy();
+  });
+
   it('Done in another tab takes this tab’s page down too', async () => {
     const dev = school();
     const first = await signIn(dev);
@@ -684,7 +703,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(second.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
     await second.click('[data-act="settings-open"]');
     await second.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     second.advance(500);
     await second.click('[data-act="card-done"]');
     first.T.checkSession();
@@ -692,8 +711,9 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     expect(first.root().querySelector('.sp-msg').textContent).toBe(SIGNED_OUT);
   });
 
-  it('in a private window nothing can be kept: the page still opens, for this tab, and Log Out still ends it', async () => {
-    const dev = school();
+  it('in a private window nothing can be kept: the page still opens, for this tab, and Sign Out still ends it', async () => {
+    // A server from before 2026120701, whose sessions end.
+    const dev = school({ lasts: 6 * 60 * 60 * 1000 });
     const page = openStudentPage({ noStorage: true });
     page.server = body => dev.fn.handle(body);
     await page.start('#P3R8-WDK4');
@@ -704,7 +724,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     // The session's check does not mistake "nothing kept" for "signed out elsewhere".
     page.T.checkSession();
     expect(page.root().querySelector('.sp-page-title').textContent).toBe('My Learning');
-    // Its midnight still takes the page down.
+    // Its end still takes the page down.
     const token = Object.keys(dev.fn.state.sessions)[0];
     page.T.checkSession(Date.parse(dev.fn.state.sessions[token].expires) + 1);
     expect(page.root().querySelector(LIST)).toBeNull();
@@ -717,7 +737,7 @@ describe('the session: one token, kept until midnight, Done or fifteen idle minu
     await again.click('[data-act="card-yes"]');
     await again.click('[data-act="settings-open"]');
     await again.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     again.advance(500);
     await again.click('[data-act="card-done"]');
     expect(again.calls[again.calls.length - 1].body.route).toBe('done');
@@ -1317,7 +1337,7 @@ describe('Demo Mode and a real card cannot drift', () => {
     // Done shows After Done, and Scan a Card starts the sample again; nothing is kept.
     await demo.click('[data-act="settings-open"]');
     await demo.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     demo.advance(500);
     await demo.click('[data-act="card-done"]');
     expect(demo.root().querySelector('.sp-big').textContent).toBe('You’re signed out');
@@ -1341,7 +1361,7 @@ describe('Demo Mode and a real card cannot drift', () => {
     await demo.click('[data-act="card-yes"]');
     await demo.click('[data-act="settings-open"]');
     await demo.click('.sp-set [data-act="logout-ask"]');
-    // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+    // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
     demo.advance(500);
     await demo.click('[data-act="card-done"]');
     expect(demo.calls).toEqual([]);
@@ -1362,17 +1382,21 @@ describe('the page sends nothing anywhere else', () => {
       // The two things asked of `navigator`: the browser's lock that keeps Done
       // to one tab, and on a Chromebook the camera (Scan the Code With the
       // Camera), whose picture is read on the device and never sent.
-      expect(src.replace(/navigator\.(locks|mediaDevices)\b/g, ''), f).not.toMatch(
+      // And Demo Mode's one word in this tab's sessionStorage: which sample is signed in, so a refresh keeps
+      // it until Sign Out (Colin, Dec 5 2026). No student's data; nothing in the device's own storage.
+      const kept = src.replace(/sessionStorage\.(getItem|setItem|removeItem)\(DEMO_IN_KEY\b/g, '');
+      expect(kept.replace(/navigator\.(locks|mediaDevices)\b/g, ''), f).not.toMatch(
         /Sentry|sendBeacon|navigator\.|document\.cookie|indexedDB|sessionStorage/,
       );
       expect(src, f).not.toMatch(/https?:\/\//);
     }
     // One key in localStorage, written in one place: the session, and beside it the Text Size
     // chosen in Settings (`z`, one of two words) and the App Icon Count turned on or off in this
-    // session (`b`, true or false), so Log Out takes them all.
+    // session (`b`, true or false), so Sign Out takes them all.
     const app = read('s/app.js');
     expect(app.match(/localStorage\.setItem\(/g)).toHaveLength(1);
-    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, a: s.active, z: z, b: s.badge };');
+    expect(app.match(/sessionStorage\./g)).toHaveLength(3);
+    expect(app).toContain('var kept = { t: s.token, x: s.expires, e: s.enrollment, z: z, b: s.badge };');
     expect(app).toContain('localStorage.setItem(SESSION_KEY, JSON.stringify(kept));');
     expect(app).toContain('var z = sizeOf(s.size) || undefined;');
     expect(read('s/settings.js')).toContain("return z === 'large' || z === 'larger' ? z : '';");
@@ -1393,5 +1417,67 @@ describe('the page sends nothing anywhere else', () => {
     expect(sw).toMatch(/if \(event\.request\.method !== 'GET'\) \{\s*return;/);
     // It only ever stores a GET for a file of this site.
     expect(sw).toContain("if (!response || !response.ok || response.type !== 'basic') return;");
+  });
+});
+
+describe('Is This You? on a phone', () => {
+  // A phone (a finger) or a computer (a mouse), as matchMedia tells the page.
+  const device = coarse => ({ matchMedia: q => ({ matches: coarse && /pointer:\s*coarse/.test(q) }) });
+  async function openOn(coarse) {
+    const fn = fakeStudentSubmit({ cards: [sampleCard(TODAY)] });
+    const page = openStudentPage({ store: {}, device: device(coarse) });
+    page.server = body => fn.handle(body);
+    await page.start('#P3R8-WDK4');
+    return page;
+  }
+  // The ids the page put the focus on (the test DOM keeps no activeElement).
+  const focusedIds = [];
+  const proto = Object.getPrototypeOf(
+    Object.getPrototypeOf(Object.getPrototypeOf(parseHTML('').document.createElement('select'))),
+  );
+  const realFocus = proto.focus;
+  beforeEach(() => {
+    focusedIds.length = 0;
+    proto.focus = function () {
+      focusedIds.push(this.id);
+    };
+  });
+  afterEach(() => {
+    proto.focus = realFocus;
+  });
+
+  it('does not open the Month list by itself on a phone', async () => {
+    const page = await openOn(true);
+    expect(page.root().querySelector('#sp-bm')).toBeTruthy();
+    expect(focusedIds).not.toContain('sp-bm');
+  });
+
+  it('still starts a keyboard on Month on a computer', async () => {
+    await openOn(false);
+    expect(focusedIds).toContain('sp-bm');
+  });
+
+  it('signs in with the student number when a month was chosen by mistake', async () => {
+    const dev = school();
+    const page = await dev.open('#P3R8-WDK4');
+    page.choose('#sp-bm', 3);
+    page.type('#sp-ident', '0123456');
+    await page.click('[data-act="card-yes"]');
+    expect(page.calls[1].body).toEqual({
+      route: 'verify',
+      code: 'P3R8WDK4',
+      birthday: null,
+      student_number: '0123456',
+      password: null,
+    });
+    expect(page.root().querySelector('.sp-page-title').textContent).toBe('Assignments');
+  });
+
+  it('still asks for the whole birthday when no number is typed', async () => {
+    const dev = school();
+    const page = await dev.open('#P3R8-WDK4');
+    page.choose('#sp-bm', 3);
+    await page.click('[data-act="card-yes"]');
+    expect(page.root().textContent).toContain('Choose the month, day and year you were born.');
   });
 });

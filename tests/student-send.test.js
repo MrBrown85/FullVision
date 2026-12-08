@@ -81,13 +81,13 @@ async function openSent(page, title) {
   expect(page.T.state().card).toBe(idOf(page, title));
   expect(has(page, '.sp-ml-card-open .sp-piece[data-piece="' + idOf(page, title) + '"]')).toBe(true);
 }
-// Log Out, then Log Out again on the sheet that asks.
+// Sign Out, then Sign Out again on the sheet that asks.
 async function logOut(page) {
   await page.click('[data-act="settings-open"]');
   await page.click('.sp-set [data-act="logout-ask"]');
-  // Log Out? takes presses once it has been up a moment (a double tap is not a yes).
+  // Sign Out? takes presses once it has been up a moment (a double tap is not a yes).
   page.advance(500);
-  expect(text(page, '#sp-logout-title')).toBe('Log Out?');
+  expect(text(page, '#sp-logout-title')).toBe('Sign Out?');
   await page.click('.sp-logout [data-act="card-done"]');
 }
 async function choose(page, files) {
@@ -95,9 +95,9 @@ async function choose(page, files) {
   await page.settle();
 }
 
-describe('Send Work off (every class, and #demo-card): nothing about sending shows', () => {
+describe('Send Work off (every class, and #demo-card-no-send): nothing about sending shows', () => {
   it('no Hand In My Work, no Closed, no Sent; the page is as it was', async () => {
-    const { page } = await demo('#demo-card');
+    const { page } = await demo('#demo-card-no-send');
     expect(page.T.workOf(page.T.state())).toBeNull();
     expect(page.root().innerHTML).not.toMatch(/sp-send|Hand In My Work|Hand this one in on paper/);
     expect(text(page, '[data-segment="outstanding"]')).toBe('To Do 3');
@@ -365,7 +365,7 @@ describe('S5-F2: Hand In My Work, Check and Send, Sent, Sending Late, Closed', (
     expect(page.run('window.__paints')).toBe(0);
     expect(page.T.state().send).toBeNull();
     expect(page.T.state().screen).toBe('assignments');
-    // Signed out (Done, fifteen idle minutes, midnight all move the page's turn on) while shrinking.
+    // Signed out (Log Out, another tab, an end a server gave: all move the page's turn on) while shrinking.
     await openSend(page, 'Science Fair Proposal');
     going = page.T.sendFiles([{ name: 'a.jpg' }], -1);
     await page.settle();
@@ -646,7 +646,7 @@ describe('S5-F3: Not Sent Yet, One Page Didn’t Send, the blurry check, Unsend 
     );
   });
 
-  it('Log Out forgets what the sample sent and lets go of its photos', async () => {
+  it('Sign Out forgets what the sample sent and lets go of its photos', async () => {
     const { page } = await sentFair();
     await logOut(page);
     expect(page.T.state().demoSent).toEqual({});

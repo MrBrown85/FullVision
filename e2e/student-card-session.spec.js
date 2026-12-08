@@ -23,8 +23,9 @@ import {
 /* The card session's rules in a real browser (S0-W1, after PR 998's review
    and the owner's rulings of Nov 10): who is signed out by a scanned card,
    what the page says before it knows whether a code is a card or a slip,
-   replies that arrive too late, the session's end (midnight, Log Out, fifteen
-   idle minutes) checked before the list can be seen again, and what counts
+   replies that arrive too late, the session's end (Sign Out, or an end a
+   server from before Dec 7 gave it; nothing on the device ends a session
+   with none) checked before the list can be seen again, and what counts
    as a piece being opened. tests/student-card-session.test.js has each
    rule's cases; this is the browser's own events, layout and clock.
 
@@ -187,11 +188,13 @@ test.describe('before the page knows whether a code is a card', () => {
     await expect(page.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
   });
 
-  test('Is This You? opens with the first field in focus, and a wrong answer is read out from it', async ({ page }) => {
+  test('Is This You? on a phone leaves the pickers shut, and a wrong answer is read out from it', async ({ page }) => {
     const fn = school();
     await serve(page, fn);
     await page.goto('/s/#P3R8-WDK4');
-    await expect(page.getByLabel('Month')).toBeFocused();
+    await expect(page.getByRole('heading', { name: 'Is this you, Cece?' })).toBeVisible();
+    // A focused picker opens by itself on a phone and covers the screen (Dec 5 2026).
+    await expect(page.getByLabel('Month')).not.toBeFocused();
     await page.getByLabel('Student Number').fill('999');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
     await expect(page.getByRole('alert')).toContainText('4 tries left.');
@@ -206,14 +209,14 @@ test.describe('before the page knows whether a code is a card', () => {
     await expect(page.getByLabel('Student Number')).toHaveValue('0000000');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
     await expect(page.getByRole('alert')).toContainText('3 tries left.');
-    // A birthday that is wrong: the focus goes to the first picker.
+    // A birthday that is wrong: read out, and the picker is not opened over it.
     await page.getByLabel('Student Number').fill('');
     await page.getByLabel('Month').selectOption('1');
     await page.getByLabel('Day').selectOption('1');
     await page.getByLabel('Year').selectOption('2012');
     await page.getByRole('button', { name: 'Yes, That’s Me' }).tap();
     await expect(page.getByRole('alert')).toContainText('2 tries left.');
-    await expect(page.getByLabel('Month')).toBeFocused();
+    await expect(page.getByLabel('Month')).not.toBeFocused();
     // A picker holds one choice: choosing again replaces it.
     await page.getByLabel('Month').selectOption('5');
     await page.getByLabel('Day').selectOption('15');
@@ -310,28 +313,25 @@ test.describe('the session’s end is checked before the list can be seen again'
     expect((await stored(page)).local).toEqual({});
   });
 
-  /* A Chromebook that slept with the list open. The clock is four hours on;
+  /* A laptop that slept with the list open. The clock is four hours on;
      no timer ran, the tab was never hidden, and nobody touches it. */
-  for (const [name, lasts] of [
-    ['past its midnight', 2 * 60 * MIN],
-    ['past fifteen idle minutes', 12 * 60 * MIN],
-  ]) {
-    test(`woken four hours later, ${name}, with no event: the list comes down by itself`, async ({ page }) => {
-      await page.clock.install();
-      const fn = school(null, { lasts });
-      const posts = await serve(page, fn);
-      await signIn(page);
-      await page.mouse.move(600, 500);
-      await page.clock.setSystemTime(Date.now() + 4 * 60 * MIN);
-      await expect(page.getByRole('status')).toHaveText(SIGNED_OUT, { timeout: 4000 });
-      await expect(page.locator(LIST)).toHaveCount(0);
-      expect(await page.locator('body').innerText()).not.toMatch(/Cece|Extending|8 \/ 10/);
-      expect((await stored(page)).local).toEqual({});
-      // Idle ends it as Log Out does; a session past its midnight is already over on the server.
-      await page.waitForTimeout(300);
-      expect(posts.filter(p => p.body.route === 'done')).toHaveLength(name === 'past its midnight' ? 0 : 1);
-    });
-  }
+  test('woken four hours later, past an end a server gave, with no event: the list comes down by itself', async ({
+    page,
+  }) => {
+    await page.clock.install();
+    const fn = school(null, { lasts: 2 * 60 * MIN });
+    const posts = await serve(page, fn);
+    await signIn(page);
+    await page.mouse.move(600, 500);
+    await page.clock.setSystemTime(Date.now() + 4 * 60 * MIN);
+    await expect(page.getByRole('status')).toHaveText(SIGNED_OUT, { timeout: 4000 });
+    await expect(page.locator(LIST)).toHaveCount(0);
+    expect(await page.locator('body').innerText()).not.toMatch(/Cece|Extending|8 \/ 10/);
+    expect((await stored(page)).local).toEqual({});
+    // A session past its end is already over on the server.
+    await page.waitForTimeout(300);
+    expect(posts.filter(p => p.body.route === 'done')).toHaveLength(0);
+  });
 
   test('a hidden tab is covered; shown again after its midnight, the list is never on screen', async ({ page }) => {
     await page.clock.install();
@@ -363,117 +363,76 @@ test.describe('the session’s end is checked before the list can be seen again'
   });
 });
 
-test.describe('fifteen minutes with no activity', () => {
+test.describe('nobody touching the page never ends the session (Colin, Dec 7: until Log Out)', () => {
   test.use(CHROMEBOOK);
 
-  test('fourteen minutes stays; fifteen signs out as Log Out does, and the server is told once', async ({ page }) => {
+  test('an hour untouched, then a day: the list is still up, and nothing is sent to end it', async ({ page }) => {
     await page.clock.install();
     const fn = school();
     const posts = await serve(page, fn);
     await signIn(page);
-    const token = JSON.parse((await stored(page)).local[KEY]).t;
-    await page.clock.fastForward(14 * MIN);
+    const kept = JSON.parse((await stored(page)).local[KEY]);
+    expect(Object.keys(kept).sort()).toEqual(['e', 't', 'x']);
+    expect(kept.x).toBe('');
+    await page.clock.fastForward(60 * MIN);
     await expect(row(page, 'Cell Structure Quiz')).toBeVisible();
-    expect((await stored(page)).local[KEY]).toBeTruthy();
-    await page.clock.fastForward(1 * MIN + 1000);
-    await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
-    await expect(page.locator(LIST)).toHaveCount(0);
-    expect(await page.locator('body').innerText()).not.toMatch(/Cece|Science 8|Extending/);
-    expect((await stored(page)).local).toEqual({});
-    // Looked at again in every way: still told once.
+    // A laptop asleep a day: the clock moves with no timer run.
+    await page.clock.setSystemTime(Date.now() + 24 * 60 * MIN);
+    await page.clock.fastForward(5000);
     await page.evaluate(() => {
       window.dispatchEvent(new Event('focus'));
       window.dispatchEvent(new Event('pageshow'));
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await page.clock.fastForward(20 * MIN);
-    await expect
-      .poll(() => posts.filter(p => p.body.route === 'done').map(p => p.body))
-      .toEqual([{ route: 'done', session: token }]);
-    expect(fn.state.sessions).toEqual({});
-    await named(page);
+    await expect(row(page, 'Cell Structure Quiz')).toBeVisible();
+    await expect(page.getByRole('status')).toHaveCount(0);
+    expect(JSON.parse((await stored(page)).local[KEY]).t).toBe(kept.t);
+    expect(posts.filter(p => p.body.route === 'done')).toEqual([]);
+    expect(Object.keys(fn.state.sessions)).toHaveLength(1);
   });
 
-  for (const [name, act] of [
-    ['a key', page => page.keyboard.press('Shift')],
-    ['the pointer', page => page.mouse.move(300, 300)],
-    // On the page's margin, where a click opens nothing.
-    ['a click', page => page.mouse.click(4, 500)],
-    ['a scroll', page => page.mouse.wheel(0, 200)],
-  ]) {
-    test(`${name} is activity: the fifteen minutes start again`, async ({ page }) => {
-      await page.clock.install();
-      const fn = school();
-      await serve(page, fn);
-      await signIn(page);
-      const signedInAt = JSON.parse((await stored(page)).local[KEY]).a;
-      await page.clock.fastForward(10 * MIN);
-      await act(page);
-      // The page has noted it, beside the token.
-      await expect
-        .poll(async () => JSON.parse((await stored(page)).local[KEY]).a - signedInAt)
-        .toBeGreaterThan(9 * MIN);
-      await page.clock.fastForward(10 * MIN); // twenty since the sign-in, ten since the activity
-      await expect(row(page, 'Cell Structure Quiz')).toBeVisible();
-      await page.clock.fastForward(5 * MIN + 1000);
-      await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
-    });
-  }
-
-  test('a touch on a phone is activity', async ({ browser }) => {
+  test('a phone left a day: still signed in', async ({ browser }) => {
     const context = await browser.newContext(PHONE);
     const page = await context.newPage();
     await page.clock.install();
     const fn = school();
     await serve(page, fn);
     await signIn(page);
-    await page.clock.fastForward(10 * MIN);
-    await page.touchscreen.tap(4, 400);
-    await page.clock.fastForward(10 * MIN);
+    await page.clock.fastForward(30 * MIN);
+    await page.clock.setSystemTime(Date.now() + 24 * 60 * MIN);
+    await page.clock.fastForward(5000);
     await expect(row(page, 'Cell Structure Quiz')).toBeVisible();
-    await page.clock.fastForward(5 * MIN + 1000);
-    await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
     await context.close();
   });
 
-  test('the page opened again after fifteen idle minutes: the signed-out screen, and the list is never drawn', async ({
-    page,
-  }) => {
+  test('the page opened again a week later: the student’s page, with no card', async ({ page }) => {
     await page.clock.install();
     const fn = school();
     const posts = await serve(page, fn);
     await signIn(page);
     const token = JSON.parse((await stored(page)).local[KEY]).t;
-    // The lid is closed for sixteen minutes: no timer runs. Then the page is opened again.
-    await page.clock.setSystemTime(Date.now() + 16 * MIN);
-    await page.addInitScript(WATCH_FRAMES);
+    await page.clock.setSystemTime(Date.now() + 7 * 24 * 60 * MIN);
     posts.length = 0;
     await page.reload();
-    await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
-    await expect(page.getByLabel('Card Code')).toBeVisible();
-    await page.waitForTimeout(300);
-    expect(await drewTheList(page)).toBe(false);
-    // The server is told, as Log Out tells it, and the page is not asked for.
-    await expect.poll(() => posts.map(p => p.body)).toEqual([{ route: 'done', session: token }]);
-    expect((await stored(page)).local).toEqual({});
-    expect(fn.state.sessions).toEqual({});
+    await expect(page.getByRole('heading', { name: 'Assignments' })).toBeAttached();
+    await expect(page.getByLabel('Card Code')).toHaveCount(0);
+    expect(posts.filter(p => p.body.route === 'done')).toEqual([]);
+    expect(posts.find(p => p.body.route === 'page').body.session).toBe(token);
   });
 
-  test('a lid opened after fifteen idle minutes: the list is never on screen', async ({ page }) => {
+  test('a lid opened a day later: the list is uncovered as it was', async ({ page }) => {
     await page.clock.install();
     const fn = school();
-    const posts = await serve(page, fn);
+    await serve(page, fn);
     await signIn(page);
     await setHidden(page, true);
-    await page.clock.setSystemTime(Date.now() + 16 * MIN);
-    await page.evaluate(WATCH_FRAMES);
+    await page.clock.setSystemTime(Date.now() + 24 * 60 * MIN);
     await setHidden(page, false);
-    await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
-    expect(await drewTheList(page)).toBe(false);
-    await expect.poll(() => posts.filter(p => p.body.route === 'done')).toHaveLength(1);
+    await expect(page.locator('html')).not.toHaveClass(/sp-away/);
+    await expect(row(page, 'Cell Structure Quiz').locator('.sp-level')).toHaveText('8 / 10');
   });
 
-  test('two tabs: working in one keeps the other signed in; idle in both, the server is told once', async ({
+  test('two tabs left a day: both stay; Log Out in one signs the other out, and the server is told once', async ({
     page,
   }) => {
     await page.clock.install();
@@ -487,19 +446,14 @@ test.describe('fifteen minutes with no activity', () => {
     await two.goto('/s/');
     await expect(two.getByRole('heading', { name: 'Assignments' })).toBeAttached();
     await openLearning(two);
-
-    // Ten minutes on, the student is working in the second tab.
-    await page.clock.fastForward(10 * MIN);
-    await two.mouse.click(4, 500);
-    await expect.poll(async () => JSON.parse((await stored(two)).local[KEY]).a).toBeGreaterThan(Date.now() + 9 * MIN);
-    // Ten more: twenty since the first tab was touched.
-    await page.clock.fastForward(10 * MIN);
+    await page.clock.fastForward(60 * MIN);
+    await two.clock.fastForward(60 * MIN);
     await expect(row(page, 'Cell Structure Quiz')).toBeVisible();
     await expect(row(two, 'Cell Structure Quiz')).toBeVisible();
-    // Five more with nothing in either.
-    await page.clock.fastForward(5 * MIN + 1000);
+    await logOut(two);
+    await page.bringToFront();
     await expect(page.getByRole('status')).toHaveText(SIGNED_OUT);
-    await expect(two.getByRole('status')).toHaveText(SIGNED_OUT);
+    await expect(page.locator(LIST)).toHaveCount(0);
     await expect
       .poll(() =>
         posts
@@ -595,7 +549,7 @@ test.describe('"opened" means the row was on screen', () => {
     await expect.poll(() => sent(fn, posts).flat()).toContain('Piece 39');
     const done = sent(fn, posts).flat();
     expect(new Set(done).size).toBe(done.length);
-    // Settings, with Log Out in it, stays in reach all the way down.
+    // Settings, with Sign Out in it, stays in reach all the way down.
     await expect(page.getByRole('button', { name: 'Settings' })).toBeInViewport();
   });
 

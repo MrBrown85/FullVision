@@ -522,9 +522,7 @@ window.MGradePhotos = (function () {
      rest when the cards stop on them (wire). */
   function hydrate(root, cid) {
     if (!root || !_pics || !on(cid)) return;
-    var lookup = function (img) {
-      return _fileOf(cid, img);
-    };
+    const lookup = /** @param {Element} img */ img => _fileOf(cid, img);
     if (root.classList && root.classList.contains('m-swiper')) {
       var w = root.clientWidth;
       var idx = w ? Math.round(root.scrollLeft / w) : 0;
@@ -532,6 +530,7 @@ window.MGradePhotos = (function () {
       for (var i = Math.max(0, idx - 1); i <= idx + 1 && i < cards.length; i++) _pics.fill(cards[i], cid, lookup);
     } else _pics.fill(root, cid, lookup);
     _pics.sweep();
+    if (window.MarkupPaint) MarkupPaint.all(root, cid, lookup); // and the marks over each page (shared/markup-paint.js)
   }
 
   // Let go of every address no picture on the page shows.

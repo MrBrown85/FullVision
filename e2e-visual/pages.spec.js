@@ -34,6 +34,7 @@ import { readFileSync } from 'node:fs';
 
 const DESKTOP_APP = [
   // teacher/app.html's <head>, in its order.
+  'shared/tokens.css',
   'teacher/styles.css',
   'shared/loading-screen.css',
   'teacher/dashboard.css',
@@ -53,6 +54,7 @@ const DESKTOP_APP = [
 ];
 const PHONE_APP = [
   // teacher-mobile/index.html's <head>.
+  'shared/tokens.css',
   'teacher/styles.css',
   'shared/loading-screen.css',
   'teacher/obs-capture.css',
@@ -61,12 +63,13 @@ const PHONE_APP = [
 ];
 const STUDENT_PAGE = [
   // s/index.html's <head>.
+  'shared/tokens.css',
   'shared/loading-screen.css',
   's/student.css',
   's/page-view.css',
 ];
-const LOGIN = ['teacher/styles.css', 'login.css'];
-const PRIVACY = ['teacher/styles.css'];
+const LOGIN = ['shared/tokens.css', 'teacher/styles.css', 'login.css'];
+const PRIVACY = ['shared/tokens.css', 'teacher/styles.css'];
 
 const NOW = new Date('2026-11-12T09:00:00');
 

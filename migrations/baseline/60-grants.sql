@@ -97,6 +97,7 @@ revoke all on table public.quiz from public;
 revoke all on table public.quiz_answer from public;
 revoke all on table public.quiz_attempt from public;
 revoke all on table public.quiz_key from public;
+revoke all on table public.quiz_passage from public;
 revoke all on table public.quiz_question from public;
 revoke all on table public.quiz_review from public;
 revoke all on table public.recording_comments from public;
@@ -217,6 +218,7 @@ grant execute on routine fv_private.handout_read_allowed(p_name text) to authent
 revoke all on routine fv_private.handout_upload_allowed(p_name text) from public;
 grant execute on routine fv_private.handout_upload_allowed(p_name text) to authenticated;
 revoke all on routine fv_private.observation_follow_up_rule() from public;
+revoke all on routine fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) from public;
 revoke all on routine fv_private.quiz_json(p_assessment_id uuid) from public;
 revoke all on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) from public;
 grant execute on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) to authenticated;
@@ -681,6 +683,8 @@ grant execute on routine public.import_roster_csv(p_course_id uuid, p_rows jsonb
 revoke all on routine public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) from public;
 grant execute on routine public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.issue_scan_labels(p_course_id uuid, p_idempotency_key uuid) to service_role;
+revoke all on routine public.level_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_level integer, p_idempotency_key uuid) from public;
+grant execute on routine public.level_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_level integer, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.list_assessment_copies(p_copy_group uuid) from public;
 grant execute on routine public.list_assessment_copies(p_copy_group uuid) to authenticated;
 grant execute on routine public.list_assessment_copies(p_copy_group uuid) to service_role;

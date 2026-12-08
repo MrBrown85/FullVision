@@ -38,7 +38,14 @@ window.MBulletinsModel = (function () {
     if (back <= 0) return 'Today';
     if (back === 1) return 'Yesterday';
     if (back < 7) return WEEKDAYS[at.getDay()];
-    return DAYS[at.getDay()] + ', ' + MONTHS[at.getMonth()] + ' ' + at.getDate();
+    return (
+      DAYS[at.getDay()] +
+      ', ' +
+      MONTHS[at.getMonth()] +
+      ' ' +
+      at.getDate() +
+      (at.getFullYear() !== t.getFullYear() ? ', ' + at.getFullYear() : '')
+    );
   }
 
   /** Announcement, Reminder · Until Thu, Nov 19, or Photo of the Board. @param {any} b */
@@ -66,20 +73,6 @@ window.MBulletinsModel = (function () {
       main: at < 0 ? text : text.slice(0, at),
       rest: at < 0 ? '' : text.slice(at + 3),
     };
-  }
-
-  /** "Jordan Kim Not Counted (Page Paused)", or a count past two names. @param {string[]} names */
-  function pausedText(names) {
-    var list = (names || []).filter(Boolean);
-    if (!list.length) return '';
-    if (list.length <= 2) return list.join(' and ') + ' Not Counted (Page Paused)';
-    return list.length + ' Not Counted (Page Paused)';
-  }
-
-  /** @param {number} n */
-  function noCardText(n) {
-    if (!(n > 0)) return '';
-    return n === 1 ? '1 Has No Card Yet' : n + ' Have No Card Yet';
   }
 
   /**
@@ -131,8 +124,6 @@ window.MBulletinsModel = (function () {
     dayLabel: dayLabel,
     kindLabel: kindLabel,
     seenLine: seenLine,
-    pausedText: pausedText,
-    noCardText: noCardText,
     feedModel: feedModel,
   };
 })();

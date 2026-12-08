@@ -84,9 +84,9 @@ test.describe('the student page moves (phone)', () => {
     await expect(page.locator('.sp-ml-work')).toBeVisible();
     // The copy of Assignments is in no locator's reach while it slides away.
     await expect(page.locator('.sp-deck')).toHaveCount(0);
-    expect(await moving(page)).toEqual(expect.arrayContaining(['main.sp-page']));
-    // The bar along the bottom has no pill to glide.
-    await expect(page.locator('.sp-tabs-bottom .seg-glide')).toHaveCount(0);
+    // The lit pill in the bar along the bottom glides with it (docs/decisions/2026-12-05-tab-bar-glide.md).
+    expect(await moving(page)).toEqual(expect.arrayContaining(['main.sp-page', 'span.seg-glide']));
+    await expect(page.locator('.sp-tabs-bottom .seg-glide')).toHaveCount(1);
     await settled(page);
     expect(await page.locator('.sp-view > main').evaluate(el => el.style.transform)).toBe('');
     // A row on the new page takes a tap.
@@ -131,30 +131,49 @@ test.describe('the student page moves (phone)', () => {
     const parts = await moving(page);
     expect(parts).toEqual(expect.arrayContaining(['div.sp-sheet.sp-logout', 'button.sp-sheet-back.sp-set-back']));
     await settled(page);
-    // Log Out? ignores presses for its first 400 ms (s/app.js, LOGOUT_SETTLE_MS).
+    // Sign Out? ignores presses for its first 400 ms (s/app.js, LOGOUT_SETTLE_MS).
     await page.waitForTimeout(450);
     await page.locator('.sp-logout [data-act="logout-cancel"]').click();
     await expect(page.locator('.sp-logout')).toHaveCount(0);
   });
 
-  test('every button dips when pressed, the tabs along the bottom too', async ({ page, browserName }) => {
-    test.skip(browserName !== 'chromium', 'Forcing :active is Chromium’s');
-    await demo(page);
+  // A pressed element's scale and transform, with :active forced through the DevTools protocol (Chromium only).
+  async function pressed(page, sel) {
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('DOM.enable');
     await cdp.send('CSS.enable');
     const { root } = await cdp.send('DOM.getDocument', { depth: -1, pierce: false });
-    const scaleWhenPressed = async sel => {
-      const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
-      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] });
-      await page.waitForTimeout(200);
-      const s = await page.locator(sel).evaluate(el => getComputedStyle(el).scale);
-      await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
-      return s;
-    };
-    expect(await scaleWhenPressed('.sp-gear')).toBe('0.97');
-    expect(await scaleWhenPressed('[data-act="segment"][data-segment="upcoming"]')).toBe('0.97');
-    expect(await scaleWhenPressed('.sp-tabs-bottom .sp-tab[data-tab="learning"]')).toBe('0.97');
+    const { nodeId } = await cdp.send('DOM.querySelector', { nodeId: root.nodeId, selector: sel });
+    await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: ['active'] });
+    await page.waitForTimeout(300);
+    const s = await page.locator(sel).evaluate(el => {
+      const c = getComputedStyle(el);
+      // How much the transform grows it: 1 for none or the identity.
+      return { scale: c.scale, grow: new DOMMatrix(c.transform === 'none' ? '' : c.transform).a };
+    });
+    await cdp.send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
+    return s;
+  }
+  const TAB = '.sp-tabs-bottom .sp-tab[data-tab="learning"]';
+
+  test('every button dips when pressed, the tabs along the bottom too', async ({ page, browserName }) => {
+    test.skip(browserName !== 'chromium', 'Forcing :active is Chromium’s');
+    await demo(page);
+    expect((await pressed(page, '.sp-gear')).scale).toBe('0.97');
+    expect((await pressed(page, '[data-act="segment"][data-segment="upcoming"]')).scale).toBe('0.97');
+    // A tab along the bottom dips and grows its pill, as iOS 26's tab bar does.
+    expect(await pressed(page, TAB)).toEqual({ scale: '0.97', grow: 1.08 });
+  });
+
+  test('with Reduce Motion a pressed button keeps its size, the tabs along the bottom too', async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(browserName !== 'chromium', 'Forcing :active is Chromium’s');
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await demo(page);
+    expect((await pressed(page, '.sp-gear')).scale).toBe('none');
+    expect(await pressed(page, TAB)).toEqual({ scale: 'none', grow: 1 });
   });
 
   /* Reduce Motion fades instead of switching motion off (docs/design.md "Motion"): the screen leaving fades out and

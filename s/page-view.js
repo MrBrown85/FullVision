@@ -29,7 +29,7 @@
          true for its The Whole Rubric (also for work not back yet, from
          See the Rubric), compare: true for its Before and After (a
          returned revision, S11-F2), card: the id of a piece handed in,
-         opened from My Learning or from its Handed In card, logout: Log Out? is asking, settings: Settings (the
+         opened from My Learning or from its Handed In card, logout: Sign Out? is asking, settings: Settings (the
          gear) is open, textSize: 'large' or 'larger' ('' is Normal),
          classes and classOn: the classes Switch Class lists and the one
          showing,
@@ -80,8 +80,8 @@ window.StudentPageView = (function () {
     return /^[A-Za-z0-9]{1,2}$/.test(b) ? 'Block ' + b.toUpperCase() : b;
   }
 
-  /* The page never names the teacher (Colin's ruling 112, "Leave the
-     name off."): it says "your teacher". */
+  /* Only Bulletins names the teacher (Dec 5 2026; was ruling 112, "Leave
+     the name off."): elsewhere it says "your teacher". */
 
   /* ── One row ───────────────────────────────────────────────── */
 
@@ -617,27 +617,24 @@ window.StudentPageView = (function () {
     var r = p.revision;
     if (!r || p.kind !== 'revise') return '';
     // The Needs Revision board: the teacher's words in a blue-tinted block, the first version under it, then the one button.
-    return (
-      '<section class="sp-revise sp-revise-' +
-      where +
-      '" aria-label="Needs Revision"><div class="sp-revise-said"><p class="sp-revise-who">Your Teacher</p><p class="sp-revise-fix">' +
-      esc(r.whatToFix) +
-      '</p>' +
+    // No words from the teacher, no block: the feedback may be in the work itself (Colin, Dec 6 2026).
+    const said =
+      (r.whatToFix.trim()
+        ? '<p class="sp-revise-who">Your Teacher</p><p class="sp-revise-fix">' + esc(r.whatToFix) + '</p>'
+        : '') +
       (r.criteria.length
         ? '<p class="sp-revise-crit"><span class="sp-revise-crit-title">Revise</span>' +
-          r.criteria
-            .map(function (name) {
-              return '<span class="sp-revise-crit-name">' + esc(name) + '</span>';
-            })
-            .join('') +
+          r.criteria.map(name => '<span class="sp-revise-crit-name">' + esc(name) + '</span>').join('') +
           '</p>'
-        : '') +
-      '</div>' +
+        : '');
+    const inner =
+      (said ? '<div class="sp-revise-said">' + said + '</div>' : '') +
       (r.firstThumbs.length
         ? '<p class="sp-revise-first">Your First Version</p>' + thumbsHtml(r.firstThumbs, 'First version, page')
         : '') +
-      (where === 'card' ? '' : reviseButtonHtml(p)) +
-      '</section>'
+      (where === 'card' ? '' : reviseButtonHtml(p));
+    return (
+      inner && '<section class="sp-revise sp-revise-' + where + '" aria-label="Needs Revision">' + inner + '</section>'
     );
   }
   function reviseButtonHtml(p) {
@@ -649,6 +646,13 @@ window.StudentPageView = (function () {
       pillIcon('upload', 20) +
       'Hand In My Revision</button>'
     );
+  }
+
+  /** One side's words on Before and After; none when the teacher wrote none. @param {string} title @param {string} words @param {string} cls */
+  function saidHtml(title, words, cls) {
+    if (!String(words || '').trim()) return '';
+    const head = '<div class="sp-ba-said' + cls + '"><h3 class="sp-ba-said-title">' + title + '</h3>';
+    return head + '<p class="sp-ba-words">' + esc(words) + '</p></div>';
   }
 
   // A returned revision's card opens Before and After.
@@ -726,14 +730,9 @@ window.StudentPageView = (function () {
           '</ul>'
         : '') +
       '</div></div>' +
-      '<div class="sp-ba-saids"><div class="sp-ba-said"><h3 class="sp-ba-said-title">Your Teacher Asked</h3><p class="sp-ba-words">' +
-      esc(r.whatToFix) +
-      '</p></div>' +
-      (r.note
-        ? '<div class="sp-ba-said sp-ba-did"><h3 class="sp-ba-said-title">You Did</h3><p class="sp-ba-words">' +
-          esc(r.note) +
-          '</p></div>'
-        : '') +
+      '<div class="sp-ba-saids">' +
+      saidHtml('Your Teacher Asked', r.whatToFix, '') +
+      saidHtml('You Did', r.note, ' sp-ba-did') +
       '</div></div>' +
       // With Reflect on Feedback the board makes it the primary button and See Your Feedback the quieter one.
       '<div class="sp-ba-actions"><button type="button" class="sp-btn ' +
@@ -1459,17 +1458,15 @@ window.StudentPageView = (function () {
 
   function feedbackHtml(view, ui, p) {
     var rubric = p.rubric;
-    var style = rubric ? rubric.style : '';
-    var crits = rubric
-      ? rubric.rows
-          .filter(function (row) {
-            return row.text || row.comment || row.beyond || row.own;
-          })
-          .map(function (row) {
-            return criterionHtml(style, row);
-          })
-          .join('')
-      : '';
+    // A Single-Point Rubric keeps its card per criterion; any other is Your Rubric as the student knows it (s/fb-rubric.js).
+    var crits = (rubric && rubric.style === 'single_point' ? rubric.rows : [])
+      .filter(function (row) {
+        return row.text || row.comment || row.beyond || row.own;
+      })
+      .map(function (row) {
+        return criterionHtml('single_point', row);
+      })
+      .join('');
     return (
       '<section class="sp-feedback" aria-labelledby="sp-fb-title">' +
       feedbackHead(
@@ -1482,7 +1479,7 @@ window.StudentPageView = (function () {
       ) +
       reviseBlockHtml(p, 'fb') +
       (window.RecFeedback ? window.RecFeedback.listenHtml(p) : '') +
-      seeWorkHtml(p) +
+      (FbRubric.tabbed(p) ? '' : seeWorkHtml(p)) +
       seeQuizHtml(p) +
       '<div class="sp-fb-top' +
       (p.comment && !p.feedbackOnly ? ' sp-fb-top-two' : '') +
@@ -1496,17 +1493,8 @@ window.StudentPageView = (function () {
           esc(p.id) +
           '">Before and After</button>'
         : '') +
-      (crits
-        ? '<h2 class="sp-fb-section">Your Rubric</h2>' +
-          '<ul class="sp-fb-crits">' +
-          crits +
-          '</ul>' +
-          (style !== 'single_point'
-            ? '<button type="button" class="sp-btn sp-btn-tint sp-btn-big" data-act="whole" data-piece="' +
-              esc(p.id) +
-              '">See the Whole Rubric</button>'
-            : '')
-        : '') +
+      (crits ? '<h2 class="sp-fb-section">Your Rubric</h2><ul class="sp-fb-crits">' + crits + '</ul>' : '') +
+      FbRubric.html(view, ui, p, StudentPageWork.inlineHtml) +
       reflectButtonHtml(view, p) +
       '</section>'
     );
@@ -1554,7 +1542,7 @@ window.StudentPageView = (function () {
   }
 
   /* The Whole Rubric: every criterion with each of its levels, the level
-     given marked "You". A Single-Point Rubric has only its goal. */
+     given outlined. A Single-Point Rubric has only its goal. */
   function wholeHtml(view, p) {
     var cards = StudentRubric.cards(p);
     var back = hasFeedback(p) ? 'Your Feedback' : 'Assignments';
@@ -1580,7 +1568,7 @@ window.StudentPageView = (function () {
         ? wholeHtml(view, p)
         : ui.compare
           ? compareHtml(view, p)
-          : workOpen(ui, p)
+          : workOpen(ui, p) && !FbRubric.tabbed(p)
             ? seeWorkPaneHtml(view, ui, p)
             : feedbackHtml(view, ui, p)) +
       '</div>'
@@ -1692,7 +1680,6 @@ window.StudentPageView = (function () {
             lvClass(st.level) +
             (on ? ' sp-ml-step-on' : '') +
             '">' +
-            (on ? '<span class="sp-ml-you">You</span>' : '') +
             '<span class="sp-ml-bar' +
             (st.level <= at ? ' sp-ml-bar-on' : '') +
             '"></span>' +
@@ -1732,7 +1719,6 @@ window.StudentPageView = (function () {
       var ie = o.letter.grade === 'IE';
       return (
         '<section class="sp-ml-card sp-ml-overall sp-ml-overall-letter">' +
-        PERIOD +
         '<div class="sp-ml-overall-row"><span class="sp-ml-letter sp-lv-' +
         lvClass(o.level) +
         '" role="img" aria-label="' +
@@ -1752,7 +1738,6 @@ window.StudentPageView = (function () {
     if (!o.word) return '';
     return (
       '<section class="sp-ml-card sp-ml-overall">' +
-      PERIOD +
       '<div class="sp-ml-overall-row"><div class="sp-ml-overall-text"><p class="sp-ml-at"><span class="sp-ml-at-lead">You’re at</span>' +
       '<span class="sp-ml-at-word sp-ml-ink-' +
       lvClass(o.level) +
@@ -1766,9 +1751,6 @@ window.StudentPageView = (function () {
       '</section>'
     );
   }
-
-  // What the grade covers: the year so far (DECISIONS, "Year-to-date grading", 2026-11-03).
-  var PERIOD = '<p class="sp-ml-period">This Year So Far</p>';
 
   // What Makes Up Your Grade, in a Letter or Both class: each category, what it counts, the student's letter and %.
   function categoriesHtml(l) {
@@ -2095,7 +2077,7 @@ window.StudentPageView = (function () {
      options for students."): a sheet from the bottom on a phone, a small
      menu under the gear on a Chromebook (page-view.css). Whose page this
      is, by the first name the page was sent; Switch Class, with more than
-     one class on this device; Add Another Card; Text Size; and Log Out,
+     one class on this device; Add Another Card; Text Size; and Sign Out,
      last and set apart, which asks first as it did in the header.
      `ui.classes` is the classes this device's session has opened
      ({ enrollmentId, name, block, toDo }, s/assignments.js), and
@@ -2164,7 +2146,7 @@ window.StudentPageView = (function () {
       PLUS +
       '<span>Add Another Card</span></button>' +
       '<h3 class="sp-set-label" id="sp-set-size-label">Text Size</h3>' +
-      '<div class="sp-set-sizes" role="radiogroup" aria-labelledby="sp-set-size-label" aria-describedby="sp-set-size-hint">' +
+      '<div class="sp-set-sizes" role="radiogroup" aria-labelledby="sp-set-size-label">' +
       TEXT_SIZES.map(function (t) {
         var on = t.id === size;
         return (
@@ -2181,9 +2163,8 @@ window.StudentPageView = (function () {
         );
       }).join('') +
       '</div>' +
-      '<p class="sp-set-hint" id="sp-set-size-hint">Makes everything on your page bigger on this device.</p>' +
       (ui.iconCount ? /** @type {any} */ (window).StudentSettings.iconCountHtml(ui.iconCount) : '') +
-      '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Log Out</button>' +
+      '<button type="button" class="sp-set-out" data-act="logout-ask" aria-haspopup="dialog">Sign Out</button>' +
       '</div>'
     );
   }
@@ -2197,8 +2178,8 @@ window.StudentPageView = (function () {
     if (sheet) sheet.classList.add('sp-set-in');
   }
 
-  /* Log Out? (Colin, 2026-11-14: "Done should be Log Out and should also
-     prompt a warning"): asked over the page before the session ends. Log
+  /* Sign Out? (Colin, 2026-11-14: "Done should be Log Out and should also
+     prompt a warning"): asked over the page before the session ends. Sign
      Out ends it as Done did (card-done, s/app.js). */
   function logoutSheetHtml(ui) {
     var left = !!ui && ui.quizWaiting > 0;
@@ -2206,18 +2187,18 @@ window.StudentPageView = (function () {
       '<button type="button" class="sp-sheet-back sp-set-back" data-act="logout-cancel" aria-label="Cancel" tabindex="-1"></button>' +
       '<div class="sp-sheet sp-logout" role="alertdialog" aria-modal="true" aria-labelledby="sp-logout-title" aria-describedby="sp-logout-line">' +
       '<span class="sp-sheet-grip sp-set-grip" aria-hidden="true"></span>' +
-      '<h2 class="sp-sheet-title sp-set-title" id="sp-logout-title" tabindex="-1">Log Out?</h2>' +
+      '<h2 class="sp-sheet-title sp-set-title" id="sp-logout-title" tabindex="-1">Sign Out?</h2>' +
       '<p class="sp-lead" id="sp-logout-line">' +
       (left
-        ? 'An answer on your quiz hasn’t reached your teacher yet. Wait a moment for it to send, or log out and lose it.'
+        ? 'An answer on your quiz hasn’t reached your teacher yet. Wait a moment for it to send, or sign out and lose it.'
         : 'You’ll need your card to open your page again.') +
       '</p>' +
       /* One under the other, Cancel last: at the foot of the sheet, where
-         Settings' Log Out was under the finger, so a double tap cancels
+         Settings' Sign Out was under the finger, so a double tap cancels
          (s/app.js also ignores presses here for a moment after it opens). */
       '<div class="sp-logout-buttons">' +
       '<button type="button" class="sp-btn sp-btn-danger" data-act="card-done">' +
-      (left ? 'Log Out Anyway' : 'Log Out') +
+      (left ? 'Sign Out Anyway' : 'Sign Out') +
       '</button>' +
       '<button type="button" class="sp-btn sp-btn-tint" data-act="logout-cancel">' +
       (left ? 'Wait' : 'Cancel') +
@@ -2312,6 +2293,9 @@ window.StudentPageView = (function () {
     'work-close': 1,
     'work-page': 1,
     'work-marks': 1,
+    'work-note': 1,
+    'fb-rubric': 1,
+    'fb-fold': 1,
     compare: 1,
   };
   function has(map, key) {
@@ -2342,7 +2326,7 @@ window.StudentPageView = (function () {
   /* A press on one of the page's own buttons, answered with what the
      student now looks at: { ui, focus } (focus: where the keyboard goes
      after the page is drawn again), or null when the press is not one of
-     these (Log Out, Switch Class, Add Another Card, Try Again: the
+     these (Sign Out, Switch Class, Add Another Card, Try Again: the
      student page's own).
      Nothing here reaches the network or the session, so the student page
      and the preview answer the same presses the same way. `el` is the
@@ -2352,11 +2336,11 @@ window.StudentPageView = (function () {
     var attr = function (name) {
       return (el && el.getAttribute && el.getAttribute(name)) || '';
     };
-    // Log Out? goes with any press but its own.
+    // Sign Out? goes with any press but its own.
     if (act !== 'logout-ask') next.logout = false;
     // Settings goes with any press but its own and a text size chosen in it.
     if (act !== 'settings-open' && act !== 'text-size') next.settings = false;
-    /* Settings, and Log Out? from it, open over whatever is showing and
+    /* Settings, and Sign Out? from it, open over whatever is showing and
        leave it as it was: the page is not scrolled (`stay`), and closing
        either gives the focus back to the gear. */
     if (act === 'settings-open') {
@@ -2390,6 +2374,8 @@ window.StudentPageView = (function () {
       next.workPage = 0;
       next.marksOff = false;
     }
+    if (/^fb-|^work-note$/.test(act))
+      return (act === 'work-note' ? StudentPageWork : FbRubric).press(next, view, act, el);
     // A handout open in the page goes with any press but its own (Handouts and Links).
     if (!/^handout/.test(act)) {
       next.handoutMenu = false;
@@ -2468,13 +2454,10 @@ window.StudentPageView = (function () {
       next.feedback = fromFeedback ? w.id : '';
       // The card of work sent stays under its own pages only.
       if (next.card && next.card !== w.id) next.card = '';
-      next.whole = false;
-      next.work = w.id;
-      next.workPage = 0;
-      next.marksOff = false;
+      Object.assign(next, { whole: false, work: w.id, workPage: 0, marksOff: false });
       // Pages fetched for another piece are not this one's.
       if (next.workPages && next.workPages.id !== w.id) next.workPages = null;
-      return { ui: next, focus: '#sp-work-title', work: w.id };
+      return FbRubric.workOpened(next, w, fromFeedback);
     }
     if (act === 'work-close') {
       var shut = view && next.work ? pieceIn(view.work, next.work) : null;
@@ -2494,13 +2477,13 @@ window.StudentPageView = (function () {
       if (act === 'work-marks' && !on.marks) return null;
       if (act === 'work-marks') {
         next.marksOff = !next.marksOff;
-        return { ui: next, focus: '[data-act="work-marks"]' };
+        return { ui: next, focus: '[data-act="work-marks"]', stay: true };
       }
       var count = (readyPages(next, on) || []).length;
       var to = Number(attr('data-page'));
       if (!count || !(to >= 0 && to < count) || Math.floor(to) !== to) return null;
       next.workPage = to;
-      return { ui: next, focus: '#sp-work-title' };
+      return { ui: next, focus: '#sp-work-title', stay: !!next.feedback };
     }
     if (act === 'tab') {
       if (!has(TAB_IDS, attr('data-tab'))) return null;
@@ -2535,7 +2518,7 @@ window.StudentPageView = (function () {
       next.whole = act === 'whole';
       if (!feedbackPiece(view, next)) return null;
       goHome(next, f, view);
-      return { ui: next, focus: '#sp-fb-title' };
+      return FbRubric.feedbackOpened(next, f);
     }
     if (act === 'feedback-close' || act === 'whole-close') {
       var open = view && feedbackPiece(view, next);
@@ -2578,6 +2561,7 @@ window.StudentPageView = (function () {
      phone, where the cards are one under another. `onPick` is kept for
      the callers; scrolling picks nothing. */
   function settle(root) {
+    StudentPageWork.settle(root);
     var deck = root && root.querySelector ? root.querySelector('.sp-deck') : null;
     var on = deck && deck.querySelector('.sp-picked');
     if (!on || deck.children[0] === on || typeof on.scrollIntoView !== 'function') return;

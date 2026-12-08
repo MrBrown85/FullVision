@@ -32,7 +32,7 @@
         : '';
     return (
       '<div class="m-set-sheet">' +
-      '<div class="m-set-head"><span aria-hidden="true"></span><h2 class="m-set-title">Settings</h2>' +
+      '<div class="m-set-head"><h2 class="m-set-title">Settings</h2>' +
       '<button type="button" class="m-set-done" data-action="m-sheet-cancel">Done</button></div>' +
       account +
       '<div class="m-set-list">' +
@@ -47,9 +47,6 @@
       '</button>' +
       '</div>' +
       '<button type="button" class="m-btn-primary m-set-signout" data-action="m-sign-out">Sign Out</button>' +
-      '<div class="m-set-version">FullVision v' +
-      MC.esc(o.version) +
-      '</div>' +
       '</div>'
     );
   }

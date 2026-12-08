@@ -138,7 +138,7 @@ export function openStudentPage(opts = {}) {
   const sandbox = {
     document,
     console,
-    // A long timer (a session's end, fifteen idle minutes) must not hold the test run open.
+    // A long timer (an end a session was given) must not hold the test run open.
     setTimeout: (fn, ms) => {
       const fire = () => {
         if (!timers.delete(t)) return;

@@ -75,11 +75,17 @@
   gap: 12px;
   margin: 14px 0 16px;
 }
+/* The headline as the student's My Learning draws it (s/page-view.css .sp-ml-at): the word at 30 px, with no line
+   over it (Colin, Dec 6 2026: "this year so far" is "unnecessary"). */
+.m-sc-at {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
 .m-sc-word {
   font-size: 30px;
   font-weight: 800;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
+  line-height: 1.15;
   color: var(--text);
 }
 .m-sc-level.l1 .m-sc-word {
@@ -154,9 +160,9 @@
 }
 .m-sc-observe,
 .m-sc-profile {
-  min-height: 48px;
+  min-height: 50px;
   border: 0;
-  border-radius: 14px;
+  border-radius: 12px;
   font: inherit;
   font-size: 17px;
   font-weight: 600;
@@ -169,8 +175,8 @@
 }
 .m-sc-profile {
   padding: 0 20px;
-  background: var(--surface-2);
-  color: var(--text);
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
 }
 
 /* To Grade, To Return and the work scroll inside the card (.m-sc-scroll). The box around them
@@ -251,31 +257,30 @@
   flex: none;
   color: var(--text-3);
 }
+/* A piece's result: the word or score in its level's colour, in one column
+   that lines up down the list, as the student's My Learning has it (not a
+   capsule sized to its text). */
 .m-sc-pill {
   flex: none;
-  padding: 4px 10px;
-  border-radius: 8px;
-  background: var(--surface-2);
+  min-width: 72px;
   color: var(--text);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
 }
 .m-sc-pill.t1,
 .m-sc-pill.tmiss {
-  background: var(--score-1-bg);
   color: var(--score-1-text);
 }
 .m-sc-pill.t2 {
-  background: var(--score-2-bg);
   color: var(--score-2-text);
 }
 .m-sc-pill.t3 {
-  background: var(--score-3-bg);
   color: var(--score-3-text);
 }
 .m-sc-pill.t4 {
-  background: var(--score-4-bg);
   color: var(--score-4-text);
 }
 .m-sc-all {
@@ -307,9 +312,7 @@
   padding: 16px;
   border-radius: 20px;
   background: var(--surface);
-  box-shadow:
-    0 0 0 0.5px rgba(0, 0, 0, 0.06),
-    0 2px 12px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 .m-sp-head {
   display: flex;
@@ -577,25 +580,6 @@
    concern's one-tap follow-ups (the boards "Surprise Words" and
    "Surprise Concern")
    ═══════════════════════════════════════════════════════════════ */
-.m-sp-words {
-  margin: 0 0 12px;
-}
-.m-sp-words figcaption {
-  margin-bottom: 6px;
-  font-size: 14px;
-  font-weight: 600;
-  color: var(--text-2);
-}
-.m-sp-words blockquote {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--bg);
-  color: var(--text);
-  font-size: 16px;
-  line-height: 1.45;
-  overflow-wrap: anywhere;
-}
 .m-sp-concerns {
   padding-bottom: 8px;
 }

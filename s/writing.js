@@ -384,7 +384,7 @@
     click: onClick,
     drawn: drawn,
     share: function (/** @type {any} */ state, /** @type {any} */ el) {
-      // A new state is a sign-out (Done, 15 idle minutes, another tab, midnight): the editor empties and
+      // A new state is a sign-out (Log Out, another tab, another card): the editor empties and
       // nothing of the last student's writing stays on this device.
       if (state !== S) {
         clearTimeout(timer);

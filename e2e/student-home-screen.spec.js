@@ -57,7 +57,8 @@ test('the header and the tabs stay on the edges while the page scrolls', async (
       return { head: head.top, tabs: Math.round(tabs.bottom), h: window.innerHeight };
     });
     expect(edges.head).toBe(0);
-    expect(edges.tabs).toBe(edges.h);
+    // The tab bar floats just above the bottom edge, as iOS 26 floats its own (s/page-view.css, .sp-tabs).
+    expect(edges.h - edges.tabs).toBe(8);
   }
 });
 

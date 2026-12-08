@@ -556,6 +556,43 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- A student's answer to a short answer, fill in the blanks, matching or ordering question, or to a number with a
+    -- unit or Fractions typed as text, as it is kept; null when it is not of the question's shape. Text is trimmed of
+    -- ASCII white space and the no-break spaces (160, 8239) a French keyboard puts before punctuation, as the Quiz
+    -- Creator's Test an Answer trims. quiz_save keeps it; Count As Right keeps one (set_quiz_accepted).
+    select case
+        when p_kind in ('short', 'number') then
+            (select to_jsonb(s) from btrim(p_answer #>> '{}', w.edges) s
+              where jsonb_typeof(p_answer) = 'string' and (p_kind = 'short' or p_body ? 'unit' or p_body ? 'fractions')
+                and char_length(s) between 1 and (case when p_kind = 'short' then 200 else 100 end))
+        -- Each blank's id to its text, a blank left empty left out; each item's id to its match's id, one left out
+        -- unmatched. At least one.
+        when p_kind in ('blanks', 'match') and jsonb_typeof(p_answer) = 'object' then
+            (select jsonb_object_agg(r.key, r.v) filter (where r.v <> '""'::jsonb)
+               from (select e.key, case when p_kind = 'match' then e.value
+                                        else to_jsonb(btrim(e.value #>> '{}', w.edges)) end as v,
+                            exists (select 1 from jsonb_array_elements(case when p_kind = 'match' then p_body->'items' else p_body->'parts' end) x
+                                     where x->>'id' = e.key)
+                            and case when p_kind = 'match' then exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = e.value)
+                                     else jsonb_typeof(e.value) = 'string' and char_length(e.value #>> '{}') <= 200 end as fits
+                       from jsonb_each(p_answer) e) r
+             having bool_and(r.fits))
+        -- Every item's id once, in the student's order.
+        when p_kind = 'order' and jsonb_typeof(p_answer) = 'array' then
+            case when jsonb_array_length(p_answer) = jsonb_array_length(p_choices)
+                      and not exists (select 1 from jsonb_array_elements(p_answer) r
+                                       where not exists (select 1 from jsonb_array_elements(p_choices) c where c->'id' = r))
+                      and (select count(distinct r) from jsonb_array_elements(p_answer) r) = jsonb_array_length(p_answer) then p_answer end
+    end
+      from (select chr(9) || chr(10) || chr(11) || chr(12) || chr(13) || chr(32) || chr(160) || chr(8239) as edges) w;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.quiz_json(p_assessment_id uuid)
  RETURNS jsonb
  LANGUAGE sql
@@ -566,13 +603,16 @@ AS $function$
         select x.position, x.archived_at, x.id,
                to_jsonb(x) - 'assessment_id' || jsonb_build_object(
                    'answered', exists (select 1 from quiz_answer a where a.question_id = x.id),
-                   'key', jsonb_build_object('answer', k.answer, 'tolerance', k.tolerance, 'why', k.why, 'accepted', k.accepted)) as j
+                   'key', jsonb_build_object('answer', k.answer, 'tolerance', k.tolerance, 'why', k.why, 'accepted', k.accepted, 'rules', k.rules)) as j
           from quiz_question x left join quiz_key k on k.question_id = x.id
          where x.assessment_id = p_assessment_id)
     select jsonb_build_object(
         'quiz', (select to_jsonb(z) from quiz z where z.assessment_id = p_assessment_id),
         'questions', coalesce((select jsonb_agg(j order by position) from q where archived_at is null), '[]'::jsonb),
-        'archived', coalesce((select jsonb_agg(j order by archived_at, id) from q where archived_at is not null), '[]'::jsonb));
+        'archived', coalesce((select jsonb_agg(j order by archived_at, id) from q where archived_at is not null), '[]'::jsonb),
+        -- 2026120506: the quiz's passages; a question names its own (passage_id).
+        'passages', coalesce((select jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) order by p.id)
+                                from quiz_passage p where p.assessment_id = p_assessment_id), '[]'::jsonb));
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid)
@@ -1328,7 +1368,13 @@ AS $function$
     || coalesce((select jsonb_build_object('out_of', s.out_of)
                    from score s join assessment a on a.id = s.assessment_id and a.score_mode = 'points'
                   where s.enrollment_id = p_enrollment_id and s.assessment_id = p_assessment_id
-                    and s.value is not null and s.out_of > 0), '{}'::jsonb);
+                    and s.value is not null and s.out_of > 0), '{}'::jsonb)
+    -- 2026120505: a quiz's confirmed try, its marking and its For the Student notes: what the student is shown.
+    || coalesce((select jsonb_build_object('quiz', jsonb_build_object('try', t.id, 'marked', t.marked, 'notes',
+                        coalesce((select jsonb_object_agg(v.question_id::text, v.note) from quiz_review v
+                                   where v.attempt_id = t.id and v.note is not null and not v.note_only_me), '{}'::jsonb)))
+                   from quiz_attempt t
+                  where t.enrollment_id = p_enrollment_id and t.assessment_id = p_assessment_id and t.marked is not null), '{}'::jsonb);
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_copy_entry(p_value integer, p_modifier integer, p_comment text, p_beyond text, p_criterion boolean, p_own text DEFAULT NULL::text)
@@ -1443,7 +1489,9 @@ AS $function$
         (select coalesce(jsonb_agg(coalesce(p_check_map->>x, x)), '[]'::jsonb)
            from jsonb_array_elements_text(coalesce(p_copy->'checks', '[]'::jsonb)) x))
         -- 2026120504: the own total stays.
-        || case when jsonb_typeof(p_copy->'out_of') = 'number' then jsonb_build_object('out_of', p_copy->'out_of') else '{}'::jsonb end end;
+        || case when jsonb_typeof(p_copy->'out_of') = 'number' then jsonb_build_object('out_of', p_copy->'out_of') else '{}'::jsonb end
+        -- 2026120505: and the quiz.
+        || case when p_copy ? 'quiz' then jsonb_build_object('quiz', p_copy->'quiz') else '{}'::jsonb end end;
 $function$;
 
 CREATE OR REPLACE FUNCTION public._grade_return_apply(p_enrollment_id uuid, p_assessment_id uuid, p_before jsonb, _now jsonb)
@@ -5080,6 +5128,8 @@ begin
     perform 1 from assessment where id = p_assessment_id for key share;
     perform 1 from quiz where assessment_id = p_assessment_id for key share;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = p_assessment_id));
     -- The shape, all of it, before anything is written. Writes no score.
     if jsonb_typeof(p_marks) is distinct from 'array' or jsonb_array_length(p_marks) not between 1 and 200 then
         _bad := 'Marks must be a list of 1 to 200 tries.';
@@ -5147,6 +5197,10 @@ begin
         update quiz_attempt set marked = _m, marked_at = case when _m is null then null else now() end
          where id = _t.id returning * into _t;
         _done := _done || jsonb_build_object('attempt_id', _t.id, 'enrollment_id', _t.enrollment_id, 'try', _t.try, 'marked_at', _t.marked_at);
+    end loop;
+    -- 2026120505: what each student is shown of the quiz is in their grade's copy.
+    for _e in select distinct t.enrollment_id from quiz_attempt t where t.id = any(_ids) order by 1 loop
+        perform _grade_return_settle(_e, p_assessment_id);
     end loop;
     perform fv_idem_store(p_idempotency_key, 'confirm_quiz', jsonb_build_object('confirmed', _done));
     return jsonb_build_object('confirmed', _done);
@@ -9640,6 +9694,51 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.level_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_level integer, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+-- The level a teacher gives a text answer assessed by level, 1 (Emerging) to 4 (Extending), or null to clear it, on a
+-- sent try of the teacher's own class (as mark_quiz_answer gives points). Writes no score.
+declare
+    _cached jsonb;
+    _t      record;
+    _q      record;
+    _out    jsonb;
+begin
+    if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    _cached := fv_idem_check(p_idempotency_key, 'level_quiz_answer');
+    if _cached is not null then
+        return _cached;
+    end if;
+    select t.assessment_id, t.sent_at into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
+     where t.id = p_attempt_id and e.withdrawn_at is null;
+    if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
+    perform 1 from assessment where id = _t.assessment_id for key share;
+    perform 1 from quiz where assessment_id = _t.assessment_id for key share;
+    select x.kind, x.body into _q from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
+    if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    if _t.sent_at is null then
+        raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
+    end if;
+    if _q.kind <> 'text' or not coalesce(_q.body ? 'levels', false) then
+        raise exception 'not_level' using errcode = '22023', detail = 'Only a text answer assessed by level is given a level.';
+    end if;
+    if p_level not between 1 and 4 then
+        raise exception 'bad_level' using errcode = '22023', detail = 'A level is 1 (Emerging) to 4 (Extending), or none.';
+    end if;
+    update quiz_answer set given_level = p_level
+     where attempt_id = p_attempt_id and question_id = p_question_id
+    returning jsonb_build_object('answer', jsonb_build_object('attempt_id', attempt_id, 'question_id', question_id,
+                                                             'given_level', given_level)) into _out;
+    if _out is null then raise exception 'not found' using errcode = 'P0002'; end if;
+    perform fv_idem_store(p_idempotency_key, 'level_quiz_answer', _out);
+    return _out;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.list_assessment_copies(p_copy_group uuid)
  RETURNS TABLE(assessment_id uuid, course_id uuid, course_name text, title text)
  LANGUAGE sql
@@ -10257,7 +10356,7 @@ begin
                                   'marked', t.marked, 'marked_at', t.marked_at,
                                   'answers', coalesce((
                                       select jsonb_agg(jsonb_build_object('question_id', a.question_id, 'answer', a.answer, 'saved_at', a.saved_at,
-                                                                          'given_points', a.given_points, 'note', a.note) order by a.question_id)
+                                                                          'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note) order by a.question_id)
                                         from quiz_answer a where a.attempt_id = t.id), '[]'::jsonb),
                                   -- 2026120501: the teacher's word on each answer (quiz_review).
                                   'reviews', coalesce((
@@ -10548,8 +10647,9 @@ begin
     if _t.sent_at is null then
         raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
     end if;
-    if _q.kind <> 'text' then
-        raise exception 'not_text' using errcode = '22023', detail = 'Only a text answer is given points by hand.';
+    -- 2026120506: a short answer or a number To Assess is given points by hand too.
+    if _q.kind not in ('text', 'short', 'number') then
+        raise exception 'not_text' using errcode = '22023', detail = 'Only a text, short answer or number answer is given points by hand.';
     end if;
     if p_points < 0 or p_points > _q.points then
         raise exception 'bad_points' using errcode = '22023', detail = format('Points are 0 to %s on this question.', _q.points);
@@ -10718,13 +10818,15 @@ begin
     if _cached is not null then
         return _cached;
     end if;
-    select t.assessment_id, t.sent_at into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
+    select t.assessment_id, t.sent_at, t.enrollment_id, e.course_id into _t from quiz_attempt t join enrollment e on e.id = t.enrollment_id
      where t.id = p_attempt_id and e.withdrawn_at is null;
     if not found or not fv_owns_assessment(_t.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
     perform 1 from assessment where id = _t.assessment_id for key share;
     perform 1 from quiz where assessment_id = _t.assessment_id for key share;
     perform 1 from quiz_question x where x.id = p_question_id and x.assessment_id = _t.assessment_id;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
+    -- 2026120505: the class's lock, as every grade_return writer takes it: the piece's rows, then the class.
+    perform _grade_return_lock_first(_t.course_id);
     if _t.sent_at is null then
         raise exception 'not_sent' using errcode = '22023', detail = 'This try has not been sent.';
     end if;
@@ -10746,6 +10848,8 @@ begin
         on conflict (attempt_id, question_id) do update set note = excluded.note, note_only_me = excluded.note_only_me, updated_at = now()
         returning * into _r;
     end if;
+    -- 2026120505: a For the Student note is in the grade's copy.
+    perform _grade_return_settle(_t.enrollment_id, _t.assessment_id);
     _out := jsonb_build_object('review', case when _r.attempt_id is null then null else jsonb_build_object(
                 'attempt_id', _r.attempt_id, 'question_id', _r.question_id, 'reason', _r.reason, 'points', _r.points,
                 'note', _r.note, 'note_only_me', _r.note_only_me, 'updated_at', _r.updated_at) end);
@@ -11462,8 +11566,8 @@ begin
         end if;
     end loop;
     if jsonb_typeof(p_request->'what_to_fix') is distinct from 'string'
-       or char_length(btrim(p_request->>'what_to_fix')) not between 1 and 2000 then
-        raise exception 'what_to_fix must be 1 to 2000 characters' using errcode = '22023';
+       or char_length(btrim(p_request->>'what_to_fix')) > 2000 then
+        raise exception 'what_to_fix must be text of at most 2000 characters' using errcode = '22023';
     end if;
     _fix := btrim(p_request->>'what_to_fix');
     if p_request ? 'revise_by' and jsonb_typeof(p_request->'revise_by') <> 'null' then
@@ -12121,6 +12225,7 @@ declare
     _old_kind text;
     _old_mult boolean;
     _old_ch   jsonb;
+    _old_body jsonb;
     _q        jsonb;
     _k        jsonb;
     _n        int;
@@ -12128,12 +12233,19 @@ declare
     _bad      text;
     _choices  jsonb;
     _multiple boolean;
+    _body     jsonb;
+    _b        jsonb;
+    _blanks   jsonb;
+    _items    jsonb;
+    _rules    jsonb;
+    _spelling boolean;
     _tag      uuid;
     _ans      jsonb;
     _tol      numeric;
     _why      text;
     _tags     uuid[];
     _keep     uuid[] := '{}';
+    _passages jsonb := coalesce(p_quiz->'passages', '[]'::jsonb);
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'save_quiz');
@@ -12159,11 +12271,12 @@ begin
     if _a.score_mode = 'dibels' or _a.collab_mode <> 'none' then
         raise exception 'not_offered' using errcode = '22023', detail = 'A quiz is not offered on a DIBELS, pair or group piece.';
     end if;
+    -- 2026120506: passages may be left out (none).
     if (case when jsonb_typeof(p_quiz) <> 'object' then true
-             else (select array_agg(k order by k collate "C") from jsonb_object_keys(p_quiz) k) is distinct from
+             else (select array_agg(k order by k collate "C") from jsonb_object_keys(p_quiz - 'passages') k) is distinct from
                   array['accept_until', 'add_total', 'after_due', 'counts', 'questions', 'shows', 'shuffle_choices', 'shuffle_questions',
                         'tries', 'updated_at'] end) then
-        _bad := 'The quiz must have exactly its settings, updated_at and questions.';
+        _bad := 'The quiz must have exactly its settings, updated_at and questions, and may have passages.';
     elsif coalesce(jsonb_typeof(p_quiz->'updated_at'), 'null') not in ('string', 'null')
        or (jsonb_typeof(p_quiz->'updated_at') = 'string' and (not pg_input_is_valid(p_quiz->>'updated_at', 'timestamptz')
            or p_quiz->>'updated_at' !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9:.]+([+-][0-9:]+|Z)$')) then
@@ -12188,6 +12301,15 @@ begin
         _bad := 'The last day must be a date (YYYY-MM-DD) with until, and null otherwise.';
     elsif jsonb_typeof(p_quiz->'questions') <> 'array' then
         _bad := 'Questions must be a list.';
+    elsif jsonb_typeof(_passages) <> 'array' or jsonb_array_length(_passages) > 50
+       or exists (select 1 from jsonb_array_elements(_passages) e
+                   where case when jsonb_typeof(e) <> 'object' or e - 'id' - 'title' - 'text' <> '{}'::jsonb then true
+                              when jsonb_typeof(e->'id') is distinct from 'string' or e->>'id' !~ _uuid4 then true
+                              when jsonb_typeof(e->'title') is distinct from 'string' or jsonb_typeof(e->'text') is distinct from 'string' then true
+                              else char_length(regexp_replace((e->>'title') collate "C", _ws, '', 'g')) not between 1 and 200
+                                   or char_length(regexp_replace((e->>'text') collate "C", _ws, '', 'g')) not between 1 and 10000 end)
+       or (select count(distinct (e->>'id') collate "C") from jsonb_array_elements(_passages) e) <> jsonb_array_length(_passages) then
+        _bad := 'Passages must each have an id (a random version-4 UUID used once), a title (1 to 200 characters) and a text (1 to 10000 characters), 50 at most.';
     end if;
     if _bad is not null then
         raise exception 'bad_quiz' using errcode = '22023', detail = _bad;
@@ -12213,12 +12335,23 @@ begin
                     add_total = (p_quiz->>'add_total')::boolean, after_due = p_quiz->>'after_due',
                     accept_until = (p_quiz->>'accept_until')::date, updated_at = now()
      where assessment_id = p_assessment_id;
+    -- 2026120506: the passages, each this quiz's own.
+    insert into quiz_passage (id, assessment_id, title, text)
+    select (e->>'id')::uuid, p_assessment_id, regexp_replace((e->>'title') collate "C", _ws, '', 'g'),
+           regexp_replace((e->>'text') collate "C", _ws, '', 'g')
+      from jsonb_array_elements(_passages) e
+        on conflict (id) do update set title = excluded.title, text = excluded.text
+     where quiz_passage.assessment_id = excluded.assessment_id;
+    if exists (select 1 from jsonb_array_elements(_passages) e join quiz_passage p on p.id = (e->>'id')::uuid
+                where p.assessment_id <> p_assessment_id) then
+        raise exception 'bad_quiz' using errcode = '22023', detail = 'A passage''s id is another quiz''s.';
+    end if;
 
     for _q, _n in select v, o from jsonb_array_elements(p_quiz->'questions') with ordinality x(v, o) loop
         _bad := null; _id := null; _answered := false; _choices := null; _tag := null; _ans := null; _tol := null; _why := null;
         _k := _q->'key';
         if (case when jsonb_typeof(_q) <> 'object' then true
-                 else _q - 'id' - 'kind' - 'prompt' - 'choices' - 'multiple' - 'points' - 'tag_id' - 'key' <> '{}'::jsonb
+                 else _q - 'id' - 'kind' - 'prompt' - 'choices' - 'multiple' - 'points' - 'tag_id' - 'key' - 'body' - 'passage_id' <> '{}'::jsonb
                       or not (_q ? 'kind' and _q ? 'prompt' and _q ? 'points' and _q ? 'tag_id' and _q ? 'key') end) then
             _bad := 'its fields';
         elsif jsonb_typeof(_q->'id') = 'string' and not pg_input_is_valid(_q->>'id', 'uuid') then
@@ -12228,16 +12361,21 @@ begin
         end if;
         if _bad is null and jsonb_typeof(_q->'id') = 'string' then
             _id := (_q->>'id')::uuid;
-            select x.kind, x.multiple, x.choices, exists (select 1 from quiz_answer a where a.question_id = x.id)
-              into _old_kind, _old_mult, _old_ch, _answered from quiz_question x where x.id = _id and x.assessment_id = p_assessment_id;
+            select x.kind, x.multiple, x.choices, x.body, exists (select 1 from quiz_answer a where a.question_id = x.id)
+              into _old_kind, _old_mult, _old_ch, _old_body, _answered from quiz_question x where x.id = _id and x.assessment_id = p_assessment_id;
             if not found or _id = any(_keep) then
                 _bad := 'its id is not a question of this quiz, or is there twice';
             end if;
         end if;
         _multiple := case when jsonb_typeof(_q->'multiple') = 'boolean' then (_q->>'multiple')::boolean else false end;
+        _body := case when jsonb_typeof(_q->'body') = 'object' then _q->'body' end;
+        _rules := case when jsonb_typeof(_k->'rules') = 'object' then _k->'rules' end;
+        _spelling := jsonb_typeof(_rules->'ignore_caps') = 'boolean' and jsonb_typeof(_rules->'ignore_spaces') = 'boolean'
+                     and jsonb_typeof(_rules->'ignore_accents') = 'boolean';
         if _bad is not null then
             null;
-        elsif jsonb_typeof(_q->'kind') is distinct from 'string' or _q->>'kind' not in ('choice', 'true_false', 'number', 'text') then
+        elsif jsonb_typeof(_q->'kind') is distinct from 'string'
+              or _q->>'kind' not in ('choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match', 'order') then
             _bad := 'its kind';
         elsif jsonb_typeof(_q->'prompt') is distinct from 'string'
               or char_length(regexp_replace((_q->>'prompt') collate "C", _ws, '', 'g')) not between 1 and 1000 then
@@ -12250,7 +12388,11 @@ begin
             _bad := 'its competency is not one of this piece''s';
         elsif coalesce(jsonb_typeof(_q->'tag_id'), 'null') not in ('string', 'null') then
             _bad := 'its competency';
-        elsif _q->>'kind' = 'choice' then
+        elsif coalesce(jsonb_typeof(_q->'passage_id'), 'null') not in ('string', 'null')
+              or (jsonb_typeof(_q->'passage_id') = 'string'
+                  and not exists (select 1 from jsonb_array_elements(_passages) e where e->>'id' = _q->>'passage_id')) then
+            _bad := 'its passage is not one of this quiz''s';
+        elsif _q->>'kind' in ('choice', 'match', 'order') then
             if jsonb_typeof(_q->'choices') is distinct from 'array' or jsonb_array_length(_q->'choices') not between 2 and 20 then
                 _bad := 'its choices (2 to 20)';
             elsif exists (select 1 from jsonb_array_elements(_q->'choices') e
@@ -12266,11 +12408,60 @@ begin
                   from jsonb_array_elements(_q->'choices') with ordinality c(e, o);
             end if;
         elsif coalesce(jsonb_typeof(_q->'choices'), 'null') <> 'null' then
-            _bad := 'its choices (only on a choice question)';
+            _bad := 'its choices (only on a choice, matching or ordering question)';
+        end if;
+        -- What the kind shows the student beyond its question and choices; on any kind a picture's id (T6).
+        _b := _body - 'picture';
+        _blanks := (select jsonb_agg(e->'id') from jsonb_array_elements(case when jsonb_typeof(_b->'parts') = 'array' then _b->'parts' end) e
+                     where jsonb_typeof(e) = 'object');
+        _items := (select jsonb_agg(e->'id') from jsonb_array_elements(case when jsonb_typeof(_b->'items') = 'array' then _b->'items' end) e);
+        if _bad is null then
+            _bad := case
+                when coalesce(jsonb_typeof(_q->'body'), 'null') not in ('object', 'null') or _body = '{}'::jsonb or octet_length(_q->>'body') > 20000
+                     or (_body ? 'picture' and coalesce(_body->>'picture', '') !~ _uuid4) then 'its body'
+                when _q->>'kind' = 'number'
+                     and not (_b - 'unit' - 'fractions' = '{}'::jsonb and coalesce(_b->'fractions', 'true') = 'true'
+                              and (not _b ? 'unit' or (jsonb_typeof(_b->'unit') = 'string'
+                                   and char_length(regexp_replace((_b->>'unit') collate "C", _ws, '', 'g')) between 1 and 20))) then
+                    'its unit (1 to 20 characters) and Fractions'
+                when _q->>'kind' = 'text'
+                     and not (_b - 'long' - 'levels' = '{}'::jsonb and coalesce(jsonb_typeof(_b->'long'), 'boolean') = 'boolean'
+                              and (not _b ? 'levels'
+                                   or (jsonb_typeof(_b->'levels') = 'array' and jsonb_array_length(_b->'levels') = 4
+                                       and not exists (select 1 from jsonb_array_elements(_b->'levels') e
+                                                        where case when jsonb_typeof(e) <> 'string' then true
+                                                                   else char_length(regexp_replace((e #>> '{}') collate "C", _ws, '', 'g')) not between 1 and 300 end)))) then
+                    'its Long Answer and levels (four descriptors of 1 to 300 characters)'
+                when _q->>'kind' = 'blanks'
+                     and not coalesce(_b - 'parts' - 'bank' = '{}'::jsonb and jsonb_typeof(_b->'parts') = 'array' and jsonb_array_length(_b->'parts') <= 200
+                              and not exists (select 1 from jsonb_array_elements(_b->'parts') e
+                                               where case when jsonb_typeof(e) = 'object' then e - 'id' <> '{}'::jsonb or coalesce(e->>'id', '') !~ _uuid4
+                                                          when jsonb_typeof(e) <> 'string' then true
+                                                          else char_length(e #>> '{}') not between 1 and 1000 end)
+                              and jsonb_array_length(_blanks) between 1 and 20
+                              and (select count(distinct e) from jsonb_array_elements(_blanks) e) = jsonb_array_length(_blanks)
+                              and (not _b ? 'bank'
+                                   or (jsonb_typeof(_b->'bank') = 'array' and jsonb_array_length(_b->'bank') between 1 and 40
+                                       and not exists (select 1 from jsonb_array_elements(_b->'bank') e
+                                                        where case when jsonb_typeof(e) <> 'string' then true
+                                                                   else char_length(e #>> '{}') not between 1 and 200 end))), false) then
+                    'its sentence (1 to 20 blanks, each an id used once) and Word Bank'
+                when _q->>'kind' = 'match'
+                     and not coalesce(_b - 'items' - 'reuse' = '{}'::jsonb and jsonb_typeof(_b->'reuse') = 'boolean'
+                              and jsonb_typeof(_b->'items') = 'array' and jsonb_array_length(_b->'items') between 2 and 20
+                              and not exists (select 1 from jsonb_array_elements(_b->'items') e
+                                               where case when jsonb_typeof(e) <> 'object' or e - 'id' - 'text' <> '{}'::jsonb then true
+                                                          when coalesce(e->>'id', '') !~ _uuid4 or jsonb_typeof(e->'text') <> 'string' then true
+                                                          else char_length(regexp_replace((e->>'text') collate "C", _ws, '', 'g')) not between 1 and 300 end)
+                              and (select count(distinct e) from jsonb_array_elements(_items) e) = jsonb_array_length(_items), false) then
+                    'its items to match (2 to 20, each an id used once and 1 to 300 characters)'
+                when _q->>'kind' in ('choice', 'true_false', 'short', 'order') and _b <> '{}'::jsonb then
+                    'its body (only a picture on this kind)'
+            end;
         end if;
         -- The key.
         if _bad is null then
-            if (case when jsonb_typeof(_k) is distinct from 'object' then true else _k - 'answer' - 'tolerance' - 'why' <> '{}'::jsonb end) then
+            if (case when jsonb_typeof(_k) is distinct from 'object' then true else _k - 'answer' - 'tolerance' - 'why' - 'rules' <> '{}'::jsonb end) then
                 _bad := 'its answer key';
             elsif coalesce(jsonb_typeof(_k->'why'), 'null') not in ('string', 'null')
                   or char_length(regexp_replace((_k->>'why') collate "C", _ws, '', 'g')) > 500 then
@@ -12278,6 +12469,19 @@ begin
             elsif coalesce(jsonb_typeof(_k->'tolerance'), 'null') <> 'null' and (_q->>'kind' <> 'number'
                   or jsonb_typeof(_k->'tolerance') <> 'number' or (_k->>'tolerance')::numeric not between 0 and 1e12) then
                 _bad := 'its tolerance (0 to 10^12, on a number question only)';
+            elsif coalesce(jsonb_typeof(_k->'rules'), 'null') not in ('object', 'null')
+                  or not coalesce(case _q->>'kind'
+                          when 'short' then _rules - 'ignore_caps' - 'ignore_spaces' - 'ignore_accents' - 'others' = '{}'::jsonb
+                                            and _spelling and _rules->>'others' in ('wrong', 'assess')
+                          when 'blanks' then _rules - 'ignore_caps' - 'ignore_spaces' - 'ignore_accents' = '{}'::jsonb and _spelling
+                          when 'match' then _rules - 'score' = '{}'::jsonb and _rules->>'score' in ('each', 'all')
+                          when 'order' then _rules - 'score' = '{}'::jsonb and _rules->>'score' in ('steps', 'all')
+                          when 'number' then _rules is null
+                                             or (_rules - 'unit_required' - 'missing_unit' = '{}'::jsonb and _b ? 'unit'
+                                                 and jsonb_typeof(_rules->'unit_required') = 'boolean'
+                                                 and _rules->>'missing_unit' in ('wrong', 'assess'))
+                          else _rules is null end, false) then
+                _bad := 'its marking rules';
             elsif _q->>'kind' = 'choice' then
                 if jsonb_typeof(_k->'answer') is distinct from 'array' or jsonb_array_length(_k->'answer') = 0
                    or (not _multiple and jsonb_array_length(_k->'answer') <> 1)
@@ -12293,6 +12497,43 @@ begin
             elsif _q->>'kind' = 'number' then
                 if jsonb_typeof(_k->'answer') is distinct from 'number' or abs((_k->>'answer')::numeric) > 1e12 then
                     _bad := 'its right answer (a number, -10^12 to 10^12)';
+                else
+                    _ans := _k->'answer';
+                end if;
+            elsif _q->>'kind' = 'short' then
+                if jsonb_typeof(_k->'answer') is distinct from 'array' or jsonb_array_length(_k->'answer') not between 1 and 20
+                   or exists (select 1 from jsonb_array_elements(_k->'answer') r
+                               where case when jsonb_typeof(r) <> 'string' then true
+                                          else char_length(r #>> '{}') not between 1 and 200
+                                               or r #>> '{}' <> regexp_replace((r #>> '{}') collate "C", _ws, '', 'g') end)
+                   or (select count(distinct r) from jsonb_array_elements(_k->'answer') r) <> jsonb_array_length(_k->'answer') then
+                    _bad := 'its accepted answers (1 to 20, each 1 to 200 characters with no space at either end, each once)';
+                else
+                    _ans := _k->'answer';
+                end if;
+            -- Fill in the Blanks: each blank's id to the answers it accepts; Matching: each item's id to its match's.
+            elsif _q->>'kind' in ('blanks', 'match') then
+                if jsonb_typeof(_k->'answer') is distinct from 'object'
+                   or (select jsonb_agg(to_jsonb(x) order by x collate "C") from jsonb_object_keys(_k->'answer') x)
+                      is distinct from (select jsonb_agg(e order by (e #>> '{}') collate "C") from jsonb_array_elements(coalesce(_blanks, _items)) e)
+                   or exists (select 1 from jsonb_each(_k->'answer') r
+                               where case when _q->>'kind' = 'match' then not exists (select 1 from jsonb_array_elements(_choices) c where c->'id' = r.value)
+                                          when jsonb_typeof(r.value) <> 'array' or jsonb_array_length(r.value) not between 1 and 20 then true
+                                          else exists (select 1 from jsonb_array_elements(r.value) w
+                                                        where case when jsonb_typeof(w) <> 'string' then true
+                                                                   else char_length(w #>> '{}') not between 1 and 200
+                                                                        or w #>> '{}' <> regexp_replace((w #>> '{}') collate "C", _ws, '', 'g') end) end)
+                   or (_q->>'kind' = 'match' and not (_b->>'reuse')::boolean
+                       and (select count(distinct r.value) from jsonb_each(_k->'answer') r) <> jsonb_array_length(_items)) then
+                    _bad := case when _q->>'kind' = 'match' then 'its matches (one of its choices for each item, each once unless Matches Can Repeat)'
+                                 else 'its answers for each blank (1 to 20 a blank, each 1 to 200 characters with no space at either end)' end;
+                else
+                    _ans := _k->'answer';
+                end if;
+            -- Ordering: the items are saved in the right order, which is the key.
+            elsif _q->>'kind' = 'order' then
+                if _k->'answer' is distinct from (select jsonb_agg(c->'id' order by o) from jsonb_array_elements(_choices) with ordinality x(c, o)) then
+                    _bad := 'its right order (its items'' ids, in the order the items are listed)';
                 else
                     _ans := _k->'answer';
                 end if;
@@ -12313,32 +12554,44 @@ begin
                 raise exception 'kind_locked' using errcode = '22023',
                     detail = format('Question %s has answers, so its kind and Several Right cannot change.', _n);
             end if;
+            -- Answers name choices, blanks and items by id, so they may move but not come or go.
             if (select array_agg(c->>'id' order by (c->>'id') collate "C") from jsonb_array_elements(_old_ch) c)
-               is distinct from (select array_agg(c->>'id' order by (c->>'id') collate "C") from jsonb_array_elements(_choices) c) then
+               is distinct from (select array_agg(c->>'id' order by (c->>'id') collate "C") from jsonb_array_elements(_choices) c)
+               or (select array_agg(e->>'id' order by (e->>'id') collate "C") from jsonb_array_elements(_old_body->'parts') e where jsonb_typeof(e) = 'object')
+                  is distinct from (select array_agg(e #>> '{}' order by (e #>> '{}') collate "C") from jsonb_array_elements(_blanks) e)
+               or (select array_agg(e->>'id' order by (e->>'id') collate "C") from jsonb_array_elements(_old_body->'items') e)
+                  is distinct from (select array_agg(e #>> '{}' order by (e #>> '{}') collate "C") from jsonb_array_elements(_items) e) then
                 raise exception 'choices_locked' using errcode = '22023',
-                    detail = format('Question %s has answers, so a choice cannot be added or removed.', _n);
+                    detail = format('Question %s has answers, so a choice, blank or item cannot be added or removed.', _n);
             end if;
         end if;
         if _id is null then
-            insert into quiz_question (assessment_id, position, kind, prompt, choices, multiple, points, tag_id)
-            values (p_assessment_id, _n, _q->>'kind', _prompt, _choices, _multiple, (_q->>'points')::numeric, _tag)
+            insert into quiz_question (assessment_id, position, kind, prompt, choices, multiple, points, tag_id, body, passage_id)
+            values (p_assessment_id, _n, _q->>'kind', _prompt, _choices, _multiple, (_q->>'points')::numeric, _tag, _body,
+                    (_q->>'passage_id')::uuid)
             returning id into _id;
         else
             update quiz_question set position = _n, kind = _q->>'kind', prompt = _prompt, choices = _choices,
                                      multiple = _multiple, points = (_q->>'points')::numeric, tag_id = _tag,
+                                     body = _body, passage_id = (_q->>'passage_id')::uuid,
                                      archived_at = null, updated_at = now()
              where id = _id;
         end if;
-        insert into quiz_key (question_id, answer, tolerance, why) values (_id, _ans, _tol, _why)
-            on conflict (question_id) do update set answer = excluded.answer, tolerance = excluded.tolerance, why = excluded.why;
+        insert into quiz_key (question_id, answer, tolerance, why, rules) values (_id, _ans, _tol, _why, _rules)
+            on conflict (question_id) do update set answer = excluded.answer, tolerance = excluded.tolerance, why = excluded.why,
+                                                    rules = excluded.rules;
         _keep := _keep || _id;
     end loop;
 
-    -- Left out: archived when an answer names it, else deleted with its key.
+    -- Left out: archived when an answer or a note names it (2026120505: a note the student was given stays in
+    -- their grade's copy), else deleted with its key.
     update quiz_question q set archived_at = now(), position = null, updated_at = now()
      where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep)
-       and exists (select 1 from quiz_answer a where a.question_id = q.id);
+       and (exists (select 1 from quiz_answer a where a.question_id = q.id)
+            or exists (select 1 from quiz_review v where v.question_id = q.id and v.note is not null));
     delete from quiz_question q where q.assessment_id = p_assessment_id and q.archived_at is null and q.id <> all(_keep);
+    delete from quiz_passage p where p.assessment_id = p_assessment_id
+       and not exists (select 1 from jsonb_array_elements(_passages) e where e->>'id' = p.id::text);
 
     perform fv_idem_store(p_idempotency_key, 'save_quiz', '{"saved": true}'::jsonb);
     return fv_private.quiz_json(p_assessment_id);
@@ -13208,7 +13461,7 @@ declare
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     _cached := fv_idem_check(p_idempotency_key, 'set_quiz_accepted');
-    select x.assessment_id, x.kind, x.multiple, x.choices into _q from quiz_question x where x.id = p_question_id;
+    select x.assessment_id, x.kind, x.multiple, x.choices, x.body into _q from quiz_question x where x.id = p_question_id;
     if not found or not fv_owns_assessment(_q.assessment_id) then raise exception 'not found' using errcode = 'P0002'; end if;
     -- The stored reply holds no answer: the same key again answers the list as it is now (the key is never copied
     -- into fv_idempotency, as save_quiz keeps it).
@@ -13241,6 +13494,12 @@ begin
             raise exception 'bad_answer' using errcode = '22023', detail = 'A true or false answer is true or false.';
         end if;
         _ans := p_answer;
+    -- 2026120506: the new kinds' answers, and a number typed as text, as quiz_save keeps them.
+    elsif _q.kind <> 'number' or jsonb_typeof(p_answer) = 'string' then
+        _ans := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, p_answer);
+        if _ans is null then
+            raise exception 'bad_answer' using errcode = '22023', detail = 'The answer is not of this question''s shape.';
+        end if;
     else
         if jsonb_typeof(p_answer) is distinct from 'number' or abs((p_answer #>> '{}')::numeric) > 1e12 then
             raise exception 'bad_answer' using errcode = '22023', detail = 'A number answer is a number, -10^12 to 10^12.';
@@ -13317,8 +13576,8 @@ begin
         end if;
     end loop;
     if p_patch ? 'what_to_fix' and (jsonb_typeof(p_patch->'what_to_fix') is distinct from 'string'
-                                    or char_length(btrim(p_patch->>'what_to_fix')) not between 1 and 2000) then
-        raise exception 'what_to_fix must be 1 to 2000 characters' using errcode = '22023';
+                                    or char_length(btrim(p_patch->>'what_to_fix')) > 2000) then
+        raise exception 'what_to_fix must be text of at most 2000 characters' using errcode = '22023';
     end if;
     if p_patch ? 'revise_by' and jsonb_typeof(p_patch->'revise_by') <> 'null'
        and (jsonb_typeof(p_patch->'revise_by') <> 'string' or _fv_date(p_patch->>'revise_by') is null) then
@@ -15188,9 +15447,20 @@ begin
     perform _card_key_seen(p_key_id);
 
     -- Housekeeping on every scan, each an index range that is nearly always
-    -- empty: sessions past their midnight, and log rows past 30 days (a
+    -- empty: sessions past an end (none has one since 2026120701), and log rows past 30 days (a
     -- slip's open() does the same for the log, one scan in fifty).
     delete from device_session where expires_at < now();
+    -- A session has no end (2026120701). One scan in fifty also deletes the
+    -- sessions none of whose cards opens any more: each stopped (reprinted
+    -- or turned off) or more than a day past its last day. The UTC day less
+    -- one, so no class is still on its card's last day anywhere.
+    if random() < 0.02 then
+        delete from device_session d
+         where not exists (select 1 from device_session_enrollment x
+                             join student_card k on k.id = x.card_id
+                            where x.session_id = d.id and k.stopped_at is null
+                              and k.works_until >= (now() at time zone 'UTC')::date - 1);
+    end if;
     delete from attempt where at < now() - interval '30 days';
 
     -- A school's students share one address, so the limit is generous and
@@ -15456,7 +15726,7 @@ AS $function$
     select d.* from device_session d
      where coalesce(p_token, '') ~ '^[0-9a-f]{64}$'
        and d.token_hash = p_token
-       and d.expires_at > now();
+       and (d.expires_at is null or d.expires_at > now());
 $function$;
 
 CREATE OR REPLACE FUNCTION student_submit._grading_started(p_enrollment_id uuid, p_assessment_id uuid)
@@ -15758,16 +16028,25 @@ CREATE OR REPLACE FUNCTION student_submit._quiz_new_order(p_assessment_id uuid)
  SECURITY DEFINER
  SET search_path TO 'public', 'student_submit', 'pg_temp'
 AS $function$
-    -- Every active question, shuffled when the quiz says so, else in position order; each choice question's
-    -- choices, shuffled when the quiz says so, else in the teacher's order. Made once, when a try starts.
+    -- Every active question, shuffled when the quiz says so, else in position order, a passage's questions together
+    -- in their order; each choice question's choices, shuffled when the quiz says so, else in the teacher's order. A
+    -- matching question's matches and an ordering question's items are always shuffled (in the teacher's order the
+    -- matches may line up with their items, and the items are the right order). seed mixes what a question added
+    -- later brings (_quiz_questions). Made once, when a try starts. random() is drawn in the innermost select: a window
+    -- function would draw it again for every row it reads.
     select jsonb_build_object(
-        'questions', coalesce((select jsonb_agg(x.id order by case when z.shuffle_questions then random() end, x.position, x.id)
-                                 from quiz_question x where x.assessment_id = z.assessment_id and x.archived_at is null), '[]'::jsonb),
+        'seed', gen_random_uuid(),
+        'questions', coalesce((select jsonb_agg(x.id order by x.r, x.first, x.position, x.id)
+                                 from (select y.id, y.position, min(y.position) over u as first, max(y.r) over u as r
+                                         from (select y.*, case when z.shuffle_questions then random() end as r
+                                                 from quiz_question y where y.assessment_id = z.assessment_id and y.archived_at is null) y
+                                       window u as (partition by coalesce(y.passage_id, y.id))) x), '[]'::jsonb),
         'choices', coalesce((select jsonb_object_agg(x.id::text,
-                                        (select jsonb_agg(e->'id' order by case when z.shuffle_choices then random() end, t)
+                                        (select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t)
                                            from jsonb_array_elements(x.choices) with ordinality c(e, t)))
                                from quiz_question x
-                              where x.assessment_id = z.assessment_id and x.archived_at is null and x.kind = 'choice'), '{}'::jsonb))
+                              where x.assessment_id = z.assessment_id and x.archived_at is null
+                                and x.kind in ('choice', 'match', 'order')), '{}'::jsonb))
       from quiz z where z.assessment_id = p_assessment_id;
 $function$;
 
@@ -15781,16 +16060,23 @@ AS $function$
     -- within a question the choices it names, then any added since, in the teacher's order. Numbered 1, 2, ...
     -- Only what a student may see: no key, no competency, no position, nothing archived.
     with q as (
-        select x.id, x.position, x.kind, x.prompt, x.points, x.multiple, x.choices,
+        select x.id, x.position, x.kind, x.prompt, x.points, x.multiple, x.choices, x.body, x.passage_id,
                (select min(o.n) from jsonb_array_elements_text(p_order->'questions') with ordinality o(id, n)
                  where o.id = x.id::text collate "C") as n
           from quiz_question x where x.assessment_id = p_assessment_id and x.archived_at is null),
     k as (select q.*, row_number() over (order by q.n nulls last, q.position, q.id) as num from q)
     select coalesce(jsonb_agg(jsonb_build_object(
                'id', k.id, 'number', k.num, 'kind', k.kind, 'prompt', k.prompt, 'points', k.points, 'multiple', k.multiple,
+               -- 2026120506: what the kind shows the student (no key data), and the passage it sits under.
+               'body', k.body,
+               'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),
                'choices', (select jsonb_agg(jsonb_build_object('id', e->'id', 'text', e->'text')
                                             order by (select min(o.n) from jsonb_array_elements_text(p_order->'choices'->(k.id::text))
-                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last, t)
+                                                                      with ordinality o(id, n) where o.id = (e->>'id') collate "C") nulls last,
+                                                     -- 2026120506: the matches or items of a question added after
+                                                     -- the try started, mixed by its seed.
+                                                     case when k.kind in ('match', 'order')
+                                                          then md5(coalesce(p_order->>'seed', p_order::text) || (e->>'id')) collate "C" end, t)
                              from jsonb_array_elements(k.choices) with ordinality c(e, t)))
                order by k.num), '[]'::jsonb)
       from k;
@@ -18383,7 +18669,7 @@ declare
     _z     quiz%rowtype;
     _t     quiz_attempt%rowtype;
     _at    timestamptz;
-    _draft boolean;
+    _q     jsonb;
     _left  int;
 begin
     if _s ? 'error' then
@@ -18395,11 +18681,13 @@ begin
         return jsonb_build_object('ok', false, 'error', 'not_found');
     end if;
     select * into _z from quiz z where z.assessment_id = p_assessment_id;
-    select g.returned_at, g.is_draft into _at, _draft
+    -- 2026120505: the confirmed try, its marking and its notes as the grade's copy holds them: the returned copy
+    -- while a draft waits, else the grade as it is (as _returned_grade reads the grade).
+    select g.returned_at, (case when g.is_draft then g.returned_copy else public._grade_copy(p_enrollment_id, p_assessment_id) end)->'quiz'
+      into _at, _q
       from grade_return g where g.enrollment_id = p_enrollment_id and g.assessment_id = p_assessment_id;
-    -- The one confirmed try (quiz_attempt_one_marked_idx).
-    select * into _t from quiz_attempt t
-     where t.assessment_id = p_assessment_id and t.enrollment_id = p_enrollment_id and t.marked is not null;
+    select * into _t from quiz_attempt t where t.id = (_q->>'try')::uuid;
+    _t.marked := _q->'marked';
     _left := case when _z.tries = 0 then null
                   else greatest(_z.tries - (select count(*) from quiz_attempt t where t.assessment_id = p_assessment_id
                                               and t.enrollment_id = p_enrollment_id and t.reopened_at is null), 0)::int end;
@@ -18414,9 +18702,8 @@ begin
                              and t.enrollment_id = p_enrollment_id and t.sent_at is null
                              and (t.reopened_at is not null or (_w->>'open')::boolean))
            and (not (_w->>'open')::boolean or _left = 0)
-           -- 3. One try confirmed, and returned since: by the time where saves wait for Return, else no draft waiting.
-           and _t.id is not null
-           and case when public._grade_return_holds(p_enrollment_id) then _t.marked_at <= _at else not _draft end,
+           -- 3. A confirmed try in that copy.
+           and _t.id is not null,
            false) then
         return jsonb_build_object('ok', true, 'returned', false);
     end if;
@@ -18432,11 +18719,7 @@ begin
                                                   where n.attempt_id = _t.id and n.question_id = (q.e->>'id')::uuid),
                                  'result', m.result)
                           -- 2026120501: the teacher's note on this answer, For the Student only (never Only Me).
-                          || jsonb_build_object('note', (select v.note from quiz_review v
-                                                          where v.attempt_id = _t.id and v.question_id = (q.e->>'id')::uuid
-                                                            and not v.note_only_me
-                                                            -- 2026120503: where grades wait for Return, a note waits too.
-                                                            and (v.updated_at <= _at or not public._grade_return_holds(p_enrollment_id))))
+                          || jsonb_build_object('note', _q->'notes'->(q.e->>'id'))
                           || case when _z.shows = 'answers' then jsonb_build_object('answer', k.answer, 'why', k.why)
                                                                  || jsonb_build_object('accepted', k.accepted)
                                   else '{}'::jsonb end
@@ -18506,6 +18789,9 @@ begin
             if jsonb_typeof(p_answer) = 'boolean' then
                 _a := p_answer;
             end if;
+        -- 2026120506: the new kinds' answers, and a number with a unit or Fractions typed as text.
+        elsif _q.kind in ('short', 'blanks', 'match', 'order') or (_q.kind = 'number' and jsonb_typeof(p_answer) = 'string') then
+            _a := fv_private.quiz_answer_of(_q.kind, _q.choices, _q.body, p_answer);
         elsif _q.kind = 'number' then
             if jsonb_typeof(p_answer) = 'number' then
                 if abs((p_answer #>> '{}')::numeric) <= 1e12 then
@@ -18534,7 +18820,7 @@ begin
         insert into quiz_answer (attempt_id, question_id, assessment_id, answer, saved_at)
         values (_t.id, _q.id, p_assessment_id, _a, clock_timestamp())
         on conflict (attempt_id, question_id) do update
-            set answer = excluded.answer, saved_at = excluded.saved_at, given_points = null, note = null
+            set answer = excluded.answer, saved_at = excluded.saved_at, given_points = null, given_level = null, note = null
         returning saved_at into _at;
     end if;
     return jsonb_build_object('ok', true, 'question_id', _q.id, 'saved_at', _at);
@@ -20827,7 +21113,7 @@ begin
     -- Matched. From the start screen that is a fresh session: whoever was
     -- signed in on this device is signed out. Only Add Another Card (p_add)
     -- joins the session the device has.
-    _ends := _midnight(_course.timezone);
+    _ends := null;  -- no end: a card's session lasts until Log Out (2026120701)
     select * into _session from _device_session(p_session_token);
     if _session.id is not null and not coalesce(p_add, false) then
         delete from device_session where id = _session.id;
@@ -20838,7 +21124,7 @@ begin
         values (p_new_session_hash, _ends)
         returning * into _session;
         _new := true;
-    elsif _ends < _session.expires_at then
+    elsif _session.expires_at is not null then  -- a session from before 2026120701 loses its end
         update device_session set expires_at = _ends where id = _session.id returning * into _session;
     end if;
     insert into device_session_enrollment (session_id, enrollment_id, card_id)

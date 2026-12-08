@@ -83,10 +83,10 @@ describe('the words and the time', () => {
     expect(H.timeText(b('a', { posted_at: at(17, 23, 58) }), new Date(2026, 10, 17, 23, 59))).toBe('11:58');
     expect(H.timeText(b('a', { posted_at: at(16, 10, 15) }), now)).toBe('Yesterday');
     expect(H.timeText(b('a', { posted_at: at(15, 10, 15) }), now)).toBe('Sun');
-    expect(H.timeText(b('a', { posted_at: at(9, 10, 15) }), now)).toBe('Nov 9');
+    expect(H.timeText(b('a', { posted_at: at(9, 10, 15) }), now)).toBe('Mon, Nov 9');
     // The accessible name keeps the full day and clock.
     expect(H.timeFull(b('a', { posted_at: at(15, 10, 15) }), now)).toBe('Sunday 10:15 a.m.');
-    expect(H.timeFull(b('a', { posted_at: at(9, 10, 15) }), now)).toBe('Nov 9 10:15 a.m.');
+    expect(H.timeFull(b('a', { posted_at: at(9, 10, 15) }), now)).toBe('Mon, Nov 9 10:15 a.m.');
     // A minute and a bit ago is just a time.
     expect(H.timeText(b('a', { posted_at: new Date(now.getTime() - 61000).toISOString() }), now)).toBe('11:58');
   });

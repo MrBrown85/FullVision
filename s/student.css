@@ -3,40 +3,7 @@
    column, the Send button always in reach at the bottom. */
 
 :root {
-  --sp-bg: #f5f5f7;
-  --sp-card: #ffffff;
-  --sp-text: #1d1d1f;
-  --sp-text-2: #636366;
-  --sp-line: #d1d1d6;
-  --sp-field: #c7c7cc;
-  --sp-fill: #e5e5ea;
-  --sp-blue: #007aff;
-  /* The blue under white words (buttons). White on --sp-blue is 4.02:1; on this, 5.57:1. */
-  --sp-blue-fill: #0066cc;
-  --sp-blue-text: #0066cc;
-  --sp-blue-soft: rgba(0, 122, 255, 0.08);
-  --sp-green: #166534;
-  --sp-green-soft: #bbf7d0;
-  --sp-green-line: #2e7d32;
-  --sp-amber: #b45309;
-  --sp-amber-soft: #fff1db;
-  --sp-amber-tint: #fff7e8;
-  --sp-amber-line: #c07a00;
-  --sp-amber-text: #8a4b00;
-  --sp-green-tint: #eef7ef;
-  --sp-green-deep: #1b5e20;
-  --sp-said: #e8f1ff;
-  --sp-red: #b91c1c;
-  --sp-red-soft: #fee2e2;
-  --sp-red-text: #c62828;
-  --sp-said-text: #0058d0;
-  --sp-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-  /* Motion, as the teacher's pages (teacher/styles.css): a part gliding to its new place (s/rec-glide.js). */
-  --motion-base: 220ms;
-  --motion-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
-  /* How far things move: 1, and 0 under Reduce Motion, which leaves each slide, scale and glide as its fade
-     (docs/design.md, "Motion"; the same token as teacher/styles.css). */
-  --move: 1;
+  /* Colours, motion and --move are the house tokens (shared/tokens.css, linked first). */
   /* Text Size (Settings): how much the page is zoomed, and the screen's
      height in the zoomed page's own pixels. Every sheet, menu and
      full-screen length uses --sp-screen-h, never vh: a zoomed vh is
@@ -47,11 +14,6 @@
      cap, a report's height): they must not follow iOS Safari's toolbar as
      it hides and shows while the student scrolls. */
   --sp-steady-h: calc(100vh / var(--sp-zoom));
-}
-@media (prefers-reduced-motion: reduce) {
-  :root {
-    --move: 0;
-  }
 }
 @supports (height: 100dvh) {
   :root {
@@ -98,8 +60,8 @@ body {
   margin: 0;
   /* No double-tap zoom (students zoomed by accident, Colin Nov 27 2026); pinch-to-zoom stays for those who need it. */
   touch-action: manipulation;
-  background: var(--sp-bg);
-  color: var(--sp-text);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-base);
   -webkit-text-size-adjust: 100%;
 }
@@ -144,12 +106,23 @@ html.sp-size-larger .hv-layer.hv-whole {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--sp-card);
-  border-bottom: 1px solid var(--sp-line);
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
   padding: 14px 20px;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+/* An icon added before Dec 7 2026 runs the page up under the clock
+   (index.html was black-translucent): the sign-in screens start below it.
+   Added since, the page starts below the clock and the inset is 0. */
+@media (display-mode: standalone) {
+  .sp-head {
+    padding-top: calc(14px + env(safe-area-inset-top));
+  }
+  .sp-card-start {
+    padding-top: calc(48px + env(safe-area-inset-top));
+  }
 }
 .sp-head-row {
   display: flex;
@@ -163,7 +136,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 }
 .sp-head-sub {
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-progress {
   margin-top: 6px;
@@ -179,10 +152,10 @@ html.sp-size-larger .hv-layer.hv-whole {
   flex: 1;
   height: 4px;
   border-radius: 2px;
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-bar span.on {
-  background: var(--sp-blue);
+  background: var(--active);
 }
 
 /* Body */
@@ -202,13 +175,13 @@ html.sp-size-larger .hv-layer.hv-whole {
   gap: 20px;
 }
 .sp-card {
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 16px;
   padding: 18px;
   display: flex;
   flex-direction: column;
   gap: 10px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
 }
 .sp-card-private {
   background: #fef9f0;
@@ -226,7 +199,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 .sp-tag {
   font-size: 12px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-q {
   font-size: 17px;
@@ -237,13 +210,13 @@ html.sp-size-larger .hv-layer.hv-whole {
 .sp-sub-label {
   font-size: 13px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-note {
   margin: 0;
   font-size: 15px;
   line-height: 1.45;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-h1 {
   margin: 0;
@@ -259,7 +232,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 .sp-kicker {
   font-size: 13px;
   font-weight: 600;
-  color: var(--sp-green);
+  color: var(--green);
 }
 
 /* Fields */
@@ -267,7 +240,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 .sp-text {
   width: 100%;
   min-width: 0;
-  border: 1px solid var(--sp-field);
+  border: 1px solid var(--border-2);
   border-radius: 8px;
   background: #fff;
   font-size: 16px;
@@ -284,7 +257,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 }
 .sp-input:focus,
 .sp-text:focus {
-  border-color: var(--sp-blue);
+  border-color: var(--active);
   outline: none;
 }
 .sp-shield {
@@ -312,15 +285,15 @@ html.sp-size-larger .hv-layer.hv-whole {
   min-height: 40px;
   padding: 0 14px;
   border-radius: 20px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   background: #fff;
   font-size: 15px;
 }
 .sp-chip[aria-pressed='true'],
 .sp-chip[aria-checked='true'] {
-  border-color: var(--sp-blue);
-  background: var(--sp-blue-soft);
-  color: var(--sp-blue-text);
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
   font-weight: 600;
 }
 .sp-other {
@@ -359,14 +332,14 @@ html.sp-size-larger .hv-layer.hv-whole {
 }
 .sp-starters span {
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-starter {
   min-height: 32px;
   padding: 0 10px;
   border-radius: 16px;
-  border: 1px solid var(--sp-line);
-  background: var(--sp-bg);
+  border: 1px solid var(--border);
+  background: var(--bg);
   font-size: 13px;
 }
 .sp-grid2 {
@@ -381,16 +354,16 @@ html.sp-size-larger .hv-layer.hv-whole {
 }
 .sp-opt {
   min-height: 44px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: #fff;
   font-size: 15px;
   padding: 4px;
 }
 .sp-opt[aria-checked='true'] {
-  border: 2px solid var(--sp-blue);
-  background: var(--sp-blue-soft);
-  color: var(--sp-blue-text);
+  border: 2px solid var(--active);
+  background: var(--active-light);
+  color: var(--link);
   font-weight: 700;
 }
 .sp-grid4 .sp-opt {
@@ -427,9 +400,9 @@ html.sp-size-larger .hv-layer.hv-whole {
   color: #92400e;
 }
 .sp-grid4 .sp-opt[aria-checked='true'][data-step='3'] {
-  border-color: var(--sp-green-line);
+  border-color: var(--green-line);
   background: #dcfce7;
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-grid4 .sp-opt[aria-checked='true'][data-step='4'] {
   border-color: #1d4ed8;
@@ -451,7 +424,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 }
 .sp-core-line {
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   line-height: 1.4;
 }
 .sp-pick-group {
@@ -463,18 +436,18 @@ html.sp-size-larger .hv-layer.hv-whole {
   min-height: 38px;
   padding: 0 12px;
   border-radius: 19px;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   background: #fff;
   font-size: 14px;
 }
 .sp-pick[aria-checked='true'] {
-  border: 2px solid var(--sp-green-line);
-  background: var(--sp-green-soft);
-  color: var(--sp-green);
+  border: 2px solid var(--green-line);
+  background: var(--green-soft);
+  color: var(--green);
   font-weight: 700;
 }
 .sp-earlier {
-  background: var(--sp-bg);
+  background: var(--bg);
   border-radius: 12px;
   padding: 12px 14px;
   display: flex;
@@ -522,7 +495,7 @@ html.sp-size-larger .hv-layer.hv-whole {
   justify-content: center;
 }
 .sp-avatar-done {
-  background: var(--sp-green-soft);
+  background: var(--green-soft);
 }
 .sp-big {
   margin: 0;
@@ -537,7 +510,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 }
 .sp-will {
   width: 100%;
-  background: var(--sp-bg);
+  background: var(--bg);
   border-radius: 12px;
   padding: 12px 14px;
   text-align: left;
@@ -551,7 +524,7 @@ html.sp-size-larger .hv-layer.hv-whole {
 .sp-code-box {
   margin-top: auto;
   background: #fff;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 16px;
   display: flex;
@@ -583,7 +556,7 @@ html.sp-size-larger .hv-layer.hv-whole {
   color: #b42318;
 }
 .sp-msg-calm {
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 
 /* Buttons */
@@ -600,18 +573,18 @@ html.sp-size-larger .hv-layer.hv-whole {
   text-align: center;
 }
 .sp-btn-primary {
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
 }
 .sp-btn-primary[disabled] {
   opacity: 0.6;
 }
 .sp-btn-quiet {
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-btn-line {
   background: #fff;
-  border: 1px solid var(--sp-line);
+  border: 1px solid var(--border);
   font-weight: 500;
   font-size: 16px;
   min-height: 48px;
@@ -624,8 +597,8 @@ html.sp-size-larger .hv-layer.hv-whole {
 .sp-foot {
   position: sticky;
   bottom: 0;
-  background: var(--sp-card);
-  border-top: 1px solid var(--sp-line);
+  background: var(--surface);
+  border-top: 1px solid var(--border);
   padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
@@ -705,7 +678,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   margin: auto 0 0;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   text-align: center;
 }
 .pr-view {
@@ -722,7 +695,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   font-size: 15px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-card-start {
   align-items: center;
@@ -776,7 +749,7 @@ html.sp-size-larger .sp-foot .sp-btn {
 .sp-ident-card {
   margin-top: 6px;
   padding-top: 18px;
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
 }
 .sp-demo-note {
   margin: 0;
@@ -801,14 +774,14 @@ html.sp-size-larger .sp-foot .sp-btn {
   display: none;
 }
 .sp-btn-tint {
-  background: rgba(0, 122, 255, 0.12);
-  color: #0058d0;
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
   gap: 8px;
   font-size: 16px;
   min-height: 48px;
 }
 .sp-card-add .sp-lead {
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-card-add > .sp-btn-line {
   width: 100%;
@@ -824,8 +797,8 @@ html.sp-size-larger .sp-foot .sp-btn {
   width: 84px;
   height: 84px;
   border-radius: 42px;
-  background: var(--sp-green-soft);
-  color: var(--sp-green);
+  background: var(--green-soft);
+  color: var(--green);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -865,7 +838,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   max-height: calc(var(--sp-screen-h, 100vh) * 0.85);
   margin: 0 auto;
   overflow-y: auto;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 22px 22px 0 0;
   padding: 10px 16px calc(30px + env(safe-area-inset-bottom));
   display: flex;
@@ -877,7 +850,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: var(--sp-line);
+  background: var(--border);
 }
 .sp-sheet-title {
   margin: 0;
@@ -894,7 +867,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   padding: 0;
   border-radius: 14px;
   overflow: hidden;
-  background: var(--sp-bg);
+  background: var(--bg);
 }
 .sp-classes li + li {
   border-top: 1px solid rgba(0, 0, 0, 0.08);
@@ -930,7 +903,7 @@ html.sp-size-larger .sp-foot .sp-btn {
 }
 .sp-class-tick {
   flex: none;
-  color: var(--sp-blue);
+  color: var(--active);
   display: flex;
 }
 .sp-class-tick svg {
@@ -950,7 +923,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   content: url('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
   flex: 1;
   height: 1px;
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-scan-frame {
   width: 100%;
@@ -975,14 +948,14 @@ html.sp-size-larger .sp-foot .sp-btn {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--sp-card);
-  border: 1px solid var(--sp-line);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px 14px;
 }
 .sp-no-results .sp-msg {
   flex: 1;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-no-results .sp-btn {
   flex: none;
@@ -1005,7 +978,7 @@ html.sp-size-larger .sp-foot .sp-btn {
     margin: 96px auto 0;
     padding: 32px 36px;
     gap: 16px;
-    background: var(--sp-card);
+    background: var(--surface);
     border-radius: 20px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
   }
@@ -1074,7 +1047,7 @@ html.sp-size-larger .sp-foot .sp-btn {
     max-width: 100%;
     padding: 32px 36px;
     border-radius: 20px;
-    background: var(--sp-card);
+    background: var(--surface);
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
     display: flex;
     flex-direction: column;
@@ -1176,8 +1149,8 @@ html.sp-size-larger .sp-foot .sp-btn {
   flex: none;
   padding: 3px 9px;
   border-radius: 10px;
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
   font-size: 13px;
   font-weight: 700;
 }
@@ -1202,7 +1175,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   flex-direction: column;
   gap: 10px;
   padding: 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 18px;
 }
 .sp-reflect-step-title {
@@ -1221,13 +1194,13 @@ html.sp-size-larger .sp-foot .sp-btn {
   width: 26px;
   height: 26px;
   border-radius: 13px;
-  background: var(--sp-text);
+  background: var(--text);
   color: #fff;
   font-size: 14px;
 }
 /* Step 1 answered Yes: its number becomes a green check (the board). */
 .sp-reflect-n-done {
-  background: var(--sp-green-line);
+  background: var(--green-line);
 }
 .sp-reflect-n-done svg {
   width: 14px;
@@ -1237,16 +1210,16 @@ html.sp-size-larger .sp-foot .sp-btn {
   margin-left: auto;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-reflect-box {
   width: 100%;
   min-height: 84px;
   padding: 10px 12px;
-  border: 1px solid var(--sp-field);
+  border: 1px solid var(--border-2);
   border-radius: 12px;
   background: #fff;
-  color: var(--sp-text);
+  color: var(--text);
   font: inherit;
   font-size: 16px;
   resize: vertical;
@@ -1255,17 +1228,17 @@ html.sp-size-larger .sp-foot .sp-btn {
 .sp-reflect-private {
   margin: 0;
   font-size: 15px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-reflect-step .sp-reflect-line {
-  color: var(--sp-text);
+  color: var(--text);
 }
 /* The teacher's words, tinted blue as on the board. */
 .sp-reflect-view .sp-fb-card.sp-reflect-said {
-  background: var(--sp-said);
+  background: var(--said);
 }
 .sp-reflect-view .sp-reflect-said .sp-fb-label {
-  color: var(--sp-said-text);
+  color: var(--said-text);
 }
 .sp-reflect-cols,
 .sp-reflect-left,
@@ -1318,8 +1291,8 @@ html.sp-size-larger .sp-foot .sp-btn {
   width: 84px;
   height: 84px;
   border-radius: 42px;
-  background: var(--sp-green-soft);
-  color: var(--sp-green-deep);
+  background: var(--green-soft);
+  color: var(--green-deep);
 }
 .sp-reflect-sent-tick svg {
   width: 40px;
@@ -1341,11 +1314,11 @@ html.sp-size-larger .sp-foot .sp-btn {
   margin-top: 10px;
   padding: 14px 16px;
   border-radius: 16px;
-  background: var(--sp-amber-tint);
+  background: var(--amber-tint);
   text-align: left;
 }
 .sp-reflect-view .sp-reflect-plan .sp-fb-label {
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-reflect-plan .sp-plan-words {
   margin: 0;
@@ -1368,29 +1341,29 @@ html.sp-size-larger .sp-foot .sp-btn {
   min-width: 0;
   min-height: 44px;
   padding: 4px 8px;
-  border: 1.5px solid var(--sp-line);
+  border: 1.5px solid var(--border);
   border-radius: 12px;
-  background: var(--sp-card);
-  color: var(--sp-text);
+  background: var(--surface);
+  color: var(--text);
   font-size: 16px;
   font-weight: 600;
   line-height: 1.2;
 }
 .sp-choices .sp-choice[aria-checked='true'] {
-  border-color: var(--sp-blue);
-  background: var(--sp-blue-soft);
-  color: var(--sp-blue-text);
+  border-color: var(--active);
+  background: var(--active-light);
+  color: var(--link);
   font-weight: 700;
 }
 .sp-choices .sp-choice-green[aria-checked='true'] {
-  border-color: var(--sp-green-line);
-  background: var(--sp-green-tint);
-  color: var(--sp-green-deep);
+  border-color: var(--green-line);
+  background: var(--green-tint);
+  color: var(--green-deep);
 }
 .sp-choices .sp-choice-amber[aria-checked='true'] {
-  border-color: var(--sp-amber-line);
-  background: var(--sp-amber-tint);
-  color: var(--sp-amber-text);
+  border-color: var(--amber-line);
+  background: var(--amber-tint);
+  color: var(--amber-text);
 }
 .sp-choices .sp-choice:disabled {
   cursor: default;
@@ -1404,10 +1377,10 @@ html.sp-size-larger .sp-foot .sp-btn {
 .sp-bubble {
   padding: 14px 16px;
   border-radius: 18px;
-  background: var(--sp-card);
+  background: var(--surface);
 }
 .sp-bubble-theirs {
-  background: var(--sp-said);
+  background: var(--said);
 }
 .sp-bubble-who {
   display: flex;
@@ -1419,7 +1392,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   color: #3a3a3c;
 }
 .sp-bubble-theirs .sp-bubble-who {
-  color: var(--sp-said-text);
+  color: var(--said-text);
 }
 .sp-bubble-words {
   margin: 0;
@@ -1433,7 +1406,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   gap: 8px;
   padding: 12px 14px;
   border-radius: 16px;
-  background: var(--sp-amber-tint);
+  background: var(--amber-tint);
 }
 .sp-send-plan .sp-plan-title {
   display: flex;
@@ -1442,7 +1415,7 @@ html.sp-size-larger .sp-foot .sp-btn {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: var(--sp-amber-text);
+  color: var(--amber-text);
 }
 .sp-send-plan .sp-plan-words {
   margin: 0;
@@ -1478,7 +1451,7 @@ html.sp-size-larger .sp-foot .sp-btn {
     justify-content: space-between;
     margin: auto 0 0;
     padding: 16px 0 24px;
-    background: var(--sp-bg);
+    background: var(--bg);
     box-shadow: none;
   }
   .sp-reflect-foot .sp-reflect-private {
@@ -1522,7 +1495,7 @@ img.fv-img-broken {
 /* A teacher-built reflection (s/question-kinds.js; the mockup's board 5).
    Every button is at least 44px tall. */
 .sp-req {
-  color: var(--sp-red-text);
+  color: var(--red-text);
 }
 .sp-q-sub {
   margin: -4px 0 0;
@@ -1541,7 +1514,7 @@ img.fv-img-broken {
   gap: 10px;
   min-height: 46px;
   padding: 8px 12px;
-  border: 1px solid var(--sp-field);
+  border: 1px solid var(--border-2);
   border-radius: 10px;
   background: #fff;
   font-size: 15px;
@@ -1586,7 +1559,7 @@ img.fv-img-broken {
 }
 .sp-rq-rate button {
   height: 48px;
-  border: 1px solid var(--sp-field);
+  border: 1px solid var(--border-2);
   border-radius: 10px;
   background: #fff;
   font-size: 17px;
@@ -1622,7 +1595,7 @@ img.fv-img-broken {
   gap: 6px;
   min-height: 54px;
   padding: 4px 4px 4px 12px;
-  border: 1px solid var(--sp-field);
+  border: 1px solid var(--border-2);
   border-radius: 10px;
   background: #fff;
 }
@@ -1656,7 +1629,7 @@ img.fv-img-broken {
   gap: 6px;
 }
 .sp-rq-lk-row + .sp-rq-lk-row {
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
   padding-top: 10px;
 }
 .sp-rq-lk-st {
@@ -1671,7 +1644,7 @@ img.fv-img-broken {
 .sp-rq-scale button {
   min-height: 44px;
   padding: 2px;
-  border: 1px solid var(--sp-field);
+  border: 1px solid var(--border-2);
   border-radius: 10px;
   background: #fff;
   font-size: 13px;
@@ -1697,11 +1670,49 @@ img.fv-img-broken {
   margin: 0;
   padding: 10px 14px;
   border-radius: 12px;
-  background: var(--sp-amber-soft);
-  color: var(--sp-amber-text);
+  background: var(--amber-soft);
+  color: var(--amber-text);
   font-size: 14px;
   font-weight: 600;
 }
 .sp-foot-row.sp-foot-one {
   grid-template-columns: minmax(0, 1fr);
+}
+
+/* Typing on a phone: the bars pinned to the bottom of the screen (the tabs,
+   and the Back, Next and Send rows under a form) stop following the screen
+   while a text field has the focus, and sit where they belong, after the
+   page's last line. With the on-screen keyboard up, Safari keeps a pinned bar
+   on the full-height screen behind the keyboard, and it jumps over the
+   keyboard or the field as the student scrolls; native apps keep such bars
+   out of the way while typing. Where a bar can be seen, at the page's end, it
+   is already in its own place, so it does not move when the keyboard closes
+   under a finger tapping it. Only on a touch screen: on a Chromebook or a
+   computer, clicking a field leaves the bars where they are. Ticks, choices,
+   buttons and lists do not count as typing. */
+@media (hover: none) and (pointer: coarse) {
+  html:has(
+      :is(
+        input:not(
+          [type='checkbox'],
+          [type='radio'],
+          [type='range'],
+          [type='button'],
+          [type='submit'],
+          [type='reset'],
+          [type='file'],
+          [type='color'],
+          [type='image']
+        ),
+        textarea,
+        [contenteditable]:not([contenteditable='false'])
+      ):focus
+    )
+    :is(.sp-tabs, .sp-foot, .sp-reflect-foot, .sp-quiz-foot, .sp-rec-foot, .sp-rec-foot-plain),
+  /* Held through the tap that takes the focus away, so they are not pinned back under the finger
+     (s/keyboard-settle.js). */
+  html.sp-bars-held
+    :is(.sp-tabs, .sp-foot, .sp-reflect-foot, .sp-quiz-foot, .sp-rec-foot, .sp-rec-foot-plain) {
+    position: static;
+  }
 }

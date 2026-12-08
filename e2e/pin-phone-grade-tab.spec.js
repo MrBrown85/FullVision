@@ -100,12 +100,12 @@ test('Missing, Excused and Late on one student, and when Missing and Excused are
     await expect(more).toHaveCount(0);
   };
 
-  // Scored work: Missing and Excused are greyed out and the hint says why.
+  // Scored work: Missing and Excused are greyed out, with no grey sentence (Colin, Dec 6 2026).
   await openMore();
   await expect(pill('NS')).toBeDisabled();
   await expect(pill('EXC')).toBeDisabled();
   await expect(pill('LATE')).toBeEnabled();
-  await expect(more.locator('.m-more-hint')).toHaveText('Clear the score and comment to mark Missing or Excused.');
+  await expect(more.locator('.m-more-hint')).toHaveCount(0);
   await closeMore();
   await expect(chip).toHaveCount(0);
 

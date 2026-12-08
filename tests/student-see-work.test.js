@@ -6,7 +6,9 @@
  * where the student was given marks.
  *
  * - A row with feedback opens Your Feedback, which offers See Your Work
- *   when there are pages ("2 pages"; with marks, the old line).
+ *   when there are pages ("2 pages"; with marks, the old line). A rubric
+ *   piece has Your Work and Your Rubric as a switch instead, and opens on
+ *   Your Work when there are notes on its pages (s/fb-rubric.js).
  * - A row with pages and no feedback opens See Your Work; Back goes to the
  *   row. A row with neither stays still.
  * - The card of work sent has See Your Work under its photos.
@@ -64,12 +66,13 @@ describe('Demo Mode (#demo-card-send): pages with marks, pages without, and neit
     expect(words(q(page, '#sp-fb-title'))).toBe('Cell Structure Quiz');
   });
 
-  it('the lab keeps its marks line and its marks', async () => {
+  it('the lab, a rubric piece with notes on its page, opens on Your Work with its marks', async () => {
     const page = await demo();
     await page.click('[data-tab="learning"]');
     await page.click(row('demo-lab'));
-    expect(words(q(page, '[data-act="work"] .sp-fb-work-line'))).toBe('1 page · 3 notes on your work');
-    await page.click('[data-act="work"]');
+    // Your Work is half of the switch on Your Feedback (s/fb-rubric.js), not a See Your Work row.
+    expect(q(page, '.sp-fb-work')).toBeNull();
+    expect(q(page, '.sp-fbr-tab[data-act="work"]').getAttribute('aria-pressed')).toBe('true');
     expect(page.root().querySelectorAll('.sp-work-over .sp-work-pin')).toHaveLength(3);
     expect(q(page, '[data-act="work-marks"]').getAttribute('aria-checked')).toBe('true');
   });
@@ -82,8 +85,8 @@ describe('Demo Mode (#demo-card-send): pages with marks, pages without, and neit
     expect(q(page, '[data-act="work"]')).toBeNull();
   });
 
-  it('Send Work off (#demo-card): as it was, no pages', async () => {
-    const page = await demo('#demo-card');
+  it('Send Work off (#demo-card-no-send): as it was, no pages', async () => {
+    const page = await demo('#demo-card-no-send');
     expect(viewOf(page).work.every(p => p.pages === 0)).toBe(true);
   });
 });

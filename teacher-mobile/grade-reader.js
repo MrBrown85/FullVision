@@ -226,11 +226,11 @@
       files
         .map(function (/** @type {any} */ f, /** @type {number} */ i) {
           return (
-            '<img class="m-reader-page" alt="' +
+            '<div class="m-reader-sheet"><img class="m-reader-page" alt="' +
             _esc('Page ' + (i + 1) + ' of ' + first + '’s work') +
             '" data-work-pic data-work-which="page" data-fv-page="' +
             i +
-            '">'
+            '"></div>'
           );
         })
         .join('') +
@@ -240,9 +240,9 @@
     document.body.appendChild(root);
     _draw();
     W.MGradePhotos.hydrate(root, cid);
-    var close_ = root.querySelector('[data-action="m-reader-close"]');
-    if (close_ && typeof (/** @type {any} */ (close_).focus) === 'function')
-      /** @type {any} */ (close_).focus({ preventScroll: true });
+    W.MGradeReaderBar.wire(root, _step);
+    const close_ = /** @type {HTMLElement | null} */ (root.querySelector('[data-action="m-reader-close"]'));
+    if (close_) close_.focus({ preventScroll: true });
     var paper = /** @type {HTMLElement} */ (root.querySelector('.m-reader-paper'));
     if (paper)
       paper.addEventListener(
@@ -261,6 +261,17 @@
         },
         { passive: true },
       );
+  }
+
+  /** A swipe on the bar: the next criterion (dir 1) or the one before (-1); false at either end (grade-reader-bar.js).
+   * @param {number} dir */
+  function _step(dir) {
+    const to = _s && _s.model ? _s.at + dir : -1;
+    if (!_s || to < 0 || to >= _s.model.items.length) return false;
+    clearTimeout(_advance);
+    _s.at = to;
+    _draw();
+    return true;
   }
 
   function close() {

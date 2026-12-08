@@ -18,8 +18,8 @@
    It is set each time the page is drawn, and when the student leaves the
    app (a row seen since is no longer new). Nobody signed in, or the switch
    off, the icon has no number. It is never pushed while the app is closed
-   (Colin, Nov 30: push is for teachers only; a student's sign-in ends at
-   midnight), so it changes only when the student opens FullVision. The
+   (Colin, Nov 30: push is for teachers only), so it changes only when the
+   student opens FullVision. The
    switch asks the notifications permission, which iPhone needs before an
    icon carries a number; nothing here is sent anywhere.
 
@@ -27,7 +27,7 @@
    notifications in the installed app, it is On and the number is set at
    every sign-in. Turned Off, it stays off for that session only, kept with
    the session as Text Size is (StudentPage.iconCount, s/app.js), so Log
-   Out, midnight and 15 idle minutes take that choice with it. Demo Mode
+   Out takes that choice with it. Demo Mode
    keeps it in memory. */
 (function () {
   'use strict';

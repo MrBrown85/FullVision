@@ -6,9 +6,15 @@
    student preview's .ps-seg-btn, Add Work's .awc-seg-btn and .awc-choice,
    the Sentences sheet's parts (.qn-browse-tab), the rubric's scope
    (.rb-scope-btn), and the student page's tabs on a Chromebook and its
-   To Do and Coming Up (.sp-tab, .sp-segment) (KINDS). The tabs along the
-   bottom of the student's phone never glide (SKIP: Colin, Dec 4 2026, no
-   pill in that bar). When the lit
+   To Do and Coming Up (.sp-tab, .sp-segment), and the teacher phone's tab
+   bar (.m-tab-item) (KINDS). Also (Colin, Dec 6 2026: "make sure all the
+   sliders have the same animations"): Work Together's choices
+   (.team-seg-btn), the quiz maker's (.qz-seg-btn), a group recording's
+   (.sp-rec-seg-b), the writing and Word tabs (.sp-wr-tab, .sp-wd-tab), a
+   questionnaire's one-of-three answers (.sp-seg-btn) and the phone grader's
+   row of a student's work (.m-work-tab). The tabs along the
+   bottom of the student's phone glide too, but s/motion.js plays that, in
+   step with the page, since a swipe turns the tab as well (SKIP). When the lit
    button changes, a copy of its pill slides from the old place to the new
    one in 220 ms, the way the top tabs do (router.js), then the real pill is
    back. Nothing waits on it: the change itself has already happened.
@@ -35,6 +41,14 @@ window.SegGlide = (function () {
     'rb-scope-btn',
     'sp-tab',
     'sp-segment',
+    'm-tab-item',
+    'team-seg-btn',
+    'qz-seg-btn',
+    'sp-rec-seg-b',
+    'sp-wr-tab',
+    'sp-wd-tab',
+    'sp-seg-btn',
+    'm-work-tab',
   ];
   const SKIP = '.sp-tabs-bottom';
   var BTN = KINDS.map(function (k) {
@@ -87,6 +101,36 @@ window.SegGlide = (function () {
     });
   }
 
+  /** While the copy slides, no button's own fade runs on its colour, background or shadow: the pill left behind
+   * would fade out under the copy, and the new lit one would read as clear at the start of its fade-in, so the copy
+   * took that clear colour and nothing showed slide, then the pill popped in at the end (Colin, Dec 6 2026: "they
+   * both slide and flash"). Its other moves (a press's dip) keep theirs. _settle gives the buttons their own back.
+   * @param {HTMLElement} b */
+  function _still(b) {
+    const cs = getComputedStyle(b);
+    const at = (/** @type {string} */ list, /** @type {number} */ i) => {
+      const all = list.split(/,(?![^(]*\))/);
+      return all[i % all.length].trim();
+    };
+    const keep = cs.transitionProperty
+      .split(',')
+      .map((p, i) => [
+        p.trim(),
+        at(cs.transitionDuration, i),
+        at(cs.transitionTimingFunction, i),
+        at(cs.transitionDelay, i),
+      ])
+      .filter(t => !/^(all|color|background|background-color|box-shadow)$/.test(t[0]));
+    b.style.transition = keep.length ? keep.map(t => t.join(' ')).join(', ') : 'none';
+  }
+
+  /** The lit button's own look, once every button in the slider is still (_still): its colours as they end, not as a
+   * fade begins. @param {HTMLElement} track @param {HTMLElement} on */
+  function _litStyle(track, on) {
+    _buttons(track).forEach(_still);
+    return getComputedStyle(on);
+  }
+
   /** The lit pill slides from `from` to `to` (rects in the window).
    * @param {HTMLElement} track @param {{ left: number, width: number }} from
    * @param {DOMRect} to @param {number} [ms] */
@@ -96,7 +140,7 @@ window.SegGlide = (function () {
     if (!on) return;
     var t = /** @type {any} */ (track);
     if (t._fvGlide) t._fvGlide.remove();
-    var cs = getComputedStyle(on);
+    var cs = _litStyle(track, on);
     var box = track.getBoundingClientRect();
     var glide = document.createElement('span');
     glide.className = 'seg-glide';

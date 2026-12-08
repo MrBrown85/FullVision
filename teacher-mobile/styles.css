@@ -11,21 +11,26 @@ body.mobile-mode {
   font-size: 17px;
   line-height: 1.41;
   color: var(--text);
-  background: var(--bg);
+  /* The page shows the grey (the picture layer); iOS paints the strips above the clock and below the tab bar
+     from the colour alone, and white matches the top bar (index.html, status bar default; checked in the
+     iOS 26.5 Simulator, Dec 7 2026). */
+  background: linear-gradient(var(--bg), var(--bg)) var(--surface);
   -webkit-font-smoothing: antialiased;
   -webkit-text-size-adjust: 100%;
   overscroll-behavior: none;
   overflow: hidden;
-  /* The page is pinned to the screen and never scrolls; only each screen's
-     content scrolls. A height in vh measured the screen wrongly from the
-     home screen (iOS standalone) and teacher/styles.css gives every body a
-     min-height of 100vh, so the page came out taller than the screen: it
-     scrolled and bounced under the tab bar, and after a reload iOS put the
-     old scroll back and showed the page's grey under the tab bar. Pinned to
-     the four edges, it is always exactly the screen. */
-  position: fixed;
-  inset: 0;
-  height: auto;
+  /* The page is the screen's height and never scrolls; only each screen's
+     content scrolls (html.m-root and this body hide the overflow, and
+     teacher-mobile/pin-page.js puts back any scroll iOS leaves). It is in
+     the page's flow, not fixed: Safari cuts a fixed page off at the top of
+     its toolbar, but draws the page's own flow on under the toolbar's glass,
+     as the student page's is (Colin, Dec 6 2026: "the user sees behind it").
+     So its height is the screen with the toolbar out of the way (lvh); the
+     tab bar stays above the toolbar (#m-tab-bar). From the Home Screen there
+     is no toolbar and lvh is the screen. teacher/styles.css gives every body
+     a min-height of 100vh, taken off here. */
+  position: relative;
+  height: 100lvh;
   min-height: 0;
   /* Landscape: keep the content clear of the notch. */
   padding: 0 env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
@@ -87,54 +92,175 @@ body.fv-switching-course::after {
 }
 
 /* ── Tab Bar (iOS style) ───────────────────────────────────── */
-/* The bar lies over the content. It is solid --surface, the colour its old
-   82% glass and 20px blur gave over the page: a blur on every scroll frame
-   cost old phones the most (speed, P8). The nav bar, the grader's strip
-   and the piece tabs below are solid the same way. */
+/* A floating glass bar, as iOS 26 draws its tab bar, the same as the student
+   page's (s/page-view.css; Colin, Dec 6 2026: "make the same changes to the
+   teacher app tray"). It floats 12px in from the sides and lifted clear of
+   the Home bar, and the content runs under it. This brings back the blur
+   that speed P8 took off for old phones. --m-tab-space is what the content
+   leaves clear at the bottom for it: the bar's 58px (48 px tabs, 4 px
+   padding and a 1 px rim, top and bottom) and its gap. */
+body.mobile-mode {
+  --m-tab-gap: max(8px, calc(env(safe-area-inset-bottom, 0px) - 8px));
+  --m-tab-space: calc(58px + var(--m-tab-gap));
+  /* The same, measured from the page's bottom, which runs on under Safari's
+     toolbar: what a screen's own content leaves clear. */
+  --m-tab-under: calc(var(--m-tab-space) + 100lvh - 100svh);
+}
 #m-tab-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: var(--m-tab-gap);
   display: flex;
   align-items: center;
-  justify-content: space-around;
-  height: calc(49px + env(safe-area-inset-bottom, 0px));
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--surface);
-  border-top: 0.5px solid var(--divider-medium);
+  padding: 4px;
+  border-radius: 30px;
+  background: color-mix(in srgb, var(--surface) 70%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
   flex-shrink: 0;
   z-index: var(--z-fab);
 }
 .m-screen-content {
-  padding-bottom: calc(49px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: var(--m-tab-under);
 }
 
 .m-tab-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: 2px;
   flex: 1;
-  padding: 4px 0 2px;
+  min-width: 0;
+  min-height: 48px;
+  padding: 0 2px;
+  border-radius: 26px;
   background: none;
   border: none;
   color: var(--text-3);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition: color 0.15s;
+  transition:
+    color 0.15s,
+    transform var(--motion-base) var(--motion-ease);
 }
 .m-tab-item.m-tab-active {
   color: var(--link);
 }
-/* Pressed: icon and text controls dim, pills and chips darken. */
-.m-tab-item:active,
-.m-nav-bar-action:active,
-.m-nav-bar-back:active,
-.m-edit-cancel:active,
-.m-edit-save:active {
+.m-tab-item.m-tab-active .m-tab-label {
+  font-weight: 600;
+}
+/* Pressed: every button dips (scale .97 in 100 ms), as on the student page
+   (s/motion.css). `scale` sits beside any transform a button has, and :where
+   keeps a button's own transition. The tabs along the bottom swell instead
+   (the lit lens), and Back dims, as on iOS. */
+:where(body.mobile-mode) button {
+  transition: scale 100ms var(--motion-ease);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :where(body.mobile-mode)
+    button:active:not(:disabled):not(.m-tab-item):not([class*='-back']):not([class*='backdrop']) {
+    scale: 0.97;
+  }
+}
+.m-nav-bar-back:active {
   opacity: 0.5;
+}
+
+/* Liquid Glass, as on the student page: the specular rim, a 1.5px edge lit
+   from -60 degrees on two opposite corners, drawn as a masked gradient ring
+   on the bar and on the lit tab; the lit tab as a white lens that swells when
+   pressed. */
+#m-tab-bar::before,
+#m-tab-bar .m-tab-active::before,
+#m-tab-bar .seg-glide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.55) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+#m-tab-bar .m-tab-active {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    inset 0 -6px 12px rgba(0, 102, 204, 0.06);
+}
+#m-tab-bar .m-tab-item:active {
+  transform: scale(1.08);
+}
+/* Turning the tab, the lit pill glides to it (shared/seg-glide.js): while
+   its copy slides, with the same rim, the real pill is hidden. */
+#m-tab-bar.seg-gliding > .m-tab-active::before {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  #m-tab-bar .m-tab-item:active {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  #m-tab-bar {
+    background: var(--surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+/* Dark mode: the same glass, dark. The edge and the rim are a faint white,
+   as iOS draws them on a dark bar, and the lit tab is a lighter grey lens.
+   The glass is a little thicker, so grey labels still read over a white
+   page of work. */
+@media (prefers-color-scheme: dark) {
+  #m-tab-bar {
+    background: color-mix(in srgb, var(--surface) 85%, transparent);
+    border-color: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 0 0 0.5px rgba(0, 0, 0, 0.5),
+      0 8px 24px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  #m-tab-bar::before,
+  #m-tab-bar .m-tab-active::before,
+  #m-tab-bar .seg-glide::before {
+    background: linear-gradient(
+      150deg,
+      rgba(255, 255, 255, 0.3) 0%,
+      rgba(255, 255, 255, 0) 30%,
+      rgba(255, 255, 255, 0) 70%,
+      rgba(255, 255, 255, 0.15) 100%
+    );
+  }
+  /* The lit tab's blue, lighter on the grey lens: 5.4:1 (the link blue is 4.0:1 there). */
+  #m-tab-bar .m-tab-active {
+    color: #8ac4ff;
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.3),
+      inset 0 -6px 12px rgba(10, 132, 255, 0.08);
+  }
 }
 
 .m-seg-btn:active:not(.m-seg-active),
@@ -209,7 +335,7 @@ body.fv-switching-course::after {
   opacity: var(--m-dim, 0);
   pointer-events: none;
   z-index: 2147483647;
-  transition: opacity 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: opacity var(--motion-base) var(--motion-ease);
 }
 .m-screen + .m-screen {
   box-shadow: -2px 0 12px rgba(0, 0, 0, 0.14);
@@ -218,18 +344,19 @@ body.fv-switching-course::after {
   transform: translateX(100%);
 }
 
-/* Transition classes */
+/* Transition classes. A screen pushed or popped moves in 220 ms (--motion-base), as the student page's do
+   (docs/design.md, "Motion": 150–250 ms); Back speeds up as it leaves, as there. */
 .m-screen.m-push-enter {
   transform: translateX(100%);
 }
 .m-screen.m-push-enter-active {
   transform: translateX(0);
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .m-screen.m-push-exit-active {
   --m-dim: 0.12;
   transform: translateX(-30%);
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .m-screen.m-pop-enter {
   --m-dim: 0.12;
@@ -238,11 +365,11 @@ body.fv-switching-course::after {
 .m-screen.m-pop-enter-active {
   --m-dim: 0;
   transform: translateX(0);
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform var(--motion-base) var(--motion-ease);
 }
 .m-screen.m-pop-exit-active {
   transform: translateX(100%);
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform var(--motion-base) var(--motion-ease-in);
 }
 /* Swipe back: the screens follow the finger, then settle. */
 .m-screen.m-swipe-back,
@@ -254,12 +381,20 @@ body.fv-switching-course::after {
 }
 
 /* A tab switch fades the new tab in. */
-.m-screen.m-tab-enter {
-  opacity: 0;
+/* A tab change: copies of the page leaving and the page coming slide over the real one (tab-slide.js), under the
+   tab bar; the top bar's copy stays still over them. */
+.m-tab-ghosts {
+  position: fixed;
+  z-index: var(--z-navbar);
+  overflow: hidden;
+  pointer-events: none;
 }
-.m-screen.m-tab-enter-active {
-  opacity: 1;
-  transition: opacity 0.18s ease-out;
+/* The still copy of the top bar, over the moving pages: placed in the box, not held by its sticky rules. */
+.m-tab-ghosts > .m-tab-ghost-bar.m-tab-ghost-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
 }
 
 /* Reduce Motion: nothing slides. A pushed screen fades in over the one it covers, a screen going back fades out,
@@ -304,6 +439,34 @@ body.fv-switching-course::after {
 }
 
 /* ── Navigation Bar (iOS Large Title) ──────────────────────── */
+/* Solid (Colin, Dec 6 2026, from the Home Screen app: the frosted top was
+   "blurring the text and graphics on the top bar"; it wasn't like that
+   before). The bar lies over the top of the screen's content, which scrolls
+   on under it out of sight. From the Home Screen the page starts below the
+   clock (index.html, status bar default), so the safe-area inset is 0 there;
+   an icon added before Dec 7 2026 still runs under the clock, and the bar
+   runs up with it. --m-nav-space is the bar's height, which the content
+   leaves clear at its top: 44 px and its half-point edge. */
+body.mobile-mode {
+  --m-nav-space: calc(44.5px + env(safe-area-inset-top, 0px));
+}
+/* The edge iOS reads its top colour from, from the Home Screen (Colin, Dec 7 2026: "still fuzzy up there"). iOS 26
+   lays a blur over a web app's top edge unless WebKit finds a fixed or sticky box there: one point at the top centre,
+   4 px down, walked up to the first fixed or sticky box at least 90% of the width and over 10 px tall, whose
+   background colour it paints instead. Each screen's top bar is absolute inside its screen, so it is never that
+   box. This strip is: fixed, the full width, 11 px, the bar's colour, above the screens and below every sheet and
+   overlay (which then give their own colour). The bar paints nothing above 11 px (the class name's line and the
+   Demo pill start there, tabs.css), so it hides nothing.
+   docs/decisions/2026-12-07-top-edge-strip.md. */
+#m-top-edge {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11px;
+  background-color: var(--surface);
+  z-index: calc(var(--z-navbar) + 1);
+}
 .m-nav-bar {
   position: sticky;
   top: 0;
@@ -361,9 +524,26 @@ body.fv-switching-course::after {
 .m-nav-bar-compact .m-nav-bar-title-inline {
   opacity: 1;
 }
+/* The bar over the screen's content: the content runs the screen's whole
+   height and starts below the bar; what sticks to the content's top sticks
+   below the bar. The grading screen, whose paper scrolls in its own cards,
+   keeps its bar above them. */
+.m-screen > .m-nav-bar:has(+ .m-screen-content) {
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+.m-screen > .m-nav-bar + .m-screen-content {
+  padding-top: var(--m-nav-space);
+  scroll-padding-top: var(--m-nav-space);
+}
+.m-nav-bar + .m-screen-content .m-search-wrap,
+.m-nav-bar + .m-screen-content .m-work-pin {
+  top: var(--m-nav-space);
+}
 /* Under a compact bar the content starts a little way down. */
-.m-nav-bar-compact + .m-screen-content {
-  padding-top: 12px;
+.m-screen > .m-nav-bar-compact + .m-screen-content {
+  padding-top: calc(var(--m-nav-space) + 12px);
 }
 /* The grading screen has no large title and never scrolls its bar, so its
    title (the assessment and "N of 27") always shows. */
@@ -482,14 +662,15 @@ body.fv-switching-course::after {
 .m-list {
   background: var(--surface);
   border-radius: 12px;
+  box-shadow: var(--shadow-sm);
   margin: 0 16px 16px;
   overflow: hidden;
 }
 .m-list-inset-header {
   padding: 24px 16px 6px 16px;
   font-size: 13px;
-  font-weight: 400;
-  color: var(--text-3);
+  font-weight: 600;
+  color: var(--text-2);
 }
 .m-cell {
   display: flex;
@@ -631,6 +812,7 @@ body.fv-switching-course::after {
 .m-section-card {
   background: var(--surface);
   border-radius: 12px;
+  box-shadow: var(--shadow-sm);
   margin: 0 16px 8px;
   overflow: hidden;
   cursor: pointer;
@@ -794,6 +976,7 @@ body.fv-switching-course::after {
 .m-assess-compact {
   background: var(--surface);
   border-radius: 12px;
+  box-shadow: var(--shadow-sm);
   margin: 0 16px 8px;
   padding: 12px 16px;
 }
@@ -1140,10 +1323,10 @@ body.fv-switching-course::after {
   right: 0;
   bottom: 0;
   background: var(--surface);
-  border-radius: 12px 12px 0 0;
+  border-radius: 22px 22px 0 0;
   z-index: var(--z-sheet);
   transform: translateY(100%);
-  transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1);
+  transition: transform var(--motion-base) var(--motion-ease);
   max-height: 90vh;
   max-height: 90dvh;
   display: flex;
@@ -1157,20 +1340,35 @@ body.fv-switching-course::after {
   max-height: 50vh;
   max-height: 50dvh;
 }
+/* Over the keyboard (pin-page.js): the sheet's bottom sits on the keyboard's
+   top and it fits in what is left of the screen, its content scrolling. */
+html.m-kb-up .m-sheet {
+  bottom: var(--m-kb, 0px);
+  max-height: calc(var(--m-vvh, 100dvh) - 12px);
+  padding-bottom: 0;
+}
+html.m-kb-up .m-sheet.m-sheet-half {
+  max-height: min(50dvh, calc(var(--m-vvh, 100dvh) - 12px));
+}
 
 .m-sheet-handle {
-  width: 36px;
+  width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: var(--border-2);
+  background: var(--border);
   margin: 8px auto;
   flex-shrink: 0;
   cursor: pointer;
   /* Expand the click target to the full width of the sheet top using a
    * transparent border-box, so pointer hits anywhere in the top 21 px of
-   * the sheet dismiss it. The visible pill stays 36×5. */
+   * the sheet dismiss it. The visible grabber stays 40×5, as on the student page. */
   padding: 8px 40vw;
   background-clip: content-box;
+  box-sizing: content-box;
+}
+/* body.mobile-mode * sets border-box, which ate the 40×5 grabber inside its
+   padding: every sheet had no grabber. */
+body.mobile-mode .m-sheet-handle {
   box-sizing: content-box;
 }
 .m-sheet-handle:focus-visible {
@@ -1288,9 +1486,6 @@ body.fv-switching-course::after {
   opacity: 0.4;
   cursor: not-allowed;
 }
-.m-btn-primary:active:not(:disabled) {
-  opacity: 0.8;
-}
 .m-btn-ghost {
   width: 100%;
   padding: 14px;
@@ -1334,11 +1529,12 @@ body.fv-switching-course::after {
 }
 
 /* ── Speed Grader ──────────────────────────────────────────── */
-/* Segmented control */
+/* Segmented control: the student page's (s/page-view.css .sp-segments), the iOS grey track, 14 px words,
+   the lit one semibold on a white thumb. */
 .m-segmented {
   display: flex;
-  background: var(--overlay-pressed);
-  border-radius: 8px;
+  background: var(--seg-track);
+  border-radius: 9px;
   padding: 2px;
   margin: 0 16px 12px;
 }
@@ -1348,9 +1544,9 @@ body.fv-switching-course::after {
   border-radius: 7px;
   border: none;
   background: transparent;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--text-3);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
@@ -1358,10 +1554,17 @@ body.fv-switching-course::after {
     color 0.2s,
     box-shadow 0.2s;
 }
+/* In dark mode --text-3 is the dimmer grey: the words stay 4.5:1 on the track. */
+@media (prefers-color-scheme: dark) {
+  :root:not(.fv-light) .m-seg-btn:not(.m-seg-active) {
+    color: var(--text-2);
+  }
+}
 .m-seg-btn.m-seg-active {
-  background: var(--surface);
+  background: var(--seg-thumb);
   color: var(--text);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
 
 /* Assessment progress bar */
@@ -1390,7 +1593,7 @@ body.fv-switching-course::after {
 /* Above the tab bar, which the content now runs under. */
 .m-toast {
   position: fixed;
-  bottom: calc(61px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--m-tab-space) + 12px);
   left: 16px;
   right: 16px;
   z-index: var(--z-toast);
@@ -1602,9 +1805,6 @@ body.fv-switching-course::after {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: opacity 0.15s;
-}
-.m-auth-submit:active {
-  opacity: 0.8;
 }
 .m-auth-submit:disabled {
   opacity: 0.5;
@@ -1980,9 +2180,7 @@ body.fv-switching-course::after {
   border-radius: 20px;
   background: var(--surface);
   overflow: hidden;
-  box-shadow:
-    0 4px 24px rgba(0, 0, 0, 0.12),
-    0 1px 4px rgba(0, 0, 0, 0.06);
+  box-shadow: var(--shadow-md);
   will-change: transform;
   transition:
     transform calc(0.3s * var(--move, 1)) cubic-bezier(0.25, 0.8, 0.25, 1),
@@ -2005,7 +2203,7 @@ body.fv-switching-course::after {
   transition: none !important;
 }
 .m-card-spring {
-  transition: transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1) !important;
+  transition: transform var(--motion-base) var(--motion-ease) !important;
 }
 .m-card-exit-left {
   z-index: 4;
@@ -2279,6 +2477,7 @@ body.fv-switching-course::after {
 }
 .m-sweep-panel {
   margin: 16px 16px 0;
+  scroll-margin-top: 8px;
   padding: 16px;
   border-radius: 14px;
   background: var(--surface);
@@ -2301,6 +2500,12 @@ body.fv-switching-course::after {
   border-color: var(--score-3);
   background: color-mix(in srgb, var(--score-3) 12%, transparent);
   color: var(--score-3);
+}
+/* Growth lit as its tag is (blue). It had no rule: observe.css's resting grey
+   won over the plain lit style, so a picked Growth looked unpicked (Colin, Dec 6 2026). */
+.m-sweep-type.m-selected[data-sentiment='growth'] {
+  background: color-mix(in srgb, var(--active) 12%, transparent);
+  color: var(--link);
 }
 .m-sweep-type.m-selected[data-sentiment='concern'] {
   border-color: var(--score-2);
@@ -2379,20 +2584,31 @@ body.fv-switching-course::after {
   font-size: 13px;
   color: var(--text-2);
 }
-.m-edit-switch input[type='checkbox'] {
+.m-edit-switch input[type='checkbox'],
+.m-badge-row input[type='checkbox'],
+.m-bulletin-switch input {
+  /* The phone's one switch, FullVision's blue when on, as the desktop's are (design.md: --active is for
+     switches; Colin, Dec 6 2026, of App Icon Count's: "that's not FullVision design and looks janky"). The
+     form row's 44 px input height does not apply: the row is the target, the switch stays 51 by 31. */
   appearance: none;
   -webkit-appearance: none;
   position: relative;
-  flex-shrink: 0;
+  flex: none;
   width: 51px;
   height: 31px;
+  min-height: 0;
+  max-width: none;
   margin: 0;
+  padding: 0;
+  border: 0;
   border-radius: 16px;
-  background: var(--divider-medium);
+  background: var(--border-2);
   cursor: pointer;
-  transition: background 0.15s;
+  transition: background-color 0.15s;
 }
-.m-edit-switch input[type='checkbox']::after {
+.m-edit-switch input[type='checkbox']::after,
+.m-badge-row input[type='checkbox']::after,
+.m-bulletin-switch input::after {
   content: '';
   position: absolute;
   top: 2px;
@@ -2404,13 +2620,19 @@ body.fv-switching-course::after {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
   transition: transform 0.15s;
 }
-.m-edit-switch input[type='checkbox']:checked {
-  background: #34c759;
+.m-edit-switch input[type='checkbox']:checked,
+.m-badge-row input[type='checkbox']:checked,
+.m-bulletin-switch input:checked {
+  background: var(--active);
 }
-.m-edit-switch input[type='checkbox']:checked::after {
+.m-edit-switch input[type='checkbox']:checked::after,
+.m-badge-row input[type='checkbox']:checked::after,
+.m-bulletin-switch input:checked::after {
   transform: translateX(20px);
 }
-.m-edit-switch input[type='checkbox']:focus-visible {
+.m-edit-switch input[type='checkbox']:focus-visible,
+.m-badge-row input[type='checkbox']:focus-visible,
+.m-bulletin-switch input:focus-visible {
   outline: 2px solid var(--active);
   outline-offset: 2px;
 }
@@ -2543,20 +2765,10 @@ body.fv-switching-course::after {
   padding: 6px 8px;
   white-space: nowrap;
 }
+/* A segment's count is plain words beside its name ("To Grade 7"), as the student page's To Do 4 is. */
 .m-seg-count {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  margin-left: 5px;
-  padding: 0 5px;
-  border-radius: 10px;
-  background: var(--score-3-bg);
-  color: var(--score-3-text);
-  font-size: 12px;
-  font-weight: 700;
-  vertical-align: middle;
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
 }
 .m-to-return-row {
   position: relative;
@@ -2730,12 +2942,6 @@ body.fv-switching-course::after {
   font-weight: 600;
 }
 
-/* To Grade's count is blue, as on the board. */
-.m-seg-count.m-seg-count-tograde {
-  background: var(--active-fill);
-  color: #fff;
-}
-
 /* An action sheet: its cards float over the screen, Cancel a card of its
    own (the board "Grade Tab, Row Menu"). */
 .m-sheet.m-sheet-action {
@@ -2893,7 +3099,7 @@ body.fv-switching-course::after {
   align-items: center;
   gap: 5px;
   padding: 7px 14px;
-  border-radius: 18px;
+  border-radius: 12px;
   background: var(--active-fill);
   color: #fff;
   font-size: 15px;
@@ -2921,8 +3127,8 @@ body.fv-switching-course::after {
   color: var(--score-2-dark);
 }
 .m-scard-tograde-act.m-scard-add {
-  background: var(--active-light);
-  color: var(--link);
+  background: var(--btn-tint);
+  color: var(--btn-tint-text);
 }
 /* The Grade tab's red count. */
 .m-tab-item[data-tab='grade'] {

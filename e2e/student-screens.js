@@ -5,7 +5,7 @@ import { resolve } from 'node:path';
    mark only that screen has (`marker`): a step that does not reach its
    screen fails, so a screen is never checked by mistake on the one before.
    Used by e2e/student-text-size-sweep.spec.js. The steps also work on the
-   page before Settings (the class picker and the header's Log Out), so a
+   page before Settings (the class picker and the header's Sign Out), so a
    copy of `main` can be photographed screen for screen beside this one.
 
    go(page, { base, desk, size }): base is '' under Playwright's own server;
@@ -20,10 +20,11 @@ import { resolve } from 'node:path';
 const PHOTO = resolve('assets/sample-work/cell-lab-cece-1.jpg');
 
 export async function openDemo(page, ctx, hash) {
-  await page.goto('about:blank');
-  await page.goto((ctx.base || '') + '/s/#' + hash);
-  // No reflection's draft from the screen before: each screen starts fresh.
+  // No reflection's draft from the screen before, and no demo kept signed in (s/app.js, demoKept): each screen
+  // starts fresh at Continue. Cleared on a page of the site first, as the student page signs a kept demo in at once.
+  await page.goto((ctx.base || '') + '/s/manifest.json');
   await page.evaluate(() => sessionStorage.clear());
+  await page.goto((ctx.base || '') + '/s/#' + hash);
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByLabel('Student Number').fill('1234567');
   await page.getByRole('button', { name: 'Yes, That’s Me' }).click();
@@ -135,19 +136,20 @@ export const SCREENS = [
   })),
   { name: 'your feedback', marker: '#sp-fb-title', go: yourFeedback },
   {
-    name: 'the whole rubric',
-    marker: '.sp-fb-whole',
+    // The lab opens on Your Work (notes on its page); Your Rubric is the switch's other half.
+    name: 'your rubric',
+    marker: '.sp-fbr',
     go: async (p, c) => {
       await yourFeedback(p, c);
-      await visible(p, '[data-act="whole"]').click();
+      await visible(p, '[data-act="fb-rubric"]').click();
     },
   },
   {
-    name: 'see your work',
-    marker: '#sp-work-title',
+    name: 'your work, a note open',
+    marker: '.sp-work-inline .sp-work-pop',
     go: async (p, c) => {
       await yourFeedback(p, c);
-      await visible(p, '[data-act="work"]').click();
+      await visible(p, '.sp-work-over .sp-work-pin').click();
     },
   },
   {
@@ -331,7 +333,7 @@ SCREENS.push(
     marker: '.sp-bulletin-reminder',
     go: async (p, c) => {
       await bulletinsDemo(p, c);
-      await p.locator('.sp-bulletin-pinbar').click();
+      await p.locator('.sp-bulletin-pinbar-open').click();
       await expect(p.locator('.sp-bulletin-pinbar')).toBeInViewport();
       await expect(p.locator('.sp-bulletin-reminder')).toBeInViewport();
     },

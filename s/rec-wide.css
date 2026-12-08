@@ -64,7 +64,7 @@
     background: #9cc2ec;
   }
   .sp-rec-wide .sp-rec-mini-wave i.on {
-    background: var(--sp-blue-fill);
+    background: var(--active-fill);
   }
   .sp-rec-wide .sp-rec-renaming .sp-rec-rename-btns {
     padding-left: 54px;
@@ -116,7 +116,7 @@
     text-align: center;
   }
   .sp-rec-w-big-primary {
-    background: var(--sp-blue-fill);
+    background: var(--active-fill);
     color: #fff;
   }
   .sp-rec-w-big-tint {
@@ -143,7 +143,7 @@
   .sp-rec-vm {
     background: #fff;
     border-radius: 16px;
-    box-shadow: var(--sp-shadow);
+    box-shadow: var(--shadow-sm);
     padding: 20px;
     display: flex;
     flex-direction: column;
@@ -159,7 +159,7 @@
     height: 36px;
     flex: none;
     border-radius: 10px;
-    background: var(--sp-text);
+    background: var(--text);
     color: #fff;
     display: flex;
     align-items: center;
@@ -179,7 +179,7 @@
     border: 0;
     border-radius: 50%;
     background: #f0f0f3;
-    color: var(--sp-text);
+    color: var(--text);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -202,7 +202,7 @@
     margin: 24px auto;
     background: #fff;
     border-radius: 16px;
-    box-shadow: var(--sp-shadow);
+    box-shadow: var(--shadow-sm);
     padding: 24px;
     grid-template-columns: minmax(0, 1fr) 360px;
     grid-template-areas:
@@ -214,7 +214,7 @@
     transition: none;
   }
   .sp-rec-wide.is-desk.is-over {
-    box-shadow: 0 0 0 3px var(--sp-blue-fill);
+    box-shadow: 0 0 0 3px var(--active-fill);
   }
   .sp-rec-wide.is-desk > .sp-send-msg,
   .sp-rec-wide.is-desk > .sp-rec-file-note {
@@ -296,12 +296,12 @@
     gap: 12px;
   }
   .is-over .sp-rec-drop {
-    border-color: var(--sp-blue-fill);
+    border-color: var(--active-fill);
     background: rgba(0, 122, 255, 0.12);
   }
   .sp-rec-drop-ic {
     display: flex;
-    color: var(--sp-blue-fill);
+    color: var(--active-fill);
   }
   .sp-rec-drop-words {
     font-size: 15px;
@@ -336,11 +336,11 @@
     gap: 8px;
     padding: 0 12px;
     border-radius: 8px;
-    border: 1px solid var(--sp-field);
+    border: 1px solid var(--border-2);
     font-size: 14px;
   }
   .sp-rec-select:focus-within {
-    outline: 3px solid var(--sp-blue);
+    outline: 3px solid var(--active);
     outline-offset: 2px;
   }
   .sp-rec-select select {
@@ -350,7 +350,7 @@
     border: 0;
     background: none;
     font: inherit;
-    color: var(--sp-text);
+    color: var(--text);
     appearance: none;
     -webkit-appearance: none;
     outline: none;
@@ -373,7 +373,7 @@
     background: #e5e5ea;
   }
   .sp-rec-level-meter span.on {
-    background: var(--sp-blue-fill);
+    background: var(--active-fill);
   }
   .sp-rec-test {
     min-height: 44px;

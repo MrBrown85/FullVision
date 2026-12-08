@@ -211,6 +211,36 @@ describe('quiz overrides: the golden cases', () => {
     expect(one('f1', true)).toEqual({ earned: 1, result: 'right' });
   });
 
+  it('Short Answer (T1): right by its Spelling, To Assess waits, Other Answers Wrong, points by hand, accepted', () => {
+    // c3 (T1, 1 point) as a Short Answer: chlorophyll, ignoring capitals and extra spaces, not accents.
+    const rules = { ignore_caps: true, ignore_spaces: true, ignore_accents: false, others: 'assess' };
+    const key = { answer: ['chlorophyll'], tolerance: null, why: null, rules };
+    const short = (k = key) =>
+      quiz().map(q => (q.id === 'c3' ? { id: 'c3', kind: 'short', tag_id: T1, points: 1, key: k } : q));
+    const with3 = (answer, given) => swap(ALL_RIGHT(), 'c3', answer, given);
+    // '  CHLOROPHYLL ' is spelled as the key reads it: 10 of 10, T1 level 4.
+    const right = run(short(), [sent(with3('  CHLOROPHYLL '))], POINTS);
+    expect(right.marked.questions.c3).toEqual({ earned: 1, result: 'right' });
+    expect(right).toMatchObject({ score: 10, outOf: null });
+    // 'chlorophyl' (To Assess): it waits, and so do the total and T1, until points are given.
+    const waits = run(short(), [sent(with3('chlorophyl'))]);
+    expect(waits.marked.questions.c3).toEqual({ earned: 0, result: 'waiting' });
+    expect(waits.total).toMatchObject({ earned: 9, possible: 10, state: 'waiting' });
+    expect(comp(waits, T1)).toMatchObject({ state: 'waiting' });
+    // Given 0.5 by hand: 9.5 of 10 (95%, level 4).
+    const half = run(short(), [sent(with3('chlorophyl', 0.5))], POINTS);
+    expect(half.marked.questions.c3).toEqual({ earned: 0.5, result: 'partly' });
+    expect(half).toMatchObject({ score: 9.5, outOf: null });
+    // Other Answers Wrong: 9 of 10 at once, nothing waits.
+    const wrong = run(short({ ...key, rules: { ...rules, others: 'wrong' } }), [sent(with3('chlorophyl'))]);
+    expect(wrong.marked.questions.c3).toEqual({ earned: 0, result: 'wrong' });
+    expect(wrong.total).toMatchObject({ earned: 9, possible: 10, state: 'level' });
+    // Accents count: 'chlorophýll' is not the key. Counted As Right, its Spelling reads it: ' Chlorophýll ' is right.
+    expect(run(short(), [sent(with3('chlorophýll'))]).marked.questions.c3.result).toBe('waiting');
+    const accepted = short({ ...key, accepted: ['chlorophýll'] });
+    expect(run(accepted, [sent(with3(' Chlorophýll '))]).marked.questions.c3).toEqual({ earned: 1, result: 'right' });
+  });
+
   it('Best compares tries by percent: 7 of 8 (one question out) beats 8 of 10', () => {
     const first = sent(swap(ALL_RIGHT(), 'm1', ['m1-c']), [], 1); // 8 of 10
     const second = sent(swap(swap(ALL_RIGHT(), 'n1', 3), 'c1', ['c1-b']), [rv('n1', 'out')], 2); // 7 of 8

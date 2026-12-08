@@ -10,30 +10,17 @@
    Chromebook is a frame on a teacher's screen. */
 
 .sp-view {
-  --sp-bg: #f5f5f7;
-  --sp-card: #ffffff;
-  --sp-text: #1d1d1f;
-  --sp-text-2: #636366;
-  --sp-line: #d1d1d6;
-  --sp-field: #c7c7cc;
-  --sp-fill: #e5e5ea;
-  --sp-blue: #007aff;
-  /* The blue under white words (buttons). White on --sp-blue is 4.02:1; on this, 5.57:1. */
-  --sp-blue-fill: #0066cc;
-  --sp-blue-text: #0066cc;
-  --sp-blue-soft: rgba(0, 122, 255, 0.08);
-  --sp-green: #166534;
-  --sp-green-soft: #bbf7d0;
-  --sp-amber: #b45309;
-  --sp-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  /* Its colours are the house tokens (shared/tokens.css), which the student
+     page and the teacher's pages both load. Drawn light always: the student
+     page's <html> and the teacher's preview carry .fv-light. */
   container-type: inline-size;
   container-name: sp-view;
   position: relative;
   min-height: 100%;
   display: flex;
   flex-direction: column;
-  background: var(--sp-bg);
-  color: var(--sp-text);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-base);
   font-size: 15px;
   line-height: 1.4;
@@ -50,7 +37,7 @@
   cursor: pointer;
 }
 
-/* The header: the class and its block, the tabs on a Chromebook, Log Out. */
+/* The header: the class and its block, the tabs on a Chromebook, Sign Out. */
 .sp-view .sp-head {
   position: sticky;
   top: 0;
@@ -60,10 +47,21 @@
   align-items: center;
   gap: 8px;
   margin: 0;
-  padding: 12px 10px 12px 18px;
-  background: var(--sp-card);
+  padding: 2px 6px 2px 18px;
+  /* Glass: the page shows through, blurred, as it scrolls under. */
+  background: rgba(255, 255, 255, 0.72);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
   border: 0;
-  border-bottom: 1px solid var(--sp-line);
+  border-bottom: 0.5px solid rgba(0, 0, 0, 0.12);
+}
+/* An icon added before Dec 7 2026 runs the page up under the clock
+   (index.html was black-translucent): the header's glass runs up with it.
+   Added since, the page starts below the clock and the inset is 0. */
+@media (display-mode: standalone) {
+  .sp-view .sp-head {
+    padding-top: calc(2px + env(safe-area-inset-top));
+  }
 }
 /* The class's name and block: plain text, so a student in two classes
    always sees which one this is. Switch Class is in Settings. */
@@ -76,7 +74,7 @@
   gap: 8px;
   margin: 0;
   padding: 0;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-view .sp-head-title {
   min-width: 0;
@@ -109,10 +107,8 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-pill {
   flex: none;
   font-size: 13px;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--sp-fill);
   color: #58585d;
+  font-weight: 500;
 }
 .sp-view .sp-head-gap {
   flex: 1;
@@ -127,17 +123,17 @@ html.sp-size-larger .sp-view .sp-head-class {
   border: 0;
   border-radius: 22px;
   background: transparent;
-  color: var(--sp-text);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .sp-view .sp-gear[aria-expanded='true'] {
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 @media (hover: hover) and (pointer: fine) {
   .sp-view .sp-gear:hover {
-    background: var(--sp-fill);
+    background: var(--surface-2);
   }
 }
 .sp-view .sp-head-icon {
@@ -148,13 +144,13 @@ html.sp-size-larger .sp-view .sp-head-class {
   border: 0;
   border-radius: 10px;
   background: transparent;
-  color: var(--sp-blue-text);
+  color: var(--link);
   display: flex;
   align-items: center;
   justify-content: center;
 }
 .sp-view .sp-head-icon[aria-pressed='true'] {
-  background: var(--sp-blue-soft);
+  background: var(--active-light);
 }
 
 /* The tab's body. */
@@ -189,20 +185,20 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-empty {
   padding: 24px 4px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-view .sp-fine {
   margin: 8px 0 0;
   font-size: 13px;
   line-height: 1.45;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   text-align: center;
 }
 .sp-view .sp-msg {
   margin: 0;
   font-size: 15px;
   line-height: 1.45;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-view .sp-btn {
   display: flex;
@@ -218,7 +214,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   text-align: center;
 }
 .sp-view .sp-btn-quiet {
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-view .sp-btn-tint {
   background: rgba(0, 122, 255, 0.12);
@@ -250,7 +246,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-segment-on {
   background: #fff;
-  color: var(--sp-text);
+  color: var(--text);
   font-weight: 600;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
 }
@@ -260,9 +256,9 @@ html.sp-size-larger .sp-view .sp-head-class {
   list-style: none;
   margin: 0;
   padding: 0;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 14px;
-  box-shadow: var(--sp-shadow);
+  box-shadow: var(--shadow-sm);
   overflow: hidden;
 }
 .sp-view .sp-row {
@@ -276,20 +272,20 @@ html.sp-size-larger .sp-view .sp-head-class {
   border: 0;
 }
 .sp-view .sp-row + .sp-row {
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
 }
 .sp-view .sp-dot {
   flex: none;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: var(--sp-field);
+  background: var(--border-2);
 }
 .sp-view .sp-dot-back {
-  background: var(--sp-green);
+  background: var(--green);
 }
 .sp-view .sp-dot-missing {
-  background: var(--sp-amber);
+  background: var(--amber);
 }
 .sp-view .sp-row-text {
   flex: 1;
@@ -309,7 +305,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-row-sub {
   font-size: 13px;
   line-height: 1.35;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 
 /* The cards: one under another on a phone, scrolled through (Colin,
@@ -334,7 +330,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex-direction: column;
   gap: 8px;
   padding: 14px 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 16px;
   box-shadow:
     0 1px 2px rgba(0, 0, 0, 0.06),
@@ -359,54 +355,40 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-flag {
   display: inline-flex;
   align-items: center;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--sp-fill);
+  font-size: 13px;
+  font-weight: 600;
   color: #3a3a3c;
 }
 .sp-view .sp-flag-due {
-  background: #fff1db;
   color: #8a4b00;
 }
 .sp-view .sp-flag-missing {
-  background: #fde8d7;
   color: #8a3b00;
 }
 .sp-view .sp-flag-back {
-  background: var(--sp-green-soft);
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-view .sp-flag-new {
-  background: rgba(0, 122, 255, 0.1);
   color: #0058d0;
 }
 
 .sp-view .sp-level {
   flex: none;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--sp-fill);
-  color: var(--sp-text);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .sp-view .sp-lv-1 {
-  background: #fde2e1;
   color: #8a1c1c;
 }
 .sp-view .sp-lv-2 {
-  background: #fef3c7;
   color: #92400e;
 }
 .sp-view .sp-lv-3 {
-  background: var(--sp-green-soft);
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-view .sp-lv-4 {
-  background: #dbeafe;
   color: #1e40af;
 }
 
@@ -425,7 +407,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-row-go {
   flex: none;
-  color: var(--sp-field);
+  color: var(--border-2);
 }
 
 /* The results didn't load (calc.js could not be fetched). */
@@ -433,8 +415,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: flex;
   align-items: center;
   gap: 12px;
-  background: var(--sp-card);
-  border: 1px solid var(--sp-line);
+  background: var(--surface);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 12px 14px;
 }
@@ -457,8 +439,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 84px;
   height: 84px;
   border-radius: 42px;
-  background: var(--sp-green-soft);
-  color: var(--sp-green);
+  background: var(--green-soft);
+  color: var(--green);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -483,7 +465,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   font-weight: 700;
 }
 .sp-view .sp-btn-primary {
-  background: var(--sp-blue-fill);
+  background: var(--active-fill);
   color: #fff;
 }
 .sp-view .sp-btn-big {
@@ -514,7 +496,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   padding: 0 8px 0 0;
   border: 0;
   background: transparent;
-  color: var(--sp-blue-text);
+  color: var(--link);
   font-size: 16px;
 }
 .sp-view .sp-fb-head {
@@ -549,7 +531,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   gap: 8px;
   margin: 0;
   padding: 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 18px;
 }
 .sp-view .sp-fb-label {
@@ -639,14 +621,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: var(--sp-fill);
+  background: var(--surface-2);
   overflow: hidden;
 }
 .sp-view .sp-fb-fill {
   display: block;
   height: 8px;
   border-radius: 4px;
-  background: var(--sp-text-2);
+  background: var(--text-2);
 }
 .sp-view .sp-lvf-1 {
   background: #b91c1c;
@@ -818,16 +800,16 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: inherit;
 }
 .sp-view .sp-fb-you .sp-fb-whole-words {
-  color: var(--sp-text);
+  color: var(--text);
 }
+/* "You" is for a screen reader only: the outline shows it (Colin, Dec 5 2026). */
 .sp-view .sp-fb-you-tag {
-  display: inline-block;
-  padding: 0 7px;
-  border-radius: 8px;
-  background: var(--sp-text);
-  color: #fff;
-  font-size: 12px;
-  line-height: 18px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 /* On a phone, Your Feedback is a screen of its own: no class header, no
@@ -853,7 +835,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 0 16px;
+  padding: 0;
 }
 .sp-view .sp-form-card {
   display: flex;
@@ -861,12 +843,29 @@ html.sp-size-larger .sp-view .sp-head-class {
   align-items: flex-start;
   gap: 10px;
   padding: 16px;
-  background: var(--sp-card);
-  border-radius: 18px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+  background: var(--surface);
+  border-radius: 20px;
+  box-shadow: var(--shadow-sm);
 }
 .sp-view .sp-form-card .sp-btn-big {
   align-self: stretch;
+}
+/* One strong button on the screen: the first open reflection's Start is
+   filled, the rest are tinted. */
+.sp-view .sp-forms-phone .sp-form-card ~ .sp-form-card .sp-btn-primary {
+  background: rgba(0, 122, 255, 0.12);
+  color: #0058d0;
+}
+/* The tab bar already says Reflect. */
+@container sp-view (max-width: 759px) {
+  .sp-view .sp-page-title:has(+ .sp-forms) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    margin: 0;
+  }
 }
 .sp-view .sp-form-title {
   margin: 0;
@@ -895,20 +894,19 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--sp-fill);
+  background: var(--surface-2);
   color: #58585d;
 }
 .sp-view .sp-form-mark-done {
-  background: var(--sp-green-soft);
-  color: var(--sp-green);
+  background: var(--green-soft);
+  color: var(--green);
 }
 
 .sp-view .sp-dot-new {
-  background: var(--sp-blue);
+  background: var(--active);
 }
 
 .sp-view .sp-flag-updated {
-  background: #dbeafe;
   color: #1e40af;
 }
 .sp-view .sp-was-wrap {
@@ -947,13 +945,24 @@ html.sp-size-larger .sp-view .sp-head-class {
    Chromebook instead. */
 .sp-view .sp-tabs {
   position: sticky;
-  bottom: 0;
+  /* Stuck, a sticky bar ignores its margin: lift it clear of the Home bar
+     itself, about where iOS 26 floats its own tab bar (opened from the Home
+     Screen the inset is 34px; in Safari, 0). */
+  bottom: max(8px, calc(env(safe-area-inset-bottom) - 8px));
   z-index: 3;
   display: flex;
-  margin: 0;
-  background: var(--sp-card);
-  border-top: 1px solid rgba(0, 0, 0, 0.09);
-  padding: 6px 0 calc(16px + env(safe-area-inset-bottom));
+  /* A floating glass bar, as iOS 26 draws its tab bar. */
+  margin: 0 12px max(8px, calc(env(safe-area-inset-bottom) - 8px));
+  padding: 4px;
+  border-radius: 30px;
+  background: rgba(255, 255, 255, 0.7);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(24px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 8px 24px rgba(0, 0, 0, 0.12),
+    inset 0 1px 0 rgba(255, 255, 255, 0.8);
 }
 .sp-view .sp-tabs-top {
   display: none;
@@ -975,8 +984,86 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #58585d;
 }
 .sp-view .sp-tab-on {
-  color: var(--sp-blue-text);
+  color: var(--link);
   font-weight: 600;
+}
+.sp-view .sp-tabs-bottom .sp-tab {
+  border-radius: 26px;
+}
+/* The lit tab's icon is filled, as iOS draws it: each icon's first shape
+   is its body (s/page-view.js TABS), the rest its lines, drawn white. */
+.sp-view .sp-tab-on .sp-tab-icon > :first-child {
+  fill: currentColor;
+}
+.sp-view .sp-tab-on .sp-tab-icon > :not(:first-child) {
+  stroke: #fff;
+}
+
+/* Liquid Glass, adapted from kube's SVG demo for Safari: its refraction
+   (backdrop-filter: url(#svg)) does not run in Safari, so every iPhone and
+   iPad would miss it (kube.io/blog/liquid-glass-css-svg: Chrome only).
+   Kept: the specular rim, a 1.5px edge lit from −60° on two opposite corners, drawn as a masked gradient ring; a stronger
+   saturate in the blur; the lit tab as a lens that swells when pressed. */
+.sp-view .sp-tabs-bottom {
+  -webkit-backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+  backdrop-filter: blur(24px) saturate(200%) brightness(1.04);
+}
+.sp-view .sp-tabs-bottom::before,
+.sp-view .sp-tabs-bottom .sp-tab-on::before,
+.sp-view .sp-tabs-bottom .seg-glide::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: linear-gradient(
+    150deg,
+    rgba(255, 255, 255, 0.9) 0%,
+    rgba(255, 255, 255, 0) 30%,
+    rgba(255, 255, 255, 0) 70%,
+    rgba(255, 255, 255, 0.55) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.sp-view .sp-tabs-bottom .sp-tab-on {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    0 1px 3px rgba(0, 0, 0, 0.1),
+    inset 0 0 0 0.5px rgba(0, 0, 0, 0.06),
+    inset 0 -6px 12px rgba(0, 102, 204, 0.06);
+  transition: transform var(--motion-base) var(--motion-ease);
+}
+.sp-view .sp-tabs-bottom .sp-tab:active {
+  transform: scale(1.08);
+}
+/* Turning the tab, the lit pill glides to it (s/motion.js, shared/seg-glide.js): while its copy slides, with
+   the same rim, the real pill is hidden. */
+.sp-view .sp-tabs-bottom.seg-gliding > .sp-tab-on {
+  background: transparent;
+  box-shadow: none;
+}
+.sp-view .sp-tabs-bottom.seg-gliding > .sp-tab-on::before {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sp-view .sp-tabs-bottom .sp-tab:active {
+    transform: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .sp-view .sp-head,
+  .sp-view .sp-tabs-bottom {
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 @container sp-view (min-width: 760px) {
@@ -1014,7 +1101,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   }
   .sp-view .sp-tabs-top .sp-tab-on {
     background: #fff;
-    color: var(--sp-text);
+    color: var(--text);
     box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
   }
   /* The Chromebook board: the list on the left, the card picked on the right. */
@@ -1032,7 +1119,7 @@ html.sp-size-larger .sp-view .sp-head-class {
     list-style: none;
     margin: 0;
     padding: 8px;
-    background: var(--sp-card);
+    background: var(--surface);
     border-radius: 14px;
   }
   .sp-view .sp-side-row {
@@ -1068,7 +1155,7 @@ html.sp-size-larger .sp-view .sp-head-class {
     display: block;
   }
   .sp-view .sp-piece-card {
-    box-shadow: var(--sp-shadow);
+    box-shadow: var(--shadow-sm);
   }
   .sp-view .sp-piece-title {
     font-size: 28px;
@@ -1092,7 +1179,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   .sp-view .sp-forms-desk .sp-form-card {
     gap: 14px;
     padding: 24px 28px;
-    box-shadow: var(--sp-shadow);
+    box-shadow: var(--shadow-sm);
   }
   .sp-view .sp-forms-desk .sp-form-title {
     font-size: 28px;
@@ -1136,7 +1223,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   --sp-ml-4: #1d4ed8;
   --sp-ml-amber-bg: #fff3dc;
   --sp-ml-amber-ink: #7c4a03;
-  --sp-ml-at: var(--sp-fill);
+  --sp-ml-at: var(--surface-2);
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -1150,18 +1237,28 @@ html.sp-size-larger .sp-view .sp-head-class {
   padding: 14px 16px;
   border: 0;
   border-radius: 14px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
-  color: var(--sp-text);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  color: var(--text);
   font: inherit;
   text-align: left;
   width: 100%;
 }
 .sp-view .sp-ml-card-title {
   margin: 0 0 6px;
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 700;
-  color: var(--sp-text-2);
+  color: var(--text);
+}
+/* A result on My Learning: the word in its level's colour, in one column
+   that lines up down the list, not a pastel capsule sized to its text. */
+.sp-view .sp-ml-rows .sp-level {
+  min-width: 96px;
+  padding: 0;
+  background: none;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: right;
 }
 .sp-view .sp-ml-icon {
   flex: none;
@@ -1187,12 +1284,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex-direction: column;
   gap: 10px;
 }
-.sp-view .sp-ml-period {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--sp-text-2);
-}
 .sp-view .sp-ml-overall-row {
   display: flex;
   flex-wrap: wrap;
@@ -1212,7 +1303,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-ml-at-lead {
   font-size: 14px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-view .sp-ml-at-word {
   font-size: 30px;
@@ -1228,10 +1319,10 @@ html.sp-size-larger .sp-view .sp-head-class {
   font-weight: 600;
 }
 .sp-view .sp-ml-trend-up {
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-view .sp-ml-trend-down {
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-view .sp-ml-overall-letter .sp-ml-overall-row {
   align-items: center;
@@ -1265,7 +1356,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 
 /* The ladder: four rising steps, those reached in the student's level's
-   colour, You outlined. */
+   colour, theirs outlined; no You tag, they know (Colin, Dec 5 2026). */
 .sp-view .sp-ml-ladder {
   display: grid;
   grid-template-columns: repeat(4, 24px);
@@ -1297,7 +1388,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: block;
   width: 100%;
   border-radius: 4px;
-  background: var(--sp-fill);
+  background: var(--surface-2);
 }
 .sp-view .sp-ml-step-1 .sp-ml-bar {
   height: 16px;
@@ -1316,17 +1407,8 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-ml-step-on .sp-ml-bar {
   box-shadow:
-    0 0 0 2px var(--sp-card),
+    0 0 0 2px var(--surface),
     0 0 0 4px var(--sp-ml-at);
-}
-.sp-view .sp-ml-you {
-  padding: 1px 6px;
-  border-radius: 6px;
-  background: var(--sp-text);
-  color: var(--sp-card);
-  font-size: 11px;
-  font-weight: 700;
-  line-height: 1.3;
 }
 .sp-view .sp-ml-ladder-named {
   grid-template-columns: repeat(4, 1fr);
@@ -1351,7 +1433,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin-top: 2px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   text-align: center;
   overflow-wrap: anywhere;
 }
@@ -1369,7 +1451,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-ml-rows > li {
   margin: 0;
   padding: 0;
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
 }
 .sp-view .sp-ml-rows > li:first-child {
   border-top: 0;
@@ -1403,7 +1485,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-piece-unit {
   margin: 0;
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 
@@ -1423,7 +1505,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   gap: 4px;
   padding: 10px 12px;
   border-radius: 12px;
-  background: var(--sp-blue-soft);
+  background: var(--active-light);
 }
 
 .sp-view .sp-core-name {
@@ -1435,11 +1517,10 @@ html.sp-size-larger .sp-view .sp-head-class {
 
 /* Sending (S5-F2, S5-F3): Hand In My Work, a closed piece, a card handed in. */
 .sp-view .sp-dot-sent {
-  background: var(--sp-blue);
+  background: var(--active);
 }
 .sp-view .sp-flag-sent {
-  background: rgba(0, 122, 255, 0.1);
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-view .sp-send-closed-line,
 .sp-view .sp-send-line {
@@ -1458,8 +1539,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   height: 96px;
   object-fit: cover;
   border-radius: 8px;
-  border: 1px solid var(--sp-line);
-  background: var(--sp-fill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
 }
 .sp-view .sp-send-change {
   display: flex;
@@ -1481,7 +1562,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   min-height: 56px;
   border: 0;
   text-align: left;
-  color: var(--sp-text);
+  color: var(--text);
   font: inherit;
   cursor: pointer;
 }
@@ -1495,7 +1576,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-fb-work-title {
   font-size: 16px;
   font-weight: 700;
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-view .sp-fb-work-line {
   font-size: 14px;
@@ -1528,8 +1609,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
   border-radius: 12px;
   overflow: hidden;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .sp-view .sp-work-img {
   display: block;
@@ -1613,7 +1694,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
   padding: 12px 14px;
   list-style: none;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 14px;
 }
 .sp-view .sp-work-notes li {
@@ -1634,7 +1715,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   transform: scaleX(-1);
 }
 .sp-view .sp-work-bar .sp-head-icon:disabled {
-  color: var(--sp-field);
+  color: var(--border-2);
 }
 .sp-view .sp-work-dots {
   display: flex;
@@ -1644,10 +1725,10 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 8px;
   height: 8px;
   border-radius: 4px;
-  background: var(--sp-field);
+  background: var(--border-2);
 }
 .sp-view .sp-work-dot-on {
-  background: var(--sp-text);
+  background: var(--text);
 }
 .sp-view .sp-work-switch {
   display: inline-flex;
@@ -1657,7 +1738,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   padding: 0 12px;
   border: 0;
   background: transparent;
-  color: var(--sp-text);
+  color: var(--text);
   font: inherit;
   font-size: 16px;
   font-weight: 600;
@@ -1667,10 +1748,10 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 44px;
   height: 26px;
   border-radius: 13px;
-  background: var(--sp-field);
+  background: var(--border-2);
 }
 .sp-view .sp-work-switch[aria-checked='true'] .sp-work-track {
-  background: var(--sp-green-line, #2e7d32);
+  background: var(--green-line, #2e7d32);
 }
 .sp-view .sp-work-knob {
   position: absolute;
@@ -1739,7 +1820,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex-direction: column;
   padding: 4px 12px;
   border-radius: 14px;
-  background: var(--sp-bg);
+  background: var(--bg);
 }
 .sp-view .sp-res-head {
   margin: 0;
@@ -1756,9 +1837,9 @@ html.sp-size-larger .sp-view .sp-head-class {
   min-height: 52px;
   padding: 6px 2px;
   border: 0;
-  border-bottom: 1px solid var(--sp-fill);
+  border-bottom: 1px solid var(--surface-2);
   background: transparent;
-  color: var(--sp-text);
+  color: var(--text);
   font: inherit;
   text-align: left;
   text-decoration: none;
@@ -1782,7 +1863,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #c62828;
 }
 .sp-view .sp-res-icon-link {
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-view .sp-res-words {
   display: flex;
@@ -1798,7 +1879,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-res-line {
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .sp-view .sp-res-go {
@@ -1817,7 +1898,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   gap: 4px;
   margin: 4px 0;
   padding: 12px 14px;
-  border-left: 4px solid var(--sp-green-line, #2e7d32);
+  border-left: 4px solid var(--green-line, #2e7d32);
   border-radius: 12px;
   background: #f0f7f1;
 }
@@ -1825,7 +1906,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-view .sp-plan-words {
   margin: 0;
@@ -1862,7 +1943,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: #c2410c;
 }
 .sp-view .sp-flag-revise {
-  background: #ffedd5;
   color: #9a3412;
 }
 
@@ -1901,7 +1981,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: inline-flex;
   padding: 3px 10px;
   border-radius: 999px;
-  background: var(--sp-card);
+  background: var(--surface);
   border: 1px solid #fed7aa;
   font-size: 13px;
   font-weight: 600;
@@ -1927,8 +2007,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   aspect-ratio: 3 / 4;
   object-fit: cover;
   border-radius: 12px;
-  border: 1px solid var(--sp-line);
-  background: var(--sp-fill);
+  border: 1px solid var(--border);
+  background: var(--surface-2);
 }
 .sp-view .sp-ba-version figcaption {
   display: flex;
@@ -1940,13 +2020,13 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-ba-sent {
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-view .sp-ba-rows {
   list-style: none;
   margin: 0;
   padding: 4px 16px;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 18px;
 }
 .sp-view .sp-ba-row {
@@ -1956,7 +2036,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   justify-content: space-between;
   gap: 6px 12px;
   padding: 10px 0;
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
 }
 .sp-view .sp-ba-row:first-child {
   border-top: 0;
@@ -1976,7 +2056,7 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-ba-same {
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-view .sp-ba-result .sp-ba-name {
   font-weight: 700;
@@ -1987,7 +2067,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   gap: 4px;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--sp-card);
+  background: var(--surface);
 }
 .sp-view .sp-ba-said-title {
   margin: 0;
@@ -1996,7 +2076,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #58585d;
 }
 .sp-view .sp-ba-did .sp-ba-said-title {
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-view .sp-ba-words {
   margin: 0;
@@ -2012,7 +2092,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
   font-size: 13px;
   line-height: 1.35;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .sp-view .sp-flag {
@@ -2023,7 +2103,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   display: block;
 }
 .sp-view .sp-flag-closed {
-  background: var(--sp-fill);
   color: #3a3a3c;
 }
 
@@ -2039,9 +2118,9 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-core-name {
   display: inline-flex;
   padding: 3px 10px;
-  border: 1.5px solid var(--sp-blue);
+  border: 1.5px solid var(--active);
   border-radius: 999px;
-  color: var(--sp-blue-text);
+  color: var(--link);
   font-size: 13px;
   font-weight: 600;
 }
@@ -2054,8 +2133,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
   padding: 12px 14px;
   border-radius: 12px;
-  background: var(--sp-bg);
-  color: var(--sp-text);
+  background: var(--bg);
+  color: var(--text);
   font-size: 15px;
   font-weight: 600;
   line-height: 1.35;
@@ -2086,7 +2165,6 @@ html.sp-size-larger .sp-view .sp-head-class {
 
 /* Needs Revision: the teacher's words in a blue-tinted block; Revise By is the amber pill under the title. */
 .sp-view .sp-flag-revise {
-  background: #fff1db;
   color: #8a4b00;
 }
 .sp-view .sp-revise {
@@ -2107,7 +2185,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: #e8f1ff;
 }
 .sp-view .sp-revise-who {
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-view .sp-revise-first,
 .sp-view .sp-revise-crit-title {
@@ -2129,11 +2207,9 @@ html.sp-size-larger .sp-view .sp-head-class {
 /* A list's heading: Reflections' Open Now, Done and Coming Up. */
 .sp-view .sp-list-head {
   margin: 14px 4px 6px;
-  font-size: 12px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: var(--sp-text-2);
+  color: var(--text);
 }
 .sp-view .sp-list + .sp-list {
   margin-top: 12px;
@@ -2153,14 +2229,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   gap: 12px;
   padding: 14px 16px;
   border-radius: 18px;
-  background: var(--sp-card);
-  box-shadow: var(--sp-shadow);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
 }
 .sp-view .sp-ba-title {
   margin: 0;
   font-size: 13px;
   font-weight: 700;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 .sp-view .sp-ba-card .sp-ba-rows {
   padding: 0;
@@ -2168,14 +2244,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: none;
 }
 .sp-view .sp-ba-panel {
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
 }
 .sp-view .sp-ba-card .sp-ba-result {
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
 }
 .sp-view .sp-ba-old {
   font-size: 15px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   font-variant-numeric: tabular-nums;
 }
 .sp-view .sp-ba-new {
@@ -2190,7 +2266,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #92400e;
 }
 .sp-view .sp-ink-3 {
-  color: var(--sp-green);
+  color: var(--green);
 }
 .sp-view .sp-ink-4 {
   color: #1e40af;
@@ -2204,10 +2280,10 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #8a4b00;
 }
 .sp-view .sp-ba-saids .sp-ba-did .sp-ba-said-title {
-  color: var(--sp-blue-text);
+  color: var(--link);
 }
 .sp-view .sp-ba-version:last-child .sp-ba-photo {
-  border: 2px solid var(--sp-blue);
+  border: 2px solid var(--active);
 }
 .sp-view .sp-ba-actions {
   display: flex;
@@ -2241,8 +2317,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   .sp-view .sp-ba-panel {
     padding: 4px 16px;
     border-radius: 14px;
-    background: var(--sp-card);
-    box-shadow: var(--sp-shadow);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
   }
   .sp-view .sp-ba-saids {
     grid-area: said;
@@ -2294,8 +2370,8 @@ html.sp-size-larger .sp-view .sp-head-class {
     /* Down past the last row too (Demo Mode's line under the card). */
     grid-row: 1 / span 20;
     align-self: stretch;
-    background: var(--sp-card);
-    border-right: 1px solid var(--sp-line);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
   }
   .sp-view.sp-on-deck .sp-page > * {
     grid-column: 2;
@@ -2348,13 +2424,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   align-items: center;
   column-gap: 6px;
   row-gap: 2px;
-  min-height: 34px;
+  min-height: 38px;
   margin: -14px -16px 0;
-  padding: 7px 16px;
+  padding: 8px 16px;
   border-radius: 16px 16px 0 0;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 700;
   line-height: 1.3;
+  color: #fff;
 }
 .sp-view .sp-band .sp-flag {
   gap: 6px;
@@ -2367,41 +2444,37 @@ html.sp-size-larger .sp-view .sp-head-class {
 }
 .sp-view .sp-band-when {
   margin-left: auto;
-  font-weight: 500;
+  font-weight: 600;
   white-space: nowrap;
 }
+/* Every band is solid and bright, so a student scrolling past sees it
+   (Colin, Dec 5 2026). White words pass 4.5:1 on each; Due Soon is the
+   one yellow, with dark words. */
 .sp-view .sp-band-later {
-  background: #e8f0fe;
-  color: #1a56b8;
+  background: #0066cc;
 }
 .sp-view .sp-band-due {
-  background: #fff1db;
-  color: #8a4b00;
+  background: #ffc400;
+  color: #2b1d00;
 }
 .sp-view .sp-band-waiting,
 .sp-view .sp-band-closed {
-  background: #ececf0;
-  color: #3a3a3c;
+  background: #636366;
 }
 .sp-view .sp-band-missing {
   background: #c62828;
-  color: #fff;
 }
 .sp-view .sp-band-revise {
-  background: #f1e8ff;
-  color: #6b21a8;
+  background: #7e22ce;
 }
 .sp-view .sp-band-sent,
 .sp-view .sp-band-updated {
-  background: #e6f0ff;
-  color: #0058d0;
+  background: #0e7490;
 }
 .sp-view .sp-band-back {
-  background: #dcfce7;
-  color: #166534;
+  background: #15803d;
 }
 .sp-view .sp-flag-late {
-  background: #fde2e1;
   color: #9b1c1c;
 }
 .sp-view .sp-rubric-link {
@@ -2427,11 +2500,9 @@ html.sp-size-larger .sp-view .sp-head-class {
   background: #007aff;
 }
 .sp-view .sp-lv-0 {
-  background: var(--sp-fill);
   color: #3a3a3c;
 }
 .sp-view .sp-lv-missing {
-  background: #fde2e1;
   color: #9b1c1c;
 }
 .sp-view .sp-ml {
@@ -2452,7 +2523,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 0;
   padding: 4px 16px;
   gap: 0;
-  background: var(--sp-card);
+  background: var(--surface);
   border-radius: 18px;
 }
 .sp-view li.sp-fb-criterion {
@@ -2460,7 +2531,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex-direction: column;
   gap: 8px;
   padding: 12px 0;
-  border-top: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
 }
 .sp-view li.sp-fb-criterion:first-child {
   border-top: 0;
@@ -2473,7 +2544,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   margin: 6px 2px -4px;
 }
 
-/* Log Out? */
+/* Sign Out? */
 .sp-logout .sp-lead {
   margin: 0 0 16px;
 }
@@ -2522,8 +2593,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
   border: 0;
   border-radius: 22px 22px 0 0;
-  background: var(--sp-card);
-  color: var(--sp-text);
+  background: var(--surface);
+  color: var(--text);
   box-shadow: 0 -4px 30px rgba(0, 0, 0, 0.12);
 }
 /* Nothing inside shrinks to fit: when Settings is taller than the screen
@@ -2539,7 +2610,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 40px;
   height: 5px;
   border-radius: 3px;
-  background: var(--sp-line);
+  background: var(--border);
 }
 .sp-view .sp-set-top {
   display: flex;
@@ -2565,21 +2636,21 @@ html.sp-size-larger .sp-view .sp-head-class {
   border: 0;
   border-radius: 22px;
   background: transparent;
-  color: var(--sp-blue-text);
+  color: var(--link);
   font-size: 16px;
   font-weight: 600;
 }
 .sp-view .sp-set-who {
   margin: -6px 4px 2px;
   font-size: 14px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 .sp-view .sp-set-label {
   margin: 6px 4px -2px;
   font-size: 14px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 /* Switch Class: a class's "3 to do" goes under its name when both don't
    fit, so a name is never broken mid-word. */
@@ -2602,8 +2673,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   padding: 0 14px;
   border: 0;
   border-radius: 14px;
-  background: var(--sp-bg);
-  color: var(--sp-blue-text);
+  background: var(--bg);
+  color: var(--link);
   font-size: 16px;
   font-weight: 600;
   text-align: left;
@@ -2628,7 +2699,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   border: 0;
   border-radius: 9px;
   background: transparent;
-  color: var(--sp-text);
+  color: var(--text);
   font-weight: 600;
   line-height: 1.1;
 }
@@ -2659,21 +2730,21 @@ html.sp-size-larger .sp-view .sp-head-class {
   }
 }
 .sp-view .sp-set-size-on {
-  background: var(--sp-card);
-  color: var(--sp-blue-text);
+  background: var(--surface);
+  color: var(--link);
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
 }
 .sp-view .sp-set-hint {
   margin: -2px 4px 0;
   font-size: 13px;
-  color: var(--sp-text-2);
+  color: var(--text-2);
 }
 /* App Icon Count (s/settings.js iconCountHtml; the installed app only): a
    row with its name on the left and a switch on the right. A state, so its
    words are the page's text colour, not a button's blue. */
 .sp-view .sp-set-switch {
   justify-content: space-between;
-  color: var(--sp-text);
+  color: var(--text);
 }
 .sp-view .sp-set-switch[aria-disabled='true'] {
   opacity: 0.6;
@@ -2684,11 +2755,11 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 44px;
   height: 26px;
   border-radius: 13px;
-  background: var(--sp-field);
+  background: var(--border-2);
   transition: background 0.15s;
 }
 .sp-view .sp-set-switch[aria-checked='true'] .sp-set-track {
-  background: var(--sp-green-line, #2e7d32);
+  background: var(--green-line, #2e7d32);
 }
 .sp-view .sp-set-knob {
   position: absolute;
@@ -2704,12 +2775,14 @@ html.sp-size-larger .sp-view .sp-head-class {
 .sp-view .sp-set-switch[aria-checked='true'] .sp-set-knob {
   transform: translateX(18px);
 }
-/* Log Out: last, and set apart from the rest by a line and a gap. It asks
-   first (Log Out?), so a stray tap here ends nothing. */
+/* Sign Out: last, and set apart from the rest by a line and a gap. It asks
+   first (Sign Out?), so a stray tap here ends nothing. */
 .sp-view .sp-set-out {
   width: 100%;
   min-height: 48px;
   margin: 14px 0 0;
+  /* Brought into view (a focus, a scroll to it), it comes up whole, over the sheet's bottom padding. */
+  scroll-margin-bottom: calc(24px + env(safe-area-inset-bottom));
   padding: 0 14px;
   border: 0;
   border-radius: 14px;
@@ -2717,7 +2790,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   color: #b0000f;
   font-size: 16px;
   font-weight: 600;
-  box-shadow: 0 -15px 0 -14px var(--sp-line);
+  box-shadow: 0 -15px 0 -14px var(--border);
 }
 /* At Large and Larger only (Text Size zooms the page, so its layout is as
    narrow as 246 px): rows and pills wrap instead of squeezing a word to a
@@ -2852,7 +2925,8 @@ html.sp-size-larger .sp-view .sp-head-class {
   .sp-view .sp-set,
   .sp-view .sp-logout {
     top: 58px;
-    right: 10px;
+    /* Its right edge at the gear's: the header's right padding (.sp-head). */
+    right: 6px;
     bottom: auto;
     left: auto;
     width: 340px;
@@ -2860,7 +2934,7 @@ html.sp-size-larger .sp-view .sp-head-class {
     max-height: calc(var(--sp-screen-h, 100vh) - 74px);
     margin: 0;
     padding: 12px 14px 16px;
-    border: 1px solid var(--sp-line);
+    border: 1px solid var(--border);
     border-radius: 16px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);
   }
@@ -2916,14 +2990,14 @@ html.sp-size-larger .sp-view .sp-head-class {
   overscroll-behavior-x: contain;
   scrollbar-width: none;
   background: #eceef2;
-  border-top: 1px solid var(--sp-fill);
-  border-bottom: 1px solid var(--sp-fill);
+  border-top: 1px solid var(--surface-2);
+  border-bottom: 1px solid var(--surface-2);
 }
 .sp-view .sp-car-track::-webkit-scrollbar {
   display: none;
 }
 .sp-view .sp-car-track:focus-visible {
-  outline: 3px solid var(--sp-blue);
+  outline: 3px solid var(--active);
   outline-offset: -3px;
 }
 .sp-view .sp-car-slide {
@@ -2938,10 +3012,10 @@ html.sp-size-larger .sp-view .sp-head-class {
   cursor: zoom-in;
 }
 .sp-view .sp-car-slide.sp-car-in {
-  background: var(--sp-bg);
+  background: var(--bg);
 }
 .sp-view .sp-car-slide:focus-visible {
-  outline: 3px solid var(--sp-blue);
+  outline: 3px solid var(--active);
   outline-offset: -3px;
 }
 .sp-view .sp-car-img {
@@ -2979,7 +3053,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   border: 0;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.92);
-  color: var(--sp-text);
+  color: var(--text);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
   cursor: pointer;
 }
@@ -2993,7 +3067,7 @@ html.sp-size-larger .sp-view .sp-head-class {
   transform: scaleX(-1);
 }
 .sp-view .sp-car-arrow:focus-visible {
-  outline: 3px solid var(--sp-blue);
+  outline: 3px solid var(--active);
   outline-offset: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -3014,17 +3088,17 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--sp-field);
+  background: var(--border-2);
 }
 .sp-view .sp-car-dot-on {
-  background: var(--sp-blue);
+  background: var(--active);
 }
 .sp-view .sp-car-caption {
   margin: 0;
   padding: 0 18px;
   font-size: 13px;
   font-weight: 600;
-  color: var(--sp-text-2);
+  color: var(--text-2);
   overflow-wrap: anywhere;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -3106,8 +3180,8 @@ html.sp-size-larger .sp-view .sp-head-class {
     gap: 16px;
     margin: 0 -16px;
     padding: 14px 20px;
-    border-top: 1px solid var(--sp-fill);
-    background: var(--sp-card);
+    border-top: 1px solid var(--surface-2);
+    background: var(--surface);
     border-radius: 0 0 16px 16px;
   }
   .sp-view .sp-piece-pin .sp-piece-about {

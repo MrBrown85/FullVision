@@ -45,9 +45,10 @@
     return (
       '<div class="m-sc-level l' +
       (grade.level || lv) +
-      '"><span class="m-sc-word">' +
+      // The word alone, as the student's My Learning headline has it: no line over it (Colin, Dec 6 2026).
+      '"><span class="m-sc-at"><span class="m-sc-word">' +
       esc(word) +
-      '</span>' +
+      '</span></span>' +
       (bars ? '<span class="m-sc-bars" aria-hidden="true">' + bars + '</span>' : '') +
       '</div>'
     );

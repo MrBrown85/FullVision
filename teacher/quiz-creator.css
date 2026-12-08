@@ -632,6 +632,97 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Short Answer (T1): accepted answers, Spelling, Other Answers, Test an Answer */
+.qz-ans-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+.qz-ans-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.qz-ans-row .qz-field {
+  flex: 1;
+}
+.qz-fld > .qz-quiet {
+  justify-self: start;
+}
+.qz-rules {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 520px;
+}
+.qz-rules .qz-seg {
+  margin-left: auto;
+}
+.qz-rule-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.qz-rule-val {
+  margin-left: auto;
+  font-size: var(--text-sm);
+  font-weight: 500;
+}
+.qz-rule-row .qz-chev {
+  transition: transform 150ms var(--ease-out);
+}
+.qz-rule-row[aria-expanded='true'] .qz-chev {
+  transform: rotate(180deg);
+}
+.qz-rule-body {
+  display: grid;
+  gap: var(--space-1);
+  max-width: 420px;
+  margin-bottom: var(--space-1);
+  padding-left: var(--space-4);
+  border-left: 2px solid var(--divider-medium);
+}
+.qz-try {
+  display: flex;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.qz-try .qz-fld {
+  flex: 1;
+  min-width: 200px;
+}
+.qz-try .qz-chip {
+  height: 36px;
+  border-radius: 10px;
+  padding: 0 var(--space-3);
+}
+.qz-chip.is-wait {
+  background: var(--score-2-bg);
+  color: var(--score-2-text);
+}
+.qz-chip.is-none {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--divider-strong);
+  font-weight: 500;
+}
+.qz .qz-quiet.qz-ans-add {
+  height: 32px;
+  color: var(--text);
+}
+.qz-rule-body .qz-line {
+  min-height: 36px;
+}
+
 /* Foot of the open question */
 .qz-edit-foot {
   display: flex;

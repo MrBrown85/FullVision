@@ -18,9 +18,12 @@ const HERE = 'The Student List Is Hidden Here';
 
 test.use({ viewport: { width: 1366, height: 640 } });
 
-/* Demo Mode, a second class "Block C" with one assessment due today, and the student list saved as
-   shown or hidden. Returns the two classes' ids. */
+/* Demo Mode on a fixed day, a second class "Block C" with one assessment due today, a piece in the
+   first class due in two days (so the calendar always has a Due handle to move), and the student list
+   saved as shown or hidden. Returns the two classes' ids. The sample class's dates follow today, so
+   without the fixed day the calendar's first pieces change from one day to the next. */
 async function demo(page, shown = true) {
+  await page.clock.setFixedTime(new Date('2026-12-08T12:00:00'));
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
@@ -32,6 +35,15 @@ async function demo(page, shown = true) {
     const a = getActiveCourse();
     const b = createCourse({ name: 'Block C', gradeLevel: '8' }).id;
     const today = courseToday(b);
+    const L = AssignCalendarLayout;
+    const t = L.dayOf(courseToday(a));
+    const list = getAssessments(a);
+    saveAssessments(
+      a,
+      list.concat([
+        { ...list[0], id: 'pick-lab', title: 'Pick Lab', date: L.isoOf(t), dueDate: L.isoOf(t + 2), moduleId: null },
+      ]),
+    );
     saveAssessments(b, [
       { ...getAssessments(a)[0], id: 'blockc-1', title: 'Block C Lab', date: today, dueDate: today },
     ]);
@@ -90,8 +102,11 @@ for (const [name, view] of Object.entries(views)) {
       // Switching class stays in the view; the calendar on the month it showed, its Undo list cleared.
       let month = null;
       if (name === 'calendar') {
-        await page.locator('.acal-week').nth(1).locator('.acal-bar').first().click();
-        await page.locator('.acal-hdl[data-acal-hdl="d"]').first().focus();
+        // The sample class fills today's week: open it, so our piece shows.
+        const more = page.locator('.acal-week', { has: page.locator('.acal-day.is-today') }).locator('.acal-more');
+        if (await more.count()) await more.click();
+        await page.locator('.acal-bar[data-aid="pick-lab"]').first().click();
+        await page.locator('.acal-piece.is-sel .acal-hdl[data-acal-hdl="d"]').first().focus();
         await page.keyboard.press('ArrowRight');
         await expect(page.locator('.acal-undo')).toBeVisible();
         await page.locator('[data-acal="next"]').click();
