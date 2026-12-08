@@ -6,7 +6,8 @@ import { FONTS, useFont } from './wide-font.js';
    after today. His row reads "Writes <day>", his status row is Missing | Excused | Writes Later with Writes Later on
    and its day, and the bar says the answers wait for him. Missing takes his day off; Writes Later takes Missing off
    and gives him tomorrow; a day picked is kept; pressed again it is off. The status row and the bar fit the card in
-   the page's font and a wide one, at 1440 and at 1280. With quizBlocks off nothing of it is drawn. */
+   the page's font and a wide one, at 1440 and at 1280. With quizBlocks off nothing of it is drawn. The old Results
+   Screen says "Writes <day>" for him too, in normal ink, where it said Not Sent. */
 
 test.use({ serviceWorkers: 'block' });
 
@@ -181,3 +182,62 @@ test('quizBlocks off: no Writes Later, no day, no wait', async ({ page }) => {
   await expect(card.locator('.quiz-grade-row', { hasText: 'Ethan Dubois' })).toContainText('Not Sent');
   await expect(card.locator('.quiz-grade-wait')).toHaveCount(0);
 });
+
+/* The old Results Screen says what the card's list says for him, in the page's font and a wide one, at 1440 and 769. */
+for (const [width, height] of [
+  [1440, 1000],
+  [769, 900],
+]) {
+  for (const font of FONTS) {
+    test(`${width}, ${font} font: the Results Screen says Writes <day> for Ethan in normal ink, not Not Sent`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height });
+      await demo(page, true);
+      await useFont(page, font);
+      await resultsScreen(page);
+    });
+  }
+}
+
+/* Whether an element's words sit inside it on one line. */
+const fits = loc =>
+  loc.evaluate(el => {
+    const box = el.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const rects = [...range.getClientRects()];
+    return {
+      inside: rects.every(r => r.left >= box.left - 1 && r.right <= box.right + 1),
+      lines: new Set(rects.map(r => Math.round(r.top))).size,
+    };
+  });
+
+async function resultsScreen(page) {
+  const d = await days(page);
+  await page.locator('[data-action="openQuizResults"][data-aid="' + PLANT + '"]').click();
+  const card = page.locator('#ac-' + PLANT + ' .quiz-grade');
+  await expect(card.locator('.quiz-grade-row', { hasText: 'Ethan Dubois' })).toContainText(d.word);
+  await card.getByRole('button', { name: 'Results Screen' }).click();
+  const overlay = page.locator('.quiz-results-overlay');
+  await expect(overlay).toBeVisible();
+  const rowOf = name => overlay.locator('table.quiz-rt tbody tr').filter({ hasText: name }).first();
+  const ink = loc => loc.evaluate(el => getComputedStyle(el).color);
+  await expect(rowOf('Ethan Dubois').locator('td').last()).toHaveText(d.word);
+  await expect(rowOf('Hannah Berg').locator('td').last()).toHaveText('Not Sent');
+  // Normal ink, as the student's name: not the Sent column's quiet figures.
+  const name = await ink(rowOf('Ethan Dubois').locator('.quiz-name button'));
+  expect(await ink(rowOf('Ethan Dubois').locator('.quiz-later'))).toBe(name);
+  expect(await ink(rowOf('Hannah Berg').locator('td').last())).not.toBe(name);
+  expect(await fits(rowOf('Ethan Dubois').locator('td').last())).toEqual({ inside: true, lines: 1 });
+  // By Student: the same words beside his name, whole on one line in the list.
+  await overlay.locator('[data-quiz-view="student"]').click();
+  const listed = overlay.locator('.quiz-who-list li', { hasText: 'Ethan Dubois' });
+  await expect(listed.locator('.quiz-sub')).toHaveText(d.word);
+  expect(await ink(listed.locator('.quiz-later'))).toBe(name);
+  expect(await fits(listed)).toMatchObject({ inside: true });
+  expect(await fits(listed.locator('.quiz-sub'))).toEqual({ inside: true, lines: 1 });
+  await expect(overlay.locator('.quiz-who-list li', { hasText: 'Hannah Berg' }).locator('.quiz-sub')).toHaveText(
+    'Not Sent',
+  );
+}
