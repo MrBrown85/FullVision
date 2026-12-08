@@ -308,14 +308,12 @@ function _quizKeysLoad(cid) {
   return _plainObject(kept) ? kept : {};
 }
 
-/**
- * The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
- * @param {string} cid @param {string} aid @returns {QuizReply}
- */
+/** The quiz in the shape list_quiz answers, from Demo Mode's store (and _qoExtras').
+ * @param {string} cid @param {string} aid @returns {QuizReply} */
 function _quizDemoReply(cid, aid) {
-  var one = _quizDemoLoad(cid).quizzes[aid];
+  var one = _quizStoreRead(_quizDemoKey(cid), () => _quizDemoLoad(cid)).quizzes[aid];
   if (!one || !_plainObject(one.quiz)) return { quiz: null, questions: [], archived: [] };
-  var keys = _quizKeysLoad(cid);
+  var keys = _quizStoreRead(_quizKeysKey(cid), () => _quizKeysLoad(cid));
   var questions = (Array.isArray(one.questions) ? one.questions : []).map(
     function (/** @type {any} */ q, /** @type {number} */ i) {
       var key = keys[q.id] || { answer: null, tolerance: null, why: null };
@@ -332,7 +330,8 @@ function _quizDemoReply(cid, aid) {
       });
     },
   );
-  return { quiz: Object.assign({ assessment_id: aid }, one.quiz), questions: _qoExtras(cid, questions), archived: [] };
+  const quiz = Object.assign({ assessment_id: aid }, JSON.parse(JSON.stringify(one.quiz)));
+  return { quiz: quiz, questions: _qoExtras(cid, questions), archived: [] };
 }
 
 /**

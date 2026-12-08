@@ -157,6 +157,20 @@ window.QuizCardKit = (function () {
   /** A quiz's questions in the key's order, as every view numbers them, whatever order a student saw. @param {any} m */
   const keyOrder = m => m.questions.filter((/** @type {any} */ q) => !q.archived_at);
 
+  /** The students the card lists: under Assignments' To Grade, Submitted or Not In (teacher/assign-show.js) only the
+   * ones it counts or has shown, as every other card lists them; else, or when that leaves none, the class.
+   * @param {any} m a QuizResults model */
+  function listed(m) {
+    const show = G.AssignShow;
+    if (!show || !show.on()) return m.students;
+    /** @type {Record<string, boolean>} */
+    const keep = {};
+    const ids = m.students.map((/** @type {any} */ s) => ({ id: s.sid }));
+    show.students(m.cid, m.a, ids).forEach((/** @type {{ id: string }} */ st) => (keep[st.id] = true));
+    const out = m.students.filter((/** @type {any} */ s) => keep[s.sid]);
+    return out.length ? out : m.students;
+  }
+
   return {
     ptsBox: ptsBox,
     typedPoints: typedPoints,
@@ -165,5 +179,6 @@ window.QuizCardKit = (function () {
     undoBar: undoBar,
     shownTry: shownTry,
     keyOrder: keyOrder,
+    listed: listed,
   };
 })();

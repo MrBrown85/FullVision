@@ -9,7 +9,9 @@ import { FONTS, useFont } from './wide-font.js';
 import { quizCardOn } from './demo-quizzes.js';
 import { quizCardOff } from './quiz-card-off.js';
 
-test.use({ serviceWorkers: 'block' });
+// Wide enough for every stack: since G8 a quiz's stack never goes ahead of late work, so at 1280 Plant Growth is behind
+// + N More, after the late Light Refraction Lab (e2e/quiz-g8-fixes.spec.js has the order).
+test.use({ serviceWorkers: 'block', viewport: { width: 1920, height: 950 } });
 
 const AID = 'sci8-quiz-plant-growth';
 

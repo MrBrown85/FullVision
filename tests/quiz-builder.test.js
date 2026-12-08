@@ -243,17 +243,36 @@ describe('with the quizzes switch on, in Demo Mode', () => {
     expect(form().querySelector('#af-scoremode').value).toBe('points');
   });
 
-  it('Rubric or Complete/Incomplete: the card says why in a sentence, and the save stops', async () => {
+  it('Rubric: the card says why in a sentence, and the save stops', async () => {
     await newQuiz();
     writeQuiz();
-    click(form().querySelector('.af-scoremode-btn[data-mode="complete"]'));
+    click(form().querySelector('.af-scoremode-btn[data-mode="proficiency"]'));
     await settled();
     expect(mount().querySelector('#quiz-why').textContent).toBe(
-      'A quiz is scored by Competencies or Points. Choose one of them under Scoring, or another answer above.',
+      'A quiz is scored by Competencies, Points or Complete/Incomplete. Choose one under Scoring, or another answer above.',
     );
     const n = getAssessments(CID).length;
     expect(QuizBuilder.formOk()).toBe(false);
     expect(getAssessments(CID)).toHaveLength(n);
+  });
+
+  // The card grades a Complete/Incomplete quiz (quiz board G3), so the Quiz card saves one (G8: the Growth Journal
+  // sample could not be saved from its edit form).
+  it('Complete/Incomplete: nothing stops the save, and the quiz is saved with the piece', async () => {
+    await newQuiz();
+    writeQuiz();
+    click(form().querySelector('.af-scoremode-btn[data-mode="complete"]'));
+    await settled();
+    expect(mount().querySelector('#quiz-why')).toBeNull();
+    expect(QuizBuilder.formOk()).toBe(true);
+    const title = form().querySelector('#af-title');
+    title.value = 'Journal Check';
+    fire(title, 'input');
+    click(form().querySelector('.af-actions .btn-primary'));
+    await settled();
+    const made = getAssessments(CID).find(a => a.title === 'Journal Check');
+    expect(made && made.scoreMode).toBe('complete');
+    expect(QuizData.get(CID, made.id).questions.length).toBeGreaterThan(0);
   });
 
   it('each kind, its key, points and a competency go into the payload as the contract sets it', async () => {
