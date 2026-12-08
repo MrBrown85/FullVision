@@ -71,7 +71,9 @@
 //
 // Number With a Unit (2026120506, 6): a number question may carry body,
 // { unit, fractions }, the unit printed beside the box and Fractions, which
-// hold no key data; a question with none carries no body, as before. With a
+// hold no key data; a question with none carries no body, as before. With
+// Unit Required (2026120805) the unit is not sent: the body says unit_hidden
+// in its place, and the student types the unit. With a
 // body the answer may be the text as typed ("2 1/4 cups"), a string, as a
 // short answer is; its key is a number, and an answer counted as right may be
 // either.
@@ -369,12 +371,16 @@ function textBody(v: unknown): Json | null {
 }
 
 /* A number question's body, rebuilt: its unit (1 to MAX_UNIT characters) and Fractions (true only), either or both;
-   null when it has neither, so a plain number question carries none. Anything else is thrown out (the reply fails). */
+   or, with Unit Required (2026120805), unit_hidden (true only) in place of the unit, which the student types and is
+   never sent. null when it has none of them, so a plain number question carries none. Anything else is thrown out
+   (the reply fails). */
 function numberBody(v: unknown): Json | null {
   if (v == null) return null;
   const b = isObject(v) ? v : {};
   const out: Json = {};
-  if (b.unit !== undefined) {
+  if (b.unit_hidden !== undefined && b.unit_hidden !== true) throw new TypeError('unit_hidden');
+  if (b.unit_hidden === true) out.unit_hidden = true;
+  else if (b.unit !== undefined) {
     const u = text(b.unit);
     if (!u || [...u].length > MAX_UNIT) throw new TypeError('unit');
     out.unit = u;

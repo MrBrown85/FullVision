@@ -91,10 +91,13 @@ test.describe('the Quiz Creator’s Number With a Unit', () => {
     });
     await open.locator('[data-quiz-f="within"]').fill('');
     await open.locator('[data-qc="done"]').click();
-    // Preview as a Student: the box with its unit beside it.
+    // Preview as a Student: with Unit Required the student types the unit, so none is beside the box (2026120805);
+    // the second question, Unit Required off, shows its unit.
     await page.locator('[data-qc="preview"]').click();
     const q1 = page.locator('.qz-pv-q').first();
-    await expect(q1.locator('.qz-pv-unit')).toHaveText('cm');
+    await expect(q1.locator('.qz-pv-line .qz-pv-box')).toHaveCount(1);
+    await expect(q1.locator('.qz-pv-unit')).toHaveCount(0);
+    await expect(page.locator('.qz-pv-q').nth(1).locator('.qz-pv-unit')).toHaveText('cm');
     if (process.env.QUIZ_SHOTS) await q1.screenshot({ path: `${process.env.QUIZ_SHOTS}/creator-number-preview.png` });
     expect(errors).toEqual([]);
   });
@@ -149,17 +152,23 @@ test.describe('the Quiz Creator’s Number With a Unit', () => {
     await screen.getByRole('button', { name: /^Coming Up/ }).click();
     await screen.locator('[data-act="quiz-open"][data-piece="' + AID + '"]').click();
     const card = screen.locator('.sp-quiz-q', { hasText: 'A seedling grows 3/4 cm each day.' });
-    await expect(card.locator('.sp-quiz-unit')).toHaveText('cm');
+    // Unit Required: the student types the unit, so none is shown beside the box (2026120805).
+    await expect(card.locator('.sp-quiz-unit')).toHaveCount(0);
     await expect(card.locator('input')).toHaveAttribute('inputmode', 'text');
     await card.locator('input').fill('2 1/4');
     await expect(card.locator('.sp-quiz-read')).toHaveText('= 2.25');
     await card.locator('input').fill('cm');
     await expect(card.locator('.sp-quiz-read')).toHaveText('Not a Number');
-    // A unit and no Fractions: the decimal keyboard.
+    await card.locator('input').fill('2 1/4 cm');
+    await expect(card.locator('.sp-quiz-read')).toHaveText('= 2.25');
+    // A unit not required and no Fractions: the unit beside the box, and still the full keyboard, as the unit may be
+    // typed and a decimal pad has no letters.
     const grew = screen.locator('.sp-quiz-q', { hasText: 'A bean plant was 12.4 cm tall' });
-    await expect(grew.locator('input')).toHaveAttribute('inputmode', 'decimal');
+    await expect(grew.locator('.sp-quiz-unit')).toHaveText('cm');
+    await expect(grew.locator('input')).toHaveAttribute('inputmode', 'text');
     await grew.locator('input').fill('2,7');
-    await expect(screen.locator('#sp-quiz-count')).toContainText('1 of 3');
+    // Both answered: 2 1/4 cm with the unit typed, and 2,7.
+    await expect(screen.locator('#sp-quiz-count')).toContainText('2 of 3');
     expect(posts).toEqual([]);
     expect(errors).toEqual([]);
   });

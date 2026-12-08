@@ -39,6 +39,30 @@ describe('a number typed as text', () => {
     expect(read('1'.repeat(101))).toBeNull();
   });
 
+  it('with the unit hidden (Unit Required), any unit typed after the number is read', () => {
+    expect(read('2.25 cups', { unit_hidden: true })).toEqual({ value: 2.25, unit: 'cups', fraction: false });
+    expect(read('9/4 cm', { unit_hidden: true, fractions: true })).toEqual({ value: 2.25, unit: 'cm', fraction: true });
+    expect(read('9/4 cm', { unit_hidden: true })).toBeNull();
+  });
+
+  it('the body a student is sent: with Unit Required no unit, and unit_hidden; every other body as it is', () => {
+    const q = (body, rules) => ({ kind: 'number', body, key: { answer: 2.25, rules } });
+    const required = { unit_required: true, missing_unit: 'assess' };
+    expect(quizStudentBody(q({ unit: 'cups', fractions: true }, required))).toEqual({
+      fractions: true,
+      unit_hidden: true,
+    });
+    expect(quizStudentBody(q({ unit: 'cups' }, required))).toEqual({ unit_hidden: true });
+    expect(quizStudentBody(q({ unit: 'cups' }, { unit_required: false, missing_unit: 'wrong' }))).toEqual({
+      unit: 'cups',
+    });
+    expect(quizStudentBody(q({ unit: 'cups' }))).toEqual({ unit: 'cups' });
+    expect(quizStudentBody(q({ fractions: true }, required))).toEqual({ fractions: true });
+    expect(quizStudentBody(q(null, required))).toBeNull();
+    const blanks = { kind: 'blanks', body: { parts: [], unit: 'x' }, key: { rules: required } };
+    expect(quizStudentBody(blanks)).toBe(blanks.body);
+  });
+
   it('a unit is compared with capitals, spaces and a closing full stop ignored', () => {
     expect(quizNumberUnit('Cups.')).toBe('cups');
     expect(quizNumberUnit('m / s')).toBe('m/s');
@@ -164,12 +188,20 @@ describe('a Number With a Unit on the student’s page', () => {
     expect(box.getAttribute('aria-describedby')).toBe('q-q1-u');
     expect(document.getElementById('q-q1-u').textContent).toBe('cups');
     expect(document.getElementById('q-q1-hint').getAttribute('role')).toBe('status');
-    // With a unit and no Fractions, the decimal keyboard; with no body, the box as it always was.
-    expect(
-      draw(reply({ unit: 'cm' }).questions[0])
-        .document.querySelector('input')
-        .getAttribute('inputmode'),
-    ).toBe('decimal');
+    // Every body opens the full keyboard with no capitals or corrections: a unit shown may be typed, one hidden
+    // must be (an iPhone's decimal pad has no letters), and a fraction needs "/". With no body, as it always was.
+    for (const body of [
+      BODY,
+      { unit: 'cm' },
+      { unit_hidden: true },
+      { unit_hidden: true, fractions: true },
+      { fractions: true },
+    ]) {
+      const box = draw(reply(body).questions[0]).document.querySelector('input');
+      expect(box.getAttribute('inputmode'), JSON.stringify(body)).toBe('text');
+      expect(box.getAttribute('autocapitalize'), JSON.stringify(body)).toBe('off');
+      expect(box.getAttribute('autocorrect'), JSON.stringify(body)).toBe('off');
+    }
     const plain = draw(reply(undefined).questions[0]).document;
     expect(plain.querySelector('.sp-quiz-unit, .sp-quiz-read')).toBeNull();
     expect(plain.querySelector('input').getAttribute('maxlength')).toBe('24');
@@ -189,6 +221,24 @@ describe('a Number With a Unit on the student’s page', () => {
     box.value = '2,25 cups';
     expect(StudentQuizView.typed(m, box)).toMatchObject({ value: '2,25 cups', hint: '' });
     expect(line.classList.contains('is-warn')).toBe(false);
+  });
+
+  it('Unit Required (2026120805): no unit beside the box, the full keyboard, and the unit typed is kept', () => {
+    const m = reply({ unit_hidden: true }, { q1: '2.25 cups' });
+    expect(m.questions[0].body).toEqual({ unit_hidden: true });
+    expect(m.answers.q1).toBe('2.25 cups');
+    const { document } = draw(m.questions[0]);
+    const box = document.querySelector('input');
+    expect(document.querySelector('.sp-quiz-unit')).toBeNull();
+    expect(box.hasAttribute('aria-describedby')).toBe(false);
+    expect(box.getAttribute('inputmode')).toBe('text');
+    box.value = '2 cm';
+    expect(StudentQuizView.typed(m, box)).toMatchObject({ value: '2 cm', hint: '' });
+    // A unit beside a hidden one is never drawn; Fractions stays.
+    expect(reply({ unit_hidden: true, unit: 'cups', fractions: true }).questions[0].body).toEqual({
+      unit_hidden: true,
+      fractions: true,
+    });
   });
 
   it('drawn again from an answer: the text as typed and its read-back', () => {
