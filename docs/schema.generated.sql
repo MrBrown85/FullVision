@@ -1130,6 +1130,7 @@ table public.quiz_key (rls on)
   constraint quiz_key_tolerance_check CHECK ((tolerance >= (0)::numeric))
   constraint quiz_key_why_check CHECK (((char_length(why) >= 1) AND (char_length(why) <= 500)))
   CREATE UNIQUE INDEX quiz_key_pkey ON public.quiz_key USING btree (question_id)
+  CREATE TRIGGER course_sync_cursor_quiz_key_gradebook AFTER UPDATE OF answer, accepted, rules ON public.quiz_key FOR EACH ROW WHEN (((old.answer IS DISTINCT FROM new.answer) OR (old.accepted IS DISTINCT FROM new.accepted) OR (old.rules IS DISTINCT FROM new.rules))) EXECUTE FUNCTION fv_private.quiz_key_touch()
 table public.quiz_passage (rls on)
   id uuid not null
   assessment_id uuid not null

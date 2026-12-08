@@ -222,6 +222,10 @@ grant execute on routine fv_private.handout_upload_allowed(p_name text) to authe
 revoke all on routine fv_private.observation_follow_up_rule() from public;
 revoke all on routine fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) from public;
 revoke all on routine fv_private.quiz_json(p_assessment_id uuid) from public;
+revoke all on routine fv_private.quiz_key_touch() from public;
+revoke all on routine fv_private.quiz_short_waits(p_answer jsonb, p_question_id uuid) from public;
+revoke all on routine fv_private.quiz_spelled(p_text text, p_rules jsonb) from public;
+revoke all on routine fv_private.quiz_unit_hidden(p_question_id uuid) from public;
 revoke all on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) from public;
 grant execute on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) to authenticated;
 grant execute on routine fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) to service_role;

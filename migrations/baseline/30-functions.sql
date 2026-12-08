@@ -615,6 +615,95 @@ AS $function$
                                 from quiz_passage p where p.assessment_id = p_assessment_id), '[]'::jsonb));
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_key_touch()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    -- 2026120805: a key's answer, accepted answers or rules changed in value: the class's version moves, so every
+    -- device reads get_class_bundle's quiz_assessing again (a Short Answer the key now takes, or no longer takes).
+    -- The class's lock comes with it; save_quiz and set_quiz_accepted hold it already, taken before this row.
+    perform public._touch_course_sync_cursor(a.course_id, 'gradebook')
+       from public.quiz_question q join public.assessment a on a.id = q.assessment_id
+      where q.id = new.question_id;
+    return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_short_waits(p_answer jsonb, p_question_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120805: whether a sent Short Answer waits To Assess, as shared/calc.js's _quizMarkAnswer marks one with no
+    -- override and no points given (the caller checks those): no key answer and no answer counted as right is spelled
+    -- as it is (quiz_spelled) or is exactly it, and Other Answers is not Wrong. Where quiz_spelled cannot be sure
+    -- (null), that word does not take it: the answer waits, and the student is named rather than returned with an
+    -- answer still to assess. With no key, it waits.
+    select coalesce((
+        select (k.rules->'others') is distinct from '"wrong"'::jsonb
+               and not exists (
+                   select 1
+                     from (select w.e
+                             from jsonb_array_elements(case when jsonb_typeof(k.answer) = 'array' then k.answer
+                                                            else jsonb_build_array(k.answer) end) w(e)
+                           union all
+                           select w.e
+                             from jsonb_array_elements(case when jsonb_typeof(k.accepted) = 'array' then k.accepted
+                                                            else '[]'::jsonb end) x(e)
+                            cross join lateral jsonb_array_elements(case when jsonb_typeof(x.e) = 'array' then x.e
+                                                                         else jsonb_build_array(x.e) end) w(e)) words
+                    where jsonb_typeof(p_answer) = 'string' and jsonb_typeof(words.e) = 'string'
+                      and ((words.e #>> '{}') collate "C" = (p_answer #>> '{}') collate "C"
+                           or fv_private.quiz_spelled(words.e #>> '{}', k.rules) collate "C"
+                              = fv_private.quiz_spelled(p_answer #>> '{}', k.rules) collate "C"))
+          from public.quiz_key k where k.question_id = p_question_id), true);
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_spelled(p_text text, p_rules jsonb)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120805: a Short Answer as its key's Spelling switches read it, shared/calc.js's quizSpelled step for step,
+    -- for get_class_bundle's quiz_assessing. NFC first. Ignore Extra Spaces: each run of JavaScript's white space
+    -- (tab, line feed, line and paragraph separators, the space separators and the byte order mark: the code points
+    -- below) is one space, then the ends are trimmed. Ignore Capitals: lowered under pg_c_utf8, Unicode's simple mapping
+    -- whatever the database's collation; toLowerCase gives the same but for capital I with a dot, which becomes i and a
+    -- dot above (done here first), and capital sigma, which it lowers to a final sigma at a word's end: with one, this
+    -- gives null, as it cannot be sure. Ignore Accents: U+0300 to U+036F taken out of the NFD form.
+    with ws as (select string_agg(chr(c), '' order by c) as cs, count(*)::int as n
+                  from unnest(array[9, 10, 11, 12, 13, 32, 160, 5760, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200,
+                                    8201, 8202, 8232, 8233, 8239, 8287, 12288, 65279]) c),
+         marks as (select string_agg(chr(c), '' order by c) as cs from generate_series(768, 879) c),
+         a as (select normalize(p_text, nfc) as s),
+         b as (select case when p_rules->'ignore_spaces' = 'true'::jsonb
+                           then btrim(regexp_replace(translate(a.s, ws.cs, repeat(' ', ws.n)) collate "C", ' {2,}', ' ', 'g'), ' ')
+                           else a.s end as s
+                 from a, ws),
+         c as (select case when p_rules->'ignore_caps' is distinct from 'true'::jsonb then b.s
+                           when strpos(b.s, chr(931)) > 0 then null
+                           else lower(replace(b.s, chr(304), 'i' || chr(775)) collate pg_c_utf8) end as s
+                 from b)
+    select case when p_rules->'ignore_accents' = 'true'::jsonb then translate(normalize(c.s, nfd), marks.cs, '') else c.s end
+      from c, marks;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_unit_hidden(p_question_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120805: whether a Number With a Unit's key has Unit Required. The student types the unit, so the student's
+    -- page must not print it (student_submit._quiz_questions). Nothing of the key goes back but this yes or no.
+    select coalesce((select k.rules->'unit_required' = 'true'::jsonb from public.quiz_key k where k.question_id = p_question_id), false);
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid)
  RETURNS void
  LANGUAGE sql
@@ -7322,7 +7411,10 @@ begin
                                  left join public.quiz_review v on v.attempt_id = t.id and v.question_id = q.id
                                 where t.assessment_id = asm.id and t.sent_at is not null
                                   and asm.score_mode is distinct from 'complete'
-                                  and q.kind = 'text' and q.archived_at is null and q.for_everyone is null
+                                  -- 2026120805: and a Short Answer the key does not take, its Other
+                                  -- Answers To Assess, as shared/calc.js marks one (fv_private.quiz_short_waits).
+                                  and (q.kind = 'text' or (q.kind = 'short' and fv_private.quiz_short_waits(an.answer, q.id)))
+                                  and q.archived_at is null and q.for_everyone is null
                                   and an.given_points is null and v.reason is null
                                   -- Not one marked Not Submitted or Excused here, whom no Return gives a grade.
                                   and not exists (select 1 from public.score sc where sc.enrollment_id = t.enrollment_id
@@ -13544,6 +13636,9 @@ begin
     end if;
     perform 1 from assessment where id = _q.assessment_id for key share;
     perform 1 from quiz where assessment_id = _q.assessment_id for key share;
+    -- 2026120805: the class's lock before the key's row: a change to the accepted answers moves the class's version
+    -- (fv_private.quiz_key_touch), which takes it, and no quiz writer takes it after a row.
+    perform _grade_return_lock_first((select a.course_id from assessment a where a.id = _q.assessment_id));
     select k.accepted into _have from quiz_key k where k.question_id = p_question_id for update;
     if not found then raise exception 'not found' using errcode = 'P0002'; end if;
     if _q.kind = 'text' then
@@ -16161,19 +16256,30 @@ AS $function$
     -- in their order; each choice question's choices, shuffled when the quiz says so, else in the teacher's order. A
     -- matching question's matches and an ordering question's items are always shuffled (in the teacher's order the
     -- matches may line up with their items, and the items are the right order). seed mixes what a question added
-    -- later brings (_quiz_questions). Made once, when a try starts. random() is drawn in the innermost select: a window
-    -- function would draw it again for every row it reads.
+    -- later brings (_quiz_questions). Made once, when a try starts.
+    -- 2026120805: one draw a block (a passage's questions, or a question under none), drawn once in the grouped
+    -- select, so a passage is placed as a single question is; it took the highest of its questions' draws before, and
+    -- came late. Blocks by their draw, then by their first question's place; within one, by place.
     select jsonb_build_object(
         'seed', gen_random_uuid(),
-        'questions', coalesce((select jsonb_agg(x.id order by x.r, x.first, x.position, x.id)
-                                 from (select y.id, y.position, min(y.position) over u as first, max(y.r) over u as r
-                                         from (select y.*, case when z.shuffle_questions then random() end as r
-                                                 from quiz_question y where y.assessment_id = z.assessment_id and y.archived_at is null) y
-                                       window u as (partition by coalesce(y.passage_id, y.id))) x), '[]'::jsonb),
+        'questions', coalesce((select jsonb_agg(u.id order by b.r, b.first, u.t)
+                                 from (select min(y.position) as first,
+                                              array_agg(y.id order by y.position, y.id) as ids,
+                                              case when z.shuffle_questions then random() end as r
+                                         from quiz_question y
+                                        where y.assessment_id = z.assessment_id and y.archived_at is null
+                                        group by coalesce(y.passage_id, y.id)) b
+                                cross join lateral unnest(b.ids) with ordinality u(id, t)), '[]'::jsonb),
+        -- 2026120805: an ordering question never starts in the right order (its items are saved in that order): a
+        -- draw that comes out so is moved on by one, the first item last. Two items always start the wrong way round.
         'choices', coalesce((select jsonb_object_agg(x.id::text,
-                                        (select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t)
-                                           from jsonb_array_elements(x.choices) with ordinality c(e, t)))
+                                        case when x.kind = 'order' and s.ids = s.keyed and jsonb_array_length(s.ids) > 1
+                                             then (s.ids - 0) || jsonb_build_array(s.ids->0) else s.ids end)
                                from quiz_question x
+                              cross join lateral (
+                                    select jsonb_agg(e->'id' order by case when z.shuffle_choices or x.kind <> 'choice' then random() end, t) as ids,
+                                           jsonb_agg(e->'id' order by t) as keyed
+                                      from jsonb_array_elements(x.choices) with ordinality c(e, t)) s
                               where x.assessment_id = z.assessment_id and x.archived_at is null
                                 and x.kind in ('choice', 'match', 'order')), '{}'::jsonb))
       from quiz z where z.assessment_id = p_assessment_id;
@@ -16185,7 +16291,10 @@ CREATE OR REPLACE FUNCTION student_submit._quiz_questions(p_assessment_id uuid, 
  STABLE SECURITY DEFINER
  SET search_path TO 'public', 'student_submit', 'pg_temp'
 AS $function$
-    -- The active questions in this order: those it names, as it names them, then any added since, by position.
+    -- The active questions in this order: those it names, as it names them, then any added since, by position; then
+    -- (2026120805) a passage's questions together where the first of them is, the rest in that order, as the student's
+    -- page shows them (quizKeepPassages, shared/quiz-try-rules.js): a question added under a passage after the try
+    -- started comes under its passage, not last. A try whose passages are together already is listed as it was.
     -- Numbered 1, 2, ... Only what a student may see: no key, no competency, no position, nothing archived.
     -- A choice question's choices: those the order names, as it names them, then any added since, in the teacher's
     -- order. A matching question's matches and an ordering question's items (2026120702): each is given
@@ -16198,11 +16307,16 @@ AS $function$
                (select min(o.n) from jsonb_array_elements_text(p_order->'questions') with ordinality o(id, n)
                  where o.id = x.id::text collate "C") as n
           from quiz_question x where x.assessment_id = p_assessment_id and x.archived_at is null),
-    k as (select q.*, row_number() over (order by q.n nulls last, q.position, q.id) as num from q)
+    listed as (select q.*, row_number() over (order by q.n nulls last, q.position, q.id) as at from q),
+    grouped as (select l.*, min(l.at) over (partition by coalesce(l.passage_id, l.id)) as block from listed l),
+    k as (select g.*, row_number() over (order by g.block, g.at) as num from grouped g)
     select coalesce(jsonb_agg(jsonb_build_object(
                'id', k.id, 'number', k.num, 'kind', k.kind, 'prompt', k.prompt, 'points', k.points, 'multiple', k.multiple,
                -- 2026120506: what the kind shows the student (no key data), and the passage it sits under.
-               'body', k.body,
+               -- 2026120805: with Unit Required the unit is the student's to type: not sent, and unit_hidden says so.
+               'body', case when k.kind = 'number' and k.body ? 'unit' and fv_private.quiz_unit_hidden(k.id)
+                            then (k.body - 'unit') || jsonb_build_object('unit_hidden', true)
+                            else k.body end,
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),
                'choices', (with c as (
                                -- Each choice: its place in the order (none if added since), and its draw.
@@ -16213,11 +16327,21 @@ AS $function$
                                  from jsonb_array_elements(k.choices) with ordinality x(e, t)),
                            -- The r-th choice the order names, and the r-th smallest draw among them.
                            named as (select c.t, row_number() over (order by c.n, c.t) as r from c where c.n is not null),
-                           drawn as (select c.h, row_number() over (order by c.h collate "C") as r from c where c.n is not null)
-                           select jsonb_agg(jsonb_build_object('id', c.e->'id', 'text', c.e->'text')
-                                            order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
-                                                     c.n nulls last, c.t)
-                             from c left join named m on m.t = c.t left join drawn d on d.r = m.r))
+                           drawn as (select c.h, row_number() over (order by c.h collate "C") as r from c where c.n is not null),
+                           o as (select jsonb_agg(jsonb_build_object('id', c.e->'id', 'text', c.e->'text')
+                                                  order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
+                                                           c.n nulls last, c.t) as a,
+                                        jsonb_agg(c.e->'id' order by case when k.kind in ('match', 'order') then coalesce(d.h, c.h) end collate "C",
+                                                                     c.n nulls last, c.t) as got,
+                                        jsonb_agg(c.e->'id' order by c.t) as keyed,
+                                        bool_and(c.n is null) as unnamed
+                                   from c left join named m on m.t = c.t left join drawn d on d.r = m.r)
+                           -- 2026120805: an ordering question the try's order names none of (added whole since the try
+                           -- started) never shows in the right order either: drawn so, it is moved on by one, as
+                           -- _quiz_new_order moves a new try's. One the order names keeps the order the try has.
+                           select case when k.kind = 'order' and o.unnamed and o.got = o.keyed and jsonb_array_length(o.a) > 1
+                                       then (o.a - 0) || jsonb_build_array(o.a->0) else o.a end
+                             from o))
                order by k.num), '[]'::jsonb)
       from k;
 $function$;
