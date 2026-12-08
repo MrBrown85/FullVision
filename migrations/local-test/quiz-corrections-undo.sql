@@ -19,7 +19,7 @@ begin
             -- FINGERPRINTS-BEGIN undo
             ('public.save_quiz(uuid,jsonb,uuid)', '450b803d67b609db84966c21a7af3fe7', '7451c53dc2ab32a435431866e8b27353'),
             ('public.list_quiz_tries(uuid)', 'f74c48af8efd2dc251bbd4b7d43d9a1e', '39e2c292575b577a47640efe4414a681'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', '5a14807037a54ba2d3b64ef808754fd0')
+            ('student_submit.quiz_result(text,uuid,uuid,text)', 'b6a161785de01b03a86f9fbc8b5a2df8', 'c31284d0421e63a483337066d27f7260')
             -- FINGERPRINTS-END
         ) as v(fn, live, becomes)
     loop
@@ -66,12 +66,13 @@ begin
         || case when _z.add_total$a$),
             ('student_submit.quiz_result(text,uuid,uuid,text)',
              $b$    -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
-    -- returned marking has Not Right (not a Text answer), once; until the fixes are sent no question carries the right
-    -- answer, why or the accepted answers (call 7), unless there is nothing to fix.
+    -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
+    -- kinds come with their own slices). Until the fixes are sent no question carries the right answer, why or the
+    -- accepted answers (call 7), unless there is nothing to fix.
     if _z.corrections is not null and _z.shows in ('right', 'answers') then
         select coalesce(array_agg((q.e->>'id')::uuid), '{}') into _fixable
           from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) q(e)
-         where q.e->>'kind' <> 'text'
+         where q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
            and exists (select 1 from jsonb_each(case when jsonb_typeof(_t.marked->'questions') = 'object'
                                                      then _t.marked->'questions' end) x(k, v)
                         where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid

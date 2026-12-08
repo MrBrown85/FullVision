@@ -10,7 +10,7 @@ select check_name, case when good then 'ok' else 'NOT OK' end as result
     ('public.list_quiz_tries(uuid) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('public.list_quiz_tries(uuid)'))) = '39e2c292575b577a47640efe4414a681'),
     ('student_submit.quiz_result(text,uuid,uuid,text) is as the file leaves it',
-     md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_result(text,uuid,uuid,text)'))) = '5a14807037a54ba2d3b64ef808754fd0'),
+     md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_result(text,uuid,uuid,text)'))) = 'c31284d0421e63a483337066d27f7260'),
     ('student_submit.quiz_fix(text,uuid,uuid,jsonb,text) is as the file leaves it',
      md5(pg_get_functiondef(to_regprocedure('student_submit.quiz_fix(text,uuid,uuid,jsonb,text)'))) = '2046b1f068dec7c99c2f1e5a01b9431b'),
     -- FINGERPRINTS-END

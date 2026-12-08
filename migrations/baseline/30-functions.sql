@@ -18974,12 +18974,13 @@ begin
                    '[]'::jsonb));
     end if;
     -- 2026120802: Corrections. With them on, a quiz that shows which were right lets the student fix each answer the
-    -- returned marking has Not Right (not a Text answer), once; until the fixes are sent no question carries the right
-    -- answer, why or the accepted answers (call 7), unless there is nothing to fix.
+    -- returned marking has Not Right, once: a choice, True or False, a number or a Short Answer (never Text; Stage 4's
+    -- kinds come with their own slices). Until the fixes are sent no question carries the right answer, why or the
+    -- accepted answers (call 7), unless there is nothing to fix.
     if _z.corrections is not null and _z.shows in ('right', 'answers') then
         select coalesce(array_agg((q.e->>'id')::uuid), '{}') into _fixable
           from jsonb_array_elements(student_submit._quiz_questions(p_assessment_id, _t.question_order)) q(e)
-         where q.e->>'kind' <> 'text'
+         where q.e->>'kind' in ('choice', 'true_false', 'number', 'short')
            and exists (select 1 from jsonb_each(case when jsonb_typeof(_t.marked->'questions') = 'object'
                                                      then _t.marked->'questions' end) x(k, v)
                         where case when pg_input_is_valid(x.k, 'uuid') then x.k::uuid end = (q.e->>'id')::uuid

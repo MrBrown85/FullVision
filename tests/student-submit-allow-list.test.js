@@ -830,7 +830,7 @@ describe('quiz-fix: the route copies exactly the keys the SQL builds', () => {
   it('quiz_result holds the key back while an answer can still be fixed', () => {
     const text = body('student_submit.quiz_result');
     expect(text).toMatch(/_hide := _fixed is null and cardinality\(_fixable\) > 0;/);
-    expect(text).toMatch(/where q\.e->>'kind' <> 'text'/);
+    expect(text).toMatch(/where q\.e->>'kind' in \('choice', 'true_false', 'number', 'short'\)/);
     expect(text).toMatch(/and x\.v->>'result' = 'wrong'\);/);
   });
 });
