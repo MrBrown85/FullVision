@@ -303,10 +303,11 @@ window.QuizCardUpdate = (function () {
     if (!row) return;
     const text = 'Question ' + (z.at + 1) + ' of ' + v.m.a.title + ': answered “' + row.text + '”.';
     const sids = row.who.map((/** @type {any} */ x) => x.s.sid);
-    G.QuizCardObserve.open(v.m.cid, v.m.a, z.q, sids, text, (/** @type {number} */ n) => {
+    const done = (/** @type {number} */ n) => {
       _f(v.m.aid).said = 'Observation recorded for ' + plural(n, 'student', 'students') + '.';
       G.QuizCardGrade.redraw(v.m.aid, '[data-qu="observe"][data-row="' + CSS.escape(row.id) + '"]');
-    });
+    };
+    G.QuizCardObserve.open(v.m.cid, v.m.a, z.q, sids, text, done, el);
   }
 
   /** @param {Event} e */

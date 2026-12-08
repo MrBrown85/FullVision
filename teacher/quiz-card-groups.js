@@ -44,7 +44,7 @@ window.QuizCardGroups = (function () {
     const full = q.for_everyone === 'full_points';
     m.students.forEach((/** @type {any} */ s) => {
       if (!s.sug.tries.length || s.status === 'EXC') return;
-      const { t, raw } = G.QuizResults.parts.shownTry(s);
+      const { t, raw } = G.QuizCardKit.shownTry(s);
       if (!raw) return;
       out.push({
         s: s,

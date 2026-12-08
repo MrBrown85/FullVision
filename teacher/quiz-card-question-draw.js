@@ -8,7 +8,8 @@ window.QuizCardQuestionDraw = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  const { btn: _btn, pts, icons, plural, ptsBox } = G.QuizCardGradeDraw.kit;
+  const { btn: _btn, pts, icons, plural } = G.QuizCardGradeDraw.kit;
+  const ptsBox = G.QuizCardKit.ptsBox;
   const ICONS = icons;
 
   /** How a row reads: what its answers share, or on a question with Full Points for everyone how the key marks them, so

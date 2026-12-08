@@ -172,7 +172,7 @@ describe('A quiz graded in its own card', () => {
   it('By Student numbers the questions by the key, in its order, whatever order the student saw them in', () => {
     const v = QuizCardGrade.read(cid, PLANT);
     const s = v.s;
-    const seen = QuizResults.parts.shownTry(s).raw.question_order.questions;
+    const seen = QuizCardKit.shownTry(s).raw.question_order.questions;
     const key = v.m.questions.map(q => q.id);
     expect(seen).not.toEqual(key); // the sample shuffles each student's order
     open(PLANT);

@@ -12,9 +12,9 @@ window.QuizCardCompetency = (function () {
   /** The first answer of the student's try that waits, numbered by the key as every view numbers it, or 0.
    * @param {any} m @param {any} s */
   function _waiting(m, s) {
-    const { t } = G.QuizResults.parts.shownTry(s);
+    const { t } = G.QuizCardKit.shownTry(s);
     if (!t) return 0;
-    return G.QuizCardGrade.keyOrder(m).findIndex((/** @type {any} */ q) => t.questions[q.id].result === 'waiting') + 1;
+    return G.QuizCardKit.keyOrder(m).findIndex((/** @type {any} */ q) => t.questions[q.id].result === 'waiting') + 1;
   }
 
   /** One cell: the level as a button to its student, or what keeps it from one. @param {any} m @param {any} s @param {any} c */

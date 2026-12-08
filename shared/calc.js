@@ -841,17 +841,6 @@ function quizShortResult(key, a) {
   return _quizMarkAnswer({ kind: 'short', points: 1 }, { answer: a }, null, key).result;
 }
 
-/** The fewest questions with points a competency needs before a quiz suggests its level (decision 4). */
-const QUIZ_FEWEST_FOR_LEVEL = 3;
-
-/** What a quiz is out of: its questions' points, less those dropped for everyone. @param {any[]} questions */
-function quizOutOf(questions) {
-  return _quizSum(
-    (questions || []).filter(q => q && q.id && !q.archived_at && q.for_everyone !== 'dropped'),
-    _quizWorth,
-  );
-}
-
 /** An answer left blank: none, or nothing in it. @param {any} a */
 function _quizBlank(a) {
   const x = a ? a.answer : null;
@@ -898,13 +887,7 @@ function _quizCompetencies(qs, set, s, scale) {
     const waits = s.held || (!!counted && mine.some(q => counted.questions[q.id].result === 'waiting'));
     if (set.scoring === 'points' || s.complete) c.state = s.state === 'level' ? 'total' : s.state;
     else
-      c.state = !s.last
-        ? 'not_sent'
-        : mine.length < QUIZ_FEWEST_FOR_LEVEL || !(c.possible > 0)
-          ? 'too_few'
-          : waits
-            ? 'waiting'
-            : 'level';
+      c.state = !s.last ? 'not_sent' : mine.length < 3 || !(c.possible > 0) ? 'too_few' : waits ? 'waiting' : 'level';
     c.level = c.state === 'total' ? s.total.level : c.state === 'level' ? pointsToProf(earned, c.possible, scale) : 0;
     return c;
   });
@@ -4854,8 +4837,6 @@ window.Calc = {
   pointsToProf,
   quizSuggestions,
   quizShortResult,
-  quizOutOf,
-  QUIZ_FEWEST_FOR_LEVEL,
   quizSpelled,
   getCategoryWeights,
   getAssessmentWeight,

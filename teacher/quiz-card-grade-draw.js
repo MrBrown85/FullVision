@@ -61,97 +61,6 @@ window.QuizCardGradeDraw = (function () {
     );
   }
 
-  /** The points box: −, the box, / max and +; typed, or by half a point; dashed while it has no points. `ns` names
-   * the data attribute the card's handlers read (qg or qq), `step` and `typed` the action of the buttons and of the box,
-   * and `attrs` which answer or row it is. @param {{ ns: string, step: string, typed: string, attrs: string }} o
-   * @param {number | null} value @param {number} max @param {string} label */
-  function ptsBox(o, value, max, label) {
-    const has = value != null;
-    const at = o.attrs + ' data-max="' + max + '"';
-    const step = (/** @type {number} */ by, /** @type {string} */ word, /** @type {boolean} */ off) =>
-      '<button type="button" class="quiz-grade-pts-btn" data-' +
-      o.ns +
-      '="' +
-      o.step +
-      '" data-by="' +
-      by +
-      '"' +
-      at +
-      ' aria-label="' +
-      word +
-      '"' +
-      (off ? ' disabled' : '') +
-      '>' +
-      (by < 0 ? '−' : '+') +
-      '</button>';
-    return (
-      '<span class="quiz-grade-pts" role="group" aria-label="' +
-      esc(label) +
-      '">' +
-      step(-0.5, 'Half a Point Less', has && Number(value) <= 0) +
-      '<input class="quiz-grade-pts-box" type="text" inputmode="decimal" placeholder="–" data-' +
-      o.ns +
-      '="' +
-      o.typed +
-      '"' +
-      at +
-      ' value="' +
-      (has ? esc(pts(Number(value))) : '') +
-      '" aria-label="' +
-      esc(label) +
-      '"><span class="quiz-grade-pts-max">/ ' +
-      esc(pts(max)) +
-      '</span>' +
-      step(0.5, 'Half a Point More', has && Number(value) >= max) +
-      '</span>'
-    );
-  }
-
-  /** A comment and its For the Student / Only Me switch: on one student's answer, or on everyone in a By Question row.
-   * @param {{ ns: string, note: string, who: string, attrs: string, onlyMe: boolean, label: string, text: string, cls?: string }} o */
-  function noteBox(o) {
-    const side = (/** @type {boolean} */ me, /** @type {string} */ icon, /** @type {string} */ word) =>
-      '<button type="button" class="seg-btn" data-' +
-      o.ns +
-      '="' +
-      o.who +
-      '"' +
-      o.attrs +
-      ' data-only="' +
-      me +
-      '" aria-pressed="' +
-      (o.onlyMe === me) +
-      '">' +
-      ICONS[icon] +
-      word +
-      '</button>';
-    return (
-      '<div class="quiz-grade-note' +
-      (o.cls ? ' ' + o.cls : '') +
-      '"><textarea class="rsg-overall-comment" rows="2" data-' +
-      o.ns +
-      '="' +
-      o.note +
-      '"' +
-      o.attrs +
-      ' data-only="' +
-      o.onlyMe +
-      '" placeholder="' +
-      esc(o.label) +
-      '" aria-label="' +
-      esc(o.label) +
-      '">' +
-      esc(o.text) +
-      '</textarea><div class="seg seg-sm" role="group" aria-label="Who sees this comment">' +
-      side(false, 'person', 'For the Student') +
-      side(true, 'lock', 'Only Me') +
-      '</div></div>'
-    );
-  }
-
-  /** An Undo bar's button. @param {string} data */
-  const undoBtn = data => '<button type="button" ' + data + '>' + ICONS.reopen + 'Undo</button>';
-
   /* ── The bar and the list ──────────────────────────────────── */
 
   /** @param {any} v */
@@ -170,13 +79,7 @@ window.QuizCardGradeDraw = (function () {
       ICONS[icon] +
       esc(word) +
       '</button>';
-    const undo = v.undo
-      ? '<div class="quiz-undo" role="status"><span>' +
-        esc(G.QuizCardUndo.text(v)) +
-        '</span>' +
-        undoBtn('data-qg="undo"') +
-        '</div>'
-      : '';
+    const undo = v.undo ? G.QuizCardKit.undoBar('', G.QuizCardUndo.text(v), 'data-qg="undo"') : '';
     const confirm = v.confirm
       ? _btn(
           'btn btn-primary quiz-grade-confirm',
@@ -485,17 +388,5 @@ window.QuizCardGradeDraw = (function () {
     );
   }
 
-  return {
-    panel: panel,
-    kit: {
-      btn: _btn,
-      outOf: outOf,
-      pts: pts,
-      icons: ICONS,
-      plural: plural,
-      ptsBox: ptsBox,
-      noteBox: noteBox,
-      undo: undoBtn,
-    },
-  };
+  return { panel: panel, kit: { btn: _btn, outOf: outOf, pts: pts, icons: ICONS, plural: plural } };
 })();

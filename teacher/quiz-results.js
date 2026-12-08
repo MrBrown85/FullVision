@@ -725,7 +725,7 @@ var QuizResults = (function () {
           var picks = {};
           var texts = [];
           m.students.forEach(function (/** @type {any} */ s) {
-            var t = _shownTry(s).t;
+            var t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
             if (!t) return;
             var r = t.questions[q.id];
             if (r.result !== 'waiting') {
@@ -1259,28 +1259,8 @@ var QuizResults = (function () {
       .counted.questions[q.id];
   }
 
-  /** The try a student's answers are read from (the one that counts, else the last sent) and its row, or nulls.
-   * @param {any} s a model student */
-  function _shownTry(s) {
-    var t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1] || null;
-    var raw =
-      (t &&
-        s.row.tries.find(function (/** @type {any} */ x) {
-          return x.attempt_id === t.attempt_id;
-        })) ||
-      null;
-    return { t: t, raw: raw };
-  }
-
   /* What the quiz's card (teacher/quiz-card-grade.js) draws with the same words and marks. */
-  const p = {
-    answerText: _answerText,
-    rightText: _rightText,
-    mark: _mark,
-    ordered: _ordered,
-    keepClear: _keepClear,
-    shownTry: _shownTry,
-  };
+  const p = { answerText: _answerText, rightText: _rightText, mark: _mark, ordered: _ordered, keepClear: _keepClear };
   return {
     offered: offered,
     open: open,

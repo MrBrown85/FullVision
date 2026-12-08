@@ -7,7 +7,8 @@ window.QuizCardGradeAnswers = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
-  const { btn: _btn, outOf, ptsBox, noteBox } = G.QuizCardGradeDraw.kit;
+  const { btn: _btn, outOf } = G.QuizCardGradeDraw.kit;
+  const { ptsBox, noteBox } = G.QuizCardKit;
 
   /** Given points by hand: a Text answer, or a Short Answer To Assess or once given them. @param {any} x */
   const _byHand = x =>

@@ -46,6 +46,9 @@
   align-items: center;
   gap: var(--space-2);
 }
+.qq-gundo {
+  justify-self: start;
+}
 .qq-groups,
 .qq-col,
 .qq-others,

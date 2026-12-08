@@ -48,7 +48,7 @@ window.QuizCardGrade = (function () {
     const said = {};
     (raw.answers || []).forEach((/** @type {any} */ a) => (by[a.question_id] = a));
     (raw.reviews || []).forEach((/** @type {any} */ r) => (said[r.question_id] = r));
-    return keyOrder(m).map((/** @type {any} */ q, /** @type {number} */ i) => {
+    return G.QuizCardKit.keyOrder(m).map((/** @type {any} */ q, /** @type {number} */ i) => {
       const review = said[q.id] || null;
       const key = raw.attempt_id + '|' + q.id;
       return {
@@ -65,9 +65,6 @@ window.QuizCardGrade = (function () {
     });
   }
 
-  /** A quiz's questions in the key's order, as each view numbers them. @param {any} m */
-  const keyOrder = m => m.questions.filter((/** @type {any} */ q) => !q.archived_at);
-
   /**
    * Everything one draw needs: the model, the student shown and their answers, what Confirm would confirm, and the
    * students either side who sent it. null until the quiz and its tries are read.
@@ -81,7 +78,7 @@ window.QuizCardGrade = (function () {
     const s = m.students[at];
     if (!s) return null;
     const sent = (/** @type {any} */ x) => x.sug.tries.length > 0;
-    const { t, raw } = G.QuizResults.parts.shownTry(s);
+    const { t, raw } = G.QuizCardKit.shownTry(s);
     const answers = raw ? _answers(m, st, t, raw) : [];
     const waits = answers.find((/** @type {any} */ x) => x.r.result === 'waiting');
     const split = G.QuizCardUpdate.quizPlan(m);
@@ -209,23 +206,6 @@ window.QuizCardGrade = (function () {
     );
   }
 
-  /** What a points box holds: a number kept to the question's points (data-max), null when it is blank, undefined when
-   * it is not a number. By Student and By Question read every box through this. @param {HTMLInputElement} box */
-  function typedPoints(box) {
-    const text = box.value.trim().replace(',', '.');
-    if (text !== '' && !isFinite(Number(text))) return undefined;
-    return text === '' ? null : G.quizGivenPoints(Number(text), box.dataset.max);
-  }
-
-  /** The points a − or + beside a box asks for: half a point from what the box holds (+ on a blank box gives half a
-   * point, − gives none), kept to the question's points. @param {HTMLElement} el the − or + */
-  function steppedPoints(el) {
-    const box = /** @type {HTMLInputElement} */ (el.parentElement?.querySelector('.quiz-grade-pts-box'));
-    const now = typedPoints(box);
-    const by = Number(el.dataset.by);
-    return G.quizGivenPoints(now == null ? (by > 0 ? 0.5 : 0) : now + by, el.dataset.max);
-  }
-
   /** A Text answer's points: a number, or null to take them away. @param {HTMLElement} el @param {number | null} points */
   function _points(el, points) {
     const mine = /** @type {HTMLElement} */ (el.closest('.quiz-grade'));
@@ -238,7 +218,7 @@ window.QuizCardGrade = (function () {
   /** A points box left or entered: its points; blank takes them away; anything else puts the saved ones back.
    * @param {HTMLInputElement} el */
   function _typed(el) {
-    const to = typedPoints(el);
+    const to = G.QuizCardKit.typedPoints(el);
     const mine = /** @type {HTMLElement} */ (el.closest('.quiz-grade'));
     if (to === undefined) return _redraw(mine.dataset.aid || '', _same(el));
     return _points(el, to);
@@ -340,7 +320,7 @@ window.QuizCardGrade = (function () {
     if (act === 'results') return void G.QuizResults.open(v.m.cid, aid, { onClose: () => _redraw(aid) });
     if (act === 'comment') return _comment(el, v);
     if (act === 'who') return _who(el, v);
-    if (act === 'points') return void _points(el, steppedPoints(el));
+    if (act === 'points') return void _points(el, G.QuizCardKit.steppedPoints(el));
     if (act === 'level') _level(el, v);
     else if (act === 'mark') _mark(v, d.sid || '', d.mark || '');
     else if (act === 'status') _status(el, v);
@@ -406,9 +386,6 @@ window.QuizCardGrade = (function () {
     redraw: _redraw,
     put: _put,
     same: _same,
-    typedPoints: typedPoints,
-    steppedPoints: steppedPoints,
-    keyOrder: keyOrder,
     state: (/** @type {string} */ aid) => S[aid],
     /** Draw this card next on By Question at one question (Class Results by Question). */
     show: (/** @type {string} */ aid, /** @type {string} */ qid) =>

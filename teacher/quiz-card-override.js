@@ -70,13 +70,7 @@ window.QuizCardOverride = (function () {
       l.to == null
         ? 'Points taken away for ' + who + ' gave this answer.'
         : G.formatPoints(l.to) + ' of ' + G.formatPoints(l.max) + ' for ' + who + ' wrote “' + l.text + '”.';
-    return (
-      '<div class="quiz-undo qq-state qq-gundo" role="status"><span>' +
-      esc(said) +
-      '</span>' +
-      G.QuizCardGradeDraw.kit.undo('data-qu="gundo"') +
-      '</div>'
-    );
+    return G.QuizCardKit.undoBar(' qq-gundo', said, 'data-qu="gundo"');
   }
 
   /** Change Points for one student's answer (a number), Count As Right, Doesn't Count, or Back to the Key (null).

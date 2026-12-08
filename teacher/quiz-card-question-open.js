@@ -11,7 +11,7 @@ window.QuizCardQuestionOpen = (function () {
 
   /** The comment on a row and its switch. @param {any} z @param {any} r */
   function _note(z, r) {
-    return G.QuizCardGradeDraw.kit.noteBox({
+    return G.QuizCardKit.noteBox({
       ns: 'qq',
       note: 'gnote',
       who: 'who',
@@ -133,7 +133,7 @@ window.QuizCardQuestionOpen = (function () {
 
   /** One student's comment on their own answer and its switch. @param {any} z @param {any} x */
   function _noteOne(z, x) {
-    return G.QuizCardGradeDraw.kit.noteBox({
+    return G.QuizCardKit.noteBox({
       ns: 'qq',
       note: 'note',
       who: 'owho',
@@ -152,11 +152,10 @@ window.QuizCardQuestionOpen = (function () {
     const live = z.questions
       .filter((/** @type {any} */ x) => !x.dropped && x.q !== q)
       .map((/** @type {any} */ x) => x.q);
-    const out = G.quizOutOf(live);
+    const out = live.reduce((/** @type {number} */ n, /** @type {any} */ x) => n + (Number(x.points) || 0), 0);
     const left = live.filter((/** @type {any} */ x) => x.tag_id === q.tag_id && Number(x.points) > 0).length;
     const tag = m.tags.find((/** @type {any} */ t) => t.id === q.tag_id);
-    const few =
-      !m.points && tag && Number(q.points) > 0 && left < QUIZ_FEWEST_FOR_LEVEL && left >= QUIZ_FEWEST_FOR_LEVEL - 1;
+    const few = !m.points && tag && Number(q.points) > 0 && left < 3 && left >= 2;
     return (
       'Drop Question ' +
       (z.at + 1) +

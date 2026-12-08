@@ -33,9 +33,11 @@ window.QuizCardObserve = (function () {
     );
   }
 
-  /** Open the dialog. @param {string} cid @param {any} a @param {any} q @param {string[]} sids @param {string} text @param {(n: number) => void} done */
-  function open(cid, a, q, sids, text, done) {
-    const back = FocusBack.from(document.activeElement);
+  /** Open the dialog. The focus goes back to `link` as it closes: Safari gives a clicked button no focus to go back
+   * to. @param {string} cid @param {any} a @param {any} q @param {string[]} sids @param {string} text
+   * @param {(n: number) => void} done @param {Element} link */
+  function open(cid, a, q, sids, text, done, link) {
+    const back = FocusBack.from(link);
     const n = sids.length;
     const overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';

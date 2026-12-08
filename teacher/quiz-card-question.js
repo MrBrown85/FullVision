@@ -24,7 +24,7 @@ window.QuizCardQuestion = (function () {
   function read(v) {
     const m = v.m;
     const z = _z(m.aid);
-    const qs = G.QuizCardGrade.keyOrder(m);
+    const qs = G.QuizCardKit.keyOrder(m);
     const grade = G.QuizCardGrade.state(m.aid);
     if (grade.qid) z.n = qs.findIndex((/** @type {any} */ q) => q.id === grade.qid);
     grade.qid = '';
@@ -192,7 +192,7 @@ window.QuizCardQuestion = (function () {
     if (act === 'pts' && row)
       return _then(
         mount,
-        O.points(z.m, q, row.who, G.QuizCardGrade.steppedPoints(el)),
+        O.points(z.m, q, row.who, G.QuizCardKit.steppedPoints(el)),
         '[data-row="' + _id(row.id) + '"][data-qq="typed"]',
       );
     return undefined;
@@ -216,7 +216,7 @@ window.QuizCardQuestion = (function () {
       return _then(mount, O.review(v.m, a.q, x, null), '[data-qq="edit"][data-q="' + _id(d.q || '') + '"]');
     return _then(
       mount,
-      O.review(v.m, a.q, x, 'changed', G.QuizCardGrade.steppedPoints(el)),
+      O.review(v.m, a.q, x, 'changed', G.QuizCardKit.steppedPoints(el)),
       '.quiz-grade-pts-box[data-q="' + _id(d.q || '') + '"]',
     );
   }
@@ -314,7 +314,7 @@ window.QuizCardQuestion = (function () {
     if (!v) return;
     const O = G.QuizCardOverride;
     if (act === 'typed' || act === 'ctyped') {
-      const to = G.QuizCardGrade.typedPoints(/** @type {HTMLInputElement} */ (el));
+      const to = G.QuizCardKit.typedPoints(/** @type {HTMLInputElement} */ (el));
       // Not a number: the saved points come back.
       if (to === undefined) return _then(mount, null, _same(el));
       if (act === 'ctyped') {
