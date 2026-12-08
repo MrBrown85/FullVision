@@ -47,7 +47,11 @@ describe('a number typed as text', () => {
 
   it('reads back "= 2.25" for a fraction, "Not a Number" for what is not one, nothing for a plain number', () => {
     expect(quizNumberReadBack('2 1/4', BODY)).toBe('= 2.25');
-    expect(quizNumberReadBack('1/3 cups', BODY)).toBe('= 0.3333');
+    // To two decimal places, as the board draws it.
+    expect(quizNumberReadBack('1/3 cups', BODY)).toBe('= 0.33');
+    expect(quizNumberReadBack('2/3', BODY)).toBe('= 0.67');
+    expect(quizNumberReadBack('1/8', BODY)).toBe('= 0.13');
+    expect(quizNumberReadBack('4/2', BODY)).toBe('= 2');
     expect(quizNumberReadBack('2.25', BODY)).toBe('');
     expect(quizNumberReadBack('  ', BODY)).toBe('');
     expect(quizNumberReadBack('two', BODY)).toBe('Not a Number');
