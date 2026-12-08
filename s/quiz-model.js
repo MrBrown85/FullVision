@@ -529,7 +529,7 @@ var StudentQuizModel = (function () {
         });
       }
     }
-    var out = { shows: shows, total: total, questions: questions, wait: res.wait === true }; // wait: Writes Later
+    const out = { shows: shows, total: total, questions: questions, wait: res.wait === true }; // wait: Writes Later
     return window.StudentQuizFix ? window.StudentQuizFix.from(res, out) : out; // Corrections (s/quiz-fix.js)
   }
 

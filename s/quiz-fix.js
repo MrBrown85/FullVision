@@ -294,7 +294,10 @@ window.StudentQuizFix = (function () {
       const on =
         q.kind === 'true_false' ? String(d.answer) === id : Array.isArray(d.answer) && d.answer.indexOf(id) >= 0;
       x.setAttribute('aria-checked', String(on));
+      // One Tab stop for a set of radios (s/student.js rovingRadios), on the one chosen; an arrow key moves the focus.
+      if (x.getAttribute('role') === 'radio') x.setAttribute('tabindex', on ? '0' : '-1');
     });
+    if (box && box.contains(document.activeElement) && el instanceof HTMLElement) el.focus();
     refresh(b);
   }
 
@@ -347,7 +350,8 @@ window.StudentQuizFix = (function () {
     host.ask('quiz-fix', { assessment_id: q.aid, fixes: fixes }, q.student).then((/** @type {any} */ res) => {
       state.busy = false;
       const e = String((res && res.error) || (res && res.ok === true ? '' : 'network'));
-      if (e && w.StudentQuizModel.SESSION_OVER[e]) return w.StudentPage.sessionRefused({ ok: false, error: e });
+      if (e && w.StudentQuizModel.SESSION_OVER[e] && w.StudentPage.sessionRefused)
+        return w.StudentPage.sessionRefused({ ok: false, error: e });
       if (e) {
         state.message = refusalWords(e, b, res);
         return host.paint('#sp-quiz-fix-msg');

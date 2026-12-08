@@ -102,7 +102,12 @@ for (const width of [320, 390]) {
         await expect(count).toHaveText('1 of 2 fixed');
         await expect(send).toBeEnabled();
         const three = page.locator('[data-fix-box="dq3"]');
-        await three.getByRole('radio', { name: 'False' }).click();
+        // By the keyboard: one Tab stop on the set, and the arrow key chooses False and takes the focus with it.
+        await three.getByRole('radio', { name: 'True' }).focus();
+        await page.keyboard.press('ArrowDown');
+        await expect(three.getByRole('radio', { name: 'False' })).toHaveAttribute('aria-checked', 'true');
+        await expect(three.getByRole('radio', { name: 'False' })).toBeFocused();
+        await expect(three.getByRole('radio', { name: 'False' })).toHaveAttribute('tabindex', '0');
         await three.getByLabel('What Went Wrong').fill('A pattern is not proof.');
         await expect(count).toHaveText('2 of 2 fixed');
         expect(await fit(page)).toEqual([]);

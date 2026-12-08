@@ -419,7 +419,7 @@
       }
       return item;
     });
-    var fixed = w.StudentQuizFix ? w.StudentQuizFix.demo(out, r.corrections, r.fixes) : out; // Corrections
+    const fixed = w.StudentQuizFix ? w.StudentQuizFix.demo(out, r.corrections, r.fixes) : out; // Corrections
     return w.StudentQuizLater ? w.StudentQuizLater.demo(fixed, r.wait) : fixed;
   }
   /** @param {any} map @param {string} key */

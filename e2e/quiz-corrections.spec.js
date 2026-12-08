@@ -80,6 +80,11 @@ for (const [width, height] of [
       await expect(q9.locator('.quiz-grade-fix')).toContainText('What Went Wrong I mixed up the two trays.');
       await expect(q9.locator('.quiz-right')).toHaveCount(1);
       expect(await fits(page)).toEqual([]);
+      // FIX_SHOTS=<folder>: a picture to set beside the board's Corrections artboard.
+      if (process.env.FIX_SHOTS && font === 'page') {
+        await card.evaluate(el => el.scrollIntoView({ block: 'start' }));
+        await page.screenshot({ path: process.env.FIX_SHOTS + '/card-' + width + '.png' });
+      }
       expect(errors).toEqual([]);
     });
   }
