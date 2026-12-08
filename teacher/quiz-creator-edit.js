@@ -332,8 +332,7 @@ var QuizCreatorEdit = (function () {
                     .map((/** @type {string} */ t) => '<li><span class="qz-pv-dot"></span>' + esc(t) + '</li>')
                     .join('') +
                   '</ul>'
-                : '<div class="qz-pv-line"><div class="qz-pv-box' +
-                  '"></div>' +
+                : '<div class="qz-pv-line"><div class="qz-pv-box"></div>' +
                   (q.kind === 'number' && quizTrim(q.unit)
                     ? '<span class="qz-pv-unit">' + esc(quizTrim(q.unit)) + '</span>'
                     : '') +

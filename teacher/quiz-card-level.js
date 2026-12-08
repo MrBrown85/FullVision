@@ -28,6 +28,15 @@ window.QuizCardLevel = (function () {
         '"></span>'
       : G.QuizResults.parts.mark(r.result);
 
+  /** What a competency's suggestion is made of (calc.js quizCompetencyEvidence): "3 / 4", "3 / 4 · Developing", or
+   * "Developing" alone where levels are its only evidence. @param {any} c */
+  function evidence(c) {
+    const e = G.quizCompetencyEvidence(c);
+    const words = e.levels.map((/** @type {number} */ n) => G.scoreLevelText(n, 0));
+    const points = e.points ? [G.QuizCardGradeDraw.kit.outOf(e.points.earned, e.points.possible)] : [];
+    return points.concat(words).join(' · ');
+  }
+
   /** The four levels for one answer, the one given pressed, and that level's descriptor under them. `label` names the
    * group: "Level for Question 3, Ava Lee". @param {string} attempt @param {any} q @param {any} a @param {string} label */
   function pick(attempt, q, a, label) {
@@ -87,5 +96,5 @@ window.QuizCardLevel = (function () {
   }
   document.addEventListener('click', _click);
 
-  return { given: given, chip: chip, mark: mark, pick: pick };
+  return { given: given, chip: chip, mark: mark, pick: pick, evidence: evidence };
 })();

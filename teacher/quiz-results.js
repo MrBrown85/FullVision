@@ -257,7 +257,7 @@ var QuizResults = (function () {
   // html-safe: every name, prompt, answer, id and word through esc(); otherwise numbers, true/false and this file's fixed markup
   /** @param {any} m @param {any} s @param {any} c */
   function _cellHtml(m, s, c) {
-    var figure = '<span class="quiz-of">' + esc(G.QuizCardGradeDraw.kit.evidence(c)) + '</span>';
+    var figure = '<span class="quiz-of">' + esc(G.QuizCardLevel.evidence(c)) + '</span>';
     if (s.locked) return '<span class="quiz-none">' + (s.status === 'EXC' ? 'Excused' : 'Missing') + '</span>';
     if (c.held)
       return (
@@ -357,7 +357,7 @@ var QuizResults = (function () {
               ? _chip(l, { sugg: true })
               : '<span class="quiz-none">' + (c.state === 'waiting' ? 'Waiting' : 'Too Few Questions') + '</span>') +
             '<span class="quiz-of">' +
-            esc(G.QuizCardGradeDraw.kit.evidence(c)) +
+            esc(G.QuizCardLevel.evidence(c)) +
             '</span></span></td>'
           );
         })
@@ -853,9 +853,7 @@ var QuizResults = (function () {
         'Suggested: ' +
           _word(c.suggested) +
           ' from ' +
-          (c.levels
-            ? G.QuizCardGradeDraw.kit.evidence(c)
-            : _pts(c.earned) + ' of ' + _n(c.possible, 'point', 'points')) +
+          (c.levels ? G.QuizCardLevel.evidence(c) : _pts(c.earned) + ' of ' + _n(c.possible, 'point', 'points')) +
           '.',
       ) +
       (c.changed ? ' <button type="button" class="quiz-link" data-quiz-act="reset">Use the Suggestion</button>' : '') +

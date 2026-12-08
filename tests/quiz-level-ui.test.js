@@ -292,8 +292,8 @@ describe('Demo Mode’s sample quiz Explaining Plant Growth', () => {
 
   it('beside each suggestion, what it is made of: the points and the level, or the level alone', () => {
     const cece = who(model(), 'Cece');
-    expect(QuizCardGradeDraw.kit.evidence(cell(cece, 0))).toBe('3 / 3 · Proficient');
-    expect(QuizCardGradeDraw.kit.evidence(cell(cece, 1))).toBe('Extending');
+    expect(QuizCardLevel.evidence(cell(cece, 0))).toBe('3 / 3 · Proficient');
+    expect(QuizCardLevel.evidence(cell(cece, 1))).toBe('Extending');
   });
 
   it('By Student: the four levels on each written answer, no points box; a level saves at once and follows', async () => {
