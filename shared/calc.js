@@ -770,7 +770,69 @@ function pointsToProf(rawScore, maxPoints, scale) {
 /** @param {any[]} l @param {(x: any) => number} f */
 const _quizSum = (l, f) => l.reduce((n, x) => _onPaper(n + f(x)), 0);
 /** @param {any} q */
-const _quizWorth = q => Number(q.points) || 0;
+const _quizWorth = q => (quizByLevel(q) && QUIZ_LEVEL_RULES.noPoints ? 0 : Number(q.points) || 0);
+
+/* Text Assessed by Level (slice T8; docs/decisions/2026-12-08-quiz-text-by-level.md). Each rule Colin reviews is one
+   name here, so it changes in one place:
+   noPoints     a level-assessed question is worth no points: never in a quiz's earned, possible, score or own total.
+   pointsFloor  a competency's points questions add one piece of evidence (the level their percent reaches on the
+                table) only from this many (the plan's decision 4); fewer add none.
+   mixed        'average': the suggestion is the average of the pieces, levels and points; 'by_hand': a competency with
+                both suggests nothing and the teacher sets it (state by_hand).
+   blank        a level-assessed question left blank gives no evidence (null), or this level (1 for Emerging).
+   offered      By Level is offered on Competencies scoring only, and not in a Letter class (quizLevelOffered).
+   The average rounds to a whole level, a half up (quizLevelAverage); one level-assessed question is enough. */
+const QUIZ_LEVEL_RULES = Object.freeze({
+  noPoints: true,
+  pointsFloor: 3,
+  /** @type {'average' | 'by_hand'} */
+  mixed: 'average',
+  /** @type {number | null} */
+  blank: null,
+  offered: { scoring: ['competencies'], notIn: ['letter'] },
+});
+/** A Text question assessed by level: four descriptors (body.levels, 2026120506). @param {any} q */
+function quizByLevel(q) {
+  return !!q && q.kind === 'text' && !!q.body && Array.isArray(q.body.levels) && q.body.levels.length === 4;
+}
+/** Whether By Level is offered: the piece's scoring ('competencies', 'points', ...) and the class's grading style
+   (courseGradeMode). @param {string} scoring @param {string} gradeMode */
+function quizLevelOffered(scoring, gradeMode) {
+  const o = QUIZ_LEVEL_RULES.offered;
+  return o.scoring.indexOf(scoring) >= 0 && o.notIn.indexOf(gradeMode) < 0;
+}
+/** Whole levels averaged to a whole level, a half up, on paper: [3, 2] is 3, [2, 2, 3] is 2. 0 with none.
+   @param {number[]} levels */
+function quizLevelAverage(levels) {
+  if (!levels.length) return 0;
+  return Math.floor(_onPaper(levels.reduce((n, x) => n + x, 0) / levels.length) + 0.5);
+}
+/** A level-assessed answer's mark: its level once the teacher gave one (result level, earned 0), waiting until then,
+   and a blank one as the blank rule says. @param {any} a the answer, or none */
+function _quizMarkLevel(a) {
+  const blank = !a || a.answer == null || (typeof a.answer === 'string' && !a.answer.trim());
+  const lv = blank ? QUIZ_LEVEL_RULES.blank : Number(a.given_level) || null;
+  if (lv && lv >= 1 && lv <= 4) return { earned: 0, result: 'level', level: lv };
+  return { earned: 0, result: blank ? 'wrong' : 'waiting' };
+}
+/** A competency with level-assessed questions (lv): its pieces of evidence are each one's level, and its points
+   questions' level when there are QUIZ_LEVEL_RULES.pointsFloor of them; the suggestion is their average. It waits
+   while any of its questions waits. Sets c.state, c.level and c.levels (each given level).
+   @param {any} c @param {any[]} mine its points questions @param {any[]} lv @param {any} s @param {any} [scale] */
+function _quizCompetencyByLevel(c, mine, lv, s, scale) {
+  const counted = s.counted;
+  const marks = counted ? mine.concat(lv).map(q => counted.questions[q.id]) : [];
+  c.questions = mine.length + lv.length;
+  c.levels = marks.filter(m => m.result === 'level').map(m => m.level);
+  const pieces = c.levels.slice();
+  const fromPoints = mine.length >= QUIZ_LEVEL_RULES.pointsFloor && c.possible > 0;
+  if (fromPoints) pieces.push(pointsToProf(c.earned, c.possible, scale));
+  const waits = s.held || marks.some(m => m.result === 'waiting');
+  const byHand = QUIZ_LEVEL_RULES.mixed === 'by_hand' && mine.length > 0;
+  c.state = !s.last ? 'not_sent' : waits ? 'waiting' : byHand ? 'by_hand' : pieces.length ? 'level' : 'too_few';
+  c.level = c.state === 'level' ? quizLevelAverage(pieces) : 0;
+  return c;
+}
 /** What a quiz's questions dropped for everyone are worth: get_class_bundle's quiz_dropped_points. @param {any[]} qs */
 function quizDroppedPoints(qs) {
   const out = (qs || []).filter(q => q && !q.archived_at && q.for_everyone === 'dropped');
@@ -910,6 +972,8 @@ function _quizMarkAnswer(q, a, v, k) {
   };
   const why = v ? v.reason : null;
   if (q.for_everyone === 'dropped' || why === 'out') return r(0, 'out');
+  // Text Assessed by Level: its level, never points; no points override applies to it.
+  if (quizByLevel(q)) return _quizMarkLevel(a);
   if (why === 'changed' && v.points != null) return given(v.points);
   if (why === 'right' || q.for_everyone === 'full_points') return r(worth, 'right');
   if (['text', 'short', 'number'].indexOf(q.kind) >= 0 && a && a.given_points != null) return given(a.given_points);
@@ -975,6 +1039,8 @@ function _quizCompetencies(qs, set, s, scale) {
     const mine = qs.filter(q => q.tag_id === tagId && _quizWorth(q) > 0 && counts(q));
     const earned = counted ? _quizSum(mine, q => counted.questions[q.id].earned) : 0;
     const c = { tagId, questions: mine.length, earned, possible: _quizSum(mine, _quizWorth), state: '', level: 0 };
+    const lv = qs.filter(q => q.tag_id === tagId && quizByLevel(q) && counts(q));
+    if (lv.length && set.scoring !== 'points' && !s.complete) return _quizCompetencyByLevel(c, mine, lv, s, scale);
     const waits = s.held || (!!counted && mine.some(q => counted.questions[q.id].result === 'waiting'));
     if (set.scoring === 'points' || s.complete) c.state = s.state === 'level' ? 'total' : s.state;
     else
@@ -4920,6 +4986,9 @@ window.Calc = {
   pointsToProf,
   quizSuggestions,
   quizShortResult,
+  quizByLevel,
+  quizLevelOffered,
+  quizLevelAverage,
   quizSpelled,
   quizBlanksRight,
   quizMatchRight,
