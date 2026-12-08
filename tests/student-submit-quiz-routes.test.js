@@ -827,3 +827,84 @@ describe('quiz-result', () => {
     }
   });
 });
+
+/* Matching (2026120506, 4; Quiz Answers Board, slice T3): a match question carries its matches as choices and its
+   items in body; its answer, its key and an answer counted as right are each item's id to a match's id. */
+describe('a matching question', () => {
+  const QM = '95959595-0000-4000-8000-000000000005';
+  const I1 = 'd1d1d1d1-0000-4000-8000-000000000001';
+  const I2 = 'd2d2d2d2-0000-4000-8000-000000000002';
+  const M3 = 'c3c3c3c3-0000-4000-8000-000000000003';
+  const ASK = { route: 'quiz-result', session: PHONE, enrollment_id: ME, assessment_id: QZ };
+  const MATCH = {
+    id: QM,
+    number: 1,
+    kind: 'match',
+    prompt: 'Match each part to its job.',
+    points: 2,
+    multiple: false,
+    choices: [
+      { id: M3, text: 'Stores water' },
+      { id: C2, text: 'Releases energy' },
+      { id: C1, text: 'Holds instructions' },
+    ],
+    body: {
+      items: [
+        { id: I1, text: 'Nucleus' },
+        { id: I2, text: 'Mitochondria' },
+      ],
+      reuse: false,
+    },
+  };
+
+  it('quiz passes on its matches in the try’s order, its items and Matches Can Repeat, and its saved matches', async () => {
+    const said = { ...QUIZ, questions: [{ ...MATCH, key: KEY_MARK }], answers: { [QM]: { [I1]: C1 } } };
+    const r = (await setup(() => said).send(OPEN)).body;
+    expect(r.questions).toEqual([MATCH]);
+    expect(r.answers).toEqual({ [QM]: { [I1]: C1 } });
+    expect(JSON.stringify(r)).not.toMatch(/ZQX/);
+  });
+
+  it('a key in the body never passes; an item with no words, or one item only, is a server error', async () => {
+    const keyed = { ...MATCH, body: { ...MATCH.body, answer: { [I1]: C1 } } };
+    const ok = await setup(() => ({ ...QUIZ, questions: [keyed], answers: {} })).send(OPEN);
+    expect(ok.body.questions).toEqual([MATCH]);
+    for (const body of [
+      { items: [{ id: I1, text: '' }, MATCH.body.items[1]], reuse: false },
+      { items: [MATCH.body.items[0]], reuse: false },
+    ]) {
+      const r = await setup(() => ({ ...QUIZ, questions: [{ ...MATCH, body }], answers: {} })).send(OPEN);
+      expect(r.status).toBe(500);
+    }
+  });
+
+  it('quiz-save sends the matches as JSON', async () => {
+    const t = setup(() => ({ ok: true, question_id: QM, saved_at: AT }));
+    await t.send({ ...SAVE, question_id: QM, answer: { [I1]: C1, [I2]: C2 } });
+    expect(JSON.parse(t.calls[0][1][4])).toEqual({ [I1]: C1, [I2]: C2 });
+    expect(rawAnswer({ [I1]: C1 })).toEqual({ [I1]: C1 });
+  });
+
+  it('quiz-result passes on the key’s matches and an answer counted as right; any other shape is left out', async () => {
+    const view = {
+      ok: true,
+      returned: true,
+      shows: 'answers',
+      questions: [
+        {
+          ...MATCH,
+          your_answer: { [I1]: C1, [I2]: M3 },
+          result: 'partly',
+          note: null,
+          answer: { [I1]: C1, [I2]: C2 },
+          why: null,
+          accepted: [{ [I1]: C1, [I2]: M3 }, ['x'], { [I1]: 'not an id' }, KEY_MARK],
+        },
+      ],
+    };
+    const r = (await setup(() => view).send(ASK)).body;
+    expect(r.questions[0]).toEqual({ ...view.questions[0], accepted: [{ [I1]: C1, [I2]: M3 }] });
+    const bad = { ...view, questions: [{ ...view.questions[0], answer: { [I1]: 'Holds instructions' } }] };
+    expect((await setup(() => bad).send(ASK)).body.questions[0].answer).toBeNull();
+  });
+});

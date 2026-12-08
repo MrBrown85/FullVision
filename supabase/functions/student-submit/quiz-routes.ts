@@ -39,6 +39,12 @@
 // Its answer is an object, each blank's id to its text; its key each blank's
 // id to the answers it accepts.
 //
+// Matching (2026120506, 4): a match question carries choices, its matches
+// (Extra Matches among them) in the try's order, and body, { items, reuse },
+// the items to match and Matches Can Repeat, which hold no key data. Its
+// answer is an object, each item's id to a match's id, as a blanks answer is
+// each blank's id to its text; its key each item's id to its match's id.
+//
 // The rules are bulletin-routes.ts's: the session checked by the database
 // first, and who the student is taken only from that; the statement named
 // here, every value a parameter; the request's shape checked before the
@@ -52,7 +58,7 @@
 // database's functions only quiz_result reads it, and only for a quiz
 // returned and closed to that student; these lists are the second look: a
 // question carries only its id, number, kind, prompt, points, multiple and
-// choices (and a blanks question its body, which holds no key data), a
+// choices (and a blanks or match question its body, which holds no key data), a
 // choice only its id and text, an answer only a raw answer's
 // shape under a question shown. quiz-result adds your_answer, result and
 // note only when the quiz shows which were right, and answer, why and
@@ -99,9 +105,12 @@ export const MAX_TEXT = 5000;
 export const MAX_TEXT_SENT = 20_000;
 /** A number answer is -10^12 to 10^12. */
 export const MAX_NUMBER = 1e12;
-/** The kinds a question may be; short and blanks since 2026120506. A short answer's key, and each blank's, is 1 to 20
-    answers of 1 to 200 characters. */
-export const KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks'];
+/** The kinds a question may be; short, blanks and match since 2026120506. A short answer's key, and each blank's, is 1
+    to 20 answers of 1 to 200 characters. */
+export const KINDS = ['choice', 'true_false', 'number', 'text', 'short', 'blanks', 'match'];
+/** A match question has 2 to 20 items to match, each 1 to 300 characters. */
+export const MAX_ITEMS = 20;
+export const MAX_ITEM = 300;
 export const MAX_SHORT = 200;
 export const MAX_SHORT_ANSWERS = 20;
 /** A blanks question has 1 to 20 blanks in at most 200 parts, each text part 1 to 1000 characters; a Word Bank 1 to
@@ -179,9 +188,9 @@ const ASCII_SPACE = /^[ \t\n\v\f\r]+|[ \t\n\v\f\r]+$/g;
 
 /** A raw answer as the phone may send it: null, a boolean, a finite number, a string (at most MAX_TEXT_SENT
     characters as sent, no NUL, no lone surrogate; trimmed of ASCII white space, then at most MAX_TEXT characters),
-    an array of 0 to 20 ids (lower-cased), or blanks' texts: an object of 1 to MAX_BLANKS ids (lower-cased) to
-    strings of at most MAX_SHORT characters, as sent. Undefined (bad_request) when it is none of these. The database
-    decides whether it fits its question (bad_answer) and trims each blank. */
+    an array of 0 to 20 ids (lower-cased), or blanks' texts or an item's matches: an object of 1 to MAX_BLANKS ids
+    (lower-cased) to strings of at most MAX_SHORT characters, as sent. Undefined (bad_request) when it is none of
+    these. The database decides whether it fits its question (bad_answer), trims each blank and checks each match. */
 export function rawAnswer(v: unknown): unknown {
   if (v === null || typeof v === 'boolean') return v;
   if (typeof v === 'number') return Number.isFinite(v) ? v : undefined;
@@ -236,6 +245,33 @@ function blanksBody(v: unknown): Json {
   return { parts: out, bank };
 }
 
+/* A match question's body, rebuilt: its 2 to MAX_ITEMS items, each an id and a text of 1 to MAX_ITEM characters, and
+   Matches Can Repeat. Anything else is thrown out (the reply fails), as a bad choice is. */
+function matchBody(v: unknown): Json {
+  const b = isObject(v) ? v : {};
+  const items = list(b.items).map(x => {
+    const y = isObject(x) ? x : {};
+    const t = text(y.text);
+    if (!uuid(y.id) || !t || [...t].length > MAX_ITEM) throw new TypeError('item');
+    return { id: uuid(y.id), text: t };
+  });
+  if (items.length < 2 || items.length > MAX_ITEMS) throw new TypeError('items');
+  return { items, reuse: bool(b.reuse) };
+}
+
+/* Each item's id to a match's id (both lower-cased), 1 to MAX_ITEMS of them, or null: a match question's key, or an
+   answer counted as right. */
+function matchPairs(v: unknown): Json | null {
+  if (!isObject(v)) return null;
+  const out: Json = {};
+  for (const [k, m] of Object.entries(v)) {
+    if (!uuid(k) || !uuid(m)) return null;
+    out[uuid(k) as string] = uuid(m);
+  }
+  const n = Object.keys(out).length;
+  return n && n <= MAX_ITEMS ? out : null;
+}
+
 /** An answer as the database sends one back, of a raw answer's shape, or undefined (then it is left out). */
 function sentAnswer(v: unknown): unknown {
   if (typeof v === 'boolean') return v;
@@ -249,13 +285,13 @@ function sentAnswer(v: unknown): unknown {
 }
 
 /* One question, rebuilt: its id, a whole number, a known kind, its words, points, multiple, and its choices (id and
-   text only) on a choice question, null otherwise. */
+   text only) on a choice or match question, null otherwise; a blanks or match question's body. */
 function question(q: unknown): Json {
   const x = isObject(q) ? q : {};
   const kind = typeof x.kind === 'string' && KINDS.includes(x.kind) ? x.kind : null;
   if (!uuid(x.id) || !kind || !whole(x.number, 1, MAX_QUESTIONS * 10)) throw new TypeError('question');
   const choices =
-    kind === 'choice'
+    kind === 'choice' || kind === 'match'
       ? list(x.choices).map(c => {
           const y = isObject(c) ? c : {};
           if (!uuid(y.id)) throw new TypeError('choice');
@@ -273,13 +309,15 @@ function question(q: unknown): Json {
     choices,
   };
   if (kind === 'blanks') out.body = blanksBody(x.body);
+  if (kind === 'match') out.body = matchBody(x.body);
   return out;
 }
 
 /* The key's answer as save_quiz keeps it: ids for a choice question, a boolean, a number, a short answer's accepted
-   answers, or null (a text question). Anything else is left out as null. */
+   answers, each blank's or item's, or null (a text question). Anything else is left out as null. */
 function keyAnswer(v: unknown, kind: unknown): unknown {
   if (kind === 'blanks') return blanksKey(v);
+  if (kind === 'match') return matchPairs(v);
   if (kind === 'short') {
     const words = Array.isArray(v) && v.length <= MAX_SHORT_ANSWERS ? v : [];
     return words.length && words.every(a => typeof a === 'string' && [...a].length <= MAX_SHORT) ? words : null;
@@ -303,12 +341,15 @@ function blanksKey(v: unknown): Json | null {
 }
 
 /* The key's other right answers (quiz_key.accepted): each of a raw answer's shape (ids, a boolean, a number, a short
-   answer's words), at most MAX_ACCEPTED; anything else is left out, and none is null. */
+   answer's words, blanks' texts or the items' matches), at most MAX_ACCEPTED; anything else is left out, and none is
+   null. */
 function acceptedAnswers(v: unknown, kind: unknown): unknown[] | null {
   if (!Array.isArray(v) || v.length > MAX_ACCEPTED) return null;
-  const want = kind === 'short' ? 'string' : kind === 'blanks' ? 'blanks' : 'other';
+  const want = kind === 'short' ? 'string' : kind === 'blanks' || kind === 'match' ? 'blanks' : 'other';
   const of = (a: unknown) => (typeof a === 'string' ? 'string' : isObject(a) ? 'blanks' : 'other');
-  const out = v.map(sentAnswer).filter(a => a !== undefined && of(a) === want);
+  const out = v
+    .map(a => (kind === 'match' ? (matchPairs(a) ?? undefined) : sentAnswer(a)))
+    .filter(a => a !== undefined && of(a) === want);
   return out.length ? out : null;
 }
 
