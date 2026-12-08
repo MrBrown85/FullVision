@@ -52,14 +52,16 @@ test.describe('the Quiz Creator’s Number With a Unit', () => {
     await expect(sw('Fractions Accepted')).toHaveAttribute('aria-checked', 'true');
     await expect(sw('Unit Required')).toHaveAttribute('aria-checked', 'true');
     await expect(open.getByRole('radio', { name: 'To Assess' })).toHaveAttribute('aria-checked', 'true');
-    // Each switch is a 44 px target.
+    // Each switch is a 44 px target: a press 21 px above or below its middle still lands on it.
     for (const name of ['Fractions Accepted', 'Unit Required']) {
-      const r = await sw(name).evaluate(el => {
+      await sw(name).scrollIntoViewIfNeeded();
+      const hits = await sw(name).evaluate(el => {
         const b = el.getBoundingClientRect();
-        const s = getComputedStyle(el, '::after');
-        return b.height + parseFloat(s.top === 'auto' ? 0 : -parseFloat(s.top)) * 2;
+        const x = b.left + b.width / 2;
+        const y = b.top + b.height / 2;
+        return [y - 21, y + 21].map(at => el.contains(document.elementFromPoint(x, at)));
       });
-      expect(r, name).toBeGreaterThanOrEqual(44);
+      expect(hits, name).toEqual([true, true]);
     }
     // Unit Required off: Sam's 2 1/4 with no unit and Priya's 2.25 mm are right now; Missing Unit hides.
     await sw('Unit Required').focus();
