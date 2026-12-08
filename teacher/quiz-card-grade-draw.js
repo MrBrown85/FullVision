@@ -202,6 +202,7 @@ window.QuizCardGradeDraw = (function () {
       total +
       tries +
       (s.row.reopened ? '<span class="quiz-tag">Reopened</span>' : '') +
+      (s.sug.tries.length ? '' : '<span class="quiz-tag">Not Sent</span>') + // the Hold artboard
       '<div class="quiz-grade-tools">' +
       reopen +
       '<button type="button" class="quiz-grade-btn is-quiet is-icon" data-qg="step" data-by="-1" aria-label="Previous Student"' +

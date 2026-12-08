@@ -94,6 +94,8 @@ describe('Writes Later in Demo Mode', () => {
     return sid;
   };
   const row = sid => document.querySelector('[data-qg="student"][data-sid="' + sid + '"]').textContent;
+  // A day set before it passed (a day before today cannot be set now), as the piece holds it.
+  const passed = d => (getAssessments(cid).find(a => a.id === PLANT).quizLater = { [ethan]: d });
 
   it('the sample: Ethan writes it the day after today, and only with both build switches on', () => {
     expect(QuizLater.days(cid, PLANT)).toEqual({ [ethan]: day(1) });
@@ -137,9 +139,9 @@ describe('Writes Later in Demo Mode', () => {
     setAssignmentStatus(cid, ethan, PLANT, 'EXC');
     expect(QuizLater.waiting(cid, PLANT)).toEqual([]);
     setAssignmentStatus(cid, ethan, PLANT, null);
-    QuizLater.set(cid, PLANT, ethan, day(-1));
+    passed(day(-1));
     expect(QuizLater.waiting(cid, PLANT)).toEqual([]);
-    QuizLater.set(cid, PLANT, ethan, day(0));
+    passed(day(0));
     expect(QuizLater.waiting(cid, PLANT)).toEqual([ethan]);
     const real = globalThis.getQuiz;
     globalThis.getQuiz = (c, a) => {
@@ -158,8 +160,76 @@ describe('Writes Later in Demo Mode', () => {
     expect(canFillBlank(cid, ethan, PLANT, 'EXC')).toBe(true);
     const tyler = getStudents(cid).find(s => s.firstName === 'Tyler').id;
     expect(canFillBlank(cid, tyler, PLANT, 'NS')).toBe(true);
-    QuizLater.set(cid, PLANT, ethan, day(-1));
+    passed(day(-1));
     expect(canFillBlank(cid, ethan, PLANT, 'NS')).toBe(true);
+    // Dark with the switches off: Mark Missing takes him as anyone.
+    passed(day(1));
+    BuildFlags.on = name => name === 'quizzes' || name === 'quizCard';
+    expect(QuizLater.holds(cid, PLANT, ethan)).toBe(false);
+    expect(canFillBlank(cid, ethan, PLANT, 'NS')).toBe(true);
+  });
+
+  it('a day is today or later: one before today is refused, and the card’s field starts at today', async () => {
+    expect((await QuizLater.set(cid, PLANT, ethan, day(-1))).ok).toBe(false);
+    expect(QuizLater.day(cid, PLANT, ethan)).toBe(day(1));
+    expect((await QuizLater.set(cid, PLANT, ethan, day(0))).ok).toBe(true);
+    expect(QuizLater.day(cid, PLANT, ethan)).toBe(day(0));
+    open('Ethan');
+    const input = document.querySelector('[data-ql="day"]');
+    expect(input.getAttribute('min')).toBe(courseToday(cid));
+    input.value = day(-3);
+    input.dispatchEvent(new doc.defaultView.Event('change', { bubbles: true }));
+    expect(QuizLater.day(cid, PLANT, ethan)).toBe(day(0));
+    expect(document.querySelector('[data-ql="day"]').value).toBe(day(0));
+  });
+
+  it('Missing or Excused wins over a day wherever it is set: no day, no Writes, no wait, Mark Missing as anyone', () => {
+    for (const st of ['NS', 'EXC']) {
+      // As the Gradebook, the phone or a bulk Excuse sets it: the status alone, the day left on the piece.
+      setAssignmentStatus(cid, ethan, PLANT, st);
+      expect(QuizLater.days(cid, PLANT)).toEqual({});
+      expect(QuizLater.day(cid, PLANT, ethan)).toBe('');
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([]);
+      expect(QuizLater.window(cid, PLANT, ethan)).toBeNull();
+      expect(quizLaterItem(cid, PLANT, ethan)).toEqual({ writes_on: null, opens_on: null });
+      open('Ethan');
+      expect(row(ethan)).not.toContain('Writes');
+      expect(document.querySelector('[data-ql="day"]')).toBeNull();
+    }
+    setAssignmentStatus(cid, ethan, PLANT, null);
+    expect(QuizLater.day(cid, PLANT, ethan)).toBe(day(1));
+  });
+
+  it('done writing is no try left, the window closed or a confirmed try, not the first try sent', () => {
+    const realTries = globalThis.getQuizTries;
+    const realQuiz = globalThis.getQuiz;
+    const rowOf = r => ({ students: [Object.assign({ enrollment_id: ethan, sent: 0, tries: [] }, r)] });
+    let rowNow = {};
+    globalThis.getQuizTries = () => rowOf(rowNow);
+    let quiz = { shows: 'answers', tries: 2, after_due: 'stop', accept_until: null };
+    globalThis.getQuiz = () => ({ quiz: quiz });
+    passed(day(0));
+    try {
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([ethan]);
+      rowNow = { sent: 1, tries: [{ attempt_id: 't1' }] };
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([ethan]); // one try sent, one left
+      rowNow = { sent: 1, tries: [{ attempt_id: 't1' }], in_progress: true };
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([ethan]); // the second open
+      rowNow = { sent: 2, tries: [{ attempt_id: 't1' }, { attempt_id: 't2' }] };
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([]); // no try left
+      rowNow = { sent: 2, tries: [{ attempt_id: 't1' }, { attempt_id: 't2' }], reopened: true };
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([ethan]); // reopened for him
+      rowNow = { sent: 1, tries: [{ attempt_id: 't1', marked: { earned: 1 } }] };
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([]); // confirmed
+      quiz = Object.assign({}, quiz, { tries: 0 });
+      rowNow = { sent: 3, tries: [{}, {}, {}] };
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([ethan]); // unlimited, not confirmed
+      passed(day(-1));
+      expect(QuizLater.waiting(cid, PLANT)).toEqual([]); // No after his day, which has passed: closed
+    } finally {
+      globalThis.getQuizTries = realTries;
+      globalThis.getQuiz = realQuiz;
+    }
   });
 
   it('a Return says whom the answers wait for', () => {
@@ -179,9 +249,14 @@ describe('Writes Later in Demo Mode', () => {
     expect(document.querySelector('[data-ql="day"]').value).toBe(day(1));
     expect(document.querySelector('[data-ql="day"]').getAttribute('aria-label')).toBe('Day Ethan writes it');
     expect(document.querySelector('.quiz-grade-wait').textContent).toBe('Answers Wait for Ethan');
+    // Not Sent beside his name, as the Hold artboard has it.
+    expect([...document.querySelectorAll('.quiz-grade-head .quiz-tag')].map(t => t.textContent)).toContain('Not Sent');
     // A student who sent it has no Writes Later.
     open('Cece');
     expect(document.querySelector('[data-ql="later"]')).toBeNull();
+    expect([...document.querySelectorAll('.quiz-grade-head .quiz-tag')].map(t => t.textContent)).not.toContain(
+      'Not Sent',
+    );
   });
 
   // Missing or Excused taking the day off is the card's click in the capture phase, which linkedom does not have: the

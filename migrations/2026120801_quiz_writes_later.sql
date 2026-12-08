@@ -21,7 +21,7 @@
 --                             piece, its quiz, then the class's lock (_grade_return_lock_first), then the row, as
 --                             confirm_quiz does; a change moves the class's version (_touch_course_sync_cursor), so
 --                             every device reads the bundle again. Refuses a piece with no quiz, a student not in the
---                             class or withdrawn, and a day outside 2000 to 2100.
+--                             class or withdrawn, a day before the class's today, and a day outside 2000 to 2100.
 --   student_submit._quiz_window(p_assessment_id, p_course_id, p_enrollment_id)
 --                             the one rule for when a quiz is open, now for one student (it replaces the two-argument
 --                             one, which is dropped). With no day for the student it answers exactly as before. With
@@ -29,18 +29,20 @@
 --                             Date rule with that day as the due date: No closes after it, Until End of Term at the end
 --                             of the term that holds it, and an Until day before it reads as Keep Accepting, the rule
 --                             2026120201 holds every due date to. New keys: opens_on (the day, while it is still to
---                             come) and writes_on (the day, or null).
+--                             come) and writes_on (the day, or null). A student marked Missing or Excused on the
+--                             piece has no day: the status wins, and the class's window is theirs.
 --
 -- == What it changes that exists ==
 -- Each is one or two exact edits, behind its md5 (as live has it, or as this file leaves it):
 --   student_submit.quiz, quiz_save, quiz_send, quiz_result, quiz_list   ask the window for this student.
 --   student_submit.quiz        the quiz's info also says opens_on and writes_on.
 --   student_submit.quiz_list   each quiz also says opens_on and writes_on.
---   student_submit.quiz_result while a classmate with a day has not sent a try, is not marked Missing or Excused, and
---                             may still write it (their window is open or still to come), a quiz that shows which
---                             were right is returned with wait: true and the student's own answers only: no result,
---                             note, answer or why. shows grade is as before. The student's own grade and total are
---                             as before.
+--   student_submit.quiz_result while a classmate with a day still has to write it (not Missing, Excused or withdrawn;
+--                             no confirmed try; and either a reopened try not sent, or their window open or still to
+--                             come with a try still to use: one open and not sent, tries left, or unlimited tries), a
+--                             quiz that shows which were right is returned with wait: true and the student's own
+--                             answers only: no result, note, answer or why. shows grade is as before. The student's
+--                             own grade and total are as before.
 --   public.get_class_bundle    each assessment gains quiz_later: [[ix, day], ...] by the bundle's students, or null.
 -- The student-submit edge function passes opens_on, writes_on and wait on (supabase/functions/student-submit/
 -- quiz-routes.ts); until it is deployed the student page reads the quiz as before (no day, no wait).
@@ -49,7 +51,8 @@
 -- Nothing. The table starts empty, so every window, list and result answers as it does today.
 --
 -- == What applying it accepts ==
--- A student with a day may not start the quiz before it, even while it is open to the class. While a classmate
+-- A student with a day may not start the quiz before it, even while it is open to the class. With No after the due
+-- date the student gets exactly their day; with no due date the quiz closes to them after their day. While a classmate
 -- still has to write it, students given a quiz that shows which were right see only their own answers. A Writes
 -- Later day is not copied with a piece, nor kept in a backup.
 --
@@ -66,7 +69,10 @@
 -- backslash and no non-ASCII character is in the file.
 --
 -- == Locks ==
--- None held for long: each function is replaced in a moment. set_quiz_write_later takes the piece (key share), the
+-- Short ones. Making the table with its three foreign keys takes share row exclusive on assessment, enrollment and
+-- quiz until the file commits (a moment): a save to those tables in flight is waited for up to five seconds, and one
+-- that starts meanwhile waits for the commit; past five seconds the file stops with "lock timeout" and nothing is
+-- applied: run it again. Each function is replaced in a moment. set_quiz_write_later takes the piece (key share), the
 -- quiz (key share), then the class's lock, then its row, the order confirm_quiz and note_quiz_answer take; no
 -- student path takes the class's lock, and the student paths only read the new table.
 --
@@ -139,7 +145,7 @@ begin
             ('public.get_class_bundle(uuid,bigint)', '34f907b4d3dc6f442f37e4f82267fd55', 'd4a7746139c21204ada79f487decb663'),
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '0746b4af4f1cadd75b86cc20f49931d3', '606955fa0f0010656eabbd8eb187c4c6'),
             ('student_submit.quiz_list(text,uuid,text)', '51453e03b4293ff17eb598ab653dc0f2', '4ee1ddd51e69a92d942ffc469ed6e6a0'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', '214618207d5f941083f2661864e69d22', '496123daef86f4439ef9d05011573579'),
+            ('student_submit.quiz_result(text,uuid,uuid,text)', '214618207d5f941083f2661864e69d22', '26e4ab8c2acb2f93cb20bd4fdb7b0954'),
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'f9db4df40fe4c349eeca8c96ba26e911', 'a4df6f6d689772ffa0a2e3e111aa7957'),
             ('student_submit.quiz_send(text,uuid,uuid,text)', 'ebd17424915013d30d69e83c50f1f7de', 'bdbf749a3debbbb67c8e70c42afdd05f'),
             ('student_submit._quiz_window(uuid,uuid)', '10572e581a47d50642bad04d30cc1717', 'absent')
@@ -155,8 +161,8 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN new
-            ('student_submit._quiz_window(uuid,uuid,uuid)', '95b9ce9e70fc54e503a7d5a84c1dcbea'),
-            ('public.set_quiz_write_later(uuid,uuid,date,uuid)', '5a32c09c5159bcd192a847b7169044a0')
+            ('student_submit._quiz_window(uuid,uuid,uuid)', '0fc4098c7606df2810d9d8b2c576574f'),
+            ('public.set_quiz_write_later(uuid,uuid,date,uuid)', '17a793c43e9809dc691e061842f26796')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -250,7 +256,10 @@ AS $function$
       from assessment a
       join course c on c.id = a.course_id
       join quiz z on z.assessment_id = a.id
+      -- A student marked Missing or Excused on the piece has no day: the status wins.
       left join quiz_write_later l on l.assessment_id = a.id and l.enrollment_id = p_enrollment_id
+            and not exists (select 1 from score sc where sc.enrollment_id = p_enrollment_id and sc.assessment_id = a.id
+                               and sc.status in ('NS', 'EXC'))
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
      cross join lateral (select coalesce(l.write_on, a.due_date) as due) u
      cross join lateral (select case when z.after_due = 'term'
@@ -300,8 +309,9 @@ begin
              $b$    _w := student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, p_enrollment_id);$b$),
             ('student_submit.quiz_result(text,uuid,uuid,text)',
              $a$    -- 4. What the quiz shows.$a$,
-             $b$    -- 2026120801: the answers wait while a classmate still has to write it: one with a Writes Later day who
-    -- has sent no try, is not marked Missing or Excused, is not withdrawn, and whose window is open or still to come.
+             $b$    -- 2026120801: the answers wait while a classmate still has to write it: one with a Writes Later day, not marked
+    -- Missing or Excused, not withdrawn, with no confirmed try, who may still answer: a reopened try not sent, or
+    -- their window open or still to come with a try to use (one open and not sent, tries left, or unlimited tries).
     -- Until then a quiz that shows which were right gives the grade and this student's own answers, nothing more.
     if _z.shows in ('right', 'answers') and exists (
            select 1 from quiz_write_later l
@@ -309,10 +319,17 @@ begin
             cross join lateral (select student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, l.enrollment_id) as w) o
             where l.assessment_id = p_assessment_id and l.enrollment_id <> p_enrollment_id
               and not exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
-                                and t.enrollment_id = l.enrollment_id and t.sent_at is not null)
+                                and t.enrollment_id = l.enrollment_id and t.marked is not null)
               and not exists (select 1 from score sc where sc.enrollment_id = l.enrollment_id
                                 and sc.assessment_id = p_assessment_id and sc.status in ('NS', 'EXC'))
-              and ((o.w->>'open')::boolean or o.w->>'opens_on' is not null)) then
+              and (exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                             and t.enrollment_id = l.enrollment_id and t.sent_at is null and t.reopened_at is not null)
+                   or (((o.w->>'open')::boolean or o.w->>'opens_on' is not null)
+                       and (_z.tries = 0
+                            or exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                                         and t.enrollment_id = l.enrollment_id and t.sent_at is null)
+                            or (select count(*) from quiz_attempt t where t.assessment_id = p_assessment_id
+                                  and t.enrollment_id = l.enrollment_id and t.reopened_at is null) < _z.tries)))) then
         return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows, 'wait', true)
             || case when _z.add_total
                     then jsonb_build_object('total', jsonb_build_object('earned', _t.marked->'earned', 'possible', _t.marked->'possible'))
@@ -372,6 +389,12 @@ begin
     if p_write_on is not null and p_write_on not between date '2000-01-01' and date '2100-12-31' then
         raise exception 'bad day' using errcode = '22023', detail = 'The day is between 2000 and 2100.';
     end if;
+    -- A day before the class's today is refused: a day already past would open nothing. Taking a day off always works.
+    if p_write_on is not null and p_write_on < (select (now() at time zone public._fv_timezone(c.timezone))::date
+                                                  from assessment a join course c on c.id = a.course_id
+                                                 where a.id = p_assessment_id) then
+        raise exception 'day passed' using errcode = '22023', detail = 'The day is today or later.';
+    end if;
     -- The piece, its quiz, then the class's lock, then the row: as confirm_quiz takes them. A Save holds the quiz
     -- for update and then takes the class's lock, so the quiz is taken before the class's lock here, never after.
     select a.course_id into _c from assessment a where a.id = p_assessment_id for key share;
@@ -415,11 +438,11 @@ begin
             ('public.get_class_bundle(uuid,bigint)', 'd4a7746139c21204ada79f487decb663'),
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6'),
             ('student_submit.quiz_list(text,uuid,text)', '4ee1ddd51e69a92d942ffc469ed6e6a0'),
-            ('student_submit.quiz_result(text,uuid,uuid,text)', '496123daef86f4439ef9d05011573579'),
+            ('student_submit.quiz_result(text,uuid,uuid,text)', '26e4ab8c2acb2f93cb20bd4fdb7b0954'),
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957'),
             ('student_submit.quiz_send(text,uuid,uuid,text)', 'bdbf749a3debbbb67c8e70c42afdd05f'),
-            ('student_submit._quiz_window(uuid,uuid,uuid)', '95b9ce9e70fc54e503a7d5a84c1dcbea'),
-            ('public.set_quiz_write_later(uuid,uuid,date,uuid)', '5a32c09c5159bcd192a847b7169044a0'),
+            ('student_submit._quiz_window(uuid,uuid,uuid)', '0fc4098c7606df2810d9d8b2c576574f'),
+            ('public.set_quiz_write_later(uuid,uuid,date,uuid)', '17a793c43e9809dc691e061842f26796'),
             ('student_submit._quiz_window(uuid,uuid)', 'absent')
             -- FINGERPRINTS-END
         ) as v(fn, md5)

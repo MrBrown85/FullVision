@@ -359,7 +359,7 @@ public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempotency_key u
 public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) e8d10588388877ce26611e863ca12c4b 937
 public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) a8480533e9755f21fcfd3c099206d16f 4564
 public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) bf5e7f9eff36a09e330e5fe3ff8fa3b8 1768
-public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) 5a32c09c5159bcd192a847b7169044a0 2486
+public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) 17a793c43e9809dc691e061842f26796 3021
 public.set_revision_request(p_request_id uuid, p_patch jsonb, p_idempotency_key uuid) 5b18fd3c6273ae89d9f2633a806fe679 3774
 public.set_rubric_check(p_enrollment_id uuid, p_assessment_id uuid, p_check_id uuid, p_on boolean) 808e93d54be8860029aadeb6fcc54d62 1283
 public.set_rubric_printed(p_enrollment_id uuid, p_assessment_id uuid, p_hash text, p_printed_at timestamp with time zone, p_idempotency_key uuid) 87005b488f62eeac3addd4cd5e7cfe49 1949
@@ -428,7 +428,7 @@ student_submit._original_uploading(p_submission_id uuid) fce4f15c0f48807d9bdb91b
 student_submit._part(p_id uuid) b008fc4bee310de623de95e0296678f7 973
 student_submit._quiz_new_order(p_assessment_id uuid) 8303f7bac78e3026473a56e7e9de7929 2115
 student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) 45b77116ae56a65b8686021536d40c17 3522
-student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid) 95b9ce9e70fc54e503a7d5a84c1dcbea 2965
+student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid) 0fc4098c7606df2810d9d8b2c576574f 3235
 student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid) 3af94410edbdfdc018afb4793b9e33f3 2571
 student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean) af227b8472e234dae1c8fe28c7a088c4 2652
 student_submit._rec_grading(p_assessment_id uuid, p_members uuid[], p_submission_id uuid) ef73aedfa6fd9baf25888a3fdc23221a 641
@@ -493,7 +493,7 @@ student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_subm
 student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 446c4bba14ce21ba775f453fa6b4ed34 15621
 student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) 606955fa0f0010656eabbd8eb187c4c6 5213
 student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 4ee1ddd51e69a92d942ffc469ed6e6a0 2404
-student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 496123daef86f4439ef9d05011573579 7084
+student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 26e4ab8c2acb2f93cb20bd4fdb7b0954 7897
 student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text) a4df6f6d689772ffa0a2e3e111aa7957 5168
 student_submit.quiz_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) bdbf749a3debbbb67c8e70c42afdd05f 2415
 student_submit.rec(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) f01311f267f7e241185251265288c3cc 2678

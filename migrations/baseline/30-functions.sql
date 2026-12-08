@@ -13592,6 +13592,12 @@ begin
     if p_write_on is not null and p_write_on not between date '2000-01-01' and date '2100-12-31' then
         raise exception 'bad day' using errcode = '22023', detail = 'The day is between 2000 and 2100.';
     end if;
+    -- A day before the class's today is refused: a day already past would open nothing. Taking a day off always works.
+    if p_write_on is not null and p_write_on < (select (now() at time zone public._fv_timezone(c.timezone))::date
+                                                  from assessment a join course c on c.id = a.course_id
+                                                 where a.id = p_assessment_id) then
+        raise exception 'day passed' using errcode = '22023', detail = 'The day is today or later.';
+    end if;
     -- The piece, its quiz, then the class's lock, then the row: as confirm_quiz takes them. A Save holds the quiz
     -- for update and then takes the class's lock, so the quiz is taken before the class's lock here, never after.
     select a.course_id into _c from assessment a where a.id = p_assessment_id for key share;
@@ -16192,7 +16198,10 @@ AS $function$
       from assessment a
       join course c on c.id = a.course_id
       join quiz z on z.assessment_id = a.id
+      -- A student marked Missing or Excused on the piece has no day: the status wins.
       left join quiz_write_later l on l.assessment_id = a.id and l.enrollment_id = p_enrollment_id
+            and not exists (select 1 from score sc where sc.enrollment_id = p_enrollment_id and sc.assessment_id = a.id
+                               and sc.status in ('NS', 'EXC'))
      cross join lateral (select (now() at time zone public._fv_timezone(c.timezone))::date as today) d
      cross join lateral (select coalesce(l.write_on, a.due_date) as due) u
      cross join lateral (select case when z.after_due = 'term'
@@ -18804,8 +18813,9 @@ begin
            false) then
         return jsonb_build_object('ok', true, 'returned', false);
     end if;
-    -- 2026120801: the answers wait while a classmate still has to write it: one with a Writes Later day who
-    -- has sent no try, is not marked Missing or Excused, is not withdrawn, and whose window is open or still to come.
+    -- 2026120801: the answers wait while a classmate still has to write it: one with a Writes Later day, not marked
+    -- Missing or Excused, not withdrawn, with no confirmed try, who may still answer: a reopened try not sent, or
+    -- their window open or still to come with a try to use (one open and not sent, tries left, or unlimited tries).
     -- Until then a quiz that shows which were right gives the grade and this student's own answers, nothing more.
     if _z.shows in ('right', 'answers') and exists (
            select 1 from quiz_write_later l
@@ -18813,10 +18823,17 @@ begin
             cross join lateral (select student_submit._quiz_window(p_assessment_id, (_s->>'course_id')::uuid, l.enrollment_id) as w) o
             where l.assessment_id = p_assessment_id and l.enrollment_id <> p_enrollment_id
               and not exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
-                                and t.enrollment_id = l.enrollment_id and t.sent_at is not null)
+                                and t.enrollment_id = l.enrollment_id and t.marked is not null)
               and not exists (select 1 from score sc where sc.enrollment_id = l.enrollment_id
                                 and sc.assessment_id = p_assessment_id and sc.status in ('NS', 'EXC'))
-              and ((o.w->>'open')::boolean or o.w->>'opens_on' is not null)) then
+              and (exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                             and t.enrollment_id = l.enrollment_id and t.sent_at is null and t.reopened_at is not null)
+                   or (((o.w->>'open')::boolean or o.w->>'opens_on' is not null)
+                       and (_z.tries = 0
+                            or exists (select 1 from quiz_attempt t where t.assessment_id = p_assessment_id
+                                         and t.enrollment_id = l.enrollment_id and t.sent_at is null)
+                            or (select count(*) from quiz_attempt t where t.assessment_id = p_assessment_id
+                                  and t.enrollment_id = l.enrollment_id and t.reopened_at is null) < _z.tries)))) then
         return jsonb_build_object('ok', true, 'returned', true, 'shows', _z.shows, 'wait', true)
             || case when _z.add_total
                     then jsonb_build_object('total', jsonb_build_object('earned', _t.marked->'earned', 'possible', _t.marked->'possible'))

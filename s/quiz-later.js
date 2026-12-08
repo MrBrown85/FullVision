@@ -12,6 +12,14 @@ window.StudentQuizLater = (function () {
 
   const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
+  /** Demo Mode's sample with a later day (a test or a tour calls demoLater; nothing else sets it): quiz-list's two days
+   * for one piece. @type {{ aid: string, writes_on: string, opens_on: string | null } | null} */
+  let demoDays = null;
+  /** @param {string} aid @param {string} writes @param {string | null} opens */
+  function demoLater(aid, writes, opens) {
+    demoDays = aid ? { aid: aid, writes_on: writes, opens_on: opens } : null;
+  }
+
   /** A day as a date ("YYYY-MM-DD"), or ''. @param {unknown} v */
   function day(v) {
     return typeof v === 'string' && DAY.test(v) ? v : '';
@@ -24,6 +32,7 @@ window.StudentQuizLater = (function () {
    */
   function mark(p, it) {
     if (!it) return false;
+    if (demoDays && demoDays.aid === p.id) it = Object.assign({}, it, demoDays);
     const writes = day(it.writes_on);
     const opens = day(it.opens_on);
     if (writes) p.dueDate = writes;
@@ -77,5 +86,5 @@ window.StudentQuizLater = (function () {
     });
   }
 
-  return { mark: mark, opensWords: opensWords, held: held, demo: demo };
+  return { mark: mark, opensWords: opensWords, held: held, demo: demo, demoLater: demoLater };
 })();

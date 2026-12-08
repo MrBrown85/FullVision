@@ -87,3 +87,41 @@ for (const width of [320, 390]) {
     });
   }
 }
+
+/* A student the teacher gave a later day (quiz-list's writes_on and opens_on; set on Demo Mode's sample with
+   StudentQuizLater.demoLater): the card is dated by the day, sits in Coming Up, and says "Opens <day>" in place of a
+   quiz button, in the wide font at 320 and 390 px. */
+for (const width of [320, 390]) {
+  test(`${width} px, wide font: a later day: the card sits in Coming Up and says Opens, with no quiz button`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    const { posts, errors } = await demo(page, 'wide');
+    const day = await page.evaluate(() => {
+      const d = new Date();
+      d.setDate(d.getDate() + 3);
+      const p = n => (n < 10 ? '0' : '') + n;
+      const iso = d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+      StudentQuizLater.demoLater('demo-quiz-check', iso, iso);
+      return { iso, words: StudentQuizLater.opensWords({ quizOpensOn: iso }) };
+    });
+    await page.locator('[data-act="segment"][data-segment="upcoming"]').locator('visible=true').first().click();
+    const line = page.locator('.sp-quiz-opens-line').locator('visible=true');
+    await expect(line).toHaveCount(1);
+    await expect(line).toHaveText(day.words);
+    await expect(line.locator('svg')).toHaveCount(1);
+    // No quiz button for that piece anywhere on the screen: the sample is the class's one quiz.
+    await expect(
+      page.locator('[data-act="quiz-open"][data-piece="demo-quiz-check"]').locator('visible=true'),
+    ).toHaveCount(0);
+    const fit = await page.evaluate(() => {
+      const vw = document.documentElement.clientWidth;
+      const el = [...document.querySelectorAll('.sp-quiz-opens-line')].find(x => x.offsetParent);
+      const r = el.getBoundingClientRect();
+      return { inside: r.left >= 0 && r.right <= vw + 1, scroll: document.documentElement.scrollWidth <= vw + 1 };
+    });
+    expect(fit).toEqual({ inside: true, scroll: true });
+    expect(posts).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}

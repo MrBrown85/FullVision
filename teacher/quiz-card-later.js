@@ -54,7 +54,9 @@ window.QuizCardLater = (function () {
     const d = G.QuizLater.day(v.m.cid, v.m.aid, s.sid);
     if (!d || s.status === 'NS' || s.status === 'EXC') return '';
     return (
-      '<label class="quiz-grade-later"><span>On</span><input type="date" class="quiz-grade-date" data-ql="day" data-sid="' +
+      '<label class="quiz-grade-later"><span>On</span><input type="date" class="quiz-grade-date" data-ql="day" min="' +
+      esc(G.courseToday(v.m.cid)) +
+      '" data-sid="' +
       esc(s.sid) +
       '" value="' +
       esc(d) +
@@ -112,7 +114,7 @@ window.QuizCardLater = (function () {
     if (G.QuizLater.day(at.cid, at.aid, at.sid)) G.QuizLater.set(at.cid, at.aid, at.sid, null);
   }
 
-  /** A day picked. A cleared field puts the day back. @param {HTMLInputElement} el */
+  /** A day picked. A cleared field, or a day before today (QuizLater.set refuses it), puts the day back. @param {HTMLInputElement} el */
   function _day(el) {
     const at = _mine(el);
     if (!at) return;

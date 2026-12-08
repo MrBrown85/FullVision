@@ -10,9 +10,12 @@
    The rules are the server's, read here so the card, the Gradebook and Demo Mode agree with what the student gets:
    - The quiz is closed to that student before the day, and from it reads the quiz's own After Due Date with the day
      as the due date (lateWorkWindow, shared/data-work-until.js); an Until day before it reads as Keep Accepting.
+   - Missing or Excused on the piece wins over a day: a student so marked has none (quizLaterDays), as the server's
+     window reads it. A day is today or later when it is set.
    - Until the day has passed the student is not Missing: Mark Missing on blank cells passes them by (canFillBlank).
-   - While one who still may write it has not sent it, the answers wait: students given the quiz back see the grade
-     and their own answers, not which were right (quizLaterWaiting names who they wait for).
+   - While one with a day is still writing it (no confirmed try; a reopened try not sent, or their window open or to
+     come with a try to use), the answers wait: students given the quiz back see the grade and their own answers, not
+     which were right (quizLaterWaiting names who they wait for).
    Nothing here works out a grade. Dark until the quizCard and quizBlocks build switches are on. */
 
 /** @type {Record<string, string | null>} */
@@ -31,7 +34,8 @@ function _qlPiece(cid, aid) {
   return (getAssessments(cid) || []).find((/** @type {any} */ a) => a && a.id === aid) || null;
 }
 
-/** Every student's day on a piece, { sid: 'YYYY-MM-DD' }, with what this page has sent and not yet heard back.
+/** Every student's day on a piece, { sid: 'YYYY-MM-DD' }, with what this page has sent and not yet heard back. A
+ * student marked Missing or Excused on the piece has none: the status wins, as on the server.
  * @param {string} cid @param {string} aid @returns {Record<string, string>} */
 function quizLaterDays(cid, aid) {
   const a = _qlPiece(cid, aid);
@@ -43,6 +47,10 @@ function quizLaterDays(cid, aid) {
     const day = _qlPending[k];
     if (day) out[k.slice(at + 1)] = day;
     else delete out[k.slice(at + 1)];
+  });
+  Object.keys(out).forEach(sid => {
+    const status = getAssignmentStatus(cid, sid, aid);
+    if (status === 'NS' || status === 'EXC') delete out[sid];
   });
   return out;
 }
@@ -60,7 +68,9 @@ function quizLaterDay(cid, aid, sid) {
 function setQuizWriteLater(cid, aid, sid, day) {
   const list = getAssessments(cid) || [];
   const a = list.find((/** @type {any} */ x) => x && x.id === aid);
-  if (!a || (day && !/^\d{4}-\d{2}-\d{2}$/.test(day))) return Promise.resolve({ ok: false });
+  // A day is a date, today or later in the class's time zone; null takes it off.
+  if (!a || (day && (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day < courseToday(cid))))
+    return Promise.resolve({ ok: false });
   /** @type {Record<string, string>} */
   const days = Object.assign({}, a.quizLater || {});
   if (day) days[sid] = day;
@@ -109,34 +119,43 @@ function quizLaterWindow(cid, aid, sid, today) {
 }
 
 /**
- * Who the answers wait for: students with a day who have not sent it, are not Missing or Excused, and may still write
- * it (their window is open or still to come). [] on a quiz that shows the grade only, or before its tries are read.
+ * Who the answers wait for: students with a day (not Missing or Excused) still writing it, as quiz_result reads it: no
+ * confirmed try, and a reopened try not sent, or their window open or still to come with a try to use (one open and
+ * not sent, tries left, or unlimited tries). Sending a first try with one left is not done writing. [] on a quiz that
+ * shows the grade only, or before its tries are read.
  * @param {string} cid @param {string} aid @returns {string[]} student ids, in class-list order
  */
 function quizLaterWaiting(cid, aid) {
   const held = getQuiz(cid, aid);
   const tries = getQuizTries(cid, aid);
   if (!held || !held.quiz || held.quiz.shows === 'grade' || !tries) return [];
+  const allowed = held.quiz.tries;
   const days = quizLaterDays(cid, aid);
-  /** @type {Record<string, boolean>} */
-  const sent = {};
-  (tries.students || []).forEach((/** @type {any} */ s) => {
-    if (s.sent > 0) sent[s.enrollment_id] = true;
-  });
+  /** @type {Record<string, any>} */
+  const rows = {};
+  (tries.students || []).forEach((/** @type {any} */ s) => (rows[s.enrollment_id] = s));
   return (getStudents(cid) || [])
     .map((/** @type {any} */ st) => st.id)
-    .filter((/** @type {string} */ sid) => {
-      if (!days[sid] || sent[sid]) return false;
-      const status = getAssignmentStatus(cid, sid, aid);
-      if (status === 'NS' || status === 'EXC') return false;
-      const w = quizLaterWindow(cid, aid, sid);
-      return !!w && (w.open || !!w.opensOn);
-    });
+    .filter((/** @type {string} */ sid) => days[sid] && _qlStillWriting(cid, aid, sid, rows[sid], allowed));
 }
 
-/** Whether a student's day keeps them from being Missing: they have one and it has not passed.
+/** A student with a day still writing it (quizLaterWaiting). @param {string} cid @param {string} aid @param {string} sid
+ * @param {any} row their list_quiz_tries row @param {number} allowed the quiz's tries (0: unlimited) */
+function _qlStillWriting(cid, aid, sid, row, allowed) {
+  const r = row || { tries: [] };
+  if ((r.tries || []).some((/** @type {any} */ t) => !!t.marked)) return false;
+  if (r.reopened) return true;
+  const w = quizLaterWindow(cid, aid, sid);
+  if (!w || (!w.open && !w.opensOn)) return false;
+  // Tries used, as quiz counts them: every try not reopened, the one open and not sent among them.
+  const used = (r.tries || []).filter((/** @type {any} */ t) => !t.reopened_at).length + (r.in_progress ? 1 : 0);
+  return !allowed || !!r.in_progress || used < allowed;
+}
+
+/** Whether a student's day keeps them from being Missing: they have one and it has not passed. Never with the switches off.
  * @param {string} cid @param {string} aid @param {string} sid */
 function quizLaterHolds(cid, aid, sid) {
+  if (!quizLaterOn(cid)) return false;
   const day = quizLaterDay(cid, aid, sid);
   return !!day && day >= courseToday(cid);
 }

@@ -14,7 +14,8 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only. The template is as
             with that day as the due date (No closes after it; an Until day before it reads as Keep Accepting; one
             after it still closes then; Until End of Term at the end of the term that holds it); the class is as before.
             quiz, quiz_list, quiz_save and quiz_send each follow it; a try cannot start, save or send before the day.
-  set       set_quiz_write_later: sets, moves the day, takes it off; the same again changes and moves nothing; the same
+            Missing or Excused on the piece wins: the class's window, no day in the list.
+  set       set_quiz_write_later: sets, moves the day, takes it off; a day before the class's today is refused; the same again changes and moves nothing; the same
             key answers the first reply; each change moves the class's version; the bundle's quiz_later; refused for
             another teacher's piece, a piece with no quiz, a student withdrawn or in another class, a day out of range,
             and with no sign-in; a teacher cannot read or write the table; an enrollment deleted takes its row.
@@ -22,6 +23,8 @@ Never against gradebook-prod: a throwaway PostgreSQL 17 only. The template is as
             of right or wrong, no note, no key marker; not when the classmate has sent, is Missing or Excused, is
             withdrawn, or can no longer write it; not on a quiz that shows the grade only; never for the student's own
             day; the total with Add a Total.
+  tries     the answers wait until the classmate is done writing: no try left, the window closed, or a confirmed try;
+            not their first try sent with one left, and again for a reopened try; unlimited tries wait until confirmed.
   race      set_quiz_write_later against save_quiz (the quiz, then the class), an Unassign (the piece, then the class),
             confirm_quiz and note_quiz_answer, each in both orders while another session holds the class's lock: all
             save. A student holding the quiz lock while the day is set: both save. Written with the quiz taken after
@@ -91,6 +94,10 @@ def setting(w, a, after, due=None, until=None):
     w.d.run('update quiz set after_due = :x, accept_until = cast(:u as date) where assessment_id = :a', a=a, x=after, u=until)
 def later(w, a, e, day, key=None, uid=A):
     return T(w.d, 'set_quiz_write_later(:a, :e, cast(:dy as date), cast(:k as uuid))', uid, a=a, e=e, dy=day, k=key)
+def past(w, a, e, day):
+    """A day already passed, as a row set before it passed: written as the owner (set_quiz_write_later refuses it)."""
+    w.d.run('insert into quiz_write_later (assessment_id, enrollment_id, course_id, write_on) values (:a, :e, :c, cast(:dy as date)) '
+            'on conflict (assessment_id, enrollment_id) do update set write_on = excluded.write_on', a=a, e=e, c=w.c, dy=day)
 def window(w, a, e):
     return w.d.one('select student_submit._quiz_window(:a, :c, :e)', a=a, c=w.c, e=e)
 def L(w, e, a):
@@ -154,13 +161,13 @@ def scen_window():
     r = SD(w, e=w.dev, a=a); ok('window: nor send', r == {'ok': False, 'error': 'quiz_closed'}, r)
     later(w, a, w.dev, today(w, 0))
     r = SD(w, e=w.dev, a=a); ok('window: back on today, he sends', r['ok'], r)
-    later(w, a, w.eli, today(w, -1))
+    past(w, a, w.eli, today(w, -1))
     ok('window: No, his day yesterday: closed, closes_on that day', not window(w, a, w.eli)['open']
        and window(w, a, w.eli)['closes_on'] == today(w, -1) and window(w, a, w.eli)['opens_on'] is None)
     setting(w, a, 'until', today(w, -3), today(w, -1))
     x = window(w, a, w.dev)
     ok('window: Until yesterday, his day today: Until before his day reads as Keep Accepting', x['open'] and x['closes_on'] is None, x)
-    later(w, a, w.dev, today(w, -2))
+    past(w, a, w.dev, today(w, -2))
     x = window(w, a, w.dev)
     ok('window: Until yesterday, his day two days back: it still closes on the Until day', not x['open'] and x['closes_on'] == today(w, -1), x)
     ok('window: the class: closed on its Until day', not window(w, a, w.cece)['open'])
@@ -180,6 +187,18 @@ def scen_window():
            not window(w, a, w.cece)['open'] and x['open'] and x['closes_on'] == today(w, 30), (lt, x))
     else:
         ok('window: the course\'s terms read (reporting_terms)', False, terms)
+    setting(w, a, 'stop', today(w, -2))
+    later(w, a, w.eli, today(w, 0))
+    ok('window: Eli, his day today: open', window(w, a, w.eli)['open'])
+    for st in ('NS', 'EXC'):
+        qr.status(w, a, w.eli, st)
+        x = window(w, a, w.eli)
+        ok('window: Eli marked %s with his day today: the status wins, the class\'s window (closed), no day' % st,
+           not x['open'] and x['writes_on'] is None and x['opens_on'] is None, x)
+        l = L(w, w.eli, a)
+        ok('window: and the list says no day for him (%s)' % st, l['writes_on'] is None and l['opens_on'] is None, l)
+    qr.status(w, a, w.eli, None)
+    ok('window: the status taken off: his day again', window(w, a, w.eli)['open'])
     later(w, a, w.dev, None)
     ok('window: his day taken off: the class\'s window again', window(w, a, w.dev)['writes_on'] is None)
     d.close()
@@ -215,6 +234,9 @@ def scen_set():
     ok('set: refused on a piece with no quiz', refusal(lambda: later(w, w.plain, w.dev, today(w, 1))) == 'P0002')
     ok('set: refused for a withdrawn student', refusal(lambda: later(w, a, w.wes, today(w, 1))) == 'P0002')
     ok('set: refused for a student of another class', refusal(lambda: later(w, a, w.cece2, today(w, 1))) == 'P0002')
+    ok('set: refused for a day before the class\'s today; today is taken',
+       refusal(lambda: later(w, a, w.eli, today(w, -1))) == '22023' and later(w, a, w.eli, today(w, 0)) == {'write_on': today(w, 0)})
+    later(w, a, w.eli, None)
     ok('set: refused for a day out of range', refusal(lambda: later(w, a, w.dev, '1999-12-31')) == '22023'
        and refusal(lambda: later(w, a, w.dev, '2101-01-01')) == '22023')
     ok('set: refused with no sign-in', refusal(lambda: T(d, "set_quiz_write_later(:a, :e, current_date, null)", '', a=a, e=w.dev)) is not None)
@@ -254,13 +276,13 @@ def scen_wait():
     ok('wait: Dev withdrawn: no wait', 'wait' not in qr.R(w, a=a))
     d.run('update enrollment set withdrawn_at = null where id = :e', e=w.dev)
     setting(w, a, 'stop', today(w, -3))
-    later(w, a, w.dev, today(w, -1))
+    past(w, a, w.dev, today(w, -1))
     ok('wait: No, his day yesterday and nothing sent: he can no longer write it, no wait', 'wait' not in qr.R(w, a=a))
     later(w, a, w.dev, today(w, 0))
     ok('wait: his day today again: waiting', qr.R(w, a=a).get('wait') is True)
     qr.answer_all(w, a, qs_, e=w.dev)
     ok('wait: Dev sends: no wait', 'wait' not in qr.R(w, a=a) and all('result' in x for x in qr.R(w, a=a)['questions']))
-    later(w, a, w.eli, today(w, 1)); later(w, a, w.cece, today(w, -1))
+    later(w, a, w.eli, today(w, 1)); past(w, a, w.cece, today(w, -1))
     ok('wait: Cece\'s own day is no wait; Eli\'s is', qr.R(w, a=a).get('wait') is True)
     later(w, a, w.eli, None)
     ok('wait: Eli\'s day taken off: no wait', 'wait' not in qr.R(w, a=a))
@@ -271,6 +293,43 @@ def scen_wait():
     d.run("update quiz set shows = 'right' where assessment_id = :a", a=a)
     r = qr.R(w, a=a)
     ok('wait: shows right: wait too', r.get('wait') is True and r['shows'] == 'right', r)
+    d.close()
+
+def scen_tries():
+    """Done writing is no try left, the window closed, or a confirmed try: not the first try sent."""
+    w = world('tries'); d = w.d
+    a, qs_ = qr.new_piece(w, 'Two Tries Wait', tries=2, after_due='stop')
+    qr.answer_all(w, a, qs_)
+    setting(w, a, 'stop', today(w, -2))
+    t = qr.try_id(d, a, w.cece)
+    qr.confirm(w, a, [(t, qr.M1(qs_))]); qr.levels(w, a, w.cece, [3, 2, 2]); qr.give_back(w, a, w.cece)
+    later(w, a, w.dev, today(w, 0))
+    ok('tries: Dev writes today, nothing sent: waiting', qr.R(w, a=a).get('wait') is True)
+    qr.answer_all(w, a, qs_, e=w.dev)
+    r = Q(w, e=w.dev, a=a)
+    ok('tries: Dev sent his first try and has one left: still waiting', r['can_try_again'] and r['quiz']['tries_left'] == 1
+       and qr.R(w, a=a).get('wait') is True, r)
+    r = Q(w, e=w.dev, a=a, new_try=True)
+    ok('tries: his second try open, not sent: still waiting', r['can_answer'] and qr.R(w, a=a).get('wait') is True, r)
+    for x in qs_[:1]: SV(w, x['id'], [x['choices'][0]['id']], e=w.dev, a=a)
+    SD(w, e=w.dev, a=a)
+    r = qr.R(w, a=a)
+    ok('tries: his second try sent, no try left: no wait', 'wait' not in r and all('result' in q for q in r['questions']), r)
+    T(d, 'reopen_quiz(:a, :e, null)', a=a, e=w.dev)
+    ok('tries: reopened for him, a try not sent: waiting again', qr.R(w, a=a).get('wait') is True)
+    td = qr.try_id(d, a, w.dev)
+    qr.confirm(w, a, [(td, qr.M2(qs_))])
+    ok('tries: his try confirmed: no wait, though a reopened try is open', 'wait' not in qr.R(w, a=a))
+    b, qb = qr.new_piece(w, 'Unlimited Wait', tries=0)
+    qr.answer_all(w, b, qb)
+    setting(w, b, 'stop', today(w, -2))  # closed to the class, so Cece's quiz comes back
+    tb = qr.try_id(d, b, w.cece)
+    qr.confirm(w, b, [(tb, qr.M1(qb))]); qr.levels(w, b, w.cece, [3, 2, 2]); qr.give_back(w, b, w.cece)
+    later(w, b, w.eli, today(w, 0))
+    qr.answer_all(w, b, qb, e=w.eli)
+    ok('tries: unlimited tries, Eli sent one and may try again: waiting', qr.R(w, a=b).get('wait') is True)
+    qr.confirm(w, b, [(qr.try_id(d, b, w.eli), qr.M2(qb))])
+    ok('tries: unlimited, his try confirmed: no wait', 'wait' not in qr.R(w, a=b))
     d.close()
 
 # == race ==
@@ -449,7 +508,7 @@ def scen_collations():
        seen['icu'][0] == seen['c'][0] and seen['icu'][1] == seen['c'][1]
        and len(seen['icu'][2]) == len(seen['c'][2]) == 2, seen)
 
-SCENARIOS = {'same': scen_same, 'window': scen_window, 'set': scen_set, 'wait': scen_wait, 'race': scen_race,
+SCENARIOS = {'same': scen_same, 'window': scen_window, 'set': scen_set, 'wait': scen_wait, 'tries': scen_tries, 'race': scen_race,
              'apply': scen_apply, 'undo': scen_undo, 'collations': scen_collations}
 if __name__ == '__main__':
     for name in (sys.argv[1:] or SCENARIOS):
