@@ -92,6 +92,10 @@ test.describe('Assignments list actions in Demo Mode', () => {
     expect(folders.find(f => f[0] === UNGROUPED)[1]).toEqual([
       'sci8-quiz-data-patterns',
       'sci8a20',
+      // The three sample quizzes Demo Mode makes since the quizCard switch went on (Dec 8 2026).
+      'sci8-quiz-light-review',
+      'sci8-quiz-points-check',
+      'sci8-quiz-journal-check',
       // The two pieces that take a recording, in Demo Mode since recordings went on by default (Dec 1 2026).
       'sci8a22',
       'sci8a23',

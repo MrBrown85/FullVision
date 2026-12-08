@@ -3,7 +3,7 @@ title: Make a Quiz
 section: Assignments
 order: 3
 summary: A quiz is a way students do an assessment. The teacher writes the questions on the assessment, students answer on their Student Page, and the teacher confirms the suggested levels before anything counts.
-checked: 2026-12-02
+checked: 2026-12-08
 pages:
   - /assignments
 demo: /assignments
@@ -63,8 +63,9 @@ labels:
   - Undo
   - Assign
   - Download All My Data
+  - Results Screen
 next:
-  - grade-an-assessment
+  - grade-a-quiz
   - where-your-data-lives
 shots:
   - file: make-a-quiz.jpg
@@ -76,6 +77,8 @@ shots:
     route: /assignments
     steps:
       - click [data-action="openQuizResults"][data-aid="sci8-quiz-plant-growth"]
+      - wait 800
+      - click role=button[name="Results Screen"]
       - wait 800
     selector: '.quiz-results-overlay'
   - file: make-a-quiz-student.jpg
@@ -131,7 +134,7 @@ The right answers never reach a student's phone before the quiz is returned to t
 
 ## Results and Confirm
 
-When students have sent answers, the assessment's card shows a line such as 18 Answered · Confirm Levels. Select it to open the results.
+When students have sent answers, the assessment's card shows a line such as 18 Answered · Confirm Levels. Selecting it opens the quiz's grading in its card, described in [Grade a Quiz](grade-a-quiz). **Results Screen** there opens the results described here.
 
 - **By Competency** shows the suggested level for each competency, as a dashed level until it is confirmed, with the figures behind it. Pick a level, then step it up or down.
 - **By Question** lists each question with every student's answer to it.
