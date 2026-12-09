@@ -179,16 +179,23 @@ async function picturesHeld(page) {
 test.describe('a question’s picture keeps its room from the first frame', () => {
   test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
 
-  test('answering: the box is as tall when first drawn as once its picture is in', async ({ page }) => {
-    await sampleOn(page, false);
-    await watchPictures(page);
-    await openDemo(page, {}, 'demo-card');
-    await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
-    const held = await picturesHeld(page);
-    expect(held.length).toBeGreaterThan(0);
-    expect(held[0].now).toBeGreaterThan(100);
-    for (const h of held) expect(h.first, 'first drawn, then with its picture').toBe(h.now);
-  });
+  // And on a slow phone (the CPU slowed 4x, Chromium only): the wait for the picture still ends before 1.5 s.
+  for (const rate of [1, 4])
+    test(`answering${rate > 1 ? ', CPU ' + rate + 'x' : ''}: the box is as tall when first drawn as once its picture is in`, async ({
+      page,
+      browserName,
+    }) => {
+      test.skip(rate > 1 && browserName !== 'chromium', 'slows the CPU through Chrome DevTools');
+      await sampleOn(page, false);
+      await watchPictures(page);
+      await openDemo(page, {}, 'demo-card');
+      if (rate > 1) await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+      await page.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
+      const held = await picturesHeld(page);
+      expect(held.length).toBeGreaterThan(0);
+      expect(held[0].now).toBeGreaterThan(100);
+      for (const h of held) expect(h.first, 'first drawn, then with its picture').toBe(h.now);
+    });
 
   test('returned: the box is as tall when first drawn as once its picture is in', async ({ page }) => {
     await sampleOn(page, false);
