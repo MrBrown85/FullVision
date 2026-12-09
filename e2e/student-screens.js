@@ -354,9 +354,28 @@ async function quizDemo(p, c) {
   await p.locator('[data-act="quiz-open"]').locator('visible=true').first().click();
   await expect(p.locator('.sp-quiz-q').first()).toBeVisible();
 }
-// One question answered, whatever its kind (the order is each try's own shuffle).
-async function quizAnswer(q) {
-  if (await q.locator('input[data-kind="number"]').count()) await q.locator('input').fill('10');
+/* The sample with the first four kinds only, as it was before the quizTypes switch went on (Dec 8 2026), for a spec
+   whose counts and marks are the six-question sample's: the switch turned off on the device, as a teacher can. Called
+   before the page loads. The sample with every kind: the Text Size sweep below and each kind's own spec. */
+export function fourKinds(page) {
+  return page.addInitScript(() => {
+    try {
+      localStorage.setItem('fv-build-quizTypes', '0');
+    } catch (e) {
+      /* about:blank has no storage */
+    }
+  });
+}
+
+// One question answered, whatever its kind (the order is each try's own shuffle). With quizTypes on (Dec 8 2026) the
+// sample has every kind: a box or boxes to type in, a drop-down for each item to match, items to move, or a pick.
+export async function quizAnswer(q) {
+  const boxes = q.locator('input[data-kind="number"], input[data-kind="short"], input[data-kind="blanks"]');
+  const picks = q.locator('select[data-kind="match"]');
+  if (await boxes.count()) for (const b of await boxes.all()) await b.fill('10');
+  else if (await picks.count()) for (const s of await picks.all()) await s.selectOption({ index: 1 });
+  else if (await q.locator('[data-act="quiz-move"]').count())
+    await q.locator('[data-act="quiz-move"][data-d="1"][aria-disabled="false"]').first().click();
   else if (await q.locator('textarea').count()) await q.locator('textarea').fill('The line goes up each week.');
   else await q.locator('[data-act="quiz-pick"]').first().click();
 }

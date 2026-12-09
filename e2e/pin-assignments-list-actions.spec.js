@@ -96,6 +96,14 @@ test.describe('Assignments list actions in Demo Mode', () => {
       'sci8-quiz-light-review',
       'sci8-quiz-points-check',
       'sci8-quiz-journal-check',
+      // One sample quiz for each new question type, since the quizTypes switch went on (Dec 8 2026).
+      'sci8-quiz-plant-words',
+      'sci8-quiz-plant-cells',
+      'sci8-quiz-cell-parts',
+      'sci8-quiz-how-we-see',
+      'sci8-quiz-measuring',
+      'sci8-quiz-bean-trial',
+      'sci8-quiz-growth-explain',
       // The two pieces that take a recording, in Demo Mode since recordings went on by default (Dec 1 2026).
       'sci8a22',
       'sci8a23',
@@ -122,6 +130,14 @@ test.describe('Assignments list actions in Demo Mode', () => {
       'sci8-quiz-light-review',
       'sci8-quiz-points-check',
       'sci8-quiz-journal-check',
+      // One sample quiz for each new question type, since the quizTypes switch went on (Dec 8 2026).
+      'sci8-quiz-plant-words',
+      'sci8-quiz-plant-cells',
+      'sci8-quiz-cell-parts',
+      'sci8-quiz-how-we-see',
+      'sci8-quiz-measuring',
+      'sci8-quiz-bean-trial',
+      'sci8-quiz-growth-explain',
       // The two pieces that take a recording, in Demo Mode since recordings went on by default (Dec 1 2026).
       'sci8a22',
       'sci8a23',

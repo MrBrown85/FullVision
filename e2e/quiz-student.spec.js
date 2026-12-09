@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openDemo } from './student-screens.js';
+import { fourKinds, openDemo } from './student-screens.js';
 
 /* A quiz on the student's page (docs/plans/quizzes-plan.md Q3b), the sample
    quiz in Demo Mode at 390 px, with the live site's CSP. Nothing is sent to a
@@ -22,6 +22,8 @@ async function demo(page, on = true) {
         /* about:blank has no storage */
       }
     });
+  // The six-question sample this spec counts on (0 of 6, three left): the first four kinds.
+  await fourKinds(page);
   await openDemo(page, {}, 'demo-card');
   return { posts, errors };
 }
@@ -156,8 +158,8 @@ test('Sign Out leaves nothing of the answers on the device', async ({ page }) =>
     .last()
     .click();
   const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
-  // The build switch is the device's own; nothing else of a quiz is left.
-  expect(kept.replace('fv-build-quizzes', '')).not.toMatch(/quiz/i);
+  // The build switches are the device's own; nothing else of a quiz is left.
+  expect(kept.replace(/"fv-build-quiz\w+"/g, '')).not.toMatch(/quiz/i);
 });
 
 test('Demo Mode keeps the sample progress on the device across a reload, and Sign Out clears it', async ({ page }) => {
@@ -182,7 +184,7 @@ test('Demo Mode keeps the sample progress on the device across a reload, and Sig
     .last()
     .click();
   const left = await page.evaluate(() =>
-    Object.keys(localStorage).filter(k => /quiz/.test(k) && k !== 'fv-build-quizzes'),
+    Object.keys(localStorage).filter(k => /quiz/.test(k) && !/^fv-build-quiz/.test(k)),
   );
   expect(left).toEqual([]);
 });

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openDemo } from './student-screens.js';
+import { fourKinds, openDemo } from './student-screens.js';
 
 /* A quiz given back while a classmate still has to write it (Writes Later, quiz slice H2; the board's PhoneHeld), on
    the student page in Demo Mode at 320 and 390 px with the live site's CSP, in the page's font and a wide one. The
@@ -27,6 +27,8 @@ async function demo(page, font) {
       if (document.documentElement) put();
       else document.addEventListener('DOMContentLoaded', put);
     }, WIDE);
+  // The six-question sample this spec counts on (six answers back): the first four kinds.
+  await fourKinds(page);
   await openDemo(page, {}, 'demo-card');
   return { posts, errors };
 }

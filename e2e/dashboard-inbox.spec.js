@@ -105,8 +105,13 @@ test('the stacks match the queue, and the top bar and the Inbox give one To Grad
   expect(got.sum).toBe(got.topBar);
   expect(got.sum).toBe(got.classCount);
   expect(got.topBar).toBeGreaterThan(0);
-  // No count in the header; the two-way switch; one link.
-  await expect(page.locator('.dash-inbox-head')).not.toContainText(/\d/);
+  // No count in the header but "+ N More" when the stacks do not all fit (the sample's quizTypes quizzes, Dec 8
+  // 2026): it names the stacks hidden; the two-way switch; one link.
+  const head = await page
+    .locator('.dash-inbox-head')
+    .evaluate(h => [h.textContent, (h.querySelector('.dash-inbox-more') || { textContent: '' }).textContent]);
+  expect(head[0].replace(head[1], '')).not.toMatch(/\d/);
+  if (head[1]) expect(head[1]).toMatch(/^\+ \d+ More$/);
   await expect(page.locator('.dash-inbox-head .dash-view-btn')).toHaveCount(0);
   await expect(page.locator('.dash-inbox-head [data-dash-inbox="mode"][aria-pressed="true"]')).toHaveText('To Grade');
   expect(errors).toEqual([]);

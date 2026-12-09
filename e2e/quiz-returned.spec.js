@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openDemo } from './student-screens.js';
+import { fourKinds, openDemo } from './student-screens.js';
 
 /* A quiz that came back (docs/plans/quizzes-plan.md Q5b), the sample quiz in Demo Mode at 390 px with the live
    site's CSP. The student takes it and sends it; the demo teacher closes, confirms and returns it
@@ -42,6 +42,8 @@ async function demo(page, font = 'own') {
       /* about:blank has no storage */
     }
   });
+  // The six-question sample this spec counts on (its total out of 8): the first four kinds.
+  await fourKinds(page);
   await openDemo(page, {}, 'demo-card');
   return { posts, errors };
 }
@@ -167,7 +169,7 @@ test('nothing of the result stays on the device after Sign Out', async ({ page }
     .last()
     .click();
   const kept = await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]));
-  expect(kept.replace('fv-build-quizzes', '')).not.toMatch(/quiz|Data Patterns|plants need/i);
+  expect(kept.replace(/"fv-build-quiz\w+"/g, '')).not.toMatch(/quiz|Data Patterns|plants need/i);
 });
 
 for (const font of FONTS) {
