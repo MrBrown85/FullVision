@@ -1027,6 +1027,7 @@
     if (act === 'quiz-look' && q.mode === 'returned') return lookAt(Number(attr('data-pos')) || 1);
     if (act === 'quiz-retry') return load(q, false, true);
     if ((act === 'quiz-pick' || act === 'quiz-move') && q.mode === 'take' && q.m) return pressed(q, act, el);
+    if (act === 'quiz-keep' && q.mode === 'take' && q.m) return StudentQuizChanged.keep(q, el);
     if (act === 'quiz-next' && q.m) {
       var n = M.counts(q.m, q.answers);
       if (n.next) scrollToQuestion(n.next);
@@ -1053,7 +1054,7 @@
     if (act === 'quiz-carry-on' && q.mode === 'resume' && q.m) {
       q.mode = 'take';
       paint();
-      var left = M.counts(q.m, q.answers).next;
+      var left = StudentQuizChanged.resume(q.m, q.changed, M.counts(q.m, q.answers).next).to;
       if (left) scrollToQuestion(left);
     }
   }

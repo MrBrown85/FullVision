@@ -2,11 +2,12 @@ import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { quizzesWaiting } from './demo-quizzes.js';
 
-/* A question changed after students answered it, as the teacher sees it in the quiz's card, By Student (Stage 3;
-   docs/decisions/2026-12-09-quiz-changed-while-writing.md), in Demo Mode: the teacher saves the sample quiz with
-   question 1's words changed, through the app's own save (what the Quiz Creator calls), and each sent answer to it
-   says "Answered Before the Change"; no other answer does. A save that changes only points or the key moves nothing.
-   With quizBlocks off nothing of it shows. Run in the page's font and a wide one. */
+/* A question changed while a student's try was open, as the teacher sees it in the quiz's card, By Student (Stage 3;
+   docs/decisions/2026-12-09-quiz-changed-while-writing.md), in Demo Mode. The server marks such an answer
+   before_change in list_quiz_tries (the try keeps the list as it is sent); Demo Mode's sample tries were all sent
+   before any change, so the spec marks one sample answer as the server would, and the card says "Answered Before the
+   Change" on it alone. A change the teacher makes now, after every sample try was sent, shows nothing. With
+   quizBlocks off nothing of it shows. Run in the page's font and a wide one. */
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 1000 } });
 
@@ -54,6 +55,22 @@ function saveWith(page, change) {
   );
 }
 
+/* Cece's sent answer to the quiz's first question marked as list_quiz_tries marks one given before a change made
+   while her try was open. */
+async function flagCece(page) {
+  await page.evaluate(aid => {
+    const cid = 'sci8';
+    const key = 'gb-quiz-tries-' + cid;
+    const all = JSON.parse(localStorage.getItem(key));
+    const cece = getStudents(cid).find(s => /Cece/.test(s.firstName || s.first_name || s.name || ''));
+    const first = QuizData.get(cid, aid).questions[0].id;
+    all[aid][cece.id].tries.forEach(t => t.answers.forEach(a => (a.before_change = a.question_id === first)));
+    localStorage.setItem(key, JSON.stringify(all));
+  }, PLANT);
+  await page.reload();
+  await page.waitForSelector('[data-action="showNewForm"]');
+}
+
 async function openCard(page) {
   await page.locator('[data-action="openQuizResults"][data-aid="' + PLANT + '"]').click();
   const card = page.locator('#ac-' + PLANT + ' .quiz-grade');
@@ -62,23 +79,15 @@ async function openCard(page) {
 }
 
 for (const font of FONTS) {
-  test(font + ' font: each sent answer to the changed question says Answered Before the Change', async ({ page }) => {
+  test(font + ' font: an answer given before a change made while the try was open says so', async ({ page }) => {
     await demo(page);
     await useFont(page, font);
-    const before = await openCard(page);
-    await expect(before.getByText(CHIP)).toHaveCount(0);
-    await page.reload();
-    await page.waitForSelector('[data-action="showNewForm"]');
-    const saved = await saveWith(page, 'words');
-    expect(saved.ok).toBe(true);
-    await page.reload();
-    await page.waitForSelector('[data-action="showNewForm"]');
+    await flagCece(page);
     const card = await openCard(page);
-    const answers = card.locator('.quiz-grade-answers > .quiz-ans');
-    await expect(answers.first()).toBeVisible();
+    await expect(card.locator('.quiz-grade-title')).toHaveText('Cece Adeyemi');
     const flagged = card.locator('.quiz-ans', { hasText: CHIP });
     await expect(flagged).toHaveCount(1);
-    await expect(flagged.locator('.quiz-grade-qtext')).toContainText('Look again.');
+    await expect(flagged.locator('.quiz-grade-qtext b')).toHaveText('Question 1');
     // The chip is whole and inside the answer.
     const fit = await flagged.evaluate(li => {
       const box = li.getBoundingClientRect();
@@ -90,8 +99,9 @@ for (const font of FONTS) {
   });
 }
 
-test('a save that changes only points moves nothing', async ({ page }) => {
+test('a change made after every sample try was sent shows nothing; nor does a points change', async ({ page }) => {
   await demo(page);
+  expect((await saveWith(page, 'words')).ok).toBe(true);
   expect((await saveWith(page, 'points')).ok).toBe(true);
   await page.reload();
   await page.waitForSelector('[data-action="showNewForm"]');
@@ -102,9 +112,7 @@ test('a save that changes only points moves nothing', async ({ page }) => {
 
 test('with quizBlocks off nothing of it shows', async ({ page }) => {
   await demo(page, { 'fv-build-quizBlocks': '0' });
-  expect((await saveWith(page, 'words')).ok).toBe(true);
-  await page.reload();
-  await page.waitForSelector('[data-action="showNewForm"]');
+  await flagCece(page);
   const card = await openCard(page);
   await expect(card.locator('.quiz-grade-answers > .quiz-ans').first()).toBeVisible();
   await expect(card.getByText(CHIP)).toHaveCount(0);

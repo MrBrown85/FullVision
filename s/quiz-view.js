@@ -316,6 +316,7 @@ var StudentQuizView = (function () {
   /** @param {Ctx} c */
   function resumeHtml(c) {
     var n = M.counts(c.m, c.answers || {});
+    var go = StudentQuizChanged.resume(c.m, c.changed, n.next);
     return (
       headHtml(c) +
       '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-resume">Pick Up Where You Left Off</h2>' +
@@ -326,9 +327,11 @@ var StudentQuizView = (function () {
           n.total +
           ' answered. Your answers are kept with your class, so any phone you sign in on with your card has them.',
       ) +
-      '</p></section></div>' +
+      '</p>' +
+      go.chip +
+      '</section></div>' +
       '<div class="sp-quiz-foot"><button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-carry-on">Carry On at Question ' +
-      n.next +
+      go.to +
       '</button></div>'
     );
   }

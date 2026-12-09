@@ -56,9 +56,7 @@ function _qtDemoReply(cid, aid) {
         sent: sent.length,
         in_progress: !!open && open.started === true,
         reopened: !!open && open.reopened === true,
-        tries: JSON.parse(JSON.stringify(sent)).map((/** @type {any} */ t) =>
-          quizDemoBeforeChange(cid, aid, Object.assign({ reviews: [] }, t)),
-        ),
+        tries: JSON.parse(JSON.stringify(sent)).map((/** @type {any} */ t) => Object.assign({ reviews: [] }, t)),
       };
     }),
   };

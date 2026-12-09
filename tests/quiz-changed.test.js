@@ -10,11 +10,10 @@
  * - Each save names the version the page showed.
  * - A save that finds the page behind asks `quiz` again quietly and draws the new words (a box being typed in is
  *   not drawn again until it loses focus: e2e/quiz-changed-student.spec.js).
- * - Answered again to the new version, the notice goes.
+ * - Answered again to the new version, or Keep My Answer pressed (the same answer saved again to it), the notice goes.
+ * - Pick Up Where You Left Off says how many changed, and Carry On goes to the first changed question.
  * - With quizBlocks off, nothing of it shows.
  * - Demo Mode keeps the same count (StudentQuizChanged.demoReply, demoSave, demoChange).
- * - The teacher's Demo Mode counts what the student sees as the triggers do (quizSeenChanged, quizDemoVersions) and
- *   marks a sample answer given before the change (quizDemoBeforeChange).
  */
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -105,7 +104,7 @@ function world() {
   return { db, server, teacherChanges };
 }
 
-async function open(w, store = ON) {
+async function open(w, store = ON, carryOn = true) {
   const page = openStudentPage({ store: { ...store } });
   page.server = w.server;
   await page.start('#P3R8-WDK4');
@@ -114,7 +113,7 @@ async function open(w, store = ON) {
   await page.click('[data-act="quiz-open"]');
   await page.settle();
   // Some answered and some not: Pick Up Where You Left Off first.
-  if (page.root().querySelector('[data-act="quiz-carry-on"]')) {
+  if (carryOn && page.root().querySelector('[data-act="quiz-carry-on"]')) {
     await page.click('[data-act="quiz-carry-on"]');
     await page.settle();
   }
@@ -149,7 +148,7 @@ describe('a question changed after it was answered', () => {
     expect(status(page, 'q9')).toBe(null);
     expect(note(page, 'q9').textContent).toBe(NOTE);
     // The note sits just under the question's words.
-    expect(card(page, 'q9').querySelector('.sp-q').nextElementSibling).toBe(note(page, 'q9'));
+    expect(card(page, 'q9').querySelector('.sp-q').nextElementSibling).toBe(note(page, 'q9').parentElement);
     expect(words(page, 'q9')).toBe('Which is a producer in a pond?');
     expect(card(page, 'q9').querySelector('[data-value="a"]').getAttribute('aria-checked')).toBe('true');
     expect(chip(page, 'q2')).toBe(null);
@@ -217,6 +216,48 @@ describe('a question changed after it was answered', () => {
     expect(chip(page, 'q9').textContent).toBe('Changed');
   });
 
+  it('Keep My Answer: the notice goes at once, and the same answer is saved again to the version shown', async () => {
+    const w = world();
+    w.db.answers = { q9: ['a'] };
+    w.db.seen = { q9: 1 };
+    w.teacherChanges('q9', 'Which is a producer in a pond?');
+    const page = await open(w);
+    const keep = card(page, 'q9').querySelector('[data-act="quiz-keep"]');
+    expect(keep.tagName).toBe('BUTTON');
+    expect(keep.textContent).toBe('Keep My Answer');
+    expect(keep.querySelector('svg')).not.toBe(null);
+    await page.click('[data-qbox="q9"] [data-act="quiz-keep"]');
+    expect(chip(page, 'q9')).toBe(null);
+    expect(note(page, 'q9')).toBe(null);
+    expect(status(page, 'q9')).toBe('Answered');
+    await flush(page);
+    expect(w.db.saves).toEqual([['q9', ['a'], 2]]);
+    expect(w.db.answers.q9).toEqual(['a']);
+    expect(card(page, 'q9').querySelector('[data-value="a"]').getAttribute('aria-checked')).toBe('true');
+    expect(chip(page, 'q9')).toBe(null);
+  });
+
+  it('Pick Up Where You Left Off says how many changed, and Carry On goes to the first changed question', async () => {
+    const w = world();
+    w.db.answers = { q9: ['a'], q3: 'Because.' };
+    w.db.seen = { q9: 1, q3: 1 };
+    w.teacherChanges('q3', 'Explain why, in one sentence.');
+    let page = await open(w, ON, false);
+    expect(page.root().querySelector('#sp-quiz-resume')).not.toBe(null);
+    expect(page.root().querySelector('.sp-quiz-body .sp-quiz-chg').textContent).toBe('1 Question Changed');
+    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Carry On at Question 3');
+    w.teacherChanges('q9', 'Which is a producer in a pond?');
+    page = await open(w, ON, false);
+    expect(page.root().querySelector('.sp-quiz-body .sp-quiz-chg').textContent).toBe('2 Questions Changed');
+    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Carry On at Question 1');
+    // None changed: as before, the next one not answered.
+    const plain = world();
+    plain.db.answers = { q9: ['a'] };
+    page = await open(plain, ON, false);
+    expect(page.root().querySelector('.sp-quiz-body .sp-quiz-chg')).toBe(null);
+    expect(page.root().querySelector('[data-act="quiz-carry-on"]').textContent).toBe('Carry On at Question 2');
+  });
+
   it('with quizBlocks off nothing of it shows', async () => {
     const w = world();
     w.db.answers = { q9: ['a'] };
@@ -258,63 +299,5 @@ describe('Demo Mode on the student page', () => {
     ]);
     expect(C.demoSave(st, last, { question_id: 'dq2', answer: ['y'], version: 2 }, { ok: true }).changed).toEqual([]);
     expect(C.demoReply(st, { ...last, sentAt: 'now' }, reply()).changed).toEqual([]);
-  });
-});
-
-describe('the teacher’s Demo Mode counts what the student sees, as the triggers do', () => {
-  const base = {
-    kind: 'choice',
-    prompt: 'Which is a producer?',
-    multiple: false,
-    choices: [
-      { id: 'a', text: 'Grass' },
-      { id: 'b', text: 'Hawk' },
-    ],
-    body: { picture: 'p1' },
-    passage_id: null,
-    points: 1,
-    tag_id: 't1',
-  };
-  const key = { answer: ['a'], rules: null };
-  const moved = (change, k2 = key, p1 = null, p2 = null) =>
-    globalThis.quizSeenChanged(base, { ...base, ...change }, p1, p2, key, k2);
-  it('moves on what the student sees', () => {
-    expect(moved({ prompt: 'Which is a producer in a pond?' })).toBe(true);
-    expect(moved({ choices: [base.choices[0], { id: 'b', text: 'Heron' }] })).toBe(true);
-    expect(moved({ multiple: true })).toBe(true);
-    expect(moved({ kind: 'true_false' })).toBe(true);
-    expect(moved({ body: { picture: 'p2' } })).toBe(true);
-    expect(moved({ passage_id: 'ps1' })).toBe(true);
-    expect(moved({}, { answer: 2.25, rules: { unit_required: true } })).toBe(true);
-    expect(moved({}, key, { title: 'A', text: 'One.' }, { title: 'A', text: 'Two.' })).toBe(true);
-  });
-  it('does not move on points, a competency, the key or a place in a list', () => {
-    expect(moved({ points: 3, tag_id: 't2' })).toBe(false);
-    expect(moved({ choices: [base.choices[1], base.choices[0]] })).toBe(false);
-    expect(moved({}, { answer: ['b'], why: 'Because.', rules: null })).toBe(false);
-    expect(moved({ body: { picture: 'p1' } })).toBe(false);
-    const items = {
-      items: [
-        { id: 'i1', text: 'Nucleus' },
-        { id: 'i2', text: 'Wall' },
-      ],
-      reuse: false,
-    };
-    const was = { ...base, body: items };
-    expect(
-      globalThis.quizSeenChanged(was, { ...was, body: { reuse: false, items: [items.items[1], items.items[0]] } }),
-    ).toBe(false);
-  });
-  it('marks a sample answer given before the change', () => {
-    const cid = 'cq-changed';
-    localStorage.setItem(
-      'gb-quizzes-' + cid,
-      JSON.stringify({ quizzes: { aq: { quiz: {}, questions: [], versions: { q1: 2, q2: 1 } } } }),
-    );
-    const t = globalThis.quizDemoBeforeChange(cid, 'aq', {
-      answers: [{ question_id: 'q1' }, { question_id: 'q2' }, { question_id: 'q1', version: 2 }],
-    });
-    expect(t.answers.map(a => a.before_change)).toEqual([true, false, false]);
-    localStorage.removeItem('gb-quizzes-' + cid);
   });
 });

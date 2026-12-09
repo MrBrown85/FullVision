@@ -8,8 +8,10 @@
    shown and answers the question's version now and the try's `changed` list again.
 
    What the student sees: on a question in `changed`, "Changed" where Answered stands, and under the question "Your
-   teacher changed this question. Check your answer." Their answer stays as it was: nothing here clears or resets it.
-   The notice goes when they answer it again (the save lands to the version shown) or send the quiz.
+   teacher changed this question. Check your answer." with Keep My Answer. Their answer stays as it was: nothing here
+   clears or resets it. The notice goes when they answer it again or press Keep My Answer (either saves the answer to
+   the version shown), or send the quiz. Pick Up Where You Left Off says how many changed, and Carry On goes to the
+   first of them.
 
    How the page learns of a change while it is open: at the next save. A save whose question has moved on, or whose
    `changed` names a question this page has not marked, asks `quiz` again quietly and draws each card whose words
@@ -25,7 +27,19 @@ window.StudentQuizChanged = (function () {
 
   const NOTE = 'Your teacher changed this question. Check your answer.';
   const CHIP = '<span class="sp-quiz-chg">Changed</span>';
-  const NOTE_HTML = '<p class="sp-quiz-chg-note">' + esc(NOTE) + '</p>';
+  const KEEP = 'Keep My Answer';
+  const TICK = 'M5 12.5l4.5 4.5L19 7.5';
+  /** The note and Keep My Answer under a changed question's words. @param {string} id */
+  const noteHtml = id =>
+    '<div class="sp-quiz-chg-box"><p class="sp-quiz-chg-note">' +
+    esc(NOTE) +
+    '</p><button type="button" class="sp-quiz-keep" data-act="quiz-keep" data-q="' +
+    esc(id) +
+    '"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="' +
+    TICK +
+    '"/></svg><span>' +
+    KEEP +
+    '</span></button></div>';
   /** @type {{ ask: (route: string, body: any, student?: string) => Promise<any>, live: (q: any) => boolean, root: () => Element | null, paint: () => void, free: (run: () => void) => void }} */
   let env = {
     ask: () => Promise.resolve(null),
@@ -96,9 +110,9 @@ window.StudentQuizChanged = (function () {
     if (!is(changed, qu)) return shown;
     const m = /<(label|div) class="sp-q"[^>]*>/.exec(shown);
     const end = m ? shown.indexOf('</' + m[1] + '>', m.index) : -1;
-    if (!m || end < 0) return NOTE_HTML + shown;
+    if (!m || end < 0) return noteHtml(qu.id) + shown;
     const at = end + m[1].length + 3;
-    return shown.slice(0, at) + NOTE_HTML + shown.slice(at);
+    return shown.slice(0, at) + noteHtml(qu.id) + shown.slice(at);
   }
 
   /** One `quiz-save`, with the version the page showed; what comes back is read here, then handed on.
@@ -209,10 +223,73 @@ window.StudentQuizChanged = (function () {
     const st = card.querySelector('.sp-quiz-st');
     if (st) st.replaceWith(statusNode(true, true));
     const words = card.querySelector('.sp-q');
+    if (words) words.after(noteNode(id));
+  }
+  /** noteHtml as nodes, for a card already drawn. @param {string} id */
+  function noteNode(id) {
+    const box = document.createElement('div');
+    box.className = 'sp-quiz-chg-box';
     const p = document.createElement('p');
     p.className = 'sp-quiz-chg-note';
     p.textContent = NOTE;
-    if (words) words.after(p);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-quiz-keep';
+    b.setAttribute('data-act', 'quiz-keep');
+    b.setAttribute('data-q', id);
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    const attrs = { viewBox: '0 0 24 24', width: '18', height: '18', fill: 'none', stroke: 'currentColor' };
+    Object.entries(attrs).forEach(([k, v]) => svg.setAttribute(k, v));
+    svg.setAttribute('stroke-width', '2.2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', TICK);
+    svg.append(path);
+    const span = document.createElement('span');
+    span.textContent = KEEP;
+    b.append(svg, span);
+    box.append(p, b);
+    return box;
+  }
+
+  /** Keep My Answer pressed: the notice goes, and the same answer is saved again to the version shown, so the server
+   * knows the student saw it (an answer saved again is the same answer: safe to repeat). The focus moves to the
+   * question's own answer. @param {any} q @param {Element} el */
+  function keep(q, el) {
+    const id = el.getAttribute('data-q') || '';
+    const v = (q.answers || {})[id];
+    if (!q.changed || !q.changed[id] || v === undefined || !q.saver) return;
+    const card = el.closest('[data-qbox]');
+    delete q.changed[id];
+    unmark(q, id);
+    const to = card
+      ? card.querySelector('[aria-checked="true"], input, textarea, select, [role="radio"], button')
+      : null;
+    if (to) /** @type {HTMLElement} */ (to).focus({ preventScroll: true });
+    q.saver.queue(id, v, true);
+  }
+
+  /** Pick Up Where You Left Off: how many questions changed, as a chip ('' for none), and where Carry On goes: the
+   * first changed question, else the next one not answered. @param {any} m @param {Record<string, true> | undefined}
+   * changed @param {number} next */
+  function resume(m, changed, next) {
+    const at = m.questions
+      .map((/** @type {any} */ x, /** @type {number} */ i) => (is(changed, x) ? i + 1 : 0))
+      .filter(Boolean);
+    const n = at.length;
+    return {
+      to: n ? at[0] : next,
+      chip: n
+        ? '<p class="sp-quiz-line"><span class="sp-quiz-chg">' +
+          n +
+          (n === 1 ? ' Question Changed' : ' Questions Changed') +
+          '</span></p>'
+        : '',
+    };
   }
   /** The chip and the note taken off a card, its status back. @param {any} q @param {string} id */
   function unmark(q, id) {
@@ -222,7 +299,7 @@ window.StudentQuizChanged = (function () {
     if (!card || !chip) return;
     const qu = (q.m ? q.m.questions : []).filter((/** @type {any} */ x) => x.id === id)[0];
     chip.replaceWith(statusNode(false, !!qu && StudentQuizModel.isAnswered(qu, (q.answers || {})[id])));
-    const n = card.querySelector('.sp-quiz-chg-note');
+    const n = card.querySelector('.sp-quiz-chg-box');
     if (n) n.remove();
   }
 
@@ -289,6 +366,8 @@ window.StudentQuizChanged = (function () {
     head: head,
     body: body,
     save: save,
+    keep: keep,
+    resume: resume,
     demoReply: demoReply,
     demoSave: demoSave,
     demoChange: demoChange,

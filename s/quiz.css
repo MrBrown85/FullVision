@@ -172,11 +172,37 @@
   font-weight: 600;
   white-space: nowrap;
 }
+.sp-quiz-chg-box {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+}
 .sp-quiz-chg-note {
   margin: 0;
   font-size: 15px;
   line-height: 1.4;
   color: var(--text, #1d1d1f);
+}
+/* Keep My Answer: a quiet button beside the note, a whole 44 px target; the answer's own choices stay the strong
+   controls. */
+.sp-quiz-keep {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--btn-tint, rgba(0, 122, 255, 0.12));
+  color: var(--link, #0066cc);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+}
+.sp-quiz-keep svg {
+  flex: none;
 }
 .sp-quiz .sp-q {
   display: block;

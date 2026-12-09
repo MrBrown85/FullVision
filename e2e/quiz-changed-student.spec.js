@@ -6,7 +6,8 @@ import { openDemo } from './student-screens.js';
    student answers question "Which of these do plants need to grow?" (Pick all that apply), the demo teacher changes
    it (StudentPage._test.quizDemoChange), and the student's next save finds it: the card shows the new words,
    Changed where Answered stood and "Your teacher changed this question. Check your answer." under the words, the
-   two picks still on. Answered again, the notice goes. A box being typed in is not drawn again under the student;
+   two picks still on, and Keep My Answer beside the note. Opened again, Pick Up Where You Left Off says "1 Question
+   Changed" and Carry On goes to it. Answered again, or Keep My Answer pressed, the notice goes and the answer stays. A box being typed in is not drawn again under the student;
    the new words come once it loses focus. Nothing is sent to a server. Runs in WebKit too (e2e/webkit/student/). */
 
 const WIDE =
@@ -37,12 +38,15 @@ const fit = (page, id) =>
     const c = document.querySelector('[data-qbox="' + qid + '"]');
     if (!c) return ['no card'];
     const box = c.getBoundingClientRect();
-    c.querySelectorAll('.sp-quiz-qn, .sp-quiz-qn > *, .sp-quiz-chg, .sp-quiz-chg-note').forEach(el => {
+    c.querySelectorAll('.sp-quiz-qn, .sp-quiz-qn > *, .sp-quiz-chg, .sp-quiz-chg-note, .sp-quiz-keep').forEach(el => {
       const r = el.getBoundingClientRect();
       if (r.width && (r.right > box.right + 1 || r.left < box.left - 1)) out.push(el.className + ' outside its card');
     });
     const chip = c.querySelector('.sp-quiz-chg');
     if (chip && chip.scrollWidth > chip.clientWidth + 1) out.push('the chip is cut');
+    const keep = c.querySelector('.sp-quiz-keep');
+    if (keep && keep.getBoundingClientRect().height < 44) out.push('Keep My Answer is under 44 px');
+    if (keep && keep.scrollWidth > keep.clientWidth + 1) out.push('Keep My Answer is cut');
     if (document.documentElement.scrollWidth > W + 1) out.push('the page scrolls sideways');
     return out;
   }, id);
@@ -83,12 +87,14 @@ for (const width of [320, 390]) {
         ).toBe('dq1');
         await two.scrollIntoViewIfNeeded();
         expect(await fit(page, 'dq2')).toEqual([]);
-        // Still so when the quiz is opened again.
+        await expect(two.locator('[data-act="quiz-keep"]')).toHaveText('Keep My Answer');
+        // Still so when the quiz is opened again: Pick Up Where You Left Off says so, and Carry On goes there.
         await page.locator('[data-act="quiz-back"]').click();
         await start(page).click();
-        if (await page.locator('[data-act="quiz-carry-on"]').count())
-          await page.locator('[data-act="quiz-carry-on"]').click();
+        await expect(page.locator('.sp-quiz-body .sp-quiz-chg')).toHaveText('1 Question Changed');
+        await page.locator('[data-act="quiz-carry-on"]').click();
         await expect(card(page, 'dq2').locator('.sp-quiz-chg')).toHaveText('Changed');
+        await expect(card(page, 'dq2')).toBeInViewport();
         // Answered again: the notice goes.
         await card(page, 'dq2').locator('[data-act="quiz-pick"]').nth(3).click();
         await expect(card(page, 'dq2').locator('.sp-quiz-chg')).toHaveCount(0);
@@ -132,6 +138,36 @@ for (const rate of [1, 5]) {
     await expect(card(page, 'dq1').locator('.sp-quiz-chg-note')).toHaveText(NOTE);
   });
 }
+
+test('Keep My Answer clears the notice and keeps the answer, here and when the quiz is opened again', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openDemo(page, {}, 'demo-card');
+  await start(page).click();
+  const two = card(page, 'dq2');
+  await two.locator('[data-act="quiz-pick"]').nth(0).click();
+  await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
+  await page.evaluate(w => StudentPage._test.quizDemoChange('dq2', w), NEW_WORDS);
+  await card(page, 'dq1').locator('[data-act="quiz-pick"]').first().click();
+  await expect(two.locator('.sp-quiz-chg')).toHaveText('Changed');
+  await two.locator('[data-act="quiz-keep"]').click();
+  await expect(two.locator('.sp-quiz-chg')).toHaveCount(0);
+  await expect(two.locator('.sp-quiz-chg-note')).toHaveCount(0);
+  await expect(two.locator('.sp-quiz-st')).toHaveText('Answered');
+  await expect(two.locator('[data-act="quiz-pick"][aria-checked="true"]')).toHaveCount(1);
+  // The focus stays in the question, on its own answer.
+  expect(await page.evaluate(() => document.activeElement.closest('[data-qbox]').getAttribute('data-qbox'))).toBe(
+    'dq2',
+  );
+  await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
+  await page.locator('[data-act="quiz-back"]').click();
+  await start(page).click();
+  await expect(page.locator('.sp-quiz-body .sp-quiz-chg')).toHaveCount(0);
+  await page.locator('[data-act="quiz-carry-on"]').click();
+  await expect(card(page, 'dq2').locator('.sp-quiz-chg')).toHaveCount(0);
+  await expect(card(page, 'dq2').locator('[data-act="quiz-pick"][aria-checked="true"]')).toHaveCount(1);
+});
 
 test('with quizBlocks off nothing of it shows', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('fv-build-quizBlocks', '0'));
