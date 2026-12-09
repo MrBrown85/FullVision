@@ -1,0 +1,248 @@
+/* An icon on every worded button on the student's page (Colin's rule: an icon on every worded button). The buttons
+   whose HTML draws none get one here, by what the button does (its data-act), drawn before the words in the words'
+   colour, as s/rec.css draws Send Your Work's and s/quiz.css Send Answers'. A button that already holds an icon
+   (an <svg> or <img>) is left as it is. The icons are the page's own 24 px line icons (s/page-view.js PILL_ICON and
+   their family): 20 px on a button, 16 px on a link-like button.
+
+   Not here, on purpose: choices (an answer's options, Text Size, To Do and Coming Up, a step or level to pick, a
+   class to open), switches, and rows and cards that are the content they open (a returned piece, a note on the
+   work). Each of those is a thing to pick, not a worded button.
+
+   Checked by e2e/student-text-size-sweep.spec.js on every screen Demo Mode reaches. */
+
+:root {
+  --sp-ic-next: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12h15M13 6l6 6-6 6'/%3E%3C/svg%3E");
+  --sp-ic-back: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 12H5M11 6l-6 6 6 6'/%3E%3C/svg%3E");
+  --sp-ic-play: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 5.5v13l10.5-6.5z'/%3E%3C/svg%3E");
+  --sp-ic-send: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12l16-8-6 16-2.5-6.5z'/%3E%3Cpath d='M11.5 13.5L20 4'/%3E%3C/svg%3E");
+  --sp-ic-again: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 12a7 7 0 1 1-2.1-5'/%3E%3Cpath d='M19 4.5V8h-3.5'/%3E%3C/svg%3E");
+  --sp-ic-tick: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E");
+  --sp-ic-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6.5 6.5l11 11M17.5 6.5l-11 11'/%3E%3C/svg%3E");
+  --sp-ic-eye: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z'/%3E%3Ccircle cx='12' cy='12' r='3'/%3E%3C/svg%3E");
+  --sp-ic-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9.5 20H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h3.5M15.5 16l4-4-4-4M19.5 12h-10'/%3E%3C/svg%3E");
+  --sp-ic-switch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4'/%3E%3C/svg%3E");
+  --sp-ic-undo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14L4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E");
+  --sp-ic-doc: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z'/%3E%3Cpath d='M14 3v5h5M9 13h6M9 17h4'/%3E%3C/svg%3E");
+  --sp-ic-camera: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='7' width='18' height='13' rx='2'/%3E%3Cpath d='M8 7l2-3h4l2 3'/%3E%3Ccircle cx='12' cy='13.5' r='3.5'/%3E%3C/svg%3E");
+  --sp-ic-keys: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='2.5' y='6' width='19' height='12' rx='2'/%3E%3Cpath d='M6.5 10h.01M10 10h.01M14 10h.01M17.5 10h.01M7.5 14h9'/%3E%3C/svg%3E");
+  --sp-ic-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14M5 12h14'/%3E%3C/svg%3E");
+  --sp-ic-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h16M9.5 7V4.5h5V7M6 7l1 13h10l1-13'/%3E%3C/svg%3E");
+  --sp-ic-upload: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V4M7.5 8.5L12 4l4.5 4.5M5 14v4.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V14'/%3E%3C/svg%3E");
+  --sp-ic-chat: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 4.5h14A1.5 1.5 0 0 1 20.5 6v10a1.5 1.5 0 0 1-1.5 1.5h-9l-4.5 3.5v-3.5H5A1.5 1.5 0 0 1 3.5 16V6A1.5 1.5 0 0 1 5 4.5z'/%3E%3C/svg%3E");
+  --sp-ic-question: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M9.5 9.5a2.5 2.5 0 0 1 4.9.7c0 1.6-2.4 2-2.4 3.6M12 17v.01'/%3E%3C/svg%3E");
+  --sp-ic-link: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M14 4h6v6M20 4l-9 9M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10'/%3E%3C/svg%3E");
+  --sp-ic-later: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='4' y='5.5' width='16' height='14.5' rx='2.5'/%3E%3Cpath d='M4 10h16M8.5 3.5v4M15.5 3.5v4'/%3E%3C/svg%3E");
+  --sp-ic-list: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01'/%3E%3C/svg%3E");
+  --sp-ic-compare: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='7.5' height='14' rx='1.5'/%3E%3Crect x='13.5' y='5' width='7.5' height='14' rx='1.5'/%3E%3C/svg%3E");
+  --sp-ic-down: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 0 12 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v10M4 9l4 4 4-4'/%3E%3C/svg%3E");
+}
+
+/* Which icon each button draws. */
+:is(
+  .sp-btn[data-act='next'],
+  [data-act='quiz-carry-on'],
+  .sp-card-form .sp-btn[type='submit'],
+  .sp-code-row .sp-btn[type='submit']
+) {
+  --sp-ic: var(--sp-ic-next);
+  --sp-ic-on: '';
+}
+:is(
+  .sp-btn[data-act='back'],
+  .sp-btn[data-act='card-back'],
+  .sp-btn[data-act='page-back'],
+  .sp-btn[data-act='logout-cancel'],
+  .sp-btn[data-act='class-hold-cancel'],
+  [data-act='quiz-back-to-questions'],
+  .sp-btn[data-act='team-back'],
+  .sp-btn[data-act='rec-done'],
+  .sp-btn[data-act='send-done']
+) {
+  --sp-ic: var(--sp-ic-back);
+  --sp-ic-on: '';
+}
+:is(.sp-btn-primary[data-act='quiz-open'], .sp-btn[data-act='q-start'], .sp-btn[data-act='start']) {
+  --sp-ic: var(--sp-ic-play);
+  --sp-ic-on: '';
+}
+:is(
+  .sp-btn[data-act='send'],
+  .sp-quiz-quiet[data-act='quiz-send'],
+  .sp-btn[data-act='reflect-send'],
+  .sp-btn[data-act='word-send'],
+  .sp-btn[data-act='send-go']
+) {
+  --sp-ic: var(--sp-ic-send);
+  --sp-ic-on: '';
+}
+:is(
+  [data-act='quiz-again'],
+  [data-act='quiz-retry'],
+  .sp-btn[data-act='page-retry'],
+  .sp-btn[data-act='grades-retry'],
+  .sp-btn[data-act='handout-retry'],
+  .sp-btn[data-act='work-retry'],
+  .sp-btn[data-act='code-retry'],
+  .sp-btn[data-act='send-again']
+) {
+  --sp-ic: var(--sp-ic-again);
+  --sp-ic-on: '';
+}
+:is(
+  .sp-btn[data-act='card-yes'],
+  .sp-set-done,
+  .sp-btn[data-act='send-ask-no'],
+  .sp-btn[data-act='send-blur-keep'],
+  .sp-btn[data-act='reflect-back'],
+  .sp-rec-ed-done,
+  .sp-btn[data-act='writing-keep'],
+  .sp-bulletin-react[data-word='done']
+) {
+  --sp-ic: var(--sp-ic-tick);
+  --sp-ic-on: '';
+}
+:is(
+  .sp-btn[data-act='card-notme'],
+  .sp-btn[data-act='notme'],
+  .sp-send-blurry-cancel,
+  .sp-btn[data-act='handout-out-close'],
+  .sp-rec-cancel,
+  .sp-a2hs-no,
+  .sp-bulletin-ask-no
+) {
+  --sp-ic: var(--sp-ic-x);
+  --sp-ic-on: '';
+}
+:is(
+  .sp-btn[data-act='feedback'],
+  .sp-btn-tint[data-act='quiz-open'],
+  [data-act='quiz-look'],
+  .sp-link-btn[data-act='whole'],
+  .sp-bulletin-react[data-word='got_it']
+) {
+  --sp-ic: var(--sp-ic-eye);
+  --sp-ic-on: '';
+}
+:is(.sp-btn[data-act='card-done'], .sp-set-out) {
+  --sp-ic: var(--sp-ic-out);
+  --sp-ic-on: '';
+}
+:is(.sp-btn[data-act='class-open'], .sp-btn[data-act='writing-other']) {
+  --sp-ic: var(--sp-ic-switch);
+  --sp-ic-on: '';
+}
+:is(.sp-btn[data-act='send-unsend'], .sp-btn[data-act='send-ask-yes']) {
+  --sp-ic: var(--sp-ic-undo);
+  --sp-ic-on: '';
+}
+.sp-btn[data-act='send-about'] {
+  --sp-ic: var(--sp-ic-doc);
+  --sp-ic-on: '';
+}
+:is(.sp-btn[data-act='send-replace'], .sp-btn[data-act='card-camera'], .sp-btn-primary[data-act='card-restart']) {
+  --sp-ic: var(--sp-ic-camera);
+  --sp-ic-on: '';
+}
+:is(
+  .sp-btn[data-act='card-type'],
+  .sp-btn[data-act='card-add'],
+  .sp-btn[data-act='restart'],
+  .sp-btn-line[data-act='card-restart']
+) {
+  --sp-ic: var(--sp-ic-keys);
+  --sp-ic-on: '';
+}
+:is(.sp-btn-tint[data-act='send-open'], .sp-btn[data-act='other-add']) {
+  --sp-ic: var(--sp-ic-plus);
+  --sp-ic-on: '';
+}
+.sp-btn[data-act='send-drop'] {
+  --sp-ic: var(--sp-ic-trash);
+  --sp-ic-on: '';
+}
+.sp-btn[data-act='send-restart'] {
+  --sp-ic: var(--sp-ic-upload);
+  --sp-ic-on: '';
+}
+:is(.sp-btn[data-act='reflect-open'], .sp-btn[data-act='rcl-reflect'], .sp-btn[data-act='reflect-follow']) {
+  --sp-ic: var(--sp-ic-chat);
+  --sp-ic-on: '';
+}
+.sp-bulletin-react[data-word='question'] {
+  --sp-ic: var(--sp-ic-question);
+  --sp-ic-on: '';
+}
+.sp-bulletin-ask-go {
+  --sp-ic: var(--sp-ic-link);
+  --sp-ic-on: '';
+}
+.sp-btn[data-act='segment'] {
+  --sp-ic: var(--sp-ic-later);
+  --sp-ic-on: '';
+}
+.sp-btn[data-act='tab'] {
+  --sp-ic: var(--sp-ic-list);
+  --sp-ic-on: '';
+}
+.sp-btn[data-act='compare'] {
+  --sp-ic: var(--sp-ic-compare);
+  --sp-ic-on: '';
+}
+[data-act='quiz-jump'] {
+  --sp-ic: var(--sp-ic-down);
+  --sp-ic-on: '';
+}
+
+/* The icon itself, before the words, on a button given one above (--sp-ic) that holds none of its own. A button with
+   no --sp-ic draws nothing here. 16 px on a link-like button. Of no weight (:where), and never on a button whose icon
+   another sheet draws (Next Unanswered and Send Answers in s/quiz.css, Write It Here in s/rec.css), so nothing of it
+   reaches theirs. */
+:where(
+    .sp-btn,
+    .sp-quiz-btn,
+    .sp-quiz-link,
+    .sp-set-done,
+    .sp-set-out,
+    .sp-rec-cancel,
+    .sp-rec-ed-done,
+    .sp-a2hs-no,
+    .sp-send-blurry-cancel,
+    .sp-bulletin-ask-go,
+    .sp-bulletin-ask-no,
+    .sp-bulletin-react,
+    .sp-link-btn
+  ):where(
+    :not(
+      :has(svg, img),
+      #sp-quiz-next,
+      .sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send']),
+      .sp-wr-start
+    )
+  )::before {
+  content: var(--sp-ic-on, none);
+  flex: none;
+  display: inline-block;
+  width: var(--sp-ic-size, 20px);
+  height: var(--sp-ic-size, 20px);
+  margin-inline-end: 8px;
+  vertical-align: -4px;
+  background: currentColor;
+  -webkit-mask: var(--sp-ic) center / contain no-repeat;
+  mask: var(--sp-ic) center / contain no-repeat;
+}
+:is(
+  .sp-quiz-link,
+  .sp-set-done,
+  .sp-set-out,
+  .sp-rec-cancel,
+  .sp-rec-ed-done,
+  .sp-a2hs-no,
+  .sp-send-blurry-cancel,
+  .sp-bulletin-react,
+  .sp-link-btn
+) {
+  --sp-ic-size: 16px;
+}
+[data-act='quiz-jump'] {
+  --sp-ic-size: 12px;
+}

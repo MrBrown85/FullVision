@@ -15,6 +15,8 @@ interface Window {
     forget(cid: string, aid?: string): void;
     sample(cid: string, aid: string, pid: string, address: string, words: string): void;
     resume(): void;
+    drain(): Promise<number>;
+    unkept(): number;
     named(payload: any): string[];
     DESCRIPTION_MAX: number;
     AGAIN_MS: number[];

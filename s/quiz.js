@@ -691,7 +691,7 @@
   /** @param {any} q */
   function ctx(q) {
     return {
-      mode: q.mode,
+      mode: q.mode === 'returned' && StudentQuizPicture.waiting(q.back) ? 'loading' : q.mode,
       course: q.course,
       title: q.title,
       due: q.due,
@@ -879,7 +879,7 @@
     return ask('quiz', body, q.student).then(function (/** @type {any} */ res) {
       if (!live(q)) return;
       q.busy = false;
-      if (res && res.ok === true) return adopt(q, res, first);
+      if (res?.ok === true) return StudentQuizPicture.ready(res, q.aid).then(() => live(q) && adopt(q, res, first));
       refuse(q, res);
     });
   }
@@ -920,8 +920,8 @@
     S.screen = 'quiz';
     paint('#sp-quiz-title');
     if (typeof window.scrollTo === 'function') window.scrollTo(0, 0);
-    // A returned quiz is shown from what `quiz-result` said: nothing more is asked.
-    if (returned) return;
+    // A returned quiz is shown from what `quiz-result` said, once its pictures are here, each keeping its room.
+    if (returned) return void StudentQuizPicture.ready(q.back, aid).then(w => w && live(q) && paint('#sp-quiz-title'));
     // What the last visit left waiting goes first, so this answer never comes back older than it was.
     var wait = old && old.aid === aid && old.saver ? old.saver.flush() : Promise.resolve(true);
     wait.then(function () {

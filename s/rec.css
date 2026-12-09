@@ -7,7 +7,7 @@
   max-width: 560px;
   width: 100%;
   margin: 0 auto;
-  --rec-sub: #58585d;
+  --rec-sub: var(--text);
   --rec-soft: #f2f7ff;
 }
 .sp-rec > .sp-fine {

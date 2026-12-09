@@ -193,8 +193,6 @@ window.RecHome = (function () {
       '</label>' +
       '<input id="sp-rec-name" class="sp-rec-name" type="text" maxlength="30" autocomplete="off" value="' +
       esc(p.name || '') +
-      '" placeholder="' +
-      esc('Part ' + (i + 1)) +
       '"></div></div>' +
       '<div class="sp-rec-rename-btns">' +
       U.btn('line', 'rec-rename-cancel', 'close', 'Cancel', ' style="min-height:44px"') +

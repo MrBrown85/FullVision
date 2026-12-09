@@ -429,7 +429,7 @@
           id +
           '-other">Another answer</label><input class="sp-input" id="' +
           id +
-          '-other" maxlength="60" placeholder="Type it here"><button type="button" class="sp-btn sp-btn-quiet sp-btn-small" data-act="other-add" data-q="' +
+          '-other" maxlength="60"><button type="button" class="sp-btn sp-btn-quiet sp-btn-small" data-act="other-add" data-q="' +
           q.id +
           '">Add</button></div>';
       }

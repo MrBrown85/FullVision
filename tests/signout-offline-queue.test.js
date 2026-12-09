@@ -8,7 +8,7 @@
  * nothing signs a teacher out for being idle (teachers use their own
  * devices).
  */
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -210,6 +210,93 @@ describe('signOut and unsent offline changes', () => {
       globalThis.PhotoQueue = queue;
       if (!queue) delete globalThis.PhotoQueue;
     }
+  });
+
+  describe('a quiz picture waiting on its quiz’s save', () => {
+    const online = Object.getOwnPropertyDescriptor(navigator, 'onLine');
+    let order;
+    let photos;
+    let started;
+    beforeEach(() => {
+      Object.defineProperty(navigator, 'onLine', { value: true, configurable: true });
+      order = [];
+      photos = 1; // the picture, blocked in the photo queue until its start names its path
+      started = false;
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      if (online) Object.defineProperty(navigator, 'onLine', online);
+      else delete navigator.onLine;
+      delete globalThis.PhotoQueue;
+      delete globalThis.QuizPictures;
+    });
+    function photoQueue() {
+      globalThis.PhotoQueue = {
+        stats: () => ({ queued: photos, demo: false }),
+        pages: () => (photos ? [{ id: 'p1', batch: 'b1' }] : []),
+        send: async () => {
+          order.push('send');
+          if (started) photos = 0; // its start answered: it goes up
+          return {};
+        },
+        wipe: async () => ({ ok: true }),
+      };
+    }
+
+    it('waits for the save in the outbox, then the picture’s start, then sends it, and leaves', async () => {
+      const stats = { queued: 1, deadLettered: 0 };
+      loadSupabase(stats);
+      globalThis.v2Queue.flush = () =>
+        new Promise(go =>
+          setTimeout(() => {
+            order.push('save_quiz');
+            stats.queued = 0;
+            go({});
+          }, 20),
+        );
+      photoQueue();
+      globalThis.QuizPictures = {
+        drain: async () => {
+          order.push('drain');
+          started = true;
+          return 1;
+        },
+        unkept: () => 0,
+      };
+      const res = await window.signOut();
+      expect(res).toBeUndefined();
+      // The photo queue's first pass finds the picture blocked; its second goes once the picture has started.
+      expect(order).toEqual(['send', 'save_quiz', 'drain', 'send']);
+      expect(window.location.href).toBe('/login.html');
+    });
+
+    it('stops at the 8-second limit with the picture counted, and Sign Out Anyway still leaves', async () => {
+      vi.useFakeTimers();
+      loadSupabase({ queued: 0, deadLettered: 0 });
+      photoQueue();
+      globalThis.QuizPictures = { drain: () => new Promise(() => {}), unkept: () => 0 };
+      const leaving = window.signOut();
+      await vi.advanceTimersByTimeAsync(7999);
+      let res = 'waiting';
+      leaving.then(r => (res = r));
+      await vi.advanceTimersByTimeAsync(0);
+      expect(res).toBe('waiting');
+      await vi.advanceTimersByTimeAsync(1);
+      expect(await leaving).toEqual({ unsent: 1 });
+      expect(window.location.href).toBe('');
+      vi.useRealTimers();
+      await window.signOut({ force: true });
+      expect(window.location.href).toBe('/login.html');
+    });
+
+    it('counts a picture saved and not yet in the photo queue', async () => {
+      loadSupabase({ queued: 0, deadLettered: 0 });
+      photos = 0;
+      photoQueue();
+      globalThis.QuizPictures = { drain: async () => 0, unkept: () => 1 };
+      expect(await window.signOut()).toEqual({ unsent: 1 });
+      expect(order).toEqual([]);
+    });
   });
 
   it('still leaves when the photo queue cannot be emptied', async () => {
