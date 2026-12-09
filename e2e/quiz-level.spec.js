@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
-import { quizCardOn } from './demo-quizzes.js';
+import { quizzesWaiting } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 /* Text Assessed by Level, the teacher's side (Quiz Answers Board, Stage 4, slice T8), behind the quizTypes build
@@ -131,7 +131,8 @@ test.describe('Text Assessed by Level in the card', () => {
   test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 1000 } });
 
   async function openCard(page) {
-    await quizCardOn(page);
+    // Every sample quiz still to grade: Demo Mode's first load gives Explaining Plant Growth its levels otherwise (U9).
+    await quizzesWaiting(page);
     await page.addInitScript(() => {
       localStorage.setItem('fv-build-quizTypes', '1');
       localStorage.setItem('fv-build-quizCreator2', '1');

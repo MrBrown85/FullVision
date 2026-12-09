@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
 
 /* The Quiz Creator's Number With a Unit (Quiz Answers Board, Stage 4, slice T5), behind the quizTypes build switch, in
@@ -12,6 +13,8 @@ import { FONTS, useFont } from './wide-font.js';
 const AID = 'sci8-quiz-measuring';
 
 async function teacherDemo(page, more = []) {
+  // The sample quizzes still to grade: Demo Mode's first load confirms and returns Measuring Growth otherwise (U9).
+  await sampleQuizzesUnreturned(page);
   // The switches before the first page, so Demo Mode's class is made with the sample quiz.
   await page.addInitScript(
     flags => flags.forEach(f => localStorage.setItem('fv-build-' + f, '1')),
