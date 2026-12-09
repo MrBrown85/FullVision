@@ -46,6 +46,10 @@ def world(tag, with_file=True):
     second device). Pieces: Podcast (takes a recording, done as a group: Cece and Dev together), Solo Talk (takes a
     recording), Essay (photos, no recording), Nothing (takes no work). Teacher B: Bravo 10 (Bea): B Talk (a recording)."""
     d = Db('tk_' + tag)
+    # Once 2026120902 is in the baseline too, its undo goes first (it puts back the procedure as this file leaves it).
+    if d.one("select to_regprocedure('public._quiz_picture_sweep_unsaved(uuid,timestamp with time zone)') is not null"):
+        r = d.file('quiz-picture-sweep-undo.sql')
+        if r != 'ok': sys.exit('the quiz picture sweep undo did not apply: ' + r)
     # migrations/baseline/ is kept as live will be after this file; the undo takes it back to live before it.
     if applied(d):
         r = d.file(UNDO)

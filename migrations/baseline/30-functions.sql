@@ -3185,6 +3185,40 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public._quiz_picture_sweep_unsaved(p_course_id uuid, p_now timestamp with time zone)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _n int;
+begin
+    -- The class's lock first, as every write to the class takes it: a save naming a picture either committed before
+    -- (and is seen below) or waits until this commits.
+    perform _grade_return_lock_first(p_course_id);
+    perform set_config('fv.quiz_picture_removal_reason', 'quiz_picture_unsaved', true);
+    -- A row another session holds is passed by, never waited on: the next night takes it.
+    with gone as (
+        delete from quiz_picture p
+         where p.id in (select x.id from quiz_picture x
+                         where x.course_id = p_course_id
+                           and x.created_at < p_now - interval '1 day'
+                           and not exists (select 1 from quiz_question q
+                                            where q.assessment_id = x.assessment_id
+                                              and (q.body->>'picture') = x.id::text collate "C")
+                           for update of x skip locked)
+        returning 1
+    )
+    select count(*) into _n from gone;
+    perform set_config('fv.quiz_picture_removal_reason', '', true);
+    if _n > 0 then
+        perform _photo_log(p_course_id, 'expired', _n, jsonb_build_object('quiz_pictures', _n));
+    end if;
+    return _n;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public._quiz_picture_unlinked()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -11660,6 +11694,26 @@ begin
             if (_miss->>'n')::int > 0 then
                 perform public._photo_log(_course, 'missing_file', (_miss->>'n')::int, _miss->'file_ids');
             end if;
+        exception when others then
+            get stacked diagnostics _state = returned_sqlstate, _msg = message_text;
+            perform public._photo_log(_course, 'error', 1, jsonb_build_object('sqlstate', _state, 'message', _msg));
+            _failed := _failed + 1;
+        end;
+        commit;
+    end loop;
+    -- 2026120902: quiz pictures no question names, a day after their start, in every class with one: one class a
+    -- transaction, its lock first (public._quiz_picture_sweep_unsaved); each file is queued by the row's trigger.
+    for _course in
+        select distinct p.course_id from public.quiz_picture p
+         where p.created_at < now() - interval '1 day'
+           and not exists (select 1 from public.quiz_question q
+                            where q.assessment_id = p.assessment_id
+                              and (q.body->>'picture') = p.id::text collate pg_catalog."C")
+         order by 1
+    loop
+        begin
+            perform set_config('lock_timeout', '10s', true);
+            perform public._quiz_picture_sweep_unsaved(_course, now());
         exception when others then
             get stacked diagnostics _state = returned_sqlstate, _msg = message_text;
             perform public._photo_log(_course, 'error', 1, jsonb_build_object('sqlstate', _state, 'message', _msg));
