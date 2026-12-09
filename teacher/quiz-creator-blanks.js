@@ -120,9 +120,9 @@ window.QuizCreatorBlanks = (function () {
       say('alt', 'Each blank can accept up to 20 answers of up to 200 characters.');
   }
 
-  /* The Word Bank's order, the same on every device: by the words lowered (toLowerCase, which no language setting
-     changes), then by their code points; never localeCompare, whose order follows the device's language and would
-     write a different bank, a change the student is told of (2026120901). @param {string} a @param {string} b */
+  /** The Word Bank's order, the same on every device: by the words lowered (toLowerCase, which no language setting
+   * changes), then by their code points; never localeCompare, whose order follows the device's language and would
+   * write a different bank, a change the student is told of (2026120901). @param {string} a @param {string} b */
   const _bankOrder = (a, b) => {
     const x = a.toLowerCase();
     const y = b.toLowerCase();
