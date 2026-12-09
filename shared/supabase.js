@@ -238,21 +238,21 @@
      outbox and the photo queue at once, then a second photo queue pass for the
      quiz pictures that started once their quiz's save answered (QuizPictures.drain). */
   async function _unsentQueueCount() {
-    var q = window.v2Queue;
-    var hasQ = !!(q && typeof q.stats === 'function');
-    var pq = window.PhotoQueue;
-    var pics = window.QuizPictures;
+    const q = window.v2Queue;
+    const hasQ = !!(q && typeof q.stats === 'function');
+    const pq = window.PhotoQueue;
+    const pics = window.QuizPictures;
     if (navigator.onLine) {
-      var flushed = hasQ && typeof q.flush === 'function' && q.stats().queued > 0 ? q.flush() : null;
-      var send = () => (_unsentPhotoCount() > 0 && typeof pq.send === 'function' ? pq.send() : null);
-      var drain = () => (pics && typeof pics.drain === 'function' ? pics.drain() : 0);
-      var after = Promise.resolve(flushed).then(drain, drain); // the quiz's save first, sent or not
-      var tries = [flushed, Promise.resolve().then(send), after.then(n => (n ? send() : null))];
-      var all = Promise.all(tries.map(t => Promise.resolve(t).catch(() => {})));
+      const flushed = hasQ && typeof q.flush === 'function' && q.stats().queued > 0 ? q.flush() : null;
+      const send = () => (_unsentPhotoCount() > 0 && typeof pq.send === 'function' ? pq.send() : null);
+      const drain = () => (pics && typeof pics.drain === 'function' ? pics.drain() : 0);
+      const after = Promise.resolve(flushed).then(drain, drain); // the quiz's save first, sent or not
+      const tries = [flushed, Promise.resolve().then(send), after.then(n => (n ? send() : null))];
+      const all = Promise.all(tries.map(t => Promise.resolve(t).catch(() => {})));
       await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
     }
-    var stats = hasQ ? q.stats() || {} : {};
-    var unkept = pics && typeof pics.unkept === 'function' ? pics.unkept() : 0;
+    const stats = hasQ ? q.stats() || {} : {};
+    const unkept = pics && typeof pics.unkept === 'function' ? pics.unkept() : 0;
     // Failed writes count too: signing out wipes them, and with them the
     // teacher's last chance to retry them.
     return Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount() + unkept;
