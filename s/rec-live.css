@@ -37,7 +37,7 @@
   height: 12px;
 }
 .is-paused .sp-rec-state {
-  color: var(--text-2);
+  color: var(--text);
 }
 /* Paused: the dot becomes two small bars. */
 .is-paused .sp-rec-dot {
@@ -478,7 +478,7 @@
   font-weight: 600;
   line-height: 1.3;
   text-align: center;
-  color: var(--text-2);
+  color: var(--text);
   font-variant-numeric: tabular-nums;
 }
 .sp-rec-limit[data-kind='soon'] {
@@ -519,7 +519,7 @@
   display: none;
 }
 .sp-rdy-plain {
-  color: var(--text-2);
+  color: var(--text);
 }
 .sp-rdy-heard {
   color: var(--green);
@@ -557,7 +557,7 @@
   height: 76px;
   border-radius: 50%;
   background: #fff;
-  color: var(--text-2);
+  color: var(--text);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.14);
   display: flex;
   align-items: center;

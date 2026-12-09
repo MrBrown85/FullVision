@@ -185,7 +185,7 @@
   flex: none;
   border-radius: 50%;
   background: var(--surface-2);
-  color: var(--text-2);
+  color: var(--text);
   display: flex;
   align-items: center;
   justify-content: center;

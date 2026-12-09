@@ -57,44 +57,55 @@ test('Progress Reports fetches the bank wording only when its Feedback Pages pri
 });
 
 /* The fit line counts in the bank's wording: a count that finished before
-   the wording arrived is counted again once it is here. */
-test('the fit counts the class again when the bank wording arrives after it', async ({ page }) => {
-  let release;
-  const held = new Promise(r => (release = r));
-  await page.route('**/shared/bank-proficiency.js', async route => {
-    await held;
-    await route.continue();
-  });
-  await page.goto('/login.html?demo=1');
-  await page.waitForURL(/\/dashboard/, { timeout: 15000 });
-  await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
-  await page.evaluate(r => window.Router.navigate(r), '/reports');
-  await page.getByRole('tab', { name: 'Print Reports' }).click();
-  await expect(page.locator('#studio.studio-one')).toBeVisible();
-  await page.evaluate(() => {
-    window.__layouts = 0;
-    window.__lastLayout = performance.now();
-    const layoutWith = ReportOne.layoutWith;
-    ReportOne.layoutWith = function (m) {
-      const lay = layoutWith(m);
-      return function () {
-        window.__layouts++;
-        window.__lastLayout = performance.now();
-        return lay.apply(this, arguments);
+   the wording arrived is counted again once it is here.
+
+   With no service worker: sw.js keeps shared/bank-proficiency.js for offline
+   use, and once its install has finished the worker answers the page's ask
+   from that copy, which page.route never sees, so the wording is not held
+   back. Whether the install finished first was a race (it fails on a fast
+   computer every time, and on CI when the install is quick), as
+   e2e/loading-on-demand.spec.js found for its files. */
+test.describe('the bank wording held back', () => {
+  test.use({ serviceWorkers: 'block' });
+
+  test('the fit counts the class again when the bank wording arrives after it', async ({ page }) => {
+    let release;
+    const held = new Promise(r => (release = r));
+    await page.route('**/shared/bank-proficiency.js', async route => {
+      await held;
+      await route.continue();
+    });
+    await page.goto('/login.html?demo=1');
+    await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
+    await page.evaluate(r => window.Router.navigate(r), '/reports');
+    await page.getByRole('tab', { name: 'Print Reports' }).click();
+    await expect(page.locator('#studio.studio-one')).toBeVisible();
+    await page.evaluate(() => {
+      window.__layouts = 0;
+      window.__lastLayout = performance.now();
+      const layoutWith = ReportOne.layoutWith;
+      ReportOne.layoutWith = function (m) {
+        const lay = layoutWith(m);
+        return function () {
+          window.__layouts++;
+          window.__lastLayout = performance.now();
+          return lay.apply(this, arguments);
+        };
       };
-    };
+    });
+    const quiet = () =>
+      page.waitForFunction(() => performance.now() - window.__lastLayout > 1000, null, { timeout: 60000 });
+    await page.locator('#studio-palette [data-action="oneSwitch"][data-part="fb-rubrics"]').evaluate(b => b.click());
+    await quiet();
+    expect(await page.evaluate(() => typeof window.BANK_PROFICIENCY)).toBe('undefined');
+    await page.evaluate(() => (window.__layouts = 0));
+    release();
+    await expect.poll(() => page.evaluate(() => typeof window.BANK_PROFICIENCY)).toBe('object');
+    await page.evaluate(() => (window.__lastLayout = performance.now()));
+    await quiet();
+    // Every student, once: the canvas draws the fit line's own layout of its student (it was students + 1).
+    const students = await page.evaluate(() => getStudents('sci8').length);
+    expect(await page.evaluate(() => window.__layouts)).toBe(students);
   });
-  const quiet = () =>
-    page.waitForFunction(() => performance.now() - window.__lastLayout > 1000, null, { timeout: 60000 });
-  await page.locator('#studio-palette [data-action="oneSwitch"][data-part="fb-rubrics"]').evaluate(b => b.click());
-  await quiet();
-  expect(await page.evaluate(() => typeof window.BANK_PROFICIENCY)).toBe('undefined');
-  await page.evaluate(() => (window.__layouts = 0));
-  release();
-  await expect.poll(() => page.evaluate(() => typeof window.BANK_PROFICIENCY)).toBe('object');
-  await page.evaluate(() => (window.__lastLayout = performance.now()));
-  await quiet();
-  // Every student, once: the canvas draws the fit line's own layout of its student (it was students + 1).
-  const students = await page.evaluate(() => getStudents('sci8').length);
-  expect(await page.evaluate(() => window.__layouts)).toBe(students);
 });
