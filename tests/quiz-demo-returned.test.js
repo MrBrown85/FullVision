@@ -27,9 +27,22 @@ describe('Demo Mode’s sample quizzes with the quizCard switch on', () => {
 
   it('only Plant Growth and the Growth Journal still wait', () => {
     const pieces = GraderWork.classWorkCounts(cid).pieces.filter(p => /^sci8-quiz-/.test(p.aid));
+    // With quizTypes on (Dec 8), the seven samples of the other kinds wait too, each sent by six students.
+    const types = BuildFlags.on('quizTypes')
+      ? [
+          'sci8-quiz-plant-words',
+          'sci8-quiz-plant-cells',
+          'sci8-quiz-cell-parts',
+          'sci8-quiz-how-we-see',
+          'sci8-quiz-measuring',
+          'sci8-quiz-bean-trial',
+          'sci8-quiz-growth-explain',
+        ].map(aid => [aid, 6])
+      : [];
     expect(pieces.map(p => [p.aid, p.tograde])).toEqual([
       ['sci8-quiz-plant-growth', 18],
       ['sci8-quiz-journal-check', 5],
+      ...types,
     ]);
   });
 

@@ -11,10 +11,22 @@ import { readFileSync } from 'fs';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, GOLDEN, canonical, differences, loadDemoClass, recordClass } from './helpers/golden-grades.js';
 
-// The sample quizzes: two, and three more with the quizCard switch on (G2's overrides, Demo Mode's other kinds).
+// The sample quizzes: two, three more with the quizCard switch on (G2's overrides, Demo Mode's other kinds), and
+// seven more with quizTypes on (one for each question type, on since Dec 8).
 const SAMPLES = () =>
   ['sci8-quiz-data-patterns', 'sci8-quiz-plant-growth'].concat(
     BuildFlags.on('quizCard') ? ['sci8-quiz-light-review', 'sci8-quiz-points-check', 'sci8-quiz-journal-check'] : [],
+    BuildFlags.on('quizTypes')
+      ? [
+          'sci8-quiz-plant-words',
+          'sci8-quiz-plant-cells',
+          'sci8-quiz-cell-parts',
+          'sci8-quiz-how-we-see',
+          'sci8-quiz-measuring',
+          'sci8-quiz-bean-trial',
+          'sci8-quiz-growth-explain',
+        ]
+      : [],
   );
 
 describe('golden grades with the sample quizzes answered', () => {

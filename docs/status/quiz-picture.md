@@ -1,7 +1,7 @@
 # Quiz Picture on a Question
 
 A picture on any quiz question (slice T6 of `docs/plans/quiz-board-build-plan.md`, Stage 4; artboard Types2;
-`docs/decisions/2026-12-08-quiz-pictures.md`), behind the `quizTypes` build switch, which is off. In a pull request,
+`docs/decisions/2026-12-08-quiz-pictures.md`), behind the `quizTypes` build switch, on since Dec 8 2026 (`docs/status/quiz-types-on.md`). In a pull request,
 not merged; it stacks on T8 Text Assessed by Level (#2469) and the slices under it. Migration
 `2026120804_quiz_pictures.sql`, not applied: the private bucket `quiz-pictures` and its four policies, the table
 `quiz_picture`, `start_quiz_picture_upload`, `finish_quiz_picture_upload`, `set_quiz_picture_description`,

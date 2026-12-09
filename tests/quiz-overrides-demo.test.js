@@ -120,8 +120,9 @@ describe('Demo Mode’s sample quizzes with overrides', () => {
     const now = canonical(recordClass(cid).record, '');
     const diffs = differences(golden, now);
     const newPieces = diffs.filter(d => /› work(Level|Percent) › sci8-quiz-[a-z-]+: golden nothing, now null$/.test(d));
-    // Five sample pieces with no score: each student's level and percent on each is nothing.
-    expect(newPieces).toHaveLength(getStudents(cid).length * 2 * 5);
+    // Five sample pieces with no score, and seven more with quizTypes on (Dec 8): each student's level and percent on
+    // each is nothing.
+    expect(newPieces).toHaveLength(getStudents(cid).length * 2 * (5 + (BuildFlags.on('quizTypes') ? 7 : 0)));
     expect(diffs.filter(d => newPieces.indexOf(d) < 0)).toEqual([]);
   });
 

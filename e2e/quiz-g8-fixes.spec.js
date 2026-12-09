@@ -54,7 +54,8 @@ for (const on of [true, false]) {
   test('switch ' + (on ? 'on' : 'off') + ': the phone’s To Grade is the desktop’s', async ({ page }) => {
     await demo(page, on);
     const desk = await page.locator('.dash-glance-tograde .dash-glance-value').textContent();
-    expect(desk).toBe(on ? '30' : '7');
+    // 7, Plant Growth's 18, the Growth Journal's 5 and the seven samples of the other kinds (quizTypes) at 6 each.
+    expect(desk).toBe(on ? '72' : '7');
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/teacher-mobile/');
     await expect(page.locator('#m-loading')).toBeHidden({ timeout: 15000 });
@@ -97,14 +98,14 @@ test('the To Grade badge follows Confirm in the card, and its Undo', async ({ pa
   await demo(page, true);
   await assignments(page);
   const badge = page.locator('.assess-tograde-n');
-  await expect(badge).toHaveText('30');
+  await expect(badge).toHaveText('72');
   const card = page.locator('#ac-' + JOURNAL);
   await card.locator('.assess-header').click();
   await card.locator('[data-qg="confirm"]').click();
   await page.locator('#confirm-ok-btn').click();
-  await expect(badge).toHaveText('25');
+  await expect(badge).toHaveText('67');
   await card.locator('[data-qg="undo"]').click();
-  await expect(badge).toHaveText('30');
+  await expect(badge).toHaveText('72');
 });
 
 for (const font of FONTS) {
@@ -122,9 +123,10 @@ for (const font of FONTS) {
       await expect(late).toHaveCount(1);
       await expect(late).toBeVisible();
       expect(await late.evaluate(g => g.style.visibility)).not.toBe('hidden');
+      // Plant Growth and the Growth Journal, and the seven samples of the other kinds (quizTypes, Dec 8 2026).
       const quiz = page.locator('.dash-inbox-stack-group:has([data-dash-inbox="stack-quiz"])');
-      await expect(quiz).toHaveCount(2);
-      await expect(quiz.locator('.dash-inbox-stack-dot')).toHaveCount(2);
+      await expect(quiz).toHaveCount(9);
+      await expect(quiz.locator('.dash-inbox-stack-dot')).toHaveCount(9);
     }
   });
 }

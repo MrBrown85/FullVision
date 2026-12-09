@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openDemo } from './student-screens.js';
+import { fourKinds, openDemo, quizAnswer } from './student-screens.js';
 
 /* Fix Your Answers on the student page (Corrections, quiz slice H3; the board's PhoneFix), in Demo Mode with the live
    site's CSP, at 320 and 390 px, at each Text Size (a 320 px phone at Larger lays out at 246 px), in the page's font
@@ -58,6 +58,8 @@ for (const width of [320, 390]) {
         const errors = [];
         page.on('pageerror', e => errors.push(String(e)));
         if (font === 'wide') await wide(page);
+        // The six-question sample, whose two Not Right this fixes: the first four kinds.
+        await fourKinds(page);
         await openDemo(page, {}, 'demo-card');
         await start(page).click();
         for (const q of await page.locator('.sp-quiz-q').all()) {
@@ -152,12 +154,8 @@ test('390 px, fixing ended: no Fix It, no Send Fixes, the right answers', async 
   page.on('pageerror', e => errors.push(String(e)));
   await openDemo(page, {}, 'demo-card');
   await start(page).click();
-  for (const q of await page.locator('.sp-quiz-q').all()) {
-    if (await q.locator('input[data-kind="number"]').count()) await q.locator('input').fill('10');
-    else if (await q.locator('input[data-kind="short"]').count()) await q.locator('input').fill('Centimetres');
-    else if (await q.locator('textarea').count()) await q.locator('textarea').fill('The line goes up each week.');
-    else await q.locator('[data-act="quiz-pick"]').first().click();
-  }
+  // The sample with every kind (quizTypes, on since Dec 8 2026).
+  for (const q of await page.locator('.sp-quiz-q').all()) await quizAnswer(q);
   await page.locator('[data-act="quiz-send-ask"]').click();
   await page.locator('[data-act="quiz-send"]').click();
   await expect(page.locator('#sp-quiz-sent')).toBeVisible();

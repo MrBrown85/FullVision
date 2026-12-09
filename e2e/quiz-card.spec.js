@@ -186,10 +186,12 @@ test('the Inbox stack opens the quiz in its card', async ({ page }) => {
     setStudentPageSwitch('sci8', true, 'on_return');
     PageDashboard.render();
   });
-  await page
-    .locator('[data-dash-inbox="stack-quiz"][data-aid="' + PLANT + '"]')
-    .first()
-    .click();
+  // The newest quiz waiting: since the quizTypes switch went on (Dec 8 2026) the seven samples of the other kinds
+  // are newer than Plant Growth, which is behind + N More even at 1920.
+  const stack = page.locator('.dash-inbox-stack[data-dash-inbox="stack-quiz"]').first();
+  await expect(stack).toBeVisible();
+  const aid = await stack.getAttribute('data-aid');
+  await stack.click();
   await expect(page).toHaveURL(/\/assignments/);
-  await expect(page.locator('#ac-' + PLANT + ' .quiz-grade')).toBeVisible();
+  await expect(page.locator('#ac-' + aid + ' .quiz-grade')).toBeVisible();
 });
