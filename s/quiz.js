@@ -230,7 +230,7 @@
     var last = st.attempts[st.attempts.length - 1];
     var left = DEMO_TRIES - st.attempts.length;
     var sent = !!last.sentAt;
-    return StudentQuizChanged.demoReply(st, last, {
+    return StudentQuizChangedDemo.reply(st, last, {
       ok: true,
       quiz: { tries: DEMO_TRIES, tries_left: left, closed: !!st.closed, closes_on: null },
       try: {
@@ -472,7 +472,7 @@
     if (route === 'quiz-save') {
       if (body.answer == null) delete last.answers[body.question_id];
       else last.answers[body.question_id] = body.answer;
-      return StudentQuizChanged.demoSave(st, last, body, { ok: true, question_id: body.question_id, saved_at: iso });
+      return StudentQuizChangedDemo.save(st, last, body, { ok: true, question_id: body.question_id, saved_at: iso });
     }
     if (route === 'quiz-send') {
       last.sentAt = iso;
@@ -777,7 +777,7 @@
       send: (/** @type {string} */ qid, /** @type {any} */ answer) => StudentQuizChanged.save(q, qid, answer),
       persist: function (/** @type {Record<string, any>} */ pending) {
         if (S && S.demo) demoTake(pending);
-        else M.keepPending(q.student, q.aid, pending);
+        else M.keepPending(q.student, q.aid, StudentQuizChanged.stamp(q, pending));
       },
       onStatus: function (/** @type {any} */ s) {
         q.status = s;
@@ -795,6 +795,7 @@
     // What an earlier page of this tab left waiting (no connection, a closed tab): sent again now.
     if (S && S.demo) return;
     var kept = M.keptPending(q.student, q.aid);
+    StudentQuizChanged.fromKept(q, kept);
     /** @type {Record<string, { value: any }>} */
     var mine = {};
     q.m.questions.forEach(function (/** @type {any} */ qu) {
@@ -1198,7 +1199,7 @@
         return back;
       },
       quizDemoReturn: demoReturn,
-      quizDemoChange: StudentQuizChanged.demoChanger(demoLoad, demoKeep),
+      quizDemoChange: StudentQuizChangedDemo.changer(demoLoad, demoKeep),
     },
   });
 })();

@@ -9,8 +9,8 @@
 -- before.
 --
 -- The whole undo puts student_submit.quiz_save back as live had it (six arguments, its grants: the service role, and
--- fv_student_submit where it exists), takes the file's edit out of student_submit.quiz and public.list_quiz_tries,
--- drops the four triggers, the five functions and the three columns, and checks each function is live's again by md5.
+-- fv_student_submit where it exists), takes the file's edits out of student_submit.quiz, student_submit._quiz_questions
+-- and public.list_quiz_tries, drops the four triggers, the seven functions and the four columns, and checks each function is live's again by md5.
 -- It changes no grade and no answer: only the versions and lists the file kept go with their columns. On a database
 -- where the file was never applied it changes nothing; a second run changes nothing. One transaction: all or nothing.
 begin;
@@ -28,9 +28,10 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN undo
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957', 'absent'),
-            ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6', 'e843c05c9144650dbbaf47aea8743ed2'),
+            ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6', 'f45a35d6dd85b1b1c0261b377665365a'),
             ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681', 'cbd3dd99631ef1edce26b9b70dbfc51d'),
-            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)', 'absent', 'c727df0291c86c55bbaec894fc358b4d')
+            ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc', 'd6d95110d58e1bdabee736d4bb9e5457'),
+            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)', 'absent', 'a19e744cb9fc03bb26fb84a8ab6f71a2')
             -- FINGERPRINTS-END
         ) as v(fn, live, file)
     loop
@@ -166,6 +167,31 @@ do $patch$
 declare
   _edits text[][] := array[
     -- function, the file's text, live's text
+    array['student_submit._quiz_questions(uuid,jsonb)',
+          $a$               'body', fv_private.quiz_shown_body(k.id, k.kind, k.body),$a$,
+          $a$               'body', case when k.kind = 'number' and k.body ? 'unit' and fv_private.quiz_unit_hidden(k.id)
+                            then (k.body - 'unit') || jsonb_build_object('unit_hidden', true)
+                            else k.body end,$a$],
+    array['student_submit.quiz(text,uuid,uuid,text,boolean)',
+          $a$
+    _left := case when (_w->>'tries')::int = 0 then null else greatest((_w->>'tries')::int - _ord, 0) end;
+    -- 2026120901: the version of each question this open try is first shown, kept on the try, only for a question
+    -- not shown it before (so it is written once a question, not on every open): quiz_save takes a version from the
+    -- page only from that one to the question's own.
+    if _t.id is not null and _t.sent_at is null then
+        update quiz_attempt t
+           set versions_shown = coalesce(t.versions_shown, '{}'::jsonb)
+                                || (select jsonb_object_agg(x.id::text, x.version) from quiz_question x
+                                     where x.assessment_id = p_assessment_id and x.archived_at is null
+                                       and not coalesce(t.versions_shown, '{}'::jsonb) ? x.id::text)
+         where t.id = _t.id
+           and exists (select 1 from quiz_question x where x.assessment_id = p_assessment_id and x.archived_at is null
+                          and not coalesce(t.versions_shown, '{}'::jsonb) ? x.id::text);
+    end if;
+    return jsonb_build_object($a$,
+          $a$
+    _left := case when (_w->>'tries')::int = 0 then null else greatest((_w->>'tries')::int - _ord, 0) end;
+    return jsonb_build_object($a$],
     array['student_submit.quiz(text,uuid,uuid,text,boolean)',
           $a$                              where a.attempt_id = _t.id), '{}'::jsonb),
         -- 2026120901: each question's version, which the page sends back with an answer, and the questions this open
@@ -211,8 +237,11 @@ drop function if exists fv_private.quiz_key_unit_seen();
 drop function if exists fv_private.quiz_passage_seen();
 drop function if exists fv_private.quiz_try_sent();
 drop function if exists fv_private.quiz_try_changed(uuid);
+drop function if exists fv_private.quiz_seen(text, jsonb, jsonb);
+drop function if exists fv_private.quiz_shown_body(uuid, text, jsonb);
 alter table public.quiz_answer drop column if exists version;
 alter table public.quiz_attempt drop column if exists changed_at_send;
+alter table public.quiz_attempt drop column if exists versions_shown;
 alter table public.quiz_question drop column if exists version;
 
 -- == 6. Live's, by md5 ==
@@ -226,7 +255,8 @@ begin
             -- FINGERPRINTS-BEGIN undo-after
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957'),
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6'),
-            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681')
+            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681'),
+            ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc')
             -- FINGERPRINTS-END
         ) as v(fn, live)
     loop

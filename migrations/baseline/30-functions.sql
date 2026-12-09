@@ -898,23 +898,46 @@ CREATE OR REPLACE FUNCTION fv_private.quiz_question_seen()
  LANGUAGE plpgsql
  SET search_path TO 'pg_catalog', 'pg_temp'
 AS $function$
--- 2026120901: what the student sees of a question changed, so its version moves. Choices and items to match are
--- compared by id (a place in the list is not shown: each try keeps its own order, and an Ordering question's list is
--- its key). Points, competency, position and the key are not here: the student sees none of them while writing.
+-- 2026120901: what the student sees of a question changed, so its version moves: its kind, words, Several Right,
+-- passage, and its body and choices as the student is shown them (quiz_seen of quiz_shown_body, the rule
+-- _quiz_questions sends by), so a unit Unit Required hides, a list put in another order or Long Answer written another
+-- way moves nothing. Points, competency, position and the key are not here: the student sees none of them while
+-- writing. Unit Required is read as the key stands (save_quiz writes a key after its question; its own change moves
+-- the version through quiz_key_unit_seen).
 begin
     if new.kind is distinct from old.kind or new.prompt is distinct from old.prompt
        or new.multiple is distinct from old.multiple or new.passage_id is distinct from old.passage_id
-       or (new.body - 'items') is distinct from (old.body - 'items')
-       or (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(new.choices) = 'array' then new.choices end) e)
-          is distinct from
-          (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(old.choices) = 'array' then old.choices end) e)
-       or (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(new.body->'items') = 'array' then new.body->'items' end) e)
-          is distinct from
-          (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(old.body->'items') = 'array' then old.body->'items' end) e) then
+       or fv_private.quiz_seen(new.kind, fv_private.quiz_shown_body(new.id, new.kind, new.body), new.choices)
+          is distinct from fv_private.quiz_seen(old.kind, fv_private.quiz_shown_body(old.id, old.kind, old.body), old.choices) then
         new.version := old.version + 1;
     end if;
     return new;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_seen(p_kind text, p_shown jsonb, p_choices jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120901: what the student sees of a question's body and choices, written one way so that two saves that show
+    -- the same thing compare equal: the body as shown (quiz_shown_body), Long Answer on written as the default it is
+    -- (no long), a Word Bank, the items to match and the choices as sets (a place in those lists is not what the
+    -- student reads: each try keeps its own order, a bank is a set of words, and an Ordering question's list is its
+    -- key), an empty body as none. Sorted by text collate "C" or by id: no collation or locale reaches it.
+    with b as (select case when p_kind = 'text' and p_shown->'long' = 'true'::jsonb then p_shown - 'long' else p_shown end as v)
+    select jsonb_build_object(
+        'body', nullif((select b.v - 'bank' - 'items'
+                            || case when jsonb_typeof(b.v->'bank') = 'array'
+                                    then jsonb_build_object('bank', (select jsonb_agg(e order by e #>> '{}' collate "C")
+                                                                       from jsonb_array_elements(b.v->'bank') e)) else '{}'::jsonb end
+                            || case when jsonb_typeof(b.v->'items') = 'array'
+                                    then jsonb_build_object('items', (select jsonb_agg(e order by e->>'id' collate "C")
+                                                                        from jsonb_array_elements(b.v->'items') e)) else '{}'::jsonb end
+                          from b), '{}'::jsonb),
+        'choices', (select jsonb_agg(e order by e->>'id' collate "C")
+                      from jsonb_array_elements(case when jsonb_typeof(p_choices) = 'array' then p_choices end) e));
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.quiz_short_waits(p_answer jsonb, p_key_answer jsonb, p_accepted jsonb, p_rules jsonb)
@@ -953,6 +976,20 @@ begin
     end loop;
     return true;
 end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.quiz_shown_body(p_question_id uuid, p_kind text, p_body jsonb)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+    -- 2026120901: a question's body as the student is shown it, the one rule student_submit._quiz_questions sends it by
+    -- (now through this): with Unit Required (2026120805) the unit is the student's to type, so not sent, and
+    -- unit_hidden says so. Nothing of the key comes out but that yes or no.
+    select case when p_kind = 'number' and p_body ? 'unit' and fv_private.quiz_unit_hidden(p_question_id)
+                then (p_body - 'unit') || jsonb_build_object('unit_hidden', true)
+                else p_body end;
 $function$;
 
 CREATE OR REPLACE FUNCTION fv_private.quiz_spelled(p_text text, p_rules jsonb)
@@ -17018,9 +17055,7 @@ AS $function$
                'id', k.id, 'number', k.num, 'kind', k.kind, 'prompt', k.prompt, 'points', k.points, 'multiple', k.multiple,
                -- 2026120506: what the kind shows the student (no key data), and the passage it sits under.
                -- 2026120805: with Unit Required the unit is the student's to type: not sent, and unit_hidden says so.
-               'body', case when k.kind = 'number' and k.body ? 'unit' and fv_private.quiz_unit_hidden(k.id)
-                            then (k.body - 'unit') || jsonb_build_object('unit_hidden', true)
-                            else k.body end,
+               'body', fv_private.quiz_shown_body(k.id, k.kind, k.body),
                'passage', (select jsonb_build_object('id', p.id, 'title', p.title, 'text', p.text) from quiz_passage p where p.id = k.passage_id),
                'choices', (with c as (
                                -- Each choice: its place in the order (none if added since), and its draw.
@@ -19599,6 +19634,19 @@ begin
            and t.sent_at is not null order by t.try desc limit 1;
     end if;
     _left := case when (_w->>'tries')::int = 0 then null else greatest((_w->>'tries')::int - _ord, 0) end;
+    -- 2026120901: the version of each question this open try is first shown, kept on the try, only for a question
+    -- not shown it before (so it is written once a question, not on every open): quiz_save takes a version from the
+    -- page only from that one to the question's own.
+    if _t.id is not null and _t.sent_at is null then
+        update quiz_attempt t
+           set versions_shown = coalesce(t.versions_shown, '{}'::jsonb)
+                                || (select jsonb_object_agg(x.id::text, x.version) from quiz_question x
+                                     where x.assessment_id = p_assessment_id and x.archived_at is null
+                                       and not coalesce(t.versions_shown, '{}'::jsonb) ? x.id::text)
+         where t.id = _t.id
+           and exists (select 1 from quiz_question x where x.assessment_id = p_assessment_id and x.archived_at is null
+                          and not coalesce(t.versions_shown, '{}'::jsonb) ? x.id::text);
+    end if;
     return jsonb_build_object(
         'ok', true,
         'quiz', jsonb_build_object('tries', _w->'tries', 'tries_left', _left, 'closed', not _open, 'closes_on', _w->'closes_on',
@@ -20049,10 +20097,13 @@ begin
         delete from quiz_answer where attempt_id = _t.id and question_id = _q.id;
         _at := clock_timestamp();
     else
-        -- 2026120901: the version the page showed the question at (1 to the question's own), else the question's own.
+        -- 2026120901: the version the page showed the question at, taken only from the one this try was first shown
+        -- (versions_shown, kept by quiz) to the question's own, else the question's own: a page can name no change
+        -- the try never met, so a student cannot mark their own answer as given before a change.
         insert into quiz_answer (attempt_id, question_id, assessment_id, answer, saved_at, version)
         values (_t.id, _q.id, p_assessment_id, _a, clock_timestamp(),
-                case when p_version between 1 and _q.version then p_version else _q.version end)
+                case when p_version between least(coalesce((_t.versions_shown->>(_q.id::text))::int, _q.version), _q.version) and _q.version
+                     then p_version else _q.version end)
         on conflict (attempt_id, question_id) do update
             set answer = excluded.answer, saved_at = excluded.saved_at, given_points = null, given_level = null, note = null,
                 version = excluded.version

@@ -139,6 +139,51 @@ for (const rate of [1, 5]) {
   });
 }
 
+for (const rate of [1, 5]) {
+  test(`CPU ${rate}x: typing in the changed question keeps the notice until the new words are shown`, async ({
+    page,
+    browserName,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openDemo(page, {}, 'demo-card');
+    if (rate > 1 && browserName === 'chromium')
+      await (await page.context().newCDPSession(page)).send('Emulation.setCPUThrottlingRate', { rate });
+    await start(page).click();
+    const four = card(page, 'dq4');
+    const box = four.locator('input');
+    await box.click();
+    await box.pressSequentially('1');
+    await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
+    await page.evaluate(() =>
+      StudentPage._test.quizDemoChange(
+        'dq4',
+        'Three plants grew 2.5 cm, 3.5 cm and 4.5 cm. How many centimetres in all?',
+      ),
+    );
+    // Still typing in it: the save finds the change; the notice comes at once, the words wait for the box to lose focus.
+    await box.pressSequentially('0');
+    await expect(four.locator('.sp-quiz-chg')).toHaveText('Changed');
+    await box.pressSequentially('.5');
+    await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
+    await page.waitForTimeout(1200);
+    await expect(box).toBeFocused();
+    await expect(box).toHaveValue('10.5');
+    // Every save while the old words show names the old version: the notice stays.
+    await expect(four.locator('.sp-quiz-chg')).toHaveText('Changed');
+    await expect(four.locator('.sp-q')).not.toContainText('4.5 cm');
+    // Focus leaves the box: the new words come, and the notice is still there to read.
+    await card(page, 'dq3').locator('[data-act="quiz-pick"]').first().click();
+    await expect(four.locator('.sp-q')).toContainText('4.5 cm');
+    await expect(four.locator('.sp-quiz-chg')).toHaveText('Changed');
+    await expect(four.locator('.sp-quiz-chg-note')).toHaveText(NOTE);
+    await expect(four.locator('input')).toHaveValue('10.5');
+    // Answered again on the new words: it goes.
+    await four.locator('input').fill('11');
+    await card(page, 'dq3').locator('[data-act="quiz-pick"]').nth(1).click();
+    await expect(four.locator('.sp-quiz-chg')).toHaveCount(0);
+  });
+}
+
 test('Keep My Answer clears the notice and keeps the answer, here and when the quiz is opened again', async ({
   page,
 }) => {

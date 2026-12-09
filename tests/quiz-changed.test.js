@@ -270,7 +270,7 @@ describe('a question changed after it was answered', () => {
 });
 
 describe('Demo Mode on the student page', () => {
-  const C = globalThis.StudentQuizChanged;
+  const C = globalThis.StudentQuizChangedDemo;
   const reply = () => ({
     ok: true,
     questions: [
@@ -281,23 +281,44 @@ describe('Demo Mode on the student page', () => {
   it('keeps each question’s version and each answer’s, as the server does', () => {
     const st = { attempts: [] };
     const last = { answers: { dq2: ['x'] }, sentAt: '' };
-    expect(C.demoReply(st, last, reply())).toMatchObject({ versions: { dq1: 1, dq2: 1 }, changed: [] });
-    expect(C.demoSave(st, last, { question_id: 'dq2', answer: ['x'], version: 1 }, { ok: true })).toMatchObject({
+    expect(C.reply(st, last, reply())).toMatchObject({ versions: { dq1: 1, dq2: 1 }, changed: [] });
+    expect(C.save(st, last, { question_id: 'dq2', answer: ['x'], version: 1 }, { ok: true })).toMatchObject({
       version: 1,
       changed: [],
     });
-    C.demoChange(st, 'dq2', 'Which of these do all plants need?');
-    const r = C.demoReply(st, last, reply());
+    C.change(st, 'dq2', 'Which of these do all plants need?');
+    const r = C.reply(st, last, reply());
     expect(r.versions.dq2).toBe(2);
     expect(r.changed).toEqual(['dq2']);
     expect(r.questions[1].prompt).toBe('Which of these do all plants need?');
-    expect(C.demoSave(st, last, { question_id: 'dq1', answer: true, version: 1 }, { ok: true }).changed).toEqual([
-      'dq2',
-    ]);
-    expect(C.demoSave(st, last, { question_id: 'dq2', answer: ['y'], version: 1 }, { ok: true }).changed).toEqual([
-      'dq2',
-    ]);
-    expect(C.demoSave(st, last, { question_id: 'dq2', answer: ['y'], version: 2 }, { ok: true }).changed).toEqual([]);
-    expect(C.demoReply(st, { ...last, sentAt: 'now' }, reply()).changed).toEqual([]);
+    expect(C.save(st, last, { question_id: 'dq1', answer: true, version: 1 }, { ok: true }).changed).toEqual(['dq2']);
+    expect(C.save(st, last, { question_id: 'dq2', answer: ['y'], version: 1 }, { ok: true }).changed).toEqual(['dq2']);
+    expect(C.save(st, last, { question_id: 'dq2', answer: ['y'], version: 2 }, { ok: true }).changed).toEqual([]);
+    expect(C.reply(st, { ...last, sentAt: 'now' }, reply()).changed).toEqual([]);
+  });
+});
+
+describe('the version an answer is sent with', () => {
+  const C = globalThis.StudentQuizChanged;
+  it('an answer kept on the tab carries the version the student was shown, and is sent again with it once', async () => {
+    const q = { aid: 'a1', student: 's1', versions: { x: 1 }, changed: {} };
+    expect(C.stamp(q, { x: { value: 5 }, y: { value: 'Because.' } })).toEqual({
+      x: { value: 5, version: 1 },
+      y: { value: 'Because.' },
+    });
+    const sent = [];
+    C.use({
+      ask: (route, body) => (sent.push(body), Promise.resolve({ ok: true, changed: [], version: 2 })),
+      live: () => false,
+      root: () => null,
+      paint: () => {},
+      free: run => run(),
+    });
+    // The page opened again at version 2; the kept answer was typed on version 1.
+    q.versions = { x: 2 };
+    C.fromKept(q, { x: { value: 5, version: 1 }, z: { value: 1 } });
+    await C.save(q, 'x', 5);
+    await C.save(q, 'x', 6);
+    expect(sent.map(b => b.version)).toEqual([1, 2]);
   });
 });

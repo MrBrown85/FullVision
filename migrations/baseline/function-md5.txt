@@ -37,8 +37,10 @@ fv_private.quiz_passage_seen() f98cdde9c26afdf63f5852a749b2ecde 574
 fv_private.quiz_picture_path_parts(p_name text) dc9509168224d870893822041877bae5 620
 fv_private.quiz_picture_read_allowed(p_name text) dc57584437c2c38897154b93d8dc7db4 578
 fv_private.quiz_picture_upload_allowed(p_name text) ee258b56699ae3b19d0c93d233d7d283 692
-fv_private.quiz_question_seen() 0e8d66ca8696d53d7865a241140c93a2 1557
+fv_private.quiz_question_seen() e519fc388e3acb77e2739a724a5e680b 1285
+fv_private.quiz_seen(p_kind text, p_shown jsonb, p_choices jsonb) 4a441309d9d58d99fccfd88da070b91b 1896
 fv_private.quiz_short_waits(p_answer jsonb, p_key_answer jsonb, p_accepted jsonb, p_rules jsonb) 93318727292749165377bfeb14057068 1820
+fv_private.quiz_shown_body(p_question_id uuid, p_kind text, p_body jsonb) 1e2ca9b8a94afb4b8082d7e1e87e2599 737
 fv_private.quiz_spelled(p_text text, p_rules jsonb) ddfffc6748b06e74cef65b1df48b204b 2125
 fv_private.quiz_try_changed(p_attempt_id uuid) 32c9a103a40c029e5968c41de111cb08 672
 fv_private.quiz_try_sent() 0d41123ce731a3dd2da2f377e7dee29c 483
@@ -458,7 +460,7 @@ student_submit._original_teachers(p_teacher_id uuid, p_submission_id uuid) 87da3
 student_submit._original_uploading(p_submission_id uuid) fce4f15c0f48807d9bdb91ba2f115ce2 601
 student_submit._part(p_id uuid) b008fc4bee310de623de95e0296678f7 973
 student_submit._quiz_new_order(p_assessment_id uuid) 228c204183510957587d892752c0a4c5 3824
-student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) ecd2deb4726f41d8c61b8587f1e221fc 6626
+student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) d6d95110d58e1bdabee736d4bb9e5457 6451
 student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid) 0fc4098c7606df2810d9d8b2c576574f 3235
 student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid) 3af94410edbdfdc018afb4793b9e33f3 2571
 student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean) af227b8472e234dae1c8fe28c7a088c4 2652
@@ -522,12 +524,12 @@ student_submit.original_finish(p_session_token text, p_enrollment_id uuid, p_sub
 student_submit.original_start(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_ip_hash text) ee5977f3ef3c016bdac4d470240794f7 843
 student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) dbbc348cb241a419d5ac4028f9f43585 591
 student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 446c4bba14ce21ba775f453fa6b4ed34 15621
-student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) e843c05c9144650dbbaf47aea8743ed2 5860
+student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) f45a35d6dd85b1b1c0261b377665365a 6857
 student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text) 2046b1f068dec7c99c2f1e5a01b9431b 6655
 student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 4ee1ddd51e69a92d942ffc469ed6e6a0 2404
 student_submit.quiz_picture(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_picture_id uuid, p_ip_hash text) 08685ffe3dec6e7c8ad3e5c71859e61f 1548
 student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 0032aafee443fb255a08226dbe256fbe 11874
-student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text, p_version integer) c727df0291c86c55bbaec894fc358b4d 5689
+student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text, p_version integer) a19e744cb9fc03bb26fb84a8ab6f71a2 6002
 student_submit.quiz_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) bdbf749a3debbbb67c8e70c42afdd05f 2415
 student_submit.rec(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) f01311f267f7e241185251265288c3cc 2678
 student_submit.rec_feedback(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 23b03d372f99635ffa8709ed84857c82 2127

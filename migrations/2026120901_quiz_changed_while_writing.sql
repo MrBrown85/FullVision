@@ -4,10 +4,10 @@
 -- the rules: docs/decisions/2026-12-09-quiz-changed-while-writing.md. Rehearsal:
 -- local-test/sections/2026-12-09-quiz-changed-while-writing.md.
 --
--- THIS FILE CHANGES NO GRADE AND NO STORED VALUE. It adds three columns (every existing question reads version 1, every
--- existing answer none, read as 1, every sent try no list), five small functions and four triggers, replaces the
--- student's quiz_save with one that takes one more argument (a six-argument call still runs it), and patches two
--- functions with one exact edit each, all behind live's md5s.
+-- THIS FILE CHANGES NO GRADE AND NO STORED VALUE. It adds four columns (every existing question reads version 1, every
+-- existing answer none, read as 1, every try no list), seven small functions and four triggers, replaces the
+-- student's quiz_save with one that takes one more argument (a six-argument call still runs it), and patches three
+-- functions with exact edits, all behind live's md5s.
 --
 -- == What broke, and why this file ==
 -- save_quiz writes every question of a quiz on every save (updated_at = now() on each), so nothing on the server can
@@ -26,13 +26,22 @@
 --                          question's list is its key).
 --   quiz_answer.version    integer, the question's version this answer was given to, as the student's page says it
 --                          showed it (quiz_save's new p_version). Null on every answer saved before this file, read as 1.
+--   quiz_attempt.versions_shown  jsonb, each question's version when this open try was first shown it, by id (kept
+--                          by quiz, once a question). quiz_save takes a version from the page only from that one to
+--                          the question's own, so a student cannot name a change their try never met.
 --   quiz_attempt.changed_at_send  jsonb, the questions this try had answered before their latest change at the moment
 --                          it was sent (quiz_try_changed then), a list of ids; null on every try sent before this file.
 --                          So the teacher's card names only answers given before a change made while the try was open,
 --                          never a change made after it was sent.
 --   fv_private.quiz_question_seen()   trigger function, BEFORE UPDATE OF kind, prompt, choices, multiple, body,
 --                          passage_id on quiz_question, only when one of them changed in value: version + 1 when what
---                          the student sees changed (choices and items compared by id, not by place).
+--                          the student is shown changed, compared through the two below.
+--   fv_private.quiz_shown_body(question, kind, body)  the body as the student is shown it: the one rule
+--                          _quiz_questions sends it by (a unit Unit Required hides is not sent), which now calls it.
+--   fv_private.quiz_seen(kind, shown body, choices)  that body and the choices written one way: Long Answer on as the
+--                          default (no long), a Word Bank, items to match and choices as sets, sorted collate "C". So a
+--                          hidden unit's change, a list put in another order or Long Answer written another way moves
+--                          nothing.
 --   fv_private.quiz_key_unit_seen()   trigger function, AFTER UPDATE OF rules on quiz_key, only when Unit Required
 --                          turned on or off: its question's version + 1.
 --   fv_private.quiz_passage_seen()    trigger function, AFTER UPDATE OF title, text on quiz_passage, only when one of
@@ -49,8 +58,9 @@
 -- == What it changes that exists ==
 --   student_submit.quiz_save  replaced by quiz_save(..., p_ip_hash text, p_version integer default null), behind the
 --                          old one's md5; the six-argument one is dropped. Every check, refusal, lock and write is as
---                          before, and the answer also keeps its version: the one the page names when it is 1 to the
---                          question's, else the question's own (a page from before this file sends none). It answers
+--                          before, and the answer also keeps its version: the one the page names when it is from the
+--                          version this try was first shown (versions_shown) to the question's own, else the
+--                          question's own (a page from before this file sends none). It answers
 --                          also the question's version and the try's changed list, so a page shown an older version
 --                          draws the question again. THE SIX-ARGUMENT CALL KEEPS WORKING: the edge function deployed
 --                          today calls quiz_save with six arguments, and that call runs this one (p_version defaults
@@ -58,11 +68,15 @@
 --                          the apply and the edge function's deploy (proved: local-test quiz_changed.py, student and
 --                          undo). The new edge function sends seven, and falls back to six if the database has no
 --                          seven-argument quiz_save (deployed before this file, or after its undo).
---   student_submit.quiz    one exact edit: its answer also carries versions (each question's version, by id) and
---                          changed (quiz_try_changed of the open try; none on a sent one).
+--   student_submit.quiz    two exact edits: its answer also carries versions (each question's version, by id) and
+--                          changed (quiz_try_changed of the open try; none on a sent one); and an open try keeps the
+--                          version of each question it is shown for the first time (versions_shown), written only for
+--                          a question it was not shown before, under the student's own quiz lock it already holds.
+--   student_submit._quiz_questions  one exact edit: the body through quiz_shown_body, the same rule as before, so the
+--                          version and what the student is sent are one rule. What it sends is unchanged.
 --   public.list_quiz_tries one exact edit: each answer of a sent try also carries before_change, true when its question
 --                          is in the try's changed_at_send: answered before a change made while the try was still open.
--- Owners and grants stay (create or replace) for the two patched; the new quiz_save is granted as the old one was:
+-- Owners and grants stay (create or replace) for the three patched; the new quiz_save is granted as the old one was:
 -- the service role, and fv_student_submit where that role exists. The student-submit edge function in the same pull
 -- request sends version and passes versions, changed and version on.
 --
@@ -132,16 +146,18 @@ begin
                 where p.oid in (to_regprocedure('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)'),
                                 to_regprocedure('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)'),
                                 to_regprocedure('student_submit.quiz(text,uuid,uuid,text,boolean)'),
-                                to_regprocedure('public.list_quiz_tries(uuid)'))
+                                to_regprocedure('public.list_quiz_tries(uuid)'),
+                                to_regprocedure('student_submit._quiz_questions(uuid,jsonb)'))
                   and p.proowner is distinct from _me) then
-        raise exception 'Run this as the owner of quiz_save, quiz and list_quiz_tries (% is not). Nothing was changed.', current_user;
+        raise exception 'Run this as the owner of quiz_save, quiz, _quiz_questions and list_quiz_tries (% is not). Nothing was changed.', current_user;
     end if;
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957', 'absent'),
-            ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6', 'e843c05c9144650dbbaf47aea8743ed2'),
-            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681', 'cbd3dd99631ef1edce26b9b70dbfc51d')
+            ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6', 'f45a35d6dd85b1b1c0261b377665365a'),
+            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681', 'cbd3dd99631ef1edce26b9b70dbfc51d'),
+            ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc', 'd6d95110d58e1bdabee736d4bb9e5457')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -167,9 +183,9 @@ begin
         raise exception 'A version column is there already, but not as this file makes it. Nothing was changed.';
     end if;
     if exists (select 1 from pg_attribute a
-                where a.attrelid = 'public.quiz_attempt'::regclass and a.attname = 'changed_at_send' and not a.attisdropped
+                where a.attrelid = 'public.quiz_attempt'::regclass and a.attname in ('changed_at_send', 'versions_shown') and not a.attisdropped
                   and (format_type(a.atttypid, a.atttypmod) <> 'jsonb' or a.attnotnull)) then
-        raise exception 'quiz_attempt.changed_at_send is there already, but not as this file makes it. Nothing was changed.';
+        raise exception 'quiz_attempt.changed_at_send or versions_shown is there already, but not as this file makes it. Nothing was changed.';
     end if;
     if exists (select 1 from pg_trigger t
                 where t.tgname in ('quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen', 'quiz_attempt_sent')
@@ -186,10 +202,14 @@ lock table public.quiz_passage, public.quiz_attempt, public.quiz_question, publi
 alter table public.quiz_question add column if not exists version integer not null default 1;
 alter table public.quiz_answer add column if not exists version integer;
 alter table public.quiz_attempt add column if not exists changed_at_send jsonb;
+alter table public.quiz_attempt add column if not exists versions_shown jsonb;
 do $cols$
 begin
     if not exists (select 1 from pg_constraint where conrelid = 'public.quiz_attempt'::regclass and conname = 'quiz_attempt_changed_at_send_check') then
         alter table public.quiz_attempt add constraint quiz_attempt_changed_at_send_check check (jsonb_typeof(changed_at_send) = 'array');
+    end if;
+    if not exists (select 1 from pg_constraint where conrelid = 'public.quiz_attempt'::regclass and conname = 'quiz_attempt_versions_shown_check') then
+        alter table public.quiz_attempt add constraint quiz_attempt_versions_shown_check check (jsonb_typeof(versions_shown) = 'object');
     end if;
     if not exists (select 1 from pg_constraint where conrelid = 'public.quiz_question'::regclass and conname = 'quiz_question_version_check') then
         alter table public.quiz_question add constraint quiz_question_version_check check (version >= 1);
@@ -203,27 +223,64 @@ comment on column public.quiz_question.version is
     'What the student sees of this question, counted (2026120901): moved by one on each real change to its kind, prompt, Several Right, a choice''s text, its body, its passage or Unit Required; never by save_quiz alone.';
 comment on column public.quiz_answer.version is
     'The question''s version this answer was given to, as the student''s page showed it (2026120901). Null: saved before then, read as 1.';
+comment on column public.quiz_attempt.versions_shown is
+    'Each question''s version when this open try was first shown it (2026120901), by id: quiz_save takes a version from the page only from that one to the question''s own.';
 comment on column public.quiz_attempt.changed_at_send is
     'The questions this try had answered before their latest change when it was sent (2026120901): ids. Null: sent before then.';
 
 -- == 3. The new functions ==
+create or replace function fv_private.quiz_shown_body(p_question_id uuid, p_kind text, p_body jsonb) returns jsonb
+    language sql
+    stable
+    set search_path to 'pg_catalog', 'pg_temp'
+as $function$
+    -- 2026120901: a question's body as the student is shown it, the one rule student_submit._quiz_questions sends it by
+    -- (now through this): with Unit Required (2026120805) the unit is the student's to type, so not sent, and
+    -- unit_hidden says so. Nothing of the key comes out but that yes or no.
+    select case when p_kind = 'number' and p_body ? 'unit' and fv_private.quiz_unit_hidden(p_question_id)
+                then (p_body - 'unit') || jsonb_build_object('unit_hidden', true)
+                else p_body end;
+$function$;
+
+create or replace function fv_private.quiz_seen(p_kind text, p_shown jsonb, p_choices jsonb) returns jsonb
+    language sql
+    immutable
+    set search_path to 'pg_catalog', 'pg_temp'
+as $function$
+    -- 2026120901: what the student sees of a question's body and choices, written one way so that two saves that show
+    -- the same thing compare equal: the body as shown (quiz_shown_body), Long Answer on written as the default it is
+    -- (no long), a Word Bank, the items to match and the choices as sets (a place in those lists is not what the
+    -- student reads: each try keeps its own order, a bank is a set of words, and an Ordering question's list is its
+    -- key), an empty body as none. Sorted by text collate "C" or by id: no collation or locale reaches it.
+    with b as (select case when p_kind = 'text' and p_shown->'long' = 'true'::jsonb then p_shown - 'long' else p_shown end as v)
+    select jsonb_build_object(
+        'body', nullif((select b.v - 'bank' - 'items'
+                            || case when jsonb_typeof(b.v->'bank') = 'array'
+                                    then jsonb_build_object('bank', (select jsonb_agg(e order by e #>> '{}' collate "C")
+                                                                       from jsonb_array_elements(b.v->'bank') e)) else '{}'::jsonb end
+                            || case when jsonb_typeof(b.v->'items') = 'array'
+                                    then jsonb_build_object('items', (select jsonb_agg(e order by e->>'id' collate "C")
+                                                                        from jsonb_array_elements(b.v->'items') e)) else '{}'::jsonb end
+                          from b), '{}'::jsonb),
+        'choices', (select jsonb_agg(e order by e->>'id' collate "C")
+                      from jsonb_array_elements(case when jsonb_typeof(p_choices) = 'array' then p_choices end) e));
+$function$;
+
 create or replace function fv_private.quiz_question_seen() returns trigger
     language plpgsql
     set search_path to 'pg_catalog', 'pg_temp'
 as $function$
--- 2026120901: what the student sees of a question changed, so its version moves. Choices and items to match are
--- compared by id (a place in the list is not shown: each try keeps its own order, and an Ordering question's list is
--- its key). Points, competency, position and the key are not here: the student sees none of them while writing.
+-- 2026120901: what the student sees of a question changed, so its version moves: its kind, words, Several Right,
+-- passage, and its body and choices as the student is shown them (quiz_seen of quiz_shown_body, the rule
+-- _quiz_questions sends by), so a unit Unit Required hides, a list put in another order or Long Answer written another
+-- way moves nothing. Points, competency, position and the key are not here: the student sees none of them while
+-- writing. Unit Required is read as the key stands (save_quiz writes a key after its question; its own change moves
+-- the version through quiz_key_unit_seen).
 begin
     if new.kind is distinct from old.kind or new.prompt is distinct from old.prompt
        or new.multiple is distinct from old.multiple or new.passage_id is distinct from old.passage_id
-       or (new.body - 'items') is distinct from (old.body - 'items')
-       or (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(new.choices) = 'array' then new.choices end) e)
-          is distinct from
-          (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(old.choices) = 'array' then old.choices end) e)
-       or (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(new.body->'items') = 'array' then new.body->'items' end) e)
-          is distinct from
-          (select jsonb_agg(e order by e->>'id' collate "C") from jsonb_array_elements(case when jsonb_typeof(old.body->'items') = 'array' then old.body->'items' end) e) then
+       or fv_private.quiz_seen(new.kind, fv_private.quiz_shown_body(new.id, new.kind, new.body), new.choices)
+          is distinct from fv_private.quiz_seen(old.kind, fv_private.quiz_shown_body(old.id, old.kind, old.body), old.choices) then
         new.version := old.version + 1;
     end if;
     return new;
@@ -281,6 +338,8 @@ end;
 $function$;
 
 revoke all on function fv_private.quiz_try_sent() from public, anon, authenticated, service_role;
+revoke all on function fv_private.quiz_shown_body(uuid, text, jsonb) from public, anon, authenticated, service_role;
+revoke all on function fv_private.quiz_seen(text, jsonb, jsonb) from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_question_seen() from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_key_unit_seen() from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_passage_seen() from public, anon, authenticated, service_role;
@@ -394,10 +453,13 @@ begin
         delete from quiz_answer where attempt_id = _t.id and question_id = _q.id;
         _at := clock_timestamp();
     else
-        -- 2026120901: the version the page showed the question at (1 to the question's own), else the question's own.
+        -- 2026120901: the version the page showed the question at, taken only from the one this try was first shown
+        -- (versions_shown, kept by quiz) to the question's own, else the question's own: a page can name no change
+        -- the try never met, so a student cannot mark their own answer as given before a change.
         insert into quiz_answer (attempt_id, question_id, assessment_id, answer, saved_at, version)
         values (_t.id, _q.id, p_assessment_id, _a, clock_timestamp(),
-                case when p_version between 1 and _q.version then p_version else _q.version end)
+                case when p_version between least(coalesce((_t.versions_shown->>(_q.id::text))::int, _q.version), _q.version) and _q.version
+                     then p_version else _q.version end)
         on conflict (attempt_id, question_id) do update
             set answer = excluded.answer, saved_at = excluded.saved_at, given_points = null, given_level = null, note = null,
                 version = excluded.version
@@ -426,6 +488,31 @@ do $patch$
 declare
   _edits text[][] := array[
     -- function, text to find, replacement
+    array['student_submit._quiz_questions(uuid,jsonb)',
+          $a$               'body', case when k.kind = 'number' and k.body ? 'unit' and fv_private.quiz_unit_hidden(k.id)
+                            then (k.body - 'unit') || jsonb_build_object('unit_hidden', true)
+                            else k.body end,$a$,
+          $a$               'body', fv_private.quiz_shown_body(k.id, k.kind, k.body),$a$],
+    array['student_submit.quiz(text,uuid,uuid,text,boolean)',
+          $a$
+    _left := case when (_w->>'tries')::int = 0 then null else greatest((_w->>'tries')::int - _ord, 0) end;
+    return jsonb_build_object($a$,
+          $a$
+    _left := case when (_w->>'tries')::int = 0 then null else greatest((_w->>'tries')::int - _ord, 0) end;
+    -- 2026120901: the version of each question this open try is first shown, kept on the try, only for a question
+    -- not shown it before (so it is written once a question, not on every open): quiz_save takes a version from the
+    -- page only from that one to the question's own.
+    if _t.id is not null and _t.sent_at is null then
+        update quiz_attempt t
+           set versions_shown = coalesce(t.versions_shown, '{}'::jsonb)
+                                || (select jsonb_object_agg(x.id::text, x.version) from quiz_question x
+                                     where x.assessment_id = p_assessment_id and x.archived_at is null
+                                       and not coalesce(t.versions_shown, '{}'::jsonb) ? x.id::text)
+         where t.id = _t.id
+           and exists (select 1 from quiz_question x where x.assessment_id = p_assessment_id and x.archived_at is null
+                          and not coalesce(t.versions_shown, '{}'::jsonb) ? x.id::text);
+    end if;
+    return jsonb_build_object($a$],
     array['student_submit.quiz(text,uuid,uuid,text,boolean)',
           $a$                              where a.attempt_id = _t.id), '{}'::jsonb));$a$,
           $a$                              where a.attempt_id = _t.id), '{}'::jsonb),
@@ -475,14 +562,17 @@ begin
     for _f in
         select * from (values
             -- FINGERPRINTS-BEGIN after
-            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)', 'c727df0291c86c55bbaec894fc358b4d'),
-            ('student_submit.quiz(text,uuid,uuid,text,boolean)', 'e843c05c9144650dbbaf47aea8743ed2'),
+            ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)', 'a19e744cb9fc03bb26fb84a8ab6f71a2'),
+            ('student_submit.quiz(text,uuid,uuid,text,boolean)', 'f45a35d6dd85b1b1c0261b377665365a'),
             ('public.list_quiz_tries(uuid)', 'cbd3dd99631ef1edce26b9b70dbfc51d'),
-            ('fv_private.quiz_question_seen()', '0e8d66ca8696d53d7865a241140c93a2'),
+            ('student_submit._quiz_questions(uuid,jsonb)', 'd6d95110d58e1bdabee736d4bb9e5457'),
+            ('fv_private.quiz_question_seen()', 'e519fc388e3acb77e2739a724a5e680b'),
             ('fv_private.quiz_key_unit_seen()', '6ca7b27b9c2ff45ab5b79e550ee58d35'),
             ('fv_private.quiz_passage_seen()', 'f98cdde9c26afdf63f5852a749b2ecde'),
             ('fv_private.quiz_try_changed(uuid)', '32c9a103a40c029e5968c41de111cb08'),
-            ('fv_private.quiz_try_sent()', '0d41123ce731a3dd2da2f377e7dee29c')
+            ('fv_private.quiz_try_sent()', '0d41123ce731a3dd2da2f377e7dee29c'),
+            ('fv_private.quiz_shown_body(uuid,text,jsonb)', '1e2ca9b8a94afb4b8082d7e1e87e2599'),
+            ('fv_private.quiz_seen(text,jsonb,jsonb)', '4a441309d9d58d99fccfd88da070b91b')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -510,7 +600,8 @@ begin
     end if;
     if exists (select 1 from unnest(array['fv_private.quiz_question_seen()', 'fv_private.quiz_key_unit_seen()',
                                           'fv_private.quiz_passage_seen()', 'fv_private.quiz_try_changed(uuid)',
-                                          'fv_private.quiz_try_sent()']) f(fn)
+                                          'fv_private.quiz_try_sent()', 'fv_private.quiz_shown_body(uuid,text,jsonb)',
+                                          'fv_private.quiz_seen(text,jsonb,jsonb)']) f(fn)
                 where has_function_privilege('authenticated', f.fn, 'execute') or has_function_privilege('service_role', f.fn, 'execute')) then
         _bad := _bad || 'grant: a teacher or the service role may run a new helper'::text;
     end if;

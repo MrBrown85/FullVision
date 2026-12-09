@@ -3,17 +3,18 @@
 -- rows (what the file meets). Only the count rows mean ready. Run it with public on the search path, as Supabase's
 -- SQL tools do: an md5 of pg_get_functiondef depends on it.
 with want(sig, md5) as (values
-    -- The three functions the file replaces or patches, as live has them (md5 of pg_get_functiondef), and those it
+    -- The four functions the file replaces or patches, as live has them (md5 of pg_get_functiondef), and those it
     -- relies on and leaves alone: the only writer of a question, a key and a passage (save_quiz), what quiz_save
     -- calls, what quiz calls, and the student's other quiz functions, which read no version.
     -- FINGERPRINTS-BEGIN precheck
     ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957'),
     ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6'),
     ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681'),
+    ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc'),
     ('public.save_quiz(uuid,jsonb,uuid)', '7451c53dc2ab32a435431866e8b27353'),
     ('public.set_quiz_accepted(uuid,jsonb,boolean,uuid)', 'cd248a5baed76c86c268ff175f083533'),
     ('public.set_quiz_question_for_everyone(uuid,text,uuid)', 'bf5e7f9eff36a09e330e5fe3ff8fa3b8'),
-    ('student_submit._quiz_questions(uuid,jsonb)', 'ecd2deb4726f41d8c61b8587f1e221fc'),
+    ('fv_private.quiz_unit_hidden(uuid)', 'ebe8b3bbe6ceffda94fe2ac1c5a140b3'),
     ('student_submit._quiz_window(uuid,uuid,uuid)', '0fc4098c7606df2810d9d8b2c576574f'),
     ('student_submit._session_class(text,uuid)', '1ae94981ff32f804d12079a24bd7b41a'),
     ('student_submit._write_limit(uuid,text,integer)', 'c2edfa96402a2eb7a839db3c106e11a9'),
@@ -30,11 +31,12 @@ checks(check_name, value) as (
     select 'PostgreSQL major version', current_setting('server_version_num')
      where current_setting('server_version_num')::int / 10000 <> 17
     union all
-    select 'the role running this does not own quiz_save, quiz and list_quiz_tries', current_user::text
+    select 'the role running this does not own quiz_save, quiz, _quiz_questions and list_quiz_tries', current_user::text
      where exists (select 1 from pg_proc p
                     where p.oid in (to_regprocedure('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)'),
                                     to_regprocedure('student_submit.quiz(text,uuid,uuid,text,boolean)'),
-                                    to_regprocedure('public.list_quiz_tries(uuid)'))
+                                    to_regprocedure('public.list_quiz_tries(uuid)'),
+                                    to_regprocedure('student_submit._quiz_questions(uuid,jsonb)'))
                       and p.proowner is distinct from (select oid from pg_roles where rolname = current_user))
     union all
     select 'quiz_save is not one function', count(*)::text
@@ -45,7 +47,7 @@ checks(check_name, value) as (
     select 'a column of the file''s is there already', a.attrelid::regclass::text || '.' || a.attname
       from pg_attribute a
      where ((a.attrelid in ('public.quiz_question'::regclass, 'public.quiz_answer'::regclass) and a.attname = 'version')
-            or (a.attrelid = 'public.quiz_attempt'::regclass and a.attname = 'changed_at_send')) and not a.attisdropped
+            or (a.attrelid = 'public.quiz_attempt'::regclass and a.attname in ('changed_at_send', 'versions_shown'))) and not a.attisdropped
     union all
     select 'a trigger of the file''s name is there already', t.tgname::text
       from pg_trigger t where t.tgname in ('quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen', 'quiz_attempt_sent')

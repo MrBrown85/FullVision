@@ -18,8 +18,8 @@
    changed in place, never the one being typed in (that one waits until focus leaves it), with no repaint, no scroll
    and nothing else said. A question the teacher added or took off is left to the next open, as before.
 
-   Demo Mode: the sample keeps each question's version and each answer's on the device, and the demo teacher changes
-   a question with StudentPage._test.quizDemoChange (a test or a tour), so the same screen shows.
+   Demo Mode: s/quiz-changed-demo.js keeps the sample's versions as the server does, and the demo teacher changes a
+   question with StudentPage._test.quizDemoChange (a test or a tour), so the same screen shows.
 
    Behind the build switch quizBlocks (Stage 3). The key never comes this way: a key change moves no version. */
 window.StudentQuizChanged = (function () {
@@ -120,7 +120,11 @@ window.StudentQuizChanged = (function () {
   function save(q, qid, answer) {
     /** @type {any} */
     const body = { assessment_id: q.aid, question_id: qid, answer: answer };
-    const shown = q.versions && q.versions[qid];
+    // An answer kept on the tab from an earlier page goes with the version that page showed; any other with the one
+    // this page shows (never a version whose words the student has not been shown: see fetchAgain).
+    const kept = q.keptVersions && q.keptVersions[qid];
+    if (kept) delete q.keptVersions[qid];
+    const shown = kept || (q.versions && q.versions[qid]);
     if (shown) body.version = shown;
     return env.ask('quiz-save', body, q.student).then(res => {
       if (res && res.ok === true && on()) heard(q, qid, res);
@@ -139,6 +143,8 @@ window.StudentQuizChanged = (function () {
     Object.keys(was).forEach(id => {
       if (!now[id]) unmark(q, id);
     });
+    // While new words wait to be drawn (a box being typed in), this page still shows the old ones: no asking again.
+    if (q.nextVersions) return;
     if (behind || Object.keys(now).some(id => !was[id])) fetchAgain(q);
   }
 
@@ -155,7 +161,10 @@ window.StudentQuizChanged = (function () {
       q.asking = false;
       const m = res && res.ok === true && env.live(q) && q.m ? StudentQuizModel.fromReply(res) : null;
       if (m && m.canAnswer && !m.sent) {
-        adopt(q, res);
+        // The versions are this page's only once their words are drawn: until the repaint, each save still names
+        // the version the student was shown, so a notice is never cleared on words they have not seen.
+        const next = versionsOf(res.versions);
+        q.changed = on() ? setOf(res.changed) : {};
         const fresh = /** @type {Record<string, any>} */ ({});
         m.questions.forEach((/** @type {any} */ x) => (fresh[x.id] = x));
         let words = false;
@@ -170,7 +179,10 @@ window.StudentQuizChanged = (function () {
           else unmark(q, old.id);
           return same ? old : Object.assign(x, { number: old.number });
         });
-        if (words) repaint(q);
+        if (words) {
+          q.nextVersions = next;
+          repaint(q);
+        } else q.versions = next;
       }
       if (q.askAgain) {
         q.askAgain = false;
@@ -192,6 +204,8 @@ window.StudentQuizChanged = (function () {
     const key = el && !typing ? focusKey(el) : '';
     env.free(() => {
       if (!env.live(q)) return;
+      if (q.nextVersions) q.versions = q.nextVersions;
+      q.nextVersions = null;
       env.paint();
       const back = key ? /** @type {HTMLElement | null} */ (document.querySelector(key)) : null;
       if (back) back.focus({ preventScroll: true });
@@ -263,6 +277,8 @@ window.StudentQuizChanged = (function () {
     const id = el.getAttribute('data-q') || '';
     const v = (q.answers || {})[id];
     if (!q.changed || !q.changed[id] || v === undefined || !q.saver) return;
+    // New words not yet drawn: draw them first, so what is kept is an answer to the words the student has seen.
+    if (q.nextVersions) return repaint(q);
     const card = el.closest('[data-qbox]');
     delete q.changed[id];
     unmark(q, id);
@@ -271,6 +287,27 @@ window.StudentQuizChanged = (function () {
       : null;
     if (to) /** @type {HTMLElement} */ (to).focus({ preventScroll: true });
     q.saver.queue(id, v, true);
+  }
+
+  /** The answers waiting to be saved, as the tab keeps them (sessionStorage), each with the version the student was
+   * shown when it was given. @param {any} q @param {Record<string, { value: any }>} pending */
+  function stamp(q, pending) {
+    /** @type {Record<string, { value: any, version?: number }>} */
+    const out = {};
+    Object.keys(pending).forEach(id => {
+      const v = q.versions && q.versions[id];
+      out[id] = v ? { value: pending[id].value, version: v } : pending[id];
+    });
+    return out;
+  }
+  /** Answers an earlier page of this tab left waiting: each is sent again with the version that page showed.
+   * @param {any} q @param {Record<string, any>} kept */
+  function fromKept(q, kept) {
+    q.keptVersions = {};
+    Object.keys(kept || {}).forEach(id => {
+      const v = kept[id] && whole(kept[id].version);
+      if (v) q.keptVersions[id] = v;
+    });
   }
 
   /** Pick Up Where You Left Off: how many questions changed, as a chip ('' for none), and where Carry On goes: the
@@ -303,63 +340,8 @@ window.StudentQuizChanged = (function () {
     if (n) n.remove();
   }
 
-  /* ── Demo Mode ───────────────────────────────────────────────
-     The sample's versions (st.versions, by question) and the words the demo teacher gave a question (st.reworded)
-     are kept with the rest of the sample's progress; each answer's version in its try (last.seen). */
-
-  /** The sample's words for one question as the demo teacher left them. @param {any} st @param {any} qu */
-  function demoQuestion(st, qu) {
-    const w = st.reworded && st.reworded[qu.id];
-    return w ? Object.assign({}, qu, { prompt: w }) : qu;
-  }
-  /** @param {any} st @param {string} id */
-  function demoVersion(st, id) {
-    return (st.versions && whole(st.versions[id])) || 1;
-  }
-  /** @param {any} st @param {any} last */
-  function demoChanged(st, last) {
-    if (!last || last.sentAt) return [];
-    return Object.keys(last.answers || {})
-      .filter(id => ((last.seen && whole(last.seen[id])) || 1) < demoVersion(st, id))
-      .sort();
-  }
-  /** The `quiz` reply with the sample's words, versions and changed. @param {any} st @param {any} last @param {any} reply */
-  function demoReply(st, last, reply) {
-    reply.questions = reply.questions.map((/** @type {any} */ x) => demoQuestion(st, x));
-    reply.versions = {};
-    reply.questions.forEach((/** @type {any} */ x) => (reply.versions[x.id] = demoVersion(st, x.id)));
-    reply.changed = demoChanged(st, last);
-    return reply;
-  }
-  /** A save in Demo Mode keeps the version shown, as quiz_save does. @param {any} st @param {any} last @param {any} body @param {any} reply */
-  function demoSave(st, last, body, reply) {
-    const now = demoVersion(st, body.question_id);
-    last.seen = last.seen || {};
-    if (body.answer == null) delete last.seen[body.question_id];
-    else last.seen[body.question_id] = whole(body.version) && body.version <= now ? body.version : now;
-    return Object.assign(reply, { version: now, changed: demoChanged(st, last) });
-  }
-  /** The demo teacher changes a question's words while the student writes. @param {any} st @param {string} id @param {string} words */
-  function demoChange(st, id, words) {
-    st.versions = st.versions || {};
-    st.reworded = st.reworded || {};
-    st.versions[id] = demoVersion(st, id) + 1;
-    st.reworded[id] = String(words || '').trim() || st.reworded[id] || '';
-    if (!st.reworded[id]) delete st.reworded[id];
-    return true;
-  }
-
-  /** The test hook StudentPage._test.quizDemoChange(id, words): the sample loaded, changed and kept on the device.
-   * @param {() => any} load @param {() => void} keep */
-  function demoChanger(load, keep) {
-    return (/** @type {string} */ id, /** @type {string} */ words) => {
-      demoChange(load(), id, words);
-      keep();
-      return true;
-    };
-  }
-
   return {
+    whole: whole,
     use: use,
     adopt: adopt,
     is: is,
@@ -368,9 +350,7 @@ window.StudentQuizChanged = (function () {
     save: save,
     keep: keep,
     resume: resume,
-    demoReply: demoReply,
-    demoSave: demoSave,
-    demoChange: demoChange,
-    demoChanger: demoChanger,
+    stamp: stamp,
+    fromKept: fromKept,
   };
 })();

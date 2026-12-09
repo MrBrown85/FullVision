@@ -86,6 +86,7 @@ Artboards: Corrections, PhoneHeld, PhoneFix, PhoneChanged, and the Corrections r
 
 - **H2 Writes Later** (a date per student; their answers count when they write).
 - **H3 Corrections** (Corrections switch, Points Back None / Half / All, default Half (call 6); right answers hidden until fixes are sent (call 7); the student's Fix Your Answers with What Went Wrong and Send Fixes; Half Back / Fix Not Right in the card; Update and Return).
+- **H4 A question changed while writing** (artboard PhoneChanged; migration `2026120901`, #2486): a question's version moves only on a change to what the student is shown; Changed and "Your teacher changed this question. Check your answer." with Keep My Answer on a question answered before the change, the answer always kept; Pick Up Where You Left Off names the changed questions; the card's Answered Before the Change for a change made while that try was open (`docs/decisions/2026-12-09-quiz-changed-while-writing.md`).
 
 ## Later, not in this plan
 

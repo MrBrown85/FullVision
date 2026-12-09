@@ -58,11 +58,12 @@ POST = 'quiz-changed-live-postcheck.sql'
 FILES = (FILE, UNDO, PRE, POST)
 OLD_SAVE = 'student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)'
 NEW_SAVE = 'student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)'
-PATCHED = ['student_submit.quiz(text,uuid,uuid,text,boolean)', 'public.list_quiz_tries(uuid)']
+PATCHED = ['student_submit.quiz(text,uuid,uuid,text,boolean)', 'public.list_quiz_tries(uuid)', 'student_submit._quiz_questions(uuid,jsonb)']
 HELPERS = ['fv_private.quiz_question_seen()', 'fv_private.quiz_key_unit_seen()', 'fv_private.quiz_passage_seen()',
-           'fv_private.quiz_try_changed(uuid)', 'fv_private.quiz_try_sent()']
+           'fv_private.quiz_try_changed(uuid)', 'fv_private.quiz_try_sent()', 'fv_private.quiz_shown_body(uuid,text,jsonb)',
+           'fv_private.quiz_seen(text,jsonb,jsonb)']
 RELIED = ['public.save_quiz(uuid,jsonb,uuid)', 'public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
-          'public.set_quiz_question_for_everyone(uuid,text,uuid)', 'student_submit._quiz_questions(uuid,jsonb)',
+          'public.set_quiz_question_for_everyone(uuid,text,uuid)', 'fv_private.quiz_unit_hidden(uuid)',
           'student_submit._quiz_window(uuid,uuid,uuid)', 'student_submit._session_class(text,uuid)',
           'student_submit._write_limit(uuid,text,integer)', 'fv_private.quiz_answer_of(text,jsonb,jsonb,jsonb)',
           'student_submit.quiz_send(text,uuid,uuid,text)', 'student_submit.quiz_result(text,uuid,uuid,text)']
@@ -169,6 +170,8 @@ def scen_version():
     change('Within', lambda p: Q_(p, 2)['key'].update(tolerance=0.1), [])
     change('Missing Unit', lambda p: Q_(p, 2)['key']['rules'].update(missing_unit='wrong'), [])
     change('Unit Required on', lambda p: Q_(p, 2)['key']['rules'].update(unit_required=True), [qq[2]])
+    change('a unit Unit Required hides (the student is not shown it)', lambda p: Q_(p, 2)['body'].update(unit='cups'), [])
+    change('Fractions under Unit Required (shown)', lambda p: Q_(p, 2)['body'].update(fractions=True), [qq[2]])
     change('Unit Required off', lambda p: Q_(p, 2)['key']['rules'].update(unit_required=False), [qq[2]])
     change('a match\'s item text', lambda p: Q_(p, 4)['body']['items'][0].update(text='The nucleus'), [qq[4]])
     change('the items to match moved in the list', lambda p: Q_(p, 4)['body'].update(items=list(reversed(Q_(p, 4)['body']['items']))), [])
@@ -179,7 +182,10 @@ def scen_version():
     change('an Ordering item\'s text', lambda p: Q_(p, 5)['choices'][0].update(text='The arrest'), [qq[5]])
     change('a sentence\'s words', lambda p: Q_(p, 6)['body']['parts'].__setitem__(0, 'Green plants make food by '), [qq[6]])
     change('the Word Bank', lambda p: Q_(p, 6)['body'].update(bank=['photosynthesis', 'chloroplasts', 'roots']), [qq[6]])
-    change('Long Answer on a Text question', lambda p: Q_(p, 3).update(body={'long': True}), [qq[3]])
+    change('the Word Bank put in another order', lambda p: Q_(p, 6)['body'].update(bank=['roots', 'photosynthesis', 'chloroplasts']), [])
+    change('Long Answer on written out (long true, the default)', lambda p: Q_(p, 3).update(body={'long': True}), [])
+    change('Long Answer off (one line)', lambda p: Q_(p, 3).update(body={'long': False}), [qq[3]])
+    change('Long Answer on again, written as the default (no body)', lambda p: Q_(p, 3).pop('body'), [qq[3]])
     change('the passage\'s text', lambda p: p['passages'][0].update(text='Police stopped a car and searched a closed backpack.'), [qq[7], qq[8]])
     change('the passage\'s title', lambda p: p['passages'][0].update(title='The Search'), [qq[7], qq[8]])
     change('the order of the questions', lambda p: p.update(questions=list(reversed(p['questions']))), [])
@@ -248,6 +254,28 @@ def scen_student():
     r = Q(w, a=a)
     ok('student: a sent try\'s quiz says changed []', r['changed'] == [] and r['try']['sent'], r['changed'])
     ok('student: no grade row was written by any of it', d.one('select count(*) from score where assessment_id = :a', a=a) == 0)
+    # The version a page may name: from the one the try was first shown to the question's own.
+    a3 = qt.fresh(w, 'Floor')
+    r3 = tsave(w, a3, payload([tf(tag=w.t[0]), textq(tag=w.t[1])], shuffle_questions=False))
+    q3 = [x['id'] for x in r3['questions']]
+    for words in ('Plants make some food.', 'Plants make most food.'):
+        p = read(w, a3); p['questions'][0]['prompt'] = words; save(w, a3, p)
+    r = Q(w, a=a3)
+    ok('student: opened at version 3, the try keeps each question\'s version as first shown',
+       json.loads(d.one('select versions_shown::text from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a3, e=w.cece))
+       == {q3[0]: 3, q3[1]: 1})
+    r = SVV(w, q3[0], True, 1, a=a3)
+    ok('student: a version below the one first shown (a student naming a change their try never met) keeps the question\'s own',
+       r['changed'] == [] and d.one('select version from quiz_answer where question_id = :q', q=q3[0]) == 3, r)
+    p = read(w, a3); p['questions'][0]['prompt'] = 'Plants make all their food.'; save(w, a3, p)
+    Q(w, a=a3)
+    ok('student: opened again after a change, the first-shown version is kept, not moved on',
+       json.loads(d.one('select versions_shown::text from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a3, e=w.cece))[q3[0]] == 3)
+    r = SVV(w, q3[0], False, 3, a=a3)
+    ok('student: the version first shown, after a change, is taken: changed', r['changed'] == [q3[0]], r)
+    r = SVV(w, q3[0], False, 2, a=a3)
+    ok('student: a version below it is not: the question\'s own', r['changed'] == [] and
+       d.one('select version from quiz_answer where question_id = :q', q=q3[0]) == 4, r)
     # Two tries: Try Again starts clean.
     a2 = qt.fresh(w, 'Two Tries')
     r2 = tsave(w, a2, payload([tf(tag=w.t[0]), textq(tag=w.t[1])], tries=2, shuffle_questions=False))
@@ -398,7 +426,8 @@ def scen_apply():
     ok('apply: the pre-check gives only its count rows', r == 'ok' and d.rows == want, (r, d.rows))
     for sig in [OLD_SAVE] + PATCHED:
         defn = d.one("select pg_get_functiondef('%s'::regprocedure)" % sig)
-        d.run(defn.replace('begin\n', 'begin\n    -- changed\n', 1))
+        d.run(defn.replace('$function$\n', '$function$\n    -- changed\n', 1) if 'LANGUAGE sql' in defn
+              else defn.replace('begin\n', 'begin\n    -- changed\n', 1))
         cat = catalog(d.c)
         r = d.file(FILE)
         ok('apply: a changed %s stops the file' % sig.split('(')[0], r.startswith('STOPPED') and 'is not the definition' in r, r)
@@ -428,7 +457,8 @@ def scen_apply():
     names = ('student_submit.quiz_save(', 'student_submit.quiz(', 'public.list_quiz_tries(', 'fv_private.quiz_question_seen(',
              'fv_private.quiz_key_unit_seen(', 'fv_private.quiz_passage_seen(', 'fv_private.quiz_try_changed(',
              'quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen', 'version', 'fv_private.quiz_try_sent(',
-             'quiz_attempt_sent', 'changed_at_send')
+             'quiz_attempt_sent', 'changed_at_send', 'student_submit._quiz_questions(', 'fv_private.quiz_shown_body(',
+             'fv_private.quiz_seen(', 'versions_shown')
     odd = [l[:160] for l in gone + came if not any(n in l for n in names) and not l.startswith(('depends ', 'comments on pg_class '))]
     ok('apply: only the expected functions, columns, constraints and triggers changed', bool(gone or came) and not odd, odd)
     ok('apply: no row changed on the columns before the file', row_checksums(d.c, cols) == rows)
@@ -439,13 +469,14 @@ def scen_apply():
     r = d.file(POST)
     ok('apply: the post-check is all ok', r == 'ok' and d.rows and all(x[1] == 'ok' for x in d.rows), d.rows)
     fa = file_after()
+    n = 1 + len(PATCHED)
     ok('apply: the file, undo, pre- and post-check carry the same md5s',
-       [x[1] for x in listed(text_of(PRE), 'precheck')[:3]] == live_md5s() and
-       [x[1] for x in listed(text_of(POST), 'postcheck')[:3]] == [fa[s] for s in [NEW_SAVE] + PATCHED] and
-       [x[1] for x in listed(text_of(UNDO), 'undo')[:3]] == live_md5s() and
+       [x[1] for x in listed(text_of(PRE), 'precheck')[:n]] == live_md5s() and
+       [x[1] for x in listed(text_of(POST), 'postcheck')[:n]] == [fa[s_] for s_ in [NEW_SAVE] + PATCHED] and
+       [x[1] for x in listed(text_of(UNDO), 'undo')[:n]] == live_md5s() and
        [x[2] for x in listed(text_of(UNDO), 'undo')] == [x[2] for x in listed(text_of(FILE), 'replaces')] + [fa[NEW_SAVE]] and
        [x[1] for x in listed(text_of(UNDO), 'undo-after')] == live_md5s() and
-       [x[1] for x in listed(text_of(PRE), 'precheck')[3:]] == [x[1] for x in listed(text_of(POST), 'postcheck')[3:]])
+       [x[1] for x in listed(text_of(PRE), 'precheck')[n:]] == [x[1] for x in listed(text_of(POST), 'postcheck')[n:]])
     for f in FILES:
         t = text_of(f)
         ok('apply: %s is plain ASCII with no backslash' % f, all(ord(c) < 128 for c in t) and '\\' not in t)
@@ -460,7 +491,7 @@ def scen_undo():
     a, qq = piece(w, 'Undo')
     Q(w, a=a); SVV(w, qq[1], True, 1, a=a)
     p = read(w, a); p['questions'][1]['prompt'] = 'Green plants make food.'; save(w, a, p)
-    cols = {t: [c for c in cs if c not in ('version', 'changed_at_send') or t not in ('public.quiz_question', 'public.quiz_answer', 'public.quiz_attempt')]
+    cols = {t: [c for c in cs if c not in ('version', 'changed_at_send', 'versions_shown') or t not in ('public.quiz_question', 'public.quiz_answer', 'public.quiz_attempt')]
             for t, cs in table_columns(d.c).items()}
     rows = row_checksums(d.c, cols)
     r = d.file(UNDO)
@@ -472,7 +503,7 @@ def scen_undo():
     was, now = dropped(gone), dropped(came)
     ok('undo: the catalog is as before the file, but for one more column kept as dropped on each of the two tables',
        all(l.startswith('dropped columns ') for l in gone + came) and sorted(now) == ['dropped columns public.quiz_answer', 'dropped columns public.quiz_attempt', 'dropped columns public.quiz_question']
-       and all(now[k] == was.get(k, 0) + 1 for k in now), (gone, came))
+       and all(now[k] == was.get(k, 0) + (2 if k.endswith('quiz_attempt') else 1) for k in now), (gone, came))
     ok('undo: no row changed on live\'s columns', row_checksums(d.c, cols) == rows)
     r = SV(w, qq[1], False, a=a)
     ok('undo: the six-argument call saves, as before the file', r['ok'] and set(r) == {'ok', 'question_id', 'saved_at'}, r)

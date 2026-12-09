@@ -1087,6 +1087,7 @@ table public.quiz_attempt (rls on)
   marked_at timestamp with time zone
   created_at timestamp with time zone not null default now()
   changed_at_send jsonb
+  versions_shown jsonb
   constraint quiz_attempt_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.quiz(assessment_id) ON DELETE CASCADE
   constraint quiz_attempt_changed_at_send_check CHECK ((jsonb_typeof(changed_at_send) = 'array'::text))
   constraint quiz_attempt_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
@@ -1098,6 +1099,7 @@ table public.quiz_attempt (rls on)
   constraint quiz_attempt_started_check CHECK (((started_at IS NULL) = (question_order IS NULL)))
   constraint quiz_attempt_try_check CHECK ((try >= 1))
   constraint quiz_attempt_try_key UNIQUE (assessment_id, enrollment_id, try)
+  constraint quiz_attempt_versions_shown_check CHECK ((jsonb_typeof(versions_shown) = 'object'::text))
   CREATE INDEX quiz_attempt_enrollment_idx ON public.quiz_attempt USING btree (enrollment_id)
   CREATE UNIQUE INDEX quiz_attempt_id_assessment_key ON public.quiz_attempt USING btree (id, assessment_id)
   CREATE UNIQUE INDEX quiz_attempt_one_marked_idx ON public.quiz_attempt USING btree (assessment_id, enrollment_id) WHERE (marked IS NOT NULL)
