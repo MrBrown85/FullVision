@@ -62,9 +62,10 @@ A student can fix only what they can see was wrong, so turning on Corrections tu
 
 ## Which Answers Can Be Fixed
 
-A student can fix an answer marked Not Right on a choice, True or False or Number question worth points. These cannot be fixed:
+A student can fix an answer marked Not Right on a choice, True or False, Number or Short Answer question worth points. These cannot be fixed:
 
-- A Text answer, since its points are the teacher's.
+- A Text answer, or a Short Answer given points by hand, since those points are the teacher's.
+- An answer to Fill in the Blanks, Matching or Ordering.
 - An answer marked Partly Right.
 - An answer the teacher decided for that student: Change Points, Count As Right, Doesn’t Count, or full points given to everyone with that answer.
 - A question dropped or given full points for everyone.

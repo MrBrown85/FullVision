@@ -81,7 +81,8 @@ A quiz with answers waiting counts in **To Grade** on the Dashboard and on Assig
 
 **By Student** lists the class with each student's total, such as 9 / 13. A student whose written answer waits reads **To Assess**, and one who sent nothing reads **Not Sent**. Selecting a student shows their answers beside the list; **Next Student** moves down it.
 
-- A choice, true or false or number answer is marked Right, Partly Right or Not Right from the key. A written answer waits for points, typed in its box or stepped by half a point. **Assess Question** jumps to the first answer still waiting.
+- A choice, true or false or number answer is marked Right, Partly Right or Not Right from the key. A written answer waits for points, typed in its box or stepped by half a point, and so does a Short Answer or a Number with a unit that the key sends To Assess. **Assess Question** jumps to the first answer still waiting.
+- A Text answer assessed by level shows the four levels to pick from, with the descriptor of the one given. A level picked saves at once; picked again, it is taken away and the answer waits again.
 - **Change Points** gives one student's answer a different score. **Back to the Key** undoes it.
 - **Doesn’t Count for** a student takes the question out for that student alone, and their own total is smaller: 8 / 9 rather than 8 / 10. **Count It for** that student puts it back.
 - On a quiz graded in levels, each competency shows its suggested level, dashed. Selecting a level saves it at once.

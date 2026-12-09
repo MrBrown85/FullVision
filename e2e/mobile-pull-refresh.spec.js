@@ -73,11 +73,29 @@ test('a short pull follows the finger and springs back; a long one holds while t
   await lift(page);
   await expect.poll(() => pullState(page)).toEqual({ transform: '', height: '0px', ready: false });
 
+  // The class reload waits for the test, so the hold is read while it runs. Demo Mode's own reload is only slow
+  // within 2 s of its sample class being saved (the refresh waits for a quiet class, shared/data.js
+  // _waitForQuietCourse); a slower runner pulled after that, the reload took a few ms and the hold was never seen.
+  await page.evaluate(() => {
+    const w = /** @type {any} */ (window);
+    const real = w.retryActiveCourseLoad;
+    w.__reloads = 0;
+    w.retryActiveCourseLoad = () => {
+      w.__reloads++;
+      return new Promise(done => {
+        w.__finishReload = () => real().then(done, done);
+      });
+    };
+  });
   await pull(page, feed + ' .m-obs-faces', 300, 480, false);
   expect(await pullState(page)).toEqual({ transform: 'translateY(90px)', height: '90px', ready: true });
   await lift(page);
   // Held while the reload runs, then back in place.
   await expect.poll(() => pullState(page)).toEqual({ transform: 'translateY(48px)', height: '48px', ready: true });
+  expect(await page.evaluate(() => /** @type {any} */ (window).__reloads)).toBe(1);
+  await page.waitForTimeout(300);
+  expect(await pullState(page)).toEqual({ transform: 'translateY(48px)', height: '48px', ready: true });
+  await page.evaluate(() => /** @type {any} */ (window).__finishReload());
   await expect.poll(() => pullState(page), { timeout: 10000 }).toEqual({ transform: '', height: '0px', ready: false });
 });
 

@@ -597,15 +597,9 @@
   min-height: 0;
   background: transparent;
 }
-/* A competency's name and its level share a row on a phone; when the screen is narrow (320 px at Larger is 246 px) the
-   level drops under the name instead of breaking a word of it. */
+/* A competency's row: the level drops under the name where they do not fit, as on every returned piece (page-view.css). */
 .sp-quiz .sp-quiz-topview .sp-fb-row {
-  flex-wrap: wrap;
-  row-gap: 4px;
   padding: 6px 0;
-}
-.sp-quiz .sp-quiz-topview .sp-fb-row-name {
-  flex: 1 1 9em;
 }
 .sp-quiz-total {
   margin: 0;

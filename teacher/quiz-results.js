@@ -446,7 +446,7 @@ var QuizResults = (function () {
           '</th>' +
           cells +
           '<td class="quiz-fig">' +
-          esc(sentCell) +
+          (G.QuizCardLater.sent(m, s) || esc(sentCell)) +
           '</td></tr>';
         if (many)
           out += s.sug.tries
@@ -941,7 +941,7 @@ var QuizResults = (function () {
           '">',
           esc(s.name),
           '</button><span class="quiz-sub">',
-          esc(fig),
+          G.QuizCardLater.sent(m, s) || esc(fig),
           '</span></li>',
         ].join('');
       })

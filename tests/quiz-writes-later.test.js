@@ -363,6 +363,43 @@ describe('Writes Later in Demo Mode', () => {
     expect(document.querySelector('.quiz-grade-wait')).toBeNull();
   });
 
+  // The old Results Screen says what the card's list says: his day, in the list's own ink, never Not Sent.
+  it('the Results Screen: Writes Dec in the Sent column and the By Student list; Not Sent once his day is off', async () => {
+    const sentCell = () => {
+      const r = [...document.querySelectorAll('table.quiz-rt tbody tr')].find(tr => tr.textContent.includes('Ethan'));
+      return r.lastElementChild;
+    };
+    const listed = () => document.querySelector('.quiz-who-list [data-sid="' + ethan + '"]').nextElementSibling;
+    const shows = async () => {
+      QuizResults.open(cid, PLANT);
+      await vi.waitFor(() => expect(document.querySelector('table.quiz-rt tbody')).not.toBeNull());
+    };
+    await shows();
+    const word = QuizLater.word(cid, day(1));
+    expect(sentCell().textContent).toBe(word);
+    expect(sentCell().querySelector('.quiz-later').textContent).toBe(word);
+    document.querySelector('[data-quiz-view="student"]').click();
+    expect(listed().textContent).toBe(word);
+    expect(listed().querySelector('.quiz-later')).not.toBeNull();
+    // Hannah sent nothing and has no day: Not Sent, as before.
+    const hannah = getStudents(cid).find(s => s.firstName === 'Hannah').id;
+    expect(document.querySelector('.quiz-who-list [data-sid="' + hannah + '"]').nextElementSibling.textContent).toBe(
+      'Not Sent',
+    );
+    QuizResults.close(true);
+    QuizLater.set(cid, PLANT, ethan, null);
+    await shows();
+    expect(sentCell().textContent).toBe('Not Sent');
+    expect(sentCell().querySelector('.quiz-later')).toBeNull();
+    // Marked Missing, his day is off and the cell says so as it did.
+    QuizResults.close(true);
+    QuizLater.set(cid, PLANT, ethan, day(1));
+    setAssignmentStatus(cid, ethan, PLANT, 'NS');
+    await shows();
+    expect(sentCell().textContent).toBe('Not Sent');
+    QuizResults.close(true);
+  });
+
   it('Preview as Student: his card is dated by his day and opens on it; a classmate’s returned quiz waits', () => {
     expect(quizLaterItem(cid, PLANT, ethan)).toEqual({ writes_on: day(1), opens_on: day(1) });
     const cece = getStudents(cid).find(s => s.firstName === 'Cece').id;
