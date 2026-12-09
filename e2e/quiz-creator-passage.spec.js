@@ -106,6 +106,12 @@ test.describe('the Quiz Creator’s Passage', () => {
         await expect(page.locator('.qz')).toBeVisible();
         await fits(page.locator('.qz-ps-item'), '.qz-row-main > *, .qz-more', 'the row at ' + width);
         await page.locator('.qz-ps-row').click();
+        // The open passage glides into place (teacher/quiz-glide.js): it is measured where it lands, not mid-glide.
+        await page.waitForFunction(() =>
+          document
+            .getAnimations()
+            .every(a => a.playState !== 'running' || !isFinite(a.effect.getComputedTiming().endTime)),
+        );
         const ed = page.locator('.qz-ps-edit');
         await fits(ed, '.qz-field, .qz-ps-kid, .qz-ps-add, .qz-done', 'the open passage at ' + width);
         for (const b of await ed.locator('.qz-ps-kid, .qz-ps-add, .qz-done').all()) {
