@@ -16,7 +16,8 @@ test.describe.configure({ mode: 'parallel' });
        sideways (only the carousel's strip may),
      - a word broken in the middle (a word drawn on two lines),
      - a sheet or menu reaching past the top or bottom of the screen,
-     - a returned piece's result word ("Developing") past its card's padding.
+     - a returned piece's result word ("Developing") past its card's padding,
+     - a worded button with no icon, and grey words (Colin's rules).
    Each screen is checked only once its own mark is on screen.
 
    A fault `main` already had at Normal may be listed in KNOWN_AT_NORMAL
@@ -173,13 +174,33 @@ function faults(page, vw, vh) {
         if ([...range.getClientRects()].some(r => r.width > 0 && (r.left < left - 1 || r.right > right + 1)))
           out.push('past its card: ' + name(el) + ' ' + words(el));
       }
-      /* On a quiz, Next Unanswered and Send Answers each with its icon (s/quiz.css draws it before the words), so the
-         checks above see the icon and the words fit their button together. */
-      const iconed = '#sp-quiz-next, .sp-quiz-primary:is([data-act="quiz-send-ask"], [data-act="quiz-send"])';
-      for (const el of document.querySelectorAll(iconed)) {
-        if (!shown(el)) continue;
-        const cs = getComputedStyle(el, '::before');
-        if (!/url\(/.test(cs.maskImage || cs.webkitMaskImage || '')) out.push('no icon: ' + name(el) + ' ' + words(el));
+      /* Every worded button with its icon (Colin's rule), an <svg> or <img> in it or one drawn before its words
+         (s/button-icons.css, s/quiz.css), so the checks above see the icon and the words fit their button together.
+         Not choices (an answer's options, Text Size, To Do and Coming Up, a step, a class to open), switches, a note
+         on the work, or the × on a page about to be sent: each of those is a thing to pick or a glyph. */
+      const choice =
+        '[role="radio"], [role="checkbox"], [role="switch"], [role="option"], [role="tab"], .sp-segment, .sp-set-size, ' +
+        '.sp-class, .sp-work-note, .sp-work-pin, .sp-send-page-x';
+      const iconOf = el =>
+        !!el.querySelector('svg, img, canvas') ||
+        ['::before', '::after'].some(p => {
+          const cs = getComputedStyle(el, p);
+          return /url\(/.test((cs.maskImage || '') + (cs.webkitMaskImage || '') + cs.backgroundImage);
+        });
+      for (const el of document.querySelectorAll('button, [role="button"], [role="menuitem"], a.sp-btn')) {
+        if (!shown(el) || !el.closest('#app, .hv-layer, .sp-bulletin-ask') || el.matches(choice)) continue;
+        if (el.textContent.trim() && !iconOf(el)) out.push('no icon: ' + name(el) + ' ' + words(el));
+      }
+      /* No grey words (Colin's rule: no grey text): each word in the page's ink, white on a dark screen, or a colour
+         that means something (a link, a level, Late), never a grey between. */
+      for (const el of document.querySelectorAll('#app *, .hv-layer *, .sp-bulletin-ask, .sp-bulletin-ask *')) {
+        if (!shown(el) || readerOnly(el) || ![...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim()))
+          continue;
+        const [r, g, b] = getComputedStyle(el)
+          .color.match(/[\d.]+/g)
+          .map(Number);
+        if (Math.max(r, g, b) - Math.min(r, g, b) < 16 && r > 60 && r < 230)
+          out.push('grey words: ' + name(el) + ' ' + words(el));
       }
       return [...new Set(out)];
     },

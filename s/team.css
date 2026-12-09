@@ -242,7 +242,7 @@
 }
 .sp-tm-when {
   font-size: 15px;
-  color: var(--text-2);
+  color: var(--text);
 }
 .sp-tm-remove {
   flex: none;
