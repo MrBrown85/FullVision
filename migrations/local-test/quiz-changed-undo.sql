@@ -4,13 +4,14 @@
 -- Deploy the student-submit edge function from before that pull request FIRST: the new one calls quiz_save with seven
 -- arguments, which this takes away.
 --
--- A fast stop, if a version moving is ever the trouble: part 2 alone (drop the three triggers), in its own
--- transaction. Versions then stop moving; nothing else changes and every answer saves as before.
+-- A fast stop, if a version moving is ever the trouble: part 2 alone (drop the four triggers), in its own
+-- transaction. Versions then stop moving and a sent try keeps no list; nothing else changes and every answer saves as
+-- before.
 --
 -- The whole undo puts student_submit.quiz_save back as live had it (six arguments, its grants: the service role, and
 -- fv_student_submit where it exists), takes the file's edit out of student_submit.quiz and public.list_quiz_tries,
--- drops the three triggers, the four functions and the two version columns, and checks each function is live's again
--- by md5. It changes no grade and no answer: only the versions the file kept go with their columns. On a database
+-- drops the four triggers, the five functions and the three columns, and checks each function is live's again by md5.
+-- It changes no grade and no answer: only the versions and lists the file kept go with their columns. On a database
 -- where the file was never applied it changes nothing; a second run changes nothing. One transaction: all or nothing.
 begin;
 set local lock_timeout = '5s';
@@ -28,7 +29,7 @@ begin
             -- FINGERPRINTS-BEGIN undo
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957', 'absent'),
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6', 'e843c05c9144650dbbaf47aea8743ed2'),
-            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681', 'af8ea9a7efe38cc58b11cc17806d0b28'),
+            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681', 'cbd3dd99631ef1edce26b9b70dbfc51d'),
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)', 'absent', 'c727df0291c86c55bbaec894fc358b4d')
             -- FINGERPRINTS-END
         ) as v(fn, live, file)
@@ -44,12 +45,13 @@ begin
 end
 $guard$;
 
-lock table public.quiz_passage, public.quiz_question, public.quiz_key, public.quiz_answer in access exclusive mode;
+lock table public.quiz_passage, public.quiz_attempt, public.quiz_question, public.quiz_key, public.quiz_answer in access exclusive mode;
 
 -- == 2. The triggers (the fast stop) ==
 drop trigger if exists quiz_question_seen on public.quiz_question;
 drop trigger if exists quiz_key_unit_seen on public.quiz_key;
 drop trigger if exists quiz_passage_seen on public.quiz_passage;
+drop trigger if exists quiz_attempt_sent on public.quiz_attempt;
 
 -- == 3. quiz_save as live had it ==
 do $save$
@@ -175,8 +177,8 @@ declare
           $a$                              where a.attempt_id = _t.id), '{}'::jsonb));$a$],
     array['public.list_quiz_tries(uuid)',
           $a$'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note,
-                                                                          -- 2026120901: given to an older version of the question.
-                                                                          'before_change', coalesce(a.version, 1) < coalesce((select x.version from quiz_question x where x.id = a.question_id), 1)) order by a.question_id)$a$,
+                                                                          -- 2026120901: given before a change made while the try was open.
+                                                                          'before_change', coalesce(t.changed_at_send ? a.question_id::text, false)) order by a.question_id)$a$,
           $a$'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note) order by a.question_id)$a$]
   ];
   _def  text;
@@ -207,8 +209,10 @@ $patch$;
 drop function if exists fv_private.quiz_question_seen();
 drop function if exists fv_private.quiz_key_unit_seen();
 drop function if exists fv_private.quiz_passage_seen();
+drop function if exists fv_private.quiz_try_sent();
 drop function if exists fv_private.quiz_try_changed(uuid);
 alter table public.quiz_answer drop column if exists version;
+alter table public.quiz_attempt drop column if exists changed_at_send;
 alter table public.quiz_question drop column if exists version;
 
 -- == 6. Live's, by md5 ==

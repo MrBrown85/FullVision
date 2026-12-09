@@ -1086,7 +1086,9 @@ table public.quiz_attempt (rls on)
   marked jsonb
   marked_at timestamp with time zone
   created_at timestamp with time zone not null default now()
+  changed_at_send jsonb
   constraint quiz_attempt_assessment_id_fkey FOREIGN KEY (assessment_id) REFERENCES public.quiz(assessment_id) ON DELETE CASCADE
+  constraint quiz_attempt_changed_at_send_check CHECK ((jsonb_typeof(changed_at_send) = 'array'::text))
   constraint quiz_attempt_enrollment_id_fkey FOREIGN KEY (enrollment_id) REFERENCES public.enrollment(id) ON DELETE CASCADE
   constraint quiz_attempt_id_assessment_key UNIQUE (id, assessment_id)
   constraint quiz_attempt_marked_check CHECK ((((marked IS NULL) = (marked_at IS NULL)) AND ((marked IS NULL) OR ((sent_at IS NOT NULL) AND (jsonb_typeof(marked) = 'object'::text)))))
@@ -1103,6 +1105,7 @@ table public.quiz_attempt (rls on)
   CREATE UNIQUE INDEX quiz_attempt_pkey ON public.quiz_attempt USING btree (id)
   CREATE UNIQUE INDEX quiz_attempt_try_key ON public.quiz_attempt USING btree (assessment_id, enrollment_id, try)
   CREATE TRIGGER quiz_attempt_same_class BEFORE INSERT OR UPDATE OF assessment_id, enrollment_id ON public.quiz_attempt FOR EACH ROW EXECUTE FUNCTION public._quiz_attempt_same_class()
+  CREATE TRIGGER quiz_attempt_sent BEFORE UPDATE OF sent_at ON public.quiz_attempt FOR EACH ROW WHEN (((old.sent_at IS NULL) AND (new.sent_at IS NOT NULL))) EXECUTE FUNCTION fv_private.quiz_try_sent()
 table public.quiz_fix (rls on)
   attempt_id uuid not null
   question_id uuid not null

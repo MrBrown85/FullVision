@@ -60,7 +60,7 @@ OLD_SAVE = 'student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)'
 NEW_SAVE = 'student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)'
 PATCHED = ['student_submit.quiz(text,uuid,uuid,text,boolean)', 'public.list_quiz_tries(uuid)']
 HELPERS = ['fv_private.quiz_question_seen()', 'fv_private.quiz_key_unit_seen()', 'fv_private.quiz_passage_seen()',
-           'fv_private.quiz_try_changed(uuid)']
+           'fv_private.quiz_try_changed(uuid)', 'fv_private.quiz_try_sent()']
 RELIED = ['public.save_quiz(uuid,jsonb,uuid)', 'public.set_quiz_accepted(uuid,jsonb,boolean,uuid)',
           'public.set_quiz_question_for_everyone(uuid,text,uuid)', 'student_submit._quiz_questions(uuid,jsonb)',
           'student_submit._quiz_window(uuid,uuid,uuid)', 'student_submit._session_class(text,uuid)',
@@ -212,15 +212,20 @@ def scen_student():
     ok('student: ... and the answer is the new one', qs.answers_of(d, a, w.cece)[qq[0]] == ans)
     r = SVV(w, qq[0], ans, 2, a=a)
     ok('student: saved to the new version, it leaves changed', r['changed'] == [], r)
+    p = read(w, a); p['questions'][0]['prompt'] = 'Which are producers in a creek?'; save(w, a, p)
+    ok('student: changed again: in changed', Q(w, a=a)['changed'] == [qq[0]])
+    r = SVV(w, qq[0], ans, Q(w, a=a)['versions'][qq[0]], a=a)
+    ok('student: Keep My Answer (the same answer saved again, to the version shown) leaves changed, the answer as it was',
+       r['changed'] == [] and qs.answers_of(d, a, w.cece)[qq[0]] == ans, r)
     p = read(w, a); p['questions'][0]['prompt'] = 'Which are producers in a lake?'; save(w, a, p)
     r = SV(w, qq[3], 'Because it grows tall.', a=a)
     ok('student: the six-argument call (an edge function from before) still saves', r['ok'] and r['changed'] == [qq[0]], r)
     r = SV(w, qq[0], ans, a=a)
-    ok('student: no version (a page from before) keeps the question\'s own, 3', r['ok'] and r['changed'] == [] and
-       d.one('select version from quiz_answer where question_id = :q', q=qq[0]) == 3, r)
-    for bad_v in (0, -1, 4, 99):
+    ok('student: no version (a page from before) keeps the question\'s own, 4', r['ok'] and r['changed'] == [] and
+       d.one('select version from quiz_answer where question_id = :q', q=qq[0]) == versions(d, a)[qq[0]] == 4, r)
+    for bad_v in (0, -1, 5, 99):
         SVV(w, qq[0], ans, bad_v, a=a)
-        ok('student: a version of %d keeps the question\'s own' % bad_v, d.one('select version from quiz_answer where question_id = :q', q=qq[0]) == 3)
+        ok('student: a version of %d keeps the question\'s own' % bad_v, d.one('select version from quiz_answer where question_id = :q', q=qq[0]) == 4)
     p = read(w, a); p['questions'][1]['prompt'] = 'Green plants make their own food.'; save(w, a, p)
     ok('student: True or False changed: in changed', Q(w, a=a)['changed'] == [tf_])
     SVV(w, tf_, None, 1, a=a)
@@ -256,25 +261,45 @@ def scen_student():
 
 # == teacher ==
 def scen_teacher():
+    """before_change names an answer given before a change made while its try was open, never one made after the try
+    was sent; the try keeps that list when it is sent (changed_at_send), and only then."""
     w = world('teacher'); d = w.d
     a, qq = piece(w, 'Teacher')
-    for e in (w.cece, w.dev):
+    for e in (w.cece, w.dev, w.eli):
         Q(w, e=e, a=a); SVV(w, qq[1], True, 1, e=e, a=a); SVV(w, qq[3], 'Because.', 1, e=e, a=a)
     SD(w, e=w.dev, a=a)
     p = read(w, a); p['questions'][1]['prompt'] = 'Green plants make their own food.'; save(w, a, p)
     SVV(w, qq[3], 'Because it grows.', 1, e=w.cece, a=a)
     SD(w, e=w.cece, a=a)
+    # Eli presses Keep My Answer (the same answer saved again, to the version shown), then sends.
+    r = SVV(w, qq[1], True, 2, e=w.eli, a=a)
+    ok('teacher: Keep My Answer: the same answer saved again to the new version leaves changed', r['changed'] == [], r)
+    SD(w, e=w.eli, a=a)
+    # A change after every try was sent.
+    p = read(w, a); p['questions'][3]['prompt'] = 'Explain why, in two sentences.'; save(w, a, p)
     rows = row_checksums(d.c)
     t = T(d, 'list_quiz_tries(:a)', a=a)
-    by = {s['enrollment_id']: s for s in t['students']}
+    by = {s_['enrollment_id']: s_ for s_ in t['students']}
     def flag(e, q): return [x for x in by[e]['tries'][0]['answers'] if x['question_id'] == q][0]
-    ok('teacher: Dev sent before the change: his answer to it carries before_change true', flag(w.dev, qq[1])['before_change'] is True)
-    ok('teacher: Cece answered it before the change and sent after: true', flag(w.cece, qq[1])['before_change'] is True)
-    ok('teacher: an answer to a question that did not change: false', flag(w.cece, qq[3])['before_change'] is False and flag(w.dev, qq[3])['before_change'] is False)
+    ok('teacher: Cece answered question 2, the teacher changed it while her try was open, she sent: before_change true',
+       flag(w.cece, qq[1])['before_change'] is True)
+    ok('teacher: Dev sent before the change: false', flag(w.dev, qq[1])['before_change'] is False)
+    ok('teacher: Eli pressed Keep My Answer before sending: false', flag(w.eli, qq[1])['before_change'] is False)
+    ok('teacher: question 4 changed after every try was sent: false for all three',
+       all(flag(e, qq[3])['before_change'] is False for e in (w.cece, w.dev, w.eli)))
+    ok('teacher: the tries keep what was so when each was sent',
+       {e: d.one('select changed_at_send::text from quiz_attempt where assessment_id = :a and enrollment_id = :e', a=a, e=e)
+        for e in (w.cece, w.dev, w.eli)} == {w.cece: '["%s"]' % qq[1], w.dev: '[]', w.eli: '[]'})
     ok('teacher: each answer has exactly the keys it had, and before_change',
        all(set(x) == {'question_id', 'answer', 'saved_at', 'given_points', 'given_level', 'note', 'before_change'}
-           for s in t['students'] for tr in s['tries'] for x in tr['answers']))
+           for s_ in t['students'] for tr in s_['tries'] for x in tr['answers']))
     ok('teacher: reading changes no row', row_checksums(d.c) == rows)
+    # The try's trigger runs only as a try is sent.
+    tid = qr.try_id(d, a, w.cece)
+    d.run("update quiz_attempt set changed_at_send = '[]'::jsonb where id = :t", t=tid)
+    d.run('update quiz_attempt set sent_at = sent_at + interval \'1 second\', started_at = started_at where id = :t', t=tid)
+    ok('teacher: a sent try written again keeps its list (the trigger runs only from not sent to sent)',
+       d.one('select changed_at_send::text from quiz_attempt where id = :t', t=tid) == '[]')
     d.close()
 
 # == race ==
@@ -402,7 +427,8 @@ def scen_apply():
     gone, came = differences(cat, catalog(d.c))
     names = ('student_submit.quiz_save(', 'student_submit.quiz(', 'public.list_quiz_tries(', 'fv_private.quiz_question_seen(',
              'fv_private.quiz_key_unit_seen(', 'fv_private.quiz_passage_seen(', 'fv_private.quiz_try_changed(',
-             'quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen', 'version')
+             'quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen', 'version', 'fv_private.quiz_try_sent(',
+             'quiz_attempt_sent', 'changed_at_send')
     odd = [l[:160] for l in gone + came if not any(n in l for n in names) and not l.startswith(('depends ', 'comments on pg_class '))]
     ok('apply: only the expected functions, columns, constraints and triggers changed', bool(gone or came) and not odd, odd)
     ok('apply: no row changed on the columns before the file', row_checksums(d.c, cols) == rows)
@@ -434,7 +460,8 @@ def scen_undo():
     a, qq = piece(w, 'Undo')
     Q(w, a=a); SVV(w, qq[1], True, 1, a=a)
     p = read(w, a); p['questions'][1]['prompt'] = 'Green plants make food.'; save(w, a, p)
-    cols = {t: [c for c in cs if not (t in ('public.quiz_question', 'public.quiz_answer') and c == 'version')] for t, cs in table_columns(d.c).items()}
+    cols = {t: [c for c in cs if c not in ('version', 'changed_at_send') or t not in ('public.quiz_question', 'public.quiz_answer', 'public.quiz_attempt')]
+            for t, cs in table_columns(d.c).items()}
     rows = row_checksums(d.c, cols)
     r = d.file(UNDO)
     ok('undo: it runs', r == 'ok', r)
@@ -444,7 +471,7 @@ def scen_undo():
     def dropped(lines): return {l.split(' | ')[0]: int(l.split(' | ')[1]) for l in lines if l.startswith('dropped columns ')}
     was, now = dropped(gone), dropped(came)
     ok('undo: the catalog is as before the file, but for one more column kept as dropped on each of the two tables',
-       all(l.startswith('dropped columns ') for l in gone + came) and sorted(now) == ['dropped columns public.quiz_answer', 'dropped columns public.quiz_question']
+       all(l.startswith('dropped columns ') for l in gone + came) and sorted(now) == ['dropped columns public.quiz_answer', 'dropped columns public.quiz_attempt', 'dropped columns public.quiz_question']
        and all(now[k] == was.get(k, 0) + 1 for k in now), (gone, came))
     ok('undo: no row changed on live\'s columns', row_checksums(d.c, cols) == rows)
     r = SV(w, qq[1], False, a=a)

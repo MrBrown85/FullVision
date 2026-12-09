@@ -159,6 +159,9 @@ export const MAX_LISTED = 1000;
     showed. */
 export const MAX_VERSION = 1_000_000;
 
+/** PostgreSQL's undefined_function: the seven-argument quiz_save is not there yet (2026120901 not applied). */
+export const UNDEFINED_FUNCTION = '42883';
+
 /** A quiz has at most 100 questions (the contract's limits). */
 export const MAX_QUESTIONS = 100;
 /** A choice question has at most 20 choices; a Choice answer names at most 20. */
@@ -195,6 +198,10 @@ export const SQL = {
   quiz: 'select student_submit.quiz($1::text, $2::uuid, $3::uuid, $4::text, $5::text::boolean) as r',
   quizSave:
     'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text, $7::text::integer) as r',
+  // A database without 2026120901 (this function deployed before the migration, or after its undo) has only the
+  // six-argument quiz_save: asked again that way when the seven-argument one is not there (undefined_function).
+  quizSaveSix:
+    'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text) as r',
   quizSend: 'select student_submit.quiz_send($1::text, $2::uuid, $3::uuid, $4::text) as r',
   quizList: 'select student_submit.quiz_list($1::text, $2::uuid, $3::text) as r',
   quizResult: 'select student_submit.quiz_result($1::text, $2::uuid, $3::uuid, $4::text) as r',
@@ -688,7 +695,14 @@ export function makeQuizRoutes(opts: {
     const v = body.version ?? null;
     if (!p || !q || a === undefined || (v !== null && !whole(v, 1, MAX_VERSION))) return bad();
     const shown = v === null ? null : String(v);
-    const r = await opts.db.call(SQL.quizSave, [...p, q, a === null ? null : JSON.stringify(a), hash, shown]);
+    const args = [...p, q, a === null ? null : JSON.stringify(a), hash];
+    let r: unknown;
+    try {
+      r = await opts.db.call(SQL.quizSave, [...args, shown]);
+    } catch (e) {
+      if (!isObject(e) || e.code !== UNDEFINED_FUNCTION) throw e;
+      r = await opts.db.call(SQL.quizSaveSix, args);
+    }
     if (!good(r)) return ok(refused(r, ERRORS['quiz-save']));
     if (uuid(r.question_id) !== q) throw new TypeError('question_id');
     return ok({

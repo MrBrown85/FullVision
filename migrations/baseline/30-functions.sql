@@ -997,6 +997,19 @@ AS $function$
      where a.attempt_id = p_attempt_id and coalesce(a.version, 1) < x.version;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.quiz_try_sent()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'pg_catalog', 'pg_temp'
+AS $function$
+-- 2026120901: a try being sent keeps which of its answers were given before their question's latest change, so the
+-- teacher's card names only a change made while the try was open (a change after it was sent is not this student's).
+begin
+    new.changed_at_send := fv_private.quiz_try_changed(new.id);
+    return new;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.quiz_unit_hidden(p_question_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -11031,8 +11044,8 @@ begin
                                   'answers', coalesce((
                                       select jsonb_agg(jsonb_build_object('question_id', a.question_id, 'answer', a.answer, 'saved_at', a.saved_at,
                                                                           'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note,
-                                                                          -- 2026120901: given to an older version of the question.
-                                                                          'before_change', coalesce(a.version, 1) < coalesce((select x.version from quiz_question x where x.id = a.question_id), 1)) order by a.question_id)
+                                                                          -- 2026120901: given before a change made while the try was open.
+                                                                          'before_change', coalesce(t.changed_at_send ? a.question_id::text, false)) order by a.question_id)
                                         from quiz_answer a where a.attempt_id = t.id), '[]'::jsonb),
                                   -- 2026120501: the teacher's word on each answer (quiz_review).
                                   'reviews', coalesce((

@@ -42,12 +42,13 @@ checks(check_name, value) as (
      where n.nspname = 'student_submit' and p.proname = 'quiz_save'
     having count(*) <> 1
     union all
-    select 'a version column is there already', a.attrelid::regclass::text
+    select 'a column of the file''s is there already', a.attrelid::regclass::text || '.' || a.attname
       from pg_attribute a
-     where a.attrelid in ('public.quiz_question'::regclass, 'public.quiz_answer'::regclass) and a.attname = 'version' and not a.attisdropped
+     where ((a.attrelid in ('public.quiz_question'::regclass, 'public.quiz_answer'::regclass) and a.attname = 'version')
+            or (a.attrelid = 'public.quiz_attempt'::regclass and a.attname = 'changed_at_send')) and not a.attisdropped
     union all
     select 'a trigger of the file''s name is there already', t.tgname::text
-      from pg_trigger t where t.tgname in ('quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen')
+      from pg_trigger t where t.tgname in ('quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen', 'quiz_attempt_sent')
     union all
     -- What the file meets: every question reads version 1 and every answer none (read as 1), so nothing shows until a
     -- teacher changes a question after the apply.

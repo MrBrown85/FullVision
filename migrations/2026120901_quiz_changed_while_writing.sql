@@ -4,9 +4,10 @@
 -- the rules: docs/decisions/2026-12-09-quiz-changed-while-writing.md. Rehearsal:
 -- local-test/sections/2026-12-09-quiz-changed-while-writing.md.
 --
--- THIS FILE CHANGES NO GRADE AND NO STORED VALUE. It adds two columns (every existing question reads version 1, every
--- existing answer none, read as 1), four small functions and three triggers, replaces the student's quiz_save with
--- one that takes one more argument, and patches two functions with one exact edit each, all behind live's md5s.
+-- THIS FILE CHANGES NO GRADE AND NO STORED VALUE. It adds three columns (every existing question reads version 1, every
+-- existing answer none, read as 1, every sent try no list), five small functions and four triggers, replaces the
+-- student's quiz_save with one that takes one more argument (a six-argument call still runs it), and patches two
+-- functions with one exact edit each, all behind live's md5s.
 --
 -- == What broke, and why this file ==
 -- save_quiz writes every question of a quiz on every save (updated_at = now() on each), so nothing on the server can
@@ -25,6 +26,10 @@
 --                          question's list is its key).
 --   quiz_answer.version    integer, the question's version this answer was given to, as the student's page says it
 --                          showed it (quiz_save's new p_version). Null on every answer saved before this file, read as 1.
+--   quiz_attempt.changed_at_send  jsonb, the questions this try had answered before their latest change at the moment
+--                          it was sent (quiz_try_changed then), a list of ids; null on every try sent before this file.
+--                          So the teacher's card names only answers given before a change made while the try was open,
+--                          never a change made after it was sent.
 --   fv_private.quiz_question_seen()   trigger function, BEFORE UPDATE OF kind, prompt, choices, multiple, body,
 --                          passage_id on quiz_question, only when one of them changed in value: version + 1 when what
 --                          the student sees changed (choices and items compared by id, not by place).
@@ -33,9 +38,13 @@
 --   fv_private.quiz_passage_seen()    trigger function, AFTER UPDATE OF title, text on quiz_passage, only when one of
 --                          them changed in value: version + 1 on each question under it.
 --   fv_private.quiz_try_changed(attempt)  the questions this try answered before their latest change: a JSON list of
---                          ids, in id order. An answer saved again to the version shown leaves it.
--- None of the four may be run by a visitor, a teacher or the service role (revoked by name). The three triggers write
--- only quiz_question.version, which no other trigger watches.
+--                          ids, in id order. An answer saved again to the version shown leaves it (the student page's
+--                          Keep My Answer saves the same answer again, to the version shown).
+--   fv_private.quiz_try_sent()  trigger function, BEFORE UPDATE OF sent_at on quiz_attempt, only when a try is sent
+--                          (sent_at from null to a time): keeps quiz_try_changed on the try as changed_at_send.
+-- None of the five may be run by a visitor, a teacher or the service role (revoked by name). The three question
+-- triggers write only quiz_question.version, which no other trigger watches; the try's trigger writes only the try's
+-- own changed_at_send, on the row quiz_send is already writing.
 --
 -- == What it changes that exists ==
 --   student_submit.quiz_save  replaced by quiz_save(..., p_ip_hash text, p_version integer default null), behind the
@@ -43,12 +52,16 @@
 --                          before, and the answer also keeps its version: the one the page names when it is 1 to the
 --                          question's, else the question's own (a page from before this file sends none). It answers
 --                          also the question's version and the try's changed list, so a page shown an older version
---                          draws the question again. The edge function now sends the version; until it is deployed it
---                          calls with six arguments, which the default takes.
+--                          draws the question again. THE SIX-ARGUMENT CALL KEEPS WORKING: the edge function deployed
+--                          today calls quiz_save with six arguments, and that call runs this one (p_version defaults
+--                          to null, so the answer keeps the question's own version), so no student's save breaks between
+--                          the apply and the edge function's deploy (proved: local-test quiz_changed.py, student and
+--                          undo). The new edge function sends seven, and falls back to six if the database has no
+--                          seven-argument quiz_save (deployed before this file, or after its undo).
 --   student_submit.quiz    one exact edit: its answer also carries versions (each question's version, by id) and
 --                          changed (quiz_try_changed of the open try; none on a sent one).
---   public.list_quiz_tries one exact edit: each answer of a sent try also carries before_change, true when it was given
---                          to an older version of its question than the question has now.
+--   public.list_quiz_tries one exact edit: each answer of a sent try also carries before_change, true when its question
+--                          is in the try's changed_at_send: answered before a change made while the try was still open.
 -- Owners and grants stay (create or replace) for the two patched; the new quiz_save is granted as the old one was:
 -- the service role, and fv_student_submit where that role exists. The student-submit edge function in the same pull
 -- request sends version and passes versions, changed and version on.
@@ -56,15 +69,15 @@
 -- == What it does not change ==
 -- No grade: shared/calc.js marks every answer as before, whatever its version; nothing here reads a version to mark,
 -- confirm, return or count. No stored value: an existing answer keeps its answer, points, level and note; adding the
--- columns writes no row (a constant default is stored once in the catalog). No answer is ever cleared or reset by a
--- change: the student's answer stays, and they are asked to check it. save_quiz, set_quiz_accepted and every quiz
+-- columns writes no row (a constant default is stored once in the catalog; a try's changed_at_send starts null). No
+-- answer is ever cleared or reset by a change: the student's answer stays, and they are asked to check it. save_quiz, set_quiz_accepted and every quiz
 -- writer are not touched; save_quiz still writes every question, and only a real change moves a version.
 --
 -- == What applying it accepts ==
 -- A teacher's change to what students see of a question, while a student's try is open, shows that student "Changed"
 -- and "Your teacher changed this question. Check your answer." on it once their page learns of it (at their next
--- save, or when they open the quiz again), until they answer it again; the teacher's card shows "Answered Before the
--- Change" on a sent answer given to an older version. On live, read only, 2026-12-09 (after 2026120805): the three
+-- save, or when they open the quiz again), until they answer it again or press Keep My Answer; the teacher's card
+-- shows "Answered Before the Change" on a sent answer given before a change made while that try was open. On live, read only, 2026-12-09 (after 2026120805): the three
 -- functions and the ten relied on at the file's md5s; 36 questions and 0 open tries with an answer (each answer reads
 -- version 1, so nothing shows until a teacher changes a question after the apply).
 --
@@ -81,8 +94,8 @@
 -- the file.
 --
 -- == Locks ==
--- The file takes quiz_passage, quiz_question, quiz_key and quiz_answer in that order, the order save_quiz and the
--- student's quiz_save meet them, access exclusive for a moment (5 s at most, then it stops with nothing changed). The
+-- The file takes quiz_passage, quiz_attempt, quiz_question, quiz_key and quiz_answer in that order, the order save_quiz
+-- (passage, question, key, answer) and the student's quiz_save and quiz_send (try, question, answer) meet them, access exclusive for a moment (5 s at most, then it stops with nothing changed). The
 -- triggers take no lock of their own beyond the rows they write: each runs inside save_quiz, which holds the quiz's
 -- row and the class's lock before any question, passage or key (2026120507), so the order every quiz writer takes,
 -- piece, quiz, class lock, then rows, is kept; none takes the class's lock. The student's quiz_save keeps its order:
@@ -128,7 +141,7 @@ begin
             -- FINGERPRINTS-BEGIN replaces
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text)', 'a4df6f6d689772ffa0a2e3e111aa7957', 'absent'),
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', '606955fa0f0010656eabbd8eb187c4c6', 'e843c05c9144650dbbaf47aea8743ed2'),
-            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681', 'af8ea9a7efe38cc58b11cc17806d0b28')
+            ('public.list_quiz_tries(uuid)', '39e2c292575b577a47640efe4414a681', 'cbd3dd99631ef1edce26b9b70dbfc51d')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -153,21 +166,31 @@ begin
                        or a.attnotnull <> (a.attrelid = 'public.quiz_question'::regclass))) then
         raise exception 'A version column is there already, but not as this file makes it. Nothing was changed.';
     end if;
+    if exists (select 1 from pg_attribute a
+                where a.attrelid = 'public.quiz_attempt'::regclass and a.attname = 'changed_at_send' and not a.attisdropped
+                  and (format_type(a.atttypid, a.atttypmod) <> 'jsonb' or a.attnotnull)) then
+        raise exception 'quiz_attempt.changed_at_send is there already, but not as this file makes it. Nothing was changed.';
+    end if;
     if exists (select 1 from pg_trigger t
-                where t.tgname in ('quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen')
-                  and t.tgrelid not in ('public.quiz_question'::regclass, 'public.quiz_key'::regclass, 'public.quiz_passage'::regclass)) then
+                where t.tgname in ('quiz_question_seen', 'quiz_key_unit_seen', 'quiz_passage_seen', 'quiz_attempt_sent')
+                  and t.tgrelid not in ('public.quiz_question'::regclass, 'public.quiz_key'::regclass, 'public.quiz_passage'::regclass,
+                                        'public.quiz_attempt'::regclass)) then
         raise exception 'A trigger of this file''s name is on another table. Nothing was changed.';
     end if;
 end
 $guard$;
 
 -- == 2. The tables, in the order the quiz writers meet them ==
-lock table public.quiz_passage, public.quiz_question, public.quiz_key, public.quiz_answer in access exclusive mode;
+lock table public.quiz_passage, public.quiz_attempt, public.quiz_question, public.quiz_key, public.quiz_answer in access exclusive mode;
 
 alter table public.quiz_question add column if not exists version integer not null default 1;
 alter table public.quiz_answer add column if not exists version integer;
+alter table public.quiz_attempt add column if not exists changed_at_send jsonb;
 do $cols$
 begin
+    if not exists (select 1 from pg_constraint where conrelid = 'public.quiz_attempt'::regclass and conname = 'quiz_attempt_changed_at_send_check') then
+        alter table public.quiz_attempt add constraint quiz_attempt_changed_at_send_check check (jsonb_typeof(changed_at_send) = 'array');
+    end if;
     if not exists (select 1 from pg_constraint where conrelid = 'public.quiz_question'::regclass and conname = 'quiz_question_version_check') then
         alter table public.quiz_question add constraint quiz_question_version_check check (version >= 1);
     end if;
@@ -180,6 +203,8 @@ comment on column public.quiz_question.version is
     'What the student sees of this question, counted (2026120901): moved by one on each real change to its kind, prompt, Several Right, a choice''s text, its body, its passage or Unit Required; never by save_quiz alone.';
 comment on column public.quiz_answer.version is
     'The question''s version this answer was given to, as the student''s page showed it (2026120901). Null: saved before then, read as 1.';
+comment on column public.quiz_attempt.changed_at_send is
+    'The questions this try had answered before their latest change when it was sent (2026120901): ids. Null: sent before then.';
 
 -- == 3. The new functions ==
 create or replace function fv_private.quiz_question_seen() returns trigger
@@ -243,6 +268,19 @@ as $function$
      where a.attempt_id = p_attempt_id and coalesce(a.version, 1) < x.version;
 $function$;
 
+create or replace function fv_private.quiz_try_sent() returns trigger
+    language plpgsql
+    set search_path to 'pg_catalog', 'pg_temp'
+as $function$
+-- 2026120901: a try being sent keeps which of its answers were given before their question's latest change, so the
+-- teacher's card names only a change made while the try was open (a change after it was sent is not this student's).
+begin
+    new.changed_at_send := fv_private.quiz_try_changed(new.id);
+    return new;
+end;
+$function$;
+
+revoke all on function fv_private.quiz_try_sent() from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_question_seen() from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_key_unit_seen() from public, anon, authenticated, service_role;
 revoke all on function fv_private.quiz_passage_seen() from public, anon, authenticated, service_role;
@@ -260,6 +298,11 @@ create trigger quiz_key_unit_seen after update of rules on public.quiz_key
     for each row
     when (coalesce(old.rules->'unit_required' = 'true'::jsonb, false) is distinct from coalesce(new.rules->'unit_required' = 'true'::jsonb, false))
     execute function fv_private.quiz_key_unit_seen();
+drop trigger if exists quiz_attempt_sent on public.quiz_attempt;
+create trigger quiz_attempt_sent before update of sent_at on public.quiz_attempt
+    for each row
+    when (old.sent_at is null and new.sent_at is not null)
+    execute function fv_private.quiz_try_sent();
 drop trigger if exists quiz_passage_seen on public.quiz_passage;
 create trigger quiz_passage_seen after update of title, text on public.quiz_passage
     for each row
@@ -395,8 +438,8 @@ declare
     array['public.list_quiz_tries(uuid)',
           $a$'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note) order by a.question_id)$a$,
           $a$'given_points', a.given_points, 'given_level', a.given_level, 'note', a.note,
-                                                                          -- 2026120901: given to an older version of the question.
-                                                                          'before_change', coalesce(a.version, 1) < coalesce((select x.version from quiz_question x where x.id = a.question_id), 1)) order by a.question_id)$a$]
+                                                                          -- 2026120901: given before a change made while the try was open.
+                                                                          'before_change', coalesce(t.changed_at_send ? a.question_id::text, false)) order by a.question_id)$a$]
   ];
   _def  text;
   _new  text;
@@ -434,11 +477,12 @@ begin
             -- FINGERPRINTS-BEGIN after
             ('student_submit.quiz_save(text,uuid,uuid,uuid,jsonb,text,integer)', 'c727df0291c86c55bbaec894fc358b4d'),
             ('student_submit.quiz(text,uuid,uuid,text,boolean)', 'e843c05c9144650dbbaf47aea8743ed2'),
-            ('public.list_quiz_tries(uuid)', 'af8ea9a7efe38cc58b11cc17806d0b28'),
+            ('public.list_quiz_tries(uuid)', 'cbd3dd99631ef1edce26b9b70dbfc51d'),
             ('fv_private.quiz_question_seen()', '0e8d66ca8696d53d7865a241140c93a2'),
             ('fv_private.quiz_key_unit_seen()', '6ca7b27b9c2ff45ab5b79e550ee58d35'),
             ('fv_private.quiz_passage_seen()', 'f98cdde9c26afdf63f5852a749b2ecde'),
-            ('fv_private.quiz_try_changed(uuid)', '32c9a103a40c029e5968c41de111cb08')
+            ('fv_private.quiz_try_changed(uuid)', '32c9a103a40c029e5968c41de111cb08'),
+            ('fv_private.quiz_try_sent()', '0d41123ce731a3dd2da2f377e7dee29c')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -465,14 +509,16 @@ begin
         _bad := _bad || 'grant: fv_student_submit cannot run quiz_save'::text;
     end if;
     if exists (select 1 from unnest(array['fv_private.quiz_question_seen()', 'fv_private.quiz_key_unit_seen()',
-                                          'fv_private.quiz_passage_seen()', 'fv_private.quiz_try_changed(uuid)']) f(fn)
+                                          'fv_private.quiz_passage_seen()', 'fv_private.quiz_try_changed(uuid)',
+                                          'fv_private.quiz_try_sent()']) f(fn)
                 where has_function_privilege('authenticated', f.fn, 'execute') or has_function_privilege('service_role', f.fn, 'execute')) then
         _bad := _bad || 'grant: a teacher or the service role may run a new helper'::text;
     end if;
     if (select count(*) from pg_trigger t
          where (t.tgname, t.tgrelid) in (('quiz_question_seen', 'public.quiz_question'::regclass),
                                          ('quiz_key_unit_seen', 'public.quiz_key'::regclass),
-                                         ('quiz_passage_seen', 'public.quiz_passage'::regclass))) <> 3 then
+                                         ('quiz_passage_seen', 'public.quiz_passage'::regclass),
+                                         ('quiz_attempt_sent', 'public.quiz_attempt'::regclass))) <> 4 then
         _bad := _bad || 'a trigger is missing'::text;
     end if;
     if cardinality(_bad) > 0 then

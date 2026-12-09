@@ -16,7 +16,14 @@
 import { describe, expect, it } from 'vitest';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
-import { ERRORS, QUIZ_ROUTES, SENT, SQL, rawAnswer } from '../supabase/functions/student-submit/quiz-routes.ts';
+import {
+  ERRORS,
+  QUIZ_ROUTES,
+  SENT,
+  SQL,
+  makeQuizRoutes,
+  rawAnswer,
+} from '../supabase/functions/student-submit/quiz-routes.ts';
 
 // The stand-in database is handed the tokens the test sent; one sent as itself fails (2026112401).
 const makeHandler = tokensAtTheDatabase(makeRealHandler);
@@ -114,6 +121,8 @@ describe('the routes', () => {
       quiz: 'select student_submit.quiz($1::text, $2::uuid, $3::uuid, $4::text, $5::text::boolean) as r',
       quizSave:
         'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text, $7::text::integer) as r',
+      quizSaveSix:
+        'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text) as r',
       quizSend: 'select student_submit.quiz_send($1::text, $2::uuid, $3::uuid, $4::text) as r',
       quizList: 'select student_submit.quiz_list($1::text, $2::uuid, $3::text) as r',
       quizResult: 'select student_submit.quiz_result($1::text, $2::uuid, $3::uuid, $4::text) as r',
@@ -394,6 +403,34 @@ describe('quiz-save', () => {
     expect(r.body).toEqual({ ok: true, question_id: Q1, saved_at: AT, version: null, changed: [Q1] });
     r = await setup(() => ({ ok: true, question_id: Q1, saved_at: AT, version: 2, changed: ['x'] })).send(SAVE);
     expect(r.status).toBe(500);
+  });
+
+  it('a database without 2026120901 (no seven-argument quiz_save) is asked again with six; any other error is not', async () => {
+    const calls = [];
+    const missing = Object.assign(new Error('function does not exist'), { code: '42883' });
+    const route = makeQuizRoutes({
+      db: {
+        call: async (sql, params) => {
+          calls.push([sql, params]);
+          if (sql === SQL.quizSave) throw missing;
+          return { ok: true, question_id: Q1, saved_at: AT };
+        },
+      },
+    });
+    const body = { session: PHONE, enrollment_id: ME, assessment_id: QZ, question_id: Q1, answer: 3.5, version: 2 };
+    const r = await route('quiz-save', body, 'h');
+    expect(r.body).toEqual({ ok: true, question_id: Q1, saved_at: AT, version: null, changed: [] });
+    expect(calls.map(c => c[0])).toEqual([SQL.quizSave, SQL.quizSaveSix]);
+    expect(calls[0][1]).toEqual([PHONE, ME, QZ, Q1, '3.5', 'h', '2']);
+    expect(calls[1][1]).toEqual([PHONE, ME, QZ, Q1, '3.5', 'h']);
+    const other = makeQuizRoutes({
+      db: {
+        call: async () => {
+          throw Object.assign(new Error('deadlock'), { code: '40P01' });
+        },
+      },
+    });
+    await expect(other('quiz-save', body, 'h')).rejects.toThrow('deadlock');
   });
 
   it('each shape of answer goes as its JSON; null goes as no answer (it clears)', async () => {
