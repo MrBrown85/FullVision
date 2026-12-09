@@ -82,3 +82,24 @@ export function dropSampleQuizzes(page, cid = 'sci8') {
     );
   }, cid);
 }
+
+/* The Inbox as it was before the quizTypes switch (Dec 8 2026): Plant Words Check, the one type sample Demo Mode leaves
+   waiting (seedDemoQuizTypesReturned), graded as gradeSampleQuizzes grades a quiz, so its stack goes. For a spec of the
+   Dashboard's row whose room depends on how many stacks the Inbox has. Called once the sample class is loaded. */
+export function settleTypeSamples(page, cid = 'sci8') {
+  return page.evaluate(async cid => {
+    const aid = 'sci8-quiz-plant-words';
+    if (!window.GraderQuiz || !GraderQuiz.on() || !QuizData.get(cid, aid) || !GraderQuiz.work(cid, aid)) return;
+    for (const s of QuizResults.model(cid, aid).students)
+      for (const t of s.sug.tries)
+        for (const [qid, mark] of Object.entries(t.questions))
+          if (mark.result === 'waiting') await QuizTries.mark(cid, aid, t.attempt_id, qid, 1, null);
+    const rows = QuizResults.confirmRows(QuizResults.model(cid, aid));
+    Grader.confirmQuiz(cid, aid, GraderWork.quizConfirmPlan(cid, aid, rows));
+    Grader.returnGrades(
+      cid,
+      aid,
+      getStudents(cid).map(s => s.id),
+    );
+  }, cid);
+}
