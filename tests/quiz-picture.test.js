@@ -540,6 +540,57 @@ describe('signed in: kept and sent', () => {
     QuizPictures.WAIT.ms = 3000;
   });
 
+  it('Sign Out’s drain: the quiz’s save answers first, then the picture starts once, then its file goes up', async () => {
+    // Sign Out straight after Save (shared/supabase.js): the photo queue's first pass finds the picture blocked; the
+    // drain waits for the quiz's save, starts the picture, and the photo queue's second pass sends it.
+    let answer;
+    const answered = new Promise(go => (answer = go));
+    session.fake.on('save_quiz', () =>
+      answered.then(() => ({ data: { quiz: { updated_at: '2026-12-08T18:00:00Z' }, questions: [] }, error: null })),
+    );
+    const pid = QuizPictures.hold(new Blob(['webp bytes'], { type: 'image/webp' }), 'image/webp');
+    QuizPictures.describe(CID, pid, 'A graph.');
+    QuizData.save(CID, AID, quizWith(pid), [T1]);
+    window.v2Queue.flush();
+    await window.PhotoQueue.send();
+    await settle();
+    expect(store.count(), 'blocked until its start: the first pass sends nothing').toBe(1);
+    expect(uploads).toEqual([]);
+    let drained = false;
+    const drain = QuizPictures.drain().then(n => ((drained = true), n));
+    await settle();
+    expect(drained, 'the drain waits for the quiz’s save').toBe(false);
+    expect(callsTo('start_quiz_picture_upload')).toEqual([]);
+    expect(QuizPictures.unkept(), 'already in the photo queue').toBe(0);
+    answer();
+    expect(await drain, 'one picture asked to start').toBe(1);
+    const names = session.fake.calls.map(c => c.name);
+    expect(names.indexOf('save_quiz')).toBeLessThan(names.indexOf('start_quiz_picture_upload'));
+    // The page's own start (after the save) and the drain's are the same one.
+    expect(callsTo('start_quiz_picture_upload')).toHaveLength(1);
+    await window.PhotoQueue.send();
+    await settle();
+    expect(uploads.map(u => u.path)).toEqual([`${CID}/${AID}/${pid}.webp`]);
+    expect(store.count(), 'nothing left to count as unsent').toBe(0);
+    expect(rows.get(pid).status).toBe('ready');
+    expect(await QuizPictures.drain(), 'nothing waits now').toBe(0);
+  });
+
+  it('Sign Out’s drain leaves a picture whose start has no answer in the photo queue, counted', async () => {
+    session.fake.on('start_quiz_picture_upload', () => ({ data: null, error: { message: 'Failed to fetch' } }));
+    const pid = QuizPictures.hold(new Blob(['x'], { type: 'image/webp' }), 'image/webp');
+    QuizPictures.describe(CID, pid, 'A graph.');
+    QuizData.save(CID, AID, quizWith(pid), [T1]);
+    await quiet();
+    expect(await QuizPictures.drain()).toBe(1);
+    await window.PhotoQueue.send();
+    await settle();
+    expect(uploads).toEqual([]);
+    expect(store.count(), 'still on the device for the next try').toBe(1);
+    expect(QuizPictures.description(CID, pid)).toBe('A graph.');
+    expect(localStorage.getItem('gb-work-dropped')).toBeNull();
+  });
+
   it('a path not this class’s, quiz’s and picture’s is never uploaded to', async () => {
     session.fake.on('start_quiz_picture_upload', p => ({
       data: { id: p.p_picture_id, status: 'uploading', mime: p.p_mime, path: `${U(99)}/${AID}/${p.p_picture_id}.webp` },

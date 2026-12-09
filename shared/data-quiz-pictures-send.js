@@ -43,11 +43,19 @@
    */
   function saved(cid, aid, payload, result) {
     named(payload).forEach(pid => {
-      if (held[pid]) return void keepHeld(cid, aid, pid);
+      if (held[pid]) return void keeping(keepHeld(cid, aid, pid));
       const r = load(cid)[pid];
       if (r && live() && r.status !== 'waiting' && r.description && r.description !== r.sent) sendDescription(cid, r);
     });
     return result;
+  }
+
+  /** The keeps still on their way into the photo queue (Sign Out waits for them, drain below). */
+  const keeps = /** @type {Set<Promise<void>>} */ (new Set());
+  /** @param {Promise<void>} p */
+  function keeping(p) {
+    const done = p.then(null, () => {}).then(() => void keeps.delete(done));
+    keeps.add(done);
   }
 
   /** A held picture's bytes and what it is (a copy's, once its source was read, again if need be). @param {any} h */
@@ -128,12 +136,20 @@
     }, WAIT.ms);
   }
 
+  /** @type {Record<string, Promise<void>>} the starts asking now, so a second call for a picture is the same one */
+  const starting = {};
   /**
    * start_quiz_picture_upload, keyed so a retry is the same start; then the waiting file takes the path it names and
    * goes up. Called again on the next load while it has not answered (offline, the quiz's save still on its way).
-   * @param {string} cid @param {string} pid
+   * One at a time per picture: a second call while one asks is that one.
+   * @param {string} cid @param {string} pid @returns {Promise<void>}
    */
-  async function start(cid, pid) {
+  function start(cid, pid) {
+    if (!starting[pid]) starting[pid] = begin(cid, pid).finally(() => delete starting[pid]);
+    return starting[pid];
+  }
+  /** start's one try. @param {string} cid @param {string} pid */
+  async function begin(cid, pid) {
     const r = load(cid)[pid];
     const aid = r && _resolveKnownId('assessment', r.aid);
     if (!r || r.status !== 'waiting' || !_isUuid(aid)) return;
@@ -255,6 +271,32 @@
     return { error: null };
   }
 
+  /**
+   * Sign Out's wait (shared/supabase.js, before its photo queue try): each picture still going into the photo queue
+   * is in it, and each one waiting on its quiz's save starts once that save has answered, so its file can go up now
+   * rather than count as unsent. A start that cannot go yet (offline, the save still in the outbox) leaves its
+   * picture in the photo queue, counted. Signed in only. Resolves how many pictures it asked to start.
+   * @returns {Promise<number>}
+   */
+  async function drain() {
+    if (!live()) return 0;
+    await Promise.all(Array.from(keeps));
+    const starts = /** @type {Promise<void>[]} */ ([]);
+    classes().forEach(cid => {
+      const all = load(cid);
+      Object.keys(all).forEach(pid => {
+        const r = all[pid];
+        if (r.status !== 'waiting') return;
+        const save = Promise.all([_quizChain[r.aid], _quizChain[_resolveKnownId('assessment', r.aid)]]);
+        starts.push(save.then(() => start(cid, pid)).then(null, () => {}));
+      });
+    });
+    await Promise.all(starts);
+    return starts.length;
+  }
+  /** Pictures saved here and not yet in the photo queue: Sign Out counts them as unsent. */
+  const unkept = () => (live() ? keeps.size : 0);
+
   /** On load, signed in: each picture saved here whose start had not answered starts. */
   function resume() {
     if (!live()) return;
@@ -274,6 +316,8 @@
     isBatch,
     commit,
     resume,
+    drain,
+    unkept,
     named,
     WAIT,
   });

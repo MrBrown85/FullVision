@@ -233,30 +233,29 @@
   }
 
   /* Changes still waiting in the offline queue (queued + failed) and photos
-     still in the photo queue, for the signed-in user. Tries one upload of
-     each first so a sign-out only warns about what genuinely could not be
-     sent. */
+     still in the photo queue, for the signed-in user. Tries each first, within
+     8 s, so a sign-out only warns about what genuinely could not be sent: the
+     outbox and the photo queue at once, then a second photo queue pass for the
+     quiz pictures that started once their quiz's save answered (QuizPictures.drain). */
   async function _unsentQueueCount() {
     var q = window.v2Queue;
     var hasQ = !!(q && typeof q.stats === 'function');
-    var tries = [];
-    if (navigator.onLine && hasQ && typeof q.flush === 'function' && q.stats().queued > 0) tries.push(q.flush());
     var pq = window.PhotoQueue;
-    if (navigator.onLine && _unsentPhotoCount() > 0 && typeof pq.send === 'function') {
-      tries.push(Promise.resolve().then(() => pq.send()));
-    }
-    if (tries.length) {
-      await Promise.race([
-        Promise.all(tries).catch(function () {}),
-        new Promise(function (r) {
-          setTimeout(r, 8000);
-        }),
-      ]);
+    var pics = window.QuizPictures;
+    if (navigator.onLine) {
+      var flushed = hasQ && typeof q.flush === 'function' && q.stats().queued > 0 ? q.flush() : null;
+      var send = () => (_unsentPhotoCount() > 0 && typeof pq.send === 'function' ? pq.send() : null);
+      var drain = () => (pics && typeof pics.drain === 'function' ? pics.drain() : 0);
+      var after = Promise.resolve(flushed).then(drain, drain); // the quiz's save first, sent or not
+      var tries = [flushed, Promise.resolve().then(send), after.then(n => (n ? send() : null))];
+      var all = Promise.all(tries.map(t => Promise.resolve(t).catch(() => {})));
+      await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
     }
     var stats = hasQ ? q.stats() || {} : {};
+    var unkept = pics && typeof pics.unkept === 'function' ? pics.unkept() : 0;
     // Failed writes count too: signing out wipes them, and with them the
     // teacher's last chance to retry them.
-    return Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount();
+    return Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount() + unkept;
   }
 
   function _isNetworkAuthError(error) {
