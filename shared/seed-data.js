@@ -6042,14 +6042,14 @@ const DEMO_QUIZ_LEVEL = [
       'text',
       0,
       'Use the plant data to explain what light does to how fast a plant grows.',
-      { long: true, levels: DEMO_LEVELS_PA3 },
+      { levels: DEMO_LEVELS_PA3 },
     ],
     [
       'PA4',
       'text',
       0,
       'Compare the two trays. What was different, and what happened because of it?',
-      { long: true, levels: DEMO_LEVELS_PA4 },
+      { levels: DEMO_LEVELS_PA4 },
     ],
   ],
   [

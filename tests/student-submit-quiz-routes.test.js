@@ -16,7 +16,14 @@
 import { describe, expect, it } from 'vitest';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
-import { ERRORS, QUIZ_ROUTES, SENT, SQL, rawAnswer } from '../supabase/functions/student-submit/quiz-routes.ts';
+import {
+  ERRORS,
+  QUIZ_ROUTES,
+  SENT,
+  SQL,
+  makeQuizRoutes,
+  rawAnswer,
+} from '../supabase/functions/student-submit/quiz-routes.ts';
 
 // The stand-in database is handed the tokens the test sent; one sent as itself fails (2026112401).
 const makeHandler = tokensAtTheDatabase(makeRealHandler);
@@ -91,6 +98,9 @@ const QUIZ = {
     { id: Q3, number: 3, kind: 'text', prompt: 'Explain why.', points: 3, multiple: false, choices: null },
   ],
   answers: { [Q2]: [C1], [Q1]: 3.5, [Q3]: 'Plants need light.' },
+  // 2026120901: each question's version, and the questions answered before their latest change.
+  versions: { [Q2]: 1, [Q1]: 3, [Q3]: 1 },
+  changed: [Q1],
 };
 const OPEN = { route: 'quiz', session: PHONE, enrollment_id: ME, assessment_id: QZ };
 const SAVE = { route: 'quiz-save', session: PHONE, enrollment_id: ME, assessment_id: QZ, question_id: Q1, answer: 3.5 };
@@ -110,6 +120,8 @@ describe('the routes', () => {
     expect(SQL).toEqual({
       quiz: 'select student_submit.quiz($1::text, $2::uuid, $3::uuid, $4::text, $5::text::boolean) as r',
       quizSave:
+        'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text, $7::text::integer) as r',
+      quizSaveSix:
         'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text) as r',
       quizSend: 'select student_submit.quiz_send($1::text, $2::uuid, $3::uuid, $4::text) as r',
       quizList: 'select student_submit.quiz_list($1::text, $2::uuid, $3::text) as r',
@@ -120,12 +132,23 @@ describe('the routes', () => {
 
   it('the allowed keys are exactly the contract’s', () => {
     expect(SENT).toEqual({
-      quiz: ['ok', 'quiz', 'try', 'sent_tries', 'can_answer', 'can_try_again', 'questions', 'answers'],
+      quiz: [
+        'ok',
+        'quiz',
+        'try',
+        'sent_tries',
+        'can_answer',
+        'can_try_again',
+        'questions',
+        'answers',
+        'versions',
+        'changed',
+      ],
       info: ['tries', 'tries_left', 'closed', 'closes_on', 'opens_on', 'writes_on'],
       try: ['number', 'sent', 'started_at', 'sent_at', 'reopened'],
       question: ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices'],
       choice: ['id', 'text'],
-      save: ['ok', 'question_id', 'saved_at'],
+      save: ['ok', 'question_id', 'saved_at', 'version', 'changed'],
       send: ['ok', 'try', 'sent_at', 'tries_left', 'can_try_again'],
       list: ['ok', 'quizzes'],
       listed: ['assessment_id', 'tries_left', 'can_answer', 'closed', 'has_open_try', 'opens_on', 'writes_on'],
@@ -207,6 +230,8 @@ describe('quiz', () => {
       try: null,
       questions: [],
       answers: {},
+      versions: {},
+      changed: [],
       can_answer: false,
       quiz: { ...QUIZ.quiz, closed: true },
     };
@@ -281,7 +306,27 @@ describe('quiz', () => {
       questions: [{ id: Q1, number: 2, kind: 'number', prompt: null, points: null, multiple: false, choices: null }],
       // Q2 is not a question shown; Q1's answer is not an answer's shape.
       answers: {},
+      versions: { [Q1]: 3 },
+      changed: [Q1],
     });
+  });
+
+  it('versions and changed (2026120901): only questions shown, a version a whole number from 1; a bad id in changed is a server error', async () => {
+    const odd = {
+      ...QUIZ,
+      versions: { [Q1]: 0, [Q2]: 2.5, [Q3]: '2', [OTHER_KID]: 4, ['x']: 1, [C1]: 2 },
+      changed: [Q3, OTHER_KID, Q3.toUpperCase()],
+    };
+    const r = (await setup(() => odd).send(OPEN)).body;
+    expect(r.versions).toEqual({});
+    expect(r.changed).toEqual([Q3]);
+    expect((await setup(() => ({ ...QUIZ, versions: null, changed: null })).send(OPEN)).body).toMatchObject({
+      versions: {},
+      changed: [],
+    });
+    for (const changed of [['q1'], [1], Array.from({ length: 101 }, () => Q1)]) {
+      expect((await setup(() => ({ ...QUIZ, changed })).send(OPEN)).status).toBe(500);
+    }
   });
 
   it('a question with no id, an unknown kind or a choice with no id is a server error, not a broken page', async () => {
@@ -320,15 +365,72 @@ describe('quiz', () => {
 });
 
 describe('quiz-save', () => {
-  it('asks quiz_save with the ids, the answer as JSON and the hashed address last', async () => {
-    const t = setup(() => ({ ok: true, question_id: Q1, saved_at: AT }));
+  it('asks quiz_save with the ids, the answer as JSON, the hashed address and the version shown (none)', async () => {
+    const t = setup(() => ({ ok: true, question_id: Q1, saved_at: AT, version: 2, changed: [] }));
     const r = await t.send(SAVE);
-    expect(r).toEqual({ status: 200, body: { ok: true, question_id: Q1, saved_at: AT } });
+    expect(r).toEqual({ status: 200, body: { ok: true, question_id: Q1, saved_at: AT, version: 2, changed: [] } });
     expect(t.calls[0][0]).toBe(SQL.quizSave);
     expect(t.calls[0][1].slice(0, 5)).toEqual([PHONE, ME, QZ, Q1, '3.5']);
     expect(t.calls[0][1][5]).toMatch(/^[0-9a-f]{64}$/);
+    expect(t.calls[0][1][6]).toBe(null);
+    expect(t.calls[0][1]).toHaveLength(7);
     expect(t.logs).toEqual([{ route: 'quiz-save', outcome: 'ok', ms: expect.any(Number) }]);
     expect(JSON.stringify(t.logs)).not.toMatch(/3\.5|[0-9a-f]{8}-0000/);
+  });
+
+  it('the version the page showed goes as text (2026120901); one that is not a whole number from 1 is bad_request', async () => {
+    for (const [version, sent] of [
+      [1, '1'],
+      [42, '42'],
+      [null, null],
+    ]) {
+      const t = setup(() => ({ ok: true, question_id: Q1, saved_at: AT, version: 42, changed: [Q2] }));
+      const r = await t.send({ ...SAVE, version });
+      expect(r.body).toEqual({ ok: true, question_id: Q1, saved_at: AT, version: 42, changed: [Q2] });
+      expect(t.calls[0][1][6]).toBe(sent);
+    }
+    for (const version of [0, -1, 1.5, '2', true, [1], 1_000_001]) {
+      const t = setup(() => ({ ok: true, question_id: Q1, saved_at: AT }));
+      expect(await t.send({ ...SAVE, version })).toEqual({ status: 400, body: { ok: false, error: 'bad_request' } });
+      expect(t.calls).toEqual([]);
+    }
+  });
+
+  it("a reply's version that is not a whole number from 1 is null; changed that is not a list of ids is a server error", async () => {
+    let r = await setup(() => ({ ok: true, question_id: Q1, saved_at: AT, version: 'two', changed: [Q1, Q1] })).send(
+      SAVE,
+    );
+    expect(r.body).toEqual({ ok: true, question_id: Q1, saved_at: AT, version: null, changed: [Q1] });
+    r = await setup(() => ({ ok: true, question_id: Q1, saved_at: AT, version: 2, changed: ['x'] })).send(SAVE);
+    expect(r.status).toBe(500);
+  });
+
+  it('a database without 2026120901 (no seven-argument quiz_save) is asked again with six; any other error is not', async () => {
+    const calls = [];
+    const missing = Object.assign(new Error('function does not exist'), { code: '42883' });
+    const route = makeQuizRoutes({
+      db: {
+        call: async (sql, params) => {
+          calls.push([sql, params]);
+          if (sql === SQL.quizSave) throw missing;
+          return { ok: true, question_id: Q1, saved_at: AT };
+        },
+      },
+    });
+    const body = { session: PHONE, enrollment_id: ME, assessment_id: QZ, question_id: Q1, answer: 3.5, version: 2 };
+    const r = await route('quiz-save', body, 'h');
+    expect(r.body).toEqual({ ok: true, question_id: Q1, saved_at: AT, version: null, changed: [] });
+    expect(calls.map(c => c[0])).toEqual([SQL.quizSave, SQL.quizSaveSix]);
+    expect(calls[0][1]).toEqual([PHONE, ME, QZ, Q1, '3.5', 'h', '2']);
+    expect(calls[1][1]).toEqual([PHONE, ME, QZ, Q1, '3.5', 'h']);
+    const other = makeQuizRoutes({
+      db: {
+        call: async () => {
+          throw Object.assign(new Error('deadlock'), { code: '40P01' });
+        },
+      },
+    });
+    await expect(other('quiz-save', body, 'h')).rejects.toThrow('deadlock');
   });
 
   it('each shape of answer goes as its JSON; null goes as no answer (it clears)', async () => {
@@ -424,8 +526,16 @@ describe('quiz-save', () => {
   it('a reply for another question is a server error; a key it adds is left behind', async () => {
     let r = await setup(() => ({ ok: true, question_id: Q2, saved_at: AT })).send(SAVE);
     expect(r.status).toBe(500);
-    r = await setup(() => ({ ok: true, question_id: Q1, saved_at: AT, answer: 3.5, right: true })).send(SAVE);
-    expect(r.body).toEqual({ ok: true, question_id: Q1, saved_at: AT });
+    r = await setup(() => ({
+      ok: true,
+      question_id: Q1,
+      saved_at: AT,
+      version: 1,
+      changed: [],
+      answer: 3.5,
+      right: true,
+    })).send(SAVE);
+    expect(r.body).toEqual({ ok: true, question_id: Q1, saved_at: AT, version: 1, changed: [] });
     expect(Object.keys(r.body)).toEqual(SENT.save);
   });
 });

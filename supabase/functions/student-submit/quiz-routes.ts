@@ -9,9 +9,16 @@
 //           it; Try Again only with new_try: true), its questions in this
 //           student's order and their own saved answers.
 //   {route: 'quiz-save', session, enrollment_id, assessment_id, question_id,
-//    answer}
+//    answer, version?}
 //        -> student_submit.quiz_save: one answer to the open try; answer
-//           null clears it. { ok, question_id, saved_at }.
+//           null clears it. { ok, question_id, saved_at, version, changed }.
+//           Since 2026120901 (a question changed while writing) version is
+//           the question's version the page showed (kept with the answer),
+//           and the reply carries the question's version now and changed,
+//           the questions this try answered before their latest change; the
+//           quiz route's reply carries versions (each question's, by id) and
+//           changed too. Neither holds key data: a key change moves no
+//           version.
 //   {route: 'quiz-send', session, enrollment_id, assessment_id}
 //        -> student_submit.quiz_send: the try is sent.
 //           { ok, try, sent_at, tries_left, can_try_again }.
@@ -148,6 +155,13 @@ export const QUIZ_ROUTES: Record<string, true> = {
 /** The most quizzes one quiz-list answer holds: more is a server error (a class has far fewer pieces). */
 export const MAX_LISTED = 1000;
 
+/** A question's version (quiz_question.version, 2026120901): a whole number from 1; a page sends back the one it
+    showed. */
+export const MAX_VERSION = 1_000_000;
+
+/** PostgreSQL's undefined_function: the seven-argument quiz_save is not there yet (2026120901 not applied). */
+export const UNDEFINED_FUNCTION = '42883';
+
 /** A quiz has at most 100 questions (the contract's limits). */
 export const MAX_QUESTIONS = 100;
 /** A choice question has at most 20 choices; a Choice answer names at most 20. */
@@ -182,7 +196,12 @@ export const MAX_PASSAGE = 10_000;
 // make a JSON string of it (tests/student-submit-json-params.test.js).
 export const SQL = {
   quiz: 'select student_submit.quiz($1::text, $2::uuid, $3::uuid, $4::text, $5::text::boolean) as r',
-  quizSave: 'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text) as r',
+  quizSave:
+    'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text, $7::text::integer) as r',
+  // A database without 2026120901 (this function deployed before the migration, or after its undo) has only the
+  // six-argument quiz_save: asked again that way when the seven-argument one is not there (undefined_function).
+  quizSaveSix:
+    'select student_submit.quiz_save($1::text, $2::uuid, $3::uuid, $4::uuid, $5::text::jsonb, $6::text) as r',
   quizSend: 'select student_submit.quiz_send($1::text, $2::uuid, $3::uuid, $4::text) as r',
   quizList: 'select student_submit.quiz_list($1::text, $2::uuid, $3::text) as r',
   quizResult: 'select student_submit.quiz_result($1::text, $2::uuid, $3::uuid, $4::text) as r',
@@ -192,14 +211,26 @@ export const SQL = {
 /* The keys passed on, level by level: exactly the contract's
    (tests/student-submit-allow-list.test.js holds them to the SQL). */
 export const SENT = {
-  quiz: ['ok', 'quiz', 'try', 'sent_tries', 'can_answer', 'can_try_again', 'questions', 'answers'],
+  // versions and changed since 2026120901 (a question changed while writing).
+  quiz: [
+    'ok',
+    'quiz',
+    'try',
+    'sent_tries',
+    'can_answer',
+    'can_try_again',
+    'questions',
+    'answers',
+    'versions',
+    'changed',
+  ],
   // opens_on and writes_on since 2026120801 (Writes Later): the day this student writes it while still to come, and
   // the day; null for everyone else.
   info: ['tries', 'tries_left', 'closed', 'closes_on', 'opens_on', 'writes_on'],
   try: ['number', 'sent', 'started_at', 'sent_at', 'reopened'],
   question: ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices'],
   choice: ['id', 'text'],
-  save: ['ok', 'question_id', 'saved_at'],
+  save: ['ok', 'question_id', 'saved_at', 'version', 'changed'],
   send: ['ok', 'try', 'sent_at', 'tries_left', 'can_try_again'],
   list: ['ok', 'quizzes'],
   listed: ['assessment_id', 'tries_left', 'can_answer', 'closed', 'has_open_try', 'opens_on', 'writes_on'],
@@ -562,6 +593,30 @@ export function resultReply(r: Json): Json {
   return out;
 }
 
+/* Each question shown to its version (2026120901), whole numbers from 1; any other entry is left out. */
+function versionsOf(v: unknown, shown: Set<string>): Json {
+  const out: Json = {};
+  if (!isObject(v)) return out;
+  for (const [k, n] of Object.entries(v)) {
+    const id = uuid(k);
+    if (id && shown.has(id) && whole(n, 1, MAX_VERSION)) out[id] = n;
+  }
+  return out;
+}
+
+/* The questions a try answered before their latest change (2026120901): ids, at most MAX_QUESTIONS, each once; with
+   `shown`, only those. Anything else throws (the reply fails). */
+function changedIds(v: unknown, shown?: Set<string>): string[] {
+  const all = list(v);
+  if (all.length > MAX_QUESTIONS) throw new TypeError('changed');
+  const ids = all.map(x => {
+    const id = uuid(x);
+    if (!id) throw new TypeError('changed');
+    return id;
+  });
+  return [...new Set(ids)].filter(id => !shown || shown.has(id));
+}
+
 /* The answer to quiz, rebuilt. The keys in the order the contract writes them. */
 export function quizReply(r: Json): Json {
   const info = isObject(r.quiz) ? r.quiz : {};
@@ -600,6 +655,8 @@ export function quizReply(r: Json): Json {
     can_try_again: bool(r.can_try_again),
     questions,
     answers,
+    versions: versionsOf(r.versions, shown),
+    changed: changedIds(r.changed, shown),
   };
 }
 
@@ -634,11 +691,27 @@ export function makeQuizRoutes(opts: {
     const p = ids(body);
     const q = uuid(body.question_id);
     const a = Object.hasOwn(body, 'answer') ? rawAnswer(body.answer) : undefined;
-    if (!p || !q || a === undefined) return bad();
-    const r = await opts.db.call(SQL.quizSave, [...p, q, a === null ? null : JSON.stringify(a), hash]);
+    // The version the page showed (2026120901), or none (a page from before).
+    const v = body.version ?? null;
+    if (!p || !q || a === undefined || (v !== null && !whole(v, 1, MAX_VERSION))) return bad();
+    const shown = v === null ? null : String(v);
+    const args = [...p, q, a === null ? null : JSON.stringify(a), hash];
+    let r: unknown;
+    try {
+      r = await opts.db.call(SQL.quizSave, [...args, shown]);
+    } catch (e) {
+      if (!isObject(e) || e.code !== UNDEFINED_FUNCTION) throw e;
+      r = await opts.db.call(SQL.quizSaveSix, args);
+    }
     if (!good(r)) return ok(refused(r, ERRORS['quiz-save']));
     if (uuid(r.question_id) !== q) throw new TypeError('question_id');
-    return ok({ ok: true, question_id: q, ...pick(r, ['saved_at']) });
+    return ok({
+      ok: true,
+      question_id: q,
+      ...pick(r, ['saved_at']),
+      version: whole(r.version, 1, MAX_VERSION) ? r.version : null,
+      changed: changedIds(r.changed),
+    });
   }
 
   async function send(body: Json, hash: string): Promise<SendAnswer> {

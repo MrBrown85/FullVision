@@ -420,6 +420,8 @@ load('s/quiz-number.js');
 load('s/quiz-picture.js');
 load('s/quiz-passage.js');
 load('s/quiz-level.js');
+load('s/quiz-changed.js');
+load('s/quiz-changed-demo.js');
 load('shared/data-quiz-kinds.js');
 load('shared/data-quiz-passages.js');
 load('shared/data-quiz-read.js');

@@ -120,6 +120,15 @@ window.QuizCreatorBlanks = (function () {
       say('alt', 'Each blank can accept up to 20 answers of up to 200 characters.');
   }
 
+  /** The Word Bank's order, the same on every device: by the words lowered (toLowerCase, which no language setting
+   * changes), then by their code points; never localeCompare, whose order follows the device's language and would
+   * write a different bank, a change the student is told of (2026120901). @param {string} a @param {string} b */
+  const _bankOrder = (a, b) => {
+    const x = a.toLowerCase();
+    const y = b.toLowerCase();
+    return x < y ? -1 : x > y ? 1 : a < b ? -1 : a > b ? 1 : 0;
+  };
+
   /* As save_quiz takes it: the body, the key's answer and its rules, into the question given, which it returns (a card
      question as calc.js reads it, for the Undo bar's count of scores that change). */
   /** @param {any} q @param {any} into */
@@ -130,7 +139,7 @@ window.QuizCreatorBlanks = (function () {
         .filter(p => p.word !== undefined || p.text)
         .map(p => (p.word === undefined ? p.text : { id: q.ids[/** @type {number} */ (p.i)] })),
     };
-    if (q.bank) into.body.bank = words.filter(Boolean).sort((a, b) => a.localeCompare(b));
+    if (q.bank) into.body.bank = words.filter(Boolean).sort(_bankOrder);
     /** @type {Record<string, string[]>} */
     const answer = {};
     words.forEach((w, i) => (answer[q.ids[i]] = _accepts(q, i)));
