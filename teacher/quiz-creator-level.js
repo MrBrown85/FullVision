@@ -144,9 +144,9 @@ window.QuizCreatorLevel = (function () {
     const rows = q.levels
       .map(
         (/** @type {string} */ d, /** @type {number} */ j) =>
-          `<li class="qz-desc-row">${_chip(j)}<input type="text" class="qz-field" maxlength="${MAX}" ` +
-          `data-quiz-f="desc" data-k="${k}" data-j="${j}" aria-label="${NAMES[j]} descriptor" value="${esc(d)}"` +
-          `${j === 0 ? P.bad(q, 'levels') : ''}></li>`,
+          `<li class="qz-desc-row">${_chip(j)}<textarea class="qz-field qz-desc" rows="1" maxlength="${MAX}" ` +
+          `data-quiz-f="desc" data-k="${k}" data-j="${j}" aria-label="${NAMES[j]} descriptor"` +
+          `${j === 0 ? P.bad(q, 'levels') : ''}>${esc(d)}</textarea></li>`,
       )
       .join('');
     return (

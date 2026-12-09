@@ -73,7 +73,8 @@ window.QuizCreatorOrder = (function () {
       `<button type="button" class="qz-icon" data-qc="${qc}" data-k="${q.k}" data-v="${j}" aria-label="${name}"` +
       `${off ? ' disabled' : ''}>${svg}</button>`;
     return (
-      `<li class="qz-ord-row"><span class="qz-blank-n" aria-hidden="true">${j + 1}</span>` +
+      // An item keeps its id across a drawing, so Move Up and Move Down glide it (teacher/quiz-glide.js).
+      `<li class="qz-ord-row"${c.id ? ` data-glide="${esc(c.id)}"` : ''}><span class="qz-blank-n" aria-hidden="true">${j + 1}</span>` +
       `<input type="text" class="qz-field" maxlength="${L().choice}" data-quiz-f="item" data-k="${q.k}" data-j="${j}" ` +
       `value="${esc(c.text)}" aria-label="Item ${j + 1}"${j === 0 ? K.P.bad(q, 'items') : ''}>` +
       icon('itemUp', 'Move item ' + (j + 1) + ' up', K.I.up, j === 0) +

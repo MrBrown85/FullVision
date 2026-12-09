@@ -9,16 +9,25 @@
   gap: 4px 8px;
   font-size: var(--text-xs);
 }
+/* One set of columns for the whole list, shared by every row (subgrid), so each row's bar, counts and share start
+   where the row above's do, whatever a row holds (a count to assess, the counts by level). */
 .crq-list {
   list-style: none;
   margin: 0;
   padding: 0;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(60px, 1fr) auto auto minmax(0, 1.4fr) 14px;
+  column-gap: 12px;
+}
+.crq-list > li:not(.crq-ps) {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
 }
 .crq-row {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(60px, 1fr) auto auto minmax(0, 1.4fr) 14px;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
   align-items: center;
   gap: 4px 12px;
   width: 100%;
@@ -127,7 +136,7 @@
   color: var(--text);
 }
 @media (max-width: 640px), (max-width: 900px) {
-  .crq-row {
+  .crq-list {
     grid-template-columns: minmax(0, 1fr) auto 14px;
   }
   .crq-q {
@@ -148,6 +157,7 @@
 }
 /* A passage's title above the first of its questions (slice T7). */
 .crq-ps {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 8px;
