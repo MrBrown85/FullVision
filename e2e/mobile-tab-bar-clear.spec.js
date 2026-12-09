@@ -6,7 +6,7 @@
  * less that scroll, and it stayed until the next resize. Playwright has no keyboard and no safe area, so the spec
  * stands in for both: an iPhone's Home bar as the gap iOS gives the bar (34 pt of safe area: 26 px), and the
  * keyboard as a focused field, the page scrolled 77 px and a resize, as iOS does them. Before the fix, Bulletins'
- * two buttons ended 71 px under the bar and Grade's last row 25 px under it; Students and Observe happened to clear it.
+ * two buttons ended 71 px under the bar, Grade's last row 25 px and, at 390 px, the Students card 45 px.
  */
 import { test, expect } from '@playwright/test';
 
@@ -50,10 +50,18 @@ function under(page) {
     content.scrollTop = content.scrollHeight;
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const out = [];
+    // How far down an element shows: cut off where a box inside the content that scrolls or clips it ends (the
+    // Students card scrolls its own rows).
+    const shownBottom = el => {
+      let b = el.getBoundingClientRect().bottom;
+      for (let p = el.parentElement; p && p !== content; p = p.parentElement)
+        if (getComputedStyle(p).overflowY !== 'visible') b = Math.min(b, p.getBoundingClientRect().bottom);
+      return b;
+    };
     const below = (el, name) => {
-      const r = el.getBoundingClientRect();
-      if (r.height && r.bottom > top + 0.5)
-        out.push(name + ' ends ' + Math.round(r.bottom - top) + ' px under the bar');
+      const b = shownBottom(el);
+      if (el.getBoundingClientRect().height && b > top + 0.5)
+        out.push(name + ' ends ' + Math.round(b - top) + ' px under the bar');
     };
     content.querySelectorAll('#m-bulletin-head button').forEach(b => below(b, b.textContent.trim()));
     // The lowest thing that shows in the content, outside the two buttons: words, a button, a picture.
@@ -65,7 +73,7 @@ function under(page) {
           [...el.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())),
     );
     if (!shown.length) out.push('nothing shows');
-    const last = shown.reduce((a, b) => (b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? b : a));
+    const last = shown.reduce((a, b) => (shownBottom(b) > shownBottom(a) ? b : a));
     below(last, 'the last ' + (last.className.baseVal ?? last.className).split(' ')[0]);
     // Scrolled back to the start, Bulletins' two buttons stay above the bar too.
     content.scrollTop = 0;
