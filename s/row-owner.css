@@ -8,7 +8,7 @@
   font-size: 13px;
   line-height: 18px;
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text);
 }
 .sp-view .sp-fb-whose svg {
   flex: none;

@@ -78,7 +78,8 @@
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  column-gap: 12px;
+  /* 8 px between the count and Next Unanswered's icon, so the icon costs the line almost nothing (below). */
+  column-gap: 8px;
   /* 4 px above and below, which Next Unanswered's 44 px reaches into (its margin): on one line the bar stays 52 px;
      wrapped (246 px in a wide font at Larger), the count keeps off the top edge and the bar grows no taller. */
   min-height: 52px;
@@ -118,12 +119,43 @@
   text-align: left;
 }
 /* Next Unanswered keeps its words whole: where the line is too narrow for it beside the count (246 px in a wide
-   font at Larger), it takes a line of its own, at the right, rather than pushing the page wider. */
+   font at Larger), it takes a line of its own, at the right, rather than pushing the page wider. Its icon takes about
+   the room its words' padding did: the arrow's box is cut to the arrow, 4 px from its words as Levels has it, and the
+   link has no padding of its own (the bar's is round it). */
 .sp-quiz-progress .sp-quiz-link {
   flex: 0 1 auto;
+  gap: 4px;
   max-width: 100%;
+  padding: 0;
   margin: -4px 0 -4px auto;
   text-align: right;
+}
+/* An icon on every worded button (Colin's rule): Next Unanswered's arrow down, as an Ordering item's Move Down draws
+   it (s/quiz-order.js), and Send Answers' paper plane, as Send Fixes draws it (s/quiz-fix.js). Drawn here, in the
+   words' colour, as s/rec.css draws Send Your Work's, so the page and Preview as a Student draw the same button. */
+#sp-quiz-next::before,
+.sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send'])::before {
+  content: '';
+  flex: none;
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  -webkit-mask: var(--sp-quiz-ic) center / contain no-repeat;
+  mask: var(--sp-quiz-ic) center / contain no-repeat;
+}
+#sp-quiz-next::before {
+  width: 12px;
+}
+#sp-quiz-next {
+  --sp-quiz-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='2 0 12 16' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 3v10M4 9l4 4 4-4'/%3E%3C/svg%3E");
+}
+.sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send'])::before {
+  width: 20px;
+  height: 20px;
+}
+.sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send']) {
+  gap: 8px;
+  --sp-quiz-ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 12l16-8-6 16-2.5-6.5z'/%3E%3Cpath d='M11.5 13.5L20 4'/%3E%3C/svg%3E");
 }
 
 /* The questions */
@@ -145,6 +177,8 @@
   background: var(--surface, #fff);
   box-shadow: var(--shadow-sm, 0 1px 3px rgba(0, 0, 0, 0.08));
 }
+/* "Question 1 of 13" in the page's ink, as every word on the student's quiz is (Colin's rule: no grey text, though
+   the board drew this line grey). */
 .sp-quiz-qn {
   display: flex;
   flex-wrap: wrap;
@@ -152,7 +186,7 @@
   gap: 2px 8px;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-2, #636366);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-todo .sp-quiz-st {
   color: var(--amber-text, #8a4b00);
@@ -490,7 +524,7 @@
   margin: 0;
   font-size: 12px;
   text-align: center;
-  color: var(--text-2, #636366);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-msg {
   margin: 0;
@@ -561,7 +595,7 @@
 .sp-quiz-note {
   margin: 0;
   font-size: 14px;
-  color: var(--text-2, #636366);
+  color: var(--text, #1d1d1f);
   overflow-wrap: anywhere;
 }
 .sp-quiz-actions {
@@ -589,7 +623,7 @@
   border-top: 0;
 }
 .sp-quiz-ans-q {
-  color: var(--text-2, #636366);
+  color: var(--text, #1d1d1f);
   font-size: 13px;
   overflow-wrap: anywhere;
 }
@@ -599,7 +633,7 @@
 }
 .sp-quiz-none {
   font-weight: 400;
-  color: var(--text-2, #636366);
+  color: var(--text, #1d1d1f);
 }
 .sp-quiz-fine {
   margin: 0;
@@ -622,6 +656,10 @@
 .sp-quiz .sp-quiz-topview.sp-view {
   min-height: 0;
   background: transparent;
+}
+/* Its Your Result in the page's ink, as every word of the quiz is: no grey text on the student's quiz. */
+.sp-quiz .sp-quiz-topview .sp-fb-label {
+  color: var(--text, #1d1d1f);
 }
 /* A competency's row: the level drops under the name where they do not fit, as on every returned piece (page-view.css). */
 .sp-quiz .sp-quiz-topview .sp-fb-row {
@@ -839,7 +877,7 @@
 }
 .sp-quiz-lv-btn svg {
   flex: none;
-  transition: transform 160ms ease;
+  transition: transform var(--motion-fast, 150ms) var(--motion-ease, ease-out);
 }
 .sp-quiz-lv-btn[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -914,11 +952,6 @@
   flex: 1 1 12em;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sp-quiz-lv-btn svg {
-    transition: none;
-  }
 }
 .sp-quiz-ra-lv .sp-quiz-lv {
   min-height: 22px;

@@ -17,9 +17,6 @@ const AID = 'sci8-quiz-plant-growth';
 
 async function open(page, on) {
   await (on ? quizCardOn(page) : quizCardOff(page));
-  // Plant Growth, the sample with answers to assess, is behind + N More even at 1920 once the seven newer quizTypes
-  // samples (Dec 8 2026) are in the Inbox: this spec of its stack turns quizTypes off on the device, as a teacher can.
-  await page.addInitScript(() => localStorage.setItem('fv-build-quizTypes', '0'));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await page.locator('.dash-glance').waitFor();

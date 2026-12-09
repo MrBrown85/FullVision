@@ -6,6 +6,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { settleNewDemo } from './demo-settled.js';
+import { settleTypeSamples } from './demo-quizzes.js';
 
 test.use({ viewport: { width: 1100, height: 800 } });
 
@@ -519,6 +520,8 @@ async function longAndShort(page, w, h) {
   // The Inbox as it was (one stack): with Work Together and recordings on by default (Dec 1 2026) it wraps to a second
   // row, and Bulletins has less height than this window's tall tile is about (e2e/demo-settled.js).
   await page.evaluate(settleNewDemo);
+  // And without Plant Words Check's stack, which the quizTypes samples added (Dec 8 2026) and which wraps the row.
+  await settleTypeSamples(page);
   await page.evaluate(long => {
     const real = window.getBulletins;
     window.getBulletins = cid =>

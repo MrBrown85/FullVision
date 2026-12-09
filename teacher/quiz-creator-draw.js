@@ -368,6 +368,7 @@ var QuizCreatorDraw = (function () {
       mountInner: function () {
         if (!_on()) return old.mountInner();
         QuizCreator.prepare();
+        QuizCreatorPicture.askAll(api.state());
         return _with(function () {
           return (
             (!S.picked && S.note ? '<p class="cm-hint quiz-note">' + esc(S.note) + '</p>' : '') +

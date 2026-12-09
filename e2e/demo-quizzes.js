@@ -13,7 +13,7 @@ export function quizCardOn(page) {
 }
 
 /* Demo Mode without its first-load confirm and return of two sample quizzes (seedDemoQuizReturned, with the switch
-   on): that step is marked done before the app reads it, as Reset Demo Data's next load would find it, so the sample
+   on) and of the quizTypes samples (seedDemoQuizTypesReturned): each step is marked done before the app reads it, as Reset Demo Data's next load would find it, so the sample
    class's grades are what they were before the switch, and every sample quiz waits to be graded. For a spec of
    grading in the card, which wants them waiting, and for a spec that pins the sample class's grades (a grading
    setting, Write Comments, Print Grades), whose subject is not the quizzes. With the switch off it changes nothing.
@@ -23,6 +23,9 @@ export function sampleQuizzesUnreturned(page) {
     try {
       if (localStorage.getItem('gb-demo-mode') === '1' && localStorage.getItem('gb-demo-quiz-returned') == null)
         localStorage.setItem('gb-demo-quiz-returned', '1');
+      // And the quizTypes samples' (seedDemoQuizTypesReturned).
+      if (localStorage.getItem('gb-demo-mode') === '1' && localStorage.getItem('gb-demo-quiz-types-returned') == null)
+        localStorage.setItem('gb-demo-quiz-types-returned', '1');
     } catch (e) {
       /* storage blocked */
     }
@@ -76,6 +79,27 @@ export function dropSampleQuizzes(page, cid = 'sci8') {
     saveAssessments(
       cid,
       getAssessments(cid).filter(a => !/^sci8-quiz-/.test(a.id)),
+    );
+  }, cid);
+}
+
+/* The Inbox as it was before the quizTypes switch (Dec 8 2026): Plant Words Check, the one type sample Demo Mode leaves
+   waiting (seedDemoQuizTypesReturned), graded as gradeSampleQuizzes grades a quiz, so its stack goes. For a spec of the
+   Dashboard's row whose room depends on how many stacks the Inbox has. Called once the sample class is loaded. */
+export function settleTypeSamples(page, cid = 'sci8') {
+  return page.evaluate(async cid => {
+    const aid = 'sci8-quiz-plant-words';
+    if (!window.GraderQuiz || !GraderQuiz.on() || !QuizData.get(cid, aid) || !GraderQuiz.work(cid, aid)) return;
+    for (const s of QuizResults.model(cid, aid).students)
+      for (const t of s.sug.tries)
+        for (const [qid, mark] of Object.entries(t.questions))
+          if (mark.result === 'waiting') await QuizTries.mark(cid, aid, t.attempt_id, qid, 1, null);
+    const rows = QuizResults.confirmRows(QuizResults.model(cid, aid));
+    Grader.confirmQuiz(cid, aid, GraderWork.quizConfirmPlan(cid, aid, rows));
+    Grader.returnGrades(
+      cid,
+      aid,
+      getStudents(cid).map(s => s.id),
     );
   }, cid);
 }

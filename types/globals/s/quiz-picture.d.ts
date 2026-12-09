@@ -15,6 +15,8 @@ interface Window {
     thumb(pid: string | null, opts?: { aid?: string; cid?: string }): string;
     under(html: string, pid: string | null, opts?: { aid?: string; cid?: string }): string;
     ask(pid: string, aid: string, cid: string): void;
+    ready(quiz: any, aid: string): Promise<boolean>;
+    waiting(quiz: any): boolean;
     fill(pid: string): void;
     close(): void;
     known: Record<string, { url: string; description: string } | null>;
