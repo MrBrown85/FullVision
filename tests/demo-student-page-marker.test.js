@@ -80,8 +80,9 @@ describe('the first load', () => {
     expect(getCourseSendWork(CID).send_work).toBe(true);
     // Maya and Liv's Light Refraction Lab are drafts: to return, not to grade. With the quizCard switch on, the
     // sample quizzes still waiting (Plant Growth 18, the Growth Journal 5) are to grade; the other two were returned.
-    // With quizTypes on (Dec 8), so are the seven samples of the other kinds, each sent by six students.
-    const quizzes = BuildFlags.on('quizCard') ? 18 + 5 + (BuildFlags.on('quizTypes') ? 7 * 6 : 0) : 0;
+    // With quizTypes on (Dec 8), the seven samples of the other kinds were returned too, but for three Short Answers
+    // on Plant Words Check left To Assess (U9: a believable few, not a wall of work).
+    const quizzes = BuildFlags.on('quizCard') ? 18 + 5 + (BuildFlags.on('quizTypes') ? 3 : 0) : 0;
     expect(first).toMatchObject({ tograde: 4 + quizzes, toreturn: 2 });
     // The next load (seedIfNeeded again) changes nothing.
     seedIfNeeded();

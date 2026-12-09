@@ -4,8 +4,8 @@ import { quizCardOff } from './quiz-card-off.js';
 
 /* Demo Mode with the quizCard switch on (Quiz Answers Board, batch D): most sample quizzes are already confirmed
    and returned, so To Grade is the class's 7 plus Plant Growth's 18 and the Growth Journal's 5, and, with quizTypes
-   on (Dec 8 2026), the seven samples of the other kinds, each sent by six students: 72. The Dashboard, the gradebook
-   and Assignments say the same number. With the switch off it stays 7. */
+   on (Dec 8 2026), the three Short Answers on Plant Words Check left To Assess: 33 (the other type samples arrive
+   returned, U9). The Dashboard, the gradebook and Assignments say the same number. With the switch off it stays 7. */
 
 test.use({ serviceWorkers: 'block', viewport: { width: 1366, height: 900 } });
 
@@ -21,7 +21,7 @@ async function demo(page, on) {
 
 for (const [on, total] of [
   [false, 7],
-  [true, 72],
+  [true, 33],
 ]) {
   test(
     'switch ' + (on ? 'on' : 'off') + ': To Grade is ' + total + ' on the Dashboard, gradebook and Assignments',
