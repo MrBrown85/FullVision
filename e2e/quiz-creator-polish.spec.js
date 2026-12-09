@@ -151,54 +151,77 @@ test.describe('the Quiz Creator’s finish', () => {
 
 /* ── Motion ───────────────────────────────────────────────────────────── */
 
-/** Every frame from now until stop: where each question, passage, the Add Question bar and the Undo bar is. */
+/* The questions and passages down the card, the Add Question bar and the Undo bar: what a glide moves, top level. */
+const PARTS = '.qz-main > .qz-list > li, .qz-add, .qz-undo';
+
+/** From now until stop: where each part is before the change, each glide the page asks for (Element.animate, as
+ *  teacher/quiz-glide.js asks), and every frame drawn. The glides are read as they are asked, so a slow machine that
+ *  draws no frame in the middle of one (GitHub's runners with the CPU slowed 4x) still shows what moved and how. */
 function record(page) {
-  return page.evaluate(() => {
-    const W = (window.__frames = { on: true, list: [] });
-    const tick = () => {
-      if (!W.on) return;
-      const f = [];
-      document.querySelectorAll('.qz-main > .qz-list > li, .qz-add, .qz-undo').forEach(el => {
-        const r = el.getBoundingClientRect();
-        f.push({ k: el.getAttribute('data-k') || el.className.split(' ')[0], top: r.top });
-      });
-      // Parts drawn away from their place this frame: a slide.
-      const slides = [...document.querySelectorAll('.qz-list li, .qz-add, .qz-undo, .qz-side, [data-glide]')].filter(
+  return page.evaluate(parts => {
+    const key = el => el.getAttribute('data-k') || el.className.split(' ')[0];
+    const tops = () =>
+      [...document.querySelectorAll(parts)].map(el => ({ k: key(el), top: el.getBoundingClientRect().top }));
+    const W = (window.__rec = { on: true, frames: [], glides: [], before: tops(), tops });
+    if (!window.__animateWas) {
+      window.__animateWas = Element.prototype.animate;
+      Element.prototype.animate = function (k, o) {
+        const r = window.__rec;
+        if (r && r.on && this.matches(parts)) {
+          const from = Array.isArray(k) && k[0] && /translateY\((-?[\d.]+)px\)/.exec(k[0].transform || '');
+          r.glides.push({ k: key(this), dy: from ? Number(from[1]) : 0, ms: typeof o === 'object' ? o.duration : o });
+        }
+        return window.__animateWas.call(this, k, o);
+      };
+    }
+    // Parts drawn away from their place in a frame: a slide.
+    const slid = () =>
+      [...document.querySelectorAll('.qz-list li, .qz-add, .qz-undo, .qz-side, [data-glide]')].filter(
         el => !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(el).transform),
       ).length;
-      W.list.push({ f, slides });
+    const tick = () => {
+      if (!W.on) return;
+      W.frames.push({ f: tops(), slides: slid() });
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
-  });
+  }, PARTS);
 }
+/** Once every glide has ended: the record, with where each part landed. */
 async function stop(page) {
-  await page.waitForTimeout(900);
+  await page.waitForTimeout(300);
+  await page.waitForFunction(() =>
+    document.getAnimations().every(a => a.playState !== 'running' || !isFinite(a.effect.getComputedTiming().endTime)),
+  );
   return page.evaluate(() => {
-    window.__frames.on = false;
-    return window.__frames.list;
+    const W = window.__rec;
+    W.on = false;
+    return { frames: W.frames, glides: W.glides, before: W.before, after: W.tops() };
   });
 }
 
-/** In every frame the parts are in their order down the card (none drawn above one before it), and each part that
- *  moved got there over more than one frame: nothing jumps while the rest glides. */
-function glidedInOrder(frames, what, swapped = []) {
-  for (const [i, fr] of frames.entries()) {
-    // Two that swap places pass each other: the rest keep their order around them.
-    const f = fr.f.filter(x => !swapped.includes(x.k));
+/** Each part that moved glided there from where it was on screen (a glide asked of it, from its old place, on the
+ *  motion token's 220 ms), and all of them start, and so stay, in their order down the card: none starts above one
+ *  before it. Every frame drawn says the same. Two that swap places pass each other; the rest keep their order. */
+function glidedInOrder(rec, what, swapped = []) {
+  const was = Object.fromEntries(rec.before.map(x => [x.k, x.top]));
+  const start = [];
+  for (const { k, top } of rec.after) {
+    const glide = rec.glides.filter(g => g.k === k).pop();
+    if (k in was && Math.abs(top - was[k]) > 20) {
+      expect(glide, `${what}: ${k} moved ${Math.round(top - was[k])} px with no glide`).toBeTruthy();
+      expect(Math.abs(top + glide.dy - was[k]), `${what}: ${k} glides from where it was`).toBeLessThanOrEqual(2);
+      expect(glide.ms, `${what}: ${k}'s glide`).toBeGreaterThanOrEqual(150);
+    }
+    start.push({ k, top: top + (glide ? glide.dy : 0) });
+  }
+  const inOrder = (list, when) => {
+    const f = list.filter(x => !swapped.includes(x.k));
     for (let j = 1; j < f.length; j++)
-      expect(f[j].top, `${what}: frame ${i}, ${f[j].k} above ${f[j - 1].k}`).toBeGreaterThan(f[j - 1].top);
-  }
-  const keys = new Set(frames.flatMap(fr => fr.f.map(x => x.k)));
-  for (const k of keys) {
-    const seq = frames.map(fr => fr.f.find(x => x.k === k)).filter(Boolean);
-    if (seq.length < 2) continue;
-    const first = seq[0].top;
-    const last = seq[seq.length - 1].top;
-    if (Math.abs(last - first) < 20) continue;
-    const between = seq.filter(x => Math.abs(x.top - first) > 2 && Math.abs(x.top - last) > 2).length;
-    expect(between, `${what}: ${k} moved ${Math.round(last - first)} px in one frame`).toBeGreaterThan(0);
-  }
+      expect(f[j].top, `${what}: ${when}, ${f[j].k} above ${f[j - 1].k}`).toBeGreaterThan(f[j - 1].top);
+  };
+  inOrder(start, 'as the glide starts');
+  rec.frames.forEach((fr, i) => inOrder(fr.f, 'frame ' + i));
 }
 
 test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
@@ -260,28 +283,29 @@ test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
     await openQuiz(page, TRIAL);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    // Question 2 under the passage has the sample's picture: opened, the question is one height from its first
-    // frame (the picture was asked for, with its size, when the quiz was drawn), and what is under it glides.
+    // Question 2 under the passage has the sample's picture: opened, the question is the height it keeps from the
+    // moment it is drawn, before any frame (the picture was asked for, with its size, when the quiz was drawn), and
+    // what is under it glides. Its height is read as the drawing lands, not by frames, which a slow machine skips.
     await page.locator('.qz-ps-list > li').nth(1).scrollIntoViewIfNeeded();
     await page.evaluate(() => {
-      const W = (window.__h = { on: true, list: [] });
-      const tick = () => {
-        if (!W.on) return;
+      window.__drawn = [];
+      new MutationObserver(() => {
         const ed = document.querySelector('.qz-item.is-open .qz-edit');
-        if (ed) W.list.push(Math.round(ed.getBoundingClientRect().height));
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+        if (ed) window.__drawn.push(ed.getBoundingClientRect().height);
+      }).observe(document.getElementById('quiz-mount'), { childList: true, subtree: true, attributes: true });
     });
     await record(page);
     await page.locator('.qz-ps-list > li').nth(1).locator('.quiz-row').click();
     glidedInOrder(await stop(page), 'opened under the passage');
     await expect(page.locator('.qz-item.is-open .qz-pic .sp-quiz-pic-img')).toHaveAttribute('src', /.+/);
-    const hs = await page.evaluate(() => ((window.__h.on = false), window.__h.list));
-    expect(hs.length).toBeGreaterThan(2);
-    expect(Math.max(...hs) - Math.min(...hs), 'the open question’s height, frame by frame: ' + hs).toBeLessThanOrEqual(
-      1,
-    );
+    const drawn = await page.evaluate(() => window.__drawn);
+    const now = await page.locator('.qz-item.is-open .qz-edit').evaluate(e => e.getBoundingClientRect().height);
+    expect(drawn.length, 'the open question drawn').toBeGreaterThan(0);
+    for (const h of drawn)
+      expect(
+        Math.abs(h - now),
+        'the open question’s height as drawn and once its picture shows: ' + drawn + ' / ' + now,
+      ).toBeLessThanOrEqual(1);
     await page.locator('.qz-item.is-open [data-qc="done"]').click();
     await page.waitForTimeout(600);
     // The passage opened and shut: its row and its questions move as one.
@@ -326,7 +350,7 @@ test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
     await item(page, 1).locator('.quiz-row').click();
     let frames = await stop(page);
     expect(
-      frames.reduce((n, f) => n + f.slides, 0),
+      frames.frames.reduce((n, f) => n + f.slides, 0),
       'slides while opening',
     ).toBe(0);
     await item(page, 3).locator('.qz-more').click();
@@ -334,7 +358,7 @@ test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
     await page.locator('.qz-menu').getByRole('menuitem', { name: 'Move Down' }).click();
     frames = await stop(page);
     expect(
-      frames.reduce((n, f) => n + f.slides, 0),
+      frames.frames.reduce((n, f) => n + f.slides, 0),
       'slides while moving',
     ).toBe(0);
     // Preview as a Student's Levels: a chevron's turn is not motion (docs/design.md), so it keeps its transition.
