@@ -252,7 +252,6 @@ var StudentQuestionKinds = (function () {
     );
   }
 
-  // Under the Other it belongs to, named for a screen reader; no grey words inside it (docs/design.md).
   function otherBox(q, v) {
     return (
       '<input class="sp-input sp-rq-other" id="' +

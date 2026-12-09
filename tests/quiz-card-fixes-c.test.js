@@ -71,7 +71,7 @@ const confirmed = aid => model(aid).students.filter(s => s.sug.tries.length && s
 
 // First, while the class is as Demo Mode seeds it.
 describe('Demo Mode’s sample quizzes when the phone turned the student page on first', () => {
-  it('the desktop’s first load confirms and returns two of them, once', () => {
+  it('the desktop’s first load confirms and returns two of them and the type samples, once', () => {
     // The phone's Demo Mode: the student page on and marked done, with no sample quiz confirmed (it makes none).
     applyDemoStudentPage();
     expect(localStorage.getItem('gb-demo-student-page')).toBe('on');
@@ -82,19 +82,9 @@ describe('Demo Mode’s sample quizzes when the phone turned the student page on
     expect(pieces.map(p => [p.aid, p.tograde])).toEqual([
       [PLANT, 18],
       ['sci8-quiz-journal-check', 5],
-      [WORDS, 6],
-      // Fill in the Blanks (T2): six students' answers, all marked by the key, wait for Confirm.
-      ['sci8-quiz-plant-cells', 6],
-      // Matching (T3): six students' answers, all marked by the key, wait for Confirm.
-      ['sci8-quiz-cell-parts', 6],
-      // Ordering (T4): six students' answers, all marked by the key, wait for Confirm.
-      ['sci8-quiz-how-we-see', 6],
-      // Number With a Unit (T5): six students' answers, two To Assess (no unit, another unit), wait for Confirm.
-      ['sci8-quiz-measuring', 6],
-      // Passage (T7): six students' answers, their Text answers waiting to be assessed.
-      ['sci8-quiz-bean-trial', 6],
-      // Text Assessed by Level (T8): six students' answers, some written ones still to be given a level.
-      ['sci8-quiz-growth-explain', 6],
+      // The quizTypes samples arrive assessed, confirmed and returned on the first load (seedDemoQuizTypesReturned,
+      // U9), but for the three Short Answers on Plant Words Check its key does not take, left To Assess.
+      [WORDS, 3],
     ]);
     [LIGHT, POINTS].forEach(aid => {
       const n = confirmed(aid).length;
