@@ -50,7 +50,7 @@
 .sp-rc-note {
   font-size: 14px;
   line-height: 1.4;
-  color: #48484a;
+  color: var(--text);
 }
 .sp-rc-chip {
   font-size: 13px;
@@ -135,7 +135,7 @@
 }
 .sp-rc-part-line {
   font-size: 15px;
-  color: #58585d;
+  color: var(--text);
   text-align: right;
 }
 .sp-rc .sp-rec-play,
@@ -528,12 +528,12 @@
 }
 .sp-rcr-line {
   font-size: 15px;
-  color: #58585d;
+  color: var(--text);
 }
 .sp-rcr-count {
   flex: none;
   font-size: 13px;
-  color: #58585d;
+  color: var(--text);
 }
 .sp-rcr-count.is-some {
   padding: 4px 8px;
@@ -547,7 +547,7 @@
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  color: #48484a;
+  color: var(--text);
 }
 .sp-rcr .sp-rec-foot-plain {
   margin: 0 -16px -16px;

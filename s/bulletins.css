@@ -161,7 +161,7 @@
   margin: 6px 0 0;
   font-size: 12px;
   font-weight: 600;
-  color: var(--text-2);
+  color: var(--text);
 }
 .sp-view .sp-bulletin-new {
   display: flex;
@@ -192,7 +192,7 @@
   align-self: flex-start;
   margin: 4px 0 -6px 12px;
   font-size: 12px;
-  color: #8e8e93;
+  color: var(--text);
 }
 .sp-view .sp-bulletin {
   align-self: flex-start;
@@ -237,7 +237,7 @@
   align-items: center;
   gap: 4px;
   max-width: 100%;
-  color: #58585d;
+  color: var(--text);
   font-size: 13px;
   font-weight: 600;
 }
@@ -256,7 +256,7 @@
 .sp-view .sp-bulletin-time {
   align-self: flex-end;
   font-size: 11px;
-  color: var(--text-2);
+  color: var(--text);
 }
 
 /* The assignment a reminder is linked to: its card's band, and its name. */
@@ -309,7 +309,7 @@
 }
 .sp-view .sp-bulletin-link-host {
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 .sp-view .sp-bulletin-link-go {
@@ -392,7 +392,7 @@
 .sp-view .sp-bulletin-file-name {
   margin: 0;
   font-size: 12px;
-  color: var(--text-2);
+  color: var(--text);
   overflow-wrap: break-word;
 }
 
@@ -474,7 +474,7 @@
 .sp-view .sp-bulletin-viewer-sub {
   margin: 0;
   font-size: 13px;
-  color: var(--text-2);
+  color: var(--text);
 }
 .sp-view .sp-bulletin-viewer-page {
   margin: 0;
@@ -578,7 +578,7 @@
 .sp-bulletin-ask-url {
   margin: 0;
   font-size: calc(13px * var(--sp-ask-z));
-  color: #636366;
+  color: var(--text);
   overflow-wrap: anywhere;
 }
 /* Side by side, each taking half; a label wraps at its space rather than the
