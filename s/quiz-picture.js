@@ -161,6 +161,34 @@ window.StudentQuizPicture = (function () {
       });
   }
 
+  /** The pictures a quiz's questions name. @param {any} quiz a reply or a view, with its questions @returns {string[]} */
+  function namedIn(quiz) {
+    return /** @type {string[]} */ (((quiz && quiz.questions) || []).map(from).filter(Boolean));
+  }
+  /** pid → waited for once by ready, so its quiz is drawn after that however it went. @type {Record<string, true>} */
+  const waited = {};
+
+  /** Every picture a quiz's questions name, asked for; settles once each is here with its size, or cannot be shown, or
+   *  after 1.5 s, whichever is first. The student's page draws the quiz then, so a picture keeps its room from the
+   *  first frame it is drawn in and nothing under it moves when it comes. Never fails; true when it waited for one.
+   *  @param {any} quiz @param {string} aid @returns {Promise<boolean>} */
+  function ready(quiz, aid) {
+    const pids = namedIn(quiz).filter(pid => !known[pid]);
+    pids.forEach(pid => ask(pid, aid, ''));
+    /** @type {any} */
+    let timer = 0;
+    const late = new Promise(done => (timer = setTimeout(done, 1500)));
+    return Promise.race([Promise.all(pids.map(pid => asking[pid])), late]).then(() => {
+      clearTimeout(timer);
+      pids.forEach(pid => (waited[pid] = true));
+      return pids.length > 0;
+    });
+  }
+  /** Whether a quiz's pictures are still on their way, so its page waits (ready) to draw it. @param {any} quiz */
+  function waiting(quiz) {
+    return namedIn(quiz).some(pid => !known[pid] && !failed[pid] && !waited[pid]);
+  }
+
   /**
    * The picture under a question's words. opts: aid and cid (where it is from), alt (the teacher's words as typed, in
    * the Quiz Creator), zoom (View Full Size, on unless false), small (a thumbnail, in the card and Class Results).
@@ -348,6 +376,8 @@ window.StudentQuizPicture = (function () {
     thumb,
     under,
     ask,
+    ready,
+    waiting,
     fill,
     close,
     known,

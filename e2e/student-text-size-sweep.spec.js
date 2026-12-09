@@ -173,6 +173,14 @@ function faults(page, vw, vh) {
         if ([...range.getClientRects()].some(r => r.width > 0 && (r.left < left - 1 || r.right > right + 1)))
           out.push('past its card: ' + name(el) + ' ' + words(el));
       }
+      /* On a quiz, Next Unanswered and Send Answers each with its icon (s/quiz.css draws it before the words), so the
+         checks above see the icon and the words fit their button together. */
+      const iconed = '#sp-quiz-next, .sp-quiz-primary:is([data-act="quiz-send-ask"], [data-act="quiz-send"])';
+      for (const el of document.querySelectorAll(iconed)) {
+        if (!shown(el)) continue;
+        const cs = getComputedStyle(el, '::before');
+        if (!/url\(/.test(cs.maskImage || cs.webkitMaskImage || '')) out.push('no icon: ' + name(el) + ' ' + words(el));
+      }
       return [...new Set(out)];
     },
     [vw, vh, SIDEWAYS],
