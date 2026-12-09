@@ -460,12 +460,10 @@ test.describe('Quiz question types — persistence across sign-out', () => {
     expectSameQuiz(await serverQuiz(page, ctx), payload);
   });
 
-  // Fails today (Dec 8 2026): Sign Out straight after a save that adds a picture stops with "1 unsent". The picture
-  // waits in the photo queue, blocked until start_quiz_picture_upload names its path, which runs only once save_quiz
-  // has answered; Sign Out's one try of the photo queue comes first, finds nothing it can send, and counts it. Nothing
-  // is lost unless the teacher signs out anyway: a second Sign Out a second later goes through with the picture ready.
-  // Turn this on (test instead of test.fixme) once Sign Out waits for a quiz picture's start.
-  test.fixme('race-immediate-signOut — a new picture must drain', async ({ page }) => {
+  // Sign Out straight after a save that adds a picture: the picture waits in the photo queue until
+  // start_quiz_picture_upload names its path, which runs only once save_quiz has answered. Sign Out's drain
+  // (shared/supabase.js, QuizPictures.drain) waits for that save, starts the picture and sends it before it counts.
+  test('race-immediate-signOut — a new picture must drain', async ({ page }) => {
     test.setTimeout(180_000);
     const ctx = await setup(page, 'race-pic');
     const { payload, pid } = await saveAllTypes(page, ctx, { race: true });
