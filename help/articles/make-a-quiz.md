@@ -240,7 +240,7 @@ A quiz needs the class's Student Page to be on in Class Settings.
 ## Write the Questions
 
 1. On the Assignments page, open **More Ways to Add**, the arrow joined to **+ New Assessment** (**+ New** in a narrower window), and choose **New Quiz**. The assessment form opens with the Quiz card open and the title set to Quiz. **New Quiz** is the only way to make a quiz, and it shows once the class's Student Page is on. **Remove Quiz** on the Quiz card makes the form an ordinary assessment again.
-2. Choose **Add Question**. Choose the kind: **Choice**, **True or False**, **Number**, **Text**, **Short Answer**, **Fill in the Blanks**, **Matching** or **Ordering**, or a **Passage** to set questions under. Type the question. Each kind is described under Question Types below.
+2. Choose **Add Question**. Choose the kind: **Choice**, **Short Answer**, **True or False**, **Number**, **Text**, **Fill in the Blanks**, **Matching** or **Ordering**, or a **Passage** to set questions under. Type the question. Each kind is described under Question Types below.
 3. Set the **Right Answer**. For a choice question, press the button beside each right choice; choose **Multiple Answers** instead of **Single Answer** when several are right, and a student then gets the points only by choosing every right answer and no other. For a number, **Within** is how far off an answer may be and still be right. A **Text** question has no right answer: the teacher assesses each one.
 4. Add an **Explanation** if students are to read it once the quiz comes back.
 5. Set the **Competency** the question counts toward, or choose none, and step the **Points**. Then choose **Done**. A question stays open while it is being written; **Done** closes it.
