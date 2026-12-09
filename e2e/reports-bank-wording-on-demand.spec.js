@@ -6,12 +6,27 @@ import { test, expect } from '@playwright/test';
    open of a class with bank competencies. It is fetched now only when the
    report prints rubrics: never with Rubrics off, once when it is turned on. */
 
-/* @flaky: failed twice on CI for PR 2419 and never on the Mac; issue 2420. */
+/* @flaky: failed twice on CI for PR 2419 and never on the Mac; issue 2420. There the Rubrics switch stayed
+   aria-checked "false" for 15 s after the click, with the tab drawn normally.
+
+   Looked at Dec 8 (PR 2495 found a service-worker race in the test below): here the service worker installs
+   during the run (none controls the page at the dashboard; one does by the Rubrics click), fetches
+   bank-proficiency.js itself and then answers the page's ask for it. page.on('request') counts the page's ask
+   only, so the count is not touched, and nothing in sw.js or shared/auto-update.js changes Reports on its
+   takeover (a first visit does not reload). Not reproduced on main 4514c1473: 20 of 20, and 20 of 20 with the
+   CPU slowed 4x. So the service worker is not shown to cause it, and is left on here.
+
+   To find the cause next time it fails: a page or console error before the click fails the test there, with
+   what it said (the lead in issue 2420: Reports' init() throwing before its click listener is added), and a
+   retry on CI keeps a Playwright trace (this file's tests only), uploaded by CI's e2e-flaky job. */
+test.use({ trace: 'on-first-retry' });
+
 test('Progress Reports fetches the bank wording only when its Feedback Pages print rubrics @flaky', async ({
   page,
 }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(String(e)));
+  page.on('console', m => m.type() === 'error' && errors.push('console: ' + m.text()));
   let fetched = 0;
   page.on('request', r => r.url().includes('/shared/bank-proficiency.js') && fetched++);
   await page.goto('/login.html?demo=1');
@@ -25,6 +40,8 @@ test('Progress Reports fetches the bank wording only when its Feedback Pages pri
   expect(await page.evaluate(() => !!((getReportConfig('sci8') || {}).one || {}).feedback?.rubrics)).toBe(false);
   await page.waitForTimeout(1500);
   expect(fetched).toBe(0);
+  // Nothing has gone wrong on the page before the click (issue 2420).
+  expect(errors, 'errors before the Rubrics click').toEqual([]);
   // Rubrics on: fetched once, and the pages are drawn again with it.
   const rubrics = page.locator('#studio-palette [data-action="oneSwitch"][data-part="fb-rubrics"]');
   await rubrics.evaluate(b => b.click());
