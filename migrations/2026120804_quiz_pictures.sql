@@ -68,6 +68,9 @@
 --   A picture is not checked beyond its type and size. A picture a teacher added and never saved into a question
 --   stays until the next picture is added to that quiz a day later, or the quiz or class goes. A class moved to the
 --   trash keeps its pictures until the 30-day purge, as its handouts.
+--   Since 2026120902 (applied 2026-12-09; docs/decisions/2026-12-08-quiz-picture-sweep.md) the nightly job also
+--   deletes, a day after its start, every picture no question of its quiz names, in every class, one in the trash
+--   included; only pictures a question names wait for the 30-day purge there.
 --
 -- == The checks it makes first ==
 -- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns quiz, quiz_question and

@@ -40,7 +40,8 @@ Migration `migrations/2026120804_quiz_pictures.sql` (not applied).
    question deleted) is removed when the save commits; a removed quiz, assessment or class (the 30-day purge, as
    handouts) takes its pictures. Each file is deleted by the removal queue (`submission_file_removal`), as a removed
    handout's pages are. A picture uploaded and never saved to a question (the form was cancelled) is swept the next
-   time a picture is added to that quiz, once a day old; there is no nightly sweep for it yet (a follow-up). A
+   time a picture is added to that quiz, once a day old, and each night since 2026120902
+   (`docs/decisions/2026-12-08-quiz-picture-sweep.md`), in a class in the trash too. A
    picture's id is made on the device, so it can come back after its picture was removed (a save made before the
    removal landing after it): the database never makes a picture again at a name whose file is queued for removal or
    already removed, so the queue never deletes a live file and never misses one.

@@ -20,11 +20,13 @@ for the new bucket) and must be deployed before the switch turns on.
   pictures under new ids, with the source's own Description and type read from the server first; a source that cannot
   be read, or a start refused, is let go with the sync dot saying so. A class deleted on this device forgets what it
   kept.
-- **The nightly sweep** (migration `2026120902_quiz_picture_sweep.sql`, not applied; in a draft pull request;
+- **The nightly sweep** (migration `2026120902_quiz_picture_sweep.sql`, applied on live Dec 9 2026;
   `docs/decisions/2026-12-08-quiz-picture-sweep.md`): `photo_lifecycle_nightly` also deletes, in every class, the
   pictures no question of their quiz names a day after their start, ready or still uploading, and 0804's trigger
-  queues each file for removal. A picture a question names is never touched. Until it is applied, each start sweeps
-  its own quiz only.
+  queues each file for removal. A picture a question names is never touched.
+- **Follow-up**: a picture a question names whose upload never finished (still uploading past its two hours) is
+  cleaned only when another picture is added to that quiz (0804's own sweep); the nightly run leaves it, because a
+  question names it.
 - **The student page** (`s/quiz-picture.js`): the picture under the question's words, its Description as alt text;
   View Full Size opens it alone over the page with Close, and Escape, Close or a press outside close it. The same when
   the quiz comes back, and in Preview as Student. One that cannot be shown says "The picture can't be shown." in its
