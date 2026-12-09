@@ -652,6 +652,11 @@
 .qz-rules .qz-line[hidden] {
   display: none;
 }
+/* With every line hidden (a Number with no unit yet), the block takes no row of the editor, so the gap above
+   Explanation is the editor's one gap, not two. */
+.qz-rules:not(:has(> :not([hidden]))) {
+  display: none;
+}
 
 /* Short Answer (T1): accepted answers, Spelling, Other Answers, Test an Answer */
 .qz-ans-list {

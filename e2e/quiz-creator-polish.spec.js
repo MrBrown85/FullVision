@@ -128,20 +128,13 @@ function record(page) {
       const f = [];
       document.querySelectorAll('.qz-main > .qz-list > li, .qz-add, .qz-undo').forEach(el => {
         const r = el.getBoundingClientRect();
-        f.push({
-          k: el.getAttribute('data-k') || el.className.split(' ')[0],
-          top: r.top,
-          bottom: r.bottom,
-          moving: el.getAnimations().length > 0,
-        });
+        f.push({ k: el.getAttribute('data-k') || el.className.split(' ')[0], top: r.top });
       });
-      const anims = document
-        .getAnimations()
-        .filter(a => a.effect && a.effect.getKeyframes)
-        .flatMap(a => a.effect.getKeyframes())
-        .map(k => k.transform)
-        .filter(t => t && t !== 'none');
-      W.list.push({ f, slides: anims.length });
+      // Parts drawn away from their place this frame: a slide.
+      const slides = [...document.querySelectorAll('.qz-list li, .qz-add, .qz-undo, .qz-side, [data-glide]')].filter(
+        el => !['none', 'matrix(1, 0, 0, 1, 0, 0)'].includes(getComputedStyle(el).transform),
+      ).length;
+      W.list.push({ f, slides });
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -157,11 +150,12 @@ async function stop(page) {
 
 /** In every frame the parts are in their order down the card (none drawn above one before it), and each part that
  *  moved got there over more than one frame: nothing jumps while the rest glides. */
-function glidedInOrder(frames, what) {
+function glidedInOrder(frames, what, swapped = []) {
   for (const [i, fr] of frames.entries()) {
-    const tops = fr.f.map(x => x.top);
-    for (let j = 1; j < tops.length; j++)
-      expect(tops[j], `${what}: frame ${i}, ${fr.f[j].k} above ${fr.f[j - 1].k}`).toBeGreaterThan(tops[j - 1]);
+    // Two that swap places pass each other: the rest keep their order around them.
+    const f = fr.f.filter(x => !swapped.includes(x.k));
+    for (let j = 1; j < f.length; j++)
+      expect(f[j].top, `${what}: frame ${i}, ${f[j].k} above ${f[j - 1].k}`).toBeGreaterThan(f[j - 1].top);
   }
   const keys = new Set(frames.flatMap(fr => fr.f.map(x => x.k)));
   for (const k of keys) {
@@ -191,12 +185,14 @@ test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
     await item(page, 1).locator('.quiz-row').click();
     glidedInOrder(await stop(page), 'opened');
     // Done: they come back up together.
+    await page.locator('.qz-item.is-open [data-qc="done"]').scrollIntoViewIfNeeded();
     await record(page);
     await page.locator('.qz-item.is-open [data-qc="done"]').click();
     glidedInOrder(await stop(page), 'closed');
     // One opened below an open one: the one above closes, and the one opened lands with its head in view.
     await item(page, 0).locator('.quiz-row').click();
     await page.waitForTimeout(600);
+    await item(page, 3).scrollIntoViewIfNeeded();
     await record(page);
     await item(page, 3).locator('.quiz-row').click();
     glidedInOrder(await stop(page), 'opened below an open one');
@@ -211,13 +207,16 @@ test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
     await page.locator('.qz-item.is-open [data-qc="done"]').click();
     await page.waitForTimeout(600);
     // Move Down, then Undo: the two swap places, and the Undo bar comes and goes in its place.
+    const pair = [await item(page, 1).getAttribute('data-k'), await item(page, 2).getAttribute('data-k')];
     await item(page, 1).locator('.qz-more').click();
+    await page.locator('.qz-menu').getByRole('menuitem', { name: 'Move Down' }).scrollIntoViewIfNeeded();
     await record(page);
     await page.locator('.qz-menu').getByRole('menuitem', { name: 'Move Down' }).click();
-    glidedInOrder(await stop(page), 'moved down');
+    glidedInOrder(await stop(page), 'moved down', pair);
+    await page.locator('.qz-undo [data-qc="undo"]').scrollIntoViewIfNeeded();
     await record(page);
     await page.locator('.qz-undo [data-qc="undo"]').click();
-    glidedInOrder(await stop(page), 'put back');
+    glidedInOrder(await stop(page), 'put back', pair);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
   });
 
@@ -229,14 +228,9 @@ test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
     await openQuiz(page, TRIAL);
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
-    await record(page);
-    // Question 2 under the passage has the sample's picture.
-    await page.locator('.qz-ps-list > li').nth(1).locator('.quiz-row').click();
-    glidedInOrder(await stop(page), 'opened under the passage');
-    await page.locator('.qz-item.is-open .qz-pic').waitFor();
-    // Shut and opened again: the open question is one height from its first frame.
-    await page.locator('.qz-item.is-open [data-qc="done"]').click();
-    await page.waitForTimeout(600);
+    // Question 2 under the passage has the sample's picture: opened, the question is one height from its first
+    // frame (the picture was asked for, with its size, when the quiz was drawn), and what is under it glides.
+    await page.locator('.qz-ps-list > li').nth(1).scrollIntoViewIfNeeded();
     await page.evaluate(() => {
       const W = (window.__h = { on: true, list: [] });
       const tick = () => {
@@ -247,19 +241,23 @@ test.describe('the Quiz Creator’s motion, with the CPU slowed 4x', () => {
       };
       requestAnimationFrame(tick);
     });
+    await record(page);
     await page.locator('.qz-ps-list > li').nth(1).locator('.quiz-row').click();
-    await page.waitForTimeout(900);
+    glidedInOrder(await stop(page), 'opened under the passage');
+    await expect(page.locator('.qz-item.is-open .qz-pic .sp-quiz-pic-img')).toHaveAttribute('src', /.+/);
     const hs = await page.evaluate(() => ((window.__h.on = false), window.__h.list));
     expect(hs.length).toBeGreaterThan(2);
     expect(Math.max(...hs) - Math.min(...hs), 'the open question’s height, frame by frame: ' + hs).toBeLessThanOrEqual(
       1,
     );
-    // The passage opened and shut: its row and its questions move as one.
     await page.locator('.qz-item.is-open [data-qc="done"]').click();
     await page.waitForTimeout(600);
+    // The passage opened and shut: its row and its questions move as one.
+    await page.locator('.qz-ps-row').scrollIntoViewIfNeeded();
     await record(page);
     await page.locator('.qz-ps-row').click();
     glidedInOrder(await stop(page), 'passage opened');
+    await page.locator('.qz-item.is-open [data-qc="psDone"]').scrollIntoViewIfNeeded();
     await record(page);
     await page.locator('.qz-item.is-open [data-qc="psDone"]').click();
     glidedInOrder(await stop(page), 'passage shut');
