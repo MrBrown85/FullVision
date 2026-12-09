@@ -189,14 +189,50 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     expect(mount().querySelector('#quiz-head').textContent).toBe('1 Question, 1 Point');
     expect(open().querySelector('.qz-edit-label').textContent).toBe('Question 1');
     expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Choice');
-    // Add Question: the four kinds, each with its icon.
+    // Add Question: every kind, the two used most first, each with its icon (quizTypes is on).
     const adds = Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'));
-    expect(adds.map(b => b.textContent)).toEqual(['Choice', 'True or False', 'Number', 'Text']);
+    expect(adds.map(b => b.textContent)).toEqual([
+      'Choice',
+      'Short Answer',
+      'True or False',
+      'Number',
+      'Text',
+      'Fill in the Blanks',
+      'Matching',
+      'Ordering',
+    ]);
     adds.forEach(b => expect(b.querySelector('svg')).not.toBeNull());
     // No grey helper sentences in the editor.
     expect(open().querySelector('.cm-hint')).toBeNull();
     expect(open().textContent).toContain('Explanation');
     expect(open().textContent).not.toContain('Why');
+  });
+
+  it('each box is named by words in the text’s colour beside or above it, never by grey words inside it', async () => {
+    await newQuiz();
+    writeQuiz();
+    const show = k => edit(k) || click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    for (const [i, kind] of ['choice', 'true_false', 'number', 'text'].entries()) {
+      show(q(i).k);
+      const e = edit(q(i).k);
+      expect(q(i).kind).toBe(kind);
+      expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
+      // The question's box: the label Question above it; its name for a screen reader still says which question.
+      const prompt = e.querySelector('.quiz-prompt');
+      expect(prompt.closest('label').querySelector('.qz-label').textContent).toBe('Question');
+      expect(prompt.getAttribute('aria-label')).toBe('Question ' + (i + 1));
+    }
+    // A choice's box: its letter beside it, a label for the box; its name still Choice A, B, C.
+    show(q(0).k);
+    const boxes = Array.from(edit(q(0).k).querySelectorAll('.quiz-choice-text'));
+    expect(boxes.map(b => b.getAttribute('aria-label'))).toEqual(['Choice A', 'Choice B', 'Choice C']);
+    expect(boxes.map(b => mount().querySelector('label[for="' + b.id + '"]').textContent)).toEqual(['A', 'B', 'C']);
+    expect(new Set(boxes.map(b => b.id)).size).toBe(3);
+    // Nothing anywhere in the Creator, the side column and Preview as a Student included.
+    expect(mount().querySelectorAll('[placeholder]')).toHaveLength(0);
+    click(mount().querySelector('[data-qc="preview"]'));
+    expect(mount().querySelector('.qz-pv')).not.toBeNull();
+    expect(mount().querySelectorAll('[placeholder]')).toHaveLength(0);
   });
 
   it('each kind, its key, points and a competency go into the payload as the contract sets it', async () => {
@@ -296,14 +332,24 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     const btn = () => open().querySelector('.qz-type');
     click(btn());
     const items = Array.from(mount().querySelectorAll('.qz-menu [role="menuitemradio"]'));
-    expect(items.map(i => i.textContent)).toEqual(['Choice', 'True or False', 'Number', 'Text']);
+    // In the Add Question bar's order: Choice and Short Answer first.
+    expect(items.map(i => i.textContent)).toEqual([
+      'Choice',
+      'Short Answer',
+      'True or False',
+      'Number',
+      'Text',
+      'Fill in the Blanks',
+      'Matching',
+      'Ordering',
+    ]);
     items.forEach(i => expect(i.querySelector('svg')).not.toBeNull());
     expect(mount().querySelector('.qz-menu [aria-checked="true"]').dataset.v).toBe('choice');
     expect(document.activeElement).toBe(mount().querySelector('.qz-menu [aria-checked="true"]'));
     expect(btn().getAttribute('aria-expanded')).toBe('true');
     // Down moves through it.
     key(document.activeElement, 'ArrowDown');
-    expect(document.activeElement.dataset.v).toBe('true_false');
+    expect(document.activeElement.dataset.v).toBe('short');
     const e = key(document.activeElement, 'Escape');
     expect(e.defaultPrevented).toBe(true);
     expect(mount().querySelector('.qz-menu')).toBeNull();
@@ -786,22 +832,29 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     const adds = Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'));
     expect(adds.map(b => b.textContent)).toEqual([
       'Choice',
+      'Short Answer',
       'True or False',
       'Number',
       'Text',
-      'Short Answer',
       'Fill in the Blanks',
       'Matching',
       'Ordering',
     ]);
-    expect(adds[4].querySelector('svg')).not.toBeNull();
+    expect(adds[1].querySelector('svg')).not.toBeNull();
     kind(q(0).k, 'short');
     expect(open().querySelector('.qz-type .qz-mb-text').textContent).toBe('Short Answer');
     closePages();
     clearClass(CID);
-    FLAGS = ['quizzes', 'quizCreator2'];
+    // Turned off on the device (the escape hatch): the first four kinds, as they were.
+    FLAGS = ['quizzes', 'quizCreator2', '!quizTypes'];
     await newQuiz();
     expect(mount().querySelector('.qz-add [data-v="short"]')).toBeNull();
+    expect(Array.from(mount().querySelectorAll('.qz-add [data-qc="add"]'), b => b.textContent)).toEqual([
+      'Choice',
+      'True or False',
+      'Number',
+      'Text',
+    ]);
   });
 
   it('its accepted answers, Spelling and Other Answers go into the key as the contract sets it', async () => {
@@ -913,9 +966,7 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     click(edit(k).querySelector('[data-qc="spelling"]'));
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(
-      Array.from(e.querySelectorAll('[data-quiz-f="accepted"], .qz-test')).some(x => x.hasAttribute('placeholder')),
-    ).toBe(false);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(
       expect.arrayContaining(['Accepted Answers', 'Spelling', 'Other Answers', 'Test an Answer', 'Ignore Accents']),
@@ -1101,7 +1152,7 @@ describe('Fill in the Blanks in the Quiz Creator, with quizTypes on', () => {
     click(edit(k).querySelector('[data-qc="spelling"]'));
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(
       expect.arrayContaining(['Sentence', 'Blanks', 'Also Accept', 'Spelling', 'Word Bank', 'Ignore Accents']),
@@ -1296,7 +1347,7 @@ describe('Matching in the Quiz Creator, with quizTypes on', () => {
     const k = await matchQuiz();
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(
       expect.arrayContaining(['Prompt', 'Match', 'Extra Matches', 'Matches Can Repeat', 'Scoring']),
@@ -1483,7 +1534,7 @@ describe('Ordering in the Quiz Creator, with quizTypes on', () => {
     const k = await orderQuiz();
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(expect.arrayContaining(['Right Order', 'Scoring']));
     expect(e.textContent).not.toContain('Explanation');
@@ -1547,7 +1598,11 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     kind(k, 'number');
     const labels = Array.from(edit(k).querySelectorAll('.qz-nums .qz-label')).map(x => x.textContent);
     expect(labels).toEqual(['Right Answer', 'Within', 'Unit']);
-    expect(box(k, 'unit').getAttribute('placeholder')).toBe('None');
+    // No grey words in the boxes: an empty Unit is none, and an empty Within is exactly, as the chip says.
+    expect(edit(k).querySelectorAll('.qz-nums [placeholder]')).toHaveLength(0);
+    type(box(k, 'answer'), '3');
+    expect(edit(k).querySelector('.quiz-range').textContent).toBe('Accepts 3 Only');
+    type(box(k, 'answer'), '');
     expect(box(k, 'unit').getAttribute('maxlength')).toBe('20');
     expect(shown(k)).toEqual([]);
     // A right answer that is a fraction over 2 to 16, with no Within: Fractions Accepted.
@@ -1593,8 +1648,15 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
       key: { answer: 2.25, tolerance: null, why: null, rules: { unit_required: true, missing_unit: 'wrong' } },
     });
     expect(QuizData.problem(p, [T1, T2])).toBeNull();
-    // Within typed: Fractions no longer applies, and is not saved.
+    // Within typed: Fractions Accepted is not dropped behind the teacher's back. Its switch stays in sight, on, and
+    // it is saved until the teacher turns it off.
     type(box(k, 'within'), '0.05');
+    expect(shown(k)).toEqual(['frac', 'unitReq', 'missing']);
+    expect(edit(k).querySelector('[data-qc="frac"]').getAttribute('aria-checked')).toBe('true');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups', fractions: true });
+    expect(QuizData.problem(QuizBuilder._payload(), [T1, T2])).toBeNull();
+    click(edit(k).querySelector('[data-qc="frac"]'));
+    expect(shown(k)).toEqual(['unitReq', 'missing']);
     expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups' });
     // No unit and no Fractions: no body and no rules, as a plain Number has always been saved.
     type(box(k, 'unit'), '  ');
@@ -1629,6 +1691,44 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     expect(shown(q(4).k)).toEqual(['frac', 'unitReq', 'missing']);
   });
 
+  it('once answered, the unit and Fractions Accepted that read the typed answers stay: no answer turns Wrong', async () => {
+    const k0 = await unitQuiz();
+    click(edit(k0).querySelector('[data-qc="frac"]'));
+    await save();
+    const a = made();
+    const saved = QuizData.get(CID, a.id).questions[4];
+    sendTries(a.id, {
+      [AVA]: [{ question_id: saved.id, answer: '9/4 cups' }],
+      [BEN]: [{ question_id: saved.id, answer: '2.25 cups' }],
+    });
+    await reopen(a.id);
+    const k = q(4).k;
+    click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    // Fractions Accepted is on and locked: a press does nothing, and Within typed does not drop it.
+    const frac = () => edit(k).querySelector('[data-qc="frac"]');
+    expect(frac().getAttribute('aria-checked')).toBe('true');
+    expect(frac().hasAttribute('disabled')).toBe(true);
+    click(frac());
+    expect(frac().getAttribute('aria-checked')).toBe('true');
+    type(box(k, 'within'), '0.05');
+    expect(shown(k)).toContain('frac');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'cups', fractions: true });
+    // Ava's 9/4 cups is still read as 2.25 cups: right, as before.
+    const q4 = QuizBuilder._payload().questions[4];
+    expect(quizNumberResult(q4, '9/4 cups', q4.key)).toBe('right');
+    type(box(k, 'within'), '');
+    // The unit can be reworded, never removed: the save stops and says why beside it.
+    type(box(k, 'unit'), 'Cups');
+    expect(QuizBuilder._payload().questions[4].body).toEqual({ unit: 'Cups', fractions: true });
+    type(box(k, 'unit'), '');
+    const n = QuizData.get(CID, a.id).questions[4];
+    await save();
+    expect(QuizData.get(CID, a.id).questions[4].body).toEqual(n.body);
+    expect(edit(k).querySelector('#quiz-err-' + k + '-unit').textContent).toBe(
+      'Students have answered this question, so its unit can be reworded but not removed.',
+    );
+  });
+
   it('once answered, Unit Required turned on changes the scores, named on the Undo', async () => {
     const k0 = await unitQuiz();
     click(edit(k0).querySelector('[data-qc="frac"]'));
@@ -1659,6 +1759,16 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
     expect(pv.querySelectorAll('button, input')).toHaveLength(0);
   });
 
+  it('Preview as a Student with Unit Required: the box with no unit, which the student types (2026120805)', async () => {
+    const k = await unitQuiz();
+    click(edit(k).querySelector('[data-qc="unitReq"]'));
+    click(edit(k).querySelector('[data-qc="done"]'));
+    click(mount().querySelector('[data-qc="preview"]'));
+    const pv = mount().querySelectorAll('.qz-pv-q')[4];
+    expect(pv.querySelector('.qz-pv-line .qz-pv-box')).not.toBeNull();
+    expect(pv.querySelector('.qz-pv-unit')).toBeNull();
+  });
+
   it('no grey helper text, Title Case labels, and the Missing Unit choices as drawn', async () => {
     const k = await unitQuiz();
     click(edit(k).querySelector('[data-qc="unitReq"]'));
@@ -1676,7 +1786,7 @@ describe('Number With a Unit in the Quiz Creator, with quizTypes on', () => {
   });
 
   it('with quizTypes off, a Number is as it was: no Unit and no switches', async () => {
-    FLAGS = ['quizzes', 'quizCreator2'];
+    FLAGS = ['quizzes', 'quizCreator2', '!quizTypes'];
     await newQuiz();
     writeQuiz();
     click(mount().querySelector('.quiz-row[data-k="' + q(2).k + '"]'));
@@ -1747,19 +1857,25 @@ describe('a Passage in the Quiz Creator, with quizTypes on', () => {
     expect(document.activeElement).toBe(e.querySelector('.qz-ps-title'));
     expect(e.querySelector('.qz-ps-title').getAttribute('aria-label')).toBe('Passage Title');
     expect(e.querySelector('.qz-ps-title').getAttribute('maxlength')).toBe('200');
-    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage');
+    expect(e.querySelector('.qz-ps-text').getAttribute('aria-label')).toBe('Passage Text');
     expect(e.querySelector('.qz-ps-text').getAttribute('maxlength')).toBe('10000');
-    expect(e.querySelector('.qz-label').textContent).toBe('Questions Under This Passage');
+    // Each box named by a label above it, never by grey words inside it.
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
+    expect(Array.from(e.querySelectorAll('.qz-label')).map(x => x.textContent)).toEqual([
+      'Title',
+      'Text',
+      'Questions Under This Passage',
+    ]);
     const words = Array.from(e.querySelectorAll('button')).map(b => [b.textContent, !!b.querySelector('svg')]);
     expect(words).toEqual([
       ['Add a Question Under This Passage', true],
       ['Done', true],
     ]);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    // With quizTypes off there is no Add Passage.
+    // With quizTypes turned off on the device there is no Add Passage.
     closePages();
     clearClass(CID);
-    FLAGS = ['quizzes', 'quizCreator2'];
+    FLAGS = ['quizzes', 'quizCreator2', '!quizTypes'];
     await newQuiz();
     expect(mount().querySelector('[data-qc="psNew"]')).toBeNull();
   });

@@ -14,16 +14,13 @@
 window.StudentQuizPicture = (function () {
   'use strict';
 
-  // The board's 16 px line icons, hidden from screen readers.
-  const OPEN =
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
+  // The board's 16 px line icons, hidden from screen readers (shared/html.js icon16).
   const ICONS = {
-    zoom: OPEN + '<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/></svg>',
-    close: OPEN + '<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/></svg>',
-    picture:
-      OPEN +
-      '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.25"/><path d="M14.5 11l-4-4-6.5 6.5"/></svg>',
+    zoom: icon16('<path d="M9.5 2.5h4v4M6.5 13.5h-4v-4M13.5 2.5L9 7M2.5 13.5L7 9"/>'),
+    close: icon16('<path d="M3.5 3.5l9 9M12.5 3.5l-9 9"/>'),
+    picture: icon16(
+      '<rect x="1.5" y="2.5" width="13" height="11" rx="1.5"/><circle cx="5.5" cy="6" r="1.25"/><path d="M14.5 11l-4-4-6.5 6.5"/>',
+    ),
   };
   const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 

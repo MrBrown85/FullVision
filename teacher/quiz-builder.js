@@ -35,21 +35,19 @@ var QuizBuilder = (function () {
       });
       return k ? k.label : fallback;
     };
+    const more = BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2');
+    // The two kinds teachers use most first, on the Add Question bar and in the type menu alike; with quizTypes
+    // turned off on the device, the first four only.
     return [
       { kind: 'choice', label: name('choice', 'Choice') },
+      { kind: 'short', label: 'Short Answer' },
       { kind: 'true_false', label: 'True or False' },
       { kind: 'number', label: 'Number' },
       { kind: 'text', label: name('text', 'Text') },
-    ].concat(
-      BuildFlags.on('quizTypes') && BuildFlags.on('quizCreator2')
-        ? [
-            { kind: 'short', label: 'Short Answer' },
-            { kind: 'blanks', label: 'Fill in the Blanks' },
-            { kind: 'match', label: 'Matching' },
-            { kind: 'order', label: 'Ordering' },
-          ]
-        : [],
-    );
+      { kind: 'blanks', label: 'Fill in the Blanks' },
+      { kind: 'match', label: 'Matching' },
+      { kind: 'order', label: 'Ordering' },
+    ].filter(k => more || ['choice', 'true_false', 'number', 'text'].indexOf(k.kind) >= 0);
   }
 
   /** @type {any} */

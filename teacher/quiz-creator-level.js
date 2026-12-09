@@ -65,11 +65,14 @@ window.QuizCreatorLevel = (function () {
     if (!w.ready) CompetencyWording.loadBank();
   }
 
-  /* What is wrong, beside the descriptors. */
+  /* What is wrong, beside the descriptors, or beside the Competency menu. */
   /** @param {any} q @param {{ field: string, text: string }[]} list */
   function problems(q, list) {
     if (on(q) && (q.levels || []).some((/** @type {string} */ d) => !quizTrim(d) || [...quizTrim(d)].length > MAX))
       list.push({ field: 'levels', text: 'Write each level’s descriptor, up to 300 characters.' });
+    // A level is evidence for a competency: with none, it would feed nothing.
+    if (on(q) && !api.tags().some((/** @type {any} */ t) => t.id === q.tag))
+      list.push({ field: 'tag', text: 'By Level needs a competency. Choose one, or choose Points.' });
     // Kept By Level where it is not offered (Points scoring, or a Letter class), it would feed nothing: Points it is.
     if (on(q) && !_here())
       list.push({

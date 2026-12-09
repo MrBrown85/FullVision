@@ -127,11 +127,14 @@ var QuizCreatorPassageDraw = (function () {
     return (
       `<div class="qz-edit quiz-edit qz-ps-edit" role="group" aria-labelledby="qz-ps-h-${k}" data-ps="${k}">` +
       `<div class="qz-edit-bar"><span class="qz-edit-label qz-ps-h" id="qz-ps-h-${k}">${BOOK}Passage</span></div>` +
+      // Each box named by a label in the text's colour above it, not by grey words inside it.
+      `<label class="qz-fld"><span class="qz-label">Title</span>` +
       `<input type="text" class="qz-field qz-ps-title" maxlength="${TITLE_MAX}" data-ps-f="title" data-k="${k}" ` +
-      `aria-label="Passage Title" placeholder="Title" value="${esc(p.title)}"${_bad(S, p, 'title')}>` +
+      `aria-label="Passage Title" value="${esc(p.title)}"${_bad(S, p, 'title')}></label>` +
       _err(S, p, 'title') +
+      `<label class="qz-fld"><span class="qz-label">Text</span>` +
       `<textarea class="qz-field qz-ps-text" maxlength="${TEXT_MAX}" data-ps-f="text" data-k="${k}" ` +
-      `aria-label="Passage" placeholder="Passage"${_bad(S, p, 'text')}>${esc(p.text)}</textarea>` +
+      `aria-label="Passage Text"${_bad(S, p, 'text')}>${esc(p.text)}</textarea></label>` +
       _err(S, p, 'text') +
       `<div class="qz-fld"><span class="qz-label" id="qz-ps-k-${k}">Questions Under This Passage</span>` +
       (list ? `<ul class="qz-ps-kids" aria-labelledby="qz-ps-k-${k}">${list}</ul>` : '') +

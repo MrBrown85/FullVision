@@ -464,9 +464,6 @@
     inset 0 0 0 1px var(--active),
     var(--qz-ring);
 }
-.qz-field::placeholder {
-  color: var(--text-2);
-}
 .qz-prompt {
   height: auto;
   min-height: 48px;
@@ -510,6 +507,14 @@
 }
 .qz-choice-row .qz-field {
   flex: 1;
+}
+/* A choice's letter, its box's label: one width, so the boxes line up. */
+.qz-choice-letter {
+  flex: none;
+  width: 12px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  text-align: center;
 }
 .qz-choice-row:not(.is-right) .qz-field {
   margin-right: 72px;
@@ -577,7 +582,8 @@
 }
 .qz-choices + .qz-quiet {
   justify-self: start;
-  margin: calc(var(--space-2) * -1) 0 0 var(--space-10);
+  /* Where it was beside the boxes, past the choices' letters (12 px and a gap). */
+  margin: calc(var(--space-2) * -1) 0 0 calc(var(--space-10) + var(--space-5));
 }
 
 /* Segmented: the toolbar's own track and thumb; equal widths */
@@ -1184,6 +1190,11 @@
 }
 .qz-switch[aria-checked='true'] span {
   transform: translateX(18px);
+}
+/* Locked once students have answered (Fractions Accepted): on, and not pressable. */
+.qz-switch[disabled] {
+  cursor: default;
+  opacity: 0.5;
 }
 .qz-radios {
   display: grid;

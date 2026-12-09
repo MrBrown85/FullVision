@@ -16,10 +16,7 @@ window.QuizCreatorMatch = (function () {
   const TEXT_MAX = 300;
   const PAIRS_MAX = 20;
   const MATCHES_MAX = 20;
-  const ARROW =
-    '<svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none" ' +
-    'stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' +
-    '<path d="M2.5 8h11M9.5 4l4 4-4 4"></path></svg>';
+  const ARROW = icon16('<path d="M2.5 8h11M9.5 4l4 4-4 4"></path>');
 
   /** @param {{ api: any, I: any, P: any }} kit */
   function bind(kit) {
@@ -42,7 +39,17 @@ window.QuizCreatorMatch = (function () {
     const key = (r.key && r.key.answer) || {};
     const all = /** @type {{ id: string, text: string }[]} */ (r.choices || []);
     const text = (/** @type {string} */ id) => (all.find(c => c.id === id) || { text: '' }).text;
-    q.pairs = quizMatchItems(r.body).map(x => ({ id: x.id, l: x.text, m: key[x.id] || newId(), r: text(key[x.id]) }));
+    // was: the match the pair had when saved, which Matches Can Repeat may share with other pairs. Only the first pair
+    // with a shared match keeps its id; the others have their own, so one reworded later is a match of its own, while
+    // pairs whose matches read the same still go out as one (_matches).
+    /** @type {string[]} */
+    const seen = [];
+    q.pairs = quizMatchItems(r.body).map(x => {
+      const was = key[x.id] || '';
+      const m = was && seen.indexOf(was) < 0 ? was : newId();
+      seen.push(was);
+      return { id: x.id, l: x.text, m: m, r: text(was), was: was };
+    });
     const used = Object.keys(key).map(k => key[k]);
     q.decoys = all.filter(c => used.indexOf(c.id) < 0).map(c => ({ id: c.id, text: c.text }));
     q.reuse = !!(r.body && r.body.reuse);
@@ -51,7 +58,8 @@ window.QuizCreatorMatch = (function () {
   }
 
   /* The matches as saved: each pair's (one per wording with Matches Can Repeat, else one per pair), then the Extra
-     Matches; and each item's match. */
+     Matches; and each item's match. Each pair has a match id of its own (fromSaved), so no two matches ever go out
+     with one id. */
   /** @param {any} q */
   function _matches(q) {
     /** @type {{ id: string, text: string }[]} */
@@ -77,6 +85,26 @@ window.QuizCreatorMatch = (function () {
         .sort(),
     ]);
 
+  /** Once answered: two pairs that shared one match when saved and now read differently, named by their places, or
+   * ''. Students' answers name that match, so it can be reworded only for both. @param {any} q */
+  function _split(q) {
+    const at = (/** @type {any} */ p) => q.pairs.indexOf(p) + 1;
+    for (const p of q.pairs) {
+      const o = q.pairs.find(
+        (/** @type {any} */ x) => x !== p && x.was && x.was === p.was && quizTrim(x.r) !== quizTrim(p.r),
+      );
+      if (o)
+        return (
+          'Students have answered this question, so pairs ' +
+          at(p) +
+          ' and ' +
+          at(o) +
+          ' keep the match they share. Word both matches the same.'
+        );
+    }
+    return '';
+  }
+
   /* What is wrong, beside the field it is about. */
   /** @param {any} q @param {{ field: string, text: string }[]} list */
   function problems(q, list) {
@@ -92,7 +120,7 @@ window.QuizCreatorMatch = (function () {
     else if (!q.reuse && rights.some((/** @type {string} */ t, /** @type {number} */ i) => rights.indexOf(t) !== i))
       pairs('Each match is used once. Turn on Matches Can Repeat to use one for two prompts.');
     else if (q.answered && _ids(q) !== q.saved)
-      pairs('Students have answered this question, so a pair or a match can’t be added or removed.');
+      pairs(_split(q) || 'Students have answered this question, so a pair or a match can’t be added or removed.');
     if (extras.some((/** @type {string} */ t) => !t)) decoys('Write each extra match, or remove it.');
     else if (extras.some(long)) decoys('An extra match can be up to 300 characters.');
     else if (extras.some((/** @type {string} */ t) => rights.indexOf(t) >= 0))

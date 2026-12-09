@@ -1,13 +1,14 @@
 /**
  * Print Grades: the class grade sheet, printed from Demo Mode's Science 8
- * (27 students, 44 columns: 39 until Dec 1 2026, when recordings went on by default and the sample gained
- * two pieces that take one, and 41 until Dec 8 2026, when the quizCard switch went on and it gained three sample
- * quizzes) through Chromium's print engine.
+ * (27 students, 51 columns: 39 until Dec 1 2026, when recordings went on by default and the sample gained
+ * two pieces that take one, 41 until Dec 8 2026, when the quizCard switch went on and it gained three sample
+ * quizzes, and 44 until the quizTypes switch went on the same day and it gained seven more, one for each new
+ * question type) through Chromium's print engine.
  * teacher/grades-print.js; docs/DECISIONS.md "Printed class grade sheet".
  *
  * Portrait, laid out like MyEd's class list with grid, filling the page.
- * The page counts are the dialog's arithmetic, held against the PDF: 3
- * Letter or Legal pages at Normal size, 2 at Compact, all time.
+ * The page counts are the dialog's arithmetic, held against the PDF: 4
+ * Letter or Legal pages at Normal size, all time.
  */
 import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
@@ -165,16 +166,17 @@ test.describe('Print Grades', () => {
     ).toBe('none');
     await expect(dialog.getByRole('switch')).toHaveCount(3);
     // Previous and Next Page turn the picture; the first page is shown first.
-    await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 3');
+    await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 4');
     await expect(dialog.getByRole('button', { name: 'Previous Page' })).toBeDisabled();
     await dialog.getByRole('button', { name: 'Next Page' }).click();
-    await expect(dialog.locator('.pb-at')).toHaveText('Page 2 of 3');
+    await expect(dialog.locator('.pb-at')).toHaveText('Page 2 of 4');
     await dialog.getByRole('button', { name: 'Previous Page' }).click();
-    await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 3');
-    await expectCount(dialog, '3 pages · Letter', `${STUDENTS} students · 44 columns`);
+    await expect(dialog.locator('.pb-at')).toHaveText('Page 1 of 4');
+    await expectCount(dialog, '4 pages · Letter', `${STUDENTS} students · 51 columns`);
     // The page picture shows the first page's columns and the final grade only on the last (16 and 15 strokes: the
-    // sample's two recording pieces, Dec 1 2026, and its three sample quizzes, Dec 8 2026, add columns to the sheet).
-    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell')).toHaveCount(16);
+    // sample's two recording pieces, Dec 1 2026, and its three sample quizzes, Dec 8 2026, added columns to the sheet;
+    // the seven quizTypes samples the same day made it four pages, 14 and 13 to the first page).
+    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell')).toHaveCount(14);
     await expect(dialog.locator('.gpd-thumb .gpd-t-avg')).toHaveCount(1);
     // A menu closes on Escape first, then the dialog.
     await dialog.getByRole('button', { name: /^Term / }).click();
@@ -189,7 +191,7 @@ test.describe('Print Grades', () => {
     await expect(dialog).toHaveCount(0);
   });
 
-  test('Letter prints 3 portrait pages, each with every student and the header, filled to the edges', async ({
+  test('Letter prints 4 portrait pages, each with every student and the header, filled to the edges', async ({
     page,
   }) => {
     await openDemoGradebook(page);
@@ -198,7 +200,7 @@ test.describe('Print Grades', () => {
     await choose(dialog, 'Paper', /^Letter/);
     await choose(dialog, 'Text Size', 'Normal');
     const expected = await pagesInStatus(dialog);
-    expect(expected).toBe(3);
+    expect(expected).toBe(4);
     await stageFromDialog(page, dialog);
     const pages = page.locator('#grades-print-root .gp-page');
     await expect(pages).toHaveCount(expected);
@@ -236,24 +238,24 @@ test.describe('Print Grades', () => {
         .first(),
     ).toHaveText(/^\d\.\d$/);
     // Every column prints once.
-    expect(await page.locator('#grades-print-root th.gp-ch[data-col]').count()).toBe(44);
+    expect(await page.locator('#grades-print-root th.gp-ch[data-col]').count()).toBe(51);
 
     const pdf = await pdfOfStaged(page);
     expect(countPages(pdf)).toBe(expected);
     for (const box of pageBoxes(pdf)) expect(box).toEqual([612, 792]);
   });
 
-  test('Legal prints 3 taller pages and is remembered for the class', async ({ page }) => {
+  test('Legal prints 4 taller pages and is remembered for the class', async ({ page }) => {
     await openDemoGradebook(page);
     let dialog = await openDialog(page);
     await choose(dialog, 'Term', 'All Time');
     await choose(dialog, 'Paper', /^Legal/);
-    await expectCount(dialog, '3 pages · Legal', `${STUDENTS} students · 44 columns`);
+    await expectCount(dialog, '4 pages · Legal', `${STUDENTS} students · 51 columns`);
     await stageFromDialog(page, dialog);
     // The page rule names the paper and portrait, so the print dialog picks Legal.
     expect(await page.locator('#grades-print-page').textContent()).toContain('size: legal portrait');
     const pdf = await pdfOfStaged(page);
-    expect(countPages(pdf)).toBe(3);
+    expect(countPages(pdf)).toBe(4);
     for (const box of pageBoxes(pdf)) expect(box).toEqual([612, 1008]);
 
     await page.reload();
@@ -285,7 +287,7 @@ test.describe('Print Grades', () => {
   test('Compact prints fewer pages than Normal', async ({ page }) => {
     await openDemoGradebook(page);
     const dialog = await openDialog(page);
-    // Term 1: All Time's 44 columns take 3 Letter pages at either size since
+    // Term 1: its columns take 3 Letter pages at either size since
     // the sample's Light Refraction Lab (ruling 115) joined it.
     await choose(dialog, 'Term', /^Term 1/);
     await choose(dialog, 'Paper', /^Letter/);
@@ -320,26 +322,26 @@ test.describe('Print Grades', () => {
     const dialog = await openDialog(page);
     await choose(dialog, 'Term', 'All Time');
     await choose(dialog, 'Sheet', 'Blank Gradebook');
-    await expectCount(dialog, '3 pages · Letter', `${STUDENTS} students · Blank Gradebook · 44 columns`);
+    await expectCount(dialog, '4 pages · Letter', `${STUDENTS} students · Blank Gradebook · 51 columns`);
     for (const label of ['Final Grade', 'Class Average Row', 'Late Marks']) {
       await expect(dialog.getByLabel(label)).toBeDisabled();
     }
     await expect(dialog.getByRole('button', { name: /^Scores / })).toBeDisabled();
     // The picture shows a stroke for each title.
-    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell i')).toHaveCount(15);
+    await expect(dialog.locator('.gpd-thumb .gpd-t-colhead .gpd-t-cell i')).toHaveCount(13);
     await expect(dialog.locator('.gpd-thumb .gpd-t-avg')).toHaveCount(0);
     await stageFromDialog(page, dialog);
     const sheet = page.locator('#grades-print-root .gp-page');
-    await expect(sheet).toHaveCount(3);
+    await expect(sheet).toHaveCount(4);
     await expect(sheet.first().locator('.gp-row:not(.gp-blank-row)')).toHaveCount(STUDENTS);
-    await expect(sheet.first().locator('th.gp-ch[data-col]')).toHaveCount(15);
+    await expect(sheet.first().locator('th.gp-ch[data-col]')).toHaveCount(13);
     await expect(sheet.first().locator('.gp-row td.gp-cell')).not.toHaveCount(0);
     expect(
       await sheet.locator('.gp-row td.gp-cell').evaluateAll(cells => cells.filter(c => c.textContent.trim()).length),
     ).toBe(0);
     await expect(sheet.locator('.gp-avg')).toHaveCount(0);
     await expect(sheet.first().locator('.gp-head')).toContainText('Scores: Blank');
-    expect(countPages(await pdfOfStaged(page))).toBe(3);
+    expect(countPages(await pdfOfStaged(page))).toBe(4);
     const reset = await openDialog(page);
     await choose(reset, 'Sheet', 'Grades');
     await reset.getByRole('button', { name: 'Cancel' }).click();

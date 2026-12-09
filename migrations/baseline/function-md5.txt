@@ -27,9 +27,24 @@ fv_private.handout_upload_allowed(p_name text) b7a01941ecc710558b161f247c6cb413 
 fv_private.observation_follow_up_rule() 20e37bafa4e23be32d1943735c0ee277 1760
 fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) 4adcd313f4839af851fc514729ff7e96 2794
 fv_private.quiz_json(p_assessment_id uuid) dba6b553b4da4593c86be7f712101ea2 1382
+fv_private.quiz_key_touch() 12378a8998248f5509d246ab46560d8a 739
+fv_private.quiz_key_unit_seen() 6ca7b27b9c2ff45ab5b79e550ee58d35 497
+fv_private.quiz_number_read(p_answer jsonb, p_body jsonb, OUT value double precision, OUT unit text) f9654342018cfbbb21d237dcdfe9c302 3897
+fv_private.quiz_number_unit(p_unit text) 4622e176234fdf37d7fa6cf6af8d1465 1271
+fv_private.quiz_number_waits(p_answer jsonb, p_body jsonb, p_key_answer jsonb, p_tolerance numeric, p_accepted jsonb, p_rules jsonb) bf8edcd224c3ff953b0a4e79543d90f7 2388
+fv_private.quiz_on_paper(p double precision) 8add8efde6dbeb0137c88c6ce827f867 1433
+fv_private.quiz_passage_seen() f98cdde9c26afdf63f5852a749b2ecde 574
 fv_private.quiz_picture_path_parts(p_name text) dc9509168224d870893822041877bae5 620
 fv_private.quiz_picture_read_allowed(p_name text) dc57584437c2c38897154b93d8dc7db4 578
 fv_private.quiz_picture_upload_allowed(p_name text) ee258b56699ae3b19d0c93d233d7d283 692
+fv_private.quiz_question_seen() e519fc388e3acb77e2739a724a5e680b 1285
+fv_private.quiz_seen(p_kind text, p_shown jsonb, p_choices jsonb) 4a441309d9d58d99fccfd88da070b91b 1896
+fv_private.quiz_short_waits(p_answer jsonb, p_key_answer jsonb, p_accepted jsonb, p_rules jsonb) 93318727292749165377bfeb14057068 1820
+fv_private.quiz_shown_body(p_question_id uuid, p_kind text, p_body jsonb) 1e2ca9b8a94afb4b8082d7e1e87e2599 737
+fv_private.quiz_spelled(p_text text, p_rules jsonb) ddfffc6748b06e74cef65b1df48b204b 2125
+fv_private.quiz_try_changed(p_attempt_id uuid) 32c9a103a40c029e5968c41de111cb08 672
+fv_private.quiz_try_sent() 0d41123ce731a3dd2da2f377e7dee29c 483
+fv_private.quiz_unit_hidden(p_question_id uuid) ebe8b3bbe6ceffda94fe2ac1c5a140b3 552
 fv_private.report_note_hold(p_enrollment_id uuid, p_assessment_id uuid) f3ded8cae1f22c24b15fa2f7ba55427f 679
 fv_private.restore_grade_returns(p_payload jsonb) 66501afe2d758a938cfc8f1d4fc13a92 7761
 fv_private.same_teacher() 81cd77e2e122e6b12562a3ff412871f0 765
@@ -108,6 +123,7 @@ public._quiz_picture_object(p_path text) a5ce20ae0f89494c76291e5302de6c35 496
 public._quiz_picture_path(p_course_id uuid, p_assessment_id uuid, p_id uuid, p_mime text) beedb8f04c87569ba6ce38491332da12 427
 public._quiz_picture_removed() 753430c306d8a145ff4e5df697ed2642 616
 public._quiz_picture_sweep(p_assessment_id uuid) 1ec12d3f29a1a20aee87e4b23c78beb1 720
+public._quiz_picture_sweep_unsaved(p_course_id uuid, p_now timestamp with time zone) 8c1744fa06eb8e8263487a962f4cc346 1488
 public._quiz_picture_unlinked() f7e677d141e1b93a0273aeec38d6710c 766
 public._quiz_tag_gone() 3cd4fba9441edaec432cc3322c654826 459
 public._quiz_until_not_before_due() b7b7bb3d7a6e6d666900f32caff933bc 398
@@ -265,7 +281,7 @@ public.fv_section_proficiency(p_enrollment_id uuid, p_section_id uuid) 7712c1ae1
 public.fv_status_counts(p_enrollment_id uuid, p_course_id uuid) 099ffee42b63f7a6ff8f9aca37402e79 1279
 public.fv_teacher_to_grade(p_teacher_id uuid) b7252f3474a3fae76f8c0e4b73bc65c2 402
 public.get_assessment_detail(p_assessment_id uuid) 55d1f49f14d78a713eebadfd20417afa 4731
-public.get_class_bundle(p_course_id uuid, p_if_version bigint) d4a7746139c21204ada79f487decb663 25740
+public.get_class_bundle(p_course_id uuid, p_if_version bigint) f1a9e13f5b152e62feeda5f5fb3d934b 28736
 public.get_class_dashboard(p_course_id uuid) 24c3e969c92abb6390a1f42289bdd51c 8296
 public.get_gradebook(p_course_id uuid) 7c685561e2564210b3737d241e16d754 6984
 public.get_learning_map(p_course_id uuid) 151c16b70a6f7e70a87985463c62123d 4620
@@ -306,7 +322,7 @@ public.list_course_term_attendance(p_course_id uuid) 87c2d03a93034ecb3e78d5c0dca
 public.list_questionnaire_templates() b6d8ed2e20be3fdedeecd751be620771 305
 public.list_quiz(p_assessment_id uuid) 4b5a877bdade0126970b90acbfa613d7 472
 public.list_quiz_pictures(p_assessment_id uuid) 506b00d5f466cfdf2ce876fc010e9cb8 668
-public.list_quiz_tries(p_assessment_id uuid) 39e2c292575b577a47640efe4414a681 3749
+public.list_quiz_tries(p_assessment_id uuid) cbd3dd99631ef1edce26b9b70dbfc51d 4038
 public.list_removed_sections(p_course_id uuid) 1090316a1da9ea7d30a0e05c7b638f64 972
 public.list_report_issues(p_course_id uuid, p_term integer) 8c940d2e3e710bcaaf8d33184207fd56 1223
 public.list_report_templates() e307ed66925218944edf45d9ffce7626 309
@@ -323,7 +339,7 @@ public.move_rubric_scores(p_assessment_id uuid, p_rubric_id uuid, p_criterion_ma
 public.note_course_opened(p_course_id uuid, p_idempotency_key uuid) 0c9431bb6ff130f8de2715f8315838f1 1125
 public.note_quiz_answer(p_attempt_id uuid, p_question_id uuid, p_note text, p_only_me boolean, p_idempotency_key uuid) 73b473a7f17623ea414865efb339c461 3457
 public.patch_teacher_preferences(p_patch jsonb, p_idempotency_key uuid) 54963eeb8f241b3c902137f8fe02ac51 3067
-public.photo_lifecycle_nightly() 18251ff27e181b468803616208e46931 3239
+public.photo_lifecycle_nightly() 651c0e6ddae2e8309d1e069a62a23f24 4321
 public.photo_removal_call() 08b22d449cc3312b31b975ee057fbc08 2010
 public.photo_removal_due() 3faf3499da0753407687386407c8b01f 481
 public.post_bulletin(p_course_id uuid, p_bulletin jsonb, p_files jsonb, p_idempotency_key uuid) b383dee60c48bea8edf769bdfd2a4a41 3800
@@ -372,7 +388,7 @@ public.set_cards_work_until(p_course_id uuid, p_date date, p_idempotency_key uui
 public.set_course_feedback_options(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) 1954af2eef430d63baa91d38e74106d2 1871
 public.set_course_send_work(p_course_id uuid, p_patch jsonb, p_idempotency_key uuid) 694863746b03f4be25263a5107f5b02e 2236
 public.set_questionnaire_on(p_id uuid, p_is_on boolean, p_idempotency_key uuid) e8d10588388877ce26611e863ca12c4b 937
-public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) a8480533e9755f21fcfd3c099206d16f 4564
+public.set_quiz_accepted(p_question_id uuid, p_answer jsonb, p_accept boolean, p_idempotency_key uuid) cd248a5baed76c86c268ff175f083533 4882
 public.set_quiz_picture_description(p_picture_id uuid, p_description text, p_idempotency_key uuid) e230bc5df2b04a64876d573d1835b238 1689
 public.set_quiz_question_for_everyone(p_question_id uuid, p_for_everyone text, p_idempotency_key uuid) bf5e7f9eff36a09e330e5fe3ff8fa3b8 1768
 public.set_quiz_write_later(p_assessment_id uuid, p_enrollment_id uuid, p_write_on date, p_idempotency_key uuid) 17a793c43e9809dc691e061842f26796 3021
@@ -443,8 +459,8 @@ student_submit._original_mine(p_session_token text, p_enrollment_id uuid, p_subm
 student_submit._original_teachers(p_teacher_id uuid, p_submission_id uuid) 87da378002ca744cb40e9e7038e78ae6 697
 student_submit._original_uploading(p_submission_id uuid) fce4f15c0f48807d9bdb91ba2f115ce2 601
 student_submit._part(p_id uuid) b008fc4bee310de623de95e0296678f7 973
-student_submit._quiz_new_order(p_assessment_id uuid) 8303f7bac78e3026473a56e7e9de7929 2115
-student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) 45b77116ae56a65b8686021536d40c17 3522
+student_submit._quiz_new_order(p_assessment_id uuid) 228c204183510957587d892752c0a4c5 3824
+student_submit._quiz_questions(p_assessment_id uuid, p_order jsonb) d6d95110d58e1bdabee736d4bb9e5457 6451
 student_submit._quiz_window(p_assessment_id uuid, p_course_id uuid, p_enrollment_id uuid) 0fc4098c7606df2810d9d8b2c576574f 3235
 student_submit._rec_attach_target(p_ctx jsonb, p_enrollment_id uuid, p_assessment_id uuid, p_request_id uuid) 3af94410edbdfdc018afb4793b9e33f3 2571
 student_submit._rec_ctx(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_write boolean) af227b8472e234dae1c8fe28c7a088c4 2652
@@ -508,12 +524,12 @@ student_submit.original_finish(p_session_token text, p_enrollment_id uuid, p_sub
 student_submit.original_start(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_ip_hash text) ee5977f3ef3c016bdac4d470240794f7 843
 student_submit.original_where(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_ip_hash text) dbbc348cb241a419d5ac4028f9f43585 591
 student_submit.page(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 446c4bba14ce21ba775f453fa6b4ed34 15621
-student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) 606955fa0f0010656eabbd8eb187c4c6 5213
+student_submit.quiz(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text, p_new_try boolean) f45a35d6dd85b1b1c0261b377665365a 6857
 student_submit.quiz_fix(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_fixes jsonb, p_ip_hash text) 2046b1f068dec7c99c2f1e5a01b9431b 6655
 student_submit.quiz_list(p_session_token text, p_enrollment_id uuid, p_ip_hash text) 4ee1ddd51e69a92d942ffc469ed6e6a0 2404
 student_submit.quiz_picture(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_picture_id uuid, p_ip_hash text) 08685ffe3dec6e7c8ad3e5c71859e61f 1548
 student_submit.quiz_result(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 0032aafee443fb255a08226dbe256fbe 11874
-student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text) a4df6f6d689772ffa0a2e3e111aa7957 5168
+student_submit.quiz_save(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_question_id uuid, p_answer jsonb, p_ip_hash text, p_version integer) a19e744cb9fc03bb26fb84a8ab6f71a2 6002
 student_submit.quiz_send(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) bdbf749a3debbbb67c8e70c42afdd05f 2415
 student_submit.rec(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) f01311f267f7e241185251265288c3cc 2678
 student_submit.rec_feedback(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) 23b03d372f99635ffa8709ed84857c82 2127

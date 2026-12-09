@@ -20,7 +20,7 @@ var StudentQuizView = (function () {
 
   /**
    * @typedef {{ kind: string, at: number }} Status
-   * @typedef {{ mode: string, course?: string, title: string, due?: string, m?: any, answers?: Record<string, any>, status?: Status, message?: string, busy?: boolean, noRetry?: boolean, preview?: boolean, demo?: boolean, back?: any, top?: string }} Ctx
+   * @typedef {{ mode: string, course?: string, title: string, due?: string, m?: any, answers?: Record<string, any>, status?: Status, message?: string, busy?: boolean, noRetry?: boolean, preview?: boolean, demo?: boolean, back?: any, top?: string, changed?: Record<string, true> }} Ctx
    */
 
   var M = StudentQuizModel;
@@ -84,8 +84,8 @@ var StudentQuizView = (function () {
     return M.isAnswered(q, answers[q.id]);
   }
 
-  /** @param {any} q @param {number} i @param {number} total @param {Record<string, any>} answers */
-  function cardHtml(q, i, total, answers) {
+  /** @param {any} q @param {number} i @param {number} total @param {Record<string, any>} answers @param {Record<string, true>} [changed] */
+  function cardHtml(q, i, total, answers, changed) {
     var done = stateOf(q, answers);
     var sub = q.kind === 'choice' && q.multiple ? ' · Pick all that apply' : '';
     return (
@@ -100,10 +100,10 @@ var StudentQuizView = (function () {
       ' of ' +
       total +
       esc(sub) +
-      '</span><span class="sp-quiz-st" aria-live="off">' +
-      (done ? 'Answered' : 'Not Answered') +
-      '</span></div>' +
-      StudentQuizPicture.under(StudentQuestionKinds.quizBody(q, answers[q.id]), q.picture) +
+      '</span>' +
+      StudentQuizChanged.head(changed, q, done) +
+      '</div>' +
+      StudentQuizChanged.body(changed, q, StudentQuestionKinds.quizBody(q, answers[q.id])) +
       '</section>'
     );
   }
@@ -126,7 +126,7 @@ var StudentQuizView = (function () {
           (n.left ? '' : ' hidden') +
           '>Next Unanswered</button></div>') +
       '<div class="sp-quiz-list">' +
-      StudentQuizPassage.group(m.questions, (q, i) => cardHtml(q, i, n.total, answers), 'div') +
+      StudentQuizPassage.group(m.questions, (q, i) => cardHtml(q, i, n.total, answers, c.changed), 'div') +
       '</div>' +
       '<div class="sp-quiz-foot">' +
       '<p class="sp-quiz-saved" id="sp-quiz-saved" aria-live="off">' +
@@ -316,6 +316,7 @@ var StudentQuizView = (function () {
   /** @param {Ctx} c */
   function resumeHtml(c) {
     var n = M.counts(c.m, c.answers || {});
+    const go = StudentQuizChanged.resume(c.m, c.changed, n.next);
     return (
       headHtml(c) +
       '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-resume">Pick Up Where You Left Off</h2>' +
@@ -326,9 +327,11 @@ var StudentQuizView = (function () {
           n.total +
           ' answered. Your answers are kept with your class, so any phone you sign in on with your card has them.',
       ) +
-      '</p></section></div>' +
+      '</p>' +
+      go.chip +
+      '</section></div>' +
       '<div class="sp-quiz-foot"><button type="button" class="sp-quiz-btn sp-quiz-primary" data-act="quiz-carry-on">Carry On at Question ' +
-      n.next +
+      go.to +
       '</button></div>'
     );
   }

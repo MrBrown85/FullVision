@@ -4,8 +4,9 @@
    { unit, fractions }, either or both: the unit printed beside the box, and Fractions Accepted. With a body the
    student's answer is the text as typed (1 to 100 characters): a number, with a decimal point or a decimal comma
    ("1,5"), or with Fractions a fraction ("9/4") or a mixed number ("2 1/4"); then, with a unit, the unit if the
-   student typed one ("2 1/4 cups"). With no body the answer is a number, as it always was. Nothing here marks an
-   answer: shared/calc.js does (quizNumberResult). */
+   student typed one ("2 1/4 cups"). With Unit Required the student is sent { unit_hidden: true } in place of the unit
+   (quizStudentBody) and may type any unit after the number. With no body the answer is a number, as it always was.
+   Nothing here marks an answer: shared/calc.js does (quizNumberResult). */
 
 const QUIZ_NUMBER_TEXT_MAX = 100;
 const QUIZ_NUMBER_UNIT_MAX = 20;
@@ -20,12 +21,28 @@ function quizNumberRead(text, body) {
   if (!m || [...t].length > QUIZ_NUMBER_TEXT_MAX) return null;
   const unit = m[8].trim();
   const fraction = m[2] != null || m[5] != null;
-  if ((fraction && b.fractions !== true) || (unit && !b.unit) || /^[\d/.,]/.test(unit)) return null;
+  const unitOk = !!b.unit || b.unit_hidden === true; // with Unit Required the student is not shown it, and types it
+  if ((fraction && b.fractions !== true) || (unit && !unitOk) || /^[\d/.,]/.test(unit)) return null;
   const [whole, top, under] = m[2] != null ? [+m[2], +m[3], +m[4]] : [0, +m[5], +m[6]];
   if (fraction && !under) return null;
   const size = fraction ? whole + top / under : Number(m[7].replace(',', '.'));
   const value = m[1] === '-' ? -size : size;
   return isFinite(value) && Math.abs(value) <= 1e12 ? { value: value + 0, unit: unit, fraction: fraction } : null;
+}
+
+/** A question's body as the student is sent it (student_submit._quiz_questions, 2026120805): a Number With a Unit
+   whose key has Unit Required goes without its unit and says unit_hidden, so the student types the unit and is not
+   shown it; every other body as it is. Preview as a Student reads the teacher's question through it.
+   @param {any} q a question as the teacher's app holds it, its key on it @returns {any} */
+function quizStudentBody(q) {
+  const b = q && q.body;
+  const rules = (q && q.key && q.key.rules) || {};
+  if (!b || q.kind !== 'number' || !Object.prototype.hasOwnProperty.call(b, 'unit') || rules.unit_required !== true) {
+    return b || null;
+  }
+  const out = Object.assign({}, b, { unit_hidden: true });
+  delete out.unit;
+  return out;
 }
 
 /** A unit as it is compared: capitals, every space and a closing full stop ignored ("Cups." is "cups", "m / s" is

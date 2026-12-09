@@ -5971,11 +5971,14 @@ const DEMO_QUIZ_PASSAGE = [
 ];
 
 /* A sample's questions with its passage, when it has one (DEMO_QUIZ_PASSAGE's tenth place), and the passage's
-   picture on the question it names: the app's own sample file, kept as a picture of this quiz (T6). */
+   picture on the question it names: the app's own sample file, kept as a picture of this quiz (T6). The teacher's
+   phone loads neither the pictures' data nor the sample (s/quiz-picture.js): there the question has no picture, and
+   the class still loads. */
 function _demoQuizPassage(payload, passage, aid) {
   if (!passage) return payload;
-  const pic = StudentQuizPicture.SAMPLE;
-  if (passage.picture != null && window.QuizPictures) {
+  const W = /** @type {any} */ (window);
+  if (passage.picture != null && W.QuizPictures && W.StudentQuizPicture) {
+    const pic = W.StudentQuizPicture.SAMPLE;
     window.QuizPictures.sample('sci8', aid, pic.id, pic.url, pic.description);
     payload.questions[passage.picture].body = Object.assign({}, payload.questions[passage.picture].body, {
       picture: pic.id,
@@ -6039,14 +6042,14 @@ const DEMO_QUIZ_LEVEL = [
       'text',
       0,
       'Use the plant data to explain what light does to how fast a plant grows.',
-      { long: true, levels: DEMO_LEVELS_PA3 },
+      { levels: DEMO_LEVELS_PA3 },
     ],
     [
       'PA4',
       'text',
       0,
       'Compare the two trays. What was different, and what happened because of it?',
-      { long: true, levels: DEMO_LEVELS_PA4 },
+      { levels: DEMO_LEVELS_PA4 },
     ],
   ],
   [

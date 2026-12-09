@@ -64,7 +64,7 @@ Artboards: Types, Types2. Each slice is one type end to end: its migration, `cal
 
 Turns `quizTypes` on after T8, or earlier per type if Colin asks.
 
-T0 (migration `2026120506_quiz_types.sql`, not applied) stores the key and answers of every type but T6, so T1–T5 and T7 are app code only. T8 also needs migration `2026120803_quiz_level.sql` (`confirm_quiz` takes a level on a confirmed answer and `quiz_result` sends it, so a returned answer shows its level) and a `student-submit` redeploy after it; its grade rules are `docs/decisions/2026-12-08-quiz-text-by-level.md`. The shapes: `docs/decisions/2026-12-05-quiz-type-storage.md`.
+T0 (migration `2026120506_quiz_types.sql`, applied to live on Dec 5 and released in #2405, `docs/releases/2026-12-06-2405.md`) stores the key and answers of every type but T6, so T1–T5 and T7 are app code only. T8 also needs migration `2026120803_quiz_level.sql` (`confirm_quiz` takes a level on a confirmed answer and `quiz_result` sends it, so a returned answer shows its level) and a `student-submit` redeploy after it; its grade rules are `docs/decisions/2026-12-08-quiz-text-by-level.md`. The shapes: `docs/decisions/2026-12-05-quiz-type-storage.md`.
 
 ### T6 Picture storage, for Colin to see before it is built
 
@@ -86,6 +86,7 @@ Artboards: Corrections, PhoneHeld, PhoneFix, PhoneChanged, and the Corrections r
 
 - **H2 Writes Later** (a date per student; their answers count when they write).
 - **H3 Corrections** (Corrections switch, Points Back None / Half / All, default Half (call 6); right answers hidden until fixes are sent (call 7); the student's Fix Your Answers with What Went Wrong and Send Fixes; Half Back / Fix Not Right in the card; Update and Return).
+- **H4 A question changed while writing** (artboard PhoneChanged; migration `2026120901`, #2486): a question's version moves only on a change to what the student is shown; Changed and "Your teacher changed this question. Check your answer." with Keep My Answer on a question answered before the change, the answer always kept; Pick Up Where You Left Off names the changed questions; the card's Answered Before the Change for a change made while that try was open (`docs/decisions/2026-12-09-quiz-changed-while-writing.md`).
 
 ## Later, not in this plan
 

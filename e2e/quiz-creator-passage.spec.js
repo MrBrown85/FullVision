@@ -68,7 +68,7 @@ test.describe('the Quiz Creator’s Passage', () => {
     const ed = page.getByRole('group', { name: 'Passage' });
     await expect(ed.getByRole('textbox', { name: 'Passage Title' })).toBeFocused();
     await expect(ed.getByRole('textbox', { name: 'Passage Title' })).toHaveValue(TITLE);
-    await expect(ed.getByRole('textbox', { name: 'Passage', exact: true })).toHaveValue(/^A class grew bean plants/);
+    await expect(ed.getByRole('textbox', { name: 'Passage Text' })).toHaveValue(/^A class grew bean plants/);
     await expect(ed.locator('.qz-ps-kid')).toHaveCount(3);
     // A question opens from the list; the passage closes.
     await ed.locator('.qz-ps-kid').nth(2).click();

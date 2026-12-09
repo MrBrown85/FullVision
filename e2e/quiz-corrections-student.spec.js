@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { openDemo } from './student-screens.js';
+import { fourKinds, openDemo, quizAnswer } from './student-screens.js';
 
 /* Fix Your Answers on the student page (Corrections, quiz slice H3; the board's PhoneFix), in Demo Mode with the live
    site's CSP, at 320 and 390 px, at each Text Size (a 320 px phone at Larger lays out at 246 px), in the page's font
@@ -58,6 +58,8 @@ for (const width of [320, 390]) {
         const errors = [];
         page.on('pageerror', e => errors.push(String(e)));
         if (font === 'wide') await wide(page);
+        // The six-question sample, whose two Not Right this fixes: the first four kinds.
+        await fourKinds(page);
         await openDemo(page, {}, 'demo-card');
         await start(page).click();
         for (const q of await page.locator('.sp-quiz-q').all()) {
@@ -152,12 +154,8 @@ test('390 px, fixing ended: no Fix It, no Send Fixes, the right answers', async 
   page.on('pageerror', e => errors.push(String(e)));
   await openDemo(page, {}, 'demo-card');
   await start(page).click();
-  for (const q of await page.locator('.sp-quiz-q').all()) {
-    if (await q.locator('input[data-kind="number"]').count()) await q.locator('input').fill('10');
-    else if (await q.locator('input[data-kind="short"]').count()) await q.locator('input').fill('Centimetres');
-    else if (await q.locator('textarea').count()) await q.locator('textarea').fill('The line goes up each week.');
-    else await q.locator('[data-act="quiz-pick"]').first().click();
-  }
+  // The sample with every kind (quizTypes, on since Dec 8 2026).
+  for (const q of await page.locator('.sp-quiz-q').all()) await quizAnswer(q);
   await page.locator('[data-act="quiz-send-ask"]').click();
   await page.locator('[data-act="quiz-send"]').click();
   await expect(page.locator('#sp-quiz-sent')).toBeVisible();
@@ -180,5 +178,64 @@ test('390 px, fixing ended: no Fix It, no Send Fixes, the right answers', async 
   await expect(page.locator('[data-act="quiz-fix-send"]')).toHaveCount(0);
   await expect(page.locator('.sp-quiz-fix-lead')).toHaveCount(0);
   expect(await view.innerText()).toContain('Right Answer: False');
+  expect(errors).toEqual([]);
+});
+
+/* Number With a Unit (behind quizTypes): Fix It reads what is typed as the quiz reads the answer, the unit beside the
+   box and "= 2.25" under it for a fraction, so "9/4 cm" is a fix; sent, it reads back in words. */
+test('390 px, a Number With a Unit fixed with a fraction and its unit', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const errors = [];
+  page.on('pageerror', e => errors.push(String(e)));
+  await page.addInitScript(() => {
+    try {
+      localStorage.setItem('fv-build-quizzes', '1');
+      localStorage.setItem('fv-build-quizTypes', '1');
+    } catch (e) {
+      /* about:blank has no storage */
+    }
+  });
+  await openDemo(page, {}, 'demo-card');
+  await start(page).click();
+  await page.locator('input[data-q="dq10"]').fill('10 cm');
+  await page.locator('[data-act="quiz-send-ask"]').click();
+  await page.locator('[data-act="quiz-send"]').click();
+  await expect(page.locator('#sp-quiz-sent')).toBeVisible();
+  expect(await page.evaluate(() => StudentPage._test.quizDemoReturn({ shows: 'answers', corrections: 'half' }))).toBe(
+    true,
+  );
+  // The demo teacher returns the sample's own try, whose 2 1/4 cm is Right: here it says 10 cm, marked Not Right.
+  await page.evaluate(() => {
+    const st = JSON.parse(localStorage.getItem('gb-student-quiz-demo'));
+    st.attempts.filter(a => a.number === st.returned.counted_try)[0].answers.dq10 = '10 cm';
+    st.returned.marked.questions.dq10 = { earned: 0, result: 'wrong' };
+    localStorage.setItem('gb-student-quiz-demo', JSON.stringify(st));
+  });
+  await openDemo(page, {}, 'demo-card');
+  await page.locator('.sp-tab[data-tab="learning"]').locator('visible=true').first().click();
+  await page
+    .locator('.sp-ml-row[data-act="feedback"][data-piece="demo-quiz-check"]')
+    .locator('visible=true')
+    .first()
+    .click();
+  await start(page).click();
+  const fix = page.locator('[data-fix-box="dq10"]');
+  await expect(fix).toBeVisible();
+  await expect(fix.locator('.sp-quiz-unit')).toHaveText('cm');
+  const box = fix.locator('input[data-fix-q="dq10"]');
+  await expect(box).toHaveAttribute('inputmode', 'text');
+  const read = fix.locator('.sp-quiz-read');
+  const count = page.locator('#sp-quiz-fix-count');
+  const before = Number((await count.innerText()).split(' ')[0]);
+  await box.fill('lots');
+  await expect(read).toHaveText('Not a Number');
+  await expect(read).toHaveClass(/is-warn/);
+  await box.fill('9/4 cm');
+  await expect(read).toHaveText('= 2.25');
+  await expect(read).not.toHaveClass(/is-warn/);
+  await expect(count).toHaveText(new RegExp('^' + (before + 1) + ' of '));
+  await page.locator('[data-act="quiz-fix-send"]').click();
+  await expect(page.locator('#sp-quiz-fix-sent')).toBeVisible();
+  expect(await page.locator('.sp-quiz[data-quiz-mode="returned"]').innerText()).toContain('Your fix: 9/4 cm');
   expect(errors).toEqual([]);
 });

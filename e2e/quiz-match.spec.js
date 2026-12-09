@@ -68,10 +68,21 @@ test.describe('the student’s Matching', () => {
         ]);
         await picks.nth(1).selectOption({ label: 'Releases energy from food' });
         await expect(page.locator('#sp-quiz-count')).toHaveText('1 of 13 answered');
-        // Matches Can Repeat is off: the same match picked for Nucleus leaves Mitochondria, which goes back to Choose.
+        // Matches Can Repeat is off: the same match picked for Nucleus leaves Mitochondria, which goes back to Choose
+        // and says so under it, in a status a screen reader reads, inside the card at 246 px.
         await picks.first().selectOption({ label: 'Releases energy from food' });
         await expect(picks.nth(1)).toHaveValue('');
+        const lost = page.locator('#' + (await picks.nth(1).getAttribute('aria-describedby')));
+        await expect(lost).toHaveText('Its match went to Nucleus. Choose again.');
+        await expect(lost).toHaveAttribute('role', 'status');
+        await expect(lost).toBeVisible();
+        await page.setViewportSize({ width: 246, height: 844 });
+        const box = await page.locator('.sp-quiz-q', { has: picks.first() }).boundingBox();
+        const said = await lost.boundingBox();
+        expect(said.x + said.width, 'the line under Mitochondria at 246').toBeLessThanOrEqual(box.x + box.width + 1);
+        await page.setViewportSize({ width: 390, height: 844 });
         await picks.nth(1).selectOption({ label: 'Controls what enters and leaves' });
+        await expect(lost).toHaveText('');
         await expect(page.locator('#sp-quiz-saved')).toContainText('Saved');
         const card = page.locator('.sp-quiz-q', { has: picks.first() });
         for (const width of [390, 246]) {

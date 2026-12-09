@@ -230,7 +230,7 @@
     var last = st.attempts[st.attempts.length - 1];
     var left = DEMO_TRIES - st.attempts.length;
     var sent = !!last.sentAt;
-    return {
+    return StudentQuizChangedDemo.reply(st, last, {
       ok: true,
       quiz: { tries: DEMO_TRIES, tries_left: left, closed: !!st.closed, closes_on: null },
       try: {
@@ -252,7 +252,7 @@
         return Object.assign({}, q, { number: i + 1 });
       }),
       answers: JSON.parse(JSON.stringify(last.answers)),
-    };
+    });
   }
 
   /** What the three routes would answer, from this tab's memory. @param {string} route @param {any} body */
@@ -472,7 +472,7 @@
     if (route === 'quiz-save') {
       if (body.answer == null) delete last.answers[body.question_id];
       else last.answers[body.question_id] = body.answer;
-      return { ok: true, question_id: body.question_id, saved_at: iso };
+      return StudentQuizChangedDemo.save(st, last, body, { ok: true, question_id: body.question_id, saved_at: iso });
     }
     if (route === 'quiz-send') {
       last.sentAt = iso;
@@ -704,6 +704,7 @@
       demo: !!(S && S.demo),
       back: q.back || null,
       top: q.mode === 'returned' ? topOf(q.aid) : '',
+      changed: q.changed,
     };
   }
   // "Returned Nov 24", read as Your Feedback reads it.
@@ -728,6 +729,7 @@
   function paint(focus) {
     SP.paint(focus);
   }
+  StudentQuizChanged.use({ ask, live, root: appRoot, paint: SP.paintKeepingCaret, free: SP.whenFree });
   /** @param {any} q */
   function refreshNow(q) {
     var r = appRoot();
@@ -772,12 +774,10 @@
   /** @param {any} q */
   function startSaver(q) {
     q.saver = M.createSaver({
-      send: function (/** @type {string} */ qid, /** @type {any} */ answer) {
-        return ask('quiz-save', { assessment_id: q.aid, question_id: qid, answer: answer }, q.student);
-      },
+      send: (/** @type {string} */ qid, /** @type {any} */ answer) => StudentQuizChanged.save(q, qid, answer),
       persist: function (/** @type {Record<string, any>} */ pending) {
         if (S && S.demo) demoTake(pending);
-        else M.keepPending(q.student, q.aid, pending);
+        else M.keepPending(q.student, q.aid, StudentQuizChanged.stamp(q, pending));
       },
       onStatus: function (/** @type {any} */ s) {
         q.status = s;
@@ -806,6 +806,7 @@
       else q.answers[qu.id] = v;
       mine[qu.id] = { value: v === undefined ? null : v };
     });
+    StudentQuizChanged.fromKept(q, kept, mine);
     if (Object.keys(mine).length) {
       q.status = { kind: 'saving', at: 0 };
       q.saver.load(mine);
@@ -820,6 +821,7 @@
     q.saver = null;
     q.m = m;
     q.answers = Object.assign({}, m.answers);
+    StudentQuizChanged.adopt(q, res);
     q.message = q.note || '';
     q.note = '';
     q.noRetry = false;
@@ -990,7 +992,7 @@
   function changed(q, qu, value, quick) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
-    if (q.saver) q.saver.queue(qu.id, value === undefined ? null : value, quick);
+    if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);
     remember(q);
     refreshNow(q);
   }
@@ -1026,6 +1028,7 @@
     if (act === 'quiz-look' && q.mode === 'returned') return lookAt(Number(attr('data-pos')) || 1);
     if (act === 'quiz-retry') return load(q, false, true);
     if ((act === 'quiz-pick' || act === 'quiz-move') && q.mode === 'take' && q.m) return pressed(q, act, el);
+    if (act === 'quiz-keep' && q.mode === 'take' && q.m) return StudentQuizChanged.keep(q, el);
     if (act === 'quiz-next' && q.m) {
       var n = M.counts(q.m, q.answers);
       if (n.next) scrollToQuestion(n.next);
@@ -1052,7 +1055,7 @@
     if (act === 'quiz-carry-on' && q.mode === 'resume' && q.m) {
       q.mode = 'take';
       paint();
-      var left = M.counts(q.m, q.answers).next;
+      var left = StudentQuizChanged.resume(q.m, q.changed, M.counts(q.m, q.answers).next).to;
       if (left) scrollToQuestion(left);
     }
   }
@@ -1196,6 +1199,7 @@
         return back;
       },
       quizDemoReturn: demoReturn,
+      quizDemoChange: StudentQuizChangedDemo.changer(demoLoad, demoKeep),
     },
   });
 })();

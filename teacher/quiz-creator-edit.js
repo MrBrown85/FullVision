@@ -62,7 +62,8 @@ var QuizCreatorEdit = (function () {
     return (
       '<div class="qz-nums">' +
       box('answer', 'Right Answer', '') +
-      box('within', 'Within', ' placeholder="Exactly"') +
+      // Within left empty means exactly: the chip beside it says so ("Accepts 2.25 Only"), not grey words in the box.
+      box('within', 'Within', '') +
       (unit ? QuizCreatorNumber.field(q, P.bad(q, 'unit')) : '') +
       '<span class="qz-chip is-range quiz-range" id="quiz-range-' +
       q.k +
@@ -90,8 +91,10 @@ var QuizCreatorEdit = (function () {
       `<li class="qz-choice-row quiz-choice${right ? ' is-right' : ''}">` +
       `<button type="button" class="qz-key quiz-key${key}" aria-checked="${right}" data-qc="key" ${at} aria-label="${mark}"` +
       `${j === 0 ? P.bad(q, 'answer') : ''}><span class="qz-key-mark">${I.check}</span></button>` +
-      `<input type="text" class="qz-field qz-choice quiz-choice-text" maxlength="${L.choice}" data-quiz-f="choice" ${at}` +
-      ` value="${esc(c.text)}" aria-label="Choice ${letter}" placeholder="Choice ${letter}">` +
+      // The box's name is its letter, shown beside it in the text's colour, not grey words inside it.
+      `<label class="qz-choice-letter" for="qz-ch-${q.k}-${j}">${letter}</label>` +
+      `<input type="text" class="qz-field qz-choice quiz-choice-text" id="qz-ch-${q.k}-${j}" maxlength="${L.choice}"` +
+      ` data-quiz-f="choice" ${at} value="${esc(c.text)}" aria-label="Choice ${letter}">` +
       (right ? `<span class="qz-right">${I.check}Right</span>` : '') +
       `<button type="button" class="qz-icon" data-quiz-act="rmChoice" ${at} aria-label="Remove choice ${letter}"` +
       `${cantRm ? ' disabled' : ''}>${I.trash}</button></li>`
@@ -221,7 +224,8 @@ var QuizCreatorEdit = (function () {
     return (
       `<div class="qz-fld"><span class="qz-label" id="qz-t-${k}">Competency</span><span class="qz-anchor">` +
       `<button type="button" class="qz-menu-btn qz-tag" data-qc="menu" data-v="tag" data-quiz-f="tag" data-k="${k}" ` +
-      `aria-haspopup="menu" aria-expanded="${_ui().menu === 'tag'}" aria-labelledby="qz-t-${k} qz-tn-${k}">` +
+      `aria-haspopup="menu" aria-expanded="${_ui().menu === 'tag'}" aria-labelledby="qz-t-${k} qz-tn-${k}"` +
+      `${P.bad(q, 'tag')}>` +
       `${I.tag}<span class="qz-mb-text" id="qz-tn-${k}">${esc(tag ? tag.name : 'No Competency')}</span>` +
       `<span class="qz-chev">${I.chev}</span></button>${P.menu('tag', 'Competency', items, ' is-up')}</span></div>`
     );
@@ -252,7 +256,7 @@ var QuizCreatorEdit = (function () {
     return (
       `<div class="qz-edit-foot">${_tagField(q)}${QuizCreatorLevel.assessedBy(q)}${QuizCreatorLevel.on(q) ? '' : _points(q)}` +
       `<button type="button" class="qz-btn is-primary qz-done" data-qc="done" data-k="${q.k}">${I.check}Done</button>` +
-      `</div>${P.err(q, 'points')}`
+      `</div>${P.err(q, 'tag')}${P.err(q, 'points')}`
     );
   }
 
@@ -289,17 +293,19 @@ var QuizCreatorEdit = (function () {
       q.k +
       '">' +
       _bar(q, i) +
+      // The box named by a label above it in the text's colour, as the Passage's Title and Text are, not by grey words.
+      '<label class="qz-fld"><span class="qz-label">Question</span>' +
       '<textarea class="qz-field qz-prompt quiz-prompt" rows="1" maxlength="' +
       L.prompt +
       '" data-quiz-f="prompt" data-k="' +
       q.k +
       '" aria-label="Question ' +
       (i + 1) +
-      '" placeholder="Question"' +
+      '"' +
       P.bad(q, 'prompt') +
       '>' +
       esc(q.prompt) +
-      '</textarea>' +
+      '</textarea></label>' +
       P.err(q, 'prompt') +
       QuizCreatorPicture.block(q) +
       body +
@@ -335,7 +341,7 @@ var QuizCreatorEdit = (function () {
                     .join('') +
                   '</ul>'
                 : '<div class="qz-pv-line"><div class="qz-pv-box"></div>' +
-                  (q.kind === 'number' && quizTrim(q.unit)
+                  (q.kind === 'number' && quizTrim(q.unit) && !q.unitReq // Unit Required: the student types it
                     ? '<span class="qz-pv-unit">' + esc(quizTrim(q.unit)) + '</span>'
                     : '') +
                   '</div>';

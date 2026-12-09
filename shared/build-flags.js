@@ -51,8 +51,12 @@
    before: the escape hatch, and how today's card keeps its tests.
 
    quizTypes (More Question Types, docs/plans/quiz-board-build-plan.md
-   Stage 4) is off until T8 turns it on: the Quiz Creator offers Short
-   Answer and Fill in the Blanks only behind it.
+   Stage 4: Short Answer, Fill in the Blanks, Matching, Ordering, Number
+   With a Unit, a picture on a question, Passages and Text Assessed by
+   Level) is on since Dec 8 2026, after T8 and the review's fixes. Like
+   quizCreator2, a device can still turn it OFF ('fv-build-quizTypes' is
+   '0'): Stage 4's escape hatch, which also keeps the first four kinds'
+   tests.
 
    quizBlocks (Late Writers and Corrections, docs/plans/quiz-board-build-plan.md
    Stage 3) is on since H3, the stage's last slice: a quiz's card offers
@@ -66,7 +70,7 @@
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
    turns it off again. For a flag that is off by default that clears the
-   key; for those six it sets the key to '0', and '0' wins over their
+   key; for those seven it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 (function () {
@@ -86,7 +90,7 @@
     assignCalendar: true,
     quizCard: true,
     quizCreator2: true,
-    quizTypes: false,
+    quizTypes: true,
     quizBlocks: true,
   };
 
@@ -97,6 +101,7 @@
     writingMarks: true,
     keepFile: true,
     quizCreator2: true,
+    quizTypes: true,
     quizBlocks: true,
   };
 

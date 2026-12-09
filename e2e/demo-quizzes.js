@@ -46,18 +46,17 @@ export function gradeSampleQuizzes(page, cid = 'sci8') {
     for (const a of getAssessments(cid)) {
       const quiz = QuizData.get(cid, a.id);
       if (!quiz || !GraderQuiz.work(cid, a.id)) continue;
-      const text = {};
-      quiz.questions.forEach(q => {
-        // A written answer assessed by level (T8) is given a level, any other its points.
-        if (q.kind === 'text') text[q.id] = quizByLevel(q) ? 'level' : 'points';
-      });
-      for (const s of QuizTries.get(cid, a.id).students)
-        for (const t of s.tries)
-          for (const x of t.answers)
-            if (text[x.question_id] === 'level' && x.given_level == null)
-              await QuizTries.level(cid, a.id, t.attempt_id, x.question_id, 3);
-            else if (text[x.question_id] === 'points' && x.given_points == null)
-              await QuizTries.mark(cid, a.id, t.attempt_id, x.question_id, 1, null);
+      // Every answer the key leaves waiting, as the card lists them: a written answer, a Short Answer the key does not
+      // take (To Assess) and a Number With a Unit missing its unit (To Assess). One assessed by level (T8) is given a
+      // level, any other its points.
+      const byLevel = {};
+      quiz.questions.forEach(q => (byLevel[q.id] = q.kind === 'text' && quizByLevel(q)));
+      for (const s of QuizResults.model(cid, a.id).students)
+        for (const t of s.sug.tries)
+          for (const [qid, mark] of Object.entries(t.questions))
+            if (mark.result !== 'waiting') continue;
+            else if (byLevel[qid]) await QuizTries.level(cid, a.id, t.attempt_id, qid, 3);
+            else await QuizTries.mark(cid, a.id, t.attempt_id, qid, 1, null);
       const model = QuizResults.model(cid, a.id);
       Grader.confirmQuiz(cid, a.id, GraderWork.quizConfirmPlan(cid, a.id, QuizResults.confirmRows(model)));
       // Every student's draft on it, as Demo Mode's own confirm-and-return does (seedDemoQuizReturned).
