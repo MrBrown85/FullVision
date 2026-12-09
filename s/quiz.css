@@ -839,7 +839,7 @@
 }
 .sp-quiz-lv-btn svg {
   flex: none;
-  transition: transform 160ms ease;
+  transition: transform var(--motion-fast, 150ms) var(--motion-ease, ease-out);
 }
 .sp-quiz-lv-btn[aria-expanded='true'] svg {
   transform: rotate(180deg);
@@ -914,11 +914,6 @@
   flex: 1 1 12em;
   min-width: 0;
   overflow-wrap: anywhere;
-}
-@media (prefers-reduced-motion: reduce) {
-  .sp-quiz-lv-btn svg {
-    transition: none;
-  }
 }
 .sp-quiz-ra-lv .sp-quiz-lv {
   min-height: 22px;

@@ -447,6 +447,7 @@ load('teacher/quiz-creator-passage-draw.js');
 load('teacher/quiz-creator-picture.js');
 load('teacher/quiz-creator-side.js');
 load('teacher/quiz-creator-draw.js');
+load('teacher/quiz-glide.js');
 load('teacher/quiz-builder.js');
 load('teacher/quiz-results-same.js');
 load('teacher/quiz-results.js');

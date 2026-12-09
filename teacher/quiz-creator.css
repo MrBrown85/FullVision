@@ -305,6 +305,10 @@
 .qz-item.is-open + .qz-item {
   border-top-color: transparent;
 }
+/* Rows that glide down as a question opens pass under it, not over its words (teacher/quiz-glide.js). */
+.qz-item.is-open {
+  z-index: 1;
+}
 .qz-row {
   display: flex;
   align-items: center;
@@ -415,6 +419,8 @@
   color: var(--text-2);
   background: transparent;
   box-shadow: inset 0 0 0 1px var(--divider-medium);
+  /* No chevron: the words keep the same room on both sides. */
+  padding-right: var(--space-3);
 }
 .qz-menu-btn[disabled] .qz-chev {
   display: none;
@@ -646,6 +652,15 @@
 .qz-rules .qz-line[hidden] {
   display: none;
 }
+/* With every line hidden (a Number with no unit yet), the block takes no row of the editor, so the gap above
+   Explanation is the editor's one gap, not two. */
+.qz-rules:not(:has(> :not([hidden]))) {
+  display: none;
+}
+/* Fill in the Blanks before a blank is made: its list is empty and takes no row either (it fills as the teacher types). */
+.qz-blanks:empty {
+  display: none;
+}
 
 /* Short Answer (T1): accepted answers, Spelling, Other Answers, Test an Answer */
 .qz-ans-list {
@@ -832,6 +847,12 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--divider-medium);
 }
+/* In the foot, a segmented control (Assessed By) is as tall as the menu, the stepper and Done beside it, so the
+   labels above them line up. */
+.qz-edit-foot .qz-seg {
+  height: 44px;
+  padding: var(--space-1);
+}
 .qz-step {
   display: inline-flex;
   align-items: center;
@@ -879,7 +900,8 @@
 }
 .qz-add-btns {
   display: grid;
-  grid-template-columns: repeat(auto-fill, 152px);
+  /* One width for every kind, wide enough for the longest name (Fill in the Blanks) in a wide font. */
+  grid-template-columns: repeat(auto-fill, minmax(176px, 1fr));
   gap: var(--space-2);
 }
 .qz-add-btn {
@@ -1545,11 +1567,21 @@
 .qz-desc-row {
   display: grid;
   grid-template-columns: 120px minmax(0, 1fr);
-  align-items: center;
+  align-items: start;
   gap: var(--space-3);
 }
 .qz-desc-row .qz-lv {
   justify-self: start;
+  margin-top: 6px;
+}
+/* A descriptor wraps onto as many lines as it needs (teacher/quiz-creator-level.js). */
+.qz-desc {
+  height: auto;
+  min-height: 40px;
+  padding: 9px var(--space-3);
+  line-height: 22px;
+  resize: none;
+  field-sizing: content;
 }
 .qz-pv-lv {
   display: grid;
@@ -1563,7 +1595,7 @@
 .qz-pv-lv > .qz-quiet .qz-chev {
   display: inline-flex;
   margin-left: var(--space-1);
-  transition: transform 160ms var(--ease-out);
+  transition: transform var(--motion-fast) var(--motion-ease);
 }
 .qz-pv-lv > .qz-quiet[aria-expanded='true'] .qz-chev {
   transform: rotate(180deg);
@@ -1585,11 +1617,6 @@
 }
 .qz-pv-descs .qz-lv {
   justify-self: start;
-}
-@media (prefers-reduced-motion: reduce) {
-  .qz-pv-lv > .qz-quiet .qz-chev {
-    transition: none;
-  }
 }
 
 /* A picture on a question (T6; board Types2): Add Picture on the bar; Paste, Drop or Choose a Picture; the picture
@@ -1652,7 +1679,8 @@
   height: auto;
   min-height: 64px;
   padding: var(--space-2) var(--space-3);
-  resize: vertical;
+  /* It grows with its words, as every box in the editor does: no grip. */
+  resize: none;
   field-sizing: content;
   line-height: 1.45;
   font-family: var(--font-base);

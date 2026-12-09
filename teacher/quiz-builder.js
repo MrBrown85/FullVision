@@ -503,44 +503,26 @@ var QuizBuilder = (function () {
     canAdd: _canAdd,
   });
 
-  var _reduce =
-    typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)');
-
-  /* Draw the mount again; the questions glide from where they were (FLIP,
-     200 ms; under Reduce Motion they fade up where they are). focusSel: what takes focus after. */
+  /* Draw the mount again; what moved glides from where it was (teacher/quiz-glide.js; under Reduce Motion it fades
+     up where it is). focusSel: what takes focus after, before anything is measured. */
   /** @param {string} [focusSel] */
   function _draw(focusSel) {
     var mount = $('quiz-mount');
     if (!mount || !S) return;
-    /** @type {Record<string, number>} */
-    var before = {};
-    mount.querySelectorAll('.quiz-item').forEach(function (li) {
-      before[/** @type {HTMLElement} */ (li).dataset.k || ''] = li.getBoundingClientRect().top;
-    });
-    // html-safe: built by _mountInner
-    mount.innerHTML = D.mountInner();
-    _syncPoints();
-    mount.querySelectorAll('.quiz-item').forEach(function (li) {
-      var el = /** @type {HTMLElement} */ (li);
-      var t = before[el.dataset.k || ''];
-      if (t == null) return;
-      var dy = t - el.getBoundingClientRect().top;
-      if (!dy) return;
-      if (_reduce && _reduce.matches) return void (window.MotionSafety && window.MotionSafety.fade(el));
-      el.style.transition = 'none';
-      el.style.transform = 'translateY(' + dy + 'px)';
-      requestAnimationFrame(function () {
-        requestAnimationFrame(function () {
-          el.style.transition = 'transform 200ms cubic-bezier(.2,.7,.2,1)';
-          el.style.transform = '';
-        });
-      });
-    });
-    S.sig = _sig();
-    if (focusSel) {
-      var to = /** @type {HTMLElement | null} */ (mount.querySelector(focusSel));
-      if (to) to.focus({ preventScroll: false });
-    }
+    var m = mount;
+    QuizGlide.draw(
+      m,
+      function () {
+        // html-safe: built by _mountInner
+        m.innerHTML = D.mountInner();
+        _syncPoints();
+        S.sig = _sig();
+      },
+      function () {
+        var to = focusSel ? /** @type {HTMLElement | null} */ (m.querySelector(focusSel)) : null;
+        if (to) to.focus({ preventScroll: false });
+      },
+    );
   }
 
   /* The head and Evidence by Competency follow typing without a redraw. */

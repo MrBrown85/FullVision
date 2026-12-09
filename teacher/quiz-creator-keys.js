@@ -168,6 +168,8 @@ var QuizCreatorKeys = (function () {
     let t = /** @type {HTMLElement} */ (e.target);
     if (!_live() || e.defaultPrevented || !t || !t.closest || !t.closest('#quiz-mount')) return;
     if (document.querySelector('.confirm-overlay')) return;
+    // A descriptor wraps in its box but stays one paragraph, as it was in a one-line field.
+    if (e.key === 'Enter' && t.dataset.quizF === 'desc') return void e.preventDefault();
     let U = C.ui();
     if (e.key === 'Escape') {
       if (U.menu) {

@@ -35,6 +35,18 @@ window.StudentQuizPicture = (function () {
   let source = null;
   /** @type {HTMLElement | null} */
   let opener = null;
+  /** pid → its size once shown, so a drawing again keeps its room while it is decoded and nothing under it jumps.
+   *  @type {Record<string, [number, number]>} */
+  const sizes = {};
+  document.addEventListener(
+    'load',
+    e => {
+      const img = /** @type {HTMLImageElement} */ (e.target);
+      const pid = img && img.getAttribute && img.getAttribute('data-pic-img');
+      if (pid && img.naturalWidth && img.naturalHeight) sizes[pid] = [img.naturalWidth, img.naturalHeight];
+    },
+    true,
+  );
 
   /** A question's picture as a reply sends it: a version-4 UUID (the student's route puts it on the question, the
    *  teacher's quiz in the body), or null. @param {any} raw */
@@ -56,6 +68,10 @@ window.StudentQuizPicture = (function () {
     document.querySelectorAll('.sp-quiz-pic.is-none[data-pic="' + pid + '"]').forEach(box => redraw(box, pid));
     document.querySelectorAll('img[data-pic-img="' + pid + '"]').forEach(el => {
       const img = /** @type {HTMLImageElement} */ (el);
+      if (sizes[pid] && !img.hasAttribute('width')) {
+        img.width = sizes[pid][0];
+        img.height = sizes[pid][1];
+      }
       if (img.getAttribute('src') !== k.url) img.src = k.url;
       if (!img.dataset.picAlt) img.alt = k.description;
       const box = img.closest('.sp-quiz-pic');
@@ -112,12 +128,27 @@ window.StudentQuizPicture = (function () {
     });
   }
 
+  /** Its size, read once from a copy decoded off the page, so the picture keeps its room from the first frame it is
+   *  drawn in. Never fails: a picture that will not decode is shown or not as before. @param {string} pid @param {string} url */
+  function measure(pid, url) {
+    if (sizes[pid] || typeof Image !== 'function') return Promise.resolve();
+    const im = new Image();
+    im.src = url;
+    const keep = () => {
+      if (im.naturalWidth && im.naturalHeight) sizes[pid] = [im.naturalWidth, im.naturalHeight];
+    };
+    if (typeof im.decode !== 'function') return Promise.resolve();
+    // Never held up for long: past a second it is shown as it comes, as before.
+    return Promise.race([im.decode().then(keep, () => {}), new Promise(done => setTimeout(done, 1000))]);
+  }
+
   /** Asked once a page; one that could not be shown is asked again on a drawing 30 s later. @param {string} pid
    * @param {string} aid @param {string} cid */
   function ask(pid, aid, cid) {
     if (known[pid] || asking[pid] || !source || Date.now() - (failed[pid] || 0) < 30000) return;
     asking[pid] = Promise.resolve(source(pid, aid, cid))
       .then(null, () => null)
+      .then(got => (got && got.url ? measure(pid, got.url).then(() => got) : got))
       .then(got => {
         if (got && got.url) {
           known[pid] = { url: got.url, description: String(got.description || '') };
@@ -153,6 +184,7 @@ window.StudentQuizPicture = (function () {
       `<img class="sp-quiz-pic-img" data-pic-img="${pid}" alt="${esc(alt)}"` +
       (o.alt != null ? ' data-pic-alt="1"' : '') +
       (k ? ` src="${esc(k.url)}"` : '') +
+      (k && sizes[pid] ? ` width="${sizes[pid][0]}" height="${sizes[pid][1]}"` : '') +
       '>';
     const zoom =
       o.zoom === false

@@ -245,6 +245,13 @@ const QuizCreatorPicture = (() => {
     });
   }
 
-  return { bind, fromSaved, toSave, stateOf, problems, beforeSave, read, addButton, block, preview, take, PIC };
+  /** Every picture on the quiz asked for as the card is drawn, so each is known, with its size, before its question
+   *  opens and nothing under it jumps when it comes (s/quiz-picture.js asks for each once). @param {any} S */
+  function askAll(S) {
+    if (!on() || !S || !S.qs) return;
+    S.qs.forEach((/** @type {any} */ q) => q.picture && StudentQuizPicture.ask(q.picture, S.aid || '', S.cid));
+  }
+
+  return { bind, fromSaved, toSave, stateOf, problems, beforeSave, read, addButton, block, preview, take, askAll, PIC };
 })();
 /** @type {any} */ (window).QuizCreatorPicture = QuizCreatorPicture;
