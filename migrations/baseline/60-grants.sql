@@ -347,6 +347,7 @@ revoke all on routine public._quiz_picture_object(p_path text) from public;
 revoke all on routine public._quiz_picture_path(p_course_id uuid, p_assessment_id uuid, p_id uuid, p_mime text) from public;
 revoke all on routine public._quiz_picture_removed() from public;
 revoke all on routine public._quiz_picture_sweep(p_assessment_id uuid) from public;
+revoke all on routine public._quiz_picture_sweep_unsaved(p_course_id uuid, p_now timestamp with time zone) from public;
 revoke all on routine public._quiz_picture_unlinked() from public;
 revoke all on routine public._quiz_tag_gone() from public;
 revoke all on routine public._quiz_until_not_before_due() from public;

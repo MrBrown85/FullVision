@@ -63,6 +63,10 @@ def as_cron(d, command, *before, options=None):
 def live_before(d):
     """The procedures as live has them before this file. migrations/baseline/ is kept as live will be after it (so
     CI's rebuild matches live once it is applied); the undo puts the SET clause back, byte for byte as before."""
+    # Once 2026120902 is in the baseline too, its undo goes first (it puts back the procedure as 2026120108 leaves it).
+    if d.one("select to_regprocedure('public._quiz_picture_sweep_unsaved(uuid,timestamp with time zone)') is not null"):
+        r = d.file('quiz-picture-sweep-undo.sql')
+        if r != 'ok': sys.exit('the quiz picture sweep undo did not apply: ' + r)
     # Once 2026120108 is in the baseline too, its undo goes first (it puts back the procedure as this file leaves it).
     if d.one("select to_regclass('public.recording_take') is not null"):
         r = d.file('takes-undo.sql')

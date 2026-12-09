@@ -2297,6 +2297,7 @@ function public._quiz_picture_object(p_path text) returns TABLE(bytes bigint, mi
 function public._quiz_picture_path(p_course_id uuid, p_assessment_id uuid, p_id uuid, p_mime text) returns text
 function public._quiz_picture_removed() returns trigger security definer
 function public._quiz_picture_sweep(p_assessment_id uuid) returns integer security definer
+function public._quiz_picture_sweep_unsaved(p_course_id uuid, p_now timestamp with time zone) returns integer security definer
 function public._quiz_picture_unlinked() returns trigger security definer
 function public._quiz_tag_gone() returns trigger security definer
 function public._quiz_until_not_before_due() returns trigger
