@@ -120,11 +120,10 @@ window.StudentQuizChanged = (function () {
   function save(q, qid, answer) {
     /** @type {any} */
     const body = { assessment_id: q.aid, question_id: qid, answer: answer };
-    // An answer kept on the tab from an earlier page goes with the version that page showed; any other with the one
-    // this page shows (never a version whose words the student has not been shown: see fetchAgain).
-    const kept = q.keptVersions && q.keptVersions[qid];
-    if (kept) delete q.keptVersions[qid];
-    const shown = kept || (q.versions && q.versions[qid]);
+    // The version the answer was given at: when it was typed or pressed here (queue), or, for one an earlier page of
+    // this tab left waiting, the version that page showed (fromKept); never a version whose words the student had not
+    // been shown (see fetchAgain).
+    const shown = (q.answeredAt && q.answeredAt[qid]) || (q.versions && q.versions[qid]);
     if (shown) body.version = shown;
     return env.ask('quiz-save', body, q.student).then(res => {
       if (res && res.ok === true && on()) heard(q, qid, res);
@@ -286,7 +285,18 @@ window.StudentQuizChanged = (function () {
       ? card.querySelector('[aria-checked="true"], input, textarea, select, [role="radio"], button')
       : null;
     if (to) /** @type {HTMLElement} */ (to).focus({ preventScroll: true });
-    q.saver.queue(id, v, true);
+    queue(q, id, v, true);
+  }
+
+  /** An answer typed or pressed: kept to be saved (the page's saver), with the version shown as it was given, so a
+   * save sent later (after a pause, a retry, new words drawn) still names the words it answered.
+   * @param {any} q @param {string} id @param {any} value @param {boolean} [quick] */
+  function queue(q, id, value, quick) {
+    q.answeredAt = q.answeredAt || {};
+    const v = q.versions && q.versions[id];
+    if (v) q.answeredAt[id] = v;
+    else delete q.answeredAt[id];
+    q.saver.queue(id, value, quick);
   }
 
   /** The answers waiting to be saved, as the tab keeps them (sessionStorage), each with the version the student was
@@ -295,18 +305,20 @@ window.StudentQuizChanged = (function () {
     /** @type {Record<string, { value: any, version?: number }>} */
     const out = {};
     Object.keys(pending).forEach(id => {
-      const v = q.versions && q.versions[id];
+      const v = (q.answeredAt && q.answeredAt[id]) || (q.versions && q.versions[id]);
       out[id] = v ? { value: pending[id].value, version: v } : pending[id];
     });
     return out;
   }
-  /** Answers an earlier page of this tab left waiting: each is sent again with the version that page showed.
-   * @param {any} q @param {Record<string, any>} kept */
-  function fromKept(q, kept) {
-    q.keptVersions = {};
-    Object.keys(kept || {}).forEach(id => {
-      const v = kept[id] && whole(kept[id].version);
-      if (v) q.keptVersions[id] = v;
+  /** Answers an earlier page of this tab left waiting: each one sent again (`resent`, those the page still takes) goes
+   * with the version that page showed; one left behind (no longer an answer to its question) leaves nothing, so the
+   * student's next answer there names the words they see. @param {any} q @param {Record<string, any>} kept
+   * @param {Record<string, any>} resent */
+  function fromKept(q, kept, resent) {
+    q.answeredAt = {};
+    Object.keys(resent || {}).forEach(id => {
+      const v = kept && kept[id] && whole(kept[id].version);
+      if (v) q.answeredAt[id] = v;
     });
   }
 
@@ -352,5 +364,6 @@ window.StudentQuizChanged = (function () {
     resume: resume,
     stamp: stamp,
     fromKept: fromKept,
+    queue: queue,
   };
 })();

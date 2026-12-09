@@ -300,13 +300,8 @@ describe('Demo Mode on the student page', () => {
 
 describe('the version an answer is sent with', () => {
   const C = globalThis.StudentQuizChanged;
-  it('an answer kept on the tab carries the version the student was shown, and is sent again with it once', async () => {
-    const q = { aid: 'a1', student: 's1', versions: { x: 1 }, changed: {} };
-    expect(C.stamp(q, { x: { value: 5 }, y: { value: 'Because.' } })).toEqual({
-      x: { value: 5, version: 1 },
-      y: { value: 'Because.' },
-    });
-    const sent = [];
+  const sent = [];
+  const use = () =>
     C.use({
       ask: (route, body) => (sent.push(body), Promise.resolve({ ok: true, changed: [], version: 2 })),
       live: () => false,
@@ -314,11 +309,52 @@ describe('the version an answer is sent with', () => {
       paint: () => {},
       free: run => run(),
     });
-    // The page opened again at version 2; the kept answer was typed on version 1.
-    q.versions = { x: 2 };
-    C.fromKept(q, { x: { value: 5, version: 1 }, z: { value: 1 } });
+  const saver = () => ({
+    queued: [],
+    queue(id, v) {
+      this.queued.push([id, v]);
+    },
+  });
+
+  it('an answer kept on the tab and sent again carries the version it was typed on, once; its next answer the one shown', async () => {
+    sent.length = 0;
+    use();
+    const q = { aid: 'a1', student: 's1', versions: { x: 2 }, changed: {}, saver: saver() };
+    // The page opened again at version 2; the kept answer was typed on version 1 and is sent again.
+    C.fromKept(q, { x: { value: 5, version: 1 } }, { x: { value: 5 } });
     await C.save(q, 'x', 5);
+    C.queue(q, 'x', 6, false);
     await C.save(q, 'x', 6);
+    expect(sent.map(b => b.version)).toEqual([1, 2]);
+  });
+
+  it('a kept answer the page no longer takes (its question changed kind) leaves no version behind', async () => {
+    sent.length = 0;
+    use();
+    const q = { aid: 'a1', student: 's1', versions: { x: 2, y: 2 }, changed: {}, saver: saver() };
+    // Both were kept at version 1; only x is sent again (y's answer no longer fits its question).
+    C.fromKept(q, { x: { value: 5, version: 1 }, y: { value: ['gone'], version: 1 } }, { x: { value: 5 } });
+    await C.save(q, 'y', true);
+    expect(sent.map(b => [b.question_id, b.version])).toEqual([['y', 2]]);
+  });
+
+  it('the version is the one shown when the answer was given, not when it is sent', async () => {
+    sent.length = 0;
+    use();
+    const q = { aid: 'a1', student: 's1', versions: { x: 1 }, changed: {}, saver: saver() };
+    C.queue(q, 'x', 'Because.', false);
+    expect(q.saver.queued).toEqual([['x', 'Because.']]);
+    // New words drawn before the save goes (a pause, a retry): it still names the words it answered.
+    q.versions = { x: 2 };
+    expect(C.stamp(q, { x: { value: 'Because.' }, y: { value: 3 } })).toEqual({
+      x: { value: 'Because.', version: 1 },
+      y: { value: 3 },
+    });
+    await C.save(q, 'x', 'Because.');
+    expect(sent.map(b => b.version)).toEqual([1]);
+    // Typed again on the new words: the new version.
+    C.queue(q, 'x', 'Because it grows.', false);
+    await C.save(q, 'x', 'Because it grows.');
     expect(sent.map(b => b.version)).toEqual([1, 2]);
   });
 });

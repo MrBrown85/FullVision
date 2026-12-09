@@ -795,7 +795,6 @@
     // What an earlier page of this tab left waiting (no connection, a closed tab): sent again now.
     if (S && S.demo) return;
     var kept = M.keptPending(q.student, q.aid);
-    StudentQuizChanged.fromKept(q, kept);
     /** @type {Record<string, { value: any }>} */
     var mine = {};
     q.m.questions.forEach(function (/** @type {any} */ qu) {
@@ -807,6 +806,7 @@
       else q.answers[qu.id] = v;
       mine[qu.id] = { value: v === undefined ? null : v };
     });
+    StudentQuizChanged.fromKept(q, kept, mine);
     if (Object.keys(mine).length) {
       q.status = { kind: 'saving', at: 0 };
       q.saver.load(mine);
@@ -992,7 +992,7 @@
   function changed(q, qu, value, quick) {
     if (value === null || value === undefined) delete q.answers[qu.id];
     else q.answers[qu.id] = value;
-    if (q.saver) q.saver.queue(qu.id, value === undefined ? null : value, quick);
+    if (q.saver) StudentQuizChanged.queue(q, qu.id, value === undefined ? null : value, quick);
     remember(q);
     refreshNow(q);
   }
