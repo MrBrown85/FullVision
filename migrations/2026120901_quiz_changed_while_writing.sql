@@ -64,9 +64,9 @@
 -- A teacher's change to what students see of a question, while a student's try is open, shows that student "Changed"
 -- and "Your teacher changed this question. Check your answer." on it once their page learns of it (at their next
 -- save, or when they open the quiz again), until they answer it again; the teacher's card shows "Answered Before the
--- Change" on a sent answer given to an older version. On live, read only, 2026-12-09 (after 2026120805): the pre-check
--- counts the questions and the open tries with answers (each answer reads version 1, so nothing shows until a teacher
--- changes a question after the apply).
+-- Change" on a sent answer given to an older version. On live, read only, 2026-12-09 (after 2026120805): the three
+-- functions and the ten relied on at the file's md5s; 36 questions and 0 open tries with an answer (each answer reads
+-- version 1, so nothing shows until a teacher changes a question after the apply).
 --
 -- == The checks it makes first ==
 -- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the three functions it

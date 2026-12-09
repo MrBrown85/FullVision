@@ -1,0 +1,9 @@
+# Quizzes: a Question Changed While Students Write
+
+The last piece of Stage 3 of the Quiz Answers Board (artboard PhoneChanged; `docs/decisions/2026-12-09-quiz-changed-while-writing.md`). In a draft pull request, not merged. Migration `2026120901_quiz_changed_while_writing.sql` is not applied; the `student-submit` edge function changes (it sends the version shown and passes `versions`, `changed` and `version` on) and is deployed after the migration, never before. Behind `quizBlocks` (on).
+
+- **The server** counts what the student sees of each question (`quiz_question.version`), moved by three triggers only on a real change: the words, a choice's text, the body, the passage and its words, Unit Required. Never points or the key. Each answer keeps the version the page showed (`quiz_answer.version`). `quiz` and `quiz-save` say which of an open try's answers were given before their question's latest change (`changed`).
+- **The student** sees, on such a question, "Changed" where Answered stands and "Your teacher changed this question. Check your answer." under its words, with their answer kept as it was. The page learns of a change at the next save and draws the new words in place (a box being typed in waits until it loses focus). Answered again on the new words, the notice goes. Checked at 320 and 390 px, each Text Size, a wide font, WebKit and a slowed CPU (`e2e/quiz-changed-student.spec.js`).
+- **The teacher** sees "Answered Before the Change" on a sent answer given to an older version of its question, in the quiz's card By Student (`e2e/quiz-changed-card.spec.js`).
+- **Demo Mode** the same on both sides.
+- Not built: a word on the Quiz Creator's Undo bar when a changed question has answers in open tries, and a mention on Pick Up Where You Left Off (calls for Colin in the pull request).
