@@ -194,8 +194,10 @@
 }
 
 /* The icon itself, before the words, on a button given one above (--sp-ic) that holds none of its own. A button with
-   no --sp-ic draws nothing here. 16 px on a link-like button. */
-:is(
+   no --sp-ic draws nothing here. 16 px on a link-like button. Of no weight (:where), and never on a button whose icon
+   another sheet draws (Next Unanswered and Send Answers in s/quiz.css, Write It Here in s/rec.css), so nothing of it
+   reaches theirs. */
+:where(
     .sp-btn,
     .sp-quiz-btn,
     .sp-quiz-link,
@@ -209,7 +211,14 @@
     .sp-bulletin-ask-no,
     .sp-bulletin-react,
     .sp-link-btn
-  ):not(:has(svg, img))::before {
+  ):where(
+    :not(
+      :has(svg, img),
+      #sp-quiz-next,
+      .sp-quiz-primary:is([data-act='quiz-send-ask'], [data-act='quiz-send']),
+      .sp-wr-start
+    )
+  )::before {
   content: var(--sp-ic-on, none);
   flex: none;
   display: inline-block;
