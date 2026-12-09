@@ -425,6 +425,7 @@ load('shared/data-quiz-kinds.js');
 load('shared/data-quiz-passages.js');
 load('shared/data-quiz-read.js');
 load('shared/data-quizzes.js');
+load('shared/data-quiz-versions.js');
 load('shared/data-quiz-pictures.js');
 load('shared/data-quiz-pictures-send.js');
 load('shared/data-quiz-tries.js');

@@ -1197,8 +1197,7 @@
         return back;
       },
       quizDemoReturn: demoReturn,
-      quizDemoChange: (/** @type {string} */ id, /** @type {string} */ words) =>
-        StudentQuizChanged.demoChange(demoLoad(), id, words) && (demoKeep(), true),
+      quizDemoChange: StudentQuizChanged.demoChanger(demoLoad, demoKeep),
     },
   });
 })();

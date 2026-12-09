@@ -20,7 +20,7 @@
    a question with StudentPage._test.quizDemoChange (a test or a tour), so the same screen shows.
 
    Behind the build switch quizBlocks (Stage 3). The key never comes this way: a key change moves no version. */
-var StudentQuizChanged = (function () {
+window.StudentQuizChanged = (function () {
   'use strict';
 
   const NOTE = 'Your teacher changed this question. Check your answer.';
@@ -272,6 +272,16 @@ var StudentQuizChanged = (function () {
     return true;
   }
 
+  /** The test hook StudentPage._test.quizDemoChange(id, words): the sample loaded, changed and kept on the device.
+   * @param {() => any} load @param {() => void} keep */
+  function demoChanger(load, keep) {
+    return (/** @type {string} */ id, /** @type {string} */ words) => {
+      demoChange(load(), id, words);
+      keep();
+      return true;
+    };
+  }
+
   return {
     use: use,
     adopt: adopt,
@@ -282,5 +292,6 @@ var StudentQuizChanged = (function () {
     demoReply: demoReply,
     demoSave: demoSave,
     demoChange: demoChange,
+    demoChanger: demoChanger,
   };
 })();

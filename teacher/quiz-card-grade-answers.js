@@ -165,6 +165,10 @@ window.QuizCardGradeAnswers = (function () {
       m.fig +
       '</span></div>' +
       _said(v, x) +
+      // Given to an older version of the question (list_quiz_tries, 2026120901): the student saw other words.
+      (x.a && x.a.before_change === true && BuildFlags.on('quizBlocks')
+        ? '<div class="quiz-tag-line"><span class="quiz-tag">Answered Before the Change</span></div>'
+        : '') +
       G.QuizCardFix.lines(x) +
       (v.kind !== 'mark' && _byHand(x) && a && x.r.result !== 'out' && !(x.review && x.review.reason === 'changed')
         ? _points(v, x)

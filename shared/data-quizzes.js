@@ -396,7 +396,7 @@ function _quizDemoSave(cid, aid, payload, tagIds) {
       }),
     };
   }
-  _safeLSSet(_quizDemoKey(cid), JSON.stringify(store));
+  _safeLSSet(_quizDemoKey(cid), JSON.stringify(quizDemoVersions(cid, before, store, aid, keys))); // what the student sees, counted
   _safeLSSet(_quizKeysKey(cid), JSON.stringify(keys));
   quizDropUnsent(cid, aid);
   return { ok: true, quiz: _quizDemoReply(cid, aid) };
