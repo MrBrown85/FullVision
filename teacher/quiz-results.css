@@ -133,6 +133,10 @@ table.quiz-rt tr.is-selected > * {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* A student's Writes Later day ("Writes Dec 9") reads in the list's own ink, as on the quiz's card. */
+.quiz-later {
+  color: var(--text);
+}
 .quiz-try-row td {
   height: 36px;
   min-height: 36px;

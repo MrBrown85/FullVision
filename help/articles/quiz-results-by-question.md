@@ -54,7 +54,7 @@ Results by Question shows how the class did on each question of a quiz, so a que
 
 Each question is one row, in the quiz's order, with the competency it counts toward.
 
-- The bar and the numbers beside it count the students who were **Right**, **Partly Right** and **Not Right**. Text answers not assessed yet are counted apart, such as 3 to Assess.
+- The bar and the numbers beside it count the students who were **Right**, **Partly Right** and **Not Right**. Answers not assessed yet are counted apart, such as 3 to Assess. A Text question assessed by level counts the students given each level instead.
 - The percent is the share of students right, out of those whose answer has been marked.
 - **Most Picked Wrong** names the wrong answer given most, with how many gave it. A Text question names none.
 

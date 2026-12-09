@@ -15,7 +15,8 @@ test.describe.configure({ mode: 'parallel' });
      - text clipped by its box, spilling out of it, or a box that scrolls
        sideways (only the carousel's strip may),
      - a word broken in the middle (a word drawn on two lines),
-     - a sheet or menu reaching past the top or bottom of the screen.
+     - a sheet or menu reaching past the top or bottom of the screen,
+     - a returned piece's result word ("Developing") past its card's padding.
    Each screen is checked only once its own mark is on screen.
 
    A fault `main` already had at Normal may be listed in KNOWN_AT_NORMAL
@@ -53,9 +54,9 @@ const FIRST_QUIZ = SCREENS.findIndex(s => s.quizzes);
 const FIRST_RETURNED = SCREENS.findIndex(s => s.returned);
 const GROUPS = [
   ['assignments', 0, 7],
-  ['my learning and feedback', 7, 17],
-  ['send work and reflect', 17, 25],
-  ['cards, report and settings', 25, FIRST_BULLETINS],
+  ['my learning and feedback', 7, 18],
+  ['send work and reflect', 18, 26],
+  ['cards, report and settings', 26, FIRST_BULLETINS],
   // Bulletins (docs/plans/bulletins-plan.md B1d), behind its build switch: the last screens.
   ['bulletins', FIRST_BULLETINS, FIRST_QUIZ],
   // A quiz (docs/plans/quizzes-plan.md Q3b), behind the quizzes switch: the last screens.
@@ -156,6 +157,21 @@ function faults(page, vw, vh) {
         const r = el.getBoundingClientRect();
         if (r.top < -1 || r.bottom > H + 1)
           out.push('sheet past the screen: ' + name(el) + ' ' + Math.round(r.top) + '..' + Math.round(r.bottom));
+      }
+      /* A returned piece's result word ("Developing", 30 px bold) inside its card's padding. The word is an inline
+         box, so the checks above (a box's own scroll width) never see it run past the card's edge. */
+      for (const el of document.querySelectorAll('#app .sp-fb-big')) {
+        if (!shown(el)) continue;
+        const card = el.closest('.sp-fb-card') || el.parentElement;
+        const box = card.getBoundingClientRect();
+        const cs = getComputedStyle(card);
+        const z = box.width / card.offsetWidth || 1;
+        const left = box.left + parseFloat(cs.paddingLeft) * z;
+        const right = box.right - parseFloat(cs.paddingRight) * z;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        if ([...range.getClientRects()].some(r => r.width > 0 && (r.left < left - 1 || r.right > right + 1)))
+          out.push('past its card: ' + name(el) + ' ' + words(el));
       }
       return [...new Set(out)];
     },

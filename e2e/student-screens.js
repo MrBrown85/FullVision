@@ -136,6 +136,16 @@ export const SCREENS = [
   })),
   { name: 'your feedback', marker: '#sp-fb-title', go: yourFeedback },
   {
+    // The longest result word the sample class returns, drawn 30 px bold: it has to fit a 246 px screen too.
+    name: 'your feedback, developing',
+    marker: '.sp-fb-big:text-is("Developing")',
+    go: async (p, c) => {
+      await openDemo(p, c, 'demo-card-send');
+      await tab(p, 'learning');
+      await p.locator('[data-act="feedback"]').locator('visible=true').nth(3).click();
+    },
+  },
+  {
     // The lab opens on Your Work (notes on its page); Your Rubric is the switch's other half.
     name: 'your rubric',
     marker: '.sp-fbr',

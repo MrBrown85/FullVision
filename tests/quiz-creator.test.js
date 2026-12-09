@@ -208,6 +208,33 @@ describe('the Quiz Creator, with quizCreator2 on, in Demo Mode', () => {
     expect(open().textContent).not.toContain('Why');
   });
 
+  it('each box is named by words in the text’s colour beside or above it, never by grey words inside it', async () => {
+    await newQuiz();
+    writeQuiz();
+    const show = k => edit(k) || click(mount().querySelector('.quiz-row[data-k="' + k + '"]'));
+    for (const [i, kind] of ['choice', 'true_false', 'number', 'text'].entries()) {
+      show(q(i).k);
+      const e = edit(q(i).k);
+      expect(q(i).kind).toBe(kind);
+      expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
+      // The question's box: the label Question above it; its name for a screen reader still says which question.
+      const prompt = e.querySelector('.quiz-prompt');
+      expect(prompt.closest('label').querySelector('.qz-label').textContent).toBe('Question');
+      expect(prompt.getAttribute('aria-label')).toBe('Question ' + (i + 1));
+    }
+    // A choice's box: its letter beside it, a label for the box; its name still Choice A, B, C.
+    show(q(0).k);
+    const boxes = Array.from(edit(q(0).k).querySelectorAll('.quiz-choice-text'));
+    expect(boxes.map(b => b.getAttribute('aria-label'))).toEqual(['Choice A', 'Choice B', 'Choice C']);
+    expect(boxes.map(b => mount().querySelector('label[for="' + b.id + '"]').textContent)).toEqual(['A', 'B', 'C']);
+    expect(new Set(boxes.map(b => b.id)).size).toBe(3);
+    // Nothing anywhere in the Creator, the side column and Preview as a Student included.
+    expect(mount().querySelectorAll('[placeholder]')).toHaveLength(0);
+    click(mount().querySelector('[data-qc="preview"]'));
+    expect(mount().querySelector('.qz-pv')).not.toBeNull();
+    expect(mount().querySelectorAll('[placeholder]')).toHaveLength(0);
+  });
+
   it('each kind, its key, points and a competency go into the payload as the contract sets it', async () => {
     await newQuiz();
     writeQuiz();
@@ -939,9 +966,7 @@ describe('Short Answer in the Quiz Creator, with quizTypes on', () => {
     click(edit(k).querySelector('[data-qc="spelling"]'));
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(
-      Array.from(e.querySelectorAll('[data-quiz-f="accepted"], .qz-test')).some(x => x.hasAttribute('placeholder')),
-    ).toBe(false);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(
       expect.arrayContaining(['Accepted Answers', 'Spelling', 'Other Answers', 'Test an Answer', 'Ignore Accents']),
@@ -1127,7 +1152,7 @@ describe('Fill in the Blanks in the Quiz Creator, with quizTypes on', () => {
     click(edit(k).querySelector('[data-qc="spelling"]'));
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(
       expect.arrayContaining(['Sentence', 'Blanks', 'Also Accept', 'Spelling', 'Word Bank', 'Ignore Accents']),
@@ -1322,7 +1347,7 @@ describe('Matching in the Quiz Creator, with quizTypes on', () => {
     const k = await matchQuiz();
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(
       expect.arrayContaining(['Prompt', 'Match', 'Extra Matches', 'Matches Can Repeat', 'Scoring']),
@@ -1509,7 +1534,7 @@ describe('Ordering in the Quiz Creator, with quizTypes on', () => {
     const k = await orderQuiz();
     const e = edit(k);
     expect(e.querySelectorAll('.cm-hint, .qz-hint')).toHaveLength(0);
-    expect(Array.from(e.querySelectorAll('[placeholder]')).map(x => x.dataset.quizF)).toEqual(['prompt']);
+    expect(e.querySelectorAll('[placeholder]')).toHaveLength(0);
     const labels = Array.from(e.querySelectorAll('.qz-label, .qz-line-name')).map(x => x.textContent);
     expect(labels).toEqual(expect.arrayContaining(['Right Order', 'Scoring']));
     expect(e.textContent).not.toContain('Explanation');

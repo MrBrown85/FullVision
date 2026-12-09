@@ -91,8 +91,10 @@ var QuizCreatorEdit = (function () {
       `<li class="qz-choice-row quiz-choice${right ? ' is-right' : ''}">` +
       `<button type="button" class="qz-key quiz-key${key}" aria-checked="${right}" data-qc="key" ${at} aria-label="${mark}"` +
       `${j === 0 ? P.bad(q, 'answer') : ''}><span class="qz-key-mark">${I.check}</span></button>` +
-      `<input type="text" class="qz-field qz-choice quiz-choice-text" maxlength="${L.choice}" data-quiz-f="choice" ${at}` +
-      ` value="${esc(c.text)}" aria-label="Choice ${letter}" placeholder="Choice ${letter}">` +
+      // The box's name is its letter, shown beside it in the text's colour, not grey words inside it.
+      `<label class="qz-choice-letter" for="qz-ch-${q.k}-${j}">${letter}</label>` +
+      `<input type="text" class="qz-field qz-choice quiz-choice-text" id="qz-ch-${q.k}-${j}" maxlength="${L.choice}"` +
+      ` data-quiz-f="choice" ${at} value="${esc(c.text)}" aria-label="Choice ${letter}">` +
       (right ? `<span class="qz-right">${I.check}Right</span>` : '') +
       `<button type="button" class="qz-icon" data-quiz-act="rmChoice" ${at} aria-label="Remove choice ${letter}"` +
       `${cantRm ? ' disabled' : ''}>${I.trash}</button></li>`
@@ -291,17 +293,19 @@ var QuizCreatorEdit = (function () {
       q.k +
       '">' +
       _bar(q, i) +
+      // The box named by a label above it in the text's colour, as the Passage's Title and Text are, not by grey words.
+      '<label class="qz-fld"><span class="qz-label">Question</span>' +
       '<textarea class="qz-field qz-prompt quiz-prompt" rows="1" maxlength="' +
       L.prompt +
       '" data-quiz-f="prompt" data-k="' +
       q.k +
       '" aria-label="Question ' +
       (i + 1) +
-      '" placeholder="Question"' +
+      '"' +
       P.bad(q, 'prompt') +
       '>' +
       esc(q.prompt) +
-      '</textarea>' +
+      '</textarea></label>' +
       P.err(q, 'prompt') +
       QuizCreatorPicture.block(q) +
       body +
