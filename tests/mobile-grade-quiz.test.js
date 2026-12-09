@@ -169,5 +169,8 @@ describe('the phone counts quizzes in To Grade as the desktop does', () => {
       getAssessments(CID).filter(a => !/^sci8-quiz-/.test(a.id)),
     );
     expect(() => seedDemoQuizReturned()).not.toThrow();
+    // The same for the quizTypes samples' (seedDemoQuizTypesReturned).
+    localStorage.removeItem('gb-demo-quiz-types-returned');
+    expect(() => seedDemoQuizTypesReturned()).not.toThrow();
   });
 });

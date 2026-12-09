@@ -21,9 +21,9 @@ const SENT = 19 + WAITING + 1;
 // With the quizCard switch on the desktop counts the sample quizzes still waiting too: Plant Growth's 18 and the Growth
 // Journal's 5 (e2e/quiz-demo-to-grade.spec.js). The phone counts no quiz.
 // The sample quizzes still waiting: Plant Growth 18 and the Growth Journal 5, and with quizTypes on (Dec 8 2026) the
-// seven samples of the other kinds, each sent by six students.
+// three Short Answers on Plant Words Check left To Assess; the other type samples arrive returned (U9).
 const quizzes = page =>
-  page.evaluate(() => (BuildFlags.on('quizCard') ? 18 + 5 + (BuildFlags.on('quizTypes') ? 7 * 6 : 0) : 0));
+  page.evaluate(() => (BuildFlags.on('quizCard') ? 18 + 5 + (BuildFlags.on('quizTypes') ? 3 : 0) : 0));
 const SHOTS = process.env.FV_SHOTS || '';
 const shot = (page, name) => (SHOTS ? page.screenshot({ path: SHOTS + '/' + name + '.png' }) : null);
 

@@ -6151,6 +6151,63 @@ function _seedDemoQuizSamples(samples) {
 function seedDemoAfterStudentPage(turnedOn) {
   if (turnedOn) seedDemoDrafts();
   seedDemoQuizReturned();
+  seedDemoQuizTypesReturned();
+}
+
+/* With quizTypes on, the seven samples of the other kinds (seedDemoQuizShort) arrive already assessed, confirmed and
+   returned through Grader, as Light and Growth Review and the Points Check do, so a visitor's To Grade is a believable
+   few and not a wall of work (U9). Plant Words Check keeps the Short Answers its key does not take waiting To Assess:
+   it is confirmed and returned for everyone else, so its card and stack still show grading. Every other answer left
+   waiting is given its points, or Proficient for an answer assessed by level. The same guard as seedDemoQuizReturned:
+   once, on the first load that has the quizzes with the student page on, while each sample is still on its piece and
+   nobody has marked it; Reset Demo Data runs it again. */
+const DEMO_QUIZ_TYPES_WAITING = 'sci8-quiz-plant-words';
+function seedDemoQuizTypesReturned() {
+  if (!BuildFlags.on('quizzes') || !BuildFlags.on('quizCard') || !BuildFlags.on('quizTypes') || !_demoQuizPage())
+    return;
+  const key = 'gb-demo-quiz-types-returned';
+  const aids = [
+    DEMO_QUIZ_SHORT,
+    DEMO_QUIZ_BLANKS,
+    DEMO_QUIZ_MATCH,
+    DEMO_QUIZ_ORDER,
+    DEMO_QUIZ_UNIT,
+    DEMO_QUIZ_PASSAGE,
+    DEMO_QUIZ_LEVEL,
+  ].map(s => s[0]);
+  if (_safeParseLS(key, null) || !getReturnSettings('sci8').student_page) return;
+  const tries = aid => QuizTries.get('sci8', aid).students;
+  if (!aids.every(aid => QuizResults.model('sci8', aid) && tries(aid).length)) return;
+  _safeLSSet(key, '1');
+  if (aids.some(aid => tries(aid).some(s => s.tries.some(t => t.marked)))) return;
+  aids.forEach(aid => {
+    const quiz = QuizData.get('sci8', aid);
+    const byLevel = {};
+    quiz.questions.forEach(q => (byLevel[q.id] = q.kind === 'text' && quizByLevel(q)));
+    if (aid !== DEMO_QUIZ_TYPES_WAITING)
+      QuizResults.model('sci8', aid).students.forEach(s =>
+        s.sug.tries.forEach(t =>
+          Object.keys(t.questions)
+            .filter(qid => t.questions[qid].result === 'waiting')
+            .forEach(qid =>
+              byLevel[qid]
+                ? QuizTries.level('sci8', aid, t.attempt_id, qid, 3)
+                : QuizTries.mark('sci8', aid, t.attempt_id, qid, 1, null),
+            ),
+        ),
+      );
+    // A student with an answer still waiting is left out of the Confirm (quizConfirmPlan) and so of the return.
+    Grader.confirmQuiz(
+      'sci8',
+      aid,
+      GraderWork.quizConfirmPlan('sci8', aid, QuizResults.confirmRows(QuizResults.model('sci8', aid))),
+    );
+    Grader.returnGrades(
+      'sci8',
+      aid,
+      getStudents('sci8').map(s => s.id),
+    );
+  });
 }
 
 /* With the quizCard switch on, two sample quizzes already marked, confirmed and returned through Grader, so To Grade

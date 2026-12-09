@@ -286,7 +286,8 @@
     );
   }
 
-  function boxHtml(field, value, label, placeholder) {
+  // Named by its label for a screen reader; the starters above it say what to write, not grey words inside it.
+  function boxHtml(field, value, label) {
     return (
       '<textarea class="sp-reflect-box" id="' +
       FIELDS[field] +
@@ -295,7 +296,6 @@
       '" rows="3" aria-label="' +
       esc(label) +
       '"' +
-      (placeholder ? ' placeholder="' + esc(placeholder) + '"' : '') +
       '>' +
       esc(value) +
       '</textarea>'
@@ -366,12 +366,7 @@
           'What Will You Do Next Time?',
           startersHtml('plan') + boxHtml('plan', r.plan, 'What will you do next time?'),
         ) +
-        stepHtml(
-          3,
-          'What Went Well?',
-          startersHtml('went') + boxHtml('went', r.went, 'What went well?', 'Something that went well'),
-          'Optional',
-        );
+        stepHtml(3, 'What Went Well?', startersHtml('went') + boxHtml('went', r.went, 'What went well?'), 'Optional');
     }
     var body =
       head('Reflect on Feedback', p.title) +

@@ -1,11 +1,11 @@
 /**
- * No grey words inside a box on a quiz, on either side (docs/design.md, "No grey helper text"): every box the Quiz
- * Creator and the student's quiz draw is named by words in the text's colour beside or above it, never by a
- * placeholder. The Creator's editors are drawn in tests/quiz-creator.test.js; here, every kind of question as a
- * student takes it and gets it back, and the files that draw them.
+ * No grey words inside a box (docs/design.md, "No grey helper text"): every box the Quiz Creator and the student page
+ * draw is named by words in the text's colour beside or above it, or for a screen reader, never by a placeholder. The
+ * Creator's editors are drawn in tests/quiz-creator.test.js; here, every kind of question as a student takes it and
+ * gets it back, the Creator's files, and the student page with every script it loads.
  */
 import './setup.js';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { describe, expect, it } from 'vitest';
@@ -68,17 +68,23 @@ describe('a quiz has no placeholder words in a box', () => {
     expect(named(StudentQuizView.html({ mode: 'returned', title: 'Quiz', back, top: '' }))).toEqual([]);
   });
 
-  // s/question-kinds.js is shared with the questionnaire, whose Other box is not a quiz's: the tests above draw its quiz kinds.
-  it('no file that draws the Quiz Creator or the student’s quiz writes a placeholder', () => {
-    const files = [
-      ...readdirSync('teacher')
-        .filter(f => /^quiz-creator.*\.js$/.test(f))
-        .map(f => 'teacher/' + f),
-      ...readdirSync('s')
-        .filter(f => /^quiz.*\.js$/.test(f))
-        .map(f => 's/' + f),
-    ];
-    expect(files.length).toBeGreaterThan(20);
+  it('no file that draws the Quiz Creator writes a placeholder', () => {
+    const files = readdirSync('teacher')
+      .filter(f => /^quiz-creator.*\.js$/.test(f))
+      .map(f => 'teacher/' + f);
+    expect(files.length).toBeGreaterThan(10);
     expect(files.filter(f => /placeholder/i.test(readFileSync(f, 'utf8')))).toEqual([]);
+  });
+
+  /* The whole student page: its page and every script it loads, quiz or not (a questionnaire's Other box, a
+     reflection, a recording's name were the last ones). */
+  it('the student page writes no placeholder anywhere', () => {
+    const page = readFileSync('s/index.html', 'utf8');
+    const scripts = [...page.matchAll(/<script[^>]*\ssrc="([^"?]+)/g)].map(m =>
+      m[1].startsWith('/') ? m[1].slice(1) : m[1].startsWith('../') ? m[1].slice(3) : 's/' + m[1],
+    );
+    expect(scripts.length).toBeGreaterThan(100);
+    expect(scripts.filter(f => !existsSync(f))).toEqual([]);
+    expect(['s/index.html', ...scripts].filter(f => /placeholder/i.test(readFileSync(f, 'utf8')))).toEqual([]);
   });
 });

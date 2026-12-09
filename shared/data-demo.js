@@ -139,6 +139,7 @@ window.resetDemoData = async function () {
   try {
     localStorage.removeItem(DEMO_STUDENT_KEY);
     localStorage.removeItem('gb-demo-quiz-returned');
+    localStorage.removeItem('gb-demo-quiz-types-returned');
   } catch (e) {
     /* storage blocked */
   }

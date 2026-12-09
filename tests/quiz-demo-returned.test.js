@@ -25,25 +25,42 @@ describe('Demo Mode’s sample quizzes with the quizCard switch on', () => {
     localStorage.clear();
   });
 
-  it('only Plant Growth and the Growth Journal still wait', () => {
+  it('only Plant Growth, the Growth Journal and three of Plant Words still wait', () => {
     const pieces = GraderWork.classWorkCounts(cid).pieces.filter(p => /^sci8-quiz-/.test(p.aid));
-    // With quizTypes on (Dec 8), the seven samples of the other kinds wait too, each sent by six students.
-    const types = BuildFlags.on('quizTypes')
-      ? [
-          'sci8-quiz-plant-words',
-          'sci8-quiz-plant-cells',
-          'sci8-quiz-cell-parts',
-          'sci8-quiz-how-we-see',
-          'sci8-quiz-measuring',
-          'sci8-quiz-bean-trial',
-          'sci8-quiz-growth-explain',
-        ].map(aid => [aid, 6])
-      : [];
+    // With quizTypes on (Dec 8), the seven samples of the other kinds arrive confirmed and returned (U9), but for the
+    // three students whose Short Answers on Plant Words Check its key does not take: they wait To Assess.
+    const types = BuildFlags.on('quizTypes') ? [['sci8-quiz-plant-words', 3]] : [];
     expect(pieces.map(p => [p.aid, p.tograde])).toEqual([
       ['sci8-quiz-plant-growth', 18],
       ['sci8-quiz-journal-check', 5],
       ...types,
     ]);
+  });
+
+  it('with quizTypes on, the seven samples confirmed and returned, but Plant Words’ three still To Assess', () => {
+    expect(BuildFlags.on('quizTypes')).toBe(true);
+    [
+      'sci8-quiz-plant-words',
+      'sci8-quiz-plant-cells',
+      'sci8-quiz-cell-parts',
+      'sci8-quiz-how-we-see',
+      'sci8-quiz-measuring',
+      'sci8-quiz-bean-trial',
+      'sci8-quiz-growth-explain',
+    ].forEach(aid => {
+      const m = QuizResults.model(cid, aid);
+      const sent = m.students.filter(s => s.sug.tries.length && s.status !== 'EXC');
+      const waits = aid === 'sci8-quiz-plant-words' ? 3 : 0;
+      expect(sent).toHaveLength(6);
+      expect(sent.filter(s => !s.confirmed)).toHaveLength(waits);
+      // Nothing left to return; only the students still waiting are To Grade. (A sample whose competencies have too
+      // few questions for a level gives a confirmed student no grade to return: the card says Too Few Questions.)
+      const w = GraderWork.workCounts(cid, aid);
+      expect([w.tograde, w.toreturn]).toEqual([waits, 0]);
+    });
+    // A Text answer assessed by level was given Proficient.
+    const level = QuizResults.model(cid, 'sci8-quiz-growth-explain');
+    expect(level.toAssess).toBe(0);
   });
 
   it('the gradebook counts a quiz piece in To Grade as the Dashboard and Assignments do', () => {
