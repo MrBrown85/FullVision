@@ -316,7 +316,7 @@ var StudentQuizView = (function () {
   /** @param {Ctx} c */
   function resumeHtml(c) {
     var n = M.counts(c.m, c.answers || {});
-    var go = StudentQuizChanged.resume(c.m, c.changed, n.next);
+    const go = StudentQuizChanged.resume(c.m, c.changed, n.next);
     return (
       headHtml(c) +
       '<div class="sp-quiz-body"><section class="sp-quiz-card"><h2 class="sp-quiz-h2" id="sp-quiz-resume">Pick Up Where You Left Off</h2>' +
