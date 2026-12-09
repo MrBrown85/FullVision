@@ -512,6 +512,18 @@ jobs:
           FV_FLAKY: '1'
         run: npx playwright test --pass-with-no-tests
 
+      # What a flaky test left behind: a failure's screenshot, and the trace a spec keeps on its retry
+      # (e2e/reports-bank-wording-on-demand.spec.js, issue 2420), so the cause can be read. Nothing when all passed
+      # first time.
+      - name: Upload the flaky tests' traces and screenshots
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: flaky-test-results
+          path: test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
   # Merges the shards into one report, writes the failing and flaky specs
   # to the run's summary, and keeps one GitHub issue open while main's browser
   # tests fail: opened (or commented on) by a failing run, closed by the next
