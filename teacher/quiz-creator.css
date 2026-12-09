@@ -657,6 +657,10 @@
 .qz-rules:not(:has(> :not([hidden]))) {
   display: none;
 }
+/* Fill in the Blanks before a blank is made: its list is empty and takes no row either (it fills as the teacher types). */
+.qz-blanks:empty {
+  display: none;
+}
 
 /* Short Answer (T1): accepted answers, Spelling, Other Answers, Test an Answer */
 .qz-ans-list {

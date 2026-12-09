@@ -93,6 +93,27 @@ test.describe('the Quiz Creator’s finish', () => {
       expect(await box.evaluate(e => e.getBoundingClientRect().height)).toBeGreaterThan(60);
     });
 
+  test('a new question of each kind has one gap between its parts: nothing empty takes a row', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await teacherDemo(page);
+    await page.locator('[data-atb="new"]').click();
+    await page.locator('[data-action="newQuiz"]').click();
+    await expect(page.locator('.qz-item.is-open')).toBeVisible();
+    const kinds = await page.locator('.qz-add [data-qc="add"]').evaluateAll(els => els.map(e => e.dataset.v));
+    expect(kinds.length).toBeGreaterThanOrEqual(8);
+    for (const kind of kinds) {
+      await page.locator('.qz-add [data-v="' + kind + '"]').click();
+      const empty = await page
+        .locator('.qz-item.is-open .qz-edit')
+        .evaluate(ed =>
+          [...ed.children]
+            .filter(c => getComputedStyle(c).display !== 'none' && c.getBoundingClientRect().height === 0)
+            .map(c => c.className),
+        );
+      expect(empty, 'empty rows in a new ' + kind).toEqual([]);
+    }
+  });
+
   test('Class Results: every row’s bar and counts start where the row above’s do', async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await teacherDemo(page);
@@ -107,10 +128,21 @@ test.describe('the Quiz Creator’s finish', () => {
             const e = r.querySelector(sel);
             return e ? Math.round(e.getBoundingClientRect().left) : null;
           };
-          return { q: at('.crq-q'), tag: at('.crq-tag'), bar: at('.crq-bar') };
+          return { q: at('.crq-q'), tag: at('.crq-tag'), bar: at('.crq-bar'), pct: at('.crq-pct') };
         }),
       );
-      for (const k of ['q', 'bar']) expect(new Set(cols.map(c => c[k])).size, k + ' on ' + aid).toBe(1);
+      for (const k of ['q', 'tag', 'bar', 'pct'])
+        expect(new Set(cols.map(c => c[k]).filter(x => x != null)).size, k + ' on ' + aid).toBe(1);
+      // A count still to assess sits under the counts and widens nothing: the share right sits close after them.
+      const gap = await page
+        .locator('.crq-row')
+        .first()
+        .evaluate(
+          r =>
+            r.querySelector('.crq-pct').getBoundingClientRect().left -
+            r.querySelector('.crq-nums').getBoundingClientRect().right,
+        );
+      expect(gap, 'between the counts and the share on ' + aid).toBeLessThanOrEqual(16);
       expect(await page.locator('#class-results').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       await page.keyboard.press('Escape');
     }

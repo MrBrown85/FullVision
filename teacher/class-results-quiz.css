@@ -122,6 +122,12 @@
   font-size: var(--text-xs);
   font-weight: 600;
 }
+/* Under the counts, on a line of its own, and sized by nothing (inline-size containment), so the column every row
+   shares stays as wide as the counts. By level it stays beside them. */
+.crq-nums:not(.crq-lvs) .crq-wait {
+  flex: 1 0 100%;
+  contain: inline-size;
+}
 .crq-top {
   min-width: 0;
   font-size: var(--text-xs);
