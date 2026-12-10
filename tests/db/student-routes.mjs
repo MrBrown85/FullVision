@@ -137,6 +137,27 @@ function fakeStore(row) {
   };
 }
 
+/* A WAV file of silence, `ms` long: the smallest audio the server's check (_shared/audio-check.ts) takes. */
+function wavFile(ms) {
+  const rate = 8000;
+  const n = Math.round((rate * ms) / 1000);
+  const b = Buffer.alloc(44 + n);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20); // PCM
+  b.writeUInt16LE(1, 22); // one channel
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate, 28);
+  b.writeUInt16LE(1, 32);
+  b.writeUInt16LE(8, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n, 40);
+  b.fill(128, 44);
+  return new Uint8Array(b);
+}
+
 /* ---------- the run ---------- */
 
 export async function testStudentRoutes(url, { fail, say }) {
@@ -438,6 +459,51 @@ export async function testStudentRoutes(url, { fail, say }) {
   await route('the group joined again', { route: 'team-join', ...you, ...team, code });
   await route('a member taken out', { route: 'team-remove', ...me, ...team, member_id: S2.e });
   await route('the group work counted', { route: 'group-work', ...me });
+
+  // Recordings: a part recorded and finished, split in two, renamed, moved, one deleted; the recording sent,
+  // unsent, and a link sent in its place.
+  const rec = { assessment_id: ids.a_rec };
+  const wav = wavFile(3000);
+  await route('the recordings listed', { route: 'rec-list', ...me });
+  await route('the recording read', { route: 'rec', ...me, ...rec });
+  const part = await route('a part started', {
+    route: 'rec-part-start',
+    ...me,
+    ...rec,
+    name: 'Part 1',
+    ms: 3000,
+    peaks: [10, 50, 20],
+    mime: 'audio/wav',
+    bytes: wav.length,
+    request_id: crypto.randomUUID(),
+  });
+  if (part.upload_url) files.put(part.upload_url, wav, 'audio/wav');
+  const p1 = { ...me, part_id: part.part_id };
+  await route('the part finished', { route: 'rec-part-finish', ...p1 });
+  const split = await route('the part split', { route: 'rec-part-split', ...p1, at: 1500, request_id: crypto.randomUUID() });
+  const p2 = { ...me, part_id: split.second?.id };
+  await route('a part renamed', { route: 'rec-part-update', ...p1, patch: { name: 'Intro' } });
+  await route('a part moved', { route: 'rec-part-move', ...p2, before_id: part.part_id });
+  await route('a part deleted', { route: 'rec-part-delete', ...p2 });
+  await route('the parts linked', { route: 'rec-links', ...me, ...rec });
+  await route('the recording sent', { route: 'rec-send', ...me, ...rec, request_id: crypto.randomUUID() });
+  const recordings = () => asTeacher(`public.list_course_recordings('${ids.course}')`);
+  check('the teacher sees the recording, one part', () => {
+    const r = recordings().recordings.filter(x => x.assessment_id === ids.a_rec);
+    return r.length === 1 && r[0].parts?.length === 1 && r;
+  });
+  await route('the recording unsent', { route: 'rec-unsend', ...me, ...rec });
+  await route('a link sent', {
+    route: 'rec-link',
+    ...me,
+    ...rec,
+    url: 'https://example.com/my-report',
+    request_id: crypto.randomUUID(),
+  });
+  check('the teacher sees the link', () =>
+    recordings().links.some(l => l.url === 'https://example.com/my-report' && l.enrollment_id === S1.e),
+  );
+  await route("the teacher's comments read", { route: 'rec-feedback', ...me, ...rec });
 
   await route('signed out', { route: 'done', session: S2.session });
 
