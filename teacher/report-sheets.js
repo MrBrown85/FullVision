@@ -1142,8 +1142,7 @@ window.ReportSheets = (function () {
    */
   function optionsFor(cell, autos) {
     var def = /** @type {RsBlockDef} */ (BLOCKS[cell.block] || {});
-    /** @type {RsOptionsOut} */
-    var out = { size: 'row' };
+    var out = /** @type {RsOptionsOut} */ ({});
     (def.options || []).forEach(function (o) {
       out[o.key] = o.def;
     });
