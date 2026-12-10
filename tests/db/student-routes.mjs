@@ -272,8 +272,11 @@ export async function testStudentRoutes(url, { fail, say }) {
   leastPrivilege(url, named, fail, say);
 
   /* ---------- the handlers ---------- */
-  process.removeAllListeners('warning'); // Node's note that a .ts file is read as a module; nothing else is quieted.
-  process.on('warning', w => w.code !== 'MODULE_TYPELESS_PACKAGE_JSON' && console.warn(w));
+  // Node's notes that a .ts file is read as a module with its types stripped; any other warning is still shown.
+  const typesNote = w =>
+    w.code === 'MODULE_TYPELESS_PACKAGE_JSON' || (w.name === 'ExperimentalWarning' && /type strip/i.test(w.message));
+  process.removeAllListeners('warning');
+  process.on('warning', w => typesNote(w) || console.warn(w));
   const { readCardKey } = await import(pathToFileURL(join(fnDir, '_shared', 'card-key.ts')).href);
   const student = await import(pathToFileURL(join(fnDir, 'student-submit', 'handler.ts')).href);
   const teacher = await import(pathToFileURL(join(fnDir, 'teacher-cards', 'handler.ts')).href);
