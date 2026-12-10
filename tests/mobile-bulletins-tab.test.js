@@ -326,9 +326,74 @@ describe('Edit and Delete behind ⋯ (bulletins-edit.js)', () => {
     ).toEqual({});
   });
 
-  it('an edit lists the bulletin’s files with nothing to remove', () => {
-    const html = ME.filesHtml(bulletin({ files: [{ id: 'f', kind: 'pdf', title: 'Cell <Theory>', page_count: 2 }] }));
+  it('an edit lists the bulletin’s own files, each with Remove, and leaves out one taken off', () => {
+    const b = bulletin({
+      files: [
+        { id: 'f1', kind: 'pdf', title: 'Cell <Theory>', page_count: 2 },
+        { id: 'f2', kind: 'photo', title: 'Board', page_count: 1 },
+      ],
+    });
+    const html = ME.filesHtml(b, ['f2']);
     expect(html).toContain('PDF · Cell &lt;Theory&gt; · 2 Pages');
-    expect(html).not.toContain('drop-file');
+    expect(html).toContain('data-m-bulletin="drop-kept" data-id="f1"');
+    expect(html).not.toContain('Board');
+  });
+
+  it('a change of kind goes with the edit (shared bulletinEditPatch)', () => {
+    const b = bulletin({ kind: 'reminder', pinned: true, pinned_until: '2026-11-20', assessment_id: 'a1' });
+    const d = ME.draftOf(b);
+    expect(d.removed).toEqual([]);
+    d.kind = 'announcement';
+    expect(ME.patchOf(d, b)).toEqual({ kind: 'announcement', pinned: false, pinned_until: null, assessment_id: null });
+  });
+
+  it('the Edit sheet: the kind to choose, the bulletin’s files, Add a File and Save', () => {
+    const b = bulletin({ files: [{ id: 'f1', kind: 'photo', title: 'Board', page_count: 1 }] });
+    const html = globalThis.MBulletinsWrite.html({
+      d: ME.draftOf(b),
+      eb: b,
+      returned: '',
+      today: '2026-11-18',
+      assessments: [],
+    });
+    expect(html).toContain('>Edit Bulletin<');
+    expect(html).toContain('data-m-bulletin="kind" data-kind="reminder"');
+    expect(html).toContain('data-m-bulletin="drop-kept" data-id="f1"');
+    expect(html).toContain('m-bulletin-file-input');
+    expect(html).toContain('data-m-bulletin="save"');
+  });
+});
+
+describe('Pin, Unpin and Share behind ⋯, on a reminder (bulletins-edit.js)', () => {
+  const ME = globalThis.MBulletinsEdit;
+  const titles = html => [...html.matchAll(/m-tg-menu-title">([^<]*)</g)].map(m => m[1]);
+
+  it('a pinned reminder: Edit, Unpin, Share, Delete This Bulletin; an unpinned one has Pin', () => {
+    expect(titles(ME.menuHtml(bulletin({ kind: 'reminder', pinned: true })))).toEqual([
+      'Edit',
+      'Unpin',
+      'Share',
+      'Delete This Bulletin',
+    ]);
+    expect(titles(ME.menuHtml(bulletin({ kind: 'reminder', pinned: false })))).toEqual([
+      'Edit',
+      'Pin',
+      'Share',
+      'Delete This Bulletin',
+    ]);
+  });
+
+  it('an announcement has neither: its pin changes nothing students see', () => {
+    expect(titles(ME.menuHtml(bulletin({ pinned: true })))).toEqual(['Edit', 'Delete This Bulletin']);
+  });
+
+  it('Share hands over the words, then the link with its name; a reminder with nothing to share has no Share', () => {
+    expect(ME.shareText(bulletin({ body: ' Bring your form. ', link_url: 'https://a.ca/f', link_title: 'Form' }))).toBe(
+      'Bring your form.\nForm: https://a.ca/f',
+    );
+    expect(ME.shareText(bulletin({ body: '', link_url: 'https://a.ca' }))).toBe('https://a.ca');
+    expect(
+      titles(ME.menuHtml(bulletin({ kind: 'reminder', body: '', files: [{ id: 'f', kind: 'photo' }] }))),
+    ).not.toContain('Share');
   });
 });

@@ -2385,6 +2385,7 @@ function public._writing_plain(p_body jsonb) returns text
 function public._writing_runs(p_runs jsonb) returns text
 function public._writing_take(p_enrollment_id uuid, p_assessment_id uuid, p_draft_rev integer) returns jsonb security definer
 function public.add_assessment_link(p_assessment_id uuid, p_url text, p_title text, p_idempotency_key uuid) returns jsonb security definer
+function public.add_bulletin_file(p_bulletin_id uuid, p_file jsonb, p_idempotency_key uuid) returns jsonb security definer
 function public.add_criterion_comment(p_criterion_id uuid, p_level smallint, p_text text, p_idempotency_key uuid) returns jsonb
 function public.add_rubric_overall_comment(p_rubric_id uuid, p_text text, p_idempotency_key uuid) returns jsonb
 function public.add_student_writing(p_assessment_id uuid, p_enrollment_id uuid, p_body jsonb, p_mode text, p_idempotency_key uuid) returns jsonb security definer
@@ -2533,6 +2534,7 @@ function public.reenrol_student(p_enrollment_id uuid, p_idempotency_key uuid) re
 function public.reissue_scan_label(p_enrollment_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.relink_student(p_ghost_student_id uuid, p_canonical_student_id uuid) returns jsonb
 function public.remove_assessment_resource(p_resource_id uuid, p_idempotency_key uuid) returns jsonb security definer
+function public.remove_bulletin_file(p_bulletin_file_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.remove_section(p_id uuid, p_idempotency_key uuid) returns jsonb
 function public.reopen_quiz(p_assessment_id uuid, p_enrollment_id uuid, p_idempotency_key uuid) returns jsonb security definer
 function public.reorder_categories(p_ids uuid[]) returns void

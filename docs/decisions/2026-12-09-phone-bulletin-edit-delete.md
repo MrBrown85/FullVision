@@ -1,5 +1,7 @@
 # Edit and Delete a Bulletin From the Phone (2026-12-09)
 
+Pin, Unpin and Share were added to a reminder's ⋯ the same day: `2026-12-09-phone-bulletin-pin-share.md`.
+
 Colin, Dec 9 2026, passing on teachers' reports: "users would like to be able to edit bullitins from the teacher mobile app. as of now, once they write one, if there's a mistake, they can't edit it or delete it." Delete was there, at the foot of the Seen sheet behind "8 Not Seen", where nobody found it; Edit was not on the phone at all.
 
 1. **⋯ under each sent bulletin,** after "8 Not Seen" or All Seen, opens an action sheet drawn as the Grade tab's row menu: the bulletin's first words, Edit, Delete This Bulletin in red, then Cancel on a card of its own (`teacher-mobile/bulletins-edit.js`). A bulletin still on the phone has Take It Back instead, and no ⋯.

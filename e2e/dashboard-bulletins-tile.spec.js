@@ -367,7 +367,11 @@ test('more bulletins than fit: as many whole rows as the height holds, at four h
 
 /** The wide form: notes side by side, a blank one to write on, Open Bulletins beside the title. */
 async function cards(page) {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // Measured once the left column has landed: it glides to a new split in 200 ms (dash-inbox.js glideColumn), and a
+    // tile read mid-glide can be a pixel taller than its box (seen under load: tileScroll [1, 0]).
+    const col = document.querySelector('.dash-row-left');
+    if (col && col.getAnimations) await Promise.all(col.getAnimations().map(a => a.finished.catch(() => {})));
     const q = s => document.querySelector(s);
     const tile = q('.dash-bulletins-tile').getBoundingClientRect();
     const shown = [...document.querySelectorAll('.dash-bulletins-row')].filter(

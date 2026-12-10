@@ -3,7 +3,8 @@
 
    Teachers wrote a bulletin on the phone, saw a mistake and could not fix it: Delete sat at the foot of the Seen
    sheet, and there was no Edit (Dec 9 2026). Now a ⋯ under each sent bulletin opens an action sheet, as the Grade
-   tab's row menu is drawn: Edit, then Delete This Bulletin. Edit opens Write a Bulletin on that bulletin as the
+   tab's row menu is drawn: Edit, then for a reminder Pin or Unpin and Share (as the desktop's ⋯ has them), then Delete
+   This Bulletin. Edit opens Write a Bulletin on that bulletin as the
    desktop's Edit opens its box (teacher/page-bulletins.js _edit): its words, link, Stays Pinned Until (while it is
    pinned), Linked To and Let Students React can change; its kind and its files cannot (edit_bulletin takes neither).
    Delete asks first, as before. A bulletin still on this phone has Take It Back instead, so no ⋯. */
@@ -18,6 +19,8 @@
   const ICONS = {
     pencil: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
     trash: '<path d="M4 7h16"/><path d="M9 7V4.5h6V7"/><path d="M6 7l1 13h10l1-13"/>',
+    pin: '<path d="M9 4h6l-1 6 3 3H7l3-3z"/><path d="M12 13v7"/>',
+    share: '<path d="M12 3v12"/><path d="M8 7l4-4 4 4"/><path d="M5 12v7h14v-7"/>',
   };
   const DOTS =
     '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
@@ -59,6 +62,12 @@
     );
   }
 
+  /** What Share hands the phone's share sheet: the words, then the link (with its name). Pure. @param {any} b */
+  function shareText(b) {
+    const link = b && b.link_url ? (b.link_title ? b.link_title + ': ' : '') + b.link_url : '';
+    return [String((b && b.body) || '').trim(), link].filter(s => !!s).join('\n');
+  }
+
   /** The action sheet: the bulletin's name, Edit, Delete This Bulletin, then Cancel on a card of its own.
    * html-safe: every word goes through esc. @param {any} b */
   function menuHtml(b) {
@@ -70,6 +79,9 @@
       esc(name(b)) +
       '</div></div>' +
       item('edit', id, 'Edit', 'pencil') +
+      // A reminder's pin is the amber bar on every student's page, as on the desktop's ⋯ (Colin, Dec 9 2026).
+      (b.kind === 'reminder' ? item('pin', id, b.pinned ? 'Unpin' : 'Pin', 'pin') : '') +
+      (b.kind === 'reminder' && shareText(b) ? item('share', id, 'Share', 'share') : '') +
       item('delete', id, 'Delete This Bulletin', 'trash', true) +
       '</div><button type="button" class="m-tg-menu-cancel" data-m-bulletin="close">Cancel</button></div>'
     );
@@ -88,7 +100,8 @@
       linkUrl: String(b.link_url || ''),
       linkTitle: String(b.link_title || ''),
       reactions: b.reactions_on === true,
-      files: [],
+      files: [], // new files, added in Edit
+      removed: [], // the bulletin's own files taken off, until Save
       msg: '',
       busy: false,
     };
@@ -96,25 +109,18 @@
 
   /** What an edit sends: only what changed, as the desktop's _editPatch. Pure. @param {any} d @param {any} b */
   function patchOf(d, b) {
-    /** @type {Record<string, any>} */
-    const patch = {};
-    const body = String(d.body || '').trim();
-    if (body !== String(b.body || '').trim()) patch.body = body;
-    const link = d.linkOn ? String(d.linkUrl || '').trim() : '';
-    if (link !== (b.link_url || '')) patch.link_url = link || null;
-    const title = d.linkOn ? String(d.linkTitle || '').trim() : '';
-    if (link && title !== (b.link_title || '')) patch.link_title = title || null;
-    if (b.kind === 'reminder' && b.pinned && (d.until || '') !== (b.pinned_until || ''))
-      patch.pinned_until = d.until || null;
-    if (b.kind === 'reminder' && (d.assessmentId || '') !== (b.assessment_id || ''))
-      patch.assessment_id = d.assessmentId || null;
-    if (!!d.reactions !== (b.reactions_on === true)) patch.reactions_on = !!d.reactions;
-    return patch;
+    return W.bulletinEditPatch(d, b); // shared/data-bulletin-files.js: its kind too
   }
 
-  /** The bulletin's files, as rows with nothing to remove (an edit keeps them). html-safe: titles go through esc. @param {any} b */
-  function filesHtml(b) {
-    return (b.files || [])
+  /** The bulletin's files still kept. Pure. @param {any} b @param {string[]} removed */
+  function keptFiles(b, removed) {
+    return ((b && b.files) || []).filter((/** @type {any} */ f) => (removed || []).indexOf(f.id) < 0);
+  }
+
+  /** The bulletin's kept files, each with Remove (taken off at Save). html-safe: titles go through esc.
+   * @param {any} b @param {string[]} removed */
+  function filesHtml(b, removed) {
+    return keptFiles(b, removed)
       .map(function (/** @type {any} */ f) {
         const n = Number(f.page_count) || 1;
         return (
@@ -126,7 +132,9 @@
               n +
               (n === 1 ? ' Page' : ' Pages'),
           ) +
-          '</span></div>'
+          '</span><button type="button" class="m-bulletin-text-btn" data-m-bulletin="drop-kept" data-id="' +
+          esc(String(f.id)) +
+          '">Remove</button></div>'
         );
       })
       .join('');
@@ -179,7 +187,9 @@
 
   /** A sentence in the sheet when the edit cannot be saved as it is, or ''. @param {any} d @param {any} b */
   function problemOf(d, b) {
-    const files = (b.files || []).map(() => ({ pages: 1 }));
+    const files = keptFiles(b, d.removed)
+      .map((/** @type {any} */ f) => ({ pages: Number(f.page_count) || 1 }))
+      .concat(d.files.map((/** @type {any} */ f) => ({ pages: f.pages.length })));
     return W.bulletinDraftProblem(Object.assign({}, host.asDraft(d), { files: files }));
   }
 
@@ -194,12 +204,14 @@
     if (!ed) return Promise.resolve();
     const b = host.bulletinOf(ed.cid, ed.id);
     const patch = b ? patchOf(ed.d, b) : {};
-    const changed = !!b && Object.keys(patch).length > 0;
+    const files = ed.d.files.length + ed.d.removed.length > 0;
+    const changed = !!b && (Object.keys(patch).length > 0 || files);
     const problem = changed ? problemOf(ed.d, b) : '';
-    if (problem) {
-      ed.d.msg = problem;
+    if (problem || ed.d.busy) {
+      ed.d.msg = problem || ed.d.msg;
       return Promise.resolve(host.drawWrite());
     }
+    if (changed && files) return saveFiles(ed, patch);
     stop(true);
     delete kept[ed.id];
     delete host.notes[ed.id];
@@ -213,6 +225,72 @@
       if (ed.cid === host.cid()) host.drawFeed();
       return out;
     });
+  }
+
+  /**
+   * Save with a file added or taken off: it needs a connection, so the sheet stays (Save greyed) until the server
+   * has it all, then closes; a refusal or no connection says so in the sheet, with the edit kept.
+   * @param {{ cid: string, id: string, d: any }} ed @param {Record<string, any>} patch
+   */
+  function saveFiles(ed, patch) {
+    const d = ed.d;
+    d.busy = true;
+    d.msg = '';
+    host.drawWrite();
+    const adds = d.files.map((/** @type {any} */ f) => ({ kind: f.kind, title: f.title, pages: f.pages }));
+    return Promise.resolve(W.saveBulletinChanges(ed.cid, ed.id, patch, adds, d.removed.slice())).then(
+      (/** @type {any} */ out) => {
+        d.busy = false;
+        if (out && out.ok) {
+          if (editing === ed) stop(true);
+          delete kept[ed.id];
+          delete host.notes[ed.id];
+        } else d.msg = (out && out.message) || 'Your edit was not saved. Try again.';
+        if (editing === ed) host.drawWrite();
+        if (ed.cid === host.cid()) host.drawFeed();
+        return out;
+      },
+    );
+  }
+
+  /**
+   * Pin or Unpin, from ⋯: the students' amber bar goes up or comes down at once. Pinned again, it shows on this
+   * phone too, even if its tick was pressed here; a refusal says so on the bubble.
+   * @param {string} id
+   */
+  function pin(id) {
+    const cid = host.cid();
+    const b = host.bulletinOf(cid, id);
+    W.MComponents.dismissSheet();
+    if (!b || b.waiting || b.kind !== 'reminder') return Promise.resolve();
+    const on = !b.pinned;
+    if (on) W.MBulletinPinDone.forget(id);
+    delete host.notes[id];
+    return Promise.resolve(W.setBulletinPinned(cid, id, on)).then(function (/** @type {any} */ out) {
+      if (out && !out.ok && !out.gone)
+        host.notes[id] = out.message || (on ? 'It could not be pinned.' : 'It could not be unpinned.');
+      if (cid === host.cid()) host.drawFeed();
+      return out;
+    });
+  }
+
+  /** Share: the phone's share sheet (Teams, Mail, Messages); where there is none, copied. Nothing is sent from here. @param {string} id */
+  function share(id) {
+    const b = host.bulletinOf(host.cid(), id);
+    const text = b ? shareText(b) : '';
+    W.MComponents.dismissSheet();
+    if (!text) return;
+    if (navigator.share) return void navigator.share({ title: 'Reminder', text: text }).catch(() => {});
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(text).then(() => W.MComponents.showToast('Copied', { low: true }));
+  }
+
+  /** Remove on one of the bulletin's own files: marked, taken off at Save. @param {string} fileId */
+  function dropKept(fileId) {
+    host.readWrite();
+    if (!editing || editing.d.busy) return;
+    editing.d.removed.push(fileId);
+    host.drawWrite();
   }
 
   /** tab-bulletins.js's own parts, given once. @param {any} h */
@@ -229,6 +307,9 @@
     if (what === 'more') openMore(id);
     else if (what === 'edit') openEdit(id);
     else if (what === 'save') save();
+    else if (what === 'pin') pin(id);
+    else if (what === 'drop-kept') dropKept(id);
+    else if (what === 'share') share(id);
   });
 
   return {
@@ -238,11 +319,15 @@
     openMore: openMore,
     openEdit: openEdit,
     save: save,
+    pin: pin,
+    share: share,
+    shareText: shareText,
     moreButton: moreButton,
     menuHtml: menuHtml,
     draftOf: draftOf,
     patchOf: patchOf,
     filesHtml: filesHtml,
+    keptFiles: keptFiles,
     name: name,
   };
 })();

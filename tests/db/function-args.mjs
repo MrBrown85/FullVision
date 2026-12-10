@@ -234,6 +234,7 @@ export const VALUES = {
   work_path_course: { p_name: "'${course}/${submission}/${submission_file}.jpg'" },
   post_bulletin: { p_bulletin: { kind: 'announcement', body: 'rls test' }, p_files: [] },
   edit_bulletin: { p_patch: { body: 'rls test' } },
+  add_bulletin_file: { p_file: { kind: 'photo', title: 'rls test', pages: 1 } },
   bulletin_file_read_allowed: { p_name: "'${course}/${bulletin_file}/1.jpg'" },
   bulletin_file_upload_allowed: { p_name: "'${course}/${bulletin_file}/1.jpg'" },
   handout_read_allowed: { p_name: "'${course}/handouts/${handout}/1.jpg'" },

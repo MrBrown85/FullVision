@@ -171,13 +171,15 @@ test('pin, edit and delete from the menu; the confirm shows only for Delete', as
   await pinned.locator('.bulletin-menu').getByRole('menuitem', { name: 'Unpin' }).click();
   await expect(feed(page).locator('.bulletin-day')).toHaveText(['Pinned', 'Today']);
 
-  // Edit: the box opens on it, files cannot be changed.
+  // Edit: the box opens on it, with its file to keep or remove, and Add a File.
   const again = feed(page).locator('.bulletin-post', { hasText: 'Read the Cell Theory pages' });
   await again.locator('.bulletin-more-btn').click();
   await again.getByRole('menuitem', { name: 'Edit' }).click();
   await expect(page.locator('#bulletin-compose')).toBeVisible();
   await expect(page.locator('#bulletin-words')).toHaveValue(/Read the Cell Theory pages/);
-  await expect(page.locator('#bulletin-compose')).toContainText('Files cannot be changed after posting.');
+  await expect(page.locator('#bulletin-compose .bulletin-chip')).toContainText('Cell Theory Reading');
+  await expect(page.locator('#bulletin-compose [data-bulletin="remove-file"][data-file-id]')).toHaveCount(1);
+  await expect(page.locator('#bulletin-compose [data-bulletin="add-file"]')).toBeVisible();
   await expect(page.locator('#bulletin-post')).toHaveText('Save');
   await page.locator('#bulletin-words').fill('Read pages 1 and 2 before Thursday.');
   await page.locator('#bulletin-post').click();
@@ -202,6 +204,45 @@ test('pin, edit and delete from the menu; the confirm shows only for Delete', as
   await page.locator('.confirm-overlay').getByRole('button', { name: 'Delete' }).click();
   await expect(cards(page)).toHaveCount(2);
   await expect(feed(page)).not.toContainText('Read pages 1 and 2');
+});
+
+test('Edit changes the kind and the files: a photo added, the PDF taken off, made a reminder', async ({ page }) => {
+  await open(page);
+  const card = feed(page).locator('.bulletin-post', { hasText: 'Read the Cell Theory pages' });
+  await card.locator('.bulletin-more-btn').click();
+  await card.getByRole('menuitem', { name: 'Edit' }).click();
+  const box = page.locator('#bulletin-compose');
+  await expect(box).toBeVisible();
+  // The kind can be chosen while editing.
+  await box.locator('[data-bulletin="kind"][data-kind="reminder"]').click();
+  await expect(box.locator('#bulletin-until')).toBeVisible();
+  await box.locator('[data-bulletin="remove-file"][data-file-id]').click();
+  await expect(box.locator('.bulletin-chip')).toHaveCount(0);
+  await page.evaluate(async () => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 600;
+    canvas.height = 400;
+    canvas.getContext('2d').fillRect(0, 0, 600, 400);
+    const blob = await new Promise(r => canvas.toBlob(r, 'image/png'));
+    const input = document.getElementById('bulletin-file-input');
+    const dt = new DataTransfer();
+    dt.items.add(new File([blob], 'new board.png', { type: 'image/png' }));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  await expect(box.locator('.bulletin-chip')).toContainText('new board');
+  await page.locator('#bulletin-post').click();
+  await expect(box).toBeHidden();
+  const edited = feed(page).locator('.bulletin-post', { hasText: 'Read the Cell Theory pages' });
+  await expect(edited).not.toContainText('Cell Theory Reading');
+  await expect(edited.locator('.bulletin-thumb-link img').first()).toHaveAttribute('src', /^data:image\//);
+  // A reminder now: pinned, at the top.
+  await expect(feed(page).locator('.bulletin-day').first()).toHaveText('Pinned');
+  await expect(feed(page).locator('.bulletin-post').first()).toContainText('Read the Cell Theory pages');
+  // Kept across a reload.
+  await page.reload();
+  await expect(feed(page).locator('.bulletin-post').first()).toContainText('Read the Cell Theory pages');
+  await expect(feed(page).locator('.bulletin-post').first()).not.toContainText('Cell Theory Reading');
 });
 
 test('Seen by opens the list: not seen first, then Remind', async ({ page }) => {

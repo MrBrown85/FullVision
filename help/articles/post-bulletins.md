@@ -40,6 +40,11 @@ labels:
   - Post a Photo
   - Retake
   - Class Settings
+  - Remove
+  - Save
+  - ⋯
+  - Share
+  - Delete This Bulletin
 next:
   - use-fullvision-on-your-phone
 shots:
@@ -77,9 +82,11 @@ With reactions on, students choose Got It, Done or I Have a Question, and the bu
 
 The ⋯ menu on a bulletin has **Edit**, **Pin** (or **Unpin**) and **Delete**. A pinned bulletin is listed under **Pinned**, above the rest; a reminder unpins itself after its Stays Pinned Until day. Delete asks first, and deletes the bulletin with its files and every student's Seen and reaction.
 
+**Edit** opens the box on the bulletin, and everything in it can change: the words, **Announcement** or **Reminder**, the link, the dates, **Let Students React** and the files. **Remove** beside a file takes it off when you choose **Save**, and **Add a File** adds another, so a wrong photo can be swapped without posting again. Adding or removing a file needs a connection. Students see that the bulletin was edited, and who has already seen it is kept.
+
 ## From the Phone
 
-On the phone app, **Bulletins** is the fourth tab. **Write a Bulletin** opens the same choices in a sheet, and says which class it posts to. **Post a Photo** opens the camera for a picture of the board, with **Retake** before posting; a photo of the board can show students, so check it for faces before it is posted. Select a bulletin's Seen line to see who has seen it.
+On the phone app, **Bulletins** is the fourth tab. **Write a Bulletin** opens the same choices in a sheet, and says which class it posts to. **Post a Photo** opens the camera for a picture of the board, with **Retake** before posting; a photo of the board can show students, so check it for faces before it is posted. Select a bulletin's Seen line to see who has seen it. The **⋯** under a bulletin has **Edit**, then for a reminder **Pin** (or **Unpin**) and **Share**, then **Delete This Bulletin**. **Share** sends a reminder's words and link to the phone's share sheet, such as Teams or Mail.
 
 ## What Students See
 
