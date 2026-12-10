@@ -423,3 +423,157 @@ interface SqDraft {
 interface SqPageExtras {
   demoCustom: () => SqData;
 }
+
+// ── teacher/export-all.js: Download All My Data ────────────────────────────────────────────────
+// `rows()` returns plain sheets; `workbook()` turns them into an ExcelJS workbook. The sheet and
+// option shapes below are what those two hand each other.
+
+/** A cell of a list sheet: text, a figure or a 'YYYY-MM-DD' date. */
+type ExValue = string | number;
+
+/** One column of a list sheet. */
+interface ExColumn {
+  header: string;
+  width: number;
+  date?: boolean;
+  wrap?: boolean;
+}
+
+/** The class's gradebook sheet: one row per student and one column per assessment. */
+interface ExGrid {
+  name: string;
+  className: string;
+  dates: string[];
+  categories: string[];
+  header: string[];
+  rows: { cells: ExValue[]; levels: (string | number)[] }[];
+  average: string[];
+}
+
+/** The first sheet: what the file holds. */
+interface ExContentsSheet {
+  name: string;
+  teacher: string;
+  date: string;
+  lines: ExValue[][];
+  notes: string[];
+  grid?: undefined;
+  columns?: undefined;
+}
+
+/** A sheet that is the gradebook of one class. */
+interface ExGridSheet {
+  name: string;
+  grid: ExGrid;
+  about: string;
+  lines?: undefined;
+  columns?: undefined;
+}
+
+/** A sheet of rows under column headings. */
+interface ExListSheet {
+  name: string;
+  about: string;
+  columns: ExColumn[];
+  rows: ExValue[][];
+  lines?: undefined;
+  grid?: undefined;
+}
+
+type ExSheet = ExContentsSheet | ExGridSheet | ExListSheet;
+
+/** A student's questionnaire answer (StudentVoice.entries). */
+interface ExAnswer {
+  text?: unknown;
+  num?: unknown;
+  json?: unknown[] | ExAnswerJson | null;
+}
+
+interface ExEntry {
+  title?: string;
+  at?: string;
+  items?: { q?: { prompt?: string }; v?: ExAnswer }[];
+}
+
+/** Who has seen a bulletin and how they reacted (getBulletinSeen's answer). */
+interface ExBulletinSeen {
+  ok?: boolean;
+  seen?: string[];
+  reactions?: Record<string, string[]>;
+}
+
+/** One try a student sent on a quiz. */
+interface ExQuizTry {
+  try?: number;
+  started_at?: string;
+  sent_at?: string;
+  marked?: {
+    earned?: number;
+    possible?: number;
+    questions?: Record<string, { earned: number; result: string }>;
+  } | null;
+  answers?: { question_id: string; answer?: unknown; given_points?: number | null; note?: string }[];
+}
+
+/** A piece's quiz and its tries, as read once for the file. */
+interface ExQuizRead {
+  quiz: QuizReply | null;
+  tries: { students?: { enrollment_id: string; tries?: ExQuizTry[] }[] } | null;
+}
+
+/** What `rows()` is asked. */
+interface ExOpts {
+  cids?: string[];
+  teacher?: string;
+  date?: string;
+  entries?: ((cid: string, sid: string) => ExEntry[]) | null;
+  bulletinSeen?: ((cid: string, id: string) => ExBulletinSeen | null) | null;
+  quizzes?: ((cid: string, aid: string) => ExQuizRead | null) | null;
+}
+
+/** The corner of ExcelJS the export uses (a cell, a row, a sheet, a workbook). */
+interface ExCellApi {
+  numFmt?: string;
+  alignment?: object;
+  fill?: object;
+  font?: object;
+}
+
+interface ExRowApi {
+  font?: object;
+  fill?: object;
+  alignment?: object;
+  border?: object;
+  getCell(n: number): ExCellApi;
+}
+
+interface ExWorksheet {
+  columns: { header?: string; width: number }[];
+  views: object[];
+  autoFilter: string;
+  getRow(n: number): ExRowApi;
+  addRow(values: unknown[]): ExRowApi;
+}
+
+interface ExWorkbook {
+  creator: string;
+  created: Date;
+  addWorksheet(name: string, opts?: object): ExWorksheet;
+  xlsx: { writeBuffer(): Promise<BlobPart> };
+}
+
+/** A handout or link on an assessment (getAssessmentResources). */
+interface ExResource {
+  kind: string;
+  title?: string;
+  pageCount?: number;
+  bytes?: number;
+  url?: string;
+}
+
+/** What a questionnaire answer's `json` holds when it is a self-assessment or a set of named answers. */
+interface ExAnswerJson {
+  levels?: Record<string, unknown>;
+  why?: Record<string, unknown>;
+  [k: string]: unknown;
+}
