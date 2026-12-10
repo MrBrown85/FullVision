@@ -29,6 +29,19 @@ export function codeOf(source) {
   return JSON.stringify(ast, (k, v) => (POSITIONS.has(k) ? undefined : v));
 }
 
+const APP_DIRS = ['shared', 'teacher', 'teacher-mobile', 's']; // scripts/typecheck-ratchet.mjs DIRS
+
+export const isAppFile = rel => APP_DIRS.some(d => rel.startsWith(d + '/'));
+
+// What to do with a changed file: 'compare' when it exists before and after,
+// 'fail-added' / 'fail-deleted' for an app file that was added or deleted,
+// 'skip-added' / 'skip-deleted' for any other file.
+export function classify(rel, existedBefore, existsNow) {
+  if (existedBefore && existsNow) return 'compare';
+  const kind = existsNow ? 'added' : 'deleted';
+  return (isAppFile(rel) ? 'fail-' : 'skip-') + kind;
+}
+
 export function sameCode(oldSource, newSource) {
   return codeOf(oldSource) === codeOf(newSource);
 }
