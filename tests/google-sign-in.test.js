@@ -6,6 +6,7 @@
  * login.html?signin=google. Google fills full_name and name, not the
  * display_name the app reads, so the name is copied across on the way in.
  */
+import { appSource } from './helpers/app-source.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -73,7 +74,7 @@ function load() {
   };
 
   for (const file of ['shared/supabase.js', 'shared/sign-in.js']) {
-    runInThisContext(readFileSync(resolve(root, file), 'utf-8'), { filename: file });
+    runInThisContext(appSource(resolve(root, file)), { filename: file });
   }
 }
 

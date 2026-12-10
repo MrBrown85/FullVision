@@ -16,7 +16,7 @@
    Demo Mode's sample writing (shared/seed-data.js, with the build flag studentWriting on) keeps its whole
    document on the submission, as `writing.body`; nothing here calls the server for it. Every word is escaped
    (WritingHtml). */
-window.WritingWork = (function () {
+export const WritingWork = (function () {
   'use strict';
   var BASE_PX = 16;
   var loaded = {}; // submission id → { body } | { failed: true }, held while the class is open
@@ -235,3 +235,5 @@ window.WritingWork = (function () {
     forget: forget,
   };
 })();
+
+window.WritingWork = WritingWork; // bridge until the classic files that read it import it

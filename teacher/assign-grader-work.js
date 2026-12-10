@@ -715,7 +715,7 @@
     render();
     var said = '';
     AddWorkFiles.prepare(files, { word: true })
-      .then(function (got) {
+      .then(function (/** @type {any} */ got) {
         said = got.said;
         if (said || (!got.pages.length && !got.writing)) return { result: 'refused' };
         return AddWorkFiles.hand(cid, sid, aid, got);
@@ -723,7 +723,7 @@
       .then(null, function () {
         return { result: 'store_failed' };
       })
-      .then(function (res) {
+      .then(function (/** @type {any} */ res) {
         g.work.busy = false;
         if (pageState._grader !== g) return;
         // A line about this student's files is said only on their screen.

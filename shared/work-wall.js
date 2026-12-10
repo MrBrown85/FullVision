@@ -30,7 +30,12 @@
    WorkWall.tabHtml(cid, sid)     the tab's panel.
    WorkWall.mountTab(panel, cid, sid, { onChange })  pictures and clicks.
    WorkWall.unmountTab()          lets the tab's pictures go. */
-window.WorkWall = (function () {
+import { WorkGlance } from './work-glance.js';
+import { WorkThumbs } from './work-thumbs.js';
+import { WritingWork } from './writing-work.js';
+import { esc } from './html.js';
+
+export const WorkWall = (function () {
   'use strict';
   /* In work-glance.js (moved 2026-11-30). */
   var _glanceWire = WorkGlance._glanceWire;
@@ -1411,3 +1416,5 @@ window.WorkWall = (function () {
     mountPiece: mountPiece,
   };
 })();
+
+window.WorkWall = WorkWall; // bridge until the classic files that read it import it

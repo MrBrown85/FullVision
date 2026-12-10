@@ -29,7 +29,7 @@ import { syntheticClass } from './eval-fixture.js';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const load = file => runInThisContext(readFileSync(resolve(root, file), 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(resolve(root, file)), { filename: file });
 load('shared/offline-queue.js');
 load('shared/handout-files.js');
 load('shared/handout-viewer.js');

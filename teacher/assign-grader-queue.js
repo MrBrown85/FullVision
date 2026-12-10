@@ -417,7 +417,7 @@
     _attachBusy[key] = true;
     render();
     AddWorkFiles.prepare(files, { word: true })
-      .then(function (got) {
+      .then(function (/** @type {any} */ got) {
         if (got.said || (!got.pages.length && !got.writing)) return { result: 'refused', said: got.said };
         return AddWorkFiles.hand(cid, sid, aid, got);
       })

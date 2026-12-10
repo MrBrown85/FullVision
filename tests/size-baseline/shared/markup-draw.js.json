@@ -1,5 +1,5 @@
 {
-  "lines": 423,
+  "lines": 425,
   "functions": {
     "svgHtml": 100,
     "svgHtml > forEach callback 1": 82
