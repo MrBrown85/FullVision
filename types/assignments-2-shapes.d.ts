@@ -73,7 +73,32 @@ interface AssignGraderQueueHandover {
   _workSubOf: (cid: string, sid: string, aid: string) => GraderWorkSub | null;
 }
 
-/** An element whose data-* values are strings (a control the row's + menu or link form is built on). */
-interface AssignWorkEl extends Omit<HTMLElement, 'dataset'> {
-  dataset: Record<string, string>;
+/** What AssignLevels asks the Assignments page for (configure). */
+interface AssignLevelsHandover {
+  _criterionState: (cid: string, sid: string, aid: string, crit: FvCriterion) => GraderTagState;
+  _setTagScore: (
+    cid: string,
+    sid: string,
+    aid: string,
+    tagId: string,
+    value: CalcNumberish,
+    mod?: CalcNumberish,
+  ) => void;
+  _tagScoreKeys: (cid: string, aid: string, tagId: string) => string[];
+  _tagState: (cid: string, sid: string, aid: string, tagId: string) => GraderTagState;
+  pageState: AssignPageState;
+  render: () => void;
+  _checksButtonHtml: (cid: string, aid: string, sid: string, crit: FvCriterion) => string;
+  _isAdvancedRubric: (rubric: FvRubric | null | undefined) => boolean;
+  _isChecklistOpen: (aid: string, sid: string, critId: string) => boolean;
+  _refreshChecklistRow: (aid: string, sid: string, critId: string, focusButton: boolean) => void;
+  _setEveryoneCount: (plan: AssignEveryonePlan, n: number) => string;
+  _setEveryonePlan: (cid: string, aid: string) => AssignEveryonePlan;
+  getRubricCriterion: (aid: string, critId: string) => FvCriterion | null | undefined;
+  updateRubricRowUI: (row: HTMLElement, value: number) => void;
+}
+
+/** A grading row's state: its level and modifier, mixed when its competencies disagree, and the score keys it writes under. */
+interface AssignRowScore extends AssignRowScoreState {
+  tagIds: string[];
 }

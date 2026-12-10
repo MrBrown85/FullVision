@@ -456,7 +456,7 @@
       '</div></div>'
     );
   }
-  /** @param {AssignWorkEl | null} el */
+  /** @param {AssignDataEl | null} el */
   function _openAttachLink(el) {
     var wrap = el && el.closest('.rsg-attach');
     if (!wrap) return;
@@ -467,8 +467,8 @@
       'beforeend',
       _attachLinkHtml(
         pageState.activeCourse,
-        /** @type {AssignWorkEl} */ (el).dataset.aid,
-        /** @type {AssignWorkEl} */ (el).dataset.sid,
+        /** @type {AssignDataEl} */ (el).dataset.aid,
+        /** @type {AssignDataEl} */ (el).dataset.sid,
       ),
     );
     var btn = wrap.querySelector('.rsg-attach-btn');
@@ -488,7 +488,7 @@
       if (refocus) btn.focus({ preventScroll: true });
     }
   }
-  /** @param {AssignWorkEl | null} form */
+  /** @param {AssignDataEl | null} form */
   function _attachLinkAdd(form) {
     if (!form || form.dataset.busy) return;
     var cid = pageState.activeCourse;
@@ -544,7 +544,7 @@
       _closeAttachLink(true);
     } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
       e.preventDefault();
-      _attachLinkAdd(/** @type {AssignWorkEl} */ (form));
+      _attachLinkAdd(/** @type {AssignDataEl} */ (form));
     }
     return true;
   }
