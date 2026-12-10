@@ -298,3 +298,269 @@ interface StudentPageExtras {
   groupOf: (state: StudentPageState | null | undefined) => FbGroups | null;
   feedbackAsk: (route: string, body: FbBody | null | undefined) => Promise<StudentRouteReply>;
 }
+
+// ── s/student-data.js: the student's own page data, from the server's `page` reply ──
+
+/** A criterion in a rubric row of the reply; level_N_value is the open key. */
+interface SdSrvCriterion {
+  id?: string;
+  name?: string;
+  weight?: number | null;
+  tag_ids?: string[];
+  [field: string]: unknown;
+}
+
+/** A rubric row of the reply. */
+interface SdSrvRubric {
+  id?: string;
+  criteria?: SdSrvCriterion[];
+}
+
+/** One piece in the reply, as fromServer reads it. */
+interface SdSrvRow {
+  id?: string;
+  title?: string;
+  date?: string;
+  due_date?: string;
+  score_mode?: string;
+  max_points?: number | null;
+  quiz_dropped_points?: number | null;
+  weight?: number | null;
+  tag_ids?: string[];
+  rubric_id?: string | null;
+  status?: string | null;
+  returned_at?: string | null;
+  created_at?: string | null;
+  updated_at?: string | null;
+  seen_at?: string | null;
+  description?: string | null;
+  module_name?: string | null;
+  category_name?: string | null;
+  category_percent?: number | null;
+  category_id?: string | null;
+  core_competencies?: Array<{ id?: unknown; name?: unknown }>;
+  grade?: SvGrade | null;
+  previous?: SvGrade | null;
+}
+
+/** A competency in the reply's `tags`. */
+interface SdSrvTag {
+  label?: string;
+  code?: string;
+  i_can?: string[];
+}
+
+/** One class in the reply's `classes`. */
+interface SdSrvClass {
+  enrollment_id?: string;
+  course?: { name?: string; block?: string };
+  to_do?: unknown;
+}
+
+/** The `page` reply, as fromServer reads it. */
+interface SdSrvReply {
+  course?: {
+    id?: string;
+    name?: string;
+    block?: string;
+    grading_system?: string;
+    grading_scale?: unknown;
+  };
+  student?: { enrollment_id?: string; first_name?: string };
+  rubrics?: SdSrvRubric[];
+  assessments?: SdSrvRow[];
+  show_my_learning?: boolean;
+  learning?: Record<string, any>;
+  tags?: Record<string, SdSrvTag> | null;
+  classes?: SdSrvClass[];
+}
+
+/** A rubric as the screens read it. */
+interface SdRubric {
+  id: string;
+  criteria: Array<{
+    id: string;
+    name: string;
+    weight: number | null;
+    levelValues: Record<number, number>;
+    tagIds: string[];
+  }>;
+  tagIds?: string[];
+}
+
+/** A piece as the screens read it. */
+interface SdPiece {
+  id: string;
+  title: string;
+  date: string;
+  dueDate: string;
+  scoreMode: string;
+  maxPoints: number | null;
+  quizDroppedPoints: number;
+  weight: number | null;
+  tagIds: string[];
+  rubricId: string;
+  status: string | null;
+  returnedAt: string;
+  created_at: string;
+  description: string;
+  moduleName: string;
+  categoryName: string;
+  categoryPercent: number | null;
+  coreCompetencies: Array<{ id: unknown; name: unknown }>;
+  updated: boolean;
+  unseen: boolean;
+  categoryId: string | null;
+}
+
+/** A level on one competency or criterion of a returned grade. */
+interface SdLevel {
+  id: string;
+  value: number | null;
+  modifier: number;
+}
+
+/** A returned grade, named fields only. */
+interface SdGrade {
+  value: number | null;
+  outOf: number | null;
+  comment: string;
+  tagScores: SdLevel[];
+  rubricScores: SdLevel[];
+  modifier?: number | null;
+}
+
+/** A score entry as calc.js reads it. */
+interface SdScoreEntry {
+  assessmentId: string;
+  tagId: string;
+  score: number | null;
+  date: string;
+  note: string;
+  mod?: number;
+  outOf?: number | null;
+}
+
+/** What the Demo Mode store gives: the device's local storage, read only. */
+interface SdStore {
+  getItem(key: string): string | null;
+}
+
+/** A calculation setting list of a class that shows My Learning (learning.config). */
+interface SdConfig {
+  show_my_learning: boolean;
+  calcMethod?: string;
+  decayWeight?: number | null;
+  recentScoreLimit?: number | null;
+  roundPercent?: boolean;
+  levelOrder?: string;
+  gradingScale?: Record<string, unknown>;
+  categoryWeights?: Record<string, unknown>;
+  reportingTerms?: unknown[];
+  foldersCountAsOne?: boolean;
+  coursesCountEqually?: boolean;
+}
+
+/** A competency folder on My Learning. */
+interface SdGroup {
+  id: string;
+  name: string;
+  color: string;
+  sortOrder: number;
+  displayOrder: number;
+  countsAsOne: boolean;
+}
+
+/** A course (learning-map column) on My Learning. */
+interface SdSubject {
+  id: string;
+  name: string;
+  sortOrder: number;
+}
+
+/** A competency on My Learning. */
+interface SdTag {
+  id: string;
+  code: string;
+  label: string;
+  text: string;
+  i_can_statements: string[];
+  bank_id: string | null;
+  subject: string;
+  name: string;
+  sortOrder: number;
+}
+
+/** A section of the learning map on My Learning. */
+interface SdSection {
+  id: string;
+  subject: string;
+  name: string;
+  shortName: string;
+  groupId: string | null;
+  competencyGroupId: string | null;
+  tags: SdTag[];
+  sortOrder: number;
+  outcome: SdTag | null;
+}
+
+/** A competency as the Next Step rule reads it (teacher/comment-bank.js's comps). */
+interface SdComp {
+  level: number;
+  scores?: unknown[];
+  bankId?: string | null;
+}
+
+/** A file on a bulletin the teacher's Demo Mode keeps. */
+interface SdKeptFile {
+  id: string;
+  status?: string;
+  kind?: string;
+  title?: unknown;
+  page_count?: unknown;
+  position?: unknown;
+  paths?: unknown;
+}
+
+/** A bulletin the teacher's Demo Mode keeps. */
+interface SdKeptBulletin {
+  id: string;
+  kind?: string;
+  body?: unknown;
+  link_url?: unknown;
+  link_title?: unknown;
+  pinned?: unknown;
+  pinned_until?: unknown;
+  assessment_id?: unknown;
+  reactions_on?: unknown;
+  posted_at: string;
+  edited_at?: unknown;
+  files?: SdKeptFile[];
+}
+
+/** What gb-bulletins-sci8 holds. */
+interface SdKept {
+  bulletins?: SdKeptBulletin[];
+  seen?: Record<string, unknown>;
+  reactions?: Record<string, Record<string, unknown>>;
+}
+
+/** A competency of a section in the reply's `learning`. */
+interface SdSrvLTag {
+  id?: string;
+  code?: string;
+  label?: string;
+  i_can_text?: string;
+  i_can_statements?: string[];
+  bank_id?: string | null;
+  display_order?: unknown;
+}
+
+/** A section of a course in the reply's `learning`. */
+interface SdSrvSection {
+  id?: string;
+  name?: string;
+  tags?: SdSrvLTag[];
+  competency_group_id?: string | null;
+  display_order?: unknown;
+}
