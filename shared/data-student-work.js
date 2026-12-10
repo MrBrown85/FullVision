@@ -930,6 +930,7 @@ var _workServer = {}; // cid → list_course_submissions' answer, as last read
 var _workVersion = {}; // cid → that answer's version, until something here changes the copy
 var _workCourseRow = {}; // cid → { send_work }, as the server last said
 var _workCourseHere = {}; // cid → a change of Send Work on its way: { patch, at }
+/** @type {Record<string, any>} */
 var _workAssessHere = {}; // aid → a change of an assessment's settings on its way
 var _workRead = {}; // cid → { running, at, writes }
 var _workWrites = {}; // cid → how many of this device's work writes have landed
@@ -2091,6 +2092,7 @@ function _onWorkWriteEvent(kind, endpoint, payload, data) {
     console.warn('student work: following up a write failed:', e);
   }
 }
+/** @type {Record<string, boolean>} */
 var _WORK_ENDPOINTS = {
   set_course_send_work: true,
   set_assessment_student_work: true,

@@ -19,7 +19,7 @@
  * @property {string} [dateOfBirth] - YYYY-MM-DD
  * @property {string[]} designations - Special education designation codes
  * @property {string} [enrolledDate] - ISO date
- * @property {Array} [attendance] - Attendance records
+ * @property {any[]} [attendance] - Attendance records
  * @property {string} sortName - 'LastName FirstName' for sorting
  */
 
@@ -61,6 +61,7 @@
 /* ══════════════════════════════════════════════════════════════════
    In-memory cache — populated by initData(), read by get*(), updated by save*()
    ══════════════════════════════════════════════════════════════════ */
+/** @type {DataCache} */
 const _cache = {
   courses: /** @type {Record<string, any> | null} */ (null), // COURSES object (global)
   config: /** @type {Record<string, any> | null} */ (null), // gb-config (global)
@@ -100,6 +101,7 @@ const _cache = {
 };
 
 // Mapping from cache field → localStorage key suffix
+/** @type {Record<string, string>} */
 const _DATA_KEYS = {
   students: 'students',
   categories: 'categories',
@@ -184,9 +186,14 @@ const _pendingLocalCids = new Set();
    moved while it was fetching; it runs again later instead. This replaces an
    8-second echo guard, which let a refresh overwrite a write slower than 8s
    and blocked other devices' changes for 8s after every local edit. */
+/** @type {Record<string, LocalWriteRecord>} */
 var _localWrites = {}; // cid → { at: ms of last local edit, fields: { field: count } }
 var _REFRESH_QUIET_MS = 2000;
 
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ */
 function _markLocalWrite(field, cid) {
   if (!cid) return;
   var w = _localWrites[cid] || (_localWrites[cid] = { at: 0, fields: {} });
@@ -195,6 +202,10 @@ function _markLocalWrite(field, cid) {
   _markSavedCopyDirty(cid);
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [field]
+ */
 function _localWriteCount(cid, field) {
   var w = _localWrites[cid];
   return (w && w.fields[field]) || 0;
@@ -227,6 +238,7 @@ function isLongFormAuthContextActive() {
   return !!(_longFormAuthContext && _longFormAuthContext.active !== false);
 }
 
+/** @param {any} [ctx] */
 function setLongFormAuthContext(ctx) {
   if (!ctx) {
     _longFormAuthContext = null;
@@ -241,6 +253,7 @@ function setLongFormAuthContext(ctx) {
   return _longFormAuthContext;
 }
 
+/** @param {any} [kind] */
 function clearLongFormAuthContext(kind) {
   if (!_longFormAuthContext) return;
   if (!kind || _longFormAuthContext.kind === kind) {
@@ -269,7 +282,8 @@ window.markLongFormSessionExpired = markLongFormSessionExpired;
 
 /** Returns a promise that resolves when all pending syncs complete.
     Passing a numeric timeout preserves the old bounded-wait behavior for tests
-    or diagnostics; sign-out intentionally calls this without a ceiling. */
+    or diagnostics; sign-out intentionally calls this without a ceiling.
+ * @param {any} [timeoutMs] */
 function waitForPendingSyncs(timeoutMs) {
   if (_pendingSyncs <= 0) return Promise.resolve();
   return new Promise((/** @type {(v?: any) => void} */ resolve) => {
@@ -299,6 +313,7 @@ function _markLoadSynced() {
   if (_pendingSyncs === 0) _lastSyncedAt = new Date().toISOString();
 }
 
+/** @param {any} [promise] */
 function _trackPendingSync(promise) {
   if (!promise || typeof promise.finally !== 'function') return promise;
   _pendingSyncs += 1;
@@ -314,6 +329,10 @@ function _trackPendingSync(promise) {
   });
 }
 
+/**
+ * @param {any} [name]
+ * @param {any} [promise]
+ */
 function _trackWriteSync(name, promise) {
   if (/^(get|list)_/i.test(name || '')) return promise;
   return _trackPendingSync(promise);
@@ -324,7 +343,13 @@ function _trackWriteSync(name, promise) {
    not block the whole sign-in. The timeout result has the same shape as
    the .catch() error wrapper used by the same call site, so existing
    error-handling forEach loops degrade gracefully (treat as missing row). */
+/**
+ * @param {any} [promise]
+ * @param {any} [ms]
+ * @param {any} [label]
+ */
 function _withTimeout(promise, ms, label) {
+  /** @type {any} */
   var timer;
   var timeout = new Promise(function (resolve) {
     timer = setTimeout(function () {
@@ -420,10 +445,11 @@ function _updateSyncIndicator() {
   // hidden, under the grading screen), so every copy is kept current.
   const first = document.getElementById('sync-indicator-dot');
   if (!first) return;
-  const dots =
+  const dots = /** @type {HTMLElement[]} */ (
     typeof document.querySelectorAll === 'function'
       ? Array.from(document.querySelectorAll('[id="sync-indicator-dot"]'))
-      : [];
+      : []
+  );
   if (dots.indexOf(first) < 0) dots.unshift(first);
   var state = getSyncDotState();
   dots.forEach(function (/** @type {HTMLElement} */ dot) {
@@ -463,6 +489,10 @@ function isSupabaseDegraded() {
    into a snapshot, (b) clear LS + cache for both ids, (c) re-call each save
    with the snapshot — the diff now sees empty→edits and dispatches full
    inserts to the canonical store. */
+/**
+ * @param {any} [localId]
+ * @param {any} [canonicalId]
+ */
 function _migrateCourseDataLocalToCanonical(localId, canonicalId) {
   if (!localId || !canonicalId || localId === canonicalId) return;
   // Draft and Returned: the saves replayed below are the class's own data
@@ -474,8 +504,13 @@ function _migrateCourseDataLocalToCanonical(localId, canonicalId) {
     _movingClass = false;
   }
 }
+/**
+ * @param {any} [localId]
+ * @param {any} [canonicalId]
+ */
 function _moveCourseDataLocalToCanonical(localId, canonicalId) {
   // 1. Snapshot the user's edits from LS (preferred) or cache for each field.
+  /** @type {Record<string, any>} */
   var userEdits = {};
   Object.keys(_DATA_KEYS).forEach(function (field) {
     var dataKey = _DATA_KEYS[field];
@@ -643,14 +678,19 @@ function _moveCourseDataLocalToCanonical(localId, canonicalId) {
 /** @type {BroadcastChannel | null} */
 let _crossTabChannel = null;
 let _crossTabAlerted = false;
+/** @type {any} */
 let _courseSyncChannel = null;
+/** @type {any} */
 let _courseSyncCourseId = null;
+/** @type {Record<string, any>} */
 let _courseSyncState = {};
 
+/** @param {any} [field] */
 function _isGradebookField(field) {
   return ['students', 'categories', 'assessments', 'scores', 'withdrawn', 'gradeReturns'].indexOf(field) >= 0;
 }
 
+/** @param {any} [field] */
 function _isStudentRecordField(field) {
   return (
     [
@@ -667,10 +707,15 @@ function _isStudentRecordField(field) {
   );
 }
 
+/** @type {Record<string, any>} */
 var _refreshState = {}; // cid → { kind, running, snapshot, skipped }
 
 /* A course changed on the server (another device, another tab, or our own
    writes landing). Refresh it once it's safe: see _localWrites above. */
+/**
+ * @param {any} [cid]
+ * @param {any} [kind]
+ */
 function _handleExternalCourseUpdate(cid, kind) {
   if (!cid) return Promise.resolve();
   var st = _refreshState[cid] || (_refreshState[cid] = {});
@@ -679,6 +724,10 @@ function _handleExternalCourseUpdate(cid, kind) {
   return st.running;
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [st]
+ */
 async function _runCourseRefresh(cid, st) {
   try {
     // Runs until a pass applies everything. A field skipped because of a
@@ -719,6 +768,7 @@ async function _runCourseRefresh(cid, st) {
 
 /* Resolves once nothing is waiting to be sent and the course has had no
    local edit for _REFRESH_QUIET_MS. */
+/** @param {any} [cid] */
 async function _waitForQuietCourse(cid) {
   while (true) {
     if (_hasUnsentWrites()) {
@@ -738,6 +788,10 @@ async function _waitForQuietCourse(cid) {
 
 /* True when a running refresh must not overwrite this field: the teacher
    edited it after the refresh started. */
+/**
+ * @param {any} [cid]
+ * @param {any} [field]
+ */
 function _refreshMustSkip(cid, field) {
   var st = _refreshState[cid];
   if (!st || !st.snapshot) return false;
@@ -754,6 +808,7 @@ function _refreshMustSkip(cid, field) {
    load comes back changed by the server: a create gets a server id and
    position, a delete cascades, and a write relayed from another tab isn't
    in this page's copy. Anything else reloads as before. */
+/** @type {Record<string, boolean>} */
 var _ECHO_SAFE_RPCS = {
   upsert_score: true,
   upsert_tag_score: true,
@@ -796,10 +851,16 @@ var _ECHO_SAFE_RPCS = {
 };
 var _echoNeedsReload = false;
 
+/** @param {any} [info] */
 function _noteOutboxSend(info) {
   if (!info || !info.fromThisTab || !_ECHO_SAFE_RPCS[info.endpoint]) _echoNeedsReload = true;
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [row]
+ * @param {any} [version]
+ */
 function _isOwnChangeEcho(cid, row, version) {
   var me = typeof window !== 'undefined' ? window.__fvClientId : null;
   if (!me || !row || row.last_client !== me) return false;
@@ -820,6 +881,10 @@ function _unsubscribeCourseSyncCursor() {
   _courseSyncCourseId = null;
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [row]
+ */
 function _updateCourseSyncState(cid, row) {
   if (!cid) return;
   row = row || {};
@@ -829,6 +894,7 @@ function _updateCourseSyncState(cid, row) {
   };
 }
 
+/** @param {any} [cid] */
 async function _subscribeCourseSyncCursor(cid) {
   if (!_useSupabase || !_isUuid(cid)) return;
   if (_signInWait) {
@@ -870,7 +936,7 @@ async function _subscribeCourseSyncCursor(cid) {
         table: 'course_sync_cursor',
         filter: 'course_id=eq.' + cid,
       },
-      function (payload) {
+      function (/** @type {any} */ payload) {
         var next = (payload && payload.new) || {};
         var prev = _courseSyncState[cid] || {};
         _updateCourseSyncState(cid, next);
@@ -895,7 +961,7 @@ async function _subscribeCourseSyncCursor(cid) {
         }
       },
     )
-    .subscribe(function (status) {
+    .subscribe(function (/** @type {any} */ status) {
       if (status === 'CHANNEL_ERROR') {
         console.warn('course_sync_cursor subscription failed for', cid);
       }
@@ -942,6 +1008,10 @@ function _initCrossTab() {
   });
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [field]
+ */
 function _broadcastChange(cid, field) {
   if (_crossTabChannel) {
     try {
@@ -955,6 +1025,13 @@ function _broadcastChange(cid, field) {
 /* A create landed here and its local id became a server id. The outbox is
    shared, so the tab that queued the create is often not the one that sent
    it; every tab holding the local id in memory needs the new one. */
+/**
+ * @param {any} [cid]
+ * @param {any} [kind]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ * @param {any} [extra]
+ */
 function _broadcastRekey(cid, kind, localId, serverId, extra) {
   if (!_crossTabChannel) return;
   try {
@@ -976,6 +1053,7 @@ function _broadcastRekey(cid, kind, localId, serverId, extra) {
    keeps _rekeyField off localStorage). A course moves in COURSES only: the
    wizard's replay (_migrateCourseDataLocalToCanonical) ran in the other tab. */
 var _applyingRemoteRekey = false;
+/** @param {any} [msg] */
 function _applyRemoteRekey(msg) {
   if (!msg || !msg.cid || !msg.kind || !msg.localId || !msg.serverId) return;
   if (msg.kind === 'course') {
@@ -1043,6 +1121,7 @@ if (typeof document !== 'undefined' && typeof document.addEventListener === 'fun
     );
   });
 }
+/** @param {any} [fn] */
 function _afterPress(fn) {
   if (!_pointerPressed) return fn();
   var done = false;
@@ -1173,13 +1252,16 @@ function _revalidateActiveClass() {
    load per class, so a class picked while it is preloading waits for that
    same load. In Demo Mode and local-only use every class is already on this
    device. */
+/** @type {Record<string, any>} */
 var _classLoads = {}; // cid → promise while loading, true once loaded
 
+/** @param {any} [cid] */
 function isClassLoaded(cid) {
   if (!cid || !_useSupabase) return true;
   return _classLoads[cid] === true;
 }
 
+/** @param {any} [cid] */
 function loadClass(cid) {
   if (isClassLoaded(cid)) return Promise.resolve();
   if (_classLoads[cid]) return _classLoads[cid];
@@ -1225,6 +1307,7 @@ function preloadClasses() {
   return _preloadRun;
 }
 
+/** @param {any} [cid] */
 async function initData(cid) {
   if (!cid) return;
   try {
@@ -1236,6 +1319,7 @@ async function initData(cid) {
   }
 }
 
+/** @param {any} [cid] */
 async function _initClassData(cid) {
   // Avoid duplicate concurrent loads for same course
   if (_initPromise && _initPromise._cid === cid) return _initPromise;
@@ -1308,6 +1392,7 @@ function _hasUnsentWrites() {
   }
 }
 
+/** @param {any} [cid] */
 function _hasLocalCopy(cid) {
   if (_cache.students[cid] !== undefined) return true;
   try {
@@ -1331,6 +1416,10 @@ function _hasLocalCopy(cid) {
  * T-UI-03 default 'America/Vancouver'). Callers pass the course id; we
  * look up the timezone, fall back to the course default, fall back again
  * to UTC. Intl.DateTimeFormat is used because it handles DST correctly. */
+/**
+ * @param {any} [cid]
+ * @param {any} [when]
+ */
 function courseDayOf(cid, when) {
   var at = when instanceof Date ? when : new Date(when);
   if (isNaN(at.getTime())) return '';
@@ -1366,12 +1455,18 @@ function courseDayOf(cid, when) {
 }
 
 /* Today, in the course's timezone. */
+/** @param {any} [cid] */
 function courseToday(cid) {
   return courseDayOf(cid, new Date());
 }
 
 /* Fill a course field from this device's saved copy, or a default, without
    writing localStorage or the server baseline. */
+/**
+ * @param {any} [cid]
+ * @param {any} [field]
+ * @param {any} [fallback]
+ */
 function _keepOrDefaultField(cid, field, fallback) {
   if (_cache[field][cid] !== undefined) return;
   var key = _DATA_KEYS[field];
@@ -1386,13 +1481,20 @@ function _keepOrDefaultField(cid, field, fallback) {
    this one. Not the storage as it is at the time of the save: another tab
    writes its own changes there, and this page's older values would look
    like changes. Good only while the cache still holds that same object. */
+/** @type {Record<string, any>} */
 var _settingsRead = {}; // cid → { of, copy }
+/** @param {any} [cid] */
 function _noteSettingsRead(cid) {
   var value = _cache.courseConfigs[cid];
   if (_plainObject(value)) _settingsRead[cid] = { of: value, copy: _cloneValue(value) };
   else delete _settingsRead[cid];
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [field]
+ * @param {any} [value]
+ */
 function _persistLoadedField(cid, field, value) {
   if (_refreshMustSkip(cid, field)) return;
   _cache[field][cid] = value;
@@ -1429,6 +1531,7 @@ function _persistLoadedField(cid, field, value) {
    Re-keys patch it alongside the cache. Before the first load (or while
    degraded, loading from localStorage) there is no baseline and saves fall
    back to the call-time localStorage copy. */
+/** @type {Record<string, boolean>} */
 var _SERVER_STATE_FIELDS = {
   students: true,
   assessments: true,
@@ -1444,8 +1547,10 @@ var _SERVER_STATE_FIELDS = {
   // The class's settings: saveCourseConfig sends only what differs from it.
   courseConfigs: true,
 };
+/** @type {Record<string, any>} */
 var _serverState = {}; // field → cid → value
 
+/** @param {any} [value] */
 function _cloneValue(value) {
   if (value === undefined) return undefined;
   try {
@@ -1455,22 +1560,37 @@ function _cloneValue(value) {
   }
 }
 
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ * @param {any} [value]
+ */
 function _rememberServerState(field, cid, value) {
   if (!cid) return;
   if (!_serverState[field]) _serverState[field] = {};
   _serverState[field][cid] = _cloneValue(value);
 }
 
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ */
 function _hasServerState(field, cid) {
   return !!(_serverState[field] && _serverState[field][cid] !== undefined);
 }
 
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ * @param {any} [fallback]
+ */
 function _serverStateOr(field, cid, fallback) {
   return _hasServerState(field, cid) ? _serverState[field][cid] : fallback;
 }
 
 /* Drop every baseline for a course whose local data is being wiped, so the
    next save starts from the fallback (empty) copy. */
+/** @param {any} [cid] */
 function _forgetServerState(cid) {
   Object.keys(_serverState).forEach(function (field) {
     delete _serverState[field][cid];
@@ -1486,6 +1606,7 @@ function _forgetServerState(cid) {
    the saved copy as another tab may have left it; the group check starts
    from it too. The save guard still reads the saved copy. Forgotten with
    the baseline. In memory only. */
+/** @type {Record<string, any>} */
 var _keptText = {}; // 'gb-scores-<cid>' or 'gb-statuses-<cid>' → text
 /* 'gb-scores-<cid>' → true while this tab's memory of a class's scores may
    hold a change its kept text does not: a whole-list save has started, a
@@ -1493,8 +1614,13 @@ var _keptText = {}; // 'gb-scores-<cid>' or 'gb-statuses-<cid>' → text
    failed, or old rubric keys were moved. It goes when a text is next kept.
    While it is set the Draft and Returned rule compares the whole class with
    the saved copy (_gradeBefore). In memory only. */
+/** @type {Record<string, any>} */
 var _scoresApart = {};
 
+/**
+ * @param {any} [key]
+ * @param {any} [text]
+ */
 function _keepText(key, text) {
   if (key.indexOf('gb-scores-') !== 0 && key.indexOf('gb-statuses-') !== 0) return;
   if (typeof text === 'string') {
@@ -1505,6 +1631,10 @@ function _keepText(key, text) {
 
 // The kept text read back, or `fallback` when nothing was kept or it can't
 // be read: then a save starts from the saved copy, as before.
+/**
+ * @param {any} [text]
+ * @param {any} [fallback]
+ */
 function _keptValue(text, fallback) {
   if (typeof text !== 'string') return fallback;
   try {
@@ -1524,6 +1654,7 @@ function _keptValue(text, fallback) {
    categories go up as one list and handle it in their own save. Other
    fields rely on the outbox's one retry on the next page load. In memory
    only: after a reload the baseline comes from the server again. */
+/** @type {Record<string, any>} */
 var _baselineUndo = {}; // outbox entry id → { field, cid, match?, prev }
 
 /* A score write this page sent that the server rejected stays in the dead
@@ -1532,14 +1663,24 @@ var _baselineUndo = {}; // outbox entry id → { field, cid, match?, prev }
    typed again), the save sends nothing for it, and that retry would undo the
    retyped score. A save that leaves such a cell as the server has it
    dismisses the rejected write. */
+/** @type {Record<string, any>} */
 var _rejectedScoreWrites = {}; // dead-letter entry id → { cid, row: its payload }
 
 /* Every field a score write sets: the diff's fields and the Note for the
    Report, which save_score_report_note sends on its own. */
+/**
+ * @param {any} [a]
+ * @param {any} [b]
+ */
 function _sameOnServer(a, b) {
   return !_scoreEntryRemoteChanged(a, b) && (a.reportNote || '') === (b.reportNote || '');
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [baseline]
+ * @param {any} [next]
+ */
 function _dismissOverriddenScoreWrites(cid, baseline, next) {
   var q = window.v2Queue;
   if (!q || typeof q.dismissDeadLetter !== 'function') return;
@@ -1548,14 +1689,18 @@ function _dismissOverriddenScoreWrites(cid, baseline, next) {
     if (w.cid !== cid) return;
     var sid = w.row.p_enrollment_id;
     var aid = w.row.p_assessment_id;
+    /** @param {any} [blob] */
     var cell = function (blob) {
+      /** @type {Record<string, any>} */
       var out = {};
-      ((blob && blob[sid]) || []).forEach(function (e) {
-        if (e && e.assessmentId === aid) out[_scoreEntryKey(sid, e)] = e;
+      ((blob && blob[sid]) || []).forEach(function (/** @type {any} */ e) {
+        if (e && e.assessmentId === aid) out[/** @type {string} */ (_scoreEntryKey(sid, e))] = e;
       });
       return out;
     };
+    /** @type {Record<string, any>} */
     var was = cell(baseline);
+    /** @type {Record<string, any>} */
     var now = cell(next);
     var keys = Object.keys(was);
     var same =
@@ -1575,8 +1720,14 @@ function _dismissOverriddenScoreWrites(cid, baseline, next) {
    rejected, then taken off again), the save sends nothing for it, and that
    retry would put the mark back. A save that leaves such a cell as the
    server has it dismisses the rejected write. */
+/** @type {Record<string, any>} */
 var _rejectedStatusWrites = {}; // dead-letter entry id → { cid, row: its payload }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [baseline]
+ * @param {any} [next]
+ */
 function _dismissOverriddenStatusWrites(cid, baseline, next) {
   var q = window.v2Queue;
   if (!q || typeof q.dismissDeadLetter !== 'function') return;
@@ -1591,7 +1742,10 @@ function _dismissOverriddenStatusWrites(cid, baseline, next) {
 }
 
 /* Which baseline row a write sets, from its RPC name and params. */
-/** @returns {{ field: string, match?: string, id?: string, sid?: string, aid?: string } | null} */
+/** @returns {{ field: string, match?: string, id?: string, sid?: string, aid?: string } | null}
+ * @param {any} [name]
+ * @param {any} [params]
+ */
 function _baselineRowOf(name, params) {
   params = params || {};
   switch (name) {
@@ -1621,6 +1775,7 @@ function _baselineRowOf(name, params) {
 
 /* The course whose baseline holds that row. Score and status writes carry
    no course id, so the course is the one whose assessments include it. */
+/** @param {any} [row] */
 function _baselineCidOf(row) {
   var byCid = _serverState[row.field] || {};
   var cids = Object.keys(byCid);
@@ -1636,6 +1791,10 @@ function _baselineCidOf(row) {
 }
 
 /* What the baseline holds for the row now, before the save advances it. */
+/**
+ * @param {any} [name]
+ * @param {any} [params]
+ */
 function _snapshotBaselineRow(name, params) {
   var row = _baselineRowOf(name, params);
   if (!row || (row.match ? !row.id : !row.sid || !row.aid)) return null;
@@ -1646,7 +1805,7 @@ function _snapshotBaselineRow(name, params) {
   if (row.match) {
     prev = _cloneValue(
       value.find(
-        r =>
+        (/** @type {any} */ r) =>
           r &&
           r[/** @type {string} */ (/** @type {NonNullable<typeof row>} */ (row).match)] ===
             /** @type {NonNullable<typeof row>} */ (row).id,
@@ -1655,7 +1814,7 @@ function _snapshotBaselineRow(name, params) {
   } else if (row.field === 'scores') {
     prev = _cloneValue(
       (value[/** @type {string} */ (row.sid)] || []).filter(
-        e => e && e.assessmentId === /** @type {NonNullable<typeof row>} */ (row).aid,
+        (/** @type {any} */ e) => e && e.assessmentId === /** @type {NonNullable<typeof row>} */ (row).aid,
       ),
     );
   } else {
@@ -1667,6 +1826,11 @@ function _snapshotBaselineRow(name, params) {
 /* Put a rejected write's row back as it was before the write was diffed.
    The ids come from the entry as it is now, so a re-key since the snapshot
    is kept. */
+/**
+ * @param {any} [undo]
+ * @param {any} [name]
+ * @param {any} [params]
+ */
 function _revertBaselineRow(undo, name, params) {
   if (!undo || !_hasServerState(undo.field, undo.cid)) return;
   var row = _baselineRowOf(name, params);
@@ -1684,9 +1848,9 @@ function _revertBaselineRow(undo, name, params) {
   }
   if (undo.field === 'scores') {
     var entries = (value[/** @type {string} */ (row.sid)] || []).filter(
-      e => e && e.assessmentId !== /** @type {NonNullable<typeof row>} */ (row).aid,
+      (/** @type {any} */ e) => e && e.assessmentId !== /** @type {NonNullable<typeof row>} */ (row).aid,
     );
-    (undo.prev || []).forEach(function (e) {
+    (undo.prev || []).forEach(function (/** @type {any} */ e) {
       entries.push(Object.assign(_cloneValue(e), { assessmentId: /** @type {NonNullable<typeof row>} */ (row).aid }));
     });
     if (entries.length) value[/** @type {string} */ (row.sid)] = entries;
@@ -1702,6 +1866,13 @@ function _revertBaselineRow(undo, name, params) {
    refused (it happens synchronously, inside the save). */
 var _writeRefusals = 0;
 
+/**
+ * @param {any} [name]
+ * @param {any} [params]
+ * @param {any} [undo]
+ * @param {any} [reason]
+ * @param {any} [entryId]
+ */
 function _onWriteRefused(name, params, undo, reason, entryId) {
   _writeRefusals++;
   _warnWriteRefused(name, reason);
@@ -1715,7 +1886,9 @@ function _onWriteRefused(name, params, undo, reason, entryId) {
     creates.forEach(function (rec) {
       var field = rec.kind === 'student' ? 'students' : rec.kind === 'assessment' ? 'assessments' : null;
       if (!field || !_hasServerState(field, rec.cid)) return;
-      _serverState[field][rec.cid] = _serverState[field][rec.cid].filter(r => !r || r.id !== rec.localId);
+      _serverState[field][rec.cid] = _serverState[field][rec.cid].filter(
+        (/** @type {any} */ r) => !r || r.id !== rec.localId,
+      );
     });
   });
   if (!_outboxRefused) {
@@ -1729,8 +1902,13 @@ function _onWriteRefused(name, params, undo, reason, entryId) {
    the local id, and a write with a local id is never sent. Every score and
    status save moves them onto the server id first, so they are sent then;
    that also catches a click on a page rendered before the swap. */
+/** @type {Record<string, any>} */
 var _idRekeys = {}; // cid → { localId: serverId }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [scores]
+ */
 function _applyIdRekeysToScores(cid, scores) {
   var map = _idRekeys[cid];
   if (!map || !scores) return false;
@@ -1753,6 +1931,10 @@ function _applyIdRekeysToScores(cid, scores) {
   return changed;
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [statuses]
+ */
 function _applyIdRekeysToStatuses(cid, statuses) {
   var map = _idRekeys[cid];
   if (!map || !statuses) return false;
@@ -1819,6 +2001,7 @@ function _idmap() {
   return _idmapCache;
 }
 
+/** @param {any} [map] */
 function _writeIdmap(map) {
   var raw = JSON.stringify(map);
   _idmapCache = map;
@@ -1846,6 +2029,10 @@ function _newEntryId() {
   });
 }
 
+/**
+ * @param {any} [kind]
+ * @param {any} [localId]
+ */
 function _pendingKey(kind, localId) {
   return kind + ':' + localId;
 }
@@ -1855,12 +2042,20 @@ function _pendingKey(kind, localId) {
    already is one. extra: { index } for a row inside save_categories,
    { parent, index } for a criterion inside upsert_rubric, { row } for a
    course (so the class can be put back after a reload). */
+/**
+ * @param {any} [cid]
+ * @param {any} [kind]
+ * @param {any} [localId]
+ * @param {any} [endpoint]
+ * @param {any} [extra]
+ */
 function _registerPendingCreate(cid, kind, localId, endpoint, extra) {
   if (!cid || !kind || !localId || _isUuid(localId)) return null;
   var map = _idmap();
   var course = map[cid] || (map[cid] = {});
   var key = _pendingKey(kind, localId);
   if (course[key]) return course[key];
+  /** @type {Record<string, any>} */
   var rec = {
     entryId: (extra && extra.entryId) || _newEntryId(),
     cid: cid,
@@ -1880,6 +2075,7 @@ function _registerPendingCreate(cid, kind, localId, endpoint, extra) {
   return rec;
 }
 
+/** @param {any} [rec] */
 function _unregisterPendingCreate(rec) {
   if (!rec) return;
   var map = _idmap();
@@ -1890,6 +2086,7 @@ function _unregisterPendingCreate(rec) {
   _writeIdmap(map);
 }
 
+/** @param {any} [entryId] */
 function _markPendingQueued(entryId) {
   if (!entryId) return;
   var map = _idmap();
@@ -1906,6 +2103,10 @@ function _markPendingQueued(entryId) {
   if (changed) _writeIdmap(map);
 }
 
+/**
+ * @param {any} [kind]
+ * @param {any} [localId]
+ */
 function _pendingCreateFor(kind, localId) {
   if (!localId || _isUuid(localId)) return null;
   var map = _idmap();
@@ -1917,7 +2118,9 @@ function _pendingCreateFor(kind, localId) {
   return null;
 }
 
+/** @param {any} [entryId] */
 function _pendingCreatesByEntry(entryId) {
+  /** @type {any[]} */
   var out = [];
   if (!entryId) return out;
   var map = _idmap();
@@ -1931,6 +2134,7 @@ function _pendingCreatesByEntry(entryId) {
 
 /* Pending local ids of every kind but course: a write under a local course
    id is replayed by _migrateCourseDataLocalToCanonical, not re-keyed. */
+/** @param {any} [id] */
 function _isPendingLocalId(id) {
   if (!id || typeof id !== 'string' || _isUuid(id)) return false;
   var map = _idmap();
@@ -1947,12 +2151,14 @@ function _isPendingLocalId(id) {
 
 /* An id a write may carry: the server's, or a local one whose create is
    queued (the write waits behind it and is re-keyed when it lands). */
+/** @param {any} [id] */
 function _isSendableId(id) {
   return _isUuid(id) || _isPendingLocalId(id);
 }
 
 /* Which record kind each id-bearing RPC parameter names. p_id depends on
    the endpoint (_P_ID_KINDS). p_course_id is left out on purpose. */
+/** @type {Record<string, string>} */
 var _ID_PARAM_KINDS = {
   p_enrollment_id: 'student',
   p_enrollment_ids: 'student',
@@ -1970,6 +2176,7 @@ var _ID_PARAM_KINDS = {
   p_resource_id: 'resource',
   p_follow_up_of: 'observation',
 };
+/** @type {Record<string, string>} */
 var _P_ID_KINDS = {
   update_assessment: 'assessment',
   delete_assessment: 'assessment',
@@ -1996,8 +2203,13 @@ var _P_ID_KINDS = {
   upsert_observation_template: 'observationTemplate',
   delete_observation_template: 'observationTemplate',
 };
+/** @type {Record<string, boolean>} */
 var _LEARNING_MAP_KINDS = { subject: true, group: true, section: true, tag: true };
 
+/**
+ * @param {any} [endpoint]
+ * @param {any} [name]
+ */
 function _paramKind(endpoint, name) {
   return name === 'p_id' ? _P_ID_KINDS[endpoint] || null : _ID_PARAM_KINDS[name] || null;
 }
@@ -2005,9 +2217,14 @@ function _paramKind(endpoint, name) {
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
 /* Local ids in this payload whose create is still pending. */
+/**
+ * @param {any} [endpoint]
+ * @param {any} [params]
+ */
 function _blockedLocalIds(endpoint, params) {
+  /** @type {any[]} */
   var ids = [];
-  _mapIdParams(endpoint, params, function (kind, value) {
+  _mapIdParams(endpoint, params, function (/** @type {any} */ kind, /** @type {any} */ value) {
     if (!_isUuid(value) && _pendingCreateFor(kind, value) && ids.indexOf(value) < 0) ids.push(value);
     return value;
   });
@@ -2016,6 +2233,10 @@ function _blockedLocalIds(endpoint, params) {
 
 /* A swap this page already knows for an id of this kind, or the id. Pages
    rendered before the swap still send the old id. */
+/**
+ * @param {any} [kind]
+ * @param {any} [id]
+ */
 function _resolveKnownId(kind, id) {
   if (!id || _isUuid(id)) return id;
   var cids, i;
@@ -2034,7 +2255,12 @@ function _resolveKnownId(kind, id) {
   return id;
 }
 
+/**
+ * @param {any} [endpoint]
+ * @param {any} [params]
+ */
 function _applyKnownRekeys(endpoint, params) {
+  /** @type {Record<string, any>} */
   var mapped = _mapIdParams(endpoint, params, _resolveKnownId);
   if (mapped.changed) {
     Object.keys(mapped.payload).forEach(function (name) {
@@ -2046,17 +2272,23 @@ function _applyKnownRekeys(endpoint, params) {
 
 /* Put the server id into every queued payload still naming the local id, and
    release the entries that were waiting only on it. */
+/**
+ * @param {any} [kind]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rewriteQueuedIds(kind, localId, serverId) {
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (entry) {
-    var mapped = _mapIdParams(entry.endpoint, entry.payload, function (k, value) {
+  q.rewrite(function (/** @type {any} */ entry) {
+    var mapped = _mapIdParams(entry.endpoint, entry.payload, function (/** @type {any} */ k, /** @type {any} */ value) {
       return k === kind && value === localId ? serverId : value;
     });
     var waiting = Array.isArray(entry.blocked_on) && entry.blocked_on.indexOf(localId) >= 0;
     // A key given at push (a quiz save's 'id:' + its assessment) follows the id too.
     var keyed = entry.key === 'id:' + localId;
     if (!mapped.changed && !waiting && !keyed) return null;
+    /** @type {Record<string, any>} */
     var next = { payload: mapped.payload, blockedOn: _blockedLocalIds(entry.endpoint, mapped.payload) };
     if (keyed) next.key = 'id:' + serverId;
     return next;
@@ -2065,6 +2297,10 @@ function _rewriteQueuedIds(kind, localId, serverId) {
 
 /* ── Rewriting the local copies ─────────────────────────────────────────── */
 
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ */
 function _readFieldForRekey(field, cid) {
   if (_cache[field] && _cache[field][cid] !== undefined) return _cache[field][cid];
   var dataKey = _DATA_KEYS[field];
@@ -2076,6 +2312,11 @@ function _readFieldForRekey(field, cid) {
 /* Apply transform(value) → changed to a field's cache + gb-* copy and to its
    server baseline. Nothing is diffed or sent: writes that mention the row
    are already in the outbox and are re-keyed there. */
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ * @param {any} [transform]
+ */
 function _rekeyField(field, cid, transform) {
   var value = _readFieldForRekey(field, cid);
   var dataKey = _DATA_KEYS[field];
@@ -2097,14 +2338,20 @@ function _rekeyField(field, cid, transform) {
   var kept = dataKey && !wrote && _keptValue(_keptText['gb-' + dataKey + '-' + cid], null);
   // Set directly: this text is the kept one re-keyed, not memory just read or saved (_scoresApart stays).
   if (kept && transform(kept)) _keptText['gb-' + dataKey + '-' + cid] = JSON.stringify(kept);
-  if (field === 'statuses' || _withdrawnRecordFields()[field]) _rekeyWithdrawnRecords(field, cid, transform);
+  if (field === 'statuses' || /** @type {Record<string, any>} */ (_withdrawnRecordFields())[field])
+    _rekeyWithdrawnRecords(field, cid, transform);
 }
 
 /* A withdrawn student's records (getWithdrawnStudents) hold the same values
    as the class's maps, for one student. Each is re-keyed by the transform
    the map got, as a one-student map; statuses are keyed 'sid:aid' already. */
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ * @param {any} [transform]
+ */
 function _rekeyWithdrawnRecords(field, cid, transform) {
-  _rekeyField('withdrawn', cid, function (list) {
+  _rekeyField('withdrawn', cid, function (/** @type {any} */ list) {
     var changed = false;
     (Array.isArray(list) ? list : []).forEach(function (w) {
       var records = w && w.records;
@@ -2113,6 +2360,7 @@ function _rekeyWithdrawnRecords(field, cid, transform) {
         if (transform(records.statuses)) changed = true;
         return;
       }
+      /** @type {Record<string, any>} */
       var one = {};
       one[w.student && w.student.id] = records[field];
       if (!transform(one)) return;
@@ -2123,6 +2371,12 @@ function _rekeyWithdrawnRecords(field, cid, transform) {
   });
 }
 
+/**
+ * @param {any} [rows]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ * @param {any} [patch]
+ */
 function _rekeyRowId(rows, localId, serverId, patch) {
   var changed = false;
   (Array.isArray(rows) ? rows : []).forEach(function (row) {
@@ -2137,6 +2391,11 @@ function _rekeyRowId(rows, localId, serverId, patch) {
 
 /* Move obj[localId] to obj[serverId]. Two lists are joined; otherwise the
    server-keyed value wins. */
+/**
+ * @param {any} [obj]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rekeyObjectKey(obj, localId, serverId) {
   if (!obj || typeof obj !== 'object' || obj[localId] === undefined) return false;
   var moving = obj[localId];
@@ -2146,6 +2405,11 @@ function _rekeyObjectKey(obj, localId, serverId) {
   return true;
 }
 
+/**
+ * @param {any} [statuses]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rekeyStatusKeys(statuses, localId, serverId) {
   if (!statuses) return false;
   var changed = false;
@@ -2163,6 +2427,12 @@ function _rekeyStatusKeys(statuses, localId, serverId) {
   return changed;
 }
 
+/**
+ * @param {any} [scores]
+ * @param {any} [prop]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rekeyScoreEntries(scores, prop, localId, serverId) {
   var changed = false;
   Object.keys(scores || {}).forEach(function (sid) {
@@ -2177,6 +2447,11 @@ function _rekeyScoreEntries(scores, prop, localId, serverId) {
 }
 
 /* goals / reflections / overrides are { sid: { sectionId: … } }. */
+/**
+ * @param {any} [obj]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rekeyInnerKeys(obj, localId, serverId) {
   var changed = false;
   Object.keys(obj || {}).forEach(function (sid) {
@@ -2185,15 +2460,20 @@ function _rekeyInnerKeys(obj, localId, serverId) {
   return changed;
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rekeyStudentRefs(cid, localId, serverId) {
   ['scores', 'observations', 'notes', 'flags', 'termRatings', 'goals', 'reflections', 'overrides'].forEach(
     function (field) {
-      _rekeyField(field, cid, function (obj) {
+      _rekeyField(field, cid, function (/** @type {any} */ obj) {
         return _rekeyObjectKey(obj, localId, serverId);
       });
     },
   );
-  _rekeyField('studentProfileSummaries', cid, function (obj) {
+  _rekeyField('studentProfileSummaries', cid, function (/** @type {any} */ obj) {
     if (!_rekeyObjectKey(obj, localId, serverId)) return false;
     var row = obj[serverId];
     if (row && typeof row === 'object') {
@@ -2203,39 +2483,44 @@ function _rekeyStudentRefs(cid, localId, serverId) {
     }
     return true;
   });
-  _rekeyField('statuses', cid, function (statuses) {
+  _rekeyField('statuses', cid, function (/** @type {any} */ statuses) {
     return _rekeyStatusKeys(statuses, localId, serverId);
   });
   // Ticked checkboxes, printed rubrics and DIBELS scores are keyed 'sid:aid'
   // like statuses.
-  _rekeyField('rubricChecks', cid, function (checks) {
+  _rekeyField('rubricChecks', cid, function (/** @type {any} */ checks) {
     return _rekeyStatusKeys(checks, localId, serverId);
   });
-  _rekeyField('rubricPrints', cid, function (prints) {
+  _rekeyField('rubricPrints', cid, function (/** @type {any} */ prints) {
     return _rekeyStatusKeys(prints, localId, serverId);
   });
-  _rekeyField('dibels', cid, function (dibels) {
+  _rekeyField('dibels', cid, function (/** @type {any} */ dibels) {
     return _rekeyStatusKeys(dibels, localId, serverId);
   });
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rekeyAssessmentRefs(cid, localId, serverId) {
-  _rekeyField('scores', cid, function (scores) {
+  _rekeyField('scores', cid, function (/** @type {any} */ scores) {
     return _rekeyScoreEntries(scores, 'assessmentId', localId, serverId);
   });
-  _rekeyField('statuses', cid, function (statuses) {
+  _rekeyField('statuses', cid, function (/** @type {any} */ statuses) {
     return _rekeyStatusKeys(statuses, localId, serverId);
   });
-  _rekeyField('rubricChecks', cid, function (checks) {
+  _rekeyField('rubricChecks', cid, function (/** @type {any} */ checks) {
     return _rekeyStatusKeys(checks, localId, serverId);
   });
-  _rekeyField('rubricPrints', cid, function (prints) {
+  _rekeyField('rubricPrints', cid, function (/** @type {any} */ prints) {
     return _rekeyStatusKeys(prints, localId, serverId);
   });
-  _rekeyField('dibels', cid, function (dibels) {
+  _rekeyField('dibels', cid, function (/** @type {any} */ dibels) {
     return _rekeyStatusKeys(dibels, localId, serverId);
   });
-  _rekeyField('observations', cid, function (obs) {
+  _rekeyField('observations', cid, function (/** @type {any} */ obs) {
     var changed = false;
     Object.keys(obs || {}).forEach(function (sid) {
       (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2253,13 +2538,19 @@ function _rekeyAssessmentRefs(cid, localId, serverId) {
    saveAssessments runs, so rows the server already has get an
    update_assessment with the new reference; the baseline keeps the old one
    until that diff is dispatched. */
+/**
+ * @param {any} [cid]
+ * @param {any} [kind]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ */
 function _rekeyAssessmentReference(cid, kind, localId, serverId) {
   var assessments = structuredClone(getAssessments(cid) || []);
   var changed = false;
-  assessments.forEach(function (a) {
+  assessments.forEach(function (/** @type {any} */ a) {
     if (!a) return;
     if (kind === 'tag' && Array.isArray(a.tagIds) && a.tagIds.indexOf(localId) >= 0) {
-      a.tagIds = a.tagIds.map(function (id) {
+      a.tagIds = a.tagIds.map(function (/** @type {any} */ id) {
         return id === localId ? serverId : id;
       });
       a.tag_ids = a.tagIds;
@@ -2284,6 +2575,13 @@ function _rekeyAssessmentReference(cid, kind, localId, serverId) {
 
 /* The one re-key. Rewrites every local copy that names the row, the queued
    writes that were waiting on it, and tells pages holding the old id. */
+/**
+ * @param {any} [cid]
+ * @param {any} [kind]
+ * @param {any} [localId]
+ * @param {any} [serverId]
+ * @param {any} [extra]
+ */
 function _rekey(cid, kind, localId, serverId, extra) {
   if (!cid || !kind || !localId || !serverId || localId === serverId) return;
   extra = extra || {};
@@ -2295,13 +2593,14 @@ function _rekey(cid, kind, localId, serverId, extra) {
   }
 
   if (kind === 'student') {
+    /** @type {Record<string, any>} */
     var patch = { rosterPosition: extra.rosterPosition };
     if (_isUuid(extra.personId)) patch.personId = extra.personId;
     if (patch.rosterPosition === undefined) delete patch.rosterPosition;
-    _rekeyField('students', cid, function (rows) {
+    _rekeyField('students', cid, function (/** @type {any} */ rows) {
       return _rekeyRowId(rows, localId, serverId, patch);
     });
-    _rekeyField('withdrawn', cid, function (list) {
+    _rekeyField('withdrawn', cid, function (/** @type {any} */ list) {
       return _rekeyRowId(
         (Array.isArray(list) ? list : []).map(function (w) {
           return w && w.student;
@@ -2313,41 +2612,41 @@ function _rekey(cid, kind, localId, serverId, extra) {
     });
     _rekeyStudentRefs(cid, localId, serverId);
   } else if (kind === 'assessment') {
-    _rekeyField('assessments', cid, function (rows) {
+    _rekeyField('assessments', cid, function (/** @type {any} */ rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentRefs(cid, localId, serverId);
   } else if (_LEARNING_MAP_KINDS[kind]) {
-    _rekeyField('learningMaps', cid, function (map) {
+    _rekeyField('learningMaps', cid, function (/** @type {any} */ map) {
       return _patchLearningMapEntityId(map, kind, localId, serverId);
     });
     delete _allTagsCache[cid];
     delete _tagToSectionCache[cid];
     if (kind === 'section') {
       ['goals', 'reflections', 'overrides'].forEach(function (field) {
-        _rekeyField(field, cid, function (obj) {
+        _rekeyField(field, cid, function (/** @type {any} */ obj) {
           return _rekeyInnerKeys(obj, localId, serverId);
         });
       });
     }
     if (kind === 'tag') {
-      _rekeyField('scores', cid, function (scores) {
+      _rekeyField('scores', cid, function (/** @type {any} */ scores) {
         return _rekeyScoreEntries(scores, 'tagId', localId, serverId);
       });
       var rubricLinksMoved = false;
-      _rekeyField('rubrics', cid, function (rubrics) {
+      _rekeyField('rubrics', cid, function (/** @type {any} */ rubrics) {
         var changed = false;
-        (rubrics || []).forEach(function (r) {
+        (rubrics || []).forEach(function (/** @type {any} */ r) {
           // The whole rubric's competencies, then each criterion's.
           if (r && Array.isArray(r.tagIds) && r.tagIds.indexOf(localId) >= 0) {
-            r.tagIds = r.tagIds.map(function (id) {
+            r.tagIds = r.tagIds.map(function (/** @type {any} */ id) {
               return id === localId ? serverId : id;
             });
             changed = true;
           }
-          ((r && r.criteria) || []).forEach(function (c) {
+          ((r && r.criteria) || []).forEach(function (/** @type {any} */ c) {
             if (c && Array.isArray(c.tagIds) && c.tagIds.indexOf(localId) >= 0) {
-              c.tagIds = c.tagIds.map(function (id) {
+              c.tagIds = c.tagIds.map(function (/** @type {any} */ id) {
                 return id === localId ? serverId : id;
               });
               changed = true;
@@ -2363,7 +2662,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
       // without them. Send the rubric again now the link has an id.
       if (rubricLinksMoved && !(extra && extra.remote)) _resendRubricLinks(cid);
       _rekeyAssessmentReference(cid, 'tag', localId, serverId);
-      _rekeyField('observations', cid, function (obs) {
+      _rekeyField('observations', cid, function (/** @type {any} */ obs) {
         var changed = false;
         Object.keys(obs || {}).forEach(function (sid) {
           (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2377,33 +2676,33 @@ function _rekey(cid, kind, localId, serverId, extra) {
       });
     }
   } else if (kind === 'rubric') {
-    _rekeyField('rubrics', cid, function (rows) {
+    _rekeyField('rubrics', cid, function (/** @type {any} */ rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentReference(cid, 'rubric', localId, serverId);
   } else if (kind === 'criterion') {
-    _rekeyField('rubrics', cid, function (rubrics) {
+    _rekeyField('rubrics', cid, function (/** @type {any} */ rubrics) {
       var changed = false;
-      (rubrics || []).forEach(function (r) {
+      (rubrics || []).forEach(function (/** @type {any} */ r) {
         if (_rekeyRowId(r && r.criteria, localId, serverId)) changed = true;
       });
       return changed;
     });
-    _rekeyField('scores', cid, function (scores) {
+    _rekeyField('scores', cid, function (/** @type {any} */ scores) {
       return _rekeyScoreEntries(scores, 'tagId', localId, serverId);
     });
   } else if (kind === 'check') {
     // An Advanced Rubric checkbox: in its criterion's list and in the ticks.
-    _rekeyField('rubrics', cid, function (rubrics) {
+    _rekeyField('rubrics', cid, function (/** @type {any} */ rubrics) {
       var changed = false;
-      (rubrics || []).forEach(function (r) {
-        (r && r.criteria ? r.criteria : []).forEach(function (c) {
+      (rubrics || []).forEach(function (/** @type {any} */ r) {
+        (r && r.criteria ? r.criteria : []).forEach(function (/** @type {any} */ c) {
           if (_rekeyRowId(c && c.checks, localId, serverId)) changed = true;
         });
       });
       return changed;
     });
-    _rekeyField('rubricChecks', cid, function (checks) {
+    _rekeyField('rubricChecks', cid, function (/** @type {any} */ checks) {
       var changed = false;
       Object.keys(checks || {}).forEach(function (key) {
         var list = checks[key];
@@ -2417,29 +2716,29 @@ function _rekey(cid, kind, localId, serverId, extra) {
       return changed;
     });
   } else if (kind === 'module') {
-    _rekeyField('modules', cid, function (rows) {
+    _rekeyField('modules', cid, function (/** @type {any} */ rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentReference(cid, 'module', localId, serverId);
   } else if (kind === 'category') {
-    _rekeyField('categories', cid, function (rows) {
+    _rekeyField('categories', cid, function (/** @type {any} */ rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentReference(cid, 'category', localId, serverId);
   } else if (kind === 'observation') {
-    _rekeyField('observations', cid, function (obs) {
+    _rekeyField('observations', cid, function (/** @type {any} */ obs) {
       var changed = false;
       Object.keys(obs || {}).forEach(function (sid) {
         if (_rekeyRowId(obs[sid], localId, serverId)) changed = true;
         // A follow-up is an observation on the server, kept under its own.
-        (obs[sid] || []).forEach(function (ob) {
+        (obs[sid] || []).forEach(function (/** @type {any} */ ob) {
           if (ob && _rekeyRowId(ob.followUps, localId, serverId)) changed = true;
         });
       });
       return changed;
     });
   } else if (kind === 'observationTemplate') {
-    _rekeyField('observationTemplates', cid, function (rows) {
+    _rekeyField('observationTemplates', cid, function (/** @type {any} */ rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
   } else if (kind === 'resource') {
@@ -2466,6 +2765,10 @@ function _rekey(cid, kind, localId, serverId, extra) {
 
 /* ── Landing a create ───────────────────────────────────────────────────── */
 
+/**
+ * @param {any} [rec]
+ * @param {any} [data]
+ */
 function _serverIdFrom(rec, data) {
   if (data == null) return null;
   if (rec.endpoint === 'create_student_and_enroll') return (data && data.enrollment_id) || null;
@@ -2477,9 +2780,14 @@ function _serverIdFrom(rec, data) {
 
 /* The outbox entry `entryId` succeeded with `data`: re-key every local id it
    created. Safe to call twice; the second call finds no record. */
+/**
+ * @param {any} [entryId]
+ * @param {any} [data]
+ */
 function _onCreateLanded(entryId, data) {
   var recs = _pendingCreatesByEntry(entryId);
   if (!recs.length) return;
+  /** @type {Record<string, any>} */
   var rubricIds = {};
   recs.forEach(function (rec) {
     if (rec.kind === 'criterion' || rec.kind === 'check') return; // resolved once its rubric is known
@@ -2516,8 +2824,13 @@ function _onCreateLanded(entryId, data) {
 
 /* The checkbox at `index` among a criterion's checks for `level`, in the
    order the server returns them (display order, then id). */
+/**
+ * @param {any} [crit]
+ * @param {any} [level]
+ * @param {any} [index]
+ */
 function _rubricCheckAt(crit, level, index) {
-  var list = ((crit && crit.checks) || []).filter(function (check) {
+  var list = ((crit && crit.checks) || []).filter(function (/** @type {any} */ check) {
     return check && Number(check.level) === Number(level);
   });
   return list[index] || null;
@@ -2527,11 +2840,13 @@ function _rubricCheckAt(crit, level, index) {
    the rubric tables. Pair the local criteria with the server's by position
    (display order), the order the upsert sent them in. An Advanced Rubric's
    checkboxes pair the same way, by position within their criterion's level. */
+/** @param {any} [recs] */
 function _resolveRubricCriteria(recs) {
   var cid = recs[0].cid;
   var serverRubricId = recs[0]._serverRubricId;
+  /** @param {any} [reason] */
   function giveUp(reason) {
-    recs.forEach(function (rec) {
+    recs.forEach(function (/** @type {any} */ rec) {
       _unregisterPendingCreate(rec);
       var q = window.v2Queue;
       if (q && typeof q.dropBlockedOn === 'function') q.dropBlockedOn(rec.localId, { deadLetter: true, error: reason });
@@ -2542,11 +2857,11 @@ function _resolveRubricCriteria(recs) {
       return _loadCanonicalRubrics(cid);
     })
     .then(function (canonical) {
-      var rubric = (canonical || []).find(function (r) {
+      var rubric = (canonical || []).find(function (/** @type {any} */ r) {
         return r && r.id === serverRubricId;
       });
       if (!rubric) return giveUp('rubric criteria could not be read back');
-      recs.forEach(function (rec) {
+      recs.forEach(function (/** @type {any} */ rec) {
         var isCheck = rec.kind === 'check';
         var crit = (rubric.criteria || [])[isCheck ? rec.critIndex : rec.index];
         var row = isCheck ? _rubricCheckAt(crit, rec.level, rec.index) : crit;
@@ -2572,6 +2887,10 @@ function _resolveRubricCriteria(recs) {
 /* create_course landed: the class moves to its server id and everything the
    wizard saved under the local id is replayed (P6.2). After a reload COURSES
    no longer holds the local row, so the record keeps a copy. */
+/**
+ * @param {any} [rec]
+ * @param {any} [canonicalId]
+ */
 function _onCourseCreated(rec, canonicalId) {
   var localId = rec.localId;
   var course = Object.assign({}, COURSES[localId] || rec.row || { name: 'Untitled Class' }, { id: canonicalId });
@@ -2588,6 +2907,11 @@ function _onCourseCreated(rec, canonicalId) {
 
 /* A create that will never land: forget it, and drop the writes waiting on
    it. `failed` dead-letters them so the loss is visible. */
+/**
+ * @param {any} [entryId]
+ * @param {any} [failed]
+ * @param {any} [error]
+ */
 function _onCreateAbandoned(entryId, failed, error) {
   var q = window.v2Queue;
   _pendingCreatesByEntry(entryId).forEach(function (rec) {
@@ -2602,6 +2926,7 @@ function _onCreateAbandoned(entryId, failed, error) {
   });
 }
 
+/** @param {any} [evt] */
 function _onOutboxEvent(evt) {
   // The phone has no other listener on the queue; keep its dot current.
   _updateSyncIndicator();
@@ -2647,17 +2972,22 @@ function _onOutboxEvent(evt) {
    student_ids maps each sent id to the one used. Point the cached students,
    and queued writes still naming a fresh id, at it. Runs from the outbox's
    own event, so in every tab and after a reload, before the next entry goes. */
+/**
+ * @param {any} [payload]
+ * @param {any} [data]
+ */
 function _onRestoreLanded(payload, data) {
   var studentIds = (data && data.student_ids) || {};
   var courses = payload && payload.p_payload && payload.p_payload.courses;
   var cid = Array.isArray(courses) && courses[0] ? courses[0].id : null;
+  /** @type {Record<string, any>} */
   var map = {};
   Object.keys(studentIds).forEach(function (sent) {
     var used = studentIds[sent];
     if (_isUuid(used) && used !== sent) map[sent] = used;
   });
   if (!cid || !Object.keys(map).length) return;
-  _rekeyField('students', cid, function (rows) {
+  _rekeyField('students', cid, function (/** @type {any} */ rows) {
     var changed = false;
     (Array.isArray(rows) ? rows : []).forEach(function (s) {
       if (s && map[s.personId]) {
@@ -2669,7 +2999,7 @@ function _onRestoreLanded(payload, data) {
   });
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (entry) {
+  q.rewrite(function (/** @type {any} */ entry) {
     var changed = false;
     var next = Object.assign({}, entry.payload);
     Object.keys(next).forEach(function (name) {
@@ -2696,6 +3026,7 @@ function _onRestoreLanded(payload, data) {
 /* Once per page: forget records whose entry is gone (sent, dead-lettered or
    cleared by an earlier session before it could re-key) and records a
    chain never got to push, then let the queue re-check what is blocked. */
+/** @param {any} [q] */
 function _prunePendingCreates(q) {
   var map = _idmap();
   var now = Date.now();
@@ -2712,7 +3043,7 @@ function _prunePendingCreates(q) {
   });
   if (changed) _writeIdmap(map);
   if (typeof q.rewrite === 'function') {
-    q.rewrite(function (entry) {
+    q.rewrite(function (/** @type {any} */ entry) {
       if (!Array.isArray(entry.blocked_on) || !entry.blocked_on.length) return null;
       return { payload: entry.payload, blockedOn: _blockedLocalIds(entry.endpoint, entry.payload) };
     });
@@ -2722,9 +3053,15 @@ function _prunePendingCreates(q) {
 /* Rows in a saved array that still have local ids and no pending create get
    one now, before the save's chain runs, so a write made in the same tick
    already waits on them. */
+/**
+ * @param {any} [cid]
+ * @param {any} [kind]
+ * @param {any} [rows]
+ * @param {any} [endpoint]
+ */
 function _registerLocalRows(cid, kind, rows, endpoint) {
   if (!_isUuid(cid)) return;
-  (rows || []).forEach(function (row, idx) {
+  (rows || []).forEach(function (/** @type {any} */ row, /** @type {any} */ idx) {
     if (!row || !row.id || _isUuid(row.id)) return;
     if (_resolveKnownId(kind, row.id) !== row.id) return;
     _registerPendingCreate(cid, kind, row.id, endpoint, kind === 'student' ? { rosterPosition: idx } : null);
@@ -2733,9 +3070,13 @@ function _registerLocalRows(cid, kind, rows, endpoint) {
 
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
+/**
+ * @param {any} [cid]
+ * @param {any} [rubrics]
+ */
 function _registerRubricRows(cid, rubrics) {
   if (!_isUuid(cid)) return;
-  (rubrics || []).forEach(function (rubric) {
+  (rubrics || []).forEach(function (/** @type {any} */ rubric) {
     if (!rubric || !rubric.id) return;
     /** @type {ReturnType<typeof _registerPendingCreate> | null} */
     var rec = null;
@@ -2745,7 +3086,7 @@ function _registerRubricRows(cid, rubrics) {
     // A criterion is created inside its rubric's upsert, new rubric or not;
     // a new rubric's criteria share its entry, an existing rubric's get one.
     var entryId = rec ? rec.entryId : null;
-    (rubric.criteria || []).forEach(function (crit, idx) {
+    (rubric.criteria || []).forEach(function (/** @type {any} */ crit, /** @type {any} */ idx) {
       if (!crit || !crit.id) return;
       if (!_isUuid(crit.id) && _resolveKnownId('criterion', crit.id) === crit.id) {
         var critRec = _registerPendingCreate(cid, 'criterion', crit.id, 'upsert_rubric', {
@@ -2757,8 +3098,9 @@ function _registerRubricRows(cid, rubrics) {
       }
       // An Advanced Rubric's checkboxes are created with their criterion and
       // read back by position within their level (critIndex, level, index).
+      /** @type {Record<string, any>} */
       var perLevel = {};
-      (crit.checks || []).forEach(function (check) {
+      (crit.checks || []).forEach(function (/** @type {any} */ check) {
         if (!check || !check.id) return;
         var level = Number(check.level);
         var at = perLevel[level] || 0;
@@ -2783,6 +3125,7 @@ function _registerRubricRows(cid, rubrics) {
 /* Student profile summaries (getStudentProfileSummaries, loadStudentProfileSummaries, _applyStudentProfileSummaries) are in
    shared/data-profile-summaries.js, which loads just after this file. _isMissingRpcError stays here: other code uses it. */
 
+/** @param {any} [error] */
 function _isMissingRpcError(error) {
   var msg = '';
   if (error && error.code) msg += error.code + ' ';
@@ -2791,9 +3134,10 @@ function _isMissingRpcError(error) {
   return /PGRST202|function .*not found|could not find the function|schema cache/i.test(msg);
 }
 
+/** @param {any} [rows] */
 function _canonicalRosterRowsToStudents(rows) {
   return (rows || [])
-    .map(function (r) {
+    .map(function (/** @type {any} */ r) {
       return {
         id: r.enrollment_id || r.enrollmentId || r.id || r.student_id || r.studentId,
         personId: r.student_id || r.studentId || r.person_id || r.personId || null,
@@ -2812,7 +3156,7 @@ function _canonicalRosterRowsToStudents(rows) {
         isFlagged: !!(r.is_flagged ?? r.isFlagged),
       };
     })
-    .sort(function (a, b) {
+    .sort(function (/** @type {any} */ a, /** @type {any} */ b) {
       if (a.rosterPosition && b.rosterPosition && a.rosterPosition !== b.rosterPosition) {
         return a.rosterPosition - b.rosterPosition;
       }
@@ -2822,6 +3166,10 @@ function _canonicalRosterRowsToStudents(rows) {
 
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
+/**
+ * @param {any} [existing]
+ * @param {any} [detail]
+ */
 function _assessmentFromDetail(existing, detail) {
   existing = existing || {};
   var a = (detail && detail.assessment) || {};
@@ -2832,7 +3180,7 @@ function _assessmentFromDetail(existing, detail) {
         ? detail.linkedTags
         : [];
   var tagIds = linkedTags
-    .map(function (tag) {
+    .map(function (/** @type {any} */ tag) {
       return tag && tag.id;
     })
     .filter(Boolean);
@@ -2888,11 +3236,16 @@ function _assessmentFromDetail(existing, detail) {
   return next;
 }
 
+/**
+ * @param {any} [scores]
+ * @param {any} [sid]
+ * @param {any} [entry]
+ */
 function _pushHydratedScore(scores, sid, entry) {
   if (!sid || !entry || !entry.assessmentId) return;
   if (!scores[sid]) scores[sid] = [];
   var keyTag = entry.tagId || '';
-  var existing = scores[sid].find(function (candidate) {
+  var existing = scores[sid].find(function (/** @type {any} */ candidate) {
     return candidate.assessmentId === entry.assessmentId && (candidate.tagId || '') === keyTag;
   });
   if (existing) {
@@ -2904,6 +3257,18 @@ function _pushHydratedScore(scores, sid, entry) {
   } else scores[sid].push(entry);
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [assessment]
+ * @param {any} [tagId]
+ * @param {any} [value]
+ * @param {any} [comment]
+ * @param {any} [modifier]
+ * @param {any} [criterionComment]
+ * @param {any} [criterionBeyond]
+ * @param {any} [reportNote]
+ * @param {any} [criterionOwn]
+ */
 function _scoreEntryFromCanonical(
   cid,
   assessment,
@@ -2916,6 +3281,7 @@ function _scoreEntryFromCanonical(
   reportNote,
   criterionOwn,
 ) {
+  /** @type {Record<string, any>} */
   var entry = {
     // Deterministic, so loading the same server data twice writes the same
     // localStorage string: a changing value here made every load look like an
@@ -2955,19 +3321,27 @@ function _scoreEntryFromCanonical(
    added since the load, and every competency of work switched from points,
    as the piece's overall score, and filled no group-mates: that row has
    collab_mode and collab_config, not collaboration and groups. */
+/**
+ * @param {any} [cid]
+ * @param {any} [aid]
+ */
 function _assessmentById(cid, aid) {
   var mine = _assessmentInClass(cid, aid); // shared/data-assessments.js: by an index kept with the list
   if (mine) return mine;
   var gb = _cache.v2Gradebook && _cache.v2Gradebook[cid];
   return (
     (gb &&
-      (gb.assessments || []).find(function (assessment) {
+      (gb.assessments || []).find(function (/** @type {any} */ assessment) {
         return assessment && assessment.id === aid;
       })) ||
     null
   );
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [assessment]
+ */
 function _rubricForAssessment(cid, assessment) {
   if (!assessment) return null;
   var rubricId = assessment.rubricId || assessment.rubric_id;
@@ -2975,11 +3349,16 @@ function _rubricForAssessment(cid, assessment) {
   return getRubricById(cid, rubricId) || null;
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [assessment]
+ * @param {any} [criterionId]
+ */
 function _rubricCriterionById(cid, assessment, criterionId) {
   var rubric = _rubricForAssessment(cid, assessment);
   if (!rubric || !criterionId) return null;
   return (
-    (rubric.criteria || []).find(function (criterion) {
+    (rubric.criteria || []).find(function (/** @type {any} */ criterion) {
       return criterion && criterion.id === criterionId;
     }) || null
   );
@@ -2989,6 +3368,10 @@ function _rubricCriterionById(cid, assessment, criterionId) {
    the Report) sits under. Rubric work keys entries by criterion, and an
    entry under a competency there is moved onto its criteria
    (_migrateRubricScoreKeys), so it takes the first criterion. */
+/**
+ * @param {any} [cid]
+ * @param {any} [assessment]
+ */
 function _noteOnlyScoreKey(cid, assessment) {
   var rubric = _rubricForAssessment(cid, assessment);
   var first = rubric && (rubric.criteria || [])[0];
@@ -2997,6 +3380,11 @@ function _noteOnlyScoreKey(cid, assessment) {
 }
 
 // A server rubric_score row is kept under its criterion's own id.
+/**
+ * @param {any} [cid]
+ * @param {any} [assessment]
+ * @param {any} [criterionId]
+ */
 function _rubricCriterionTagIds(cid, assessment, criterionId) {
   return [criterionId];
 }
@@ -3004,6 +3392,11 @@ function _rubricCriterionTagIds(cid, assessment, criterionId) {
 /* What a score key names, for column headers and grading rows: a
    competency, a rubric criterion with no competency, or the one overall
    score. `tag` is set only for a competency. */
+/**
+ * @param {any} [cid]
+ * @param {any} [assessment]
+ * @param {any} [key]
+ */
 function scoreKeyInfo(cid, assessment, key) {
   var tag = getTagById(cid, key);
   if (tag) return { id: key, label: tag.label, text: tag.text, tag: tag };
@@ -3012,7 +3405,7 @@ function scoreKeyInfo(cid, assessment, key) {
   if (criterion) {
     var name = criterion.name || 'Criterion';
     var codes = (criterion.tagIds || [])
-      .map(function (tid) {
+      .map(function (/** @type {any} */ tid) {
         var t = getTagById(cid, tid);
         return t ? t.code || t.label || '' : '';
       })
@@ -3026,6 +3419,7 @@ function scoreKeyInfo(cid, assessment, key) {
   return null;
 }
 
+/** @param {any} [cid] */
 async function _hydrateAssessmentDetails(cid) {
   if (!window.v2 || typeof window.v2.getAssessmentDetail !== 'function') return;
   var assessments = getAssessments(cid).slice();
@@ -3035,8 +3429,9 @@ async function _hydrateAssessmentDetails(cid) {
     return;
   }
 
+  /** @type {Record<string, any>} */
   var byId = {};
-  assessments.forEach(function (assessment) {
+  assessments.forEach(function (/** @type {any} */ assessment) {
     if (assessment && assessment.id) byId[assessment.id] = assessment;
   });
   var scores = structuredClone(getScores(cid) || {});
@@ -3046,7 +3441,7 @@ async function _hydrateAssessmentDetails(cid) {
   for (var i = 0; i < assessments.length; i += batchSize) {
     var batch = assessments.slice(i, i + batchSize);
     var results = await Promise.all(
-      batch.map(function (assessment) {
+      batch.map(function (/** @type {any} */ assessment) {
         if (!assessment || !_isUuid(assessment.id)) return Promise.resolve(null);
         return window.v2.getAssessmentDetail(assessment.id).catch(function (e) {
           return { error: e };
@@ -3054,7 +3449,7 @@ async function _hydrateAssessmentDetails(cid) {
       }),
     );
 
-    results.forEach(function (res, idx) {
+    results.forEach(function (/** @type {any} */ res, /** @type {any} */ idx) {
       if (!res || res.error) {
         if (res && res.error) console.warn('get_assessment_detail failed:', res.error);
         return;
@@ -3064,7 +3459,7 @@ async function _hydrateAssessmentDetails(cid) {
       var merged = _assessmentFromDetail(batch[idx], detail);
       byId[merged.id] = merged;
 
-      (detail.cells || []).forEach(function (cell) {
+      (detail.cells || []).forEach(function (/** @type {any} */ cell) {
         var sid = cell.enrollment_id || cell.enrollmentId;
         if (!sid) return;
         var comment = (cell.score && cell.score.comment) || '';
@@ -3072,7 +3467,7 @@ async function _hydrateAssessmentDetails(cid) {
         if (status) statuses[sid + ':' + merged.id] = status;
 
         var tagScores = isPointsScored(merged) ? [] : cell.tag_scores || cell.tagScores || [];
-        (tagScores || []).forEach(function (tagScore) {
+        (tagScores || []).forEach(function (/** @type {any} */ tagScore) {
           var tagId = tagScore && (tagScore.tag_id || tagScore.tagId);
           if (!tagId) return;
           _pushHydratedScore(
@@ -3082,7 +3477,7 @@ async function _hydrateAssessmentDetails(cid) {
           );
         });
         var rubricScores = cell.rubric_scores || cell.rubricScores || [];
-        (rubricScores || []).forEach(function (rubricScore) {
+        (rubricScores || []).forEach(function (/** @type {any} */ rubricScore) {
           var criterionId = rubricScore && (rubricScore.criterion_id || rubricScore.criterionId);
           if (!criterionId) return;
           _rubricCriterionTagIds(cid, merged, criterionId).forEach(function (tagId) {
@@ -3122,7 +3517,7 @@ async function _hydrateAssessmentDetails(cid) {
   _persistLoadedField(
     cid,
     'assessments',
-    assessments.map(function (assessment) {
+    assessments.map(function (/** @type {any} */ assessment) {
       return byId[assessment.id] || assessment;
     }),
   );
@@ -3135,6 +3530,7 @@ async function _hydrateAssessmentDetails(cid) {
 /* Observation helpers and loading (_observationDims, _observationLevel, _observationsPayloadToBlob,
    _hydrateObservations, _loadOlderObservations) are in shared/data-observations.js, which loads just after this file. */
 
+/** @param {any} [cid] */
 async function _hydrateCanonicalDetails(cid) {
   await Promise.all([_hydrateLearningMap(cid), _hydrateObservations(cid)]);
   try {
@@ -3146,12 +3542,20 @@ async function _hydrateCanonicalDetails(cid) {
   await _hydrateAssessmentDetails(cid);
 }
 
+/**
+ * @param {any} [cid]
+ * @param {any} [assessments]
+ * @param {any} [cells]
+ */
 function _gradebookCellsToScoreCache(cid, assessments, cells) {
+  /** @type {Record<string, any>} */
   var byAssessment = {};
-  (assessments || []).forEach(function (assessment) {
+  (assessments || []).forEach(function (/** @type {any} */ assessment) {
     if (assessment && assessment.id) byAssessment[assessment.id] = assessment;
   });
+  /** @type {Record<string, any>} */
   var scores = {};
+  /** @type {Record<string, any>} */
   var statuses = {};
   Object.keys(cells || {}).forEach(function (sid) {
     var studentCells = cells[sid] || {};
@@ -3161,7 +3565,7 @@ function _gradebookCellsToScoreCache(cid, assessments, cells) {
       var comment = (cell.score && cell.score.comment) || '';
       var reportNote = (cell.score && cell.score.report_note) || '';
       if (cell.score && cell.score.status) statuses[sid + ':' + aid] = cell.score.status;
-      (cell.tag_scores || cell.tagScores || []).forEach(function (tagScore) {
+      (cell.tag_scores || cell.tagScores || []).forEach(function (/** @type {any} */ tagScore) {
         var tagId = tagScore && (tagScore.tag_id || tagScore.tagId);
         if (!tagId) return;
         _pushHydratedScore(
@@ -3180,7 +3584,7 @@ function _gradebookCellsToScoreCache(cid, assessments, cells) {
           ),
         );
       });
-      (cell.rubric_scores || cell.rubricScores || []).forEach(function (rubricScore) {
+      (cell.rubric_scores || cell.rubricScores || []).forEach(function (/** @type {any} */ rubricScore) {
         var criterionId = rubricScore && (rubricScore.criterion_id || rubricScore.criterionId);
         if (!criterionId) return;
         _rubricCriterionTagIds(cid, assessment, criterionId).forEach(function (tagId) {
@@ -3204,7 +3608,7 @@ function _gradebookCellsToScoreCache(cid, assessments, cells) {
       });
       var hasAssessmentEntry =
         scores[sid] &&
-        scores[sid].some(function (entry) {
+        scores[sid].some(function (/** @type {any} */ entry) {
           return entry.assessmentId === aid;
         });
       // A comment or Note for the Report saved before any level is a score
@@ -3240,10 +3644,14 @@ function _gradebookCellsToScoreCache(cid, assessments, cells) {
        cells: { enrollment_id → { assessment_id → {kind, value,
                                                    score:{value,status,comment}} } },
        row_summaries: { enrollment_id → {letter, overall_proficiency, counts} } } */
+/**
+ * @param {any} [cid]
+ * @param {any} [payload]
+ */
 function _v2GradebookToCache(cid, payload) {
   payload = payload || {};
   var categories = (payload.categories || [])
-    .map(function (c) {
+    .map(function (/** @type {any} */ c) {
       return {
         id: c.id,
         name: c.name || '',
@@ -3252,18 +3660,19 @@ function _v2GradebookToCache(cid, payload) {
         calcMode: categoryCalcMode(c),
       };
     })
-    .sort(function (a, b) {
+    .sort(function (/** @type {any} */ a, /** @type {any} */ b) {
       return a.displayOrder - b.displayOrder;
     });
-  var students = _canonicalRosterRowsToStudents(payload.students || []).map(function (student) {
+  var students = _canonicalRosterRowsToStudents(payload.students || []).map(function (/** @type {any} */ student) {
     return migrateStudent(Object.assign({}, student, { isFlagged: !!student.isFlagged }));
   });
 
-  var assessments = (payload.assessments || []).map(function (a) {
+  var assessments = (payload.assessments || []).map(function (/** @type {any} */ a) {
     var categoryId = a.category_id || null;
     var maxPts = a.max_points != null ? Number(a.max_points) : null;
     var sMode = a.score_mode || 'proficiency';
     var tIds = a.tag_ids || a.tagIds || [];
+    /** @type {Record<string, any>} */
     var assessment = {
       id: a.id,
       title: a.title || '',
@@ -3313,7 +3722,7 @@ function _v2GradebookToCache(cid, payload) {
   // already in cache/localStorage so we don't blank a populated module list
   // during a client/server version skew.
   if (Array.isArray(payload.modules)) {
-    var modules = payload.modules.map(function (m) {
+    var modules = payload.modules.map(function (/** @type {any} */ m) {
       return {
         id: m.id,
         name: m.name || '',
@@ -3357,6 +3766,7 @@ function _v2GradebookToCache(cid, payload) {
   _cache.customTags[cid] = _safeParseLS('gb-custom-tags-' + cid, []);
 }
 
+/** @param {any} [cid] */
 async function _doInitData(cid) {
   if (_useSupabase) {
     const sb = getSupabase();
@@ -3489,7 +3899,12 @@ async function _doInitData(cid) {
    This used to write an empty class over localStorage and the server
    baseline, so one failed request blanked the class and the next save
    diffed against "the server has nothing". */
+/** @type {Record<string, any>} */
 var _loadError = {}; // cid → { at, message }
+/**
+ * @param {any} [cid]
+ * @param {any} [error]
+ */
 function _courseLoadFailed(cid, error) {
   var message = (error && (error.message || error.details)) || String(error || 'unknown error');
   // A class deleted on another device is removed when the class list loads,
@@ -3514,6 +3929,7 @@ var _LOAD_RETRY_DELAYS_MS = [15000, 30000, 60000, 120000];
 /** @type {ReturnType<typeof setTimeout> | null} */
 var _loadRetryTimer = null;
 var _loadRetryCount = 0;
+/** @param {any} [cid] */
 function _scheduleLoadRetry(cid) {
   if (_loadRetryTimer || cid !== getActiveCourse()) return;
   var delay = _LOAD_RETRY_DELAYS_MS[Math.min(_loadRetryCount, _LOAD_RETRY_DELAYS_MS.length - 1)];
@@ -3525,6 +3941,7 @@ function _scheduleLoadRetry(cid) {
   }, delay);
 }
 
+/** @param {any} [cid] */
 function _clearLoadError(cid) {
   if (!_loadError[cid]) return;
   delete _loadError[cid];
@@ -3546,6 +3963,7 @@ function _loadProblem() {
   return window.__MOBILE ? text + ' Pull down to try again.' : text + ' Click the dot to try again.';
 }
 
+/** @param {any} [cid] */
 function _savedCopyDescription(cid) {
   var meta = _classMeta(cid);
   if (!meta || !meta.savedAt) return 'Showing your saved copy.';
@@ -3564,10 +3982,12 @@ function retryActiveCourseLoad() {
 }
 window.retryActiveCourseLoad = retryActiveCourseLoad;
 
+/** @param {any} [cid] */
 function courseLoadFailed(cid) {
   return !!(cid && _loadError[cid]);
 }
 
+/** @param {any} [cid] */
 function _loadCourseFromLS(cid) {
   _cache.students[cid] = _safeParseLS('gb-students-' + cid, []).map(migrateStudent);
   // A copy saved before every save made its snake_case fields agree.
@@ -3616,6 +4036,11 @@ function _loadCourseFromLS(cid) {
 }
 
 // keep: the text read is this tab's own copy (_keepText).
+/**
+ * @param {any} [key]
+ * @param {any} [fallback]
+ * @param {any} [keep]
+ */
 function _safeParseLS(key, fallback, keep) {
   try {
     const raw = localStorage.getItem(key);
@@ -3631,6 +4056,11 @@ function _safeParseLS(key, fallback, keep) {
 
 /* kind 'copy' (the open class) or 'background' (preloadClasses): what the server sent, so failing loses nothing and
    leaves the sync dot alone; the phone said it lost changes at sign-in once classes outgrew 5 MB (Nov 25, 2026). */
+/**
+ * @param {any} [key]
+ * @param {any} [value]
+ * @param {any} [kind]
+ */
 function _safeLSSet(key, value, kind) {
   try {
     localStorage.setItem(key, value);
@@ -3639,7 +4069,7 @@ function _safeLSSet(key, value, kind) {
     return true;
   } catch (e) {
     var keyClass = /^gb-/.test(key) && key.match(/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
-    var full = e.name === 'QuotaExceededError';
+    var full = /** @type {any} */ (e).name === 'QuotaExceededError';
     if (full && kind === 'background') _preloadFull = true;
     else if (full && /^gb-/.test(key) && _evictOldestSavedCopy(keyClass ? keyClass[1] : null)) {
       try {
@@ -3663,6 +4093,7 @@ function _safeLSSet(key, value, kind) {
   }
 }
 
+/** @param {any} [key] */
 function _storageSaved(key) {
   _copyKeySaved(key);
   if (_storageFullKeys.delete(key)) _saveProblemChanged();
@@ -3695,6 +4126,11 @@ const _PROF_FIELDS = [
 ];
 
 /* Helper: write to cache + sync */
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ * @param {any} [value]
+ */
 function _saveCourseField(field, cid, value) {
   _cache[field][cid] = value;
   if (field === 'rubrics') _noteRubricsSet(cid);
@@ -3710,6 +4146,11 @@ function _saveCourseField(field, cid, value) {
   return lsOk;
 }
 
+/**
+ * @param {any} [field]
+ * @param {any} [cid]
+ * @param {any} [fallbackValue]
+ */
 function _loadPersistedCourseFieldSnapshot(field, cid, fallbackValue) {
   var dataKey = _DATA_KEYS[field];
   if (dataKey) {
@@ -3745,10 +4186,16 @@ function _loadPersistedCourseFieldSnapshot(field, cid, fallbackValue) {
    curriculum_tags (migrations/20261102_course_curriculum_tags.sql). Null
    there means the link was never saved on the server, so a link this device
    kept from before (`prev`) stays, and _sendUpCurriculumTags saves it. */
+/**
+ * @param {any} [rows]
+ * @param {any} [prev]
+ */
 function _canonicalCoursesToBlob(rows, prev) {
+  /** @type {Record<string, any>} */
   var out = {};
+  /** @type {Record<string, any>} */
   var unsent = _unsentCourseChangesByClass();
-  (rows || []).forEach(function (r) {
+  (rows || []).forEach(function (/** @type {any} */ r) {
     if (!r || !r.id) return;
     var mine = prev && prev[r.id] && Array.isArray(prev[r.id].curriculumTags) ? prev[r.id].curriculumTags : [];
     // A change made on this device and not yet sent (a name or grading
@@ -3801,6 +4248,7 @@ function loadCourses() {
   // Otherwise fall back to localStorage (pre-init or file:// mode)
   return _loadCoursesFromLS();
 }
+/** @param {any} [obj] */
 function saveCourses(obj) {
   _cache.courses = obj;
   COURSES = obj;
@@ -3876,7 +4324,9 @@ var _rubricKeyedScores = new WeakMap();
 // Counts up each time a class's rubrics are set (cache, save, load, re-key),
 // so a scores object moved under one set of rubrics is looked at again under
 // the next, and never otherwise.
+/** @type {Record<string, any>} */
 var _rubricsRev = {};
+/** @param {any} [cid] */
 function _noteRubricsSet(cid) {
   _rubricsRev[cid] = (_rubricsRev[cid] || 0) + 1;
 }
@@ -3961,6 +4411,7 @@ function _noteRubricsSet(cid) {
    none: getReturnedScores throws, so no draft is ever counted as returned.
    The class move (_migrateCourseDataLocalToCanonical) replays saveScores
    and must not run the rule while it does (_movingClass). */
+/** @type {Record<string, any>} */
 var _returnedSets = {}; // cid → { working, slot, set }: the returned set for one working copy and one set of rows
 var _gradeReturnsLoadedFor = {}; // cid → true once _loadGradeReturns has run for the class
 // cid → true once the class's rows have been read from the server in this session (or since its
@@ -3968,6 +4419,7 @@ var _gradeReturnsLoadedFor = {}; // cid → true once _loadGradeReturns has run 
 var _gradeReturnsReadThisSession = {};
 var _gradeReturnsStale = {}; // cid → true when the rows must be read again whatever the class's version says
 var _movingClass = false; // a class is being moved to its server id: its scores are replayed, not graded
+/** @type {Record<string, any>} */
 var _serverStudentPage = {}; // cid → what the server last said of the class's switch (see _serverSaysStudentPage)
 var START_HOLDING_WAIT_MS = 3000; // how long a change that needs the server waits for unsent writes to go first
 var RETURN_SETTINGS_ASK_MS = 15000; // how long an ask of the server (a change that starts holding, the count) waits for its answer
@@ -4027,15 +4479,17 @@ window.getReturnedScores = function getReturnedScores(cid) {
   var seen = _studentsTodayScope;
   if (seen && seen.cid === cid) {
     _studentsTodayScope = null;
+    /** @type {any} */
     var all;
     try {
       all = getReturnedScores(cid);
     } finally {
       _studentsTodayScope = seen;
     }
+    /** @type {Record<string, any>} */
     var shown = {};
     Object.keys(all).forEach(function (sid) {
-      shown[sid] = (all[sid] || []).filter(function (e) {
+      shown[sid] = (all[sid] || []).filter(function (/** @type {any} */ e) {
         return !(e && /** @type {NonNullable<typeof seen>} */ (seen).later[e.assessmentId]);
       });
     });
@@ -4053,9 +4507,10 @@ window.getReturnedScores = function getReturnedScores(cid) {
     } finally {
       _firstVersionScope = first;
     }
+    /** @type {Record<string, any>} */
     var scoped = Object.assign({}, base);
     scoped[first.sid] = (base[first.sid] || [])
-      .filter(function (e) {
+      .filter(function (/** @type {any} */ e) {
         return !(e && e.assessmentId === /** @type {NonNullable<typeof first>} */ (first).aid);
       })
       .concat(first.entries);
@@ -4080,6 +4535,7 @@ window.getReturnedScores = function getReturnedScores(cid) {
     }
     // A DIBELS benchmark has no returned grade: any row for one is passed
     // over, so its entries are the working copy's.
+    /** @type {Record<string, any>} */
     var rows = {};
     var every = getGradeReturns(cid);
     Object.keys(every).forEach(function (aid) {
@@ -4091,9 +4547,13 @@ window.getReturnedScores = function getReturnedScores(cid) {
       });
     });
     if (anyDraft) {
-      set = GradeState.returnedScores(working, rows, function (sid, aid, copy, own) {
-        return _gradeCopyEntries(cid, sid, aid, copy, own, working);
-      });
+      set = GradeState.returnedScores(
+        working,
+        rows,
+        function (/** @type {any} */ sid, /** @type {any} */ aid, /** @type {any} */ copy, /** @type {any} */ own) {
+          return _gradeCopyEntries(cid, sid, aid, copy, own, working);
+        },
+      );
     }
   }
   // A working copy that is not a plain object of lists (a damaged saved
@@ -4105,6 +4565,7 @@ window.getReturnedScores = function getReturnedScores(cid) {
       return Array.isArray(set[sid]);
     });
   if (!lists) {
+    /** @type {Record<string, any>} */
     var tidy = {};
     Object.keys(_plainObject(set) ? set : {}).forEach(function (sid) {
       tidy[sid] = Array.isArray(set[sid]) ? set[sid] : [];
@@ -4122,6 +4583,11 @@ window.getReturnedScores = function getReturnedScores(cid) {
    DIBELS benchmark has no ticks to hold, so it gives the working ones; in
    any other class this is getRubricCheckIds. Set on window for the same
    reason as getReturnedScores. (S2-F1) */
+/**
+ * @param {any} [cid]
+ * @param {any} [sid]
+ * @param {any} [aid]
+ */
 window.getReturnedRubricCheckIds = function getReturnedRubricCheckIds(cid, sid, aid) {
   getReturnedScores(cid);
   var working = getRubricCheckIds(cid, sid, aid);
@@ -4150,6 +4616,7 @@ function getActiveCourse() {
   return firstActive || (ids.length > 0 ? ids[0] : null);
 }
 
+/** @param {any} [cid] */
 function isCourseArchived(cid) {
   return !!(cid && COURSES && COURSES[cid] && COURSES[cid].archived);
 }
@@ -4166,6 +4633,7 @@ function isCourseArchived(cid) {
    the rows that changed. */
 window.v2 = window.v2 || {};
 
+/** @param {any} [err] */
 function _isSessionExpiredRpcError(err) {
   var status = Number(err && (err.status || err.statusCode || err.code || 0));
   if (status === 401) return true;
@@ -4178,6 +4646,7 @@ function _isSessionExpiredRpcError(err) {
   );
 }
 
+/** @param {any} [sourceError] */
 function _handledSessionExpiredError(sourceError) {
   return {
     message: 'session_expired',
@@ -4187,6 +4656,10 @@ function _handledSessionExpiredError(sourceError) {
   };
 }
 
+/**
+ * @param {any} [name]
+ * @param {any} [options]
+ */
 function _buildLongFormRetryKey(name, options) {
   options = options || {};
   return options.retryKey || [name, options.retryId || ''].filter(Boolean).join(':');
@@ -4195,6 +4668,12 @@ function _buildLongFormRetryKey(name, options) {
 /* A write from the outbox stays queued while the session is expired (the
    outbox pauses), so signing in again resumes the outbox rather than sending
    the write a second time beside it. */
+/**
+ * @param {any} [name]
+ * @param {any} [params]
+ * @param {any} [options]
+ * @param {any} [sourceError]
+ */
 function _queueLongFormSessionRetry(name, params, options, sourceError) {
   var ctx = getLongFormAuthContext();
   if (!ctx || !window.UI || typeof window.UI.queueSessionExpiredRetry !== 'function') {
@@ -4216,6 +4695,12 @@ function _queueLongFormSessionRetry(name, params, options, sourceError) {
   return Promise.resolve({ data: null, error: _handledSessionExpiredError(sourceError) });
 }
 
+/**
+ * @param {any} [name]
+ * @param {any} [params]
+ * @param {any} [options]
+ * @returns {Promise<any>}
+ */
 async function _callRpcWithAuthGuard(name, params, options) {
   options = options || {};
   var sb = getSupabase();
@@ -4301,7 +4786,12 @@ async function _callRpcWithAuthGuard(name, params, options) {
 /* A write RPC the server doesn't have means a migration never reached
    production, and every call to it is silently lost. Report it once per name
    so it shows up in Sentry instead of hiding. */
+/** @type {Record<string, any>} */
 var _reportedMissingRpcs = {};
+/**
+ * @param {any} [name]
+ * @param {any} [error]
+ */
 function _reportMissingRpc(name, error) {
   if (_reportedMissingRpcs[name]) return;
   _reportedMissingRpcs[name] = true;
@@ -4311,6 +4801,7 @@ function _reportMissingRpc(name, error) {
   }
 }
 
+/** @param {any} [name] */
 function _isReadRpc(name) {
   return /^(get|list)_/i.test(name || '');
 }
@@ -4338,6 +4829,11 @@ function _outbox() {
   if (!_outboxConfigured) {
     _outboxConfigured = true;
     q.configure({
+      /**
+       * @param {any} [name]
+       * @param {any} [params]
+       * @param {any} [options]
+       */
       send: function (name, params, options) {
         if (!getSupabase()) return { data: null, error: { message: 'no_supabase' } };
         return _callRpcWithAuthGuard(name, params, Object.assign({}, options, { viaOutbox: true }));
@@ -4371,11 +4867,20 @@ function _outbox() {
    Every entry remembers the baseline row its write was diffed against, so
    a rejection can put it back (_baselineUndo). A write the outbox refuses
    (full) resolves { error: { refused } } and counts in _writeRefusals. */
+/**
+ * @param {any} [name]
+ * @param {any} [params]
+ * @param {any} [options]
+ */
 function _writeRpc(name, params, options) {
   if (_isDemoSession()) return Promise.resolve({ data: null, error: null });
   params = params || {};
   options = options || {};
-  if (options.entryId && typeof FV_IDEMPOTENT_RPCS !== 'undefined' && FV_IDEMPOTENT_RPCS[name]) {
+  if (
+    options.entryId &&
+    typeof FV_IDEMPOTENT_RPCS !== 'undefined' &&
+    /** @type {Record<string, any>} */ (FV_IDEMPOTENT_RPCS)[name]
+  ) {
     params.p_idempotency_key = options.entryId;
   }
   _stampIdempotencyKey(name, params);
@@ -4415,13 +4920,18 @@ function _writeRpc(name, params, options) {
   return _callRpcWithAuthGuard(name, params, options);
 }
 
+/**
+ * @param {any} [name]
+ * @param {any} [params]
+ * @param {any} [options]
+ */
 function _rpcOrNoop(name, params, options) {
   var sb = getSupabase();
   if (!sb || _isDemoSession()) return Promise.resolve({ data: null, error: null });
   var call = _isReadRpc(name) ? _callRpcWithAuthGuard(name, params, options) : _writeRpc(name, params, options);
   return _trackWriteSync(
     name,
-    call.then(function (res) {
+    call.then(function (/** @type {any} */ res) {
       if (res.error && !res.error.handledSessionExpired) {
         if (_isMissingRpcError(res.error)) _reportMissingRpc(name, res.error);
         else console.warn(name + ' failed:', res.error);
@@ -4487,7 +4997,7 @@ window.v2.saveTermRating = function (enrollmentId, term, payload) {
       {
         retryKey: 'save_term_rating:' + enrollmentId + ':' + Number(term),
       },
-    ).then(function (res) {
+    ).then(function (/** @type {any} */ res) {
       if (res.error && !res.error.handledSessionExpired) console.warn('save_term_rating failed:', res.error);
       return res;
     }),
@@ -4523,6 +5033,7 @@ var _DIBELS_FIELDS = [
 /* A student or assessment made offline gets its server id: the photos
    waiting for it take the new id too, so they upload to its real folder
    (kanban f2). The queue refuses anything that is not a server id. */
+/** @param {any} [e] */
 function _studentWorkRekeyed(e) {
   var d = e && e.detail;
   var q = window.PhotoQueue;
@@ -4590,10 +5101,15 @@ var _firstVersionScope = null; // { cid, sid, aid, entries } while getRevisionFi
    finish at once. */
 /** @type {{ cid: string, later: Record<string, boolean> } | null} */
 var _studentsTodayScope = null; // { cid, later: { aid: true } } while Preview as Student works grades out
+/**
+ * @param {any} [cid]
+ * @param {any} [fn]
+ */
 function withStudentsToday(cid, fn) {
   var today = courseToday(cid);
+  /** @type {Record<string, any>} */
   var later = {};
-  (getAssessments(cid) || []).forEach(function (a) {
+  (getAssessments(cid) || []).forEach(function (/** @type {any} */ a) {
     var d = a && a.date ? String(a.date).slice(0, 10) : '';
     if (a && a.id && ((d && d > today) || a.isDraft)) later[a.id] = true;
   });
@@ -4613,6 +5129,7 @@ function withStudentsToday(cid, fn) {
 /** @type {(() => void) | null} */
 var _mobileRerender = null;
 
+/** @param {any} [cid] */
 function hasPendingLocalCid(cid) {
   return !!cid && (_pendingLocalCids.has(cid) || !!_pendingCreateFor('course', cid));
 }
@@ -4625,6 +5142,7 @@ window.GB = {
   getLastSyncedAt,
   // retrySyncs + refreshFromSupabase removed in Phase 6.1; v2 offline path
   // exposes `window.v2Queue.flush()` as the retry entry point.
+  /** @param {any} [fn] */
   registerMobileRerender: function (fn) {
     _mobileRerender = fn;
   },
@@ -4639,6 +5157,7 @@ window.GB = {
    every write (and counts on the sync dot until it lands), so a report
    written offline is sent when the device is back online. The fields are the teacher's text and what the form shows as
    attached: the page's name, the build and the browser. Never student data. */
+/** @param {any} [report] */
 window.submitSupportReport = function (report) {
   report = report || {};
   return _rpcOrNoop('submit_support_report', {
@@ -4698,6 +5217,7 @@ var _resMemo = {}; // cid → { raw, value }
 var _resReadAt = {}; // cid → when list_course_resources last answered
 var _resReading = {}; // cid → the read under way
 var _resMissing = false; // the server has no list_course_resources yet: nothing is offered
+/** @type {Record<string, boolean>} */
 var _RES_ENDPOINTS = {
   add_assessment_link: true,
   start_handout_upload: true,

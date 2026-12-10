@@ -1,5 +1,5 @@
 {
-  "lines": 823,
+  "lines": 826,
   "functions": {
     "_persistLearningMapToCanonical": 203,
     "_persistLearningMapToCanonical > then callback 1": 188
