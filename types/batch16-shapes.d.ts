@@ -87,3 +87,65 @@ interface RODragState {
   list: HTMLElement;
   moved: boolean;
 }
+
+// ── teacher/report-one-page.js: what One Report's page adds to the sheets ──
+
+/** A node on the page that this file's controls point back to (or from). */
+interface ROPageNode extends HTMLElement {
+  /** On a row: its − button. */
+  _oneBtn?: HTMLElement;
+  /** On a − button: its row. */
+  _oneRow?: ROPageNode;
+  /** On the preview: its listeners are bound. */
+  _onePage?: boolean;
+}
+
+/** A box's position, as getBoundingClientRect gives it. */
+interface ROBox {
+  top: number;
+  left: number;
+  width: number;
+  height: number;
+}
+
+/** One part's rows, read once and then given their − buttons. */
+interface ROPageJob {
+  key: string;
+  rows: NodeListOf<ROPageNode>;
+  sheet: HTMLElement;
+  layer: Element;
+  sr?: ROBox;
+  scale?: number;
+  rects?: ROBox[];
+}
+
+/** Where focus goes back to when a dialog closes. */
+interface RODlgOpener {
+  el: HTMLElement | null | undefined;
+  action: string | null;
+  part: string;
+}
+
+/** The open dialog: Choose Assessments, or Edit Questions and Edit Wording. */
+interface RODlg {
+  kind: string;
+  key: string;
+  overlay: HTMLElement;
+  card: HTMLElement;
+  opener: RODlgOpener;
+  q: string;
+  work: ReportWording | null;
+  timer: ReturnType<typeof setTimeout> | null;
+}
+
+/** One assessment of Choose Assessments (ReportOne.rowsOf), with who left it off. */
+interface ROPickRow {
+  key: string;
+  label: string;
+  sub?: string;
+  result?: string;
+  missing?: boolean;
+  removed?: boolean;
+  classOff?: boolean;
+  ownOff?: boolean;
+}
