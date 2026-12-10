@@ -17,3 +17,5 @@ Result on 2026-12-09, PostgreSQL 17.12 (Postgres.app), on templates rebuilt from
 Live, read-only, the same day: the fingerprint check returns no rows (all 22 functions match); the pre-check every row ok, run as `postgres`, which owns the tables and the four functions; live is PostgreSQL 17.6. Counts: 32 bulletins, all posted; 1 bulletin file; 0 files uploading on a posted bulletin, so the new drop rule takes nothing when applied.
 
 Not verified here: gradebook-prod itself; the app's Edit screen calling the two new functions (built separately); the edge function's removal worker deleting a removed file's pages from `bulletin-files` (it already takes that bucket's path shape, `supabase/functions/_shared/storage-rest.ts`, `BULLETIN_PATH`, whatever the reason).
+
+Applied on live on 2026-12-10 (20261210043227, as `bulletin_kind_and_files`) from a2e221d85, on Colin's word ("apply the migration"): the fingerprint check again returned no rows and the pre-check every row ok immediately before; the post-check every row ok after.
