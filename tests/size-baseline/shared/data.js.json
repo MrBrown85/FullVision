@@ -1,21 +1,21 @@
 {
-  "lines": 4719,
+  "lines": 5246,
   "functions": {
     "_assessmentFromDetail": 65,
     "_callRpcWithAuthGuard": 81,
     "_doInitData": 116,
-    "_gradebookCellsToScoreCache": 84,
+    "_gradebookCellsToScoreCache": 87,
     "_gradebookCellsToScoreCache > forEach callback 2": 75,
     "_gradebookCellsToScoreCache > forEach callback 2 > forEach callback 1": 72,
-    "_hydrateAssessmentDetails": 103,
+    "_hydrateAssessmentDetails": 104,
     "_hydrateAssessmentDetails > forEach callback 2": 63,
     "_hydrateAssessmentDetails > forEach callback 2 > forEach callback 1": 52,
     "_initClassData": 55,
-    "_moveCourseDataLocalToCanonical": 162,
-    "_rekey": 179,
+    "_moveCourseDataLocalToCanonical": 163,
+    "_rekey": 180,
     "_subscribeCourseSyncCursor": 78,
-    "_v2GradebookToCache": 116,
-    "getReturnedScores": 92,
+    "_v2GradebookToCache": 119,
+    "getReturnedScores": 106,
     "window.v2.saveTermRating": 53
   }
 }

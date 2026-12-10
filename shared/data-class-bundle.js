@@ -9,6 +9,7 @@
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
    to the separate reads. */
 var _classBundleMissing = false;
+/** @type {Record<string, any>} */
 var _classVersion = {}; // cid → version of the data in the cache
 
 function _classBundleEnabled() {
@@ -246,6 +247,7 @@ var _BUNDLE_SCHEMA = 6;
    as the server's: the class is downloaded in full once (_loadSavedCopy). */
 var _SAVED_SETTINGS = 1;
 var _SAVED_COPY_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+/** @type {Record<string, any>} */
 var _classFresh = {}; // cid → the server confirmed or replaced this copy since it was shown
 var _dirtyMarked = {}; // cid → the saved copy has been flagged as holding local edits
 

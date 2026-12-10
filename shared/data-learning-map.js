@@ -338,6 +338,7 @@ var _learningMapSaveQueue = {};
 // Local id -> server UUID re-keys learned by earlier learning-map saves, per
 // course. A save queued before an earlier one resolved still holds the local
 // ids; without applying these it inserts a second copy of every row.
+/** @type {Record<string, any>} */
 var _learningMapIdRemap = {};
 
 /* The current id of a learning-map row the page may still know by its local
@@ -787,6 +788,7 @@ function getSubjects(cid) {
 
 // Cached flat tag list — keyed by learning map object reference so any direct
 // write to _cache.learningMaps[cid] (including test setup) naturally busts the cache.
+/** @type {Record<string, any>} */
 var _allTagsCache = {}; // cid → { mapRef, tags }
 function getAllTags(cid) {
   const map = getLearningMap(cid);
@@ -806,6 +808,7 @@ function getTagById(cid, tagId) {
 // Cached tag→section index — O(1) lookup vs O(sections × tags) find() per call.
 // getFocusAreas() calls this once per tag; without the index it was O(tags² × sections).
 // Same reference-based invalidation as _allTagsCache.
+/** @type {Record<string, any>} */
 var _tagToSectionCache = {}; // cid → { mapRef, index: { tagId: section } }
 function getSectionForTag(cid, tagId) {
   const map = getLearningMap(cid);

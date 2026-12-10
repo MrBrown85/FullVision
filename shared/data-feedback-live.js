@@ -51,6 +51,7 @@ var _fbRead = {}; // cid → { running, again, at }
 var _fbWrites = {}; // cid → how many of this device's feedback writes have landed
 var _fbMemo = {}; // cid → { name → this turn's view }
 var _fbMemoClearing = false;
+/** @type {Record<string, boolean>} */
 var _FB_ENDPOINTS = {
   set_course_feedback_options: true,
   save_markup: true,

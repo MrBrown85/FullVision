@@ -1,0 +1,175 @@
+// Shapes shared by shared/data*.js, written so the data layer passes `tsc --strict`.
+// Each lists the fields the data layer reads and writes (shared/data.js's builders:
+// _canonicalRosterRowsToStudents, _assessmentFromDetail, _scoreEntryFromCanonical, the
+// student-work answers in shared/data-student-work.js), not the database row, because
+// the client objects differ from it. A field the code reads in both spellings
+// (course_id || courseId) is declared in both, optional: that is the known two-spellings
+// debt, recorded as it is. The index signature lets the rest through (shapes that other
+// files add stay legal); tighten it when those files are typed. No running code reads this.
+
+/** The in-memory cache (shared/data.js `_cache`): two global fields, then one object per course-keyed field. */
+interface DataCache {
+  courses: Record<string, FvCourse> | null;
+  config: Record<string, any> | null;
+  [field: string]: any;
+}
+
+/** A course's local-edit counter (shared/data.js `_localWrites`). */
+interface LocalWriteRecord {
+  at: number;
+  fields: Record<string, number>;
+}
+
+/** Any object whose keys are ids or names and whose values this file does not look into. */
+type AnyMap = Record<string, any>;
+
+/** A class (an entry of COURSES). */
+interface FvCourse {
+  id?: string;
+  name?: string;
+  grade?: string | number;
+  subject?: string;
+  gradingStyle?: string;
+  grading_style?: string;
+  gradingSystem?: string;
+  courseCode?: string;
+  course_code?: string;
+  [field: string]: any;
+}
+
+/** A student in a class: the enrollment's id is the student's id (shared/data.js _canonicalRosterRowsToStudents). */
+interface FvStudent {
+  id: string;
+  personId?: string | null;
+  firstName?: string;
+  first_name?: string;
+  lastName?: string;
+  last_name?: string;
+  preferred?: string;
+  pronouns?: string;
+  studentNumber?: string;
+  email?: string;
+  dateOfBirth?: string;
+  designations?: string[];
+  enrolledDate?: string;
+  attendance?: any[];
+  sortName?: string;
+  rosterPosition?: number;
+  isFlagged?: boolean;
+  enrollment_id?: string;
+  [field: string]: any;
+}
+
+/** A piece of work as the cache holds it (shared/data.js _assessmentFromDetail); snake_case twins are the server's spelling. */
+interface FvAssessment {
+  id: string;
+  title?: string;
+  description?: string;
+  categoryId?: string | null;
+  category_id?: string | null;
+  scoreMode?: string;
+  score_mode?: string;
+  maxPoints?: number | null;
+  max_points?: number | null;
+  weight?: number;
+  date?: string;
+  assigned_at?: string;
+  dueDate?: string;
+  due_date?: string;
+  rubricId?: string;
+  rubric_id?: string;
+  moduleId?: string;
+  copyGroup?: string | null;
+  isDraft?: boolean;
+  studentsSeeFactored?: boolean;
+  coreCompetencyIds?: string[];
+  evidenceType?: string;
+  collaboration?: string;
+  pairs?: any;
+  groups?: any;
+  excludedStudents?: any;
+  groupCount?: number;
+  gradedSeparately?: boolean;
+  tagIds?: string[];
+  tag_ids?: string[];
+  has_rubric?: boolean;
+  [field: string]: any;
+}
+
+/** One score row or counted entry (shared/data.js _scoreEntryFromCanonical). The cache keeps them as { studentId: FvScoreEntry[] }. */
+interface FvScoreEntry {
+  id?: string;
+  assessmentId?: string;
+  tagId?: string;
+  score?: number | null;
+  date?: string;
+  type?: string;
+  note?: string;
+  created?: string;
+  mod?: string;
+  critNote?: string;
+  critBeyond?: string;
+  critOwn?: string;
+  reportNote?: string;
+  [field: string]: any;
+}
+
+/** A rubric with its criteria. */
+interface FvRubric {
+  id?: string;
+  name?: string;
+  title?: string;
+  criteria?: any[];
+  [field: string]: any;
+}
+
+/** A quick observation (the observation log). */
+interface FvObservation {
+  id?: string;
+  studentId?: string;
+  text?: string;
+  created?: string;
+  [field: string]: any;
+}
+
+/** One page of a student's sent work (data-student-work.js). */
+interface FvWorkFile {
+  id?: string;
+  file_id?: string;
+  page?: number;
+  path?: string;
+  thumb_path?: string;
+  bytes?: number;
+  thumb_bytes?: number;
+  width?: number;
+  height?: number;
+  rotation?: number;
+  sha256?: string;
+  [field: string]: any;
+}
+
+/** One send of work, as getAssessmentSubmissions gives it (data-student-work.js). */
+interface FvWorkSubmission {
+  id?: string;
+  submission_id?: string;
+  enrollment_id?: string;
+  assessment_id?: string;
+  sent_at?: string;
+  sent_by?: string;
+  on_paper?: boolean;
+  is_late?: boolean;
+  note?: string | null;
+  followed_plan?: boolean;
+  created_at?: string;
+  files?: FvWorkFile[];
+  [field: string]: any;
+}
+
+/** A class's Send Work switch and per-assessment settings (data-student-work.js). */
+interface FvWorkSettings {
+  students_send?: string;
+  after_due?: string;
+  accept_until?: string | null;
+  group_work?: any;
+  [field: string]: any;
+}
