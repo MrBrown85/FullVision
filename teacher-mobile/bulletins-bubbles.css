@@ -77,6 +77,33 @@
   flex-basis: 100%;
   margin: 0;
 }
+/* ⋯ after "8 Not Seen": Edit and Delete in an action sheet (bulletins-edit.js).
+   Quiet, as the Grade tab's row ⋯ is; the press shows a round dip. */
+.m-bulletin-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -8px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.m-bulletin-more:active {
+  background: var(--overlay-pressed);
+}
+.m-tg-menu-item.m-bulletin-menu-item.is-danger .m-tg-menu-title,
+.m-tg-menu-item.m-bulletin-menu-item.is-danger .m-tg-menu-icon {
+  color: var(--score-1-text);
+}
+.m-tg-menu-item.m-bulletin-menu-item.is-danger .m-tg-menu-icon {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+}
 /* Post a Photo and Write a Bulletin stay put just above the tab bar while the
    bubbles scroll under them (Colin, Dec 6 2026: having to scroll to the bottom
    for them was a downgrade). The content is a column, so with few bubbles they

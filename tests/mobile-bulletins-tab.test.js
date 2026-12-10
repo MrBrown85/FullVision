@@ -257,3 +257,78 @@ describe('the feed as the students’ bubbles (Teacher Bulletins Board, B)', () 
     expect(MBB.underHtml(bulletin(), '<b>x</b>', false)).toContain('&lt;b&gt;x&lt;/b&gt;');
   });
 });
+
+describe('Edit and Delete behind ⋯ (bulletins-edit.js)', () => {
+  const MBB = globalThis.MBulletinBubbles;
+  const ME = globalThis.MBulletinsEdit;
+
+  it('a sent bulletin has ⋯ after its Seen line; one still on the phone has Take It Back instead', () => {
+    const sent = MBB.underHtml(bulletin({ id: 'b9' }), '', false);
+    expect(sent).toContain('data-m-bulletin="more" data-id="b9"');
+    expect(sent).toContain('aria-label="Edit or Delete This Bulletin"');
+    expect(sent.indexOf('data-m-bulletin="seen"')).toBeLessThan(sent.indexOf('data-m-bulletin="more"'));
+    expect(MBB.underHtml(bulletin({ waiting: true, key: 'k1' }), '', true)).not.toContain('data-m-bulletin="more"');
+  });
+
+  it('the action sheet: its words for a name, Edit, then Delete This Bulletin in red, then Cancel', () => {
+    const html = ME.menuHtml(bulletin({ id: 'b9', body: 'Bring your <lab> book' }));
+    expect(html).toContain('Bring your &lt;lab&gt; book');
+    expect(html.indexOf('data-m-bulletin="edit" data-id="b9"')).toBeGreaterThan(-1);
+    expect(html.indexOf('data-m-bulletin="edit"')).toBeLessThan(html.indexOf('data-m-bulletin="delete"'));
+    expect(html).toMatch(/is-danger" data-m-bulletin="delete" data-id="b9"/);
+    expect(html).toContain('>Delete This Bulletin<');
+    expect(html).toContain('data-m-bulletin="close">Cancel<');
+    expect(ME.name(bulletin({ body: '', files: [{ id: 'f', kind: 'photo' }] }))).toBe('Photo of the Board');
+    expect(ME.name(bulletin({ body: 'x'.repeat(80) }))).toHaveLength(60);
+  });
+
+  it('Edit starts from the bulletin; Stays Pinned Until only while it is pinned', () => {
+    const d = ME.draftOf(
+      bulletin({
+        kind: 'reminder',
+        pinned: true,
+        pinned_until: '2026-11-20',
+        assessment_id: 'a1',
+        link_url: 'https://a.ca',
+        link_title: 'A',
+        reactions_on: true,
+      }),
+    );
+    expect(d).toMatchObject({
+      editId: 'b1',
+      kind: 'reminder',
+      body: 'Read the Cell Theory pages.',
+      until: '2026-11-20',
+      assessmentId: 'a1',
+      linkOn: true,
+      linkUrl: 'https://a.ca',
+      linkTitle: 'A',
+      reactions: true,
+      files: [],
+    });
+    expect(ME.draftOf(bulletin({ kind: 'reminder', pinned: false, pinned_until: '2026-11-20' })).until).toBe('');
+  });
+
+  it('Save sends only what changed, as the desktop does', () => {
+    const b = bulletin({ kind: 'reminder', pinned: true, pinned_until: '2026-11-20', reactions_on: false });
+    const d = ME.draftOf(b);
+    expect(ME.patchOf(d, b)).toEqual({});
+    d.body = '  Read pages 4 to 9.  ';
+    d.until = '2026-11-21';
+    d.reactions = true;
+    expect(ME.patchOf(d, b)).toEqual({ body: 'Read pages 4 to 9.', pinned_until: '2026-11-21', reactions_on: true });
+    const linked = bulletin({ link_url: 'https://a.ca', link_title: 'A' });
+    const off = Object.assign(ME.draftOf(linked), { linkOn: false });
+    expect(ME.patchOf(off, linked)).toEqual({ link_url: null });
+    // An announcement has no date or linked assessment to send.
+    expect(
+      ME.patchOf(Object.assign(ME.draftOf(bulletin()), { until: '2026-11-21', assessmentId: 'a' }), bulletin()),
+    ).toEqual({});
+  });
+
+  it('an edit lists the bulletin’s files with nothing to remove', () => {
+    const html = ME.filesHtml(bulletin({ files: [{ id: 'f', kind: 'pdf', title: 'Cell <Theory>', page_count: 2 }] }));
+    expect(html).toContain('PDF · Cell &lt;Theory&gt; · 2 Pages');
+    expect(html).not.toContain('drop-file');
+  });
+});

@@ -13,6 +13,7 @@
  * quizTypes switch adds to Assignments, each card's line the same as every other card's, added by hand.
  *
  * To take it again: FV_WRITE_FP=1 npx playwright test reduce-motion-identity, then prettier --write the fixture.
+ * FV_SLOW=4 runs it with the CPU slowed four times (Chromium), as GitHub's runners are.
  */
 import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
@@ -146,7 +147,11 @@ async function teacherDemo(page, route) {
 
 /* What opening a surface starts, the same on any runner: the pointer moved off, earlier motion run to its end, then the
    page's animation clock held still (DevTools' playback rate 0) while the surface opens, so every animation the
-   open starts is caught at its first frame and nothing that follows it starts. */
+   open starts is caught at its first frame and nothing that follows it starts. The page's own timers are held with
+   it (holdTimers): a slide's fallback end (ui.js's _panelOnSettled, 360 ms) runs on a timer, not on the held clock,
+   and on a slow runner it fired before the read, fading in the class picker after the student list's slide and
+   taking help-sliding off the Help panel mid-slide (GitHub, main, Dec 9 2026). */
+const READ_AT = 40;
 async function opened(page, open) {
   await page.mouse.move(0, 0);
   await page.evaluate(() =>
@@ -157,12 +162,46 @@ async function opened(page, open) {
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Animation.enable');
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 0 });
+  await page.evaluate(holdTimers, READ_AT);
   await open();
-  await page.waitForTimeout(40);
+  await page.waitForTimeout(READ_AT);
   const out = await page.evaluate(sampleAnimations);
+  await page.evaluate(() => window.__fvTimers.release());
   await cdp.send('Animation.setPlaybackRate', { playbackRate: 1 });
   await cdp.detach();
   return out;
+}
+
+/* From now until release(), a timer the page sets for later than the read (more than `readAt` ms) waits, and then
+   runs its full delay from release(), as the animation clock it paces was held too. A timer due by the read runs as
+   usual: it is part of what the open draws. clearTimeout works on a held timer and on one released. */
+function holdTimers(readAt) {
+  const w = window;
+  if (!w.__fvTimers) {
+    const set = w.setTimeout.bind(w);
+    const clear = w.clearTimeout.bind(w);
+    const held = new Map();
+    const moved = new Map();
+    let next = 1e9;
+    const t = { on: false };
+    t.release = () => {
+      t.on = false;
+      held.forEach(([fn, ms, args], id) => moved.set(id, set(fn, ms, ...args)));
+      held.clear();
+    };
+    w.setTimeout = (fn, ms, ...args) => {
+      if (!t.on || !(Number(ms) > readAt)) return set(fn, ms, ...args);
+      held.set(next, [fn, ms, args]);
+      return next++;
+    };
+    w.clearTimeout = id => {
+      if (held.delete(id)) return;
+      clear(moved.has(id) ? moved.get(id) : id);
+      moved.delete(id);
+    };
+    w.__fvTimers = t;
+  }
+  w.__fvTimers.on = true;
 }
 
 const got = {};
@@ -174,7 +213,12 @@ const record = (k, v) => {
    across the browser shards, each with its own `got`). */
 async function fresh(browser, viewport) {
   const context = await browser.newContext({ viewport, serviceWorkers: 'block', reducedMotion: 'no-preference' });
-  return context.newPage();
+  const page = await context.newPage();
+  if (process.env.FV_SLOW) {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_SLOW) });
+  }
+  return page;
 }
 
 async function teacherPages(browser) {
@@ -207,8 +251,11 @@ async function teacherSurfaces(browser) {
   await page.waitForTimeout(300);
   record('sidebar', await opened(page, () => page.click('[data-action="toggleSidebar"]')));
   await page.waitForTimeout(600);
+  // The slide has ended and the class picker's fade with it, so neither lands in the next read.
+  await expect(page.locator('#page-layout')).not.toHaveClass(/sidebar-(sliding|settled)/);
   record('help', await opened(page, () => page.click('[data-action="toggleHelp"]')));
   await page.waitForTimeout(600);
+  await expect(page.locator('#page-layout')).not.toHaveClass(/help-sliding/);
   record('styles after panels', await page.evaluate(dumpStyles));
   await page.context().close();
 }

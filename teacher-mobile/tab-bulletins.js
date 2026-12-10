@@ -18,6 +18,8 @@
    T4 Write a Bulletin, a sheet: Announcement or Reminder, words, Stays Pinned
      Until and Linked To for a reminder, a link, a photo or a PDF, Let
      Students React.
+   ⋯ under a sent bulletin: Edit (the same sheet, on that bulletin) and
+     Delete This Bulletin (bulletins-edit.js).
 
    Every read and write is shared/data-bulletins.js's, the desktop page's own
    functions. A post with a photo or a file waits in the photo queue
@@ -508,8 +510,10 @@ window.MBulletins = (function () {
 
   /* ── T4: Write a Bulletin ───────────────────────────────────── */
 
-  /** @param {string} cid */
+  /** The draft the sheet shows: the bulletin's while Edit is open, else the new bulletin's. @param {string} cid */
   function _draft(cid) {
+    var ed = W.MBulletinsEdit.current(cid);
+    if (ed) return ed.d;
     if (!_drafts[cid]) {
       _drafts[cid] = {
         kind: 'announcement',
@@ -554,6 +558,7 @@ window.MBulletins = (function () {
   function openWrite() {
     var cid = _cid;
     if (!cid) return;
+    W.MBulletinsEdit.stop();
     var d = _draft(cid);
     // A bulletin that was not posted comes back into an empty box, with one plain sentence;
     // into a box that holds words it is only offered (Put It Back in the Box, which asks first).
@@ -644,120 +649,33 @@ window.MBulletins = (function () {
     if (react) d.reactions = !!react.checked;
   }
 
-  /** html-safe: words, titles, names and messages go through esc. */
+  /** The sheet, drawn again from teacher-mobile/bulletins-write.js: a new bulletin, or the one Edit is open on. */
   function _drawWrite() {
     var box = document.getElementById('m-bulletin-write');
     if (!box || !_cid) return;
     var cid = _cid;
     var d = _draft(cid);
-    var reminder = d.kind === 'reminder';
+    var ed = W.MBulletinsEdit.current(cid);
+    var eb = ed ? _bulletinOf(cid, ed.id) : null;
+    // Deleted (from another device) while Edit was open: nothing left to edit.
+    if (ed && (!eb || eb.waiting)) return W.MBulletinsEdit.stop(true);
     // Only assessments the server has (a local id is never sent: B1c's _bltAssessmentOk); Demo Mode's are all local.
     var assessments = ((typeof W.getAssessments === 'function' && W.getAssessments(cid)) || []).filter(
       function (/** @type {any} */ a) {
         return typeof W._bltAssessmentOk !== 'function' || W._bltAssessmentOk(a.id);
       },
     );
-    // The class's date (courseToday), not the phone's.
-    var today = typeof W._bltToday === 'function' ? W._bltToday(cid) : W.getTodayStr();
-    var seg = function (/** @type {string} */ kind, /** @type {string} */ label) {
-      var onNow = d.kind === kind;
-      return (
-        '<button type="button" class="m-seg-btn' +
-        (onNow ? ' m-seg-active' : '') +
-        '" aria-pressed="' +
-        (onNow ? 'true' : 'false') +
-        '" data-m-bulletin="kind" data-kind="' +
-        kind +
-        '">' +
-        label +
-        '</button>'
-      );
-    };
-    var files = d.files
-      .map(function (/** @type {any} */ f, /** @type {number} */ i) {
-        return (
-          '<div class="m-bulletin-file-row"><span>' +
-          esc(
-            (f.kind === 'pdf' ? 'PDF · ' : 'Photo · ') +
-              f.title +
-              ' · ' +
-              f.pages.length +
-              (f.pages.length === 1 ? ' Page' : ' Pages'),
-          ) +
-          '</span><button type="button" class="m-bulletin-text-btn" data-m-bulletin="drop-file" data-i="' +
-          i +
-          '">Remove</button></div>'
-        );
-      })
-      .join('');
     box.setAttribute('role', 'dialog');
     box.setAttribute('aria-labelledby', 'm-bulletin-write-title');
-    // html-safe: the words, titles, dates and messages go through esc; the rest is fixed markup.
-    box.innerHTML =
-      '<div class="m-bulletin-sheet-head"><button type="button" class="m-bulletin-head-btn" data-m-bulletin="close">Cancel</button>' +
-      '<h2 class="m-bulletin-sheet-title" id="m-bulletin-write-title">Write a Bulletin</h2><span class="m-bulletin-head-gap"></span></div>' +
-      _returnedHtml(cid) +
-      '<div class="m-segmented m-bulletin-kinds" role="group" aria-label="Kind of bulletin">' +
-      seg('announcement', 'Announcement') +
-      seg('reminder', 'Reminder') +
-      '</div>' +
-      '<label class="m-sheet-label m-bulletin-label" for="m-bulletin-words">Words</label>' +
-      '<textarea class="m-sheet-textarea" id="m-bulletin-words" rows="3" maxlength="' +
-      MAX_WORDS +
-      '">' +
-      esc(d.body) +
-      '</textarea>' +
-      (reminder
-        ? '<label class="m-bulletin-row" for="m-bulletin-until"><span>Stays Pinned Until</span>' +
-          '<input type="date" id="m-bulletin-until" min="' +
-          esc(today) +
-          '" value="' +
-          esc(d.until) +
-          '"></label>' +
-          '<label class="m-bulletin-row m-bulletin-row-pick" for="m-bulletin-linked"><span>Linked To</span>' +
-          '<select id="m-bulletin-linked"><option value="">None</option>' +
-          assessments
-            .map(function (/** @type {any} */ a) {
-              return (
-                '<option value="' +
-                esc(a.id) +
-                '"' +
-                (a.id === d.assessmentId ? ' selected' : '') +
-                '>' +
-                esc(a.title || 'Untitled') +
-                '</option>'
-              );
-            })
-            .join('') +
-          '</select></label>'
-        : '') +
-      (d.linkOn
-        ? '<label class="m-sheet-label m-bulletin-label" for="m-bulletin-link-url">Link</label>' +
-          '<input type="url" class="m-bulletin-input" id="m-bulletin-link-url" inputmode="url" autocomplete="off" placeholder="https://" value="' +
-          esc(d.linkUrl) +
-          '">' +
-          '<label class="m-sheet-label m-bulletin-label" for="m-bulletin-link-name">Link Name</label>' +
-          '<input type="text" class="m-bulletin-input" id="m-bulletin-link-name" maxlength="200" placeholder="Optional" value="' +
-          esc(d.linkTitle) +
-          '">'
-        : '') +
-      files +
-      '<div class="m-bulletin-two">' +
-      (d.linkOn ? '' : '<button type="button" class="m-bulletin-btn" data-m-bulletin="add-link">Add a Link</button>') +
-      '<label class="m-bulletin-btn" tabindex="0">Add a File' +
-      '<input type="file" class="m-bulletin-file-input" accept="image/*,application/pdf"' +
-      (d.busy ? ' disabled' : '') +
-      '></label></div>' +
-      '<label class="m-bulletin-switch" for="m-bulletin-react"><span>Let Students React</span>' +
-      '<input type="checkbox" role="switch" id="m-bulletin-react"' +
-      (d.reactions ? ' checked' : '') +
-      '></label>' +
-      '<p class="m-bulletin-msg" role="status">' +
-      esc(d.msg) +
-      '</p>' +
-      '<button type="button" class="m-btn-primary m-bulletin-post" data-m-bulletin="post"' +
-      (d.busy ? ' disabled' : '') +
-      '>Post</button>';
+    // html-safe: MBulletinsWrite.html escapes the words, titles, dates and messages; _returnedHtml escapes its own.
+    box.innerHTML = W.MBulletinsWrite.html({
+      d: d,
+      eb: eb,
+      returned: eb ? '' : _returnedHtml(cid),
+      // The class's date (courseToday), not the phone's.
+      today: typeof W._bltToday === 'function' ? W._bltToday(cid) : W.getTodayStr(),
+      assessments: assessments,
+    });
   }
 
   /** A photo or a PDF from the phone, made into pages by PhotoShrink. @param {File} file */
@@ -1043,6 +961,16 @@ window.MBulletins = (function () {
     document.addEventListener('change', _onChange);
     document.addEventListener('visibilitychange', _onVisibility);
     document.addEventListener('fv:bulletins-changed', _onChanged);
+    // ⋯, Edit and Save (bulletins-edit.js) use the sheet and the feed through these.
+    W.MBulletinsEdit.use({
+      cid: () => _cid,
+      bulletinOf: _bulletinOf,
+      readWrite: _readWrite,
+      drawWrite: _drawWrite,
+      drawFeed: _drawFeed,
+      asDraft: _asDraft,
+      notes: _notes,
+    });
     // A delete answered or given up by the outbox (after a reload too): the card goes, or comes back with its sentence.
     if (W.v2Queue && typeof W.v2Queue.subscribe === 'function') {
       W.v2Queue.subscribe(function (/** @type {any} */ evt) {
