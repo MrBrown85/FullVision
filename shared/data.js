@@ -936,7 +936,7 @@ async function _subscribeCourseSyncCursor(cid) {
         table: 'course_sync_cursor',
         filter: 'course_id=eq.' + cid,
       },
-      function (/** @type {any} */ payload) {
+      function (/** @type {Record<string, any>} */ payload) {
         var next = (payload && payload.new) || {};
         var prev = _courseSyncState[cid] || {};
         _updateCourseSyncState(cid, next);
@@ -1026,10 +1026,10 @@ function _broadcastChange(cid, field) {
    shared, so the tab that queued the create is often not the one that sent
    it; every tab holding the local id in memory needs the new one. */
 /**
- * @param {any} [cid]
- * @param {any} [kind]
- * @param {any} [localId]
- * @param {any} [serverId]
+ * @param {string} cid
+ * @param {string} kind
+ * @param {string} localId
+ * @param {string} serverId
  * @param {any} [extra]
  */
 function _broadcastRekey(cid, kind, localId, serverId, extra) {
@@ -2280,7 +2280,7 @@ function _applyKnownRekeys(endpoint, params) {
 function _rewriteQueuedIds(kind, localId, serverId) {
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (/** @type {Record<string, any>} */ entry) {
+  q.rewrite(function (/** @type {FvScoreEntry} */ entry) {
     var mapped = _mapIdParams(entry.endpoint, entry.payload, function (/** @type {any} */ k, /** @type {any} */ value) {
       return k === kind && value === localId ? serverId : value;
     });
@@ -2351,7 +2351,7 @@ function _rekeyField(field, cid, transform) {
  * @param {(...args: any[]) => any} transform
  */
 function _rekeyWithdrawnRecords(field, cid, transform) {
-  _rekeyField('withdrawn', cid, function (/** @type {any} */ list) {
+  _rekeyField('withdrawn', cid, function (list) {
     var changed = false;
     (Array.isArray(list) ? list : []).forEach(function (w) {
       var records = w && w.records;
@@ -2428,7 +2428,7 @@ function _rekeyStatusKeys(statuses, localId, serverId) {
 }
 
 /**
- * @param {Record<string, any>} scores
+ * @param {Record<string, FvScoreEntry[]>} scores
  * @param {any} [prop]
  * @param {any} [localId]
  * @param {any} [serverId]
@@ -2483,18 +2483,18 @@ function _rekeyStudentRefs(cid, localId, serverId) {
     }
     return true;
   });
-  _rekeyField('statuses', cid, function (/** @type {any} */ statuses) {
+  _rekeyField('statuses', cid, function (statuses) {
     return _rekeyStatusKeys(statuses, localId, serverId);
   });
   // Ticked checkboxes, printed rubrics and DIBELS scores are keyed 'sid:aid'
   // like statuses.
-  _rekeyField('rubricChecks', cid, function (/** @type {any} */ checks) {
+  _rekeyField('rubricChecks', cid, function (checks) {
     return _rekeyStatusKeys(checks, localId, serverId);
   });
-  _rekeyField('rubricPrints', cid, function (/** @type {any} */ prints) {
+  _rekeyField('rubricPrints', cid, function (prints) {
     return _rekeyStatusKeys(prints, localId, serverId);
   });
-  _rekeyField('dibels', cid, function (/** @type {any} */ dibels) {
+  _rekeyField('dibels', cid, function (dibels) {
     return _rekeyStatusKeys(dibels, localId, serverId);
   });
 }
@@ -2505,22 +2505,22 @@ function _rekeyStudentRefs(cid, localId, serverId) {
  * @param {string} serverId
  */
 function _rekeyAssessmentRefs(cid, localId, serverId) {
-  _rekeyField('scores', cid, function (/** @type {Record<string, any>} */ scores) {
+  _rekeyField('scores', cid, function (/** @type {Record<string, FvScoreEntry[]>} */ scores) {
     return _rekeyScoreEntries(scores, 'assessmentId', localId, serverId);
   });
-  _rekeyField('statuses', cid, function (/** @type {any} */ statuses) {
+  _rekeyField('statuses', cid, function (statuses) {
     return _rekeyStatusKeys(statuses, localId, serverId);
   });
-  _rekeyField('rubricChecks', cid, function (/** @type {any} */ checks) {
+  _rekeyField('rubricChecks', cid, function (checks) {
     return _rekeyStatusKeys(checks, localId, serverId);
   });
-  _rekeyField('rubricPrints', cid, function (/** @type {any} */ prints) {
+  _rekeyField('rubricPrints', cid, function (prints) {
     return _rekeyStatusKeys(prints, localId, serverId);
   });
-  _rekeyField('dibels', cid, function (/** @type {any} */ dibels) {
+  _rekeyField('dibels', cid, function (dibels) {
     return _rekeyStatusKeys(dibels, localId, serverId);
   });
-  _rekeyField('observations', cid, function (/** @type {Record<string, any>} */ obs) {
+  _rekeyField('observations', cid, function (/** @type {FvObservation} */ obs) {
     var changed = false;
     Object.keys(obs || {}).forEach(function (sid) {
       (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2597,10 +2597,10 @@ function _rekey(cid, kind, localId, serverId, extra) {
     var patch = { rosterPosition: extra.rosterPosition };
     if (_isUuid(extra.personId)) patch.personId = extra.personId;
     if (patch.rosterPosition === undefined) delete patch.rosterPosition;
-    _rekeyField('students', cid, function (/** @type {any[]} */ rows) {
+    _rekeyField('students', cid, function (rows) {
       return _rekeyRowId(rows, localId, serverId, patch);
     });
-    _rekeyField('withdrawn', cid, function (/** @type {any} */ list) {
+    _rekeyField('withdrawn', cid, function (list) {
       return _rekeyRowId(
         (Array.isArray(list) ? list : []).map(function (w) {
           return w && w.student;
@@ -2612,12 +2612,12 @@ function _rekey(cid, kind, localId, serverId, extra) {
     });
     _rekeyStudentRefs(cid, localId, serverId);
   } else if (kind === 'assessment') {
-    _rekeyField('assessments', cid, function (/** @type {any[]} */ rows) {
+    _rekeyField('assessments', cid, function (rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentRefs(cid, localId, serverId);
   } else if (_LEARNING_MAP_KINDS[kind]) {
-    _rekeyField('learningMaps', cid, function (/** @type {any} */ map) {
+    _rekeyField('learningMaps', cid, function (map) {
       return _patchLearningMapEntityId(map, kind, localId, serverId);
     });
     delete _allTagsCache[cid];
@@ -2630,7 +2630,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
       });
     }
     if (kind === 'tag') {
-      _rekeyField('scores', cid, function (/** @type {Record<string, any>} */ scores) {
+      _rekeyField('scores', cid, function (/** @type {Record<string, FvScoreEntry[]>} */ scores) {
         return _rekeyScoreEntries(scores, 'tagId', localId, serverId);
       });
       var rubricLinksMoved = false;
@@ -2662,7 +2662,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
       // without them. Send the rubric again now the link has an id.
       if (rubricLinksMoved && !(extra && extra.remote)) _resendRubricLinks(cid);
       _rekeyAssessmentReference(cid, 'tag', localId, serverId);
-      _rekeyField('observations', cid, function (/** @type {Record<string, any>} */ obs) {
+      _rekeyField('observations', cid, function (/** @type {FvObservation} */ obs) {
         var changed = false;
         Object.keys(obs || {}).forEach(function (sid) {
           (Array.isArray(obs[sid]) ? obs[sid] : []).forEach(function (o) {
@@ -2688,7 +2688,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
       });
       return changed;
     });
-    _rekeyField('scores', cid, function (/** @type {Record<string, any>} */ scores) {
+    _rekeyField('scores', cid, function (/** @type {Record<string, FvScoreEntry[]>} */ scores) {
       return _rekeyScoreEntries(scores, 'tagId', localId, serverId);
     });
   } else if (kind === 'check') {
@@ -2716,7 +2716,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
       return changed;
     });
   } else if (kind === 'module') {
-    _rekeyField('modules', cid, function (/** @type {any[]} */ rows) {
+    _rekeyField('modules', cid, function (rows) {
       return _rekeyRowId(rows, localId, serverId);
     });
     _rekeyAssessmentReference(cid, 'module', localId, serverId);
@@ -2726,7 +2726,7 @@ function _rekey(cid, kind, localId, serverId, extra) {
     });
     _rekeyAssessmentReference(cid, 'category', localId, serverId);
   } else if (kind === 'observation') {
-    _rekeyField('observations', cid, function (/** @type {Record<string, any>} */ obs) {
+    _rekeyField('observations', cid, function (/** @type {FvObservation} */ obs) {
       var changed = false;
       Object.keys(obs || {}).forEach(function (sid) {
         if (_rekeyRowId(obs[sid], localId, serverId)) changed = true;
@@ -2846,7 +2846,7 @@ function _resolveRubricCriteria(recs) {
   var serverRubricId = recs[0]._serverRubricId;
   /** @param {any} [reason] */
   function giveUp(reason) {
-    recs.forEach(function (/** @type {any} */ rec) {
+    recs.forEach(function (/** @type {Record<string, any>} */ rec) {
       _unregisterPendingCreate(rec);
       var q = window.v2Queue;
       if (q && typeof q.dropBlockedOn === 'function') q.dropBlockedOn(rec.localId, { deadLetter: true, error: reason });
@@ -2861,7 +2861,7 @@ function _resolveRubricCriteria(recs) {
         return r && r.id === serverRubricId;
       });
       if (!rubric) return giveUp('rubric criteria could not be read back');
-      recs.forEach(function (/** @type {any} */ rec) {
+      recs.forEach(function (/** @type {Record<string, any>} */ rec) {
         var isCheck = rec.kind === 'check';
         var crit = (rubric.criteria || [])[isCheck ? rec.critIndex : rec.index];
         var row = isCheck ? _rubricCheckAt(crit, rec.level, rec.index) : crit;
@@ -2888,8 +2888,8 @@ function _resolveRubricCriteria(recs) {
    wizard saved under the local id is replayed (P6.2). After a reload COURSES
    no longer holds the local row, so the record keeps a copy. */
 /**
- * @param {any} [rec]
- * @param {any} [canonicalId]
+ * @param {Record<string, any>} rec
+ * @param {string} canonicalId
  */
 function _onCourseCreated(rec, canonicalId) {
   var localId = rec.localId;
@@ -2987,7 +2987,7 @@ function _onRestoreLanded(payload, data) {
     if (_isUuid(used) && used !== sent) map[sent] = used;
   });
   if (!cid || !Object.keys(map).length) return;
-  _rekeyField('students', cid, function (/** @type {any[]} */ rows) {
+  _rekeyField('students', cid, function (rows) {
     var changed = false;
     (Array.isArray(rows) ? rows : []).forEach(function (s) {
       if (s && map[s.personId]) {
@@ -2999,7 +2999,7 @@ function _onRestoreLanded(payload, data) {
   });
   var q = window.v2Queue;
   if (!q || typeof q.rewrite !== 'function') return;
-  q.rewrite(function (/** @type {Record<string, any>} */ entry) {
+  q.rewrite(function (/** @type {FvScoreEntry} */ entry) {
     var changed = false;
     var next = Object.assign({}, entry.payload);
     Object.keys(next).forEach(function (name) {
@@ -3043,7 +3043,7 @@ function _prunePendingCreates(q) {
   });
   if (changed) _writeIdmap(map);
   if (typeof q.rewrite === 'function') {
-    q.rewrite(function (/** @type {Record<string, any>} */ entry) {
+    q.rewrite(function (/** @type {FvScoreEntry} */ entry) {
       if (!Array.isArray(entry.blocked_on) || !entry.blocked_on.length) return null;
       return { payload: entry.payload, blockedOn: _blockedLocalIds(entry.endpoint, entry.payload) };
     });
@@ -3071,12 +3071,12 @@ function _registerLocalRows(cid, kind, rows, endpoint) {
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
 /**
- * @param {any} [cid]
+ * @param {string} cid
  * @param {any} [rubrics]
  */
 function _registerRubricRows(cid, rubrics) {
   if (!_isUuid(cid)) return;
-  (rubrics || []).forEach(function (/** @type {any} */ rubric) {
+  (rubrics || []).forEach(function (/** @type {FvRubric} */ rubric) {
     if (!rubric || !rubric.id) return;
     /** @type {ReturnType<typeof _registerPendingCreate> | null} */
     var rec = null;
@@ -3086,7 +3086,7 @@ function _registerRubricRows(cid, rubrics) {
     // A criterion is created inside its rubric's upsert, new rubric or not;
     // a new rubric's criteria share its entry, an existing rubric's get one.
     var entryId = rec ? rec.entryId : null;
-    (rubric.criteria || []).forEach(function (/** @type {any} */ crit, /** @type {number} */ idx) {
+    (rubric.criteria || []).forEach(function (crit, /** @type {number} */ idx) {
       if (!crit || !crit.id) return;
       if (!_isUuid(crit.id) && _resolveKnownId('criterion', crit.id) === crit.id) {
         var critRec = _registerPendingCreate(cid, 'criterion', crit.id, 'upsert_rubric', {
@@ -3137,7 +3137,7 @@ function _isMissingRpcError(error) {
 /** @param {any[]} rows */
 function _canonicalRosterRowsToStudents(rows) {
   return (rows || [])
-    .map(function (/** @type {any} */ r) {
+    .map(function (r) {
       return {
         id: r.enrollment_id || r.enrollmentId || r.id || r.student_id || r.studentId,
         personId: r.student_id || r.studentId || r.person_id || r.personId || null,
@@ -3156,7 +3156,7 @@ function _canonicalRosterRowsToStudents(rows) {
         isFlagged: !!(r.is_flagged ?? r.isFlagged),
       };
     })
-    .sort(function (/** @type {any} */ a, /** @type {any} */ b) {
+    .sort(function (a, b) {
       if (a.rosterPosition && b.rosterPosition && a.rosterPosition !== b.rosterPosition) {
         return a.rosterPosition - b.rosterPosition;
       }
@@ -3237,15 +3237,15 @@ function _assessmentFromDetail(existing, detail) {
 }
 
 /**
- * @param {Record<string, any>} scores
+ * @param {Record<string, FvScoreEntry[]>} scores
  * @param {string} sid
- * @param {Record<string, any>} entry
+ * @param {FvScoreEntry} entry
  */
 function _pushHydratedScore(scores, sid, entry) {
   if (!sid || !entry || !entry.assessmentId) return;
   if (!scores[sid]) scores[sid] = [];
   var keyTag = entry.tagId || '';
-  var existing = scores[sid].find(function (/** @type {any} */ candidate) {
+  var existing = scores[sid].find(function (candidate) {
     return candidate.assessmentId === entry.assessmentId && (candidate.tagId || '') === keyTag;
   });
   if (existing) {
@@ -3331,7 +3331,7 @@ function _assessmentById(cid, aid) {
   var gb = _cache.v2Gradebook && _cache.v2Gradebook[cid];
   return (
     (gb &&
-      (gb.assessments || []).find(function (/** @type {Record<string, any>} */ assessment) {
+      (gb.assessments || []).find(function (/** @type {FvAssessment} */ assessment) {
         return assessment && assessment.id === aid;
       })) ||
     null
@@ -3340,7 +3340,7 @@ function _assessmentById(cid, aid) {
 
 /**
  * @param {string} cid
- * @param {Record<string, any>} assessment
+ * @param {FvAssessment} assessment
  */
 function _rubricForAssessment(cid, assessment) {
   if (!assessment) return null;
@@ -3351,8 +3351,8 @@ function _rubricForAssessment(cid, assessment) {
 
 /**
  * @param {string} cid
- * @param {Record<string, any>} assessment
- * @param {any} [criterionId]
+ * @param {FvAssessment} assessment
+ * @param {string} criterionId
  */
 function _rubricCriterionById(cid, assessment, criterionId) {
   var rubric = _rubricForAssessment(cid, assessment);
@@ -3370,7 +3370,7 @@ function _rubricCriterionById(cid, assessment, criterionId) {
    (_migrateRubricScoreKeys), so it takes the first criterion. */
 /**
  * @param {string} cid
- * @param {Record<string, any>} assessment
+ * @param {FvAssessment} assessment
  */
 function _noteOnlyScoreKey(cid, assessment) {
   var rubric = _rubricForAssessment(cid, assessment);
@@ -3382,8 +3382,8 @@ function _noteOnlyScoreKey(cid, assessment) {
 // A server rubric_score row is kept under its criterion's own id.
 /**
  * @param {string} cid
- * @param {Record<string, any>} assessment
- * @param {any} [criterionId]
+ * @param {FvAssessment} assessment
+ * @param {string} criterionId
  */
 function _rubricCriterionTagIds(cid, assessment, criterionId) {
   return [criterionId];
@@ -3394,7 +3394,7 @@ function _rubricCriterionTagIds(cid, assessment, criterionId) {
    score. `tag` is set only for a competency. */
 /**
  * @param {string} cid
- * @param {Record<string, any>} assessment
+ * @param {FvAssessment} assessment
  * @param {string} key
  */
 function scoreKeyInfo(cid, assessment, key) {
@@ -3405,7 +3405,7 @@ function scoreKeyInfo(cid, assessment, key) {
   if (criterion) {
     var name = criterion.name || 'Criterion';
     var codes = (criterion.tagIds || [])
-      .map(function (/** @type {any} */ tid) {
+      .map(function (/** @type {string} */ tid) {
         var t = getTagById(cid, tid);
         return t ? t.code || t.label || '' : '';
       })
@@ -3431,7 +3431,7 @@ async function _hydrateAssessmentDetails(cid) {
 
   /** @type {Record<string, any>} */
   var byId = {};
-  assessments.forEach(function (/** @type {Record<string, any>} */ assessment) {
+  assessments.forEach(function (/** @type {FvAssessment} */ assessment) {
     if (assessment && assessment.id) byId[assessment.id] = assessment;
   });
   var scores = structuredClone(getScores(cid) || {});
@@ -3441,7 +3441,7 @@ async function _hydrateAssessmentDetails(cid) {
   for (var i = 0; i < assessments.length; i += batchSize) {
     var batch = assessments.slice(i, i + batchSize);
     var results = await Promise.all(
-      batch.map(function (/** @type {Record<string, any>} */ assessment) {
+      batch.map(function (/** @type {FvAssessment} */ assessment) {
         if (!assessment || !_isUuid(assessment.id)) return Promise.resolve(null);
         return window.v2.getAssessmentDetail(assessment.id).catch(function (e) {
           return { error: e };
@@ -3467,7 +3467,7 @@ async function _hydrateAssessmentDetails(cid) {
         if (status) statuses[sid + ':' + merged.id] = status;
 
         var tagScores = isPointsScored(merged) ? [] : cell.tag_scores || cell.tagScores || [];
-        (tagScores || []).forEach(function (/** @type {any} */ tagScore) {
+        (tagScores || []).forEach(function (/** @type {Record<string, any>} */ tagScore) {
           var tagId = tagScore && (tagScore.tag_id || tagScore.tagId);
           if (!tagId) return;
           _pushHydratedScore(
@@ -3517,7 +3517,7 @@ async function _hydrateAssessmentDetails(cid) {
   _persistLoadedField(
     cid,
     'assessments',
-    assessments.map(function (/** @type {Record<string, any>} */ assessment) {
+    assessments.map(function (/** @type {FvAssessment} */ assessment) {
       return byId[assessment.id] || assessment;
     }),
   );
@@ -3544,16 +3544,16 @@ async function _hydrateCanonicalDetails(cid) {
 
 /**
  * @param {string} cid
- * @param {any} [assessments]
+ * @param {FvAssessment[]} assessments
  * @param {any} [cells]
  */
 function _gradebookCellsToScoreCache(cid, assessments, cells) {
   /** @type {Record<string, any>} */
   var byAssessment = {};
-  (assessments || []).forEach(function (/** @type {Record<string, any>} */ assessment) {
+  (assessments || []).forEach(function (/** @type {FvAssessment} */ assessment) {
     if (assessment && assessment.id) byAssessment[assessment.id] = assessment;
   });
-  /** @type {Record<string, any>} */
+  /** @type {Record<string, FvScoreEntry[]>} */
   var scores = {};
   /** @type {Record<string, any>} */
   var statuses = {};
@@ -3565,7 +3565,7 @@ function _gradebookCellsToScoreCache(cid, assessments, cells) {
       var comment = (cell.score && cell.score.comment) || '';
       var reportNote = (cell.score && cell.score.report_note) || '';
       if (cell.score && cell.score.status) statuses[sid + ':' + aid] = cell.score.status;
-      (cell.tag_scores || cell.tagScores || []).forEach(function (/** @type {any} */ tagScore) {
+      (cell.tag_scores || cell.tagScores || []).forEach(function (/** @type {Record<string, any>} */ tagScore) {
         var tagId = tagScore && (tagScore.tag_id || tagScore.tagId);
         if (!tagId) return;
         _pushHydratedScore(
@@ -3608,7 +3608,7 @@ function _gradebookCellsToScoreCache(cid, assessments, cells) {
       });
       var hasAssessmentEntry =
         scores[sid] &&
-        scores[sid].some(function (/** @type {Record<string, any>} */ entry) {
+        scores[sid].some(function (/** @type {FvScoreEntry} */ entry) {
           return entry.assessmentId === aid;
         });
       // A comment or Note for the Report saved before any level is a score
@@ -3663,16 +3663,18 @@ function _v2GradebookToCache(cid, payload) {
     .sort(function (/** @type {any} */ a, /** @type {any} */ b) {
       return a.displayOrder - b.displayOrder;
     });
-  var students = _canonicalRosterRowsToStudents(payload.students || []).map(function (/** @type {any} */ student) {
-    return migrateStudent(Object.assign({}, student, { isFlagged: !!student.isFlagged }));
-  });
+  var students = _canonicalRosterRowsToStudents(payload.students || []).map(
+    function (/** @type {FvStudent} */ student) {
+      return migrateStudent(Object.assign({}, student, { isFlagged: !!student.isFlagged }));
+    },
+  );
 
   var assessments = (payload.assessments || []).map(function (/** @type {any} */ a) {
     var categoryId = a.category_id || null;
     var maxPts = a.max_points != null ? Number(a.max_points) : null;
     var sMode = a.score_mode || 'proficiency';
     var tIds = a.tag_ids || a.tagIds || [];
-    /** @type {Record<string, any>} */
+    /** @type {FvAssessment} */
     var assessment = {
       id: a.id,
       title: a.title || '',
@@ -3722,7 +3724,7 @@ function _v2GradebookToCache(cid, payload) {
   // already in cache/localStorage so we don't blank a populated module list
   // during a client/server version skew.
   if (Array.isArray(payload.modules)) {
-    var modules = payload.modules.map(function (/** @type {any} */ m) {
+    var modules = payload.modules.map(function (m) {
       return {
         id: m.id,
         name: m.name || '',
@@ -4195,7 +4197,7 @@ function _canonicalCoursesToBlob(rows, prev) {
   var out = {};
   /** @type {Record<string, any>} */
   var unsent = _unsentCourseChangesByClass();
-  (rows || []).forEach(function (/** @type {any} */ r) {
+  (rows || []).forEach(function (r) {
     if (!r || !r.id) return;
     var mine = prev && prev[r.id] && Array.isArray(prev[r.id].curriculumTags) ? prev[r.id].curriculumTags : [];
     // A change made on this device and not yet sent (a name or grading
@@ -4701,8 +4703,8 @@ function _queueLongFormSessionRetry(name, params, options, sourceError) {
 }
 
 /**
- * @param {any} [name]
- * @param {any} [params]
+ * @param {string} name
+ * @param {Record<string, any>} params
  * @param {any} [options]
  * @returns {Promise<any>}
  */

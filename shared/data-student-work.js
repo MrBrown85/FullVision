@@ -110,7 +110,7 @@ function _studentWorkCopy(value) {
 function saveDemoStudentWork(cid, work) {
   if (!cid || !_isDemoSession() || !_plainObject(work)) return false;
   var subs = Array.isArray(work.submissions) ? work.submissions : [];
-  var tooMany = subs.some(function (/** @type {any} */ s) {
+  var tooMany = subs.some(function (s) {
     return !s || (Array.isArray(s.files) && s.files.length > STUDENT_WORK_MAX_PAGES);
   });
   if (tooMany) return false;
@@ -302,8 +302,8 @@ function getStudentWork(cid, sid) {
 
 /**
  * @param {string} cid
- * @param {any} [file]
- * @param {any} [which]
+ * @param {FvWorkFile} file
+ * @param {string} which
  */
 function studentWorkPageUrl(cid, file, which) {
   var name = file && (which === 'thumb' ? file.thumb_path : file.path);
@@ -668,10 +668,10 @@ function _teacherWorkQueued(cid, work) {
   return run;
 }
 
-/** @param {any} [sub] */
+/** @param {FvWorkSubmission} sub */
 function _queuePagesOf(sub) {
   return ((sub && sub.files) || [])
-    .map(function (/** @type {any} */ f) {
+    .map(function (f) {
       var m = f && typeof f.path === 'string' ? _STUDENT_WORK_QUEUE_PATH.exec(f.path) : null;
       return m && !m[2] ? m[1] : null;
     })
@@ -784,6 +784,7 @@ function _teacherWork(cid, sid, aid, pages, mode) {
         });
       }
       var stamp = new Date().toISOString();
+      /** @type {any[]} */
       var dropped = [];
       if (mode === 'add') {
         var last = (now.files || []).reduce(function (/** @type {any} */ n, /** @type {any} */ f) {
@@ -1222,7 +1223,7 @@ function _workQueuedReader(endpoints) {
   } catch (e) {
     each = {};
   }
-  return function (/** @type {any} */ endpoint, /** @type {any} */ match) {
+  return function (/** @type {string} */ endpoint, /** @type {any} */ match) {
     return (each[endpoint] || []).filter(function (/** @type {any} */ e) {
       return e && e.payload && match(e.payload);
     });
@@ -1572,7 +1573,7 @@ function _workWriteLanded(cid) {
    set_course_send_work through the outbox. Keep Photos Until is gone
    (Nov 17 2026): photos stay with the class, so nothing sends it. */
 /**
- * @param {any} [cid]
+ * @param {string} cid
  * @param {any} [patch]
  */
 function setCourseSendWork(cid, patch) {
@@ -1856,7 +1857,7 @@ function _workPagesJson(rec) {
   });
 }
 
-/** @param {any} [rec] */
+/** @param {Record<string, any>} rec */
 function _workStart(rec) {
   return _writeRpc('start_work_upload', {
     p_assessment_id: rec.aid,
@@ -2041,7 +2042,7 @@ function retryHeldStudentWork() {
 // A submission as the server now has it, in place of the class's copy of it.
 /**
  * @param {string} cid
- * @param {any} [sub]
+ * @param {FvWorkSubmission} sub
  */
 function _workServerTake(cid, sub) {
   var srv = _workServer[cid];
@@ -2064,7 +2065,7 @@ function _workServerTake(cid, sub) {
    dropped because the student's came first), a passing one while pages are
    still missing or the upload is being started again, and a lasting one
    for what storage holds that it should not. */
-/** @param {any} [batch] */
+/** @param {Record<string, any>} batch */
 async function _workCommit(batch) {
   // A handout's pages (Handouts and Links) are handed in their own way.
   if (window.QuizPictures && window.QuizPictures.isBatch(batch)) return window.QuizPictures.commit(batch);
@@ -2128,7 +2129,7 @@ async function _workCommit(batch) {
    (or as `mode`, when the caller knows). Its pages go up again to the new
    paths (_workUploadStarted). */
 /**
- * @param {any} [rec]
+ * @param {Record<string, any>} rec
  * @param {any} [mode]
  */
 function _workRestart(rec, mode) {
@@ -2241,9 +2242,9 @@ function _serverTeacherWork(cid, sid, aid, pages, mode) {
 /* Delete Work for a live class: delete_submission for work that is in;
    an upload of this device's still on its way is given up as well. */
 /**
- * @param {any} [cid]
- * @param {any} [sid]
- * @param {any} [aid]
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
  */
 function _serverDeleteWork(cid, sid, aid) {
   return _teacherWorkQueued(cid, function () {
@@ -2300,9 +2301,9 @@ function _serverDeleteWork(cid, sid, aid) {
 /* Handed In on Paper for a live class (mark_handed_in_paper): shown at
    once, sent through the outbox. */
 /**
- * @param {any} [cid]
- * @param {any} [aid]
- * @param {any} [sids]
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string[]} sids
  */
 function _serverMarkOnPaper(cid, aid, sids) {
   return _teacherWorkQueued(cid, function () {

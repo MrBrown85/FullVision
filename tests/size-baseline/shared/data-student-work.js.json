@@ -1,12 +1,12 @@
 {
-  "lines": 2426,
+  "lines": 2427,
   "functions": {
     "_serverDeleteWork": 51,
     "_serverTeacherWork": 68,
     "_serverTeacherWork > _teacherWorkQueued callback 1": 65,
-    "_teacherWork": 64,
-    "_teacherWork > _teacherWorkQueued callback 1": 59,
-    "_teacherWork > _teacherWorkQueued callback 1 > then callback 1": 53,
+    "_teacherWork": 65,
+    "_teacherWork > _teacherWorkQueued callback 1": 60,
+    "_teacherWork > _teacherWorkQueued callback 1 > then callback 1": 54,
     "_workCommit": 57,
     "_workServerView": 162,
     "_workSignBatch": 51,
