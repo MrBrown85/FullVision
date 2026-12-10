@@ -4,7 +4,7 @@
  * functions become available as globals, just like in the browser.
  */
 import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { beforeEach } from 'vitest';
@@ -221,6 +221,10 @@ function load(file) {
   const code = readFileSync(resolve(root, file), 'utf-8');
   runInThisContext(code, { filename: file });
 }
+
+// A file that is a module (it has `import` or `export`, docs/plans/es-modules-plan.md) is imported, not run as text:
+// its own imports resolve, and its bridge lines (`window.X = X`) set the globals load() would. Resolves to its exports.
+globalThis.loadModule = file => import(/* @vite-ignore */ pathToFileURL(resolve(root, file)).href);
 
 load('shared/html.js');
 load('shared/build-flags.js');

@@ -1,0 +1,85 @@
+// The tools that read app files read a module as a module (docs/plans/es-modules-plan.md, slice 1),
+// and the test helpers hand a module's text and exports to the tests that need them.
+import { describe, it, expect } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
+import { sourceTypeOf } from '../scripts/source-type.mjs';
+import { parse, countLoadChecks, countVar } from '../scripts/debt-counts.mjs';
+import { longFunctions } from '../scripts/size-limits.mjs';
+import { analyzeSource } from '../scripts/split/analyze.mjs';
+import { pageGlobals, definedBy } from '../scripts/lint-globals.mjs';
+import { appSource } from './helpers/app-source.js';
+
+const BRIDGE = 'tests/fixtures/modules/bridge.js';
+const bridge = readFileSync(BRIDGE, 'utf-8');
+
+describe('sourceTypeOf', () => {
+  it('calls a file with import or export a module, and every other file a classic script', () => {
+    expect(sourceTypeOf(bridge)).toBe('module');
+    expect(sourceTypeOf('export function f() {}\n')).toBe('module');
+    expect(sourceTypeOf('window.X = (function () { return {}; })();\n')).toBe('script');
+  });
+
+  it('is not fooled by the words in a comment, a string or a dynamic import', () => {
+    expect(sourceTypeOf('/*\nexport the grades\nimport the roster\n*/\nvar a = 1;\n')).toBe('script');
+    expect(sourceTypeOf("import('./later.js').then(function () {});\n")).toBe('script');
+  });
+
+  it('reads every app file today as a classic script', () => {
+    const files = ['shared/html.js', 'shared/calc.js', 'teacher/router.js', 's/student.js', 'teacher-mobile/shell.js'];
+    for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
+  });
+});
+
+describe('the tools on a small module', () => {
+  it('debt counts: parse it, count a load check only for a name the file does not import, count var', () => {
+    const ast = parse(bridge);
+    expect(ast.sourceType).toBe('module');
+    expect(countLoadChecks(ast)).toBe(1); // NotLoadedYet; `twice` is imported
+    expect(countVar(ast)).toBeGreaterThan(0);
+  });
+
+  it('size limits: finds a long function inside a module', () => {
+    expect(Object.keys(longFunctions(bridge, 3)).length).toBeGreaterThan(0);
+  });
+
+  it('split tools: study its statements', () => {
+    const study = analyzeSource(bridge, BRIDGE);
+    expect(Object.keys(study.names)).toEqual(['twice', 'Doubler']); // the import counts as a name the file has
+    expect(study.globalsRead).toEqual(['NotLoadedYet', 'window']);
+  });
+
+  it('globals lint: a module offers the page only what it puts on window', () => {
+    pageGlobals(process.cwd()); // sets the folder definedBy reads from
+    expect(definedBy(BRIDGE)).toEqual(['Doubler']);
+  });
+});
+
+describe('appSource', () => {
+  it('gives a classic script back untouched', () => {
+    expect(appSource('shared/html.js')).toBe(readFileSync('shared/html.js', 'utf-8'));
+  });
+
+  it('takes the import lines and export words out of a module, keeping its line numbers', () => {
+    const text = appSource(BRIDGE);
+    expect(text).not.toMatch(/^\s*import\b/m);
+    expect(text).not.toMatch(/^\s*export\b/m);
+    expect(text.split('\n').length).toBe(bridge.split('\n').length);
+    expect(text).toContain('const Doubler = (function () {');
+  });
+
+  it('gives text that runs where the imports are already globals', () => {
+    const win = { twice: n => n * 2 };
+    win.window = win;
+    runInNewContext(appSource(BRIDGE), win);
+    expect(win.Doubler.run(4)).toBe(8);
+  });
+});
+
+describe('loadModule', () => {
+  it('imports a module for real: its imports resolve, its bridge sets the global, and it returns its exports', async () => {
+    const mod = await loadModule(BRIDGE);
+    expect(mod.Doubler.run(5)).toBe(10);
+    expect(globalThis.Doubler).toBe(mod.Doubler);
+  });
+});

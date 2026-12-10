@@ -150,6 +150,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as acorn from 'acorn';
+import { sourceTypeOf } from '../source-type.mjs';
 import { analyze as scopes } from 'eslint-scope';
 import { parse, setParents } from './analyze.mjs';
 
@@ -209,7 +210,7 @@ export function study(src, file) {
   }
   const { ast } = parsed;
   setParents(ast, null);
-  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: 'script', range: true });
+  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
   const g = manager.globalScope;
   let k = 0;
   while (k < ast.body.length && ast.body[k].type === 'ExpressionStatement' && ast.body[k].directive !== undefined) k++;
@@ -932,7 +933,11 @@ export function mentions(src) {
     for (const w of String(s).match(/[A-Za-z_$][\w$]*/g) || []) words.add(w);
   };
   try {
-    for (const t of acorn.tokenizer(src, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true })) {
+    for (const t of acorn.tokenizer(src, {
+      ecmaVersion: 'latest',
+      sourceType: sourceTypeOf(src),
+      allowHashBang: true,
+    })) {
       if (t.type.label === 'name' || t.type.label === 'string' || t.type.label === 'template') add(t.value);
     }
   } catch {
@@ -944,7 +949,7 @@ export function mentions(src) {
 export function topNames(src, file) {
   const out = new Map();
   try {
-    const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true });
+    const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: sourceTypeOf(src), allowHashBang: true });
     for (const st of ast.body) {
       if (st.type === 'FunctionDeclaration') out.set(st.id.name, { file, lexical: false });
       else if (st.type === 'ClassDeclaration') out.set(st.id.name, { file, lexical: true });

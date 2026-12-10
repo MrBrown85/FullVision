@@ -7,6 +7,7 @@
 // "module" is the closure's body; in plain code it is the whole program.
 import fs from 'node:fs';
 import * as acorn from 'acorn';
+import { sourceTypeOf } from '../source-type.mjs';
 import { analyze as scopes } from 'eslint-scope';
 
 const MUTATORS = new Set([
@@ -29,7 +30,7 @@ export function parse(src) {
   const comments = [];
   const ast = acorn.parse(src, {
     ecmaVersion: 'latest',
-    sourceType: 'script',
+    sourceType: sourceTypeOf(src),
     ranges: true,
     locations: true,
     onComment: comments,
@@ -112,11 +113,12 @@ export function analyzeFile(file) {
 export function analyzeSource(src, file = '') {
   const { ast, comments } = parse(src);
   setParents(ast, null);
-  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: 'script', range: true });
+  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
   const closure = closureOf(ast, src);
   const moduleNode = closure ? closure.fn : ast;
   const body = closure ? closure.fn.body.body : ast.body;
-  const scope = manager.acquire(moduleNode);
+  // A module file's own names live in the scope inside the global one.
+  const scope = ast.sourceType === 'module' ? manager.acquire(ast, true) : manager.acquire(moduleNode);
   const lineOf = pos => acorn.getLineInfo(src, pos).line;
 
   /* Each statement owns the lines after the one before it, so its comment

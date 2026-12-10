@@ -9,6 +9,7 @@ import { readFileSync, readdirSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from 'acorn';
+import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { runInThisContext } from 'vm';
 
 /* The Assessments part (GradeReport.listPart) as text, measured on a stage
@@ -547,7 +548,7 @@ describe('report-calc-callers', () => {
   /* { functionName: [calc functions it calls] } for one file. A call outside
    any named function is filed under '(top level)'. */
   function callers(source) {
-    const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'script' });
+    const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
     const out = {};
     const walk = (node, owner) => {
       if (!node || typeof node.type !== 'string') return;
