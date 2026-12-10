@@ -1,0 +1,260 @@
+// Shapes for batch 13 of the strict-types work: the photo queue (shared/photo-queue.js), the
+// phone's shared markup and components, the grade-state file and the two Add Work and
+// assessment-copy files. They list the fields those files read. A field a file reads in two
+// spellings is declared in both, optional, as the code reads it. No running code reads this file.
+
+// ── shared/photo-queue.js: pages waiting to send ──
+
+/** The ids a page belongs to. A work page has course, assessment, enrollment, submission and file; a handout page course, assessment, resource and file; a bulletin page course, key and file. */
+interface PqIds {
+  course?: string;
+  assessment?: string;
+  enrollment?: string;
+  submission?: string;
+  resource?: string;
+  key?: string;
+  file?: string;
+  [k: string]: string | undefined;
+}
+
+/** Which parts of a page have landed. */
+interface PqSent {
+  photo: boolean;
+  thumb: boolean;
+}
+
+/** One saved page's record, without its bytes. */
+type PqMeta = {
+  id: string;
+  batch: string;
+  owner: string | null;
+  kind?: string;
+  path?: string | null;
+  mime?: string | null;
+  ids: PqIds;
+  order: number;
+  file_index?: number;
+  page?: number;
+  hash: string | null;
+  bytes: number;
+  thumb_bytes: number;
+  width: number | null;
+  height: number | null;
+  name: string | null;
+  queued_at: number;
+  state: string;
+  sent: PqSent;
+  attempts: number;
+  last_error: string | null;
+  last_code: number | string | null;
+  next_at: number;
+};
+
+/** A change to a record: each field replaces the old one, except ids and sent, which change a part at a time. */
+type PqPatch = {
+  path?: string;
+  state?: string;
+  attempts?: number;
+  last_error?: string | null;
+  last_code?: number | string | null;
+  next_at?: number;
+  ids?: PqIds;
+  sent?: Partial<PqSent>;
+};
+
+/** What a store keeps for a page: its record and its bytes. */
+interface PqItem {
+  meta: PqMeta;
+  photo: Blob;
+  thumb?: Blob | null;
+}
+
+/** A page read back from a store. */
+interface PqBlobs {
+  photo: Blob;
+  thumb: Blob | null;
+}
+
+/** Where pages are kept: IndexedDB, or a test's fake. */
+interface PqStore {
+  list: () => Promise<PqMeta[]>;
+  putAll: (items: PqItem[]) => Promise<unknown>;
+  update: (id: string, patch: PqPatch) => Promise<unknown>;
+  blobs: (id: string) => Promise<PqBlobs | null>;
+  remove: (ids: string[]) => Promise<unknown>;
+  clear: () => Promise<unknown>;
+}
+
+/** What a failed send or commit carries. */
+interface PqError {
+  code?: string | number;
+  message?: string;
+  name?: string;
+  status?: number;
+  statusCode?: number;
+}
+
+/** What an upload or a commit answers. */
+interface PqResult {
+  error?: PqError | null;
+  status?: number;
+}
+
+/** What an upload is told about the file it sends. */
+interface PqInfo {
+  part: string;
+  id: string;
+  ids: PqIds;
+  order: number;
+  hash: string | null;
+}
+
+/** Sends one file to the bucket. */
+type PqUpload = (path: string, blob: Blob, info: PqInfo) => Promise<PqResult | null | undefined>;
+
+/** One file of a batch, as a commit is told. */
+interface PqCommitFile {
+  id: string | undefined;
+  order: number;
+  path: string;
+  thumbPath?: string;
+  file?: string | null;
+  fileIndex?: number;
+  page?: number;
+  hash: string | null;
+  bytes: number;
+  thumbBytes?: number;
+  width: number | null;
+  height: number | null;
+}
+
+/** What a commit is told: one batch, once all its pages are up. */
+interface PqCommitArg {
+  kind?: string;
+  key: string | undefined;
+  batch?: string;
+  ids: PqIds;
+  files: PqCommitFile[];
+}
+
+/** Tells the server a batch is complete. */
+type PqCommit = (arg: PqCommitArg) => Promise<PqResult | null | undefined>;
+
+/** What configure takes. */
+interface PqConfig {
+  upload?: PqUpload | null;
+  commit?: PqCommit | null;
+  bulletinUpload?: PqUpload | null;
+  bulletinCommit?: PqCommit | null;
+  isDemo?: (() => boolean) | null;
+  owner?: (() => string | null | undefined) | null;
+  store?: PqStore | null;
+}
+
+/** What a listener hears. */
+interface PqEvent {
+  kind: string;
+  meta: object | null;
+  stats: PqStats;
+}
+
+/** Counts for the sync dot. */
+interface PqStats {
+  queued: number;
+  blocked: number;
+  sending: number;
+  retrying: number;
+  slow: number;
+  failed: number;
+  uploaded: number;
+  storageFull: boolean;
+  storeError: string | null | undefined;
+  online: boolean;
+  demo: boolean;
+  flushing: boolean;
+}
+
+/** One row per waiting page (pages()). */
+interface PqPage {
+  id: string;
+  batch: string;
+  kind: string;
+  path: string | null;
+  ids: PqIds;
+  order: number;
+  name: string | null;
+  hash: string | null;
+  bytes: number;
+  width: number | null;
+  height: number | null;
+  queuedAt: number;
+  state: string;
+  attempts: number;
+  slow: boolean;
+  error: string | null;
+  code: number | string | null;
+}
+
+/** What a page is added with: PhotoShrink's page, and for a bulletin the file and page it is from. */
+interface PqShrunk {
+  blob: Blob;
+  thumb?: Blob | null;
+  hash?: string | null;
+  width?: number | null;
+  height?: number | null;
+  name?: string | null;
+  order?: number;
+  mime?: string | null;
+  file?: number;
+  page?: number;
+}
+
+/** What the pages of one add belong to. A work send names course to submission; a handout course, assessment and resource; a bulletin course and key. */
+interface PqRef {
+  course?: string;
+  assessment?: string;
+  enrollment?: string;
+  submission?: string;
+  resource?: string;
+  key?: string;
+  firstOrder?: number;
+  [k: string]: string | number | undefined;
+}
+
+/** What add, addHandout and addBulletin answer. */
+interface PqAddReply {
+  ok: boolean;
+  reason?: string;
+  error?: string;
+  batch?: string;
+  ids?: string[];
+}
+
+/** What placeHandout, placeBulletin and rekey answer. */
+interface PqPlaceReply {
+  ok: boolean;
+  reason?: string;
+  id?: string;
+  changed?: number;
+}
+
+/** What send answers. */
+interface PqOut {
+  sent: number;
+  failed: number;
+  committed: number;
+  commitFailed: number;
+  note: string | null;
+  error?: string;
+}
+
+/** What send takes. */
+interface PqSendOpts {
+  force?: boolean;
+}
+
+/** The lease a tab keeps in localStorage where Web Locks are missing. */
+interface PqLease {
+  tab: string;
+  at: number;
+}
