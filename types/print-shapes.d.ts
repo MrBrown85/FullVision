@@ -317,3 +317,202 @@ interface RubricPrintRecord {
   hash: string | null;
   at?: string;
 }
+
+// ── teacher/grades-print.js ──────────────────────────────────
+
+/** The choices of Print Grades. The dialog also sets one by the name of its row. */
+interface GradesPrintOpts {
+  /** 'all', 'custom', or a reporting term's ordinal as a string. */
+  term: string;
+  from: string;
+  to: string;
+  /** all, shown or pick. */
+  assessments: string;
+  picked: string[];
+  /** The ids the gradebook's filters leave visible. */
+  shownIds: string[] | null;
+  undated: boolean;
+  /** proficiency, percent or points; '' follows the class's grading style. */
+  scoresAs: string;
+  late: boolean;
+  average: boolean;
+  /** both, name or number: what identifies a student. */
+  students: string;
+  /** last, first or number. */
+  sortBy: string;
+  finalGrade: boolean;
+  paper: string;
+  size: string;
+  blank: boolean;
+  attendance: boolean;
+  /** Set when there is nothing to list: the roster prints on an empty grid. */
+  grid?: boolean;
+  [option: string]: unknown;
+}
+
+/** What Print Grades is opened with, to start on a term and the gradebook's shown work. */
+interface GradesOpenGiven {
+  term?: string | number | null;
+  shownIds?: string[];
+}
+
+/** A sheet of paper, in inches. */
+interface GradesPaper {
+  key: string;
+  label: string;
+  w: number;
+  h: number;
+}
+
+/** A text size's measures, in inches and points. */
+interface GradesSize {
+  key: string;
+  label: string;
+  cellPt: number;
+  headPt: number;
+  rowMin: number;
+  rowMax: number;
+  colMin: number;
+  colMax: number;
+  stuNoW: number;
+  stuNoOnlyW: number;
+  nameW: number;
+  finalW: Record<string, number>;
+  titleChars: number;
+  pageHeadH: number;
+  bandH: number;
+  colHeadH: number;
+  dayHeadH: number;
+  keyH: number;
+}
+
+/** A reporting term of the class (getReportingTerms). */
+interface GradesTerm {
+  ordinal: number;
+  label?: string;
+  starts_on: string;
+  ends_on: string;
+}
+
+/** The period the sheet covers. */
+interface GradesPeriod {
+  kind: string;
+  ordinal: number | null;
+  from: string;
+  to: string;
+  label: string;
+  dates: string;
+}
+
+/** One column: an assessment, or a school day on an attendance sheet. */
+interface GradesColumn {
+  n: number;
+  id: string;
+  assessment: FvAssessment | null;
+  title: string;
+  lines: string[];
+  cut: boolean;
+  date: string;
+  dateText: string;
+  dateLong?: string;
+  outOf: number | null;
+  complete: boolean;
+  catId: string;
+  catName: string;
+  day?: boolean;
+}
+
+/** What one cell prints. */
+interface GradesCell {
+  text: string;
+  mark: string;
+  late?: boolean;
+}
+
+/** One student's row. */
+interface GradesRow {
+  n: number;
+  id: string;
+  name: string;
+  studentNumber: string;
+  cells?: GradesCell[];
+  final?: string;
+}
+
+/** A run of items: where it starts and how many. */
+interface GradesBlock {
+  start: number;
+  count: number;
+}
+
+/** The room on a page, and how many columns it holds. */
+interface GradesCapacity {
+  pageW: number;
+  pageH: number;
+  width: number;
+  widthWithFinal: number;
+  full: number;
+  withFinal: number;
+}
+
+/** One page of the sheet. */
+interface GradesPage {
+  students: GradesBlock;
+  cols: GradesBlock;
+  final: boolean;
+  rowH: number;
+  blankRows: number;
+  colW: number;
+  blankCols: number;
+}
+
+/** Every page of the sheet, and what they were cut by. */
+interface GradesLayout {
+  pages: GradesPage[];
+  rowsPer: number;
+  capacity: GradesCapacity;
+  twoLine: boolean;
+  gridH: number;
+}
+
+/** The fields of the page header. */
+interface GradesHeader {
+  school: string;
+  className: string;
+  block: string;
+  teacher: string;
+  period: string;
+  printed: string;
+  students: string;
+  assessments: string;
+  scores: string;
+}
+
+/** The class average under each column, and under the final grade. */
+interface GradesAverages {
+  cells: string[];
+  final: string;
+}
+
+/** A category's band over its columns. */
+interface GradesBand {
+  catId: string;
+  name: string;
+  count: number;
+  first: GradesColumn;
+}
+
+/** Everything the sheet prints, as data (GradesPrint.buildModel). */
+interface GradesModel {
+  cid: string;
+  opts: GradesPrintOpts;
+  period: GradesPeriod;
+  header: GradesHeader;
+  columns: GradesColumn[];
+  rows: GradesRow[];
+  averages: GradesAverages | null;
+  final: { w: number } | null;
+  layout: GradesLayout;
+  pages: GradesPage[];
+  marks: Array<{ key: string; label: string }>;
+}
