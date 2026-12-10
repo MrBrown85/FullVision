@@ -1,17 +1,17 @@
 {
-  "lines": 2391,
+  "lines": 2669,
   "functions": {
-    "renderBlockAcademicSummaryBare": 70,
-    "renderBlockCompetencyTableBare": 54,
-    "renderBlockCoreCompetenciesBare": 71,
-    "renderBlockProficiencyBare": 278,
-    "renderBlockProgressBare": 76,
-    "renderBlockScoreDistributionBare": 160,
-    "renderBlockSectionChartBare": 136,
-    "renderBlockSectionChartBare > forEach callback 1": 125,
-    "renderBlockSectionOutcomesBare": 106,
-    "renderBlockSectionOutcomesBare > forEach callback 1": 96,
-    "renderBlockSectionOutcomesBare > forEach callback 1 > forEach callback 1": 70,
-    "renderBlockSelfAssessmentBare": 66
+    "renderBlockAcademicSummaryBare": 76,
+    "renderBlockCompetencyTableBare": 63,
+    "renderBlockCoreCompetenciesBare": 76,
+    "renderBlockProficiencyBare": 324,
+    "renderBlockProgressBare": 87,
+    "renderBlockScoreDistributionBare": 167,
+    "renderBlockSectionChartBare": 137,
+    "renderBlockSectionChartBare > forEach callback 1": 126,
+    "renderBlockSectionOutcomesBare": 109,
+    "renderBlockSectionOutcomesBare > forEach callback 1": 99,
+    "renderBlockSectionOutcomesBare > forEach callback 1 > forEach callback 1": 73,
+    "renderBlockSelfAssessmentBare": 81
   }
 }
