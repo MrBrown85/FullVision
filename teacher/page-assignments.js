@@ -6,7 +6,7 @@ window.PageAssignments = (function () {
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var pageState = {};
+  var pageState = /** @type {AssignPageState} */ (/** @type {unknown} */ ({})); // each field is set below, at load, before any use
   /* In assign-revisions.js (moved 2026-11-26). */
   var _graderRevisionAction = AssignRevisions._graderRevisionAction;
   var _graderRevisionOf = AssignRevisions._graderRevisionOf;
@@ -1048,13 +1048,18 @@ window.PageAssignments = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   pageState._listeners = [];
+  /**
+   * @param {string} type
+   * @param {(e: any) => void} handler
+   * @param {boolean | AddEventListenerOptions} [options]
+   */
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
     pageState._listeners.push({ type: type, handler: handler, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
-  pageState.activeCourse = undefined;
+  pageState.activeCourse = /** @type {string} */ (/** @type {unknown} */ (undefined));
   pageState.openAssessIds = new Set();
   pageState.focusStudentParam = null;
   pageState._allExpanded = true;
@@ -1100,11 +1105,11 @@ window.PageAssignments = (function () {
   AssignDragEvents.configure({ AC: AC });
   AssignPast.configure({ AC: AC });
   AssignFormWork.configure({ AC: AC });
-  pageState.newCollaboration = undefined; // alias for reads in save logic
-  pageState.collabExcluded = undefined;
-  pageState.collabPairs = undefined;
-  pageState.collabGroups = undefined;
-  pageState.collabGroupCount = undefined;
+  pageState.newCollaboration = /** @type {string} */ (/** @type {unknown} */ (undefined)); // alias for reads in save logic
+  pageState.collabExcluded = /** @type {Set<string>} */ (/** @type {unknown} */ (undefined));
+  pageState.collabPairs = /** @type {string[][]} */ (/** @type {unknown} */ (undefined));
+  pageState.collabGroups = /** @type {string[][]} */ (/** @type {unknown} */ (undefined));
+  pageState.collabGroupCount = /** @type {number} */ (/** @type {unknown} */ (undefined));
   function _syncCollabState() {
     pageState.newCollaboration = AC.collaboration;
     pageState.collabExcluded = AC.excluded;
@@ -1112,7 +1117,7 @@ window.PageAssignments = (function () {
     pageState.collabGroups = AC.groups;
     pageState.collabGroupCount = AC.groupCount;
   }
-  function setCollaboration(mode) {
+  function setCollaboration(/** @type {string} */ mode) {
     AC.setCollaboration(mode);
     _syncCollabState();
     // Who Sends the Work? and Grade Individually (teacher/assign-form-each.js) show only for pairs and groups.
@@ -1124,6 +1129,10 @@ window.PageAssignments = (function () {
     // The form is in the page now: Student Work can read its due date and title.
     _refreshFormWorkCard();
   }
+  /**
+   * @param {string} sid
+   * @param {boolean} [checked]
+   */
   function collabToggleStudent(sid, checked) {
     AC.collabToggleStudent(sid, checked);
     _refreshWorkPeek();
@@ -1152,18 +1161,18 @@ window.PageAssignments = (function () {
     AC.collabManualGroups();
     _syncCollabState();
   }
-  function collabSetGroupCount(delta) {
+  function collabSetGroupCount(/** @type {number} */ delta) {
     AC.collabSetGroupCount(delta);
     _syncCollabState();
   }
-  function collabDragStart(e, sid, fromGroup) {
+  function collabDragStart(/** @type {DragEvent} */ e, /** @type {string} */ sid, /** @type {unknown} */ fromGroup) {
     AC.collabDragStart(e, sid, fromGroup);
   }
-  function collabDrop(e, toGroup) {
+  function collabDrop(/** @type {DragEvent} */ e, /** @type {unknown} */ toGroup) {
     AC.collabDrop(e, toGroup);
     _syncCollabState();
   }
-  function loadCollabData(assess) {
+  function loadCollabData(/** @type {FvAssessment} */ assess) {
     AC.loadCollabData(assess);
     _syncCollabState();
     AssignFormEach.reset(pageState); // Edit opens a form: Grade Individually starts from the piece as saved
@@ -1212,10 +1221,10 @@ window.PageAssignments = (function () {
   AssignModules.configure({ MODULE_COLORS: MODULE_COLORS });
   var SECTION_COLORS = ['#3b82f6', '#0891b2', '#059669', '#9333ea', '#dc2626', '#ea580c', '#0284c7', '#4f46e5'];
 
-  function _loadClosedModules(cid) {
-    var byClass = getDashboardPrefs().closedModules || {};
+  function _loadClosedModules(/** @type {string} */ cid) {
+    var byClass = /** @type {Record<string, string[]>} */ (getDashboardPrefs().closedModules || {});
     if (Array.isArray(byClass[cid])) {
-      var closed = {};
+      var closed = /** @type {Record<string, boolean>} */ ({});
       byClass[cid].forEach(function (id) {
         closed[id] = true;
       });
@@ -1233,15 +1242,15 @@ window.PageAssignments = (function () {
     var ids = Object.keys(pageState.collapsedModules).filter(function (id) {
       return pageState.collapsedModules[id];
     });
-    var byClass = Object.assign({}, getDashboardPrefs().closedModules || {});
+    var byClass = /** @type {Record<string, string[]>} */ (Object.assign({}, getDashboardPrefs().closedModules || {}));
     byClass[pageState.activeCourse] = ids;
-    var picked = {};
+    var picked = /** @type {Record<string, boolean>} */ ({});
     picked[pageState.activeCourse] = true;
     saveDashboardPrefs({ closedModules: byClass }, { closedModules: picked });
   }
 
   /* ── switchCourse ───────────────────────────────────────── */
-  async function switchCourse(cid) {
+  async function switchCourse(/** @type {string} */ cid) {
     pageState.activeCourse = cid;
     if (!(await switchActiveCourse(cid))) return;
     pageState.filterCategories = [];
@@ -1259,7 +1268,7 @@ window.PageAssignments = (function () {
   }
 
   /* The copy of an assessment in another class: switch there and open it. */
-  function openCopyIn(cid, aid) {
+  function openCopyIn(/** @type {string} */ cid, /** @type {string} */ aid) {
     if (!cid || !aid) return;
     var done = cid === pageState.activeCourse ? Promise.resolve() : switchCourse(cid);
     Promise.resolve(done).then(function () {
@@ -1385,11 +1394,11 @@ window.PageAssignments = (function () {
      never saved. Edit Rubric on a held rubric opens it here. */
   pageState._blank = null;
   pageState._afHoverTimer = null;
-  function _byKeyboard(e) {
+  function _byKeyboard(/** @type {FvDomEvent} */ e) {
     return !!(e.target && e.target.matches && e.target.matches(':focus-visible'));
   }
 
-  function saveNewAssess(how) {
+  function saveNewAssess(/** @type {boolean | string | undefined} */ how) {
     var addAnother = how === true;
     if (_formResBusy()) return;
     var titleEl = /** @type {HTMLInputElement | null} */ (document.getElementById('af-title'));
@@ -1440,13 +1449,13 @@ window.PageAssignments = (function () {
     var coreCompetencyIds = Array.from(
       /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.af-cc-chip.active')),
     ).map(function (el) {
-      return el.dataset.cc;
+      return /** @type {string} */ (el.dataset.cc);
     });
     var assessments = getAssessments(pageState.activeCourse);
     var id = uid();
     var rubricId = /** @type {{ value?: string }} */ (document.getElementById('af-rubric') || {}).value || '';
     var dueDate = /** @type {{ value?: string }} */ (document.getElementById('af-due') || {}).value || '';
-    var newAssess = {
+    var newAssess = /** @type {AssignNewAssessment} */ ({
       id: id,
       title: title,
       date: date,
@@ -1457,7 +1466,7 @@ window.PageAssignments = (function () {
       description: description,
       notes: '',
       created: new Date().toISOString(),
-    };
+    });
     if (how === 'draft') newAssess.isDraft = true;
     if (categoryId) {
       newAssess.categoryId = categoryId;
@@ -1553,7 +1562,7 @@ window.PageAssignments = (function () {
   pageState._commentEditId = null;
 
   /* ── Delegated click handler ────────────────────────────── */
-  function _handleClick(e) {
+  function _handleClick(/** @type {FvDomEvent<MouseEvent>} */ e) {
     CritComment.clickOutside(e);
     if (!e.target.closest('.rsg-group-members .grader-member-menu, .rsg-group-members .grader-member-more'))
       _closeGroupMenus();
@@ -1585,20 +1594,31 @@ window.PageAssignments = (function () {
 
     // A click on a criterion's saved comment, or a line for one student,
     // opens it to edit.
-    var critNote = e.target.closest('.rsg-criterion-row .rsg-crit-note, .rsg-criterion-row .rsg-crit-own-note');
+    var critNote = /** @type {FvActionEl | null} */ (
+      e.target.closest('.rsg-criterion-row .rsg-crit-note, .rsg-criterion-row .rsg-crit-own-note')
+    );
     var noteBtn =
       critNote &&
-      critNote.closest('.rsg-criterion-row').querySelector('.rsg-crit-comment[data-action="openCriterionComment"]');
+      /** @type {FvActionEl | null} */ (
+        /** @type {HTMLElement} */ (critNote.closest('.rsg-criterion-row')).querySelector(
+          '.rsg-crit-comment[data-action="openCriterionComment"]',
+        )
+      );
     if (noteBtn) {
-      CritComment.open(noteBtn.dataset.aid, noteBtn.dataset.sid, noteBtn.dataset.critid, critNote.dataset.own);
+      CritComment.open(
+        noteBtn.dataset.aid,
+        noteBtn.dataset.sid,
+        noteBtn.dataset.critid,
+        /** @type {FvActionEl} */ (critNote).dataset.own,
+      );
       return;
     }
 
-    var el = e.target.closest('[data-action]');
+    var el = /** @type {FvActionEl} */ (e.target.closest('[data-action]'));
     if (!el) return;
     var action = el.dataset.action;
     if (el.dataset.stopProp === 'true') e.stopPropagation();
-    var handlers = {
+    var handlers = /** @type {Record<string, () => void>} */ ({
       showNewForm: function () {
         showNewForm();
       },
@@ -1840,7 +1860,7 @@ window.PageAssignments = (function () {
       // The + on a student's row (Attach Work).
       attachWorkFiles: function () {
         var wrap = el.closest('.rsg-attach');
-        var file = wrap && wrap.querySelector('.rsg-attach-file');
+        var file = wrap && /** @type {HTMLElement | null} */ (wrap.querySelector('.rsg-attach-file'));
         if (file) file.click();
       },
       attachWorkLink: function () {
@@ -1910,9 +1930,9 @@ window.PageAssignments = (function () {
       },
       // A competency's I Can statements on the form, shown or hidden.
       afToggleIcans: function () {
-        var list = document.getElementById(el.getAttribute('aria-controls'));
+        var list = document.getElementById(/** @type {string} */ (el.getAttribute('aria-controls')));
         if (!list) return;
-        var open = list.hidden;
+        var open = /** @type {boolean} */ (list.hidden);
         list.hidden = !open;
         el.setAttribute('aria-expanded', String(open));
         el.classList.toggle('open', open);
@@ -2086,7 +2106,7 @@ window.PageAssignments = (function () {
         toggleSectionTags(el.dataset.secid);
       },
       toggleSectionOpen: function () {
-        el.parentElement.classList.toggle('af-section-open');
+        /** @type {HTMLElement} */ (el.parentElement).classList.toggle('af-section-open');
       },
       toggleActive: function () {
         var on = el.classList.toggle('active');
@@ -2175,18 +2195,18 @@ window.PageAssignments = (function () {
           _formInput({ target: mp });
         } else segSelect(el);
       },
-    };
+    });
     if (handlers[action]) {
       // A label inside the control (a checklist line on an Advanced tile)
       // keeps its own click, which ticks its box.
-      var innerLabel = e.target.closest('label');
+      var innerLabel = /** @type {HTMLElement | null} */ (e.target.closest('label'));
       var ownLabel = innerLabel && innerLabel !== el && el.contains(innerLabel);
       if (action !== 'rubricModalBackdrop' && el.tagName !== 'SELECT' && !ownLabel) e.preventDefault();
       handlers[action]();
     }
   }
 
-  function _handleKeydown(e) {
+  function _handleKeydown(/** @type {FvDomEvent<KeyboardEvent> & { target: HTMLInputElement }} */ e) {
     if (
       pageState._fillUndoOpen &&
       (e.metaKey || e.ctrlKey) &&
@@ -2284,7 +2304,9 @@ window.PageAssignments = (function () {
     var sixRow = pageState._kbFocusEl.classList.contains('is-six');
     if (sixRow && ['1', '2', '3', '4', '5', '6'].includes(key)) {
       e.preventDefault();
-      var six = pageState._kbFocusEl.querySelector('.sp6-btn[data-six="' + key + '"]');
+      var six = /** @type {HTMLElement | null} */ (
+        pageState._kbFocusEl.querySelector('.sp6-btn[data-six="' + key + '"]')
+      );
       if (six) six.click();
       navigateKb('down');
       return;
@@ -2297,7 +2319,7 @@ window.PageAssignments = (function () {
       e.preventDefault();
       var val = parseInt(key, 10);
       if (pageState._kbFocusEl.classList.contains('rsg-criterion-row')) {
-        var lvl = pageState._kbFocusEl.querySelector('.l' + val);
+        var lvl = /** @type {HTMLElement | null} */ (pageState._kbFocusEl.querySelector('.l' + val));
         if (lvl) lvl.click();
       }
       navigateKb('down');
@@ -2312,7 +2334,7 @@ window.PageAssignments = (function () {
       !document.getElementById('rubric-modal') &&
       !document.querySelector('.confirm-overlay')
     ) {
-      var checksBtn = pageState._kbFocusEl.querySelector('.rsg-checks-btn');
+      var checksBtn = /** @type {HTMLElement | null} */ (pageState._kbFocusEl.querySelector('.rsg-checks-btn'));
       if (checksBtn) {
         e.preventDefault();
         checksBtn.click();
@@ -2328,7 +2350,7 @@ window.PageAssignments = (function () {
       !document.getElementById('rubric-modal') &&
       !document.querySelector('.confirm-overlay')
     ) {
-      var commentBtn = pageState._kbFocusEl.querySelector('.rsg-crit-comment');
+      var commentBtn = /** @type {HTMLElement | null} */ (pageState._kbFocusEl.querySelector('.rsg-crit-comment'));
       if (commentBtn) {
         e.preventDefault();
         commentBtn.click();
@@ -2345,7 +2367,7 @@ window.PageAssignments = (function () {
     if (key === '0' || key === 'Backspace' || key === 'Delete') {
       e.preventDefault();
       if (pageState._kbFocusEl.classList.contains('rsg-criterion-row')) {
-        var active = pageState._kbFocusEl.querySelector('.rsg-level.active');
+        var active = /** @type {HTMLElement | null} */ (pageState._kbFocusEl.querySelector('.rsg-level.active'));
         // Delete clears a mixed competency too, not sets it to the lowest.
         if (active) active.classList.remove('mixed');
         if (active) active.click();
@@ -2401,7 +2423,9 @@ window.PageAssignments = (function () {
   AssignGraderDialog.configure({ AC: AC, _SHOW_LABELS: _SHOW_LABELS });
 
   /* ── init / destroy ─────────────────────────────────────── */
-  function init(params) {
+  function init(
+    /** @type {{ course?: string, student?: string, open?: string, show?: string, new?: string, tags?: string, edit?: string } | null | undefined} */ params,
+  ) {
     // Reset all state
     pageState.activeCourse = (params && params.course) || getActiveCourse();
     setActiveCourse(pageState.activeCourse);
@@ -2410,7 +2434,7 @@ window.PageAssignments = (function () {
     if (window.ClassResults)
       ClassResults.setPage(function () {
         return {
-          grade: function (aid) {
+          grade: function (/** @type {string} */ aid) {
             var card = document.getElementById('ac-' + aid);
             if (!card || !card.classList.contains('open')) toggleAssess(aid);
             card = document.getElementById('ac-' + aid);
@@ -2543,7 +2567,7 @@ window.PageAssignments = (function () {
     // render; draw them once those classes are here.
     if (window.RubricLibrary) {
       var warmedFor = pageState.activeCourse;
-      RubricLibrary.warmCopies(pageState.activeCourse).then(function (loaded) {
+      RubricLibrary.warmCopies(pageState.activeCourse).then(function (/** @type {unknown} */ loaded) {
         if (loaded && pageState.activeCourse === warmedFor && document.getElementById('tb-rubrics-panel')) render();
       });
     }
@@ -2569,7 +2593,7 @@ window.PageAssignments = (function () {
   }
 
   // A new assessment or student got its server id (shared/data.js).
-  function _handleRekey(e) {
+  function _handleRekey(/** @type {CustomEvent} */ e) {
     var d = e.detail || {};
     if (pageState.openAssessIds.has(d.from)) {
       pageState.openAssessIds.delete(d.from);
@@ -2639,8 +2663,12 @@ window.PageAssignments = (function () {
     ...AssignGroupLines.critDeps(() => pageState.activeCourse),
     criterion: getRubricCriterion,
     scrollIntoView: _scrollIntoViewIfNeeded,
-    level: (cid, sid, aid, crit) =>
-      _sixRubricOf(cid, aid) ? _sixScoreNow(cid, sid, aid, crit) : _criterionState(cid, sid, aid, crit).level,
+    level: (
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ crit,
+    ) => (_sixRubricOf(cid, aid) ? _sixScoreNow(cid, sid, aid, crit) : _criterionState(cid, sid, aid, crit).level),
   });
 
   /* ── Public API ─────────────────────────────────────────── */
