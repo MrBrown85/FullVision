@@ -259,3 +259,52 @@ interface AwtPicker {
   querySelector(selector: string): HTMLElement;
   querySelectorAll(selector: string): NodeListOf<HTMLElement>;
 }
+
+/* ── The Gradebook grid's chrome (teacher/gradebook-chrome.js) ── */
+
+/** One slanted header's two lines of text. */
+interface GbcTitle {
+  name: string;
+  meta: string;
+}
+
+/** The column the rows are sorted by: its key, the direction, and for names, first or last. */
+interface GbcSortCol {
+  key: string;
+  dir: string;
+  by?: string;
+}
+
+/** The drafts to look at, counted by piece and by student (page-gradebook.js _countDrafts). */
+interface GbcDrafts {
+  total: number;
+  byAid: Record<string, string[]>;
+  returns: Record<string, unknown>;
+  bySid: Record<string, boolean>;
+}
+
+/** The work to grade, counted by piece and by student (page-gradebook.js _countWork). */
+interface GbcWork {
+  total: number;
+  n: Record<string, number>;
+  byAid: Record<string, string[]>;
+  bySid: Record<string, boolean>;
+}
+
+/** A draw of the grid as parts of HTML, so a patch can write only the parts that changed (page-gradebook.js _build). */
+interface GbcDraw {
+  cid: string;
+  frame: string;
+  sids: string[];
+  rows: string[];
+  rowheads: string[];
+  stats: string;
+  statsHead: string;
+  toolbar: string;
+}
+
+/** A saved scroll position. */
+interface GbcPos {
+  top: number;
+  left: number;
+}
