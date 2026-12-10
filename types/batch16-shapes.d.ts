@@ -166,6 +166,8 @@ interface HTMLElement {
   _oneWRows?: HTMLElement[];
   /** On the preview: its listeners are bound. */
   _oneWords?: boolean;
+  /** On the preview (report-one-comment.js): its listeners are bound. */
+  _oneComment?: boolean;
 }
 
 /** A row of a reflection or the response, and the part it is in. */
@@ -270,4 +272,41 @@ interface RWBlock {
   start: number;
   end: number;
   group: string;
+}
+
+// ── teacher/report-one-comment.js: the Teacher Comment edited where it prints ──
+
+/** What an open of the editor or the save question is asked with. */
+interface RCOpts {
+  open?: boolean;
+  why?: string | null;
+  then?: (() => void) | null;
+  fromWrite?: boolean;
+}
+
+/** The open editor. */
+interface RCEdit {
+  el: HTMLElement;
+  ta: HTMLTextAreaElement;
+  cid: string;
+  termId: string | undefined;
+  sid: string;
+  key: string;
+  base: string;
+  before: string | undefined;
+  fromWrite: boolean;
+  then: (() => void) | null;
+}
+
+/** The open save question. */
+interface RCAsk {
+  el: HTMLElement;
+  sid: string;
+  key: string;
+  then: (() => void) | null;
+}
+
+/** What to open once a student is drawn. */
+interface RCPending extends RCOpts {
+  sid: string;
 }
