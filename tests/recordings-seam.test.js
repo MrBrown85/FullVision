@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 load('s/rec-data-files.js');
 load('s/rec-data-split.js');
 load('s/rec-data.js');

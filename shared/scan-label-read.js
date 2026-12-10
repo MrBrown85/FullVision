@@ -48,7 +48,7 @@
  *
  * Everything here is window.ScanLabelRead.*; no other globals (the look is
  * window.ScanLabelLook). */
-/** @type {any} */ (window).ScanLabelRead = (function () {
+export const ScanLabelRead = (function () {
   'use strict';
 
   var LIBRARY_URL = '/vendor/jsqr/jsQR.js';
@@ -262,3 +262,5 @@
     MAX_JSQR_CALLS: Look().MAX_LOOKS * (1 + Look().TILES * Look().TILES + Look().SMALL * Look().SMALL) + 1,
   };
 })();
+
+window.ScanLabelRead = ScanLabelRead; // bridge until the classic files that read it import it
