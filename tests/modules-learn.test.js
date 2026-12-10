@@ -144,6 +144,69 @@ describe('the proof catches a rule 1 rewrite that goes wrong', () => {
   });
 });
 
+/* A file whose global another declaration file declares (shared/quiz-picture-shrink.js's, in
+   types/globals/shared/data-quiz-pictures.d.ts), with the bridge line it had already. */
+const SHRINK_DTS =
+  '// What shared/other.js sets.\ninterface Window {\n  Other: number;\n  // The shrinker.\n  Shrink?: any;\n}\n';
+const shrinkRepo = (dts = SHRINK_DTS) =>
+  memRepo({
+    'teacher/app.html': page(['shared/a.js', 'teacher/page.js']),
+    'shared/a.js': 'const Shrink = 1;\n/** @type {any} */ (window).Shrink = Shrink;\n',
+    'teacher/page.js': 'window.Page = () => Shrink;\n',
+    'types/globals/shared/other.d.ts': dts,
+  });
+
+describe('rule 2, DECLARATION_MOVES: a global another declaration file declares', () => {
+  const repo = shrinkRepo();
+  const r = convert(repo, ['shared/a.js']);
+
+  it("takes the name out of the other file, comment and all, keeps the rest, and points the file's own at the module", () => {
+    expect(r.ok).toBe(true);
+    expect(r.plans[0].bridge).toEqual([]);
+    expect(r.plans[0].declared).toEqual(['Shrink']);
+    expect(r.edits.get('types/globals/shared/other.d.ts')).toBe(
+      '// What shared/other.js sets.\ninterface Window {\n  Other: number;\n}\n',
+    );
+    expect(r.edits.get('types/globals/shared/a.d.ts')).toContain(
+      "declare var Shrink: typeof import('../../../shared/a.js').Shrink;",
+    );
+    expect(proveFiles(repo, overlay(repo, r.edits), ['shared/a.js']).ok).toBe(true);
+  });
+
+  it('still refuses a name it cannot take out, inside declare global', () => {
+    const rr = convert(shrinkRepo('export {};\ndeclare global {\n  interface Window {\n    Shrink?: any;\n  }\n}\n'), [
+      'shared/a.js',
+    ]);
+    expect(rr.plans[0].refusals).toEqual([
+      {
+        code: 'DECLARED_ELSEWHERE',
+        text: 'Shrink is declared in types/globals/shared/other.d.ts in a way rule 2 cannot take out (not in types/globals/shared/a.d.ts)',
+      },
+    ]);
+  });
+
+  it('the proof fails when the other file still declares the name', () => {
+    const edits = new Map(r.edits);
+    edits.set('types/globals/shared/other.d.ts', SHRINK_DTS);
+    expect(proveFiles(repo, overlay(repo, edits), ['shared/a.js']).lines[0]).toBe(
+      'NOT PROVED shared/a.js: types/globals/shared/other.d.ts still declares Shrink, which the module types now',
+    );
+  });
+
+  it('takes several names out of one file when a batch converts the files that set them', () => {
+    const many = memRepo({
+      'teacher/app.html': page(['shared/a.js', 'shared/b.js', 'teacher/page.js']),
+      'shared/a.js': '(function () {\n  window.A = 1;\n})();\n',
+      'shared/b.js': '(function () {\n  window.B = 2;\n})();\n',
+      'teacher/page.js': 'window.Page = () => A + B;\n',
+      'types/engine.d.ts': 'interface Window {\n  A: number;\n  B: number;\n  C: number;\n}\n',
+    });
+    const rr = convert(many, ['shared/a.js', 'shared/b.js']);
+    expect(rr.edits.get('types/engine.d.ts')).toBe('interface Window {\n  C: number;\n}\n');
+    expect(proveFiles(many, overlay(many, rr.edits), ['shared/a.js', 'shared/b.js']).ok).toBe(true);
+  });
+});
+
 describe('refusal codes', () => {
   it('every code the converter refuses with is listed in CODES', () => {
     const src = ['convert.mjs', 'survey.mjs']
@@ -163,23 +226,6 @@ describe('refusal codes', () => {
       {
         code: 'NOT_STRICT',
         text: 'declares function b in a block in code that is not strict; a module scopes it to the block',
-      },
-    ]);
-  });
-
-  it("a name another declaration file declares, which the converter does not rewrite, and a file's old bridge line", () => {
-    const repo = memRepo({
-      'teacher/app.html': page(['shared/a.js']),
-      'shared/a.js': 'const Shrink = 1;\n/** @type {any} */ (window).Shrink = Shrink;\n',
-      'types/globals/shared/other.d.ts': 'interface Window {\n  Other: number;\n  Shrink?: any;\n}\n',
-    });
-    const r = convert(repo, ['shared/a.js']);
-    expect(r.plans[0].bridge).toEqual([]);
-    expect(r.plans[0].declared).toEqual(['Shrink']);
-    expect(r.plans[0].refusals).toEqual([
-      {
-        code: 'DECLARED_ELSEWHERE',
-        text: 'Shrink is declared in types/globals/shared/other.d.ts, not in types/globals/shared/a.d.ts',
       },
     ]);
   });

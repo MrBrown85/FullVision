@@ -60,6 +60,15 @@ function without(piece, names) {
   return piece.slice(0, open) + '\n' + kept.join('') + piece.slice(end);
 }
 
+/** Another file's declarations with what they say about `names` taken out (a `declare` line, an `interface Window`
+    member, with the comments above it), every other line kept as it was: rule 2 (rules.mjs, DECLARATION_MOVES). */
+export function withoutNames(text, names) {
+  return pieces(text)
+    .map(p => without(p, names))
+    .filter(p => p !== null)
+    .join('');
+}
+
 /** The globals a declaration file declares: `declare var|let|const|function|class X`, and each member of an
     `interface Window`, inside `declare global { … }` too. */
 export function declaredNames(text) {

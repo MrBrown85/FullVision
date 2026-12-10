@@ -16,6 +16,17 @@
 //   - the file sets window.X nowhere else;
 //   - the file never reads X as a bare name (in a module that name is the const, which is not set until the closure
 //     has returned; before, it was the global).
+//
+// Rule 2, DECLARATION_MOVES (code DECLARED_ELSEWHERE, round 2): a global the file sets that another declaration
+// file declares (types/audio-engine.d.ts holds eight audio files' globals as `interface Window` members). The
+// converter takes the name out of that file (declarations.mjs withoutNames: the `declare` line or Window member and
+// the comments above it, every other line as it was) and points the file's own declaration at the module, as for
+// any other. It changes types only, never running code, so the guard is the type check: --survey --types and the
+// batch's own `npm run typecheck` name any caller the module's real type breaks (CALLER_TYPES). The proof checks
+// that no declaration file but the file's own still declares a bridged name. A name the rewrite cannot reach (inside
+// `declare global`, a namespace) is still refused, DECLARED_ELSEWHERE, saying where it is.
+//
+// The rules live in convert.mjs (closureExports, declarationMoves) and prove.mjs; this file holds rule 1's shape.
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
 import { windowName } from './repo.mjs';

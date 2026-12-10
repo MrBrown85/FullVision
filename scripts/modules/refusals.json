@@ -20,13 +20,13 @@
       "files": 14,
       "alone": 0
     },
-    "DECLARED_ELSEWHERE": {
-      "files": 13,
-      "alone": 12
-    },
     "READY": {
-      "files": 5,
-      "alone": 5
+      "files": 14,
+      "alone": 14
+    },
+    "CALLER_TYPES": {
+      "files": 6,
+      "alone": 6
     },
     "WINDOW_SET_SHAPE": {
       "files": 5,
@@ -40,10 +40,6 @@
       "files": 4,
       "alone": 2
     },
-    "CALLER_TYPES": {
-      "files": 3,
-      "alone": 3
-    },
     "NAME_REASSIGNED_ELSEWHERE": {
       "files": 1,
       "alone": 0
@@ -52,39 +48,36 @@
   "files": {
     "shared/audio-output.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "AudioOutput is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-output.d.ts"
+        "READY"
+      ]
     },
     "shared/audio-peaks.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "AudioPeaks is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-peaks.d.ts"
+        "READY"
+      ]
     },
     "shared/audio-player.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
+        "CALLER_TYPES"
       ],
-      "detail": "AudioPlayer is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-player.d.ts"
+      "detail": "raises type errors in shared/audio-player.js (+3 strict)"
     },
     "shared/audio-rec-session.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
+        "CALLER_TYPES"
       ],
-      "detail": "AudioRecSession is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-rec-session.d.ts"
+      "detail": "raises type errors in shared/audio-recorder.js (+1), shared/audio-recorder.js (+1 strict)"
     },
     "shared/audio-rec-store.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "AudioRecStore is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-rec-store.d.ts"
+        "READY"
+      ]
     },
     "shared/audio-recorder.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
+        "CALLER_TYPES"
       ],
-      "detail": "AudioRecorder is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-recorder.d.ts"
+      "detail": "raises type errors in s/rec-wide-mic.js (+1)"
     },
     "shared/audio-squeeze-opus.js": {
       "codes": [
@@ -147,15 +140,13 @@
     },
     "shared/audio-timeline.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "AudioTimeline is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-timeline.d.ts"
+        "READY"
+      ]
     },
     "shared/audio-wave.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "AudioWave is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-wave.d.ts"
+        "READY"
+      ]
     },
     "shared/backup-restore.js": {
       "codes": [
@@ -717,9 +708,8 @@
     },
     "shared/quiz-picture-shrink.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "QuizPictureShrink is declared in types/globals/shared/data-quiz-pictures.d.ts, not in types/globals/shared/quiz-picture-shrink.d.ts"
+        "READY"
+      ]
     },
     "shared/quiz-piece.js": {
       "codes": [
@@ -729,9 +719,8 @@
     },
     "shared/recording-model.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "RecordingModel is declared in types/recordings-seam.d.ts, not in types/globals/shared/recording-model.d.ts"
+        "READY"
+      ]
     },
     "shared/reporting-term-presets.js": {
       "codes": [
@@ -773,15 +762,13 @@
     },
     "shared/seed-kept-file.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "KeptFileDemo is declared in types/globals/shared/kept-file.d.ts, not in types/globals/shared/seed-kept-file.d.ts"
+        "READY"
+      ]
     },
     "shared/seed-recordings.js": {
       "codes": [
-        "DECLARED_ELSEWHERE"
-      ],
-      "detail": "seedDemoRecordings is declared in types/recordings-seam.d.ts, not in types/globals/shared/seed-recordings.d.ts"
+        "READY"
+      ]
     },
     "shared/sentry-init.js": {
       "codes": [
@@ -831,8 +818,7 @@
     "shared/word-equations.js": {
       "codes": [
         "NO_TAG",
-        "ON_DEMAND",
-        "DECLARED_ELSEWHERE"
+        "ON_DEMAND"
       ],
       "detail": "no page loads it by a tag"
     },

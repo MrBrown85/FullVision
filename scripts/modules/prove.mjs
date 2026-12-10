@@ -10,7 +10,7 @@
 //   - each import names something a module puts on its bridge, which the file read as a global before;
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
 //   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
-//     points each bridged name at the module's type.
+//     points each bridged name at the module's type, and no other declaration file declares one (rule 2).
 import { sameNode } from '../split/plain.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import path from 'node:path';
@@ -27,6 +27,7 @@ import {
 } from './repo.mjs';
 import { testWords } from './readers.mjs';
 import { closureExported, closureOf } from './rules.mjs';
+import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
 
@@ -141,6 +142,12 @@ function proveOne(rel, oldRepo, newRepo, rest) {
   for (const n of bridge)
     if (!dts.includes(`declare var ${n}: typeof import('${from}').${n};`))
       throw new Error(`${dtsOf(rel)} does not point ${n} at the module's type`);
+  /* Rule 2 (rules.mjs, DECLARATION_MOVES): no other declaration file still declares a bridged name. */
+  for (const file of newRepo.list().filter(f => /^types\/.*\.d\.ts$/.test(f) && f !== dtsOf(rel))) {
+    const names = declaredNames(newRepo.read(file) || '');
+    for (const n of bridge)
+      if (names.has(n)) throw new Error(`${file} still declares ${n}, which the module types now`);
+  }
 
   for (const s of SETUPS) {
     const ran = loads(oldRepo.read(s)).some(([how, f]) => how === 'load' && f === rel);

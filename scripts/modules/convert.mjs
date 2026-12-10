@@ -31,7 +31,7 @@ import { listsFile } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
 import { SETUPS, bridgeOf, diskRepo, dtsOf, gitRepo, importPath, isAppFile, overlay, study } from './repo.mjs';
 import { readerReport, testWords } from './readers.mjs';
-import { declarationText, declaredNames } from './declarations.mjs';
+import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
 import { closureEdits, closureExports } from './rules.mjs';
 
@@ -51,7 +51,7 @@ export const CODES = {
   LOAD_ORDER: 'imports from a module a page loads after it',
   SETS_IMPORT: 'sets a name another module owns',
   SETS_UNDECLARED: 'sets a name no file declares, an error in a module',
-  DECLARED_ELSEWHERE: 'another declaration file declares one of its names, which the converter does not rewrite',
+  DECLARED_ELSEWHERE: 'another declaration file declares one of its names in a way rule 2 cannot take out',
   CALLER_TYPES: 'its real types raise type errors (--types)',
   NOT_PROVED: 'the converter plans it but --prove does not pass on the result (survey.mjs)',
   LATER_SLICE: 'the plan converts it in a later slice (survey.mjs LATER_SLICES)',
@@ -318,8 +318,9 @@ export function planFiles(S, words, rels) {
             (offer.closuresWhy.length ? ` (${offer.closuresWhy.join('; ')})` : ''),
         ),
       );
-    refusals.push(...declaredElsewhere(S, rel, offer.declared));
-    return { rel, info, ...offer, pages: tags.pages, refusals };
+    const moved = declarationMoves(S, rel, offer.declared);
+    refusals.push(...moved.refusals);
+    return { rel, info, ...offer, moves: moved.moves, pages: tags.pages, refusals };
   });
   /* Imports last. A file refused stays classic, so the files that would import from it read the global: go round
      until no more are refused. */
@@ -340,16 +341,25 @@ export function planFiles(S, words, rels) {
   return plans;
 }
 
-/** A bridged name another declaration file declares: the converter rewrites only the file's own (declarations.mjs),
-    so the two would clash. */
-function declaredElsewhere(S, rel, bridge) {
+/** Rule 2 (rules.mjs, DECLARATION_MOVES): a name the file bridges that another declaration file declares. The
+    other file loses what it says about the name and the file's own points it at the module. `moves` is
+    Map(declaration file → [names]); a name the rewrite cannot take out (inside `declare global`, a namespace) is
+    refused, DECLARED_ELSEWHERE. */
+function declarationMoves(S, rel, declared) {
   const own = dtsOf(rel);
-  const out = [];
-  for (const [file, names] of S.declarations)
-    if (file !== own)
-      for (const n of bridge.filter(n => names.has(n)))
-        out.push(refuse('DECLARED_ELSEWHERE', `${n} is declared in ${file}, not in ${own}`));
-  return out;
+  const refusals = [];
+  const moves = new Map();
+  for (const [file, names] of S.declarations) {
+    const here = declared.filter(n => names.has(n));
+    if (file === own || !here.length) continue;
+    const left = declaredNames(withoutNames(S.repo.read(file), new Set(here)));
+    for (const n of here.filter(n => left.has(n)))
+      refusals.push(
+        refuse('DECLARED_ELSEWHERE', `${n} is declared in ${file} in a way rule 2 cannot take out (not in ${own})`),
+      );
+    if (!here.some(n => left.has(n))) moves.set(file, here);
+  }
+  return { refusals, moves };
 }
 
 /** The repository as the converter needs it (repo.mjs study), with the globals each declaration file declares. */
@@ -371,6 +381,9 @@ export function editsFor(repo, S, plans, rels) {
     edits.set(p.rel, moduleText(p.info, p));
     edits.set(dtsOf(p.rel), declarationText(p.rel, repo.read(dtsOf(p.rel)), p.declared));
   }
+  for (const p of plans)
+    for (const [file, names] of p.moves)
+      edits.set(file, withoutNames(edits.has(file) ? edits.get(file) : repo.read(file), new Set(names)));
   for (const page of S.pages.filter(pg => pg.tags.some(t => rels.includes(t.path))))
     edits.set(page.rel, pageText(page, rels));
   for (const s of SETUPS) {
