@@ -16,6 +16,7 @@ var LearnerProfile = (function () {
   'use strict';
 
   var STEPS = ['Beginning', 'Growing', 'Confident', 'Leading'];
+  /** @type {Record<string, string>} */
   var CORE_NAMES = {
     COM: 'Communicating',
     COL: 'Collaborating',
@@ -25,6 +26,7 @@ var LearnerProfile = (function () {
     PAR: 'Personal Awareness & Responsibility',
     SAR: 'Social Awareness & Responsibility',
   };
+  /** @type {Record<string, string>} */
   var STATUS_COLORS = {
     'Not Started': 'var(--text-3)',
     'Working On It': 'var(--score-2)',
@@ -32,6 +34,10 @@ var LearnerProfile = (function () {
     Done: 'var(--score-4)',
   };
 
+  /**
+   * @param {string | null | undefined} iso
+   * @returns {string}
+   */
   function day(iso) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
@@ -40,6 +46,10 @@ var LearnerProfile = (function () {
       : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
+  /**
+   * @param {SdAnswer | null | undefined} v
+   * @returns {string}
+   */
   function text(v) {
     if (!v) return '';
     if (v.text != null && String(v.text).trim()) return String(v.text);
@@ -47,11 +57,19 @@ var LearnerProfile = (function () {
     return '';
   }
 
+  /**
+   * @param {string} id
+   * @returns {string}
+   */
   function coreName(id) {
     return CORE_NAMES[id] || id;
   }
 
   /* "HAR-jote": a part written in capitals is the stressed one, in bold. */
+  /**
+   * @param {string | null | undefined} s
+   * @returns {string}
+   */
   function sayHtml(s) {
     return String(s || '')
       .split(/(\s+|-)/)
@@ -61,6 +79,11 @@ var LearnerProfile = (function () {
       .join('');
   }
 
+  /**
+   * @param {string} s
+   * @param {string=} lang
+   * @returns {string}
+   */
   function bubble(s, lang) {
     return '<blockquote class="qw-b"' + (lang ? ' lang="' + esc(lang) + '"' : '') + '>' + esc(s) + '</blockquote>';
   }
@@ -69,7 +92,11 @@ var LearnerProfile = (function () {
     return '<div class="gl-none">No answer</div>';
   }
 
-  /* A question and the student's answer in a bubble. */
+  /** A question and the student's answer in a bubble.
+     @param {string | undefined} question
+     @param {SdAnswer | null | undefined} v
+     @param {string=} extraHtml
+     @param {{ cls?: string }=} opts */
   function qa(question, v, extraHtml, opts) {
     var t = text(v);
     return (
@@ -88,7 +115,9 @@ var LearnerProfile = (function () {
      and any kind this page doesn't know: said in words by
      StudentVoice.answerText, one line per part. The ready-made kinds keep
      text() exactly. */
+  /** @type {Record<string, number>} */
   var OLD_KINDS = { text: 1, choice: 1, short_set: 1, scale4: 1, goal_status: 1, core_pick: 1 };
+  /** @type {Record<string, number>} */
   var NEW_KINDS = {
     rating: 1,
     date: 1,
@@ -96,14 +125,28 @@ var LearnerProfile = (function () {
     likert: 1,
     section: 1,
   };
+  /**
+   * @param {string} kind
+   * @returns {boolean}
+   */
   function isNewKind(kind) {
     return !!NEW_KINDS[kind] || !OLD_KINDS[kind];
   }
+  /**
+   * @param {LpQuestion} q
+   * @param {SdAnswer | null | undefined} v
+   * @returns {string}
+   */
   function words(q, v) {
     if (!v) return '';
     if (!isNewKind(q && q.kind)) return text(v);
     return typeof StudentVoice !== 'undefined' && StudentVoice.answerText ? StudentVoice.answerText(q, v) : text(v);
   }
+  /**
+   * @param {LpQuestion} q
+   * @param {SdAnswer | null | undefined} v
+   * @returns {string}
+   */
   function qaWords(q, v) {
     var t = words(q, v);
     return (
@@ -115,6 +158,11 @@ var LearnerProfile = (function () {
     );
   }
 
+  /**
+   * @param {string} who
+   * @param {string} first
+   * @returns {string}
+   */
   function src(who, first) {
     return who === 'you'
       ? '<span class="src src-you">Set by you</span>'
@@ -123,7 +171,12 @@ var LearnerProfile = (function () {
 
   /* ── ID card and private note ─────────────────────────────── */
 
+  /**
+   * @param {string} kind
+   * @returns {string}
+   */
   function icon(kind) {
+    /** @type {Record<string, string>} */
     var paths = {
       globe:
         '<circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path>',
@@ -136,6 +189,10 @@ var LearnerProfile = (function () {
 
   /* The latest reflection's date: a questionnaire reflection, or a
      competency reflection (+ Reflection) when that is newer. */
+  /**
+   * @param {LpIn} o
+   * @returns {string | null | undefined}
+   */
   function reflectedAt(o) {
     var refl = o.model.reflections[0];
     var comp = o.compRefl || { count: 0, last: null };
@@ -148,6 +205,7 @@ var LearnerProfile = (function () {
      carries, the jump link's label, and what the link says beside the
      label. A new section (Reflections on Feedback, S10-F4) is one more
      entry here. */
+  /** @type {LpSection[]} */
   var SECTIONS = [
     // Reflect on Feedback (S10-F4): only while the class has it on.
     {
@@ -157,7 +215,7 @@ var LearnerProfile = (function () {
         return !!o.feedback;
       },
       sub: function (o) {
-        var f = o.feedback;
+        var f = /** @type {LpFeedback} */ (o.feedback);
         if (f.waiting) return f.waiting + (f.waiting === 1 ? ' question' : ' questions');
         return f.list.length ? day(f.list[0].sent_at) : 'Not yet';
       },
@@ -187,6 +245,10 @@ var LearnerProfile = (function () {
     },
   ];
 
+  /**
+   * @param {LpIn} o
+   * @returns {string}
+   */
   function jumpHtml(o) {
     return (
       '<nav class="id-jump" aria-label="On this page">' +
@@ -211,6 +273,10 @@ var LearnerProfile = (function () {
     );
   }
 
+  /**
+   * @param {LpIn} o
+   * @returns {string}
+   */
   function idCardHtml(o) {
     var a = o.model.about;
     var say = a && text(a.say && a.say.v);
@@ -253,7 +319,7 @@ var LearnerProfile = (function () {
         'Private note to you</div><div class="id-private-text">' +
         esc(note) +
         '</div><div class="id-private-foot"><span>Only you see this.</span><span>' +
-        esc(day(a.at)) +
+        esc(day(/** @type {SdAbout} */ (a).at)) +
         '</span></div></div>';
     }
     return html;
@@ -265,27 +331,41 @@ var LearnerProfile = (function () {
      the page lays out beside the competency goals. */
 
   /* Every About Me answer, in the order asked: { q, t }. */
+  /**
+   * @param {LpIn} o
+   * @returns {{ q: string, t: string }[]}
+   */
   function wordsItems(o) {
-    var a = o.model.about;
+    var a = /** @type {Required<SdAbout>} */ (o.model.about);
     if (!a) return [];
+    /** @type {{ q: string, t: string }[]} */
     var out = [];
-    ['learns', 'goodAt', 'hard', 'outside'].forEach(function (k) {
-      var it = a[k];
-      var t = it && text(it.v);
-      if (t) out.push({ q: (it.q && it.q.prompt) || '', t: t });
-    });
+    /** @type {Array<'learns' | 'goodAt' | 'hard' | 'outside'>} */ (['learns', 'goodAt', 'hard', 'outside']).forEach(
+      function (k) {
+        var it = a[k];
+        var t = it && text(it.v);
+        if (t) out.push({ q: (it.q && it.q.prompt) || '', t: t });
+      },
+    );
     var langs = a.languages && a.languages.v && Array.isArray(a.languages.v.json) ? a.languages.v.json : [];
     if (langs.length)
-      out.push({ q: (a.languages.q && a.languages.q.prompt) || 'Languages at home', t: langs.join(', ') });
+      out.push({
+        q: (a.languages.q && a.languages.q.prompt) || 'Languages at home',
+        t: langs.join(', '),
+      });
     (a.rest || []).forEach(function (it) {
       if (it.q && it.q.teacher_only) return;
       var t = text(it.v);
-      if (t) out.push({ q: it.q.prompt, t: t });
+      if (t) out.push({ q: /** @type {string} */ (it.q.prompt), t: t });
     });
     return out;
   }
 
   /* The private note the student left for the teacher in About Me, or ''. */
+  /**
+   * @param {LpIn} o
+   * @returns {string}
+   */
   function privateNote(o) {
     var a = o.model.about;
     return (a && text(a.note && a.note.v)) || '';
@@ -293,9 +373,14 @@ var LearnerProfile = (function () {
 
   /* The student's own goals: the course goal (with its check-in status)
      and the Core Competency goal. { from, comp, text, status, when }. */
+  /**
+   * @param {LpIn} o
+   * @returns {{ comp: string, text: string, status: string, when: string }[]}
+   */
   function studentGoals(o) {
-    var a = o.model.about;
-    var c = o.model.checkin;
+    var a = /** @type {SdAbout} */ (o.model.about);
+    var c = /** @type {SdCheckin} */ (o.model.checkin);
+    /** @type {{ comp: string, text: string, status: string, when: string }[]} */
     var out = [];
     var goal = a && a.goal && text(a.goal.v);
     if (goal)
@@ -319,7 +404,12 @@ var LearnerProfile = (function () {
   }
 
   /* A goal's status as four steps and its word (Not Started … Done). */
+  /** @type {Record<string, number>} */
   var STATUS_STEP = { 'Not Started': 0, 'Working On It': 2, 'Mostly There': 3, Done: 4 };
+  /**
+   * @param {string | null | undefined} status
+   * @returns {string}
+   */
   function statusHtml(status) {
     if (!status) return '';
     var n = STATUS_STEP[status] != null ? STATUS_STEP[status] : 0;
@@ -329,6 +419,10 @@ var LearnerProfile = (function () {
     return html + '</span><span class="st lp2-status" style="color:' + color + '">' + esc(status) + '</span>';
   }
 
+  /**
+   * @param {LpModel} model
+   * @returns {number}
+   */
   function goalCount(model) {
     var n = 0;
     if (model.about && model.about.goal && model.about.goal.v) n++;
@@ -339,8 +433,15 @@ var LearnerProfile = (function () {
   /* The competency reflections in the student's words (+ Reflection): how
      many, and when the newest was saved. They count as reflections and
      answers wherever the Learner Profile counts them. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {Array<{ id: string }> | null | undefined} sections
+   * @returns {LpCompRefl}
+   */
   function compReflections(cid, sid, sections) {
-    var mine = getReflections(cid)[sid] || {};
+    var mine = /** @type {Record<string, Record<string, LpCompReflection>>} */ (getReflections(cid))[sid] || {};
+    /** @type {LpCompRefl} */
     var out = { count: 0, last: null };
     (sections || []).forEach(function (sec) {
       var r = mine[sec.id];
@@ -353,6 +454,11 @@ var LearnerProfile = (function () {
 
   /* ── Reflections ──────────────────────────────────────────── */
 
+  /**
+   * @param {number} level
+   * @param {string} label
+   * @returns {string}
+   */
   function steps(level, label) {
     return (
       '<div class="stu-core-steps" role="img" aria-label="' +
@@ -365,8 +471,15 @@ var LearnerProfile = (function () {
     );
   }
 
+  /**
+   * @param {LpIn} o
+   * @param {LpEntry} e
+   * @param {string} first
+   * @returns {string}
+   */
   function reflectionHtml(o, e, first) {
     var html = '';
+    /** @type {LpItem[]} */
     var plain = [];
     e.items.forEach(function (it) {
       var q = it.q;
@@ -374,7 +487,10 @@ var LearnerProfile = (function () {
       if (q.kind === 'short_set') {
         var labels = (q.options && q.options.labels) || [];
         var vals = v && Array.isArray(v.json) ? v.json : [];
-        html += '<div class="qw-group"><h3>' + esc(/shield/i.test(q.prompt) ? 'Personal Shield' : q.prompt) + '</h3>';
+        html +=
+          '<div class="qw-group"><h3>' +
+          esc(/shield/i.test(/** @type {string} */ (q.prompt)) ? 'Personal Shield' : q.prompt) +
+          '</h3>';
         html += '<div class="sh-grid">';
         (labels.length ? labels : vals).forEach(function (lab, i) {
           var t = String(vals[i] || '').trim();
@@ -390,7 +506,7 @@ var LearnerProfile = (function () {
         var j = (v && v.json) || {};
         var levels = j.levels || {};
         var why = j.why;
-        var cores = (q.core_ids || []).length ? q.core_ids : [null];
+        var cores = /** @type {Array<string | null>} */ ((q.core_ids || []).length ? q.core_ids : [null]);
         html += '<div class="qw-group"><h3>Self-Assessment</h3><div class="qw-pair">';
         cores.forEach(function (k) {
           var lv = k ? levels[k] : v && v.num;
@@ -449,10 +565,18 @@ var LearnerProfile = (function () {
 
   // A ready-made reflection's theme beside its date; a teacher's own
   // reflection keeps its description (the theme column) off the line.
+  /**
+   * @param {{ theme?: string, kind?: string }} e
+   * @returns {string}
+   */
   function themeOf(e) {
     return e.theme && e.kind !== 'custom' ? ' · ' + e.theme : '';
   }
 
+  /**
+   * @param {LpIn} o
+   * @returns {string}
+   */
   function reflectionsHtml(o) {
     var list = o.model.reflections;
     var latest = list[0];
@@ -510,31 +634,45 @@ var LearnerProfile = (function () {
      cards come from calc.js (assessmentCellValue), all work, as every
      teacher screen. */
 
+  /** @type {Record<string, string>} */
   var FOLLOWED = { yes: 'Yes', partly: 'Partly', no: 'Not This Time' };
   var _feedbackFilter = 'all';
 
+  /**
+   * @param {string} f
+   * @returns {void}
+   */
   function setFeedbackFilter(f) {
     _feedbackFilter = f === 'questions' || f === 'plans' ? f : 'all';
   }
 
-  // This student's reflections on the class's pieces (feedbackOf and feedbackCounts).
+  /** This student's reflections on the class's pieces (feedbackOf and feedbackCounts).
+     @param {string} cid
+     @param {string} sid
+     @param {Record<string, FvAssessment>} pieces
+     @returns {LpFeedbackRow[]} */
   function _reflectionsOf(cid, sid, pieces) {
-    (getAssignedAssessments(cid) || []).forEach(function (a) {
+    /** @type {FvAssessment[]} */ (getAssignedAssessments(cid) || []).forEach(function (a) {
       if (a && a.id) pieces[a.id] = a;
     });
-    return getStudentReflections(cid, sid).filter(function (r) {
+    return /** @type {LpFeedbackRow[]} */ (getStudentReflections(cid, sid)).filter(function (r) {
       return !!pieces[r.assessment_id];
     });
   }
 
-  // Everything the three parts show, or null while Reflect on Feedback is off.
+  /** Everything the three parts show, or null while Reflect on Feedback is off.
+     @param {string} cid
+     @param {string} sid
+     @returns {LpFeedback | null} */
   function feedbackOf(cid, sid) {
     if (typeof getReflectOnFeedback !== 'function' || !getReflectOnFeedback(cid)) return null;
+    /** @type {Record<string, FvAssessment>} */
     var pieces = {};
     var list = _reflectionsOf(cid, sid, pieces);
     var returned = Object.keys(pieces).filter(function (aid) {
       return GradeState.stateOf(cid, sid, aid) === GradeState.RETURNED;
     }).length;
+    /** @type {Record<string, { text: string, level: number } | null>} */
     var grades = {};
     list.forEach(function (r) {
       var cell = assessmentCellValue(cid, sid, pieces[r.assessment_id]);
@@ -550,30 +688,44 @@ var LearnerProfile = (function () {
       grades: grades,
       returned: returned,
       waiting: getQuestionsWaiting(cid, sid).length,
-      lastPlan: getStudentLastPlan(cid, sid),
+      lastPlan: /** @type {LpLastPlan | null} */ (getStudentLastPlan(cid, sid)),
     };
   }
 
   /* Only the two numbers the student page's tab shows (feedbackOf's count
      and waiting), for a draw of another tab: no grades, no returned count. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @returns {{ count: number, waiting: number } | null}
+   */
   function feedbackCounts(cid, sid) {
     if (typeof getReflectOnFeedback !== 'function' || !getReflectOnFeedback(cid)) return null;
     return { count: _reflectionsOf(cid, sid, {}).length, waiting: getQuestionsWaiting(cid, sid).length };
   }
 
+  /**
+   * @param {LpFeedback} f
+   * @param {string} aid
+   * @returns {string}
+   */
   function _title(f, aid) {
     var a = f.pieces[aid];
     return a ? a.title || 'Untitled' : '';
   }
 
+  /**
+   * @param {LpIn} o
+   * @returns {string}
+   */
   function feedbackAsideHtml(o) {
-    var f = o.feedback;
+    var f = /** @type {LpFeedback} */ (o.feedback);
     if (!f) return '';
     var html = '';
     var last = f.lastPlan && f.pieces[f.lastPlan.assessment_id] ? f.lastPlan : null;
     if (last) {
       var from = f.list.find(function (r) {
-        return r.assessment_id === last.assessment_id;
+        return r.assessment_id === /** @type {LpLastPlan} */ (last).assessment_id;
       });
       html +=
         '<div class="lp-card lp-working"><h3>Working On</h3>' +
@@ -595,7 +747,7 @@ var LearnerProfile = (function () {
       return !!r.next;
     });
     var followed = shown.filter(function (r) {
-      return r.next.followed_plan === 'yes';
+      return /** @type {{ followed_plan: string | null }} */ (r.next).followed_plan === 'yes';
     });
     var lines = [
       f.list.length +
@@ -617,6 +769,10 @@ var LearnerProfile = (function () {
     return html;
   }
 
+  /**
+   * @param {LpFeedbackRow} r
+   * @returns {string}
+   */
   function _answerButton(r) {
     return (
       '<div class="rf-wait"><span>Not answered yet</span>' +
@@ -626,6 +782,11 @@ var LearnerProfile = (function () {
     );
   }
 
+  /**
+   * @param {string} label
+   * @param {string} words
+   * @returns {string}
+   */
   function _said(label, words) {
     return (
       '<figure class="qw rf-said"><figcaption class="qw-q">' +
@@ -636,6 +797,11 @@ var LearnerProfile = (function () {
     );
   }
 
+  /**
+   * @param {string | null | undefined} at
+   * @param {string} words
+   * @returns {string}
+   */
   function _answered(at, words) {
     return (
       '<div class="rf-you"><div class="qw-q">' +
@@ -646,6 +812,12 @@ var LearnerProfile = (function () {
     );
   }
 
+  /**
+   * @param {LpIn} o
+   * @param {LpFeedback} f
+   * @param {LpFeedbackRow} r
+   * @returns {string}
+   */
   function _cardHtml(o, f, r) {
     var kinds = (r.question ? ' rf-q' : '') + (r.plan ? ' rf-p' : '');
     var grade = f.grades[r.assessment_id];
@@ -697,8 +869,12 @@ var LearnerProfile = (function () {
     return html + '</article>';
   }
 
+  /**
+   * @param {LpIn} o
+   * @returns {string}
+   */
   function feedbackHtml(o) {
-    var f = o.feedback;
+    var f = /** @type {LpFeedback} */ (o.feedback);
     if (!f) return '';
     var filters = [
       ['all', 'All'],
