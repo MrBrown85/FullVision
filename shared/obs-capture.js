@@ -34,12 +34,15 @@ window.ObsCapture = (function () {
 
   /* Unsent text per host and course, kept for the session so a route change
      inside the app does not lose it. */
+  /** @type {Record<string, string>} */
   var _drafts = {};
 
+  /** @param {HTMLElement | null | undefined} el */
   function _focus(el) {
     if (el && typeof el.focus === 'function') el.focus();
   }
 
+  /** @param {unknown} s @returns {string} */
   function _norm(s) {
     return String(s || '')
       .toLowerCase()
@@ -50,22 +53,26 @@ window.ObsCapture = (function () {
 
   /* ── Lists the strip offers ─────────────────────────────── */
 
+  /** @param {FvStudent | null | undefined} st @returns {string} */
   function _firstName(st) {
     return (st && (st.preferred || st.preferredName || st.firstName || st.first_name)) || '';
   }
+  /** @param {FvStudent | null | undefined} st @returns {string} */
   function _studentName(st) {
     if (!st) return '';
     if (typeof displayName === 'function') return displayName(st);
     return [_firstName(st), st.lastName || ''].join(' ').trim();
   }
+  /** @param {FvStudent | null | undefined} st @returns {string} */
   function _studentFirst(st) {
     if (!st) return '';
     if (typeof displayNameFirst === 'function') return displayNameFirst(st);
     return _firstName(st);
   }
 
+  /** @param {string} cid @returns {ObsCapStudent[]} */
   function studentList(cid) {
-    var list = (typeof getStudents === 'function' && getStudents(cid)) || [];
+    var list = /** @type {FvStudent[]} */ ((typeof getStudents === 'function' && getStudents(cid)) || []);
     if (typeof sortStudents === 'function') list = sortStudents(list.slice(), 'lastName');
     return list.map(function (st) {
       return {
@@ -79,7 +86,9 @@ window.ObsCapture = (function () {
 
   /* Dispositions, Core Competencies and the class's custom tags, as
      [{ type: 'section', label } | { key, label, color }]. */
+  /** @param {string} cid @returns {ObsCapTagMenuItem[]} */
   function tagMenuItems(cid) {
+    /** @type {ObsCapTagMenuItem[]} */
     var items = [];
     var color =
       typeof obsTagColor === 'function'
@@ -87,7 +96,7 @@ window.ObsCapture = (function () {
         : function () {
             return 'var(--text-3)';
           };
-    var labels = typeof OBS_LABELS !== 'undefined' ? OBS_LABELS : {};
+    var labels = /** @type {Record<string, string>} */ (typeof OBS_LABELS !== 'undefined' ? OBS_LABELS : {});
     if (typeof LEARNING_DIMS !== 'undefined') {
       items.push({ type: 'section', label: 'Learning dispositions' });
       LEARNING_DIMS.forEach(function (d) {
@@ -106,7 +115,7 @@ window.ObsCapture = (function () {
         items.push({ key: 'cc:' + cc.id, label: cc.label, color: color('cc:' + cc.id) });
       });
     }
-    var custom = (typeof getCustomTags === 'function' && getCustomTags(cid)) || [];
+    var custom = /** @type {string[]} */ ((typeof getCustomTags === 'function' && getCustomTags(cid)) || []);
     if (custom.length) {
       items.push({ type: 'section', label: 'Custom tags' });
       custom.forEach(function (t) {
@@ -116,15 +125,18 @@ window.ObsCapture = (function () {
     return items;
   }
 
+  /** @param {string | null | undefined} key @returns {string} */
   function tagLabel(key) {
-    if (typeof resolveTag === 'function') return resolveTag(key).label;
+    if (typeof resolveTag === 'function') return resolveTag(/** @type {string} */ (key)).label;
     return String(key || '').replace(/^(cc|tag):/, '');
   }
 
   /* Learning-map competencies, grouped by section:
      [{ type: 'section', label } | { id, label, section }]. */
+  /** @param {string} cid @returns {ObsCapCompetencyMenuItem[]} */
   function competencyItems(cid) {
-    var sections = (typeof getSections === 'function' && getSections(cid)) || [];
+    var sections = /** @type {ObsCapSection[]} */ ((typeof getSections === 'function' && getSections(cid)) || []);
+    /** @type {ObsCapCompetencyMenuItem[]} */
     var items = [];
     sections.forEach(function (sec) {
       var tags = sec.tags || (sec.outcome ? [sec.outcome] : []);
@@ -138,19 +150,25 @@ window.ObsCapture = (function () {
     return items;
   }
 
+  /** @param {string} cid @param {string | null | undefined} id @returns {string} */
   function competencyLabel(cid, id) {
     if (!id) return '';
-    var t = typeof getTagById === 'function' ? getTagById(cid, id) : null;
+    var t = /** @type {ObsCapMapTag | null} */ (typeof getTagById === 'function' ? getTagById(cid, id) : null);
     return t ? t.label || t.text || t.code || '' : '';
   }
 
+  /** @param {number} level @returns {string} */
   function levelLabel(level) {
-    var labels = typeof PROF_LABELS !== 'undefined' ? PROF_LABELS : {};
+    var labels = /** @type {Record<number, string>} */ (typeof PROF_LABELS !== 'undefined' ? PROF_LABELS : {});
     return (level >= 1 && level <= 4 && labels[level]) || '';
   }
 
+  /** @param {string} cid @returns {{ id: string, title: string }[]} */
   function assessmentList(cid) {
-    var list = ((typeof getAssignedAssessments === 'function' && getAssignedAssessments(cid)) || []).slice();
+    var list = /** @type {ObsCapAssessment[]} */ (
+      (typeof getAssignedAssessments === 'function' && getAssignedAssessments(cid)) || []
+    ).slice();
+    /** @param {ObsCapAssessment} a @returns {string} */
     function when(a) {
       return a.dueDate || a.due_date || a.date || a.dateAssigned || a.date_assigned || '';
     }
@@ -162,8 +180,11 @@ window.ObsCapture = (function () {
     });
   }
 
+  /** @param {string} cid @param {string} aid @returns {string} */
   function _assessmentTitle(cid, aid) {
-    var a = ((typeof getAssignedAssessments === 'function' && getAssignedAssessments(cid)) || []).find(function (x) {
+    var a = /** @type {ObsCapAssessment[]} */ (
+      (typeof getAssignedAssessments === 'function' && getAssignedAssessments(cid)) || []
+    ).find(function (x) {
       return x.id === aid;
     });
     return a ? a.title || '' : '';
@@ -171,20 +192,24 @@ window.ObsCapture = (function () {
 
   /* ── Sentence starters ──────────────────────────────────── */
 
+  /** @returns {ObsCapStarter[]} */
   function starterList() {
-    return ((typeof getObservationTemplatesByUse === 'function' && getObservationTemplatesByUse()) || []).filter(
-      function (t) {
-        return t && t.text;
-      },
-    );
+    return /** @type {ObsCapStarter[]} */ (
+      (typeof getObservationTemplatesByUse === 'function' && getObservationTemplatesByUse()) || []
+    ).filter(function (t) {
+      return t && t.text;
+    });
   }
 
   /* Starters whose text holds the query, the ones with a word starting
      with it first. An empty query keeps them all, most used first. */
+  /** @param {string} query @param {ObsCapStarter[]} starters @returns {ObsCapStarter[]} */
   function matchStarters(query, starters) {
     var q = _norm(query);
     if (!q) return starters.slice();
+    /** @type {ObsCapStarter[]} */
     var lead = [];
+    /** @type {ObsCapStarter[]} */
     var rest = [];
     starters.forEach(function (t) {
       if (_norm(t.text).indexOf(q) < 0) return;
@@ -200,6 +225,7 @@ window.ObsCapture = (function () {
 
   /* What a picked starter does to the strip's state: type and context only
      where none is chosen, tags merged. Changes `state` in place. */
+  /** @param {ObsCaptureState} state @param {ObsCapStarter | null | undefined} starter @returns {ObsCaptureState} */
   function applyStarter(state, starter) {
     if (!starter) return state;
     if (!state.sentiment && starter.sentiment) state.sentiment = starter.sentiment;
@@ -213,6 +239,7 @@ window.ObsCapture = (function () {
   /* Put `insert` in `value` over [start, end) (the /token, or the caret when
      start === end), with a space either side where words would touch.
      → { value, caret } */
+  /** @param {string} value @param {string} insert @param {number} start @param {number} end @returns {{ value: string, caret: number }} */
   function insertText(value, insert, start, end) {
     value = String(value || '');
     var before = value.slice(0, start);
@@ -228,6 +255,7 @@ window.ObsCapture = (function () {
   /* The shorthand token the caret is in: @name, #tag, !type or /starter.
      Null when there is none. A token starts a word (start of text or after
      whitespace). */
+  /** @param {string} text @param {number | null | undefined} caret @returns {ObsCapToken | null} */
   function tokenAt(text, caret) {
     text = String(text || '');
     if (caret == null) caret = text.length;
@@ -240,10 +268,12 @@ window.ObsCapture = (function () {
     return { kind: m[1], query: m[2], start: start, end: caret };
   }
 
+  /** @param {unknown} q @returns {string} */
   function _stripPunct(q) {
     return String(q || '').replace(/[.,;:!?)\]]+$/, '');
   }
 
+  /** @param {string} query @param {ObsCapStudent[]} students @returns {ObsCapStudent[]} */
   function matchStudents(query, students) {
     var q = _norm(query);
     if (!q) return students.slice(0, 8);
@@ -256,11 +286,14 @@ window.ObsCapture = (function () {
     });
   }
 
+  /** @param {string} query @param {ObsCapTagMenuItem[]} tags @returns {ObsCapTag[]} */
   function matchTags(query, tags) {
     var q = _norm(query);
-    var flat = tags.filter(function (t) {
-      return t.key;
-    });
+    var flat = /** @type {ObsCapTag[]} */ (
+      tags.filter(function (t) {
+        return t.key;
+      })
+    );
     if (!q) return flat.slice(0, 8);
     var exact = flat.filter(function (t) {
       return _norm(t.label) === q || _norm(t.key) === q;
@@ -280,6 +313,7 @@ window.ObsCapture = (function () {
     });
   }
 
+  /** @param {string} query @returns {string[]} */
   function matchTypes(query) {
     var q = _norm(query);
     return TYPE_KEYS.filter(function (k) {
@@ -287,6 +321,7 @@ window.ObsCapture = (function () {
     });
   }
 
+  /** @param {unknown} v @returns {string} */
   function _reEscape(v) {
     return String(v).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
@@ -295,6 +330,7 @@ window.ObsCapture = (function () {
      shorthand come out as they do on Add (the tags and type are kept), and
      the picked students' names are taken out, with any "'s", so the starter
      works for anyone. → { text, dims, sentiment } */
+  /** @param {string} value @param {Partial<ObsCapLists> | null | undefined} lists @param {string[]} [studentIds] @returns {{ text: string, dims: string[], sentiment: string | null }} */
   function starterText(value, lists, studentIds) {
     var parsed = parseShorthand(value, lists);
     var text = parsed.text;
@@ -325,11 +361,12 @@ window.ObsCapture = (function () {
      a starter is picked from the menu, never on its own.
        lists: { students: [{ id, name, first, last }], tags: [{ key, label }] }
      → { text, studentIds, dims, sentiment } */
+  /** @param {string} text @param {Partial<ObsCapLists> | null | undefined} lists @returns {{ text: string, studentIds: string[], dims: string[], sentiment: string | null }} */
   function parseShorthand(text, lists) {
     lists = lists || {};
     var students = lists.students || [];
     var tags = lists.tags || [];
-    /** @type {{ text: string, studentIds: any[], dims: any[], sentiment: string | null }} */
+    /** @type {{ text: string, studentIds: string[], dims: string[], sentiment: string | null }} */
     var out = { text: '', studentIds: [], dims: [], sentiment: null };
     var src = String(text || '');
     var re = /(^|\s)([@#!])([^\s@#!/]+)/g;
@@ -364,6 +401,7 @@ window.ObsCapture = (function () {
   /* ── Pills on observation cards ─────────────────────────── */
 
   /* The competency pill for a card. `pillClass` lets the phone use its own pill class. */
+  /** @param {string} cid @param {{ competencyId?: string | null } | null | undefined} ob @param {string} [pillClass] @returns {string} */
   function linkPillsHtml(cid, ob, pillClass) {
     if (!ob || !ob.competencyId) return '';
     var cls = pillClass || 'obs-pill';
@@ -388,34 +426,11 @@ window.ObsCapture = (function () {
        placeholder         text box placeholder
        onAdd(info)         after an observation is written
        onStudentsChange(ids)  the picked students changed */
+  /** @param {ObsCapOpts} opts */
   function create(opts) {
     opts = opts || {};
-    var cid = opts.cid;
+    var cid = /** @type {string} */ (opts.cid);
     var p = opts.idPrefix || '';
-    /**
-     * @typedef {object} ObsCaptureSuggest
-     * @property {string} kind
-     * @property {string} query
-     * @property {number} start
-     * @property {number} end
-     * @property {any[]} items
-     * @property {number} index
-     */
-    /**
-     * @typedef {object} ObsCaptureState
-     * @property {any[]} students
-     * @property {string | null} sentiment
-     * @property {string | null} context
-     * @property {any[]} dims
-     * @property {any} assessmentId
-     * @property {any} competencyId
-     * @property {number | null} level
-     * @property {string | null} menu
-     * @property {ObsCaptureSuggest | null} suggest
-     * @property {any[]} flagOffer
-     * @property {string} error
-     * @property {any} templateId
-     */
     /** @type {ObsCaptureState} */
     var state = {
       students: (opts.students || []).slice(),
@@ -462,6 +477,7 @@ window.ObsCapture = (function () {
     }
 
     /* ── chip markup ───────────────────────────────────── */
+    /** @param {string} action @param {string} label @param {ObsCapChipOpts} [o] @returns {string} */
     function chip(action, label, o) {
       o = o || {};
       return (
@@ -481,6 +497,7 @@ window.ObsCapture = (function () {
         '</button>'
       );
     }
+    /** @param {string} label @param {string} removeAction @param {string} value @param {ObsCapRemovableOpts} [o] @returns {string} */
     function removable(label, removeAction, value, o) {
       o = o || {};
       return (
@@ -506,6 +523,7 @@ window.ObsCapture = (function () {
       );
     }
 
+    /** @param {ObsCapStudent} s @returns {string} */
     function avatarHtml(s) {
       var color =
         typeof _avatarColor === 'function'
@@ -520,7 +538,7 @@ window.ObsCapture = (function () {
     /* The Student line, like an email's To line. */
     function renderWho() {
       var h = '<span class="obs-row-label">Student</span>';
-      var byId = {};
+      var byId = /** @type {Record<string, ObsCapStudent>} */ ({});
       studentList(cid).forEach(function (s) {
         byId[s.id] = s;
       });
@@ -546,7 +564,9 @@ window.ObsCapture = (function () {
       }
       h += '<span class="obsc-sep" aria-hidden="true"></span><span class="obsc-group" role="group" aria-label="Type">';
       TYPE_KEYS.forEach(function (k) {
-        var info = (typeof OBS_SENTIMENTS !== 'undefined' && OBS_SENTIMENTS[k]) || { label: k };
+        var info = (typeof OBS_SENTIMENTS !== 'undefined' && /** @type {ObsCapLabelMap} */ (OBS_SENTIMENTS)[k]) || {
+          label: k,
+        };
         h += chip('type', esc(info.label), {
           value: k,
           on: state.sentiment === k,
@@ -588,7 +608,7 @@ window.ObsCapture = (function () {
         open: state.menu === 'context',
         labelledBy: p + 'context-label',
         toggleAttrs: 'data-obsc="menu" data-value="context"',
-        pickAttrs: function (k) {
+        pickAttrs: /** @param {string} k */ function (k) {
           return 'data-obsc="setContext" data-value="' + k + '"';
         },
       });
@@ -643,6 +663,7 @@ window.ObsCapture = (function () {
     }
 
     /* The flag shows on the roster at once, and Undo takes it off. */
+    /** @param {string} fcid @param {string} sid */
     function _flagShown(fcid, sid) {
       if (typeof refreshRosterRows === 'function') refreshRosterRows();
       if (typeof showUndoToast !== 'function') return;
@@ -659,7 +680,7 @@ window.ObsCapture = (function () {
     function renderFlag() {
       if (state.error) return '<span class="obsc-error" role="alert">' + esc(state.error) + '</span>';
       if (!state.flagOffer.length) return '';
-      var byId = {};
+      var byId = /** @type {Record<string, ObsCapStudent>} */ ({});
       studentList(cid).forEach(function (s) {
         byId[s.id] = s;
       });
@@ -679,6 +700,7 @@ window.ObsCapture = (function () {
     }
 
     /* ── menus ─────────────────────────────────────────── */
+    /** @type {Record<string, string>} */
     var MENU_ROW = {
       starters: 'links',
       students: 'who',
@@ -687,6 +709,7 @@ window.ObsCapture = (function () {
       assessment: 'links',
       competency: 'links',
     };
+    /** @type {Record<string, string>} */
     var MENU_LABEL = {
       starters: 'Sentence starters',
       students: 'Students',
@@ -695,6 +718,7 @@ window.ObsCapture = (function () {
       assessment: 'Assessments',
       competency: 'Competencies',
     };
+    /** @type {Record<string, string>} */
     var MENU_TRIGGER = {
       starters: 'starter-btn',
       students: 'student-btn',
@@ -705,6 +729,7 @@ window.ObsCapture = (function () {
       competency: 'link-btn',
     };
 
+    /** @param {string} action @param {string} value @param {string} label @param {ObsCapItemOpts} [o] @returns {string} */
     function item(action, value, label, o) {
       o = o || {};
       return (
@@ -736,9 +761,11 @@ window.ObsCapture = (function () {
         '</div>'
       );
     }
+    /** @param {string} label @returns {string} */
     function section(label) {
       return '<div class="obsc-menu-section" role="presentation" data-section>' + esc(label) + '</div>';
     }
+    /** @param {string} placeholder @returns {string} */
     function search(placeholder) {
       return (
         '<input class="obsc-menu-search" type="text" autocomplete="off" data-obsc-search placeholder="' +
@@ -772,14 +799,21 @@ window.ObsCapture = (function () {
       }
       return '<div class="obsc-menu-note">Add your own on My Sentence Starters on a computer.</div>';
     }
+    /** @param {ObsCapStarter} t @returns {string} */
     function starterHint(t) {
-      var info = t.sentiment && typeof OBS_SENTIMENTS !== 'undefined' && OBS_SENTIMENTS[t.sentiment];
+      var info =
+        t.sentiment &&
+        typeof OBS_SENTIMENTS !== 'undefined' &&
+        /** @type {ObsCapLabelMap} */ (OBS_SENTIMENTS)[t.sentiment];
       return info ? info.label : '';
     }
     /* What a starter sets besides its text: "Small group · Collaboration". */
+    /** @param {ObsCapStarter} t @returns {string} */
     function starterSets(t) {
+      /** @type {string[]} */
       var bits = [];
-      var c = t.context && typeof OBS_CONTEXTS !== 'undefined' && OBS_CONTEXTS[t.context];
+      var c =
+        t.context && typeof OBS_CONTEXTS !== 'undefined' && /** @type {ObsCapLabelMap} */ (OBS_CONTEXTS)[t.context];
       if (c) bits.push(c.label);
       (t.dims || []).forEach(function (k) {
         bits.push(tagLabel(k));
@@ -787,6 +821,7 @@ window.ObsCapture = (function () {
       return bits.join(' · ');
     }
     /* A starter row: its type block, the text, and under it what it sets. */
+    /** @param {ObsCapStarter} t @param {string} attrs @param {boolean} on @returns {string} */
     function starterItem(t, attrs, on) {
       var sets = starterSets(t);
       return (
@@ -811,6 +846,7 @@ window.ObsCapture = (function () {
       return '<div class="obsc-menu-note">A starter fills the type, context and tags you haven’t set.</div>';
     }
 
+    /** @param {string} name @returns {string} */
     // html-safe: name is a MENU_ROW key; item/section/search/starterItem escape every label and value.
     function menuHtml(name) {
       var h = '';
@@ -906,7 +942,11 @@ window.ObsCapture = (function () {
             : '<div class="obsc-menu-empty">You have no sentence starters yet.</div>';
         }
         sg.items.forEach(function (it, i) {
-          h += starterItem(it.starter, 'data-obsc="pickSuggest" data-value="' + i + '"', i === sg.index);
+          h += starterItem(
+            /** @type {ObsCapStarter} */ (it.starter),
+            'data-obsc="pickSuggest" data-value="' + i + '"',
+            i === sg.index,
+          );
         });
         if (canEditStarters()) {
           h +=
@@ -980,7 +1020,7 @@ window.ObsCapture = (function () {
     function placeMenu() {
       if (opts.layout === 'sheet') return;
       var menu = /** @type {HTMLElement | null} */ (root.querySelector('.obsc-slot .obsc-menu'));
-      var trigger = document.getElementById(p + MENU_TRIGGER[state.menu]);
+      var trigger = document.getElementById(p + MENU_TRIGGER[/** @type {string} */ (state.menu)]);
       if (!menu || !trigger || typeof menu.getBoundingClientRect !== 'function') return;
       var slot = /** @type {HTMLElement} */ (menu.parentNode);
       var left = trigger.getBoundingClientRect().left - slot.getBoundingClientRect().left;
@@ -995,6 +1035,7 @@ window.ObsCapture = (function () {
       }
     }
 
+    /** @param {string} q */
     function filterMenu(q) {
       var menu = /** @type {HTMLElement | null} */ (root.querySelector('.obsc-slot .obsc-menu'));
       if (!menu) return;
@@ -1002,19 +1043,22 @@ window.ObsCapture = (function () {
       /** @type {HTMLElement | null} */
       var lastSection = null;
       var sectionHasHit = false;
-      Array.prototype.forEach.call(menu.querySelectorAll('.obsc-menu-list > *'), function (el) {
-        if (el.hasAttribute('data-section')) {
-          if (lastSection) lastSection.style.display = sectionHasHit ? '' : 'none';
-          lastSection = el;
-          sectionHasHit = false;
-          return;
-        }
-        if (!el.classList.contains('obsc-item')) return;
-        var hay = _norm(el.getAttribute('data-search') || el.textContent);
-        var hit = !nq || hay.indexOf(nq) >= 0;
-        el.style.display = hit ? '' : 'none';
-        if (hit) sectionHasHit = true;
-      });
+      Array.prototype.forEach.call(
+        menu.querySelectorAll('.obsc-menu-list > *'),
+        /** @param {HTMLElement} el */ function (el) {
+          if (el.hasAttribute('data-section')) {
+            if (lastSection) lastSection.style.display = sectionHasHit ? '' : 'none';
+            lastSection = el;
+            sectionHasHit = false;
+            return;
+          }
+          if (!el.classList.contains('obsc-item')) return;
+          var hay = _norm(el.getAttribute('data-search') || el.textContent);
+          var hit = !nq || hay.indexOf(nq) >= 0;
+          el.style.display = hit ? '' : 'none';
+          if (hit) sectionHasHit = true;
+        },
+      );
       if (lastSection) /** @type {HTMLElement} */ (lastSection).style.display = sectionHasHit ? '' : 'none';
     }
 
@@ -1027,6 +1071,7 @@ window.ObsCapture = (function () {
 
     /* The starter picked for this note, while its words are still there.
        A note rewritten after picking one doesn't count as written from it. */
+    /** @param {string} text @returns {string | null} */
     function starterStillUsed(text) {
       if (!state.templateId) return null;
       var t = starterList().find(function (x) {
@@ -1056,13 +1101,17 @@ window.ObsCapture = (function () {
           return s.first || s.name;
         });
       var who = names.length === 1 ? ' for ' + names[0] : names.length ? ' for these students' : '';
-      var sets = [];
-      var info = sentiment && typeof OBS_SENTIMENTS !== 'undefined' && OBS_SENTIMENTS[sentiment];
+      var sets = /** @type {string[]} */ ([]);
+      var info =
+        sentiment && typeof OBS_SENTIMENTS !== 'undefined' && /** @type {ObsCapLabelMap} */ (OBS_SENTIMENTS)[sentiment];
       if (info)
         sets.push(
           '<span class="obs-pill obs-pill-type" data-sentiment="' + sentiment + '">' + esc(info.label) + '</span>',
         );
-      var ctx = state.context && typeof OBS_CONTEXTS !== 'undefined' && OBS_CONTEXTS[state.context];
+      var ctx =
+        state.context &&
+        typeof OBS_CONTEXTS !== 'undefined' &&
+        /** @type {ObsCapLabelMap} */ (OBS_CONTEXTS)[state.context];
       if (ctx) sets.push('<span class="obs-pill obs-pill-context">' + esc(ctx.label) + '</span>');
       var dims = state.dims.concat(from.dims).filter(function (k, i, all) {
         return !/^tag:/.test(k) && all.indexOf(k) === i;
@@ -1141,6 +1190,7 @@ window.ObsCapture = (function () {
         if (_norm(input.value).indexOf(_norm(body)) >= 0) state.templateId = added.id;
         _focus(input);
       }
+      /** @param {KeyboardEvent} e */
       function onKey(e) {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -1166,6 +1216,7 @@ window.ObsCapture = (function () {
       _focus(box);
     }
 
+    /** @param {string} name */
     function openMenu(name) {
       state.menu = state.menu === name ? null : name;
       state.suggest = null;
@@ -1173,12 +1224,13 @@ window.ObsCapture = (function () {
       if (state.menu === 'context') {
         ObsCard.focusContextMenu(root);
       } else if (state.menu) {
-        var s = root.querySelector('.obsc-menu [data-obsc-search]');
-        var first = root.querySelector('.obsc-slot .obsc-menu .obsc-item');
+        var s = /** @type {HTMLElement | null} */ (root.querySelector('.obsc-menu [data-obsc-search]'));
+        var first = /** @type {HTMLElement | null} */ (root.querySelector('.obsc-slot .obsc-menu .obsc-item'));
         if (s) _focus(s);
         else if (first) _focus(first);
       }
     }
+    /** @param {boolean} [focusInput] */
     function closeMenu(focusInput) {
       if (!state.menu && !state.suggest) return;
       var trig = state.menu ? document.getElementById(p + MENU_TRIGGER[state.menu]) : null;
@@ -1206,6 +1258,7 @@ window.ObsCapture = (function () {
         }
         return;
       }
+      /** @type {ObsCapSuggestItem[]} */
       var items = [];
       if (tok.kind === '@') {
         items = matchStudents(tok.query, studentList(cid))
@@ -1225,7 +1278,12 @@ window.ObsCapture = (function () {
           items = [{ label: '+ New Tag “' + tok.query + '”', value: tok.query, create: true }];
       } else if (tok.kind === '!') {
         items = matchTypes(tok.query).map(function (k) {
-          return { label: OBS_SENTIMENTS[k] ? OBS_SENTIMENTS[k].label : k, value: k };
+          return {
+            label: /** @type {ObsCapLabelMap} */ (OBS_SENTIMENTS)[k]
+              ? /** @type {ObsCapLabelMap} */ (OBS_SENTIMENTS)[k].label
+              : k,
+            value: k,
+          };
         });
       } else if (tok.kind === '/') {
         items = matchStarters(tok.query, starterList())
@@ -1243,6 +1301,7 @@ window.ObsCapture = (function () {
     }
 
     /* The starter replaces the /token, or goes in at the caret. */
+    /** @param {string} starterId @param {{ start: number, end: number } | null} range */
     function useStarter(starterId, range) {
       var t = starterList().find(function (x) {
         return x.id === starterId;
@@ -1269,6 +1328,7 @@ window.ObsCapture = (function () {
       }
     }
 
+    /** @param {string} kind @param {string} value */
     function applyPick(kind, value) {
       if (kind === '@') {
         if (state.students.indexOf(value) < 0) state.students.push(value);
@@ -1280,6 +1340,7 @@ window.ObsCapture = (function () {
       }
     }
 
+    /** @param {number} i */
     function pickSuggest(i) {
       var sg = state.suggest;
       if (!sg) return;
@@ -1423,11 +1484,12 @@ window.ObsCapture = (function () {
     }
 
     /* ── events ────────────────────────────────────────── */
+    /** @param {MouseEvent} e */
     function onClick(e) {
-      var el = e.target.closest('[data-obsc]');
+      var el = /** @type {Element} */ (e.target).closest('[data-obsc]');
       if (!el || !root.contains(el) || el === root) return;
       var act = el.getAttribute('data-obsc');
-      var val = el.getAttribute('data-value');
+      var val = /** @type {string} */ (el.getAttribute('data-value'));
       e.preventDefault();
       e.stopPropagation();
       if (act === 'menu') openMenu(val);
@@ -1518,6 +1580,7 @@ window.ObsCapture = (function () {
       closeMenu(true);
     }
 
+    /** @param {Event} e */
     function onInput(e) {
       if (e.target === input) {
         input.classList.remove('obsc-input-empty');
@@ -1532,21 +1595,26 @@ window.ObsCapture = (function () {
           render();
         } else refreshSuggest();
         updateAdd();
-      } else if (e.target.matches('[data-obsc-search]')) {
-        filterMenu(e.target.value);
+      } else if (/** @type {Element} */ (e.target).matches('[data-obsc-search]')) {
+        filterMenu(/** @type {HTMLInputElement} */ (e.target).value);
       }
     }
 
+    /** @param {number} dir */
     function moveInMenu(dir) {
-      var items = Array.prototype.filter.call(root.querySelectorAll('.obsc-slot .obsc-menu .obsc-item'), function (el) {
-        return el.style.display !== 'none';
-      });
+      var items = Array.prototype.filter.call(
+        root.querySelectorAll('.obsc-slot .obsc-menu .obsc-item'),
+        /** @param {HTMLElement} el */ function (el) {
+          return el.style.display !== 'none';
+        },
+      );
       if (!items.length) return;
       var at = items.indexOf(document.activeElement);
       var next = at < 0 ? (dir > 0 ? 0 : items.length - 1) : Math.max(0, Math.min(items.length - 1, at + dir));
       _focus(items[next]);
     }
 
+    /** @param {KeyboardEvent} e */
     function onKeydown(e) {
       if (e.target === input) {
         var sg = state.suggest;
@@ -1599,7 +1667,7 @@ window.ObsCapture = (function () {
         closeMenu(false);
         return;
       }
-      if (e.target.matches('[data-obsc-newtag]') && e.key === 'Enter') {
+      if (/** @type {Element} */ (e.target).matches('[data-obsc-newtag]') && e.key === 'Enter') {
         e.preventDefault();
         addNewTag();
         return;
@@ -1609,22 +1677,25 @@ window.ObsCapture = (function () {
         moveInMenu(e.key === 'ArrowDown' ? 1 : -1);
         return;
       }
-      if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('obsc-item')) {
+      if ((e.key === 'Enter' || e.key === ' ') && /** @type {Element} */ (e.target).classList.contains('obsc-item')) {
         e.preventDefault();
         // Space toggles and keeps a list open, as Shift-click does; Enter
         // picks like a click.
         if (typeof MouseEvent === 'function') {
-          e.target.dispatchEvent(
+          /** @type {Element} */ (e.target).dispatchEvent(
             new MouseEvent('click', { bubbles: true, cancelable: true, shiftKey: e.shiftKey || e.key === ' ' }),
           );
-        } else e.target.click();
+        } else /** @type {HTMLElement} */ (e.target).click();
         return;
       }
-      if (e.key === 'Enter' && e.target.matches('[data-obsc-search]')) {
+      if (e.key === 'Enter' && /** @type {Element} */ (e.target).matches('[data-obsc-search]')) {
         e.preventDefault();
-        var first = Array.prototype.find.call(root.querySelectorAll('.obsc-slot .obsc-menu .obsc-item'), function (el) {
-          return el.style.display !== 'none';
-        });
+        var first = Array.prototype.find.call(
+          root.querySelectorAll('.obsc-slot .obsc-menu .obsc-item'),
+          /** @param {HTMLElement} el */ function (el) {
+            return el.style.display !== 'none';
+          },
+        );
         if (first) first.click();
       }
     }
@@ -1645,14 +1716,15 @@ window.ObsCapture = (function () {
       });
     }
 
+    /** @param {MouseEvent} e */
     function onDocMousedown(e) {
       if (!state.menu && !state.suggest) return;
-      if (root.contains(e.target)) {
+      if (root.contains(/** @type {Node} */ (e.target))) {
         if (
           state.menu &&
-          !e.target.closest('.obsc-menu') &&
-          !e.target.closest('.obs-menu') &&
-          !e.target.closest('[data-obsc^="menu"]')
+          !(/** @type {Element} */ (e.target).closest('.obsc-menu')) &&
+          !(/** @type {Element} */ (e.target).closest('.obs-menu')) &&
+          !(/** @type {Element} */ (e.target).closest('[data-obsc^="menu"]'))
         )
           clearMenus();
         return;
@@ -1670,12 +1742,14 @@ window.ObsCapture = (function () {
     return {
       el: root,
       /* Put the strip in `container` (again after a host re-render). */
+      /** @param {HTMLElement | null} container */
       mount: function (container) {
         if (container && root.parentNode !== container) container.appendChild(root);
         render();
         return root;
       },
       /* Roster rail: click picks, shift-click adds. */
+      /** @param {string} sid @param {boolean} [additive] */
       pickStudent: function (sid, additive) {
         if (additive) {
           var i = state.students.indexOf(sid);
@@ -1685,6 +1759,7 @@ window.ObsCapture = (function () {
         studentsChanged();
         render();
       },
+      /** @param {string[] | null | undefined} ids */
       setStudents: function (ids) {
         state.students = (ids || []).slice();
         render();
@@ -1693,11 +1768,14 @@ window.ObsCapture = (function () {
         return state.students.slice();
       },
       getState: function () {
-        return JSON.parse(JSON.stringify(Object.assign({}, state, { text: input.value })));
+        return /** @type {ObsCaptureState & { text: string }} */ (
+          JSON.parse(JSON.stringify(Object.assign({}, state, { text: input.value })))
+        );
       },
       getText: function () {
         return input.value;
       },
+      /** @param {string | null | undefined} t */
       setText: function (t) {
         input.value = t || '';
         saveDraft();
@@ -1723,7 +1801,7 @@ window.ObsCapture = (function () {
   /**
    * @typedef {object} ObsCaptureDialog
    * @property {HTMLElement} overlay
-   * @property {any} capture
+   * @property {ReturnType<typeof create>} capture
    * @property {Element | null} returnFocus
    * @property {(e: KeyboardEvent) => void} onKey
    */
@@ -1741,6 +1819,7 @@ window.ObsCapture = (function () {
   }
 
   /* opts: create() options plus title, subtitle, onClose. */
+  /** @param {ObsCapOpts} opts */
   function openDialog(opts) {
     closeDialog();
     opts = opts || {};
@@ -1759,13 +1838,13 @@ window.ObsCapture = (function () {
     var capture = create(
       Object.assign({}, opts, {
         idPrefix: opts.idPrefix || 'dlg-',
-        onAdd: function (info) {
+        onAdd: /** @param {ObsCapAddInfo} info */ function (info) {
           if (typeof userOnAdd === 'function') userOnAdd(info);
           // Stay open to offer the flag; otherwise the job is done.
           var st = capture.getState();
           if (!st.flagOffer.length && info.ok) closeDialog();
         },
-        onFlag: function (sid) {
+        onFlag: /** @param {string} sid */ function (sid) {
           if (typeof userOnFlag === 'function') userOnFlag(sid);
           if (!capture.getState().flagOffer.length) closeDialog();
         },
@@ -1776,7 +1855,7 @@ window.ObsCapture = (function () {
       overlay: overlay,
       capture: capture,
       returnFocus: document.activeElement,
-      onKey: function (e) {
+      onKey: /** @param {KeyboardEvent} e */ function (e) {
         if (e.key === 'Escape' && !capture.getState().menu && !capture.getState().suggest) {
           e.preventDefault();
           closeDialog();

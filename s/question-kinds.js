@@ -28,17 +28,21 @@ var StudentQuestionKinds = (function () {
   var DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   var OTHER = '__other__';
 
+  /** @param {unknown} kind @returns {boolean} */
   function isNew(kind) {
     return typeof kind === 'string' && Object.prototype.hasOwnProperty.call(NEW, kind);
   }
   // Drawn here: every question of a teacher-built reflection, and a new kind anywhere.
+  /** @param {QkQuestion | null | undefined} q @param {QkPart | null | undefined} part @returns {boolean} */
   function owns(q, part) {
     return !!q && ((part && part.kind === 'custom') || isNew(q.kind));
   }
 
+  /** @param {QkQuestion | null | undefined} q @returns {QkOptions} */
   function opts(q) {
     return (q && q.options && typeof q.options === 'object' && q.options) || {};
   }
+  /** @param {unknown} list @returns {string[]} */
   function texts(list) {
     return (Array.isArray(list) ? list : [])
       .map(function (x) {
@@ -48,23 +52,29 @@ var StudentQuestionKinds = (function () {
         return x.trim() !== '';
       });
   }
+  /** @param {QkQuestion} q @returns {boolean} */
   function required(q) {
     return opts(q).required === true;
   }
+  /** @param {QkQuestion} q @returns {number} */
   function levelsOf(q) {
     var n = Number(opts(q).levels);
     return Number.isInteger(n) && n >= 2 && n <= 10 ? n : 5;
   }
+  /** @param {QkQuestion} q @returns {string[]} */
   function statementsOf(q) {
     return texts(opts(q).statements);
   }
+  /** @param {QkQuestion} q @returns {string[]} */
   function choicesOf(q) {
     return texts(opts(q).choices);
   }
 
   /* A choice question with shuffle on: its choices in one order for this
      page load, the same order every time it is drawn. */
+  /** @type {Record<string, string[]>} */
   var shuffled = {};
+  /** @param {QkQuestion} q @returns {string[]} */
   function choiceOrder(q) {
     var list = choicesOf(q);
     if (opts(q).shuffle !== true) return list;
@@ -84,10 +94,11 @@ var StudentQuestionKinds = (function () {
 
   /* A ranking's order: the student's, once they have moved one, holding
      every choice once; otherwise the teacher's. */
+  /** @param {QkQuestion} q @param {unknown} v @returns {string[]} */
   function rankOrder(q, v) {
     var list = choicesOf(q);
     if (!Array.isArray(v)) return list;
-    var out = [];
+    var out = /** @type {string[]} */ ([]);
     v.forEach(function (x) {
       if (list.indexOf(x) >= 0 && out.indexOf(x) < 0) out.push(x);
     });
@@ -98,12 +109,14 @@ var StudentQuestionKinds = (function () {
   }
 
   // A likert answer with only the statements and columns the question has.
+  /** @param {QkQuestion} q @param {unknown} v @returns {Record<string, string>} */
   function likertPairs(q, v) {
-    var out = {};
+    var out = /** @type {Record<string, string>} */ ({});
     if (!v || typeof v !== 'object' || Array.isArray(v)) return out;
     var cols = choicesOf(q);
     statementsOf(q).forEach(function (s) {
-      if (Object.prototype.hasOwnProperty.call(v, s) && cols.indexOf(v[s]) >= 0) out[s] = v[s];
+      if (Object.prototype.hasOwnProperty.call(v, s) && cols.indexOf(/** @type {Record<string, string>} */ (v)[s]) >= 0)
+        out[s] = /** @type {Record<string, string>} */ (v)[s];
     });
     return out;
   }
@@ -111,9 +124,11 @@ var StudentQuestionKinds = (function () {
   /* ── Answers ───────────────────────────────────────────────── */
 
   // Answered at all (what is sent). The new kinds only.
+  /** @param {QkQuestion} q @param {unknown} v @returns {boolean} */
   function isAnswered(q, v) {
     if (q.kind === 'section') return false;
-    if (q.kind === 'rating') return Number.isInteger(v) && v >= 1 && v <= levelsOf(q);
+    if (q.kind === 'rating')
+      return Number.isInteger(v) && /** @type {number} */ (v) >= 1 && /** @type {number} */ (v) <= levelsOf(q);
     if (q.kind === 'date') return typeof v === 'string' && DAY_RE.test(v);
     if (q.kind === 'ranking') return Array.isArray(v) && v.length > 0;
     if (q.kind === 'likert') return Object.keys(likertPairs(q, v)).length > 0;
@@ -121,6 +136,7 @@ var StudentQuestionKinds = (function () {
   }
 
   // Answered in full (what "N of M answered" and a star ask): a likert needs every statement.
+  /** @param {QkQuestion} q @param {unknown} v @returns {boolean} */
   function isComplete(q, v) {
     if (q.kind === 'likert') {
       var pairs = likertPairs(q, v);
@@ -136,6 +152,7 @@ var StudentQuestionKinds = (function () {
   }
 
   // What is sent for a new kind, or undefined for nothing.
+  /** @param {QkQuestion} q @param {unknown} v */
   function value(q, v) {
     if (!isAnswered(q, v)) return undefined;
     if (q.kind === 'ranking') return rankOrder(q, v);
@@ -144,6 +161,7 @@ var StudentQuestionKinds = (function () {
   }
 
   // A choice answer's typed Other: the one text not among the choices.
+  /** @param {QkQuestion} q @param {unknown} v @returns {string} */
   function otherText(q, v) {
     var list = choicesOf(q);
     var typed = (Array.isArray(v) ? v : []).filter(function (x) {
@@ -153,6 +171,7 @@ var StudentQuestionKinds = (function () {
   }
 
   // The listed choice a text stands for (trimmed, any case), or ''.
+  /** @param {QkQuestion} q @param {unknown} text @returns {string} */
   function listedChoice(q, text) {
     var t = String(text == null ? '' : text)
       .trim()
@@ -169,6 +188,7 @@ var StudentQuestionKinds = (function () {
      while Other is on (the last one typed, up to 60). One answer keeps one.
      A draft kept before the teacher renamed or removed a choice loses the
      old text here, so what is shown, counted and sent agree. */
+  /** @param {QkQuestion} q @param {unknown} v @returns {string[]} */
   function choiceKept(q, v) {
     var other = opts(q).other === true;
     var arr = (Array.isArray(v) ? v : []).filter(function (x) {
@@ -178,7 +198,7 @@ var StudentQuestionKinds = (function () {
     arr.forEach(function (x, i) {
       if (other && !listedChoice(q, x)) last = i;
     });
-    var out = [];
+    var out = /** @type {string[]} */ ([]);
     arr.forEach(function (x, i) {
       var hit = listedChoice(q, x);
       if (hit) {
@@ -198,17 +218,21 @@ var StudentQuestionKinds = (function () {
   var DOWN =
     '<svg aria-hidden="true" focusable="false" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M6 13l6 6 6-6"/></svg>';
 
+  /** @param {QkQuestion} q @returns {string} */
   function base(q) {
     return 'q-' + q.id;
   }
+  /** @param {QkQuestion} q @param {string} kind @returns {string} */
   function attrs(q, kind) {
     return ' data-q="' + esc(q.id) + '" data-kind="' + kind + '"' + (required(q) ? ' aria-required="true"' : '');
   }
+  /** @param {QkQuestion} q @returns {string} */
   function described(q) {
     return opts(q).subtitle ? ' aria-describedby="' + esc(base(q)) + '-sub"' : '';
   }
 
   // The prompt (a label for one box, else a line the group is named by), its star and its subtitle.
+  /** @param {QkQuestion} q @param {string} prompt @param {string} [forId] @returns {string} */
   function head(q, prompt, forId) {
     var id = esc(base(q));
     var sub = String(opts(q).subtitle || '').trim();
@@ -223,6 +247,7 @@ var StudentQuestionKinds = (function () {
     );
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @param {string} prompt @returns {string} */
   function textBody(q, v, prompt) {
     var id = base(q);
     var val = typeof v === 'string' ? v : '';
@@ -252,6 +277,7 @@ var StudentQuestionKinds = (function () {
     );
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @returns {string} */
   function otherBox(q, v) {
     return (
       '<input class="sp-input sp-rq-other" id="' +
@@ -267,6 +293,7 @@ var StudentQuestionKinds = (function () {
   /* One choice as a button (a radio when only one answer is wanted, else a
      checkbox): the question's own presses are named by `act`, the value it
      stands for by `value` (none for Other). */
+  /** @param {QkQuestion} q @param {boolean} single @param {string} act @param {string | null} value @param {string} label @param {boolean} on @returns {string} */
   function optionRow(q, single, act, value, label, on) {
     return (
       '<button type="button" class="sp-rq-opt" role="' +
@@ -289,6 +316,7 @@ var StudentQuestionKinds = (function () {
 
   /* A choice: a list of buttons (board 5), one answer or many, with Other
      last; or, with dropdown on, a menu. */
+  /** @param {QkQuestion} q @param {unknown} v @param {string} prompt @param {boolean} [otherOn] @returns {string} */
   function choiceBody(q, v, prompt, otherOn) {
     var o = opts(q);
     var picked = Array.isArray(v) ? v : [];
@@ -323,9 +351,15 @@ var StudentQuestionKinds = (function () {
       );
     }
     var single = o.multiple === false;
-    var row = function (act, value, label, on) {
-      return optionRow(q, single, act, value, label, on);
-    };
+    var row =
+      /** @param {string} act @param {string | null} value @param {string} label @param {boolean} on */ function (
+        act,
+        value,
+        label,
+        on,
+      ) {
+        return optionRow(q, single, act, value, label, on);
+      };
     return (
       head(q, prompt) +
       '<div class="sp-rq-list" role="' +
@@ -347,10 +381,12 @@ var StudentQuestionKinds = (function () {
   }
 
   // As many to a row as fit a phone: up to 5, then two rows.
+  /** @param {number} n @returns {number} */
   function rateColumns(n) {
     return n <= 5 ? n : Math.ceil(n / 2);
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @param {string} prompt @returns {string} */
   function ratingBody(q, v, prompt) {
     var o = opts(q);
     var n = levelsOf(q);
@@ -388,6 +424,7 @@ var StudentQuestionKinds = (function () {
     return html;
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @param {string} prompt @returns {string} */
   function dateBody(q, v, prompt) {
     var id = base(q);
     return (
@@ -403,10 +440,11 @@ var StudentQuestionKinds = (function () {
     );
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @param {string} prompt @returns {string} */
   function rankingBody(q, v, prompt) {
     var order = rankOrder(q, v);
     var last = order.length - 1;
-    var move = function (dir, i, c) {
+    var move = /** @param {string} dir @param {number} i @param {string} c */ function (dir, i, c) {
       return (
         '<button type="button" class="sp-rq-move" data-act="rank-' +
         dir +
@@ -449,6 +487,7 @@ var StudentQuestionKinds = (function () {
     );
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @param {string} prompt @returns {string} */
   function likertBody(q, v, prompt) {
     var pairs = likertPairs(q, v);
     var cols = choicesOf(q);
@@ -510,6 +549,7 @@ var StudentQuestionKinds = (function () {
      keeps each student's own order), a press is `quiz-pick` with the
      choice's id (true or false for true_false), and typing is read by
      s/quiz.js from the box's data-q. A quiz shows no right answer. */
+  /** @param {QkQuestion} q @param {unknown} v @returns {string} */
   function numberBody(q, v) {
     var id = base(q);
     return (
@@ -528,7 +568,7 @@ var StudentQuestionKinds = (function () {
   }
 
   /** A quiz's Short Answer: one line, with no autocorrect, so the student's own spelling is marked.
-   * @param {any} q @param {unknown} v */
+   * @param {QkQuestion} q @param {unknown} v */
   function shortBody(q, v) {
     const said = esc(typeof v === 'string' ? v : '');
     return (
@@ -538,6 +578,7 @@ var StudentQuestionKinds = (function () {
     );
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @returns {string} */
   function trueFalseBody(q, v) {
     return (
       head(q, q.prompt || '') +
@@ -550,6 +591,7 @@ var StudentQuestionKinds = (function () {
     );
   }
 
+  /** @param {QkQuestion} q @param {unknown} v @returns {string} */
   function quizChoiceBody(q, v) {
     var picked = Array.isArray(v) ? v : [];
     var single = !q.multiple;
@@ -570,6 +612,7 @@ var StudentQuestionKinds = (function () {
   }
 
   // The prompt and the controls of one quiz question, with no card around them (the quiz draws its own).
+  /** @param {QkQuestion} q @param {unknown} v @returns {string} */
   function quizBody(q, v) {
     if (q.kind === 'choice') return quizChoiceBody(q, v);
     if (q.kind === 'true_false') return trueFalseBody(q, v);
@@ -584,6 +627,7 @@ var StudentQuestionKinds = (function () {
 
   /* One question's card. ctx: { prompt: the prompt as shown, other: a
      choice's Other is chosen }. */
+  /** @param {QkQuestion} q @param {unknown} v @param {QkCardContext} [ctx] @returns {string} */
   function card(q, v, ctx) {
     var c = ctx || {};
     var prompt = c.prompt != null ? c.prompt : q.prompt || '';
@@ -609,6 +653,7 @@ var StudentQuestionKinds = (function () {
   }
 
   // A teacher-built reflection's first card: its title and its description.
+  /** @param {QkPart} part @returns {string} */
   function intro(part) {
     var line = String(part.theme || '').trim();
     return (

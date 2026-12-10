@@ -219,6 +219,7 @@
     var pq = window.PhotoQueue;
     try {
       if (typeof pq.pages === 'function') {
+        /** @type {Record<string, boolean>} */
         var batches = {};
         (pq.pages() || []).forEach(function (p) {
           batches[(p && (p.batch || p.id)) || ''] = true;
@@ -251,13 +252,14 @@
       const all = Promise.all(tries.map(t => Promise.resolve(t).catch(() => {})));
       await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
     }
-    const stats = hasQ ? q.stats() || {} : {};
+    const stats = /** @type {{ queued?: number, deadLettered?: number }} */ (hasQ ? q.stats() || {} : {});
     const unkept = pics && typeof pics.unkept === 'function' ? pics.unkept() : 0;
     // Failed writes count too: signing out wipes them, and with them the
     // teacher's last chance to retry them.
     return Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount() + unkept;
   }
 
+  /** @param {B20AuthError | null | undefined} error */
   function _isNetworkAuthError(error) {
     if (!error) return false;
     if (error.name === 'AuthRetryableFetchError' || error.status === 0) return true;
@@ -268,6 +270,7 @@
      Auth server's own trouble (5xx, 429, a reply that isn't JSON). The
      session may be fine; ask again. Any other error is the server saying
      the session is gone. */
+  /** @param {B20AuthError} error */
   function _isPassingAuthError(error) {
     if (_isNetworkAuthError(error)) return true;
     if (error.name === 'AuthUnknownError') return true;
@@ -299,6 +302,7 @@
   }
 
   // `andSession`: the saved sign-in (sb-*) goes too.
+  /** @param {boolean} andSession */
   function _removeSavedClassData(andSession) {
     try {
       const keys = [];
@@ -379,6 +383,7 @@
      out is removed again. The outbox (fv-*) always stays. A forged session
      is removed as well, or Sign In would come straight back in with it.
      Never resolves: the browser is leaving. */
+  /** @param {unknown} [forged] */
   function _leaveSignedOut(forged) {
     _dropHeldWrites();
     const wipe = function () {
@@ -683,7 +688,7 @@
 
   // Listen for auth state changes — notify on mid-session expiry, and send
   // what the outbox held while signed out once there is a session again.
-  window.onAuthChange(function (user, event) {
+  window.onAuthChange(function (/** @type {unknown} */ user, /** @type {string} */ event) {
     if (user && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
       if (window.v2Queue && typeof window.v2Queue.resume === 'function' && window.v2Queue.stats().signedOut) {
         window.v2Queue.resume();
