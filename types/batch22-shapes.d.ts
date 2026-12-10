@@ -110,3 +110,40 @@ interface SscOffered {
   a: FvAssessment;
   notIn: number;
 }
+
+/* ── Add Work on the phone (teacher-mobile/add-work.js) ── */
+
+/** What addStudentWorkPages and replaceStudentWorkPages answer: a result word, with the room left or the work already in. */
+interface AddWorkReply {
+  result: string;
+  room: number;
+  submission: AddWorkConflict;
+}
+
+/** What PhotoShrink.prepare answers for one file, as Add Work reads it. */
+interface AddWorkShrunk {
+  ok?: boolean;
+  pages: { thumb: Blob }[];
+  reason?: string;
+  locked?: boolean;
+  kind?: string;
+}
+
+/** What the round shutter may be told. */
+interface AddWorkShutterOpts {
+  label?: string;
+  busy?: boolean;
+  accept?: string;
+  multiple?: boolean;
+}
+
+/** What MAddWork.configure takes: a test's own shrink, and the grader hook. */
+interface AddWorkConfig {
+  prepare?: (file: File, opts?: unknown) => Promise<AddWorkShrunk>;
+  onGrade?: (cid: string, aid: string, sid: string) => void;
+}
+
+/** What opening Add Work may be told. */
+interface AddWorkOpenOpts {
+  then?: string;
+}

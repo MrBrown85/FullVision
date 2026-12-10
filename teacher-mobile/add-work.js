@@ -33,7 +33,7 @@ window.MAddWork = (function () {
    * @property {string} then
    * @property {string[]} pile
    * @property {number} idx
-   * @property {unknown[]} pages
+   * @property {{ thumb: Blob }[]} pages
    * @property {string[]} thumbs
    * @property {string} msg
    * @property {boolean} busy
@@ -43,7 +43,7 @@ window.MAddWork = (function () {
   /** The open screen's state; null while it is closed. */
   var _s = /** @type {AddWorkState | null} */ (null);
   var _seq = 0; // goes up whenever the screen closes or moves to another student
-  /** @type {Function | null} */
+  /** @type {((file: File, opts?: unknown) => Promise<AddWorkShrunk>) | null} */
   var _prepare = null; // tests pass their own PhotoShrink.prepare
   /** @type {((cid: string, aid: string, sid: string) => void) | null} */
   var _onGrade = null; // (aid, sid): open the grader on that work
@@ -51,6 +51,7 @@ window.MAddWork = (function () {
   var SHUTTER_SVG =
     '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
+  /** @param {AddWorkConfig | null | undefined} opts */
   function configure(opts) {
     opts = opts || {};
     if ('prepare' in opts) _prepare = typeof opts.prepare === 'function' ? opts.prepare : null;
@@ -59,34 +60,50 @@ window.MAddWork = (function () {
 
   /* ── Who and what ───────────────────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @returns {FvStudent | null}
+   */
   function _student(cid, sid) {
     return (
-      getStudents(cid).find(function (s) {
+      /** @type {FvStudent[]} */ (getStudents(cid)).find(function (s) {
         return s.id === sid;
       }) || null
     );
   }
 
+  /** @param {FvStudent | null} st
+   * @returns {string} */
   function _first(st) {
     return (st && (displayNameFirst(st) || displayName(st))) || '';
   }
 
   // "Olivia M."
+  /** @param {FvStudent | null} st
+   * @returns {string} */
   function _short(st) {
     if (!st) return '';
     var last = String(st.lastName || '').trim();
     return _first(st) + (last ? ' ' + last.charAt(0) + '.' : '');
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @returns {FvAssessment | null}
+   */
   function _piece(cid, aid) {
     return (
-      (getAssessments(cid) || []).find(function (a) {
+      /** @type {FvAssessment[]} */ ((getAssessments(cid)) || []).find(function (a) {
         return a.id === aid;
       }) || null
     );
   }
 
   // "Oct 30, 8:41 pm"
+  /** @param {string | undefined} ts
+   * @returns {string} */
   function _when(ts) {
     if (!ts) return '';
     var d = new Date(ts);
@@ -103,6 +120,13 @@ window.MAddWork = (function () {
 
   /* then 'grade': one student, Save and Grade. Otherwise the students with
      nothing in, from `sid` on, Save and Next. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {AddWorkOpenOpts} [opts]
+   * @returns {boolean}
+   */
   function open(cid, aid, sid, opts) {
     var a = _piece(cid, aid);
     if (!a || !_student(cid, sid) || !window.MGradePhotos || !MGradePhotos.takes(cid, a)) return false;
@@ -219,6 +243,11 @@ window.MAddWork = (function () {
     if (_s.conflict) _hydrateConflict(root);
   }
 
+  /**
+   * @param {FvAssessment} a
+   * @param {FvStudent} st
+   * @returns {string}
+   */
   // html-safe: names and messages go through MC.esc; thumbs are blob: addresses this file made
   function _cameraHtml(a, st) {
     if (!_s) return '';
@@ -287,6 +316,10 @@ window.MAddWork = (function () {
      (teacher-mobile/tab-bulletins.js). opts: label (what a screen reader
      hears), busy, and for another screen accept and multiple (Add Work's
      own: photos or a PDF, several at once). */
+  /**
+   * @param {AddWorkShutterOpts} [opts]
+   * @returns {string}
+   */
   // html-safe: the label goes through MC.esc; accept is the caller's fixed text, escaped too.
   function shutterHtml(opts) {
     var o = opts || {};
@@ -304,6 +337,8 @@ window.MAddWork = (function () {
     );
   }
 
+  /** @param {FvStudent} st
+   * @returns {string} */
   // html-safe: names go through MC.esc; the pictures are filled in by _hydrateConflict
   function _conflictHtml(st) {
     if (!_s) return '';
@@ -366,6 +401,7 @@ window.MAddWork = (function () {
 
   // The pages already in, as small pictures. Each answer is used only if the
   // screen still shows the same work.
+  /** @param {HTMLElement} root */
   function _hydrateConflict(root) {
     if (typeof openStudentWorkPage !== 'function') return;
     if (!_s) return;
@@ -386,6 +422,10 @@ window.MAddWork = (function () {
   /* ── Taking photos ──────────────────────────────────────────── */
 
   // What a refused file says. Mine except "Save it as a PDF first." (the plan's).
+  /**
+   * @param {AddWorkShrunk | Record<string, never>} res
+   * @returns {string}
+   */
   function _refusal(res) {
     var R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
     if (res.reason === R.OFFICE) return 'Save it as a PDF first.';
@@ -398,8 +438,9 @@ window.MAddWork = (function () {
     return "That file couldn't be used. Try another photo.";
   }
 
+  /** @param {Event} e */
   function _onChange(e) {
-    var input = e.target;
+    var input = /** @type {HTMLInputElement} */ (e.target);
     if (!_s || !input || !input.classList || !input.classList.contains('m-addwork-input')) return;
     var files = Array.prototype.slice.call(input.files || []);
     input.value = '';
@@ -408,9 +449,13 @@ window.MAddWork = (function () {
   }
 
   /* Shrink each file and keep its pages, in order. → Promise. */
+  /**
+   * @param {File[]} files
+   * @returns {Promise<void>}
+   */
   function addFiles(files) {
     if (!_s) return Promise.resolve();
-    var prepare = _prepare || (window.PhotoShrink && PhotoShrink.prepare);
+    var prepare = /** @type {NonNullable<typeof _prepare>} */ (_prepare || (window.PhotoShrink && PhotoShrink.prepare));
     if (typeof prepare !== 'function') {
       _s.msg = "Photos can't be added on this page.";
       _draw();
@@ -463,6 +508,11 @@ window.MAddWork = (function () {
 
   /* ── Saving ─────────────────────────────────────────────────── */
 
+  /**
+   * @param {AddWorkReply} res
+   * @param {FvStudent | null} st
+   * @returns {string}
+   */
   function _answerText(res, st) {
     if (res.result === 'too_many_pages') {
       return res.room > 0
@@ -479,6 +529,10 @@ window.MAddWork = (function () {
   }
 
   // After work is filed: the grader, the Grade tab's count and the lists follow.
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function _filed(cid, aid) {
     if (window.MGrade && MGrade.refreshSwiper) MGrade.refreshSwiper(cid, aid);
     if (window.MGradePhotos) MGradePhotos.syncTabBadge(cid);
@@ -506,6 +560,10 @@ window.MAddWork = (function () {
   }
 
   /* mode: 'new' (Save), 'add' or 'replace' (the already-sent choice). */
+  /**
+   * @param {string} mode
+   * @returns {Promise<AddWorkReply | void>}
+   */
   function save(mode) {
     if (!_s || _s.busy || !_s.pages.length) return Promise.resolve();
     var state = _s;
@@ -517,12 +575,13 @@ window.MAddWork = (function () {
     state.busy = true;
     state.msg = '';
     _draw();
+    /** @type {Promise<AddWorkReply>} */
     var call =
       mode === 'replace'
         ? replaceStudentWorkPages(cid, sid, aid, state.pages)
         : addStudentWorkPages(cid, sid, aid, state.pages, { mode: mode === 'add' ? 'add' : 'new' });
     return call.then(function (res) {
-      res = res || {};
+      res = /** @type {AddWorkReply} */ (res || {});
       if (res.result === 'sent') _filed(cid, aid);
       if (seq !== _seq || _s !== state) return res;
       state.busy = false;
@@ -565,8 +624,9 @@ window.MAddWork = (function () {
 
   /* ── Events ─────────────────────────────────────────────────── */
 
+  /** @param {MouseEvent} e */
   function _onClick(e) {
-    var btn = e.target.closest('[data-aw]');
+    var btn = /** @type {HTMLButtonElement | null} */ (/** @type {Element} */ (e.target).closest('[data-aw]'));
     if (!btn || btn.disabled) return;
     var what = btn.getAttribute('data-aw');
     if (what === 'close') done();
@@ -576,6 +636,7 @@ window.MAddWork = (function () {
     else if (what === 'skip') skip();
   }
 
+  /** @param {KeyboardEvent} e */
   function _onKey(e) {
     if (!_s) return;
     if (e.key === 'Escape') {
@@ -584,7 +645,7 @@ window.MAddWork = (function () {
       return;
     }
     // The shutter is a label: Enter and Space open the camera from the keyboard.
-    var t = e.target;
+    var t = /** @type {HTMLElement | null} */ (e.target);
     if ((e.key === 'Enter' || e.key === ' ') && t && t.classList && t.classList.contains('m-addwork-shutter')) {
       e.preventDefault();
       var input = t.querySelector('input');
