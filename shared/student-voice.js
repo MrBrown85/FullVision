@@ -18,10 +18,6 @@ var StudentVoice = (function () {
   var _loading = {};
   var _at = {}; // cid -> when the answers were last read
 
-  function _demo() {
-    return typeof isDemoMode === 'function' && isDemoMode();
-  }
-
   function _readLocal(cid) {
     try {
       var v = JSON.parse(localStorage.getItem('gb-responses-' + cid) || '{}');

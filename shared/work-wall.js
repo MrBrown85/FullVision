@@ -44,14 +44,6 @@ window.WorkWall = (function () {
   ];
 
   /* ── Shared reads ─────────────────────────────────────────── */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (a) {
-        return a && a.id === aid;
-      }) || null
-    );
-  }
-
   function _focus(el) {
     if (el && typeof el.focus === 'function') el.focus();
   }

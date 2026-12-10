@@ -402,10 +402,6 @@ var StudentCards = (function () {
     );
   }
 
-  function _demo() {
-    return typeof isDemoMode === 'function' && isDemoMode();
-  }
-
   function _print(cid, items) {
     var className = _className(cid);
     var course = typeof COURSES !== 'undefined' ? COURSES[cid] : null;

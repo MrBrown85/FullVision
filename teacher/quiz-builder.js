@@ -89,10 +89,6 @@ var QuizBuilder = (function () {
     let all = /** @type {string[]} */ (q.answers.map(_trim));
     return all.filter((a, i) => a && all.indexOf(a) === i);
   }
-  /** @param {number} n @param {string} one @param {string} many */
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
 
   /* ── The model ─────────────────────────────────────────────────────────── */
 

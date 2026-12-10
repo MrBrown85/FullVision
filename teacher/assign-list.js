@@ -796,11 +796,6 @@
     return tr ? tr.dataset.alvRow || '' : '';
   }
 
-  /** @param {number} n */
-  function _plural(n) {
-    return n === 1 ? '1 assessment' : n + ' assessments';
-  }
-
   /* A change that moves grades asks first and can be undone (Colin,
      Nov 16): which changes, and the question, are teacher/grade-change.js's. */
   var FIELD_NAMES = {
@@ -839,7 +834,7 @@
     var n = G.AssignDraft.assign(cid, ids);
     if (!n) return;
     _undo = {
-      text: 'Assigned ' + _plural(n) + '.',
+      text: 'Assigned ' + _assessmentCount(n) + '.',
       undo: function () {
         _write(cid, ids, function (a) {
           if (G.AssignDraft.hasWork(cid, a.id)) return;
@@ -887,7 +882,8 @@
     var focus = active && active.dataset ? active.dataset.alvF || null : null;
     function go() {
       var before = field === 'send' ? G.AssignListWork.setSend(cid, ids, value) : setField(cid, ids, field, value);
-      if (bulk) _keepUndo(cid, 'Set ' + FIELD_NAMES[field] + ' for ' + _plural(ids.length) + '.', before, field);
+      if (bulk)
+        _keepUndo(cid, 'Set ' + FIELD_NAMES[field] + ' for ' + _assessmentCount(ids.length) + '.', before, field);
       else if (ask)
         _keepUndo(
           cid,

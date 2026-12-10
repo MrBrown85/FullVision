@@ -65,17 +65,8 @@ window.ReportOneWords = (function () {
   function _api() {
     return _apiFn && _apiFn();
   }
-  function _el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
   function _each(list, fn) {
     Array.prototype.forEach.call(list || [], fn);
-  }
-  function _reduced() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
   function _keyOf(el) {
     var c = el && el.closest && el.closest('.sheet-cell[data-part]');
@@ -98,7 +89,7 @@ window.ReportOneWords = (function () {
       if (x.classList.contains('one-wl')) layer = x;
     });
     if (!layer) {
-      layer = _el('div', MINE + ' no-print one-wl');
+      layer = _make('div', MINE + ' no-print one-wl');
       sheet.appendChild(layer);
     }
     return layer;
@@ -219,7 +210,7 @@ window.ReportOneWords = (function () {
         var i = tr.getAttribute('data-wrow').split('.')[1];
         var td = tr.querySelector('td');
         if (!td || td.querySelector('[data-wt="items.' + i + '.prompt"]')) return;
-        var ph = _el('span', MINE + ' no-print report-habit-desc one-w-ph');
+        var ph = _make('span', MINE + ' no-print report-habit-desc one-w-ph');
         ph.setAttribute('data-wt', 'items.' + i + '.prompt');
         ph.setAttribute('data-ph', 'Add the line under it');
         td.appendChild(ph);
@@ -230,9 +221,9 @@ window.ReportOneWords = (function () {
         var i = +tr.getAttribute('data-whead');
         var b = blockAt(w, i);
         if (b.end - b.start !== 1 || String(_item(w.items[i]).label || '').trim()) return;
-        var row = _el('tr', MINE + ' no-print one-w-empty');
+        var row = _make('tr', MINE + ' no-print one-w-empty');
         row.setAttribute('data-wadd', String(i));
-        var td = _el('td', '', 'Drag a statement here, or click to add one.');
+        var td = _make('td', '', 'Drag a statement here, or click to add one.');
         td.colSpan = tr.firstElementChild ? tr.firstElementChild.colSpan || 5 : 5;
         row.appendChild(td);
         tr.parentNode.insertBefore(row, tr.nextSibling);
@@ -293,7 +284,7 @@ window.ReportOneWords = (function () {
       var rated = el.tagName === 'TR';
       var top = (r.rect.top - job.sr.top) / z;
       var mid = top + r.rect.height / z / 2;
-      var more = _el('button', MINE + ' no-print one-w-more', '⋯');
+      var more = _make('button', MINE + ' no-print one-w-more', '⋯');
       more.type = 'button';
       more.setAttribute('data-wmore', path);
       more.setAttribute('data-wkey', key);
@@ -313,7 +304,7 @@ window.ReportOneWords = (function () {
       /** @type {any} */ (more)._oneRow = el;
       layer.appendChild(more);
       if (!rated) return;
-      var grip = _el('button', MINE + ' no-print one-w-grip', '⠿');
+      var grip = _make('button', MINE + ' no-print one-w-grip', '⠿');
       grip.type = 'button';
       grip.tabIndex = -1; // the keyboard moves rows with ⌥↑ ⌥↓ and the ⋯ menu
       grip.setAttribute('data-wgrip', path);
@@ -476,11 +467,11 @@ window.ReportOneWords = (function () {
       return hit;
     };
     var row;
-    var text = _el('span', 'one-wt one-w-new');
+    var text = _make('span', 'one-wt one-w-new');
     text.setAttribute('data-wt', 'new');
     if (b.field === 'items') {
-      row = _el('tr', MINE + ' no-print one-w-newrow');
-      var td = _el('td', 'report-habit-k');
+      row = _make('tr', MINE + ' no-print one-w-newrow');
+      var td = _make('td', 'report-habit-k');
       td.colSpan = 1 + ((w.scale && w.scale.length) || 4);
       text.className += ' report-habit-name';
       text.setAttribute('data-ph', 'Type a statement');
@@ -499,13 +490,13 @@ window.ReportOneWords = (function () {
     } else {
       var prevEl = b.at > 0 ? findIn('[data-wrow="' + b.field + '.' + (b.at - 1) + '"]') : null;
       var nextEl = findIn('[data-wrow="' + b.field + '.' + b.at + '"]');
-      row = _el('div', MINE + ' no-print one-w-newrow one-w-new-' + b.field);
+      row = _make('div', MINE + ' no-print one-w-newrow one-w-new-' + b.field);
       text.setAttribute(
         'data-ph',
         { open: 'Type a question', checks: 'Type an item', fields: 'Type a label' }[b.field] || '',
       );
       row.appendChild(text);
-      if (b.field === 'open') row.appendChild(_el('div', 'report-write-lines one-w-newlines'));
+      if (b.field === 'open') row.appendChild(_make('div', 'report-write-lines one-w-newlines'));
       if (prevEl) prevEl.parentNode.insertBefore(row, prevEl.nextSibling);
       else if (nextEl) nextEl.parentNode.insertBefore(row, nextEl);
       else {
@@ -646,12 +637,12 @@ window.ReportOneWords = (function () {
     _closeMenu(false);
     var key = btn.getAttribute('data-wkey');
     var path = btn.getAttribute('data-wmore');
-    var box = _el('div', MINE + ' no-print one-w-menu');
+    var box = _make('div', MINE + ' no-print one-w-menu');
     box.setAttribute('role', 'menu');
     _menuItems(api, key, path).forEach(function (x) {
-      if (!x) return box.appendChild(_el('hr', ''));
-      if (x[0] === 'sub') return box.appendChild(_el('div', 'one-w-menu-sub', x[1]));
-      var b = _el('button', x[2] === 'danger' ? 'danger' : '', x[1]);
+      if (!x) return box.appendChild(_make('hr', ''));
+      if (x[0] === 'sub') return box.appendChild(_make('div', 'one-w-menu-sub', x[1]));
+      var b = _make('button', x[2] === 'danger' ? 'danger' : '', x[1]);
       b.type = 'button';
       b.setAttribute('role', 'menuitem');
       b.setAttribute('data-wdo', x[0]);
@@ -925,20 +916,20 @@ window.ReportOneWords = (function () {
     if (_ins && _ins.spot && _ins.sheet === sheet && Math.abs(_ins.spot.y - best.y) < 0.5) return;
     _hideIns();
     var sr = sheet.getBoundingClientRect();
-    var box = _el('div', MINE + ' no-print one-w-ins');
+    var box = _make('div', MINE + ' no-print one-w-ins');
     box.style.left = (best.cr.left - sr.left) / zoom + 'px';
     box.style.top = (best.y - sr.top) / zoom + 'px';
     box.style.width = best.cr.width / zoom + 'px';
-    var plus = _el('button', 'one-w-ins-plus', '+');
+    var plus = _make('button', 'one-w-ins-plus', '+');
     plus.type = 'button';
     plus.setAttribute('data-wins', best.acts[0]);
     plus.setAttribute('aria-label', 'Add here');
     plus.tabIndex = -1;
-    box.appendChild(_el('div', 'one-w-ins-line'));
+    box.appendChild(_make('div', 'one-w-ins-line'));
     box.appendChild(plus);
-    var acts = _el('div', 'one-w-ins-acts');
+    var acts = _make('div', 'one-w-ins-acts');
     best.acts.forEach(function (a) {
-      var b = _el('button', '', { s: 'Add a Statement', h: 'Add a Heading', q: 'Add a Question' }[a]);
+      var b = _make('button', '', { s: 'Add a Statement', h: 'Add a Heading', q: 'Add a Question' }[a]);
       b.type = 'button';
       b.tabIndex = -1;
       b.setAttribute('data-wins', a);
@@ -1319,7 +1310,7 @@ window.ReportOneWords = (function () {
     var row = el.closest('tr, [data-wrow]') || el;
     var z = _zoomOf(sheet);
     var sr = sheet.getBoundingClientRect();
-    var tip = _el('div', MINE + ' no-print one-w-tip');
+    var tip = _make('div', MINE + ' no-print one-w-tip');
     tip.setAttribute('role', 'status');
     tip.style.left = (cell.getBoundingClientRect().left - sr.left) / z + 'px';
     tip.style.top = (row.getBoundingClientRect().bottom - sr.top) / z + 'px';
@@ -1328,7 +1319,7 @@ window.ReportOneWords = (function () {
         'Click any words to change them. Drag ⠿ to move a row. Point between two rows to add one. Changes are for the whole class.',
       ),
     );
-    var ok = _el('button', '', 'Got It');
+    var ok = _make('button', '', 'Got It');
     ok.type = 'button';
     ok.addEventListener('click', function () {
       if (tip.parentNode) tip.parentNode.removeChild(tip);

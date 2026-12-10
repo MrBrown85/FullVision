@@ -50,14 +50,6 @@
   /** @type {any[]} */
   var _shown = [];
 
-  /** @param {string} key */
-  function _read(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return null;
-    }
-  }
   /** @param {string} key @param {string | null} value */
   function _write(key, value) {
     try {

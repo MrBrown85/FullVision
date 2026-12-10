@@ -317,10 +317,6 @@ window.DashInbox = (function () {
   }
 
   /* ── Drawing: before, after ────────────────────────────── */
-  function _reduced() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-
   /** @type {ResizeObserver | null} */
   var _fitWatch = null;
 

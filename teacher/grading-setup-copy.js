@@ -50,30 +50,6 @@ window.GradingSetupCopy = (function () {
     decayingAvg: 'Decaying Avg',
   };
 
-  function _norm(s) {
-    return String(s == null ? '' : s)
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
-  function _className(cid) {
-    return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'another class';
-  }
-
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
-  function _toast(message) {
-    if (typeof showSyncToast !== 'function') return;
-    try {
-      showSyncToast(message, 'info');
-    } catch (e) {
-      /* a toast is only a courtesy */
-    }
-  }
-
   /* Make another class's data available without switching to it. */
   function loadClass(cid) {
     if (typeof initData !== 'function') return Promise.resolve();

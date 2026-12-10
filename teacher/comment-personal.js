@@ -41,9 +41,6 @@ window.PersonalBank = (function () {
   function _R() {
     return window.CommentRealiser;
   }
-  function _demo() {
-    return typeof isDemoMode === 'function' && isDemoMode();
-  }
   function _storeKey() {
     return 'gb-comment-templates' + (_demo() ? '-demo' : '');
   }
@@ -1650,10 +1647,6 @@ window.PersonalBank = (function () {
 
   function isOpen() {
     return !!_sheet && !!document.getElementById(SHEET_ID);
-  }
-
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
   }
 
   // html-safe: sentence, student name, chips, offer line and key all esc()'d

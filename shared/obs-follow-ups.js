@@ -31,10 +31,6 @@
   'use strict';
 
   var W = /** @type {any} */ (window);
-  /** @param {string} id @returns {any} */
-  function _el(id) {
-    return document.getElementById(id);
-  }
   /** @param {string} sel @returns {any} */
   function _q(sel) {
     return document.querySelector(sel);

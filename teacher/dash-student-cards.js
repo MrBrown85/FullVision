@@ -40,10 +40,6 @@ window.DashStudentCards = (function () {
     return label ? name + ' \u2014 ' + label : name;
   }
 
-  var DAY_MS = 86400000;
-  function _dayNum(dateStr) {
-    return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / DAY_MS);
-  }
   function _obDay(o) {
     return (o && (o.date || (o.created || '').slice(0, 10))) || '';
   }

@@ -281,10 +281,6 @@
     });
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   function line(s) {
     var stk = s && s.stk;
     if (!stk || !stk.labels || !s.m || !stk.total) return '';

@@ -62,10 +62,6 @@
 
   /* ── Small DOM helpers ───────────────────────────────────────── */
 
-  /** @param {string} id @returns {HTMLElement | null} */
-  function _el(id) {
-    return document.getElementById(id);
-  }
   /** @param {string} id @returns {any} */
   function _any(id) {
     return document.getElementById(id);

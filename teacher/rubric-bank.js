@@ -52,13 +52,6 @@ window.RubricBank = (function () {
 
   /* ── Data ───────────────────────────────────────────────── */
 
-  function _norm(s) {
-    return String(s == null ? '' : s)
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
   function _rubrics(cid) {
     return (typeof getRubrics === 'function' && getRubrics(cid)) || [];
   }
@@ -128,10 +121,6 @@ window.RubricBank = (function () {
     if (!window.AssessmentCopy) return [];
     var t = AssessmentCopy.copyTargets(cid);
     return t.sameCourse.concat(t.other);
-  }
-
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
   }
 
   function rowMeta(cid, rubric) {

@@ -77,10 +77,6 @@ var CmReflectAnswers = (function () {
     return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   function _sv() {
     return G.StudentVoice || null;
   }

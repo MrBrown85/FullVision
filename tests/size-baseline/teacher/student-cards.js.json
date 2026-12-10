@@ -1,5 +1,5 @@
 {
-  "lines": 1601,
+  "lines": 1597,
   "functions": {
     "_makeAndPrint": 109,
     "_makeAndPrint > then callback 1": 68,
