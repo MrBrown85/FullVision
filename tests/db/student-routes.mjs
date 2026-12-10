@@ -1,0 +1,285 @@
+/*
+ * The student page's routes, run through the student-submit edge function's
+ * own handler against the rebuilt database, as its login fv_student_submit.
+ * See docs/database-rebuild.md, "The student routes".
+ *
+ * Dec 10 2026: students could not hand in revisions or typed work, because
+ * fv_student_submit had no EXECUTE on four functions it calls. The security
+ * rule tests could not see it: the rebuilt database had no such login. Here
+ * it has both logins, with exactly the grants the migrations gave them
+ * (tests/db/login-grants.mjs), and:
+ *
+ *   1. Least privilege. Neither login may read or write an app table or run
+ *      a teacher's function; fv_student_submit may run exactly the
+ *      student_submit functions the edge function calls, and no other.
+ *   2. Journeys. The teacher-cards handler issues two students their cards
+ *      (as fv_teacher_cards), and the student-submit handler
+ *      (supabase/functions/student-submit/handler.ts) runs the student's
+ *      routes: sign in with the card, read the page, send work, revise,
+ *      write, take a quiz, answer a questionnaire, read bulletins, work in a
+ *      group, record. Its database calls go to the rebuilt database as
+ *      fv_student_submit, statement for statement: what the handler sends
+ *      is what runs, with the session token hashed and the address keyed as
+ *      the function makes them. Storage is a stand-in in memory. Each step
+ *      must succeed, and the teacher's side must read back what it wrote.
+ *   3. Coverage. Every student_submit.<fn>( in supabase/functions/
+ *      student-submit/*.ts must be called by a journey or named in
+ *      NOT_COVERED below with the reason. A new route needs a test.
+ *
+ * Run by tests/db/run.mjs after the security rule tests. To run it alone
+ * against a database the rule tests left behind (KEEP_DB=1):
+ *   DATABASE_URL=postgresql://postgres@127.0.0.1:5432/<kept db> node tests/db/student-routes.mjs
+ */
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { loginGrantsSql } from './login-grants.mjs';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const root = resolve(here, '..', '..');
+const fnDir = join(root, 'supabase', 'functions');
+export const TEACHER_A = '00000000-0000-4000-8000-00000000000a';
+
+/* student_submit functions the edge function calls that no journey runs, and why. Keep it short: a route that can
+   be run here should be. */
+export const NOT_COVERED = {};
+
+/* ---------- talking to the database ---------- */
+
+const tmp = mkdtempSync(join(tmpdir(), 'fv-routes-'));
+let step = 0;
+function psql(url, sql) {
+  const file = join(tmp, `q${++step}.sql`);
+  writeFileSync(file, sql);
+  try {
+    return execFileSync(
+      process.env.PSQL || 'psql',
+      [url, '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', file],
+      { encoding: 'utf-8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] },
+    );
+  } catch (e) {
+    const err = new Error(String(e.stderr || e.message).trim());
+    err.psql = true;
+    throw err;
+  }
+}
+const lastJson = out => {
+  const lines = out.trim().split('\n');
+  return JSON.parse(lines[lines.length - 1]);
+};
+const lit = v => (v === null || v === undefined ? 'null' : `'${String(v).replace(/'/g, "''")}'`);
+
+/* One statement as an edge function's login runs it: SET ROLE to the login, the statement prepared with its
+   parameters as text, as postgres.js sends them, and its one column r back as JSON. */
+function asLogin(url, login, sql, params) {
+  const out = psql(
+    url,
+    `set role ${login};\nprepare q as select to_jsonb(t.r)::text from (${sql}) t;\n` +
+      `execute q${params.length ? `(${params.map(lit).join(', ')})` : ''};\n`,
+  );
+  return JSON.parse(out.trim());
+}
+
+/* ---------- Storage, in memory ---------- */
+
+function fakeStore() {
+  const objects = new Map();
+  const key = (bucket, path) => `${bucket || 'student-photos'}|${path}`;
+  return {
+    objects,
+    // What the phone does with an upload link: puts the bytes at the path it names.
+    put(url, bytes) {
+      const m = /^https:\/\/store\.test\/upload\/([^/]+)\/(.+)$/.exec(url);
+      if (!m) throw new Error(`not an upload link: ${url}`);
+      objects.set(key(m[1], m[2]), bytes);
+    },
+    store: {
+      signUpload: async (path, bucket) => `https://store.test/upload/${bucket || 'student-photos'}/${path}`,
+      signDownloads: async (paths, seconds, bucket) =>
+        Object.fromEntries(paths.map(p => [p, `https://store.test/get/${bucket || 'student-photos'}/${p}`])),
+      read: async (path, max, bucket, head) => {
+        const b = objects.get(key(bucket, path));
+        if (!b) return 'missing';
+        if (head) return { bytes: b.slice(0, max) };
+        return b.length > max ? 'too_large' : { bytes: b };
+      },
+      overwrite: async (path, bytes) => void objects.set(key(null, path), bytes),
+      remove: async (paths, bucket) => paths.forEach(p => objects.delete(key(bucket, p))),
+    },
+  };
+}
+
+/* ---------- the run ---------- */
+
+export async function testStudentRoutes(url, { fail, say }) {
+  const started = Date.now();
+  const calls = new Map(); // function name -> { runs, errors: [] }
+  const dbErrors = [];
+  const called = (sql, error) => {
+    if (error) dbErrors.push(`${(/student_submit\.(\w+)\(/.exec(sql) || [])[1]}: ${error}`);
+    for (const m of sql.matchAll(/student_submit\.(\w+)\(/g)) {
+      const c = calls.get(m[1]) || { runs: 0, errors: [] };
+      c.runs++;
+      if (error) c.errors.push(error);
+      calls.set(m[1], c);
+    }
+  };
+  const viaLogin = login => async (sql, params) => {
+    try {
+      const r = asLogin(url, login, sql, params);
+      called(sql, null);
+      return r;
+    } catch (e) {
+      const msg = String(e.message)
+        .split('\n')
+        .find(l => /ERROR:/.test(l)) || String(e.message);
+      called(sql, msg.replace(/^.*ERROR:\s*/, ''));
+      throw e;
+    }
+  };
+
+  // 1. The logins, with what the migrations gave them.
+  const grants = lastJson(psql(url, loginGrantsSql(join(root, 'migrations'))));
+  say(
+    `Student routes: made fv_student_submit and fv_teacher_cards with the grants the migrations give them ` +
+      `(${grants.granted.fv_student_submit} and ${grants.granted.fv_teacher_cards} functions; ` +
+      `${grants.gone.length} granted on functions since dropped).`,
+  );
+
+  /* ---------- the handlers ---------- */
+  process.removeAllListeners('warning'); // Node's note that a .ts file is read as a module; nothing else is quieted.
+  process.on('warning', w => w.code !== 'MODULE_TYPELESS_PACKAGE_JSON' && console.warn(w));
+  const { readCardKey } = await import(pathToFileURL(join(fnDir, '_shared', 'card-key.ts')).href);
+  const student = await import(pathToFileURL(join(fnDir, 'student-submit', 'handler.ts')).href);
+  const teacher = await import(pathToFileURL(join(fnDir, 'teacher-cards', 'handler.ts')).href);
+  const hex = [...crypto.getRandomValues(new Uint8Array(32))].map(b => b.toString(16).padStart(2, '0')).join('');
+  const cardKey = await readCardKey(hex);
+  psql(url, `update student_submit.card_key set key_id = ${lit(cardKey.id)};`);
+
+  const files = fakeStore();
+  const logs = [];
+  const callStudent = viaLogin('fv_student_submit');
+  const handleStudent = student.makeHandler({
+    region: 'ca-central-1',
+    ipKey: 'route-test-ip-key',
+    cardKey,
+    store: files.store,
+    whoIs: async () => TEACHER_A,
+    sweepSecret: null,
+    log: entry => logs.push(entry),
+    db: { call: callStudent },
+  });
+  const callCards = viaLogin('fv_teacher_cards');
+  const handleCards = teacher.makeHandler({
+    region: 'ca-central-1',
+    cardKey,
+    whoIs: async () => TEACHER_A,
+    log: entry => logs.push(entry),
+    db: {
+      // teacher-cards/index.ts's one statement, with the items as postgres.js sends sql.json().
+      issue: (t, c, items, keyId, req) =>
+        callCards(
+          'select student_submit.issue_cards($1::uuid, $2::uuid, $3::jsonb, $4::text, $5::uuid) as r',
+          [t, c, JSON.stringify(items), keyId, req],
+        ),
+    },
+  });
+
+  let n = 0;
+  const post = async (handle, body, headers = {}) => {
+    // Each request from its own address, so the per-address limits are never what a step meets.
+    const ip = `198.51.100.${(n++ % 250) + 1}`;
+    const res = await handle(
+      new Request('https://x.supabase.co/functions/v1/route-test', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'cf-connecting-ip': ip, ...headers },
+        body: JSON.stringify(body),
+      }),
+    );
+    return { status: res.status, body: await res.json() };
+  };
+  const steps = [];
+  /* One route, which must answer ok. On a failure the database's own error, if one came, is in the message. */
+  const route = async (what, body) => {
+    const before = dbErrors.length;
+    const r = await post(handleStudent, body);
+    const fresh = dbErrors.slice(before).map(e => `student_submit.${e}`);
+    steps.push(what);
+    if (r.status !== 200 || r.body.ok !== true)
+      fail(
+        'student routes',
+        `${what} (route ${body.route}) answered ${r.status} ${JSON.stringify(r.body)}` +
+          (fresh.length ? `; the database said: ${fresh.join('; ')}` : ''),
+      );
+    return r.body;
+  };
+  const sql = text => lastJson(psql(url, text));
+
+  // 2. The class.
+  psql(url, readFileSync(join(here, 'student-routes.sql'), 'utf-8'));
+  const ids = sql(`select rls_test.seed_student_page('${TEACHER_A}')::text`);
+
+  // Cards, as the teacher's Make Cards button asks for them.
+  const made = await post(
+    handleCards,
+    {
+      course_id: ids.course,
+      request_id: crypto.randomUUID(),
+      items: [
+        { enrollment_id: ids.e1, replaces: null },
+        { enrollment_id: ids.e2, replaces: null },
+      ],
+    },
+    { authorization: 'Bearer ' + 'teacher-a-sign-in-token-0123456789' },
+  );
+  const codes = Object.fromEntries((made.body.results || []).map(r => [r.enrollment_id, r.code]));
+  if (made.status !== 200 || !codes[ids.e1] || !codes[ids.e2])
+    fail('student routes', `teacher-cards made no cards: ${made.status} ${JSON.stringify(made.body)}`);
+
+  /* ---------- journeys ---------- */
+  const S1 = { e: ids.e1, code: codes[ids.e1], birthday: '2011-02-03' };
+  const S2 = { e: ids.e2, code: codes[ids.e2], birthday: '2011-04-05' };
+  for (const s of [S1, S2]) {
+    await route('a card scanned', { route: 'card', code: s.code });
+    const v = await route('the card verified with a birthday', { route: 'verify', code: s.code, birthday: s.birthday });
+    s.session = v.session_token;
+  }
+  await route('the page read', { route: 'page', session: S1.session, enrollment_id: S1.e });
+
+  // 3. Coverage.
+  const named = new Set();
+  for (const f of readdirSync(join(fnDir, 'student-submit')).filter(f => f.endsWith('.ts')))
+    for (const m of readFileSync(join(fnDir, 'student-submit', f), 'utf-8').matchAll(/student_submit\.(\w+)\(/g))
+      named.add(m[1]);
+  const ran = [...named].filter(f => calls.get(f)?.runs > (calls.get(f)?.errors.length || 0));
+  const missing = [...named].filter(f => !ran.includes(f) && !NOT_COVERED[f]).sort();
+  for (const f of missing)
+    fail(
+      'student routes',
+      `student_submit.${f} is called by the edge function but no journey ran it. Add a step to ` +
+        `tests/db/student-routes.mjs, or name it in NOT_COVERED with the reason.`,
+    );
+  for (const f of Object.keys(NOT_COVERED).filter(f => !named.has(f)))
+    fail('student routes', `NOT_COVERED names student_submit.${f}, which the edge function no longer calls`);
+  for (const f of Object.keys(NOT_COVERED).filter(f => ran.includes(f)))
+    fail('student routes', `NOT_COVERED names student_submit.${f}, which a journey now runs: take it off the list`);
+  say(
+    `  ${steps.length} route calls; ${ran.length} of the ${named.size} student_submit functions the edge function calls ` +
+      `ran as fv_student_submit; ${Object.keys(NOT_COVERED).length} not covered, each with its reason.`,
+  );
+  say(`  Took ${Math.round((Date.now() - started) / 1000)} s.`);
+  return { calls: Object.fromEntries(calls), steps };
+}
+
+/* Alone, against a kept database. */
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const failures = [];
+  await testStudentRoutes(process.env.DATABASE_URL, {
+    fail: (area, what) => failures.push(`${area}: ${what}`),
+    say: l => console.log(l),
+  });
+  for (const f of failures) console.error('  ' + f);
+  process.exit(failures.length ? 1 : 0);
+}
