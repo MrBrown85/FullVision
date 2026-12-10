@@ -21,7 +21,7 @@
    the print stylesheet shows (shared/handout-out.css), one per sheet. It
    is taken away after printing.
 */
-/** @type {any} */ (window).HandoutOut = (function () {
+export const HandoutOut = (function () {
   'use strict';
 
   var LONG_SIDE = 2000;
@@ -259,3 +259,5 @@
 
   return { print: print, save: save, saveBlob: saveBlob, openPdf: openPdf, fileName: fileName, pdfFile: pdfFile };
 })();
+
+window.HandoutOut = HandoutOut; // bridge until the classic files that read it import it

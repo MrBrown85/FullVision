@@ -25,7 +25,7 @@
    the next frames before they are painted, finds the bar again (the same
    one, or the one drawn in its place) and glides it if the lit one moved.
    No glide with reduced motion, in print, or when one is already running. */
-window.SegGlide = (function () {
+export const SegGlide = (function () {
   'use strict';
 
   var MS = 220;
@@ -295,3 +295,5 @@ window.SegGlide = (function () {
 
   return { run: run, lit: lit, trackOf: trackOf, motionOK: motionOK, MS: MS };
 })();
+
+window.SegGlide = SegGlide; // bridge until the classic files that read it import it

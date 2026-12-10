@@ -35,7 +35,7 @@
    browser's pushsubscriptionchange, handled in sw.js) is made and told
    again; `fv-app-badge-sent` remembers the one the server last accepted.
    Sign-out takes the device off before the wipe (signingOut). */
-/** @type {any} */ (window).AppBadgeTeacher = (function () {
+export const AppBadgeTeacher = (function () {
   'use strict';
 
   /** @type {any} */
@@ -280,3 +280,5 @@
     SENT_KEY: SENT_KEY,
   };
 })();
+
+window.AppBadgeTeacher = AppBadgeTeacher; // bridge until the classic files that read it import it

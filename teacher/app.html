@@ -254,7 +254,7 @@
     <script src="/shared/motion-safety.js"></script>
     <script src="/shared/device.js"></script>
     <script type="module" src="/shared/html.js"></script>
-    <script defer src="/shared/seg-glide.js"></script>
+    <script type="module" src="/shared/seg-glide.js"></script>
     <script defer src="/shared/open-glide.js"></script>
     <script defer src="/shared/build-flags.js"></script>
     <script defer src="/shared/link-nav.js"></script>
@@ -319,7 +319,7 @@
     <script defer src="/shared/data-utilities.js"></script>
     <script defer src="/shared/data-report-notes.js"></script>
     <script defer src="/shared/data-scoring.js"></script>
-    <script defer src="/shared/score-own-total.js"></script>
+    <script type="module" src="/shared/score-own-total.js"></script>
     <script defer src="/shared/data-shape-upgrades.js"></script>
     <script defer src="/shared/data-draft-returned.js"></script>
     <script defer src="/shared/data-server-rows.js"></script>
@@ -356,7 +356,7 @@
     <script defer src="/shared/data-writing-comments.js"></script>
     <script defer src="/shared/data-reflect.js"></script>
     <script defer src="/shared/data-bulletins.js"></script>
-    <script defer src="/shared/bulletins-refusals.js"></script>
+    <script type="module" src="/shared/bulletins-refusals.js"></script>
     <script defer src="/shared/data-bulletins-demo.js"></script>
     <script defer src="/shared/data-bulletin-files.js"></script>
     <script defer src="/shared/data-revisions.js"></script>
@@ -365,7 +365,7 @@
     <script defer src="/shared/data-overrides.js"></script>
     <script defer src="/shared/data-profile-summaries.js"></script>
     <script defer src="/shared/data-courses-terms.js"></script>
-    <script defer src="/shared/photo-expiry.js"></script>
+    <script type="module" src="/shared/photo-expiry.js"></script>
     <script defer src="/shared/data-demo.js"></script>
     <script defer src="/shared/data-curriculum-index.js"></script>
     <script defer src="/shared/offline-queue.js"></script>
@@ -389,7 +389,7 @@
     <script defer src="/shared/seed-recordings.js"></script>
     <script defer src="/shared/seed-kept-file.js"></script>
     <script defer src="/shared/rubric-scale.js"></script>
-    <script defer src="/shared/core-self.js"></script>
+    <script type="module" src="/shared/core-self.js"></script>
     <script defer src="/shared/student-view.js"></script>
     <!-- Recordings: the audio engine (docs/plans/audio-submissions-plan.md) -->
     <script defer src="/shared/audio-timeline.js"></script>
@@ -424,14 +424,14 @@
     <script defer src="/shared/handout-files.js"></script>
     <script type="module" src="/shared/website-ask.js"></script>
     <script defer src="/shared/handout-viewer.js"></script>
-    <script defer src="/shared/handout-pdf.js"></script>
-    <script defer src="/shared/handout-out.js"></script>
+    <script type="module" src="/shared/handout-pdf.js"></script>
+    <script type="module" src="/shared/handout-out.js"></script>
     <script type="module" src="/shared/name-match.js"></script>
     <!-- Pictures of student work on the Work Wall and the Work tab -->
-    <script defer src="/shared/work-thumbs.js"></script>
+    <script type="module" src="/shared/work-thumbs.js"></script>
     <!-- Mark Up: drawing over a page of student work (S9) -->
     <script defer src="/shared/markup-draw.js"></script>
-    <script defer src="/shared/markup-paint.js"></script>
+    <script type="module" src="/shared/markup-paint.js"></script>
     <script defer src="/s/rubric-whole.js"></script>
     <script defer src="/s/work-marks.js"></script>
     <script defer src="/s/page-work.js"></script>
@@ -465,8 +465,8 @@
     <script defer src="/teacher/keep-dom.js"></script>
     <script defer src="/teacher/sidebar-keep.js"></script>
     <!-- The App Icon Count: To Grade on the home-screen icon, and its switch in the account menu -->
-    <script defer src="/shared/app-badge.js"></script>
-    <script defer src="/shared/app-badge-teacher.js"></script>
+    <script type="module" src="/shared/app-badge.js"></script>
+    <script type="module" src="/shared/app-badge-teacher.js"></script>
     <script defer src="/teacher/ui.js"></script>
     <script defer src="/teacher/help-video.js"></script>
     <!-- seed-data.js (113KB) lazy-loaded by loadSeedIfNeeded() — only fetched for new accounts -->
@@ -645,7 +645,7 @@
     <script defer src="/teacher/rubric-guard.js"></script>
     <script defer src="/shared/obs-capture.js"></script>
     <script defer src="/shared/obs-card.js"></script>
-    <script defer src="/shared/obs-follow-ups.js"></script>
+    <script type="module" src="/shared/obs-follow-ups.js"></script>
     <script defer src="/teacher/student-evidence.js"></script>
     <script defer src="/teacher/competency-evidence.js"></script>
     <script defer src="/shared/work-viewer.js"></script>
@@ -655,7 +655,7 @@
     <script defer src="/shared/writing-html.js"></script>
     <script defer src="/shared/writing-work.js"></script>
     <script type="module" src="/shared/kept-file.js"></script>
-    <script defer src="/shared/work-glance.js"></script>
+    <script type="module" src="/shared/work-glance.js"></script>
     <script defer src="/shared/work-wall.js"></script>
     <script defer src="/teacher/student-overrides.js"></script>
     <script defer src="/teacher/rubric-print-controls.js"></script>
@@ -674,7 +674,7 @@
     <script defer src="/teacher/add-work-class.js"></script>
     <script defer src="/teacher/add-work-tray.js"></script>
     <script defer src="/teacher/add-work-two-classes.js"></script>
-    <script defer src="/shared/competency-wording.js"></script>
+    <script type="module" src="/shared/competency-wording.js"></script>
     <!-- grades-print.js and grading-setup-copy.js load the first time Print Grades
          or Copy Grading Setup is pressed, rubric-library.js and rubric-bank.js
          when Assignments is first opened: _onDemand in router.js. -->

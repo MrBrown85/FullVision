@@ -27,7 +27,9 @@
    editor is a small window on a computer and the edit sheet's second page
    on the phone (the way its pickers open). Motion: the timeline glides open
    and shut in about 200 ms; nothing fades. */
-/** @type {any} */ (window).ObsFollowUps = (function () {
+import { esc } from './html.js';
+
+export const ObsFollowUps = (function () {
   'use strict';
 
   var W = /** @type {any} */ (window);
@@ -588,3 +590,5 @@
     },
   };
 })();
+
+window.ObsFollowUps = ObsFollowUps; // bridge until the classic files that read it import it
