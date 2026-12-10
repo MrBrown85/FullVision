@@ -31,48 +31,116 @@ interface StudentClassEntry {
   [field: string]: any;
 }
 
-/** One class of a demo student's sample page. */
-interface StudentDemoClass {
-  id: string;
-  name: string;
-  block: string;
-  work: StudentDemoWork[];
-  [field: string]: any;
+/** One level in a sample grade: a competency's, or a rubric criterion's (then with Went Beyond and the line for one student). */
+interface StudentDemoLevel {
+  value: number | null;
+  modifier: number;
+  comment: string | null;
+  beyond?: string | null;
+  own?: string;
 }
 
-/** One piece of work in a demo class. */
+/** A sample grade as the teacher holds it, before it is copied into the reply's shape. */
+interface StudentDemoGrade {
+  score: { value: number | null; comment: string; modifier?: number };
+  tag_scores?: Array<StudentDemoScoreRow & { tag_id: string }>;
+  rubric_scores?: Array<StudentDemoScoreRow & { criterion_id: string }>;
+}
+
+/** One piece of work in a demo class: the teacher's working copy and its Draft or Returned record. */
 interface StudentDemoWork {
   id: string;
   title: string;
+  date: string;
+  due_date?: string;
+  tag_ids?: string[];
+  unit?: string;
+  category?: string;
+  about?: string;
+  core?: string[];
+  resources?: Array<{ id: string; kind: string; title: string; url: string | null; page_count: number | null }>;
+  score_mode?: string;
+  max_points?: number;
+  status?: string;
+  rubric_id?: string;
+  working?: StudentDemoGrade;
+  ret?: {
+    is_draft: boolean;
+    returned_at: string | null;
+    returned_copy: StudentDemoGrade | null;
+    previous_copy?: StudentDemoGrade;
+    updated_at?: string;
+    seen_at?: string;
+  };
+}
+
+/** One class of a demo student's sample page. */
+interface StudentDemoClass {
+  student: { enrollment_id: string; first_name: string };
+  course: { id: string; name: string; block: string; grading_scale: null; teacher_name: string };
+  categories?: Array<{ name: string; weight: number }>;
+  rubrics: Array<{ id: string; name: string; style: string; criteria: unknown[] }>;
+  work: StudentDemoWork[];
+}
+
+/** What the card routes are asked: the fields this page sends, and any other a route takes. */
+interface StudentRouteBody {
+  code?: string;
+  password?: string;
+  birthday?: string;
+  student_number?: string;
+  session?: string;
+  enrollment_id?: string;
+  assessment_ids?: string[];
+  questionnaire_id?: string;
+  [field: string]: unknown;
+}
+
+/** One questionnaire in a `forms` list (s/questionnaire.js). */
+interface StudentFormRow {
+  id: string;
   state?: string;
+  sent_at?: string;
   [field: string]: any;
+}
+
+/** One sample score row of a demo grade, as the teacher holds it. */
+interface StudentDemoScoreRow {
+  value: number | null;
+  modifier?: number;
+  comment?: string | null;
+  beyond?: string | null;
+  own?: string;
 }
 
 /** What s/student.js's StudentPage holds that the other student-page files add to it (each by assignment). */
 interface StudentPageExtras {
-  demoFeed: (isoDay: string) => any;
-  demoQuiz: (...args: any[]) => any;
-  quizLetGo: (...args: any[]) => any;
-  quizHeld: (...args: any[]) => any;
+  demoFeed: (isoDay: (offset: number) => string) => StudentDemoWork[];
+  demoQuiz: (isoDay: (offset: number) => string) => StudentDemoWork[];
+  quizLetGo: () => void;
+  quizHeld: (enrollment: string) => boolean;
   viewOf: (state: StudentPageState) => SvView | null;
-  demoFormList: (...args: any[]) => any;
-  demoFormKind: (...args: any[]) => any;
-  demoForms: (...args: any[]) => any;
-  bulletinsWith: (...args: any[]) => any;
-  quizzesWith: (...args: any[]) => any;
-  openingTab: (...args: any[]) => any;
-  bulletinsPlace: (...args: any[]) => any;
-  pageOpened: (...args: any[]) => any;
-  warmHandouts: (...args: any[]) => any;
-  pageBack: (...args: any[]) => any;
-  askClass: (...args: any[]) => any;
-  formsOf: (...args: any[]) => any;
-  formSent: (...args: any[]) => any;
-  formMessage: (...args: any[]) => any;
-  formSessionOver: (...args: any[]) => any;
-  sessionRefused: (...args: any[]) => any;
-  iconCount: (on?: boolean) => any;
+  demoFormList: (isoDay: (offset: number) => string) => { questionnaires: StudentFormRow[] };
+  demoFormKind: (id: string) => string;
+  demoForms: () => { questionnaires: StudentFormRow[] };
+  bulletinsWith: (session: StudentAppSession, asked: Promise<StudentRouteReply>) => Promise<StudentRouteReply>;
+  quizzesWith: (session: StudentAppSession, asked: Promise<StudentRouteReply>) => Promise<StudentRouteReply>;
+  openingTab: (enrollment: string) => string;
+  bulletinsPlace: () => void;
+  pageOpened: () => void;
+  warmHandouts: () => void;
+  pageBack: () => void;
+  askClass: (route: string, body: StudentRouteBody | undefined, enrollment?: string) => Promise<StudentRouteReply>;
+  formsOf: (state: StudentPageState) => { questionnaires: StudentFormRow[] } | null;
+  formSent: (form: { student: string; id: string }, res: StudentRouteReply) => Promise<void>;
+  formMessage: (route: string, res: StudentRouteReply) => string;
+  formSessionOver: (route: string, res: StudentRouteReply) => boolean;
+  sessionRefused: (res: StudentRouteReply) => void;
+  iconCount: (on?: boolean) => boolean | null | undefined;
 }
+
+/** The student page's object, with what the other files add to it. */
+type StudentPageFull = typeof StudentPage & StudentPageExtras;
 
 /** A BarcodeDetector as s/app.js uses it: the one call. */
 interface StudentQrReader {
