@@ -15,6 +15,7 @@
  * vendor/qrcode.js through jsQR, on small pictures, with room for a slow
  * runner.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { createRequire } from 'module';
@@ -30,7 +31,7 @@ for (const f of [
   'shared/scan-label-read.js',
   'teacher/add-work-split-stickers.js',
 ])
-  runInThisContext(readFileSync(resolvePath(root, f), 'utf-8'), { filename: f });
+  runInThisContext(appSource(resolvePath(root, f)), { filename: f });
 
 const M = window.AddWorkSplitModel;
 const Stk = window.AddWorkSplitStickers;

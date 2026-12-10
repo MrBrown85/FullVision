@@ -5,6 +5,7 @@
  * sticker, a retired code, another class's code, a student no longer in the
  * class, and the same code on two pieces (neither named).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it, beforeAll } from 'vitest';
 import { readFileSync } from 'fs';
@@ -15,7 +16,7 @@ import { runInThisContext } from 'vm';
 const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
 for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.js', 'shared/scan-label-read.js'])
-  runInThisContext(readFileSync(resolvePath(root, f), 'utf-8'), { filename: f });
+  runInThisContext(appSource(resolvePath(root, f)), { filename: f });
 const R = window.ScanLabelRead;
 
 /* A white page with QR codes drawn on it, as RGBA pixels. Each code is
