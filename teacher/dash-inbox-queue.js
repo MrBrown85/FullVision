@@ -37,11 +37,6 @@
 window.DashInboxQueue = (function () {
   'use strict';
 
-  /** @returns {any} */
-  function _gw() {
-    return /** @type {any} */ (window).GraderWork || null;
-  }
-
   /** @param {any} s */
   function _at(s) {
     return String((s && (s.sent_at || s.created_at)) || '');

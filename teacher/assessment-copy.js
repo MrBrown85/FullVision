@@ -14,13 +14,6 @@ window.AssessmentCopy = (function () {
   'use strict';
 
   /* ── Small helpers ─────────────────────────────────────────── */
-  function _norm(s) {
-    return String(s == null ? '' : s)
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
   function newCopyGroup() {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
     // RFC 4122 v4 from Math.random, for old browsers and the test runner.
@@ -28,10 +21,6 @@ window.AssessmentCopy = (function () {
       var r = (Math.random() * 16) | 0;
       return (c === 'x' ? r : (r & 0x3) | 0x8).toString(16);
     });
-  }
-
-  function _className(cid) {
-    return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'another class';
   }
 
   function _isLive(cid) {
@@ -726,15 +715,6 @@ window.AssessmentCopy = (function () {
         },
       });
     });
-  }
-
-  function _toast(message) {
-    if (typeof showSyncToast !== 'function') return;
-    try {
-      showSyncToast(message, 'info');
-    } catch (e) {
-      /* a toast is only a courtesy */
-    }
   }
 
   function _listNames(names) {

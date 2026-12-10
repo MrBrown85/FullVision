@@ -67,9 +67,6 @@ window.PageObservations = (function () {
   var _ymd = DashObservations.ymd;
   var weekRange = DashObservations.weekRange;
   var termRange = DashObservations.termRange;
-  function obDay(ob) {
-    return ob.date || (ob.created || '').slice(0, 10);
-  }
 
   var Card = window.ObsCard;
   var sameCaptureIndex = Card.sameCaptureIndex;

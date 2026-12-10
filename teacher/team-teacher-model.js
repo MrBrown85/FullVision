@@ -19,11 +19,6 @@ window.TeamTeacherModel = (function () {
 
   var FACE_COUNT = 5;
 
-  /** @param {number} n @param {string} one @param {string} many */
-  function plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /** "A", "A and B", "A, B and C".
    * @param {string[]} names */
   function listNames(names) {
@@ -49,9 +44,9 @@ window.TeamTeacherModel = (function () {
   function addedText(added, count, phone) {
     /** @type {string[]} */
     var bits = [];
-    if (added.photos) bits.push(plural(added.photos, 'photo', 'photos'));
+    if (added.photos) bits.push(_plural(added.photos, 'photo', 'photos'));
     if (added.writing) bits.push('writing');
-    if (added.parts) bits.push(plural(added.parts, 'recorded part', 'recorded parts'));
+    if (added.parts) bits.push(_plural(added.parts, 'recorded part', 'recorded parts'));
     if (bits.length) return bits.join(', ') + (phone ? ' so far' : ' added so far');
     if (count >= 5) return count + ' in the group';
     return phone ? 'Nothing yet' : 'Nothing added yet';
@@ -109,8 +104,8 @@ window.TeamTeacherModel = (function () {
     var add = addedBy(cid, aid, sid);
     var label = '';
     if (graded) label = 'Graded';
-    else if (add.parts) label = plural(add.parts, 'Part', 'Parts');
-    else if (add.photos) label = plural(add.photos, 'Photo', 'Photos');
+    else if (add.parts) label = _plural(add.parts, 'Part', 'Parts');
+    else if (add.photos) label = _plural(add.photos, 'Photo', 'Photos');
     else if (add.writing) label = 'Writing';
     return { graded: graded, started: add.photos > 0 || add.writing || add.parts > 0, parts: add.parts, label: label };
   }

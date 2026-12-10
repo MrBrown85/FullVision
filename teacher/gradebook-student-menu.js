@@ -51,10 +51,6 @@
   /** @type {any} */
   var _toast = null; // the use the Undo toast on screen is for
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /* The last use on one student's row, kept on this device for Undo Last
      Marking: [{ aid, was, now }]. */
   function _stored(cid, sid) {

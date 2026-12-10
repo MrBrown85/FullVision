@@ -127,10 +127,6 @@ window.AssignCollab = (function () {
     _glide(snap);
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /* The Students card's line: who it's assigned to, and Choose Students to
      open the list (individual work only; pairs and groups show their
      builder). */

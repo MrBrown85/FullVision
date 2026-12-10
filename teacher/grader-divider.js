@@ -24,13 +24,6 @@
   var WORK_OVER = 360; // Over, at least this much of the work stays in view
   var SMALL = 464;
 
-  function _read(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return null;
-    }
-  }
   function _write(key, value) {
     try {
       if (value == null) localStorage.removeItem(key);

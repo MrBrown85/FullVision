@@ -330,9 +330,6 @@ var CmStudentPage = (function () {
   var PHOTOS_STAY =
     "Photos stay as long as this class exists. They're deleted when the class is deleted, or after a year without being opened.";
 
-  function _demo() {
-    return typeof isDemoMode === 'function' && isDemoMode();
-  }
   // Demo Mode, or a signed-in class whose student work is the server's.
   function _workHere(cid) {
     return _demo() || (typeof studentWorkLive === 'function' && studentWorkLive(cid));

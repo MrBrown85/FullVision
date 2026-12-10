@@ -72,11 +72,6 @@
     return all.length === 1 ? all[0].id : '';
   }
 
-  function _had(sub) {
-    if (!sub) return 'none';
-    return sub.on_paper ? 'paper' : 'work';
-  }
-
   /* The named pieces of the scan, placed on their students in a new stage
      (AddWorkStage.stage), in the class list's order. choices: sid → the
      teacher's choice for a student who already has work ('add', 'replace',

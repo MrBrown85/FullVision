@@ -43,10 +43,6 @@ window.DashInboxRollCall = (function () {
   /** @type {any} */
   var _off = null;
 
-  /** @returns {any} */
-  function _gw() {
-    return /** @type {any} */ (window).GraderWork || null;
-  }
   /** The grader is over the tile: what happens under it is not ours.
    * @returns {boolean} */
   function _graderOpen() {

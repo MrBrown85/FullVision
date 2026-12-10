@@ -12,17 +12,6 @@
 window.RubricLibrary = (function () {
   'use strict';
 
-  function _norm(s) {
-    return String(s == null ? '' : s)
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
-  function _className(cid) {
-    return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'another class';
-  }
-
   function _labelOf(cid, tagId) {
     var tag = typeof getTagById === 'function' ? getTagById(cid, tagId) : null;
     return tag ? tag.label || tag.text || tag.code || '' : '';
@@ -602,15 +591,6 @@ window.RubricLibrary = (function () {
       ) +
       '; that copy stays.'
     );
-  }
-
-  function _toast(message) {
-    if (typeof showSyncToast !== 'function') return;
-    try {
-      showSyncToast(message, 'info');
-    } catch (e) {
-      /* a toast is only a courtesy */
-    }
   }
 
   function _lines(lines) {

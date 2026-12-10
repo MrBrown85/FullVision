@@ -46,14 +46,8 @@ window.ReportOnePage = (function () {
 
   /* ── Small helpers ─────────────────────────────────────────── */
 
-  function _el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
   function _btn(cls, text, action, data) {
-    var b = _el('button', MINE + ' no-print ' + cls, text);
+    var b = _make('button', MINE + ' no-print ' + cls, text);
     b.type = 'button';
     if (action) b.setAttribute('data-action', action);
     Object.keys(data || {}).forEach(function (k) {
@@ -92,9 +86,6 @@ window.ReportOnePage = (function () {
   }
   function _focus(el) {
     if (el && el.focus) el.focus({ preventScroll: true });
-  }
-  function _reduced() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   }
 
   /* ── After each draw of the pages ──────────────────────────── */
@@ -135,10 +126,10 @@ window.ReportOnePage = (function () {
 
   function _banner(preview, api, student) {
     if (!api.scope()) return;
-    var b = _el('div', MINE + ' no-print one-banner');
+    var b = _make('div', MINE + ' no-print one-banner');
     b.setAttribute('role', 'status');
     b.appendChild(document.createTextNode('Parts and rows you switch off now apply to '));
-    b.appendChild(_el('b', '', _first(student)));
+    b.appendChild(_make('b', '', _first(student)));
     b.appendChild(document.createTextNode(' only. Options, headings and wording are the class’s. '));
     b.appendChild(_btn('one-banner-back', 'Back to the Class', 'oneScopeClass'));
     preview.insertBefore(b, preview.firstChild);
@@ -194,7 +185,7 @@ window.ReportOnePage = (function () {
       // student's own. Rows the class left off can't come back for one student.
       var forSid = scope ? (lists.own.length ? scope : null) : lists.cls.length ? '' : student.id;
       if (forSid == null) {
-        chip = _el('span', MINE + ' no-print one-gone one-gone-note', n + ' removed for the class');
+        chip = _make('span', MINE + ' no-print one-gone one-gone-note', n + ' removed for the class');
       } else {
         chip = _btn('one-gone', n + ' removed · Show', 'oneShowRemoved', { part: key, for: forSid });
         chip.setAttribute(
@@ -224,7 +215,7 @@ window.ReportOnePage = (function () {
       if (x.classList.contains('one-rows')) layer = x;
     });
     if (!layer) {
-      layer = _el('div', MINE + ' no-print one-rows');
+      layer = _make('div', MINE + ' no-print one-rows');
       sheet.appendChild(layer);
     }
     return { key: key, rows: rows, sheet: sheet, layer: layer };
@@ -245,7 +236,7 @@ window.ReportOnePage = (function () {
       var b = _btn('one-rm', '', 'oneRowOff', { part: key, row: rowKey });
       b.setAttribute('aria-label', 'Remove ' + name + ' from the report');
       b.setAttribute('title', 'Remove from the report');
-      b.appendChild(_el('span', '', '−')).setAttribute('aria-hidden', 'true');
+      b.appendChild(_make('span', '', '−')).setAttribute('aria-hidden', 'true');
       var rr = job.rects[i];
       // Positions in px to a tenth (Math.round: toFixed is kept for grades, in calc.js).
       b.style.top = Math.round(((rr.top - sr.top) / scale + rr.height / scale / 2) * 10) / 10 + 'px';
@@ -266,10 +257,10 @@ window.ReportOnePage = (function () {
   function _addStrip(preview, api, m) {
     var off = ReportOne.offParts(m, api.cid, api.scope());
     if (!off.length) return;
-    var strip = _el('div', MINE + ' no-print one-add');
+    var strip = _make('div', MINE + ' no-print one-add');
     strip.setAttribute('role', 'group');
     strip.setAttribute('aria-label', 'Add to the report');
-    strip.appendChild(_el('span', 'one-add-lbl', 'Add to the report'));
+    strip.appendChild(_make('span', 'one-add-lbl', 'Add to the report'));
     off.forEach(function (k) {
       strip.appendChild(_btn('one-add-btn', '+ ' + _label(api, k), 'oneAddPart', { part: k }));
     });
@@ -575,8 +566,8 @@ window.ReportOnePage = (function () {
 
   function _openDialog(api, kind, key, opener) {
     if (_dlg) _closeDialog(false);
-    var overlay = _el('div', MINE + ' no-print one-dlg-overlay');
-    var card = _el('div', 'one-dlg one-dlg-' + kind);
+    var overlay = _make('div', MINE + ' no-print one-dlg-overlay');
+    var card = _make('div', 'one-dlg one-dlg-' + kind);
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', 'one-dlg-title');
@@ -999,7 +990,7 @@ window.ReportOnePage = (function () {
     if (changed === has) return;
     slot.textContent = '';
     if (changed) {
-      var b = _el('button', 'one-ed-resetbtn', 'Reset to Original Wording');
+      var b = _make('button', 'one-ed-resetbtn', 'Reset to Original Wording');
       b.type = 'button';
       b.setAttribute('data-one', 'reset');
       slot.appendChild(b);

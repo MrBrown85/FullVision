@@ -64,10 +64,6 @@
     });
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   function _pagesWord(a, b) {
     return a === b ? 'Page ' + a : 'Pages ' + a + '–' + b;
   }
@@ -77,14 +73,6 @@
       return blob ? URL.createObjectURL(blob) : '';
     } catch (e) {
       return '';
-    }
-  }
-  function _revoke(url) {
-    if (!url) return;
-    try {
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      /* nothing held */
     }
   }
 

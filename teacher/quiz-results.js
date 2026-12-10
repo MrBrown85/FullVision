@@ -49,18 +49,7 @@ var QuizResults = (function () {
   function _on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
   }
-  /** @param {number} n @param {string} one @param {string} many */
-  function _n(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-  /** @param {string} cid @param {string} aid */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (/** @type {any} */ a) {
-        return a && a.id === aid;
-      }) || null
-    );
-  }
+  var _n = _plural;
   /** @param {any} st */
   function _name(st) {
     return typeof displayNameWithLast === 'function'

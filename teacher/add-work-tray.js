@@ -44,10 +44,6 @@
   var DOWN_ICON =
     '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   function _fileName(file) {
     return String((file && file.name) || '');
   }
@@ -75,14 +71,6 @@
       return URL.createObjectURL(page.thumb);
     } catch (e) {
       return '';
-    }
-  }
-  function _revoke(url) {
-    if (!url) return;
-    try {
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      /* nothing held */
     }
   }
 

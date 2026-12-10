@@ -256,3 +256,115 @@ function _warnWriteRefused(name, reason) {
     /* reporting must never reach the save */
   }
 }
+
+/* Small helpers the teacher pages and the phone each wrote out for themselves; one copy of each lives here. */
+
+/** @param {number} n @param {string} one @param {string} many */
+function _plural(n, one, many) {
+  return n + ' ' + (n === 1 ? one : many);
+}
+
+/** @param {unknown} s */
+function _norm(s) {
+  return String(s == null ? '' : s)
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function _demo() {
+  return typeof isDemoMode === 'function' && isDemoMode();
+}
+
+function _reduced() {
+  return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+/** @param {string | null | undefined} url */
+function _revoke(url) {
+  if (!url) return;
+  try {
+    URL.revokeObjectURL(url);
+  } catch (e) {
+    /* nothing held */
+  }
+}
+
+/** @param {string} key */
+function _read(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+/** @param {any} sub */
+function _had(sub) {
+  if (!sub) return 'none';
+  return sub.on_paper ? 'paper' : 'work';
+}
+
+/** @returns {any} */
+function _gw() {
+  return /** @type {any} */ (window).GraderWork || null;
+}
+
+/** @param {string} dateStr */
+function _dayNum(dateStr) {
+  return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / 86400000);
+}
+
+/** @param {string} cid */
+function _className(cid) {
+  return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'another class';
+}
+
+/** @param {string} message */
+function _toast(message) {
+  try {
+    if (typeof showSyncToast === 'function') showSyncToast(message, 'info');
+  } catch (e) {
+    /* a toast is only a courtesy */
+  }
+}
+
+/** @param {string} cid @param {string} aid */
+function _piece(cid, aid) {
+  return (
+    (getAssessments(cid) || []).find(function (/** @type {any} */ a) {
+      return a && a.id === aid;
+    }) || null
+  );
+}
+
+/** @param {any} ob */
+function obDay(ob) {
+  return ob.date || (ob.created || '').slice(0, 10);
+}
+
+/** @param {string} id @returns {any} */
+function _el(id) {
+  return document.getElementById(id);
+}
+
+/** @param {number} n */
+function _assessmentCount(n) {
+  return n === 1 ? '1 assessment' : n + ' assessments';
+}
+
+/**
+ * @param {string} tag @param {string} [cls] @param {string} [text]
+ * @returns {any}
+ */
+function _make(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+/** @param {unknown} d */
+function _isDateStr(d) {
+  return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) && !isNaN(Date.parse(d.slice(0, 10)));
+}

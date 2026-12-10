@@ -578,11 +578,6 @@ window.DashCompetencies = (function () {
   var _naOpen = {};
   var _naCid = '';
 
-  /** @param {string} id */
-  function _el(id) {
-    return document.getElementById(id);
-  }
-
   /* ── The list of students at one level ──────────────────────── */
   /** The students at the tick's level on its competency with their shared
    * next step: what the old Level Mix bar's segment opened. '' when the

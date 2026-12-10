@@ -84,9 +84,6 @@ window.ReportOnePanel = (function () {
     if (!st) return '';
     return typeof displayNameFirst === 'function' ? displayNameFirst(st) : st.firstName || '';
   }
-  function _n(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
   function _isFb(key) {
     return ReportOne.FEEDBACK.some(function (f) {
       return f.key === key;
@@ -150,8 +147,8 @@ window.ReportOnePanel = (function () {
       if (gone)
         bits.push(
           key === 'assessments'
-            ? _n(gone, 'assessment left off', 'assessments left off')
-            : _n(gone, 'row left off', 'rows left off'),
+            ? _plural(gone, 'assessment left off', 'assessments left off')
+            : _plural(gone, 'row left off', 'rows left off'),
         );
     }
     if (m.titles[key]) bits.push('Prints as “' + m.titles[key] + '”');
@@ -367,7 +364,7 @@ window.ReportOnePanel = (function () {
     if (n)
       h +=
         '<div class="one-scope-note"><span class="one-dot" aria-hidden="true">●</span> ' +
-        esc(_n(n, 'change', 'changes') + ' for ' + c.first + ' only') +
+        esc(_plural(n, 'change', 'changes') + ' for ' + c.first + ' only') +
         ' · <button type="button" class="one-link" data-action="oneUseClass">Use Class Setting</button></div>';
     return h;
   }
@@ -382,7 +379,7 @@ window.ReportOnePanel = (function () {
     var on = ReportOne.order(m, c.sid).filter(function (k) {
       return ReportOne.available(k, cid);
     });
-    h += _secOpen('on', 'On the Report', _n(on.length, 'part', 'parts')) + '<div class="one-card one-onlist">';
+    h += _secOpen('on', 'On the Report', _plural(on.length, 'part', 'parts')) + '<div class="one-card one-onlist">';
     on.forEach(function (k) {
       h += _rowHtml(m, k, api, { list: 'on', on: true, sid: c.sid, csid: c.csid, first: c.first });
     });
@@ -878,8 +875,8 @@ window.ReportOnePanel = (function () {
     var bits = [];
     var st = _canvas(api);
     var per = st && fit.perStudent && fit.perStudent[st.id];
-    if (per) bits.push(esc(_n(per.sheets, 'sheet', 'sheets') + ' for ' + _first(st)));
-    bits.push(esc(_n(fit.sheets, 'sheet', 'sheets') + ' for the class, double-sided'));
+    if (per) bits.push(esc(_plural(per.sheets, 'sheet', 'sheets') + ' for ' + _first(st)));
+    bits.push(esc(_plural(fit.sheets, 'sheet', 'sheets') + ' for the class, double-sided'));
     var h = bits.join(' · ');
     var over = fit.over || [];
     if (over.length) {

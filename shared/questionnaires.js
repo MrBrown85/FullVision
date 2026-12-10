@@ -17,10 +17,6 @@ var Questionnaires = (function () {
   var _at = {}; // cid -> when the server copy was last read
   var _templates = null;
 
-  function _demo() {
-    return typeof isDemoMode === 'function' && isDemoMode();
-  }
-
   function _localKey(cid) {
     return 'gb-questionnaires-' + cid;
   }
