@@ -1212,6 +1212,8 @@ revoke all on routine student_submit.handout_links(p_session_token text, p_enrol
 grant execute on routine student_submit.handout_links(p_session_token text, p_enrollment_id uuid, p_resource_id uuid, p_ip_hash text) to service_role;
 revoke all on routine student_submit.handout_original(p_session_token text, p_enrollment_id uuid, p_resource_id uuid, p_ip_hash text) from public;
 grant execute on routine student_submit.handout_original(p_session_token text, p_enrollment_id uuid, p_resource_id uuid, p_ip_hash text) to service_role;
+revoke all on routine student_submit.is_teacher(p_teacher_id uuid) from public;
+grant execute on routine student_submit.is_teacher(p_teacher_id uuid) to service_role;
 revoke all on routine student_submit.issue_cards(p_teacher_id uuid, p_course_id uuid, p_items jsonb, p_key_id text, p_idempotency_key uuid) from public;
 grant execute on routine student_submit.issue_cards(p_teacher_id uuid, p_course_id uuid, p_items jsonb, p_key_id text, p_idempotency_key uuid) to service_role;
 revoke all on routine student_submit.markup(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) from public;
