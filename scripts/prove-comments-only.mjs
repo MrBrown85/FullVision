@@ -52,7 +52,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error('usage: node scripts/prove-comments-only.mjs <git-ref> [files…]');
     process.exit(2);
   }
-  const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
+  const git = (...a) =>
+    execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28, stdio: ['ignore', 'pipe', 'ignore'] });
   const base = git('merge-base', ref, 'HEAD').trim();
   const files = (listed.length ? listed : git('diff', '--name-only', base, 'HEAD').split('\n'))
     .map(f => f.trim())
