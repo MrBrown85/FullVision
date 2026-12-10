@@ -258,3 +258,47 @@ interface PqLease {
   tab: string;
   at: number;
 }
+
+// ── teacher-mobile/components.js: the phone's shared parts ──
+
+/** What navBar draws. */
+interface McNavOpts {
+  title?: string;
+  subtitle?: string;
+  backLabel?: string;
+  backIconOnly?: boolean;
+  rightHTML?: string;
+  titleAction?: string;
+  compact?: boolean;
+  id?: string;
+}
+
+/** What tabBar takes. */
+interface McTabOpts {
+  id?: string;
+  rightHTML?: string;
+}
+
+/** What presentSheet takes. */
+interface McSheetOpts {
+  half?: boolean;
+  action?: boolean;
+  onClose?: (() => void) | null;
+}
+
+/** What showToast takes. */
+interface McToastOpts {
+  onUndo?: () => void;
+  low?: boolean;
+  duration?: number;
+}
+
+/** What levelButtonsHTML draws: a row's levels in the class's order, the chosen one, and the data attributes every button carries. */
+interface McLevelOpts {
+  order: number[];
+  level: number;
+  mod: number;
+  mixed?: boolean;
+  action: string;
+  attrs: string;
+}
