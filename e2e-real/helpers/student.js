@@ -117,18 +117,16 @@ export async function setupStudentClass(page, suffix, { titles = ['Probe Assignm
       const settings = await window.saveReturnSettings(cid, { student_page_enabled: true, return_grades: 'on_return' });
       if (!sendWork) return { settings, work: { ok: true }, pieces: [] };
       const work = window.setCourseSendWork(cid, { send_work: true });
-      const pieces = window
-        .getAssessments(cid)
-        .map(a =>
-          window.saveAssessmentStudentWork(
-            cid,
-            a.id,
-            Object.assign({}, window.getAssessmentStudentWork(cid, a.id), {
-              students_send: 'photos',
-              takes_photos: true,
-            }),
-          ),
-        );
+      const pieces = window.getAssessments(cid).map(a =>
+        window.saveAssessmentStudentWork(
+          cid,
+          a.id,
+          Object.assign({}, window.getAssessmentStudentWork(cid, a.id), {
+            students_send: 'photos',
+            takes_photos: true,
+          }),
+        ),
+      );
       await window.waitForPendingSyncs(15_000);
       return { settings, work, pieces };
     },
