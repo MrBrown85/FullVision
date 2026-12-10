@@ -335,7 +335,9 @@ test('the waveform wears the first speaker’s colour', async ({ page }) => {
   expect(part.colour.trim().toLowerCase()).toBe(first[part.members.indexOf(part.speakers[0])]);
 });
 
-test('playing on across parts follows the speakers, on a slowed CPU', async ({ page }) => {
+/* @flaky: failed on CI twice in a row for PR 2548 (run 48538268157) and again for PR 2555 (run 48548057951),
+   both comments-only PRs proven to change no code; issue 2553. */
+test('playing on across parts follows the speakers, on a slowed CPU @flaky', async ({ page }) => {
   test.setTimeout(90000);
   const ids = await start(page);
   const dialog = await openGrader(page, ids[0]);
