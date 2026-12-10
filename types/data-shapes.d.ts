@@ -203,3 +203,71 @@ interface FvWorkSettings {
   group_work?: any;
   [field: string]: any;
 }
+
+/** One competency (a learning-map tag): a section has one in the flat map (shared/data-learning-map.js). */
+interface FvTag {
+  id: string;
+  label?: string;
+  name?: string;
+  shortName?: string;
+  code?: string;
+  color: string;
+  subject: string;
+  text?: string;
+  i_can_statements?: string[];
+  iCanStatements?: string[];
+  source_text?: string | null;
+  bank_id?: string | null;
+  displayOrder?: number;
+  sortOrder?: number;
+  [field: string]: any;
+}
+
+/** A section of the learning map: a competency with its tags (one, in the flat map). */
+interface FvSection {
+  id: string;
+  name: string;
+  shortName: string;
+  subject: string;
+  color: string;
+  groupId?: string | null;
+  competencyGroupId?: string | null;
+  tags: FvTag[];
+  outcome?: FvTag;
+  displayOrder?: number;
+  sortOrder?: number;
+  [field: string]: any;
+}
+
+/** A learning-map subject (a column of sections). */
+interface FvSubject {
+  id: string;
+  name?: string;
+  color?: string;
+  displayOrder?: number;
+  sortOrder?: number;
+  [field: string]: any;
+}
+
+/** A group of competencies that counts as one. */
+interface FvCompetencyGroup {
+  id: string;
+  name?: string;
+  color?: string;
+  displayOrder?: number;
+  countsAsOne?: boolean;
+  [field: string]: any;
+}
+
+/** A class's learning map (shared/data-learning-map.js). */
+interface FvLearningMap {
+  subjects: FvSubject[];
+  sections: FvSection[];
+  competencyGroups?: FvCompetencyGroup[];
+  outcomes?: FvTag[];
+  _customized?: boolean;
+  _version?: number;
+  _flatVersion?: any;
+  _sectionToTagMap?: Record<string, string>;
+  [field: string]: any;
+}
