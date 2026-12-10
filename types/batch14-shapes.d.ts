@@ -315,6 +315,182 @@ interface AcDialogOpts {
   onOpen?: (root: HTMLElement) => void;
 }
 
+/* ── Reflections: the builder and the Reflect tab (teacher/cm-reflect-builder.js, cm-questionnaires.js) ── */
+
+/** What a question asks for beyond its words; each kind reads the ones it takes. */
+interface RfOptions {
+  required?: boolean;
+  subtitle?: string;
+  long?: boolean;
+  choices?: string[];
+  multiple?: boolean;
+  other?: boolean;
+  dropdown?: boolean;
+  shuffle?: boolean;
+  levels?: number;
+  low?: string;
+  high?: string;
+  statements?: string[];
+  labels?: string[];
+}
+
+/** A question as a questionnaire keeps it (the data contract in docs/plans/reflect-plan.md). */
+interface RfQuestion {
+  id?: string;
+  kind: string;
+  prompt?: string;
+  options?: RfOptions;
+  core_ids?: string[];
+  repeated_key?: string | null;
+  teacher_only?: boolean;
+  archived?: boolean;
+  prompt_translations?: Record<string, string>;
+}
+
+/** A questionnaire (shared/questionnaires.js): About Me, a reporting period's reflection, its Goal Check-In, or one a teacher built. */
+interface RfQuestionnaire {
+  id: string;
+  kind: string;
+  title?: string;
+  theme?: string;
+  parent_id?: string | null;
+  template_id?: string;
+  report_period?: number | null;
+  opens_on?: string | null;
+  closes_on?: string | null;
+  is_on?: boolean;
+  answered?: string[];
+  questions?: RfQuestion[];
+  myed_comment?: string;
+  created_at?: string;
+}
+
+/** A question card of the builder's draft. Any of its lists or words is reached by name (sqBField, sqBToggle, sqBOptAdd). */
+interface RfCard {
+  k: string;
+  id?: string;
+  savedId?: string;
+  savedKind?: string;
+  kind: string;
+  prompt: string;
+  subtitle: string | null;
+  required: boolean;
+  choices: string[];
+  multiple: boolean;
+  other: boolean;
+  dropdown: boolean;
+  shuffle: boolean;
+  long: boolean;
+  levels: number;
+  low: string;
+  high: string;
+  statements: string[];
+  columns: string[];
+  [field: string]: any;
+}
+
+/** One step on the draft's Undo list: the cards, the open card, and what was done. */
+interface RfUndo {
+  qs: RfCard[];
+  active: number;
+  label: string;
+}
+
+/** The open draft of the builder. Any of its words is reached by name (_set). */
+interface RfDraft {
+  cid: string;
+  qid: string | null;
+  title: string;
+  description: string;
+  closes: string;
+  savedCloses: string;
+  questions: RfCard[];
+  active: number;
+  menu: number;
+  past: RfUndo[];
+  showErrors: boolean;
+  msg: string;
+  saving: boolean;
+  base: string;
+  wasOn: boolean;
+  answered: boolean;
+  [field: string]: any;
+}
+
+/** What stops a save, in words beside the problem. */
+interface RfErrors {
+  q: Record<string, string>;
+  title?: string;
+  none?: string;
+  closes?: string;
+}
+
+/** A heading with the questions under it (end exclusive), or the questions before the first heading. */
+interface RfBlock {
+  start: number;
+  end: number;
+  head: boolean;
+}
+
+/** An item of a card's ⋯ menu: an action, a sub-heading, or null for a rule. */
+type RfMoreItem = {
+  label?: string;
+  action?: string;
+  off?: boolean;
+  danger?: boolean;
+  data?: Record<string, number | string>;
+  sub?: string;
+} | null;
+
+/** How a card kind's lists grow: the card's list, its least, and the limit's name in MAX. */
+interface RfListSpec {
+  list: string;
+  min: number;
+  max: string;
+}
+
+/** The + between two cards while it shows. */
+interface RfIns {
+  el: HTMLElement;
+  at: number;
+  open: boolean;
+  next: HTMLElement | null;
+}
+
+/** A card in a drag: where it was drawn, and whether it is one of those being moved. */
+interface RfRow {
+  el: HTMLElement;
+  i: number;
+  rect: DOMRect;
+  moving: boolean;
+}
+
+/** A drag of a card by its grip. */
+interface RfDrag {
+  i: number;
+  d: RfCard;
+  rows: RfRow[];
+  moving: RfRow[];
+  cands: RfRow[];
+  y0: number;
+  grab: number;
+  h: number;
+  span: number;
+  at: number;
+}
+
+/** What one reflection card of the Reflect tab is drawn from. */
+interface RfCardOpts {
+  cid: string;
+  key: string;
+  q: RfQuestionnaire | null;
+  title: string;
+  descHtml: string;
+  segAttrs: string;
+  withSlip?: boolean;
+  child?: RfQuestionnaire | null;
+}
+
 /** A class ticked in the Classes field, with the dates it was given. */
 interface AcTarget {
   cid: string;
