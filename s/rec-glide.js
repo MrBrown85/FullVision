@@ -35,13 +35,7 @@ window.RecGlide = (function () {
   /** @type {Seen | null} */ var armed = null; // the list as it stood when a move was made
   var refocus = { sel: '', draws: 0 }; // the handle moved by its arrow keys, for the draws of that move
 
-  function reduced() {
-    try {
-      return !!window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    } catch (e) {
-      return false;
-    }
-  }
+  var reduced = window.MotionSafety.reduced;
 
   function ease() {
     try {

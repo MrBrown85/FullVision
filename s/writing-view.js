@@ -8,7 +8,6 @@ window.WritingView = (function () {
   var M = window.WritingModel;
   var SHOW_COUNT = 55000;
 
-
   var TOOLS = [
     ['b', 'Bold', '<path d="M7 5h6a3.5 3.5 0 0 1 0 7H7zM7 12h7a3.5 3.5 0 0 1 0 7H7z"/>'],
     ['i', 'Italic', '<path d="M10 5h8M6 19h8M14 5l-4 14"/>'],
@@ -158,5 +157,11 @@ window.WritingView = (function () {
     );
   }
 
-  return { render: renderWriting, statusWords: statusWords, countWords: countWords, SHOW_COUNT: SHOW_COUNT, icon: icon };
+  return {
+    render: renderWriting,
+    statusWords: statusWords,
+    countWords: countWords,
+    SHOW_COUNT: SHOW_COUNT,
+    icon: icon,
+  };
 })();

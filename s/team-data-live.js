@@ -7,12 +7,7 @@
 (function () {
   'use strict';
 
-  /** @param {string} code */
-  function refuse(code) {
-    var err = /** @type {Error & { code: string }} */ (new Error(code));
-    err.code = code;
-    return Promise.reject(err);
-  }
+  var refuse = /** @type {any} */ (window).TeamData.refuse;
 
   function me() {
     return /** @type {any} */ (window).TeamData.me();

@@ -9,9 +9,7 @@
 window.RecHome = (function () {
   'use strict';
   var U = window.RecUi;
-  var M = function () {
-    return window.RecordingModel;
-  };
+  var M = U.M;
 
   var STATUS = {
     none: 'Saved · Not Sent Yet',

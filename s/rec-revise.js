@@ -10,9 +10,7 @@ window.RecRevise = (function () {
   'use strict';
   /** @type {any} */ var S = null;
 
-  function on() {
-    return !!(window.RecCard && /** @type {any} */ (window).BuildFlags.on('recordings'));
-  }
+  var on = window.RecUi.on;
 
   /** Opens the screen on a piece returned for revision. @param {string} aid */
   function open(aid) {
