@@ -454,3 +454,90 @@ interface B20GradeBefore {
   cells?: { sid: string; aid: string; entries: FvScoreEntry[] }[];
   scores?: any; // the saved scores, as read back
 }
+
+// ── data-reflect ──
+
+/** The class's two feedback switches. */
+interface B20FeedbackOptions {
+  reflect_on_feedback: boolean;
+  show_my_learning: boolean;
+}
+
+/** A student's reflection on returned work: Demo Mode keeps it as sent, a signed-in class has the server's row (list_course_feedback). */
+interface B20Reflection {
+  id?: string;
+  assessment_id: string;
+  enrollment_id: string;
+  makes_sense?: string;
+  question?: string | null;
+  plan?: string | null;
+  went_well?: string | null;
+  sent_at?: string;
+  answer?: string | null;
+  answered_at?: string | null;
+  sense_now?: string | null;
+  sense_now_at?: string | null;
+  follow_up?: string | null;
+  follow_up_answer?: string | null;
+  follow_up_answered_at?: string | null;
+  waiting?: boolean;
+  [field: string]: any;
+}
+
+/** A reflection as the teacher's screens read it (_reflectionRow), with `next` where the Learner Profile asks. */
+interface B20ReflectionRow {
+  id?: string;
+  assessment_id: string;
+  enrollment_id: string;
+  makes_sense?: string;
+  question: string | null;
+  plan: string | null;
+  went_well: string | null;
+  sent_at?: string;
+  answer: string | null;
+  answered_at: string | null;
+  sense_now: string | null;
+  sense_now_at: string | null;
+  follow_up: string | null;
+  follow_up_answer: string | null;
+  follow_up_answered_at: string | null;
+  waiting: boolean;
+  next?: { assessment_id?: string; followed_plan: string | boolean | null } | null;
+}
+
+/** What a student sends as a reflection (reflect). */
+interface B20ReflectionIn {
+  makes_sense?: string;
+  question?: unknown;
+  plan?: unknown;
+  went_well?: unknown;
+}
+
+/** What a student sends as a reply (reply). */
+interface B20ReplyIn {
+  sense_now?: string;
+  follow_up?: unknown;
+}
+
+/** A marked page of the class, as list_course_feedback lists it. */
+interface B20MarkupRow {
+  file_id?: string;
+  assessment_id?: string;
+  enrollment_id?: string;
+  rev?: number;
+  given_rev?: number | null;
+  given_at?: string | null;
+  waiting?: boolean;
+}
+
+/** One student's Student Page options: Show Overall Grade as a word and when the page was paused. */
+interface B20SpoRow {
+  show_overall_grade: string;
+  paused_at: string | null;
+}
+
+/** A queued write as _workQueued gives it. */
+interface B20WorkQueued {
+  payload: Record<string, any>;
+  created_at?: string;
+}
