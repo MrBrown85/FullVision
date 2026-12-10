@@ -7,13 +7,17 @@
  * and the app's routes, files the app loads on demand, fonts, icons, the
  * Demo class's pictures. Every local file the sign-in page, the desktop app
  * and the phone app load by <script src> or <link href> is added here, from
- * the pages themselves, so a new script tag needs no edit to sw.js.
+ * the pages themselves, so a new script tag needs no edit to sw.js. So is every
+ * file a module among them imports, at any depth (scripts/modulepreload.mjs walks
+ * the same graph for the pages' preload lists): a module whose import was not
+ * saved fails as a whole offline.
  *
  *   node scripts/sw-precache.mjs dist     rewrite dist/sw.js
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join, posix, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { moduleGraph } from './modulepreload.mjs';
 
 export const PAGES = ['login.html', 'teacher/app.html', 'teacher-mobile/index.html'];
 const LIST = /const PRECACHE_URLS = (\[[\s\S]*?\n\]);/;
@@ -41,19 +45,31 @@ export function sourceUrls(swSource) {
   return new Function('return ' + match[1])();
 }
 
-/** sw.js's list, then every file the pages load that it does not already name. readPage(page) returns the page's HTML. */
+/** sw.js's list, then every file the pages load that it does not already name, then every file a script among
+    those imports. readPage(path) returns the text of the file at `path` (a page, or a script without its leading /). */
 export function fullUrls(swSource, readPage) {
   const urls = sourceUrls(swSource);
   const seen = new Set(urls);
-  for (const page of PAGES) {
-    for (const url of pageAssets(readPage(page), page)) {
-      if (!seen.has(url)) {
-        seen.add(url);
-        urls.push(url);
-      }
+  const add = url => {
+    if (!seen.has(url)) {
+      seen.add(url);
+      urls.push(url);
     }
-  }
+  };
+  for (const page of PAGES) for (const url of pageAssets(readPage(page), page)) add(url);
+  // A script sw.js names by hand (one loaded on demand) may not be in the checkout; its own test says so.
+  const scripts = urls.filter(url => /\.m?js$/.test(url) && canRead(readPage, url.slice(1)));
+  for (const url of moduleGraph(scripts, u => readPage(u.slice(1)))) add(url);
   return urls;
+}
+
+function canRead(readPage, path) {
+  try {
+    readPage(path);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 /** `swSource` with its PRECACHE_URLS replaced by the full list. */
