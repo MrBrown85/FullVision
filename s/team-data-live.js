@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var refuse = /** @type {any} */ (window).TeamData.refuse;
+  const refuse = /** @type {any} */ (window).TeamData.refuse;
 
   function me() {
     return /** @type {any} */ (window).TeamData.me();

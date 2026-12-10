@@ -14,7 +14,7 @@ window.RecGroup = (function () {
   'use strict';
   var U = window.RecUi;
   var G = window.RecGroupModel;
-  var M = U.M;
+  const M = U.M;
   var PEOPLE =
     '<circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><circle cx="17.5" cy="9" r="2.8"></circle><path d="M17 14.3a5.2 5.2 0 0 1 4.6 5.2"></path>';
 

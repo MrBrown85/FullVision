@@ -6,8 +6,8 @@
 window.RecCardView = (function () {
   'use strict';
   var U = window.RecUi;
-  var M = U.M;
-  var X = U.X;
+  const M = U.M;
+  const X = U.X;
 
   /** "2 Parts · 4:52". @param {any} rec */
   function length(rec) {

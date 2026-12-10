@@ -6,7 +6,7 @@
 window.RecListen = (function () {
   'use strict';
   var U = window.RecUi;
-  var fmt = window.RecUi.fmt;
+  const fmt = window.RecUi.fmt;
 
   /** The play button, the bars and the time of a take, on the artboard's voice note. @param {any} take @param {string} key @param {string} name */
   function bubble(take, key, name) {

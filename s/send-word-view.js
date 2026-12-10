@@ -28,7 +28,7 @@ window.SendWordView = (function () {
     '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>';
   var LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
 
-  var icon = window.SendWordFrom.icon;
+  const icon = window.SendWordFrom.icon;
   /** A PDF chosen inside the Word flow (Send a PDF, Choose a PDF Instead): it stands in for the Word file, so its
       pages are the Word file's (`from: 'word'`, s/send-ways.js) and go where Text Editor is ticked, Files or not.
       @param {string} html a file chooser button */

@@ -1276,11 +1276,7 @@ window.StudentPageView = (function () {
     '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6"/></svg>';
   var TO_ARROW =
     '<svg class="sp-fb-to-mark" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-  // A level number, 1 to 4, for a class name; 0 for anything else.
-  function lvClass(level) {
-    var lv = Math.round(Number(level));
-    return lv >= 1 && lv <= 4 ? lv : 0;
-  }
+  const lvClass = window.StudentRubric.lvClass;
 
   // The piece Your Feedback or The Whole Rubric is open on, or null when it cannot be shown.
   function feedbackPiece(view, ui) {
@@ -1370,9 +1366,7 @@ window.StudentPageView = (function () {
     );
   }
 
-  function wordsHtml(text) {
-    return '<span class="sp-fb-words">' + esc(text) + '</span>';
-  }
+  const wordsHtml = window.StudentRubric.wordsHtml;
 
   /* One criterion under Your Rubric: its name, the level given, and the
      teacher's comment on it; on a Single-Point Rubric the teacher's two

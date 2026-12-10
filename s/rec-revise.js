@@ -10,7 +10,7 @@ window.RecRevise = (function () {
   'use strict';
   /** @type {any} */ var S = null;
 
-  var on = window.RecUi.on;
+  const on = window.RecUi.on;
 
   /** Opens the screen on a piece returned for revision. @param {string} aid */
   function open(aid) {

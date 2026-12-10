@@ -13,7 +13,7 @@ window.RecHear = (function () {
   /** @type {any} */ var S = null;
   var RATES = [1, 1.5, 2];
 
-  var on = window.RecUi.on;
+  const on = window.RecUi.on;
 
   /** @param {any} H */
   function dom(H) {

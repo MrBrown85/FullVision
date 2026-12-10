@@ -311,7 +311,7 @@
       });
   }
 
-  var refuse = /** @type {any} */ (window).TeamRequests.refuse;
+  const refuse = /** @type {any} */ (window).TeamRequests.refuse;
 
   /* ── Change Groups ─────────────────────────────────────────── */
 

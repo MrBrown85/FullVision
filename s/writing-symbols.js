@@ -114,7 +114,7 @@ window.WritingSymbols = (function () {
     return MR.on();
   }
 
-  var icon = window.WritingView.icon;
+  const icon = window.WritingView.icon;
 
   /** @param {string} act @param {string} label @param {string} paths @param {string} more */
   function tool(act, label, paths, more) {

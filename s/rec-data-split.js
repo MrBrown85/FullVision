@@ -55,5 +55,5 @@ window.RecDataSplit = (function () {
     if (url && !shared && /^blob:/.test(url) && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(url);
   }
 
-  return { halves: halves, demo: demo, release: release, EDGE: EDGE };
+  return { halves: halves, demo: demo, release: release, copy: copy, EDGE: EDGE };
 })();

@@ -148,7 +148,7 @@
     };
   }
 
-  var refuse = /** @type {any} */ (window).TeamData.refuse;
+  const refuse = /** @type {any} */ (window).TeamData.refuse;
 
   function freeCode(aid) {
     var used = teamsOf(aid).map(function (t) {

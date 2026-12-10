@@ -9,7 +9,7 @@
 window.RecHome = (function () {
   'use strict';
   var U = window.RecUi;
-  var M = U.M;
+  const M = U.M;
 
   var STATUS = {
     none: 'Saved · Not Sent Yet',

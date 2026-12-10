@@ -71,5 +71,5 @@
       .join('');
   }
 
-  /** @type {any} */ (window).StudentRubric = { cards: cards };
+  /** @type {any} */ (window).StudentRubric = { cards: cards, lvClass: lvClass, wordsHtml: wordsHtml };
 })();

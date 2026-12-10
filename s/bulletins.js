@@ -93,9 +93,6 @@
   function has(map, key) {
     return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
   }
-  function tabHidden() {
-    return typeof document !== 'undefined' && document.visibilityState === 'hidden';
-  }
 
   /* What is held for one student's class: state '' (asking), 'ok' or
      'missing' (no tab); list, the bulletins as last answered; fresh, the ids
@@ -320,7 +317,7 @@
   function startTicking() {
     if (ticking || (S && S.demo) || typeof setInterval !== 'function') return;
     ticking = setInterval(function () {
-      if (showing() && !tabHidden() && !S.demo) read(S.page.student.id);
+      if (showing() && !(w.StudentSeenWatch && w.StudentSeenWatch.tabHidden()) && !S.demo) read(S.page.student.id);
     }, EVERY_MS);
   }
 

@@ -137,5 +137,5 @@
     };
   }
 
-  return { watch: watch, SEEN_AFTER_MS: SEEN_AFTER_MS };
+  return { watch: watch, SEEN_AFTER_MS: SEEN_AFTER_MS, tabHidden: tabHidden };
 })();
