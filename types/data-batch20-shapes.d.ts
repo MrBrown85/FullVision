@@ -541,3 +541,13 @@ interface B20WorkQueued {
   payload: Record<string, any>;
   created_at?: string;
 }
+
+// ── supabase ──
+
+/** An error from the auth client (shared/supabase.js reads its name, status and message). */
+interface B20AuthError {
+  name?: string;
+  status?: any; // a number, or absent for a network error
+  message?: string;
+  [field: string]: any;
+}
