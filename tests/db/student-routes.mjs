@@ -84,16 +84,36 @@ function asLogin(url, login, sql, params) {
 
 /* ---------- Storage, in memory ---------- */
 
-function fakeStore() {
+/* A stand-in for the Storage service: the bytes in memory, and each object's row in storage.objects (bucket,
+   name, size and type), which the database's functions read to see that a file is there. `row` runs SQL as
+   postgres, as Storage's own service writes that table. */
+const MIME = {
+  jpg: 'image/jpeg',
+  webp: 'image/webp',
+  pdf: 'application/pdf',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+};
+function fakeStore(row) {
   const objects = new Map();
   const key = (bucket, path) => `${bucket || 'student-photos'}|${path}`;
+  const write = (bucket, path, bytes, mime) => {
+    bucket = bucket || 'student-photos';
+    objects.set(key(bucket, path), bytes);
+    row(
+      `insert into storage.buckets (id, name) values (${lit(bucket)}, ${lit(bucket)}) on conflict do nothing;
+       delete from storage.objects where bucket_id = ${lit(bucket)} and name = ${lit(path)};
+       insert into storage.objects (bucket_id, name, metadata)
+       values (${lit(bucket)}, ${lit(path)}, jsonb_build_object('size', ${bytes.length}, 'mimetype',
+               ${lit(mime || MIME[path.split('.').pop()] || 'audio/webm')}));`,
+    );
+  };
   return {
     objects,
     // What the phone does with an upload link: puts the bytes at the path it names.
-    put(url, bytes) {
+    put(url, bytes, mime) {
       const m = /^https:\/\/store\.test\/upload\/([^/]+)\/(.+)$/.exec(url);
       if (!m) throw new Error(`not an upload link: ${url}`);
-      objects.set(key(m[1], m[2]), bytes);
+      write(m[1], m[2], bytes, mime);
     },
     store: {
       signUpload: async (path, bucket) => `https://store.test/upload/${bucket || 'student-photos'}/${path}`,
@@ -105,8 +125,14 @@ function fakeStore() {
         if (head) return { bytes: b.slice(0, max) };
         return b.length > max ? 'too_large' : { bytes: b };
       },
-      overwrite: async (path, bytes) => void objects.set(key(null, path), bytes),
-      remove: async (paths, bucket) => paths.forEach(p => objects.delete(key(bucket, p))),
+      overwrite: async (path, bytes) => write(null, path, bytes),
+      remove: async (paths, bucket) => {
+        for (const p of paths) objects.delete(key(bucket, p));
+        row(
+          `delete from storage.objects where bucket_id = ${lit(bucket || 'student-photos')}
+             and name = any (array[${paths.map(lit).join(', ')}]::text[]);`,
+        );
+      },
     },
   };
 }
@@ -158,7 +184,7 @@ export async function testStudentRoutes(url, { fail, say }) {
   const cardKey = await readCardKey(hex);
   psql(url, `update student_submit.card_key set key_id = ${lit(cardKey.id)};`);
 
-  const files = fakeStore();
+  const files = fakeStore(text => psql(url, text));
   const logs = [];
   const callStudent = viaLogin('fv_student_submit');
   const handleStudent = student.makeHandler({
@@ -215,7 +241,30 @@ export async function testStudentRoutes(url, { fail, say }) {
       );
     return r.body;
   };
+  /* What the teacher's side reads back: `read` answers something truthy (returned) when it holds. */
+  const check = (what, read) => {
+    let got;
+    try {
+      got = read();
+    } catch (e) {
+      got = null;
+      fail('student routes', `${what}: the teacher's read failed: ${String(e.message).split('\n')[0]}`);
+      return null;
+    }
+    if (!got) fail('student routes', `${what}: not so`);
+    return got;
+  };
   const sql = text => lastJson(psql(url, text));
+  /* A teacher's read, as teacher A signed in: what the app's own screens would show. */
+  const asTeacher = expr =>
+    lastJson(
+      psql(
+        url,
+        `begin;\nset local role authenticated;\n` +
+          `set local request.jwt.claims = '{"sub":"${TEACHER_A}","role":"authenticated"}';\n` +
+          `select to_jsonb(${expr})::text;\ncommit;\n`,
+      ),
+    );
 
   // 2. The class.
   psql(url, readFileSync(join(here, 'student-routes.sql'), 'utf-8'));
@@ -246,7 +295,151 @@ export async function testStudentRoutes(url, { fail, say }) {
     const v = await route('the card verified with a birthday', { route: 'verify', code: s.code, birthday: s.birthday });
     s.session = v.session_token;
   }
-  await route('the page read', { route: 'page', session: S1.session, enrollment_id: S1.e });
+  const me = { session: S1.session, enrollment_id: S1.e };
+  await route('the page read', { route: 'page', ...me });
+  await route('what the page shows about sending read', { route: 'work', ...me });
+
+  // Send Work: start, the phone's uploads, finish; Unsend; send again and Replace.
+  const jpeg = name => new Uint8Array(readFileSync(join(root, 'assets', 'sample-work', name)));
+  const PAGE = jpeg('cell-lab-cece-1.jpg');
+  const THUMB = jpeg('cell-lab-cece-1-thumb.jpg');
+  const page = { width: 800, height: 1000, bytes: PAGE.length, thumb_bytes: THUMB.length, from: 'photo' };
+  const send = async (what, start, finish, extra) => {
+    const s = await route(`${what}: started`, { route: start, ...me, request_id: crypto.randomUUID(), pages: [page], ...extra });
+    if (process.env.DEBUG_ROUTES) console.log(JSON.stringify(s));
+    for (const f of s.files || []) {
+      files.put(f.upload_url, PAGE);
+      files.put(f.thumb_upload_url, THUMB);
+    }
+    return route(`${what}: finished`, {
+      route: finish,
+      ...me,
+      submission_id: s.submission_id,
+      files: (s.files || []).map(f => f.file_id),
+    });
+  };
+  const photo = { assessment_id: ids.a_photo };
+  await send('Send Work', 'send-start', 'send-finish', { ...photo, note: 'My lab' });
+  await route('the sent pages linked', { route: 'file-links', ...me, ...photo });
+  await route('Unsend', { route: 'unsend', ...me, ...photo });
+  await send('Send Work again', 'send-start', 'send-finish', photo);
+  await send('Replace', 'replace', 'send-finish', photo);
+  const submissions = () => asTeacher(`public.list_course_submissions('${ids.course}')`).submissions;
+  const sentTo = a => submissions().filter(x => x.assessment_id === a && x.enrollment_id === S1.e && x.state === 'sent');
+  check('the teacher sees the replaced work, one page, sent by the student', () => {
+    const s = sentTo(ids.a_photo);
+    return s.length === 1 && s[0].sent_by === 'student' && s[0].files.length === 1 && s[0];
+  });
+
+  // A revision: the teacher asks for one; the student sends, unsends and sends it again.
+  asTeacher(
+    `public.return_for_revision('${ids.a_photo}', '${S1.e}', '{"what_to_fix": "Label the diagram"}', gen_random_uuid())`,
+  );
+  await route('the revision request read', { route: 'feedback', ...me });
+  await send('Send My Revision', 'revise-start', 'revise-finish', { ...photo, note: 'Labelled' });
+  await route('the revision unsent', { route: 'revise-unsend', ...me, ...photo });
+  await send('Send My Revision again', 'revise-start', 'revise-finish', photo);
+  check('the teacher sees the revision, version 2', () => sentTo(ids.a_photo).some(x => x.version === 2));
+
+  // Write Your Work: read, save a draft, send the writing alone.
+  const write = { assessment_id: ids.a_write };
+  const body = { v: 1, blocks: [{ t: 'p', c: [{ x: 'My essay begins here.' }] }] };
+  await route('the writing read', { route: 'writing', ...me, ...write });
+  const saved = await route('the draft saved', { route: 'writing-save', ...me, ...write, body, base_rev: 0 });
+  const handedIn = await route('the writing handed in', {
+    route: 'writing-send',
+    ...me,
+    ...write,
+    intent: 'new',
+    pages: [],
+    draft_rev: saved.rev,
+    request_id: crypto.randomUUID(),
+  });
+  check('the teacher reads the writing the student sent', () => {
+    const w = asTeacher(`public.get_submission_writing('${handedIn.submission_id}')`);
+    return JSON.stringify(w).includes('My essay begins here.') && w;
+  });
+
+  // Feedback: the returned piece, its marks, a reflection, the teacher's answer, the student's reply.
+  const graded = { assessment_id: ids.a_graded };
+  await route('the marks on a piece read', { route: 'markup', ...me, ...graded });
+  await route('a reflection sent', {
+    route: 'reflect',
+    ...me,
+    ...graded,
+    reflection: { makes_sense: 'not_sure', question: 'Why an 8?' },
+  });
+  const reflection = () =>
+    asTeacher(`public.list_course_feedback('${ids.course}')`).reflections.find(r => r.assessment_id === ids.a_graded);
+  const asked = check('the teacher sees the reflection', () => reflection()?.question === 'Why an 8?' && reflection());
+  asTeacher(`public.answer_reflection('${asked?.id}', 'Add a conclusion next time.', gen_random_uuid())`);
+  await route('the answer marked seen', { route: 'answer-seen', ...me, assessment_ids: [ids.a_graded] });
+  await route('a reply sent', { route: 'reply', ...me, ...graded, reply: { sense_now: 'yes', plan: 'Add one' } });
+  check('the teacher sees the reply', () => JSON.stringify(reflection()).includes('Add one'));
+  await route('the pieces marked opened', { route: 'seen', ...me, assessment_ids: [ids.a_graded] });
+
+  // A quiz: listed, opened, answered, sent, and its result read.
+  const quiz = { assessment_id: ids.a_quiz };
+  await route('the quizzes listed', { route: 'quiz-list', ...me });
+  const opened = await route('the quiz opened', { route: 'quiz', ...me, ...quiz });
+  await route('an answer saved', {
+    route: 'quiz-save',
+    ...me,
+    ...quiz,
+    question_id: ids.quiz_q,
+    answer: 'Because of photosynthesis',
+    version: opened.versions?.[ids.quiz_q] ?? null,
+  });
+  await route('the quiz sent', { route: 'quiz-send', ...me, ...quiz });
+  check('the teacher sees the try', () => JSON.stringify(asTeacher(`public.list_quiz_tries('${ids.a_quiz}')`)).includes('photosynthesis'));
+  await route('the quiz result read', { route: 'quiz-result', ...me, ...quiz });
+
+  // A questionnaire: listed, opened, answered.
+  await route('the questionnaires listed', { route: 'forms', ...me });
+  await route('the questionnaire opened', { route: 'form', ...me, questionnaire_id: ids.q });
+  await route('the questionnaire answered', {
+    route: 'answer',
+    ...me,
+    questionnaire_id: ids.q,
+    answers: { [ids.qq]: 'Drawing' },
+  });
+  check('the teacher sees the answer', () =>
+    JSON.stringify(asTeacher(`public.list_course_responses('${ids.course}')`)).includes('Drawing'),
+  );
+
+  // Bulletins: read, the photo's link, Seen and a reaction.
+  await route('the bulletins read', { route: 'bulletins', ...me });
+  await route('the bulletin photo linked', { route: 'bulletin-files', ...me, bulletin_file_id: ids.bulletin_file });
+  await route('the bulletin marked seen', { route: 'bulletin-seen', ...me, bulletin_ids: [ids.bulletin] });
+  await route('a reaction', { route: 'bulletin-react', ...me, bulletin_id: ids.bulletin, word: 'got_it' });
+  check('the teacher sees who saw and reacted', () => {
+    const s = JSON.stringify(asTeacher(`public.list_bulletin_seen('${ids.bulletin}')`));
+    return s.includes(S1.e) && s.includes('got_it');
+  });
+
+  // Handouts: a PDF's pages, its original, and a file.
+  await route('a handout read', { route: 'handout-links', ...me, resource_id: ids.h_pdf });
+  await route('a handout original read', { route: 'handout-original', ...me, resource_id: ids.h_pdf });
+  await route('a handout file read', { route: 'handout-file', ...me, resource_id: ids.h_file });
+
+  // Work Together: the first student starts a group, the second joins with its code and leaves, joins again
+  // and is taken out by the first.
+  const team = { assessment_id: ids.a_team };
+  const you = { session: S2.session, enrollment_id: S2.e };
+  await route('the group read', { route: 'team', ...me, ...team });
+  const group = await route('a group started', { route: 'team-start', ...me, ...team });
+  const code = group.team?.code;
+  await route('the group joined', { route: 'team-join', ...you, ...team, code });
+  check('the teacher sees the group of two', () => {
+    const s = JSON.stringify(asTeacher(`public.list_team_requests('${ids.course}')`));
+    return s.includes(S1.e) && s.includes(S2.e);
+  });
+  await route('the group left', { route: 'team-leave', ...you, ...team });
+  await route('the group joined again', { route: 'team-join', ...you, ...team, code });
+  await route('a member taken out', { route: 'team-remove', ...me, ...team, member_id: S2.e });
+  await route('the group work counted', { route: 'group-work', ...me });
+
+  await route('signed out', { route: 'done', session: S2.session });
 
   // 3. Coverage.
   const named = new Set();

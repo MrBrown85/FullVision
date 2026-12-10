@@ -2,11 +2,23 @@
 -- after the security rule tests have run, into the same throwaway database.
 --
 -- rls_test.seed_student_page(teacher) makes, as that teacher and through the
--- app's own functions, a class with the student page on, Send Work on and
--- Reflect on Feedback on, two students with birthdays, and the pieces the
--- journeys need. A row the app writes only from somewhere the tests cannot
--- reach (a file's pages ready in Storage) is written as postgres. It answers
--- with the ids it made.
+-- app's own functions, a class with the student page, Send Work, Reflect on
+-- Feedback and My Learning on, two students with birthdays, and the pieces
+-- the journeys need: one for photos, one for typed work, one graded and
+-- returned, a quiz, a piece for groups, one for recordings and a link, a
+-- questionnaire, a bulletin with a photo, and a handout of each kind. A file
+-- the teacher uploads is put where Storage would put it (rls_test.put_object,
+-- as postgres) before the app's finish call. It answers with the ids it made.
+
+-- A file in a bucket, as Storage records it once an upload lands: the row the app's functions look for.
+create function rls_test.put_object(p_bucket text, p_path text, p_size bigint, p_mime text) returns void
+language sql
+as $$
+    insert into storage.buckets (id, name) values (p_bucket, p_bucket) on conflict do nothing;
+    delete from storage.objects where bucket_id = p_bucket and name = p_path;
+    insert into storage.objects (bucket_id, name, metadata)
+    values (p_bucket, p_path, jsonb_build_object('size', p_size, 'mimetype', p_mime));
+$$;
 
 create function rls_test.seed_student_page(p_uid uuid) returns jsonb
 language plpgsql
@@ -15,6 +27,8 @@ declare
     _claims text := json_build_object('sub', p_uid, 'role', 'authenticated')::text;
     _r jsonb;
     c uuid; e1 uuid; e2 uuid; cat uuid;
+    a_photo uuid; a_write uuid; a_graded uuid; a_quiz uuid; a_team uuid; a_rec uuid; a_hand uuid;
+    q uuid; qq uuid; quiz_q uuid; bl uuid; blf uuid; h_pdf uuid; h_file uuid;
 begin
     perform set_config('request.jwt.claims', _claims, true);
     perform set_config('role', 'authenticated', true);
@@ -32,7 +46,80 @@ begin
     e2 := _r->>'enrollment_id';
     cat := public.upsert_category(null, c, 'Work', 100, 0, gen_random_uuid());
 
+    -- Send Work, Unsend, Replace and a revision: photos.
+    a_photo := public.create_assessment(c, 'Photo Lab', cat, p_idempotency_key => gen_random_uuid());
+    perform public.set_assessment_student_work(a_photo, jsonb_build_object('students_send', 'photos'), gen_random_uuid());
+
+    -- Write Your Work: typed work only.
+    a_write := public.create_assessment(c, 'Essay', cat, p_idempotency_key => gen_random_uuid());
+    perform public.set_assessment_student_work(a_write, jsonb_build_object('students_send', 'photos',
+        'takes_photos', false, 'takes_writing', true), gen_random_uuid());
+
+    -- Reflect on Feedback: a score, returned to the first student.
+    a_graded := public.create_assessment(c, 'Graded Lab', cat, p_score_mode => 'points', p_max_points => 10,
+                                         p_idempotency_key => gen_random_uuid());
+    perform public.upsert_score(e1, a_graded, 8, null);
+    perform public.save_score_comment(e1, a_graded, 'Good start');
+    perform public.return_grades(a_graded, array[e1], gen_random_uuid());
+
+    -- A quiz of one question.
+    a_quiz := public.create_assessment(c, 'Quiz', cat, p_score_mode => 'points', p_max_points => 2,
+                                       p_idempotency_key => gen_random_uuid());
+    _r := public.save_quiz(a_quiz, jsonb_build_object(
+        'shuffle_questions', false, 'shuffle_choices', false, 'tries', 1, 'counts', 'best', 'shows', 'answers',
+        'add_total', false, 'after_due', 'keep', 'accept_until', null, 'updated_at', null, 'passages', '[]'::jsonb,
+        'questions', jsonb_build_array(jsonb_build_object('kind', 'text', 'prompt', 'Explain', 'points', 2, 'tag_id', null,
+            'key', jsonb_build_object('answer', null, 'why', 'Because')))), gen_random_uuid());
+    quiz_q := _r->'questions'->0->>'id';
+
+    -- Work Together: a piece students make their own groups for.
+    a_team := public.create_assessment(c, 'Group Poster', cat, p_idempotency_key => gen_random_uuid());
+    perform public.set_assessment_student_work(a_team, jsonb_build_object('students_send', 'photos'), gen_random_uuid());
+    perform public.set_assessment_recording(a_team, jsonb_build_object('self_groups', 'yes'), gen_random_uuid());
+
+    -- Recordings and a link.
+    a_rec := public.create_assessment(c, 'Oral Report', cat, p_idempotency_key => gen_random_uuid());
+    perform public.set_assessment_student_work(a_rec, jsonb_build_object('students_send', 'photos',
+        'takes_photos', false, 'takes_writing', false, 'takes_recording', true, 'takes_link', true), gen_random_uuid());
+
+    -- A questionnaire, on.
+    q := (public.upsert_questionnaire(c, 'about_me', 'About Me',
+           p_questions => jsonb_build_array(jsonb_build_object('prompt', 'What do you like?', 'kind', 'text')),
+           p_idempotency_key => gen_random_uuid()))->>'id';
+    select id into qq from public.question where questionnaire_id = q limit 1;
+
+    -- A bulletin with a photo: posted once its page is in its bucket.
+    _r := public.post_bulletin(c, jsonb_build_object('kind', 'announcement', 'body', 'Field trip Friday', 'reactions_on', true),
+            jsonb_build_array(jsonb_build_object('kind', 'photo', 'title', 'Map', 'pages', 1)), gen_random_uuid());
+    bl := _r->'bulletin'->>'id';
+    blf := _r->'bulletin'->'files'->0->>'id';
     perform set_config('role', 'none', true);
-    return jsonb_build_object('course', c, 'e1', e1, 'e2', e2, 'category', cat);
+    perform rls_test.put_object('bulletin-files', fv_private.bulletin_file_path(c, blf, 1), 1000, 'image/jpeg');
+    perform set_config('role', 'authenticated', true);
+    perform public.finish_bulletin_file(blf, gen_random_uuid());
+
+    -- Handouts on a piece: a PDF's pages (with its original) and a web page file.
+    a_hand := public.create_assessment(c, 'Reading', cat, p_idempotency_key => gen_random_uuid());
+    h_pdf := (public.start_handout_upload(a_hand, 'Chapter 1', 1, gen_random_uuid()))->>'id';
+    perform set_config('role', 'none', true);
+    perform rls_test.put_object('student-photos', public._handout_path(c, h_pdf, 1), 1000, 'image/jpeg');
+    perform set_config('role', 'authenticated', true);
+    perform public.finish_handout_upload(h_pdf, gen_random_uuid());
+    perform public.start_handout_original(h_pdf, 2000, gen_random_uuid());
+    perform set_config('role', 'none', true);
+    perform rls_test.put_object('handout-files', public._handout_original_path(c, h_pdf), 2000, 'application/pdf');
+    perform set_config('role', 'authenticated', true);
+    perform public.finish_handout_original(h_pdf, gen_random_uuid());
+    h_file := (public.start_handout_file(a_hand, 'Notes', 'html', 500, gen_random_uuid()))->>'id';
+    perform set_config('role', 'none', true);
+    perform rls_test.put_object('handout-files', public._handout_file_path(c, h_file, 'html'), 500, 'text/html');
+    perform set_config('role', 'authenticated', true);
+    perform public.finish_handout_file(h_file, gen_random_uuid());
+
+    perform set_config('role', 'none', true);
+    return jsonb_build_object('course', c, 'e1', e1, 'e2', e2, 'category', cat, 'a_photo', a_photo,
+        'a_write', a_write, 'a_graded', a_graded, 'a_quiz', a_quiz, 'quiz_q', quiz_q, 'a_team', a_team,
+        'a_rec', a_rec, 'a_hand', a_hand, 'q', q, 'qq', qq, 'bulletin', bl, 'bulletin_file', blf,
+        'h_pdf', h_pdf, 'h_file', h_file);
 end;
 $$;
