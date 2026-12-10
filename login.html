@@ -21,8 +21,8 @@
     <link rel="stylesheet" href="teacher/styles.css?v=3" />
     <link rel="stylesheet" href="login.css" />
     <script src="shared/sentry-init.js"></script>
-    <script src="shared/html.js"></script>
-    <script src="shared/link-nav.js"></script>
+    <script defer src="shared/html.js"></script>
+    <script defer src="shared/link-nav.js"></script>
   </head>
   <body>
     <main class="auth-card">
@@ -245,15 +245,18 @@
       };
     </script>
     <script src="vendor/supabase.min.js"></script>
-    <script src="shared/supabase.js"></script>
+    <script defer src="shared/supabase.js"></script>
     <script src="shared/device.js"></script>
-    <script src="shared/sign-in.js"></script>
-    <script src="login-auth.js"></script>
+    <script defer src="shared/sign-in.js"></script>
+    <script defer src="login-auth.js"></script>
 
     <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      }
+      // Wait until the deferred scripts have run, so the install does not compete with them.
+      window.addEventListener('DOMContentLoaded', function () {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+      });
     </script>
   </body>
 </html>

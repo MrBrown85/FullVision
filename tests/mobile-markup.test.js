@@ -463,7 +463,7 @@ describe('the pen on a slow phone (speed assessment)', () => {
 describe('the phone loads Mark Up', () => {
   it('in its page, its offline copy and its tests; the shell opens it', () => {
     expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(
-      '<script src="../teacher-mobile/markup.js"></script>',
+      '<script defer src="../teacher-mobile/markup.js"></script>',
     );
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
