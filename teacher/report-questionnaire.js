@@ -1586,13 +1586,13 @@ window.ReportQuestionnaire = (function () {
         <p class="qn-both-text">${parts.join(' ')}</p>
       </div>`;
   }
-  // html-safe: both comments, names and grades esc()'d per sentence
   /**
    * @param {string} cid
    * @param {FvStudent} student
    * @param {string} text
    * @param {QnTwin} w
    */
+  // html-safe: both comments, names and grades esc()'d per sentence
   function _bothHtml(cid, student, text, w) {
     var mine = /** @type {Record<number, boolean>} */ ({});
     var theirs = /** @type {Record<number, boolean>} */ ({});
@@ -4211,7 +4211,6 @@ window.ReportQuestionnaire = (function () {
   /* A search with no match in the part and filter on screen: where else in
      the bank it matches (every sentence for this part, then the other
      parts), each a button that shows them (Nov 3 sweep). */
-  // html-safe: the query, part labels and counts esc()'d or numbers
   /**
    * @param {QnBrowse} b
    * @param {QnCtx} ctx
@@ -4219,6 +4218,7 @@ window.ReportQuestionnaire = (function () {
    * @param {string} cid
    * @param {FvStudent} student
    */
+  // html-safe: the query, part labels and counts esc()'d or numbers
   function _searchElsewhereHtml(b, ctx, used, cid, student) {
     var opts = { fits: false, q: b.q, usage: _usage(cid, student), inUse: used };
     var here = /** @type {(typeof PARTS)[number]} */ (
@@ -5093,13 +5093,13 @@ window.ReportQuestionnaire = (function () {
 
   /* The rows for a part. Support lists the lines ticked for the class and
      Closing the class's sentence, as their rows on the card use them. */
-  // html-safe: sentences, class lines, case labels, ids and names esc()'d; counts are numbers
   /**
    * @param {string} cid
    * @param {FvStudent} student
    * @param {QnFacts} f
    * @param {QnCtx} ctx
    */
+  // html-safe: sentences, class lines, case labels, ids and names esc()'d; counts are numbers
   function _browseRowsHtml(cid, student, f, ctx) {
     var b = pageState._browse;
     var first = _first(student);
