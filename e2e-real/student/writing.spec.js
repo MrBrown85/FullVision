@@ -40,7 +40,8 @@ test('typed work: the draft saves, survives a reload, and is handed in', async (
   await expect(s.locator('.sp-segment').first()).toBeVisible();
   await checkAndHandIn(s);
   const writing = s.getByRole('region', { name: 'Your Writing' });
-  await expect(writing.locator('.sp-wr-card-lines')).toHaveText(LINE);
+  // One line of writing: the card shows it as its first line (cut short on the screen, whole in the page).
+  await expect(writing.locator('.sp-wr-card-title')).toHaveText(LINE);
 
   await s.getByRole('button', { name: 'Hand It In' }).click();
   await expect(s.getByRole('heading', { name: 'Handed In' })).toBeVisible();

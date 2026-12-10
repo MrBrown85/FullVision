@@ -96,16 +96,24 @@ test('a quiz: answered and sent on the page, the teacher has the try, the studen
     expect(picked[q.id], `answer ${i + 1}`).toEqual([want]);
   });
 
-  // Graded and returned; the student opens it from My Learning.
+  // The quiz card's Confirm (the try's marks kept in the grade's copy; a piece on no competency has no level to
+  // suggest, so the teacher sets one), then Return.
   const returned = await page.evaluate(
     async ({ cid, aid, sid }) => {
+      const rows = window.QuizResults.confirmRows(window.QuizResults.model(cid, aid));
+      window.Grader.confirmQuiz(cid, aid, window.GraderWork.quizConfirmPlan(cid, aid, rows));
       window.Grader.setLevel(cid, sid, aid, 'overall', 3, 0);
+      await window.waitForPendingSyncs(15_000);
       return window.Grader.returnGrades(cid, aid, [sid]);
     },
     { cid: ctx.courseId, aid, sid: ctx.enrollmentId },
   );
   expect(returned.returned, 'one student returned').toBe(1);
+  // Assignments asks quiz-result for a returned quiz as it draws; See Your Quiz is offered once it answers.
+  const result = s.waitForResponse(r => (r.request().postData() || '').includes('"route":"quiz-result"'));
   await s.reload();
+  const back = await (await result).json();
+  expect(back, 'quiz-result: ' + JSON.stringify(back)).toMatchObject({ ok: true, returned: true });
   await openTab(s, 'learning');
   await s.locator('.sp-ml-row', { hasText: TITLE }).click();
   await s.getByRole('button', { name: 'See Your Quiz' }).first().click();

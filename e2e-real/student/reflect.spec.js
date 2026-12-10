@@ -29,7 +29,7 @@ test('a reflection: answered on the page, the teacher has the answer', async ({ 
   expect(made && made.id, 'reflection saved').toBeTruthy();
   const { page: s, errors } = await openStudent(await makeCard(page, ctx.courseId, ctx.enrollmentId), ctx.first);
 
-  await openTab(s, 'reflect');
+  await openTab(s, 'questionnaires');
   await expect(s.getByRole('heading', { level: 2, name: 'Weekly Check In' }).locator('visible=true')).toBeVisible();
   await s.getByRole('button', { name: 'Start' }).locator('visible=true').first().click();
   await s.getByLabel(PROMPT).fill(ANSWER);

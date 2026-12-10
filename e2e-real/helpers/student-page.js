@@ -49,11 +49,18 @@ export const test = base.extend({
   },
 });
 
-/** The teacher's page read afresh, as a teacher opening the app again sees the class: the student's work included. */
+/**
+ * The teacher's page read afresh, as a teacher opening the app again sees the class: the class, then its student
+ * work and feedback, as a screen that shows them reads them (refreshStudentWork, which also reads the feedback).
+ */
 export async function teacherReload(page, courseId) {
   await page.reload();
   await waitForDashboard(page);
   await openClass(page, courseId);
+  await page.evaluate(async cid => {
+    await window.refreshStudentWork(cid, { force: true, anyway: true });
+    await window.refreshCourseFeedback(cid, { force: true });
+  }, courseId);
 }
 
 export const PHONE = { viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true };
@@ -94,7 +101,7 @@ export async function pieceCard(page, title) {
   return card;
 }
 
-/** A tab of the phone's tab bar: assignments, learning (My Learning) or reflect. */
+/** A tab of the phone's tab bar: assignments, learning (My Learning) or questionnaires (Reflect). */
 export async function openTab(page, tab) {
   await page.locator(`.sp-tabs-bottom [data-tab="${tab}"]`).click();
   await expect(page.locator(`.sp-tabs-bottom [data-tab="${tab}"][aria-current="page"]`)).toBeVisible();
