@@ -81,7 +81,9 @@ function _revisionWorking(cid, sid, aid) {
     ] || {}
   )[sid];
   const quiz = _quizPart({}, cid, aid, sid, getGradeReturn(cid, sid, aid));
-  return a && cell ? GradeState.copyOf(Object.assign(_gradeOf(a, cell.entries, cell.checks), quiz)) : null;
+  return a && cell
+    ? GradeState.copyOf(Object.assign(_gradeOf(a, /** @type {FvScoreEntry[]} */ (cell.entries), cell.checks), quiz))
+    : null;
 }
 
 /* How a piece is scored now, as GradeState.partInUse takes it: the same
