@@ -541,3 +541,66 @@ interface SBulletinsViewWindow {
     segmentOf?: (piece: SvPiece, view: SBulletinsView) => unknown;
   };
 }
+
+/* ── s/handouts.js ──────────────────────────────────────────── */
+
+/** One page of a handout as kept on this device: its blob: address, and the picture. */
+interface HoPage {
+  url: string;
+  blob?: Blob | null;
+}
+
+/** The Open as PDF, Print or Save to Phone choice on a handout. */
+interface HoOut {
+  state: string;
+  how: string;
+  what?: string;
+}
+
+/** A handout's original PDF, once asked for (migration 2026112408). */
+interface HoOriginal {
+  state: string;
+  url?: string;
+  at?: number;
+  blob?: Blob | null;
+  getting?: Promise<Blob | null> | null;
+}
+
+/** What is kept of one handout for the session (s/handouts.js `kept`). */
+interface HoKept {
+  student: string;
+  piece: string;
+  links: string[] | null;
+  linksAt: number;
+  asking: Promise<string[] | null> | null;
+  getting: Record<number, Promise<string> | undefined>;
+  pages: HoPage[];
+  missed: Record<number, boolean>;
+  count: number;
+  failed: boolean;
+  failedAt: number;
+  out: HoOut | null;
+  original: HoOriginal | null;
+}
+
+/** One page of a `handout-links` answer. */
+interface HoLink {
+  page?: unknown;
+  url: string;
+}
+
+/** What a handout route is asked: whose card, which piece, which handout. */
+type HoBody = {
+  enrollment_id: string;
+  assessment_id: string;
+  resource_id: string;
+};
+
+/** How a test answers a handout route itself. */
+type HoAnswerFn = (route: string, body: HoBody) => StudentRouteReply | Promise<StudentRouteReply>;
+
+/** Where a card's carousel gets a handout's pages (s/page-carousel.js). */
+interface HoSource {
+  known: (id: string, i: number) => string;
+  load: (piece: string, id: string, i: number) => Promise<string>;
+}
