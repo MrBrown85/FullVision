@@ -503,3 +503,41 @@ interface SBulletinsScreen {
     tellBulletinsSeen: () => Promise<void>;
   };
 }
+
+/* ── s/bulletins-view.js ────────────────────────────────────── */
+
+/** What the Bulletins tab draws from (view.bulletins). */
+interface SBulletinsModel {
+  list?: SBulletin[];
+  pictures?: Record<string, string[]>;
+  now?: number | Date;
+  preview?: boolean;
+}
+
+/** The view the tab is drawn in: the bulletins, the class and the pieces a reminder can link to. */
+interface SBulletinsView {
+  bulletins?: SBulletinsModel;
+  course?: { teacherName?: string };
+  work?: SvPiece[];
+}
+
+/** What the student chose to look at, the fields the Bulletins tab reads and sets. */
+interface SBulletinsUi {
+  tab?: string;
+  bulletinFile?: string | null;
+  bulletinPage?: number;
+}
+
+/** The options of attach and fitViewer. */
+interface SBulletinsAttachOpts {
+  scrollRoot?: HTMLElement | null;
+  open?: { file: string; page: number };
+}
+
+/** The window, with the page view the Bulletins tab asks for a piece's band. */
+interface SBulletinsViewWindow {
+  StudentPageView?: {
+    bandHtml?: (piece: SvPiece, view: SBulletinsView) => string;
+    segmentOf?: (piece: SvPiece, view: SBulletinsView) => unknown;
+  };
+}
