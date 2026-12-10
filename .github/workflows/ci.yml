@@ -459,6 +459,70 @@ jobs:
           path: blob-report/
           retention-days: 1
 
+  # The student page in WebKit (Safari's engine, shaped like an iPhone), the
+  # `webkit-student` project in playwright.config.js: most students open the
+  # page on an iPhone. It used to run only on Colin's Mac. Same gate as the
+  # Chromium shards: skipped when `changes` says no browser test is needed.
+  # Playwright's WebKit is not iOS Safari; a real iPhone is the only proof of
+  # address-bar, safe-area and text-size behaviour (docs/testing.md).
+  e2e-webkit:
+    needs: changes
+    if: needs.changes.outputs.browser == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: e2e-webkit-${{ github.ref }}-shard-${{ matrix.shard }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Keep WebKit between runs, as Chromium is kept above. Its own key,
+      # because the Chromium job's cache holds Chromium alone.
+      - name: Cache Playwright's browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # WebKit needs Linux packages (GTK, GStreamer and more) that the runner
+      # image lacks, so a cache hit still installs them. Only the browser
+      # download is skipped on a hit.
+      - name: Install WebKit
+        run: |
+          if ! timeout 300 npx playwright install --with-deps webkit; then
+            echo "::warning::Could not install WebKit's Linux packages; installing WebKit alone."
+            npx playwright install webkit
+          fi
+
+      - name: Run the student page in WebKit (shard ${{ matrix.shard }} of 4)
+        env:
+          FV_WEBKIT: '1'
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.shard }}.zip
+        run: npx playwright test --project=webkit-student --shard=${{ matrix.shard }}/4 --reporter=list,blob
+
+      - name: Upload this shard's results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkit-blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+
   # The browser tests' one result, the check a pull request needs before it
   # merges (with test-and-format): every shard passed.
   browser-tests:
