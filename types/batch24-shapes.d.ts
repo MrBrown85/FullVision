@@ -69,3 +69,50 @@ interface OcMenuOpts {
 interface OcFormatter {
   format(d: Date): string;
 }
+
+/** A reporting term's date range, as the evidence drawer limits observations to it. */
+interface CevTerm {
+  startsOn?: string;
+  endsOn?: string;
+}
+
+/** A score line in the evidence list. */
+interface CevScoreRow {
+  kind: 'score';
+  date: string;
+  created?: string;
+  score: FvScoreEntry;
+  _i?: number;
+}
+
+/** An observation line in the evidence list. */
+interface CevObsRow {
+  kind: 'obs';
+  date: string;
+  created?: string;
+  ob: FvObservation;
+  _i?: number;
+}
+
+/** One line of a competency's evidence list. */
+type CevRow = CevScoreRow | CevObsRow;
+
+/** What the drawer lists for one student's competency. */
+interface CevEvidence {
+  scores: FvScoreEntry[];
+  obs: FvObservation[];
+  rows: CevRow[];
+}
+
+/** The override that sets a competency's level by hand. */
+interface CevOverride {
+  level: number;
+  reason?: string;
+}
+
+/** Options for CompetencyEvidence.drawerHtml. */
+interface CevDrawerOpts {
+  ev?: CevEvidence;
+  map?: Record<string, FvAssessment>;
+  later?: boolean;
+}
