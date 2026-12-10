@@ -1,16 +1,16 @@
 {
-  "lines": 5135,
+  "lines": 6105,
   "functions": {
-    "_calcGroup": 62,
+    "_calcGroup": 63,
     "assessmentCellValue": 89,
-    "competencyMonthlyAverages": 54,
-    "dibelsClassResults": 52,
+    "competencyMonthlyAverages": 57,
+    "dibelsClassResults": 56,
     "getAssessmentOverallScore": 78,
     "getCourseLetterData": 55,
-    "getSectionGrowthData": 62,
-    "getTagScores": 84,
+    "getSectionGrowthData": 65,
+    "getTagScores": 86,
     "quizSuggestions": 52,
-    "rollUpSectionLevels": 51,
-    "studentGrowthLine": 54
+    "rollUpSectionLevels": 52,
+    "studentGrowthLine": 56
   }
 }
