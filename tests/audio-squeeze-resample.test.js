@@ -3,12 +3,12 @@
  * and the two faults the review measured in the first, linear one, now held below -60 dB: the image an 8 kHz
  * file's tone leaves above 4 kHz going up, and the fold-back of a tone above 24 kHz coming down from 96 kHz.
  */
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 
 globalThis.self = globalThis;
-runInThisContext(readFileSync(new URL('../shared/audio-squeeze-resample.js', import.meta.url), 'utf-8'));
+runInThisContext(appSource(new URL('../shared/audio-squeeze-resample.js', import.meta.url)));
 const { Resampler } = globalThis.AudioSqueezeResample;
 
 const sine = (hz, rate, n, amp = 1) =>

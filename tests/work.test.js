@@ -3,6 +3,7 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -205,8 +206,7 @@ describe('work-thumbs', () => {
     });
 
     it('names no server function', async () => {
-      const { readFileSync } = await import('node:fs');
-      const src = readFileSync(new URL('../shared/work-thumbs.js', import.meta.url), 'utf-8');
+      const src = appSource(new URL('../shared/work-thumbs.js', import.meta.url));
       expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
     });
   });

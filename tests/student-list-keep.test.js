@@ -7,6 +7,7 @@
  * the calendar keeps the month. The press itself and the picker on screen are in
  * e2e/assignments-class-picker.spec.js.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,7 +38,7 @@ function dock() {
 }
 
 /* What ui.js's click handler does with the button: toggle unless a view holds the list. */
-const ui = readFileSync(new URL('../teacher/ui.js', import.meta.url), 'utf-8');
+const ui = appSource(new URL('../teacher/ui.js', import.meta.url));
 const css = readFileSync(new URL('../teacher/assignments.css', import.meta.url), 'utf-8');
 
 beforeEach(async () => {

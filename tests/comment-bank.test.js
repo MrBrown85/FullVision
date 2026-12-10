@@ -4,6 +4,7 @@
  * the old generator's grammar cases ("a student who are capable", singular
  * they) now hold for every bank sentence, and nothing is generated.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
@@ -621,7 +622,7 @@ describe('Demo Mode (Science 8, Report 2)', () => {
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);

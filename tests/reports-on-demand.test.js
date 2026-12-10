@@ -9,6 +9,7 @@
  * used it), exist on disk, and not also be a tag in app.html (it would run
  * twice).
  */
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -18,7 +19,7 @@ import { fullUrls } from '../scripts/sw-precache.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
-const routerSource = readFileSync(resolve(root, 'teacher/router.js'), 'utf-8');
+const routerSource = appSource(resolve(root, 'teacher/router.js'));
 
 // The list as the built site has it: sw.js's own entries and every file the pages load by a tag
 // (scripts/sw-precache.mjs, run by scripts/build.sh).

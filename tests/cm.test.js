@@ -3,6 +3,7 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -1544,7 +1545,7 @@ describe('cm-student-page-reflect', () => {
   }
 
   beforeAll(() => {
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   });
   afterAll(() => {
     CURRICULUM_INDEX = null;

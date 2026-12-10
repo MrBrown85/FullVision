@@ -7,8 +7,8 @@
  * in full; Escape closes it. Demo Mode, Science 8, Cece on Report 2, with
  * one more observation linked to a piece of work.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -24,7 +24,7 @@ beforeAll(() => {
   window.isDemoMode = () => true;
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   seedIfNeeded();
   setActiveTerm(CID, 2);
   // A growth observation on Cece's Disease Research Poster, in Term 1.
@@ -206,7 +206,7 @@ describe('the Observations drawer', () => {
   });
 
   it('is wired to the reports page, the search box through the input handler', () => {
-    const src = readFileSync('teacher/page-reports.js', 'utf-8');
+    const src = appSource('teacher/page-reports.js');
     expect(src).toContain('RQ.tqOpenObs(el.dataset.filter, el)');
     expect(src).toContain('RQ.tqOpenObsAt(el.dataset.obid, el)');
     expect(src).toContain('RQ.tqObsFilter(el.dataset.filter)');

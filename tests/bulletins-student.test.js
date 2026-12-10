@@ -8,7 +8,7 @@
  * before B1b answered an unknown route with bad_request). Demo Mode too.
  * No test waits on real time.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -443,7 +443,7 @@ describe('what the page reads from an answer', () => {
 
   it('says days as the teacher’s page says them', () => {
     const V = window.StudentBulletinsView || runView();
-    runInThisContext(readFileSync('teacher/bulletins-format.js', 'utf-8'), { filename: 'teacher/bulletins-format.js' });
+    runInThisContext(appSource('teacher/bulletins-format.js'), { filename: 'teacher/bulletins-format.js' });
     const H = window.BulletinsFormat;
     const now = new Date(2026, 10, 18, 12, 0);
     for (const d of [
@@ -475,8 +475,8 @@ describe('what the page reads from an answer', () => {
 
 function runView() {
   globalThis.window.StudentPageView = globalThis.window.StudentPageView || {};
-  runInThisContext(readFileSync('s/bulletins-tabs.js', 'utf-8'), { filename: 's/bulletins-tabs.js' });
-  runInThisContext(readFileSync('s/bulletins-view.js', 'utf-8'), { filename: 's/bulletins-view.js' });
+  runInThisContext(appSource('s/bulletins-tabs.js'), { filename: 's/bulletins-tabs.js' });
+  runInThisContext(appSource('s/bulletins-view.js'), { filename: 's/bulletins-view.js' });
   return window.StudentBulletinsView;
 }
 
@@ -784,7 +784,7 @@ describe('Demo Mode', () => {
 
 describe('the four tab lists agree', () => {
   it('TABS, TAB_BODIES, TAB_IDS and newsOf name the same tabs', () => {
-    const src = readFileSync('s/page-view.js', 'utf-8');
+    const src = appSource('s/page-view.js');
     const block = name =>
       src.slice(src.indexOf('var ' + name + ' ='), src.indexOf('};', src.indexOf('var ' + name + ' =')));
     const tabsIds = [

@@ -4,10 +4,10 @@
  * description. rerenderKeeping (teacher/ui.js) puts the form the teacher
  * was filling in back in place of the fresh copy.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -64,7 +64,7 @@ describe('rerenderKeeping', () => {
 });
 
 describe('saving a rubric from the assessment form', () => {
-  const src = readFileSync(resolve(root, 'teacher/assign-rubric-criteria.js'), 'utf-8');
+  const src = appSource(resolve(root, 'teacher/assign-rubric-criteria.js'));
   const save = src.slice(src.indexOf('function saveRubricEdit'), src.indexOf('function newRubricFromForm'));
 
   it('re-renders the page around the open form', () => {

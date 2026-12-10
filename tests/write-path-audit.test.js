@@ -9,16 +9,16 @@
  *
  * Nothing here changes shared/, teacher/ or teacher-mobile/.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8');
+const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
 
 const CID = '11111111-1111-4111-8111-111111111111';
 const ENR_Y = '22222222-2222-4222-8222-222222222222';

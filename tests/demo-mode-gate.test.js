@@ -6,8 +6,8 @@
  * demo mode. Demo mode requires the companion token set by login-auth.js's
  * legitimate entry paths.
  */
+import { appSource } from './helpers/app-source.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -54,7 +54,7 @@ function loadSupabase() {
   // Force the dev-mode + no-config branch so _initClient returns null.
   globalThis.__ENV = undefined;
 
-  const code = readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8');
+  const code = appSource(resolve(root, 'shared/supabase.js'));
   runInThisContext(code, { filename: 'shared/supabase.js' });
 }
 

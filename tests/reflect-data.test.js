@@ -7,6 +7,7 @@
  * answer_reflection, and the student's feedback(...), reflect(...) and
  * reply(...).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync, readdirSync } from 'fs';
 import { runInThisContext } from 'vm';
@@ -44,7 +45,7 @@ const reflectionOf = (sid, aid = LAB) =>
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 
 afterAll(() => {

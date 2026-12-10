@@ -6,6 +6,7 @@
  * files; pictures are not draggable; one listener set; two pieces with one
  * title told apart. Demo Mode, Science 8, the student page and Send Work on.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync, readdirSync } from 'fs';
 import { runInThisContext } from 'vm';
@@ -64,7 +65,7 @@ const clickOn = (doc, el) => el.dispatchEvent(new doc.defaultView.Event('click',
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

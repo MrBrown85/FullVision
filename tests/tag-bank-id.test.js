@@ -4,16 +4,16 @@
  * the save sends it, a change to it alone is saved, and it comes back from
  * get_learning_map / get_class_bundle and from the removed-competency list.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

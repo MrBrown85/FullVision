@@ -13,10 +13,10 @@
  * two tabs that show it, the answers once a draw, and Reflect on Feedback
  * in full only on the Learner Profile (its two counts elsewhere).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 const CID = 'cDO';
@@ -88,7 +88,7 @@ describe('the student page draws each figure once', () => {
     globalThis.requestAnimationFrame = fn => fn();
     real = [[globalThis, 'isDemoMode', globalThis.isDemoMode]];
     globalThis.isDemoMode = () => true; // the student's answers are read on the device, at once
-    runInThisContext(readFileSync('teacher/page-student.js', 'utf-8'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
     seed();
     count = {};
     spy(globalThis, 'getCourseLetterData');

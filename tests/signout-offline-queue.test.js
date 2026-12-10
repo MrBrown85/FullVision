@@ -8,8 +8,8 @@
  * nothing signs a teacher out for being idle (teachers use their own
  * devices).
  */
+import { appSource } from './helpers/app-source.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -74,7 +74,7 @@ function loadSupabase(queueStats) {
       };
     },
   };
-  runInThisContext(readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8'), { filename: 'shared/supabase.js' });
+  runInThisContext(appSource(resolve(root, 'shared/supabase.js')), { filename: 'shared/supabase.js' });
 
   globalThis.v2Queue = {
     stats: () => queueStats,

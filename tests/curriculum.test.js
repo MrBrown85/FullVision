@@ -3,6 +3,7 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -29,14 +30,14 @@ describe('curriculum-bank-build', () => {
     });
 
     it('ships the comment phrases as a fresh build of data/bc-curriculum-comment.json', () => {
-      const js = readFileSync('shared/bank-comment.js', 'utf-8');
+      const js = appSource('shared/bank-comment.js');
       const shipped = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf(';')));
       expect(shipped).toEqual(buildComment());
       expect(Object.keys(shipped.ids)).toHaveLength(5029);
     });
 
     it('ships the Core Competencies as a fresh build of data/bc-core-competencies.json', () => {
-      const js = readFileSync('shared/bank-core-competencies.js', 'utf-8');
+      const js = appSource('shared/bank-core-competencies.js');
       const shipped = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf(';')));
       expect(shipped).toEqual(buildCore());
       expect(Object.keys(shipped).sort()).toEqual(['COL', 'COM', 'CRT', 'CT', 'PAR', 'PPI', 'SAR']);
@@ -47,7 +48,7 @@ describe('curriculum-bank-build', () => {
     });
 
     it('ships the level descriptors as a fresh build of data/bc-curriculum-proficiency.json', () => {
-      const js = readFileSync('shared/bank-proficiency.js', 'utf-8');
+      const js = appSource('shared/bank-proficiency.js');
       const shipped = JSON.parse(js.slice(js.indexOf('{'), js.lastIndexOf(';')));
       expect(shipped).toEqual(buildProficiency());
       expect(Object.keys(shipped.ids)).toHaveLength(5029);
@@ -295,7 +296,7 @@ describe('curriculum-fresh-ids', () => {
    */
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
     filename: 'shared/offline-queue.js',
   });
 

@@ -4,11 +4,11 @@
  * card and Hand In Just the File in Demo Mode). The flag gates only what a student is offered: a kept file always
  * shows to its teacher.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-const html = readFileSync('shared/html.js', 'utf8');
+const html = appSource('shared/html.js');
 function context(flag, more = {}) {
   const window = { BuildFlags: { on: name => name === 'keepFile' && flag }, ...more };
   const ctx = { window, document: undefined, crypto: globalThis.crypto, Date, Promise, String, Math, navigator: {} };
@@ -26,7 +26,7 @@ const text = s =>
 describe('shared/kept-file.js: the grader', () => {
   const load = flag => {
     const ctx = context(flag);
-    runInNewContext(readFileSync('shared/kept-file.js', 'utf8'), ctx);
+    runInNewContext(appSource('shared/kept-file.js'), ctx);
     return ctx.window.KeptFile;
   };
   const PAPER = 'Handed in on paper. Grade it from the paper.';
@@ -80,7 +80,7 @@ describe('s/send-kept.js: the student’s card and Hand In Just the File', () =>
         askClass: () => Promise.reject(new Error('no')),
       },
     });
-    runInNewContext(readFileSync('s/send-kept.js', 'utf8'), ctx);
+    runInNewContext(appSource('s/send-kept.js'), ctx);
     return ctx.window.SendKept;
   };
   const send = more => ({

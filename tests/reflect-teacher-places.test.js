@@ -9,8 +9,8 @@
  * First the pin: with Reflect on Feedback off, or the build switch off,
  * each screen draws exactly what it draws with no reflection stored at all.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -89,7 +89,7 @@ function page(prep, open) {
 function dashboardHtml(prep, during) {
   return page(prep, doc => {
     setActiveCourse(CID);
-    runInThisContext(readFileSync('teacher/page-dashboard.js', 'utf-8'), { filename: 'teacher/page-dashboard.js' });
+    runInThisContext(appSource('teacher/page-dashboard.js'), { filename: 'teacher/page-dashboard.js' });
     PageDashboard.init({});
     const html = doc.getElementById('page-toolbar-mount').innerHTML + doc.getElementById('main').innerHTML;
     if (during) during(doc);
@@ -103,7 +103,7 @@ function dashboardHtml(prep, during) {
 
 function profileHtml(prep, sid = 'st10', during) {
   return page(prep, doc => {
-    runInThisContext(readFileSync('teacher/page-student.js', 'utf-8'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
     PageStudent.init({ id: sid, course: CID, tab: 'profile' });
     const html = doc.getElementById('main').innerHTML;
     if (during) during(doc);
@@ -116,7 +116,7 @@ const SCREENS = { gradebook: gradebookHtml, dashboard: dashboardHtml, profile: p
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

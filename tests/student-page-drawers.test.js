@@ -9,10 +9,10 @@
  * and built as its row is pressed; the evidence is worked out once a card;
  * and the class is sorted once a draw for ‹ and › (it was sorted twice).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 const CID = 'cDR';
@@ -70,7 +70,7 @@ describe('the Competencies tab builds a drawer when it opens', () => {
     ).document;
     globalThis.document = doc;
     globalThis.requestAnimationFrame = fn => fn();
-    runInThisContext(readFileSync('teacher/page-student.js', 'utf-8'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
     seed();
     real = [];
     count = {};

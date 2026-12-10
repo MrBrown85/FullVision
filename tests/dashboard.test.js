@@ -3,10 +3,10 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { PdtDate } from './helpers/pdt-date.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -306,7 +306,7 @@ describe('dashboard-overall-sort', () => {
   describe('the dashboard Overall sort', () => {
     it('sorts by studentOverallSortValue, not the proficiency', () => {
       // The sort moved to DashInsights.sortStudents (teacher/dash-insights.js).
-      const src = readFileSync(resolve(root, 'teacher/dash-insights.js'), 'utf-8');
+      const src = appSource(resolve(root, 'teacher/dash-insights.js'));
       const block = src.slice(src.indexOf("case 'overall-desc':"), src.indexOf("case 'flagged':"));
       expect(block).toContain('studentOverallSortValue(cid, a.id)');
       expect(block).not.toContain('getOverallProficiency');

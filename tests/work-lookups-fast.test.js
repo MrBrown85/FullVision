@@ -13,8 +13,8 @@
  * a draw's lookups make no whole-class copy (counted, not timed, so the test
  * does not depend on the machine).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -248,7 +248,7 @@ describe('a draw makes no copy of the whole class’s work', { timeout: 120000 }
 
   it('the Dashboard draw with Roll Call counts the class once and reads only the chosen piece', () => {
     seed();
-    runInThisContext(readFileSync('teacher/dash-inbox-rollcall.js', 'utf-8'), {
+    runInThisContext(appSource('teacher/dash-inbox-rollcall.js'), {
       filename: 'teacher/dash-inbox-rollcall.js',
     });
     const ids = getStudents(CID).map(s => s.id);

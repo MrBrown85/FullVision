@@ -5,6 +5,7 @@
  * migrations/20261103_clear_score_keeps_comment.sql makes the server's
  * clear_score keep the score row that holds them instead of deleting it.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
@@ -56,9 +57,9 @@ describe('clearScoreEntries', () => {
 describe('the gradebook and the server agree', () => {
   it('Clear Score in the gradebook goes through clearScoreEntries', () => {
     // Through the grader's Clear Score since S1-T1 (shared/grader.js).
-    const src = readFileSync('teacher/page-gradebook.js', 'utf-8');
+    const src = appSource('teacher/page-gradebook.js');
     expect(src).toContain('Grader.clearScore(cid, scores, sid, assess, clearIds);');
-    const grader = readFileSync('shared/grader.js', 'utf-8');
+    const grader = appSource('shared/grader.js');
     expect(grader).toContain('clearScoreEntries(cid, scores, sid, assessment, keys);');
   });
 

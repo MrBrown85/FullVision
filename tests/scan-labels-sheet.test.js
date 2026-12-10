@@ -4,13 +4,13 @@
  * student's first name and last initial, and the class. Every name goes in
  * through esc.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve as resolvePath } from 'path';
 import { runInThisContext } from 'vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(readFileSync(resolvePath(import.meta.dirname, '..', 'teacher/scan-labels.js'), 'utf-8'), {
+runInThisContext(appSource(resolvePath(import.meta.dirname, '..', 'teacher/scan-labels.js')), {
   filename: 'teacher/scan-labels.js',
 });
 

@@ -3,13 +3,13 @@
  * box the step pictures, and its words. A page can only suggest its paper;
  * the step names the setting to change in the teacher's own browser.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/print-legal.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/print-legal.js')), {
   filename: 'teacher/print-legal.js',
 });
 const P = window.PrintLegal;

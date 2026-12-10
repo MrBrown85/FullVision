@@ -15,18 +15,18 @@
  * a folder, a competency, a competency's tag) hands back the value under
  * test, so the surface's own reading is all that is checked.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { afterAll, describe, expect, it } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof ClassResults === 'undefined')
-  runInThisContext(readFileSync(resolve(ROOT, 'teacher/class-results.js'), 'utf-8'), { filename: 'class-results.js' });
+  runInThisContext(appSource(resolve(ROOT, 'teacher/class-results.js')), { filename: 'class-results.js' });
 const CID = 'readings-class';
 const ME = 'readings-priya';
 
@@ -234,7 +234,7 @@ describe.each(VALUES)('a level of %s', v => {
 describe('Download All My Data names a rubric level as its figure says', () => {
   it('the word and the figure are the same step', () => {
     if (typeof ExportAll === 'undefined')
-      runInThisContext(readFileSync(resolve(ROOT, 'teacher/export-all.js'), 'utf-8'), {
+      runInThisContext(appSource(resolve(ROOT, 'teacher/export-all.js')), {
         filename: 'teacher/export-all.js',
       });
     vi.useFakeTimers({ toFake: ['Date'] });

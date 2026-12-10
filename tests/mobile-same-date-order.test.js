@@ -11,8 +11,8 @@
  * - shell.js's own Grade Newest choice (it boots itself, so the source is
  *   read, as other mobile tests read it).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const CID = 'mobile-order';
@@ -91,7 +91,7 @@ describe('the phone student page: same-date pieces in the order they were made',
   });
 
   it('shell.js picks the newest piece to grade with the same tie-break', () => {
-    const shell = readFileSync('teacher-mobile/shell.js', 'utf-8');
+    const shell = appSource('teacher-mobile/shell.js');
     expect(shell).toContain("(b.date || '').localeCompare(a.date || '') || samePieceDateOrder(_cid, b.id, a.id)");
   });
 });

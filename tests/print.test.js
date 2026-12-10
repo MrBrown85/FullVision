@@ -3,6 +3,7 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync, readdirSync } from 'fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -450,15 +451,15 @@ describe('print-file-names', () => {
     });
 
     it('student cards pass their names to the print', () => {
-      const slips = readFileSync('teacher/qr-slips.js', 'utf-8');
+      const slips = appSource('teacher/qr-slips.js');
       expect(slips).toMatch(/\}, titleParts\);/);
-      expect(readFileSync('teacher/student-cards.js', 'utf-8')).toMatch(
+      expect(appSource('teacher/student-cards.js')).toMatch(
         /QrSlips\.sheetTitle\('Student Card', items, '', printClassName\(course\)\)/,
       );
     });
 
     it('the DIBELS sheet names its frame and the page while it prints', () => {
-      const src = readFileSync('teacher/assign-dibels.js', 'utf-8');
+      const src = appSource('teacher/assign-dibels.js');
       const body = src.slice(src.indexOf('function printDibels('), src.indexOf('frame.remove();'));
       expect(body.replace(/\s+/g, ' ')).toContain(
         "printFileName([ a.title || 'DIBELS 8 Benchmark', printClassName(course), DIBELS_PERIOD_NAMES[period], ])",

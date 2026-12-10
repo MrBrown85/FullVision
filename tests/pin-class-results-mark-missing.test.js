@@ -8,9 +8,9 @@
  * through the real panel on a linkedom document. This records what is
  * saved and sent today so the tidying PRs cannot change it unnoticed.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { mount } from './helpers/gradebook-dom.js';
 import {
@@ -29,7 +29,7 @@ import {
 
 // Loaded before either page starts, as teacher/app.html does, so each page
 // tells the panel what its buttons do there (ClassResults.setPage).
-runInThisContext(readFileSync('teacher/class-results.js', 'utf-8'), { filename: 'teacher/class-results.js' });
+runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
 
 const CID = U(1);
 const AVA = U(11);

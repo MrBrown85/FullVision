@@ -6,13 +6,13 @@
  * Demo Mode's Unit 2 Exit Reflection (shared/seed-data.js) carries the
  * board's numbers.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 
-runInThisContext(readFileSync('teacher/cm-reflect-answers.js', 'utf-8'), { filename: 'teacher/cm-reflect-answers.js' });
+runInThisContext(appSource('teacher/cm-reflect-answers.js'), { filename: 'teacher/cm-reflect-answers.js' });
 const RA = globalThis.CmReflectAnswers;
 
 const row = (sid, v, at) => ({ sid, v, at: at || '2026-03-10T10:00:00Z' });
@@ -373,7 +373,7 @@ describe("Demo Mode's Unit 2 Exit Reflection, as the board shows it", () => {
     Questionnaires._reset();
     StudentVoice._reset();
     RA._reset();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     m = RA.model('sci8', 'q-demo-unit2');
   });

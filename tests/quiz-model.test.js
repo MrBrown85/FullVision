@@ -4,11 +4,11 @@
  * and no real clock: order kept, answers kept, tries, closed, the saver's
  * queue and its offline behaviour, and Send's check.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(readFileSync('s/quiz-model.js', 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
 const M = globalThis.StudentQuizModel;
 
 const q = (id, number, kind, more) => ({

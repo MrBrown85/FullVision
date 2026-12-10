@@ -6,15 +6,15 @@
  * with "Pronouns changed" on the row while they hold an old pronoun; an
  * approved comment changed this way needs approving again.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 let RQ = ReportQuestionnaire;
 /* The page loaded again: the questionnaire with nothing in memory. */
 const reload = () => {
-  runInThisContext(readFileSync('teacher/report-questionnaire.js', 'utf-8'), {
+  runInThisContext(appSource('teacher/report-questionnaire.js'), {
     filename: 'teacher/report-questionnaire.js',
   });
   RQ = window.ReportQuestionnaire;
@@ -31,7 +31,7 @@ describe('pronouns changed after the comment was written (Demo Mode, Science 8, 
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);

@@ -4,6 +4,7 @@
  * marks, Noor sent two pages). The data functions are
  * tests/markup-data.test.js's.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { readFileSync } from 'fs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
@@ -78,7 +79,7 @@ let jordan;
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;
@@ -470,6 +471,6 @@ describe('the phone loads Mark Up', () => {
       '/teacher-mobile/markup.js',
     );
     expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain("load('teacher-mobile/markup.js')");
-    expect(readFileSync('teacher-mobile/shell.js', 'utf-8')).toContain("action === 'm-markup-open'");
+    expect(appSource('teacher-mobile/shell.js')).toContain("action === 'm-markup-open'");
   });
 });

@@ -8,10 +8,10 @@
  * Counted here as layouts forced: a place read after a class change, with
  * nothing read in between.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -56,7 +56,7 @@ describe('the student cards slide after a sort', () => {
       })),
     );
     setActiveCourse(CID);
-    runInThisContext(readFileSync(resolve(root, 'teacher/page-dashboard.js'), 'utf-8'), {
+    runInThisContext(appSource(resolve(root, 'teacher/page-dashboard.js')), {
       filename: 'teacher/page-dashboard.js',
     });
     page = PageDashboard;

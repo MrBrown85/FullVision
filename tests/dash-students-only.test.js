@@ -9,10 +9,10 @@
  * Counted: whole-page draws (#main) and overview draws. Checked: the
  * students drawn alone are what a whole-page draw gives.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -73,10 +73,10 @@ describe('the Dashboard draws the students alone', () => {
     _cache.observations[CID] = {};
     setActiveCourse(CID);
     saveDashboardPrefs({ studentView: 'cards' });
-    runInThisContext(readFileSync(resolve(root, 'teacher/dash-tile-redraw.js'), 'utf-8'), {
+    runInThisContext(appSource(resolve(root, 'teacher/dash-tile-redraw.js')), {
       filename: 'teacher/dash-tile-redraw.js',
     });
-    runInThisContext(readFileSync(resolve(root, 'teacher/page-dashboard.js'), 'utf-8'), {
+    runInThisContext(appSource(resolve(root, 'teacher/page-dashboard.js')), {
       filename: 'teacher/page-dashboard.js',
     });
     page = PageDashboard;

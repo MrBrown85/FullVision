@@ -6,14 +6,14 @@
  * Student Page is on, and both are off until a teacher turns them on.
  * Drawn for Demo Mode's Science 8.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { createRequire } from 'module';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 
-runInThisContext(readFileSync('teacher/report-one.js', 'utf-8'), { filename: 'teacher/report-one.js' });
+runInThisContext(appSource('teacher/report-one.js'), { filename: 'teacher/report-one.js' });
 
 const require = createRequire(import.meta.url);
 const qrcode = require('../vendor/qrcode.js');

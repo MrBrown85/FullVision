@@ -8,6 +8,7 @@
  * The sample pages are files in assets/sample-work, and every number the
  * sample gives about a page (bytes, sha256) is that file's own.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { createHash } from 'crypto';
 import { readFileSync, readdirSync } from 'fs';
@@ -33,7 +34,7 @@ function seedDemo() {
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 
 afterAll(() => {
@@ -195,7 +196,7 @@ describe('the sample work, in the shape of list_course_submissions', () => {
       }),
     );
     // The student page's Demo Mode pages (s/feedback.js's DEMO_MARKUP) are Cece's own, with no thumbnail.
-    for (const m of readFileSync('s/feedback.js', 'utf8').matchAll(/image: '([\w-]+\.jpg)'/g)) named.add(m[1]);
+    for (const m of appSource('s/feedback.js').matchAll(/image: '([\w-]+\.jpg)'/g)) named.add(m[1]);
     // Nothing in the folder that the sample does not use.
     expect(readdirSync('assets/sample-work').sort()).toEqual([...named].sort());
   });

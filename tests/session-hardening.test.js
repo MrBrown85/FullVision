@@ -8,8 +8,8 @@
  *
  * Pairs with P5.5 in codex.md.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -86,7 +86,7 @@ function loadSupabaseProd({ getUserResult, getSessionResult }) {
     },
   };
 
-  const code = readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8');
+  const code = appSource(resolve(root, 'shared/supabase.js'));
   runInThisContext(code, { filename: 'shared/supabase.js' });
 
   return { getUserSpy, getSessionSpy };
