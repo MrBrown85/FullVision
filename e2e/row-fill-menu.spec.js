@@ -46,15 +46,25 @@ test('the row fill menu opens under its row, closes on Escape, and Clear says Ro
   const btn = student.locator('.row-fill-btn');
   const menu = btn.locator('.col-fill-menu');
 
-  // Put the student's head just above the foot of the window.
-  await btn.evaluate(el => {
-    let p = el.parentElement;
-    while (p && !(/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight))
-      p = p.parentElement;
-    const sc = p || document.scrollingElement;
-    sc.scrollTop += el.getBoundingClientRect().bottom - (window.innerHeight - 40);
-  });
-  expect(await btn.evaluate(el => window.innerHeight - el.getBoundingClientRect().bottom)).toBeLessThan(80);
+  // Put the student's head just above the foot of the window. Placed again until it holds: the card opening and the
+  // level just set can still move the list a frame or two later (under load the head was found 109 px up, or below the
+  // foot), and the check needs it inside the window and near its foot.
+  const place = () =>
+    btn.evaluate(async el => {
+      let p = el.parentElement;
+      while (p && !(/(auto|scroll)/.test(getComputedStyle(p).overflowY) && p.scrollHeight > p.clientHeight))
+        p = p.parentElement;
+      const sc = p || document.scrollingElement;
+      sc.scrollTop += el.getBoundingClientRect().bottom - (window.innerHeight - 40);
+      await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+      return window.innerHeight - el.getBoundingClientRect().bottom;
+    });
+  await expect
+    .poll(async () => {
+      const gap = await place();
+      return gap > 0 && gap < 80;
+    })
+    .toBe(true);
   await btn.click();
   await expect(menu).toBeVisible();
   const [trigBottom, menuTop] = await btn.evaluate(el => [

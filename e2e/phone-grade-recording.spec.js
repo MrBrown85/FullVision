@@ -108,8 +108,15 @@ test('the card for a recording (61): parts, wave, time, controls and Comment at'
   // The artboard: playing a little past the middle.
   const wave = await box.locator('.aw').boundingBox();
   await page.mouse.click(wave.x + wave.width * 0.55, wave.y + wave.height / 2);
+  // The tap sets the time a little past the middle; playing moves it on from there. How far it gets in a few seconds
+  // is the audio clock's, which a loaded machine starves (12.2 s of the 12.6 s once, with eight browsers running), so
+  // the check is that it plays from where it was set: the button says Pause and the time moves on.
+  await expect.poll(() => ms(page)).toBeGreaterThan(11500);
+  const set = await ms(page);
+  expect(set).toBeLessThan(13000);
   await box.locator('.m-ra-play').click();
-  await expect.poll(() => ms(page)).toBeGreaterThan(12600);
+  await expect(box.locator('.m-ra-play')).toHaveAttribute('aria-label', 'Pause');
+  await expect.poll(() => ms(page)).toBeGreaterThan(set + 100);
   await shot(page, '61');
   expect(errors).toEqual([]);
 });
