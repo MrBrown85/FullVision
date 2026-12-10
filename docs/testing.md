@@ -23,6 +23,8 @@ npx playwright test e2e/<the spec for your change>.spec.js
 
 The ratchet can pass while full `tsc` fails (a mixed-shape array literal in a checked file did it), so run both.
 
+`npm run typecheck` also runs the strict ratchet (`scripts/strict-ratchet.mjs`, about 2 seconds): it counts `tsc --strict` errors per app file against `tests/strict-baseline/<path>.json` (`{ "errors": N }`, one file per source file). A file fails when it has more errors than its entry, or any errors and no entry, so new files and files already clean (`shared/calc.js` among them) must pass strict. A count that falls never fails; lower the entries with `node scripts/strict-ratchet.mjs --update` (it deletes an entry that reaches 0 and never raises one). Raising an entry is by hand, with a reason in the pull request.
+
 CI also counts the eight code-quality debts on the Board (`npm run debt`: copied helpers, HTML built from text, fields read in both spellings, strict type errors, `clearProfCache()` callers, `typeof` load checks, CSS `!important`, `var`) and fails a pull request that raises any of them over main's. There is no baseline file: a count that falls stays down because the next change is compared with it. Moving code between files changes no count. If a count must rise, say why in the pull request and ask Colin.
 
 ### A pull request the proof passes on skips the browser run on the Mac
