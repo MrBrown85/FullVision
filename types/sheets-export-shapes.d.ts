@@ -577,3 +577,73 @@ interface ExAnswerJson {
   why?: Record<string, unknown>;
   [k: string]: unknown;
 }
+
+// ── teacher/page-observations.js: the Observations page ────────────────────────────────────────
+
+/** A document listener the page added, kept so destroy() can take it off. */
+interface ObListener {
+  type: string;
+  /** The handlers read different event kinds (click, input, key, a custom event), so each is typed by its own. */
+  handler: (e: any) => void;
+  options?: boolean | AddEventListenerOptions;
+}
+
+/** An observation deleted and waiting on its Undo toast. */
+interface ObPending {
+  cid: string;
+  sid: string;
+  id: string;
+}
+
+/** A row of the tag menu (ObsCapture.tagMenuItems): a section heading or a tag. */
+interface ObTagMenuItem {
+  type: string;
+  key: string;
+  label: string;
+  color: string;
+}
+
+/** What the filter bar and its panel draw (obs-toolbar.js). */
+interface ObBarState {
+  cid: string;
+  search: string;
+  students: FvStudent[];
+  concerns: number | null;
+  f: {
+    students: string[];
+    tags: string[];
+    types: string[];
+    contexts: string[];
+    date: 'week' | 'term' | 'custom' | null;
+    from: string;
+    to: string;
+    concerns: boolean;
+  };
+}
+
+/** The first and last day a date filter allows ('' for no limit). */
+interface ObDateBounds {
+  from: string;
+  to: string;
+}
+
+/** What fv:id-rekeyed says when a saved record takes its server id. */
+interface ObRekey {
+  cid: string;
+  kind: string;
+  from: string;
+  to: string;
+}
+
+/** Events the page reads from document, with the element they came from as the page's markup makes it. */
+type ObTarget = HTMLInputElement & { dataset: Record<string, string> };
+type ObMouse = MouseEvent & { target: ObTarget };
+type ObInputEvent = Event & { target: ObTarget };
+type ObKeyEvent = KeyboardEvent & { target: ObTarget };
+
+/** What the page is opened with (the route's params). */
+interface ObParams {
+  course?: string;
+  student?: string;
+  ob?: string;
+}
