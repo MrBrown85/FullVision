@@ -180,7 +180,10 @@ function testOwnerHealth() {
    of their own (tests/db/grade-audit.sql). Rolled back afterwards. */
 function testGradeAudit(ids) {
   psql(url, readFileSync(join(here, 'grade-audit.sql'), 'utf-8'));
-  const out = psql(url, `begin;\nselect rls_test.grade_audit(${lit(JSON.stringify(ids))}::jsonb, '${A}')::text;\nrollback;\n`)
+  const out = psql(
+    url,
+    `begin;\nselect rls_test.grade_audit(${lit(JSON.stringify(ids))}::jsonb, '${A}')::text;\nrollback;\n`,
+  )
     .trim()
     .split('\n');
   const steps = JSON.parse(out[out.length - 1]);
@@ -193,7 +196,9 @@ function testGradeAudit(ids) {
         `${s.step}: wanted ${ws ?? 'any'} score_audit and ${wt} term_rating_audit row(s)${s.want.state ? `, refused (${s.want.state})` : ''}; got ${gs} and ${gt}${s.got.state ? `, error ${s.got.state}` : ''}`,
       );
   }
-  say(`Grade audit: ${steps.length} writes as teacher A, each with the audit rows it should leave, and none of its own.`);
+  say(
+    `Grade audit: ${steps.length} writes as teacher A, each with the audit rows it should leave, and none of its own.`,
+  );
   return steps.length;
 }
 
