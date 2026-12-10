@@ -85,11 +85,11 @@ interface FvAssessment {
   coreCompetencyIds?: string[];
   evidenceType?: string;
   collaboration?: string;
-  pairs?: any;
-  groups?: any;
+  pairs?: string[][];
+  groups?: string[][];
   excludedStudents?: any;
   groupCount?: number;
-  gradedSeparately?: boolean;
+  gradedSeparately?: string[];
   tagIds?: string[];
   tag_ids?: string[];
   has_rubric?: boolean;
