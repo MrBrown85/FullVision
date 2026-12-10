@@ -299,6 +299,7 @@ load('shared/data-reflect.js');
 load('shared/data-bulletins.js');
 load('shared/bulletins-refusals.js');
 load('shared/data-bulletins-demo.js');
+load('shared/data-bulletin-files.js');
 load('shared/data-bulletins-queue.js');
 load('shared/data-revisions.js');
 load('shared/data-roster.js');

@@ -254,11 +254,19 @@ function _bltDemoEdit(cid, id, patch) {
   var row = _bltApplyPatch(/** @type {Bulletin} */ (store.bulletins[at]), patch);
   /** @type {any} */
   var next = Object.assign({}, store.bulletins[at]);
-  ['body', 'link_url', 'link_title', 'pinned', 'pinned_until', 'assessment_id', 'reactions_on', 'edited_at'].forEach(
-    function (k) {
-      next[k] = /** @type {any} */ (row)[k];
-    },
-  );
+  [
+    'kind',
+    'body',
+    'link_url',
+    'link_title',
+    'pinned',
+    'pinned_until',
+    'assessment_id',
+    'reactions_on',
+    'edited_at',
+  ].forEach(function (k) {
+    next[k] = /** @type {any} */ (row)[k];
+  });
   var files = Array.isArray(next.files) ? next.files : [];
   var words = String(next.body || '').trim();
   if (!words && !next.link_url && !files.length) {
