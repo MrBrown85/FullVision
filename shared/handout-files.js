@@ -21,7 +21,7 @@
    answers what to attach (shared/data.js addAssessmentHandoutFile keeps
    it) and what to say. Every window.HandoutFiles.* is its public surface.
 */
-/** @type {any} */ (window).HandoutFiles = (function () {
+export const HandoutFiles = (function () {
   'use strict';
 
   var MAX_BYTES = 20971520; // 20 MB: the bucket's limit
@@ -452,3 +452,5 @@
     sayAbout: sayAbout,
   };
 })();
+
+window.HandoutFiles = HandoutFiles; // bridge until the classic files that read it import it

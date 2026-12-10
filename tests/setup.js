@@ -278,7 +278,7 @@ load('shared/data-work-until.js');
 load('shared/data-work-kinds.js');
 load('shared/data-student-work.js');
 load('shared/data-assessment-dates.js');
-load('shared/late-work.js');
+await loadModule('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 load('shared/recording-model.js');
 load('shared/data-recordings.js');
@@ -323,11 +323,11 @@ load('shared/calc.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
 load('shared/grader.js');
-load('shared/grader-quiz.js');
+await loadModule('shared/grader-quiz.js');
 load('shared/quiz-piece.js');
-load('shared/rubric-draft.js');
+await loadModule('shared/rubric-draft.js');
 await loadModule('shared/rubric-checks.js');
-load('shared/rubric-comments.js');
+await loadModule('shared/rubric-comments.js');
 load('shared/rubric-scale.js');
 await loadModule('shared/core-self.js');
 load('shared/student-view.js');
@@ -338,12 +338,12 @@ load('shared/photo-queue.js');
 // The PDF reader (pdf.js is fetched only when a PDF is opened).
 load('shared/photo-readers.js');
 // A teacher's files made into pages of work (Add Work, the row's +).
-load('shared/add-work-files.js');
+await loadModule('shared/add-work-files.js');
 await loadModule('shared/name-match.js');
 // Pictures of student work through one helper (S14-T1).
 await loadModule('shared/work-thumbs.js');
 // Mark Up: drawing over a page of student work (S9).
-load('shared/markup-draw.js');
+await loadModule('shared/markup-draw.js');
 await loadModule('shared/markup-paint.js');
 load('s/rubric-whole.js');
 load('s/work-marks.js');
@@ -558,13 +558,13 @@ load('teacher/student-evidence.js');
 load('teacher/competency-evidence.js');
 load('shared/work-viewer.js');
 load('shared/writing-model.js');
-load('shared/writing-marks-rule.js');
+await loadModule('shared/writing-marks-rule.js');
 load('shared/writing-rule.js');
-load('shared/writing-html.js');
-load('shared/writing-work.js');
+await loadModule('shared/writing-html.js');
+await loadModule('shared/writing-work.js');
 await loadModule('shared/kept-file.js');
 await loadModule('shared/work-glance.js');
-load('shared/work-wall.js');
+await loadModule('shared/work-wall.js');
 load('teacher/student-overrides.js');
 load('teacher/print-box.js');
 load('teacher/print-box-bind.js');

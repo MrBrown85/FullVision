@@ -12,7 +12,7 @@
  * rubrics (competency_descriptor), replaces the drafted text level by level.
  * Pure functions: no data is read or written here.
  */
-window.RubricDraft = (function () {
+export const RubricDraft = (function () {
   'use strict';
 
   // The Proficient column keeps at most this many statements, so a drafted
@@ -211,3 +211,5 @@ window.RubricDraft = (function () {
     hasDescriptors: hasDescriptors,
   };
 })();
+
+window.RubricDraft = RubricDraft; // bridge until the classic files that read it import it

@@ -761,7 +761,7 @@
           if (_s !== s) return;
           var name = String((file && file.name) || '');
           return AddWorkFiles.prepare([file]).then(
-            function (got) {
+            function (/** @type {any} */ got) {
               if (_s !== s) return;
               s.reading[sid] = Math.max(0, (s.reading[sid] || 0) - 1);
               if (got.said || !got.pages.length) {

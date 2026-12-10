@@ -313,7 +313,7 @@
     function _one(file) {
       var name = _fileName(file);
       return AddWorkFiles.prepare([file]).then(
-        function (got) {
+        function (/** @type {any} */ got) {
           if (!host.alive()) return;
           done++;
           if (got.said || !got.pages.length) return _refused(name, got.said);

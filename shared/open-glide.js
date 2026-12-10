@@ -13,7 +13,7 @@
    nothing waits on the glide and no click is held. Transform only (no fade,
    no overshoot), and nothing at all with Reduce Motion, in print, without Web
    Animations, with a stalled animation clock or a hidden page, or when nothing was pressed in the last moment. */
-window.OpenGlide = (function () {
+export const OpenGlide = (function () {
   'use strict';
 
   var MS = 220;
@@ -205,3 +205,5 @@ window.OpenGlide = (function () {
 
   return { run: run, boxOf: boxOf, MS: MS };
 })();
+
+window.OpenGlide = OpenGlide; // bridge until the classic files that read it import it

@@ -11,19 +11,21 @@
  * shared/supabase.js (getSupabase) at call time. */
 
 /* A password reset link opens login.html, which shows Choose a New Password. */
-function resetPasswordRedirect() {
+import { esc } from './html.js';
+
+export function resetPasswordRedirect() {
   return location.origin + '/login.html?reset=1';
 }
 
 /* Portals live in user_metadata.portal; absent means teacher. */
-function getPortal(user) {
+export function getPortal(user) {
   return (user && user.user_metadata && user.user_metadata.portal) || 'teacher';
 }
 
 /* The companion token stored beside gb-demo-mode. It isn't secret; it shows
  * Demo Mode was entered here rather than by setting one flag in DevTools.
  * signOut() in shared/supabase.js wipes every gb-* key, so both go together. */
-function _demoToken() {
+export function _demoToken() {
   try {
     return crypto.randomUUID();
   } catch (e) {
@@ -34,7 +36,7 @@ function _demoToken() {
 /* Wipe this device's gb-* state and turn Demo Mode on. With opts.confirm,
  * asks first when there is data to lose and returns false if the teacher
  * says no. The caller decides where to go next. */
-function startDemoMode(opts) {
+export function startDemoMode(opts) {
   var keys = Object.keys(localStorage).filter(function (k) {
     return k.indexOf('gb-') === 0;
   });
@@ -61,7 +63,7 @@ function startDemoMode(opts) {
   return true;
 }
 
-function formatDeletionDeadline(deletedAt) {
+export function formatDeletionDeadline(deletedAt) {
   var ts = Date.parse(deletedAt || '');
   if (!isFinite(ts)) return '30 days from now';
   return new Intl.DateTimeFormat('en-CA', {
@@ -71,7 +73,7 @@ function formatDeletionDeadline(deletedAt) {
   }).format(new Date(ts + 30 * 24 * 60 * 60 * 1000));
 }
 
-function showRestoreAccountPrompt(deletionDate) {
+export function showRestoreAccountPrompt(deletionDate) {
   return new Promise(function (resolve) {
     var overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
@@ -107,7 +109,7 @@ function showRestoreAccountPrompt(deletionDate) {
  * sign-up form sets. Google fills full_name and name instead, so copy the
  * name across once after a Google sign-in. Returns the user, updated when the
  * copy worked; a failed copy only means the name shows as the email for now. */
-async function ensureDisplayName(user) {
+export async function ensureDisplayName(user) {
   var meta = (user && user.user_metadata) || {};
   if (meta.display_name) return user;
   var name = meta.full_name || meta.name;
@@ -125,10 +127,10 @@ async function ensureDisplayName(user) {
  * The sign-in screens show this rather than the database's own message, and
  * never stay silent: before Nov 8, a teacher record left by a deleted sign-in
  * account kept its email and left the teacher on Sign In with no word. */
-var ACCOUNT_OPEN_FAILED =
+export var ACCOUNT_OPEN_FAILED =
   "You're signed in, but FullVision couldn't open your account. Try again in a minute. If it keeps happening, email colin.brown04@gmail.com.";
 
-function accountOpenError(cause) {
+export function accountOpenError(cause) {
   var err = /** @type {Error & { code?: string, cause?: unknown }} */ (new Error(ACCOUNT_OPEN_FAILED));
   err.code = 'account_open_failed';
   err.cause = cause;
@@ -139,7 +141,7 @@ function accountOpenError(cause) {
  * to restore it. Returns true to go on into the app, false to stay on the
  * sign-in screen (the teacher chose Continue deletion and is signed out).
  * showSuccess(msg) is the screen's own success line. */
-async function promptRestoreAccount(user, showSuccess) {
+export async function promptRestoreAccount(user, showSuccess) {
   if (getPortal(user) !== 'teacher') return true;
   var sb = /** @type {SignInClient} */ (/** @type {unknown} */ (getSupabase()));
   if (!sb) return true;
@@ -178,7 +180,7 @@ async function promptRestoreAccount(user, showSuccess) {
  * the teacher goes straight in. An address that already has an account
  * comes back with no identities (Supabase sends no email then), so the
  * screen offers Sign In instead of waiting for a link that won't come. */
-function signUpOutcome(data) {
+export function signUpOutcome(data) {
   if (data && data.session) return 'signed-in';
   var user = data && data.user;
   if (user && Array.isArray(user.identities) && user.identities.length === 0) return 'exists';
@@ -186,7 +188,7 @@ function signUpOutcome(data) {
 }
 
 /* Sign-in refused because the address was never confirmed. */
-function isEmailNotConfirmed(err) {
+export function isEmailNotConfirmed(err) {
   return !!err && (err.code === 'email_not_confirmed' || /email not confirmed/i.test(err.message || ''));
 }
 
@@ -194,9 +196,9 @@ function isEmailNotConfirmed(err) {
  * (Supabase allows one email a minute), and goes on into the app if the
  * link is opened in another tab of this browser, which shares the session.
  * Returns a function that stops watching. */
-var RESEND_WAIT_SECONDS = 60;
+export var RESEND_WAIT_SECONDS = 60;
 
-function startCheckInbox(opts) {
+export function startCheckInbox(opts) {
   opts.emailEl.textContent = opts.email;
   var btn = opts.resendBtn;
   var label = btn.textContent;
@@ -256,6 +258,24 @@ function startCheckInbox(opts) {
     if (sub) sub.unsubscribe();
   };
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  resetPasswordRedirect,
+  getPortal,
+  _demoToken,
+  startDemoMode,
+  formatDeletionDeadline,
+  showRestoreAccountPrompt,
+  ensureDisplayName,
+  ACCOUNT_OPEN_FAILED,
+  accountOpenError,
+  promptRestoreAccount,
+  signUpOutcome,
+  isEmailNotConfirmed,
+  RESEND_WAIT_SECONDS,
+  startCheckInbox,
+});
 
 /**
  * The Supabase client as sign-in.js uses it.

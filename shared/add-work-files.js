@@ -26,7 +26,7 @@
    AddWorkFiles.refusal(res)    the words for a file PhotoShrink refused.
    AddWorkFiles.answer(res)     the words for a data-layer answer that
                                 isn't "added". */
-/** @type {any} */ (window).AddWorkFiles = (function () {
+export const AddWorkFiles = (function () {
   'use strict';
 
   function refusal(res) {
@@ -201,3 +201,5 @@
 
   return { prepare: prepare, hand: hand, refusal: refusal, answer: answer };
 })();
+
+window.AddWorkFiles = AddWorkFiles; // bridge until the classic files that read it import it
