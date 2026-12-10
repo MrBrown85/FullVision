@@ -161,3 +161,28 @@ interface AssignTipContent {
   html: string;
   dark: boolean;
 }
+
+/** A comment already written on the same criterion for another student or group, offered under an empty field (Same As). */
+interface CritReuse {
+  who: string;
+  text: string;
+}
+
+/** A line under a criterion's comment for one member alone (rubric_score.own_comment). */
+interface CritOwnLine {
+  sid: string;
+  text: string;
+}
+
+/** The criterion comment field while it is open (crit-comment.js _critCommentState). */
+interface CritCommentState {
+  cid: string;
+  sid: string;
+  aid: string;
+  critId: string;
+  /** What was typed and not yet saved; null until the field is typed in. */
+  draft: string | null;
+  /** Each line for one student shown in the field, as typed, by student id. */
+  own: Record<string, string>;
+  reuse?: CritReuse[];
+}
