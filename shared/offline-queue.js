@@ -113,10 +113,19 @@
    * one. For each of these the queue passes `entry.id` as the key, so a retry
    * after a network blip — where the server committed but the client missed
    * the 200 — returns the cached row id instead of inserting a duplicate. */
-  var IDEMPOTENT_ENDPOINTS = typeof FV_IDEMPOTENT_RPCS !== 'undefined' ? FV_IDEMPOTENT_RPCS : {};
+  var IDEMPOTENT_ENDPOINTS = /** @type {Record<string, boolean>} */ (
+    typeof FV_IDEMPOTENT_RPCS !== 'undefined' ? FV_IDEMPOTENT_RPCS : {}
+  );
 
+  /**
+   * @param {string} endpoint
+   * @param {QueuePayload | null | undefined} payload
+   * @param {string} key
+   * @returns {QueuePayload}
+   */
   function _withIdemKey(endpoint, payload, key) {
     if (!IDEMPOTENT_ENDPOINTS[endpoint] || !key) return payload || {};
+    /** @type {QueuePayload} */
     var p = {};
     if (payload) for (var k in payload) if (Object.prototype.hasOwnProperty.call(payload, k)) p[k] = payload[k];
     p.p_idempotency_key = key;
@@ -126,6 +135,7 @@
   var _flushing = false;
   /** @type {ReturnType<typeof setInterval> | null} */
   var _autoTimer = null;
+  /** @type {QueueListener[]} */
   var _listeners = [];
 
   // In-memory state for this page. Entries themselves live in localStorage.
@@ -136,8 +146,11 @@
   };
   var _signedOut = false; // paused until resume(): the session expired
   var _holding = false; // start-up's sign-in re-check has not passed (Held, above)
+  /** @type {Record<string, Promise<void> | undefined>} */
   var _inFlight = {}; // entry id → Promise of its settle
+  /** @type {Record<string, Array<(res: QueueResult) => void>>} */
   var _waiters = {}; // entry id → [resolve] for push() callers
+  /** @type {Record<string, QueueSendOptions>} */
   var _sendOptions = {}; // entry id → options for _send (not persisted)
   /** @type {ReturnType<typeof setTimeout> | null} */
   var _retryTimer = null;
@@ -160,10 +173,14 @@
   var _heartbeat = null; // lease refresh / takeover timer (fallback only)
   /** @type {BroadcastChannel | null} */
   var _channel = null; // BroadcastChannel to the other tabs
+  /** @type {Record<string, (result?: QueueFlushResult) => void>} */
   var _flushReplies = {}; // request id → resolve for a flush() another tab ran
 
   /* Called once by shared/data.js: how to send (with its session handling)
      and when to hold off (cloud sync paused). */
+  /**
+   * @param {QueueConfig} [opts]
+   */
   function configure(opts) {
     opts = opts || {};
     if (typeof opts.send === 'function') _send = opts.send;
@@ -172,6 +189,11 @@
   }
 
   /* The record a write touches, so writes to one record stay in order. */
+  /**
+   * @param {string} endpoint
+   * @param {QueuePayload | null | undefined} [payload]
+   * @returns {string | null}
+   */
   function _entryKey(endpoint, payload) {
     payload = payload || {};
     if (payload.p_enrollment_id && payload.p_assessment_id) {
@@ -200,16 +222,24 @@
   }
 
   /* Writes that act on a whole assessment column. */
+  /** @type {Record<string, boolean>} */
   var BARRIER_ENDPOINTS = { clear_column_scores: true, delete_assessment: true };
 
   /* The assessment an entry touches, or null. Read from the payload each time
      (not stored) so a local id that rewrite() replaces is followed. */
+  /**
+   * @param {QueueEntry} entry
+   * @returns {string | null}
+   */
   function _assessmentOf(entry) {
     var p = entry.payload || {};
     if (entry.endpoint === 'delete_assessment') return p.p_id || p.p_assessment_id || null;
     return p.p_assessment_id || null;
   }
 
+  /**
+   * @param {QueueEntry} entry
+   */
   function _isBarrier(entry) {
     return !!BARRIER_ENDPOINTS[entry.endpoint];
   }
@@ -218,11 +248,17 @@
      made on this device, in one transaction. A write naming any of those
      records waits until the restore lands; sent first, it would find
      nothing and fail. The ids are every row id in the payload. */
+  /** @type {Record<string, QueueIdSet>} */
   var _restoreIdsByEntry = {};
 
+  /**
+   * @param {QueueEntry} entry
+   * @returns {QueueIdSet | null}
+   */
   function _restoredIds(entry) {
     if (entry.endpoint !== 'import_json_restore') return null;
     if (_restoreIdsByEntry[entry.id]) return _restoreIdsByEntry[entry.id];
+    /** @type {QueueIdSet} */
     var ids = {};
     var tables = (entry.payload && entry.payload.p_payload) || {};
     Object.keys(tables).forEach(function (name) {
@@ -235,6 +271,11 @@
     return ids;
   }
 
+  /**
+   * @param {QueueEntry} entry
+   * @param {QueueIdSet} ids
+   * @returns {boolean}
+   */
   function _namesAny(entry, ids) {
     var p = entry.payload || {};
     return Object.keys(p).some(function (name) {
@@ -258,6 +299,10 @@
      another key or none, so _pump holds a Return behind an earlier one of
      them, and one of them behind an earlier Return. A write to another cell
      (another student's score or Return on the same work) holds nothing. */
+  /**
+   * @param {QueueEntry} entry
+   * @returns {QueueIdSet | null}
+   */
   function _returnOf(entry) {
     var p = entry.payload || {};
     var gives =
@@ -265,19 +310,26 @@
       entry.endpoint === 'return_work' ||
       entry.endpoint === 'return_for_revision';
     if (!gives || !p.p_assessment_id) return null;
+    /** @type {QueueIdSet} */
     var ids = {};
     ids[p.p_assessment_id] = true;
-    (Array.isArray(p.p_enrollment_ids) ? p.p_enrollment_ids : []).forEach(function (sid) {
+    /** @type {unknown[]} */ (Array.isArray(p.p_enrollment_ids) ? p.p_enrollment_ids : []).forEach(function (sid) {
       if (typeof sid === 'string') ids[sid] = true;
     });
     // Return for Revision names its one student on its own.
     if (typeof p.p_enrollment_id === 'string') ids[p.p_enrollment_id] = true;
     return ids;
   }
+  /**
+   * @param {QueueEntry} entry
+   */
   function _isCellWrite(entry) {
     return typeof entry.key === 'string' && entry.key.indexOf('cell:') === 0;
   }
 
+  /**
+   * @param {QueueResult | null | undefined} res
+   */
   function _isTransient(res) {
     if (!res) return true;
     var err = res.error;
@@ -292,17 +344,21 @@
 
   /* An expired session the auth guard could not refresh. Retrying won't help
      until the teacher signs in again, so the queue pauses instead. */
+  /**
+   * @param {QueueResult | null | undefined} res
+   */
   function _isSessionExpired(res) {
     var err = res && res.error;
     if (!err) return false;
     if (err.handledSessionExpired) return true;
-    var status = Number(res.status || err.status || err.statusCode || 0);
+    var status = Number(/** @type {QueueResult} */ (res).status || err.status || err.statusCode || 0);
     if (status === 401) return true;
     var text = [err.code, err.message].join(' ');
     return /jwt expired|PGRST301|session_expired/i.test(text);
   }
 
   /* Cell writes where a later write replaces an earlier one outright. */
+  /** @type {Record<string, boolean>} */
   var COALESCE_ENDPOINTS = {
     upsert_score: true,
     upsert_tag_score: true,
@@ -320,10 +376,16 @@
      is null (or left out) and clears it when it is ''. A replacement takes these from the write it replaces when
      it leaves them null, so a comment cleared offline isn't kept again by a
      level change queued after it. */
+  /** @type {Record<string, string[]>} */
   var KEEP_WHEN_NULL = {
     upsert_tag_score: ['p_comment'],
     upsert_rubric_score: ['p_comment', 'p_beyond', 'p_own_comment'],
   };
+  /**
+   * @param {QueueEntry} entry
+   * @param {QueueEntry} replaced
+   * @returns {QueuePayload}
+   */
   function _carryKept(entry, replaced) {
     // A Mark Up save names the rev its screen last read. Two saves in a row
     // go as one, and the one is as good as the first: it must be checked
@@ -345,10 +407,16 @@
      writes with the same target set the same thing, so the later one
      replaces the earlier. Writes that add rows (create, duplicate, import,
      bulk) have no target: two of them are two rows. */
+  /**
+   * @param {string} endpoint
+   * @param {QueuePayload | null | undefined} payload
+   * @returns {string | null}
+   */
   function _target(endpoint, payload) {
     if (!endpoint || /^(create|duplicate|import|bulk|restore|relink|apply)_/.test(endpoint)) return null;
     payload = payload || {};
     var keys = Object.keys(payload).sort();
+    /** @type {string[]} */
     var ids = [];
     keys.forEach(function (k) {
       if (k !== 'p_idempotency_key' && /^p_(.+_)?ids?$/.test(k)) ids.push(k + '=' + JSON.stringify(payload[k]));
@@ -367,6 +435,10 @@
   /* The fields a write sets on its target, for writes that send only the
      fields that changed (save_term_rating's p_payload, update_course's
      p_patch); null when a write sets the whole record. */
+  /**
+   * @param {QueueEntry} entry
+   * @returns {string[] | null}
+   */
   function _fields(entry) {
     var param = entry && FIELDS_PARAM[entry.endpoint];
     if (!param) return null;
@@ -383,7 +455,9 @@
   }
   // The param that holds the fields, for each write that sends only those;
   // and the ones that do so only when their fields carry the mark.
+  /** @type {Record<string, string>} */
   var FIELDS_PARAM = { save_term_rating: 'p_payload', update_course: 'p_patch' };
+  /** @type {Record<string, boolean>} */
   var MARKED_ONLY = { update_course: true };
   var CHANGED_ONLY = '_changed_only';
 
@@ -394,6 +468,11 @@
      narrative, approval or IE save alone, and a newer narrative takes the
      narrative out of a failed one, so the older value is never applied
      after the newer one. */
+  /**
+   * @param {QueueEntry} newer
+   * @param {QueueEntry} older
+   * @returns {QueueEntry | null}
+   */
   function _without(newer, older) {
     var target = _target(newer.endpoint, newer.payload);
     if (!target || _target(older.endpoint, older.payload) !== target) return older;
@@ -406,6 +485,10 @@
   /* An approval and its draft_meta belong to the narrative they were made
      with: a newer narrative replaces them too, unless it carries its own. */
   var NARRATIVE_BOUND = ['approved', 'draft_meta'];
+  /**
+   * @param {QueueEntry} newer
+   * @returns {string[] | null}
+   */
   function _replacedFields(newer) {
     var mine = _fields(newer);
     if (!mine || mine.indexOf('narrative_html') < 0) return mine;
@@ -418,6 +501,11 @@
 
   /* A term-rating write without these fields: itself when it sets none of
      them, null when nothing is left, else a copy. */
+  /**
+   * @param {QueueEntry} entry
+   * @param {string[]} keys
+   * @returns {QueueEntry | null}
+   */
   function _withoutKeys(entry, keys) {
     // Not null: _without and the narrative pass both pick entries whose fields are known.
     var theirs = /** @type {string[]} */ (_fields(entry));
@@ -428,6 +516,7 @@
     if (left.length === theirs.length) return entry;
     var param = FIELDS_PARAM[entry.endpoint];
     var whole = entry.payload[param];
+    /** @type {Record<string, any>} */
     var wire = {};
     left.forEach(function (k) {
       wire[k] = whole[k];
@@ -442,6 +531,12 @@
      older saves still waiting to go for that row, so the approval made with
      the old narrative never lands on the new one. A save left with no field
      still goes, as an empty one, so whoever waits on it hears back. */
+  /**
+   * @param {QueueEntry[]} entries
+   * @param {QueueEntry} entry
+   * @param {number} [upTo]
+   * @returns {void}
+   */
   function _unapproveQueued(entries, entry, upTo) {
     var mine = _fields(entry);
     if (!mine || mine.indexOf('narrative_html') < 0) return;
@@ -461,21 +556,36 @@
   }
 
   /* The failed writes with what a newer write replaces taken out. */
+  /**
+   * @param {QueueEntry[]} dead
+   * @param {QueueEntry} newer
+   * @returns {QueueEntry[]}
+   */
   function _pruneDead(dead, newer) {
-    return dead
-      .map(function (e) {
-        // A discarded write stays until its class has been read again.
-        return e.until_reload ? e : _without(newer, e);
-      })
-      .filter(Boolean);
+    return /** @type {QueueEntry[]} */ (
+      dead
+        .map(function (e) {
+          // A discarded write stays until its class has been read again.
+          return e.until_reload ? e : _without(newer, e);
+        })
+        .filter(Boolean)
+    );
   }
 
+  /**
+   * @param {string[] | undefined} a
+   * @param {string[] | undefined} b
+   * @returns {boolean}
+   */
   function _sameSet(a, b) {
     a = Array.isArray(a) ? a.slice().sort() : [];
     b = Array.isArray(b) ? b.slice().sort() : [];
     return a.join('\u0000') === b.join('\u0000');
   }
 
+  /**
+   * @returns {string}
+   */
   function _uuid4() {
     // RFC4122 v4 via crypto if available
     if (typeof crypto !== 'undefined' && crypto.randomUUID) return crypto.randomUUID();
@@ -497,6 +607,9 @@
 
   /* The signed-in user's id, read synchronously from the Supabase session
      that supabase-js keeps in localStorage (sb-<project>-auth-token). */
+  /**
+   * @returns {string | null}
+   */
   function currentOwner() {
     try {
       for (var i = 0; i < localStorage.length; i++) {
@@ -512,11 +625,20 @@
     return null;
   }
 
+  /**
+   * @param {QueueEntry | null | undefined} entry
+   * @param {string | null} owner
+   * @returns {boolean}
+   */
   function _isForeign(entry, owner) {
     return !!(entry && entry.owner && owner && entry.owner !== owner);
   }
 
   /* Drop queued and dead-lettered entries that belong to another user. */
+  /**
+   * @param {string | null} owner
+   * @returns {number}
+   */
   function _discardForeign(owner) {
     if (!owner) return 0;
     var q = _readQueue();
@@ -536,6 +658,9 @@
     return dropped;
   }
 
+  /**
+   * @returns {QueueFile}
+   */
   function _readQueue() {
     try {
       var raw = localStorage.getItem(QUEUE_KEY);
@@ -552,6 +677,9 @@
     }
   }
 
+  /**
+   * @param {QueueFile} q
+   */
   function _writeQueue(q) {
     var s = JSON.stringify(q);
     if (s.length > MAX_BYTES) throw new Error('queue over size cap');
@@ -563,6 +691,9 @@
     }
   }
 
+  /**
+   * @returns {QueueEntry[]}
+   */
   function _readDead() {
     try {
       var raw = localStorage.getItem(DEAD_KEY);
@@ -576,6 +707,9 @@
     }
   }
 
+  /**
+   * @param {QueueEntry[]} arr
+   */
   function _writeDead(arr) {
     try {
       localStorage.setItem(DEAD_KEY, JSON.stringify(arr || []));
@@ -584,6 +718,10 @@
     }
   }
 
+  /**
+   * @param {string | undefined} kind
+   * @param {QueueEventMeta | null} [meta]
+   */
   function _notifyLocal(kind, meta) {
     var snapshot = stats();
     _listeners.slice().forEach(function (listener) {
@@ -603,15 +741,24 @@
      queued entries or settle push() callers in the tab that queued them. The
      owner's events all go out; a follower's enqueue stays local, the owner
      learns of it from the flush request that follows. */
+  /** @type {Record<string, boolean>} */
   var ANY_TAB_EVENTS = { coalesce: true, clear: true, remove: true, rewrite: true, 'dead-letter:dismiss': true };
 
+  /**
+   * @param {string} [kind]
+   * @param {QueueEventMeta | null} [meta]
+   */
   function _notify(kind, meta) {
     _notifyLocal(kind, meta);
-    if (_owner || ANY_TAB_EVENTS[kind]) _post({ type: 'event', kind: kind || 'update', meta: meta || null });
+    if (_owner || ANY_TAB_EVENTS[/** @type {string} */ (kind)])
+      _post({ type: 'event', kind: kind || 'update', meta: meta || null });
   }
 
   /* ── Tabs ─────────────────────────────────────────────────────────────── */
 
+  /**
+   * @param {QueueMessage} msg
+   */
   function _post(msg) {
     if (!_channel) return;
     try {
@@ -633,6 +780,9 @@
     }
   }
 
+  /**
+   * @param {QueueMessage | null | undefined} msg
+   */
   function _onMessage(msg) {
     if (!msg || !msg.type) return;
     if (msg.type === 'event') {
@@ -648,7 +798,7 @@
     } else if (msg.type === 'flush' && _owner) {
       if (msg.req) {
         flush().then(function (result) {
-          _post({ type: 'flushed', req: msg.req, result: result });
+          _post({ type: 'flushed', req: /** @type {string} */ (msg.req), result: result });
         });
       } else {
         _pump(!!msg.force);
@@ -661,6 +811,10 @@
   /* Something happened in another tab's copy of the queue: the owner sent an
      entry, or a tab replaced, removed or cleared one. Mirror what this tab's
      listeners and push() callers would have seen had it happened here. */
+  /**
+   * @param {string | undefined} kind
+   * @param {QueueEventMeta | null | undefined} meta
+   */
   function _onRemoteEvent(kind, meta) {
     meta = meta || {};
     if (kind === 'flush:start') _flushing = true;
@@ -674,11 +828,17 @@
     }
     _notifyLocal(kind, meta);
     if (kind === 'flush:success') {
-      _resolveWaiters(meta.id, { data: meta.data === undefined ? null : meta.data, error: null });
+      _resolveWaiters(/** @type {string} */ (meta.id), {
+        data: meta.data === undefined ? null : meta.data,
+        error: null,
+      });
     } else if (kind === 'flush:dead-letter') {
-      _resolveWaiters(meta.id, meta.result || { data: null, error: { message: meta.error } });
+      _resolveWaiters(/** @type {string} */ (meta.id), meta.result || { data: null, error: { message: meta.error } });
     } else if (kind === 'remove') {
-      _resolveWaiters(meta.id, { data: null, error: { message: 'cancelled', cancelled: true } });
+      _resolveWaiters(/** @type {string} */ (meta.id), {
+        data: null,
+        error: { message: 'cancelled', cancelled: true },
+      });
     } else if (kind === 'clear') {
       Object.keys(_waiters).forEach(function (id) {
         _resolveWaiters(id, { data: null, error: { message: 'outbox cleared' } });
@@ -784,11 +944,18 @@
   }
 
   /* Started by the owner, in this tab (its promise) or another (its mark). */
+  /**
+   * @param {QueueEntry | null | undefined} entry
+   * @returns {boolean}
+   */
   function _isInFlight(entry) {
     return !!(entry && (_inFlight[entry.id] || (!_owner && entry.sent_at)));
   }
 
   /* Lease fallback for browsers without Web Locks. */
+  /**
+   * @returns {{ tab?: string, at?: number } | null}
+   */
   function _readLease() {
     try {
       return JSON.parse(/** @type {string} */ (localStorage.getItem(LEASE_KEY))) || null;
@@ -837,6 +1004,10 @@
   }
 
   /* A tab that doesn't send asks the owner to. */
+  /**
+   * @param {boolean} [force]
+   * @returns {void}
+   */
   function _askOwner(force) {
     if (_holding) return; // nothing goes from here until the re-check has passed
     if (!_usingLocks) _claimLease();
@@ -847,6 +1018,9 @@
   /* flush() from a tab that doesn't send: the owner runs it and reports
      back; if no owner answers (none yet, or it just closed), give up after
      FLUSH_REPLY_MS so a sign-out isn't held up. */
+  /**
+   * @returns {Promise<QueueFlushResult>}
+   */
   function _delegateFlush() {
     var none = { processed: 0, succeeded: 0, deadLettered: 0 };
     if (!navigator.onLine) return Promise.resolve(Object.assign({ note: 'offline' }, none));
@@ -866,6 +1040,10 @@
     });
   }
 
+  /**
+   * @param {QueueListener} listener
+   * @returns {() => void}
+   */
   function subscribe(listener) {
     if (typeof listener !== 'function') return function () {};
     _listeners.push(listener);
@@ -882,11 +1060,18 @@
      Returns { ok, id, reason?, replaced? }. Caller should update its
      optimistic cache AFTER receiving ok:true. `replaced` names the entry a
      cell write took the place of (see _coalesceIndex). */
+  /**
+   * @param {string} endpoint
+   * @param {QueuePayload | null} [payload]
+   * @param {QueueOpts} [opts]
+   * @returns {QueueEnqueued}
+   */
   function enqueue(endpoint, payload, opts) {
     if (!endpoint || typeof endpoint !== 'string') {
       return { ok: false, reason: 'invalid_endpoint' };
     }
     var q = _readQueue();
+    /** @type {QueueEntry} */
     var entry = {
       id: (opts && opts.id) || _uuid4(),
       created_at: new Date().toISOString(),
@@ -940,6 +1125,11 @@
      entry on its key, not started, same endpoint and target, waiting on the
      same local ids. Replacing the last entry on a key in place sends the
      same thing in the same order as appending after it. -1 when none. */
+  /**
+   * @param {QueueEntry[]} entries
+   * @param {QueueEntry} entry
+   * @returns {number}
+   */
   function _coalesceIndex(entries, entry) {
     if (!entry.key || !COALESCE_ENDPOINTS[entry.endpoint]) return -1;
     var target = _target(entry.endpoint, entry.payload);
@@ -973,6 +1163,12 @@
      the caller can refuse the edit before it claims the server has it.
      opts.id names the entry (the caller's pending-create record uses it);
      opts.blockedOn lists local ids the payload still carries. */
+  /**
+   * @param {string} endpoint
+   * @param {QueuePayload | null} [payload]
+   * @param {QueueOpts} [opts]
+   * @returns {Promise<QueueResult> & { refused?: string }}
+   */
   function push(endpoint, payload, opts) {
     opts = opts || {};
     payload = payload || {};
@@ -985,7 +1181,7 @@
       noFlush: true,
     });
     if (!queued.ok) {
-      /** @type {Promise<any> & { refused?: string }} */
+      /** @type {Promise<QueueResult> & { refused?: string }} */
       var refused = Promise.resolve({
         data: null,
         error: { message: queued.reason, refused: queued.reason },
@@ -1000,6 +1196,12 @@
     });
   }
 
+  /**
+   * @param {string} endpoint
+   * @param {QueuePayload} payload
+   * @param {QueueSendOptions} [options]
+   * @returns {Promise<QueueResult>}
+   */
   function _sendNow(endpoint, payload, options) {
     if (_send) return Promise.resolve(_send(endpoint, payload, options));
     var sb = typeof getSupabase === 'function' ? getSupabase() : null;
@@ -1007,6 +1209,10 @@
     return Promise.resolve(sb.rpc(endpoint, payload));
   }
 
+  /**
+   * @param {QueueEntry} entry
+   * @returns {Promise<QueueResult>}
+   */
   async function _runEntry(entry) {
     var sb = typeof getSupabase === 'function' ? getSupabase() : null;
     if (!sb) return { data: null, error: { message: 'no_supabase' } };
@@ -1027,13 +1233,21 @@
       var res = await _sendNow(entry.endpoint, payload, options);
       return res || { data: null, error: null };
     } catch (e) {
-      return { data: null, error: { message: e && e.message ? e.message : String(e) } };
+      return {
+        data: null,
+        error: { message: e && /** @type {Error} */ (e).message ? /** @type {Error} */ (e).message : String(e) },
+      };
     }
   }
 
   /* A delete whose row is already gone (deleted elsewhere, or an earlier try
      whose response was lost) has done its job; so has a change to a deleted
      follow-up. Seed observation templates report "not found" but can't go. */
+  /**
+   * @param {QueueEntry} entry
+   * @param {QueueResult | null | undefined} res
+   * @returns {boolean}
+   */
   function _isGoneOnDelete(entry, res) {
     var err = res && res.error;
     var gone = /^delete_/.test(entry.endpoint) || entry.endpoint === 'update_observation_follow_up';
@@ -1041,12 +1255,20 @@
     return err.code === 'P0002' || /not found/i.test(err.message || '');
   }
 
+  /**
+   * @param {QueueResult | null | undefined} res
+   * @returns {string}
+   */
   function _errorText(res) {
     var err = res && res.error;
     if (!err) return 'unknown error';
     return err.message || err.code || String(err);
   }
 
+  /**
+   * @param {string} id
+   * @param {QueueResult} res
+   */
   function _resolveWaiters(id, res) {
     var waiters = _waiters[id] || [];
     delete _waiters[id];
@@ -1056,6 +1278,10 @@
     });
   }
 
+  /**
+   * @param {string} id
+   * @returns {QueueFile}
+   */
   function _removeEntry(id) {
     var q = _readQueue();
     q.entries = q.entries.filter(function (e) {
@@ -1064,6 +1290,10 @@
     return q;
   }
 
+  /**
+   * @param {QueueEntry} entry
+   * @param {QueueResult | null | undefined} res
+   */
   function _settle(entry, res) {
     delete _inFlight[entry.id];
     _counts.processed++;
@@ -1149,13 +1379,16 @@
       error: entry.last_error,
       result: res,
     });
-    _resolveWaiters(entry.id, res);
+    _resolveWaiters(entry.id, /** @type {QueueResult} */ (res)); // not null: a missing result is transient, above
     _pump(false);
   }
 
   /* A write the server rejected twice, given up on. Sentry gets the
      endpoint and the Postgres error code only: the payload holds student
      data, and the server's message can quote an id or a value. */
+  /**
+   * @param {QueueEntry} entry
+   */
   function _reportDropped(entry) {
     console.warn('[v2Queue] dropped ' + entry.endpoint + ' after a second rejection: ' + entry.last_error);
     if (window.Sentry && typeof window.Sentry.captureMessage === 'function') {
@@ -1165,6 +1398,9 @@
   }
 
   /* Write a settled entry back in its place in the queue. */
+  /**
+   * @param {QueueEntry} entry
+   */
   function _replaceEntry(entry) {
     var q = _readQueue();
     q.entries = q.entries.map(function (e) {
@@ -1175,6 +1411,9 @@
 
   /* A write to this target landed, so what it sets in older failed writes
      is out of date: retrying that would put back the value it replaced. */
+  /**
+   * @param {QueueEntry} entry
+   */
   function _dropDeadFor(entry) {
     if (!_target(entry.endpoint, entry.payload)) return;
     var dead = _readDead();
@@ -1194,6 +1433,9 @@
     });
   }
 
+  /**
+   * @param {QueueEntry} entry
+   */
   function _start(entry) {
     // Marked in storage so the other tabs leave it alone while it is out.
     entry.sent_at = new Date().toISOString();
@@ -1217,6 +1459,10 @@
     _inFlight[entry.id] = p;
   }
 
+  /**
+   * @param {QueueEntry | null | undefined} entry
+   * @returns {entry is QueueEntry & { blocked_on: string[] }}
+   */
   function _isBlocked(entry) {
     return !!(entry && Array.isArray(entry.blocked_on) && entry.blocked_on.length);
   }
@@ -1227,17 +1473,28 @@
      a retry timer that fires a little early. A column write goes only when
      no earlier entry names its assessment; an entry behind a column write
      waits for it. A tab that isn't the owner asks the owner instead. */
+  /**
+   * @param {boolean} [force]
+   * @param {number} [dueBy]
+   * @returns {void}
+   */
   function _pump(force, dueBy) {
     if (_owner && !_usingLocks && !_leaseIsMine()) _owner = false; // replaced while asleep
     if (!_owner) return _askOwner(force);
     if (_signedOut || _isPaused() || !navigator.onLine) return;
     var owner = currentOwner();
     var now = Math.max(Date.now(), dueBy || 0);
+    /** @type {Record<string, boolean>} */
     var busyKeys = {};
+    /** @type {Record<string, boolean>} */
     var touched = {}; // assessment → an earlier entry names it
+    /** @type {Record<string, boolean>} */
     var barred = {}; // assessment → an earlier column write is still queued
+    /** @type {QueueIdSet[]} */
     var restoring = []; // ids of each earlier class restore still queued
+    /** @type {QueueIdSet[]} */
     var returned = []; // the student and work of each earlier Return still queued
+    /** @type {QueueEntry[]} */
     var wide = []; // each earlier write that is not to one cell
     var entries = _readQueue().entries;
     for (var i = 0; i < entries.length; i++) {
@@ -1264,7 +1521,7 @@
       if (giving) {
         if (
           wide.some(function (w) {
-            return _namesAny(w, giving);
+            return _namesAny(w, /** @type {QueueIdSet} */ (giving));
           })
         )
           gated = true;
@@ -1298,6 +1555,10 @@
      that comes due sooner moves the wake earlier. `after` skips entries due
      at or before it: the last wake already tried them, and one that could
      not go then (offline, held, all slots busy) goes when that changes. */
+  /**
+   * @param {number} [after]
+   * @returns {void}
+   */
   function _scheduleRetry(after) {
     if (_retryTimer) clearTimeout(_retryTimer);
     _retryTimer = null;
@@ -1313,8 +1574,8 @@
     _retryTimer = setTimeout(
       function () {
         _retryTimer = null;
-        _pump(false, next);
-        _scheduleRetry(next);
+        _pump(false, /** @type {number} */ (next));
+        _scheduleRetry(/** @type {number} */ (next));
       },
       Math.max(0, next - Date.now()),
     );
@@ -1333,6 +1594,9 @@
 
   /* Send everything that can go now, ignoring backoff, and wait until it has
      settled. Returns this flush's { processed, succeeded, deadLettered }. */
+  /**
+   * @returns {Promise<QueueFlushResult>}
+   */
   async function flush() {
     if (_owner && !_usingLocks && !_leaseIsMine()) _owner = false;
     if (_holding) return { processed: 0, succeeded: 0, deadLettered: 0, note: 'paused' };
@@ -1362,6 +1626,9 @@
     };
   }
 
+  /**
+   * @returns {QueueStats}
+   */
   function stats() {
     var owner = currentOwner();
     var q = _readQueue();
@@ -1388,6 +1655,10 @@
   }
 
   /* Is this entry still waiting to be sent (queued or in flight)? */
+  /**
+   * @param {string} id
+   * @returns {boolean}
+   */
   function has(id) {
     if (_inFlight[id]) return true;
     return _readQueue().entries.some(function (e) {
@@ -1399,6 +1670,10 @@
      first, in flight included: copies of { id, payload }. A load reads them
      to lay an unsent change back over what the server sent
      (shared/data.js _unsentCourseChanges). */
+  /**
+   * @param {string} endpoint
+   * @returns {QueuedCopy[]}
+   */
   function queued(endpoint) {
     var owner = currentOwner();
     return _readQueue()
@@ -1414,8 +1689,13 @@
      at who is signed in: { endpoint: what queued(endpoint) gives }. For a
      reader that asks about several at once (shared/data-student-work.js
      _workServerView, worked out once a turn). */
+  /**
+   * @param {string[]} endpoints
+   * @returns {Record<string, QueuedCopy[]>}
+   */
   function queuedEach(endpoints) {
     var owner = currentOwner();
+    /** @type {Record<string, QueuedCopy[]>} */
     var out = {};
     endpoints.forEach(function (endpoint) {
       out[endpoint] = [];
@@ -1434,6 +1714,10 @@
   /* Let the caller change queued payloads, for example to put a server id where a local id was.
      fn(entry) returns { payload, blockedOn, key } or null to leave the entry alone. Entries in flight
      are skipped. A derived key is derived again from the new payload; a given one takes `key`. */
+  /**
+   * @param {(entry: QueueEntry) => QueueRewrite | null | undefined | void} fn
+   * @returns {number}
+   */
   function rewrite(fn) {
     var q = _readQueue();
     var changed = 0;
@@ -1459,6 +1743,10 @@
 
   /* Drop a queued entry that hasn't been sent, for example a create whose row
      was removed again. Its push() caller gets { error: { cancelled } }. */
+  /**
+   * @param {string} id
+   * @returns {boolean}
+   */
   function remove(id) {
     if (_inFlight[id]) return false;
     var q = _readQueue();
@@ -1477,9 +1765,15 @@
   /* Drop every queued entry waiting on a local id whose create will never
      land: removed again (silently) or failed (opts.deadLetter, with its
      error, so the loss is visible). Returns how many were dropped. */
+  /**
+   * @param {string} localId
+   * @param {{ deadLetter?: boolean, error?: string }} [opts]
+   * @returns {number}
+   */
   function dropBlockedOn(localId, opts) {
     opts = opts || {};
     var q = _readQueue();
+    /** @type {QueueEntry[]} */
     var dropped = [];
     q.entries = q.entries.filter(function (e) {
       var hit = !_isInFlight(e) && _isBlocked(e) && e.blocked_on.indexOf(localId) >= 0;
@@ -1511,6 +1805,9 @@
     return dropped.length;
   }
 
+  /**
+   * @returns {QueueEntry[]}
+   */
   function deadLetter() {
     var owner = currentOwner();
     return _readDead().filter(function (e) {
@@ -1539,8 +1836,13 @@
     _pump(false);
     return n;
   }
+  /**
+   * @param {(entry: QueueEntry) => boolean} test
+   * @returns {number}
+   */
   function _dropHeldBy(test) {
     var q = _readQueue();
+    /** @type {QueueEntry[]} */
     var dropped = [];
     q.entries = q.entries.filter(function (e) {
       var hit = !!e.held && !_isInFlight(e) && test(e);
@@ -1584,6 +1886,7 @@
     if (!dead.length) return;
     var q = _readQueue();
     var queued = q.entries.slice();
+    /** @type {QueueEntry[]} */
     var keep = [];
     dead.forEach(function (entry) {
       if (_isForeign(entry, owner)) {
@@ -1599,16 +1902,17 @@
       var target = _target(entry.endpoint, entry.payload);
       var drop = !target || entry.last_try || entry.no_retry || entry.blocked_on || q.entries.length >= MAX_ENTRIES;
       // What a queued write sets is newer: only the rest is retried.
+      /** @type {QueueEntry | null} */
       var rest = entry;
       for (var i = 0; !drop && i < queued.length; i++) {
-        rest = _without(queued[i], rest);
+        rest = _without(queued[i], /** @type {QueueEntry} */ (rest)); // rest is checked by drop below
         drop = !rest;
       }
       if (drop) {
         _reportDropped(entry);
         return;
       }
-      entry = rest;
+      entry = /** @type {QueueEntry} */ (rest); // not null: drop is false
       entry.attempts = 0;
       entry.last_try = true;
       delete entry.next_at;
@@ -1624,6 +1928,10 @@
 
   /* A class has been read again from the server: the writes discarded for
      it (until_reload) may go with the next page load. Returns how many. */
+  /**
+   * @param {string} classId
+   * @returns {number}
+   */
   function markReloaded(classId) {
     if (!classId) return 0;
     var dead = _readDead();
@@ -1642,11 +1950,18 @@
      have nothing left to show: the class is gone from it, or it is archived
      and the writes were discarded before this page loaded (_discardedBefore).
      They leave the failed list now, with the red dot. Returns how many. */
+  /** @type {Record<string, boolean>} */
   var _discardedBefore = {}; // entry id → discarded before this page loaded
+  /**
+   * @param {string} classId
+   * @param {{ earlierPage?: boolean }} [opts]
+   * @returns {number}
+   */
   function releaseDiscarded(classId, opts) {
     if (!classId) return 0;
     var earlierOnly = !!(opts && opts.earlierPage);
     var owner = currentOwner();
+    /** @type {QueueEntry[]} */
     var gone = [];
     var keep = _readDead().filter(function (e) {
       var go = e.until_reload === classId && !_isForeign(e, owner) && (!earlierOnly || _discardedBefore[e.id] === true);
@@ -1664,6 +1979,10 @@
     return gone.length;
   }
 
+  /**
+   * @param {string} id
+   * @returns {number}
+   */
   function dismissDeadLetter(id) {
     var d = _readDead().filter(function (e) {
       return e.id !== id;
