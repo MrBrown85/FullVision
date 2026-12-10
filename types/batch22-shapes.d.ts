@@ -345,3 +345,69 @@ interface DscFlags {
 
 /** A scored piece of competency evidence as calc.js counts it: it has a score and a piece. */
 type DscScore = FvScoreEntry & { score: number; assessmentId: string };
+
+/* ── The grader's work pane (teacher/grader-view.js) ── */
+
+/** A page's picture the pane has already shown. */
+interface GvPic {
+  loaded?: boolean;
+  [field: string]: unknown;
+}
+
+/** A dialog's work state: the page, the fit and percent, turns by file, and what the rubric column does. */
+interface GvWork {
+  page: number;
+  fit: string;
+  zoom: number;
+  turns: Record<string, number>;
+  focus: boolean;
+  widths: unknown;
+  place: unknown;
+  pics: Record<string, GvPic>;
+}
+
+/** The point under the pane's centre: the page, and where on it. */
+interface GvAnchor {
+  sheet: HTMLElement;
+  fx: number;
+  fy: number;
+  centre?: boolean;
+}
+
+/** The pane's scroll box, with what the zoom keeps on it between frames. */
+interface GvScroll extends HTMLElement {
+  _zoomAt?: { x: number; y: number } | null;
+  _holdAt?: GvAnchor | null;
+  _holdId?: number;
+  _glideTimer?: ReturnType<typeof setTimeout>;
+  _viewBound?: boolean;
+}
+
+/** The grader's dialog, with the work state the last layout used. */
+interface GvDialog extends HTMLElement {
+  _graderWork?: GvWork;
+}
+
+/** The room the pages have, in pixels. */
+interface GvRoom {
+  w: number;
+  h: number;
+}
+
+/** The pane's centre on screen, and the scale the dialog's pop-in puts on it. */
+interface GvMid {
+  x: number;
+  y: number;
+  k: number;
+}
+
+/** What a layout may be told. */
+interface GvLayoutOpts {
+  glide?: boolean;
+  hold?: boolean;
+}
+
+/** The grader's state as the pane reads it (assign-grader-work.js). */
+interface GvGrader {
+  work?: GvWork;
+}
