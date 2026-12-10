@@ -620,12 +620,9 @@
     <script defer src="../teacher-mobile/tab-room.js"></script>
     <script defer src="../teacher-mobile/shell.js"></script>
     <script>
-      // Wait until the deferred scripts have run, so the install does not compete with them.
-      window.addEventListener('DOMContentLoaded', function () {
-        if ('serviceWorker' in navigator) {
-          navigator.serviceWorker.register('/sw.js').catch(function () {});
-        }
-      });
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+      }
     </script>
   </body>
 </html>
