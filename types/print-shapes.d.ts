@@ -206,3 +206,114 @@ interface PrintTagMark {
   assessmentId: string;
   score: number;
 }
+
+// ── teacher/rubric-print.js ──────────────────────────────────
+
+/** One page layout of a rubric handout (LAYOUTS). */
+interface RubricLayout {
+  key: string;
+  label: string;
+  help: string;
+  tile: string;
+  tileHelp: string;
+  orientation: string;
+  /** The page margin in inches. */
+  margin: number;
+  cols: number;
+  rows: number;
+  pageWidth: number;
+  pageHeight: number;
+  fontPt: number;
+  minPt: number;
+}
+
+/** One row of a rubric sheet: a criterion and the level chosen on it. */
+interface RubricSheetRow {
+  criterion: FvCriterion;
+  level: number;
+  mod: number;
+  mixed: boolean;
+  comment: string;
+  beyond: string;
+  codes: string[];
+}
+
+/** The overall level, or the score, a sheet shows. */
+interface RubricOverall {
+  value: number;
+  text: string;
+  word: string;
+}
+
+/** What every sheet shows (RubricPrint.sheetData). */
+interface RubricSheetBase {
+  cid: string;
+  courseName: string;
+  assessment: FvAssessment | null;
+  student: FvStudent | null;
+  studentName: string;
+  date: string;
+  status: string;
+  scored: boolean;
+  rows: RubricSheetRow[];
+  overall: RubricOverall | null;
+  description: string;
+  feedback: string;
+  /** The ticked checkboxes of an Advanced Rubric. */
+  ticked: string[];
+  blank?: boolean;
+}
+
+/** A sheet with a rubric grid: a teacher's rubric, a Tag Rubric or a General Rubric, completed or blank. */
+interface RubricGradedSheet extends RubricSheetBase {
+  rubric: FvRubric;
+  scoreOnly?: false;
+}
+
+/** A score sheet, for points and Complete or Incomplete work: no grid. */
+interface RubricScoreSheet extends RubricSheetBase {
+  rubric: null;
+  scoreOnly: true;
+}
+
+type RubricSheetData = RubricGradedSheet | RubricScoreSheet;
+
+/** Where one student's completed rubric stands (printState). */
+interface RubricPrintMark {
+  kind: string;
+  at: string | null;
+}
+
+/** What a job renders: its HTML, how many sheets, and on how many pages. */
+interface RubricPages {
+  html: string;
+  sheets: number;
+  pages: number;
+}
+
+/** Pages after measuring: how many sheets are cut off, and the text's scale. */
+interface RubricStaged extends RubricPages {
+  overflowing: number;
+  scale: number;
+}
+
+/** A choice in a Print Box menu. */
+interface PrintMenuItem {
+  value: string;
+  label: string;
+}
+
+/** What opens the dialog (RubricPrint.open). */
+interface RubricOpenOpts {
+  rubricId?: string | null;
+  mode?: string;
+  blankOnly?: boolean;
+  studentId?: string;
+}
+
+/** One student's print as setRubricPrints records it, or its absence. */
+interface RubricPrintRecord {
+  sid: string;
+  hash: string | null;
+  at?: string;
+}
