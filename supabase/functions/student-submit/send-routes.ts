@@ -170,9 +170,10 @@ export const SQL = {
   fileLinks: 'select student_submit.file_links($1::text, $2::uuid, $3::uuid, $4::text) as r',
   removalBatch: 'select student_submit.removal_batch($1::int) as r',
   removalDone: 'select student_submit.removal_done($1::bigint[]) as r',
-  // sweep: whether a signed-in user is a teacher, as student_submit._as_teacher asks it. A read of one row by
-  // its key; no SQL function is added for it.
-  isTeacher: 'select exists (select 1 from public.teacher where id = $1::uuid and deleted_at is null) as r',
+  // sweep and the teacher's Word file routes: whether a signed-in user is a teacher (a row in public.teacher, not
+  // deleted). Through student_submit.is_teacher (2026121003): the login may not read public.teacher itself, and its
+  // row security would hide every row from it.
+  isTeacher: 'select student_submit.is_teacher($1::uuid) as r',
 };
 
 // ── What each route passes on ───────────────────────────────────────────────

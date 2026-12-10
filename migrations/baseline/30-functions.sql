@@ -19223,6 +19223,13 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION student_submit.is_teacher(p_teacher_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$ select exists (select 1 from public.teacher where id = p_teacher_id and deleted_at is null) $function$;
+
 CREATE OR REPLACE FUNCTION student_submit.issue_cards(p_teacher_id uuid, p_course_id uuid, p_items jsonb, p_key_id text, p_idempotency_key uuid)
  RETURNS jsonb
  LANGUAGE plpgsql

@@ -32,6 +32,10 @@
  *      (tests/db/same-teacher.sql).
  *   5. Schemas. Neither a visitor nor a teacher may create a table or a
  *      function in public, student_submit or fv_private.
+ *   6. The student routes (tests/db/student-routes.mjs). The edge functions'
+ *      logins, with the grants the migrations give them, hold no more than
+ *      they need, and every route of the student page runs through the
+ *      student-submit handler as fv_student_submit and does its job.
  *
  * Runs psql (set PSQL to use another one), as scripts/db-rebuild.mjs does.
  */
@@ -43,6 +47,7 @@ import { fileURLToPath } from 'node:url';
 import { isLocalUrl } from '../../scripts/db-rebuild.mjs';
 import { OWNERS, NO_TEACHER, NOT_YET_APPLIED } from './table-owners.mjs';
 import { KIND_BY_ARG, KIND_BY_FUNCTION, ASSESSMENT_BY_FUNCTION, VALUES, INERT } from './function-args.mjs';
+import { testStudentRoutes } from './student-routes.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -663,7 +668,7 @@ function testStudentDoor(fns, ids) {
 
 /* ---------- main ---------- */
 
-function main() {
+async function main() {
   const started = Date.now();
   const drop = setUp();
   let ok = false;
@@ -689,10 +694,16 @@ function main() {
     const l = testSameTeacherLinks();
     const o = testOwnerHealth();
     const c = testNoCreate();
+    // Last: it adds a class of teacher A's and signs its students in.
+    const r = await testStudentRoutes(url, { fail, say }).catch(e => fail('student routes', `stopped: ${e.message}`));
     if (process.env.RLS_REPORT)
       writeFileSync(
         process.env.RLS_REPORT,
-        JSON.stringify({ tables: t, functions: f, student: s, links: l, owner: o, schemas: c, failures }, null, 2),
+        JSON.stringify(
+          { tables: t, functions: f, student: s, links: l, owner: o, schemas: c, routes: r, failures },
+          null,
+          2,
+        ),
       );
     ok = failures.length === 0;
   } finally {
@@ -712,4 +723,4 @@ function main() {
   console.log('Every security rule test passed.');
 }
 
-main();
+await main();
