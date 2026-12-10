@@ -39,6 +39,10 @@
 
   /* The reply with no grade in it, for when calc.js or constants.js did not
      arrive: what came back still shows as back, with no result. */
+  /**
+   * @param {AssignmentsReply} reply
+   * @returns {AssignmentsReply}
+   */
   function withoutGrades(reply) {
     return Object.assign({}, reply, {
       assessments: (reply.assessments || []).map(function (a) {
@@ -49,28 +53,47 @@
 
   /* What the page draws (student-view.js's shape), or null while it cannot
      be built: no page yet, or student-view.js not in. */
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @returns {SvView | null}
+   */
   function viewOf(state) {
     if (!state || !state.page || !state.reply) return null;
     if (typeof StudentView === 'undefined' || !StudentView || typeof StudentView.fromPage !== 'function') return null;
     let reply = gradesAreIn() ? state.reply : withoutGrades(state.reply);
     // Reflections (S4-F4): Demo Mode's samples, or what a real card's `forms` answered (app.js).
     let forms = state.demo
-      ? StudentPage.demoForms && StudentPage.demoForms()
-      : StudentPage.formsOf && StudentPage.formsOf(state);
+      ? /** @type {StudentPageFull} */ (StudentPage).demoForms &&
+        /** @type {StudentPageFull} */ (StudentPage).demoForms()
+      : /** @type {StudentPageFull} */ (StudentPage).formsOf &&
+        /** @type {StudentPageFull} */ (StudentPage).formsOf(state);
     if (forms) reply = Object.assign({}, reply, forms);
     try {
       // What the class takes and what is in (s/send.js; Demo Mode's until the `work` route exists).
-      let work = typeof StudentPage.workOf === 'function' ? StudentPage.workOf(state) : null;
+      let work =
+        typeof (/** @type {StudentPageFull} */ (StudentPage).workOf) === 'function'
+          ? /** @type {StudentPageFull} */ (StudentPage).workOf(state)
+          : null;
       // The teacher's Mark Up, and later reflections (s/feedback.js; Demo Mode's until the server sends `feedback`).
-      let feedback = typeof StudentPage.feedbackOf === 'function' ? StudentPage.feedbackOf(state) : null;
+      let feedback =
+        typeof (/** @type {StudentPageFull} */ (StudentPage).feedbackOf) === 'function'
+          ? /** @type {StudentPageFull} */ (StudentPage).feedbackOf(state)
+          : null;
       // Group work (S12-F1): counts only, Demo Mode's until the server sends `group_work`.
-      let groups = typeof StudentPage.groupOf === 'function' ? StudentPage.groupOf(state) : null;
+      let groups =
+        typeof (/** @type {StudentPageFull} */ (StudentPage).groupOf) === 'function'
+          ? /** @type {StudentPageFull} */ (StudentPage).groupOf(state)
+          : null;
       let view = StudentView.fromPage(reply, state.page, work, feedback, groups);
       // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
-      let bulletins = typeof StudentPage.bulletinsOf === 'function' ? StudentPage.bulletinsOf(state) : null;
+      let bulletins =
+        typeof (/** @type {StudentPageFull} */ (StudentPage).bulletinsOf) === 'function'
+          ? /** @type {StudentPageFull} */ (StudentPage).bulletinsOf(state)
+          : null;
       if (bulletins) view.bulletins = bulletins;
       // A quiz's button words, from what this tab has seen of it (s/quiz.js).
-      if (typeof StudentPage.quizMarks === 'function') StudentPage.quizMarks(view, state);
+      if (typeof (/** @type {StudentPageFull} */ (StudentPage).quizMarks) === 'function')
+        /** @type {StudentPageFull} */ (StudentPage).quizMarks(view, state);
       // On pair or group work, whose each row is: You or Your Group (s/row-owner.js).
       if (window.RowOwner) window.RowOwner.mark(view, reply);
       return view;
@@ -79,6 +102,10 @@
     }
   }
 
+  /**
+   * @param {AssignmentsUiState} state
+   * @returns {string}
+   */
   function renderAssignments(state) {
     let view = viewOf(state);
     let ui = {
@@ -88,7 +115,10 @@
       card: state.card,
       logout: state.logout,
       // A quiz answer not yet saved: the Sign Out sheet and the Switch Class question say so (s/quiz.js).
-      quizWaiting: typeof StudentPage.quizWaiting === 'function' ? StudentPage.quizWaiting() : 0,
+      quizWaiting:
+        typeof (/** @type {StudentPageFull} */ (StudentPage).quizWaiting) === 'function'
+          ? /** @type {StudentPageFull} */ (StudentPage).quizWaiting()
+          : 0,
       classHold: state.classHold || '',
       feedback: state.feedback,
       whole: state.whole,
@@ -106,14 +136,20 @@
       // A bulletin's file open full size (s/bulletins-view.js), and "2 new" by class in Switch Class.
       bulletinFile: state.bulletinFile,
       bulletinPage: state.bulletinPage,
-      classNews: typeof StudentPage.bulletinNews === 'function' ? StudentPage.bulletinNews(state) : null,
+      classNews:
+        typeof (/** @type {StudentPageFull} */ (StudentPage).bulletinNews) === 'function'
+          ? /** @type {StudentPageFull} */ (StudentPage).bulletinNews(state)
+          : null,
       form: state.form,
       // Settings (the gear) and what it holds: Text Size, and the classes Switch Class lists.
       settings: state.settings,
       textSize: state.textSize,
       classes: state.page ? state.page.classes : null,
       classOn: state.page && state.page.student ? state.page.student.id : '',
-      iconCount: typeof StudentPage.iconCountView === 'function' ? StudentPage.iconCountView(state) : null,
+      iconCount:
+        typeof (/** @type {StudentPageFull} */ (StudentPage).iconCountView) === 'function'
+          ? /** @type {StudentPageFull} */ (StudentPage).iconCountView(state)
+          : null,
       sending: state.sending,
       noResults: !gradesAreIn(),
       waiting: !view || typeof StudentPageView === 'undefined',
@@ -127,16 +163,22 @@
     return (
       page +
       // Unsend Your Work? and Replace Your Photos? over the card (s/send.js).
-      (typeof StudentPage.sendDialog === 'function' ? StudentPage.sendDialog(state) : '')
+      (typeof (/** @type {StudentPageFull} */ (StudentPage).sendDialog) === 'function'
+        ? /** @type {StudentPageFull} */ (StudentPage).sendDialog(state)
+        : '')
     );
   }
 
-  StudentPage.viewOf = viewOf;
+  /** @type {StudentPageFull} */ (StudentPage).viewOf = viewOf;
 
   /* A Sent card's pictures, once this device has them (s/send.js, file-links): put into the cards
      of piece `p` on screen in place, exactly as page-view.js draws them, and nothing else is drawn
      again. true when that is done (or no card of it is on screen); false when a card on screen has
      no place for them, and the page is to be drawn again. */
+  /**
+   * @param {SvPiece} p
+   * @returns {boolean}
+   */
   function placeThumbs(p) {
     if (!S || S.screen !== 'assignments' || S.sendAsk || typeof document === 'undefined') return true;
     let cards = p
@@ -159,7 +201,9 @@
       return true;
     });
   }
-  StudentPage.placeThumbs = placeThumbs;
+  /** @type {StudentPageFull} */ (StudentPage).placeThumbs = /** @type {StudentPageFull['placeThumbs']} */ (
+    placeThumbs
+  );
 
   /* A card handed in folds into its Handed In card (the board, Dec 4 2026): its height goes from what it was to
      what it is in 260 ms, and nothing else moves. Unsent, it opens out the same way. The height each card had when
@@ -205,19 +249,26 @@
     file: 'assignments',
     render: { assignments: renderAssignments },
     // Once the page is drawn: on a phone, a card picked from elsewhere is brought into view.
+    /**
+     * @param {HTMLElement} root
+     * @param {StudentPageState} state
+     */
     drawn: function (root, state) {
       if (state.screen !== 'assignments' || typeof StudentPageView === 'undefined') return;
       StudentPageView.settle(root);
       fold(root);
     },
+    /** @param {AssignmentsState} state */
     share: function (state) {
       S = state;
     },
     test: {
       viewOf: viewOf,
+      /** @param {SvPiece} p */
       rowView: function (p) {
         return StudentPageView.rowView(p);
       },
+      /** @param {SvView} v */
       counts: function (v) {
         return StudentPageView.counts(v);
       },

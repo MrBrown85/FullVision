@@ -1,8 +1,8 @@
 {
-  "lines": 975,
+  "lines": 1102,
   "functions": {
-    "_walk": 60,
-    "create": 822,
+    "_walk": 65,
+    "create": 925,
     "create > _itemHtml": 55
   }
 }

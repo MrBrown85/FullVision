@@ -16,6 +16,12 @@ window.GradebookChrome = (function () {
     var NAME = '.gb-grid-rowhead:not(.gb-grid-rowhead-stats)';
     /** @type {Element | null} */
     var lit = null;
+    /**
+     * @param {HTMLElement} pane
+     * @param {string} sel
+     * @param {HTMLElement} other
+     * @param {string} otherSel
+     */
     function hover(pane, sel, other, otherSel) {
       /** @type {Element | null} */
       var at = null;
@@ -25,7 +31,10 @@ window.GradebookChrome = (function () {
           : null;
         if (el === at) return;
         at = el;
-        var i = el && pane.contains(el) ? Array.prototype.indexOf.call(el.parentNode.children, el) : -1;
+        var i =
+          el && pane.contains(el)
+            ? Array.prototype.indexOf.call(/** @type {ParentNode} */ (el.parentNode).children, el)
+            : -1;
         if (lit) lit.classList.remove('gb-row-hover');
         lit = i >= 0 ? other.querySelectorAll(otherSel)[i] || null : null;
         if (lit) lit.classList.add('gb-row-hover');
@@ -56,6 +65,8 @@ window.GradebookChrome = (function () {
 
   /* A column's header: the slanted heading (Scores) or the competency code
      under its assessment (Competencies). */
+  /** @param {number} idx
+   * @returns {Element | null} */
   function _colHeadAt(idx) {
     return document.querySelectorAll('#gb-colheads .gb-grid-colhead, #gb-colheads .gb-grid-tag-header')[idx] || null;
   }
@@ -120,6 +131,7 @@ window.GradebookChrome = (function () {
 
   /* Put the data area back at a saved position and line the headers up with
      it now, not on the next scroll event. */
+  /** @param {GbcPos} pos */
   function restoreGridScroll(pos) {
     var data = document.getElementById('gb-data');
     if (!data) return;
@@ -144,8 +156,10 @@ window.GradebookChrome = (function () {
   // The titles' two fonts, read once from the first titles drawn.
   /** @type {{ name: string, meta: string } | null} */
   var _titleFonts = null;
-  var _titles = [];
+  /** @type {GbcTitle[]} */ var _titles = [];
   var _unsized = false; // the last draw's titles still wait for their height
+  /** @param {GbcTitle[]} titles
+   * @returns {number} */
   function _fittedHeaderHeight(titles) {
     var widest = 0;
     if (!_measureCtx) _measureCtx = document.createElement('canvas').getContext('2d');
@@ -171,6 +185,10 @@ window.GradebookChrome = (function () {
      the page writes it with the HTML and never measures the table. Null on
      the first draw with titles, whose fonts are not known yet:
      initHeaderResize sets it once that draw is on the page. */
+  /**
+   * @param {GbcTitle[]} titles
+   * @returns {number | null}
+   */
   function headerHeight(titles) {
     // After signing in, the saved height arrives after this file loads.
     _savedHeaderHeight = _headerHeightPref();
@@ -198,6 +216,7 @@ window.GradebookChrome = (function () {
       document.body.style.cursor = 'row-resize';
       document.body.style.userSelect = 'none';
 
+      /** @param {MouseEvent} ev */
       function onMove(ev) {
         _headerHeight = Math.max(80, Math.min(400, startH + ev.clientY - startY));
         applyHeaderHeight();
@@ -215,6 +234,8 @@ window.GradebookChrome = (function () {
     });
     if (!_unsized) return;
     // The first draw with titles: their fonts, as gradebook.css sets them.
+    /** @param {Element} el
+     * @returns {string} */
     var font = function (el) {
       var cs = getComputedStyle(el);
       return cs.fontWeight + ' ' + cs.fontSize + ' ' + cs.fontFamily;
@@ -246,6 +267,7 @@ window.GradebookChrome = (function () {
      window's: scrolling at once laid the page out again after each draw. */
   /** @type {HTMLElement | null} */
   var _scrollCell = null;
+  /** @param {HTMLElement} td */
   function scrollToCell(td) {
     var waiting = _scrollCell;
     _scrollCell = td;
@@ -273,6 +295,11 @@ window.GradebookChrome = (function () {
      title leans over the columns to its right, so the box under the pointer
      is often a different column; this follows the slant instead, the same
      band the hover highlights. */
+  /**
+   * @param {number} clientX
+   * @param {number} clientY
+   * @returns {{ idx: number, el: Element } | null}
+   */
   function _slantedColAt(clientX, clientY) {
     var inner = document.querySelector('#gb-colheads .gb-grid-colheads-inner');
     if (!inner) return null;
@@ -292,6 +319,8 @@ window.GradebookChrome = (function () {
     return { idx: idx, el: cols[idx] };
   }
 
+  /** @param {Element | null} target
+   * @returns {boolean} */
   function _inSlantedHeads(target) {
     return !!(
       target &&
@@ -325,7 +354,11 @@ window.GradebookChrome = (function () {
   }
 
   // The header and cells lit now, so the next column clears only them.
-  var _colLit = [];
+  /** @type {Element[]} */ var _colLit = [];
+  /**
+   * @param {Element | null} colEl
+   * @param {number} colIdx
+   */
   function showColTooltip(colEl, colIdx) {
     // Highlight the column header and its score cells; no card, so
     // nothing covers the scores below.
@@ -353,9 +386,14 @@ window.GradebookChrome = (function () {
      opens: under the student's row, or over it near the bottom of the
      window, so the row and its scores stay in view. Not while a menu is
      open. True when the card is showing. */
+  /**
+   * @param {HTMLElement} name
+   * @param {string} cid
+   * @returns {boolean}
+   */
   function showNameTip(name, cid) {
     var gbTip = document.getElementById('gb-tooltip');
-    var student = getStudents(cid).find(function (s) {
+    var student = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (s) {
       return s.id === name.dataset.sid;
     });
     if (!gbTip || !student || document.querySelector('.gb-ctx-menu')) return false;
@@ -375,6 +413,12 @@ window.GradebookChrome = (function () {
 
   /* ── Sorting ─────────────────────────────────────────────── */
   /* The rows in the order `sortCol` ({ key, dir, by }) gives, or as they are. */
+  /**
+   * @param {string} cid
+   * @param {FvStudent[]} students
+   * @param {GbcSortCol | null | undefined} sortCol
+   * @returns {FvStudent[]}
+   */
   function sortRows(cid, students, sortCol) {
     if (!sortCol) return students;
     var key = sortCol.key;
@@ -411,11 +455,14 @@ window.GradebookChrome = (function () {
         vb = getSectionProficiency(cid, b.id, secId);
       } else if (key.startsWith('avg-')) {
         var aid = key.slice(4);
-        var sc = getScores(cid);
-        var assess = getAssignedAssessments(cid).find(function (a) {
-          return a.id === aid;
-        });
-        var tagIds = assess ? scoreTagIds(assess, cid) : [];
+        var sc = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+        var assess = /** @type {FvAssessment} */ (
+          /** @type {FvAssessment[]} */ (getAssignedAssessments(cid)).find(function (a) {
+            return a.id === aid;
+          })
+        );
+        var tagIds = /** @type {string[]} */ (assess ? scoreTagIds(assess, cid) : []);
+        /** @param {string} sid */
         var getAvg = function (sid) {
           var ss = sc[sid] || [];
           var ts = tagIds
@@ -450,9 +497,17 @@ window.GradebookChrome = (function () {
   /* The piece's drafts and work to grade among the students shown, counted
      again into `_drafts` and `_work` as page-gradebook.js's _countDrafts and
      _countWork count them. */
+  /**
+   * @param {GbcDrafts | null} _drafts
+   * @param {GbcWork | null} _work
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string[]} ids
+   */
   function recountPiece(_drafts, _work, cid, a, ids) {
+    /** @param {Record<string, string[]>} byAid */
     var mark = function (byAid) {
-      var bySid = {};
+      /** @type {Record<string, boolean>} */ var bySid = {};
       Object.keys(byAid).forEach(function (k) {
         byAid[k].forEach(function (s) {
           bySid[s] = true;
@@ -481,6 +536,11 @@ window.GradebookChrome = (function () {
     }
   }
 
+  /**
+   * @param {Element | null} old
+   * @param {string} html
+   * @param {Element | null} before
+   */
   /* Put `html` in place of `old`, or before `before` when there is no
      `old`; '' takes `old` away. html-safe: the page hands it a part of its
      own draw (page-gradebook.js), escaped there. */
@@ -495,12 +555,22 @@ window.GradebookChrome = (function () {
      from `d`, the draw on the page: students' rows and names, the Class Average row, the
      toolbar. -1 when anything else differs (the columns, the rows' order),
      and nothing is written; else how many parts were. */
+  /**
+   * @param {GbcDraw | null} d
+   * @param {GbcDraw} b
+   * @returns {number}
+   */
   function patch(d, b) {
     var data = document.getElementById('gb-data');
     var heads = /** @type {HTMLElement} */ (document.getElementById('gb-rowheads')); // null is checked before it is read
     var bar = document.querySelector('#main > .gb-toolbar');
     if (!d || d.cid !== b.cid || d.frame !== b.frame || d.sids.join() !== b.sids.join() || !bar) return -1;
     var n = 0;
+    /**
+     * @param {Element} el
+     * @param {string} was
+     * @param {string} now
+     */
     var put = function (el, was, now) {
       if (was !== now) {
         // html-safe: `b`'s parts are page-gradebook.js's draw, escaped by its builders.
@@ -516,7 +586,7 @@ window.GradebookChrome = (function () {
         put(heads.children[i], d.rowheads[i], b.rowheads[i]);
       });
       put(trs[trs.length - 1], d.stats, b.stats);
-      put(heads.lastElementChild, d.statsHead, b.statsHead);
+      put(/** @type {Element} */ (heads.lastElementChild), d.statsHead, b.statsHead);
     }
     put(bar, d.toolbar, b.toolbar);
     return n;
