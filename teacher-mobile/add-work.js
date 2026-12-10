@@ -95,7 +95,7 @@ window.MAddWork = (function () {
    */
   function _piece(cid, aid) {
     return (
-      /** @type {FvAssessment[]} */ ((getAssessments(cid)) || []).find(function (a) {
+      /** @type {FvAssessment[]} */ (getAssessments(cid) || []).find(function (a) {
         return a.id === aid;
       }) || null
     );

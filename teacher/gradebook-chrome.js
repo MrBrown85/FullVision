@@ -536,14 +536,14 @@ window.GradebookChrome = (function () {
     }
   }
 
-  /* Put `html` in place of `old`, or before `before` when there is no
-     `old`; '' takes `old` away. html-safe: the page hands it a part of its
-     own draw (page-gradebook.js), escaped there. */
   /**
    * @param {Element | null} old
    * @param {string} html
    * @param {Element | null} before
    */
+  /* Put `html` in place of `old`, or before `before` when there is no
+     `old`; '' takes `old` away. html-safe: the page hands it a part of its
+     own draw (page-gradebook.js), escaped there. */
   function swapHtml(old, html, before) {
     if (old && html) old.outerHTML = html;
     else if (old) old.remove();
