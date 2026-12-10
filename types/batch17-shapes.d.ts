@@ -107,3 +107,72 @@ interface LpCompReflection {
   confidence?: unknown;
   date?: string;
 }
+
+// ── student-evidence ──
+
+/** What the Observations timeline is laid out from (StudentEvidence's timelineLayout). */
+interface SeTimelineOpts {
+  today?: string;
+  term?: { startsOn?: string; endsOn?: string; label?: string } | null;
+  gapDays?: number;
+}
+
+/** One note on the timeline strip. */
+interface SeMark {
+  id: string;
+  day: string;
+  x: number;
+  stack: number;
+  shape: string;
+  type: string;
+}
+
+/** A week or month tick under the strip. */
+interface SeTick {
+  day: string;
+  x: number;
+  label: string;
+}
+
+/** A stretch with no notes. */
+interface SeGap {
+  from: string;
+  to: string;
+  days: number;
+  x0: number;
+  x1: number;
+  toToday: boolean;
+}
+
+/** Where every mark, tick and gap sits on the strip, as fractions of its width. */
+interface SeLayout {
+  start: string;
+  end: string;
+  spanDays: number;
+  weekly: boolean;
+  today: number | null;
+  marks: SeMark[];
+  ticks: SeTick[];
+  gaps: SeGap[];
+}
+
+/** One entry of ObsCapture.competencyItems: a section break, or a competency. */
+interface SeCoverItem {
+  type?: string;
+  id?: string;
+  label?: string;
+}
+
+/** A competency with how many notes are linked to it. */
+interface SeCover {
+  id: string;
+  label: string;
+  n: number;
+}
+
+/** The notes of one month. */
+interface SeMonth {
+  key: string;
+  label: string;
+  obs: FvObservation[];
+}
