@@ -528,7 +528,7 @@ window.StudentView = (function () {
           }
         : null;
     var goal = ks.filter(function (/** @type {number} */ k) {
-      return RubricScale.toStored(rubric, k).level === 3;
+      return /** @type {RsStored} */ (RubricScale.toStored(rubric, k)).level === 3;
     })[0];
     row.goal = goal ? row.descriptors[goal - 1] : '';
     row.whole = ks.map(function (/** @type {number} */ k) {

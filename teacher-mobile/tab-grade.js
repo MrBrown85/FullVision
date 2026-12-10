@@ -2290,7 +2290,7 @@ window.MGrade = (function () {
       return RubricScale.keys(rubric, levelOrderFor(cid))
         .map(function (/** @type {number} */ k) {
           var on = current === k;
-          var s = RubricScale.toStored(rubric, k);
+          var s = /** @type {RsStored} */ (RubricScale.toStored(rubric, k));
           return (
             '<button class="m-score-btn m-level-btn m-six-btn' +
             (on ? ' m-score-active' : '') +
@@ -2320,7 +2320,10 @@ window.MGrade = (function () {
       /** @type {number} */ current,
       /** @type {FvRubric} */ rubric,
     ) {
-      group.setAttribute('data-level', current ? RubricScale.toStored(rubric, current).level : 0);
+      group.setAttribute(
+        'data-level',
+        current ? /** @type {RsStored} */ (RubricScale.toStored(rubric, current)).level : 0,
+      );
       /** @type {NodeListOf<HTMLElement>} */ (group.querySelectorAll('.m-six-btn')).forEach(
         function (/** @type {HTMLElement} */ btn) {
           var on = Number(btn.getAttribute('data-score')) === current;
@@ -2622,7 +2625,13 @@ window.MGrade = (function () {
         '" data-critid="' +
         crit.id +
         '" data-level="' +
-        (six ? (sixNow ? RubricScale.toStored(six, sixNow).level : 0) : state.mixed ? 0 : state.level || 0) +
+        (six
+          ? sixNow
+            ? /** @type {RsStored} */ (RubricScale.toStored(six, sixNow)).level
+            : 0
+          : state.mixed
+            ? 0
+            : state.level || 0) +
         '"><div class="m-crit-head">' +
         nameEl +
         '<div class="m-crit-tools">' +

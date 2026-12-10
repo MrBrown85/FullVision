@@ -405,7 +405,7 @@
     return /** @type {number[]} */ (RubricScale.keys(rubric, levelOrderFor(cid)))
       .map(function (k) {
         var on = current === k;
-        var stored = RubricScale.toStored(rubric, k);
+        var stored = /** @type {RsStored} */ (RubricScale.toStored(rubric, k));
         var words = (crit.levels && (crit.levels[k] || crit.levels[String(k)])) || '';
         return (
           '<button type="button" class="' +
