@@ -1,3 +1,7 @@
 {
-  "lines": 735
+  "lines": 785,
+  "functions": {
+    "_fetchPages": 53,
+    "_graderWorkAction": 55
+  }
 }
