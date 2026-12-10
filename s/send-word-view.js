@@ -28,23 +28,7 @@ window.SendWordView = (function () {
     '<path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/>';
   var LOCK = '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>';
 
-  /** @param {string} s */
-  function esc(s) {
-    return window.WritingHtml.esc(s);
-  }
-  /** @param {string} paths @param {number} [size] */
-  function icon(paths, size) {
-    var n = String(size || 18);
-    return (
-      '<svg viewBox="0 0 24 24" width="' +
-      n +
-      '" height="' +
-      n +
-      '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-      paths +
-      '</svg>'
-    );
-  }
+  const icon = window.SendWordFrom.icon;
   /** A PDF chosen inside the Word flow (Send a PDF, Choose a PDF Instead): it stands in for the Word file, so its
       pages are the Word file's (`from: 'word'`, s/send-ways.js) and go where Text Editor is ticked, Files or not.
       @param {string} html a file chooser button */

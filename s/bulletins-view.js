@@ -537,13 +537,6 @@
   var at = {}; // file id → the page its strip shows, kept across a redraw
   var watching = new WeakMap(); // a page drawn → its observer
 
-  function reduceMotion() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch (e) {
-      return false;
-    }
-  }
   function clamp(i, n) {
     var x = Math.floor(Number(i) || 0);
     return n > 0 ? Math.max(0, Math.min(n - 1, x)) : 0;
@@ -614,7 +607,7 @@
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       var to = clamp(cur + (e.key === 'ArrowLeft' ? -1 : 1), n);
-      track.scrollTo({ left: to * track.clientWidth, behavior: reduceMotion() ? 'auto' : 'smooth' });
+      track.scrollTo({ left: to * track.clientWidth, behavior: window.MotionSafety.reduced() ? 'auto' : 'smooth' });
     });
     return want;
   }

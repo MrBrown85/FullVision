@@ -157,6 +157,7 @@ function studentWorld() {
 describe('RecData over the live half and the real edge function', () => {
   let fetched;
   beforeAll(() => {
+    load('s/rec-data-split.js');
     load('s/rec-data.js'); // a fresh copy: not in Demo Mode
     load('s/rec-shape.js');
     load('s/rec-words.js');

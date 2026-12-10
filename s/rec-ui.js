@@ -168,6 +168,23 @@ window.RecUi = (function () {
     return n + ' ' + (n === 1 ? one : many);
   }
 
+  function M() {
+    return window.RecordingModel;
+  }
+
+  function X() {
+    return window.RecCardModel;
+  }
+
+  /** @param {number} ms */
+  function fmt(ms) {
+    return window.RecordingModel.fmt(ms);
+  }
+
+  function on() {
+    return !!(window.RecCard && /** @type {any} */ (window).BuildFlags.on('recordings'));
+  }
+
   /** The markup a later slice adds at a hook point (window.RecFile, RecLink, RecEdit), or '' while it is not there. @param {string} owner @param {string} fn @param {any} ctx */
   function hook(owner, fn, ctx) {
     var o = /** @type {any} */ (window)[owner];
@@ -185,6 +202,10 @@ window.RecUi = (function () {
     day: day,
     who: who,
     plural: plural,
+    M: M,
+    X: X,
+    fmt: fmt,
+    on: on,
     esc: esc,
     HANDLE: HANDLE,
   };

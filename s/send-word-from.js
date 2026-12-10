@@ -10,10 +10,6 @@ window.SendWordFrom = (function () {
   var CLIP =
     '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>';
 
-  /** @param {string} s */
-  function esc(s) {
-    return window.WritingHtml.esc(s);
-  }
   /** @param {string} paths @param {number} [size] */
   function icon(paths, size) {
     var n = String(size || 18);
@@ -126,5 +122,5 @@ window.SendWordFrom = (function () {
     );
   }
 
-  return { html: html, touch: touch, copySteps: copySteps };
+  return { html: html, touch: touch, copySteps: copySteps, icon: icon };
 })();
