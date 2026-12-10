@@ -103,3 +103,198 @@ interface PhoneWorkAnswer extends FvWorkSubmission {
   group?: boolean;
   sender?: string;
 }
+
+// ── s/feedback.js: the student page's feedback, reflections, revisions and See Your Work ──
+
+/** One mark a teacher made on a page (a tick, a note, a pen or highlight stroke). */
+interface FbMark {
+  id: string;
+  type: string;
+  x?: number;
+  y?: number;
+  color?: string;
+  width?: number;
+  text?: string;
+  points?: number[][];
+}
+
+/** A page's marks: the copy given to the student, or the teacher's working copy. */
+interface FbMarks {
+  v: number;
+  marks: FbMark[];
+}
+
+/** One page of Demo Mode's sample work. */
+interface FbSamplePage {
+  file_id: string;
+  page: number;
+  image: string;
+  given: FbMarks | null;
+  working: FbMarks | null;
+}
+
+/** Demo Mode's sample for one piece: its pages, and whether the student sees the marks. */
+interface FbSample {
+  see: boolean;
+  handedIn?: string;
+  pages: FbSamplePage[];
+}
+
+/** A reflection, as Demo Mode keeps it and as the `feedback` reply sends it (`only_me` and `sense_now_at` are Demo Mode's). */
+interface FbReflection {
+  makes_sense: string | null;
+  question: string | null;
+  plan: string | null;
+  went_well: string | null;
+  sent_at: string | null;
+  answer: string | null;
+  answered_at: string | null;
+  only_me?: boolean;
+  sense_now: string | null;
+  sense_now_at?: string | null;
+  follow_up: string | null;
+  follow_up_answer: string | null;
+  follow_up_answered_at: string | null;
+  answer_new?: boolean;
+}
+
+/** What a student sends in `reflect` and `reply`. */
+interface FbSent {
+  makes_sense: string;
+  question: string | null;
+  plan: string | null;
+  went_well: string | null;
+  sense_now: string;
+  follow_up: string | null;
+}
+
+/** What the routes of s/feedback.js are asked: the card routes' body, and the piece a reflection or reply is on. */
+interface FbBody extends StudentRouteBody {
+  assessment_id?: string;
+  reflection?: FbSent;
+  reply?: FbSent;
+}
+
+/** A grade with its version, as a revision keeps the first one. */
+interface FbGrade extends SvGrade {
+  v?: number;
+}
+
+/** A revision as Demo Mode keeps it (demoRevisions). */
+interface FbDemoRevision extends StudentDemoRevision {
+  what_to_fix: string;
+  criterion_ids: string[];
+  asked_at: string;
+  first_grade: FbGrade | null;
+}
+
+/** A revision as the page reads it (`feedback`'s `revision`). */
+interface FbRevisionReply {
+  state: string;
+  what_to_fix: string;
+  revise_by: string | null;
+  criterion_ids: string[];
+  keep_grade: boolean;
+  grade_hidden: boolean;
+  first_version: number;
+  first_sent_at: string;
+  first_grade: FbGrade | null;
+  revision_version: number | null;
+  revision_sent_at: string | null;
+  revision_note: string | null;
+  revision_late: boolean | null;
+  asked_at: string;
+  first_thumbs: string[];
+  thumbs: string[];
+}
+
+/** One piece in the `feedback` reply the page reads. */
+interface FbEntry {
+  id: string;
+  marks: { pages: number; notes: number } | null;
+  revision: FbRevisionReply | null;
+  reflection: FbReflection | null;
+}
+
+/** The `feedback` reply the page reads. */
+interface FbReply {
+  ok?: boolean;
+  v?: number;
+  reflect_on_feedback?: boolean;
+  show_my_learning?: boolean;
+  assessments: FbEntry[];
+  last_plan: { assessment_id: string; plan: any; sent_at: any } | null;
+}
+
+/** The `feedback` reply kept on the page's state, with the student it is for. */
+interface FbHeld {
+  student: string;
+  reply: FbReply;
+}
+
+/** The `group-work` reply kept on the page's state. */
+interface FbGroups {
+  ok?: boolean;
+  assessments: NonNullable<SvReplyGroups['assessments']>;
+}
+
+/** A revision's pages as blob: addresses, for one piece. */
+interface FbPages {
+  key: string;
+  ready: boolean;
+  first: string[];
+  revision: string[];
+}
+
+/** The revision pages kept on the page's state, with the student they are for. */
+interface FbPagesHeld {
+  student: string;
+  byId: Record<string, FbPages>;
+}
+
+/** One page's link in a `file-links` or `group-links` reply. */
+interface FbLink {
+  file_id: string;
+  url: string;
+  thumb_url?: string;
+  version?: number;
+  page?: number;
+  mine?: boolean;
+  submission_id?: string;
+}
+
+/** A `file-links` or `group-links` reply. */
+interface FbLinksReply {
+  ok?: boolean;
+  files?: FbLink[];
+}
+
+/** A `markup` reply: the given marks on each page. */
+interface FbMarkupReply {
+  ok?: boolean;
+  files?: { file_id: string; marks?: FbMarks | null }[];
+}
+
+/** A page to show: its picture and the marks on it. */
+interface FbShownPage {
+  url: string;
+  marks: FbMarks | null;
+}
+
+/** What s/send.js tells s/feedback.js after a revision or a group's work went in or came out. */
+interface FbChange {
+  sent?: boolean;
+  unsent?: boolean;
+  version?: number;
+  sent_at?: string;
+  note?: string;
+  late?: boolean;
+}
+
+/** What s/feedback.js adds to StudentPage. */
+interface StudentPageExtras {
+  feedbackOf: (state: StudentPageState | null | undefined) => FbReply | null;
+  feedbackSeen: (ids: string[]) => Promise<unknown>;
+  groupOf: (state: StudentPageState | null | undefined) => FbGroups | null;
+  feedbackAsk: (route: string, body: FbBody | null | undefined) => Promise<StudentRouteReply>;
+}
