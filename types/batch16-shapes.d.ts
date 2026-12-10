@@ -38,3 +38,52 @@ interface DashGridSort {
   key: string;
   dir: string;
 }
+
+// ── One Report: what the Reports page (teacher/page-reports.js _oneApi) gives the panel and the page ──
+
+/** The class laid out: how many sheets each student needs, and who has no comment. */
+interface ROFit extends ReportsFitSummary {
+  sheets: number;
+  over?: string[];
+  noComment?: unknown[];
+}
+
+/** What One Report's panel and page read and change the report with. */
+interface ROApi {
+  cid: string;
+  model: () => ROModel;
+  set: (model: ROModel, label?: string) => void;
+  student: () => FvStudent | null | undefined;
+  students: () => FvStudent[];
+  /** The student a change is kept for, or null when it is the class's. */
+  scope: () => string | null;
+  setScope: (forStudent: boolean) => void;
+  goStudent: (sid: string) => void;
+  view: () => string;
+  ctx: () => ReportBlockCtx;
+  paper: () => string;
+  fit: () => ROFit | null;
+  redraw: (sid?: string) => void;
+  announce: (text: string) => void;
+}
+
+/** Who a change in the panel is for: the student it is kept for (null for the class), the student on the canvas, and their first name. */
+interface ROWho {
+  sid: string | null;
+  csid: string | null;
+  first: string;
+}
+
+/** One row of the panel: the list it is in, whether the part is on, and who a change is for. */
+interface ROPanelCtx extends ROWho {
+  list: string;
+  on: boolean;
+}
+
+/** A pointer drag of a part in the panel. */
+interface RODragState {
+  key: string;
+  item: HTMLElement;
+  list: HTMLElement;
+  moved: boolean;
+}
