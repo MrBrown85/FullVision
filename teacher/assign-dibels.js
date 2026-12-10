@@ -70,13 +70,13 @@
      Grade 8 levels are worked out (shared/constants.js); none of it counts
      toward a grade. One student gets two cards; the class gets one row each
      with the level counts above. Fields save when they lose focus. */
-  /** @type {Record<string, string>} */
+  /** @type {Record<string, DibelsPeriod>} */
   var _dibelsPeriods = {};
   /** @type {Record<string, boolean>} */
   var _dibelsLoaded = {};
-  /** @param {FvAssessment} a @returns {string} */
+  /** @param {FvAssessment} a @returns {DibelsPeriod} */
   function _dibelsPeriodOf(a) {
-    return _dibelsPeriods[a.id] || dibelsPeriodFor(courseToday(pageState.activeCourse));
+    return _dibelsPeriods[a.id] || /** @type {DibelsPeriod} */ (dibelsPeriodFor(courseToday(pageState.activeCourse)));
   }
   /** @param {string | null} level @param {string} [text] @returns {string} */
   // html-safe: tone and label come from DIBELS_LEVELS for a computed level; text through esc
@@ -91,7 +91,7 @@
     );
   }
   // One student's numbers and what they work out to in one window.
-  /** @param {string} cid @param {string} sid @param {string} aid @param {string} period @returns {DibelsFigures} */
+  /** @param {string} cid @param {string} sid @param {string} aid @param {DibelsPeriod} period @returns {DibelsFigures} */
   function _dibelsFigures(cid, sid, aid, period) {
     var row = getDibelsScore(cid, sid, aid, period) || {};
     var adjusted = dibelsMazeAdjusted(row.mazeCorrect, row.mazeIncorrect);
@@ -130,13 +130,13 @@
       '</div>'
     );
   }
-  /** @param {string} period @returns {string} */
+  /** @param {DibelsPeriod} period @returns {string} */
   function _dibelsCutsText(period) {
     var o = DIBELS_CUTS.orf[period];
     var m = DIBELS_CUTS.maze[period];
     return (
       'Grade 8 ' +
-      /** @type {DibelsPeriodNames} */ (DIBELS_PERIOD_NAMES)[period].toLowerCase() +
+      DIBELS_PERIOD_NAMES[period].toLowerCase() +
       ' cut points. ORF words correct: Above ' +
       o.above +
       ', Core ' +
@@ -238,7 +238,7 @@
       '</div></section></div>'
     );
   }
-  /** @param {string} cid @param {FvAssessment} a @param {FvStudent[]} students @param {string} period @returns {string} */
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent[]} students @param {DibelsPeriod} period @returns {string} */
   // html-safe: counts are numbers; row names, cut points and window names are constants; ids are ours
   function _dibelsCountsHtml(cid, a, students, period) {
     /** @type {DibelsCounts} */ var counts = { orf: {}, maze: {} };
@@ -281,7 +281,7 @@
       '</span></div>'
     );
   }
-  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {string} period @returns {string} */
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {DibelsPeriod} period @returns {string} */
   function _dibelsRowHtml(cid, a, st, period) {
     var f = _dibelsFigures(cid, st.id, a.id, period);
     var status = getAssignmentStatus(cid, st.id, a.id);
@@ -404,7 +404,7 @@
     }
     refreshSidebarGrades(sid);
   }
-  /** @param {string} aid @param {string} period */
+  /** @param {string} aid @param {DibelsPeriod} period */
   function setDibelsPeriod(aid, period) {
     if (DIBELS_PERIODS.indexOf(period) < 0) return;
     _dibelsPeriods[aid] = period;
@@ -471,7 +471,7 @@
     var fileName = printFileName([
       a.title || 'DIBELS 8 Benchmark',
       printClassName(course),
-      /** @type {DibelsPeriodNames} */ (DIBELS_PERIOD_NAMES)[period],
+      DIBELS_PERIOD_NAMES[period],
     ]);
     var html =
       '<!doctype html><html><head><meta charset="utf-8"><title>' +
@@ -485,11 +485,7 @@
       '</style></head><body><h1>' +
       esc(a.title || 'DIBELS 8 Benchmark') +
       '</h1><p>' +
-      esc(
-        [course.name, /** @type {DibelsPeriodNames} */ (DIBELS_PERIOD_NAMES)[period], a.date ? formatDate(a.date) : '']
-          .filter(Boolean)
-          .join(' · '),
-      ) +
+      esc([course.name, DIBELS_PERIOD_NAMES[period], a.date ? formatDate(a.date) : ''].filter(Boolean).join(' · ')) +
       '</p><table><thead><tr><th rowspan="2">Student</th><th colspan="4">Oral Reading Fluency</th><th colspan="4">Maze</th><th rowspan="2">Status</th></tr>' +
       '<tr><th>Words Correct</th><th>Errors</th><th>Accuracy</th><th>Level</th><th>Correct</th><th>Incorrect</th><th>Adjusted</th><th>Level</th></tr></thead><tbody>' +
       rows +

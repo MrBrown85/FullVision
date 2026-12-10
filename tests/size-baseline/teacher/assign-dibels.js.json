@@ -1,11 +1,11 @@
 {
-  "lines": 1254,
+  "lines": 1250,
   "functions": {
     "_commitDibelsField": 61,
     "_dibelsCardHtml": 56,
     "_levelCardsHtml": 64,
     "_levelCardsHtml > map callback 1": 53,
-    "printDibels": 90,
+    "printDibels": 86,
     "renderAssessmentList": 336,
     "renderAssessmentList > forEach callback 3": 73,
     "renderAssessmentList > renderAssessCard": 150

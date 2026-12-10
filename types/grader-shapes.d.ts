@@ -378,3 +378,6 @@ interface GraderScoreEntry extends Omit<FvScoreEntry, 'mod'> {
 interface DibelsFieldInput extends HTMLInputElement {
   dataset: DOMStringMap & { sid: string; aid: string; field: string };
 }
+
+/** A DIBELS benchmark window: Beginning, Middle or End of Year. */
+type DibelsPeriod = 'boy' | 'moy' | 'eoy';
