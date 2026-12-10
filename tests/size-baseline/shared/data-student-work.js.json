@@ -1,5 +1,5 @@
 {
-  "lines": 2116,
+  "lines": 2426,
   "functions": {
     "_serverTeacherWork": 68,
     "_serverTeacherWork > _teacherWorkQueued callback 1": 65,
@@ -7,10 +7,10 @@
     "_teacherWork > _teacherWorkQueued callback 1": 59,
     "_teacherWork > _teacherWorkQueued callback 1 > then callback 1": 53,
     "_workCommit": 57,
-    "_workServerView": 154,
-    "_workUploadStarted": 92,
+    "_workServerView": 162,
+    "_workUploadStarted": 93,
     "addStudentWorkLink": 52,
-    "getStudentWork": 52,
-    "saveAssessmentStudentWork": 60
+    "getStudentWork": 53,
+    "saveAssessmentStudentWork": 63
   }
 }
