@@ -133,7 +133,7 @@ describe('the grader in the wall’s order', () => {
 describe('the phone loads the Work Wall', () => {
   it('in its page; the shell opens it and grades in its order', () => {
     const html = readFileSync('teacher-mobile/index.html', 'utf-8');
-    expect(html).toContain('<script defer src="../shared/work-thumbs.js"></script>');
+    expect(html).toContain('<script type="module" src="../shared/work-thumbs.js"></script>');
     expect(html).toContain('<script defer src="../shared/work-wall.js"></script>');
     expect(html).toContain('<link rel="stylesheet" href="../teacher/work-wall.css" />');
     const shell = appSource('teacher-mobile/shell.js');
