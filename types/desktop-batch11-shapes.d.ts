@@ -71,3 +71,19 @@ interface DashQuestionRow {
   text: string;
   at: string;
 }
+
+/** A category as the Assignments List reads it. */
+interface AssignCategory {
+  id: string;
+  name?: string;
+  weight?: number | string;
+  displayOrder?: number;
+  [field: string]: any;
+}
+
+/** A module as the Assignments List reads it. */
+interface AssignModule {
+  id: string;
+  name?: string;
+  [field: string]: any;
+}
