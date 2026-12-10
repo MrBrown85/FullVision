@@ -29,6 +29,10 @@ CI also counts the eight code-quality debts on the Board (`npm run debt`: copied
 
 A type-check pull request (`docs/plans/typecheck-rest-plan.md`: a title starting `Type check:`) adds comments, casts and declaration files and changes no running code. When `node scripts/split/same-program.mjs --prove origin/main` passes on it (it proves the commit, read from git, so commit first; what is not committed is not proved), the program is the same and nothing is silenced, so no browser can behave differently: skip your browser spec and every browser spec that loads a file you changed, and say in the pull request that the proof passed. The rest of the list above still runs. GitHub runs the same proof on the pull request (the `changes` job) and, when it passes, skips the browser shards too; `main` still runs them all after the merge. A pull request that changes the proof's own files (`scripts/split/same-program.mjs`, `scripts/size-limits.mjs`, `scripts/typecheck-ratchet.mjs`), `package.json`, `package-lock.json` or `.github/` is never proved there and runs the shards. A pull request the proof does not pass on, for any file, runs the browser specs as usual.
 
+### Proving a pull request changes comments only
+
+For a pull request that only adds or edits comments (JSDoc types, notes), run `node scripts/prove-comments-only.mjs origin/main` on your branch, or name files after the ref. It parses each changed `.js` file at the ref and now with espree, ignores positions and comments, and exits 1 naming any file whose code changed. Paste its output in the pull request. Its test is `tests/prove-comments-only.test.js`.
+
 ### A new file must be registered
 
 - A new JavaScript file starts with `// @ts-check`. That is all the type check needs: `tsconfig.json` reads the folders, not a list of files. Every app file is checked, so `npm run typecheck:ratchet` fails on one without that first line (the data banks and the demo class are the only exceptions).
