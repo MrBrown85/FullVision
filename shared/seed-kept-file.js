@@ -6,10 +6,10 @@
    person's work). Called by seed-data.js, once per class: it runs after seedDemoStudentWork, and adds the one
    submission to that class's Student Work answers when they lack it. Nothing else is touched. */
 
-var DEMO_KEPT_PIECE = 'sci8a4';
-var DEMO_KEPT_STUDENT = 'st12';
+export var DEMO_KEPT_PIECE = 'sci8a4';
+export var DEMO_KEPT_STUDENT = 'st12';
 
-window.KeptFileDemo = {
+export const KeptFileDemo = {
   /** The download's name, as the edge function names one: "<piece> - <student>.doc". @param {string} cid @param {string} id */
   nameOf: function (cid, id) {
     if (id !== 'demo-sub-' + DEMO_KEPT_STUDENT + '-kept') return '';
@@ -27,7 +27,7 @@ window.KeptFileDemo = {
 };
 
 /** @param {string} cid */
-function seedDemoKeptFile(cid) {
+export function seedDemoKeptFile(cid) {
   var flags = /** @type {any} */ (window).BuildFlags;
   if (!flags || !flags.on('keepFile') || !cid || typeof peekStudentWork !== 'function') return false;
   if (typeof saveDemoStudentWork !== 'function' || typeof getStudents !== 'function') return false;
@@ -67,3 +67,6 @@ function seedDemoKeptFile(cid) {
   });
   return saveDemoStudentWork(cid, next);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { DEMO_KEPT_PIECE, DEMO_KEPT_STUDENT, seedDemoKeptFile, KeptFileDemo });

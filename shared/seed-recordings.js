@@ -13,22 +13,22 @@
    names, parts and lengths as artboards 55 and 57 give them). Each has real submission rows, so every
    "to grade" rule counts them. With the flag off none of it is made. */
 
-var DEMO_RECORDING_PIECE = 'sci8a5';
-var DEMO_RECORDING_PARTS = [
+export var DEMO_RECORDING_PIECE = 'sci8a5';
+export var DEMO_RECORDING_PARTS = [
   // [file, length ms, minutes after the day it was sent]
   [1, 11753, 0],
   [2, 10475, 4],
 ];
 
 /** @param {any} s */
-function _demoMember(s) {
+export function _demoMember(s) {
   var name = (s.firstName || '') + (s.lastName ? ' ' + s.lastName : '');
   var initials = (s.firstName || '?').charAt(0) + (s.lastName ? s.lastName.charAt(0) : '');
   return { id: s.id, name: name, initials: initials };
 }
 
 /** @param {string} cid @param {string} aid @param {any} s @param {any[]} parts @param {any} link @param {any[]=} members */
-function _demoRecordingOf(cid, aid, s, parts, link, members) {
+export function _demoRecordingOf(cid, aid, s, parts, link, members) {
   return {
     assessmentId: aid,
     parts: parts,
@@ -47,7 +47,7 @@ function _demoRecordingOf(cid, aid, s, parts, link, members) {
 }
 
 /** @param {string} sid */
-function _demoRecordingParts(sid) {
+export function _demoRecordingParts(sid) {
   return DEMO_RECORDING_PARTS.map(function (row, i) {
     var ms = row[1];
     return {
@@ -67,7 +67,7 @@ function _demoRecordingParts(sid) {
 }
 
 /** The piece takes a recording: its Student Work answers, patched only when they lack it. @param {string} cid */
-function _demoRecordingSettings(cid) {
+export function _demoRecordingSettings(cid) {
   if (typeof peekStudentWork !== 'function' || typeof saveDemoStudentWork !== 'function') return;
   var stored = JSON.parse(
     JSON.stringify(peekStudentWork(cid) || { course: { send_work: false }, assessments: [], submissions: [] }),
@@ -90,14 +90,14 @@ function _demoRecordingSettings(cid) {
 }
 
 /** The sample recording, then (flag on) the pieces with recordings waiting. @param {string} cid */
-function seedDemoRecordings(cid) {
+export function seedDemoRecordings(cid) {
   var made = _demoSeedSample(cid);
   if (typeof seedDemoWaitingRecordings === 'function') seedDemoWaitingRecordings(cid);
   return made;
 }
 
 /** @param {string} cid */
-function _demoSeedSample(cid) {
+export function _demoSeedSample(cid) {
   var data = /** @type {any} */ (window).RecordingData;
   if (!data || !cid || typeof getStudents !== 'function' || !COURSES[cid]) return false;
   if (typeof getAssessments !== 'function' || !(getAssessments(cid) || []).some(a => a.id === DEMO_RECORDING_PIECE))
@@ -141,11 +141,11 @@ function _demoSeedSample(cid) {
 }
 
 /* ── Recordings waiting to be graded (flag on only) ─────────────────── */
-var DEMO_REC_SOLO = 'sci8a22';
-var DEMO_REC_GROUP = 'sci8a23';
+export var DEMO_REC_SOLO = 'sci8a22';
+export var DEMO_REC_GROUP = 'sci8a23';
 // Plate Boundaries Explainer: [student, [[sample file, seconds, part name], ...]]; Amara has three parts, Tyler two.
 /** @type {any[]} */
-var DEMO_REC_SOLO_ROWS = [
+export var DEMO_REC_SOLO_ROWS = [
   [
     'Amara',
     [
@@ -164,9 +164,9 @@ var DEMO_REC_SOLO_ROWS = [
 ];
 // The group of eight (artboards 55 and 57): the eleven parts and who spoke on each, the first speaker recorded it.
 // They add to 18:20. Fatima has no part. Ali Hassan is not in Science 8, so Anisa takes his parts.
-var DEMO_REC_GROUP_FIRST = ['Priya', 'Jordan', 'Sam', 'Ines', 'Anisa', 'Noor', 'Mateo', 'Fatima'];
+export var DEMO_REC_GROUP_FIRST = ['Priya', 'Jordan', 'Sam', 'Ines', 'Anisa', 'Noor', 'Mateo', 'Fatima'];
 /** @type {any[]} */
-var DEMO_REC_GROUP_PARTS = [
+export var DEMO_REC_GROUP_PARTS = [
   ['Opening', ['Priya', 'Jordan'], 110],
   ['Mackenzie King', ['Sam'], 125],
   ['Quebec Responds', ['Ines'], 100],
@@ -181,12 +181,12 @@ var DEMO_REC_GROUP_PARTS = [
 ];
 
 /** @param {number} n days from today, as YYYY-MM-DD */
-function _demoRecDay(n) {
+export function _demoRecDay(n) {
   return new Date(Date.parse(getTodayStr() + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
 }
 
 /** One of the two pieces, not graded and taking work. @param {string} id @param {string} title @param {any} more */
-function _demoWaitingPiece(id, title, more) {
+export function _demoWaitingPiece(id, title, more) {
   return Object.assign(
     {
       id: id,
@@ -209,7 +209,7 @@ function _demoWaitingPiece(id, title, more) {
 }
 
 /** @param {string} cid @param {Record<string, any>} byName */
-function _demoAddWaitingPieces(cid, byName) {
+export function _demoAddWaitingPieces(cid, byName) {
   var list = (getAssessments(cid) || []).slice();
   var has = function (/** @type {string} */ id) {
     return list.some(a => a && a.id === id);
@@ -232,7 +232,7 @@ function _demoAddWaitingPieces(cid, byName) {
 }
 
 /** A submission with no pages: the recording is the work. @param {string} aid @param {string} sid @param {string} by */
-function _demoWaitingSubmission(aid, sid, by) {
+export function _demoWaitingSubmission(aid, sid, by) {
   var sentAt = _demoRecDay(-3) + 'T' + (aid === DEMO_REC_SOLO ? '17:40' : '19:05') + ':00.000Z';
   return {
     id: 'demo-sub-' + sid + '-' + aid,
@@ -252,7 +252,7 @@ function _demoWaitingSubmission(aid, sid, by) {
 }
 
 /** The pieces' Student Work answers and the sent rows, each added once. @param {string} cid @param {Record<string, any>} byName */
-function _demoAddWaitingWork(cid, byName) {
+export function _demoAddWaitingWork(cid, byName) {
   if (typeof peekStudentWork !== 'function' || typeof saveDemoStudentWork !== 'function') return;
   var work = JSON.parse(JSON.stringify(peekStudentWork(cid) || { course: { send_work: false }, assessments: [] }));
   work.assessments = work.assessments || [];
@@ -287,7 +287,7 @@ function _demoAddWaitingWork(cid, byName) {
 }
 
 /** @param {string} aid @param {any} s @param {any[]} spec [file, seconds, name] @param {string[]} who */
-function _demoWaitingParts(aid, s, spec, who) {
+export function _demoWaitingParts(aid, s, spec, who) {
   return spec.map(function (row, i) {
     var ms = row[1] * 1000;
     return {
@@ -307,7 +307,7 @@ function _demoWaitingParts(aid, s, spec, who) {
 }
 
 /** The items for the store: two single recordings and the group's. @param {Record<string, any>} byName */
-function _demoWaitingItems(byName) {
+export function _demoWaitingItems(byName) {
   var items = DEMO_REC_SOLO_ROWS.map(function (r) {
     var s = byName[r[0]];
     var rec = _demoRecordingOf('sci8', DEMO_REC_SOLO, s, _demoWaitingParts(DEMO_REC_SOLO, s, r[1], []), null);
@@ -328,7 +328,7 @@ function _demoWaitingItems(byName) {
 }
 
 /** Recordings waiting to be graded, only with the recordings flag on, each added once to a class seeded before. @param {string} cid */
-function seedDemoWaitingRecordings(cid) {
+export function seedDemoWaitingRecordings(cid) {
   var data = /** @type {any} */ (window).RecordingData;
   if (typeof BuildFlags === 'undefined' || !BuildFlags.on('recordings') || !data || cid !== 'sci8') return false;
   if (typeof getStudents !== 'function' || typeof saveAssessments !== 'function' || !COURSES[cid]) return false;
@@ -352,3 +352,28 @@ function seedDemoWaitingRecordings(cid) {
   if (fresh.length) data._seed(cid, have.concat(fresh));
   return true;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  DEMO_RECORDING_PIECE,
+  DEMO_RECORDING_PARTS,
+  _demoMember,
+  _demoRecordingOf,
+  _demoRecordingParts,
+  _demoRecordingSettings,
+  seedDemoRecordings,
+  _demoSeedSample,
+  DEMO_REC_SOLO,
+  DEMO_REC_GROUP,
+  DEMO_REC_SOLO_ROWS,
+  DEMO_REC_GROUP_FIRST,
+  DEMO_REC_GROUP_PARTS,
+  _demoRecDay,
+  _demoWaitingPiece,
+  _demoAddWaitingPieces,
+  _demoWaitingSubmission,
+  _demoAddWaitingWork,
+  _demoWaitingParts,
+  _demoWaitingItems,
+  seedDemoWaitingRecordings,
+});
