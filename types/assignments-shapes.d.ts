@@ -225,3 +225,70 @@ interface AssignFormWorkHandover {
   _studentPageOn: (cid: string) => boolean;
   _weekAfter: (day: string) => string;
 }
+
+/** What Set Everyone To plans: the cells with no score yet, and the counts the dialog and the toast name (assign-rubric-grading.js _setEveryonePlan). */
+interface AssignEveryonePlan {
+  cells: { sid: string; keys: string[] }[];
+  students: number;
+  scored: number;
+  locked: number;
+  perStudent: number;
+  rubric: boolean;
+}
+
+/** A grading row's level and modifier, mixed when the competencies a criterion feeds disagree (assign-levels.js rowScoreState, assign-dibels.js _tagState). */
+interface AssignRowScoreState {
+  level: number;
+  mod: number;
+  mixed: boolean;
+}
+
+/** What a criterion's ticked checklist boxes say about its level (assign-rubric-grading.js _checklistAdvice). */
+interface AssignChecklistAdvice {
+  suggested: number | null;
+  head: string;
+  hint: string;
+}
+
+/** A checkbox on a rubric's checklist, with its data attributes. */
+interface AssignDataInput extends Omit<HTMLInputElement, 'dataset'> {
+  dataset: Record<string, string>;
+}
+
+/** A comment box on the grading page, with its data attributes. */
+interface AssignDataTextarea extends Omit<HTMLTextAreaElement, 'dataset'> {
+  dataset: Record<string, string>;
+}
+
+/** What assign-rubric-grading.js is handed by PageAssignments (configure), in two calls. */
+interface AssignRubricGradingHandover {
+  CHECKLIST_MODE_KEY: string;
+  _GRADER_MORE_ICON: string;
+  _closedChecklists: Set<string>;
+  _levelInnerHtml: (l: number, modLevel: number, mod: number) => string;
+  _offerClearUndo: (cid: string, before: Record<string, FvScoreEntry[]>) => void;
+  _openChecklists: Set<string>;
+  _showFillUndo: GraderWorkHandover['_showFillUndo'];
+  _sixCriterionRowHtml: (cid: string, aid: string, sid: string, crit: FvCriterion) => string;
+  _sixRubricOf: (cid: string, aid: string) => FvRubric | null;
+  _sixScoreNow: (cid: string, sid: string, aid: string, crit: FvCriterion) => number;
+  _syncTagRows: (aid: string, sid: string) => void;
+  _tagState: (cid: string, sid: string, aid: string, tagId: string) => AssignRowScoreState;
+  _writeSixScore: (cid: string, sid: string, aid: string, crit: FvCriterion, key: number) => void;
+  fillScores: (aid: string, tagId: string | null, value: number, scope: string, label?: string) => void;
+  kbFocusCell: (el: HTMLElement | null) => void;
+  ledgerStatusHtml: (aid: string, sid: string, current: string | null) => string;
+  pageState: AssignPageState;
+  render: () => void;
+  rowScoreState: (row: HTMLElement) => AssignRowScoreState;
+  syncModRow: (row: HTMLElement | null) => void;
+  syncModRows: (selector: string) => void;
+  _graderStatusButtons: DibelsHandover['_graderStatusButtons'];
+  _graderUnits: GraderWorkHandover['_graderUnits'];
+  _gradingScope: (aid: string, sid: string) => GraderScope;
+  _returnMarkHtml: (cid: string, aid: string, sid: string) => string;
+  _returnsAfterEvent: GraderPartsHandover['_returnsAfterEvent'];
+  _syncStatusLocks: (scope: GraderScope | null) => void;
+  _unitIds: GraderWorkHandover['_unitIds'];
+  _workIconHtml: (cid: string, aid: string, st: FvStudent, known?: unknown) => string;
+}

@@ -421,12 +421,14 @@
   }
 
   /**
+   * @template {string | number | undefined} T
    * @param {string} key
-   * @param {string} html
-   * @returns {string}
+   * @param {T} html
+   * @returns {T}
    */
   function _drawnReturn(key, html) {
-    if (pageState._drawnReturns) pageState._drawnReturns[key] = html;
+    // The stored copy is a string, but a count goes in under its own key (assign-dibels.js).
+    if (pageState._drawnReturns) pageState._drawnReturns[key] = /** @type {string} */ (html);
     return html;
   }
   /**
