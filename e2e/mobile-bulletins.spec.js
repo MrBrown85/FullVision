@@ -250,6 +250,14 @@ for (const width of [320, 390, 430]) {
       expect(await fitProblems(page, '.m-bulletin-confirm', width), name + ' confirm').toEqual([]);
       await page.locator('.m-bulletin-confirm-cancel').click();
       await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+      await page.locator('[data-m-bulletin="more"]').last().click();
+      await page.waitForTimeout(400);
+      expect(await fitProblems(page, '.m-bulletin-menu', width), name + ' menu').toEqual([]);
+      await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+      await page.waitForTimeout(400);
+      expect(await fitProblems(page, '#m-bulletin-write', width), name + ' edit').toEqual([]);
+      await page.locator('#m-bulletin-write [data-m-bulletin="close"]').click();
+      await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
       await page.locator('[data-m-bulletin="write"]').click();
       await page.locator('#m-bulletin-write [data-m-bulletin="kind"][data-kind="reminder"]').click();
       // The box keeps its draft between the two fonts: the link field is open from the first pass.
@@ -526,6 +534,83 @@ test('the confirm’s main button is never under the tap that opened it', async 
   }
 });
 
+test('⋯ under a bulletin: Edit fixes its words, Cancel keeps it as it was, and Delete asks first', async ({ page }) => {
+  await openPhone(page);
+  await openTab(page);
+  const item = page.locator('.m-bubble-item:has(.sp-bulletin-words)').last();
+  const id = await item.getAttribute('data-id');
+  const was = (await item.locator('.sp-bulletin-words').textContent()).trim();
+  const bubble = page.locator(`.m-bubble-item[data-id="${id}"]`);
+  const more = bubble.locator('[data-m-bulletin="more"]');
+  await expect(more).toHaveAttribute('aria-label', 'Edit or Delete This Bulletin');
+
+  // The action sheet: Edit, then Delete This Bulletin, then Cancel.
+  await more.click();
+  const menu = page.locator('#m-sheet-container .m-bulletin-menu');
+  await expect(menu).toBeVisible();
+  await expect(menu.locator('.m-tg-menu-title')).toHaveText(['Edit', 'Delete This Bulletin']);
+  await menu.locator('[data-m-bulletin="edit"]').click();
+
+  // Write a Bulletin on that bulletin: its words in the box, no kind to change, Save.
+  const sheet = page.locator('#m-bulletin-write');
+  await expect(sheet.locator('#m-bulletin-write-title')).toHaveText('Edit Bulletin');
+  await expect(sheet.locator('#m-bulletin-words')).toHaveValue(was);
+  await expect(sheet.locator('[data-m-bulletin="kind"]')).toHaveCount(0);
+  await expect(sheet.locator('input[type=file]')).toHaveCount(0);
+  await expect(sheet.locator('[data-m-bulletin="save"]')).toHaveText('Save');
+  await sheet.locator('#m-bulletin-words').fill('Not this, Cancel keeps the old words.');
+  await sheet.locator('[data-m-bulletin="close"]').click();
+  await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+  await expect(bubble.locator('.sp-bulletin-words')).toHaveText(was);
+
+  // Write a Bulletin still opens on a new bulletin, with nothing of the edit in it.
+  await page.locator('[data-m-bulletin="write"]').click();
+  await expect(sheet.locator('#m-bulletin-write-title')).toHaveText('Write a Bulletin');
+  await expect(sheet.locator('#m-bulletin-words')).toHaveValue('');
+  await sheet.locator('[data-m-bulletin="close"]').click();
+  await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+
+  await more.click();
+  await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+  await sheet.locator('#m-bulletin-words').fill('Read pages 4 to 9 tonight.');
+  await sheet.locator('[data-m-bulletin="save"]').click();
+  await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+  await expect(bubble.locator('.sp-bulletin-words')).toHaveText('Read pages 4 to 9 tonight.');
+  await expect(bubble.locator('.sp-bulletin-time')).toContainText('Edited');
+  // Kept across a reload, as students see it.
+  await page.reload();
+  await expect(page.locator(`.m-bubble-item[data-id="${id}"] .sp-bulletin-words`)).toHaveText(
+    'Read pages 4 to 9 tonight.',
+  );
+
+  // Delete asks first, then the bubble goes.
+  const count = await page.locator('.m-bubble-item').count();
+  await page.locator(`.m-bubble-item[data-id="${id}"] [data-m-bulletin="more"]`).click();
+  await page.locator('#m-sheet-container [data-m-bulletin="delete"]').click();
+  await expect(page.locator('#m-bulletin-confirm-title')).toHaveText('Delete This Bulletin?');
+  await page.locator('.m-bulletin-confirm-ok').click();
+  await expect(page.locator('.m-bubble-item')).toHaveCount(count - 1);
+  await expect(page.locator(`.m-bubble-item[data-id="${id}"]`)).toHaveCount(0);
+});
+
+test('Edit: an empty bulletin is not saved, and the sentence says why', async ({ page }) => {
+  await openPhone(page);
+  await openTab(page);
+  const item = page
+    .locator('.m-bubble-item:has(.sp-bulletin-words):not(:has(.sp-bulletin-file)):not(:has(.sp-bulletin-link))')
+    .last();
+  test.skip((await item.count()) === 0, 'no bulletin with words only in the sample class');
+  const was = (await item.locator('.sp-bulletin-words').textContent()).trim();
+  await item.locator('[data-m-bulletin="more"]').click();
+  await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+  const sheet = page.locator('#m-bulletin-write');
+  await sheet.locator('#m-bulletin-words').fill('   ');
+  await sheet.locator('[data-m-bulletin="save"]').click();
+  await expect(sheet.locator('.m-bulletin-msg')).toHaveText('Write something, add a link or add a file.');
+  await sheet.locator('[data-m-bulletin="close"]').click();
+  await expect(item.locator('.sp-bulletin-words')).toHaveText(was);
+});
+
 /* ── Signed in, against a stand-in server (must-fixes 1 to 3) ─────────────── */
 
 const sid = n => 'e2e00000-0000-4000-8000-' + String(n).padStart(12, '0');
@@ -637,6 +722,16 @@ async function signedIn(page) {
         delete s.rows[params.p_bulletin_id];
         write(s);
         return ok({ deleted: true, id: params.p_bulletin_id });
+      }
+      if (name === 'edit_bulletin') {
+        log(name, params);
+        // e2e-edit-refuse: the server says no.
+        if (localStorage.getItem('e2e-edit-refuse'))
+          return Promise.resolve({ data: null, error: { code: '42501', message: 'permission denied' } });
+        const row = s.rows[params.p_bulletin_id];
+        Object.assign(row, params.p_patch, { edited_at: new Date().toISOString() });
+        write(s);
+        return ok({ bulletin: row });
       }
       if (name === 'list_bulletin_seen')
         return ok({
@@ -831,4 +926,52 @@ test('signed in: Delete This Bulletin hides it at once and while it waits, acros
   expect(await page.evaluate(() => window.v2Queue.deadLetter().filter(e => e.endpoint === 'delete_bulletin'))).toEqual(
     [],
   );
+});
+
+test('signed in: Edit sends only what changed, once; a refused edit says so on the bubble and is back in the box', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signedIn(page);
+  await postPhoto(page, 'Bring yuor lab book');
+  await expect.poll(async () => (await serverRows(page)).filter(r => r.visible).length, { timeout: 15000 }).toBe(1);
+  await page.evaluate(() => MBulletins.refresh(true));
+  const bubble = page.locator('.m-bubble-item').first();
+  await bubble.locator('[data-m-bulletin="more"]').click();
+  await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+  const sheet = page.locator('#m-bulletin-write');
+  await expect(sheet.locator('#m-bulletin-words')).toHaveValue('Bring yuor lab book');
+  // The photo stays: listed, with nothing to remove.
+  await expect(sheet.locator('.m-bulletin-file-row')).toHaveCount(1);
+  await expect(sheet.locator('[data-m-bulletin="drop-file"]')).toHaveCount(0);
+  await sheet.locator('#m-bulletin-words').fill('Bring your lab book');
+  await sheet.locator('[data-m-bulletin="save"]').click();
+  await expect(bubble.locator('.sp-bulletin-words')).toHaveText('Bring your lab book');
+  await expect.poll(async () => (await rpcs(page, 'edit_bulletin')).length, { timeout: 15000 }).toBe(1);
+  const [sent] = await rpcs(page, 'edit_bulletin');
+  expect(sent.p_patch).toEqual({ body: 'Bring your lab book' });
+  expect(sent.p_idempotency_key).toMatch(/^[0-9a-f-]{36}$/);
+  expect((await serverRows(page))[0].body).toBe('Bring your lab book');
+
+  // Refused: the bubble shows the old words again with a sentence, and Edit opens on what was typed.
+  await page.evaluate(() => localStorage.setItem('e2e-edit-refuse', '1'));
+  await bubble.locator('[data-m-bulletin="more"]').click();
+  await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+  await sheet.locator('#m-bulletin-words').fill('Bring your lab book and a pencil');
+  await sheet.locator('[data-m-bulletin="save"]').click();
+  await expect(bubble.locator('.m-bulletin-note-line')).toHaveText(
+    'Your edit was not saved. Bulletins could not be saved. Try again in a moment.',
+    { timeout: 15000 },
+  );
+  await expect(bubble.locator('.sp-bulletin-words')).toHaveText('Bring your lab book');
+  await page.evaluate(() => localStorage.removeItem('e2e-edit-refuse'));
+  await bubble.locator('[data-m-bulletin="more"]').click();
+  await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+  await expect(sheet.locator('#m-bulletin-words')).toHaveValue('Bring your lab book and a pencil');
+  await sheet.locator('[data-m-bulletin="save"]').click();
+  await expect(bubble.locator('.sp-bulletin-words')).toHaveText('Bring your lab book and a pencil');
+  await expect(bubble.locator('.m-bulletin-note-line')).toHaveCount(0);
+  await expect
+    .poll(async () => (await serverRows(page))[0].body, { timeout: 15000 })
+    .toBe('Bring your lab book and a pencil');
 });
