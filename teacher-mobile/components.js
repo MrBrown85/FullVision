@@ -18,12 +18,20 @@ window.MComponents = (function () {
   };
 
   /* ── Avatar helper ─────────────────────────────────────────── */
+  /**
+   * @param {string} id
+   * @returns {string}
+   */
   function avatarColor(id) {
     var hash = 0;
     for (var i = 0; i < id.length; i++) hash = (hash << 5) - hash + id.charCodeAt(i);
     return _AVATAR_COLORS[Math.abs(hash) % _AVATAR_COLORS.length];
   }
 
+  /**
+   * @param {FvStudent} st
+   * @returns {string}
+   */
   function avatarInitials(st) {
     var first = (st.preferred || st.firstName || '').charAt(0);
     var last = (st.lastName || '').charAt(0);
@@ -31,6 +39,10 @@ window.MComponents = (function () {
   }
 
   /* ── Navigation Bar ────────────────────────────────────────── */
+  /**
+   * @param {McNavOpts} opts
+   * @returns {string}
+   */
   function navBar(opts) {
     var back = '';
     if (opts.backLabel) {
@@ -86,6 +98,11 @@ window.MComponents = (function () {
      the Demo pill after it (Demo Mode only), the sync dot and ⋯ at the right.
      ⋯ opens Settings. The sync dot is the only place a sync problem shows.
      opts.id names the bar; opts.rightHTML adds a button before the dot. */
+  /**
+   * @param {string} cid
+   * @param {McTabOpts} [opts]
+   * @returns {string}
+   */
   function tabBar(cid, opts) {
     opts = opts || {};
     var course = (typeof COURSES !== 'undefined' && cid && COURSES[cid]) || null;
@@ -123,6 +140,9 @@ window.MComponents = (function () {
   /* The sync dot, as every phone bar carries it. data.js sets its colour
      and words; a tap says them (a phone has no hover) and, when red, tries
      again (showSyncTip). */
+  /**
+   * @returns {string}
+   */
   function syncDot() {
     return (
       '<button type="button" class="m-sync" data-action="m-sync-dot" aria-label="Sync Status">' +
@@ -135,11 +155,14 @@ window.MComponents = (function () {
      hover title shows them; a red dot also tries again (data.js). Plain
      text, and only on the dot: sync problems show nowhere else. */
   var _syncTipTimer = /** @type {number | null} */ (null);
+  /**
+   * @param {HTMLElement} btn
+   */
   function showSyncTip(btn) {
-    var dot = btn.querySelector('.tb-sync-dot');
+    var dot = /** @type {HTMLElement | null} */ (btn.querySelector('.tb-sync-dot'));
     if (!dot) return;
     if (/\berror\b/.test(dot.className) && typeof window.retryFromSyncDot === 'function') window.retryFromSyncDot();
-    var tip = btn.querySelector('.m-sync-tip');
+    var tip = /** @type {Element} */ (btn.querySelector('.m-sync-tip'));
     if (!tip) {
       tip = document.createElement('span');
       tip.className = 'm-sync-tip';
@@ -156,6 +179,10 @@ window.MComponents = (function () {
   /** @type {(() => void) | null} */
   var _sheetCloseCallback = null;
 
+  /**
+   * @param {string} html
+   * @param {McSheetOpts} [opts]
+   */
   function presentSheet(html, opts) {
     opts = opts || {};
     var backdrop = /** @type {HTMLElement} */ (document.getElementById('m-sheet-backdrop'));
@@ -189,9 +216,12 @@ window.MComponents = (function () {
         }
       };
     }
-    _bindSheetSwipe(container.querySelector('.m-sheet'));
+    _bindSheetSwipe(/** @type {HTMLElement | null} */ (container.querySelector('.m-sheet')));
   }
 
+  /**
+   * @param {HTMLElement | null} sheet
+   */
   function _bindSheetSwipe(sheet) {
     if (!sheet) return;
     var startY = 0,
@@ -207,7 +237,7 @@ window.MComponents = (function () {
       function (e) {
         // Only allow swipe from handle area or when content is scrolled to top
         var content = sheet.querySelector('.m-sheet-content');
-        var isHandle = e.target.closest('.m-sheet-handle');
+        var isHandle = /** @type {HTMLElement} */ (e.target).closest('.m-sheet-handle');
         if (!isHandle && content && content.scrollTop > 0) return;
         startY = e.touches[0].clientY;
         startT = Date.now();
@@ -291,6 +321,14 @@ window.MComponents = (function () {
      Cancel gives the focus back to `from`, the control that asked. `onOk`
      runs when the action is pressed. (S1-F3) `cancelLabel` names Cancel
      otherwise (Unsubmit's Keep It). */
+  /**
+   * @param {string} title
+   * @param {string} message
+   * @param {string} okLabel
+   * @param {() => void} onOk
+   * @param {HTMLElement | null} [from]
+   * @param {string} [cancelLabel]
+   */
   // html-safe: title, message, okLabel and cancelLabel go through _esc.
   function confirmSheet(title, message, okLabel, onOk, from, cancelLabel) {
     var done = false;
@@ -339,6 +377,10 @@ window.MComponents = (function () {
   /* ── Toast ──────────────────────────────────────────────────── */
   var _toastTimer = /** @type {number | null} */ (null);
 
+  /**
+   * @param {string} message
+   * @param {McToastOpts} [opts]
+   */
   function showToast(message, opts) {
     opts = opts || {};
     var el = /** @type {HTMLElement} */ (document.getElementById('m-toast'));
@@ -350,7 +392,7 @@ window.MComponents = (function () {
     el.classList.toggle('m-toast-low', !!opts.low);
     if (opts.onUndo) {
       /** @type {HTMLElement} */ (el.querySelector('[data-action="m-toast-undo"]')).onclick = function () {
-        opts.onUndo();
+        /** @type {() => void} */ (opts.onUndo)();
         hideToast();
       };
     }
@@ -360,6 +402,9 @@ window.MComponents = (function () {
 
   /* On a screen with the + button the toast sits 12 px above the button and
      over it, so Undo is never under it. Elsewhere it stays above the tab bar. */
+  /**
+   * @param {HTMLElement} el
+   */
   function _placeToast(el) {
     var fab = Array.prototype.find.call(document.querySelectorAll('.m-fab'), function (f) {
       return f.getBoundingClientRect().width > 0 && getComputedStyle(f).visibility !== 'hidden';
@@ -382,8 +427,12 @@ window.MComponents = (function () {
   }
 
   /* ── Scroll → large title collapse ─────────────────────────── */
+  /**
+   * @param {HTMLElement} screenEl
+   * @param {string} navBarId
+   */
   function setupScrollTitle(screenEl, navBarId) {
-    var content = screenEl.querySelector('.m-screen-content');
+    var content = /** @type {HTMLElement} */ (screenEl.querySelector('.m-screen-content'));
     var navBar = /** @type {HTMLElement} */ (document.getElementById(navBarId));
     if (!content || !navBar) return;
     content.addEventListener(
@@ -405,6 +454,10 @@ window.MComponents = (function () {
   }
 
   /* ── Relative time ─────────────────────────────────────────── */
+  /**
+   * @param {string} isoStr
+   * @returns {string}
+   */
   function relativeTime(isoStr) {
     var d = new Date(isoStr);
     var now = new Date();
@@ -418,6 +471,10 @@ window.MComponents = (function () {
     return /** @type {any} */ (window).MBulletinsModel.dayLabel(isoStr);
   }
 
+  /**
+   * @param {string} dateStr
+   * @returns {string}
+   */
   function dateGroupLabel(dateStr) {
     var today = new Date();
     today.setHours(0, 0, 0, 0);
@@ -440,13 +497,21 @@ window.MComponents = (function () {
 
   /* ── HTML escape ───────────────────────────────────────────── */
   /* shared/html.js's esc, under the name the phone code has always used. */
+  /**
+   * @param {unknown} str
+   * @returns {string}
+   */
   function _esc(str) {
     return esc(str);
   }
 
   /* ── Proficiency color (CSS var resolved) ──────────────────── */
+  /**
+   * @param {number} level
+   * @returns {string}
+   */
   function profBg(level) {
-    return PROF_COLORS[roundLevel(level)] || PROF_COLORS[0];
+    return PROF_COLORS[/** @type {ProfLevel} */ (roundLevel(level))] || PROF_COLORS[0];
   }
 
   /* ── Offline detection ─────────────────────────────────────── */
@@ -464,8 +529,13 @@ window.MComponents = (function () {
   /* How many of a student's assessments in the class's chosen term have a
      score (points, a level or Complete/Incomplete): the student screen's
      "N Scored" and the card's growth line read this one count. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @returns {number}
+   */
   function scoredAssessmentCount(cid, sid) {
-    return getAssignedAssessments(cid).filter(function (a) {
+    return /** @type {FvAssessment[]} */ (getAssignedAssessments(cid)).filter(function (a) {
       if (typeof assessmentInYearToDate === 'function' && !assessmentInYearToDate(cid, a)) return false;
       var kind = assessmentCellValue(cid, sid, a).kind;
       return kind === 'points' || kind === 'level' || kind === 'complete';
@@ -486,10 +556,19 @@ window.MComponents = (function () {
      attrs (the data attributes every button carries; ids are ours). */
   // html-safe: levels are numbers, words constants, attrs ours
   // "PRF", and "PRF +" on the chosen level: what the grader's track reads.
+  /**
+   * @param {number} lv
+   * @param {number} mod
+   * @returns {string}
+   */
   function _levelCode(lv, mod) {
     return levelCode(lv) + (mod ? ' ' + scoreModSuffix(mod) : '');
   }
 
+  /**
+   * @param {McLevelOpts} opts
+   * @returns {string}
+   */
   function levelButtonsHTML(opts) {
     var mod = opts.mixed ? 0 : opts.mod;
     return opts.order
@@ -519,10 +598,16 @@ window.MComponents = (function () {
   }
 
   // A row's buttons after a save, without drawing the row again; `mixed` as levelButtonsHTML draws it.
+  /**
+   * @param {NodeListOf<Element>} btns
+   * @param {number} level
+   * @param {number} mod
+   * @param {boolean} [mixed]
+   */
   function paintLevelButtons(btns, level, mod, mixed) {
     if (mixed) mod = 0;
     btns.forEach(function (btn) {
-      var lv = parseInt(btn.getAttribute('data-score'), 10);
+      var lv = parseInt(/** @type {string} */ (btn.getAttribute('data-score')), 10);
       var on = level === lv;
       var fig = on ? formatScoreLevel(lv, mod) : String(lv);
       btn.classList.toggle('m-score-active', on);
@@ -534,11 +619,21 @@ window.MComponents = (function () {
   }
 
   // "Fine-tune Proficient"; with no level, "Fine-tune <the row's name>".
+  /**
+   * @param {number} level
+   * @param {string} [name]
+   * @returns {string}
+   */
   function fineTuneLabel(level, name) {
     return 'Fine-tune ' + (scoreLevelText(level) || name || 'level');
   }
 
   // − Minus and + Plus. 1− and 4+ don't exist, so those are greyed out too.
+  /**
+   * @param {number} level
+   * @param {number} mod
+   * @returns {string}
+   */
   // html-safe: fixed markup; m is -1 or 1 and scoreModSuffix returns '+' or '−'.
   function fineTuneButtonsHTML(level, mod) {
     return [-1, 1]
