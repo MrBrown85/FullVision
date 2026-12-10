@@ -77,6 +77,8 @@ function resolvePath(urlPath) {
   if (urlPath === '/' || urlPath === '') return '/login.html';
   if (urlPath === '/app.html') return '/teacher/app.html';
   if (APP_ROUTES.includes(urlPath.replace(/\/$/, ''))) return '/teacher/app.html';
+  // A folder's own page, as Netlify serves it: /s/ is the student page (its manifest's start_url).
+  if (urlPath.endsWith('/')) return urlPath + 'index.html';
   return urlPath;
 }
 
