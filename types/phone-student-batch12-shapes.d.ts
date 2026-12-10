@@ -97,3 +97,9 @@ interface SdGroupInfo {
   group: { id: string; label?: string; name?: string };
   sections: FvSection[];
 }
+
+/** The work shown for a student on a piece: their own send, or (on a One per Group piece) the group's, as one answer. */
+interface PhoneWorkAnswer extends FvWorkSubmission {
+  group?: boolean;
+  sender?: string;
+}

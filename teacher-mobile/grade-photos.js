@@ -42,15 +42,27 @@ window.MGradePhotos = (function () {
   /* ── What is in ─────────────────────────────────────────────── */
 
   // The build switch and Send Work, both on for the class.
+  /**
+   * @param {string} cid
+   */
   function on(cid) {
     return !!window.GraderWork && GraderWork.workOnInClass(cid);
   }
 
   // The piece takes work: Students Send is Photos, or Photos and Files.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   */
   function takes(cid, a) {
     return !!a && !!window.GraderWork && GraderWork.workOn(cid, a);
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   */
   function submission(cid, sid, aid) {
     return typeof getStudentSubmission === 'function' ? getStudentSubmission(cid, sid, aid) : null;
   }
@@ -60,6 +72,12 @@ window.MGradePhotos = (function () {
      submission-like answer { group: true, id, sender, sent_by, sent_at,
      created_at, on_paper, note, files } with every page of the group's work
      (getGroupWorkFiles); otherwise the student's own submission, or null. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @returns {PhoneWorkAnswer | null}
+   */
   function work(cid, sid, aid) {
     var own = submission(cid, sid, aid);
     var group = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
@@ -95,6 +113,13 @@ window.MGradePhotos = (function () {
 
   // The card a group is graded on together shows the group's work, on a
   // One per Group piece only; anywhere else a group card shows none, as before.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent | null | undefined} st
+   * @param {PhoneGradeUnit | null | undefined} unit
+   * @returns {{ skip?: boolean, sub?: PhoneWorkAnswer | null }}
+   */
   function _cardWork(cid, a, st, unit) {
     if (!st || !takes(cid, a)) return { skip: true };
     var sub = work(cid, st.id, a.id);
@@ -103,57 +128,95 @@ window.MGradePhotos = (function () {
   }
 
   // The card shows work: the camera on its circle in the strip.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent | null | undefined} st
+   * @param {PhoneGradeUnit | null | undefined} unit
+   */
   function hasWork(cid, a, st, unit) {
     var w = _cardWork(cid, a, st, unit);
     return !w.skip && !!w.sub;
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   */
   function isToGrade(cid, a, sid) {
     return takes(cid, a) && GraderWork.workStateOf(cid, a.id, sid) === 'tograde';
   }
 
   // The class in the grader's order.
+  /**
+   * @param {string} cid
+   */
   function _roster(cid) {
-    return sortStudents(getStudents(cid).slice(), 'alpha').map(function (st) {
+    return /** @type {FvStudent[]} */ (sortStudents(getStudents(cid).slice(), 'alpha')).map(function (st) {
       return st.id;
     });
   }
 
   // GraderWork's counts for the piece, its lists in the grader's order; null when it takes no work.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   */
   function counts(cid, a) {
     if (!takes(cid, a)) return null;
     return GraderWork.workCounts(cid, a.id, _roster(cid));
   }
 
   // The students whose work waits to be graded, in the grader's order (a group's members each).
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   */
   function toGrade(cid, a) {
     var c = counts(cid, a);
     return c ? c.ids.tograde : [];
   }
 
   // How many pieces of work wait: a pair or group graded together counts once.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   */
   function toGradeCount(cid, a) {
     var c = counts(cid, a);
     return c ? c.tograde : 0;
   }
 
   // The students with nothing in, in the grader's order.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   */
   function notIn(cid, a) {
     var c = counts(cid, a);
     return c ? c.ids.notin : [];
   }
 
   // The work waiting across the class: the Grade tab's badge and its To Grade count.
+  /**
+   * @param {string} cid
+   */
   function classToGrade(cid) {
     if (!MGradeQuiz.lists(cid)) return 0; // Send Work on, or a quiz waiting (grade-quiz.js)
     return GraderWork.classWorkCounts(cid, _roster(cid)).tograde;
   }
 
   // The pieces `sid` has to grade, then the ones not in, newest first.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function studentList(cid, sid) {
     if (!on(cid)) return [];
+    /** @type {{ a: FvAssessment, kind: string, sub?: PhoneWorkAnswer | null }[]} */
     var rows = [];
-    (getAssignedAssessments(cid) || []).forEach(function (a) {
+    /** @type {FvAssessment[]} */ ((getAssignedAssessments(cid)) || []).forEach(function (a) {
       if (!takes(cid, a)) return;
       var state = GraderWork.workStateOf(cid, a.id, sid);
       if (state === 'tograde') rows.push({ a: a, kind: 'grade', sub: work(cid, sid, a.id) });
@@ -167,17 +230,27 @@ window.MGradePhotos = (function () {
 
   /* ── Words ──────────────────────────────────────────────────── */
 
+  /** @param {string | null | undefined} ts */
   function _day(ts) {
     return ts ? formatShortDate(String(ts).slice(0, 10)) : '';
   }
 
   // "2 photos", "1 photo"; with writing sent too, "Writing · 2 photos" (shared/writing-work.js).
+  /**
+   * @param {number} n
+   * @param {PhoneWorkAnswer | null | undefined} sub
+   */
   function photosText(n, sub) {
     return MGradeAudio.words(sub, n, WritingWork.words(sub || null, n + (n === 1 ? ' photo' : ' photos'), 0));
   }
 
   // "Sent Oct 30 · 2 photos" (or Submitted, on the grading card); on paper, "Handed in on paper".
   // A group's work: the desktop grader's line, "Sent by Priya S. for the group, Nov 3 · 4 photos".
+  /**
+   * @param {PhoneWorkAnswer | null | undefined} sub
+   * @param {string | null | undefined} verb
+   * @param {string} [cid]
+   */
   function sentLine(sub, verb, cid) {
     if (!sub) return '';
     if (sub.on_paper) return 'Handed in on paper';
@@ -186,7 +259,7 @@ window.MGradePhotos = (function () {
       var by =
         sub.sent_by === 'teacher' || !cid
           ? null
-          : (getStudents(cid) || []).find(function (s) {
+          : /** @type {FvStudent[]} */ ((getStudents(cid)) || []).find(function (s) {
               return s.id === sub.sender;
             });
       var last = by ? String(by.lastName || '').trim() : '';
@@ -202,6 +275,11 @@ window.MGradePhotos = (function () {
   }
 
   // "Missing · Due Oct 26", or "Not In · Due Oct 26".
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   */
   function notInLine(cid, a, sid) {
     var due = a.dueDate || a.due_date || a.date;
     var head = getAssignmentStatus(cid, sid, a.id) === 'NS' ? 'Missing' : 'Not In';
@@ -216,6 +294,13 @@ window.MGradePhotos = (function () {
      track and Grade From Paper instead (the board "Add Work for a Student").
      opts.chips: the chips row, drawn first; opts.status: the status track
      for a card with nothing in. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent} st
+   * @param {PhoneGradeUnit | null | undefined} unit
+   * @param {{ chips?: string, status?: string }} [opts]
+   */
   // html-safe: the note, names and dates go through MC.esc; ids and counts are ours or numbers; opts.chips and opts.status are the grader's checked markup
   function cardHtml(cid, a, st, unit, opts) {
     var w = _cardWork(cid, a, st, unit);
@@ -264,11 +349,17 @@ window.MGradePhotos = (function () {
      GraderWork.unsubmitAsk's words, then the work goes (GraderWork.deleteWork)
      and the card is drawn again with Add Work. The grade and comments stay.
      A sync failure shows only on the sync dot. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {Element | null | undefined} from
+   */
   function askUnsubmit(cid, aid, sid, from) {
-    var a = (getAssessments(cid) || []).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ ((getAssessments(cid)) || []).find(function (x) {
       return x.id === aid;
     });
-    var st = (getStudents(cid) || []).find(function (s) {
+    var st = /** @type {FvStudent[]} */ ((getStudents(cid)) || []).find(function (s) {
       return s.id === sid;
     });
     var sub = submission(cid, sid, aid);
@@ -290,6 +381,10 @@ window.MGradePhotos = (function () {
   }
 
   // Days past the due date, by the class's own day; 0 when not late.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   */
   function daysLate(cid, a) {
     var due = a && (a.dueDate || a.due_date);
     if (!due || typeof courseToday !== 'function') return 0;
@@ -300,12 +395,22 @@ window.MGradePhotos = (function () {
   }
 
   // "7 Days Late", "1 Day Late", or '' when it is not late.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   */
   function lateChip(cid, a) {
     var n = daysLate(cid, a);
     return n ? n + (n === 1 ? ' Day Late' : ' Days Late') : '';
   }
 
   // Unsubmit is on one student's own work (photos, or handed in on paper), not a group's.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent | null | undefined} st
+   * @param {PhoneGradeUnit | null | undefined} unit
+   */
   function canUnsubmit(cid, a, st, unit) {
     var w = _cardWork(cid, a, st, unit);
     return !w.skip && !!w.sub && !w.sub.group;
@@ -314,11 +419,24 @@ window.MGradePhotos = (function () {
   /* A card with nothing in: where it stands, and Add Work for the student
      (S7-F3). Not on an Excused piece, which is not owed. */
   // A card with nothing in, not Excused: Add Work, the status, Grade From Paper.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent} st
+   * @param {PhoneGradeUnit | null | undefined} unit
+   */
   function notInCard(cid, a, st, unit) {
     var w = _cardWork(cid, a, st, unit);
     return !w.skip && !w.sub && getAssignmentStatus(cid, st.id, a.id) !== 'EXC';
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent} st
+   * @param {string} status
+   * @param {string} chips
+   */
   // html-safe: the name goes through MC.esc; ids are ours; status and chips are the grader's checked markup; CAMERA_SVG is fixed markup
   function notInHtml(cid, a, st, status, chips) {
     if (getAssignmentStatus(cid, st.id, a.id) === 'EXC') return '';
@@ -353,6 +471,10 @@ window.MGradePhotos = (function () {
      shared/grader.js; this only says whether there is anything it could set
      (a criterion or competency on the piece). Off under Missing, as the
      levels are. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   */
   function paperLevels(cid, a) {
     if (!a || isPointsScored(a) || isCompletionScored(a) || isDibelsScored(a)) return 0;
     if (a.rubricId) {
@@ -362,6 +484,11 @@ window.MGradePhotos = (function () {
     return scoreTagIds(a, cid).length;
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent} st
+   */
   // html-safe: the name goes through MC.esc; ids are ours
   function paperHtml(cid, a, st) {
     if (!paperLevels(cid, a)) return '';
@@ -384,6 +511,10 @@ window.MGradePhotos = (function () {
   /* One student's To Grade list (S7-F4): the work waiting, with Grade, then
      the pieces not in, with Add Work. On the student card and View Profile.
      '' when there is nothing, or the class takes no work. */
+  /**
+   * @param {string} cid
+   * @param {FvStudent | null | undefined} st
+   */
   // html-safe: titles and lines go through MC.esc; ids are ours; CAMERA_SVG is fixed markup
   function studentListHtml(cid, st) {
     if (!st) return '';
@@ -432,6 +563,9 @@ window.MGradePhotos = (function () {
 
   /* The red count on the Grade tab's button: every piece of work waiting in
      the class. Hidden at 0, and in a class that takes no work. */
+  /**
+   * @param {string} cid
+   */
   function syncTabBadge(cid) {
     if (window.AppBadgeTeacher) AppBadgeTeacher.soon(); // and the home-screen icon's, over every class
     var tab = document.querySelector('.m-tab-item[data-tab="grade"]');
@@ -456,6 +590,12 @@ window.MGradePhotos = (function () {
 
   /* The strip pinned at the top of a card once its pages have scrolled
      past: drawn first in the card, so it can stick to the card's top. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent} st
+   * @param {PhoneGradeUnit | null | undefined} unit
+   */
   // html-safe: the name goes through MC.esc; ids are ours
   function pinHtml(cid, a, st, unit) {
     var w = _cardWork(cid, a, st, unit);
@@ -499,6 +639,11 @@ window.MGradePhotos = (function () {
      pictures. */
   var _pics = window.WorkThumbs ? WorkThumbs.holder() : null;
 
+  /**
+   * @param {FvWorkFile | null | undefined} f
+   * @param {number} i
+   * @param {boolean} [page]
+   */
   // html-safe: a page number and fixed attributes
   // page: the whole page (the strip), the thumbnail first if there is one; else the thumbnail (the pinned strip).
   function _picAttrs(f, i, page) {
@@ -512,15 +657,29 @@ window.MGradePhotos = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {Element} img
+   */
   function _fileOf(cid, img) {
     var box = img.closest('.m-work, .m-work-pin, [data-work-box]');
-    var sub = box && work(cid, box.getAttribute('data-sid'), box.getAttribute('data-aid'));
+    var sub =
+      box &&
+      work(
+        cid,
+        /** @type {string} */ (box.getAttribute('data-sid')),
+        /** @type {string} */ (box.getAttribute('data-aid')),
+      );
     return (sub && (sub.files || [])[Number(img.getAttribute('data-fv-page'))]) || null;
   }
 
   /* Pictures in `root`. On the grading screen's cards, only the card on
      screen and the one each side, so a swipe lands on a sharp card: the
      rest when the cards stop on them (wire). */
+  /**
+   * @param {Element | null | undefined} root
+   * @param {string} cid
+   */
   function hydrate(root, cid) {
     if (!root || !_pics || !on(cid)) return;
     const lookup = /** @param {Element} img */ img => _fileOf(cid, img);
@@ -541,14 +700,18 @@ window.MGradePhotos = (function () {
 
   /* While a card scrolls, the work's strip stays pinned at its top once the
      pages have gone past, and the page dots follow the pages. */
+  /**
+   * @param {HTMLElement | null | undefined} swiper
+   * @param {string} cid
+   */
   function wire(swiper, cid) {
     if (!swiper || !on(cid)) return;
     hydrate(swiper, cid);
     /** @type {number | null} */ var settle = null;
     swiper.addEventListener(
       'scroll',
-      function (e) {
-        var t = e.target;
+      function (/** @type {Event} */ e) {
+        var t = /** @type {HTMLElement} */ (e.target);
         // The cards stopped moving: fill the one on screen and its neighbours.
         if (t === swiper) {
           clearTimeout(/** @type {number} */ (settle));
@@ -574,6 +737,9 @@ window.MGradePhotos = (function () {
   }
 
   // The page count and Mark Up follow the page in view.
+  /**
+   * @param {HTMLElement} scroller
+   */
   function _syncDots(scroller) {
     var box = scroller.closest('.m-work');
     var count = box && box.querySelector('.m-work-count');
@@ -585,16 +751,27 @@ window.MGradePhotos = (function () {
   }
 
   // The pinned strip's tap: back to the top of the card, to the pages.
+  /**
+   * @param {Element | null | undefined} btn
+   */
   function toTop(btn) {
     var card = btn && btn.closest('.m-swiper-card');
     if (card) card.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   // Full Screen: the pages large, with the marks to score as you read (grade-reader.js).
+  /**
+   * @param {string} cid
+   * @param {Element | null | undefined} el
+   */
   function openFull(cid, el) {
     var box = el && el.closest('.m-work');
     if (!box || !window.MGradeReader) return;
-    MGradeReader.open(cid, box.getAttribute('data-sid'), box.getAttribute('data-aid'));
+    MGradeReader.open(
+      cid,
+      /** @type {string} */ (box.getAttribute('data-sid')),
+      /** @type {string} */ (box.getAttribute('data-aid')),
+    );
   }
 
   return {
