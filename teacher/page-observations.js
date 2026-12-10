@@ -203,12 +203,12 @@ window.PageObservations = (function () {
     if (_capture) _capture.mount(document.getElementById('obs-capture-host'));
   }
 
-  // html-safe: tag keys and labels are escaped; dot colours come from obsTagColor; ids and actions are fixed.
   /**
    * @param {string} id
    * @param {string[]} selectedArr
    * @param {string} toggleFn
    */
+  // html-safe: tag keys and labels are escaped; dot colours come from obsTagColor; ids and actions are fixed.
   function renderTagPopover(id, selectedArr, toggleFn) {
     var items = /** @type {ObTagMenuItem[]} */ (ObsCapture.tagMenuItems(activeCourse));
     var h =
@@ -458,11 +458,11 @@ window.PageObservations = (function () {
     });
   }
 
-  // html-safe: day labels go through ObsCard.dayHeaderHtml's esc; ObsCard.html escapes names, text, tags and titles.
   /**
    * @param {FvObservation[]} filtered
    * @param {PageObservationsFeed} data
    */
+  // html-safe: day labels go through ObsCard.dayHeaderHtml's esc; ObsCard.html escapes names, text, tags and titles.
   function renderFeedHtml(filtered, data) {
     if (filtered.length === 0) {
       var n = data.obs.length;
@@ -759,8 +759,8 @@ window.PageObservations = (function () {
     );
   }
 
-  // html-safe: the name, with-text, notice and note text are escaped; the type band uses fixed OBS_SENTIMENTS keys.
   /** @param {FvObservation} ob */
+  // html-safe: the name, with-text, notice and note text are escaped; the type band uses fixed OBS_SENTIMENTS keys.
   function _renderFocusCardHtml(ob) {
     if (!_focusDraft) return '';
     var p = Card.parts(ob, Card.context(activeCourse, { hidden: _pendingDeletes }));
