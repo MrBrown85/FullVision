@@ -48,3 +48,26 @@ interface ReportsTermRow {
   starts_on: string;
   ends_on: string;
 }
+
+/** A screen open on a phone tab, as the shell writes it to data-restore and puts it back (teacher-mobile/shell.js). */
+interface PhoneScreenDesc {
+  kind: string;
+  sid?: string | null;
+  aid?: string | null;
+  ids?: string[];
+  [field: string]: any;
+}
+
+/** One screen pushed on a phone tab, with what screen-keep.js kept of it. */
+interface PhonePushedScreen {
+  desc: PhoneScreenDesc;
+  keep?: { grade?: { ids?: string[] } } | null;
+}
+
+/** What the phone shell remembers of a tab it left. */
+interface PhoneTabState {
+  cardIndex?: number;
+  keep?: unknown;
+  pushed: PhonePushedScreen[];
+  gradeReturnSid: string | null;
+}
