@@ -64,6 +64,7 @@ import vm from 'node:vm';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { appSource } from './app-source.js';
 import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -71,7 +72,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** The scripts s/index.html loads, as paths from the repo root. */
 export function studentPageScripts() {
   const html = readFileSync(resolve(ROOT, 's/index.html'), 'utf8');
-  return [...html.matchAll(/<script (?:defer )?src="([^"]+)"><\/script>/g)]
+  return [...html.matchAll(/<script (?:defer |type="module" )?src="([^"]+)"><\/script>/g)]
     .map(m => 's/' + m[1])
     .map(p => p.replace('s/../', ''));
 }
@@ -259,7 +260,7 @@ export function openStudentPage(opts = {}) {
     }, 0);
     return append(el);
   };
-  studentPageScripts().forEach(f => vm.runInContext(readFileSync(resolve(ROOT, f), 'utf8'), ctx, { filename: f }));
+  studentPageScripts().forEach(f => vm.runInContext(appSource(resolve(ROOT, f)), ctx, { filename: f }));
 
   const app = document.createElement('div');
   app.id = 'app';
