@@ -11,8 +11,8 @@
   'use strict';
   /** @type {any} */
   const W = window;
-  /** @param {string} s */
-  const esc = s => W.MComponents.esc(s);
+  /** @type {(s: string) => string} */
+  const esc = W.MComponents.esc;
 
   // In a 24-unit box, as the Grade tab's row menu draws its icons.
   const ICONS = {

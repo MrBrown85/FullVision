@@ -10,8 +10,8 @@
   /** @type {any} */
   const W = window;
   const MAX_WORDS = 2000;
-  /** @param {string} s */
-  const esc = s => W.MComponents.esc(s);
+  /** @type {(s: string) => string} */
+  const esc = W.MComponents.esc;
 
   /** @param {any} d @param {string} kind @param {string} label */
   function seg(d, kind, label) {
