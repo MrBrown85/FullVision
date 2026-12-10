@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
+import { sourceTypeOf } from './source-type.mjs';
 
 let root;
 
@@ -109,11 +110,8 @@ function parse(rel) {
   let ast = null;
   if (fs.existsSync(file)) {
     try {
-      ast = acorn.parse(fs.readFileSync(file, 'utf8'), {
-        ecmaVersion: 'latest',
-        sourceType: 'script',
-        allowHashBang: true,
-      });
+      const src = fs.readFileSync(file, 'utf8');
+      ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: sourceTypeOf(src), allowHashBang: true });
     } catch (e) {
       // A vendored library may be a module (the transcript engine's glue uses import.meta): not ours to check.
       if (!rel.startsWith('vendor/')) console.error('parse failed', rel, e.message);
@@ -160,12 +158,13 @@ function runtimeScriptsOf(htmlRel, tagged) {
   return found;
 }
 
-function definedBy(rel) {
+export function definedBy(rel) {
   if (VENDOR_GLOBALS[rel]) return VENDOR_GLOBALS[rel];
   const ast = parse(rel);
   if (!ast) return [];
   const names = new Set();
-  for (const node of ast.body) {
+  // A module's own top-level names are not the page's: only what it puts on window is.
+  for (const node of ast.sourceType === 'module' ? [] : ast.body) {
     if (node.type === 'VariableDeclaration') {
       for (const d of node.declarations) if (d.id.type === 'Identifier') names.add(d.id.name);
     } else if ((node.type === 'FunctionDeclaration' || node.type === 'ClassDeclaration') && node.id) {

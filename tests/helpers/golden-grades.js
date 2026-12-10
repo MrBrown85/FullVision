@@ -5,7 +5,7 @@
  * returned-only grades (tests/returned-only-invariant.test.js) are read
  * through exactly the same fields, views, styles and switches.
  */
-import { readFileSync } from 'fs';
+import { appSource } from './app-source.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -28,7 +28,7 @@ export function loadDemoClass(opts) {
   window.isDemoMode = () => true;
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
-  runInThisContext(readFileSync(resolve(ROOT, 'shared/seed-data.js'), 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource(resolve(ROOT, 'shared/seed-data.js')), { filename: 'shared/seed-data.js' });
   seedIfNeeded();
   // The two sample quiz pieces (Quizzes, on since Q6) are not part of the class these grades pin: they hold
   // no score, so no grade of any other piece moves, and the pinned files stay as they were.

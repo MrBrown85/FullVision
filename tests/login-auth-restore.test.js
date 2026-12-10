@@ -1,3 +1,4 @@
+import { appSource } from './helpers/app-source.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -115,10 +116,10 @@ describe('login restore-account prompt', () => {
     };
     globalThis.Intl = originalIntl;
 
-    runInThisContext(readFileSync(resolve(root, 'shared/device.js'), 'utf-8'), {
+    runInThisContext(appSource(resolve(root, 'shared/device.js')), {
       filename: 'shared/device.js',
     });
-    runInThisContext(readFileSync(resolve(root, 'shared/sign-in.js'), 'utf-8'), {
+    runInThisContext(appSource(resolve(root, 'shared/sign-in.js')), {
       filename: 'shared/sign-in.js',
     });
     runInThisContext(readFileSync(resolve(root, 'login-auth.js'), 'utf-8'), {

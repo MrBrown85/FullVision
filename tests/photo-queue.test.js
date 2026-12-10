@@ -11,11 +11,11 @@
  * path's five parts must all be server ids by shared/data.js's own test
  * (_isUuid). A local id in a storage path fails the test it happened in.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const source = readFileSync(new URL('../shared/photo-queue.js', import.meta.url), 'utf-8');
+const source = appSource(new URL('../shared/photo-queue.js', import.meta.url));
 
 const COURSE = '11111111-1111-4111-8111-111111111111';
 const ASSESSMENT = '22222222-2222-4222-8222-222222222222';

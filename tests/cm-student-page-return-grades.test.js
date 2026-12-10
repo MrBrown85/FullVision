@@ -18,6 +18,7 @@
  * - With the switch off, Class Settings draws the switch alone on the tab,
  *   saves nothing and sends nothing.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -789,7 +790,7 @@ describe('Class Settings › Student Page: Return Grades', () => {
     // (saveReturnSettings), and saveCourseConfig no longer sends or changes
     // them: the tab's one way to write is that one.
     it('teacher/cm-student-page.js writes only through saveReturnSettings', () => {
-      const src = readFileSync(new URL('../teacher/cm-student-page.js', import.meta.url), 'utf-8');
+      const src = appSource(new URL('../teacher/cm-student-page.js', import.meta.url));
       expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
       expect(src).not.toMatch(/localStorage|_cache\b|_saveCourseField|setStudentPageSwitch/);
       expect((src.match(/saveReturnSettings\(/g) || []).length).toBe(1);

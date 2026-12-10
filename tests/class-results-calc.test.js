@@ -5,15 +5,15 @@
  * Missing is 0 in a Letter class and left out in a Proficiency or Both
  * class; Excused is always left out.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'teacher/class-results.js'), 'utf-8'), { filename: 'class-results.js' });
+runInThisContext(appSource(resolve(root, 'teacher/class-results.js')), { filename: 'class-results.js' });
 
 const CID = 'course-cr';
 const STUDENTS = ['s1', 's2', 's3', 's4', 's5'].map(id => ({ id, firstName: id, lastName: 'Test' }));

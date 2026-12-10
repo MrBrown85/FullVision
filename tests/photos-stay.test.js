@@ -9,8 +9,8 @@
  * Demo Mode's Science 8, whose sample work has photos (Cell Microscope Lab).
  * The clock is June 25, inside the week the old reminder showed.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -91,7 +91,7 @@ function withDashboard(prep, during) {
   return page(prep, doc => {
     setActiveCourse(CID);
     DashClassManager.resetState();
-    runInThisContext(readFileSync('teacher/page-dashboard.js', 'utf-8'), { filename: 'teacher/page-dashboard.js' });
+    runInThisContext(appSource('teacher/page-dashboard.js'), { filename: 'teacher/page-dashboard.js' });
     PageDashboard.init({});
     let out;
     try {
@@ -123,7 +123,7 @@ function settingsHtml(prep) {
 
 beforeAll(() => {
   // Demo Mode's sample work is seeded by this file (as tests/demo-student-work.test.js loads it).
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 
 afterAll(() => {

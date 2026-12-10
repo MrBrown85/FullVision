@@ -4,13 +4,13 @@
  * form) is read into the model the way the old screen read it, and never
  * rewritten; Everyone leads with the longest reports.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 // setup.js stubs PageReports for the router; this loads the real page.
-runInThisContext(readFileSync('teacher/page-reports.js', 'utf-8'), { filename: 'teacher/page-reports.js' });
+runInThisContext(appSource('teacher/page-reports.js'), { filename: 'teacher/page-reports.js' });
 
 const { readSaved, orderBySheets, longestStudent } = PageReports._helpers;
 const R = ReportOne;
@@ -186,7 +186,7 @@ describe('the saved PDF’s name', () => {
   });
 
   it('both print buttons set the name before print() and put the title back after', () => {
-    const src = readFileSync('teacher/page-reports.js', 'utf-8');
+    const src = appSource('teacher/page-reports.js');
     ['function _printIssue(', 'function _printNow('].forEach(fn => {
       const body = src.slice(src.indexOf(fn), src.indexOf('setTimeout(restore, 0)', src.indexOf(fn)));
       expect(body.indexOf('setPrintTitle(')).toBeGreaterThan(-1);

@@ -17,17 +17,17 @@
  * observation or move it to another student.
  * After each edit, both report doors still leave it out.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/page-observations.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/page-observations.js')), {
   filename: 'teacher/page-observations.js',
 });
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/export-all.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/export-all.js')), {
   filename: 'teacher/export-all.js',
 });
 

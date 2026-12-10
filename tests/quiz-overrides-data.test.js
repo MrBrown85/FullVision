@@ -10,8 +10,8 @@
  * 2. Signed in: each write goes out under its own RPC with its parameters
  *    and an idempotency key made on this device, after the held copy changes.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -20,7 +20,7 @@ import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

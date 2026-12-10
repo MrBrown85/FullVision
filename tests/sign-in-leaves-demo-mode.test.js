@@ -6,8 +6,8 @@
  * the sign-in, requireAuth() took the demo branch, and her classes never
  * loaded. signIn() must clear the demo flags and the demo data with them.
  */
+import { appSource } from './helpers/app-source.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -56,7 +56,7 @@ function loadSupabase() {
     },
   };
 
-  const code = readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8');
+  const code = appSource(resolve(root, 'shared/supabase.js'));
   runInThisContext(code, { filename: 'shared/supabase.js' });
 }
 

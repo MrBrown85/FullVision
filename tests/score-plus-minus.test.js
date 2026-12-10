@@ -2,9 +2,9 @@
  * + / − on proficiency levels. A modifier is worth a third of a level
  * (3+ = 3.33, 3− = 2.67); 1− and 4+ don't exist.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -12,7 +12,7 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 // Production loads the outbox next to shared/data.js; so do these tests.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

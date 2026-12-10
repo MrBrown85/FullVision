@@ -4,17 +4,17 @@
  * teacher-built reflection's card on the Reflect tab: Copy to Another Class
  * and Delete, in Demo Mode.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(readFileSync(resolve(ROOT, 'teacher/cm-reflect-builder.js'), 'utf-8'), {
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
     filename: 'teacher/cm-reflect-builder.js',
   });
 

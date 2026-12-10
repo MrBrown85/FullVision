@@ -5,8 +5,8 @@
  * behind: after it every grade and every cache reads as before. CmPtsModel
  * holds the rules the ruler always had, and the ghost rule.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it } from 'vitest';
 
 const CID = 'e0000000-0000-4000-8000-0000000draft1';
@@ -232,8 +232,8 @@ describe('the caches withGradingScale puts back', () => {
     const from = src.indexOf('function ' + fn + '(');
     return src.slice(from, src.indexOf('\n}\n', from));
   };
-  const calc = readFileSync('shared/calc.js', 'utf8');
-  const scale = readFileSync('teacher/calc-scale.js', 'utf8');
+  const calc = appSource('shared/calc.js');
+  const scale = appSource('teacher/calc-scale.js');
   const cleared = [...body(calc, 'clearProfCache').matchAll(/^\s*(_\w+) = \{\};/gm)].map(m => m[1]).sort();
 
   it('are the caches clearProfCache clears, so a new cache cannot be forgotten', () => {

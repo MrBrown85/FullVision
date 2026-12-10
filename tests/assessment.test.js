@@ -3,9 +3,9 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 
 describe('assessment-category-share', () => {
   /**
@@ -528,7 +528,7 @@ describe('assessment-copy', () => {
 
     it('says a linked copy stays in the Gradebook delete dialog too', () => {
       // DECISIONS "One assessment in several classes" 9: every delete confirmation.
-      const src = readFileSync('teacher/page-gradebook.js', 'utf-8');
+      const src = appSource('teacher/page-gradebook.js');
       const branch = src.slice(
         src.indexOf("action === 'deleteAssess'"),
         src.indexOf('_deleteAssessWithUndo(state.activeCourse'),

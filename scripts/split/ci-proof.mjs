@@ -22,6 +22,7 @@
 //   node scripts/split/ci-proof.mjs
 import { execFileSync } from 'node:child_process';
 import * as acorn from 'acorn';
+import { sourceTypeOf } from '../source-type.mjs';
 import { proofReport, proveFromGit, sameNode, scriptTags, srcPath, topNames } from './plain.mjs';
 
 export const SPLIT_LINE = /^Split-proof: (\S+) -> (\S+)$/;
@@ -46,7 +47,7 @@ function git(cwd, args) {
 
 function statements(src) {
   try {
-    return acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true }).body;
+    return acorn.parse(src, { ecmaVersion: 'latest', sourceType: sourceTypeOf(src), allowHashBang: true }).body;
   } catch {
     return null;
   }

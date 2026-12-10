@@ -11,8 +11,8 @@
  * 9. The ⓘ sheet keeps Tab and Shift-Tab inside it.
  * 10. "1 character", never "1 characters".
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
@@ -70,7 +70,7 @@ describe('the character limit and the habits labels (Demo Mode, Science 8)', () 
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     // A Letter class, so every comment opens with the grade sentence.

@@ -20,6 +20,7 @@
  * The server here is tests/helpers/fake-supabase.js with a small
  * stand-in for the rows: `rows` is what list_course_grade_returns sends.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
@@ -32,7 +33,7 @@ import { dataFiles } from './helpers/data-files.js';
 
 // Production loads the outbox next to shared/data.js; so does this test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

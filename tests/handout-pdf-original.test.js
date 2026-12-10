@@ -11,9 +11,9 @@
  * that is not its own, an answer of dropped or bad, gives the original up quietly: the handout stays and
  * works from its pages, and nothing is counted on the sync dot.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -22,10 +22,10 @@ import { syntheticClass } from './eval-fixture.js';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
-const queueSource = readFileSync(resolve(root, 'shared/photo-queue.js'), 'utf-8');
+const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function memoryStore() {

@@ -4,6 +4,7 @@
  * is answered here as the contract ("MQ3, the returned view") says. `quiz-list` names the piece. No test waits on
  * real time, and nothing here calls a live function or database.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -352,13 +353,13 @@ describe('nothing of it is kept', () => {
 
 describe('the source', () => {
   it('quiz-result is a class route, and the student page never names the key store', () => {
-    expect(readFileSync('s/app.js', 'utf8')).toMatch(/'quiz-result': 1/);
+    expect(appSource('s/app.js')).toMatch(/'quiz-result': 1/);
     for (const f of ['s/quiz.js', 's/quiz-model.js', 's/quiz-view.js']) {
       expect(readFileSync(f, 'utf8')).not.toMatch(/gb-quiz-keys|gb-quizzes-|quiz_key/);
     }
   });
   it('the returned view reads no localStorage or sessionStorage of its own', () => {
-    const view = readFileSync('s/quiz-view.js', 'utf8');
+    const view = appSource('s/quiz-view.js');
     expect(view).not.toMatch(/localStorage|sessionStorage/);
   });
 });

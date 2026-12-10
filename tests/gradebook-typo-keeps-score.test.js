@@ -6,10 +6,10 @@
  * score. The rule (the Assignments ledger's): blank clears, a typed 0 is a
  * score, a typo leaves the saved score.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 const CID = 'cA';
@@ -45,7 +45,7 @@ beforeEach(() => {
   globalThis.CSS = { escape: s => String(s) };
   globalThis.getComputedStyle = () => ({});
   PageAssignments.graderOpen = () => false;
-  runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
+  runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
   _cache.students[CID] = [{ id: 's1', firstName: 'Ava', lastName: 'Test' }];
   _cache.assessments[CID] = [quiz, lab];
   _cache.scores[CID] = { s1: [entry('qz', 7), entry('lv', 3)] };

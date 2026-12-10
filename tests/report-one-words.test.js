@@ -4,17 +4,17 @@
  * in and controls, only in One Student view, never anything that prints.
  * docs/plans/edit-on-page-mockup.html.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/report-one-word-ops.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-word-ops.js')), {
   filename: 'teacher/report-one-word-ops.js',
 });
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/report-one-words.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-words.js')), {
   filename: 'teacher/report-one-words.js',
 });
 

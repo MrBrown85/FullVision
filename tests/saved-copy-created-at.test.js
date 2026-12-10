@@ -22,6 +22,7 @@
  *   - Demo Mode: no server, nothing changes;
  *   - the phone app: the same shared/data.js.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
@@ -33,7 +34,7 @@ import { syntheticClass } from './eval-fixture.js';
 
 // Production loads the outbox next to shared/data.js; so does this test.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

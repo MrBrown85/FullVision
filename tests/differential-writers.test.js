@@ -5,6 +5,7 @@
  * writer's is on it, as a writer or as not one, and every name on it exists.
  * A new writer cannot be added without the run's ledger counting it.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
@@ -36,7 +37,7 @@ function exportedNames() {
     ))
       names.add(m[1] || m[2]);
   }
-  const grader = readFileSync(ROOT + 'shared/grader.js', 'utf8');
+  const grader = appSource(ROOT + 'shared/grader.js');
   const exported = grader.slice(grader.lastIndexOf('\n  return {'));
   for (const m of exported.matchAll(/^\s+([A-Za-z]\w*):/gm)) names.add('Grader.' + m[1]);
   return names;

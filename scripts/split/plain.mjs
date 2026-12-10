@@ -150,6 +150,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import * as acorn from 'acorn';
+import { sourceTypeOf } from '../source-type.mjs';
 import { analyze as scopes } from 'eslint-scope';
 import { parse, setParents } from './analyze.mjs';
 
@@ -208,6 +209,8 @@ export function study(src, file) {
     throw new Refusal(9, `${file} does not parse as a script: ${e.message}`);
   }
   const { ast } = parsed;
+  // This proof is about classic scripts, where a top-level name is a global; a module's names are not.
+  if (ast.sourceType === 'module') throw new Refusal(9, `${file} is a module, not a script`);
   setParents(ast, null);
   const manager = scopes(ast, { ecmaVersion: 2026, sourceType: 'script', range: true });
   const g = manager.globalScope;
@@ -932,7 +935,11 @@ export function mentions(src) {
     for (const w of String(s).match(/[A-Za-z_$][\w$]*/g) || []) words.add(w);
   };
   try {
-    for (const t of acorn.tokenizer(src, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true })) {
+    for (const t of acorn.tokenizer(src, {
+      ecmaVersion: 'latest',
+      sourceType: sourceTypeOf(src),
+      allowHashBang: true,
+    })) {
       if (t.type.label === 'name' || t.type.label === 'string' || t.type.label === 'template') add(t.value);
     }
   } catch {
@@ -944,7 +951,7 @@ export function mentions(src) {
 export function topNames(src, file) {
   const out = new Map();
   try {
-    const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowHashBang: true });
+    const ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: sourceTypeOf(src), allowHashBang: true });
     for (const st of ast.body) {
       if (st.type === 'FunctionDeclaration') out.set(st.id.name, { file, lexical: false });
       else if (st.type === 'ClassDeclaration') out.set(st.id.name, { file, lexical: true });

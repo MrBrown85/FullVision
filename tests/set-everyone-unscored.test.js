@@ -6,13 +6,13 @@
  * and leaves out Missing and Excused students. _setEveryonePlan
  * (teacher/assign-rubric-grading.js) picks those cells and the dialog's counts.
  */
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it, beforeEach } from 'vitest';
-import { readFileSync } from 'fs';
 
 const CID = 'set-everyone';
 
 function plan(aid) {
-  const src = readFileSync('teacher/assign-rubric-grading.js', 'utf-8');
+  const src = appSource('teacher/assign-rubric-grading.js');
   const fn = src.match(/ {2}function _setEveryonePlan\([^)]*\) \{[\s\S]*?\n {2}\}\n/);
   expect(fn, '_setEveryonePlan in assign-rubric-grading.js').toBeTruthy();
   // eslint-disable-next-line no-new-func

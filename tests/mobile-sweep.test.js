@@ -7,14 +7,14 @@
  * removes exactly that observation.
  */
 
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { PdtDate } from './helpers/pdt-date.js';
 
-runInThisContext(readFileSync(resolve(__dirname, '..', 'teacher-mobile/sweep.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '..', 'teacher-mobile/sweep.js')), {
   filename: 'teacher-mobile/sweep.js',
 });
 

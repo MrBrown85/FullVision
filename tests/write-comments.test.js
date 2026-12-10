@@ -1,8 +1,8 @@
 /* Write Comments (docs/plans/write-comments-plan.md): the comment read back
    from what was typed (decision 8), the student list's reasons (decision 10)
    and the Say This that adds without replacing (decision 5). */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -68,7 +68,7 @@ describe('the student list and Say This for a Demo Mode class', () => {
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);

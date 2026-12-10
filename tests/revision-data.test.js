@@ -16,6 +16,7 @@
  * Answers have the server's shapes (batch-c-contract.md at 65d550dc, PR
  * 1043, not applied).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
@@ -928,7 +929,7 @@ describe('signed in: nothing yet', () => {
 describe('Demo Mode’s sample', () => {
   const SCI = 'sci8';
   beforeAll(() => {
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   });
   afterAll(() => {
     CURRICULUM_INDEX = null;

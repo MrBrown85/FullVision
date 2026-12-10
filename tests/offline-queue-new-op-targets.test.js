@@ -12,15 +12,15 @@
  *    template shared one target.
  * Each test queues two writes offline, then flushes.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8');
+const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
 const TEACHER = '11111111-1111-4111-8111-111111111111';
 const ENR = '33333333-3333-4333-8333-333333333333';
 const ENR2 = '44444444-4444-4444-8444-444444444444';

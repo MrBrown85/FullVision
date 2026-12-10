@@ -6,8 +6,8 @@
  * pair. The marking: tests/quiz-overrides-golden.test.js. The edge function: tests/student-submit-quiz-routes.test.js.
  * The Quiz Creator: tests/quiz-creator.test.js.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -209,7 +209,7 @@ describe('a matching answer in words', () => {
 });
 
 describe('a Matching on the student’s page', () => {
-  runInThisContext(readFileSync('s/quiz-model.js', 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+  runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
   const M = globalThis.StudentQuizModel;
   const raw = { id: 'q1', number: 1, kind: 'match', prompt: 'Match each tool.', points: 2, multiple: false };
 

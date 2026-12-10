@@ -3,9 +3,9 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { assignAll } from './helpers/assign-sources.js';
@@ -41,7 +41,7 @@ describe('ui-account-menu', () => {
   describe('Assignments toolbar', () => {
     it('has a Rubrics button and no Advanced menu', () => {
       var src = assignAll();
-      var bar = readFileSync(resolve(root, 'teacher/assign-toolbar.js'), 'utf8');
+      var bar = appSource(resolve(root, 'teacher/assign-toolbar.js'));
       // Rubrics is the last item of the toolbar's ⋯ menu.
       expect(bar).toContain("_item('openRubricBank', LINE_ICONS.rubric, 'Rubrics')");
       expect(src).not.toContain('>Advanced</button>');

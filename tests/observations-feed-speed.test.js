@@ -10,10 +10,10 @@
  *  - A student clicked in the list beside the page filters the feed; it
  *    used to draw the whole page again.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -65,7 +65,7 @@ describe('the Observations feed', () => {
     });
     _cache.observations[CID] = obs;
     setActiveCourse(CID);
-    runInThisContext(readFileSync(resolve(root, 'teacher/page-observations.js'), 'utf-8'), {
+    runInThisContext(appSource(resolve(root, 'teacher/page-observations.js')), {
       filename: 'teacher/page-observations.js',
     });
     page = PageObservations;

@@ -6,8 +6,8 @@
  * N" and "Newest first"; one plain line when there are none. For reading
  * only: nothing here feeds Generate. Demo Mode, Science 8, Cece on Report 2.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -23,7 +23,7 @@ beforeAll(() => {
   window.isDemoMode = () => true;
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   seedIfNeeded();
   setActiveTerm(CID, 2);
   hadDoc = 'document' in globalThis;
@@ -134,7 +134,7 @@ describe('the Observations card', () => {
   });
 
   it('feeds nothing to Generate', () => {
-    const src = readFileSync('teacher/comment-bank.js', 'utf-8');
+    const src = appSource('teacher/comment-bank.js');
     expect(src).not.toContain('studentObs');
     expect(src).not.toContain('obsCounts');
   });

@@ -12,8 +12,8 @@
  *   and a fixed statement replaces the grade sentence.
  * - The report and the gradebook read the stored basis (calc.js).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -611,7 +611,7 @@ describe('Demo Mode still drafts (Science 8, a Proficiency class)', () => {
     const saved = window.isDemoMode;
     window.isDemoMode = () => true;
     try {
-      runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+      runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
       seedIfNeeded();
       const st = getStudents('sci8')[0];
       const f = CommentBank.facts('sci8', st, 'term-1');

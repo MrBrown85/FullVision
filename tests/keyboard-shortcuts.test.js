@@ -1,3 +1,4 @@
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
@@ -59,7 +60,7 @@ describe('Help button', () => {
   });
 
   it('the phone Settings sheet links to the help site', () => {
-    const src = readFileSync(resolve(root, 'teacher-mobile/settings-sheet.js'), 'utf8');
+    const src = appSource(resolve(root, 'teacher-mobile/settings-sheet.js'));
     expect(src).toContain('href="/help" target="_blank" rel="noopener"');
   });
 });

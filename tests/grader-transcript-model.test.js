@@ -3,11 +3,11 @@
  * part, which line is lit at a time, where a comment's pin sits, how the engine's progress reads, and
  * which transcript shows.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(readFileSync(new URL('../teacher/grader-transcript-model.js', import.meta.url), 'utf-8'), {
+runInThisContext(appSource(new URL('../teacher/grader-transcript-model.js', import.meta.url)), {
   filename: 'teacher/grader-transcript-model.js',
 });
 const M = window.GraderTranscriptModel;

@@ -6,6 +6,7 @@
  * yet. `quiz-list` names the pieces that are quizzes. No test waits
  * on real time.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -321,7 +322,7 @@ describe('answering', () => {
 
 describe('Demo Mode on the teacher side', () => {
   it('Reset Demo Data clears the sample quiz progress on the student page', () => {
-    expect(readFileSync('shared/data-demo.js', 'utf8')).toContain("localStorage.removeItem('gb-student-quiz-demo')");
+    expect(appSource('shared/data-demo.js')).toContain("localStorage.removeItem('gb-student-quiz-demo')");
   });
 });
 

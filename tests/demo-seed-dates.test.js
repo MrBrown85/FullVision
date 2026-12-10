@@ -6,14 +6,14 @@
  * rule that keeps it correct: no date in the file is later than
  * SEED_LAST_DAY.
  */
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(resolve(root, 'shared/seed-data.js'), 'utf-8');
+const source = appSource(resolve(root, 'shared/seed-data.js'));
 runInThisContext(source, { filename: 'shared/seed-data.js' });
 // A top-level const isn't visible to this module, so read it from the source.
 const SEED_LAST_DAY = source.match(/const SEED_LAST_DAY = '([\d-]+)'/)[1];

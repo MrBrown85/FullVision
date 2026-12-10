@@ -4,6 +4,7 @@
  * Microscope Lab). teacher-mobile/add-work.js and grade-photos.js; the data
  * functions are tests/teacher-work.test.js's.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { readFileSync } from 'fs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
@@ -117,7 +118,7 @@ function grading() {
 phoneReadsNoQuiz();
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

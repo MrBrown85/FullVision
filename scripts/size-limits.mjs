@@ -31,6 +31,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
+import { sourceTypeOf } from './source-type.mjs';
 
 export const FILE_LIMIT = 400;
 export const FUNCTION_LIMIT = 50;
@@ -127,12 +128,12 @@ function callbackName(fn, parent) {
 
 /* Every function over the limit in one file's source, by name. */
 export function longFunctions(src, limit = FUNCTION_LIMIT) {
-  let ast;
-  try {
-    ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', locations: true, allowHashBang: true });
-  } catch {
-    ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'module', locations: true, allowHashBang: true });
-  }
+  const ast = acorn.parse(src, {
+    ecmaVersion: 'latest',
+    sourceType: sourceTypeOf(src),
+    locations: true,
+    allowHashBang: true,
+  });
   const found = {};
   const seen = {};
   const counters = new Map();

@@ -3,8 +3,9 @@
  * Reads source files as text and evaluates them so all top-level
  * functions become available as globals, just like in the browser.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { beforeEach } from 'vitest';
@@ -222,6 +223,10 @@ function load(file) {
   runInThisContext(code, { filename: file });
 }
 
+// A file that is a module (it has `import` or `export`, docs/plans/es-modules-plan.md) is imported, not run as text:
+// its own imports resolve, and its bridge lines (`window.X = X`) set the globals load() would. Resolves to its exports.
+globalThis.loadModule = file => import(/* @vite-ignore */ pathToFileURL(resolve(root, file)).href);
+
 load('shared/html.js');
 load('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
@@ -236,7 +241,7 @@ Object.assign(
   globalThis,
   runInThisContext(
     '(function () {\n' +
-      readFileSync(resolve(root, 'shared/seed-data.js'), 'utf-8') +
+      appSource(resolve(root, 'shared/seed-data.js')) +
       '\nreturn { DEFAULT_COURSES: DEFAULT_COURSES, LEARNING_MAP: LEARNING_MAP };\n})()',
     { filename: 'shared/seed-data.js' },
   ),
