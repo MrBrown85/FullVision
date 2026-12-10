@@ -308,3 +308,40 @@ interface GbcPos {
   top: number;
   left: number;
 }
+
+/* ── Dashboard student cards (teacher/dash-student-cards.js) ── */
+
+/** The trend arrow: its glyph, colour and what it means. */
+interface DscTrend {
+  glyph: string;
+  color: string;
+  label: string;
+}
+
+/** What a card's observation line is drawn from. */
+interface DscObsSummary {
+  dots: string[];
+  daysSince: number | null;
+  overdue: boolean;
+  count: number;
+  inTerm: boolean;
+}
+
+/** The term in view: its first and last day. */
+interface DscTerm {
+  startsOn: string;
+  endsOn: string;
+}
+
+/** Where each card was before a redraw, by student id. */
+interface DscBefore {
+  rects: Record<string, DOMRect>;
+}
+
+/** What the dashboard hands the cards besides the students. */
+interface DscFlags {
+  [field: string]: unknown;
+}
+
+/** A scored piece of competency evidence as calc.js counts it: it has a score and a piece. */
+type DscScore = FvScoreEntry & { score: number; assessmentId: string };
