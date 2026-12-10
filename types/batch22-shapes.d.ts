@@ -147,3 +147,115 @@ interface AddWorkConfig {
 interface AddWorkOpenOpts {
   then?: string;
 }
+
+/* ── Waiting for a Student tray (teacher/add-work-tray.js) ── */
+
+/** A page of a held file: the shrunk page, and its thumbnail the screen draws. */
+interface AwtPage {
+  blob?: Blob;
+  thumb?: Blob;
+  name?: string;
+}
+
+/** How a file name read against the class: one student, close, many, or none. The fields not named for a kind are empty. */
+interface AwtMatch {
+  kind: string;
+  why: string;
+  sid: string;
+  sids: string[];
+  word: string;
+  count: number;
+}
+
+/** A file waiting in the tray, or one refused with a line saying why. */
+interface AwtItem {
+  id: string;
+  from: string;
+  pages: AwtPage[];
+  url: string;
+  match: AwtMatch | null;
+  note?: string;
+  picking?: boolean;
+  query?: string;
+  refused: boolean;
+  said: string;
+  say?: string;
+  byName?: boolean;
+  noAuto?: boolean;
+  forCid?: string;
+  forAid?: string;
+}
+
+/** A piece handed to the page to place. */
+interface AwtGiven {
+  sid?: string;
+  from?: string;
+  pages: AwtPage[];
+  url?: string;
+  byName?: boolean;
+  scan?: boolean;
+  forCid?: string;
+  forAid?: string;
+}
+
+/** What placing one piece answers. */
+interface AwtPlaced {
+  ok?: boolean;
+  reason?: string;
+  piece: { id: string };
+}
+
+/** What the page says about two classes (B6). */
+interface AwtMore {
+  list?: FvStudent[];
+  label?: (sid: string) => string;
+  had?: (sid: string) => boolean;
+  noListOrder?: boolean;
+  cids?: string[];
+}
+
+/** What the class page hands the tray (AddWorkTray.create). */
+interface AwtHost {
+  cid: string;
+  aid: string;
+  alive(): boolean;
+  busy(): boolean;
+  roster(): unknown[];
+  rows(): string[];
+  full(sid: string): string;
+  first(sid: string): string;
+  name(sid: string): string;
+  place(pieces: AwtGiven[]): AwtPlaced[];
+  draw(opts?: AwcDrawOpts): void;
+  layout(): string;
+  classes?(): string[];
+  split?(): AwtMore | null;
+}
+
+/** An entry of a dropped folder, as webkitGetAsEntry gives it. */
+interface AwtEntry {
+  name?: string;
+  isFile?: boolean;
+  isDirectory?: boolean;
+  file(ok: (f: File) => void, fail: () => void): void;
+  createReader?(): { readEntries(ok: (list: AwtEntry[]) => void, fail: () => void): void };
+}
+
+/** What the tray reads of a drop. */
+interface AwtDrop {
+  items?: ArrayLike<{ kind?: string; webkitGetAsEntry?: () => AwtEntry | null }>;
+  files?: ArrayLike<File>;
+}
+
+/** The pages and the line each progress count the tray reads. */
+interface AwtLines {
+  passed: number;
+  more: boolean;
+}
+
+/** The open Choose a Student box: the tray reads its own parts, which are always there. */
+interface AwtPicker {
+  closest(selector: string): Element | null;
+  querySelector(selector: string): HTMLElement;
+  querySelectorAll(selector: string): NodeListOf<HTMLElement>;
+}
