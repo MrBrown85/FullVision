@@ -31,6 +31,8 @@ A migration that deletes or rewrites existing rows, or changes a grade, also nee
 
 ## Edge functions
 
+A new or changed-signature `student_submit` function the edge function calls must be granted to `fv_student_submit` in its migration (and one `teacher-cards` calls to `fv_teacher_cards`), inside `if exists (select 1 from pg_roles where rolname = ...)`; granting `service_role` alone refuses every student (Dec 10 2026). `tests/edge-function-grants.test.js` checks it.
+
 `student-submit` and `teacher-cards` are deployed with Supabase's CLI from a checkout at the commit, never by sending the text through the Supabase tool (which rewrites `\uXXXX`, and some released files rely on those escapes):
 
 ```bash
