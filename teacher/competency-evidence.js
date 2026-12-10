@@ -458,8 +458,8 @@ window.CompetencyEvidence = (function () {
   function openCapture(drawer) {
     var tagId = drawer.getAttribute('data-tagid');
     if (_capture && _captureTag !== tagId) closeCapture();
-    var cid = _cid;
-    var sid = _sid;
+    var cid = /** @type {string} */ (_cid);
+    var sid = /** @type {string} */ (_sid);
     if (!_capture) {
       _capture = ObsCapture.create({
         cid: cid,

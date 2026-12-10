@@ -566,12 +566,10 @@ window.MObserve = (function () {
       });
       rows += _pickRow(kind, '', 'None', !_selectedContext, { none: true });
     } else if (kind === 'tags') {
-      ObsCapture.tagMenuItems(cid).forEach(
-        function (/** @type {{ type?: string, label: string, key: string, color?: string }} */ item) {
-          if (item.type === 'section') rows += '<div class="m-pick-section">' + MC.esc(_title(item.label)) + '</div>';
-          else rows += _pickRow(kind, item.key, item.label, _selectedDims.indexOf(item.key) >= 0, { dot: item.color });
-        },
-      );
+      ObsCapture.tagMenuItems(cid).forEach(function (/** @type {ObsCapTagMenuItem} */ item) {
+        if (item.type === 'section') rows += '<div class="m-pick-section">' + MC.esc(_title(item.label)) + '</div>';
+        else rows += _pickRow(kind, item.key, item.label, _selectedDims.indexOf(item.key) >= 0, { dot: item.color });
+      });
     } else if (kind === 'students') {
       rows +=
         '<input type="search" class="m-pick-search" data-pick-search placeholder="Search students" aria-label="Search students">';
@@ -593,7 +591,7 @@ window.MObserve = (function () {
         '<input type="search" class="m-pick-search" data-pick-search placeholder="Search competencies" aria-label="Search competencies">';
       ObsCapture.competencyItems(cid).forEach(
         function (
-          /** @type {{ id: string, label: string, type?: string }} */ c,
+          /** @type {ObsCapCompetencyMenuItem} */ c,
           /** @type {number} */ i,
           /** @type {{ label?: string, type?: string }[]} */ all,
         ) {
