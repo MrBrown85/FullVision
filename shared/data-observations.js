@@ -8,7 +8,11 @@
    ('engagement'), a Core Competency ('cc:<id>') or a custom tag
    ('tag:<label>'). They travel to and from the server as observation.dims
    (text[]), so keep only non-empty strings, once each, in order. */
+/**
+ * @param {unknown} dims
+ */
 function _observationDims(dims) {
+  /** @type {string[]} */
   var out = [];
   (Array.isArray(dims) ? dims : []).forEach(function (d) {
     if (typeof d === 'string' && d && out.indexOf(d) === -1) out.push(d);
@@ -19,6 +23,9 @@ function _observationDims(dims) {
 /* An observation's optional level on its linked competency: 1-4 (Emerging,
    Developing, Proficient, Extending) or null. It is evidence only; no grade
    reads it (docs/DECISIONS.md, "Observations (2026-10-18)"). */
+/**
+ * @param {unknown} v
+ */
 function _observationLevel(v) {
   var n = typeof v === 'string' && v !== '' ? Number(v) : v;
   return typeof n === 'number' && n >= 1 && n <= 4 && Math.floor(n) === n ? n : null;
@@ -27,6 +34,9 @@ function _observationLevel(v) {
 /* The competency (one learning-map tag id) an observation links to, as the
    p_tag_ids array: empty when there is none or the id is neither the
    server's nor a local one whose create is queued (rule 6). */
+/**
+ * @param {string | null | undefined} competencyId
+ */
 function _observationTagIds(competencyId) {
   return competencyId && _isSendableId(competencyId) ? [competencyId] : [];
 }
@@ -34,9 +44,14 @@ function _observationTagIds(competencyId) {
 /* The server stores only an observation's assessment_id. The title the
    badge shows comes from the course's assessments, so it is filled in here;
    an assessment that is gone or not loaded leaves the title empty. */
+/**
+ * @param {string} cid
+ */
 function _observationAssessmentTitles(cid) {
+  /** @type {Record<string, string>} */
   var titles = {};
   if (!cid) return titles;
+  /** @type {FvAssessment[]} */
   var list = [];
   try {
     list = getAssessments(cid) || [];
@@ -53,19 +68,26 @@ function _observationAssessmentTitles(cid) {
    get_observations answer (2026111703). Each follow-up goes under its
    observation, in every student's copy of it, oldest first; it is never an
    observation of its own. */
+/**
+ * @param {Record<string, any>} payload
+ * @param {string} cid
+ */
 function _observationsPayloadToBlob(payload, cid) {
   payload = _rpcObject(payload) || payload || {};
+  /** @type {Record<string, FvObservation[]>} */
   var blob = {};
   /** @type {Object<string, string>|null} */
   var titles = null;
   var followUps = _followUpsByParent(payload.follow_ups);
   // A withdrawn student's observations stay on the server, out of the class.
+  /** @type {Record<string, any>} */
   var withdrawn = cid ? _withdrawnIds(cid) : {};
-  (payload.observations || []).forEach(function (ob) {
+  (payload.observations || []).forEach(function (/** @type {Record<string, any>} */ ob) {
     var enrollmentIds = ob.enrollment_ids || ob.enrollmentIds || [];
-    enrollmentIds.forEach(function (sid) {
+    enrollmentIds.forEach(function (/** @type {string} */ sid) {
       if (!sid || withdrawn[sid]) return;
       if (!blob[sid]) blob[sid] = [];
+      /** @type {FvObservation} */
       var entry = {
         id: ob.id,
         text: ob.body || ob.text || '',
@@ -93,8 +115,14 @@ function _observationsPayloadToBlob(payload, cid) {
 /* get_observations returns at most 200 a page, newest first, and says
    whether more follow. Asking for a bigger page still gets 200. */
 var _OBSERVATION_PAGE = 200;
+/**
+ * @param {string} cid
+ * @param {number} firstPage
+ */
 async function _fetchObservationPages(cid, firstPage) {
+  /** @type {any[]} */
   var rows = [];
+  /** @type {any[]} */
   var followUps = [];
   var v2 = /** @type {any} */ (window).v2;
   for (var page = firstPage; page < firstPage + 500; page++) {
@@ -108,6 +136,9 @@ async function _fetchObservationPages(cid, firstPage) {
   return { observations: rows, follow_ups: followUps };
 }
 
+/**
+ * @param {string} cid
+ */
 async function _hydrateObservations(cid) {
   try {
     _persistLoadedField(cid, 'observations', _observationsPayloadToBlob(await _fetchObservationPages(cid, 1), cid));
@@ -119,16 +150,22 @@ async function _hydrateObservations(cid) {
 /* The class bundle carries the newest 500 observations and the total. The
    older ones are fetched after the class is on screen and added to what is
    there, so an observation written in the meantime is kept. */
+/** @type {Record<string, Promise<void> | undefined>} */
 var _olderObservationsLoading = {};
+/**
+ * @param {string} cid
+ * @param {number} loadedCount
+ */
 function _loadOlderObservations(cid, loadedCount) {
   if (_olderObservationsLoading[cid]) return;
   var firstPage = Math.floor(loadedCount / _OBSERVATION_PAGE) + 1;
   _olderObservationsLoading[cid] = _fetchObservationPages(cid, firstPage)
     .then(function (pages) {
       var current = _cloneValue(getQuickObs(cid) || {}) || {};
+      /** @type {Record<string, boolean>} */
       var have = {};
       Object.keys(current).forEach(function (sid) {
-        (current[sid] || []).forEach(function (ob) {
+        (current[sid] || []).forEach(function (/** @type {FvObservation} */ ob) {
           if (ob && ob.id) have[sid + '|' + ob.id] = true;
         });
       });
@@ -154,6 +191,10 @@ function _loadOlderObservations(cid, loadedCount) {
 }
 
 /* ── Quick Observations — in-the-moment capture ─────────── */
+/**
+ * @param {string} cid
+ * @returns {Record<string, FvObservation[]>}
+ */
 function getQuickObs(cid) {
   if (_cache.observations[cid] !== undefined) return _cache.observations[cid];
   try {
@@ -163,12 +204,21 @@ function getQuickObs(cid) {
     return {};
   }
 }
+/**
+ * @param {string} cid
+ * @param {Record<string, FvObservation[]>} obj
+ */
 function saveQuickObs(cid, obj) {
   _saveCourseField('observations', cid, obj);
 }
 
 /* The student's list itself, newest first. It is sorted in place, so it is
    sorted once: a list already in order is handed back as it is. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @returns {any[]} The student's list itself. any[] because teacher-mobile/sweep.js reads its .find as always found.
+ */
 function getStudentQuickObs(cid, sid) {
   const list = getQuickObs(cid)[sid] || [];
   for (let i = 1; i < list.length; i++) {
@@ -179,8 +229,16 @@ function getStudentQuickObs(cid, sid) {
   return list;
 }
 
+/**
+ * @param {string} cid
+ */
+/**
+ * @param {string} cid
+ * @returns {(FvObservation & { studentId: string })[]}
+ */
 function getAllQuickObs(cid) {
   const all = getQuickObs(cid);
+  /** @type {(FvObservation & { studentId: string })[]} */
   const flat = [];
   for (const sid of Object.keys(all)) {
     (all[sid] || []).forEach(ob => flat.push({ ...ob, studentId: sid }));
@@ -191,9 +249,21 @@ function getAllQuickObs(cid) {
 /* link: optional { competencyId, level } — one learning-map tag id and a
    1-4 level on it. */
 /* templateId: the sentence starter it was written from, if any. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} text
+ * @param {string[] | null | undefined} dims
+ * @param {string | null | undefined} sentiment
+ * @param {string | null | undefined} context
+ * @param {{ assessmentId: string, assessmentTitle?: string } | null | undefined} [assignmentContext]
+ * @param {{ competencyId?: string, level?: unknown } | null | undefined} [link]
+ * @param {string | null | undefined} [templateId]
+ */
 function addQuickOb(cid, sid, text, dims, sentiment, context, assignmentContext, link, templateId) {
   const all = getQuickObs(cid);
   if (!all[sid]) all[sid] = [];
+  /** @type {FvObservation} */
   const entry = {
     id: 'qo_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5),
     text: text.trim(),
@@ -224,10 +294,19 @@ function addQuickOb(cid, sid, text, dims, sentiment, context, assignmentContext,
 
 /* The current id of an observation a page may still hold by its local id
    (the create may have landed and re-keyed it since). */
+/**
+ * @param {string | null} cid
+ * @param {string} id
+ */
 function resolveObservationId(cid, id) {
   return _resolveKnownId('observation', id);
 }
 
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} obId
+ */
 function deleteQuickOb(cid, sid, obId) {
   const all = getQuickObs(cid);
   if (!all[sid]) return;
@@ -251,9 +330,14 @@ function deleteQuickOb(cid, sid, obId) {
    `assessment` does not reach them. Without this helper, a deleted
    assessment leaves orphaned observation rows on the server with a stale
    assessmentId that reappear on reload (P6.5 audit, 2026-05-01). */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ */
 function deleteAssessmentObservations(cid, aid) {
   if (!cid || !aid) return 0;
   const all = getQuickObs(cid);
+  /** @type {string[]} */
   const removedIds = [];
   let touched = false;
   Object.keys(all).forEach(function (sid) {
@@ -279,6 +363,12 @@ function deleteAssessmentObservations(cid, aid) {
   return removedIds.length;
 }
 
+/**
+ * @param {string} cid
+ * @param {any} sid
+ * @param {any} obId
+ * @param {{ text?: string, dims?: string[], sentiment?: string | null, context?: string | null, competencyId?: string | null, level?: unknown }} updates
+ */
 function updateQuickOb(cid, sid, obId, updates) {
   const all = getQuickObs(cid);
   if (!all[sid]) return false;
@@ -320,6 +410,11 @@ function updateQuickOb(cid, sid, obId, updates) {
    p_assessment_id, p_enrollment_ids uuid[], p_tag_ids uuid[],
    p_custom_tag_ids uuid[], p_idempotency_key, p_dims text[],
    p_level smallint, p_template_id uuid) → uuid */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {FvObservation} entry
+ */
 function _persistObservationCreate(cid, sid, entry) {
   if (!_isUuid(cid) || !_isSendableId(sid)) return;
   // The observation's own local id is re-keyed when the create lands, so an
@@ -333,6 +428,7 @@ function _persistObservationCreate(cid, sid, entry) {
   // p_dims (observation.dims). The linked competency is a learning-map tag
   // and goes in p_tag_ids (observation_tag).
   var tagIds = _observationTagIds(entry.competencyId);
+  /** @type {Record<string, any>} */
   var params = {
     p_course_id: cid,
     p_body: entry.text || '',
@@ -353,7 +449,7 @@ function _persistObservationCreate(cid, sid, entry) {
     _writeRpc('create_observation', params, {
       retryKey: 'create_observation:' + entry.id,
       entryId: rec ? rec.entryId : undefined,
-    }).then(function (res) {
+    }).then(function (/** @type {Record<string, any>} */ res) {
       if (res.error) {
         if (res.error.handledSessionExpired || res.error.cancelled) return;
         console.warn('create_observation failed:', res.error);
@@ -371,9 +467,15 @@ function _persistObservationCreate(cid, sid, entry) {
    the patch, so removing the last tag clears them on the server too. The
    competency (p_tag_ids) is sent only when it changed, so a learning-map
    link made elsewhere is left alone otherwise. */
+/**
+ * @param {string} cid
+ * @param {FvObservation} ob
+ * @param {Record<string, any>} opts
+ */
 function _persistObservationUpdate(cid, ob, opts) {
   if (!_isSendableId(ob.id)) return;
   var tagIds = _observationTagIds(ob.competencyId);
+  /** @type {Record<string, any>} */
   var patch = {
     body: ob.text || '',
     sentiment: ob.sentiment || null,
@@ -397,7 +499,7 @@ function _persistObservationUpdate(cid, ob, opts) {
       {
         retryKey: 'update_observation:' + ob.id,
       },
-    ).then(function (res) {
+    ).then(function (/** @type {Record<string, any>} */ res) {
       if (res.error && !res.error.handledSessionExpired) console.warn('update_observation failed:', res.error);
     }),
   );
@@ -405,12 +507,16 @@ function _persistObservationUpdate(cid, ob, opts) {
 
 /* v2 delete_observation(p_id). FK cascade handles observation_student /
    observation_tag / observation_custom_tag / term_rating_observation. */
+/**
+ * @param {string} cid
+ * @param {string} obId
+ */
 function _persistObservationDelete(cid, obId) {
   if (!_isSendableId(obId)) return;
   var sb = getSupabase();
   if (!sb) return;
   _trackPendingSync(
-    _writeRpc('delete_observation', { p_id: obId }).then(function (res) {
+    _writeRpc('delete_observation', { p_id: obId }).then(function (/** @type {Record<string, any>} */ res) {
       if (res.error) console.warn('delete_observation failed:', res.error);
     }),
   );
@@ -426,19 +532,32 @@ function _persistObservationDelete(cid, obId) {
    observation row with follow_up_of set and no students of its own
    (migrations/2026111703_observation_follow_ups.sql). A Concern with a
    Resolved follow-up is closed. */
+/** @type {Record<string, boolean>} */
 var _FOLLOW_UP_KINDS = { called_home: true, spoke_with_student: true, still_happening: true, resolved: true };
+/**
+ * @param {string | null | undefined} kind
+ */
 function _followUpKind(kind) {
   return kind && _FOLLOW_UP_KINDS[kind] ? kind : null;
 }
+/**
+ * @param {FvFollowUp} f
+ */
 function _cloneFollowUp(f) {
   return Object.assign({}, f);
 }
+/**
+ * @param {FvFollowUp[]} list
+ */
 function _sortFollowUps(list) {
   return list.sort(function (a, b) {
     return (a.created || '').localeCompare(b.created || '');
   });
 }
 /* follow_ups rows from the server → { parentId: [follow-up] }. */
+/**
+ * @param {any[]} rows
+ */
 function _followUpsByParent(rows) {
   /** @type {Object<string, any[]>} */
   var out = {};
@@ -459,8 +578,13 @@ function _followUpsByParent(rows) {
 }
 
 /* Every student's copy of one observation (one per student it names). */
+/**
+ * @param {string | null} cid
+ * @param {string} obId
+ */
 function _observationCopies(cid, obId) {
-  var all = getQuickObs(cid);
+  var all = getQuickObs(/** @type {string} */ (cid));
+  /** @type {FvObservation[]} */
   var out = [];
   Object.keys(all).forEach(function (sid) {
     (all[sid] || []).forEach(function (ob) {
@@ -470,6 +594,9 @@ function _observationCopies(cid, obId) {
   return out;
 }
 
+/**
+ * @param {string} cid
+ */
 function _saveFollowUps(cid) {
   var all = getQuickObs(cid);
   _cache.observations[cid] = all;
@@ -480,11 +607,18 @@ function _saveFollowUps(cid) {
 }
 
 /* The observation's follow-ups, oldest first (a copy of the list). */
+/**
+ * @param {string | null} cid
+ * @param {string} obId
+ */
 function getObservationFollowUps(cid, obId) {
   var copies = _observationCopies(cid, resolveObservationId(cid, obId));
   return _sortFollowUps(((copies[0] && copies[0].followUps) || []).slice());
 }
 
+/**
+ * @param {FvObservation} ob
+ */
 function isObservationResolved(ob) {
   return (
     !!ob &&
@@ -495,13 +629,20 @@ function isObservationResolved(ob) {
 }
 
 /* A Concern with no Resolved follow-up. */
+/**
+ * @param {FvObservation} ob
+ */
 function isOpenConcern(ob) {
   return !!ob && ob.sentiment === 'concern' && !isObservationResolved(ob);
 }
 
 /* The class's open concerns, once each, newest first, as getAllQuickObs
    gives them (with studentId; one for several students names the first). */
+/**
+ * @param {string} cid
+ */
 function getOpenConcerns(cid) {
+  /** @type {Record<string, boolean>} */
   var seen = {};
   return getAllQuickObs(cid).filter(function (ob) {
     if (!isOpenConcern(ob) || seen[ob.id]) return false;
@@ -512,6 +653,12 @@ function getOpenConcerns(cid) {
 
 /* kind: one of the four, or null; text: the teacher's words. One of the two
    is needed. Returns the new follow-up, or null. */
+/**
+ * @param {string} cid
+ * @param {string} obId
+ * @param {string | null | undefined} kind
+ * @param {string | null | undefined} text
+ */
 function addObservationFollowUp(cid, obId, kind, text) {
   obId = resolveObservationId(cid, obId);
   var copies = _observationCopies(cid, obId);
@@ -533,6 +680,12 @@ function addObservationFollowUp(cid, obId, kind, text) {
   return entry;
 }
 
+/**
+ * @param {string} cid
+ * @param {string} obId
+ * @param {string} fuId
+ * @param {(f: FvFollowUp) => void} fn
+ */
 function _eachFollowUpCopy(cid, obId, fuId, fn) {
   var found = false;
   _observationCopies(cid, resolveObservationId(cid, obId)).forEach(function (ob) {
@@ -546,6 +699,13 @@ function _eachFollowUpCopy(cid, obId, fuId, fn) {
   return found;
 }
 
+/**
+ * @param {string} cid
+ * @param {string} obId
+ * @param {string} fuId
+ * @param {string | null | undefined} kind
+ * @param {string | null | undefined} text
+ */
 function updateObservationFollowUp(cid, obId, fuId, kind, text) {
   fuId = resolveObservationId(cid, fuId);
   kind = _followUpKind(kind);
@@ -565,7 +725,7 @@ function updateObservationFollowUp(cid, obId, fuId, kind, text) {
         'update_observation_follow_up',
         { p_id: fuId, p_body: text, p_kind: kind },
         { retryKey: 'update_observation_follow_up:' + fuId },
-      ).then(function (res) {
+      ).then(function (/** @type {Record<string, any>} */ res) {
         if (res.error && !res.error.handledSessionExpired)
           console.warn('update_observation_follow_up failed:', res.error);
       }),
@@ -574,6 +734,11 @@ function updateObservationFollowUp(cid, obId, fuId, kind, text) {
   return true;
 }
 
+/**
+ * @param {string} cid
+ * @param {string} obId
+ * @param {string} fuId
+ */
 function deleteObservationFollowUp(cid, obId, fuId) {
   fuId = resolveObservationId(cid, fuId);
   if (!_eachFollowUpCopy(cid, obId, fuId, function () {})) return false;
@@ -593,6 +758,11 @@ function deleteObservationFollowUp(cid, obId, fuId) {
    p_idempotency_key, p_created_at) → uuid. The follow-up's local id is re-keyed when it
    lands (rule 6). A parent still waiting for its own create is a local id
    here: the outbox holds this behind it and puts in its server id. */
+/**
+ * @param {string} cid
+ * @param {string} parentId
+ * @param {FvFollowUp} entry
+ */
 function _persistFollowUpCreate(cid, parentId, entry) {
   if (!_isUuid(cid) || !_isSendableId(parentId)) return;
   var rec = _registerPendingCreate(cid, 'observation', entry.id, 'create_observation_follow_up');
@@ -602,7 +772,7 @@ function _persistFollowUpCreate(cid, parentId, entry) {
       // p_created_at: when it was saved here, so one sent later keeps its day.
       { p_follow_up_of: parentId, p_body: entry.text || '', p_kind: entry.kind || null, p_created_at: entry.created },
       { retryKey: 'create_observation_follow_up:' + entry.id, entryId: rec ? rec.entryId : undefined },
-    ).then(function (res) {
+    ).then(function (/** @type {Record<string, any>} */ res) {
       if (res.error) {
         if (res.error.handledSessionExpired || res.error.cancelled) return;
         console.warn('create_observation_follow_up failed:', res.error);
@@ -638,7 +808,7 @@ window.createObservationRich = function (params) {
           'create_observation:' +
           ((params.localId || params.body || '') + ':' + (params.enrollmentIds || []).join(',')),
       },
-    ).then(function (res) {
+    ).then(function (/** @type {Record<string, any>} */ res) {
       if (res.error && !res.error.handledSessionExpired) console.warn('create_observation failed:', res.error);
       return res;
     }),
@@ -661,7 +831,7 @@ window.updateObservationRich = function (obId, patch, joins) {
       {
         retryKey: 'update_observation:' + obId,
       },
-    ).then(function (res) {
+    ).then(function (/** @type {Record<string, any>} */ res) {
       if (res.error && !res.error.handledSessionExpired) console.warn('update_observation failed:', res.error);
       return res;
     }),
@@ -679,11 +849,16 @@ window.updateObservationRich = function (obId, patch, joins) {
    through the outbox. A new row has a local id ('ot…') until its upsert
    lands. It is kept under one scope, not a class: the cid arguments below
    are only for callers that still pass one. */
+/** @type {Record<string, boolean>} */
 var _TEMPLATE_SENTIMENTS = { strength: true, growth: true, concern: true, note: true };
 var _STARTER_SCOPE = 'teacher';
 
+/**
+ * @param {Record<string, any>} row
+ */
 function _cleanObservationTemplate(row) {
   row = row || {};
+  /** @type {string[]} */
   var dims = [];
   (Array.isArray(row.dims) ? row.dims : []).forEach(function (k) {
     if (k && typeof k === 'string' && dims.indexOf(k) < 0) dims.push(k);
@@ -700,12 +875,18 @@ function _cleanObservationTemplate(row) {
 
 /* A class's custom tags ('tag:<label>') don't exist in the teacher's other
    classes, so a starter doesn't keep them. */
+/**
+ * @param {string[] | null | undefined} dims
+ */
 function _starterDims(dims) {
   return (dims || []).filter(function (k) {
     return !/^tag:/.test(k);
   });
 }
 
+/**
+ * @param {any[]} rows
+ */
 function _observationTemplatesFromServer(rows) {
   return (rows || [])
     .filter(function (r) {
@@ -728,13 +909,15 @@ function _observationTemplatesFromServer(rows) {
    one, one row per wording, without custom tags. A signed-in teacher's list
    then comes from the server with the next class bundle. */
 function _foldClassStarters() {
+  /** @type {FvObsTemplate[]} */
   var out = [];
+  /** @type {Record<string, boolean>} */
   var seen = {};
   try {
     for (var i = 0; i < localStorage.length; i++) {
       var key = localStorage.key(i);
       if (!key || key.indexOf('gb-obs-templates-') !== 0 || key === 'gb-obs-templates-' + _STARTER_SCOPE) continue;
-      (_safeParseLS(key, []) || []).forEach(function (t) {
+      (_safeParseLS(key, []) || []).forEach(function (/** @type {Record<string, any>} */ t) {
         var norm = String((t && t.text) || '')
           .trim()
           .toLowerCase();
@@ -762,6 +945,10 @@ function getObservationTemplates() {
 }
 
 /* Returns false when this device's storage refused the list. */
+/**
+ * @param {string | null | undefined} cid
+ * @param {FvObsTemplate[]} arr
+ */
 function saveObservationTemplates(cid, arr) {
   var scope = _STARTER_SCOPE;
   arr = (arr || []).map(function (t) {
@@ -784,6 +971,9 @@ function saveObservationTemplates(cid, arr) {
 
 /* An observation was written from this starter: count it here until the
    next bundle brings the server's count (observation.template_id). */
+/**
+ * @param {string} id
+ */
 function noteObservationTemplateUse(id) {
   var list = getObservationTemplates();
   var i = _templateIndex(list, null, id);
@@ -801,7 +991,7 @@ function noteObservationTemplateUse(id) {
 
 /* The menus' order: most used first, then the list order. */
 function getObservationTemplatesByUse() {
-  return getObservationTemplates()
+  return /** @type {FvObsTemplate[]} */ (getObservationTemplates())
     .map(function (t, i) {
       return { t: t, i: i };
     })
@@ -813,8 +1003,15 @@ function getObservationTemplatesByUse() {
     });
 }
 
+/** @type {Record<string, Promise<any>>} */
 var _templateSaveQueue = {};
 
+/**
+ * @param {FvObsTemplate} before
+ * @param {FvObsTemplate} after
+ * @param {number} beforeIdx
+ * @param {number} afterIdx
+ */
 function _observationTemplateChanged(before, after, beforeIdx, afterIdx) {
   return (
     (before.text || '') !== (after.text || '') ||
@@ -825,6 +1022,11 @@ function _observationTemplateChanged(before, after, beforeIdx, afterIdx) {
   );
 }
 
+/**
+ * @param {string} cid
+ * @param {FvObsTemplate[]} prev
+ * @param {FvObsTemplate[]} arr
+ */
 function _persistObservationTemplatesToCanonical(cid, prev, arr) {
   if (!getSupabase()) return;
   var tail = _templateSaveQueue[cid] || Promise.resolve();
@@ -832,11 +1034,14 @@ function _persistObservationTemplatesToCanonical(cid, prev, arr) {
     var hasBaseline = _hasServerState('observationTemplates', cid);
     prev = _serverStateOr('observationTemplates', cid, prev) || [];
     arr = _cache.observationTemplates[cid] || arr;
+    /** @type {Record<string, number>} */
     var prevIdx = {};
     prev.forEach(function (t, i) {
       if (t && t.id) prevIdx[_resolveKnownId('observationTemplate', t.id)] = i;
     });
+    /** @type {Record<string, boolean>} */
     var kept = {};
+    /** @type {Promise<any>[]} */
     var ops = [];
     arr.forEach(function (t, idx) {
       if (!t || !t.id) return;
@@ -888,10 +1093,11 @@ function _persistObservationTemplatesToCanonical(cid, prev, arr) {
     var pending = /** @type {PendingCreates} */ (/** @type {unknown} */ (_idmap()))[cid] || {};
     Object.keys(pending).forEach(function (key) {
       var rec = pending[key];
-      if (rec && rec.kind === 'observationTemplate' && !rec.queued && !kept[rec.localId]) _unregisterPendingCreate(rec);
+      if (rec && rec.kind === 'observationTemplate' && !rec.queued && !kept[/** @type {string} */ (rec.localId)])
+        _unregisterPendingCreate(rec);
     });
     _rememberServerState('observationTemplates', cid, arr);
-    return Promise.all(ops).catch(function (err) {
+    return Promise.all(ops).catch(function (/** @type {unknown} */ err) {
       console.warn('Sentence starter sync failed for one or more rows:', err);
     });
   });
@@ -905,6 +1111,10 @@ function _newObservationTemplateId() {
 
 /* Add starters at the end of the class's list. rows: [{ text, sentiment,
    context, dims }]. Returns the new rows, or null when storage refused. */
+/**
+ * @param {string | null | undefined} cid
+ * @param {Record<string, any>[]} rows
+ */
 function addObservationTemplates(cid, rows) {
   var added = (rows || [])
     .map(function (r) {
@@ -916,41 +1126,63 @@ function addObservationTemplates(cid, rows) {
   if (!added.length) return [];
   var ok = saveObservationTemplates(
     cid,
-    /** @type {(cid: string) => ReturnType<typeof getObservationTemplates>} */ (getObservationTemplates)(cid).concat(
-      added,
-    ),
+    /** @type {(cid?: string | null) => ReturnType<typeof getObservationTemplates>} */ (getObservationTemplates)(
+      cid,
+    ).concat(added),
   );
   return ok === false ? null : added;
 }
 
+/**
+ * @param {string | null | undefined} cid
+ * @param {Record<string, any>} row
+ */
 function addObservationTemplate(cid, row) {
   var added = addObservationTemplates(cid, [row]);
   return added && added.length ? added[0] : null;
 }
 
+/**
+ * @param {FvObsTemplate[]} list
+ * @param {string | null | undefined} cid
+ * @param {string} id
+ */
 function _templateIndex(list, cid, id) {
   var want = _resolveKnownId('observationTemplate', id);
   for (var i = 0; i < list.length; i++) {
-    if (list[i].id === id || list[i].id === want || _resolveKnownId('observationTemplate', list[i].id) === want)
+    if (
+      list[i].id === id ||
+      list[i].id === want ||
+      _resolveKnownId('observationTemplate', /** @type {string} */ (list[i].id)) === want
+    )
       return i;
   }
   return -1;
 }
 
+/**
+ * @param {string | null | undefined} cid
+ * @param {string} id
+ * @param {Record<string, any>} patch
+ */
 function updateObservationTemplate(cid, id, patch) {
-  var list = /** @type {(cid: string) => ReturnType<typeof getObservationTemplates>} */ (getObservationTemplates)(
-    cid,
-  ).slice();
+  var list = /** @type {(cid?: string | null) => ReturnType<typeof getObservationTemplates>} */ (
+    getObservationTemplates
+  )(cid).slice();
   var i = _templateIndex(list, cid, id);
   if (i < 0) return false;
   list[i] = _cleanObservationTemplate(Object.assign({}, list[i], patch || {}, { id: list[i].id }));
   return saveObservationTemplates(cid, list);
 }
 
+/**
+ * @param {string | null | undefined} cid
+ * @param {string} id
+ */
 function removeObservationTemplate(cid, id) {
-  var list = /** @type {(cid: string) => ReturnType<typeof getObservationTemplates>} */ (getObservationTemplates)(
-    cid,
-  ).slice();
+  var list = /** @type {(cid?: string | null) => ReturnType<typeof getObservationTemplates>} */ (
+    getObservationTemplates
+  )(cid).slice();
   var i = _templateIndex(list, cid, id);
   if (i < 0) return false;
   list.splice(i, 1);
@@ -958,10 +1190,15 @@ function removeObservationTemplate(cid, id) {
 }
 
 /* dir -1 moves the starter up one place, +1 down. */
+/**
+ * @param {string | null | undefined} cid
+ * @param {string} id
+ * @param {number} dir
+ */
 function moveObservationTemplate(cid, id, dir) {
-  var list = /** @type {(cid: string) => ReturnType<typeof getObservationTemplates>} */ (getObservationTemplates)(
-    cid,
-  ).slice();
+  var list = /** @type {(cid?: string | null) => ReturnType<typeof getObservationTemplates>} */ (
+    getObservationTemplates
+  )(cid).slice();
   var i = _templateIndex(list, cid, id);
   var j = i + (dir < 0 ? -1 : 1);
   if (i < 0 || j < 0 || j >= list.length) return false;
@@ -972,6 +1209,10 @@ function moveObservationTemplate(cid, id, dir) {
 }
 
 /* The current id of a starter a page may still hold by its local id. */
+/**
+ * @param {string | null | undefined} cid
+ * @param {string} id
+ */
 function resolveObservationTemplateId(cid, id) {
   return _resolveKnownId('observationTemplate', id);
 }
@@ -994,7 +1235,7 @@ window.upsertObservationTemplate = function (cid, payload, options) {
       p_default_dims: Array.isArray(payload.defaultDims) ? payload.defaultDims.slice() : null,
     }),
     options,
-  ).then(function (res) {
+  ).then(function (/** @type {Record<string, any>} */ res) {
     if (res && res.error && !res.error.handledSessionExpired)
       console.warn('upsert_observation_template failed:', res.error);
     return res;
@@ -1005,11 +1246,13 @@ window.deleteObservationTemplate = function (tplId) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   if (!_isSendableId(tplId)) return Promise.resolve();
-  return _writeRpc('delete_observation_template', { p_id: tplId }).then(function (res) {
-    if (res && res.error && !res.error.handledSessionExpired)
-      console.warn('delete_observation_template failed:', res.error);
-    return res;
-  });
+  return _writeRpc('delete_observation_template', { p_id: tplId }).then(
+    function (/** @type {Record<string, any>} */ res) {
+      if (res && res.error && !res.error.handledSessionExpired)
+        console.warn('delete_observation_template failed:', res.error);
+      return res;
+    },
+  );
 };
 
 /* Custom tag direct RPC wrappers. Used by addCustomTag/removeCustomTag-driven
@@ -1021,7 +1264,7 @@ window.createCustomTag = function (cid, label) {
   return _writeRpc(
     'create_custom_tag',
     _stampIdempotencyKey('create_custom_tag', { p_course_id: cid, p_label: label || '' }),
-  ).then(function (res) {
+  ).then(function (/** @type {Record<string, any>} */ res) {
     if (res.error) console.warn('create_custom_tag failed:', res.error);
     var id = res && res.data;
     if (id && label) {
@@ -1032,21 +1275,47 @@ window.createCustomTag = function (cid, label) {
   });
 };
 
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} dim
+ */
 function getQuickObsByDim(cid, sid, dim) {
   return getStudentQuickObs(cid, sid).filter(o => (o.dims || []).includes(dim));
 }
 
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} assessId
+ */
 function getAssignmentObs(cid, sid, assessId) {
   return getStudentQuickObs(cid, sid).filter(o => o.assignmentContext && o.assignmentContext.assessmentId === assessId);
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function getStudentAssignmentFeedback(cid, sid) {
   return getStudentQuickObs(cid, sid).filter(o => !!o.assignmentContext);
 }
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} assessId
+ */
 function hasAssignmentFeedback(cid, sid, assessId) {
   return getAssignmentObs(cid, sid, assessId).length > 0;
 }
 
 /* ── Custom Tags — user-defined observation tags ─────────── */
+/**
+ * @param {string} cid
+ */
+/**
+ * @param {string} cid
+ * @returns {string[]}
+ */
 function getCustomTags(cid) {
   if (_cache.customTags[cid] !== undefined) return _cache.customTags[cid];
   try {
@@ -1056,13 +1325,19 @@ function getCustomTags(cid) {
     return [];
   }
 }
+/** @type {Record<string, Promise<any>>} */
 var _customTagSaveQueue = {};
 /* Per-course label→uuid cache, populated from create_custom_tag responses.
    Lets removeCustomTag dispatch a delete_custom_tag(p_id) for tags created
    in the current session. Tags that pre-existed (loaded from server) won't
    have an entry here; those fall through to delete_custom_tag_by_label. */
+/** @type {Record<string, Record<string, string>>} */
 var _customTagIds = {};
 
+/**
+ * @param {string} cid
+ * @param {string[]} arr
+ */
 function saveCustomTags(cid, arr) {
   var prev = _loadPersistedCourseFieldSnapshot('customTags', cid, (_cache.customTags && _cache.customTags[cid]) || []);
   _saveCourseField('customTags', cid, arr);
@@ -1071,6 +1346,11 @@ function saveCustomTags(cid, arr) {
   _persistCustomTagsToCanonical(cid, prev, arr);
 }
 
+/**
+ * @param {string} cid
+ * @param {string[]} prev
+ * @param {string[]} arr
+ */
 function _persistCustomTagsToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb) return;
@@ -1079,21 +1359,24 @@ function _persistCustomTagsToCanonical(cid, prev, arr) {
     prev = _serverStateOr('customTags', cid, prev);
     arr = _cache.customTags[cid] || arr;
     _rememberServerState('customTags', cid, arr);
+    /** @type {Record<string, boolean>} */
     var prevSet = {};
     (prev || []).forEach(function (l) {
       prevSet[l] = true;
     });
+    /** @type {Record<string, boolean>} */
     var nextSet = {};
     (arr || []).forEach(function (l) {
       nextSet[l] = true;
     });
+    /** @type {Promise<any>[]} */
     var ops = [];
     // Adds — labels in next that weren't in prev.
     (arr || []).forEach(function (label) {
       if (!label || prevSet[label]) return;
       ops.push(
         _writeRpc('create_custom_tag', _stampIdempotencyKey('create_custom_tag', { p_course_id: cid, p_label: label }))
-          .then(function (res) {
+          .then(function (/** @type {Record<string, any>} */ res) {
             if (res.error) {
               console.warn('create_custom_tag failed:', res.error);
               return;
@@ -1106,7 +1389,7 @@ function _persistCustomTagsToCanonical(cid, prev, arr) {
               _customTagIds[cid][label] = id;
             }
           })
-          .catch(function (err) {
+          .catch(function (/** @type {unknown} */ err) {
             console.warn('Custom tag sync failed for label', label, ':', err);
           }),
       );
@@ -1118,11 +1401,11 @@ function _persistCustomTagsToCanonical(cid, prev, arr) {
       if (knownId && _isUuid(knownId)) {
         ops.push(
           _writeRpc('delete_custom_tag', { p_id: knownId })
-            .then(function (res) {
+            .then(function (/** @type {Record<string, any>} */ res) {
               if (res.error) console.warn('delete_custom_tag failed:', res.error);
               else if (_customTagIds[cid]) delete _customTagIds[cid][label];
             })
-            .catch(function (err) {
+            .catch(function (/** @type {unknown} */ err) {
               console.warn('Custom tag delete sync failed for label', label, ':', err);
             }),
         );
@@ -1131,10 +1414,10 @@ function _persistCustomTagsToCanonical(cid, prev, arr) {
         // fallback so the canonical row is still removed.
         ops.push(
           _writeRpc('delete_custom_tag_by_label', { p_course_id: cid, p_label: label })
-            .then(function (res) {
+            .then(function (/** @type {Record<string, any>} */ res) {
               if (res.error) console.warn('delete_custom_tag_by_label failed:', res.error);
             })
-            .catch(function (err) {
+            .catch(function (/** @type {unknown} */ err) {
               console.warn('Custom tag label-delete sync failed for label', label, ':', err);
             }),
         );
@@ -1145,6 +1428,10 @@ function _persistCustomTagsToCanonical(cid, prev, arr) {
   _customTagSaveQueue[cid] = _trackPendingSync(next);
   return _customTagSaveQueue[cid];
 }
+/**
+ * @param {string} cid
+ * @param {string} label
+ */
 function addCustomTag(cid, label) {
   const tags = getCustomTags(cid);
   const norm = label.trim();
@@ -1154,6 +1441,10 @@ function addCustomTag(cid, label) {
   saveCustomTags(cid, tags);
   return norm;
 }
+/**
+ * @param {string} cid
+ * @param {string} label
+ */
 function removeCustomTag(cid, label) {
   saveCustomTags(
     cid,
@@ -1162,6 +1453,9 @@ function removeCustomTag(cid, label) {
 }
 
 /* ── Tag resolver — unified display info for any tag type ── */
+/**
+ * @param {string} tagStr
+ */
 function resolveTag(tagStr) {
   if (tagStr.startsWith('cc:')) {
     const cc = getCoreCompetency(tagStr.slice(3));
@@ -1171,8 +1465,13 @@ function resolveTag(tagStr) {
   if (tagStr.startsWith('tag:')) {
     return { key: tagStr, label: tagStr.slice(4), group: 'Custom', color: '#8b5cf6', type: 'custom' };
   }
-  if (OBS_LABELS[tagStr]) {
-    return { key: tagStr, label: OBS_LABELS[tagStr], color: 'var(--text-2)', type: 'dim' };
+  if (/** @type {Record<string, string>} */ (OBS_LABELS)[tagStr]) {
+    return {
+      key: tagStr,
+      label: /** @type {Record<string, string>} */ (OBS_LABELS)[tagStr],
+      color: 'var(--text-2)',
+      type: 'dim',
+    };
   }
   return { key: tagStr, label: tagStr, group: '', color: 'var(--text-3)', type: 'unknown' };
 }

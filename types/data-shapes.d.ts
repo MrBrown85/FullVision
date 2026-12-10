@@ -123,13 +123,43 @@ interface FvRubric {
   [field: string]: any;
 }
 
-/** A quick observation (the observation log). */
+/** A quick observation (the observation log; shared/data-observations.js). One copy per student it names. */
 interface FvObservation {
-  id?: string;
+  id: string;
   studentId?: string;
   text?: string;
-  created?: string;
+  created: string;
+  date?: string;
+  modified?: string;
+  dims?: string[];
+  sentiment?: any; // a sentiment key or null; any because teacher/export-all.js indexes a map by it
+  context?: string | null;
+  competencyId?: string;
+  level?: number;
+  templateId?: string;
+  assignmentContext?: { assessmentId: string; assessmentTitle?: string };
+  followUps?: FvFollowUp[];
   [field: string]: any;
+}
+
+/** A dated follow-up under one observation. */
+interface FvFollowUp {
+  id: string;
+  kind: string | null;
+  text: string;
+  created: string;
+  date?: string;
+  modified?: string;
+}
+
+/** A sentence starter (observation_template), as _cleanObservationTemplate builds it. */
+interface FvObsTemplate {
+  id: string;
+  text: string;
+  sentiment: string | null;
+  context: string | null;
+  dims: string[];
+  uses: number;
 }
 
 /** One page of a student's sent work (data-student-work.js). */
