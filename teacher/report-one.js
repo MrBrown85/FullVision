@@ -29,7 +29,7 @@ window.ReportOne = (function () {
   /* One Report is drawn in the set of scores Progress Reports use
      (teacher/report-scores.js): each function named here runs inside
      ReportScores.withReportScores every time it is called. */
-  var _inReportScores = function (fn) {
+  var _inReportScores = /** @param {Function} fn */ function (fn) {
     return ReportScores.scoped('progress', fn);
   };
   var partHtml = _inReportScores(partHtmlBare);
@@ -42,9 +42,11 @@ window.ReportOne = (function () {
   function G() {
     return window.GradeReport;
   }
+  /** @param {unknown} x */
   function _clone(x) {
     return JSON.parse(JSON.stringify(x));
   }
+  /** @param {string} cid */
   function _mode(cid) {
     return typeof courseGradeMode === 'function' ? courseGradeMode(cid) : 'proficiency';
   }
@@ -58,6 +60,7 @@ window.ReportOne = (function () {
      the part is cut between pages ('gr' rows of the Assessments table,
      'table' rows of the block's one table, 'grades' Assignment Grades).
      rows: the selector of a row a teacher can remove and of its name. */
+  /** @type {Record<string, ROPartDef>} */
   var PARTS = {
     header: { label: 'Letterhead', group: 0, locked: true, options: window.ReportStudentPage.HEADER_OPTIONS },
     proficiency: {
@@ -194,12 +197,14 @@ window.ReportOne = (function () {
   var ORDER = Object.keys(PARTS);
   var PINNED = 'parent-response';
   var docks = window.ReportResponse.docks;
+  /** @type {ROFeedback[]} */
   var FEEDBACK = [
     { key: 'fb-rubrics', opt: 'rubrics', label: 'Rubrics' },
     { key: 'fb-comments', opt: 'comments', label: 'Assessment Comments' },
     { key: 'fb-observations', opt: 'observations', label: 'Observations' },
   ];
 
+  /** @type {ROSetup[]} */
   var SETUPS = [
     {
       id: 'grades',
@@ -254,11 +259,13 @@ window.ReportOne = (function () {
 
   /* A part the registry or the form engine knows. A block retired from the
      old palette is still a part of a report that was built with it. */
+  /** @param {string} key @returns {ROPartDef | null} */
   function _def(key) {
     if (PARTS[key]) return PARTS[key];
     var b = S() && S().BLOCKS[key];
     return b ? { label: b.label, group: 1, legacy: true } : null;
   }
+  /** @param {string} key */
   function _blockOf(key) {
     var d = _def(key);
     return d && !d.own && S().BLOCKS[key] ? S().BLOCKS[key] : null;
@@ -268,11 +275,15 @@ window.ReportOne = (function () {
      (Colin, 2026-11-13): a report saved with one has Assessments in its
      place, with the choices it had. Missing Work beside Assessments is
      already in the list (its Missing rows) and goes. */
+  /** @type {Record<string, number>} */
   var FOLDED = { 'grade-table': 1, 'missing-work': 1 };
+  /** @param {RORaw} raw */
   function _fold(raw) {
     var parts = Array.isArray(raw.parts) ? raw.parts.slice() : [];
-    var per = raw.perStudent && typeof raw.perStudent === 'object' ? raw.perStudent : {};
-    var lists = [parts];
+    var per = /** @type {Record<string, Partial<ROPer>>} */ (
+      raw.perStudent && typeof raw.perStudent === 'object' ? raw.perStudent : {}
+    );
+    /** @type {string[][]} */ var lists = [parts];
     Object.keys(per).forEach(function (sid) {
       if (per[sid] && Array.isArray(per[sid].on)) lists.push(per[sid].on);
       if (per[sid] && Array.isArray(per[sid].off)) lists.push(per[sid].off);
@@ -284,17 +295,19 @@ window.ReportOne = (function () {
     });
     if (!any) return raw;
     raw = _clone(raw);
-    var options = raw.options && typeof raw.options === 'object' ? raw.options : {};
+    var options = /** @type {Record<string, Record<string, unknown>>} */ (
+      raw.options && typeof raw.options === 'object' ? raw.options : {}
+    );
     // Assignment Grades becomes the list where both are on (Missing Work's
     // rows are in it); Missing Work alone becomes Only Missing Work.
     var into =
       parts.indexOf('assessments') >= 0 ? null : parts.indexOf('grade-table') >= 0 ? 'grade-table' : 'missing-work';
-    var out = [];
+    /** @type {string[]} */ var out = [];
     parts.forEach(function (k) {
       if (!FOLDED[k]) return out.push(k);
       if (k !== into) return;
       out.push('assessments');
-      var o = {};
+      /** @type {Record<string, unknown>} */ var o = {};
       if (k === 'grade-table') {
         var g = options['grade-table'] || {};
         o.organize = g.organize === 'date' || g.organize == null ? 'month' : g.organize;
@@ -313,8 +326,8 @@ window.ReportOne = (function () {
     delete options['grade-table'];
     delete options['missing-work'];
     raw.options = options;
-    var swap = function (l) {
-      var seen = {};
+    var swap = /** @param {string[] | undefined} l */ function (l) {
+      /** @type {Record<string, boolean>} */ var seen = {};
       return (l || [])
         .map(function (k) {
           return FOLDED[k] ? 'assessments' : k;
@@ -326,7 +339,7 @@ window.ReportOne = (function () {
         });
     };
     Object.keys(raw.perStudent || {}).forEach(function (sid) {
-      var p = raw.perStudent[sid];
+      var p = /** @type {Record<string, { on?: string[], off?: string[] }>} */ (raw.perStudent)[sid];
       if (!p || typeof p !== 'object') return;
       p.on = swap(p.on);
       p.off = swap(p.off);
@@ -340,10 +353,11 @@ window.ReportOne = (function () {
     return raw;
   }
 
+  /** @param {RORaw | null} [raw] @returns {ROModel} */
   function normalize(raw) {
     raw = raw && typeof raw === 'object' ? raw : {};
     raw = _fold(raw);
-    var seen = {};
+    /** @type {Record<string, boolean>} */ var seen = {};
     var parts = (Array.isArray(raw.parts) ? raw.parts : []).filter(function (k) {
       if (typeof k !== 'string' || seen[k] || !_def(k)) return false;
       seen[k] = true;
@@ -355,7 +369,7 @@ window.ReportOne = (function () {
         return k !== 'header';
       }),
     );
-    var obj = function (x) {
+    var obj = /** @param {unknown} x */ function (x) {
       return x && typeof x === 'object' && !Array.isArray(x) ? _clone(x) : {};
     };
     var fb = obj(raw.feedback);
@@ -383,17 +397,20 @@ window.ReportOne = (function () {
     };
   }
 
+  /** @param {string} id */
   function setup(id) {
     return SETUPS.filter(function (s) {
       return s.id === id;
     })[0];
   }
+  /** @param {string} id */
   function fromSetup(id) {
     var s = setup(id) || setup('report-card');
     return normalize({ setup: s.id, parts: s.parts, feedback: s.feedback });
   }
 
   /* A class's Quick Report choices (reportConfig.gradeReport) as a model. */
+  /** @param {unknown} [saved] */
   function fromGrade(saved) {
     var o = G().options(saved);
     var parts = ['header', 'assessments'];
@@ -418,11 +435,12 @@ window.ReportOne = (function () {
   /* A built form (ReportSheets, v6) as a model: its blocks in the order
      they print, side by side, row by row, with their options, lines and
      the blocks left off one student. The form itself is not changed. */
+  /** @param {unknown} form */
   function fromForm(form) {
-    var f = S().normalizeForm(form);
-    var parts = [];
-    var options = {};
-    var lines = {};
+    var f = /** @type {ROForm} */ (S().normalizeForm(form));
+    /** @type {string[]} */ var parts = [];
+    /** @type {Record<string, Record<string, unknown>>} */ var options = {};
+    /** @type {Record<string, number>} */ var lines = {};
     f.sides.forEach(function (sd) {
       sd.rows.forEach(function (row) {
         row.cells.forEach(function (c) {
@@ -442,7 +460,7 @@ window.ReportOne = (function () {
         })
         .concat([f.pinned]);
     }
-    var per = {};
+    /** @type {Record<string, { off: string[] }>} */ var per = {};
     Object.keys(f.perStudent || {}).forEach(function (sid) {
       var off = S().hiddenFor(f, sid);
       if (off.length) per[sid] = { off: off.slice() };
@@ -457,6 +475,7 @@ window.ReportOne = (function () {
      screen read it: on the Quick Report unless it chose Build Your Own, or
      built a form before there was a choice; its form, or the starting
      one. modelFor reads this; nothing saves it. */
+  /** @param {RORc} [rc] */
   function readSaved(rc) {
     var r = Object.assign({}, rc);
     if (r.progressMode !== 'grade' && r.progressMode !== 'build') r.progressMode = r.form ? 'build' : 'grade';
@@ -464,9 +483,11 @@ window.ReportOne = (function () {
     return r;
   }
   /* A class's model from its saved report settings, as Print Reports reads it. */
+  /** @param {RORc} [rc] */
   function forConfig(rc) {
     return modelFor(Object.assign(readSaved(rc), { one: rc && rc.one }));
   }
+  /** @param {RORc} [reportConfig] */
   function modelFor(reportConfig) {
     var rc = reportConfig || {};
     if (rc.one && typeof rc.one === 'object') return normalize(rc.one);
@@ -477,14 +498,17 @@ window.ReportOne = (function () {
 
   /* ── Reading the model ──────────────────────────────────────── */
 
+  /** @param {ROModel} m @param {string} [sid] @returns {ROPer | null} */
   function _per(m, sid) {
     return (sid && m.perStudent[sid]) || null;
   }
+  /** @param {string} key @param {string} cid */
   function available(key, cid) {
     var d = _def(key);
     return !!d && !(d.notIn && d.notIn.indexOf(_mode(cid)) >= 0) && (!d.offered || d.offered(cid));
   }
   /* Is the part on: for the class, or with sid for that student. */
+  /** @param {ROModel} m @param {string} key @param {string} [sid] */
   function isOn(m, key, sid) {
     var fb = _fb(key);
     if (fb) return !!m.feedback[fb.opt];
@@ -493,6 +517,7 @@ window.ReportOne = (function () {
     if (p && p.on.indexOf(key) >= 0) return true;
     return m.parts.indexOf(key) >= 0;
   }
+  /** @param {string} key */
   function _fb(key) {
     return FEEDBACK.filter(function (f) {
       return f.key === key;
@@ -500,6 +525,7 @@ window.ReportOne = (function () {
   }
   /* Where a part switched on goes: after the last part that comes before
      it in the registry's order. */
+  /** @param {string[]} list @param {string} key */
   function _insert(list, key) {
     var idx = ORDER.indexOf(key);
     if (idx < 0) idx = ORDER.length;
@@ -513,6 +539,7 @@ window.ReportOne = (function () {
   /* The parts that print for the class or for one student, in order. The
      docked response is last; one that follows the part above it keeps its
      place. */
+  /** @param {ROModel} m @param {string} [sid] */
   function order(m, sid) {
     var p = _per(m, sid);
     var list = m.parts.filter(function (k) {
@@ -531,12 +558,14 @@ window.ReportOne = (function () {
     return list;
   }
   /* The parts not on the report, by group, for Add a Part. */
+  /** @param {ROModel} m @param {string} cid @param {string} [sid] */
   function offParts(m, cid, sid) {
     var on = order(m, sid);
     return ORDER.filter(function (k) {
       return on.indexOf(k) < 0 && available(k, cid);
     });
   }
+  /** @param {string} key @param {string} cid */
   function label(key, cid) {
     var fb = _fb(key);
     if (fb) return fb.label;
@@ -545,6 +574,7 @@ window.ReportOne = (function () {
     return (d.labelIn && d.labelIn[_mode(cid)]) || d.label;
   }
   /* What was changed for one student only, counted. */
+  /** @param {ROModel} m @param {string} sid */
   function exceptions(m, sid) {
     var p = _per(m, sid);
     if (!p) return 0;
@@ -552,11 +582,12 @@ window.ReportOne = (function () {
       p.on.length +
       p.off.length +
       Object.keys(p.removed).reduce(function (n, k) {
-        return n + p.removed[k].length;
+        return n + /** @type {ROPer} */ (p).removed[k].length;
       }, 0)
     );
   }
   /* The rows left off a part: the class's, and with sid that student's too. */
+  /** @param {ROModel} m @param {string} key @param {string} [sid] */
   function removedOf(m, key, sid) {
     var out = (m.removed[key] || []).slice();
     var p = _per(m, sid);
@@ -566,6 +597,7 @@ window.ReportOne = (function () {
       });
     return out;
   }
+  /** @param {ROModel} m @param {string} key */
   function wordingOf(m, key) {
     if (m.wording[key]) return _clone(m.wording[key]);
     return window.ReportBlocks && ReportBlocks.wordingOf ? ReportBlocks.wordingOf(key) : null;
@@ -575,13 +607,14 @@ window.ReportOne = (function () {
      kind: 'toggle' | 'choice' | 'text' | 'lines', value, choices? }]. A
      block's come from the form engine's registry; an option another class
      style hides is left out. */
+  /** @param {ROModel} m @param {string} key @param {string} cid */
   function optionsFor(m, key, cid) {
-    var d = _def(key);
+    var d = /** @type {ROPartDef} */ (_def(key));
     if (!d) return [];
     var mode = _mode(cid);
     var saved = m.options[key] || {};
     var b = _blockOf(key);
-    var all = (b && b.options ? b.options : []).concat(d.options || []);
+    var all = /** @type {ROOption[]} */ ((b && b.options ? b.options : []).concat(d.options || []));
     var defs = all.filter(function (o) {
       if (d.hide && d.hide.indexOf(o.key) >= 0) return false;
       if ((o.hideIn && o.hideIn.indexOf(mode) >= 0) || (o.offered && !o.offered(cid))) return false;
@@ -593,7 +626,7 @@ window.ReportOne = (function () {
       if (key === 'proficiency' && o.key === 'overall' && isOn(m, 'course-grade')) return false;
       return true;
     });
-    var out = defs.map(function (o) {
+    /** @type {ROPanelOption[]} */ var out = defs.map(function (o) {
       // 'auto' on a switch means the class's grading style decides; on a
       // choice it is one of the choices (Rows: As Graded).
       var def = o.def === 'auto' && !o.choices ? _auto(key, o.key, cid) : o.def;
@@ -627,6 +660,7 @@ window.ReportOne = (function () {
     }
     return out;
   }
+  /** @param {ROOption[]} list @param {string} optKey */
   function _defOf(list, optKey) {
     var o = (list || []).filter(function (x) {
       return x.key === optKey;
@@ -634,6 +668,7 @@ window.ReportOne = (function () {
     return o ? o.def : undefined;
   }
   /* An option the class's grading style decides until the teacher does. */
+  /** @param {string} key @param {string} optKey @param {string} cid */
   function _auto(key, optKey, cid) {
     var show = window.ReportBlocks && ReportBlocks.showDefaults ? ReportBlocks.showDefaults(cid) : null;
     return show && optKey in show ? show[optKey] : false;
@@ -641,15 +676,18 @@ window.ReportOne = (function () {
 
   /* ── Changing the model (each returns a new model) ──────────── */
 
+  /** @param {ROModel} m @param {(next: ROModel) => void} fn */
   function _edit(m, fn) {
     var next = _clone(m);
     fn(next);
     return normalize(next);
   }
+  /** @param {ROModel} next @param {string} sid */
   function _perOf(next, sid) {
     if (!next.perStudent[sid]) next.perStudent[sid] = { on: [], off: [], removed: {} };
     return next.perStudent[sid];
   }
+  /** @param {string[]} list @param {string} k */
   function _without(list, k) {
     return list.filter(function (x) {
       return x !== k;
@@ -657,6 +695,7 @@ window.ReportOne = (function () {
   }
   /* Switches a part on or off: for the class, or with sid for that student
      only (kept as a difference from the class). */
+  /** @param {ROModel} m @param {string} key @param {boolean} on @param {string} [sid] */
   function setOn(m, key, on, sid) {
     var d = _def(key);
     var fb = _fb(key);
@@ -683,9 +722,11 @@ window.ReportOne = (function () {
   }
   /* Moves a part to position `to` among the parts on the report. The
      letterhead stays first and a docked response last. */
+  /** @param {string} key @param {ROModel} [m] */
   function canMove(key, m) {
     return key !== 'header' && (key !== PINNED || (!!m && !docks(m)));
   }
+  /** @param {ROModel} m @param {string} key @param {number} to */
   function move(m, key, to) {
     if (!canMove(key, m) || m.parts.indexOf(key) < 0) return m;
     return _edit(m, function (next) {
@@ -697,6 +738,7 @@ window.ReportOne = (function () {
       next.setup = '';
     });
   }
+  /** @param {ROModel} m @param {string} key @param {string} optKey @param {unknown} value */
   function setOption(m, key, optKey, value) {
     return _edit(m, function (next) {
       if (optKey === 'lines') {
@@ -712,6 +754,7 @@ window.ReportOne = (function () {
   }
   /* Leaves a row off a part, or puts it back: for the class, or with sid
      for that student only. */
+  /** @param {ROModel} m @param {string} key @param {string} rowKey @param {boolean} removed @param {string} [sid] */
   function setRemoved(m, key, rowKey, removed, sid) {
     return _edit(m, function (next) {
       var bag = sid ? _perOf(next, sid).removed : next.removed;
@@ -724,13 +767,15 @@ window.ReportOne = (function () {
     });
   }
   /* Sets which rows are left off a part, all at once (the class's). */
+  /** @param {ROModel} m @param {string} key @param {unknown[] | null} rowKeys @param {string} [sid] */
   function setRemovedAll(m, key, rowKeys, sid) {
     return _edit(m, function (next) {
       var bag = sid ? _perOf(next, sid).removed : next.removed;
-      if (rowKeys && rowKeys.length) bag[key] = rowKeys.slice();
+      if (rowKeys && rowKeys.length) bag[key] = /** @type {string[]} */ (rowKeys).slice();
       else delete bag[key];
     });
   }
+  /** @param {ROModel} m @param {string} key @param {unknown} text */
   function setTitle(m, key, text) {
     return _edit(m, function (next) {
       var t = String(text || '').trim();
@@ -740,17 +785,20 @@ window.ReportOne = (function () {
   }
   /* The class's wording for a reflection or the response; null puts the
      original back. */
+  /** @param {ROModel} m @param {string} key @param {unknown} wording */
   function setWording(m, key, wording) {
     return _edit(m, function (next) {
       if (wording) next.wording[key] = wording;
       else delete next.wording[key];
     });
   }
+  /** @param {ROModel} m @param {string} sid */
   function clearStudent(m, sid) {
     return _edit(m, function (next) {
       delete next.perStudent[sid];
     });
   }
+  /** @param {string} key */
   function _defaultTitle(key) {
     var d = _def(key);
     return (d && d.title) || '';
@@ -758,33 +806,37 @@ window.ReportOne = (function () {
 
   /* ── Drawing a part ─────────────────────────────────────────── */
 
+  /** @param {Element | null} el */
   function _text(el) {
-    return (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
+    return /** @type {string} */ (el ? el.textContent : '').replace(/\s+/g, ' ').trim();
   }
   /* A row's name as it prints: its first cell, without the small count a
      folder's row carries. */
+  /** @param {Element} row @param {string} nameSel */
   function _rowName(row, nameSel) {
     var el = row.querySelector(nameSel) || row.firstElementChild || row;
-    var copy = el.cloneNode(true);
+    var copy = /** @type {Element} */ (el.cloneNode(true));
     Array.prototype.forEach.call(copy.querySelectorAll('.report-prof-count'), function (x) {
       x.remove();
     });
     return _text(copy);
   }
+  /** @param {Element} root */
   function _titleEl(root) {
     return root.querySelector('.report-block-title') || root.querySelector('.report-strip-head b');
   }
 
   /* The options a block gets: the class's, the registry's fixed ones, its
      lines and its wording. */
+  /** @param {ROModel} m @param {string} key @param {string} [size] @returns {ROCell} */
   function _cellOf(m, key, size) {
-    var d = _def(key);
+    var d = /** @type {ROPartDef} */ (_def(key));
     var o = Object.assign({}, m.options[key] || {}, d.fixed || {});
     var noEvidence = o.noEvidence;
     delete o.noEvidence;
     if (key === 'proficiency' && isOn(m, 'course-grade')) o.overall = false;
     if (d.wording && m.wording[key]) o.wording = m.wording[key];
-    var cell = { block: key, size: size === 'half' ? 'half' : 'row', options: o };
+    /** @type {ROCell} */ var cell = { block: key, size: size === 'half' ? 'half' : 'row', options: o };
     if (noEvidence) cell.noEvidence = noEvidence;
     if (m.lines[key] != null) cell.lines = m.lines[key];
     return cell;
@@ -793,19 +845,20 @@ window.ReportOne = (function () {
   /* One part's HTML for one student, '' when it prints nothing. Rows the
      teacher left off are taken out, each row that can be is named
      (data-row), and the heading is the class's. */
+  /** @param {ROModel} m @param {string} key @param {string} cid @param {FvStudent} student @param {unknown} ctx @param {Element | null} stage @param {string} [size] */
   function partHtmlBare(m, key, cid, student, ctx, stage, size) {
-    var d = _def(key);
+    var d = /** @type {ROPartDef} */ (_def(key));
     if (!d) return '';
     var sid = student.id;
     var html = '';
-    var ids = null; // the Assessments rows' assessment ids, in print order
+    /** @type {string[] | null} */ var ids = null; // the Assessments rows' assessment ids, in print order
     if (key === 'assessments') {
       var lo = _listOpts(m, sid);
       var part = G().listPart(cid, student, lo, stage);
       // Only Missing Work lists every missing piece: no row can be left off.
       ids = lo.missingOnly
         ? null
-        : part.list.map(function (r) {
+        : /** @type {{ id: string }[]} */ (part.list).map(function (r) {
             return r.id;
           });
       html = part.html
@@ -842,7 +895,7 @@ window.ReportOne = (function () {
     }
     if (d.rows) {
       Array.prototype.forEach.call(tpl.querySelectorAll(d.rows.sel), function (row) {
-        var name = _rowName(row, d.rows.name);
+        var name = _rowName(row, /** @type {{ sel: string, name: string }} */ (d.rows).name);
         if (gone.indexOf(name) >= 0) row.remove();
         else row.setAttribute('data-row', name);
       });
@@ -854,18 +907,19 @@ window.ReportOne = (function () {
   /* After rows are left off a block: a folder's heading with no row left
      under it goes too, and so does a line under the table that names a row
      left off (Proficiency's Strongest Now and Next Focus). */
+  /** @param {Element} root @param {string[]} gone */
   function _tidy(root, gone) {
     Array.prototype.forEach.call(root.querySelectorAll('tr.report-ct-group'), function (g) {
       var next = g.nextElementSibling;
       if (!next || next.classList.contains('report-ct-group')) g.remove();
     });
-    var kept = Array.prototype.map
-      .call(root.querySelectorAll('[data-row]'), function (row) {
+    var kept = /** @type {string[]} */ (
+      Array.prototype.map.call(root.querySelectorAll('[data-row]'), function (row) {
         return row.getAttribute('data-row');
       })
-      .sort(function (x, y) {
-        return y.length - x.length;
-      });
+    ).sort(function (x, y) {
+      return y.length - x.length;
+    });
     Array.prototype.forEach.call(root.querySelectorAll('.report-prof-fact'), function (line) {
       var text = _text(line);
       kept.forEach(function (name) {
@@ -884,6 +938,7 @@ window.ReportOne = (function () {
 
   /* The Assessments part's choices as GradeReport reads them, with the
      assessments left off the list. */
+  /** @param {ROModel} m @param {string} sid @returns {ROListOpts} */
   function _listOpts(m, sid) {
     var o = Object.assign(
       {
@@ -904,11 +959,11 @@ window.ReportOne = (function () {
       },
       m.options.assessments || {},
     );
-    var omit = {};
+    /** @type {Record<string, boolean>} */ var omit = {};
     removedOf(m, 'assessments', sid).forEach(function (id) {
       omit[id] = true;
     });
-    var hide = {};
+    /** @type {Record<string, boolean>} */ var hide = {};
     if (o.date === false) hide.date = true;
     if (o.category === false) hide.category = true;
     // Score is a Letter class's choice: a Result always prints
@@ -936,6 +991,7 @@ window.ReportOne = (function () {
   /* The rows a teacher can leave off a part, for one student, whether or
      not they are off now: [{ key, label, sub?, result?, removed }]. For the
      Assessments part, every assessment the list can show. */
+  /** @param {ROModel} m @param {string} key @param {string} cid @param {FvStudent} student @param {unknown} ctx */
   function rowsOfBare(m, key, cid, student, ctx) {
     var d = _def(key);
     if (!d) return [];
@@ -943,18 +999,18 @@ window.ReportOne = (function () {
     if (key === 'assessments') {
       var o = _listOpts(m, student.id);
       o.omit = {};
-      return G()
-        .rows(cid, student, o)
-        .map(function (r) {
-          return {
-            key: r.id,
-            label: r.title,
-            sub: [r.date, r.category].filter(Boolean).join(' · '),
-            result: G().resultText(r) || (r.score ? r.score : ''),
-            missing: r.note === 'Missing',
-            removed: gone.indexOf(r.id) >= 0,
-          };
-        });
+      return /** @type {{ id: string, title: string, date?: string, category?: string, score?: string, note?: string }[]} */ (
+        G().rows(cid, student, o)
+      ).map(function (r) {
+        return {
+          key: r.id,
+          label: r.title,
+          sub: [r.date, r.category].filter(Boolean).join(' · '),
+          result: G().resultText(r) || (r.score ? r.score : ''),
+          missing: r.note === 'Missing',
+          removed: gone.indexOf(r.id) >= 0,
+        };
+      });
     }
     if (!d.rows) return [];
     var bare = _clone(m);
@@ -971,6 +1027,7 @@ window.ReportOne = (function () {
 
   /* ── The layout ─────────────────────────────────────────────── */
 
+  /** @type {Record<string, string>} */
   var SPLIT_SEL = {
     gr: '.gr-table > .gr-row:not(.gr-head)',
     table: 'table > tbody > tr',
@@ -981,8 +1038,11 @@ window.ReportOne = (function () {
   var TAIL_SEL = '.report-reflect-checks, .report-reflect-q';
   /* The pieces a part can be cut between, in print order: its table's
      rows, then what prints under the table. */
+  /** @param {Element} root @param {string} [split] */
   function _items(root, split) {
-    var rows = Array.prototype.slice.call(root.querySelectorAll(SPLIT_SEL[split] || SPLIT_SEL.table));
+    var rows = Array.prototype.slice.call(
+      root.querySelectorAll(SPLIT_SEL[/** @type {string} */ (split)] || SPLIT_SEL.table),
+    );
     if (split !== 'table' || !rows.length) return rows;
     var table = rows[0].closest('table');
     return rows.concat(
@@ -994,6 +1054,7 @@ window.ReportOne = (function () {
 
   /* Each cell at its width in the stage: px, and for a part that can be
      cut between its rows, each row's height and the rest (chrome). */
+  /** @param {Element} stage @param {ROLayoutCell[]} cells */
   function _measure(stage, cells) {
     // html-safe: each c.html is partHtml's render (escaped blocks and tables); keys are registry keys; widths are numbers
     stage.innerHTML = cells
@@ -1004,7 +1065,7 @@ window.ReportOne = (function () {
     Array.prototype.forEach.call(stage.children, function (el, i) {
       var c = cells[i];
       c.px = el.offsetHeight;
-      var split = (_def(c.key) || {}).split;
+      var split = /** @type {ROPartDef} */ (_def(c.key) || {}).split;
       if (!split || c.size === 'half') return;
       if (split === 'gr' && el.querySelector('.gr-item')) return _measureItems(el, c);
       // One table only: a block that lays its rows out in two tables is
@@ -1016,19 +1077,23 @@ window.ReportOne = (function () {
       // heading, and what prints only with its first or last rows, differ
       // piece to piece.
       c.measured = split === 'table';
-      var tops = Array.prototype.map.call(rows, function (r) {
-        return r.getBoundingClientRect().top;
-      });
+      var tops = /** @type {number[]} */ (
+        Array.prototype.map.call(rows, function (r) {
+          return r.getBoundingClientRect().top;
+        })
+      );
       var bottom = rows[rows.length - 1].getBoundingClientRect().bottom;
       c.rows = tops.map(function (t, j) {
         return (j + 1 < tops.length ? tops[j + 1] : bottom) - t;
       });
       // A heading row in the table (a folder, a reflection's heading) stays
       // with the row under it: a page never ends on one.
-      c.keep = Array.prototype.map.call(rows, function (r) {
-        return !!(r.classList && r.classList.contains('report-ct-group'));
-      });
-      c.chrome = Math.max(0, c.px - (bottom - tops[0]));
+      c.keep = /** @type {boolean[]} */ (
+        Array.prototype.map.call(rows, function (r) {
+          return !!(r.classList && r.classList.contains('report-ct-group'));
+        })
+      );
+      c.chrome = Math.max(0, /** @type {number} */ (c.px) - (bottom - tops[0]));
     });
   }
 
@@ -1039,6 +1104,7 @@ window.ReportOne = (function () {
      (continued)", at its top and at the right column's) and for the
      columns coming out a row uneven, so a piece is never taller than it
      is said to be. */
+  /** @param {Element} el @param {ROLayoutCell} c */
   function _measureItems(el, c) {
     var items = el.querySelectorAll('.gr-item');
     if (items.length < 2) return;
@@ -1047,9 +1113,11 @@ window.ReportOne = (function () {
     Array.prototype.forEach.call(el.querySelectorAll('.gr-ghead'), function (h) {
       head = Math.max(head, h.getBoundingClientRect().height);
     });
-    var hs = Array.prototype.map.call(items, function (it) {
-      return it.getBoundingClientRect().height;
-    });
+    var hs = /** @type {number[]} */ (
+      Array.prototype.map.call(items, function (it) {
+        return it.getBoundingClientRect().height;
+      })
+    );
     var sum = hs.reduce(function (a, b) {
       return a + b;
     }, 0);
@@ -1057,13 +1125,15 @@ window.ReportOne = (function () {
     c.rows = hs.map(function (h) {
       return two ? h / 2 : h;
     });
-    c.chrome = Math.max(0, c.px - (two ? sum / 2 : sum)) + head * (two ? 2 : 1) + (two ? tallest : 0);
+    c.chrome =
+      Math.max(0, /** @type {number} */ (c.px) - (two ? sum / 2 : sum)) + head * (two ? 2 : 1) + (two ? tallest : 0);
   }
 
   /* A part with only rows [start, end); a later piece's heading ends
      "(continued)". */
+  /** @param {string} key @param {string} html @param {{ start: number, end: number }} part */
   function _pieceHtml(key, html, part) {
-    var split = (_def(key) || {}).split;
+    var split = /** @type {ROPartDef} */ (_def(key) || {}).split;
     if (split === 'gr' && html.indexOf('gr-item') >= 0) return G().listPiece(html, part.start, part.end);
     var tpl = document.createElement('div');
     // html-safe: html is this part's own render (partHtml), parsed in a detached div
@@ -1072,19 +1142,19 @@ window.ReportOne = (function () {
     var total = all.length;
     var holder = total ? all[0].closest('table, .gr-table') : null;
     var kept = all.slice(part.start, part.end);
-    var holds = function (node, list) {
+    var holds = /** @param {Node} node @param {Node[]} list */ function (node, list) {
       return list.some(function (r) {
         return node === r || (node.contains && node.contains(r));
       });
     };
     // What follows the table: what prints under it goes with its own
     // piece; anything else (a line under the table) prints with the last.
-    var under = [];
+    /** @type {Node[]} */ var under = [];
     for (var up = holder; up && up.parentNode && up.parentNode !== tpl; up = up.parentNode) {
       for (var sib = up.nextSibling; sib; sib = sib.nextSibling) under.push(sib);
     }
     under.forEach(function (x) {
-      if (holds(x, all) ? !holds(x, kept) : part.end < total) x.remove();
+      if (holds(x, all) ? !holds(x, kept) : part.end < total) /** @type {Element} */ (x).remove();
     });
     all.forEach(function (r) {
       if (kept.indexOf(r) < 0) r.remove();
@@ -1104,28 +1174,30 @@ window.ReportOne = (function () {
     if (holder && !holds(holder, kept)) holder.remove();
     if (part.start > 0) {
       var t = _titleEl(tpl);
-      if (t) t.textContent = t.textContent.replace(/\s*\(continued\)$/, '') + ' (continued)';
+      if (t) t.textContent = /** @type {string} */ (t.textContent).replace(/\s*\(continued\)$/, '') + ' (continued)';
     }
     return tpl.innerHTML;
   }
 
   /* The height rows [start, end) of a part print at as one piece, drawn in
      the stage as the page draws it; each piece is measured once. */
+  /** @param {HTMLElement} stage @param {ROLayoutCell} c */
   function _pieceMeasure(stage, c) {
-    var total = c.rows.length;
-    var seen = {};
-    return function (start, end) {
-      if (start <= 0 && end >= total) return c.px;
+    var total = /** @type {number[]} */ (c.rows).length;
+    /** @type {Record<string, number>} */ var seen = {};
+    return /** @param {number} start @param {number} end */ function (start, end) {
+      if (start <= 0 && end >= total) return /** @type {number} */ (c.px);
       var k = start + ':' + end;
       if (seen[k] == null) {
         // html-safe: _pieceHtml cuts this part's own render (partHtml); the key is a registry key
         stage.innerHTML = _cellTag(c.key, c.size, _pieceHtml(c.key, c.html, { start: start, end: end }), 0);
-        seen[k] = stage.firstChild.offsetHeight;
+        seen[k] = /** @type {HTMLElement} */ (stage.firstChild).offsetHeight;
       }
       return seen[k];
     };
   }
 
+  /** @param {string} key @param {string} size @param {string} html @param {number} minH */
   function _cellTag(key, size, html, minH) {
     var b = _blockOf(key);
     return (
@@ -1146,6 +1218,7 @@ window.ReportOne = (function () {
       '</div>'
     );
   }
+  /** @param {RORow} row @param {Record<string, string>} htmlOf @param {string} [extra] */
   function _rowTag(row, htmlOf, extra) {
     return (
       '<div class="sheet-row' +
@@ -1166,6 +1239,7 @@ window.ReportOne = (function () {
   }
 
   /* What a side is called above it on screen. */
+  /** @param {number} i @param {number} sheets @param {string} [what] */
   function _sideLabel(i, sheets, what) {
     var side = i % 2 ? 'Back' : 'Front';
     return (sheets > 1 ? 'Sheet ' + (Math.floor(i / 2) + 1) + ' · ' : '') + side + (what ? ' · ' + what : '');
@@ -1175,19 +1249,20 @@ window.ReportOne = (function () {
      ReportSheets.renderPreview and classSummary read (the preview, the fit
      line, Everyone, Print Reports and the printed copies read it), plus
      cards and feedbackSides, and parts: the keys that printed something. */
+  /** @param {ROModel} m @param {string} cid @param {FvStudent} student @param {unknown} ctx @param {{ paper?: string, stage?: HTMLElement }} [opts] */
   function layoutStudentBare(m, cid, student, ctx, opts) {
     opts = opts || {};
     var sheetsApi = S();
-    var paper = sheetsApi.one.PAPER[opts.paper] ? opts.paper : 'letter';
+    var paper = sheetsApi.one.PAPER[/** @type {string} */ (opts.paper)] ? opts.paper : 'letter';
     var H = sheetsApi.sideHeight(paper);
     var GAP = sheetsApi.GAP;
-    var stage = opts.stage;
+    var stage = /** @type {HTMLElement} */ (opts.stage);
     var sid = student.id;
     var keys = order(m, sid).filter(function (k) {
       return available(k, cid);
     });
-    var htmlOf = {};
-    var cells = [];
+    /** @type {Record<string, string>} */ var htmlOf = {};
+    /** @type {ROLayoutCell[]} */ var cells = [];
     keys.forEach(function (k) {
       var html = partHtml(m, k, cid, student, ctx, stage);
       htmlOf[k] = html;
@@ -1195,7 +1270,7 @@ window.ReportOne = (function () {
     });
     // Attendance and Missing Work sit side by side when they are next to
     // each other and both print.
-    var rows = [];
+    /** @type {ROLayoutCell[][]} */ var rows = [];
     var dock = docks(m);
     var body = cells.filter(function (c) {
       return !dock || c.key !== PINNED;
@@ -1203,7 +1278,7 @@ window.ReportOne = (function () {
     for (var i = 0; i < body.length; i++) {
       var a = body[i];
       var b = body[i + 1];
-      if (b && (_def(a.key) || {}).half && (_def(b.key) || {}).half) {
+      if (b && /** @type {ROPartDef} */ (_def(a.key) || {}).half && /** @type {ROPartDef} */ (_def(b.key) || {}).half) {
         // Drawn again at the width they print at: a block lays itself out
         // differently side by side.
         var ha = partHtml(m, a.key, cid, student, ctx, stage, 'half');
@@ -1228,18 +1303,25 @@ window.ReportOne = (function () {
     var headLine = ReportBlocks.renderContinuedLine(cid, student, sheetsApi.optionsFor(_cellOf(m, 'header')));
     // html-safe: headLine is ReportBlocks.renderContinuedLine, its text esc()'d
     stage.innerHTML = headLine;
-    var headPx = stage.firstChild ? stage.firstChild.offsetHeight : 0;
+    var headPx = stage.firstChild ? /** @type {HTMLElement} */ (stage.firstChild).offsetHeight : 0;
     var packRows = [
       rows.map(function (row) {
         return row.map(function (c) {
-          var cell = { id: c.key, size: c.size, px: c.px, rows: c.rows, chrome: c.chrome, keep: c.keep };
+          /** @type {ROPackCell} */ var cell = {
+            id: c.key,
+            size: c.size,
+            px: c.px,
+            rows: c.rows,
+            chrome: c.chrome,
+            keep: c.keep,
+          };
           if (c.measured) cell.pieceH = _pieceMeasure(stage, c);
           return cell;
         });
       }),
     ];
     var r = sheetsApi.pack(packRows, { H: H, gap: GAP, head: headPx });
-    var sides = r.sides;
+    var sides = /** @type {ROSide[]} */ (r.sides);
     // The response slip docks at the foot of the last side of the report,
     // or on a side of its own when there is no room left there.
     if (slip) sides = window.ReportResponse.dock(sides, slip.px, H, headPx, GAP);
@@ -1255,7 +1337,7 @@ window.ReportOne = (function () {
       var lo = _listOpts(m, sid);
       // A card carries its row's number when the Assessments list prints
       // numbered, so a reader can find the card from the list.
-      var numbered = [];
+      /** @type {unknown[]} */ var numbered = [];
       if (
         lo.numbers &&
         cells.some(function (c) {
@@ -1365,7 +1447,7 @@ window.ReportOne = (function () {
       sheets: sheetCount,
       sides: sideCount,
       continued: r.continued,
-      after: r.after.map(function (k) {
+      after: r.after.map(function (/** @type {string} */ k) {
         return label(k, cid);
       }),
       over: over,
@@ -1388,9 +1470,15 @@ window.ReportOne = (function () {
   }
 
   /* A layout function for ReportSheets.renderPreview and classSummary. */
+  /** @param {RORaw} m */
   function layoutWith(m) {
     var model = normalize(m);
-    return function (cid, student, ctx, opts) {
+    return /** @param {string} cid @param {FvStudent} student @param {unknown} ctx @param {{ paper?: string, stage?: HTMLElement }} [opts] */ function (
+      cid,
+      student,
+      ctx,
+      opts,
+    ) {
       return layoutStudent(model, cid, student, ctx, opts);
     };
   }
@@ -1413,7 +1501,7 @@ window.ReportOne = (function () {
     order: order,
     offParts: offParts,
     label: label,
-    groupOf: function (key) {
+    groupOf: /** @param {string} key */ function (key) {
       var d = _def(key);
       return d ? d.group : 1;
     },
