@@ -411,3 +411,23 @@ interface GvLayoutOpts {
 interface GvGrader {
   work?: GvWork;
 }
+
+/* ── The Assignments screen of the student page (s/assignments.js) ── */
+
+/** What s/assignments.js, s/quiz.js and s/bulletins.js add to StudentPage that the page asks for by name. */
+interface StudentPageExtras {
+  quizMarks: (view: SvView, state: StudentPageState) => void;
+  quizWaiting: () => number;
+  bulletinsOf: (state: StudentPageState) => unknown;
+  bulletinNews: (state: StudentPageState) => Record<string, number> | null;
+  iconCountView: (state: StudentPageState) => unknown;
+}
+
+/** A page reply as the Assignments screen reads it: the pieces, each with the grade it may hold. */
+interface AssignmentsReply {
+  assessments?: Array<Record<string, unknown>>;
+  [field: string]: unknown;
+}
+
+/** The page state as the Assignments screen reads it: what s/student.js's typedef lists, and the bulletin and class-hold fields s/app.js adds. */
+type AssignmentsUiState = StudentPageState & { classHold?: string; bulletinFile?: string; bulletinPage?: number };
