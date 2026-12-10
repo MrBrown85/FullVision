@@ -40,18 +40,31 @@
 /** @typedef {{ name: string, before: any, after: any }} ChangeExample - One student whose grade a setting change moves */
 
 /* ── Memoization caches ─────────────────────────────────────── */
+/** @type {Record<string, any>} */
 var _tagScoresCache = {};
+/** @type {Record<string, any>} */
 var _criterionIndexCache = {};
+/** @type {Record<string, number>} */
 var _tagProfCache = {};
+/** @type {Record<string, any>} */
 var _awCache = {};
+/** @type {Record<string, any>} */
 var _assessMapCache = {}; // cid → Map<assessmentId, assessment> — avoids O(n) find per score
+/** @type {Record<string, any>} */
 var _sectionByIdCache = {}; // cid → Map<sectionId, section>      — avoids repeated getSections().find()
+/** @type {Record<string, null | number | (number | null)>} */
 var _assessmentOverallCache = {};
+/** @type {Record<string, number | null>} */
 var _categoryAvgCache = {};
+/** @type {Record<string, { Q: number | null; R: number | null; S: string | null; }>} */
 var _courseLetterCache = {};
+/** @type {Record<string, any>} */
 var _pieceIndexCache = {}; // cid → Map<assessmentId, { keys, fed }>: what each piece of work measures now
+/** @type {Record<string, any>} */
 var _pieceRankCache = {}; // cid → Map<assessmentId, n>: the order same-date pieces count in
+/** @type {Record<string, any>} */
 var _orderedEntriesCache = {}; // class, term, set and student → the student's score entries in counting order
+/** @type {Record<string, any>} */
 var _countedScoresCache = {}; // class, term, set, student and competency → getCountedTagScores, with what it was made from
 
 /* ── The score set and its reader ──────────────────────────────
@@ -78,7 +91,9 @@ var _scoreSet = 'all';
  * back when `fn` ends, also when it throws, the way readAsOfTerm puts the
  * report in view back. Calls can sit inside each other. `fn` must finish at
  * once: one that returns a promise would do the rest of its work with every
- * score, drafts included, so that is refused. */
+ * score, drafts included, so that is refused.
+ * @param {() => any} fn
+ */
 function withReturnedOnly(fn) {
   var was = _scoreSet;
   var result;
@@ -99,6 +114,9 @@ function withReturnedOnly(fn) {
 
 /** @type {{ cid: string, scale: any } | null} */
 var _scaleOverride = null; // a draft scale for one class, while withGradingScale (teacher/calc-scale.js) runs
+/**
+ * @param {string} cid
+ */
 function _scaleOf(cid) {
   return _scaleOverride && _scaleOverride.cid === cid ? _scaleOverride.scale : getGradingScale(cid);
 }
@@ -120,7 +138,11 @@ var _leftOut = null; // { sid, ids: { aid: true } | null, key } while withMissin
  * as Excused), and give back what it returns. `assessmentIds` names the
  * pieces; null or omitted means every Missing piece. The state before is
  * put back when `fn` ends, also when it throws. `fn` must finish at once,
- * as for withReturnedOnly. */
+ * as for withReturnedOnly.
+ * @param {string} studentId
+ * @param {string[] | null | undefined} assessmentIds
+ * @param {() => any} fn
+ */
 function withMissingLeftOut(studentId, assessmentIds, fn) {
   var was = _leftOut;
   /** @type {Record<string, boolean> | null} */
@@ -149,6 +171,10 @@ function withMissingLeftOut(studentId, assessmentIds, fn) {
   return result;
 }
 
+/**
+ * @param {string} sid
+ * @param {string} aid
+ */
 function _isLeftOut(sid, aid) {
   return !!(_leftOut && _leftOut.sid === sid && (!_leftOut.ids || _leftOut.ids[aid]));
 }
@@ -158,6 +184,9 @@ function _isLeftOut(sid, aid) {
    student whose scores are not a list would not throw further down. Each
    would read as "this student has no scores", and every grade would come
    out blank with no error. */
+/**
+ * @param {any} value
+ */
 function _isScoreMap(value) {
   if (!value || typeof value !== 'object') return false;
   // A plain object only: a list, a Map, a promise each has its own prototype.
@@ -256,9 +285,14 @@ var _scoreRead = {
    what describes this term only: Start of Term, Generate's trend, the This
    Term lists. Cache keys carry the term, so switching terms never needs a
    cache clear. */
+/** @type {Record<string, any>} */
 var _activeTerm = {}; // cid → { ordinal, label, startsOn, endsOn } | undefined
 
-/** Make one reporting term (by ordinal) the report in view for a class, or null for the year so far. */
+/**
+ * Make one reporting term (by ordinal) the report in view for a class, or null for the year so far.
+ * @param {string} cid
+ * @param {number | string | null | undefined} ordinal
+ */
 function setActiveTerm(cid, ordinal) {
   if (ordinal == null || ordinal === '' || ordinal === 'all') {
     delete _activeTerm[cid];
@@ -281,11 +315,17 @@ function setActiveTerm(cid, ordinal) {
   return _activeTerm[cid];
 }
 
-/** The reporting term a class's grades are read as of, or null for the year so far. */
+/**
+ * The reporting term a class's grades are read as of, or null for the year so far.
+ * @param {string} cid
+ */
 function getActiveTerm(cid) {
   return _activeTerm[cid] || null;
 }
 
+/**
+ * @param {string} cid
+ */
 function _termKey(cid) {
   var t = _activeTerm[cid];
   // A day in place of a term (_readAsOfDate) keys by that day.
@@ -294,17 +334,26 @@ function _termKey(cid) {
 
 /* Cache key prefix for a class: the class id, the active term and the score
    set in use ('c1#all', 'c1@2#all', 'c1@2#returned'). */
+/**
+ * @param {string} cid
+ */
 function _ck(cid) {
   return cid + _termKey(cid) + '#' + _scoreSet + (_leftOut ? '!' + _leftOut.key : '');
 }
 
+/**
+ * @param {CalcAssessment} a
+ */
 function _assessmentDate(a) {
   return (a && (a.date || a.dateAssigned || a.assigned_at || a.date_assigned)) || '';
 }
 
 /** Whether an assessment counts in the grade in view: the year to date as of
  * the active term's end (undated, or dated on or before it); true when no
- * term is active. */
+ * term is active.
+ * @param {string} cid
+ * @param {CalcAssessment} a
+ */
 function assessmentInYearToDate(cid, a) {
   var t = _activeTerm[cid];
   if (!t) return true;
@@ -314,7 +363,10 @@ function assessmentInYearToDate(cid, a) {
 }
 
 /** Whether an assessment is dated inside the active term's own dates (true
- * when no term is active). For what describes this term only, never a grade. */
+ * when no term is active). For what describes this term only, never a grade.
+ * @param {string} cid
+ * @param {CalcAssessment} a
+ */
 function assessmentInTermWindow(cid, a) {
   var t = _activeTerm[cid];
   if (!t) return true;
@@ -324,6 +376,9 @@ function assessmentInTermWindow(cid, a) {
 }
 
 /* The class's assessments in the year to date as of the active term's end; all of them when none is active. */
+/**
+ * @param {string} cid
+ */
 function _scopedAssessments(cid) {
   var all = getAssessments(cid);
   if (!_activeTerm[cid]) return all;
@@ -333,6 +388,9 @@ function _scopedAssessments(cid) {
 }
 
 /* Every assessment id the class has, whatever is in view. */
+/**
+ * @param {string} cid
+ */
 function _everyAssessmentIds(cid) {
   return new Set(
     (getAssessments(cid) || []).map(function (a) {
@@ -344,7 +402,10 @@ function _everyAssessmentIds(cid) {
 /* The reporting term before a report: the one before the active term, or
    with none active (the year so far) the last term that ended before
    today. null when there is none. */
-/** @returns {ReportTerm | null} */
+/**
+ * @returns {ReportTerm | null}
+ * @param {string} cid
+ */
 function previousReportTerm(cid) {
   var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
   var active = _activeTerm[cid];
@@ -367,6 +428,11 @@ function previousReportTerm(cid) {
 
 /* Read something with the class's grades as of another report (an ordinal,
    or null for the year so far), and put the report in view back after. */
+/**
+ * @param {string} cid
+ * @param {number | string | null | undefined} ordinal
+ * @param {() => any} read
+ */
 function readAsOfTerm(cid, ordinal, read) {
   var was = _activeTerm[cid] ? _activeTerm[cid].ordinal : null;
   try {
@@ -394,11 +460,15 @@ function clearProfCache() {
   _countedScoresCache = {};
 }
 
-/** Get or build assessment weights map for a course. */
+/**
+ * Get or build assessment weights map for a course.
+ * @param {string} cid
+ */
 function _getAW(cid) {
   var key = _ck(cid);
   if (_awCache[key]) return _awCache[key];
   var assessments = _scopedAssessments(cid);
+  /** @type {Record<string, number>} */
   var aw = {};
   assessments.forEach(function (a) {
     aw[a.id] = getAssessmentWeight(a);
@@ -408,7 +478,9 @@ function _getAW(cid) {
 }
 
 /** Get or build a Map<assessmentId, assessment> for O(1) lookups instead of O(n) find().
- * Holds only the assessments in scope (the year to date as of the active term), so an id missing here is out of scope. */
+ * Holds only the assessments in scope (the year to date as of the active term), so an id missing here is out of scope.
+ * @param {string} cid
+ */
 function _getAssessMap(cid) {
   var key = _ck(cid);
   if (_assessMapCache[key]) return _assessMapCache[key];
@@ -421,7 +493,11 @@ function _getAssessMap(cid) {
   return m;
 }
 
-/** Get a section by id using a cached Map — avoids repeated getSections().find() in hot loops. */
+/**
+ * Get a section by id using a cached Map — avoids repeated getSections().find() in hot loops.
+ * @param {string} cid
+ * @param {string} sectionId
+ */
 function _getSectionById(cid, sectionId) {
   if (!_sectionByIdCache[cid]) {
     _sectionByIdCache[cid] = new Map(
@@ -442,6 +518,9 @@ function _getSectionById(cid, sectionId) {
    rubric it has now; on points and Complete/Incomplete work its linked
    competencies; and the one Overall key when it has none of these.
    fed: on rubric work, the competencies its rubric's criteria feed. */
+/**
+ * @param {string} cid
+ */
 function _pieceIndex(cid) {
   if (_pieceIndexCache[cid]) return _pieceIndexCache[cid];
   var pieces = new Map();
@@ -474,6 +553,11 @@ function _pieceIndex(cid) {
    the criterion the next time it reads the scores afresh (a reload), and it
    counts then; counting it here too keeps a competency's level from changing
    across a reload with no edit. */
+/**
+ * @param {string} cid
+ * @param {string} assessmentId
+ * @param {string} key
+ */
 function _pieceMeasures(cid, assessmentId, key) {
   var piece = _pieceIndex(cid).get(assessmentId);
   if (!piece) return true;
@@ -519,6 +603,10 @@ function _pieceMeasures(cid, assessmentId, key) {
    - a piece made on this device and not loaded since: assessment.created,
      this device's clock, to the millisecond. At the next load the server's
      copy, with the server's time and id, takes its place. */
+/**
+ * @param {{ made: number | null, here?: boolean, stored: number, id: string }} x
+ * @param {{ made: number | null, here?: boolean, stored: number, id: string }} y
+ */
 function _sameDatePieceOrder(x, y) {
   var a = x.made == null ? -Infinity : x.made;
   var b = y.made == null ? -Infinity : y.made;
@@ -528,6 +616,10 @@ function _sameDatePieceOrder(x, y) {
   return _cmpText(x.id, y.id);
 }
 
+/**
+ * @param {string | null | undefined} a
+ * @param {string | null | undefined} b
+ */
 function _cmpText(a, b) {
   a = String(a == null ? '' : a);
   b = String(b == null ? '' : b);
@@ -537,6 +629,9 @@ function _cmpText(a, b) {
 /* When this device made a piece of work, in milliseconds since 1970, or
    null for a piece it did not make (or has loaded since): the loader gives
    a loaded piece no `created`. */
+/**
+ * @param {CalcAssessment} assessment
+ */
 function _pieceMadeHereAt(assessment) {
   var t = Date.parse((assessment && assessment.created) || '');
   return isFinite(t) ? t : null;
@@ -548,6 +643,9 @@ function _pieceMadeHereAt(assessment) {
    piece has both only when it was duplicated here from a loaded piece: the
    copy carries its original's created_at, which is not when the copy was
    made. */
+/**
+ * @param {CalcAssessment} assessment
+ */
 function _pieceMadeAt(assessment) {
   var here = _pieceMadeHereAt(assessment);
   if (here != null) return here;
@@ -556,7 +654,11 @@ function _pieceMadeAt(assessment) {
 }
 
 /* What _sameDatePieceOrder is told about each piece of work in the class. */
+/**
+ * @param {string} cid
+ */
 function _pieceOrderFacts(cid) {
+  /** @type {any[]} */
   var facts = [];
   (getAssessments(cid) || []).forEach(function (a, stored) {
     if (a) facts.push({ id: a.id, made: _pieceMadeAt(a), here: _pieceMadeHereAt(a) != null, stored: stored });
@@ -566,6 +668,9 @@ function _pieceOrderFacts(cid) {
 
 /* Each piece's place among the class's pieces by _sameDatePieceOrder,
    worked out once per class. */
+/**
+ * @param {string} cid
+ */
 function _pieceRank(cid) {
   if (_pieceRankCache[cid]) return _pieceRankCache[cid];
   var rank = new Map();
@@ -581,9 +686,13 @@ function _pieceRank(cid) {
 /** Which of two pieces of work in the class counts first when they share a
  * date (_sameDatePieceOrder): < 0 when `idA` does, > 0 when `idB` does. For
  * a screen that lists or picks among same-date work, so it reads the same
- * order the grades do. A piece that is not in the class comes last. */
+ * order the grades do. A piece that is not in the class comes last.
+ * @param {string | null | undefined} cid
+ * @param {string} idA
+ * @param {string} idB
+ */
 function samePieceDateOrder(cid, idA, idB) {
-  var rank = _pieceRank(cid);
+  var rank = _pieceRank(/** @type {string} */ (cid));
   var ra = rank.get(idA);
   var rb = rank.get(idB);
   if (ra == null && rb == null) return _cmpText(idA, idB);
@@ -599,8 +708,14 @@ function samePieceDateOrder(cid, idA, idB) {
    the end of that list, and Most Recent, Mode's tie and Decaying Average
    must not move with it. Two entries under the same key of one piece are
    one score stored twice; they keep the order given. */
+/**
+ * @param {string} cid
+ */
 function _evidenceCompare(cid) {
   var pieces = _pieceIndex(cid);
+  /**
+   * @param {any} entry
+   */
   function place(entry) {
     var piece = pieces.get(entry.assessmentId);
     var keys = (piece && piece.keys) || [];
@@ -627,10 +742,15 @@ function _evidenceCompare(cid) {
    thing that can change places there is the entries of a single piece (its
    levels share its date), when they are stored apart and not in the order
    the piece lists them. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ */
 function _orderedEntries(cid, studentId) {
   var key = _ck(cid) + ':' + studentId;
   if (_orderedEntriesCache[key]) return _orderedEntriesCache[key];
   var ordered = (_scoreRead.scores(cid)[studentId] || []).slice();
+  /** @type {Record<string, any>} */
   var placesByDate = {};
   ordered.forEach(function (e, i) {
     var d = e.date || '';
@@ -658,12 +778,19 @@ function _orderedEntries(cid, studentId) {
    levels (left from when the piece measured them) the server gives the
    student nothing, and a reload does not load the Overall level at all, so
    it is not counted here either. `entries` may hold other pieces' too. */
+/**
+ * @param {CalcEntry[] | null | undefined} entries
+ * @param {string} assessmentId
+ */
 function _overallStandsAlone(entries, assessmentId) {
   return !(entries || []).some(function (e) {
     return e && e.assessmentId === assessmentId && !isUnlinkedTag(e.tagId) && Number(e.score) > 0;
   });
 }
 
+/**
+ * @param {CalcEntry} e
+ */
 function _holdsPoints(e) {
   return e.score != null && e.score !== '';
 }
@@ -682,6 +809,12 @@ function _holdsPoints(e) {
    under the same key are one score stored twice; the first is taken.
    `piece` is the assessment. Given only its id, the first entry is taken,
    as the data layer's own reader takes it. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {CalcAssessment | string} piece
+ * @param {((e: CalcEntry) => boolean) | null | undefined} [holds]
+ */
 function _pieceScoreEntry(cid, sid, piece, holds) {
   var entries = _scoreRead.scores(cid)[sid] || [];
   var id = piece && typeof piece === 'object' ? piece.id : piece;
@@ -720,6 +853,11 @@ function _pieceScoreEntry(cid, sid, piece, holds) {
 /* A student's own total on a points piece (Colin, Dec 5: "that student, yes, has a different total than the rest of
    the class"): the total their score is out of when a question doesn't count for them, or null when it is the
    piece's. Only a points piece (not Complete/Incomplete) with a score entered has one. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {CalcAssessment} assessment
+ */
 function pointsOwnTotal(cid, sid, assessment) {
   if (!assessment || !isPointsScored(assessment) || isCompletionScored(assessment)) return null;
   var entry = _pieceScoreEntry(cid, sid, assessment, _holdsPoints);
@@ -727,12 +865,20 @@ function pointsOwnTotal(cid, sid, assessment) {
 }
 
 // An entry's own total, when it is a number above 0; null otherwise.
+/**
+ * @param {CalcEntry | null | undefined} entry
+ */
 function _ownOutOf(entry) {
   var n = entry && entry.outOf != null && entry.outOf !== '' ? Number(entry.outOf) : NaN;
   return isFinite(n) && n > 0 ? n : null;
 }
 
 /* The total a student's points score is out of: their own total when they have one, else the piece's; 0 with none. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {CalcAssessment} assessment
+ */
 function pointsPossibleFor(cid, sid, assessment) {
   return pointsOwnTotal(cid, sid, assessment) || pieceTotal(assessment);
 }
@@ -1191,8 +1337,7 @@ function getCategoryWeights(cid) {
  * Its points earned and possible are multiplied in the course % (6 points at
  * 4x count as 24), and its scores count that many times toward competency
  * proficiency and level averages. Any kind of scoring can have one.
- * @param {Object} assessment - Assessment object
- * @param {number} [assessment.weight] - The Factor, defaults to 1
+ * @param {CalcAssessment | null | undefined} assessment - Assessment object; its `weight` is the Factor, 1 when it has none
  * @returns {number} Assessment Factor
  */
 function getAssessmentWeight(assessment) {
@@ -1200,16 +1345,26 @@ function getAssessmentWeight(assessment) {
   return factor > 0 ? factor : 1;
 }
 
+/**
+ * @param {CalcEntry | null | undefined} score
+ * @param {{ getScoreBucket?: (score: any) => string } | null | undefined} opts
+ */
 function _scoreBucket(score, opts) {
   if (opts && typeof opts.getScoreBucket === 'function') return opts.getScoreBucket(score);
   if (score && (score.categoryId || score.category_id)) return 'categorized';
   return score && score.type === 'formative' ? 'uncategorized' : 'categorized';
 }
 
+/**
+ * @param {CalcEntry | null | undefined} score
+ */
 function _isScoredEvidence(score) {
   return !!(score && Number(score.score) > 0);
 }
 
+/**
+ * @param {{ gradingSystem?: string } | null | undefined} course
+ */
 function courseShowsLetterGrades(course) {
   return !!course && (course.gradingSystem === 'letter' || course.gradingSystem === 'both');
 }
@@ -1219,6 +1374,12 @@ function courseShowsLetterGrades(course) {
    (72% is Developing on the default table), the same level its competency
    and its gradebook cell show; a proficiency level is itself. `outOf` is a
    points score's own total for the student (pointsOwnTotal), when it has one. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {number | string | null | undefined} rawScore
+ * @param {number | string | null | undefined} outOf
+ */
 function _normalizeAssessmentEntryValue(cid, assessment, rawScore, outOf) {
   if (rawScore == null || rawScore === '') return null;
   var num = Number(rawScore);
@@ -1235,10 +1396,18 @@ function _normalizeAssessmentEntryValue(cid, assessment, rawScore, outOf) {
    level itself. A + or − moves a third of the way to the next level's value,
    as fv_rubric_level_value does on the server. Null for anything but 1–4
    (0 is a cleared score). */
+/**
+ * @param {CalcRubric} criterion
+ * @param {number | string | null | undefined} level
+ * @param {number | string | null | undefined} [mod]
+ */
 function _rubricLevelValue(criterion, level, mod) {
   var n = Number(level);
   if (!(n === 1 || n === 2 || n === 3 || n === 4)) return null;
   var custom = (criterion && criterion.levelValues) || {};
+  /**
+   * @param {number} l
+   */
   function valueOf(l) {
     var v = custom[l] != null && custom[l] !== '' ? Number(custom[l]) : NaN;
     return isFinite(v) ? v : l;
@@ -1251,22 +1420,31 @@ function _rubricLevelValue(criterion, level, mod) {
 }
 
 // A criterion's top value: the most any level is worth (4 by default).
+/**
+ * @param {CalcRubric} criterion
+ */
 function _rubricCriterionMax(criterion) {
   var max = 0;
   [1, 2, 3, 4].forEach(function (l) {
     var v = _rubricLevelValue(criterion, l, 0);
-    if (v > max) max = v;
+    if (/** @type {number} */ (v) > max) max = /** @type {number} */ (v);
   });
   return max;
 }
 
 // A criterion still on the standard values, 1 to 4 points for levels 1 to 4.
+/**
+ * @param {CalcRubric} criterion
+ */
 function _isStandardCriterion(criterion) {
   return [1, 2, 3, 4].every(function (l) {
     return _rubricLevelValue(criterion, l, 0) === l;
   });
 }
 
+/**
+ * @param {CalcRubric} criterion
+ */
 function _rubricCriterionWeight(criterion) {
   var weight = criterion.weight == null || criterion.weight === '' ? 1 : Number(criterion.weight);
   return isFinite(weight) && weight >= 0 ? weight : 1;
@@ -1279,7 +1457,12 @@ function _rubricCriterionWeight(criterion) {
    `forPercent`: for the course %, a criterion on the standard 1–4 values
    counts each level as its Counts As percent of 4 points; a criterion with
    its own point values keeps them.
-   @returns {Array<{ value: number, max: number, weight: number }> | null | undefined} */
+   @returns {Array<{ value: number, max: number, weight: number }> | null | undefined}
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {CalcEntry[]} entries
+ * @param {boolean} [forPercent]
+ */
 function _rubricScoredCriteria(cid, assessment, entries, forPercent) {
   var rubricId = assessment && (assessment.rubricId || assessment.rubric_id);
   if (!rubricId || isPointsScored(assessment) || typeof getRubricById !== 'function') return undefined;
@@ -1287,6 +1470,7 @@ function _rubricScoredCriteria(cid, assessment, entries, forPercent) {
   var criteria = (rubric && rubric.criteria) || [];
   if (criteria.length === 0) return undefined;
 
+  /** @type {{ value: number; max: number; weight: number; }[]} */
   var scored = [];
   criteria.forEach(function (criterion) {
     if (!criterion) return;
@@ -1331,7 +1515,11 @@ function _rubricScoredCriteria(cid, assessment, entries, forPercent) {
    other scores too. Statuses are not applied. Returns null when no criterion
    is scored, and undefined when the assessment isn't rubric-scored, so the
    caller averages its entries as before.
-   @returns {number | null | undefined} */
+   @returns {number | null | undefined}
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {CalcEntry[]} entries
+ */
 function getRubricAssessmentScore(cid, assessment, entries) {
   var scored = _rubricScoredCriteria(cid, assessment, entries);
   if (!scored) return scored;
@@ -1348,6 +1536,11 @@ function getRubricAssessmentScore(cid, assessment, entries) {
    scored criterion's value out of its top value, times its weight. Excused
    is null; not submitted is 0 out of every criterion's top value.
    Undefined when the assessment isn't rubric-scored. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {CalcAssessment} assessment
+ */
 function _rubricAssessmentPoints(cid, studentId, assessment) {
   var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (entry) {
     return entry.assessmentId === assessment.id;
@@ -1373,6 +1566,10 @@ function _rubricAssessmentPoints(cid, studentId, assessment) {
 /* A rubric's points when every criterion is at its top value, by weight:
    { possible, criteria } (criteria = how many), as not-submitted work
    counts out of. When every criterion weighs 0 they count equally. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function _rubricFullPoints(cid, assessment) {
   // assessment.rubric: a rubric not saved yet (the assessment form's draft).
   var rubric = assessment.rubric || getRubricById(cid, assessment.rubricId || assessment.rubric_id);
@@ -1391,10 +1588,20 @@ function _rubricFullPoints(cid, assessment) {
    so it can come back, but they stop counting: only the class's own
    competencies count toward an assessment and the course % (Colin,
    2026-10-22). A class with no competencies yet removes nothing. */
+/**
+ * @param {string} cid
+ * @param {string} tagId
+ */
 function _isRemovedCompetency(cid, tagId) {
   return !isUnlinkedTag(tagId) && getAllTags(cid).length > 0 && !getSectionForTag(cid, tagId);
 }
 
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {string} assessmentId
+ * @returns {any} The level (0-4), 0 with no scores, or null for work that does not count. Typed loosely because callers outside this file compare it (`v > 0`) before checking for null.
+ */
 function getAssessmentOverallScore(cid, studentId, assessmentId) {
   var cacheKey = _ck(cid) + ':' + studentId + ':' + assessmentId;
   if (_assessmentOverallCache[cacheKey] !== undefined) return _assessmentOverallCache[cacheKey];
@@ -1482,6 +1689,11 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
    points, proficiency and rubric work, is a 0 level, so the level agrees
    with the % beside it. Competency proficiency leaves it out in every
    class; the % and the column Class Averages keep their rules. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {CalcAssessment[]} assessments
+ */
 function _factoredMeanLevel(cid, studentId, assessments) {
   var sum = 0;
   var factors = 0;
@@ -1499,6 +1711,11 @@ function _factoredMeanLevel(cid, studentId, assessments) {
   return count ? { mean: sum / factors, count: count } : null;
 }
 
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {string} categoryId
+ */
 function getCategoryAverage(cid, studentId, categoryId) {
   var cacheKey = _ck(cid) + ':' + studentId + ':' + categoryId;
   if (_categoryAvgCache[cacheKey] !== undefined) return _categoryAvgCache[cacheKey];
@@ -1519,13 +1736,20 @@ function getCategoryAverage(cid, studentId, categoryId) {
    course %, lowest first, from a Counts As percents object: a whole level's
    own value or the default, and a step left out a third of the way between
    its whole levels. */
+/**
+ * @param {Record<string, any> | null | undefined} percents
+ */
 function countsAsStepPercents(percents) {
   var d = DEFAULT_GRADING_SCALE.percents;
   var p = percents || d;
+  /**
+   * @param {number | string} key
+   */
   function num(key) {
     var v = p[key] === '' || p[key] == null ? NaN : Number(p[key]);
     return isFinite(v) ? Math.max(0, Math.min(100, v)) : null;
   }
+  /** @type {Record<string, any>} */
   var whole = {};
   [1, 2, 3, 4].forEach(function (l) {
     var v = num(l);
@@ -1540,11 +1764,17 @@ function countsAsStepPercents(percents) {
   });
 }
 // The class's steps; with no class, the defaults.
+/**
+ * @param {string} cid
+ */
 function _levelPercents(cid) {
   var scale = cid && typeof getGradingScale === 'function' ? _scaleOf(cid) : null;
   return countsAsStepPercents(scale && scale.percents);
 }
 // Level ÷ 4 at every step, the default.
+/**
+ * @param {number[]} steps
+ */
 function _isLinearPercents(steps) {
   return COUNTS_AS_STEPS.every(function (step, i) {
     return Math.abs(steps[i] - step.at * 25) < 1e-9;
@@ -1556,11 +1786,15 @@ function _isLinearPercents(steps) {
    is that far along the line to the next step. Below 1 it runs down to 0.
    With the default percents this is level ÷ 4, worked out the same way as
    before so no grade moves by a rounding hair. */
+/**
+ * @param {string | null | undefined} cid
+ * @param {number | null | undefined} value
+ */
 function levelToPercent(cid, value) {
   if (value == null) return null;
   var v = Math.max(0, Math.min(4, Number(value)));
   if (!(v > 0)) return 0;
-  var p = _levelPercents(cid);
+  var p = _levelPercents(/** @type {string} */ (cid));
   if (_isLinearPercents(p)) return (v / 4) * 100;
   if (v <= 1) return p[0] * v;
   for (var i = 0; i < COUNTS_AS_STEPS.length - 1; i++) {
@@ -1573,6 +1807,10 @@ function levelToPercent(cid, value) {
 
 /* A level as points out of 4 for the course %: the level itself with the
    default percents, else its percent of 4. */
+/**
+ * @param {string} cid
+ * @param {number | null | undefined} value
+ */
 function _levelPoints(cid, value) {
   var v = Math.max(0, Math.min(4, Number(value) || 0));
   var p = _levelPercents(cid);
@@ -1587,6 +1825,10 @@ function _levelPoints(cid, value) {
    class's last reporting term's end (the final report's date), or while
    that last term is the one in view, as the final report is. A class with
    no reporting terms never ends, so it shows IE. With no class given, F. */
+/**
+ * @param {number | null | undefined} R
+ * @param {string} [cid]
+ */
 function percentageToLetter(R, cid) {
   if (R == null) return null;
   var r = _onPaper(R);
@@ -1597,7 +1839,10 @@ function percentageToLetter(R, cid) {
   return cid == null || courseHasEnded(cid) ? 'F' : 'IE';
 }
 
-/** Whether a class's course is over, so a failing grade shows F, not IE. */
+/**
+ * Whether a class's course is over, so a failing grade shows F, not IE.
+ * @param {string} cid
+ */
 function courseHasEnded(cid) {
   var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
   if (!terms.length) return false;
@@ -1613,6 +1858,11 @@ function courseHasEnded(cid) {
    Points work can earn extra credit up to twice its maximum. Possible is
    the student's own total when they have one (pointsPossibleFor), so 8 of
    their 9 counts as 8 / 9. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {CalcAssessment} assessment
+ */
 function _assessmentPoints(cid, studentId, assessment) {
   var status = _scoreRead.status(cid, studentId, assessment.id);
   if (status === 'EXC') return null;
@@ -1654,6 +1904,11 @@ var COLUMN_STATUS_RULES = {
    the mean of their scores on them). `col.measure: 'level'` reads points
    work as a proficiency, as the printed sheet can. Returns { value } (a
    level), or { earned, possible } for points work read as points. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {CalcEntry} col
+ */
 function columnCountedValue(cid, sid, col) {
   var a = col.assessment;
   if (!a || isDibelsScored(a)) return null;
@@ -1674,6 +1929,7 @@ function columnCountedValue(cid, sid, col) {
   if (profRule === 'zero') return { value: 0 };
   if (col.tagIds && col.tagIds.length) {
     var entries = _scoreRead.scores(cid)[sid] || [];
+    /** @type {number[]} */
     var vals = [];
     _columnScoreKeys(cid, a, col.tagIds).forEach(function (key) {
       if (!_pieceMeasures(cid, a.id, key)) return;
@@ -1703,6 +1959,11 @@ function columnCountedValue(cid, sid, col) {
    piece's total is not the class's % (classColumnAverageText then gives the
    pooled %); everything else
    returns { avg (a level), count }. Null when nobody counts. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcEntry} col
+ */
 function classColumnAverage(cid, students, col) {
   var asPoints = col.assessment && isPointsScored(col.assessment) && col.measure !== 'level';
   var total = 0;
@@ -1730,6 +1991,11 @@ function classColumnAverage(cid, students, col) {
 
 /* The class average on one points or Complete/Incomplete assessment, as
    the course % counts it (classColumnAverage). */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ */
 function getClassPointsAverage(cid, students, assessment) {
   return classColumnAverage(cid, students, { assessment: assessment });
 }
@@ -1737,6 +2003,11 @@ function getClassPointsAverage(cid, students, assessment) {
 /* Whether a score is above what its assessment allows: 4 on proficiency work, Complete (1) on Complete/Incomplete
    work, and twice the maximum on points work, which can earn extra credit. `outOf` is the student's own total on
    points work (pointsOwnTotal), when they have one. */
+/**
+ * @param {CalcAssessment} assessment
+ * @param {number} value
+ * @param {number | string | null | undefined} outOf
+ */
 function isScoreOutOfRange(assessment, value, outOf) {
   if (isCompletionScored(assessment)) return value > COMPLETE_MAX_POINTS;
   if (isPointsScored(assessment))
@@ -1759,6 +2030,12 @@ function isScoreOutOfRange(assessment, value, outOf) {
    categoryCalcMode): each assessment becomes its own percent first, and the
    percents are averaged, each counted its Factor times, so a 20-point
    rubric and an 8-point one count the same. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {CalcAssessment[]} assessments
+ * @param {string} [calcMode]
+ */
 function getAssessmentGroupPercentage(cid, studentId, assessments, calcMode) {
   var averaged = calcMode === 'percent';
   var earned = 0;
@@ -1794,7 +2071,11 @@ function getAssessmentGroupPercentage(cid, studentId, assessments, calcMode) {
      { kind: 'zero', category } its category is worth 0%.
    null when no % is shown (a Proficiency class) or the work counts toward
    no grade (DIBELS). category is the category's name, or null. */
-/** @returns {CourseWorth | null} */
+/**
+ * @returns {CourseWorth | null}
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function assessmentCourseWorth(cid, assessment) {
   if (!assessment || isDibelsScored(assessment) || courseGradeMode(cid) === 'proficiency') return null;
   var categories = (typeof getCategories === 'function' && getCategories(cid)) || [];
@@ -1844,6 +2125,10 @@ function assessmentCourseWorth(cid, assessment) {
         the others in the class's order, leaving out any that count nothing.
    or assessmentCourseWorth's { kind: 'uncategorized' } / { kind: 'zero' },
    or null when no % is shown or the work counts toward no grade. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function assessmentCategoryShare(cid, assessment) {
   var worth = assessmentCourseWorth(cid, assessment);
   if (!worth || (worth.kind !== 'points' && worth.kind !== 'percent')) return worth;
@@ -1888,6 +2173,10 @@ function assessmentCategoryShare(cid, assessment) {
 /* A share (0–1) as a whole percent: "70%", "< 1%" for a sliver. approx puts
    "≈ " before a share the whole number only rounds to (69.7% is "≈ 70%";
    50% stays "50%"). */
+/**
+ * @param {number} share
+ * @param {boolean} approx
+ */
 function formatShare(share, approx) {
   var pct = Number(share) * 100;
   if (!(pct > 0)) return '0%';
@@ -1898,6 +2187,9 @@ function formatShare(share, approx) {
 
 // A category's Calculation (shared/data.js categoryCalcMode); points when
 // the data layer isn't loaded.
+/**
+ * @param {CalcEntry} category
+ */
 function _categoryMode(category) {
   return typeof categoryCalcMode === 'function' ? categoryCalcMode(category) : 'points';
 }
@@ -1906,6 +2198,11 @@ function _categoryMode(category) {
    or null when it doesn't count (not graded, excused). Points work counts
    its points, rubric work its criteria's points (6 of 10 = 60%), not a
    level; other proficiency work its level as points out of 4. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {CalcAssessment} assessment
+ */
 function _assessmentEarnedPossible(cid, studentId, assessment) {
   if (isPointsScored(assessment)) return _assessmentPoints(cid, studentId, assessment) || null;
   var rubricPts = _rubricAssessmentPoints(cid, studentId, assessment);
@@ -1927,6 +2224,12 @@ function _assessmentEarnedPossible(cid, studentId, assessment) {
    Returns { text, level, prof, pct, count, letter } or null when nothing is
    scored. letter is the letter and % alone ("B 80%"), null in a Proficiency
    class. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {CalcAssessment[]} assessments
+ * @param {string} [calcMode]
+ */
 function assessmentGroupGrade(cid, studentId, assessments, calcMode) {
   var levels = _factoredMeanLevel(cid, studentId, assessments);
   var group = getAssessmentGroupPercentage(cid, studentId, assessments, calcMode);
@@ -1940,8 +2243,16 @@ function assessmentGroupGrade(cid, studentId, assessments, calcMode) {
 
 /* The class average on a group of assessments: each student's group grade,
    averaged, as assessmentGroupGrade shows it. */
+/**
+ * @param {string} cid
+ * @param {string[]} studentIds
+ * @param {CalcAssessment[]} assessments
+ * @param {string} calcMode
+ */
 function classAssessmentGroupGrade(cid, studentIds, assessments, calcMode) {
+  /** @type {number[]} */
   var profs = [];
+  /** @type {number[]} */
   var pcts = [];
   (studentIds || []).forEach(function (sid) {
     var g = assessmentGroupGrade(cid, sid, assessments, calcMode);
@@ -1959,6 +2270,12 @@ function classAssessmentGroupGrade(cid, studentIds, assessments, calcMode) {
   return _groupGrade(cid, mean(profs), mean(pcts), Math.max(profs.length, pcts.length));
 }
 
+/**
+ * @param {string} cid
+ * @param {number | null} prof
+ * @param {number | null} pct
+ * @param {number} count
+ */
 function _groupGrade(cid, prof, pct, count) {
   if (prof == null && pct == null) return null;
   var mode = courseGradeMode(cid);
@@ -1966,7 +2283,14 @@ function _groupGrade(cid, prof, pct, count) {
   var profText = prof == null ? null : _figureText(prof);
   var pctText = shownPct == null ? null : percentageToLetter(shownPct, cid) + ' ' + shownPct + '%';
   var text = mode === 'letter' ? pctText : mode === 'both' ? [profText, pctText].filter(Boolean).join(' · ') : profText;
-  var level = mode === 'letter' ? (shownPct == null ? 0 : _percentLevel(shownPct)) : prof > 0 ? roundLevel(prof) : 0;
+  var level =
+    mode === 'letter'
+      ? shownPct == null
+        ? 0
+        : _percentLevel(shownPct)
+      : /** @type {number} */ (prof) > 0
+        ? roundLevel(prof)
+        : 0;
   if (!text) return null;
   return {
     text: text,
@@ -1980,6 +2304,11 @@ function _groupGrade(cid, prof, pct, count) {
 
 /* How a student's group grade sits against the class's, in the grade the
    class shows first: "4.2% below class", "0.3 above class". */
+/**
+ * @param {string} cid
+ * @param {{ prof?: number | null, pct?: number | null } | null | undefined} mine
+ * @param {{ prof?: number | null, pct?: number | null } | null | undefined} cls
+ */
 function groupGradeGap(cid, mine, cls) {
   if (!mine || !cls) return null;
   var asPct = courseGradeMode(cid) === 'letter';
@@ -1995,6 +2324,11 @@ function groupGradeGap(cid, mine, cls) {
 /* How one group grade sits against another (a type against all the
    student's work), in the grade the class shows first: { value, text, dir },
    value in % points in a Letter class, else in levels; text "+8.0%", "−0.3". */
+/**
+ * @param {string} cid
+ * @param {{ prof?: number | null, pct?: number | null } | null | undefined} mine
+ * @param {{ prof?: number | null, pct?: number | null } | null | undefined} ref
+ */
 function groupGradeDiff(cid, mine, ref) {
   if (!mine || !ref) return null;
   var asPct = courseGradeMode(cid) === 'letter';
@@ -2008,6 +2342,10 @@ function groupGradeDiff(cid, mine, ref) {
 
 /* A group grade on the 0–4 scale, for charts: the level, or in a Letter
    class the % as a level (75% is 3), so formatLevel labels the axis. */
+/**
+ * @param {string} cid
+ * @param {{ prof?: number | null, pct?: number | null } | null | undefined} g
+ */
 function groupGradeValue(cid, g) {
   if (!g) return null;
   if (courseGradeMode(cid) === 'letter') return g.pct == null ? null : g.pct / 25;
@@ -2019,6 +2357,9 @@ function groupGradeValue(cid, g) {
    A run under eight weeks long splits into its first and second halves.
    points: [{ t (a day number), v }]. Null with fewer than two values or a
    run under two weeks. */
+/**
+ * @param {{ t: number, v: number }[] | null | undefined} points
+ */
 function startAndNow(points) {
   var pts = (points || [])
     .filter(function (p) {
@@ -2058,9 +2399,16 @@ function startAndNow(points) {
    it. Returns { startText, nowText, change, dir, count } (count:
    assessments), with startText null when the work spans under two weeks;
    null when there is no work. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string[]} tagIds
+ */
 function studentGrowthLine(cid, sid, tagIds) {
   var letter = courseGradeMode(cid) === 'letter';
+  /** @type {({ t: number | null; v: number; })[]} */
   var points = [];
+  /** @type {Record<string, boolean>} */
   var ids = {};
   var day = function (d) {
     var t = d ? Math.floor(Date.parse(d) / 86400000) : NaN;
@@ -2091,7 +2439,7 @@ function studentGrowthLine(cid, sid, tagIds) {
     return formatLevel(cid, v) + (word ? ' ' + word : '');
   };
   var count = Object.keys(ids).length;
-  var run = startAndNow(points);
+  var run = startAndNow(/** @type {{ t: number, v: number }[]} */ (points));
   if (!run) {
     var mean =
       points.reduce(function (t, p) {
@@ -2115,6 +2463,9 @@ function studentGrowthLine(cid, sid, tagIds) {
 
 /* The mean of a student's score entries (getTagScores), each at the value
    the calculations use (3+ is 3.33). Null when there are none. */
+/**
+ * @param {CalcEntry[] | null | undefined} entries
+ */
 function averageLevels(entries) {
   var vals = (entries || [])
     .map(function (e) {
@@ -2133,8 +2484,13 @@ function averageLevels(entries) {
 /* Each category's share of the course %: its weight times its % over the
    weights of the categories with a %, as getCourseLetterData adds them up.
    { [categoryId]: { points, text } } ("30.0"), {} when no category has a %. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ */
 function categoryCourseShares(cid, studentId) {
   var assessments = _scopedAssessments(cid);
+  /** @type {any[]} */
   var rows = [];
   var weightSum = 0;
   (getCategories(cid) || []).forEach(function (category) {
@@ -2151,6 +2507,7 @@ function categoryCourseShares(cid, studentId) {
     weightSum += weight;
     rows.push({ id: category.id, value: weight * pct.pct });
   });
+  /** @type {Record<string, { points: number; text: string; }>} */
   var out = {};
   if (!(weightSum > 0)) return out;
   rows.forEach(function (r) {
@@ -2163,6 +2520,12 @@ function categoryCourseShares(cid, studentId) {
 /* One rubric criterion's level for a student on one assessment, on the
    0–4 scale (its points as a share of its top value), or null when the
    criterion has no score or the work is excused or not submitted. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {CalcAssessment} assessment
+ * @param {CalcRubric} criterion
+ */
 function rubricCriterionLevel(cid, studentId, assessment, criterion) {
   if (!assessment || !criterion) return null;
   var status = _scoreRead.status(cid, studentId, assessment.id);
@@ -2191,14 +2554,20 @@ function rubricCriterionLevel(cid, studentId, assessment, criterion) {
 /* A 0–4 value as the nearest level a teacher can enter: 3.33 is "3+",
    2.67 is "3−". { level, text }; level is the whole level its colour
    comes from. */
+/**
+ * @param {number | null | undefined} value
+ */
 function nearestScoreLevel(value) {
-  if (!(value > 0)) return { level: 0, text: '' };
-  var near = _nearestStep(value);
+  if (!(/** @type {number} */ (value) > 0)) return { level: 0, text: '' };
+  var near = _nearestStep(/** @type {number} */ (value));
   return { level: near.level, text: formatScoreLevel(near.level, near.mod) };
 }
 
 /* The nearest step to the printed figure, as { level, mod }; a tie (2.5)
    goes up. */
+/**
+ * @param {number} value
+ */
 function _nearestStep(value) {
   var steps = Math.round(_onPaper(printedLevel(value) / SCORE_MOD_STEP));
   var level = Math.max(1, Math.min(4, Math.round(steps * SCORE_MOD_STEP)));
@@ -2208,15 +2577,21 @@ function _nearestStep(value) {
 
 /* The same step as the grader names it, "Proficient +" (constants.js
    scoreLevelText); '' with none. */
+/**
+ * @param {number | null | undefined} value
+ */
 function nearestScoreLevelName(value) {
-  if (!(value > 0)) return '';
-  var near = _nearestStep(value);
+  if (!(/** @type {number} */ (value) > 0)) return '';
+  var near = _nearestStep(/** @type {number} */ (value));
   return scoreLevelText(near.level, near.mod);
 }
 
 /* Whether a class shows its course % as a whole number (86%) rather than
    to one decimal (85.9%). A class setting, like Schoology's; unset, it is on
    for grades 10–12, whose BC report cards show a whole %. */
+/**
+ * @param {string} cid
+ */
 function getRoundWholePercent(cid) {
   var cc = getCourseConfig(cid) || {};
   if (typeof cc.roundPercent === 'boolean') return cc.roundPercent;
@@ -2228,6 +2603,10 @@ function getRoundWholePercent(cid) {
 
 /* R to `digits` decimal places. toPrecision drops float noise (85.94999…)
    before rounding. */
+/**
+ * @param {number} R
+ * @param {number} digits
+ */
 function _roundPercent(R, digits) {
   var f = Math.pow(10, digits);
   return Math.round(_onPaper(R * f)) / f;
@@ -2241,6 +2620,9 @@ function _roundPercent(R, digits) {
    through this first. Only a value within about 5 × 10⁻¹² of a boundary
    reads as on it. The value itself is never changed, only what it is
    compared as. */
+/**
+ * @param {number | string | null | undefined} v
+ */
 function _onPaper(v) {
   var n = Number(v);
   return isFinite(n) ? Number(n.toPrecision(12)) : n;
@@ -2252,18 +2634,27 @@ function _onPaper(v) {
    figure, the word, the code, the colour, the + or −, the counts by level
    (DECISIONS, "A level reads as it is printed", 2026-11-11). The level
    itself (stored, averaged, sent to the server) is never changed. */
+/**
+ * @param {number | string | null | undefined} value
+ */
 function printedLevel(value) {
-  return _oneDecimal(value);
+  return _oneDecimal(/** @type {number} */ (value));
 }
 
 /* The whole level a level reads as (its word, code and colour): the
    printed figure rounded, a half going up. 2.47 prints 2.5 and is 3; 2.44
    prints 2.4 and is 2. 0 stays 0. */
+/**
+ * @param {number | string | null | undefined} value
+ */
 function roundLevel(value) {
   return Math.round(_onPaper(printedLevel(value)));
 }
 
 /* A percent as a whole number, as it is printed ("63%"). 62.5 is 63. */
+/**
+ * @param {number} p
+ */
 function _wholePercent(p) {
   return _roundPercent(p, 0);
 }
@@ -2271,6 +2662,9 @@ function _wholePercent(p) {
 /* The same, for pages outside calc.js that print a % they have worked out
    (a class average, a piece's points %): a % on paper rounded as shown, so
    an exact 57.5% prints 58% there as it does here. */
+/**
+ * @param {number} p
+ */
 function wholePercent(p) {
   return _wholePercent(p);
 }
@@ -2279,21 +2673,35 @@ function wholePercent(p) {
    exact 1.65 is 1.7 however the computer came to it (as 1.65 or as
    1.6499999999999999). Every one-decimal figure calc.js prints, and every
    change between two, comes from this, so equal values print the same. */
+/**
+ * @param {number} v
+ */
 function _oneDecimal(v) {
   return _roundPercent(v, 1);
 }
 
 /* The same, for pages outside calc.js that print a % or a points average
    they have worked out to one decimal, so it prints as calc.js prints it. */
+/**
+ * @param {number} v
+ */
 function oneDecimal(v) {
   return _oneDecimal(v);
 }
 
 /* The same as text: "1.7", "2.0". */
+/**
+ * @param {number} v
+ */
 function _figureText(v) {
   return _oneDecimal(v).toFixed(1);
 }
 
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @returns {any} `{ Q, R, S }`: the mean level, the % shown and its letter, the first two null with no evidence. Typed loosely: a caller outside this file reads `.R` inside a callback, where a narrowing it made is lost.
+ */
 function getCourseLetterData(cid, studentId) {
   var cacheKey = _ck(cid) + ':' + studentId;
   if (_courseLetterCache[cacheKey]) return _courseLetterCache[cacheKey];
@@ -2395,6 +2803,7 @@ function _calcGroup(scores, method, decayWeight, assessmentWeights) {
       // Counted by whole level, so a 3+ and a 3 are both a 3. The result is
       // the most recent score at the most common level, keeping its + or −.
       const levelOf = s => (s.level != null ? Number(s.level) : Math.round(s.score));
+      /** @type {Record<string, any>} */
       const freq = {};
       valid.forEach(s => {
         const w = (assessmentWeights && assessmentWeights[s.assessmentId]) || 1;
@@ -2426,6 +2835,9 @@ function _calcGroup(scores, method, decayWeight, assessmentWeights) {
 
 /* "Count Only the Most Recent N" (course.recent_score_limit): a class can
    count only a competency's last N scored entries. Null counts them all. */
+/**
+ * @param {string} cid
+ */
 function getRecentScoreLimit(cid) {
   var cc = (typeof getCourseConfig === 'function' && getCourseConfig(cid)) || {};
   var n = Number(cc.recentScoreLimit);
@@ -2434,6 +2846,10 @@ function getRecentScoreLimit(cid) {
 
 /* A competency's last n scored entries by date, oldest first. Unscored
    entries never count, so they are dropped first. */
+/**
+ * @param {CalcEntry[]} scores
+ * @param {number} n
+ */
 function _lastScoredEntries(scores, n) {
   var valid = scores
     .filter(function (s) {
@@ -2486,9 +2902,13 @@ function calcProficiency(scores, method, decayWeight, opts) {
 
 /* The course's rubric criteria by id: { tagIds, name, rubricId }, for
    rolling a criterion's score up to its competencies. */
+/**
+ * @param {string} cid
+ */
 function _criterionIndex(cid) {
   var key = _ck(cid);
   if (_criterionIndexCache[key]) return _criterionIndexCache[key];
+  /** @type {Record<string, any>} */
   var index = {};
   var rubrics = typeof getRubrics === 'function' ? getRubrics(cid) || [] : [];
   rubrics.forEach(function (rubric) {
@@ -2502,9 +2922,13 @@ function _criterionIndex(cid) {
 }
 
 /* The course's rubrics' whole-rubric competencies by rubric id. */
+/**
+ * @param {string} cid
+ */
 function _rubricWholeIndex(cid) {
   var key = _ck(cid) + ':whole';
   if (_criterionIndexCache[key]) return _criterionIndexCache[key];
+  /** @type {Record<string, any>} */
   var index = {};
   var rubrics = typeof getRubrics === 'function' ? getRubrics(cid) || [] : [];
   rubrics.forEach(function (rubric) {
@@ -2515,6 +2939,10 @@ function _rubricWholeIndex(cid) {
 }
 
 // The rubric an assessment is scored with, or null.
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function _assessmentRubric(cid, assessment) {
   var rubricId = assessment && (assessment.rubricId || assessment.rubric_id);
   if (!rubricId || isPointsScored(assessment) || typeof getRubricById !== 'function') return null;
@@ -2525,6 +2953,10 @@ function _assessmentRubric(cid, assessment) {
    each gets one combined level per student (wholeRubricLevel), not one per
    criterion. A competency is on the whole rubric or on criteria, never both;
    where both, the whole rubric wins. [] for work with no rubric. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function rubricWholeTagIds(cid, assessment) {
   var rubric = _assessmentRubric(cid, assessment);
   return ((rubric && rubric.tagIds) || []).slice();
@@ -2533,7 +2965,11 @@ function rubricWholeTagIds(cid, assessment) {
 /* The competencies a rubric scores, each once: its criteria's in criterion
    order, then the whole rubric's (rubric.tagIds). Every view that lists a
    rubric's competencies reads them here. */
+/**
+ * @param {CalcRubric} rubric
+ */
 function rubricScoredTagIds(rubric) {
+  /** @type {any[]} */
   var out = [];
   ((rubric && rubric.criteria) || []).forEach(function (c) {
     ((c && c.tagIds) || []).forEach(function (t) {
@@ -2552,6 +2988,12 @@ function rubricScoredTagIds(rubric) {
    as a points score is. { score, mod: 0, mixed: false, whole: true,
    average }, or null when no criterion is scored. `entries` may hold the
    student's other scores too. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {CalcAssessment} assessment
+ * @param {CalcEntry[]} [entries]
+ */
 function wholeRubricLevel(cid, sid, assessment, entries) {
   var average = getRubricAssessmentScore(cid, assessment, entries || _scoreRead.scores(cid)[sid] || []);
   if (average == null) return null;
@@ -2568,6 +3010,11 @@ function wholeRubricLevel(cid, sid, assessment, entries) {
    criterion, for a whole-rubric competency); [] for work with no rubric. A
    view can look them up once per column and pass them to
    competencyLevelFromCriteria. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {string} tagId
+ */
 function rubricCriteriaForTag(cid, assessment, tagId) {
   var rubric = _assessmentRubric(cid, assessment);
   var whole = ((rubric && rubric.tagIds) || []).indexOf(tagId) >= 0;
@@ -2579,6 +3026,10 @@ function rubricCriteriaForTag(cid, assessment, tagId) {
 /* The competencies a rubric assessment scores, through its criteria in
    criterion order, then the whole rubric's, without repeats; [] for work
    with no rubric. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function rubricCompetencyIds(cid, assessment) {
   return rubricScoredTagIds(_assessmentRubric(cid, assessment));
 }
@@ -2590,12 +3041,21 @@ function rubricCompetencyIds(cid, assessment) {
    the work has no rubric. Competency proficiency itself counts each
    criterion as its own evidence (getTagScores). A whole-rubric competency
    gets its one combined level (wholeRubricLevel). */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {CalcAssessment} assessment
+ * @param {string} tagId
+ * @param {CalcRubric[]} [criteria]
+ */
 function competencyLevelFromCriteria(cid, sid, assessment, tagId, criteria) {
   if (rubricWholeTagIds(cid, assessment).indexOf(tagId) >= 0) return wholeRubricLevel(cid, sid, assessment);
-  if (!criteria) criteria = rubricCriteriaForTag(cid, assessment, tagId);
+  if (!criteria) criteria = /** @type {CalcRubric[]} */ (rubricCriteriaForTag(cid, assessment, tagId));
   if (!criteria.length) return null;
   var entries = _scoreRead.scores(cid)[sid] || [];
+  /** @type {number[]} */
   var levels = [];
+  /** @type {number[]} */
   var mods = [];
   criteria.forEach(function (c) {
     var e = entries.find(function (x) {
@@ -2623,6 +3083,10 @@ function competencyLevelFromCriteria(cid, sid, assessment, tagId, criteria) {
    feeds none, by its own id. A whole-rubric competency has no row: its
    level is worked out from all the criteria. Work with no rubric
    competencies gets its usual score keys (scoreTagIds). */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function rubricCompetencyRowKeys(cid, assessment) {
   var comps = rubricCompetencyIds(cid, assessment);
   if (!comps.length) return scoreTagIds(assessment, cid);
@@ -2646,6 +3110,11 @@ function rubricCompetencyRowKeys(cid, assessment) {
 /* Where a level set on one row of that view is saved: a competency's level
    goes to every criterion that feeds it; a whole-rubric competency takes
    none (its criteria are scored one by one); any other key is itself. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {string} key
+ */
 function rubricRowScoreKeys(cid, assessment, key) {
   if (rubricWholeTagIds(cid, assessment).indexOf(key) >= 0) return [];
   var crits = rubricCriteriaForTag(cid, assessment, key);
@@ -2658,7 +3127,13 @@ function rubricRowScoreKeys(cid, assessment, key) {
 
 /* The score keys a column's ids name on an assessment: a criterion id is
    itself; on rubric work a competency id is every criterion that feeds it. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {string[]} ids
+ */
 function _columnScoreKeys(cid, assessment, ids) {
+  /** @type {any[]} */
   var keys = [];
   ids.forEach(function (id) {
     var crits = rubricCriteriaForTag(cid, assessment, id);
@@ -2674,6 +3149,11 @@ function _columnScoreKeys(cid, assessment, ids) {
   return keys;
 }
 
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {string} tagId
+ */
 function getTagScores(cid, studentId, tagId) {
   var cacheKey = _ck(cid) + ':' + studentId + ':' + tagId;
   if (_tagScoresCache[cacheKey]) return _tagScoresCache[cacheKey];
@@ -2685,12 +3165,14 @@ function getTagScores(cid, studentId, tagId) {
   const assessMap = _getAssessMap(cid);
   const criteria = _criterionIndex(cid);
   const wholeByRubric = _rubricWholeIndex(cid);
+  /** @type {Record<string, boolean>} */
   const wholeSeen = {};
   // As of a report, a score only counts when its assessment is in the year
   // to date (dated on or before the report's end, or undated). Both keep a
   // score whose assessment is gone.
   const termActive = !!_activeTerm[cid];
   const everyIds = termActive ? _everyAssessmentIds(cid) : null;
+  /** @type {any[]} */
   const filtered = [];
   studentScores.forEach(s => {
     let entry = s;
@@ -2764,8 +3246,15 @@ function getTagScores(cid, studentId, tagId) {
    competency give their one level, or the lowest when they disagree
    (competencyLevelFromCriteria), its ± counted in score. Other entries pass
    through as getTagScores gives them. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {string} tagId
+ */
 function tagMarksByAssessment(cid, studentId, tagId) {
+  /** @type {any[]} */
   var out = [];
+  /** @type {Record<string, boolean>} */
   var seen = {};
   var assessMap = _getAssessMap(cid);
   getTagScores(cid, studentId, tagId).forEach(function (s) {
@@ -2792,6 +3281,10 @@ function tagMarksByAssessment(cid, studentId, tagId) {
 /* Whether an assessment counts toward a student's grades. Work in a 0%
    category counts toward nothing: not the course % and not competency
    proficiency. It still shows as evidence. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function countsTowardGrades(cid, assessment) {
   var categoryId = assessment && (assessment.categoryId || assessment.category_id);
   if (!categoryId) return true;
@@ -2815,6 +3308,7 @@ function getCountedTagScores(cid, studentId, tagId) {
   var categories = getCategories(cid) || [];
   var hit = _countedScoresCache[cacheKey];
   if (hit && hit.scores === scores && hit.categories === categories) return hit.counted;
+  /** @type {Record<string, any>} */
   var byId = {};
   categories.forEach(function (c) {
     if (c && !Object.prototype.hasOwnProperty.call(byId, c.id)) byId[c.id] = c;
@@ -2837,6 +3331,9 @@ function getCountedTagScores(cid, studentId, tagId) {
    the assessment's category alone: the server loads uncategorized work as
    formative, while work just made on this device was created summative, so
    reading its type made a level change on reload. */
+/**
+ * @param {string} cid
+ */
 function _assessmentScoreBucket(cid) {
   var assessMap = _getAssessMap(cid);
   return function (score) {
@@ -2900,7 +3397,11 @@ function getSectionProficiency(cid, studentId, sectionId) {
 /** The teacher's override for a section when it applies to the grade in
  * view: always for the year so far; for a report, only when the override's
  * date is on or before the report's end (an undated override applies
- * everywhere). Null otherwise (DECISIONS, Reporting periods 4). */
+ * everywhere). Null otherwise (DECISIONS, Reporting periods 4).
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {string} sectionId
+ */
 function sectionOverrideInView(cid, studentId, sectionId) {
   const override = getSectionOverride(cid, studentId, sectionId);
   if (!override || !(override.level > 0)) return null;
@@ -2996,6 +3497,9 @@ function getOverallProficiency(cid, studentId) {
 /* "Folders Count as One" (course.folders_count_as_one): on by default, a
    class averages each folder first and counts it as one competency. Off,
    the overall is the plain mean of every competency. */
+/**
+ * @param {string} cid
+ */
 function getFoldersCountAsOne(cid) {
   var cc = (typeof getCourseConfig === 'function' && getCourseConfig(cid)) || {};
   return cc.foldersCountAsOne !== false;
@@ -3004,18 +3508,26 @@ function getFoldersCountAsOne(cid) {
 /* Whether a folder is averaged first in the overall: the class counts
    folders as one and the folder's own "Counts as One"
    (competency_group.counts_as_one) is on. Both default on. */
+/**
+ * @param {string} cid
+ * @param {CalcSection | string} groupOrId
+ */
 function folderCountsAsOne(cid, groupOrId) {
   if (!getFoldersCountAsOne(cid)) return false;
   var group = groupOrId;
   if (typeof groupOrId === 'string') {
     group = (typeof getCompetencyGroupById === 'function' && getCompetencyGroupById(cid, groupOrId)) || null;
   }
-  return !group || group.countsAsOne !== false;
+  return !group || /** @type {CalcSection} */ (group).countsAsOne !== false;
 }
 
 /* The note a teacher view shows beside a folder's average when that
    folder isn't counted as one, so its average isn't read as part of the
    overall. Empty when it is. */
+/**
+ * @param {string} cid
+ * @param {CalcSection | string} groupOrId
+ */
 function folderAverageNote(cid, groupOrId) {
   return folderCountsAsOne(cid, groupOrId) ? '' : 'Each competency counts on its own.';
 }
@@ -3024,13 +3536,20 @@ function folderAverageNote(cid, groupOrId) {
    default. On, a combined class rolls up each course (subject) on its own
    and averages the courses, so a course with more competencies or folders
    doesn't outweigh the other. Only matters with two or more courses. */
+/**
+ * @param {string} cid
+ */
 function getCoursesCountEqually(cid) {
   var cc = (typeof getCourseConfig === 'function' && getCourseConfig(cid)) || {};
   return cc.coursesCountEqually === true;
 }
 
 /* The courses (subjects) that hold competencies, in learning-map order. */
+/**
+ * @param {string} cid
+ */
 function courseSubjectIds(cid) {
+  /** @type {any[]} */
   var ids = [];
   getSections(cid).forEach(function (sec) {
     if (sec.subject && ids.indexOf(sec.subject) < 0) ids.push(sec.subject);
@@ -3047,6 +3566,10 @@ function courseSubjectIds(cid) {
    is the mean of the courses. `levelOf(section)` is 0 for a competency with
    no level, which is left out. A report's "then" column rolls up the same
    way as its "now". */
+/**
+ * @param {string} cid
+ * @param {(sec: CalcSection) => number | null} levelOf
+ */
 function rollUpSectionLevels(cid, levelOf) {
   var mean = function (list) {
     var v = list.filter(function (p) {
@@ -3068,6 +3591,7 @@ function rollUpSectionLevels(cid, levelOf) {
       return g.sections.length > 0;
     });
     if (!hasGroups || !getFoldersCountAsOne(cid)) return mean(getSections(cid).filter(keep).map(levelOf));
+    /** @type {(number | (number | null))[]} */
     var values = [];
     groups.forEach(function (gi) {
       if (!gi.sections.length) return;
@@ -3119,6 +3643,7 @@ function getSectionTrend(cid, studentId, sectionId) {
   const section = _getSectionById(cid, sectionId);
   if (!section) return 'flat';
   // Compare the two most recent scored evidence entries for the section.
+  /** @type {Score[]} */
   const allScores = [];
   section.tags.forEach(tag => {
     getCountedTagScores(cid, studentId, tag.id)
@@ -3139,6 +3664,9 @@ function getSectionTrend(cid, studentId, sectionId) {
    so 3 to 3+ is Proficient both times, no change. { first, last (1–4), dir
    (1 up, -1 down, 0), same (every entry at one level), count }, or null with
    fewer than two. */
+/**
+ * @param {CalcEntry[] | null | undefined} entries
+ */
 function evidenceChange(entries) {
   var list = (entries || [])
     .filter(_isScoredEvidence)
@@ -3165,9 +3693,15 @@ function evidenceChange(entries) {
 
 /* A section's evidence that counts toward its level (getCountedTagScores),
    every competency in it together. */
+/**
+ * @param {string} cid
+ * @param {string} studentId
+ * @param {string} sectionId
+ */
 function sectionCountedEvidence(cid, studentId, sectionId) {
   var section = _getSectionById(cid, sectionId);
   if (!section) return [];
+  /** @type {Score[]} */
   var out = [];
   section.tags.forEach(function (tag) {
     getCountedTagScores(cid, studentId, tag.id)
@@ -3187,6 +3721,10 @@ function sectionCountedEvidence(cid, studentId, sectionId) {
    the score list, and a returned grade cleared since goes to the end of the
    student's returned grades (GradeState.returnedScores). Two entries under
    one key of one piece keep the order given. It orders; it changes no score. */
+/**
+ * @param {string} cid
+ * @param {CalcEntry[] | null | undefined} entries
+ */
 function inCountingOrder(cid, entries) {
   return (entries || []).slice().sort(_evidenceCompare(cid));
 }
@@ -3265,6 +3803,9 @@ function completionRing(pct, color) {
 /* How this class works out a competency level from a student's scores, in
    plain words ("Most recent score", "Decaying average: newer work counts
    more (65%)"). The same method and decay weight getTagProficiency uses. */
+/**
+ * @param {string} cid
+ */
 function describeCalcMethod(cid) {
   var cc = getCourseConfig(cid) || {};
   var course = (typeof COURSES !== 'undefined' && COURSES && COURSES[cid]) || {};
@@ -3306,6 +3847,7 @@ function getSectionGrowthData(cid, studentId, sectionId) {
   const dw = cc.decayWeight != null ? cc.decayWeight : course.decayWeight || 0.65;
 
   // Collect all scored evidence across all tags in this section.
+  /** @type {any[]} */
   const allScores = [];
   section.tags.forEach(tag => {
     getCountedTagScores(cid, studentId, tag.id)
@@ -3336,6 +3878,7 @@ function getSectionGrowthData(cid, studentId, sectionId) {
   const runningByTag = new Map(section.tags.map(t => [t.id, []]));
   let ri = 0;
 
+  /** @type {any[]} */
   const points = [];
   dates.forEach(date => {
     // Advance running pointer: include all scores with date <= current date
@@ -3345,6 +3888,7 @@ function getSectionGrowthData(cid, studentId, sectionId) {
       if (bucket) bucket.push(s);
     }
     // Calc each tag's proficiency from its accumulated scores
+    /** @type {number[]} */
     const tagProfs = [];
     section.tags.forEach(tag => {
       const tagScores = runningByTag.get(tag.id);
@@ -3369,6 +3913,9 @@ function getSectionGrowthData(cid, studentId, sectionId) {
      course's rule for a level as a %), or "2.8 · 70%".
    `level` (1-4) picks the colour; a % uses the band its letter falls in
    (A 4, B 3, C+ and C 2, C- and F 1). */
+/**
+ * @param {string} cid
+ */
 function courseGradeMode(cid) {
   var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
   if (course.gradingSystem === 'letter') return 'letter';
@@ -3376,6 +3923,9 @@ function courseGradeMode(cid) {
   return 'proficiency';
 }
 
+/**
+ * @param {number} pct
+ */
 function _percentLevel(pct) {
   for (var i = 0; i < BC_LETTER_BANDS.length; i++) {
     if (_onPaper(pct) >= BC_LETTER_BANDS[i].min) return BC_LETTER_BANDS[i].level;
@@ -3385,12 +3935,22 @@ function _percentLevel(pct) {
 
 /* A level from 0 to 4 as the class shows it; `empty` (default "—") when
    there is none. */
+/**
+ * @param {string} cid
+ * @param {number | null | undefined} value
+ * @param {string} [empty]
+ */
 function formatLevel(cid, value, empty) {
-  if (!(value > 0)) return empty === undefined ? '\u2014' : empty;
-  return _levelAtPercent(cid, value, levelToPercent(cid, value));
+  if (!(/** @type {number} */ (value) > 0)) return empty === undefined ? '\u2014' : empty;
+  return _levelAtPercent(cid, /** @type {number} */ (value), /** @type {number} */ (levelToPercent(cid, value)));
 }
 
 /* A level as the class shows it, with the percent it is shown as. */
+/**
+ * @param {string} cid
+ * @param {number} value
+ * @param {number} percent
+ */
 function _levelAtPercent(cid, value, percent) {
   var mode = courseGradeMode(cid);
   var num = _figureText(value);
@@ -3403,8 +3963,12 @@ function _levelAtPercent(cid, value, percent) {
 /* How full a bar for a level from 0 to 4 is, 0–100, so it agrees with the
    figure beside it (formatLevel): the % the level counts as (Counts As) in a
    Letter or Both class, level ÷ 4 in a Proficiency class. */
+/**
+ * @param {string} cid
+ * @param {number | null | undefined} value
+ */
 function levelBarPercent(cid, value) {
-  if (!(value > 0)) return 0;
+  if (!(/** @type {number} */ (value) > 0)) return 0;
   var v = Math.min(4, Number(value));
   if (courseGradeMode(cid) === 'proficiency') return (v / 4) * 100;
   return Math.min(100, levelToPercent(cid, v));
@@ -3413,6 +3977,10 @@ function levelBarPercent(cid, value) {
 /* A level from 0 to 4 as a figure, "3.3", for a block that prints the
    score out of 4 whatever the class's grading style; `empty` when there is
    none. The one place a level is rounded to a decimal. */
+/**
+ * @param {any} value
+ * @param {any} [empty]
+ */
 function levelFigure(value, empty) {
   if (!(value > 0)) return empty === undefined ? '\u2014' : empty;
   return _figureText(value);
@@ -3420,6 +3988,10 @@ function levelFigure(value, empty) {
 
 /* The change between two printed figures, so 3.1 to 3.0 reads "−0.1";
    "—" when either side has no level. */
+/**
+ * @param {any} before
+ * @param {any} after
+ */
 function levelChange(before, after) {
   if (!(before > 0 && after > 0)) return '\u2014';
   var d = Math.round(_onPaper(after * 10)) - Math.round(_onPaper(before * 10));
@@ -3430,6 +4002,11 @@ function levelChange(before, after) {
    Proficiency or Both class ("+0.2", levelChange), points of a percent for a
    Letter class ("+5%", each level's percent rounded first, as formatLevel
    prints it). "—" when either side has no level. */
+/**
+ * @param {string} cid
+ * @param {any} before
+ * @param {any} after
+ */
 function levelChangeAs(cid, before, after) {
   if (courseGradeMode(cid) !== 'letter') return levelChange(before, after);
   if (!(before > 0 && after > 0)) return '\u2014';
@@ -3441,14 +4018,25 @@ function levelChangeAs(cid, before, after) {
    'percent' gives "75%" (the percent the level counts as in the class),
    anything else the proficiency, "3.0". The printed grade sheet's Scores
    choice. */
+/**
+ * @param {string | null | undefined} cid
+ * @param {any} value
+ * @param {any} as
+ * @param {any} [empty]
+ */
 function formatLevelAs(cid, value, as, empty) {
   if (!(value > 0)) return empty === undefined ? '\u2014' : empty;
-  if (as === 'percent') return _wholePercent(levelToPercent(cid, value)) + '%';
+  if (as === 'percent')
+    return _wholePercent(/** @type {number} */ (levelToPercent(/** @type {string} */ (cid), value))) + '%';
   return _figureText(value);
 }
 
 /* A points score with the total it is out of, "8 / 9" (a student's own total, pointsOwnTotal); the score alone
    with no total. */
+/**
+ * @param {any} points
+ * @param {any} outOf
+ */
 function formatPointsOutOf(points, outOf) {
   return formatPoints(points) + (Number(outOf) > 0 ? ' / ' + formatPoints(outOf) : '');
 }
@@ -3469,6 +4057,10 @@ function studentPointsReading(cid, sid, assessment, points, outOf) {
 }
 
 /* A points score as a % of the assessment's most, "90%". */
+/**
+ * @param {any} points
+ * @param {any} maxPoints
+ */
 function formatPointsPercent(points, maxPoints) {
   var max = Number(maxPoints) || 100;
   return _wholePercent((Number(points) / max) * 100) + '%';
@@ -3494,6 +4086,11 @@ function formatPointsPercent(points, maxPoints) {
    - kind 'none': no score yet, text '—'.
    `late` is true when the cell is marked Late (it keeps its score). `outOf` is a points score's own total for
    the student (pointsOwnTotal; 8 / 9), or null for the piece's: its level and outOfRange use it. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {CalcAssessment} assessment
+ */
 function assessmentCellValue(cid, sid, assessment) {
   var a = assessment;
   var entries = _scoreRead.scores(cid)[sid] || [];
@@ -3586,6 +4183,10 @@ function assessmentCellValue(cid, sid, assessment) {
 
 /* The proficiency word shown under a level ("Proficient"). Letter classes
    don't use proficiency words. */
+/**
+ * @param {string} cid
+ * @param {any} value
+ */
 function levelWord(cid, value) {
   if (!(value > 0) || courseGradeMode(cid) === 'letter') return '';
   return PROF_LABELS[roundLevel(value)] || '';
@@ -3595,6 +4196,11 @@ function levelWord(cid, value) {
    on its own: the proficiency word, or the level's % in a Letter class,
    which doesn't use proficiency words. `empty` (default '') with no level.
    One assessment's score keeps its level name (scoreLevelText). */
+/**
+ * @param {string} cid
+ * @param {any} value
+ * @param {any} [empty]
+ */
 function levelText(cid, value, empty) {
   if (!(value > 0)) return empty === undefined ? '' : empty;
   return levelWord(cid, value) || formatLevel(cid, value);
@@ -3619,6 +4225,11 @@ function levelText(cid, value, empty) {
 /* An average (a student's, a competency's, a folder's), as a student reads
    it: the proficiency word; with its % in a Both class; the % in a Letter
    class (formatLevel). `empty` (default "—") with none. */
+/**
+ * @param {string} cid
+ * @param {any} value
+ * @param {any} [empty]
+ */
 function studentLevelText(cid, value, empty) {
   if (!(value > 0)) return empty === undefined ? '—' : empty;
   var mode = courseGradeMode(cid);
@@ -3635,6 +4246,12 @@ function studentLevelText(cid, value, empty) {
    (default "—") with none. Points and Complete/Incomplete work keep their
    own wording (Colin, 2026-11-12: "points and complete/incomplete should
    remain as is"). */
+/**
+ * @param {string} cid
+ * @param {any} value
+ * @param {any} percentText
+ * @param {any} [empty]
+ */
 function studentMarkText(cid, value, percentText, empty) {
   if (!(value > 0)) return empty === undefined ? '—' : empty;
   var mode = courseGradeMode(cid);
@@ -3648,6 +4265,11 @@ function studentMarkText(cid, value, percentText, empty) {
    "↓ Down" or "Same", by the proficiency each reads as (the whole level its
    word comes from), so no figure shows. A Letter class keeps
    levelChangeAs's % ("+5%"). "—" when either side has no level. */
+/**
+ * @param {string} cid
+ * @param {any} before
+ * @param {any} after
+ */
 function studentLevelChange(cid, before, after) {
   if (!(before > 0 && after > 0)) return '—';
   if (courseGradeMode(cid) === 'letter') return levelChangeAs(cid, before, after);
@@ -3660,6 +4282,11 @@ function studentLevelChange(cid, before, after) {
    word and the letter and % ("Proficient · B 82%"); a Letter class:
    studentGradeSummary as it is. The overall is getOverallProficiency's,
    the teacher's overrides in it. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string | null} [termId]
+ */
 function studentGradeText(cid, sid, termId) {
   var summary = studentGradeSummary(cid, sid, termId);
   var mode = courseGradeMode(cid);
@@ -3673,6 +4300,10 @@ function studentGradeText(cid, sid, termId) {
 /* A group grade (assessmentGroupGrade: a category's) as a student reads
    it: the word; the word and the letter and % in a Both class; its own
    text in a Letter class. '' with none. */
+/**
+ * @param {string} cid
+ * @param {any} g
+ */
 function studentGroupGradeText(cid, g) {
   if (!g) return '';
   var mode = courseGradeMode(cid);
@@ -3685,6 +4316,10 @@ function studentGroupGradeText(cid, g) {
    Proficiency class by whole proficiency (a quarter a level), so its
    length never shows the figure behind the word; levelBarPercent in a
    Letter or Both class, whose % is printed beside it. */
+/**
+ * @param {string} cid
+ * @param {any} value
+ */
 function studentLevelBarPercent(cid, value) {
   if (!(value > 0)) return 0;
   if (courseGradeMode(cid) !== 'proficiency') return levelBarPercent(cid, value);
@@ -3694,6 +4329,9 @@ function studentLevelBarPercent(cid, value) {
 /* A level placed on a chart a student reads: the step it is named by (a
    whole level, a + or − a third of one), as nearestScoreLevelName names
    it, so a dot's height says no more than its name. */
+/**
+ * @param {any} value
+ */
 function studentLevelStep(value) {
   if (!(value > 0)) return 0;
   var near = _nearestStep(value);
@@ -3722,13 +4360,21 @@ var REPORTING_BASIS_NOTE = {
 };
 
 /* The report's id for a term ('term-2'), from an id or an ordinal. */
+/**
+ * @param {any} term
+ */
 function _reportTermId(term) {
   if (term == null || term === '') return null;
   var m = String(term).match(/(\d+)$/);
   return m ? 'term-' + Number(m[1]) : null;
 }
 
-/** The basis a student's report for one term (`termId` 'term-N' or N) prints. */
+/**
+ * The basis a student's report for one term (`termId` 'term-N' or N) prints.
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string | null} termId
+ */
 function reportingBasis(cid, sid, termId) {
   var id = _reportTermId(termId);
   if (!id || courseGradeMode(cid) === 'proficiency') return 'grade';
@@ -3737,7 +4383,10 @@ function reportingBasis(cid, sid, termId) {
   return REPORTING_BASES.indexOf(b) > 0 ? b : 'grade';
 }
 
-/** The report the gradebook's grade follows: the term in view ('term-2'), none in All Time. */
+/**
+ * The report the gradebook's grade follows: the term in view ('term-2'), none in All Time.
+ * @param {string} cid
+ */
 function viewedReportTerm(cid) {
   var t = _activeTerm[cid];
   return t ? 'term-' + t.ordinal : null;
@@ -3748,6 +4397,11 @@ function viewedReportTerm(cid) {
    null when the student has nothing to show yet. With `termId` (a report,
    'term-N'), the letter follows that report's reporting basis: IE, or "No
    Letter Grade" for language or IEP goals, each with no %, and `basis` set. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string | null} [termId]
+ */
 function studentGradeBadges(cid, sid, termId) {
   var mode = courseGradeMode(cid);
   /** @type {{ prof: GradeBadge | null, letter: GradeBadge | null }} */
@@ -3780,18 +4434,29 @@ function studentGradeBadges(cid, sid, termId) {
 }
 
 /* A level as its short code: EXT, PRF, DEV or EMG for the level it rounds to (2.67, 3−, is PRF), IE with none. */
+/**
+ * @param {any} value
+ */
 function levelCode(value) {
   if (!(value > 0)) return PROF_CODES[0];
   return PROF_CODES[Math.max(1, Math.min(4, roundLevel(value)))];
 }
 
 /* One score's level as its code with its + or −, "DEV+", where the whole name would be cut (Colin, Nov 30 2026). */
+/**
+ * @param {any} level
+ * @param {any} mod
+ */
 function scoreLevelCode(level, mod) {
   return level > 0 && PROF_CODES[level] ? PROF_CODES[level] + scoreModSuffix(normalizeScoreMod(level, mod)) : '';
 }
 
 /* The grades beside a name in the roster: studentGradeBadges with the proficiency as its code ("PRF", titled
    "Proficient") instead of the level out of 4, and IC until the student has a score; letter classes as before. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function studentRosterBadges(cid, sid) {
   var badges = studentGradeBadges(cid, sid);
   /** @type {GradeBadge | null} */
@@ -3807,6 +4472,11 @@ function studentRosterBadges(cid, sid) {
    from (the letter's in a Letter class, else the proficiency's). With
    `termId`, the letter follows that report's reporting basis
    (studentGradeBadges). */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string | null} [termId]
+ */
 function studentGradeSummary(cid, sid, termId) {
   var b = studentGradeBadges(cid, sid, termId);
   var parts = /** @type {GradeBadge[]} */ ([b.prof, b.letter].filter(Boolean));
@@ -3824,6 +4494,10 @@ function studentGradeSummary(cid, sid, termId) {
 /* The figure a student's overall grade sorts by, so a sorted list follows
    the grade shown: the course % in a Letter class, else the overall
    proficiency. null when the student has none yet. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function studentOverallSortValue(cid, sid) {
   if (courseGradeMode(cid) === 'letter') {
     var lg = getCourseLetterData(cid, sid);
@@ -3835,6 +4509,10 @@ function studentOverallSortValue(cid, sid) {
 
 /* The class average of the students' overall grades, as the class shows
    them. */
+/**
+ * @param {string} cid
+ * @param {string[]} studentIds
+ */
 function classGradeSummary(cid, studentIds) {
   var mode = courseGradeMode(cid);
   var means = _classGradeMeans(cid, studentIds);
@@ -3854,9 +4532,15 @@ function classGradeSummary(cid, studentIds) {
 
 /* The class's mean overall proficiency (`prof`) and mean course % (`pct`),
    each null when the class doesn't show it or nobody has one yet. */
+/**
+ * @param {string} cid
+ * @param {string[]} studentIds
+ */
 function _classGradeMeans(cid, studentIds) {
   var mode = courseGradeMode(cid);
+  /** @type {number[]} */
   var profs = [];
+  /** @type {any[]} */
   var pcts = [];
   (studentIds || []).forEach(function (sid) {
     if (mode !== 'letter') {
@@ -3868,6 +4552,9 @@ function _classGradeMeans(cid, studentIds) {
       if (lg && lg.R != null) pcts.push(lg.R);
     }
   });
+  /**
+   * @param {any} list
+   */
   function mean(list) {
     return list.length
       ? list.reduce(function (a, b) {
@@ -3879,6 +4566,9 @@ function _classGradeMeans(cid, studentIds) {
 }
 
 /* "Report 2": a reporting term by the number the Reports page gives it. */
+/**
+ * @param {any} term
+ */
 function reportName(term) {
   return term ? 'Report ' + Number(term.ordinal) : '';
 }
@@ -3890,6 +4580,10 @@ function reportName(term) {
    { text: '\u25B2 0.1', dir: 1, since: 'Report 1' }, dir -1 for down and
    0 (text 'No Change') when it rounds to nothing. Null before the first
    report has ended, or when either has no grades. */
+/**
+ * @param {string} cid
+ * @param {string[]} studentIds
+ */
 function classGradeChange(cid, studentIds) {
   var prev = previousReportTerm(cid);
   if (!prev) return null;
@@ -3930,7 +4624,9 @@ function classGradeChange(cid, studentIds) {
 var MONTH_AGO_DAYS = 30;
 
 /** The day "a month ago" is, 30 days before `today` ('YYYY-MM-DD'), or null
- * when `today` is not a real day. Work dated on it counts a month ago. */
+ * when `today` is not a real day. Work dated on it counts a month ago.
+ * @param {any} today
+ */
 function monthAgoDate(today) {
   var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(today == null ? '' : today));
   if (!m) return null;
@@ -3944,6 +4640,11 @@ function monthAgoDate(today) {
    of a term ending that day (assessmentInYearToDate, getTagScores,
    sectionOverrideInView read it as they read a term). What was in view is
    put back after, also when `read` throws. */
+/**
+ * @param {string} cid
+ * @param {any} day
+ * @param {() => any} read
+ */
 function _readAsOfDate(cid, day, read) {
   var had = Object.prototype.hasOwnProperty.call(_activeTerm, cid);
   var was = _activeTerm[cid];
@@ -3958,6 +4659,11 @@ function _readAsOfDate(cid, day, read) {
 
 /* `read()` now and a month ago, on returned work only. { now, then, since }
    or null when `today` is not a day. */
+/**
+ * @param {string} cid
+ * @param {any} today
+ * @param {() => any} read
+ */
 function _nowAndMonthAgo(cid, today, read) {
   var since = monthAgoDate(today);
   if (!since) return null;
@@ -3969,6 +4675,9 @@ function _nowAndMonthAgo(cid, today, read) {
 }
 
 /* The whole level a level's word comes from (levelWord), 1 to 4. */
+/**
+ * @param {any} value
+ */
 function _wordLevel(value) {
   return Math.max(1, Math.min(4, roundLevel(value)));
 }
@@ -3978,7 +4687,12 @@ function _wordLevel(value) {
  * returned on it as of a month ago, or no `today`. Otherwise
  * { now, then: the 0–4 levels; from: the level a month ago as the skill
  * shows it (its word, or its % in a Letter class); dir: 1 up, -1 down, 0
- * when it shows the same; since: the day a month ago }. */
+ * when it shows the same; since: the day a month ago }.
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} sectionId
+ * @param {any} today
+ */
 function skillMonthChange(cid, sid, sectionId, today) {
   var r = _nowAndMonthAgo(cid, today, function () {
     return getSectionProficiency(cid, sid, sectionId);
@@ -4005,7 +4719,11 @@ function skillMonthChange(cid, sid, sectionId, today) {
  * is nothing to compare (as skillMonthChange). Otherwise { now, then: the
  * overall level (Proficiency) or the course % as shown (Letter, Both);
  * from: the word or letter a month ago; dir: 1 up, -1 down, 0 when the word
- * or letter is the same; since }. */
+ * or letter is the same; since }.
+ * @param {string} cid
+ * @param {string} sid
+ * @param {any} today
+ */
 function gradeMonthChange(cid, sid, today) {
   var byLetter = courseGradeMode(cid) !== 'proficiency';
   var r = _nowAndMonthAgo(cid, today, function () {
@@ -4027,12 +4745,18 @@ function gradeMonthChange(cid, sid, today) {
   };
 }
 
-/** The overall grade on each day, year to date, on every score: [{ day, value (% or level), level, text, word }]. */
+/**
+ * The overall grade on each day, year to date, on every score: [{ day, value (% or level), level, text, word }].
+ * @param {string} cid
+ * @param {string} sid
+ * @param {any} days
+ */
 function gradeOverYear(cid, sid, days) {
   var byLetter = courseGradeMode(cid) !== 'proficiency';
   return (days || []).map(function (day) {
     return _readAsOfDate(cid, day, function () {
       var v = getOverallProficiency(cid, sid);
+      /** @type {{ R?: number | null, S?: string | null }} */
       var lg = byLetter ? getCourseLetterData(cid, sid) || {} : { R: v > 0 ? v : null };
       var text = lg.R == null ? '' : byLetter ? (lg.S ? lg.S + ' ' : '') + lg.R + '%' : formatLevel(cid, v);
       return { day: day, value: lg.R == null ? null : lg.R, level: v, text: text, word: levelWord(cid, v) };
@@ -4045,7 +4769,11 @@ function gradeOverYear(cid, sid, days) {
  * Generate reads it), so the step is the comment bank's sentence for that
  * level. { level: 1–3, key: 'Emerging' | 'Developing' | 'Proficient', top:
  * false }, or at Extending { level: 4, key: 'Extending', top: true }: there is no
- * step above it. null with nothing returned on the skill. */
+ * step above it. null with nothing returned on the skill.
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} sectionId
+ */
 function nextStepLevel(cid, sid, sectionId) {
   var v = withReturnedOnly(function () {
     return readAsOfTerm(cid, null, function () {
@@ -4063,10 +4791,16 @@ function nextStepLevel(cid, sid, sectionId) {
    { bands: [{ level, label, ids }] Emerging first, values: { sid: level },
    avg: the mean level (0 when nobody is scored) }. Students not yet scored
    on it are left out. */
+/**
+ * @param {string} cid
+ * @param {string[]} studentIds
+ * @param {any} which
+ */
 function competencyDistribution(cid, studentIds, which) {
   var bands = [1, 2, 3, 4].map(function (level) {
     return { level: level, label: PROF_LABELS[level], ids: /** @type {string[]} */ ([]) };
   });
+  /** @type {Record<string, number>} */
   var values = {};
   var total = 0;
   var count = 0;
@@ -4101,6 +4835,12 @@ function competencyDistribution(cid, studentIds, which) {
    It is never a grade: the calculation method (average, most recent, decay)
    does not apply, only the month's mean.
    → [{ month: 'YYYY-MM', avg: level 1–4, students: n }] oldest first */
+/**
+ * @param {string} cid
+ * @param {string[]} studentIds
+ * @param {any} which
+ * @param {string} todayStr
+ */
 function competencyMonthlyAverages(cid, studentIds, which, todayStr) {
   var today = String(todayStr || (typeof getTodayStr === 'function' ? getTodayStr() : '')).slice(0, 10);
   var thisMonth = today.slice(0, 7);
@@ -4114,6 +4854,7 @@ function competencyMonthlyAverages(cid, studentIds, which, todayStr) {
     var sec = _getSectionById(cid, which.sectionId);
     if (sec) sections = [sec];
   }
+  /** @type {any[]} */
   var tagIds = [];
   sections.forEach(function (s) {
     (s.tags || []).forEach(function (t) {
@@ -4121,8 +4862,10 @@ function competencyMonthlyAverages(cid, studentIds, which, todayStr) {
     });
   });
   var assessMap = _getAssessMap(cid);
+  /** @type {Record<string, any>} */
   var byMonth = {}; // month -> [student means]
   (studentIds || []).forEach(function (sid) {
+    /** @type {Record<string, { total: number; n: number; }>} */
     var sums = {}; // month -> { total, n }
     tagIds.forEach(function (tid) {
       getCountedTagScores(cid, sid, tid).forEach(function (sc) {
@@ -4162,6 +4905,11 @@ function competencyMonthlyAverages(cid, studentIds, which, todayStr) {
    levels to one decimal in a Proficiency class ("↓ 0.4"); "→ 0" when it
    rounds to nothing. { text, dir: 1 | 0 | -1 }; null when either side has
    no level. */
+/**
+ * @param {string} cid
+ * @param {any} first
+ * @param {any} last
+ */
 function levelMoveText(cid, first, last) {
   if (!(first > 0 && last > 0)) return null;
   var d, amount;
@@ -4179,6 +4927,11 @@ function levelMoveText(cid, first, last) {
 /* A classColumnAverage result as the class reads it: a level through
    formatLevel, points work as "7.4/10 \u00B7 74%", Complete/Incomplete work as
    its %. "\u2014" when nobody counts. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {any} res
+ */
 function classColumnAverageText(cid, assessment, res) {
   if (!res) return '\u2014';
   if (res.pct != null) {
@@ -4203,6 +4956,11 @@ function classColumnAverageText(cid, assessment, res) {
    of a column nobody counts in (Nov 3 bug sweep). It says 0% where the
    column prints proficiency figures too (the CSV, the printed sheet), as
    the screen does: a Letter class has no 0.0 level (Colin, 2026-11-03). */
+/**
+ * @param {string} cid
+ * @param {any} avg
+ * @param {any} [as]
+ */
 function formatColumnAverageLevel(cid, avg, as) {
   if (!(avg > 0) && courseGradeMode(cid) === 'letter') return '0%';
   return as ? formatLevelAs(cid, avg, as) : formatLevel(cid, avg);
@@ -4216,6 +4974,9 @@ function formatColumnAverageLevel(cid, avg, as) {
 /* The letter band above a course % (as shown): { letter, min }, the next
    letter up and the % it starts at (82.9 → A at 86). Null at A or with no
    %. Under 50 the next letter is C-. */
+/**
+ * @param {any} R
+ */
 function nextLetterBand(R) {
   if (R == null || isNaN(Number(R))) return null;
   for (var i = BC_LETTER_BANDS.length - 1; i >= 0; i--) {
@@ -4224,7 +4985,12 @@ function nextLetterBand(R) {
   return null;
 }
 
+/**
+ * @param {string} cid
+ * @param {string[]} studentIds
+ */
 function classGradeDistribution(cid, studentIds) {
+  /** @type {Record<string, any>} */
   var bands;
   if (courseGradeMode(cid) === 'letter') {
     var under50 = percentageToLetter(0, cid);
@@ -4251,6 +5017,9 @@ function classGradeDistribution(cid, studentIds) {
   return bands;
 }
 
+/**
+ * @param {any} points
+ */
 function renderGrowthSparkline(points) {
   if (!points || points.length === 0) return '<span style="font-size:0.75rem;color:var(--text-3)">No data yet</span>';
   return `<div class="growth-sparkline">${points
@@ -4265,6 +5034,12 @@ function renderGrowthSparkline(points) {
    the Grading tab shows beside each method. The same _calcGroup the class
    uses, so the example can't drift from the real rule. recentLimit counts
    only the last N, as the class does. */
+/**
+ * @param {any} levels
+ * @param {any} method
+ * @param {any} decayWeight
+ * @param {any} recentLimit
+ */
 function calcMethodExample(levels, method, decayWeight, recentLimit) {
   var scores = (levels || []).map(function (v, i) {
     return { score: v, date: '2000-01-' + String(i + 1).padStart(2, '0') };
@@ -4274,6 +5049,10 @@ function calcMethodExample(levels, method, decayWeight, recentLimit) {
 }
 
 /* A course % as this class shows it: a whole number or one decimal. */
+/**
+ * @param {string} cid
+ * @param {any} R
+ */
 function formatCoursePercent(cid, R) {
   if (R == null || isNaN(R)) return '—';
   return _roundPercent(R, getRoundWholePercent(cid) ? 0 : 1) + '%';
@@ -4284,6 +5063,12 @@ function formatCoursePercent(cid, R) {
    example. Runs the class's own math under the new method and puts the
    saved method back. recentLimit, when given, previews "Count Only the Most
    Recent N" too (null: all scores). */
+/**
+ * @param {string} cid
+ * @param {any} method
+ * @param {any} [decayWeight]
+ * @param {any} [recentLimit]
+ */
 function previewCalcMethodChange(cid, method, decayWeight, recentLimit) {
   var cc = getCourseConfig(cid);
   var keep = { calcMethod: cc.calcMethod, decayWeight: cc.decayWeight, recentScoreLimit: cc.recentScoreLimit };
@@ -4332,7 +5117,12 @@ function previewCalcMethodChange(cid, method, decayWeight, recentLimit) {
    how many, and one example. Works out the grades on a copy of the learning
    map held in memory for the moment, then puts the saved one back; nothing
    is saved. */
+/**
+ * @param {string} cid
+ * @param {string[]} sectionIds
+ */
 function previewCompetencyRemoval(cid, sectionIds) {
+  /** @type {Record<string, boolean>} */
   var drop = {};
   (sectionIds || []).forEach(function (id) {
     drop[id] = true;
@@ -4346,6 +5136,7 @@ function previewCompetencyRemoval(cid, sectionIds) {
   });
   var saved = _cache.learningMaps[cid];
   var map = getLearningMap(cid);
+  /** @type {Record<string, any>} */
   var after;
   try {
     _cache.learningMaps[cid] = Object.assign({}, map, {
@@ -4378,6 +5169,10 @@ function previewCompetencyRemoval(cid, sectionIds) {
    example. `change` is { on } for the class, or { groupId, on } for one
    folder's Counts as One. Runs the class's own math with the change and
    puts the saved value back. */
+/**
+ * @param {string} cid
+ * @param {any} change
+ */
 function previewFolderCountChange(cid, change) {
   change = change || {};
   var cc = getCourseConfig(cid);
@@ -4391,6 +5186,10 @@ function previewFolderCountChange(cid, change) {
    proficiency, for its confirm, counted as previewFolderCountChange counts:
    `change(copy)` makes the change on a copy of the learning map, the class's
    own math runs on the copy, and the saved map is put back. */
+/**
+ * @param {string} cid
+ * @param {any} change
+ */
 function previewLearningMapChange(cid, change) {
   var students = getStudents(cid);
   var shown = function (v) {
@@ -4401,6 +5200,7 @@ function previewLearningMapChange(cid, change) {
   });
   var saved = _cache.learningMaps[cid];
   var copy = structuredClone(getLearningMap(cid));
+  /** @type {Record<string, any>} */
   var after;
   try {
     change(copy);
@@ -4426,6 +5226,10 @@ function previewLearningMapChange(cid, change) {
 
 /* What turning Each Course Counts Equally on or off would do, for its
    confirm, counted as previewFolderCountChange counts. */
+/**
+ * @param {string} cid
+ * @param {any} on
+ */
 function previewCoursesEqualChange(cid, on) {
   return _previewOverallChange(cid, getCourseConfig(cid), 'coursesCountEqually', !!on);
 }
@@ -4433,6 +5237,12 @@ function previewCoursesEqualChange(cid, on) {
 /* Runs the class's own math with target[field] = value and puts the saved
    value back: how many students' overall proficiency changes, out of how
    many, and one example. */
+/**
+ * @param {string} cid
+ * @param {any} target
+ * @param {any} field
+ * @param {any} value
+ */
 function _previewOverallChange(cid, target, field, value) {
   var students = getStudents(cid);
   var shown = function (v) {
@@ -4443,6 +5253,7 @@ function _previewOverallChange(cid, target, field, value) {
   });
   var had = Object.prototype.hasOwnProperty.call(target, field);
   var kept = target[field];
+  /** @type {Record<string, any>} */
   var after;
   try {
     target[field] = value;
@@ -4476,6 +5287,9 @@ function _previewOverallChange(cid, target, field, value) {
 /* The middle of a list of numbers (the mean of the two middle ones for an
    even count); null for an empty list. The Assignments page's Median uses
    it too, so the two can't disagree. */
+/**
+ * @param {any} list
+ */
 function medianOf(list) {
   var sorted = (list || [])
     .filter(function (v) {
@@ -4494,6 +5308,11 @@ function medianOf(list) {
    median, lowest and highest. A level column gives { value } per student (a
    level, 0 for a Letter class's Missing); points work read as points gives
    { value: earned, possible, pct }. Null when nobody counts. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcEntry} col
+ */
 function classColumnSpread(cid, students, col) {
   const pctOf = (/** @type {any} */ v) => v.pct;
   var a = col && col.assessment;
@@ -4543,6 +5362,11 @@ function classColumnSpread(cid, students, col) {
 
 // A counted value's band, 1–4: a level rounded, or points through the
 // class's Points to Proficiency table. A Letter class's Missing (0) is 1.
+/**
+ * @param {string} cid
+ * @param {any} v
+ * @param {any} asPoints
+ */
 function _spreadBand(cid, v, asPoints) {
   var level = asPoints ? pointsToProf(v.value, v.possible, _scaleOf(cid)) : roundLevel(v.value);
   return Math.max(1, Math.min(4, level || 1));
@@ -4551,6 +5375,11 @@ function _spreadBand(cid, v, asPoints) {
 /* How many counted students sit at each level on one column, from the
    rounded level of what they count for (classColumnSpread). { counts: {1..4},
    ids: {1..4: [sid]}, scored }. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcEntry} col
+ */
 function classColumnLevelCounts(cid, students, col) {
   var counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
   var ids = { 1: [], 2: [], 3: [], 4: [] };
@@ -4568,6 +5397,9 @@ function classColumnLevelCounts(cid, students, col) {
 /* The four levels in the order the class draws them (levelOrderFor), each
    with its name for a legend or a bar ("Proficient"), whatever the
    grading style: [{ level, label }]. */
+/**
+ * @param {string} cid
+ */
 function levelBands(cid) {
   return levelOrderFor(cid).map(function (level) {
     return { level: level, label: PROF_LABELS[level] };
@@ -4576,6 +5408,10 @@ function levelBands(cid) {
 
 // One row of a results grid from each student's level on it (null: not
 // scored), banded by the rounded level.
+/**
+ * @param {CalcStudent[]} students
+ * @param {any} levelOf
+ */
 function _gridRow(students, levelOf) {
   var counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
   var ids = { 1: [], 2: [], 3: [], 4: [] };
@@ -4596,6 +5432,11 @@ function _gridRow(students, levelOf) {
 /* A rubric assessment's results by criterion: one row per criterion in the
    rubric's order, each student's level on it from rubricCriterionLevel
    (Missing and Excused leave a student out). Null with no rubric. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ */
 function classRubricGrid(cid, students, assessment) {
   var rubric = _assessmentRubric(cid, assessment);
   if (!rubric || !(rubric.criteria || []).length) return null;
@@ -4625,6 +5466,11 @@ function classRubricGrid(cid, students, assessment) {
    the lowest); a criterion that feeds no competency is its own row. On other
    work it is the student's score on that competency. Missing and Excused
    leave a student out. Null when the work scores no competency. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ */
 function classCompetencyGrid(cid, students, assessment) {
   if (!assessment || isPointsScored(assessment) || isDibelsScored(assessment)) return null;
   var keys = rubricCompetencyRowKeys(cid, assessment).filter(function (k) {
@@ -4632,10 +5478,14 @@ function classCompetencyGrid(cid, students, assessment) {
   });
   if (!keys.length) return null;
   var rubric = _assessmentRubric(cid, assessment);
+  /** @type {Record<string, any>} */
   var critById = {};
   ((rubric && rubric.criteria) || []).forEach(function (c) {
     if (c && c.id) critById[c.id] = c;
   });
+  /**
+   * @param {string} sid
+   */
   function out(sid) {
     var st = _scoreRead.status(cid, sid, assessment.id);
     return st === 'NS' || st === 'EXC';
@@ -4666,6 +5516,11 @@ function classCompetencyGrid(cid, students, assessment) {
 /* Who has what on one assessment: Missing, Excused and Late (Late keeps its
    score), the students with nothing yet (unmarked), and how many are
    scored (Late included). Each list holds student ids in roster order. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ */
 function classColumnStatusCounts(cid, students, assessment) {
   /** @type {{ scored: number, total: number, missing: string[], excused: string[], late: string[], unmarked: string[] }} */
   var res = { scored: 0, total: (students || []).length, missing: [], excused: [], late: [], unmarked: [] };
@@ -4684,6 +5539,11 @@ function classColumnStatusCounts(cid, students, assessment) {
 /* Of the students scored on an assessment, who has written feedback on it:
    an overall comment, or a comment on any rubric criterion. Observations
    are not feedback here. { withComment: [sid], without: [sid] }. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ */
 function classFeedbackCounts(cid, students, assessment) {
   /** @type {{ withComment: string[], without: string[] }} */
   var res = { withComment: [], without: [] };
@@ -4703,6 +5563,9 @@ function classFeedbackCounts(cid, students, assessment) {
 }
 
 // What kind of score a piece takes, for comparing like with like.
+/**
+ * @param {CalcAssessment} a
+ */
 function _scoreKind(a) {
   if (isDibelsScored(a)) return 'dibels';
   if (isCompletionScored(a)) return 'complete';
@@ -4715,6 +5578,11 @@ function _scoreKind(a) {
    Complete/Incomplete) and have a Class Average, newest first:
    [{ assessment, average (classColumnAverage), text }]. Null when there are
    none, and for DIBELS. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {any} [n]
+ */
 function earlierInCategory(cid, assessment, n) {
   if (!assessment || isDibelsScored(assessment)) return null;
   var limit = n == null ? 3 : n;
@@ -4751,12 +5619,19 @@ function earlierInCategory(cid, assessment, n) {
    Score Spread chart, lowest first. Each band is { lo, hi, ids, byLevel: {1..4: [sid]} }, the level from the class's
    Points to Proficiency table; the last band runs to the most (and holds extra credit). levelRanges names the points
    each level takes, from that table: { 1: 'under 25', 2: '25–32', … }. Null with no maximum. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ * @param {any} [bandSize]
+ */
 function pointsBands(cid, students, assessment, bandSize) {
   var max = pieceTotal(assessment);
   if (!(max > 0) || isCompletionScored(assessment)) return null;
   var size = bandSize > 0 ? bandSize : Math.max(1, Math.round(max / 10));
   var count = Math.max(1, Math.floor(max / size));
   var scale = _scaleOf(cid);
+  /** @type {any[]} */
   var bands = [];
   for (var i = 0; i < count; i++) {
     bands.push({
@@ -4774,14 +5649,17 @@ function pointsBands(cid, students, assessment, bandSize) {
     bands[at].ids.push(v.sid);
     bands[at].byLevel[_spreadBand(cid, v, true)].push(v.sid);
   });
+  /** @type {Record<string, number>} */
   var starts = {};
   ((scale && scale.boundaries) || DEFAULT_GRADING_SCALE.boundaries).forEach(function (b) {
     var p = Math.ceil((Number(b.min) / 100) * max - 1e-9);
     if (starts[b.proficiency] == null || p < starts[b.proficiency]) starts[b.proficiency] = p;
   });
+  /** @type {Record<string, string>} */
   var levelRanges = {};
   [1, 2, 3, 4].forEach(function (level) {
     if (starts[level] == null) return;
+    /** @type {number | null} */
     var next = null;
     [1, 2, 3, 4].forEach(function (l) {
       if (starts[l] != null && starts[l] > starts[level] && (next == null || starts[l] < next)) next = starts[l];
@@ -4798,6 +5676,11 @@ function pointsBands(cid, students, assessment, bandSize) {
 /* A Complete/Incomplete piece: who is Complete, Incomplete, unmarked,
    Missing and Excused, and its Class Average % (Missing as 0, Excused left
    out, as getClassPointsAverage counts it; null when nobody counts). */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ */
 function completionCounts(cid, students, assessment) {
   /** @type {{ complete: string[], incomplete: string[], unmarked: string[], missing: string[], excused: string[], pct: number | null | undefined }} */
   var res = { complete: [], incomplete: [], unmarked: [], missing: [], excused: [], pct: null };
@@ -4825,8 +5708,15 @@ var DIBELS_RANK = { intensive: 1, strategic: 2, core: 3, above: 4 };
    last window anyone was tested in, or null), previous (the tested window
    before it), moved: { up, same, down: [{ sid, from, to }] } between those
    two }. Missing and Excused students are left out. */
+/**
+ * @param {string} cid
+ * @param {CalcStudent[]} students
+ * @param {CalcAssessment} assessment
+ */
 function dibelsClassResults(cid, students, assessment) {
+  /** @type {Record<string, any>} */
   var periods = {};
+  /** @type {Record<string, any>} */
   var rows = {};
   DIBELS_PERIODS.forEach(function (p) {
     periods[p] = {
@@ -4837,7 +5727,9 @@ function dibelsClassResults(cid, students, assessment) {
       medianAccuracy: null,
     };
   });
+  /** @type {Record<string, any>} */
   var wrcs = {};
+  /** @type {Record<string, any>} */
   var accs = {};
   (students || []).forEach(function (s) {
     var status = _scoreRead.status(cid, s.id, assessment.id);
@@ -4886,6 +5778,10 @@ function dibelsClassResults(cid, students, assessment) {
    class with no categories shares by points alone. A whole percent, or
    null when the class shows no % or the work counts toward no grade. Each
    student's real share moves with what they have handed in. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ */
 function assessmentCourseShare(cid, assessment) {
   var worth = assessmentCourseWorth(cid, assessment);
   if (!worth || (worth.kind !== 'points' && worth.kind !== 'percent')) return null;
@@ -4936,6 +5832,12 @@ function assessmentCourseShare(cid, assessment) {
 /* A figure from classColumnSpread as the class reads it: points as
    "38/50", a level through formatColumnAverageLevel ("86%", "3.0",
    "3.0 · 75%"). */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {any} value
+ * @param {any} [points]
+ */
 function classSpreadText(cid, assessment, value, points) {
   if (value == null) return '—';
   if (points) return formatPoints(_oneDecimal(value)) + '/' + formatPoints(pieceTotal(assessment) || 100);
@@ -4969,6 +5871,11 @@ function classSpreadFigureText(cid, assessment, spread, which) {
 /* A spread's lowest to highest as the class reads it: "63–100%" in a
    Letter class, "1.0–4.0" in a Proficiency or Both class, "18–50/50" for
    points. */
+/**
+ * @param {string} cid
+ * @param {CalcAssessment} assessment
+ * @param {any} spread
+ */
 function classSpreadRangeText(cid, assessment, spread) {
   if (!spread) return '—';
   if (spread.points && spread.mixed) return _wholePercent(spread.lowPct) + '–' + _wholePercent(spread.highPct) + '%';
