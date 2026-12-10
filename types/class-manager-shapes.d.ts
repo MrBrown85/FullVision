@@ -284,3 +284,15 @@ interface SvStudentPage {
   assessments?: Array<{ id: string }>;
   learning?: unknown;
 }
+
+/**
+ * What StudentView.fromCache gives. `ready` is false while the class's returned grades are not loaded;
+ * the rest is there only when it is true.
+ */
+interface SvFromCache {
+  ready: boolean;
+  reply: SvReplyPage;
+  feedback: SvReplyFeedback;
+  work: SvReplyWork;
+  view: SvView;
+}

@@ -1846,6 +1846,7 @@ window.StudentView = (function () {
     return copy;
   }
 
+  /** @returns {SvFromCache} */
   function fromCache(
     /** @type {string} */ cid,
     /** @type {string} */ sid,
@@ -1855,7 +1856,7 @@ window.StudentView = (function () {
     // S13-F1). Nothing is saved; the class's switch is not read or changed.
     var showLearning = !!(opts && opts.learning) || learningOn(cid, sid);
     var page = unopened(reply(cid, sid));
-    if (!page) return { ready: false };
+    if (!page) return /** @type {SvFromCache} */ ({ ready: false });
     var feedback = feedbackReply(cid, sid, page);
     var work = workReplyFromCache(cid, sid, page);
     // As the student's page: work dated after the class's today is not counted (shared/data.js).
@@ -1865,29 +1866,31 @@ window.StudentView = (function () {
         : function (/** @type {string} */ c, /** @type {() => unknown} */ fn) {
             return fn();
           };
-    var view = asStudent(cid, function () {
-      return withReturnedOnly(function () {
-        var v = build(
-          /** @type {SvReplyPage} */ (page),
-          cid,
-          function (aid, firstGrade) {
-            // Before and After's first version (S11-F2): the data layer's own reading of it, for the student.
-            if (firstGrade) {
-              return typeof getRevisionFirstCell === 'function' ? getRevisionFirstCell(cid, sid, aid, true) : null;
-            }
-            var a = pieceOf(cid, aid);
-            return a ? assessmentCellValue(cid, sid, a) : null;
-          },
-          // What is in, for See Your Work's page counts only (workReplyFromCache).
-          work,
-          feedback,
-          // Group work from the cache (S12-T1's reader), counts only, as the student's page gets it.
-          typeof getStudentGroupWork === 'function' ? getStudentGroupWork(cid, sid) : null,
-        );
-        v.learning = showLearning ? learning(cid, sid, v) : null;
-        return v;
-      });
-    });
+    var view = /** @type {SvView} */ (
+      asStudent(cid, function () {
+        return withReturnedOnly(function () {
+          var v = build(
+            /** @type {SvReplyPage} */ (page),
+            cid,
+            function (aid, firstGrade) {
+              // Before and After's first version (S11-F2): the data layer's own reading of it, for the student.
+              if (firstGrade) {
+                return typeof getRevisionFirstCell === 'function' ? getRevisionFirstCell(cid, sid, aid, true) : null;
+              }
+              var a = pieceOf(cid, aid);
+              return a ? assessmentCellValue(cid, sid, a) : null;
+            },
+            // What is in, for See Your Work's page counts only (workReplyFromCache).
+            work,
+            feedback,
+            // Group work from the cache (S12-T1's reader), counts only, as the student's page gets it.
+            typeof getStudentGroupWork === 'function' ? getStudentGroupWork(cid, sid) : null,
+          );
+          v.learning = showLearning ? learning(cid, sid, v) : null;
+          return v;
+        });
+      })
+    );
     return { ready: true, reply: page, feedback: feedback, work: work, view: view };
   }
 
