@@ -491,6 +491,14 @@ interface RfCardOpts {
   child?: RfQuestionnaire | null;
 }
 
+/** The answers view the Reflect tab hands off to (teacher/cm-reflect-answers.js); a member it lacks is not called. */
+interface RfAnswersView {
+  render(cid: string, qid: string): string;
+  handleAction?(action: string, el: HTMLElement): boolean | void;
+  handleChange?(el: HTMLElement): boolean | void;
+  handleBlur?(el: HTMLElement): boolean | void;
+}
+
 /** A class ticked in the Classes field, with the dates it was given. */
 interface AcTarget {
   cid: string;
