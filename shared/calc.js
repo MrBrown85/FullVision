@@ -199,7 +199,7 @@ function _isScoreMap(value) {
 
 var _scoreRead = {
   // Every student's score entries in the class: { [studentId]: [entry] }.
-  scores: function (cid) {
+  scores: function (/** @type {string} */ cid) {
     if (_scoreSet === 'all') return getScores(cid);
     /* Returned only. The data layer builds that set (getReturnedScores), in
        the shape above, from the working copy and each grade's returned
@@ -236,12 +236,12 @@ var _scoreRead = {
   /* Every status in the class: { 'studentId:assessmentId': 'NS' | 'EXC' | 'LATE' }.
      The same in both sets: Missing, Excused and Late are never drafts. They
      show and count as soon as they are set (plan 1.2; Colin's answer 7). */
-  statuses: function (cid) {
+  statuses: function (/** @type {string} */ cid) {
     return getAssignmentStatuses(cid);
   },
   /* One student's status on one assessment, or null. Missing work being
      left out (withMissingLeftOut) reads as Excused. */
-  status: function (cid, sid, aid) {
+  status: function (/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     var s = _scoreRead.statuses(cid)[sid + ':' + aid] || null;
     return s === 'NS' && _isLeftOut(sid, aid) ? 'EXC' : s;
   },
@@ -249,26 +249,26 @@ var _scoreRead = {
      the assessment, and the score is read from the one entry that holds it
      (_pieceScoreEntry). Given only the assessment's id, it is the first
      entry with a score, as the data layer's own reader gives it. */
-  pointsScore: function (cid, sid, piece) {
+  pointsScore: function (/** @type {string} */ cid, /** @type {string} */ sid, /** @type {CalcAssessment | string} */ piece) {
     var entry = _pieceScoreEntry(cid, sid, piece, _holdsPoints);
     return entry ? Number(entry.score) : null;
   },
   /* A Complete/Incomplete mark: 'complete', 'incomplete', or null when unmarked. `piece` as for pointsScore. */
-  completionMark: function (cid, sid, piece) {
+  completionMark: function (/** @type {string} */ cid, /** @type {string} */ sid, /** @type {CalcAssessment | string} */ piece) {
     var entry = _pieceScoreEntry(cid, sid, piece, null);
     if (!entry || entry.score == null) return null;
     return Number(entry.score) > 0 ? 'complete' : 'incomplete';
   },
   // The Overall Comment on one piece of work, or ''.
-  comment: function (cid, sid, aid) {
-    var entry = (_scoreRead.scores(cid)[sid] || []).find(function (e) {
+  comment: function (/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
+    var entry = (_scoreRead.scores(cid)[sid] || []).find(function (/** @type {CalcEntry} */ e) {
       return e && e.assessmentId === aid && e.note;
     });
     return entry ? String(entry.note) : '';
   },
   /* One window's DIBELS numbers, or null. A reading record, never a grade,
      and it has no Draft or Returned state: the same in both sets. */
-  dibels: function (cid, sid, aid, period) {
+  dibels: function (/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid, /** @type {string} */ period) {
     return getDibelsScore(cid, sid, aid, period);
   },
 };
@@ -299,7 +299,7 @@ function setActiveTerm(cid, ordinal) {
     return null;
   }
   var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
-  var term = terms.find(function (t) {
+  var term = terms.find(function (/** @type {CalcEntry} */ t) {
     return Number(t.ordinal) === Number(ordinal);
   });
   if (!term) {
@@ -382,7 +382,7 @@ function assessmentInTermWindow(cid, a) {
 function _scopedAssessments(cid) {
   var all = getAssessments(cid);
   if (!_activeTerm[cid]) return all;
-  return all.filter(function (a) {
+  return all.filter(function (/** @type {CalcAssessment} */ a) {
     return assessmentInYearToDate(cid, a);
   });
 }
@@ -393,7 +393,7 @@ function _scopedAssessments(cid) {
  */
 function _everyAssessmentIds(cid) {
   return new Set(
-    (getAssessments(cid) || []).map(function (a) {
+    (getAssessments(cid) || []).map(function (/** @type {CalcAssessment} */ a) {
       return a.id;
     }),
   );
@@ -412,14 +412,14 @@ function previousReportTerm(cid) {
   // Set inside the callbacks below, so typed as a cast (see latest in assessmentCellValue).
   var prev = /** @type {ReportTerm | null} */ (null);
   if (active) {
-    terms.forEach(function (t) {
+    terms.forEach(function (/** @type {ReportTerm} */ t) {
       if (Number(t.ordinal) < active.ordinal && (!prev || Number(t.ordinal) > Number(prev.ordinal))) prev = t;
     });
     return prev;
   }
   var today = typeof courseToday === 'function' ? courseToday(cid) : '';
   if (!today) return null;
-  terms.forEach(function (t) {
+  terms.forEach(function (/** @type {ReportTerm} */ t) {
     var end = t.ends_on || t.endsOn;
     if (end && end < today && (!prev || Number(t.ordinal) > Number(prev.ordinal))) prev = t;
   });
@@ -470,7 +470,7 @@ function _getAW(cid) {
   var assessments = _scopedAssessments(cid);
   /** @type {Record<string, number>} */
   var aw = {};
-  assessments.forEach(function (a) {
+  assessments.forEach(function (/** @type {CalcAssessment} */ a) {
     aw[a.id] = getAssessmentWeight(a);
   });
   _awCache[key] = aw;
@@ -485,7 +485,7 @@ function _getAssessMap(cid) {
   var key = _ck(cid);
   if (_assessMapCache[key]) return _assessMapCache[key];
   var m = new Map(
-    _scopedAssessments(cid).map(function (a) {
+    _scopedAssessments(cid).map(function (/** @type {CalcAssessment} */ a) {
       return [a.id, a];
     }),
   );
@@ -501,7 +501,7 @@ function _getAssessMap(cid) {
 function _getSectionById(cid, sectionId) {
   if (!_sectionByIdCache[cid]) {
     _sectionByIdCache[cid] = new Map(
-      getSections(cid).map(function (s) {
+      getSections(cid).map(function (/** @type {CalcSection} */ s) {
         return [s.id, s];
       }),
     );
@@ -524,12 +524,12 @@ function _getSectionById(cid, sectionId) {
 function _pieceIndex(cid) {
   if (_pieceIndexCache[cid]) return _pieceIndexCache[cid];
   var pieces = new Map();
-  (getAssessments(cid) || []).filter(Boolean).forEach(function (a) {
+  (getAssessments(cid) || []).filter(Boolean).forEach(function (/** @type {CalcAssessment} */ a) {
     var rubric = _assessmentRubric(cid, a);
     /** @type {Record<string, boolean> | null} */
     var fed = null;
-    ((rubric && rubric.criteria) || []).forEach(function (c) {
-      ((c && c.id && c.tagIds) || []).forEach(function (t) {
+    ((rubric && rubric.criteria) || []).forEach(function (/** @type {CalcRubric} */ c) {
+      ((c && c.id && c.tagIds) || []).forEach(function (/** @type {string} */ t) {
         (fed = fed || {})[t] = true;
       });
     });
@@ -660,7 +660,7 @@ function _pieceMadeAt(assessment) {
 function _pieceOrderFacts(cid) {
   /** @type {any[]} */
   var facts = [];
-  (getAssessments(cid) || []).forEach(function (a, stored) {
+  (getAssessments(cid) || []).forEach(function (/** @type {CalcAssessment} */ a, /** @type {number} */ stored) {
     if (a) facts.push({ id: a.id, made: _pieceMadeAt(a), here: _pieceMadeHereAt(a) != null, stored: stored });
   });
   return facts;
@@ -722,7 +722,7 @@ function _evidenceCompare(cid) {
     var at = keys.indexOf(entry.criterionId || entry.tagId);
     return at < 0 ? keys.length : at;
   }
-  return function (a, b) {
+  return function (/** @type {CalcEntry} */ a, /** @type {CalcEntry} */ b) {
     var byDate = (a.date || '').localeCompare(b.date || '');
     if (byDate) return byDate;
     // A piece no longer in the class sorts after those that are, by its id.
@@ -752,7 +752,7 @@ function _orderedEntries(cid, studentId) {
   var ordered = (_scoreRead.scores(cid)[studentId] || []).slice();
   /** @type {Record<string, any>} */
   var placesByDate = {};
-  ordered.forEach(function (e, i) {
+  ordered.forEach(function (/** @type {CalcEntry} */ e, /** @type {number} */ i) {
     var d = e.date || '';
     (placesByDate[d] = placesByDate[d] || []).push(i);
   });
@@ -761,11 +761,11 @@ function _orderedEntries(cid, studentId) {
     var places = placesByDate[d];
     if (places.length < 2) return;
     var group = places
-      .map(function (i) {
+      .map(function (/** @type {number} */ i) {
         return ordered[i];
       })
       .sort(compare);
-    places.forEach(function (i, n) {
+    places.forEach(function (/** @type {number} */ i, /** @type {number} */ n) {
       ordered[i] = group[n];
     });
   });
@@ -1472,7 +1472,7 @@ function _rubricScoredCriteria(cid, assessment, entries, forPercent) {
 
   /** @type {{ value: number; max: number; weight: number; }[]} */
   var scored = [];
-  criteria.forEach(function (criterion) {
+  criteria.forEach(function (/** @type {CalcRubric} */ criterion) {
     if (!criterion) return;
     var asPercent = forPercent && _isStandardCriterion(criterion);
     // A criterion with no competencies stores its score under its own id.
@@ -1542,7 +1542,7 @@ function getRubricAssessmentScore(cid, assessment, entries) {
  * @param {CalcAssessment} assessment
  */
 function _rubricAssessmentPoints(cid, studentId, assessment) {
-  var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (entry) {
+  var entries = (_scoreRead.scores(cid)[studentId] || []).filter(function (/** @type {CalcEntry} */ entry) {
     return entry.assessmentId === assessment.id;
   });
   var scored = _rubricScoredCriteria(cid, assessment, entries, true);
@@ -1575,10 +1575,10 @@ function _rubricFullPoints(cid, assessment) {
   var rubric = assessment.rubric || getRubricById(cid, assessment.rubricId || assessment.rubric_id);
   var criteria = ((rubric && rubric.criteria) || []).filter(Boolean);
   var weights = criteria.map(_rubricCriterionWeight);
-  var anyWeight = weights.some(function (w) {
+  var anyWeight = weights.some(function (/** @type {number} */ w) {
     return w > 0;
   });
-  var possible = criteria.reduce(function (sum, c, i) {
+  var possible = criteria.reduce(function (/** @type {number} */ sum, /** @type {CalcRubric} */ c, /** @type {number} */ i) {
     return sum + (anyWeight ? weights[i] : 1) * _rubricCriterionMax(c);
   }, 0);
   return { possible: possible, criteria: criteria.length };
@@ -1627,7 +1627,7 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
     return 0;
   }
 
-  var entries = _orderedEntries(cid, studentId).filter(function (entry) {
+  var entries = _orderedEntries(cid, studentId).filter(function (/** @type {CalcEntry} */ entry) {
     return entry.assessmentId === assessmentId;
   });
   var rubricResult = getRubricAssessmentScore(cid, assessment, entries);
@@ -1649,7 +1649,7 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
   var countsOverallKey =
     points || (isUnlinkedTag(scoreTagIds(assessment, cid)[0]) && _overallStandsAlone(entries, assessmentId));
   var values = entries
-    .filter(function (entry) {
+    .filter(function (/** @type {CalcEntry} */ entry) {
       // A removed competency's scores don't count.
       if (!points && _isRemovedCompetency(cid, entry.tagId)) return false;
       // Nor does a level under a competency the piece no longer measures.
@@ -1659,12 +1659,12 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
       if (!points && !(Number(entry.score) > 0)) return false;
       return countsOverallKey || !isUnlinkedTag(entry.tagId);
     })
-    .map(function (entry) {
+    .map(function (/** @type {CalcEntry} */ entry) {
       // A proficiency level counts with its + or − (3+ = 3.33).
       var raw = isPointsScored(assessment) ? entry.score : entry.score > 0 ? scoreModValue(entry) : entry.score;
       return _normalizeAssessmentEntryValue(cid, assessment, raw, points ? _ownOutOf(entry) : null);
     })
-    .filter(function (value) {
+    .filter(function (/** @type {number | null} */ value) {
       return value != null;
     });
 
@@ -1674,7 +1674,7 @@ function getAssessmentOverallScore(cid, studentId, assessmentId) {
   }
 
   var result =
-    values.reduce(function (sum, value) {
+    values.reduce(function (/** @type {number} */ sum, /** @type {number} */ value) {
       return sum + value;
     }, 0) / values.length;
   _assessmentOverallCache[cacheKey] = result;
@@ -1723,7 +1723,7 @@ function getCategoryAverage(cid, studentId, categoryId) {
   var levels = _factoredMeanLevel(
     cid,
     studentId,
-    _scopedAssessments(cid).filter(function (assessment) {
+    _scopedAssessments(cid).filter(function (/** @type {CalcAssessment} */ assessment) {
       return (assessment.categoryId || assessment.category_id || null) === categoryId;
     }),
   );
@@ -1934,7 +1934,7 @@ function columnCountedValue(cid, sid, col) {
     _columnScoreKeys(cid, a, col.tagIds).forEach(function (key) {
       if (!_pieceMeasures(cid, a.id, key)) return;
       if (isUnlinkedTag(key) && !_overallStandsAlone(entries, a.id)) return;
-      var entry = entries.find(function (e) {
+      var entry = entries.find(function (/** @type {CalcEntry} */ e) {
         return e.assessmentId === a.id && e.tagId === key;
       });
       if (entry && entry.score > 0) vals.push(scoreModValue(entry));
@@ -2084,7 +2084,7 @@ function assessmentCourseWorth(cid, assessment) {
   var category = null;
   if (categories.length) {
     category =
-      categories.find(function (c) {
+      categories.find(function (/** @type {CalcEntry} */ c) {
         return c.id === categoryId;
       }) || null;
     if (!category) return { kind: 'uncategorized' };
@@ -2136,12 +2136,12 @@ function assessmentCategoryShare(cid, assessment) {
   var hasCategories = ((typeof getCategories === 'function' && getCategories(cid)) || []).length > 0;
   var categoryId = assessment.categoryId || assessment.category_id || null;
   var selfId = assessment.id || null;
-  var weightOf = function (a, w) {
+  var weightOf = function (/** @type {CalcAssessment} */ a, /** @type {CourseWorth | null} */ w) {
     if (averaged) return getAssessmentWeight(a);
     return w && w.kind === 'points' ? w.points : 0;
   };
   var parts = [{ id: selfId, title: assessment.title || '', weight: weightOf(assessment, worth), self: true }];
-  ((typeof getAssessments === 'function' && getAssessments(cid)) || []).forEach(function (a) {
+  ((typeof getAssessments === 'function' && getAssessments(cid)) || []).forEach(function (/** @type {CalcAssessment} */ a) {
     if (!a || (selfId && a.id === selfId) || isDibelsScored(a)) return;
     if (hasCategories && (a.categoryId || a.category_id || null) !== categoryId) return;
     parts.push({
@@ -2260,9 +2260,9 @@ function classAssessmentGroupGrade(cid, studentIds, assessments, calcMode) {
     if (g.prof != null) profs.push(g.prof);
     if (g.pct != null) pcts.push(g.pct);
   });
-  var mean = function (list) {
+  var mean = function (/** @type {number[]} */ list) {
     return list.length
-      ? list.reduce(function (s, v) {
+      ? list.reduce(function (/** @type {number} */ s, /** @type {number} */ v) {
           return s + v;
         }, 0) / list.length
       : null;
@@ -2374,9 +2374,9 @@ function startAndNow(points) {
   var t1 = pts[pts.length - 1].t;
   if (t1 - t0 < 14) return null;
   var win = t1 - t0 >= 56 ? 28 : (t1 - t0) / 2;
-  var mean = function (list) {
+  var mean = function (/** @type {{ v: number }[]} */ list) {
     return (
-      list.reduce(function (s, p) {
+      list.reduce(function (/** @type {number} */ s, /** @type {{ v: number }} */ p) {
         return s + p.v;
       }, 0) / list.length
     );
@@ -2410,12 +2410,12 @@ function studentGrowthLine(cid, sid, tagIds) {
   var points = [];
   /** @type {Record<string, boolean>} */
   var ids = {};
-  var day = function (d) {
+  var day = function (/** @type {string | null | undefined} */ d) {
     var t = d ? Math.floor(Date.parse(d) / 86400000) : NaN;
     return isFinite(t) ? t : null;
   };
   if (letter) {
-    _scopedAssessments(cid).forEach(function (a) {
+    _scopedAssessments(cid).forEach(function (/** @type {CalcAssessment} */ a) {
       if (isDibelsScored(a) || !countsTowardGrades(cid, a)) return;
       var g = getAssessmentGroupPercentage(cid, sid, [a]);
       if (!g) return;
@@ -2433,7 +2433,7 @@ function studentGrowthLine(cid, sid, tagIds) {
   }
   if (!points.length) return null;
   var digits = getRoundWholePercent(cid) ? 0 : 1;
-  var text = function (v) {
+  var text = function (/** @type {number} */ v) {
     if (letter) return _roundPercent(v, digits) + '%';
     var word = levelWord(cid, v);
     return formatLevel(cid, v) + (word ? ' ' + word : '');
@@ -2493,11 +2493,11 @@ function categoryCourseShares(cid, studentId) {
   /** @type {any[]} */
   var rows = [];
   var weightSum = 0;
-  (getCategories(cid) || []).forEach(function (category) {
+  (getCategories(cid) || []).forEach(function (/** @type {CalcEntry} */ category) {
     var pct = getAssessmentGroupPercentage(
       cid,
       studentId,
-      assessments.filter(function (a) {
+      assessments.filter(function (/** @type {CalcAssessment} */ a) {
         return (a.categoryId || a.category_id || null) === category.id;
       }),
       _categoryMode(category),
@@ -2532,20 +2532,20 @@ function rubricCriterionLevel(cid, studentId, assessment, criterion) {
   if (status === 'EXC' || status === 'NS') return null;
   var keys = rubricCriterionScoreKeys(criterion);
   var values = (_scoreRead.scores(cid)[studentId] || [])
-    .filter(function (e) {
+    .filter(function (/** @type {CalcEntry} */ e) {
       return e.assessmentId === assessment.id && keys.indexOf(e.tagId) >= 0;
     })
-    .map(function (e) {
+    .map(function (/** @type {CalcEntry} */ e) {
       return _rubricLevelValue(criterion, e.score, e.mod);
     })
-    .filter(function (v) {
+    .filter(function (/** @type {number | null} */ v) {
       return v != null;
     });
   if (!values.length) return null;
   var max = _rubricCriterionMax(criterion);
   if (!(max > 0)) return null;
   var avg =
-    values.reduce(function (s, v) {
+    values.reduce(function (/** @type {number} */ s, /** @type {number} */ v) {
       return s + v;
     }, 0) / values.length;
   return Math.max(0, Math.min(4, (avg / max) * 4));
@@ -2718,7 +2718,7 @@ function getCourseLetterData(cid, studentId) {
     var weightTotal = 0;
     var pctSum = 0;
     var pctWeight = 0;
-    categories.forEach(function (category) {
+    categories.forEach(function (/** @type {CalcEntry} */ category) {
       var weight = Number(category.weight || 0);
       var avg = getCategoryAverage(cid, studentId, category.id);
       if (avg != null) {
@@ -2728,7 +2728,7 @@ function getCourseLetterData(cid, studentId) {
       var pct = getAssessmentGroupPercentage(
         cid,
         studentId,
-        assessments.filter(function (assessment) {
+        assessments.filter(function (/** @type {CalcAssessment} */ assessment) {
           return (assessment.categoryId || assessment.category_id || null) === category.id;
         }),
         _categoryMode(category),
@@ -2802,7 +2802,7 @@ function _calcGroup(scores, method, decayWeight, assessmentWeights) {
     case 'mode': {
       // Counted by whole level, so a 3+ and a 3 are both a 3. The result is
       // the most recent score at the most common level, keeping its + or −.
-      const levelOf = s => (s.level != null ? Number(s.level) : Math.round(s.score));
+      const levelOf = (/** @type {CalcEntry} */ s) => (s.level != null ? Number(s.level) : Math.round(s.score));
       /** @type {Record<string, any>} */
       const freq = {};
       valid.forEach(s => {
@@ -2911,8 +2911,8 @@ function _criterionIndex(cid) {
   /** @type {Record<string, any>} */
   var index = {};
   var rubrics = typeof getRubrics === 'function' ? getRubrics(cid) || [] : [];
-  rubrics.forEach(function (rubric) {
-    ((rubric && rubric.criteria) || []).forEach(function (c) {
+  rubrics.forEach(function (/** @type {CalcRubric} */ rubric) {
+    ((rubric && rubric.criteria) || []).forEach(function (/** @type {CalcRubric} */ c) {
       if (c && c.id)
         index[c.id] = { tagIds: (c.tagIds || []).slice(), name: c.name || 'Criterion', rubricId: rubric.id };
     });
@@ -2931,7 +2931,7 @@ function _rubricWholeIndex(cid) {
   /** @type {Record<string, any>} */
   var index = {};
   var rubrics = typeof getRubrics === 'function' ? getRubrics(cid) || [] : [];
-  rubrics.forEach(function (rubric) {
+  rubrics.forEach(function (/** @type {CalcRubric} */ rubric) {
     if (rubric && rubric.id && (rubric.tagIds || []).length) index[rubric.id] = rubric.tagIds.slice();
   });
   _criterionIndexCache[key] = index;
@@ -2971,12 +2971,12 @@ function rubricWholeTagIds(cid, assessment) {
 function rubricScoredTagIds(rubric) {
   /** @type {any[]} */
   var out = [];
-  ((rubric && rubric.criteria) || []).forEach(function (c) {
-    ((c && c.tagIds) || []).forEach(function (t) {
+  ((rubric && rubric.criteria) || []).forEach(function (/** @type {CalcRubric} */ c) {
+    ((c && c.tagIds) || []).forEach(function (/** @type {string} */ t) {
       if (out.indexOf(t) < 0) out.push(t);
     });
   });
-  ((rubric && rubric.tagIds) || []).forEach(function (t) {
+  ((rubric && rubric.tagIds) || []).forEach(function (/** @type {string} */ t) {
     if (out.indexOf(t) < 0) out.push(t);
   });
   return out;
@@ -3018,7 +3018,7 @@ function wholeRubricLevel(cid, sid, assessment, entries) {
 function rubricCriteriaForTag(cid, assessment, tagId) {
   var rubric = _assessmentRubric(cid, assessment);
   var whole = ((rubric && rubric.tagIds) || []).indexOf(tagId) >= 0;
-  return ((rubric && rubric.criteria) || []).filter(function (c) {
+  return ((rubric && rubric.criteria) || []).filter(function (/** @type {CalcRubric} */ c) {
     return c && c.id && (whole || (c.tagIds || []).indexOf(tagId) >= 0);
   });
 }
@@ -3058,7 +3058,7 @@ function competencyLevelFromCriteria(cid, sid, assessment, tagId, criteria) {
   /** @type {number[]} */
   var mods = [];
   criteria.forEach(function (c) {
-    var e = entries.find(function (x) {
+    var e = entries.find(function (/** @type {CalcEntry} */ x) {
       return x.assessmentId === assessment.id && x.tagId === c.id;
     });
     var v = e ? Number(e.score) || 0 : 0;
@@ -3098,10 +3098,10 @@ function rubricCompetencyRowKeys(cid, assessment) {
     })
     .concat(
       ((rubric && rubric.criteria) || [])
-        .filter(function (c) {
+        .filter(function (/** @type {CalcRubric} */ c) {
           return c && c.id && !(c.tagIds || []).length;
         })
-        .map(function (c) {
+        .map(function (/** @type {CalcRubric} */ c) {
           return c.id;
         }),
     );
@@ -3119,7 +3119,7 @@ function rubricRowScoreKeys(cid, assessment, key) {
   if (rubricWholeTagIds(cid, assessment).indexOf(key) >= 0) return [];
   var crits = rubricCriteriaForTag(cid, assessment, key);
   return crits.length
-    ? crits.map(function (c) {
+    ? crits.map(function (/** @type {CalcRubric} */ c) {
         return c.id;
       })
     : [key];
@@ -3138,11 +3138,11 @@ function _columnScoreKeys(cid, assessment, ids) {
   ids.forEach(function (id) {
     var crits = rubricCriteriaForTag(cid, assessment, id);
     (crits.length
-      ? crits.map(function (c) {
+      ? crits.map(function (/** @type {CalcRubric} */ c) {
           return c.id;
         })
       : [id]
-    ).forEach(function (k) {
+    ).forEach(function (/** @type {string} */ k) {
       if (keys.indexOf(k) < 0) keys.push(k);
     });
   });
@@ -3174,7 +3174,7 @@ function getTagScores(cid, studentId, tagId) {
   const everyIds = termActive ? _everyAssessmentIds(cid) : null;
   /** @type {any[]} */
   const filtered = [];
-  studentScores.forEach(s => {
+  studentScores.forEach((/** @type {CalcEntry} */ s) => {
     let entry = s;
     if (s.tagId !== tagId) {
       const crit = criteria[s.tagId];
@@ -3257,7 +3257,7 @@ function tagMarksByAssessment(cid, studentId, tagId) {
   /** @type {Record<string, boolean>} */
   var seen = {};
   var assessMap = _getAssessMap(cid);
-  getTagScores(cid, studentId, tagId).forEach(function (s) {
+  getTagScores(cid, studentId, tagId).forEach(function (/** @type {CalcEntry} */ s) {
     if (!s.criterionId) {
       out.push(s);
       return;
@@ -3310,11 +3310,11 @@ function getCountedTagScores(cid, studentId, tagId) {
   if (hit && hit.scores === scores && hit.categories === categories) return hit.counted;
   /** @type {Record<string, any>} */
   var byId = {};
-  categories.forEach(function (c) {
+  categories.forEach(function (/** @type {CalcEntry} */ c) {
     if (c && !Object.prototype.hasOwnProperty.call(byId, c.id)) byId[c.id] = c;
   });
   var assessMap = _getAssessMap(cid);
-  var counted = scores.filter(function (s) {
+  var counted = scores.filter(function (/** @type {CalcEntry} */ s) {
     var assessment = assessMap.get(s.assessmentId);
     var categoryId = assessment && (assessment.categoryId || assessment.category_id);
     if (!categoryId) return true;
@@ -3336,7 +3336,7 @@ function getCountedTagScores(cid, studentId, tagId) {
  */
 function _assessmentScoreBucket(cid) {
   var assessMap = _getAssessMap(cid);
-  return function (score) {
+  return function (/** @type {CalcEntry} */ score) {
     var assessment = assessMap.get(score.assessmentId);
     if (!assessment) return score && score.type === 'formative' ? 'uncategorized' : 'categorized';
     return assessment.categoryId || assessment.category_id ? 'categorized' : 'uncategorized';
@@ -3420,9 +3420,9 @@ function sectionOverrideInView(cid, studentId, sectionId) {
 function getSectionProficiencyRaw(cid, studentId, sectionId) {
   const section = _getSectionById(cid, sectionId);
   if (!section) return 0;
-  const profs = section.tags.map(t => getTagProficiency(cid, studentId, t.id)).filter(p => p > 0);
+  const profs = section.tags.map((/** @type {CalcEntry} */ t) => getTagProficiency(cid, studentId, t.id)).filter((/** @type {number} */ p) => p > 0);
   if (profs.length === 0) return 0;
-  return profs.reduce((a, b) => a + b, 0) / profs.length;
+  return profs.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0) / profs.length;
 }
 
 /** Get the teacher override for a section, if one exists.
@@ -3475,11 +3475,11 @@ function setSectionOverride(cid, studentId, sectionId, level, reason) {
  */
 function getGroupProficiency(cid, studentId, groupId) {
   const grouped = getGroupedSections(cid);
-  const gi = grouped.groups.find(g => g.group.id === groupId);
+  const gi = grouped.groups.find((/** @type {CalcSection} */ g) => g.group.id === groupId);
   if (!gi || gi.sections.length === 0) return 0;
-  const profs = gi.sections.map(s => getSectionProficiency(cid, studentId, s.id)).filter(p => p > 0);
+  const profs = gi.sections.map((/** @type {CalcSection} */ s) => getSectionProficiency(cid, studentId, s.id)).filter((/** @type {number} */ p) => p > 0);
   if (profs.length === 0) return 0;
-  return profs.reduce((a, b) => a + b, 0) / profs.length;
+  return profs.reduce((/** @type {number} */ a, /** @type {number} */ b) => a + b, 0) / profs.length;
 }
 
 /** Calculate overall proficiency — group-aware when competency groups exist.
@@ -3551,7 +3551,7 @@ function getCoursesCountEqually(cid) {
 function courseSubjectIds(cid) {
   /** @type {any[]} */
   var ids = [];
-  getSections(cid).forEach(function (sec) {
+  getSections(cid).forEach(function (/** @type {CalcSection} */ sec) {
     if (sec.subject && ids.indexOf(sec.subject) < 0) ids.push(sec.subject);
   });
   return ids;
@@ -3568,36 +3568,36 @@ function courseSubjectIds(cid) {
    way as its "now". */
 /**
  * @param {string} cid
- * @param {(sec: CalcSection) => number | null} levelOf
+ * @param {(sec: CalcSection) => number} levelOf
  */
 function rollUpSectionLevels(cid, levelOf) {
-  var mean = function (list) {
-    var v = list.filter(function (p) {
+  var mean = function (/** @type {number[]} */ list) {
+    var v = list.filter(function (/** @type {number} */ p) {
       return p > 0;
     });
     return v.length
-      ? v.reduce(function (a, b) {
+      ? v.reduce(function (/** @type {number} */ a, /** @type {number} */ b) {
           return a + b;
         }, 0) / v.length
       : 0;
   };
   var grouped = getGroupedSections(cid);
   // The roll-up of the competencies `keep` lets through.
-  var rollUp = function (keep) {
-    var groups = grouped.groups.map(function (gi) {
+  var rollUp = function (/** @type {(sec: CalcSection) => boolean} */ keep) {
+    var groups = grouped.groups.map(function (/** @type {CalcSection} */ gi) {
       return { group: gi.group, sections: gi.sections.filter(keep) };
     });
-    var hasGroups = groups.some(function (g) {
+    var hasGroups = groups.some(function (/** @type {CalcSection} */ g) {
       return g.sections.length > 0;
     });
     if (!hasGroups || !getFoldersCountAsOne(cid)) return mean(getSections(cid).filter(keep).map(levelOf));
-    /** @type {(number | (number | null))[]} */
+    /** @type {number[]} */
     var values = [];
-    groups.forEach(function (gi) {
+    groups.forEach(function (/** @type {CalcSection} */ gi) {
       if (!gi.sections.length) return;
       if (folderCountsAsOne(cid, gi.group)) values.push(mean(gi.sections.map(levelOf)));
       else
-        gi.sections.forEach(function (sec) {
+        gi.sections.forEach(function (/** @type {CalcSection} */ sec) {
           values.push(levelOf(sec));
         });
     });
@@ -3614,7 +3614,7 @@ function rollUpSectionLevels(cid, levelOf) {
     if (subjects.length > 1)
       return mean(
         subjects.map(function (subjectId) {
-          return rollUp(function (sec) {
+          return rollUp(function (/** @type {CalcSection} */ sec) {
             return sec.subject === subjectId;
           });
         }),
@@ -3645,7 +3645,7 @@ function getSectionTrend(cid, studentId, sectionId) {
   // Compare the two most recent scored evidence entries for the section.
   /** @type {Score[]} */
   const allScores = [];
-  section.tags.forEach(tag => {
+  section.tags.forEach((/** @type {CalcEntry} */ tag) => {
     getCountedTagScores(cid, studentId, tag.id)
       .filter(_isScoredEvidence)
       .forEach(s => allScores.push(s));
@@ -3675,7 +3675,7 @@ function evidenceChange(entries) {
       return (a.date || '').localeCompare(b.date || '');
     });
   if (list.length < 2) return null;
-  var lv = function (e) {
+  var lv = function (/** @type {CalcEntry} */ e) {
     return Math.max(1, Math.min(4, roundLevel(Number(e.score))));
   };
   var first = lv(list[0]);
@@ -3703,7 +3703,7 @@ function sectionCountedEvidence(cid, studentId, sectionId) {
   if (!section) return [];
   /** @type {Score[]} */
   var out = [];
-  section.tags.forEach(function (tag) {
+  section.tags.forEach(function (/** @type {CalcEntry} */ tag) {
     getCountedTagScores(cid, studentId, tag.id)
       .filter(_isScoredEvidence)
       .forEach(function (s) {
@@ -3739,7 +3739,7 @@ function getSectionEvidenceCount(cid, studentId, sectionId) {
   const section = _getSectionById(cid, sectionId);
   if (!section) return 0;
   let count = 0;
-  section.tags.forEach(tag => {
+  section.tags.forEach((/** @type {CalcEntry} */ tag) => {
     count += getTagScores(cid, studentId, tag.id).filter(_isScoredEvidence).length;
   });
   return count;
@@ -3753,7 +3753,7 @@ function getSectionEvidenceCount(cid, studentId, sectionId) {
  */
 function getFocusAreas(cid, studentId, maxItems) {
   const tags = getAllTags(cid);
-  const scored = tags.map(t => ({
+  const scored = tags.map((/** @type {CalcEntry} */ t) => ({
     tag: t,
     prof: getTagProficiency(cid, studentId, t.id),
     section: getSectionForTag(cid, t.id),
@@ -3762,8 +3762,8 @@ function getFocusAreas(cid, studentId, maxItems) {
   // has assessed yet are the same for every student in the class and say
   // nothing about this one, so they are left out (Step 4 sweep, Nov 3).
   return scored
-    .filter(x => x.prof > 0)
-    .sort((a, b) => a.prof - b.prof)
+    .filter((/** @type {{ prof: number }} */ x) => x.prof > 0)
+    .sort((/** @type {{ prof: number }} */ a, /** @type {{ prof: number }} */ b) => a.prof - b.prof)
     .slice(0, maxItems || 3);
 }
 
@@ -3775,7 +3775,7 @@ function getFocusAreas(cid, studentId, maxItems) {
 function getCompletionPct(cid, studentId) {
   const tags = getAllTags(cid);
   if (tags.length === 0) return 0;
-  const covered = tags.filter(t => {
+  const covered = tags.filter((/** @type {CalcEntry} */ t) => {
     const scores = getTagScores(cid, studentId, t.id);
     return scores.some(_isScoredEvidence);
   }).length;
@@ -3849,7 +3849,7 @@ function getSectionGrowthData(cid, studentId, sectionId) {
   // Collect all scored evidence across all tags in this section.
   /** @type {any[]} */
   const allScores = [];
-  section.tags.forEach(tag => {
+  section.tags.forEach((/** @type {CalcEntry} */ tag) => {
     getCountedTagScores(cid, studentId, tag.id)
       .filter(_isScoredEvidence)
       .forEach(s => allScores.push({ ...s, _tagId: tag.id }));
@@ -3875,7 +3875,7 @@ function getSectionGrowthData(cid, studentId, sectionId) {
   // Same-date work on one competency is already in counting order here
   // (getTagScores), and this sort keeps it.
   allScores.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-  const runningByTag = new Map(section.tags.map(t => [t.id, []]));
+  const runningByTag = new Map(section.tags.map((/** @type {CalcEntry} */ t) => [t.id, []]));
   let ri = 0;
 
   /** @type {any[]} */
@@ -3890,7 +3890,7 @@ function getSectionGrowthData(cid, studentId, sectionId) {
     // Calc each tag's proficiency from its accumulated scores
     /** @type {number[]} */
     const tagProfs = [];
-    section.tags.forEach(tag => {
+    section.tags.forEach((/** @type {CalcEntry} */ tag) => {
       const tagScores = runningByTag.get(tag.id);
       if (tagScores && tagScores.length > 0) {
         tagProfs.push(calcProficiency(tagScores, method, dw, opts));
@@ -4095,18 +4095,18 @@ function assessmentCellValue(cid, sid, assessment) {
   var a = assessment;
   var entries = _scoreRead.scores(cid)[sid] || [];
   var tagScores = scoreTagIds(a, cid)
-    .map(function (tid) {
+    .map(function (/** @type {string} */ tid) {
       // An Overall level shows only when it stands alone, as it counts.
       if (isUnlinkedTag(tid) && !_overallStandsAlone(entries, a.id)) return 0;
-      var entry = entries.find(function (e) {
+      var entry = entries.find(function (/** @type {CalcEntry} */ e) {
         return e.assessmentId === a.id && e.tagId === tid;
       });
       return entry ? scoreModValue(entry) : 0;
     })
-    .filter(v => v > 0);
+    .filter((/** @type {number} */ v) => v > 0);
   var val =
     tagScores.length > 0
-      ? tagScores.reduce(function (x, y) {
+      ? tagScores.reduce(function (/** @type {number} */ x, /** @type {number} */ y) {
           return x + y;
         }, 0) / tagScores.length
       : 0;
@@ -4557,7 +4557,7 @@ function _classGradeMeans(cid, studentIds) {
    */
   function mean(list) {
     return list.length
-      ? list.reduce(function (a, b) {
+      ? list.reduce(function (/** @type {number} */ a, /** @type {number} */ b) {
           return a + b;
         }, 0) / list.length
       : null;
@@ -4700,7 +4700,7 @@ function skillMonthChange(cid, sid, sectionId, today) {
   // Whatever counted a month ago still counts now, so then > 0 means now > 0.
   if (!r || !(r.then > 0)) return null;
   var letter = courseGradeMode(cid) === 'letter';
-  var shown = function (v) {
+  var shown = function (/** @type {number} */ v) {
     return letter ? _wholePercent(levelToPercent(cid, v)) : _wordLevel(v);
   };
   var d = shown(r.now) - shown(r.then);
@@ -4753,7 +4753,7 @@ function gradeMonthChange(cid, sid, today) {
  */
 function gradeOverYear(cid, sid, days) {
   var byLetter = courseGradeMode(cid) !== 'proficiency';
-  return (days || []).map(function (day) {
+  return (days || []).map(function (/** @type {string} */ day) {
     return _readAsOfDate(cid, day, function () {
       var v = getOverallProficiency(cid, sid);
       /** @type {{ R?: number | null, S?: string | null }} */
@@ -4846,7 +4846,7 @@ function competencyMonthlyAverages(cid, studentIds, which, todayStr) {
   var thisMonth = today.slice(0, 7);
   var sections = [];
   if (which && which.groupId) {
-    var gi = getGroupedSections(cid).groups.find(function (g) {
+    var gi = getGroupedSections(cid).groups.find(function (/** @type {CalcSection} */ g) {
       return g.group.id === which.groupId;
     });
     sections = gi ? gi.sections : [];
@@ -4856,8 +4856,8 @@ function competencyMonthlyAverages(cid, studentIds, which, todayStr) {
   }
   /** @type {any[]} */
   var tagIds = [];
-  sections.forEach(function (s) {
-    (s.tags || []).forEach(function (t) {
+  sections.forEach(function (/** @type {CalcSection} */ s) {
+    (s.tags || []).forEach(function (/** @type {CalcEntry} */ t) {
       if (tagIds.indexOf(t.id) < 0) tagIds.push(t.id);
     });
   });
@@ -4891,7 +4891,7 @@ function competencyMonthlyAverages(cid, studentIds, which, todayStr) {
       return {
         month: m,
         avg:
-          list.reduce(function (a, b) {
+          list.reduce(function (/** @type {number} */ a, /** @type {number} */ b) {
             return a + b;
           }, 0) / list.length,
         students: list.length,
@@ -5001,7 +5001,7 @@ function classGradeDistribution(cid, studentIds) {
       var lg = getCourseLetterData(cid, sid);
       if (!lg || lg.R == null) return;
       var letter = percentageToLetter(lg.R, cid);
-      bands.forEach(function (b) {
+      bands.forEach(function (/** @type {{ label: string, ids: string[] }} */ b) {
         if (b.label === letter) b.ids.push(sid);
       });
     });
@@ -5023,7 +5023,7 @@ function classGradeDistribution(cid, studentIds) {
 function renderGrowthSparkline(points) {
   if (!points || points.length === 0) return '<span style="font-size:0.75rem;color:var(--text-3)">No data yet</span>';
   return `<div class="growth-sparkline">${points
-    .map((p, i) => {
+    .map((/** @type {{ prof: number, date: string }} */ p, /** @type {number} */ i) => {
       const color = PROF_COLORS[roundLevel(p.prof)] || PROF_COLORS[0];
       return `${i > 0 ? '<span class="sparkline-line"></span>' : ''}<span class="sparkline-dot" style="background:${color}" title="${formatDate(p.date)}: ${PROF_LABELS[roundLevel(p.prof)] || '—'}"></span>`;
     })
@@ -5041,7 +5041,7 @@ function renderGrowthSparkline(points) {
  * @param {any} recentLimit
  */
 function calcMethodExample(levels, method, decayWeight, recentLimit) {
-  var scores = (levels || []).map(function (v, i) {
+  var scores = (levels || []).map(function (/** @type {number} */ v, /** @type {number} */ i) {
     return { score: v, date: '2000-01-' + String(i + 1).padStart(2, '0') };
   });
   if (recentLimit >= 1 && method !== 'mostRecent') scores = _lastScoredEntries(scores, recentLimit);
@@ -5073,10 +5073,10 @@ function previewCalcMethodChange(cid, method, decayWeight, recentLimit) {
   var cc = getCourseConfig(cid);
   var keep = { calcMethod: cc.calcMethod, decayWeight: cc.decayWeight, recentScoreLimit: cc.recentScoreLimit };
   var students = getStudents(cid);
-  var shown = function (v) {
+  var shown = function (/** @type {number} */ v) {
     return v > 0 ? _figureText(v) : '';
   };
-  var before = students.map(function (s) {
+  var before = students.map(function (/** @type {CalcStudent} */ s) {
     return shown(getOverallProficiency(cid, s.id));
   });
   cc.calcMethod = method;
@@ -5086,7 +5086,7 @@ function previewCalcMethodChange(cid, method, decayWeight, recentLimit) {
     else delete cc.recentScoreLimit;
   }
   clearProfCache();
-  var after = students.map(function (s) {
+  var after = students.map(function (/** @type {CalcStudent} */ s) {
     return shown(getOverallProficiency(cid, s.id));
   });
   if (keep.calcMethod === undefined) delete cc.calcMethod;
@@ -5099,7 +5099,7 @@ function previewCalcMethodChange(cid, method, decayWeight, recentLimit) {
   var changed = 0;
   /** @type {ChangeExample | null} */
   var example = null;
-  students.forEach(function (s, i) {
+  students.forEach(function (/** @type {CalcStudent} */ s, /** @type {number} */ i) {
     if (before[i] === after[i]) return;
     changed++;
     if (!example && before[i] && after[i])
@@ -5128,10 +5128,10 @@ function previewCompetencyRemoval(cid, sectionIds) {
     drop[id] = true;
   });
   var students = getStudents(cid);
-  var text = function (sid) {
+  var text = function (/** @type {string} */ sid) {
     return studentGradeSummary(cid, sid).text || '';
   };
-  var before = students.map(function (s) {
+  var before = students.map(function (/** @type {CalcStudent} */ s) {
     return text(s.id);
   });
   var saved = _cache.learningMaps[cid];
@@ -5140,12 +5140,12 @@ function previewCompetencyRemoval(cid, sectionIds) {
   var after;
   try {
     _cache.learningMaps[cid] = Object.assign({}, map, {
-      sections: (map.sections || []).filter(function (sec) {
+      sections: (map.sections || []).filter(function (/** @type {CalcSection} */ sec) {
         return !drop[sec.id];
       }),
     });
     clearProfCache();
-    after = students.map(function (s) {
+    after = students.map(function (/** @type {CalcStudent} */ s) {
       return text(s.id);
     });
   } finally {
@@ -5156,7 +5156,7 @@ function previewCompetencyRemoval(cid, sectionIds) {
   var changed = 0;
   /** @type {ChangeExample | null} */
   var example = null;
-  students.forEach(function (s, i) {
+  students.forEach(function (/** @type {CalcStudent} */ s, /** @type {number} */ i) {
     if (before[i] === after[i]) return;
     changed++;
     if (!example && before[i] && after[i]) example = { name: fullName(s), before: before[i], after: after[i] };
@@ -5192,10 +5192,10 @@ function previewFolderCountChange(cid, change) {
  */
 function previewLearningMapChange(cid, change) {
   var students = getStudents(cid);
-  var shown = function (v) {
+  var shown = function (/** @type {number} */ v) {
     return v > 0 ? _figureText(v) : '';
   };
-  var before = students.map(function (s) {
+  var before = students.map(function (/** @type {CalcStudent} */ s) {
     return shown(getOverallProficiency(cid, s.id));
   });
   var saved = _cache.learningMaps[cid];
@@ -5206,7 +5206,7 @@ function previewLearningMapChange(cid, change) {
     change(copy);
     _cache.learningMaps[cid] = copy;
     if (typeof clearProfCache === 'function') clearProfCache();
-    after = students.map(function (s) {
+    after = students.map(function (/** @type {CalcStudent} */ s) {
       return shown(getOverallProficiency(cid, s.id));
     });
   } finally {
@@ -5216,7 +5216,7 @@ function previewLearningMapChange(cid, change) {
   var changed = 0;
   /** @type {ChangeExample | null} */
   var example = null;
-  students.forEach(function (s, i) {
+  students.forEach(function (/** @type {CalcStudent} */ s, /** @type {number} */ i) {
     if (before[i] === after[i]) return;
     changed++;
     if (!example && before[i] && after[i]) example = { name: fullName(s), before: before[i], after: after[i] };
@@ -5245,10 +5245,10 @@ function previewCoursesEqualChange(cid, on) {
  */
 function _previewOverallChange(cid, target, field, value) {
   var students = getStudents(cid);
-  var shown = function (v) {
+  var shown = function (/** @type {number} */ v) {
     return v > 0 ? _figureText(v) : '';
   };
-  var before = students.map(function (s) {
+  var before = students.map(function (/** @type {CalcStudent} */ s) {
     return shown(getOverallProficiency(cid, s.id));
   });
   var had = Object.prototype.hasOwnProperty.call(target, field);
@@ -5257,7 +5257,7 @@ function _previewOverallChange(cid, target, field, value) {
   var after;
   try {
     target[field] = value;
-    after = students.map(function (s) {
+    after = students.map(function (/** @type {CalcStudent} */ s) {
       return shown(getOverallProficiency(cid, s.id));
     });
   } finally {
@@ -5267,7 +5267,7 @@ function _previewOverallChange(cid, target, field, value) {
   var changed = 0;
   /** @type {ChangeExample | null} */
   var example = null;
-  students.forEach(function (s, i) {
+  students.forEach(function (/** @type {CalcStudent} */ s, /** @type {number} */ i) {
     if (before[i] === after[i]) return;
     changed++;
     if (!example && before[i] && after[i]) example = { name: fullName(s), before: before[i], after: after[i] };
@@ -5292,11 +5292,11 @@ function _previewOverallChange(cid, target, field, value) {
  */
 function medianOf(list) {
   var sorted = (list || [])
-    .filter(function (v) {
+    .filter(function (/** @type {number | string | null | undefined} */ v) {
       return v != null && isFinite(Number(v));
     })
     .map(Number)
-    .sort(function (x, y) {
+    .sort(function (/** @type {number} */ x, /** @type {number} */ y) {
       return x - y;
     });
   if (!sorted.length) return null;
@@ -5385,7 +5385,7 @@ function classColumnLevelCounts(cid, students, col) {
   var ids = { 1: [], 2: [], 3: [], 4: [] };
   var spread = classColumnSpread(cid, students, col);
   if (spread)
-    spread.values.forEach(function (v) {
+    spread.values.forEach(function (/** @type {{ sid: string, value: number, possible: number }} */ v) {
       // Runs only when spread is set (the if above).
       var band = _spreadBand(cid, v, /** @type {{ points: boolean }} */ (spread).points);
       counts[band]++;
@@ -5440,16 +5440,16 @@ function _gridRow(students, levelOf) {
 function classRubricGrid(cid, students, assessment) {
   var rubric = _assessmentRubric(cid, assessment);
   if (!rubric || !(rubric.criteria || []).length) return null;
-  var criteria = rubric.criteria.slice().sort(function (x, y) {
+  var criteria = rubric.criteria.slice().sort(function (/** @type {CalcRubric} */ x, /** @type {CalcRubric} */ y) {
     return (Number(x.displayOrder) || 0) - (Number(y.displayOrder) || 0);
   });
   return {
     rows: criteria
-      .filter(function (c) {
+      .filter(function (/** @type {CalcRubric} */ c) {
         return c && c.id;
       })
-      .map(function (c) {
-        var row = _gridRow(students, function (sid) {
+      .map(function (/** @type {CalcRubric} */ c) {
+        var row = _gridRow(students, function (/** @type {string} */ sid) {
           return rubricCriterionLevel(cid, sid, assessment, c);
         });
         row.id = c.id;
@@ -5473,14 +5473,14 @@ function classRubricGrid(cid, students, assessment) {
  */
 function classCompetencyGrid(cid, students, assessment) {
   if (!assessment || isPointsScored(assessment) || isDibelsScored(assessment)) return null;
-  var keys = rubricCompetencyRowKeys(cid, assessment).filter(function (k) {
+  var keys = rubricCompetencyRowKeys(cid, assessment).filter(function (/** @type {string} */ k) {
     return !isUnlinkedTag(k);
   });
   if (!keys.length) return null;
   var rubric = _assessmentRubric(cid, assessment);
   /** @type {Record<string, any>} */
   var critById = {};
-  ((rubric && rubric.criteria) || []).forEach(function (c) {
+  ((rubric && rubric.criteria) || []).forEach(function (/** @type {CalcRubric} */ c) {
     if (c && c.id) critById[c.id] = c;
   });
   /**
@@ -5491,16 +5491,16 @@ function classCompetencyGrid(cid, students, assessment) {
     return st === 'NS' || st === 'EXC';
   }
   return {
-    rows: keys.map(function (key) {
+    rows: keys.map(function (/** @type {string} */ key) {
       var crit = critById[key];
-      var row = _gridRow(students, function (sid) {
+      var row = _gridRow(students, function (/** @type {string} */ sid) {
         if (out(sid)) return null;
         if (crit) return rubricCriterionLevel(cid, sid, assessment, crit);
         if (rubric) {
           var m = competencyLevelFromCriteria(cid, sid, assessment, key);
           return m ? scoreModValue({ score: m.score, mod: m.mod }) : null;
         }
-        var entry = (_scoreRead.scores(cid)[sid] || []).find(function (e) {
+        var entry = (_scoreRead.scores(cid)[sid] || []).find(function (/** @type {CalcEntry} */ e) {
           return e.assessmentId === assessment.id && e.tagId === key;
         });
         return entry && entry.score > 0 ? scoreModValue(entry) : null;
@@ -5554,7 +5554,7 @@ function classFeedbackCounts(cid, students, assessment) {
     if (cell.kind === 'none' || (cell.kind === 'dibels' && !cell.dibels)) return;
     var has =
       !!String(_scoreRead.comment(cid, s.id, assessment.id) || '').trim() ||
-      (_scoreRead.scores(cid)[s.id] || []).some(function (e) {
+      (_scoreRead.scores(cid)[s.id] || []).some(function (/** @type {CalcEntry} */ e) {
         return e && e.assessmentId === assessment.id && String(e.critNote || '').trim();
       });
     (has ? res.withComment : res.without).push(s.id);
@@ -5592,7 +5592,7 @@ function earlierInCategory(cid, assessment, n) {
   var kind = _scoreKind(assessment);
   var students = typeof getStudents === 'function' ? getStudents(cid) : [];
   var out = (getAssessments(cid) || [])
-    .filter(function (x) {
+    .filter(function (/** @type {CalcAssessment} */ x) {
       var d = _assessmentDate(x);
       return (
         x.id !== assessment.id &&
@@ -5602,11 +5602,11 @@ function earlierInCategory(cid, assessment, n) {
         d < date
       );
     })
-    .sort(function (x, y) {
+    .sort(function (/** @type {CalcAssessment} */ x, /** @type {CalcAssessment} */ y) {
       // Newest first; same-date pieces by the order they count in, later first.
       return _assessmentDate(y).localeCompare(_assessmentDate(x)) || samePieceDateOrder(cid, y.id, x.id);
     })
-    .map(function (x) {
+    .map(function (/** @type {CalcAssessment} */ x) {
       var avg = classColumnAverage(cid, students, { assessment: x });
       return avg ? { assessment: x, average: avg, text: classColumnAverageText(cid, x, avg) } : null;
     })
@@ -5642,7 +5642,7 @@ function pointsBands(cid, students, assessment, bandSize) {
     });
   }
   var spread = classColumnSpread(cid, students, { assessment: assessment });
-  ((spread && spread.values) || []).forEach(function (v) {
+  ((spread && spread.values) || []).forEach(function (/** @type {{ sid: string, value: number, possible: number }} */ v) {
     // Banded at the points the student's % comes to on the piece's total (their own total is not the piece's).
     const onPiece = v.possible > 0 ? (v.value / v.possible) * max : v.value;
     const at = Math.min(count - 1, Math.max(0, Math.floor(onPiece / size)));
@@ -5651,7 +5651,7 @@ function pointsBands(cid, students, assessment, bandSize) {
   });
   /** @type {Record<string, number>} */
   var starts = {};
-  ((scale && scale.boundaries) || DEFAULT_GRADING_SCALE.boundaries).forEach(function (b) {
+  ((scale && scale.boundaries) || DEFAULT_GRADING_SCALE.boundaries).forEach(function (/** @type {CalcEntry} */ b) {
     var p = Math.ceil((Number(b.min) / 100) * max - 1e-9);
     if (starts[b.proficiency] == null || p < starts[b.proficiency]) starts[b.proficiency] = p;
   });
@@ -5786,26 +5786,26 @@ function assessmentCourseShare(cid, assessment) {
   var worth = assessmentCourseWorth(cid, assessment);
   if (!worth || (worth.kind !== 'points' && worth.kind !== 'percent')) return null;
   var own = worth.kind === 'points' ? worth.points : worth.factor;
-  var counted = _scopedAssessments(cid).filter(function (x) {
+  var counted = _scopedAssessments(cid).filter(function (/** @type {CalcAssessment} */ x) {
     return !isDibelsScored(x) && countsTowardGrades(cid, x);
   });
-  var catOf = function (x) {
+  var catOf = function (/** @type {CalcAssessment} */ x) {
     return x.categoryId || x.category_id || null;
   };
-  var categories = (getCategories(cid) || []).filter(function (c) {
+  var categories = (getCategories(cid) || []).filter(function (/** @type {CalcEntry} */ c) {
     return (
       Number(c.weight || 0) > 0 &&
-      counted.some(function (x) {
+      counted.some(function (/** @type {CalcAssessment} */ x) {
         return catOf(x) === c.id;
       })
     );
   });
   var cat = catOf(assessment);
-  var mates = counted.filter(function (x) {
+  var mates = counted.filter(function (/** @type {CalcAssessment} */ x) {
     return categories.length ? catOf(x) === cat : true;
   });
   var total = 0;
-  mates.forEach(function (x) {
+  mates.forEach(function (/** @type {CalcAssessment} */ x) {
     var w = assessmentCourseWorth(cid, x);
     // worth is not null here (checked above, never changed), and w has worth's kind, so it has that field.
     if (w && w.kind === /** @type {CourseWorth} */ (worth).kind)
@@ -5819,7 +5819,7 @@ function assessmentCourseShare(cid, assessment) {
   if (categories.length) {
     var weightSum = 0;
     var mine = 0;
-    categories.forEach(function (c) {
+    categories.forEach(function (/** @type {CalcEntry} */ c) {
       weightSum += Number(c.weight || 0);
       if (c.id === cat) mine = Number(c.weight || 0);
     });
