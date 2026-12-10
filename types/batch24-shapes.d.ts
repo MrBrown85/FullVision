@@ -393,3 +393,92 @@ interface ScWork {
 
 /** A write that has answered, or is on its way. */
 type ScSent = { error?: ScError | null } | null | undefined;
+
+/** A page's marks: a version and the marks on it. */
+interface FlMarks {
+  v?: number;
+  marks: unknown[];
+}
+
+/** list_assessment_markup's row for one marked page. */
+interface FlRow {
+  file_id?: string;
+  enrollment_id?: string;
+  rev?: number;
+  marks?: FlMarks;
+  saved_at?: string | null;
+  given?: FlMarks | null;
+  given_rev?: number | null;
+  given_at?: string | null;
+  waiting?: boolean;
+}
+
+/** A marked page as the screens read it, from the server's row with this device's writes laid over it. */
+interface FlKept {
+  aid: string;
+  sid: string;
+  rev: number;
+  marks: FlMarks;
+  saved_at: string | null;
+  given: FlMarks | null;
+  given_rev: number | null;
+  given_at: string | null;
+  waiting?: boolean;
+}
+
+/** One of this device's unanswered feedback writes, from the outbox. */
+interface FlWrite {
+  endpoint: string;
+  payload: FlPayload;
+  at: string;
+  order: number;
+  i: number;
+}
+
+/** A read of the class's feedback that is under way or done. */
+interface FlRead {
+  running?: Promise<FlReadOut> | null;
+  again?: boolean;
+  at?: number;
+}
+
+/** What a read of the class's feedback answers. */
+interface FlReadOut {
+  changed?: boolean;
+  error?: unknown;
+  skipped?: unknown;
+}
+
+/** One line of list_course_feedback's `markup`: a marked page of a piece. */
+interface FlLine {
+  assessment_id?: string;
+  file_id?: string;
+  rev?: number | null;
+  given_rev?: number | null;
+}
+
+/** A reflection as the server lists it (list_course_feedback). */
+interface FlReflection {
+  id?: string;
+  question?: string | null;
+  answer?: string | null;
+  answered_at?: string | null;
+  note?: string | null;
+  noted_at?: string | null;
+  follow_up?: string | null;
+  follow_up_answer?: string | null;
+  follow_up_answered_at?: string | null;
+  follow_up_note?: string | null;
+  follow_up_noted_at?: string | null;
+  sent_at: string;
+  waiting?: boolean;
+}
+
+/** A write's own parameters, which differ for each endpoint (open: the server's names). */
+type FlPayload = Record<string, any>;
+
+/** One waiting entry of the outbox, as the feedback code reads it. */
+interface FlEntry {
+  payload: FlPayload;
+  created_at?: string;
+}
