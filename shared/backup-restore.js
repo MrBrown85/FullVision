@@ -22,8 +22,11 @@
 
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var HEX_COLOR_RE = /^#[0-9a-fA-F]{6}([0-9a-fA-F]{2})?$/;
+  /** @type {(string | null | undefined)[]} */
   var SENTIMENTS = ['strength', 'growth', 'concern', 'note'];
+  /** @type {(string | null | undefined)[]} */
   var FOLLOW_UP_KINDS = ['called_home', 'spoke_with_student', 'still_happening', 'resolved'];
+  /** @type {(string | null | undefined)[]} */
   var REPORTING_BASES = ['grade', 'ie', 'language_goals', 'iep_goals'];
   var CORE_IDS = ['COM', 'COL', 'CT', 'CRT', 'PPI', 'PAR', 'SAR'];
   var HABIT_KEYS = ['completes', 'ready', 'others', 'part', 'feedback', 'devices'];
@@ -36,46 +39,57 @@
     });
   }
 
+  /** @template T @param {T[] | null | undefined} v @returns {T[]} */
   function arr(v) {
     return Array.isArray(v) ? v : [];
   }
+  /** @template {object} T @param {T | null | undefined} v @returns {T} */
   function obj(v) {
-    return v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+    return v && typeof v === 'object' && !Array.isArray(v) ? v : /** @type {T} */ ({});
   }
+  /** @param {unknown} v @returns {string} */
   function str(v) {
     return v == null ? '' : String(v);
   }
+  /** @template T @param {T} v @returns {T | null} */
   function orNull(v) {
     return v == null || v === '' ? null : v;
   }
+  /** @template F @param {unknown} v @param {F} fallback @returns {number | F} */
   function num(v, fallback) {
     var n = Number(v);
     return v != null && v !== '' && isFinite(n) ? n : fallback;
   }
+  /** @param {unknown} v @returns {number | null} */
   function level14(v) {
     var n = Number(v);
     return n >= 1 && n <= 4 && Math.floor(n) === n ? n : null;
   }
   // A Six-Point rubric's checkbox level.
+  /** @param {unknown} v @returns {number | null} */
   function level16(v) {
     var n = Number(v);
     return n >= 1 && n <= 6 && Math.floor(n) === n ? n : null;
   }
+  /** @param {number | null} value @param {number | null | undefined} mod @returns {number} */
   function modifierFor(value, mod) {
     if (typeof normalizeScoreMod === 'function') return normalizeScoreMod(value, mod);
     var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
     if (!m || !level14(value) || (value === 1 && m < 0) || (value === 4 && m > 0)) return 0;
     return m;
   }
+  /** @param {BackupAssessment | null | undefined} a @returns {boolean} */
   function pointsScored(a) {
     var mode = a && (a.scoreMode || a.score_mode);
     return mode === 'points' || mode === 'complete';
   }
+  /** @param {string | undefined} key @returns {boolean} */
   function unlinkedKey(key) {
     return key === 'overall' || key === '';
   }
 
   /* The file as read: a backup has a course id, a roster and a learning map. */
+  /** @param {string} text @returns {BackupFile} */
   function parseBackup(text) {
     var data;
     try {
@@ -90,8 +104,11 @@
   }
 
   /* Every record id the backup holds, in the order found. */
+  /** @param {BackupFile} backup @returns {string[]} */
   function collectIds(backup) {
+    /** @type {string[]} */
     var ids = [];
+    /** @param {unknown} id */
     function add(id) {
       if (typeof id === 'string' && id) ids.push(id);
     }
@@ -132,7 +149,7 @@
       });
     });
     Object.keys(obj(backup.observations)).forEach(function (sid) {
-      arr(backup.observations[sid]).forEach(function (ob) {
+      arr(/** @type {NonNullable<BackupFile['observations']>} */ (backup.observations)[sid]).forEach(function (ob) {
         add(ob && ob.id);
         arr(ob && ob.followUps).forEach(function (f) {
           add(f && f.id);
@@ -147,12 +164,15 @@
      as 'enrollment:assessment'. Returns { backup, ids } where ids maps old
      to new. The assessment and rubric copy links point into other classes,
      so a restored class starts without them. */
+  /** @param {BackupFile} backup @param {() => string} [makeId] @returns {BackupRemap} */
   function remapBackup(backup, makeId) {
     makeId = makeId || newUuid;
+    /** @type {Record<string, string>} */
     var ids = {};
     collectIds(backup).forEach(function (id) {
       if (!ids[id]) ids[id] = makeId();
     });
+    /** @param {string} s @returns {string} */
     function mapString(s) {
       if (ids[s]) return ids[s];
       if (s.indexOf(':') < 0) return s;
@@ -167,10 +187,12 @@
       });
       return changed ? out.join(':') : s;
     }
+    /** @param {any} v @returns {any} */
     function walk(v) {
       if (typeof v === 'string') return mapString(v);
       if (Array.isArray(v)) return v.map(walk);
       if (v && typeof v === 'object') {
+        /** @type {Record<string, any>} */
         var out = {};
         Object.keys(v).forEach(function (k) {
           out[mapString(k)] = walk(v[k]);
@@ -179,7 +201,7 @@
       }
       return v;
     }
-    var next = walk(backup);
+    var next = /** @type {BackupFile} */ (walk(backup));
     arr(next.assessments).forEach(function (a) {
       if (a) delete a.copyGroup;
     });
@@ -201,6 +223,7 @@
      with none sent the server Average 65% while the device showed the real
      method; nothing sends it later, and the class's first load from the
      server moved every grade. */
+  /** @param {BackupFile} backup @param {string} cid @param {string | undefined} name @returns {BackupCourseRow} */
   function restoredCourse(backup, cid, name) {
     var info = obj(backup.courseInfo);
     var config = obj(backup.config);
@@ -221,7 +244,9 @@
       archived: false,
       displayOrder: 0,
       gradingSystem:
-        ['proficiency', 'letter', 'both'].indexOf(info.gradingSystem) >= 0 ? info.gradingSystem : 'proficiency',
+        /** @type {(string | undefined)[]} */ (['proficiency', 'letter', 'both']).indexOf(info.gradingSystem) >= 0
+          ? /** @type {string} */ (info.gradingSystem)
+          : 'proficiency',
       calcMethod: method,
       decayWeight: decay != null ? decay : 0.65,
       timezone: info.timezone || 'America/Vancouver',
@@ -235,11 +260,12 @@
      Rows that point at something the backup doesn't hold (a competency
      removed before the backup, a deleted assessment) are left out rather
      than failing the whole restore. */
+  /** @param {BackupFile} backup @param {BackupCourseRow} course @returns {BackupPayload} */
   function backupToPayload(backup, course) {
     var cid = course.id;
     var config = obj(backup.config);
     var lm = obj(backup.learningMap);
-    /** @type {Record<string, any[]>} */
+    /** @type {BackupPayload} */
     var p = {
       courses: [],
       report_configs: [],
@@ -292,7 +318,10 @@
       reporting_terms:
         config.reportingTerms && typeof config.reportingTerms === 'object' ? config.reportingTerms : null,
       round_percent: typeof config.roundPercent === 'boolean' ? config.roundPercent : null,
-      recent_score_limit: recent >= 1 && recent <= 20 ? Math.floor(recent) : null,
+      recent_score_limit:
+        /** @type {number} */ (recent) >= 1 && /** @type {number} */ (recent) <= 20
+          ? Math.floor(/** @type {number} */ (recent))
+          : null,
       level_order: config.levelOrder === 'asc' ? 'asc' : 'desc',
       folders_count_as_one: config.foldersCountAsOne !== false,
       courses_count_equally: config.coursesCountEqually === true,
@@ -312,6 +341,7 @@
       if (Object.keys(blocks).length) p.report_configs.push({ course_id: cid, preset: preset, blocks_config: blocks });
     }
 
+    /** @type {Record<string, boolean>} */
     var categoryIds = {};
     arr(backup.categories).forEach(function (c, i) {
       if (!c || !c.id) return;
@@ -327,6 +357,7 @@
     });
 
     // Learning map: subjects, folders, sections, competencies.
+    /** @type {Record<string, boolean>} */
     var subjectIds = {};
     arr(lm.subjects).forEach(function (s, i) {
       if (!s || !s.id) return;
@@ -339,6 +370,7 @@
         color: orNull(s.color),
       });
     });
+    /** @type {Record<string, boolean>} */
     var groupIds = {};
     arr(lm.competencyGroups).forEach(function (g, i) {
       if (!g || !g.id) return;
@@ -359,14 +391,16 @@
     /** @type {string | null} */
     var fallbackSubject = null;
     sections.forEach(function (sec) {
-      if (subjectIds[sec.subject]) return;
+      if (subjectIds[/** @type {string} */ (sec.subject)]) return;
       if (!fallbackSubject) {
         fallbackSubject = newUuid();
         subjectIds[fallbackSubject] = true;
         p.subjects.push({ id: fallbackSubject, course_id: cid, name: course.name, display_order: p.subjects.length });
       }
     });
+    /** @type {Record<string, boolean>} */
     var sectionIds = {};
+    /** @type {Record<string, boolean>} */
     var tagIds = {};
     sections.forEach(function (sec, i) {
       sectionIds[sec.id] = true;
@@ -374,8 +408,8 @@
       p.sections.push({
         id: sec.id,
         course_id: cid,
-        subject_id: subjectIds[sec.subject] ? sec.subject : fallbackSubject,
-        competency_group_id: groupIds[groupId] ? groupId : null,
+        subject_id: subjectIds[/** @type {string} */ (sec.subject)] ? sec.subject : fallbackSubject,
+        competency_group_id: groupIds[/** @type {string} */ (groupId)] ? groupId : null,
         name: str(sec.name),
         display_order: num(sec.sortOrder != null ? sec.sortOrder : sec.displayOrder, i),
         color: orNull(sec.color),
@@ -397,6 +431,7 @@
       });
     });
 
+    /** @type {Record<string, boolean>} */
     var moduleIds = {};
     arr(backup.modules).forEach(function (m, i) {
       if (!m || !m.id) return;
@@ -410,17 +445,23 @@
       });
     });
 
+    /** @type {Record<string, Record<string, boolean>>} */
     var rubricsById = {};
+    /** @type {Record<string, boolean>} */
     var checkIds = {};
     arr(backup.rubrics).forEach(function (r) {
       if (!r || !r.id) return;
+      /** @type {Record<string, boolean>} */
       var criteria = {};
       rubricsById[r.id] = criteria;
       p.rubrics.push({
         id: r.id,
         course_id: cid,
         name: str(r.name || r.title),
-        style: ['advanced', 'single_point'].indexOf(r.style) >= 0 ? r.style : 'standard',
+        style:
+          /** @type {(string | undefined)[]} */ (['advanced', 'single_point']).indexOf(r.style) >= 0
+            ? r.style
+            : 'standard',
       });
       // Its own level columns (2026111901_rubric_levels), only when it has them.
       if (Array.isArray(r.scale) && r.scale.length >= 2) p.rubrics[p.rubrics.length - 1].scale = r.scale;
@@ -474,6 +515,7 @@
 
     // Students and their enrolments. `match_id` is the backup's own student
     // record, which the server reuses when it is still the teacher's.
+    /** @type {Record<string, boolean>} */
     var enrollmentIds = {};
     var flags = obj(backup.flags);
     arr(backup.students).forEach(function (s, i) {
@@ -502,6 +544,7 @@
       });
     });
 
+    /** @type {Record<string, BackupAssessment>} */
     var assessmentsById = {};
     arr(backup.assessments).forEach(function (a, i) {
       if (!a || !a.id) return;
@@ -514,17 +557,17 @@
       p.assessments.push({
         id: a.id,
         course_id: cid,
-        category_id: categoryIds[categoryId] ? categoryId : null,
+        category_id: categoryIds[/** @type {string} */ (categoryId)] ? categoryId : null,
         title: str(a.title),
         description: orNull(a.description),
         date_assigned: orNull(a.date || a.assigned_at),
         due_date: orNull(a.dueDate || a.due_date),
         score_mode: mode,
-        max_points: maxPoints > 0 ? maxPoints : null,
+        max_points: /** @type {number} */ (maxPoints) > 0 ? maxPoints : null,
         weight: Math.max(0, num(a.weight, 1)),
         evidence_type: orNull(a.evidenceType),
-        rubric_id: rubricsById[rubricId] ? rubricId : null,
-        module_id: moduleIds[moduleId] ? moduleId : null,
+        rubric_id: rubricsById[/** @type {string} */ (rubricId)] ? rubricId : null,
+        module_id: moduleIds[/** @type {string} */ (moduleId)] ? moduleId : null,
         display_order: num(a.display_order, i),
         collab_mode:
           typeof _canonicalCollabModeFromAssessment === 'function' ? _canonicalCollabModeFromAssessment(a) : 'none',
@@ -542,16 +585,18 @@
     // rubric criterion (rubric_score), or the whole piece (score). The
     // overall comment, Note for the Report and status sit on the score row.
     var statuses = obj(backup.statuses);
+    /** @type {Record<string, string>} */
     var statusCells = {};
     Object.keys(statuses).forEach(function (key) {
       var parts = key.split(':');
       if (['NS', 'EXC', 'LATE'].indexOf(statuses[key]) >= 0 && parts.length === 2) statusCells[key] = statuses[key];
     });
+    /** @type {Record<string, BackupScoreEntry[]>} */
     var cells = {};
     Object.keys(obj(backup.scores)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
-      arr(backup.scores[sid]).forEach(function (e) {
-        if (!e || !assessmentsById[e.assessmentId]) return;
+      arr(/** @type {NonNullable<BackupFile['scores']>} */ (backup.scores)[sid]).forEach(function (e) {
+        if (!e || !assessmentsById[/** @type {string} */ (e.assessmentId)]) return;
         var key = sid + ':' + e.assessmentId;
         (cells[key] = cells[key] || []).push(e);
       });
@@ -566,7 +611,7 @@
       var a = assessmentsById[parts[1]];
       var entries = cells[key];
       var linked = arr(a.tagIds || a.tag_ids);
-      var criteria = rubricsById[a.rubricId || a.rubric_id] || null;
+      var criteria = rubricsById[/** @type {string} */ (a.rubricId || a.rubric_id)] || null;
       var isPoints = pointsScored(a);
       /** @type {number | null} */
       var cellValue = null;
@@ -583,7 +628,7 @@
         }
         var lv = level14(value);
         if (criteria) {
-          if (!criteria[e.tagId] || !lv) return;
+          if (!criteria[/** @type {string} */ (e.tagId)] || !lv) return;
           p.rubric_scores.push({
             enrollment_id: sid,
             assessment_id: a.id,
@@ -594,7 +639,7 @@
             beyond: orNull(e.critBeyond),
             own_comment: orNull(e.critOwn),
           });
-        } else if (linked.indexOf(e.tagId) >= 0 && tagIds[e.tagId]) {
+        } else if (linked.indexOf(/** @type {string} */ (e.tagId)) >= 0 && tagIds[/** @type {string} */ (e.tagId)]) {
           if (!lv) return;
           p.tag_scores.push({
             enrollment_id: sid,
@@ -634,39 +679,51 @@
     });
 
     Object.keys(obj(backup.notes)).forEach(function (sid) {
-      var body = str(backup.notes[sid]).trim();
+      var body = str(/** @type {NonNullable<BackupFile['notes']>} */ (backup.notes)[sid]).trim();
       if (enrollmentIds[sid] && body) p.notes.push({ enrollment_id: sid, body: body });
     });
     Object.keys(obj(backup.goals)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
-      Object.keys(obj(backup.goals[sid])).forEach(function (sectionId) {
-        var body = str(backup.goals[sid][sectionId]).trim();
-        if (sectionIds[sectionId] && body) p.goals.push({ enrollment_id: sid, section_id: sectionId, body: body });
-      });
+      Object.keys(obj(/** @type {NonNullable<BackupFile['goals']>} */ (backup.goals)[sid])).forEach(
+        function (sectionId) {
+          var body = str(/** @type {NonNullable<BackupFile['goals']>} */ (backup.goals)[sid][sectionId]).trim();
+          if (sectionIds[sectionId] && body) p.goals.push({ enrollment_id: sid, section_id: sectionId, body: body });
+        },
+      );
     });
     Object.keys(obj(backup.reflections)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
-      Object.keys(obj(backup.reflections[sid])).forEach(function (sectionId) {
-        var r = obj(backup.reflections[sid][sectionId]);
-        var confidence = num(r.confidence, 0);
-        if (!sectionIds[sectionId] || (!r.text && !confidence)) return;
-        p.reflections.push({
-          enrollment_id: sid,
-          section_id: sectionId,
-          body: str(r.text),
-          confidence: confidence >= 1 && confidence <= 5 ? Math.floor(confidence) : null,
-        });
-      });
+      Object.keys(obj(/** @type {NonNullable<BackupFile['reflections']>} */ (backup.reflections)[sid])).forEach(
+        function (sectionId) {
+          var r = obj(/** @type {NonNullable<BackupFile['reflections']>} */ (backup.reflections)[sid][sectionId]);
+          var confidence = num(r.confidence, 0);
+          if (!sectionIds[sectionId] || (!r.text && !confidence)) return;
+          p.reflections.push({
+            enrollment_id: sid,
+            section_id: sectionId,
+            body: str(r.text),
+            confidence: confidence >= 1 && confidence <= 5 ? Math.floor(confidence) : null,
+          });
+        },
+      );
     });
     Object.keys(obj(backup.overrides)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
-      Object.keys(obj(backup.overrides[sid])).forEach(function (sectionId) {
-        var o = obj(backup.overrides[sid][sectionId]);
-        var lv = level14(o.level);
-        if (sectionIds[sectionId] && lv)
-          p.section_overrides.push({ enrollment_id: sid, section_id: sectionId, level: lv, reason: orNull(o.reason) });
-      });
+      Object.keys(obj(/** @type {NonNullable<BackupFile['overrides']>} */ (backup.overrides)[sid])).forEach(
+        function (sectionId) {
+          var o = obj(/** @type {NonNullable<BackupFile['overrides']>} */ (backup.overrides)[sid][sectionId]);
+          var lv = level14(o.level);
+          if (sectionIds[sectionId] && lv)
+            p.section_overrides.push({
+              enrollment_id: sid,
+              section_id: sectionId,
+              level: lv,
+              reason: orNull(o.reason),
+            });
+        },
+      );
     });
+    /** @type {Record<string, boolean>} */
     var labels = {};
     arr(backup.customTags).forEach(function (label) {
       label = str(label).trim();
@@ -677,12 +734,13 @@
     });
 
     // Observations: one per id, with every student it names.
+    /** @type {Record<string, BackupRow>} */
     var observations = {};
     /** @type {string[]} */
     var observationOrder = [];
     Object.keys(obj(backup.observations)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
-      arr(backup.observations[sid]).forEach(function (ob) {
+      arr(/** @type {NonNullable<BackupFile['observations']>} */ (backup.observations)[sid]).forEach(function (ob) {
         if (!ob || !ob.id || !UUID_RE.test(ob.id)) return;
         var row = observations[ob.id];
         if (!row) {
@@ -693,13 +751,13 @@
             body: str(ob.text),
             sentiment: SENTIMENTS.indexOf(ob.sentiment) >= 0 ? ob.sentiment : null,
             context_type: orNull(ob.context),
-            assessment_id: assessmentsById[ctx.assessmentId] ? ctx.assessmentId : null,
+            assessment_id: assessmentsById[/** @type {string} */ (ctx.assessmentId)] ? ctx.assessmentId : null,
             created_at: orNull(ob.created),
             dims: arr(ob.dims).map(str),
             level: level14(ob.level),
             template_id: UUID_RE.test(str(ob.templateId)) ? ob.templateId : null,
             enrollment_ids: [],
-            tag_ids: tagIds[ob.competencyId] ? [ob.competencyId] : [],
+            tag_ids: tagIds[/** @type {string} */ (ob.competencyId)] ? [ob.competencyId] : [],
           };
           observationOrder.push(ob.id);
         }
@@ -711,9 +769,10 @@
     });
     // Follow-ups after every observation, each under one sent above: no
     // students of their own (docs/DECISIONS.md, "Observation follow-ups").
+    /** @type {Record<string, boolean>} */
     var followUpsSent = {};
     Object.keys(obj(backup.observations)).forEach(function (sid) {
-      arr(backup.observations[sid]).forEach(function (ob) {
+      arr(/** @type {NonNullable<BackupFile['observations']>} */ (backup.observations)[sid]).forEach(function (ob) {
         if (!ob || !observations[ob.id]) return;
         arr(ob.followUps).forEach(function (f) {
           if (!f || !UUID_RE.test(str(f.id)) || followUpsSent[f.id]) return;
@@ -738,59 +797,62 @@
     // Term ratings: { sid: { 'term-N': {…} } }.
     Object.keys(obj(backup.termRatings)).forEach(function (sid) {
       if (!enrollmentIds[sid]) return;
-      Object.keys(obj(backup.termRatings[sid])).forEach(function (termId) {
-        var m = /^term-(\d+)$/.exec(termId);
-        var term = m ? Number(m[1]) : 0;
-        if (term < 1 || term > 6) return;
-        var t = obj(backup.termRatings[sid][termId]);
-        var habits = {};
-        HABIT_KEYS.forEach(function (k) {
-          var v = Number(obj(t.habits)[k]);
-          if (v >= 1 && v <= 5 && Math.floor(v) === v) habits[k] = v;
-        });
-        var basis = REPORTING_BASES.indexOf(t.reportingBasis) >= 0 ? t.reportingBasis : 'grade';
-        var deadline = /^\d{4}-\d{2}-\d{2}/.test(str(t.ieDeadline)) ? str(t.ieDeadline).slice(0, 10) : null;
-        if (basis === 'ie' && !deadline) basis = 'grade';
-        var row = {
-          enrollment_id: sid,
-          term: term,
-          narrative_html: orNull(t.narrative),
-          work_habits_rating: level14(t.workHabits),
-          participation_rating: level14(t.participation),
-          social_traits: arr(t.socialTraits).map(str),
-          habits: habits,
-          approved_at: orNull(t.approvedAt),
-          reporting_basis: basis,
-          ie_deadline: deadline,
-          draft_meta: t.draftMeta && typeof t.draftMeta === 'object' ? t.draftMeta : null,
-          strength_tag_ids: arr(t.strengths).filter(function (id) {
-            return tagIds[id];
-          }),
-          growth_tag_ids: arr(t.growthAreas).filter(function (id) {
-            return tagIds[id];
-          }),
-          mention_assessment_ids: arr(t.mentionAssessments).filter(function (id) {
-            return assessmentsById[id];
-          }),
-          mention_observation_ids: arr(t.mentionObs).filter(function (id) {
-            return observations[id];
-          }),
-        };
-        var hasContent =
-          row.narrative_html ||
-          row.work_habits_rating ||
-          row.participation_rating ||
-          row.social_traits.length ||
-          Object.keys(habits).length ||
-          row.approved_at ||
-          basis !== 'grade' ||
-          row.draft_meta ||
-          row.strength_tag_ids.length ||
-          row.growth_tag_ids.length ||
-          row.mention_assessment_ids.length ||
-          row.mention_observation_ids.length;
-        if (hasContent) p.term_ratings.push(row);
-      });
+      Object.keys(obj(/** @type {NonNullable<BackupFile['termRatings']>} */ (backup.termRatings)[sid])).forEach(
+        function (termId) {
+          var m = /^term-(\d+)$/.exec(termId);
+          var term = m ? Number(m[1]) : 0;
+          if (term < 1 || term > 6) return;
+          var t = obj(/** @type {NonNullable<BackupFile['termRatings']>} */ (backup.termRatings)[sid][termId]);
+          /** @type {Record<string, number>} */
+          var habits = {};
+          HABIT_KEYS.forEach(function (k) {
+            var v = Number(obj(t.habits)[k]);
+            if (v >= 1 && v <= 5 && Math.floor(v) === v) habits[k] = v;
+          });
+          var basis = REPORTING_BASES.indexOf(t.reportingBasis) >= 0 ? t.reportingBasis : 'grade';
+          var deadline = /^\d{4}-\d{2}-\d{2}/.test(str(t.ieDeadline)) ? str(t.ieDeadline).slice(0, 10) : null;
+          if (basis === 'ie' && !deadline) basis = 'grade';
+          var row = {
+            enrollment_id: sid,
+            term: term,
+            narrative_html: orNull(t.narrative),
+            work_habits_rating: level14(t.workHabits),
+            participation_rating: level14(t.participation),
+            social_traits: arr(t.socialTraits).map(str),
+            habits: habits,
+            approved_at: orNull(t.approvedAt),
+            reporting_basis: basis,
+            ie_deadline: deadline,
+            draft_meta: t.draftMeta && typeof t.draftMeta === 'object' ? t.draftMeta : null,
+            strength_tag_ids: arr(t.strengths).filter(function (id) {
+              return tagIds[id];
+            }),
+            growth_tag_ids: arr(t.growthAreas).filter(function (id) {
+              return tagIds[id];
+            }),
+            mention_assessment_ids: arr(t.mentionAssessments).filter(function (id) {
+              return assessmentsById[id];
+            }),
+            mention_observation_ids: arr(t.mentionObs).filter(function (id) {
+              return observations[id];
+            }),
+          };
+          var hasContent =
+            row.narrative_html ||
+            row.work_habits_rating ||
+            row.participation_rating ||
+            row.social_traits.length ||
+            Object.keys(habits).length ||
+            row.approved_at ||
+            basis !== 'grade' ||
+            row.draft_meta ||
+            row.strength_tag_ids.length ||
+            row.growth_tag_ids.length ||
+            row.mention_assessment_ids.length ||
+            row.mention_observation_ids.length;
+          if (hasContent) p.term_ratings.push(row);
+        },
+      );
     });
 
     Object.keys(p).forEach(function (k) {
@@ -800,6 +862,7 @@
   }
 
   /* The cache fields a backup's sections fill, by backup key. */
+  /** @type {Record<string, string>} */
   var CACHE_FIELDS = {
     students: 'students',
     categories: 'categories',
@@ -824,6 +887,7 @@
 
   /* Everything a restore makes, before anything is written: the new class
      row, its cache fields and the server payload. */
+  /** @param {BackupFile} backup @param {{ makeId?: () => string, name?: string }} [opts] @returns {BackupPlan} */
   function planRestore(backup, opts) {
     opts = opts || {};
     // Each student's own record id, kept for the server to match on.
@@ -841,10 +905,16 @@
     var cid = remapped.course;
     var course = restoredCourse(remapped, cid, opts.name);
     var payload = backupToPayload(remapped, course);
+    /** @type {Record<string, any>} */
     var cache = {};
     Object.keys(CACHE_FIELDS).forEach(function (key) {
-      if (remapped[key] === undefined || remapped[key] === null) return;
-      cache[CACHE_FIELDS[key]] = key === 'students' ? remapped.students.map(stripOriginal) : remapped[key];
+      if (
+        /** @type {Record<string, any>} */ (remapped)[key] === undefined ||
+        /** @type {Record<string, any>} */ (remapped)[key] === null
+      )
+        return;
+      cache[CACHE_FIELDS[key]] =
+        key === 'students' ? remapped.students.map(stripOriginal) : /** @type {Record<string, any>} */ (remapped)[key];
     });
     // The restored class's student page is off on this device as well (see
     // backupToPayload): the backup's switch is not carried into its settings.
@@ -855,6 +925,7 @@
     return { cid: cid, course: course, cache: cache, payload: payload, ids: remap.ids };
   }
 
+  /** @param {BackupStudent} s @returns {BackupStudent} */
   function stripOriginal(s) {
     var out = Object.assign({}, s);
     delete out.originalPersonId;
@@ -867,6 +938,7 @@
      if the server refuses it, after the class is taken off this device
      again. Offline, the write waits in the outbox and the class is already
      here. */
+  /** @param {BackupFile} backup @param {{ makeId?: () => string, name?: string }} [opts] @returns {BackupRestoreResult} */
   function restoreClassFromBackup(backup, opts) {
     var plan = planRestore(backup, opts);
     var cid = plan.cid;
@@ -880,13 +952,15 @@
     var local = (typeof _isDemoSession === 'function' && _isDemoSession()) || !_writesEnabled();
     var sent = local
       ? Promise.resolve(null)
-      : _writeRpc('import_json_restore', { p_payload: plan.payload }).then(function (res) {
-          if (res && res.error) {
-            _clearCourseLocalState(cid);
-            throw res.error;
-          }
-          return res ? res.data : null;
-        });
+      : _writeRpc('import_json_restore', { p_payload: plan.payload }).then(
+          function (/** @type {{ data?: unknown, error?: unknown } | null | undefined} */ res) {
+            if (res && res.error) {
+              _clearCourseLocalState(cid);
+              throw res.error;
+            }
+            return res ? res.data : null;
+          },
+        );
     return { cid: cid, course: plan.course, sent: sent };
   }
 
@@ -899,6 +973,7 @@
      the field. */
   var PHOTOS_NOTE = 'Photos of student work are not in this file.';
 
+  /** @param {string} cid @returns {string | undefined} */
   function photosNote(cid) {
     var settings = typeof getReturnSettings === 'function' ? getReturnSettings(cid) : null;
     var send = typeof getCourseSendWork === 'function' ? getCourseSendWork(cid) : null;
@@ -925,9 +1000,11 @@
   var QUIZZES_NOT_IN_BACKUP = 'Quizzes are not in a backup.';
 
   function anyClassTakesWork() {
-    return Object.keys(typeof COURSES !== 'undefined' && COURSES ? COURSES : {}).some(function (cid) {
-      return !!photosNote(cid);
-    });
+    return Object.keys(typeof COURSES !== 'undefined' && COURSES ? COURSES : {}).some(
+      function (/** @type {string} */ cid) {
+        return !!photosNote(cid);
+      },
+    );
   }
 
   window.FVBackupRestore = {
