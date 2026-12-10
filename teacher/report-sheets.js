@@ -14,6 +14,7 @@ window.ReportSheets = (function () {
   'use strict';
 
   var PX_PER_IN = 96;
+  /** @type {Record<string, RsPaper>} */
   var PAPER = {
     // The paper by name and portrait, not inches, so the print dialog picks
     // the Legal tray instead of shrinking the sheet onto Letter (DECISIONS
@@ -48,7 +49,14 @@ window.ReportSheets = (function () {
   var ROW_PX = 20;
   var BOX_PX = 40;
 
+  /**
+   * @param {string} block
+   * @param {string} [size]
+   * @param {Partial<RsCell>} [extra]
+   * @returns {RsCell}
+   */
   function _c(block, size, extra) {
+    /** @type {RsCell} */
     var cell = { block: block, size: size || 'row' };
     if (extra)
       Object.keys(extra).forEach(function (k) {
@@ -56,11 +64,16 @@ window.ReportSheets = (function () {
       });
     return cell;
   }
+  /**
+   * @param {...RsCell} cells
+   * @returns {RsRow}
+   */
   function _row(...cells) {
     return { cells: cells };
   }
   /* A new report: the student's name and their Assignment Grades, a
      printout of how they are doing. Teachers add the rest. */
+  /** @type {RsForm} */
   var FORM_DEFAULT = {
     v: 6,
     id: 'grades',
@@ -74,6 +87,7 @@ window.ReportSheets = (function () {
     perStudent: {},
   };
   /* The Report Card starter, from the audit canvas. */
+  /** @type {RsForm} */
   var FORM_REPORT_CARD = {
     v: 6,
     id: 'report-card',
@@ -97,6 +111,7 @@ window.ReportSheets = (function () {
     perStudent: {},
   };
   /* The Report Card starter, made whole. */
+  /** @returns {RsForm} */
   function form() {
     return normalizeForm(FORM_REPORT_CARD);
   }
@@ -110,6 +125,7 @@ window.ReportSheets = (function () {
      of the palette; a saved layout that has one keeps it. An option's
      `choices` are numbers or { v, label }; a `text` option is a line the
      teacher writes. */
+  /** @type {Record<string, RsBlockDef>} */
   var BLOCKS = {
     header: {
       label: 'Letterhead',
@@ -322,17 +338,33 @@ window.ReportSheets = (function () {
     'text-block': { label: 'Text Block', fill: true, group: 'Family' },
   };
 
+  /**
+   * @param {unknown} v
+   * @param {number} d
+   * @returns {number}
+   */
   function _int(v, d) {
     var n = v == null || v === '' ? NaN : Number(v);
     return isFinite(n) ? Math.round(n) : d;
   }
+  /**
+   * @param {number} n
+   * @param {number} lo
+   * @param {number} hi
+   */
   function _clamp(n, lo, hi) {
     return Math.max(lo, Math.min(hi, n));
   }
+  /** @param {string} id */
   function canHalf(id) {
     var def = BLOCKS[id];
     return !!def && def.half !== false && !def.pinnable;
   }
+  /**
+   * @param {RsBlockDef} def
+   * @param {unknown} v
+   * @returns {number | undefined}
+   */
   function _linesOf(def, v) {
     if (!def.fill || !def.lines) return undefined;
     return _clamp(_int(v, def.lines), def.minLines || 1, def.maxLines || 30);
@@ -340,10 +372,15 @@ window.ReportSheets = (function () {
 
   /* One cell made whole: a known block, a size it may take, its options,
      its no-evidence rule, its lines. */
+  /**
+   * @param {RsLegacyCell | null | undefined} raw
+   * @returns {RsCell | null}
+   */
   function _cleanCell(raw) {
     if (!raw || typeof raw !== 'object') return null;
     var def = BLOCKS[raw.block];
     if (!def) return null;
+    /** @type {RsCell} */
     var cell = { block: raw.block, size: raw.size === 'half' && canHalf(raw.block) ? 'half' : 'row' };
     if (raw.options && typeof raw.options === 'object' && !Array.isArray(raw.options)) {
       cell.options = JSON.parse(JSON.stringify(raw.options));
@@ -355,27 +392,39 @@ window.ReportSheets = (function () {
   }
 
   /* ── Migration from the earlier shapes ────────────────────────── */
+  /**
+   * @param {RsV3} raw
+   * @returns {RsV4 & { v: number }}
+   */
   function _v3ToPages(raw) {
+    /**
+     * @param {(RsV3Item | null)[] | undefined} list
+     * @returns {RsLegacyRow[]}
+     */
     var toRows = function (list) {
-      return (list || [])
-        .map(function (it) {
-          if (!it) return null;
-          if (Array.isArray(it.pair)) {
-            return {
-              cells: it.pair.map(function (q) {
-                return { block: q.block, span: 6 };
-              }),
-            };
-          }
-          var cell = { block: it.block, span: 12 };
-          if (it.room && it.room.lines) {
-            cell.height = 'fixed';
-            cell.lines = it.room.lines;
-          }
-          return { cells: [cell] };
-        })
-        .filter(Boolean);
+      return /** @type {RsLegacyRow[]} */ (
+        (list || [])
+          .map(function (it) {
+            if (!it) return null;
+            if (Array.isArray(it.pair)) {
+              return {
+                cells: it.pair.map(function (q) {
+                  return { block: q.block, span: 6 };
+                }),
+              };
+            }
+            /** @type {RsLegacyCell} */
+            var cell = { block: it.block, span: 12 };
+            if (it.room && it.room.lines) {
+              cell.height = 'fixed';
+              cell.lines = it.room.lines;
+            }
+            return { cells: [cell] };
+          })
+          .filter(Boolean)
+      );
     };
+    /** @type {string | null} */
     var pinned = null;
     (raw.front || []).concat(raw.back || []).forEach(function (it) {
       if (it && it.pinned) pinned = it.block;
@@ -391,6 +440,10 @@ window.ReportSheets = (function () {
   }
   /* A v4 row's spans, made to add up to 12 as v4 did (12; 6+6; 8+4; 4+8;
      4+4+4). */
+  /**
+   * @param {RsLegacyCell[]} cells
+   * @returns {number[]}
+   */
   function _rowSpans(cells) {
     var spans = cells.map(function (c) {
       return [12, 8, 6, 4].indexOf(Number(c.span)) >= 0 ? Number(c.span) : 12;
@@ -405,6 +458,10 @@ window.ReportSheets = (function () {
   }
   /* A v4 cell's room in grid rows: its lines for the comment, response and
      text blocks (the comment held 8 unless set to Fit Content). */
+  /**
+   * @param {RsLegacyCell} c
+   * @returns {number}
+   */
   function _v4Rows(c) {
     var lines = Number(c.lines);
     if (BLOCKS[c.block].fill && c.height === 'fixed' && lines >= 1)
@@ -414,10 +471,16 @@ window.ReportSheets = (function () {
   }
   /* v4 (pages of rows of cells with spans) to v5: each row's cells side by
      side at the row's running y, x and w from the spans. */
+  /**
+   * @param {RsV4} base
+   * @returns {RsV5 & { v: number }}
+   */
   function _v4ToV5(base) {
+    /** @type {Record<string, boolean>} */
     var seen = {};
     var pages = base.pages.map(function (pg) {
       var y = 0;
+      /** @type {RsV5Block[]} */
       var blocks = [];
       ((pg && pg.rows) || []).forEach(function (row) {
         var cells = ((row && row.cells) || [])
@@ -433,6 +496,7 @@ window.ReportSheets = (function () {
         var rowH = 0;
         cells.forEach(function (c, i) {
           var h = _v4Rows(c);
+          /** @type {RsV5Block} */
           var b = { block: c.block, x: x, y: y, w: spans[i], h: h };
           if (c.options) b.options = c.options;
           if (c.noEvidence) b.noEvidence = c.noEvidence;
@@ -459,6 +523,10 @@ window.ReportSheets = (function () {
      grid row, each at most half the page wide and each allowed Side by
      Side, become a pair; a lone block at most half wide that may go Side
      by Side keeps that width. A fill block's rows become lines. */
+  /**
+   * @param {RsV5} base
+   * @returns {RsSaved}
+   */
   function _v5ToV6(base) {
     var sides = (base.pages || []).map(function (pg) {
       var blocks = ((pg && pg.blocks) || [])
@@ -470,6 +538,7 @@ window.ReportSheets = (function () {
           if (a.block === 'header' || b.block === 'header') return a.block === 'header' ? -1 : 1;
           return (Number(a.y) || 0) - (Number(b.y) || 0) || (Number(a.x) || 0) - (Number(b.x) || 0);
         });
+      /** @type {RsRow[]} */
       var rows = [];
       for (var i = 0; i < blocks.length; i++) {
         var a = blocks[i];
@@ -505,8 +574,13 @@ window.ReportSheets = (function () {
       perStudent: base.perStudent,
     };
   }
+  /**
+   * @param {RsV5Block} b
+   * @returns {RsCell}
+   */
   function _fromV5Block(b) {
     var def = BLOCKS[b.block];
+    /** @type {RsCell} */
     var cell = { block: b.block, size: 'row' };
     if (b.options) cell.options = b.options;
     if (b.noEvidence) cell.noEvidence = b.noEvidence;
@@ -523,10 +597,15 @@ window.ReportSheets = (function () {
      page grid), v4 (rows of cells with spans), v3 (front/back lists with
      pairs) and the old presets ({preset, blocks}) migrate here; nothing
      saved is lost. Absent → the Report Card. */
+  /**
+   * @param {RsSaved | null | undefined} [raw]
+   * @returns {RsForm}
+   */
   function normalizeForm(raw) {
+    /** @type {RsSaved | null} */
     var base = raw && typeof raw === 'object' ? raw : null;
     if (base && !Array.isArray(base.pages) && !Array.isArray(base.sides)) {
-      if (Array.isArray(base.front) || Array.isArray(base.back)) base = _v3ToPages(base);
+      if (Array.isArray(base.front) || Array.isArray(base.back)) base = _v3ToPages(/** @type {RsV3} */ (base));
       else base = null;
     }
     if (!base) base = FORM_REPORT_CARD;
@@ -536,26 +615,32 @@ window.ReportSheets = (function () {
         return pg && Array.isArray(pg.rows);
       })
     ) {
-      base = _v4ToV5(base);
+      base = _v4ToV5(/** @type {RsV4} */ (base));
     }
-    if (!Array.isArray(base.sides)) base = _v5ToV6(base);
+    if (!Array.isArray(base.sides)) base = _v5ToV6(/** @type {RsV5} */ (base));
+    /** @type {Record<string, boolean>} */
     var seen = {};
-    var head = /** @type {{ options?: any } | null} */ (null);
-    var sides = base.sides.map(function (sd) {
+    var head = /** @type {RsCell | null} */ (null);
+    var sides = /** @type {RsSide[]} */ (base.sides).map(function (sd) {
+      /** @type {RsRow[]} */
       var rows = [];
       ((sd && sd.rows) || []).forEach(function (row) {
-        var cells = ((row && row.cells) || [])
-          .map(_cleanCell)
-          .filter(function (c) {
-            if (!c || seen[c.block]) return false;
-            seen[c.block] = true;
-            if (c.block === 'header') {
-              head = c;
-              return false;
-            }
-            return true;
-          })
-          .slice(0, 2);
+        var cells = /** @type {RsCell[]} */ (
+          ((row && row.cells) || [])
+            .map(_cleanCell)
+            .filter(
+              /** @param {RsCell | null} c */ function (c) {
+                if (!c || seen[c.block]) return false;
+                seen[c.block] = true;
+                if (c.block === 'header') {
+                  head = c;
+                  return false;
+                }
+                return true;
+              },
+            )
+            .slice(0, 2)
+        );
         if (!cells.length) return;
         if (cells.length === 2) {
           // A pair is two Side by Side blocks; one that can't be goes below.
@@ -574,6 +659,7 @@ window.ReportSheets = (function () {
       return { rows: rows };
     });
     if (!sides.length) sides = [{ rows: [] }];
+    /** @type {RsCell} */
     var header = { block: 'header', size: 'row' };
     if (head && head.options) header.options = head.options;
     seen.header = true;
@@ -598,25 +684,29 @@ window.ReportSheets = (function () {
           return c.block !== pinned;
         });
         if (rest.length) sd.rows.splice(at, 0, { cells: rest });
-        var cell = row.cells.find(function (c) {
-          return c.block === pinned;
-        });
+        var cell = /** @type {RsCell} */ (
+          row.cells.find(function (c) {
+            return c.block === pinned;
+          })
+        );
         cell.size = 'row';
         sd.rows.push({ cells: [cell] });
       });
     }
+    /** @type {Record<string, { hide: string[] }>} */
     var per = {};
     if (base.perStudent && typeof base.perStudent === 'object') {
       Object.keys(base.perStudent).forEach(function (sid) {
-        var e = base.perStudent[sid];
+        var e = /** @type {NonNullable<RsSaved['perStudent']>} */ (/** @type {RsSaved} */ (base).perStudent)[sid];
         var hide = Array.isArray(e && e.hide)
-          ? e.hide.filter(function (id) {
+          ? /** @type {string[]} */ (e.hide).filter(function (id) {
               return BLOCKS[id] && id !== 'header';
             })
           : [];
         if (hide.length) per[sid] = { hide: hide };
       });
     }
+    /** @type {RsForm} */
     var out = {
       v: 6,
       id: base.id || 'report-card',
@@ -629,9 +719,10 @@ window.ReportSheets = (function () {
     // Front Only remembered the side each folded block came from, so Front
     // and Back could put it back. Only a one-sided form keeps it.
     if (sides.length === 1 && base.folded && typeof base.folded === 'object') {
+      /** @type {Record<string, number>} */
       var folded = {};
       Object.keys(base.folded).forEach(function (id) {
-        var at = Number(base.folded[id]);
+        var at = Number(/** @type {Record<string, unknown>} */ (/** @type {RsSaved} */ (base).folded)[id]);
         if (seen[id] && id !== 'header' && at >= 1 && at === Math.floor(at)) folded[id] = at;
       });
       if (Object.keys(folded).length) out.folded = folded;
@@ -641,21 +732,32 @@ window.ReportSheets = (function () {
 
   /* The class's saved form, or, without one, the name and Assignment
      Grades (page-reports.js _readSaved). */
+  /**
+   * @param {{ form?: RsSaved } | null | undefined} reportConfig
+   * @returns {RsForm}
+   */
   function formFor(reportConfig) {
     if (reportConfig && reportConfig.form) return normalizeForm(reportConfig.form);
     return normalizeForm(FORM_DEFAULT);
   }
 
   /* ── Reading the form ─────────────────────────────────────────── */
+  /**
+   * @param {RsForm} f
+   * @param {string} sid
+   * @returns {string[]}
+   */
   function hiddenFor(f, sid) {
     var e = f.perStudent && f.perStudent[sid];
     return e && e.hide ? e.hide.slice() : [];
   }
 
+  /** @param {string} paper */
   function paperSize(paper) {
     return (PAPER[paper] || PAPER.letter).size;
   }
   /* The content column's height on a paper, in px. */
+  /** @param {string} paper */
   function sideHeight(paper) {
     var p = PAPER[paper] || PAPER.letter;
     return p.h * PX_PER_IN - PAD_TOP - PAD_BOTTOM;
@@ -689,15 +791,28 @@ window.ReportSheets = (function () {
      the Front. A row is carried when it belongs to an earlier side of the
      form, or is a table's second or later part; a side is passed when the rest of it went on to the
      next side of the form. */
+  /**
+   * @param {RsPackCell[][][]} sides
+   * @param {RsPackOpts} opts
+   * @returns {RsPacked}
+   */
   function pack(sides, opts) {
     var H = opts.H;
     var gap = opts.gap != null ? opts.gap : GAP;
+    /** @type {RsPackSide[]} */
     var out = [];
+    /** @type {RsPackCell[]} */
     var after = [];
+    /** @type {string[]} */
     var continued = [];
     var over = false;
     var top = opts.head ? opts.head + gap : 0;
     var full = H - top;
+    /**
+     * @param {RsPackCell[]} cells
+     * @param {number} from
+     * @returns {RsQueuedRow}
+     */
     var rowOf = function (cells, from) {
       var h = Math.max.apply(
         null,
@@ -709,6 +824,10 @@ window.ReportSheets = (function () {
       );
       return { h: h, cells: cells, from: from };
     };
+    /**
+     * @param {RsPackCell} c
+     * @returns {c is RsPackTable}
+     */
     var isTable = function (c) {
       return !!c.rows && c.rows.length > 1;
     };
@@ -716,6 +835,12 @@ window.ReportSheets = (function () {
     // cell says it is (pieceH, measured: a piece's own heading, and what
     // prints only with the first or the last rows, differ piece to piece),
     // else its rows and the rest of it.
+    /**
+     * @param {RsPackTable} c
+     * @param {number} start
+     * @param {number} end
+     * @returns {number}
+     */
     var pieceH = function (c, start, end) {
       if (c.pieceH) return c.pieceH(start, end);
       var used = 0;
@@ -723,6 +848,12 @@ window.ReportSheets = (function () {
       return c.chrome + used;
     };
     // How many rows from `start` a piece no taller than `room` holds.
+    /**
+     * @param {RsPackTable} c
+     * @param {number} start
+     * @param {number} room
+     * @returns {number}
+     */
     var fitRows = function (c, start, room) {
       var n = c.rows.length - start;
       if (!c.pieceH) {
@@ -748,9 +879,10 @@ window.ReportSheets = (function () {
     };
     // What a side of the form passes on to the next: the rest of a table
     // it began and the rows after it.
+    /** @type {(RsQueuedRow | RsQueuedResume)[]} */
     var carry = [];
     sides.forEach(function (rows, s) {
-      var pin = /** @type {{ h: number, cells: any[], from: number } | null} */ (null);
+      var pin = /** @type {RsQueuedRow | null} */ (null);
       var queue = carry;
       carry = [];
       rows.forEach(function (cells) {
@@ -764,7 +896,8 @@ window.ReportSheets = (function () {
         else queue.push(r);
       });
       var limit = H;
-      var side = { rows: /** @type {any[]} */ ([]), kind: 'side', from: s, head: s > 0 };
+      /** @type {RsPackSide} */
+      var side = { rows: [], kind: 'side', from: s, head: s > 0 };
       out.push(side);
       if (pin) {
         var cap = s > 0 ? full : H;
@@ -773,6 +906,7 @@ window.ReportSheets = (function () {
         limit = Math.max(0, H - ph - gap);
         side.pinned = { id: pin.cells[0].id, size: 'row', h: ph, y: H - ph };
       }
+      /** @type {RsPackSide} */
       var cur = side;
       var y = s > 0 ? top : 0;
       var y0 = y;
@@ -784,7 +918,13 @@ window.ReportSheets = (function () {
         out.push(cur);
         y = y0 = top;
       };
+      /**
+       * @param {RsPlacedCell[]} cells
+       * @param {number} h
+       * @param {number} from
+       */
       var place = function (cells, h, from) {
+        /** @type {RsPackRow} */
         var row = { y: y, h: h, cells: cells };
         var carried =
           from !== s ||
@@ -804,6 +944,12 @@ window.ReportSheets = (function () {
       // the room left here holds (at least one where nothing is above it),
       // then the next side. Returns the row it stops at when the next side
       // of the form takes the rest, or the table's length when it is done.
+      /**
+       * @param {RsPackTable} c
+       * @param {number} start
+       * @param {number} from
+       * @returns {number}
+       */
       var flow = function (c, start, from) {
         while (start < c.rows.length) {
           var lim = cur === side ? limit : H;
@@ -834,26 +980,32 @@ window.ReportSheets = (function () {
         return start;
       };
       for (var i = 0; i < queue.length; i++) {
+        /** @type {RsQueuedRow | RsQueuedResume | null} */
         var r = queue[i];
         if (r.resume) {
           // A table begun on an earlier side goes on at the top of this one.
           var at = flow(r.resume, r.start, r.from);
           if (at < r.resume.rows.length) {
-            carry = [{ resume: r.resume, start: at, from: r.from }].concat(queue.slice(i + 1));
+            carry = /** @type {(RsQueuedRow | RsQueuedResume)[]} */ ([
+              { resume: r.resume, start: at, from: r.from },
+            ]).concat(queue.slice(i + 1));
             break;
           }
           continue;
         }
         // Fits a side: under the line, or where it is on the Front.
+        /** @param {number} h */
         var fits = function (h) {
           return h <= full || (cur === side && s === 0 && y + h <= limit);
         };
         var from = r.from;
+        /** @type {RsPackTable[]} */
         var tables = [];
         if (!fits(r.h)) {
           // Taller than a whole side. A table starts here and goes on side
           // by side; anything else prints after the report. A short partner
           // stays where it is, alone in the row, above the table.
+          /** @type {RsPackCell[]} */
           var short = [];
           r.cells.forEach(function (c) {
             if (fits(c.px)) short.push(c);
@@ -864,11 +1016,11 @@ window.ReportSheets = (function () {
         }
         var lim = cur === side ? limit : H;
         var lone = !!r && r.cells.length === 1 && isTable(r.cells[0]);
-        if (lone && y + r.h > lim && (y > y0 || cur === side)) {
+        if (lone && y + /** @type {RsQueuedRow} */ (r).h > lim && (y > y0 || cur === side)) {
           // A table that does not fit the room left here starts where it is
           // and goes on, so no side ends with room a row would have filled
           // (One Report, DECISIONS "One Report" 2026-11-12, Parts flow).
-          tables.push(r.cells[0]);
+          tables.push(/** @type {RsPackTable} */ (/** @type {RsQueuedRow} */ (r).cells[0]));
           r = null;
         }
         if (r) {
@@ -877,7 +1029,7 @@ window.ReportSheets = (function () {
           if (y + r.h > lim && (y > y0 || cur === side)) turn();
           place(
             r.cells.map(function (c) {
-              return { id: c.id, size: c.size, h: r.h };
+              return { id: c.id, size: c.size, h: /** @type {RsQueuedRow} */ (r).h };
             }),
             r.h,
             from,
@@ -886,7 +1038,7 @@ window.ReportSheets = (function () {
         for (var t = 0; t < tables.length && !carry.length; t++) {
           var stop = flow(tables[t], 0, from);
           if (stop < tables[t].rows.length) {
-            carry = [{ resume: tables[t], start: stop, from: from }]
+            carry = /** @type {(RsQueuedRow | RsQueuedResume)[]} */ ([{ resume: tables[t], start: stop, from: from }])
               .concat(
                 tables.slice(t + 1).map(function (c) {
                   return { resume: c, start: 0, from: from };
@@ -928,8 +1080,9 @@ window.ReportSheets = (function () {
   var RULED_LINES =
     '<div class="report-ruled-lines">' + new Array(65).join('<div class="report-line"></div>') + '</div>';
   /* A comment box with ruled lines for a student with no comment yet. */
+  /** @param {number | string | undefined} lines */
   function _emptyCommentBox(lines) {
-    var n = Math.max(1, Number(lines) || BLOCKS['teacher-narrative'].lines);
+    var n = Math.max(1, Number(lines) || /** @type {number} */ (BLOCKS['teacher-narrative'].lines));
     return (
       '<div class="report-block-box report-comment-box"><div class="report-block-title">Teacher Comment</div>' +
       '<div class="report-ruled report-ruled-fill report-ruled-empty" style="height:' +
@@ -943,7 +1096,12 @@ window.ReportSheets = (function () {
      were their background, and most did not print). Before it is shown or
      printed again, each empty box gets its lines as elements: what the
      copy says is unchanged. */
+  /** @param {ParentNode} root */
   function ruleOldCopy(root) {
+    /**
+     * @param {HTMLElement} box
+     * @param {number} n
+     */
     var lines = function (box, n) {
       for (var i = 0; i < n; i++) {
         var line = document.createElement('div');
@@ -952,16 +1110,23 @@ window.ReportSheets = (function () {
       }
       return box;
     };
-    Array.prototype.forEach.call(root.querySelectorAll('.report-write-lines:empty'), function (box) {
-      lines(box, Math.max(1, Math.round((parseFloat(box.style.height) || 78) / 26)));
-    });
-    Array.prototype.forEach.call(root.querySelectorAll('.report-ruled:empty'), function (box) {
-      var layer = document.createElement('div');
-      layer.className = 'report-ruled-lines';
-      box.appendChild(lines(layer, 64));
-    });
+    Array.prototype.forEach.call(
+      root.querySelectorAll('.report-write-lines:empty'),
+      function (/** @type {HTMLElement} */ box) {
+        lines(box, Math.max(1, Math.round((parseFloat(box.style.height) || 78) / 26)));
+      },
+    );
+    Array.prototype.forEach.call(
+      root.querySelectorAll('.report-ruled:empty'),
+      function (/** @type {HTMLElement} */ box) {
+        var layer = document.createElement('div');
+        layer.className = 'report-ruled-lines';
+        box.appendChild(lines(layer, 64));
+      },
+    );
   }
   /* Ruled lines into the room a text block leaves. */
+  /** @param {string} html */
   function _withRuled(html) {
     return html.replace(/<\/div>\s*$/, '<div class="report-ruled report-ruled-fill">' + RULED_LINES + '</div></div>');
   }
@@ -970,14 +1135,20 @@ window.ReportSheets = (function () {
      no-evidence rule, its lines and its size, as the renderer reads them.
      An option whose default is 'auto' takes the class's value from `autos`
      ({ key: value }) when given, else stays 'auto' for the renderer. */
+  /**
+   * @param {RsCell} cell
+   * @param {Record<string, unknown>} [autos]
+   * @returns {RsOptionsOut}
+   */
   function optionsFor(cell, autos) {
-    var def = BLOCKS[cell.block] || {};
-    var out = {};
+    var def = /** @type {RsBlockDef} */ (BLOCKS[cell.block] || {});
+    /** @type {RsOptionsOut} */
+    var out = { size: 'row' };
     (def.options || []).forEach(function (o) {
       out[o.key] = o.def;
     });
     Object.keys(cell.options || {}).forEach(function (k) {
-      out[k] = cell.options[k];
+      out[k] = /** @type {Record<string, unknown>} */ (cell.options)[k];
     });
     if (autos) {
       Object.keys(out).forEach(function (k) {
@@ -990,6 +1161,13 @@ window.ReportSheets = (function () {
     return out;
   }
 
+  /**
+   * @param {RsCell} cell
+   * @param {string} cid
+   * @param {FvStudent} student
+   * @param {ReportBlockCtx} ctx
+   * @returns {string}
+   */
   function _cellHtml(cell, cid, student, ctx) {
     var html = ReportBlocks.renderReportBlock(cell.block, cid, student, ctx, optionsFor(cell));
     if (cell.block === 'teacher-narrative' && !html) return _emptyCommentBox(optionsFor(cell).lines);
@@ -1000,6 +1178,10 @@ window.ReportSheets = (function () {
   /* ── Measuring ──────────────────────────────────────────────── */
   /* The off-screen sheet a part is measured in, in the standard type One
      Report prints in. */
+  /**
+   * @param {HTMLElement} host
+   * @param {number} contentW
+   */
   function _stage(host, contentW) {
     var st = document.createElement('div');
     // one-flat: measured in the look One Report's sheets print in (reports.css).
@@ -1013,11 +1195,16 @@ window.ReportSheets = (function () {
     return st;
   }
 
+  /** @param {string} size */
   function cellWidth(size) {
     return size === 'half' ? HALF_W : ROW_W;
   }
 
   /* ── Preview ────────────────────────────────────────────────── */
+  /**
+   * @param {HTMLElement} preview
+   * @param {string} paper
+   */
   function _applyZoom(preview, paper) {
     var p = PAPER[paper] || PAPER.letter;
     var sheetW = p.w * PX_PER_IN;
@@ -1026,6 +1213,7 @@ window.ReportSheets = (function () {
     preview.style.setProperty('--sheet-zoom', String(Math.round(z * 1000) / 1000));
   }
 
+  /** @param {string} paper */
   function _setPageStyle(paper) {
     var style = document.getElementById(PAGE_STYLE_ID);
     if (!style) {
@@ -1042,6 +1230,10 @@ window.ReportSheets = (function () {
     if (style) style.remove();
   }
 
+  /**
+   * @param {FvStudent[]} students
+   * @returns {RsSummary}
+   */
   function _summary(students) {
     return {
       students: students.length,
@@ -1054,6 +1246,12 @@ window.ReportSheets = (function () {
       perStudent: {},
     };
   }
+  /**
+   * @param {RsSummary} summary
+   * @param {FvStudent} st
+   * @param {RsLaid} r
+   * @returns {RsStudentFit}
+   */
   function _count(summary, st, r) {
     summary.sheets += r.sheets;
     summary.pages += r.sheets * 2;
@@ -1083,6 +1281,10 @@ window.ReportSheets = (function () {
      { students, sheets, pages, continued: [names], over: [names],
      noComment: [names], perStudent }. opts.layout lays out one student
      (One Report's, ReportOne.layoutWith). */
+  /**
+   * @param {RsPreviewOpts} opts
+   * @returns {RsSummary}
+   */
   function renderPreview(opts) {
     var preview = opts.preview;
     var paper = PAPER[opts.paper] ? opts.paper : 'letter';
@@ -1109,8 +1311,15 @@ window.ReportSheets = (function () {
   /* The class laid out, without rendering: the same
      summary renderPreview returns, minus the HTML. For the fit line while
      one student is on screen. opts.layout as renderPreview. */
+  /**
+   * @param {string} cid
+   * @param {FvStudent[]} students
+   * @param {ReportBlockCtx} ctx
+   * @param {RsSummaryOpts} [opts]
+   * @returns {RsSummary}
+   */
   function classSummary(cid, students, ctx, opts) {
-    opts = opts || {};
+    opts = /** @type {RsSummaryOpts} */ (opts || {});
     var paper = PAPER[opts.paper] ? opts.paper : 'letter';
     var lay = opts.layout;
     var stage = _stage(document.body, ROW_W);
@@ -1126,6 +1335,7 @@ window.ReportSheets = (function () {
     }
     return summary;
   }
+  /** @param {string} html */
   function ReportIssuesHash(html) {
     return typeof ReportIssues !== 'undefined' && ReportIssues.hash ? ReportIssues.hash(html) : '';
   }
@@ -1141,12 +1351,20 @@ window.ReportSheets = (function () {
   // A task of its own, not requestIdleCallback: a background or headless
   // tab may give no idle time until its timeout, and the class would take
   // seconds. Clicks and keys still run between pieces.
+  /** @param {() => void} fn */
   var _idle = function (fn) {
     var id = setTimeout(fn, 0);
     return function () {
       clearTimeout(id);
     };
   };
+  /**
+   * @param {string} cid
+   * @param {FvStudent[]} students
+   * @param {ReportBlockCtx} ctx
+   * @param {RsLaterOpts} opts
+   * @returns {() => void}
+   */
   function classSummaryLater(cid, students, ctx, opts) {
     var paper = PAPER[opts.paper] ? opts.paper : 'letter';
     var lay = opts.layout;
@@ -1155,6 +1373,7 @@ window.ReportSheets = (function () {
       function (fn) {
         return fn();
       };
+    /** @type {RsLaid[]} */
     var made = [];
     var cancel = /** @type {(() => void) | null} */ (null);
     var stopped = false;
@@ -1203,9 +1422,16 @@ window.ReportSheets = (function () {
      change to one student lays out only that student again, and a change
      put back finds its layout kept. keyOf(student) names everything the
      layout reads; `keep` layouts per student, the newest kept. */
+  /** @param {number} [keep] */
   function keeper(keep) {
+    /** @type {Record<string, RsKept[]>} */
     var kept = {};
     return {
+      /**
+       * @param {RsLayoutFn} lay
+       * @param {(st: FvStudent) => string} keyOf
+       * @returns {RsLayoutFn}
+       */
       layout: function (lay, keyOf) {
         return function (cid, st, ctx, o) {
           var key = keyOf(st);
@@ -1229,22 +1455,32 @@ window.ReportSheets = (function () {
      A student's key is that, their own changes (model.perStudent[sid]),
      their record, and the count of changes of data: dirty() for the
      class, dirty(sid) for one student. */
+  /** @param {() => RsNow} now */
   function keptLayouts(now) {
+    /** @type {Record<string, ReturnType<typeof keeper>>} */
     var kept = { sheet: keeper(), fit: keeper() };
+    /** @type {Record<string, number>} */
     var gen = { all: 0 };
     var stop = /** @type {(() => void) | null} */ (null);
+    /** @param {string} where */
     var keyOf = function (where) {
       var n = now();
       var cls = Object.assign({}, n.model, { perStudent: 0 });
       var base = [n.cid, JSON.stringify(n.ctx), n.paper, n.set, JSON.stringify(cls), n.day, gen.all, where].join('|');
-      return function (st) {
+      return /** @param {FvStudent} st */ function (st) {
         return [base, JSON.stringify(n.model.perStudent[st.id] || 0), JSON.stringify(st), gen[st.id] || 0].join('|');
       };
     };
     return {
+      /**
+       * @param {string} which
+       * @param {RsLayoutFn} lay
+       * @param {string} where
+       */
       layout: function (which, lay, where) {
         return kept[which].layout(lay, keyOf(which + '|' + where));
       },
+      /** @param {string} [sid] */
       dirty: function (sid) {
         if (sid != null) {
           gen[sid] = (gen[sid] || 0) + 1;
@@ -1263,6 +1499,13 @@ window.ReportSheets = (function () {
       /* classSummaryLater over the kept layouts (run, alive and done as
          its opts); a new fit, or a change of the class's data, stops the
          last one. */
+      /**
+       * @param {FvStudent[]} students
+       * @param {RsLayoutFn} lay
+       * @param {(fn: () => void) => unknown} run
+       * @param {() => boolean} alive
+       * @param {(summary: RsSummary | null) => void} done
+       */
       fit: function (students, lay, run, alive, done) {
         if (stop) stop();
         var n = now();
