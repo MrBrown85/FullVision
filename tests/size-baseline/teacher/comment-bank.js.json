@@ -1,9 +1,9 @@
 {
-  "lines": 8842,
+  "lines": 8837,
   "functions": {
     "_composeNow": 310,
     "_composeNow > forEach callback 3": 225,
-    "angleFacts": 56,
+    "angleFacts": 51,
     "bankStrength": 80,
     "bankStrength > map callback 2": 51,
     "bestPiece": 66,

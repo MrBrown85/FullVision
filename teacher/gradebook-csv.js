@@ -67,19 +67,16 @@ window.GradebookCsv = (function () {
       if (hasGroups) {
         grouped.groups.forEach(function (gi) {
           if (gi.sections.length === 0) return;
-          var gp = getGroupProficiency(cid, s.id, gi.group.id);
-          row.push(gp > 0 ? gp.toFixed(2) : '');
+          row.push(formatLevel(cid, getGroupProficiency(cid, s.id, gi.group.id), ''));
         });
       }
       // Individual sections
       sections.forEach(function (sec) {
-        var sp = getSectionProficiency(cid, s.id, sec.id);
-        row.push(sp > 0 ? sp.toFixed(2) : '');
+        row.push(formatLevel(cid, getSectionProficiency(cid, s.id, sec.id), ''));
       });
-      // Overall + final %
-      var overall = getOverallProficiency(cid, s.id);
+      // Overall as the gradebook's Overall column shows it, then the final %
       var letterData = _getStudentLetterData(cid, s.id);
-      row.push(overall > 0 ? overall.toFixed(2) : '');
+      row.push(studentGradeSummary(cid, s.id, viewedReportTerm(cid)).text);
       // The % as the class shows it (whole or one decimal), as the Grade column has it.
       var finalPct = _getDisplayedFinalPercent(cid, s.id);
       row.push(finalPct != null ? formatCoursePercent(cid, finalPct) : '');

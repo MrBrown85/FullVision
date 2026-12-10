@@ -5639,12 +5639,7 @@ window.CommentBank = (function () {
       });
     // The handed-in work on its own: its median %, else its median level.
     var strongWork = pieces.length
-      ? pieces.length >= THIN &&
-        _median(
-          pieces.map(function (p) {
-            return Number(p.pct);
-          }),
-        ) >= 73
+      ? pieces.length >= THIN && ['A', 'B'].includes(percentageToLetter(_median(pieces.map(p => Number(p.pct)))) || '')
       : work.length >= THIN &&
         _median(
           work.map(function (w) {
