@@ -67,9 +67,11 @@ window.MAddWork = (function () {
    */
   function _student(cid, sid) {
     return (
-      /** @type {FvStudent[]} */ (getStudents(cid)).find(function (s) {
-        return s.id === sid;
-      }) || null
+      /** @type {FvStudent | undefined} */ (
+        getStudents(cid).find(function (/** @type {FvStudent} */ s) {
+          return s.id === sid;
+        })
+      ) || null
     );
   }
 
