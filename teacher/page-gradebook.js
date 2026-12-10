@@ -2740,7 +2740,8 @@ window.PageGradebook = (function () {
 
   /* The score keys a Competencies-view cell writes: its one key, or every
      key of its rubric criterion (data-tids) in Criteria mode. */
-  function _cellScoreKeys(/** @type {HTMLElement} */ td) {
+  /** @param {HTMLElement} td */
+  function _cellScoreKeys(td) {
     var tids = (td.dataset.tids || '').split(',').filter(Boolean);
     return tids.length ? tids : [/** @type {string} */ (td.dataset.tid)];
   }

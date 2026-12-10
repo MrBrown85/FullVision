@@ -2230,7 +2230,11 @@ window.PageStudent = (function () {
         '<div class="lp-calib-row" role="row"><span class="lp-calib-name" role="cell">' +
         esc(x.sec.name) +
         '</span><span role="cell">' +
-        _lpScaleHtml(x.self, true, first + ' says ' + CONFIDENCE_LABELS[/** @type {ConfLevel} */ (x.self)] || x.self) +
+        _lpScaleHtml(
+          x.self,
+          true,
+          first + ' says ' + (CONFIDENCE_LABELS[/** @type {ConfLevel} */ (x.self)] || x.self),
+        ) +
         '<span class="lp-calib-word">' +
         esc(/** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[x.self] || '') +
         '</span></span><span role="cell">' +
@@ -2679,7 +2683,7 @@ window.PageStudent = (function () {
       if (e && !editing) {
         html +=
           '<span class="stu-core-self"><span class="stu-core-steps" role="img" aria-label="' +
-          esc(first + ' chose ' + CONFIDENCE_LABELS[/** @type {ConfLevel} */ (e.level)] || 'no step') +
+          esc(first + ' chose ' + (CONFIDENCE_LABELS[/** @type {ConfLevel} */ (e.level)] || 'no step')) +
           '">';
         CORE_STEPS.forEach(function (lv) {
           html +=
