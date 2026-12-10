@@ -210,7 +210,7 @@ window.PageObservations = (function () {
    */
   // html-safe: tag keys and labels are escaped; dot colours come from obsTagColor; ids and actions are fixed.
   function renderTagPopover(id, selectedArr, toggleFn) {
-    var items = /** @type {ObTagMenuItem[]} */ (ObsCapture.tagMenuItems(activeCourse));
+    var items = ObsCapture.tagMenuItems(activeCourse);
     var h =
       '<div class="obs-popover right-align" id="' +
       id +

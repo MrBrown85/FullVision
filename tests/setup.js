@@ -551,7 +551,7 @@ load('teacher/assessment-copy.js');
 load('teacher/factor-field.js');
 load('teacher/rubric-words.js');
 load('teacher/rubric-guard.js');
-load('shared/obs-capture.js');
+await loadModule('shared/obs-capture.js');
 load('shared/obs-card.js');
 await loadModule('shared/obs-follow-ups.js');
 load('teacher/student-evidence.js');
