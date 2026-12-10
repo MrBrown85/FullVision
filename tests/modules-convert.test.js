@@ -47,7 +47,7 @@ describe('a plain file of top-level names (shared/leaf.js)', () => {
 
   it('names the test that runs its text without appSource(), and the tag regex that would miss it', () => {
     expect(r.readers).toEqual([
-      "tests/reads-leaf.js reads shared/leaf.js's text without appSource() or loadModule()",
+      'tests/reads-leaf.js:5 reads shared/leaf.js as text, not through appSource()',
       'scripts/tags.mjs:2 /<script (?:defer )?src="([^"]+)"/ matches <script defer src="/shared/leaf.js"></script> but not its module tag',
     ]);
   });
