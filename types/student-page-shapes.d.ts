@@ -238,8 +238,12 @@ interface SvPiece {
   coreCompetencies: Array<{ id: string; name: string; [field: string]: any }>;
   send: SvSend | null;
   updatedAt?: string;
-  /** A quiz's own fields, which the Assignments cards read by name. */
-  [field: string]: any;
+  /** Set by s/quiz.js on a piece that is a quiz the student answers on the page. */
+  quiz?: boolean;
+  quizWord?: string;
+  quizReturned?: boolean;
+  /** Set by s/quiz-later.js: the day a Writes Later quiz opens. */
+  quizOpensOn?: string;
 }
 
 /** One skill on My Learning. */
@@ -287,7 +291,8 @@ interface SvView {
   }>;
   learning: SvLearning | null;
   reflectOn: boolean;
-  [field: string]: any;
+  /** The bulletins the server sent, when the class has them (s/bulletins.js). */
+  bulletins?: any;
 }
 
 /** What the student chose to look at: the `ui` s/page-view.js's header comment lists. */
@@ -314,12 +319,19 @@ interface SvUi {
   course?: { name?: string; block?: string };
   iconCount?: any;
   quizWaiting?: number;
+  /** The piece See Your Work is open on, its page, whether the marks are off, and the pages fetched (s/page-work.js). */
+  work?: string;
+  workPage?: number;
+  marksOff?: boolean;
+  workPages?: { id: string; [field: string]: any } | null;
+  /** A bulletin's file open full size (s/bulletins-view.js). */
+  bulletinFile?: string;
+  bulletinPage?: number;
   handout?: string;
   handoutPiece?: string;
   handoutPage?: number;
   handoutMenu?: boolean;
   handoutPages?: SvHandoutPages | null;
-  [field: string]: any;
 }
 
 /** The line one row says (s/page-view.js rowView). */
