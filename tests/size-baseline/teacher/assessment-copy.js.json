@@ -1,15 +1,15 @@
 {
-  "lines": 1323,
+  "lines": 1530,
   "functions": {
-    "_dialog": 76,
-    "describePatch": 51,
-    "offerLinkedEdit": 90,
-    "offerLinkedEdit > then callback 1": 87,
-    "offerLinkedEdit > then callback 1 > then callback 1": 80,
-    "offerLinkedEdit > then callback 1 > then callback 1 > Promise callback 1": 60,
-    "planCopy": 67,
-    "planLinkedEdit": 75,
-    "reviewPlans": 88,
-    "reviewPlans > Promise callback 1": 82
+    "_dialog": 77,
+    "describePatch": 53,
+    "offerLinkedEdit": 91,
+    "offerLinkedEdit > then callback 1": 88,
+    "offerLinkedEdit > then callback 1 > then callback 1": 81,
+    "offerLinkedEdit > then callback 1 > then callback 1 > Promise callback 1": 61,
+    "planCopy": 68,
+    "planLinkedEdit": 79,
+    "reviewPlans": 94,
+    "reviewPlans > Promise callback 1": 88
   }
 }

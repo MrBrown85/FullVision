@@ -1,6 +1,7 @@
 {
-  "lines": 721,
+  "lines": 937,
   "functions": {
-    "afterWrite": 66
+    "afterWrite": 66,
+    "returnedScores": 52
   }
 }

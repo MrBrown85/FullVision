@@ -117,6 +117,7 @@ window.PhotoQueue = (function () {
   var BULLETIN_PATH =
     /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\/([1-9]|1[0-9]|20)\.jpg$/;
   // The types a handout file (or a PDF's original, or a quiz's WebP picture) is kept and sent as, and nothing else.
+  /** @type {Record<string, boolean>} */
   var FILE_TYPES = {
     'text/html': true,
     'text/plain': true,
@@ -128,30 +129,27 @@ window.PhotoQueue = (function () {
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   var BUSY = {}; // another tab holds the lease
 
-  /**
-   * @typedef {Record<string, any>} PhotoQueueRecord  one saved page's record, without its bytes
-   * @typedef {{ list: () => Promise<PhotoQueueRecord[]>, putAll: (items: any) => Promise<any>, update: (id: string, patch: any) => Promise<any>, blobs: (id: string) => Promise<any>, remove: (ids: string[]) => Promise<any>, clear: () => Promise<any> }} PhotoQueueStore
-   */
-  /** @type {PhotoQueueStore | null} */
+  /** @type {PqStore | null} */
   var _store = null; // where pages are kept (IndexedDB unless configured)
-  /** @type {Function | null} */
+  /** @type {PqUpload | null} */
   var _upload = null; // (path, blob, info) → Promise<{ error }>
-  /** @type {Function | null} */
+  /** @type {PqCommit | null} */
   var _commit = null; // ({ key, ids, files }) → Promise<{ error }>
-  /** @type {Function | null} */
+  /** @type {PqUpload | null} */
   var _bulletinUpload = null; // (path, blob, info) → Promise<{ error }>, a bulletin's page only
-  /** @type {Function | null} */
+  /** @type {PqCommit | null} */
   var _bulletinCommit = null; // ({ kind: 'bulletin', key, batch, ids, files }) → Promise<{ error }>
-  /** @type {Function | null} */
+  /** @type {(() => boolean) | null} */
   var _isDemo = null;
-  /** @type {Function | null} */
+  /** @type {(() => string | null | undefined) | null} */
   var _owner = null; // () → who is signed in
-  /** @type {PhotoQueueRecord[] | null} */
+  /** @type {PqMeta[] | null} */
   var _metas = null; // this tab's copy of every record, without the bytes
-  /** @type {Promise<any> | null} */
+  /** @type {Promise<PqMeta[]> | null} */
   var _loaded = null;
+  /** @type {Array<(event: PqEvent) => void>} */
   var _listeners = [];
-  /** @type {Promise<any> | null} */
+  /** @type {Promise<PqOut> | null} */
   var _sending = null; // the pass in progress
   var _again = false; // send() was called during a pass: run one more after it
   /** @type {string | null} */
@@ -174,6 +172,9 @@ window.PhotoQueue = (function () {
        owner() → the signed-in user's id, or null
        store    where pages are kept (tests pass a fake; default IndexedDB)
        bulletinUpload, bulletinCommit: a bulletin's pages only (see Bulletins) */
+  /**
+   * @param {PqConfig} [opts]
+   */
   function configure(opts) {
     opts = opts || {};
     if ('upload' in opts) _upload = typeof opts.upload === 'function' ? opts.upload : null;
@@ -193,6 +194,9 @@ window.PhotoQueue = (function () {
 
   /* ── Ids and paths ────────────────────────────────────────────────────── */
 
+  /**
+   * @returns {string}
+   */
   function _uuid4() {
     if (typeof crypto !== 'undefined' && crypto && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
     var b = new Uint8Array(16);
@@ -211,18 +215,33 @@ window.PhotoQueue = (function () {
     return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
   }
 
+  /**
+   * @returns {string}
+   */
   function newLocalId() {
     return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
   }
 
+  /**
+   * @param {unknown} id
+   * @returns {boolean}
+   */
   function isServerId(id) {
     return typeof id === 'string' && UUID_RE.test(id);
   }
 
+  /**
+   * @param {unknown} id
+   * @returns {boolean}
+   */
   function isLocalId(id) {
     return typeof id === 'string' && !!id && !UUID_RE.test(id);
   }
 
+  /**
+   * @param {PqIds} ids
+   * @returns {string}
+   */
   function _folder(ids) {
     ID_KEYS.forEach(function (k) {
       if (!isServerId(ids && ids[k])) {
@@ -233,27 +252,51 @@ window.PhotoQueue = (function () {
   }
 
   /* Where a page goes in the bucket. Throws unless every id is a server id. */
+  /**
+   * @param {PqIds} ids
+   * @returns {string}
+   */
   function pathFor(ids) {
-    return _folder(ids) + '/' + ids.file.toLowerCase() + '.jpg';
+    return _folder(ids) + '/' + /** @type {string} */ (ids.file).toLowerCase() + '.jpg';
   }
 
+  /**
+   * @param {PqIds} ids
+   * @returns {string}
+   */
   function thumbPathFor(ids) {
-    return _folder(ids) + '/' + ids.file.toLowerCase() + '-thumb.jpg';
+    return _folder(ids) + '/' + /** @type {string} */ (ids.file).toLowerCase() + '-thumb.jpg';
   }
 
+  /**
+   * @param {PqMeta | null | undefined} meta
+   * @returns {boolean}
+   */
   function _isHandout(meta) {
     return !!meta && meta.kind === 'handout';
   }
 
+  /**
+   * @param {PqMeta | null | undefined} meta
+   * @returns {boolean}
+   */
   function _isBulletin(meta) {
     return !!meta && meta.kind === 'bulletin';
   }
 
+  /**
+   * @param {PqMeta | null | undefined} meta
+   * @returns {string[]}
+   */
   function _keysOf(meta) {
     if (_isBulletin(meta)) return BULLETIN_KEYS;
     return _isHandout(meta) ? HANDOUT_KEYS : ID_KEYS;
   }
 
+  /**
+   * @param {PqMeta} meta
+   * @returns {boolean}
+   */
   function _blocked(meta) {
     // A bulletin's page waits for its path and for the two functions that send it.
     if (_isBulletin(meta) && (!meta.path || !_bulletinUpload || !_bulletinCommit)) return true;
@@ -264,6 +307,10 @@ window.PhotoQueue = (function () {
   }
 
   // Where this record's page goes. A handout's is the path the server named; it throws until there is one.
+  /**
+   * @param {PqMeta} meta
+   * @returns {string}
+   */
   function _pathOf(meta) {
     if (_isBulletin(meta)) {
       if (!meta.path) throw new Error('A bulletin page cannot upload before the server names its path');
@@ -276,6 +323,12 @@ window.PhotoQueue = (function () {
 
   /* Does `path` belong to a handout page of this class and resource? Both
      ids must be server ids, and the path the bucket's handout layout. */
+  /**
+   * @param {unknown} path
+   * @param {unknown} course
+   * @param {unknown} resource
+   * @returns {boolean}
+   */
   function handoutPathOk(path, course, resource) {
     var m =
       typeof path === 'string'
@@ -292,6 +345,11 @@ window.PhotoQueue = (function () {
 
   /* Does `path` belong to a bulletin page of this class? The class must be a
      server id, and the path the bucket bulletin-files' layout. */
+  /**
+   * @param {unknown} path
+   * @param {unknown} course
+   * @returns {boolean}
+   */
   function bulletinPathOk(path, course) {
     var m = typeof path === 'string' ? BULLETIN_PATH.exec(path) : null;
     return !!m && isServerId(course) && m[1] === String(course).toLowerCase();
@@ -301,14 +359,28 @@ window.PhotoQueue = (function () {
 
   /* Write a change into a record: each field replaces the old one, except
      ids and sent, which change one id or one part at a time. */
+  /**
+   * @param {PqMeta} meta
+   * @param {PqPatch} [patch]
+   * @returns {PqMeta}
+   */
   function applyPatch(meta, patch) {
     Object.keys(patch || {}).forEach(function (k) {
-      if ((k === 'ids' || k === 'sent') && patch[k]) meta[k] = Object.assign({}, meta[k], patch[k]);
-      else meta[k] = patch[k];
+      if ((k === 'ids' || k === 'sent') && /** @type {Record<string, unknown>} */ (patch)[k])
+        /** @type {Record<string, unknown>} */ (meta)[k] = Object.assign(
+          {},
+          /** @type {Record<string, unknown>} */ (meta)[k],
+          /** @type {Record<string, unknown>} */ (patch)[k],
+        );
+      else /** @type {Record<string, unknown>} */ (meta)[k] = /** @type {Record<string, unknown>} */ (patch)[k];
     });
     return meta;
   }
 
+  /**
+   * @param {Blob} blob
+   * @returns {Promise<ArrayBuffer | string | null>}
+   */
   function _buffer(blob) {
     if (blob && typeof blob.arrayBuffer === 'function') return blob.arrayBuffer();
     return new Promise(function (resolve, reject) {
@@ -334,6 +406,10 @@ window.PhotoQueue = (function () {
      saving different fields of one record never undo each other. A full
      device rejects putAll with a QuotaExceededError. Photos are kept as
      bytes, not Blobs: Safari has lost Blobs kept in IndexedDB. */
+  /**
+   * @param {string} [name]
+   * @returns {PqStore}
+   */
   function indexedDbStore(name) {
     /** @type {Promise<IDBDatabase> | null} */
     var opening = null;
@@ -369,10 +445,18 @@ window.PhotoQueue = (function () {
       return opening;
     }
 
+    /**
+     * @template T
+     * @param {string[]} stores
+     * @param {IDBTransactionMode} mode
+     * @param {(t: IDBTransaction, done: (value: T) => void) => void} work
+     * @returns {Promise<T>}
+     */
     function tx(stores, mode, work) {
       return open().then(function (db) {
         return new Promise(function (resolve, reject) {
           var t = db.transaction(stores, mode);
+          /** @type {T} */
           var out;
           t.oncomplete = function () {
             resolve(out);
@@ -387,19 +471,34 @@ window.PhotoQueue = (function () {
       });
     }
 
+    /**
+     * @param {BlobPart} bytes
+     * @returns {Blob}
+     */
     function jpeg(bytes) {
       return new Blob([bytes], { type: 'image/jpeg' });
     }
 
     return {
       list: function () {
-        return tx(['meta'], 'readonly', function (t, done) {
-          var req = t.objectStore('meta').getAll();
-          req.onsuccess = function () {
-            done(req.result || []);
-          };
-        });
+        return tx(
+          ['meta'],
+          'readonly',
+          /**
+           * @param {IDBTransaction} t
+           * @param {(rows: PqMeta[]) => void} done
+           */
+          function (t, done) {
+            var req = t.objectStore('meta').getAll();
+            req.onsuccess = function () {
+              done(req.result || []);
+            };
+          },
+        );
       },
+      /**
+       * @param {PqItem[]} items
+       */
       putAll: function (items) {
         // Read the bytes first: a transaction closes while anything else is awaited.
         return Promise.all(
@@ -411,7 +510,7 @@ window.PhotoQueue = (function () {
             items.forEach(function (item, i) {
               t.objectStore('meta').put(item.meta);
               // A handout file keeps its own type; a photo is a JPEG.
-              var type = item.meta && FILE_TYPES[item.meta.mime] ? item.meta.mime : null;
+              var type = item.meta && FILE_TYPES[/** @type {string} */ (item.meta.mime)] ? item.meta.mime : null;
               t.objectStore('blobs').put(
                 type
                   ? { photo: bytes[i][0], thumb: bytes[i][1], type: type }
@@ -422,6 +521,10 @@ window.PhotoQueue = (function () {
           });
         });
       },
+      /**
+       * @param {string} id
+       * @param {PqPatch} patch
+       */
       update: function (id, patch) {
         return tx(['meta'], 'readwrite', function (t) {
           var store = t.objectStore('meta');
@@ -431,22 +534,36 @@ window.PhotoQueue = (function () {
           };
         });
       },
+      /**
+       * @param {string} id
+       */
       blobs: function (id) {
-        return tx(['blobs'], 'readonly', function (t, done) {
-          var req = t.objectStore('blobs').get(id);
-          req.onsuccess = function () {
-            var r = req.result;
-            done(
-              r
-                ? {
-                    photo: FILE_TYPES[r.type] ? new Blob([r.photo], { type: r.type }) : jpeg(r.photo),
-                    thumb: r.thumb ? jpeg(r.thumb) : null,
-                  }
-                : null,
-            );
-          };
-        });
+        return tx(
+          ['blobs'],
+          'readonly',
+          /**
+           * @param {IDBTransaction} t
+           * @param {(found: PqBlobs | null) => void} done
+           */
+          function (t, done) {
+            var req = t.objectStore('blobs').get(id);
+            req.onsuccess = function () {
+              var r = req.result;
+              done(
+                r
+                  ? {
+                      photo: FILE_TYPES[r.type] ? new Blob([r.photo], { type: r.type }) : jpeg(r.photo),
+                      thumb: r.thumb ? jpeg(r.thumb) : null,
+                    }
+                  : null,
+              );
+            };
+          },
+        );
       },
+      /**
+       * @param {string[]} ids
+       */
       remove: function (ids) {
         return tx(['meta', 'blobs'], 'readwrite', function (t) {
           ids.forEach(function (id) {
@@ -464,18 +581,29 @@ window.PhotoQueue = (function () {
     };
   }
 
+  /**
+   * @returns {PqStore}
+   */
   function _getStore() {
     if (!_store) _store = indexedDbStore();
     return _store;
   }
 
   // Change a record here and in the store.
+  /**
+   * @param {PqMeta} meta
+   * @param {PqPatch} patch
+   * @returns {Promise<unknown>}
+   */
   function _save(meta, patch) {
     applyPatch(meta, patch);
     return _getStore().update(meta.id, patch);
   }
 
   /* Read every record again. Another tab may have sent, added or wiped. */
+  /**
+   * @returns {Promise<PqMeta[]>}
+   */
   function _reload() {
     return Promise.resolve()
       .then(function () {
@@ -496,6 +624,9 @@ window.PhotoQueue = (function () {
   }
 
   /* Resolves once this tab has read the store. */
+  /**
+   * @returns {Promise<PqMeta[]>}
+   */
   function ready() {
     if (!_loaded) _loaded = _reload();
     return _loaded;
@@ -503,12 +634,24 @@ window.PhotoQueue = (function () {
 
   /* ── Telling the page and the other tabs ──────────────────────────────── */
 
+  /**
+   * @param {unknown} err
+   * @returns {string}
+   */
   function _message(err) {
     if (!err) return '';
     if (typeof err === 'string') return err;
-    return err.message || err.name || err.code || String(err);
+    return (
+      /** @type {{ message?: string, name?: string, code?: string }} */ (err).message ||
+      /** @type {{ message?: string, name?: string, code?: string }} */ (err).name ||
+      /** @type {{ message?: string, name?: string, code?: string }} */ (err).code ||
+      String(err)
+    );
   }
 
+  /**
+   * @returns {string | null}
+   */
   function _ownerNow() {
     try {
       return _owner ? _owner() || null : null;
@@ -517,10 +660,19 @@ window.PhotoQueue = (function () {
     }
   }
 
+  /**
+   * @param {PqMeta} meta
+   * @param {string | null} owner
+   * @returns {boolean}
+   */
   function _mine(meta, owner) {
     return !meta.owner || !owner || meta.owner === owner;
   }
 
+  /**
+   * @param {PqMeta[]} metas
+   * @returns {PqMeta[]}
+   */
   function _sorted(metas) {
     return metas.slice().sort(function (a, b) {
       return (
@@ -532,10 +684,16 @@ window.PhotoQueue = (function () {
     });
   }
 
+  /**
+   * @returns {boolean}
+   */
   function _online() {
     return typeof navigator === 'undefined' || navigator.onLine !== false;
   }
 
+  /**
+   * @returns {boolean}
+   */
   function _demo() {
     try {
       if (_isDemo) return !!_isDemo();
@@ -545,6 +703,10 @@ window.PhotoQueue = (function () {
     }
   }
 
+  /**
+   * @param {PqMeta} meta
+   * @returns {string}
+   */
   function _pageState(meta) {
     if (meta.state === 'failed') return 'failed';
     if (meta.state === 'uploaded') return 'uploaded';
@@ -554,11 +716,18 @@ window.PhotoQueue = (function () {
   }
 
   /* Counts for the sync dot. Sync, from this tab's copy (see ready()). */
+  /**
+   * @returns {PqStats}
+   */
   function stats() {
     var owner = _ownerNow();
     var mine = (_metas || []).filter(function (m) {
       return _mine(m, owner);
     });
+    /**
+     * @param {string} state
+     * @returns {number}
+     */
     function count(state) {
       return mine.filter(function (m) {
         return _pageState(m) === state;
@@ -585,6 +754,10 @@ window.PhotoQueue = (function () {
   /* One row per waiting page, in sending order: every page, or one
      submission's. state is blocked (its record has no server ids yet),
      waiting, sending, retrying, uploaded (up, not yet committed) or failed. */
+  /**
+   * @param {string} [submission]
+   * @returns {PqPage[]}
+   */
   function pages(submission) {
     var owner = _ownerNow();
     return _sorted(_metas || [])
@@ -614,6 +787,10 @@ window.PhotoQueue = (function () {
       });
   }
 
+  /**
+   * @param {string} [kind]
+   * @param {object | null} [meta]
+   */
   function _notifyLocal(kind, meta) {
     var snapshot = stats();
     _listeners.slice().forEach(function (listener) {
@@ -625,6 +802,9 @@ window.PhotoQueue = (function () {
     });
   }
 
+  /**
+   * @param {{ type: string }} msg
+   */
   function _post(msg) {
     if (!_channel) return;
     try {
@@ -635,11 +815,18 @@ window.PhotoQueue = (function () {
   }
 
   // This tab changed the store: tell its listeners, and the other tabs.
+  /**
+   * @param {string} kind
+   * @param {object | null} meta
+   */
   function _changed(kind, meta) {
     _notifyLocal(kind, meta);
     _post({ type: 'changed' });
   }
 
+  /**
+   * @param {{ type?: string } | null | undefined} msg
+   */
   function _onMessage(msg) {
     if (!msg || _released) return;
     if (msg.type === 'wiped') {
@@ -654,6 +841,10 @@ window.PhotoQueue = (function () {
     }
   }
 
+  /**
+   * @param {(event: PqEvent) => void} listener
+   * @returns {() => void}
+   */
   function subscribe(listener) {
     if (typeof listener !== 'function') return function () {};
     _listeners.push(listener);
@@ -666,6 +857,10 @@ window.PhotoQueue = (function () {
 
   /* ── Adding ───────────────────────────────────────────────────────────── */
 
+  /**
+   * @param {PqError | null | undefined} err
+   * @returns {boolean}
+   */
   function _isQuota(err) {
     return !!err && (err.name === 'QuotaExceededError' || err.code === 22 || /quota/i.test(_message(err)));
   }
@@ -676,6 +871,11 @@ window.PhotoQueue = (function () {
      All of them are kept, or none.
        → { ok: true, batch, ids }                      ids: each page's local id
        → { ok: false, reason: 'storage_full' | 'store_failed' | 'invalid', error } */
+  /**
+   * @param {PqRef} [ref]
+   * @param {PqShrunk[]} [pageList]
+   * @returns {Promise<PqAddReply>}
+   */
   async function add(ref, pageList) {
     ref = ref || {};
     var bad = ID_KEYS.slice(0, 4).some(function (k) {
@@ -709,7 +909,7 @@ window.PhotoQueue = (function () {
           order: typeof page.order === 'number' ? page.order : first + i,
           hash: page.hash || null,
           bytes: page.blob.size,
-          thumb_bytes: page.thumb.size,
+          thumb_bytes: /** @type {Blob} */ (page.thumb).size,
           width: page.width || null,
           height: page.height || null,
           name: page.name || null,
@@ -728,7 +928,7 @@ window.PhotoQueue = (function () {
     try {
       await _getStore().putAll(items);
     } catch (err) {
-      if (_isQuota(err)) {
+      if (_isQuota(/** @type {PqError} */ (err))) {
         _storageFull = true;
         _notifyLocal('storage-full', { error: _message(err) });
         return { ok: false, reason: 'storage_full', error: _message(err) };
@@ -752,6 +952,11 @@ window.PhotoQueue = (function () {
      kept, or none. Answers as add() does. A handout file is one page, {
      blob, mime } with mime text/html, text/plain or application/epub+zip:
      it is kept and sent with that type. */
+  /**
+   * @param {PqRef} [ref]
+   * @param {PqShrunk[]} [pageList]
+   * @returns {Promise<PqAddReply>}
+   */
   async function addHandout(ref, pageList) {
     ref = ref || {};
     var bad = ['course', 'assessment', 'resource'].some(function (k) {
@@ -776,7 +981,7 @@ window.PhotoQueue = (function () {
           kind: 'handout',
           path: null,
           // A handout file's own type (text/html, text/plain, application/epub+zip); none for a PDF's page.
-          mime: FILE_TYPES[page.mime] ? page.mime : null,
+          mime: FILE_TYPES[/** @type {string} */ (page.mime)] ? page.mime : null,
           owner: owner,
           ids: { course: ref.course, assessment: ref.assessment, resource: ref.resource, file: id },
           order: i,
@@ -801,7 +1006,7 @@ window.PhotoQueue = (function () {
     try {
       await _getStore().putAll(items);
     } catch (err) {
-      if (_isQuota(err)) {
+      if (_isQuota(/** @type {PqError} */ (err))) {
         _storageFull = true;
         _notifyLocal('storage-full', { error: _message(err) });
         return { ok: false, reason: 'storage_full', error: _message(err) };
@@ -823,6 +1028,10 @@ window.PhotoQueue = (function () {
      the server named for it. map: { pageId: path }. Every path must be the
      page's own class and resource (server ids by now: rekey first) in the
      handouts folder, or nothing is written. */
+  /**
+   * @param {Record<string, string>} [map]
+   * @returns {Promise<PqPlaceReply>}
+   */
   async function placeHandout(map) {
     map = map || {};
     var ids = Object.keys(map);
@@ -858,6 +1067,11 @@ window.PhotoQueue = (function () {
      of the bulletin; each may say which file it is from and its page number
      in it ({ file, page }). Their thumbnails are not kept. All of them are
      kept, or none. Answers as add() does. */
+  /**
+   * @param {PqRef} [ref]
+   * @param {PqShrunk[]} [pageList]
+   * @returns {Promise<PqAddReply>}
+   */
   async function addBulletin(ref, pageList) {
     ref = ref || {};
     var bad = !isServerId(ref.course) || !isServerId(ref.key);
@@ -905,7 +1119,7 @@ window.PhotoQueue = (function () {
     try {
       await _getStore().putAll(items);
     } catch (err) {
-      if (_isQuota(err)) {
+      if (_isQuota(/** @type {PqError} */ (err))) {
         _storageFull = true;
         _notifyLocal('storage-full', { error: _message(err) });
         return { ok: false, reason: 'storage_full', error: _message(err) };
@@ -927,6 +1141,10 @@ window.PhotoQueue = (function () {
      server named for it. map: { pageId: path }. Every path must be in the
      page's own class's folder of the bucket's layout, or nothing is
      written. */
+  /**
+   * @param {Record<string, string>} [map]
+   * @returns {Promise<PqPlaceReply>}
+   */
   async function placeBulletin(map) {
     map = map || {};
     var ids = Object.keys(map);
@@ -959,7 +1177,13 @@ window.PhotoQueue = (function () {
      that names the local one. rekey(localId, serverId) or rekey({ local:
      server, … }). A page's own file id is rekeyed the same way, by the local
      id add() gave it. Refuses anything that is not a server id. */
+  /**
+   * @param {string | Record<string, string>} a
+   * @param {string} [b]
+   * @returns {Promise<PqPlaceReply>}
+   */
   async function rekey(a, b) {
+    /** @type {Record<string, string | undefined>} */
     var map = {};
     if (typeof a === 'string') map[a] = b;
     else if (a) map = a;
@@ -972,6 +1196,7 @@ window.PhotoQueue = (function () {
     var metas = (_metas || []).slice();
     var changed = 0;
     for (var j = 0; j < metas.length; j++) {
+      /** @type {PqIds} */
       var ids = {};
       var touched = false;
       _keysOf(metas[j]).forEach(function (k) {
@@ -994,6 +1219,9 @@ window.PhotoQueue = (function () {
 
   /* ── Which tab sends ──────────────────────────────────────────────────── */
 
+  /**
+   * @returns {PqLease | null}
+   */
   function _readLease() {
     try {
       var lease = JSON.parse(localStorage.getItem(LEASE_KEY) || 'null');
@@ -1030,6 +1258,10 @@ window.PhotoQueue = (function () {
 
   /* Run fn while no other tab is sending. Web Locks make a second tab wait
      its turn; the lease fallback answers BUSY instead. */
+  /**
+   * @param {() => Promise<unknown>} fn
+   * @returns {Promise<unknown>}
+   */
   function _withLock(fn) {
     var locks = typeof navigator !== 'undefined' && navigator.locks;
     if (locks && typeof locks.request === 'function') {
@@ -1059,11 +1291,19 @@ window.PhotoQueue = (function () {
 
   /* ── Sending ──────────────────────────────────────────────────────────── */
 
+  /**
+   * @param {PqResult | null | undefined} res
+   * @returns {number}
+   */
   function _status(res) {
     var err = res && res.error;
     return Number((res && res.status) || (err && (err.status || err.statusCode)) || 0);
   }
 
+  /**
+   * @param {PqResult | null | undefined} res
+   * @returns {string}
+   */
   function _errorText(res) {
     var err = res && res.error;
     if (!err) return '';
@@ -1071,6 +1311,10 @@ window.PhotoQueue = (function () {
   }
 
   /* The same split the outbox makes: worth another try, or refused. */
+  /**
+   * @param {PqResult | null | undefined} res
+   * @returns {boolean}
+   */
   function _isTransient(res) {
     if (!res) return true;
     if (!res.error) return false;
@@ -1082,11 +1326,22 @@ window.PhotoQueue = (function () {
   }
 
   // The file is already in the bucket: an earlier try landed and its answer was lost.
+  /**
+   * @param {PqResult | null | undefined} res
+   * @returns {boolean}
+   */
   function _alreadyThere(res) {
     return _status(res) === 409 || /already exists|duplicate/i.test(_errorText(res));
   }
 
   // `send`: the upload to use (a bulletin's own, never the work upload).
+  /**
+   * @param {string} path
+   * @param {Blob} blob
+   * @param {PqInfo} info
+   * @param {PqUpload} send
+   * @returns {Promise<PqResult>}
+   */
   function _callUpload(path, blob, info, send) {
     return Promise.resolve()
       .then(function () {
@@ -1102,11 +1357,16 @@ window.PhotoQueue = (function () {
       );
   }
 
+  /**
+   * @param {PqMeta[]} metas
+   * @param {PqResult | null | undefined} res
+   */
   async function _recordFailure(metas, res) {
     var transient = _isTransient(res);
     var now = Date.now();
     for (var i = 0; i < metas.length; i++) {
       var attempts = (metas[i].attempts || 0) + 1;
+      /** @type {PqPatch} */
       var patch = {
         attempts: attempts,
         last_error: _errorText(res) || 'failed',
@@ -1125,6 +1385,11 @@ window.PhotoQueue = (function () {
     });
   }
 
+  /**
+   * @param {Record<string, boolean>} tried
+   * @param {boolean} [force]
+   * @returns {PqMeta | null}
+   */
   function _nextReady(tried, force) {
     var now = Date.now();
     var owner = _ownerNow();
@@ -1143,6 +1408,11 @@ window.PhotoQueue = (function () {
 
   /* Send one page and its thumbnail. true: sent. false: failed, and kept.
      null: nothing to do (another tab finished it, or the queue was wiped). */
+  /**
+   * @param {PqMeta} meta
+   * @param {number} epoch
+   * @returns {Promise<boolean | null>}
+   */
   async function _sendOne(meta, epoch) {
     _sendingId = meta.id;
     _notifyLocal('send:start', { id: meta.id });
@@ -1155,13 +1425,14 @@ window.PhotoQueue = (function () {
       if (bulletin && !_bulletinUpload) return null; // never by another kind's upload
       var paths = { photo: _pathOf(meta), thumb: handout || bulletin ? null : thumbPathFor(meta.ids) };
       meta.sent = meta.sent || { photo: false, thumb: handout || bulletin };
+      /** @type {Array<'photo' | 'thumb'>} */
       var parts = handout || bulletin ? ['photo'] : ['photo', 'thumb'];
       for (var i = 0; i < parts.length; i++) {
         var part = parts[i];
         if (meta.sent[part]) continue;
         var res = await _callUpload(
-          paths[part],
-          blobs[part],
+          /** @type {string} */ (paths[part]),
+          /** @type {Blob} */ (blobs[part]),
           {
             part: part,
             id: meta.id,
@@ -1169,7 +1440,7 @@ window.PhotoQueue = (function () {
             order: meta.order,
             hash: meta.hash,
           },
-          bulletin ? _bulletinUpload : _upload,
+          /** @type {PqUpload} */ (bulletin ? _bulletinUpload : _upload),
         );
         if (epoch !== _epoch) return null;
         if (res.error && !_alreadyThere(res)) {
@@ -1177,6 +1448,7 @@ window.PhotoQueue = (function () {
           await _recordFailure([meta], res);
           return false;
         }
+        /** @type {Partial<PqSent>} */
         var landed = {};
         landed[part] = true;
         await _save(meta, { sent: landed });
@@ -1199,9 +1471,15 @@ window.PhotoQueue = (function () {
 
   /* Commit every batch whose pages are all up, oldest first, and delete its
      pages once the server says yes. */
+  /**
+   * @param {PqSendOpts} opts
+   * @param {PqOut} out
+   * @param {number} epoch
+   */
   async function _commitBatches(opts, out, epoch) {
     await _reload();
     var owner = _ownerNow();
+    /** @type {Record<string, PqMeta[]>} */
     var batches = {};
     _sorted(_metas || []).forEach(function (m) {
       if (_mine(m, owner)) (batches[m.batch] = batches[m.batch] || []).push(m);
@@ -1220,10 +1498,11 @@ window.PhotoQueue = (function () {
       var first = rows[0];
       // Each batch is committed only by its own kind's commit.
       if (_isBulletin(first) ? typeof _bulletinCommit !== 'function' : typeof _commit !== 'function') continue;
+      /** @type {PqResult | null | undefined} */
       var res;
       try {
         res = _isBulletin(first)
-          ? await /** @type {Function} */ (_bulletinCommit)({
+          ? await /** @type {PqCommit} */ (_bulletinCommit)({
               // its typeof check is above
               kind: 'bulletin',
               key: first.ids.key,
@@ -1246,7 +1525,7 @@ window.PhotoQueue = (function () {
               }),
             })
           : _isHandout(first)
-            ? await /** @type {Function} */ (_commit)({
+            ? await /** @type {PqCommit} */ (_commit)({
                 // its typeof check is above
                 kind: 'handout',
                 key: keys[i],
@@ -1263,7 +1542,7 @@ window.PhotoQueue = (function () {
                   };
                 }),
               })
-            : await /** @type {Function} */ (_commit)({
+            : await /** @type {PqCommit} */ (_commit)({
                 // its typeof check is above
                 key: keys[i],
                 ids: {
@@ -1307,7 +1586,13 @@ window.PhotoQueue = (function () {
     }
   }
 
+  /**
+   * @param {PqSendOpts} opts
+   * @param {PqOut} out
+   * @param {number} epoch
+   */
   async function _pass(opts, out, epoch) {
+    /** @type {Record<string, boolean>} */
     var tried = {};
     for (;;) {
       await _reload();
@@ -1323,6 +1608,9 @@ window.PhotoQueue = (function () {
       await _commitBatches(opts, out, epoch);
   }
 
+  /**
+   * @param {number} ms
+   */
   function _retryIn(ms) {
     if (_released) return;
     if (_retryTimer) clearTimeout(_retryTimer);
@@ -1346,8 +1634,12 @@ window.PhotoQueue = (function () {
     if (soonest != null) _retryIn(Math.max(0, soonest - Date.now()));
   }
 
+  /**
+   * @param {PqSendOpts} opts
+   * @returns {Promise<PqOut>}
+   */
   async function _run(opts) {
-    /** @type {{ sent: number, failed: number, committed: number, commitFailed: number, note: string | null, error?: string }} */
+    /** @type {PqOut} */
     var out = { sent: 0, failed: 0, committed: 0, commitFailed: 0, note: null };
     var epoch = _epoch;
     try {
@@ -1379,6 +1671,10 @@ window.PhotoQueue = (function () {
        → { sent, failed, committed, commitFailed, note }
      note: null, or why nothing was tried: not_configured, demo, offline,
      busy (another tab is sending), store_failed. */
+  /**
+   * @param {PqSendOpts} [opts]
+   * @returns {Promise<PqOut>}
+   */
   function send(opts) {
     if (_sending) {
       _again = true; // pages added during this pass may have missed it
@@ -1391,7 +1687,12 @@ window.PhotoQueue = (function () {
       _notifyLocal('send:end', out);
       if (!again) return out;
       return send(opts).then(function (more) {
-        ['sent', 'failed', 'committed', 'commitFailed'].forEach(function (k) {
+        /** @type {Array<'sent' | 'failed' | 'committed' | 'commitFailed'>} */ ([
+          'sent',
+          'failed',
+          'committed',
+          'commitFailed',
+        ]).forEach(function (k) {
           more[k] += out[k];
         });
         return more;
@@ -1402,6 +1703,10 @@ window.PhotoQueue = (function () {
 
   /* ── One page ─────────────────────────────────────────────────────────── */
 
+  /**
+   * @param {string} id
+   * @returns {Promise<PqMeta | null>}
+   */
   async function _find(id) {
     await ready();
     await _reload();
@@ -1414,9 +1719,15 @@ window.PhotoQueue = (function () {
 
   /* Try a page again from the start of its backoff. opts.again sends its
      files again even if they landed. Call send() after. */
+  /**
+   * @param {string} id
+   * @param {{ again?: boolean }} [opts]
+   * @returns {Promise<{ ok: boolean, reason?: string }>}
+   */
   async function retry(id, opts) {
     var meta = await _find(id);
     if (!meta) return { ok: false, reason: 'not_found' };
+    /** @type {PqPatch} */
     var patch = { state: 'waiting', attempts: 0, next_at: 0, last_error: null, last_code: null };
     if (opts && opts.again) patch.sent = { photo: false, thumb: _isHandout(meta) || _isBulletin(meta) };
     await _save(meta, patch);
@@ -1426,6 +1737,10 @@ window.PhotoQueue = (function () {
   }
 
   /* Give a page up: it is deleted from this device and never sent. */
+  /**
+   * @param {string} id
+   * @returns {Promise<{ ok: boolean, reason?: string }>}
+   */
   async function remove(id) {
     var meta = await _find(id);
     if (!meta) return { ok: false, reason: 'not_found' };
@@ -1437,6 +1752,10 @@ window.PhotoQueue = (function () {
   }
 
   /* A waiting page's pictures, to show it: { photo, thumb } Blobs, or null. */
+  /**
+   * @param {string} id
+   * @returns {Promise<PqBlobs | null>}
+   */
   function blobs(id) {
     return ready().then(function () {
       return _getStore().blobs(id);
@@ -1452,10 +1771,14 @@ window.PhotoQueue = (function () {
 
   /* Delete every waiting photo from this device. For Sign Out, and Done on
      the student page. Always resolves: { ok, error }. */
+  /**
+   * @returns {Promise<{ ok: boolean, error: string | null }>}
+   */
   async function wipe() {
     _epoch++;
     _stopTimers();
     _sendingId = null;
+    /** @type {string | null} */
     var error = null;
     try {
       await _getStore().clear();

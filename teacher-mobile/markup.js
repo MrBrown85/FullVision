@@ -49,35 +49,8 @@ window.MMarkUp = (function () {
   var MIN_SCALE = 1;
   var MAX_SCALE = 5;
 
-  /**
-   * @typedef {object} MarkupState
-   * @property {string} cid
-   * @property {string} aid
-   * @property {string} sid
-   * @property {number} page
-   * @property {string} tool
-   * @property {string} color
-   * @property {any[]} marks
-   * @property {number} rev
-   * @property {any[]} undo
-   * @property {any[]} redo
-   * @property {boolean} dirty
-   * @property {boolean} busy
-   * @property {string} msg
-   * @property {{ id?: string, x?: number, y?: number } | null} editing a note being written: { id } of an existing one, or { x, y } for a new one
-   * @property {{ x: number, y: number, s: number }} view
-   * @property {{ w: number, h: number }} size the page's own shape; the picture's, once it has loaded
-   * @property {{ url: string, release: () => void, key: string } | null} img
-   * @property {Record<string, any>} ptrs
-   * @property {any} gesture
-   * @property {{ type: string, points: number[][], color?: string, width?: number } | null} [stroke]
-   * @property {Record<string, boolean> | null} [erasing]
-   * @property {any} [held]
-   * @property {{ w: number, h: number, ox: number, oy: number } | null} [laid]
-   * @property {number} [frame]
-   */
-  /** The open screen; null while it is closed. */
-  var _s = /** @type {MarkupState | null} */ (null);
+  /** The open screen (MkState); null while it is closed. */
+  var _s = /** @type {MkState | null} */ (null);
   var _seq = 0; // goes up whenever the page shown changes or the screen closes
   var _ids = 0;
 
@@ -97,51 +70,85 @@ window.MMarkUp = (function () {
 
   /* ── Who and what ───────────────────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @returns {FvAssessment | null}
+   */
   function _piece(cid, aid) {
     return (
-      (getAssessments(cid) || []).find(function (a) {
+      /** @type {FvAssessment[]} */ (getAssessments(cid) || []).find(function (a) {
         return a.id === aid;
       }) || null
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @returns {FvStudent | null}
+   */
   function _student(cid, sid) {
     return (
-      getStudents(cid).find(function (s) {
+      /** @type {FvStudent[]} */ (getStudents(cid)).find(function (s) {
         return s.id === sid;
       }) || null
     );
   }
 
+  /**
+   * @param {FvStudent | null} st
+   * @returns {string}
+   */
   function _first(st) {
     return (st && (displayNameFirst(st) || displayName(st))) || '';
   }
 
   // The pages the card shows: the group's on a One per Group piece (S12-F2), else the student's own.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @returns {MkFile[]}
+   */
   function _files(cid, sid, aid) {
     var sub = window.MGradePhotos
       ? MGradePhotos.work(cid, sid, aid)
       : typeof getStudentSubmission === 'function'
         ? getStudentSubmission(cid, sid, aid)
         : null;
-    return ((sub && sub.files) || []).filter(function (f) {
+    return /** @type {MkFile[]} */ ((sub && sub.files) || []).filter(function (f) {
       return f && f.id;
     });
   }
 
   // Can this page be marked up here? The switches, the work, and a page the data layer keeps marks for.
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {number | string} [page]
+   * @returns {boolean}
+   */
   function can(cid, aid, sid, page) {
     var a = _piece(cid, aid);
     if (!a || !_student(cid, sid) || !window.MGradePhotos || !MGradePhotos.takes(cid, a)) return false;
     if (typeof getPageMarkup !== 'function' || typeof saveMarkup !== 'function') return false;
-    var file = _files(cid, sid, aid)[page || 0];
+    var file = _files(cid, sid, aid)[/** @type {number} */ (page) || 0];
     return !!file && !!getPageMarkup(cid, file.id);
   }
 
   /* ── Opening and closing ────────────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {number | string} [page]
+   * @returns {boolean}
+   */
   function open(cid, aid, sid, page) {
-    page = Math.max(0, parseInt(page, 10) || 0);
+    page = Math.max(0, parseInt(/** @type {string} */ (page), 10) || 0);
     if (!can(cid, aid, sid, page)) return false;
     close();
     _s = {
@@ -190,6 +197,9 @@ window.MMarkUp = (function () {
      reads them (loadAssessmentMarkup, shared/data.js). Drawn only while the
      same page is up and nothing has been drawn on it here; a save on stale
      marks is answered changed, which the screen already shows. */
+  /**
+   * @param {MkState} s
+   */
   function _readPiece(s) {
     if (typeof studentWorkLive !== 'function' || !studentWorkLive(s.cid)) return;
     if (typeof loadAssessmentMarkup !== 'function') return;
@@ -222,13 +232,19 @@ window.MMarkUp = (function () {
     document.querySelectorAll('#m-markup').forEach(el => el.remove());
     document.removeEventListener('keydown', _onKey);
     if (window.MGradePhotos) MGradePhotos.hydrate(document.body, _s.cid); // the pages under it show the marks saved
-    _s = /** @type {MarkupState | null} */ (null);
+    _s = /** @type {MkState | null} */ (null);
   }
 
+  /**
+   * @returns {boolean}
+   */
   function isOpen() {
     return !!_s;
   }
 
+  /**
+   * @returns {MkFile | null}
+   */
   function _file() {
     return _s ? _files(_s.cid, _s.sid, _s.aid)[_s.page] || null : null;
   }
@@ -237,7 +253,7 @@ window.MMarkUp = (function () {
   function _loadPage() {
     if (!_s) return;
     _seq++;
-    var file = _file();
+    var file = /** @type {MkFile} */ (_file());
     var row = file ? getPageMarkup(_s.cid, file.id) : null;
     if (!row) return close();
     _s.marks = _copy((row.marks && row.marks.marks) || []);
@@ -254,7 +270,7 @@ window.MMarkUp = (function () {
     var key = file.id;
     openStudentWorkPage(_s.cid, file, 'page').then(function (res) {
       // The page shown changed, or the screen closed, while it was fetched.
-      if (!_s || _seq !== seq || !_file() || _file().id !== key) {
+      if (!_s || _seq !== seq || !_file() || /** @type {MkFile} */ (_file()).id !== key) {
         if (res) res.release();
         return;
       }
@@ -274,18 +290,29 @@ window.MMarkUp = (function () {
     });
   }
 
+  /**
+   * @template T
+   * @param {T} v
+   * @returns {T}
+   */
   function _copy(v) {
     return JSON.parse(JSON.stringify(v));
   }
 
   /* ── Saving ─────────────────────────────────────────────────── */
 
+  /**
+   * @returns {string}
+   */
   function _key() {
     return 'mk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10);
   }
 
   /* The page's whole set, saved once, when the teacher leaves the page.
      Answers a Promise of true when the screen may move on. */
+  /**
+   * @returns {Promise<boolean>}
+   */
   function _save() {
     if (!_s || !_s.dirty) return Promise.resolve(true);
     var file = _file();
@@ -319,6 +346,9 @@ window.MMarkUp = (function () {
     });
   }
 
+  /**
+   * @returns {Promise<boolean>}
+   */
   function done() {
     if (!_s || _s.busy) return Promise.resolve(false);
     var s = _s;
@@ -328,6 +358,10 @@ window.MMarkUp = (function () {
     });
   }
 
+  /**
+   * @param {number} dir
+   * @returns {Promise<boolean>}
+   */
   function goPage(dir) {
     if (!_s || _s.busy) return Promise.resolve(false);
     var s = _s;
@@ -344,6 +378,9 @@ window.MMarkUp = (function () {
 
   /* ── Changing the marks ─────────────────────────────────────── */
 
+  /**
+   * @param {MkMark[]} next
+   */
   function _change(next) {
     if (!_s) return;
     _s.undo.push(_s.marks);
@@ -354,6 +391,10 @@ window.MMarkUp = (function () {
     _s.msg = '';
   }
 
+  /**
+   * @param {MkMark} mark
+   * @returns {boolean}
+   */
   function _add(mark) {
     if (!_s) return false;
     if (_s.marks.length >= MAX_MARKS) {
@@ -371,7 +412,7 @@ window.MMarkUp = (function () {
   function undo() {
     if (!_s || !_s.undo.length) return;
     _s.redo.push(_s.marks);
-    _s.marks = _s.undo.pop();
+    _s.marks = /** @type {MkMark[]} */ (_s.undo.pop());
     _s.dirty = true;
     _drawPage();
     _drawChrome();
@@ -380,19 +421,25 @@ window.MMarkUp = (function () {
   function redo() {
     if (!_s || !_s.redo.length) return;
     _s.undo.push(_s.marks);
-    _s.marks = _s.redo.pop();
+    _s.marks = /** @type {MkMark[]} */ (_s.redo.pop());
     _s.dirty = true;
     _drawPage();
     _drawChrome();
   }
 
   // The pen's and highlighter's colour.
+  /**
+   * @param {string} color
+   */
   function setColor(color) {
     if (!_s || COLORS.indexOf(color) < 0) return;
     _s.color = color;
     _drawChrome();
   }
 
+  /**
+   * @param {string} tool
+   */
   function setTool(tool) {
     if (!_s || TOOLS.indexOf(tool) < 0) return;
     _s.tool = tool;
@@ -401,6 +448,9 @@ window.MMarkUp = (function () {
   }
 
   // The notes, in the order they were made: their numbers on the page.
+  /**
+   * @returns {MkMark[]}
+   */
   function _notes() {
     if (!_s) return [];
     return _s.marks.filter(function (m) {
@@ -408,6 +458,10 @@ window.MMarkUp = (function () {
     });
   }
 
+  /**
+   * @param {string} text
+   * @returns {boolean}
+   */
   function saveNote(text) {
     if (!_s || !_s.editing) return false;
     var t = String(text || '').trim();
@@ -436,6 +490,9 @@ window.MMarkUp = (function () {
   /* The page's box on screen before the view moves it: fitted to the stage,
      centred. Measured once while fingers are down (_onDown keeps it in
      _s.held), so a move does not make the browser lay the page out. */
+  /**
+   * @returns {MkBase}
+   */
   function _base() {
     if (!_s) return { left: 0, top: 0, ox: 0, oy: 0, w: 0, h: 0 };
     if (_s.held) return _s.held;
@@ -452,6 +509,11 @@ window.MMarkUp = (function () {
   }
 
   // A point on screen as fractions of the page.
+  /**
+   * @param {number} cx
+   * @param {number} cy
+   * @returns {number[]}
+   */
   function _toPage(cx, cy) {
     if (!_s) return [0, 0];
     var b = _base();
@@ -459,11 +521,18 @@ window.MMarkUp = (function () {
     return [_round((cx - b.left - b.ox - v.x) / v.s / b.w), _round((cy - b.top - b.oy - v.y) / v.s / b.h)];
   }
 
+  /**
+   * @param {number} n
+   * @returns {number}
+   */
   function _round(n) {
     return Math.round(n * 10000) / 10000;
   }
 
   // Screen pixels per page width, as the page is shown now.
+  /**
+   * @returns {number}
+   */
   function _pxPerWidth() {
     if (!_s) return 0;
     return _base().w * _s.view.s;
@@ -472,8 +541,16 @@ window.MMarkUp = (function () {
   /* The marks a point touches, top first, within `reach` (a fraction of the
      page's width): shared/markup-draw.js's hit test, the desktop's, asked
      again without each mark it finds. Answers their ids. */
+  /**
+   * @param {MkMark[]} marks
+   * @param {number[]} pt
+   * @param {number} reach
+   * @param {number} ratio
+   * @returns {string[]}
+   */
   function hitTest(marks, pt, reach, ratio) {
     var left = marks.slice();
+    /** @type {string[]} */
     var out = [];
     for (;;) {
       var id = MarkupDraw.hitTest({ v: 1, marks: left }, { x: pt[0], y: pt[1] }, ratio, reach);
@@ -487,17 +564,26 @@ window.MMarkUp = (function () {
 
   /* ── Fingers: one draws, two move the page ──────────────────── */
 
+  /**
+   * @param {PointerEvent} e
+   */
   function _onDown(e) {
-    if (!_s || !e.target.closest || !e.target.closest('.m-markup-stage')) return;
+    if (
+      !_s ||
+      !(/** @type {HTMLElement} */ (e.target).closest) ||
+      !(/** @type {HTMLElement} */ (e.target).closest('.m-markup-stage'))
+    )
+      return;
     if (_s.editing) return;
     // The stage changed size since the page was laid out (the bar below it,
     // the phone turned): lay it out again, so a finger lands where it looks.
+    /** @type {any} */
     var b = _base();
     if (!_s.laid || _s.laid.w !== b.w || _s.laid.h !== b.h || _s.laid.ox !== b.ox || _s.laid.oy !== b.oy) _drawPage();
     _s.held = b;
-    if (e.target.setPointerCapture && e.pointerId != null) {
+    if (/** @type {HTMLElement} */ (e.target).setPointerCapture && e.pointerId != null) {
       try {
-        e.target.setPointerCapture(e.pointerId);
+        /** @type {HTMLElement} */ (e.target).setPointerCapture(e.pointerId);
       } catch (err) {
         /* a synthetic pointer cannot be captured */
       }
@@ -512,6 +598,7 @@ window.MMarkUp = (function () {
       _s.stroke = null;
       _s.erasing = null;
       var a = _s.ptrs[ids[0]];
+      /** @type {any} */
       var b = _s.ptrs[ids[1]];
       _s.gesture = {
         kind: 'two',
@@ -524,6 +611,9 @@ window.MMarkUp = (function () {
     e.preventDefault();
   }
 
+  /**
+   * @param {PointerEvent} e
+   */
   function _onMove(e) {
     if (!_s || !_s.ptrs[e.pointerId]) return;
     _s.ptrs[e.pointerId] = { x: e.clientX, y: e.clientY };
@@ -558,6 +648,9 @@ window.MMarkUp = (function () {
     }
   }
 
+  /**
+   * @param {PointerEvent} e
+   */
   function _onUp(e) {
     if (!_s || !_s.ptrs[e.pointerId]) return;
     delete _s.ptrs[e.pointerId];
@@ -569,6 +662,9 @@ window.MMarkUp = (function () {
     _endTool(e.clientX, e.clientY, g.moved);
   }
 
+  /**
+   * @param {PointerEvent} e
+   */
   function _onCancel(e) {
     if (!_s) return;
     delete _s.ptrs[e.pointerId];
@@ -580,6 +676,10 @@ window.MMarkUp = (function () {
     _drawPage();
   }
 
+  /**
+   * @param {number} cx
+   * @param {number} cy
+   */
   function _startTool(cx, cy) {
     if (!_s) return;
     var t = _s.tool;
@@ -594,6 +694,10 @@ window.MMarkUp = (function () {
   }
 
   // The Eraser's touch: the marks it reaches are hidden now and go on lift.
+  /**
+   * @param {number} cx
+   * @param {number} cy
+   */
   function _erase(cx, cy) {
     if (!_s) return;
     var s = _s;
@@ -606,6 +710,11 @@ window.MMarkUp = (function () {
     if (more) _drawPage();
   }
 
+  /**
+   * @param {number} cx
+   * @param {number} cy
+   * @param {boolean} moved
+   */
   function _endTool(cx, cy, moved) {
     if (!_s) return;
     var s = _s;
@@ -622,7 +731,7 @@ window.MMarkUp = (function () {
       if (Object.keys(gone).length) {
         _change(
           s.marks.filter(function (m) {
-            return !gone[m.id];
+            return !gone[/** @type {string} */ (m.id)];
           }),
         );
         _drawChrome();
@@ -692,6 +801,9 @@ window.MMarkUp = (function () {
   // The page is laid out again whenever the stage changes size.
   /** @type {ResizeObserver | null} */
   var _ro = null;
+  /**
+   * @param {Element | null} stage
+   */
   function _watchStage(stage) {
     if (_ro) _ro.disconnect();
     _ro = null;
@@ -712,7 +824,7 @@ window.MMarkUp = (function () {
     if (!_s) return '';
     var hidden = _s.erasing || {};
     var shown = _s.marks.filter(function (m) {
-      return !hidden[m.id];
+      return !hidden[/** @type {string} */ (m.id)];
     });
     return MarkupDraw.svgHtml({ v: 1, marks: shown }, _s.size.h / _s.size.w);
   }
@@ -739,7 +851,7 @@ window.MMarkUp = (function () {
   // html-safe: note words and the line go through MC.esc; numbers are ours
   function _notesCardHtml() {
     if (!_s) return '';
-    var list = MarkupDraw.notes({ v: 1, marks: _s.marks });
+    var list = /** @type {Array<{ n: number, text: string }>} */ (MarkupDraw.notes({ v: 1, marks: _s.marks }));
     if (!list.length) return '<p class="m-markup-sees">' + MC.esc(_seesLine()) + '</p>';
     return (
       '<div class="m-markup-card"><ol class="m-markup-card-notes">' +
@@ -797,7 +909,7 @@ window.MMarkUp = (function () {
     var html = '';
     if (_s.editing) {
       var was = _s.editing.id
-        ? (
+        ? /** @type {MkMark} */ (
             _s.marks.find(function (m) {
               return m.id === /** @type {{ id?: string }} */ (s.editing).id;
             }) || {}
@@ -838,11 +950,11 @@ window.MMarkUp = (function () {
             '" data-mk="tool" data-tool="' +
             t +
             '" aria-label="' +
-            TOOL_NAMES[t] +
+            /** @type {Record<string, string>} */ (TOOL_NAMES)[t] +
             '" aria-pressed="' +
             on +
             '">' +
-            ICONS[t] +
+            /** @type {Record<string, string>} */ (ICONS)[t] +
             '</button>'
           );
         }).join('') +
@@ -856,7 +968,7 @@ window.MMarkUp = (function () {
             '" data-mk="color" data-color="' +
             c +
             '" aria-label="' +
-            COLOR_NAMES[c] +
+            /** @type {Record<string, string>} */ (COLOR_NAMES)[c] +
             '" aria-pressed="' +
             (s.color === c) +
             '"></button>'
@@ -874,15 +986,20 @@ window.MMarkUp = (function () {
 
   /* ── Taps and keys ──────────────────────────────────────────── */
 
+  /**
+   * @param {MouseEvent} e
+   */
   function _onClick(e) {
-    var btn = e.target.closest && e.target.closest('[data-mk]');
+    var btn =
+      /** @type {HTMLElement} */ (e.target).closest &&
+      /** @type {HTMLButtonElement | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-mk]'));
     if (!btn || !_s || btn.disabled) return;
     var what = btn.getAttribute('data-mk');
     if (what === 'done') done();
     else if (what === 'undo') undo();
     else if (what === 'redo') redo();
-    else if (what === 'tool') setTool(btn.getAttribute('data-tool'));
-    else if (what === 'color') setColor(btn.getAttribute('data-color'));
+    else if (what === 'tool') setTool(/** @type {string} */ (btn.getAttribute('data-tool')));
+    else if (what === 'color') setColor(/** @type {string} */ (btn.getAttribute('data-color')));
     else if (what === 'prev') goPage(-1);
     else if (what === 'next') goPage(1);
     else if (what === 'note-cancel') {
@@ -894,6 +1011,9 @@ window.MMarkUp = (function () {
     }
   }
 
+  /**
+   * @param {KeyboardEvent} e
+   */
   function _onKey(e) {
     if (!_s || e.key !== 'Escape') return;
     e.preventDefault();

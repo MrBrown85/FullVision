@@ -31,9 +31,9 @@ window.PageStudent = (function () {
   /** @typedef {{ text?: string, confidence?: number, date?: string }} PageStudentRefl */
   /** @typedef {{ id: string, name?: string, [field: string]: unknown }} PageStudentCoreComp */
   /** @typedef {{ top: number, action: string, data: DOMStringMap | null }} PageStudentPlace */
-  /** @typedef {{ cid: string, model: ReturnType<typeof _voiceModel>, first: string, initials: string, classLabel: string, grade: string | number, pronouns: string, courseName: string, compRefl: unknown, aboutOn: boolean, goalCount: number, feedback: ReturnType<typeof _feedbackOf> }} PageStudentLearner */
+  /** @typedef {{ cid: string, model: ReturnType<typeof _voiceModel>, first: string, initials: string, classLabel: string, grade: string | number, pronouns: string, courseName: string, compRefl: LpCompRefl, aboutOn: boolean, goalCount: number, feedback: ReturnType<typeof _feedbackOf> }} PageStudentLearner */
   /** @typedef {{ level?: number, text?: string, goal?: string, at?: string, fromStudent?: boolean }} PageStudentCoreSelf */
-  /** @typedef {{ about: { say?: { v?: unknown }, at?: string } | null, checkin: { at?: string } | null, reflections: unknown[], last: unknown }} PageStudentVoiceModel */
+  /** @typedef {LpModel & { last: unknown }} PageStudentVoiceModel */
   /** @typedef {{ sec: CalcSection, self: number, teach: number, v: number, note: string, [field: string]: unknown }} PageStudentCalibRow */
   /** @typedef {{
    *   cid: string,
@@ -1975,7 +1975,9 @@ window.PageStudent = (function () {
         render();
       });
     }
-    return StudentVoice.profile(StudentVoice.entries(cid, state.studentId));
+    return /** @type {PageStudentVoiceModel} */ (
+      /** @type {unknown} */ (StudentVoice.profile(StudentVoice.entries(cid, state.studentId)))
+    );
   }
 
   // Reflect on Feedback as the Learner Profile shows it, once a draw (null while it is off).

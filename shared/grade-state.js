@@ -78,18 +78,32 @@ window.GradeState = (function () {
 
   /* ── A copy of a grade ─────────────────────────────────────── */
 
+  /**
+   * @param {unknown} v
+   * @returns {string | null}
+   */
   function _text(v) {
     var s = v == null ? '' : String(v).trim();
     return s || null;
   }
+  /**
+   * @param {unknown} v
+   * @returns {number | null}
+   */
   function _number(v) {
     return v == null || v === '' || !isFinite(Number(v)) ? null : Number(v);
   }
   // One competency's or criterion's part of a copy, or null with nothing in
   // it. A level of 0 is no level.
+  /**
+   * @param {GsPartIn | null | undefined} row
+   * @param {boolean} criterion
+   * @returns {GsPart | null}
+   */
   function _part(row, criterion) {
     row = row || {};
     var value = _number(row.value) || null;
+    /** @type {GsPart} */
     var out = {
       value: value,
       modifier: value == null ? 0 : Number(row.modifier) || 0,
@@ -102,7 +116,13 @@ window.GradeState = (function () {
     if (own) out.own = own;
     return out.value == null && !out.comment && !out.beyond && !own ? null : out;
   }
+  /**
+   * @param {Record<string, GsPartIn>} rows
+   * @param {boolean} criterion
+   * @returns {Record<string, GsPart>}
+   */
   function _parts(rows, criterion) {
+    /** @type {Record<string, GsPart>} */
     var out = {};
     Object.keys(rows || {})
       .sort()
@@ -127,16 +147,21 @@ window.GradeState = (function () {
   /* A copy in its one written form: keys in order, blanks as null, empty
      rows left out. null when nothing is in it. On the score row a 0 is a
      score (0 points, Incomplete), so `value` keeps it. */
+  /**
+   * @param {GsGradeIn | null | undefined} grade
+   * @returns {GsCopy | null}
+   */
   function copyOf(grade) {
     if (!grade) return null;
     var value = _number(grade.value);
+    /** @type {GsCopy} */
     var copy = {
       v: 1,
       value: value,
       modifier: value == null ? 0 : Number(grade.modifier) || 0,
       comment: _text(grade.comment),
-      tags: _parts(grade.tags, false),
-      criteria: _parts(grade.criteria, true),
+      tags: _parts(/** @type {Record<string, GsPartIn>} */ (grade.tags), false),
+      criteria: _parts(/** @type {Record<string, GsPartIn>} */ (grade.criteria), true),
       checks: (grade.checks || [])
         .map(String)
         .filter(function (id, i, all) {
@@ -147,8 +172,8 @@ window.GradeState = (function () {
     // A student's own total on a points score (score.out_of) and a quiz (2026120505) are in a copy only when there
     // is one, with a grade, as the server writes them (_grade_copy), so a copy with none is the copy it always was.
     const own = _number(grade.out_of);
-    if (value != null && own != null && own > 0) /** @type {any} */ (copy).out_of = own;
-    if (grade.quiz) /** @type {any} */ (copy).quiz = _sorted(grade.quiz);
+    if (value != null && own != null && own > 0) copy.out_of = own;
+    if (grade.quiz) copy.quiz = _sorted(grade.quiz);
     var empty =
       copy.value == null &&
       !copy.comment &&
@@ -160,6 +185,11 @@ window.GradeState = (function () {
 
   // Two copies are the same grade when they hold the same things, keys in
   // any order, 7 the same as 7.0.
+  /**
+   * @param {GsGradeIn | null | undefined} a
+   * @param {GsGradeIn | null | undefined} b
+   * @returns {boolean}
+   */
   function sameCopy(a, b) {
     return JSON.stringify(copyOf(a)) === JSON.stringify(copyOf(b));
   }
@@ -167,6 +197,10 @@ window.GradeState = (function () {
   /* ── The row ───────────────────────────────────────────────── */
 
   // True when the class holds grades until the teacher returns them.
+  /**
+   * @param {GsClass | null | undefined} klass
+   * @returns {boolean}
+   */
   function holds(klass) {
     return !!klass && klass.student_page === true && klass.return_grades === 'on_return';
   }
@@ -175,13 +209,23 @@ window.GradeState = (function () {
 
   // The row as it is kept: nulls left out, and no row at all when it says
   // nothing.
+  /**
+   * @param {GsRow} row
+   * @returns {GsRow | null}
+   */
   function _kept(row) {
+    /** @type {GsRow} */
     var out = { is_draft: !!row.is_draft };
     _FIELDS.forEach(function (f) {
-      if (row[f] != null) out[f] = row[f];
+      if (/** @type {Record<string, unknown>} */ (row)[f] != null)
+        /** @type {Record<string, unknown>} */ (out)[f] = /** @type {Record<string, unknown>} */ (row)[f];
     });
     return out.is_draft || Object.keys(out).length > 1 ? out : null;
   }
+  /**
+   * @param {string} iso
+   * @returns {number}
+   */
   function _time(iso) {
     var t = Date.parse(iso);
     return isNaN(t) ? 0 : t;
@@ -192,6 +236,14 @@ window.GradeState = (function () {
      null for none. A save that changes nothing changes nothing: the same
      save twice, a 0 where there was no level, a status, a Note for the
      Report. */
+  /**
+   * @param {GsClass | null | undefined} klass
+   * @param {GsRow | null | undefined} row
+   * @param {GsGradeIn | null | undefined} before
+   * @param {GsGradeIn | null | undefined} after
+   * @param {string} now
+   * @returns {GsRow | null}
+   */
   function afterWrite(klass, row, before, after, now) {
     before = copyOf(before);
     after = copyOf(after);
@@ -204,12 +256,12 @@ window.GradeState = (function () {
         // A grade with no row was returned before the rule was kept: the
         // student keeps it. With no grade before, they are given nothing.
         g = { is_draft: true };
-        if (before) g.returned_copy = before;
+        if (before) g.returned_copy = /** @type {GsCopy} */ (before);
         else if (!after) return null;
       } else if (!g.is_draft) {
         if (g.returned_at && before) {
           g.is_draft = true;
-          g.returned_copy = before;
+          g.returned_copy = /** @type {GsCopy} */ (before);
         } else {
           g.is_draft = !!after;
           g.returned_at = g.previous_copy = g.updated_at = null;
@@ -246,7 +298,7 @@ window.GradeState = (function () {
     } else if (g.seen_at && _time(g.seen_at) >= _time(g.returned_at) && before) {
       // The student had seen it: it is marked Updated, with what it was.
       g.returned_at = now;
-      g.previous_copy = before;
+      g.previous_copy = /** @type {GsCopy} */ (before);
       g.updated_at = now;
     } else if (g.previous_copy && sameCopy(g.previous_copy, after)) {
       // Changed and put back before they looked again.
@@ -265,6 +317,11 @@ window.GradeState = (function () {
      note keeps the note the returned grade went out with, `before`, beside
      that returned date. The server does the same in save_score_report_note.
      Returns the row to keep. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {unknown} [before]
+   * @returns {GsRow | null}
+   */
   function afterNote(row, before) {
     if (!row || !row.is_draft || !row.returned_at || row.held_note_at === row.returned_at) return row || null;
     var g = Object.assign({}, row, { held_note_at: row.returned_at });
@@ -276,6 +333,10 @@ window.GradeState = (function () {
      (note '' when the returned grade had none), or { held: false } when the
      working note is the one to print. A held note counts only for the
      returned date it was kept with: a Return ends it. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @returns {{ held: boolean, note?: string }}
+   */
   function heldNote(row) {
     if (!row || !row.is_draft || !row.returned_at || row.held_note_at !== row.returned_at) return { held: false };
     return { held: true, note: row.held_note ? String(row.held_note) : '' };
@@ -285,6 +346,12 @@ window.GradeState = (function () {
      draft is returned. The copy the student had moves to previous_copy. A
      draft with nothing left (a returned grade, cleared) returns as no
      grade. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {GsGradeIn | null | undefined} working
+   * @param {string} now
+   * @returns {GsRow | null}
+   */
   function afterReturn(row, working, now) {
     if (!row || !row.is_draft) return row || null;
     var g = Object.assign({}, row);
@@ -305,6 +372,11 @@ window.GradeState = (function () {
   }
 
   // The student opened the piece.
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {string} now
+   * @returns {GsRow | null}
+   */
   function afterSeen(row, now) {
     return _kept(Object.assign({}, row, { seen_at: now }));
   }
@@ -315,6 +387,14 @@ window.GradeState = (function () {
      { assessmentId: { studentId: row } }; `workingOf(sid, aid)` gives a
      cell's working copy. Returns the rows to keep: the same object when
      nothing changed. */
+  /**
+   * @param {GsClass | null | undefined} was
+   * @param {GsClass | null | undefined} now
+   * @param {GsRows} rows
+   * @param {(sid: string, aid: string) => GsGradeIn | null | undefined} workingOf
+   * @param {string} at
+   * @returns {GsRows}
+   */
   function afterSettingChange(was, now, rows, workingOf, at) {
     if (!holds(was) || holds(now)) return rows;
     var out = rows;
@@ -338,22 +418,45 @@ window.GradeState = (function () {
      The grade keeps its state; the ids inside the copies the row keeps
      follow. Also how a re-keyed id reaches a kept copy (`tags`). Returns
      the same row when it holds none of the ids. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {Record<string, string>} [criteria]
+   * @param {Record<string, string>} [checks]
+   * @param {Record<string, string>} [tags]
+   * @returns {GsRow | null}
+   */
   function afterMove(row, criteria, checks, tags) {
     if (!row) return row || null;
     var out = row;
-    ['returned_copy', 'previous_copy'].forEach(function (field) {
-      var moved = _movedCopy(row[field], criteria, checks, tags);
-      if (moved === row[field]) return;
-      if (out === row) out = Object.assign({}, row);
-      out[field] = moved;
-    });
+    /** @type {Array<'returned_copy' | 'previous_copy'>} */ (['returned_copy', 'previous_copy']).forEach(
+      function (field) {
+        var moved = _movedCopy(row[field], criteria, checks, tags);
+        if (moved === row[field]) return;
+        if (out === row) out = Object.assign({}, row);
+        out[field] = moved;
+      },
+    );
     return out;
   }
   // A copy with its ids re-pointed; the same object when none is in it.
+  /**
+   * @param {GsCopy | null | undefined} copy
+   * @param {Record<string, string>} [criteria]
+   * @param {Record<string, string>} [checks]
+   * @param {Record<string, string>} [tags]
+   * @returns {GsCopy | null | undefined}
+   */
   function _movedCopy(copy, criteria, checks, tags) {
     if (!copy) return copy;
     var changed = false;
+    /**
+     * @template T
+     * @param {Record<string, T>} rows
+     * @param {Record<string, string>} [map]
+     * @returns {Record<string, T>}
+     */
     var renamed = function (rows, map) {
+      /** @type {Record<string, T>} */
       var next = {};
       Object.keys(rows || {}).forEach(function (id) {
         var to = map && map[id] !== undefined ? map[id] : id;
@@ -375,6 +478,11 @@ window.GradeState = (function () {
   }
 
   /* 'draft', 'returned' or 'none', from the row and the working copy. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {GsGradeIn | null | undefined} working
+   * @returns {string}
+   */
   function stateOfRow(row, working) {
     if (row && row.is_draft) return DRAFT;
     if (row && row.returned_at) return RETURNED;
@@ -395,11 +503,22 @@ window.GradeState = (function () {
        'overall'       the one Overall level; a 0 is none
      The Overall Comment is always in it. null with nothing left; the whole
      copy when no scoring is given. */
+  /**
+   * @param {GsCopy | null | undefined} copy
+   * @param {GsScoring | null} [scoring]
+   * @returns {GsCopy | null}
+   */
   function partInUse(copy, scoring) {
     copy = copyOf(copy);
     if (!copy || !scoring) return copy;
     var kind = scoring.kind;
+    /**
+     * @param {Record<string, GsPart>} rows
+     * @param {string[] | undefined} ids
+     * @returns {Record<string, GsPart>}
+     */
     var only = function (rows, ids) {
+      /** @type {Record<string, GsPart>} */
       var out = {};
       (ids || []).forEach(function (id) {
         if (rows[id]) out[id] = rows[id];
@@ -427,6 +546,10 @@ window.GradeState = (function () {
   }
 
   // Missing and Excused: the student is given no grade while either is on.
+  /**
+   * @param {unknown} status
+   * @returns {boolean}
+   */
   function _hidesGrade(status) {
     return status === 'NS' || status === 'EXC';
   }
@@ -436,14 +559,27 @@ window.GradeState = (function () {
      on a returned grade; the working copy otherwise. Only the part the
      work is scored by now (`scoring`, see partInUse). A draft is never in
      it. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {GsGradeIn | null | undefined} working
+   * @param {unknown} status
+   * @param {GsScoring | null} [scoring]
+   * @returns {GsCopy | null}
+   */
   function studentCopy(row, working, status, scoring) {
     if (_hidesGrade(status)) return null;
     if (row && row.is_draft) return partInUse(row.returned_copy, scoring);
-    return stateOfRow(row, working) === RETURNED ? partInUse(working, scoring) : null;
+    return stateOfRow(row, working) === RETURNED ? partInUse(/** @type {GsCopy} */ (working), scoring) : null;
   }
 
   /* The grade the student had before the newest return, read the same way,
      or null. */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {unknown} status
+   * @param {GsScoring | null} [scoring]
+   * @returns {GsCopy | null}
+   */
   function studentPrevious(row, status, scoring) {
     if (_hidesGrade(status) || !row) return null;
     return partInUse(row.previous_copy, scoring);
@@ -467,9 +603,20 @@ window.GradeState = (function () {
      `rows` is { assessmentId: { studentId: row } }. `entriesOf(sid, aid,
      copy, own)` turns a returned copy into score entries; `own` is the
      student's working entries for that assessment. */
+  /**
+   * @param {Record<string, FvScoreEntry[]> | undefined} working
+   * @param {GsRows | undefined} rows
+   * @param {(sid: string, aid: string, copy: GsCopy, own: FvScoreEntry[]) => FvScoreEntry[]} entriesOf
+   * @returns {Record<string, FvScoreEntry[]>}
+   */
   function returnedScores(working, rows, entriesOf) {
     working = working || {};
     rows = rows || {};
+    /**
+     * @param {string} sid
+     * @param {string} aid
+     * @returns {GsRow | null}
+     */
     var rowOf = function (sid, aid) {
       return (rows[aid] || {})[sid] || null;
     };
@@ -479,15 +626,19 @@ window.GradeState = (function () {
         if (sids.indexOf(sid) < 0) sids.push(sid);
       });
     });
+    /** @type {Record<string, FvScoreEntry[]>} */
     var out = {};
     sids.forEach(function (sid) {
       var own = Array.isArray(working[sid]) ? working[sid] : [];
+      /** @type {FvScoreEntry[]} */
       var list = [];
+      /** @type {Record<string, boolean>} */
       var placed = {};
+      /** @param {string} aid */
       var place = function (aid) {
         if (placed[aid]) return;
         placed[aid] = true;
-        var copy = rowOf(sid, aid).returned_copy;
+        var copy = /** @type {GsRow} */ (rowOf(sid, aid)).returned_copy;
         if (!copy) return;
         var mine = own.filter(function (e) {
           return e && e.assessmentId === aid;
@@ -497,8 +648,8 @@ window.GradeState = (function () {
         });
       };
       own.forEach(function (entry) {
-        var row = entry ? rowOf(sid, entry.assessmentId) : null;
-        if (row && row.is_draft) place(entry.assessmentId);
+        var row = entry ? rowOf(sid, /** @type {string} */ (entry.assessmentId)) : null;
+        if (row && row.is_draft) place(/** @type {string} */ (entry.assessmentId));
         else list.push(entry);
       });
       // A returned grade cleared since has no working entry; it still counts.
@@ -519,6 +670,12 @@ window.GradeState = (function () {
      every tick is returned as it is saved. A status changes nothing here,
      as in returnedScores: calc.js and the screens apply Missing and
      Excused. (S2-F1) */
+  /**
+   * @param {GsRow | null | undefined} row
+   * @param {string[] | undefined} workingIds
+   * @param {boolean} holds
+   * @returns {string[]}
+   */
   function returnedCheckIds(row, workingIds, holds) {
     var working = (workingIds || []).slice();
     if (!holds || !row || !row.is_draft) return working;
@@ -536,9 +693,15 @@ window.GradeState = (function () {
      one). A piece with nothing waiting is
      Returned once it has a score or feedback: every save that is not held
      is returned at once. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @returns {string | null}
+   */
   function stateOf(cid, sid, aid) {
     // A DIBELS benchmark is a reading record, not a grade that is returned.
-    var piece = (getAssessments(cid) || []).find(function (a) {
+    var piece = /** @type {FvAssessment[]} */ (getAssessments(cid) || []).find(function (a) {
       return a && a.id === aid;
     });
     if (isDibelsScored(piece)) return null;
@@ -553,6 +716,12 @@ window.GradeState = (function () {
      draftsWaiting's test of a cell (what a screen shows as Draft, stateOf)
      asked for one piece of work, so over a class's students and assessments
      the lengths add up to draftsWaiting(cid). (S1-F1) */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[]} [studentIds]
+   * @returns {string[]}
+   */
   function draftsIn(cid, aid, studentIds) {
     return (studentIds || []).filter(function (sid) {
       return stateOf(cid, sid, aid) === DRAFT;
@@ -567,16 +736,22 @@ window.GradeState = (function () {
   /* Who a Return of `sids` on `aid` returns: each of them, and with a
      member of a pair or group the members still graded with them, as the
      grader dialog's Return does (groupGradingUnits). */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[]} sids
+   * @returns {string[]}
+   */
   function returnTogether(cid, aid, sids) {
     var piece =
-      (getAssessments(cid) || []).find(function (a) {
+      /** @type {FvAssessment[]} */ (getAssessments(cid) || []).find(function (a) {
         return a && a.id === aid;
       }) || null;
-    var units = /** @type {{ linked: string[] }[]} */ (
+    var units = /** @type {GsUnit[]} */ (
       groupGradingUnits(
         cid,
         piece,
-        sortStudents(getStudents(cid), 'lastName').map(function (s) {
+        /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName')).map(function (s) {
           return s.id;
         }),
       )
@@ -601,29 +776,46 @@ window.GradeState = (function () {
      its dashed cells when a search hides a partner: the pair is returned
      together, and the count and the names say so. A partner whose piece is
      already returned is not in it. Empty when none of `sids` has a draft. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[]} sids
+   * @returns {string[]}
+   */
   function draftsReturned(cid, aid, sids) {
     var own = draftsIn(cid, aid, sids);
     return own.length ? draftsIn(cid, aid, returnTogether(cid, aid, own)) : [];
   }
 
   // The first names of `sids`, A to Z. A student not on the roster has none.
+  /**
+   * @param {string} cid
+   * @param {string[]} sids
+   * @returns {string[]}
+   */
   function draftNames(cid, sids) {
-    var roster = getStudents(cid);
-    return sids
-      .map(function (sid) {
-        var st = roster.find(function (s) {
-          return s.id === sid;
-        });
-        return st ? displayNameFirst(st) : '';
-      })
-      .filter(Boolean)
-      .sort(function (a, b) {
-        return a.localeCompare(b);
-      });
+    var roster = /** @type {FvStudent[]} */ (getStudents(cid));
+    return /** @type {string[]} */ (
+      sids
+        .map(function (sid) {
+          var st = roster.find(function (s) {
+            return s.id === sid;
+          });
+          return st ? displayNameFirst(st) : '';
+        })
+        .filter(Boolean)
+    ).sort(function (a, b) {
+      return a.localeCompare(b);
+    });
   }
 
   /* "3 drafts: Avery, Mia and Sam can’t see them yet." for the students in
      `sids`, by first name; past three, "Avery, Mia, Sam and 2 others". */
+  /**
+   * @param {string} cid
+   * @param {string[]} sids
+   * @returns {string}
+   */
   function draftsSentence(cid, sids) {
     var names = draftNames(cid, sids);
     var n = sids.length;
@@ -643,11 +835,19 @@ window.GradeState = (function () {
   /* What a Return of `n` drafts asks before it returns more than the one
      grade on screen (Colin, 2026-11-10): "Return 3 Grades Now?", "Return 1
      Grade Now?". The drafts line is its message. */
+  /**
+   * @param {number} n
+   * @returns {string}
+   */
   function returnQuestion(n) {
     return 'Return ' + n + (n === 1 ? ' Grade' : ' Grades') + ' Now?';
   }
 
   // The button that returns `n` drafts, and the question's own: "Return 3 Graded".
+  /**
+   * @param {number} n
+   * @returns {string}
+   */
   function returnNGraded(n) {
     return 'Return ' + n + ' Graded';
   }
@@ -656,6 +856,13 @@ window.GradeState = (function () {
      the kind of save ('level', 'points', 'status' …). shared/data.js has
      applied the rule by now; this answers with the state the piece is in.
      Where every save is returned at once, that is Returned. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {string} [what]
+   * @returns {string | null}
+   */
   function afterSave(cid, sid, aid, what) {
     var klass = typeof getReturnSettings === 'function' ? getReturnSettings(cid) : null;
     if (!sid || !aid || !klass || !klass.student_page) return RETURNED;
@@ -666,18 +873,27 @@ window.GradeState = (function () {
      as Draft (stateOf), counted from the class's rows. A draft under Missing
      or Excused shows its status and is not counted. Nor is a row whose
      student or assessment is no longer in the class: it is on no screen. */
+  /**
+   * @param {string} cid
+   * @returns {number}
+   */
   function draftsWaiting(cid) {
     var rows = typeof getGradeReturns === 'function' ? getGradeReturns(cid) : null;
     if (!rows) return 0;
+    /**
+     * @param {Array<{ id?: string }> | null | undefined} list
+     * @returns {Record<string, boolean>}
+     */
     var ids = function (list) {
+      /** @type {Record<string, boolean>} */
       var out = {};
       (list || []).forEach(function (x) {
         if (x && x.id) out[x.id] = true;
       });
       return out;
     };
-    var students = ids(getStudents(cid));
-    var assessments = ids(getAssessments(cid));
+    var students = ids(/** @type {FvStudent[]} */ (getStudents(cid)));
+    var assessments = ids(/** @type {FvAssessment[]} */ (getAssessments(cid)));
     var n = 0;
     Object.keys(rows).forEach(function (aid) {
       if (!assessments[aid]) return;
