@@ -326,7 +326,7 @@ load('shared/grader.js');
 load('shared/grader-quiz.js');
 load('shared/quiz-piece.js');
 load('shared/rubric-draft.js');
-load('shared/rubric-checks.js');
+await loadModule('shared/rubric-checks.js');
 load('shared/rubric-comments.js');
 load('shared/rubric-scale.js');
 load('shared/core-self.js');
@@ -339,7 +339,7 @@ load('shared/photo-queue.js');
 load('shared/photo-readers.js');
 // A teacher's files made into pages of work (Add Work, the row's +).
 load('shared/add-work-files.js');
-load('shared/name-match.js');
+await loadModule('shared/name-match.js');
 // Pictures of student work through one helper (S14-T1).
 load('shared/work-thumbs.js');
 // Mark Up: drawing over a page of student work (S9).
@@ -562,7 +562,7 @@ load('shared/writing-marks-rule.js');
 load('shared/writing-rule.js');
 load('shared/writing-html.js');
 load('shared/writing-work.js');
-load('shared/kept-file.js');
+await loadModule('shared/kept-file.js');
 load('shared/work-glance.js');
 load('shared/work-wall.js');
 load('teacher/student-overrides.js');

@@ -2596,7 +2596,9 @@ window.MGrade = (function () {
       var name = MC.esc(crit.name || 'Criterion');
       var nameEl = '<span class="m-crit-name">' + name + '</span>';
       if (detail) {
-        var count = advanced ? RubricChecks.tickedCount(crit, getRubricCheckIds(cid, st.id, assessment.id)) : null;
+        var count = /** @type {{ ticked: number, total: number }} */ (
+          advanced ? RubricChecks.tickedCount(crit, getRubricCheckIds(cid, st.id, assessment.id)) : null
+        );
         nameEl =
           '<button type="button" class="m-crit-name m-crit-toggle" data-action="m-grade-checks" data-sid="' +
           st.id +
