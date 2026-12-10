@@ -1144,7 +1144,11 @@
     return StudentPage.whileCurrent(reply);
   }
 
-  function fromFunction(/** @type {string} */ route, /** @type {StudentRouteBody | undefined} */ body) {
+  /**
+   * @param {string} route
+   * @param {StudentRouteBody | undefined} body
+   */
+  function fromFunction(route, body) {
     if (pageState.S.demo) {
       var answer = pageState.demo ? DEMO_ANSWERS[route] : null;
       return Promise.resolve(answer ? answer(body || {}) : { ok: false, error: 'not_found' });
