@@ -185,14 +185,6 @@ var StudentPageCarousel = (function () {
   var wired = new WeakMap(); // a carousel on the page → { near, look }: what to fetch as it comes near, or into view
   var watching = new WeakMap(); // a page drawn → its two observers
 
-  function reduceMotion() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch (e) {
-      return false;
-    }
-  }
-
   function slidesIn(el) {
     return Array.prototype.slice.call(el.querySelectorAll('.sp-car-slide'));
   }
@@ -319,7 +311,7 @@ var StudentPageCarousel = (function () {
       var to = clamp(cur + d, n);
       if (to === cur) return;
       fetchPage(el, to, source);
-      track.scrollTo({ left: to * track.clientWidth, behavior: reduceMotion() ? 'auto' : 'smooth' });
+      track.scrollTo({ left: to * track.clientWidth, behavior: window.MotionSafety.reduced() ? 'auto' : 'smooth' });
     }
     el.addEventListener('click', function (e) {
       var b = e.target && e.target.closest ? e.target.closest('[data-car-go]') : null;

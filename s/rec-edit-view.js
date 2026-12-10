@@ -14,9 +14,7 @@ window.RecEditView = (function () {
   var I = window.RecIcons;
   var HEIGHT = 150;
   var BARS = 72; // the artboard draws 70 bars 3 px wide; more would shrink to nothing between their 2 px gaps
-  var fmt = function (/** @type {number} */ ms) {
-    return window.RecordingModel.fmt(ms);
-  };
+  const fmt = window.RecUi.fmt;
 
   /** A handle on one end of what is kept: a slider a pointer or the arrow keys move. @param {string} edge */
   function handle(edge) {

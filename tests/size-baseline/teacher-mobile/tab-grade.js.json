@@ -1,16 +1,17 @@
 {
-  "lines": 3611,
+  "lines": 4027,
   "functions": {
-    "_checklistHtml": 51,
+    "_checklistHtml": 59,
     "_criterionGroupHtml": 66,
-    "_renderLiveFilterSheet": 70,
-    "_renderStudentCard": 101,
+    "_pointsHtml": 51,
+    "_renderLiveFilterSheet": 84,
+    "_renderStudentCard": 108,
     "_rowHtml": 63,
     "_toReturnHtml": 61,
-    "openRowMenu": 74,
+    "openRowMenu": 84,
     "readerModel": 60,
     "renderPicker": 114,
-    "renderSwiper": 127,
-    "setupSwiper": 113
+    "renderSwiper": 131,
+    "setupSwiper": 118
   }
 }

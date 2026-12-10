@@ -474,18 +474,18 @@ describe('signed in', () => {
 
   it('a day goes out as set_quiz_write_later with a key made here, and taking it off sends null', async () => {
     getAssessments(CID).find(a => a.id === PIECE).quizLater = {};
-    QuizLater.set(CID, PIECE, AVA, '2026-12-09');
-    expect(QuizLater.day(CID, PIECE, AVA)).toBe('2026-12-09');
+    QuizLater.set(CID, PIECE, AVA, '2099-01-01');
+    expect(QuizLater.day(CID, PIECE, AVA)).toBe('2099-01-01');
     // A bundle read before the server answered does not take it back.
     getAssessments(CID).find(a => a.id === PIECE).quizLater = {};
-    expect(QuizLater.day(CID, PIECE, AVA)).toBe('2026-12-09');
+    expect(QuizLater.day(CID, PIECE, AVA)).toBe('2099-01-01');
     QuizLater.set(CID, PIECE, AVA, null);
     await settle();
     const calls = session.fake.calls.filter(c => c.name === 'set_quiz_write_later');
     expect(
       calls.map(({ params: { p_idempotency_key, ...rest } }) => (expect(p_idempotency_key).toMatch(V4), rest)),
     ).toEqual([
-      { p_assessment_id: PIECE, p_enrollment_id: AVA, p_write_on: '2026-12-09' },
+      { p_assessment_id: PIECE, p_enrollment_id: AVA, p_write_on: '2099-01-01' },
       { p_assessment_id: PIECE, p_enrollment_id: AVA, p_write_on: null },
     ]);
     expect(QuizLater.day(CID, PIECE, AVA)).toBe('');

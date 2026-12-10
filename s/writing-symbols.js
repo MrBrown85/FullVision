@@ -114,20 +114,7 @@ window.WritingSymbols = (function () {
     return MR.on();
   }
 
-  /** @param {string} s */
-  function esc(s) {
-    return window.WritingHtml.esc(s);
-  }
-
-  /** @param {string} paths */
-  function icon(paths) {
-    return (
-      '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" ' +
-      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +
-      paths +
-      '</svg>'
-    );
-  }
+  const icon = window.WritingView.icon;
 
   /** @param {string} act @param {string} label @param {string} paths @param {string} more */
   function tool(act, label, paths, more) {
