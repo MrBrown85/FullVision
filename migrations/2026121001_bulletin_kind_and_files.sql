@@ -41,8 +41,9 @@
 --   write takes it, and idempotent through p_idempotency_key (fv_idem_check, fv_idem_store).
 --
 -- == What it does to existing rows ==
--- Nothing when applied. Read on live, read-only (local-test/bulletin-kind-files-live-precheck.sql): no posted
--- bulletin has a file still uploading, so nothing is dropped by the new rule until a teacher adds a file.
+-- Nothing when applied. Read on live, read-only, 2026-12-09 (local-test/bulletin-kind-files-live-precheck.sql): 32
+-- bulletins, all posted, 1 file, and no posted bulletin with a file still uploading, so nothing is dropped by the new
+-- rule until a teacher adds a file.
 --
 -- == What applying it accepts ==
 -- A teacher can change a sent bulletin's kind and its files; students see it marked Edited. A file a teacher removes
@@ -68,8 +69,8 @@
 -- == Locks ==
 -- Applying it takes no table lock (functions only). Every bulletin write takes the class's advisory lock first
 -- (pg_advisory_xact_lock(hashtext('fv.bulletin'), hashtext(class))), after the idempotency key's; the two new ones
--- do too, then the bulletin row, then the file row. Rehearsed against each other and against post, edit, finish,
--- delete and the list's drop, in both orders, while another session held the class's lock: no deadlock.
+-- do too, then the bulletin row, then the file row. Rehearsed against each other and against edit, finish, delete
+-- and the list's drop, in both orders, while another session held the class's lock: no deadlock.
 --
 -- == How to apply ==
 -- Only on the owner's OK (rule 1). Tested on a throwaway PostgreSQL 17, ICU en-US and C
