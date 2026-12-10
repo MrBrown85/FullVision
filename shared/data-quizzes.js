@@ -576,7 +576,8 @@ function _quizUnsentFind(id) {
 }
 
 /* The outbox's answer to a save, whichever page load sent it. */
-var _quizListening = null;
+/** @type {any} */
+var _quizListening = null; // the queue whose answers this page hears
 function _quizListen() {
   var q = typeof window !== 'undefined' ? /** @type {any} */ (window).v2Queue : null;
   if (!q || typeof q.subscribe !== 'function' || _quizListening === q) return;

@@ -1,13 +1,16 @@
 {
-  "lines": 1565,
+  "lines": 1961,
   "functions": {
-    "_assemble": 53,
-    "_cols": 56,
-    "_entries": 83,
-    "_feedbackPagesBare": 107,
-    "_summaryHtmlBare": 88,
-    "_tableHtml": 67,
-    "listPartBare": 81,
-    "rowsBare": 81
+    "_assemble": 62,
+    "_cols": 62,
+    "_entries": 93,
+    "_feedbackPagesBare": 124,
+    "_fitPx": 52,
+    "_rubricTextSize": 61,
+    "_summaryHtmlBare": 94,
+    "_tableHtml": 76,
+    "listPartBare": 88,
+    "packColumns": 58,
+    "rowsBare": 84
   }
 }

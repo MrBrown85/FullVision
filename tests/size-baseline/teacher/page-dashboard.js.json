@@ -1,7 +1,7 @@
 {
-  "lines": 603,
+  "lines": 662,
   "functions": {
-    "_handleClick": 86,
+    "_handleClick": 87,
     "init": 51,
     "render": 92
   }

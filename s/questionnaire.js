@@ -34,6 +34,7 @@
   var S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null));
   var root = /** @type {HTMLElement} */ (/** @type {unknown} */ (null));
 
+  /** @type {Record<string, { name: string, group: string, line: string }>} */
   var CORE = {
     COM: { name: 'Communicating', group: 'Communication', line: 'I can share my ideas and listen to others.' },
     COL: { name: 'Collaborating', group: 'Communication', line: 'I can work with others toward a shared goal.' },
@@ -65,7 +66,12 @@
 
   /* ── Small helpers ─────────────────────────────────────────── */
 
+  /**
+   * @param {SqData | null | undefined} data
+   * @returns {SqQuestion[]}
+   */
   function allQuestions(data) {
+    /** @type {SqQuestion[]} */
     var out = [];
     var skip = noGoalQuestions(data);
     ((data && data.parts) || []).forEach(function (p) {
@@ -79,9 +85,14 @@
   /* A Goal Check-In's part is grouped as the phone shows it: a goal status
      question and the ones after it, then a Core Competency pick and the
      ones after it. */
+  /**
+   * @param {SqPart} part
+   * @returns {SqGoalGroup[]}
+   */
   function goalGroups(part) {
+    /** @type {SqGoalGroup[]} */
     var groups = [];
-    var cur = /** @type {{ lead: string, items: any[] } | null} */ (null);
+    var cur = /** @type {SqGoalGroup | null} */ (null);
     (part.questions || []).forEach(function (q) {
       if (q.kind === 'goal_status' || q.kind === 'core_pick' || !cur) {
         cur = { lead: q.kind, items: [] };
@@ -92,6 +103,7 @@
     return groups;
   }
 
+  /** @param {SqData | null | undefined} data */
   function hasCourseGoal(data) {
     var goal = data && data.context && data.context.course_goal;
     return !!(goal && String(goal.text || '').trim());
@@ -99,7 +111,12 @@
 
   /* With no course goal written yet there is nothing to check on: the goal
      status and its next step are left out ({question id: true}). */
+  /**
+   * @param {SqData | null | undefined} data
+   * @returns {Record<string, boolean>}
+   */
   function noGoalQuestions(data) {
+    /** @type {Record<string, boolean>} */
     var out = {};
     if (!data || !data.parts || hasCourseGoal(data)) return out;
     data.parts.forEach(function (p) {
@@ -117,16 +134,28 @@
   /* "this class" in a ready-made prompt reads as the class's name. A
      teacher's own words (a `custom` part, and the preview, which is one)
      stay as they wrote them. */
+  /**
+   * @param {SqQuestion} q
+   * @param {string | undefined} course
+   * @param {SqPart} [part]
+   * @returns {string}
+   */
   function promptText(q, course, part) {
     var p = q.prompt || '';
     if (part && part.kind === 'custom') return p;
     return course ? p.replace(/\bthis class\b/g, course) : p;
   }
 
+  /** @param {SqQuestion} q */
   function isNewKind(q) {
     return !!Kinds && Kinds.isNew(q.kind);
   }
 
+  /**
+   * @param {SqQuestion} q
+   * @param {SqAnswer} v
+   * @returns {boolean}
+   */
   function isAnswered(q, v) {
     if (Kinds && isNewKind(q)) return Kinds.isAnswered(q, v);
     if (v == null) return false;
@@ -136,14 +165,18 @@
         return String(x || '').trim() !== '';
       });
     if (q.kind === 'scale4') {
-      if (v.level) return true;
-      if (v.levels && Object.keys(v.levels).length) return true;
-      var w = v.why;
+      if (/** @type {SqScaleAnswer} */ (v).level) return true;
+      if (
+        /** @type {SqScaleAnswer} */ (v).levels &&
+        Object.keys(/** @type {Record<string, number>} */ (/** @type {SqScaleAnswer} */ (v).levels)).length
+      )
+        return true;
+      var w = /** @type {SqScaleAnswer} */ (v).why;
       if (typeof w === 'string') return w.trim() !== '';
       return !!(
         w &&
         Object.keys(w).some(function (k) {
-          return String(w[k] || '').trim() !== '';
+          return String(/** @type {Record<string, string>} */ (w)[k] || '').trim() !== '';
         })
       );
     }
@@ -151,12 +184,18 @@
   }
 
   // Answered in full: a likert needs every statement (s/question-kinds.js); the rest as isAnswered.
+  /**
+   * @param {SqQuestion} q
+   * @param {SqAnswer} v
+   * @returns {boolean}
+   */
   function isComplete(q, v) {
     return Kinds && isNewKind(q) ? Kinds.isComplete(q, v) : isAnswered(q, v);
   }
 
   /* The progress counts the questions every student answers; the private
      note to the teacher is extra, and a section heading takes no answer. */
+  /** @param {SqData | null | undefined} data */
   function countedQuestions(data) {
     return allQuestions(data).filter(function (q) {
       return !q.teacher_only && q.kind !== 'section';
@@ -167,10 +206,11 @@
      (s/question-kinds.js choiceKept): a draft kept before a choice was
      renamed or removed loses the old text, so what is shown, counted and
      sent agree. The ready-made reflections' choices are left as they are. */
+  /** @param {StudentPageState} state */
   function tidyChoices(state) {
     if (!Kinds || !state || !state.answers) return;
     var kinds = Kinds;
-    ((state.data && state.data.parts) || []).forEach(function (p) {
+    /** @type {SqPart[]} */ ((state.data && state.data.parts) || []).forEach(function (p) {
       if (p.kind !== 'custom') return;
       (p.questions || []).forEach(function (q) {
         if (q.kind !== 'choice' || !Object.prototype.hasOwnProperty.call(state.answers, q.id)) return;
@@ -181,6 +221,7 @@
     });
   }
 
+  /** @param {StudentPageState} state */
   function answeredCount(state) {
     tidyChoices(state);
     return countedQuestions(state.data).filter(function (q) {
@@ -190,6 +231,10 @@
 
   /* The first question marked with a star that is not answered in full,
      with the part it is on, or null. */
+  /**
+   * @param {StudentPageState} state
+   * @returns {{ part: number, q: SqQuestion } | null}
+   */
   function firstMissing(state) {
     tidyChoices(state);
     var skip = noGoalQuestions(state.data);
@@ -206,7 +251,12 @@
   }
 
   /* The answers as submit takes them: only the answered ones. */
+  /**
+   * @param {StudentPageState} state
+   * @returns {Record<string, unknown>}
+   */
   function collect(state) {
+    /** @type {Record<string, unknown>} */
     var out = {};
     tidyChoices(state);
     allQuestions(state.data).forEach(function (q) {
@@ -218,7 +268,7 @@
       }
       if (!isAnswered(q, v)) return;
       if (q.kind === 'short_set') {
-        out[q.id] = v.map(function (x) {
+        out[q.id] = /** @type {string[]} */ (v).map(function (x) {
           return String(x || '').trim();
         });
       } else if (typeof v === 'string') {
@@ -232,6 +282,7 @@
 
   /* ── Rendering ─────────────────────────────────────────────── */
 
+  /** @param {StudentPageState} state */
   function progressHtml(state) {
     var qs = countedQuestions(state.data);
     var done = answeredCount(state);
@@ -248,9 +299,12 @@
     );
   }
 
+  /** @param {StudentPageState} state */
   function renderConfirm(state) {
+    /** @type {SqData} */
     var d = state.data;
     var first = (d.student && d.student.first_name) || '';
+    /** @type {{ title: string, count?: number }[]} */
     var parts = slipParts(d);
     var n = parts.reduce(function (sum, p) {
       return sum + (p.count || 0);
@@ -292,6 +346,12 @@
   }
 
   /* One question's controls. */
+  /**
+   * @param {string} id
+   * @param {string | undefined} value
+   * @param {number} rows
+   * @param {string} [attrs]
+   */
   function textArea(id, value, rows, attrs) {
     return (
       '<textarea class="sp-text" id="' +
@@ -306,8 +366,14 @@
     );
   }
 
+  /**
+   * @param {SqQuestion} q
+   * @param {SqAnswer} v
+   * @param {string | undefined} course
+   * @returns {string}
+   */
   function questionBody(q, v, course) {
-    var o = q.options || {};
+    var o = /** @type {SqOptions} */ (q.options || {});
     var id = 'q-' + q.id;
     var html = '';
     if (q.kind === 'text') {
@@ -318,11 +384,11 @@
         esc(promptText(q, course)) +
         (o.optional ? ' (Optional)' : '') +
         '</label>';
-      html += textArea(id, v, 2, ' data-q="' + q.id + '" data-kind="text" maxlength="2000"');
+      html += textArea(id, /** @type {string} */ (v), 2, ' data-q="' + q.id + '" data-kind="text" maxlength="2000"');
       if ((o.starters || []).length) {
         html +=
           '<div class="sp-starters"><span>Start with:</span>' +
-          o.starters
+          /** @type {string[]} */ (o.starters)
             .map(function (s) {
               return (
                 '<button type="button" class="sp-starter" data-act="starter" data-q="' +
@@ -500,12 +566,12 @@
       return html + '</div>';
     }
     if (q.kind === 'scale4') {
-      var sv = v && typeof v === 'object' ? v : {};
+      var sv = /** @type {SqScaleAnswer} */ (v && typeof v === 'object' ? v : {});
       html += '<div class="sp-q">' + esc(promptText(q, course)) + '</div>';
       var cores = q.core_ids && q.core_ids.length ? q.core_ids : [null];
       cores.forEach(function (k) {
         var key = k || '_';
-        var level = k ? (sv.levels || {})[k] : sv.level;
+        var level = k ? /** @type {Record<string, number>} */ (sv.levels || {})[k] : sv.level;
         var why = k
           ? sv.why && typeof sv.why === 'object'
             ? sv.why[k]
@@ -564,11 +630,24 @@
   }
 
   // A choice's Other is chosen: pressed, or a typed answer kept (a draft brought back).
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {SqAnswer} v
+   * @returns {boolean}
+   */
   function otherOn(state, q, v) {
     if (state.otherOn && Object.prototype.hasOwnProperty.call(state.otherOn, q.id)) return !!state.otherOn[q.id];
     return !!(Kinds && Kinds.otherText(q, v));
   }
 
+  /**
+   * @param {SqQuestion} q
+   * @param {SqAnswer} v
+   * @param {SqPart} part
+   * @param {string} course
+   * @returns {string}
+   */
   function questionCard(q, v, part, course) {
     if (Kinds && Kinds.owns(q, part)) {
       return Kinds.card(q, v, { prompt: promptText(q, course, part), other: otherOn(S, q, v) });
@@ -596,6 +675,10 @@
 
   /* The Goal Check-In in two cards: the course goal (from its goal status
      question) and the Core Competency goal (from its pick). */
+  /**
+   * @param {StudentPageState} state
+   * @param {SqPart} part
+   */
   function goalSections(state, part) {
     var course = state.data.course.name;
     var groups = goalGroups(part);
@@ -635,10 +718,12 @@
       .join('');
   }
 
+  /** @param {SqPart} part */
   function reflectionIntro(part) {
     var scale = (part.questions || []).filter(function (q) {
       return q.kind === 'scale4' && (q.core_ids || []).length;
     })[0];
+    /** @type {Record<string, boolean>} */
     var groups = {};
     ((scale && scale.core_ids) || []).forEach(function (k) {
       if (CORE[k]) groups[CORE[k].group] = true;
@@ -654,8 +739,11 @@
     );
   }
 
+  /** @param {StudentPageState} state */
   function renderPart(state) {
+    /** @type {SqData} */
     var d = state.data;
+    /** @type {SqPart} */
     var part = d.parts[state.part];
     var course = d.course.name;
     var body = '';
@@ -699,7 +787,9 @@
     );
   }
 
+  /** @param {StudentPageState} state */
   function renderSent(state) {
+    /** @type {SqData} */
     var d = state.data;
     var first = (d.student && d.student.first_name) || '';
     var reflection = d.parts.some(function (p) {
@@ -731,6 +821,11 @@
 
   /* ── Answers ───────────────────────────────────────────────── */
 
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {SqInput} el
+   */
   function setAnswer(state, q, el) {
     var id = q.id;
     var kind = el.dataset.kind;
@@ -767,6 +862,11 @@
     }
   }
 
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {string} value
+   */
   function toggleChoice(state, q, value) {
     var single = (q.options || {}).multiple === false;
     var cur = Array.isArray(state.answers[q.id]) ? state.answers[q.id].slice() : [];
@@ -780,6 +880,11 @@
   /* A teacher-built reflection's choice pressed. One answer: that one, or
      none when pressed again (Other goes). Many: it joins or leaves, the
      typed Other kept. */
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {string} value
+   */
   function pickChoice(state, q, value) {
     if (!Kinds) return;
     var single = (q.options || {}).multiple === false;
@@ -797,6 +902,11 @@
   }
 
   // Other pressed: chosen (one answer: the choices go) or not (the typed answer goes).
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @returns {boolean}
+   */
   function toggleOther(state, q) {
     if (!Kinds) return false;
     var ons = state.otherOn || (state.otherOn = {});
@@ -804,6 +914,7 @@
     ons[q.id] = on;
     var single = (q.options || {}).multiple === false;
     var list = Kinds.choicesOf(q);
+    /** @type {string[]} */
     var cur = Array.isArray(state.answers[q.id]) ? state.answers[q.id] : [];
     state.answers[q.id] =
       on && single
@@ -817,13 +928,20 @@
   /* The typed Other, up to 60, in place of any typed before; nothing typed,
      nothing kept. Typed the same as a listed choice (any case), it is that
      choice picked and Other goes off. */
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {string} text
+   */
   function setOther(state, q, text) {
     if (!Kinds) return;
     var list = Kinds.choicesOf(q);
     var single = (q.options || {}).multiple === false;
-    var cur = (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []).filter(function (x) {
-      return !single && list.indexOf(x) >= 0;
-    });
+    var cur = /** @type {string[]} */ (Array.isArray(state.answers[q.id]) ? state.answers[q.id] : []).filter(
+      function (x) {
+        return !single && list.indexOf(x) >= 0;
+      },
+    );
     var t = String(text || '')
       .trim()
       .slice(0, 60);
@@ -840,12 +958,23 @@
   }
 
   // A rating pressed: that number, or none when pressed again.
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {number} n
+   */
   function setRating(state, q, n) {
     if (state.answers[q.id] === n) delete state.answers[q.id];
     else state.answers[q.id] = n;
   }
 
   // A likert statement's column pressed: that one, or none when pressed again.
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {number} si
+   * @param {string} choice
+   */
   function setLikert(state, q, si, choice) {
     if (!Kinds) return;
     var s = Kinds.statementsOf(q)[si];
@@ -860,6 +989,13 @@
   }
 
   // A ranking's row moved one place up (-1) or down (+1); from then on it is the student's order.
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {number} i
+   * @param {number} dir
+   * @returns {number}
+   */
   function moveRank(state, q, i, dir) {
     if (!Kinds) return -1;
     var order = Kinds.rankOrder(q, state.answers[q.id]);
@@ -872,6 +1008,12 @@
     return j;
   }
 
+  /**
+   * @param {StudentPageState} state
+   * @param {SqQuestion} q
+   * @param {string} core
+   * @param {number} step
+   */
   function setStep(state, q, core, step) {
     var cur = Object.assign({}, state.answers[q.id] || {});
     if (core === '_') cur.level = cur.level === step ? undefined : step;
@@ -917,6 +1059,7 @@
      session (app.js's askClass), once. There is no token to renew, so no
      second try: a refusal says why and the answers stay on screen.
      Answered already (`already_sent`) is as good as sent. */
+  /** @param {Record<string, unknown>} answers */
   function sendFromCard(answers) {
     var state = S;
     var form = S.cardForm;
@@ -924,7 +1067,7 @@
     S.message = '';
     paint();
     var body = { questionnaire_id: form.id, answers: answers };
-    return StudentPage.askClass('answer', body, form.student).then(function (res) {
+    return /** @type {StudentPageFull} */ (StudentPage).askClass('answer', body, form.student).then(function (res) {
       if (S !== state || S.cardForm !== form || S.screen !== 'part') return;
       S.sending = false;
       if ((res && res.ok === true) || (res && res.error === 'already_sent')) {
@@ -932,15 +1075,20 @@
         S.screen = 'sent';
         S.message = '';
         paint();
-        StudentPage.formSent(form, res);
+        /** @type {StudentPageFull} */ (StudentPage).formSent(form, res);
         return;
       }
-      if (StudentPage.formSessionOver('answer', res)) return StudentPage.sessionRefused(res);
-      S.message = StudentPage.formMessage('answer', res && res.ok === false ? res : { ok: false, error: 'network' });
+      if (/** @type {StudentPageFull} */ (StudentPage).formSessionOver('answer', res))
+        return /** @type {StudentPageFull} */ (StudentPage).sessionRefused(res);
+      S.message = /** @type {StudentPageFull} */ (StudentPage).formMessage(
+        'answer',
+        res && res.ok === false ? res : { ok: false, error: 'network' },
+      );
       paint();
     });
   }
 
+  /** @param {string} id */
   function questionById(id) {
     return (
       allQuestions(S.data).find(function (q) {
@@ -972,6 +1120,10 @@
     box.replaceWith(/** @type {ChildNode} */ (tmp.firstChild));
   }
 
+  /**
+   * @param {string} act
+   * @param {SqEl} el
+   */
   function onClick(act, el) {
     var q = el.dataset.q ? questionById(el.dataset.q) : null;
     if (act === 'start' && S.data && S.data.check) {
@@ -991,9 +1143,9 @@
       S.message = '';
       if (S.part > 0) S.part -= 1;
       // Opened from a card's page (S4-F4): the first part's Back goes back to that page, the draft kept first.
-      else if (S.back && StudentPage.pageBack) {
+      else if (S.back && /** @type {StudentPageFull} */ (StudentPage).pageBack) {
         saveDraft();
-        return StudentPage.pageBack();
+        return /** @type {StudentPageFull} */ (StudentPage).pageBack();
       } else S.screen = 'confirm';
       saveDraft();
       paint();
@@ -1091,6 +1243,7 @@
   }
 
   // An id as a CSS selector part (ids are uuids, or the builder's own: letters, digits, - and _).
+  /** @param {string} id */
   function cssId(id) {
     return String(id).replace(/[^\w-]/g, '\\$&');
   }
@@ -1098,7 +1251,12 @@
   /* Each row of a ranking glides from where it was to its new place
      (about 200 ms); nothing fades. With Reduce Motion the rows that moved fade
      up in their new places instead. Read before the page is drawn again. */
+  /**
+   * @param {SqQuestion} q
+   * @returns {Record<string, number>}
+   */
   function rankTops(q) {
+    /** @type {Record<string, number>} */
     var out = {};
     var list = /** @type {HTMLElement | null} */ (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]'));
     if (!list || typeof list.querySelectorAll !== 'function') return out;
@@ -1108,6 +1266,10 @@
     });
     return out;
   }
+  /**
+   * @param {SqQuestion} q
+   * @param {Record<string, number>} before
+   */
   function glide(q, before) {
     var still =
       typeof window !== 'undefined' &&
@@ -1115,8 +1277,9 @@
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var list = /** @type {HTMLElement | null} */ (root && root.querySelector('[data-rank-q="' + cssEsc(q.id) + '"]'));
     if (!list) return;
+    /** @type {HTMLElement[]} */
     var moved = [];
-    list.querySelectorAll('li[data-rank]').forEach(function (/** @type {HTMLElement} */ li) {
+    /** @type {NodeListOf<HTMLElement>} */ (list.querySelectorAll('li[data-rank]')).forEach(function (li) {
       var was = before[/** @type {string} */ (li.getAttribute('data-rank'))];
       if (was == null || typeof li.getBoundingClientRect !== 'function') return;
       var now = li.getBoundingClientRect();
@@ -1140,6 +1303,7 @@
 
   /* The focus on a question: its first box, the chosen choice or the
      first, or its first button. */
+  /** @param {SqQuestion} q */
   function focusQuestion(q) {
     var box = root && root.querySelector('[data-qbox="' + cssEsc(q.id) + '"]');
     if (!box) return;
@@ -1151,10 +1315,12 @@
     if (el && el.focus) el.focus({ preventScroll: false });
   }
 
+  /** @param {string} s */
   function cssEsc(s) {
     return String(s).replace(/["\\]/g, '\\$&');
   }
 
+  /** @param {SqInput} el */
   function onInput(el) {
     if (!el.dataset || !el.dataset.q) return;
     var q = questionById(el.dataset.q);
@@ -1169,6 +1335,7 @@
   }
 
   // A menu chosen, or a date picked (a date also says so as it is typed: onInput).
+  /** @param {SqInput} el */
   function onChange(el) {
     if (!el.dataset || !el.dataset.q || !S || S.screen !== 'part') return;
     var q = questionById(el.dataset.q);
@@ -1185,6 +1352,7 @@
 
   /* ── Preview as a Student (docs/plans/reflect-plan.md) ─────── */
 
+  /** @param {unknown} v */
   function str(v) {
     return typeof v === 'string' ? v : '';
   }
@@ -1192,8 +1360,9 @@
   /* The teacher's builder leaves its draft under PREVIEW_KEY and opens
      #preview-reflection. It is read once and removed. A reflection in the
      shape the `form` route gives, or null for nothing to preview. */
+  /** @returns {SqData | null} */
   function readPreview() {
-    var d = /** @type {{ questions: any[], course?: any, title?: any, description?: any } | null} */ (null);
+    var d = /** @type {SqDraft | null} */ (null);
     try {
       var raw = localStorage.getItem(PREVIEW_KEY);
       localStorage.removeItem(PREVIEW_KEY);
@@ -1202,6 +1371,7 @@
       d = null;
     }
     if (!d || typeof d !== 'object' || !Array.isArray(d.questions)) return null;
+    /** @type {Record<string, boolean>} */
     var seen = {};
     var questions = d.questions
       .filter(function (q) {
@@ -1249,6 +1419,7 @@
   }
 
   // #preview-reflection: the draft on the answering screens, nothing asked and nothing sent.
+  /** @param {string} hash */
   function startPreview(hash) {
     if (!/^preview-reflection$/i.test(hash || '')) return false;
     S.demo = true;
@@ -1274,6 +1445,7 @@
   /* Reflect's list (app.js's demoForms): the ready-made November
      Reflection, the teacher-built Unit 2 Exit Reflection, About Me sent,
      March coming up. `isoDay(offset)` is the device's day, offset. */
+  /** @param {(offset: number) => string} isoDay */
   function demoFormList(isoDay) {
     return {
       questionnaires: [
@@ -1293,6 +1465,7 @@
   }
 
   // Which sample Start opens (student.js's demoData).
+  /** @param {string} id */
   function demoFormKind(id) {
     return id === DEMO_CUSTOM_ID ? 'custom' : 'reflection';
   }
@@ -1300,7 +1473,15 @@
   /* The teacher-built sample, as the `form` route gives it: board 5's five
      questions, then a Section Heading and a Date, so every new kind can be
      tried. */
+  /** @returns {SqData} */
   function demoCustom() {
+    /**
+     * @param {number} n
+     * @param {string} kind
+     * @param {string} prompt
+     * @param {SqOptions} [options]
+     * @returns {SqQuestion}
+     */
     var q = function (n, kind, prompt, options) {
       return { id: 'demo-unit2-' + n, kind: kind, prompt: prompt, options: options, core_ids: [], teacher_only: false };
     };
@@ -1351,9 +1532,9 @@
     };
   }
 
-  StudentPage.demoFormList = demoFormList;
-  StudentPage.demoFormKind = demoFormKind;
-  StudentPage.demoCustom = demoCustom;
+  /** @type {StudentPageFull} */ (StudentPage).demoFormList = demoFormList;
+  /** @type {StudentPageFull} */ (StudentPage).demoFormKind = demoFormKind;
+  /** @type {StudentPageFull & SqPageExtras} */ (StudentPage).demoCustom = demoCustom;
 
   StudentPage.addScreens({
     file: 'questionnaire',
@@ -1362,6 +1543,10 @@
     input: onInput,
     change: onChange,
     start: startPreview,
+    /**
+     * @param {StudentPageState} state
+     * @param {HTMLElement} el
+     */
     share: function (state, el) {
       S = state;
       root = el;

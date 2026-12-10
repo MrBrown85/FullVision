@@ -1,11 +1,13 @@
 {
-  "lines": 2182,
+  "lines": 2311,
   "functions": {
     "onClick": 64,
-    "refused": 76,
-    "resume": 106,
-    "shrink": 57,
+    "refused": 77,
+    "resume": 107,
+    "resume > then callback 1": 51,
+    "shrink": 66,
     "startReal": 52,
-    "workOf": 54
+    "unsendReal": 55,
+    "workOf": 60
   }
 }

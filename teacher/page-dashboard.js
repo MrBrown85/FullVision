@@ -4,14 +4,21 @@ window.PageDashboard = (function () {
   'use strict';
 
   /* ── Listener tracking for cleanup ──────────────────────── */
+  /** @type {AssignPageListener[]} */
   var _listeners = [];
+  /**
+   * @param {string} type
+   * @param {(e: any) => void} handler
+   * @param {boolean | AddEventListenerOptions} [options]
+   */
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
     _listeners.push({ type: type, handler: handler, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
-  var activeCourse;
+  /** @type {string} */
+  var activeCourse; // the class on show; set by init
   var showFlaggedOnly = false;
   var sortMode = 'last-asc';
   var searchQuery = '';
@@ -28,6 +35,7 @@ window.PageDashboard = (function () {
   // filter was set or cleared, or the sort changed).
   var _slideCards = false;
 
+  /** @param {string} key */
   function _readPref(key) {
     try {
       return localStorage.getItem(key);
@@ -35,6 +43,10 @@ window.PageDashboard = (function () {
       return null;
     }
   }
+  /**
+   * @param {string} key
+   * @param {string | null} value
+   */
   function _writePref(key, value) {
     try {
       if (value == null) localStorage.removeItem(key);
@@ -48,6 +60,10 @@ window.PageDashboard = (function () {
   var CM = DashClassManager;
   var Overview = DashOverview;
   var StudentCards = DashStudentCards;
+  /**
+   * @param {string | null} tab
+   * @param {string} [cid]
+   */
   function openClassManager(tab, cid) {
     CM.classManagerOpen = true;
     CM.configure({ activeCourse: activeCourse, onRender: render, onCourseChange: switchCourse });
@@ -58,6 +74,7 @@ window.PageDashboard = (function () {
   }
 
   /* ── Search ─────────────────────────────────────────────── */
+  /** @param {HTMLInputElement} el */
   function dashSearchInput(el) {
     var val = el.value.toLowerCase();
     var pos = el.selectionStart;
@@ -76,14 +93,19 @@ window.PageDashboard = (function () {
   }
 
   /* ── Sorting by a grid column (DashInsights.sortStudents) ── */
+  /**
+   * @param {string} cid
+   * @param {string} key
+   */
   function _gridColumn(cid, key) {
     return (
-      DashInsights.columns(cid).filter(function (c) {
+      /** @type {{ key: string, label: string }[]} */ (DashInsights.columns(cid)).filter(function (c) {
         return c.key === key;
       })[0] || null
     );
   }
   // The sort menu's line for a column sort the menu has no option for.
+  /** @param {string} cid */
   function _gridSortOption(cid) {
     var sort = DashInsights.gridSortOf(sortMode);
     if (!sort || (sort.key !== 'obs' && sort.key.indexOf('col:') !== 0)) return null;
@@ -98,6 +120,7 @@ window.PageDashboard = (function () {
   }
 
   /* ── switchCourse ───────────────────────────────────────── */
+  /** @param {string} cid */
   async function switchCourse(cid) {
     if (window.DashInbox && activeCourse && activeCourse !== cid) DashInbox.leave(activeCourse);
     activeCourse = cid;
@@ -166,16 +189,16 @@ window.PageDashboard = (function () {
     var allStudents = getStudents(cid);
 
     /* -- Compute class-level data -- */
-    var overallVals = allStudents
+    var overallVals = /** @type {FvStudent[]} */ (allStudents)
       .map(function (s) {
         return getOverallProficiency(cid, s.id);
       })
-      .filter(function (v) {
+      .filter(function (/** @type {number} */ v) {
         return v > 0;
       });
     var classAvg =
       overallVals.length > 0
-        ? overallVals.reduce(function (a, b) {
+        ? overallVals.reduce(function (/** @type {number} */ a, /** @type {number} */ b) {
             return a + b;
           }, 0) / overallVals.length
         : 0;
@@ -199,7 +222,7 @@ window.PageDashboard = (function () {
       compSpan: DashCompetencies.spanOf(_readPref(DashCompetencies.SPAN_KEY + cid)),
       classChange: classGradeChange(
         cid,
-        allStudents.map(function (s) {
+        /** @type {FvStudent[]} */ (allStudents).map(function (s) {
           return s.id;
         }),
       ),
@@ -231,8 +254,13 @@ window.PageDashboard = (function () {
   /* ── The students alone ─────────────────────────────────── */
   /* The students the cards or the grid show, in order: the sort, the
      search and Flagged. */
+  /**
+   * @param {string} cid
+   * @param {Record<string, boolean>} flags
+   */
   function _shownStudents(cid, flags) {
     var shownSort = sortMode;
+    /** @type {FvStudent[]} */
     var students = DashInsights.sortStudents(cid, getStudents(cid), sortMode, flags);
     if (searchQuery) students = DashInsights.searchStudents(students, searchQuery);
     if (showFlaggedOnly)
@@ -242,6 +270,15 @@ window.PageDashboard = (function () {
     return { students: students, shownSort: shownSort };
   }
 
+  /**
+   * @param {string} cid
+   * @param {{ students: FvStudent[], shownSort: string }} list
+   * @param {FvStudent[]} allStudents
+   * @param {Record<string, boolean>} flags
+   * @param {unknown} sections
+   * @param {unknown} assessments
+   * @param {unknown} allScores
+   */
   function _studentsHtml(cid, list, allStudents, flags, sections, assessments, allScores) {
     var html = '';
     if (allStudents.length)
@@ -297,16 +334,17 @@ window.PageDashboard = (function () {
     if (sortSelect) sortSelect.value = sortMode;
   }
 
-  function _onMouseover(e) {
-    var seg = e.target.closest && e.target.closest('.dash-glance-dist .dist-seg');
+  function _onMouseover(/** @type {FvDomEvent<MouseEvent>} */ e) {
+    var seg = /** @type {HTMLElement | null} */ (e.target.closest && e.target.closest('.dash-glance-dist .dist-seg'));
     if (seg) _keepTipInside(seg);
   }
 
   /* A proficiency segment's list sits centred under it; near either end of
      the bar that runs past the card (and under the sidebar or off the page),
      so it moves sideways to stay inside the Class at a Glance card. */
+  /** @param {HTMLElement} seg */
   function _keepTipInside(seg) {
-    var tip = seg.querySelector('.dist-tip');
+    var tip = /** @type {HTMLElement | null} */ (seg.querySelector('.dist-tip'));
     var card = seg.closest('.dash-glance');
     if (!tip || !card) return;
     tip.style.removeProperty('--tip-shift');
@@ -339,6 +377,7 @@ window.PageDashboard = (function () {
   function _onResize() {
     DashOverview.sizeRow();
   }
+  /** @param {string} key */
   function _cssKey(key) {
     return typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(key) : String(key).replace(/["\\]/g, '\\$&');
   }
@@ -346,8 +385,9 @@ window.PageDashboard = (function () {
   /* ── Student Management ─────────────────────────────────── */
 
   // Focus back on the control used, when it is drawn again.
+  /** @param {string} selector */
   function _focusSel(selector) {
-    var el = selector ? document.querySelector(selector) : null;
+    var el = /** @type {HTMLElement | null} */ (selector ? document.querySelector(selector) : null);
     if (el) el.focus();
   }
 
@@ -355,6 +395,11 @@ window.PageDashboard = (function () {
   /* Answer in the Grader: the grader on the student's piece, that student
      only. Closing it draws the dashboard again, so an answered question
      leaves the card, if the dashboard is still the page shown. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   */
   function _answerInGrader(cid, aid, sid) {
     if (!cid || !aid || !sid || !window.PageAssignments || !PageAssignments.openGrader) return;
     PageAssignments.openGrader(cid, aid, sid, {
@@ -371,13 +416,17 @@ window.PageDashboard = (function () {
   }
 
   // A flag changes the one card, unless the list itself changes.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function _flagInPlace(cid, sid) {
     return DashTileRedraw.flag(cid, sid, { flaggedOnly: showFlaggedOnly, sortMode: sortMode, view: studentView });
   }
 
-  function _handleClick(e) {
+  function _handleClick(/** @type {FvDomEvent<MouseEvent>} */ e) {
     if (window.DashInbox && DashInbox.click(e, { cid: activeCourse, redraw: render, redrawTile: _inboxTile })) return;
-    var el = e.target.closest('[data-action]');
+    var el = /** @type {FvActionEl} */ (e.target.closest('[data-action]')); // null is checked next
     if (!el) return;
     var action = el.dataset.action;
     if (el.dataset.stopProp === 'true') e.stopPropagation();
@@ -385,6 +434,7 @@ window.PageDashboard = (function () {
     // Delegate cm/cw actions to class manager submodule
     if (CM.handleAction(action, el, e)) return;
 
+    /** @type {Record<string, () => void>} */
     var handlers = {
       // Open Class on a photo warning: an archived class opens in Class Settings.
       photoExpiryOpen: function () {
@@ -399,7 +449,7 @@ window.PageDashboard = (function () {
       },
       goToStudent: function () {
         // The competency tiles open Competencies, the observation line Evidence.
-        var part = e.target.closest('[data-student-tab]');
+        var part = /** @type {FvActionEl | null} */ (e.target.closest('[data-student-tab]'));
         Router.navigate(
           '/student?id=' +
             el.dataset.sid +
@@ -463,7 +513,7 @@ window.PageDashboard = (function () {
   }
 
   /* ── Input/change/blur handler for non-click events ─────── */
-  function _handleInput(e) {
+  function _handleInput(/** @type {FvDomEvent<Event> & { target: FvActionEl }} */ e) {
     var el = e.target;
     if (el.dataset.actionInput === 'dashSearch') {
       dashSearchInput(el);
@@ -472,7 +522,7 @@ window.PageDashboard = (function () {
     CM.handleInput(el);
   }
 
-  function _handleChange(e) {
+  function _handleChange(/** @type {FvDomEvent<Event> & { target: FvActionEl }} */ e) {
     var el = e.target;
     if (el.dataset.action === 'dashSwitchCourse') {
       switchCourse(el.value);
@@ -488,15 +538,15 @@ window.PageDashboard = (function () {
     CM.handleChange(el);
   }
 
-  function _handleBlur(e) {
+  function _handleBlur(/** @type {FvDomEvent<FocusEvent>} */ e) {
     CM.handleBlur(e.target);
   }
 
   /* The Competencies tile's Curricular | Core: arrow keys, Home and End move
      between the two tabs and open the page, as a click does. */
-  function _compTabKeydown(e) {
+  function _compTabKeydown(/** @type {FvDomEvent<KeyboardEvent>} */ e) {
     var t = e.target;
-    var tab = t && t.closest && t.closest('.dash-comp-seg [role="tab"]');
+    var tab = /** @type {FvActionEl | null} */ (t && t.closest && t.closest('.dash-comp-seg [role="tab"]'));
     if (!tab) return false;
     var next = DashCompetencies.pageForKey(tab.dataset.page, e.key);
     if (!next) return false;
@@ -504,6 +554,10 @@ window.PageDashboard = (function () {
     _setCompPage(next, true);
     return true;
   }
+  /**
+   * @param {string} page
+   * @param {boolean} focus
+   */
   function _setCompPage(page, focus) {
     var key = DashCompetencies.pageOf(page);
     _writePref(DashCompetencies.PREF_KEY + activeCourse, key);
@@ -512,18 +566,23 @@ window.PageDashboard = (function () {
   }
   /* This term | Year: the tile draws again with the new count, and focus
      stays on the control that was used. */
+  /**
+   * @param {string} span
+   * @param {string} id
+   */
   function _setCompSpan(span, id) {
     _writePref(DashCompetencies.SPAN_KEY + activeCourse, DashCompetencies.spanOf(span));
     if (!DashTileRedraw.competencies(activeCourse, _readPref)) render();
     _focusSel(id ? '#' + id : '');
   }
 
-  function _handleKeydown(e) {
+  function _handleKeydown(/** @type {FvDomEvent<KeyboardEvent>} */ e) {
     if (_compTabKeydown(e)) return;
     CM.handleKeydown(e);
   }
 
   /* ── init / destroy ─────────────────────────────────────── */
+  /** @param {{ manage?: string, class?: string } | null | undefined} [params] */
   function init(params) {
     activeCourse = getActiveCourse();
     showFlaggedOnly = false;
