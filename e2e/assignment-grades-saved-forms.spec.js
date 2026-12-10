@@ -46,8 +46,12 @@ for (const word of ['on', 'off']) {
       // By month: a heading over each month's first row.
       await expect(cell.locator('.gr-ghead').first()).toBeVisible();
       await expect(cell.locator('.gr-row:not(.gr-head)').first()).toBeVisible();
-      // The part's options, in the panel.
-      await page.locator('#studio-palette [data-action="oneOpen"][data-part="assessments"]').click();
+      // The part's options, in the panel. The panel keeps a part's options open from one visit to the next
+      // (report-one-panel.js _open), so they are opened only when they are closed: a second click folds them, and the
+      // bar was then seen only while it folded (under load it had gone, and the check failed).
+      const opener = page.locator('#studio-palette [data-action="oneOpen"][data-part="assessments"]');
+      if ((await opener.getAttribute('aria-expanded')) !== 'true') await opener.click();
+      await expect(opener).toHaveAttribute('aria-expanded', 'true');
       const bar = page.locator('#one-opts-assessments');
       await expect(bar).toBeVisible();
       const box = bar.locator('[data-opt="word"]');
