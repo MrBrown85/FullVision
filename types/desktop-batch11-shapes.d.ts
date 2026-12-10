@@ -268,3 +268,28 @@ interface AwcApi {
 interface AwcResult {
   result?: string;
 }
+
+/** How a rubric's competencies land in another class (teacher/rubric-bank.js matchInfo). */
+interface RbMatch {
+  total: number;
+  matched: number;
+  byTag: Record<string, boolean>;
+}
+
+/** How a class has scored on a rubric (teacher/rubric-bank.js classStats): students per level. */
+interface RbStats {
+  assessments: number;
+  scores: number;
+  byCrit: Record<string, Record<number, number>>;
+  custom: boolean;
+  overall: Record<number, number>;
+  overallCount: number;
+}
+
+/** What the read-only rubric grid may add. */
+interface RbGridOpts {
+  srcCid?: string;
+  match?: RbMatch;
+  rowExtra?: (c: FvCriterion) => string;
+  stats?: RbStats | null;
+}
