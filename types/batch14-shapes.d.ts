@@ -197,3 +197,127 @@ interface AwsOpenOpts {
   noListOrder?: boolean;
   cids?: string[];
 }
+
+/* ── One assessment in several classes (teacher/assessment-copy.js) ── */
+
+/** A class in a list of chips: its id and name. */
+interface AcRow {
+  id: string;
+  name: string;
+}
+
+/** A module (a unit of the course), as the class keeps it. */
+interface AcModule {
+  id: string;
+  name?: string;
+  [field: string]: any;
+}
+
+/** A competency read for matching by name: its id, short label, full text and the section it sits in. */
+interface AcTagInfo {
+  id: string;
+  label: string;
+  text: string;
+  section: string;
+}
+
+/** A class's competencies by id and by name (short label, then full text). */
+interface AcTagIndex {
+  byId: Record<string, AcTagInfo>;
+  byKey: Record<string, AcTagInfo[]>;
+}
+
+/** Where a copy's category comes from: the match by name, and what the teacher may choose. */
+interface AcCategoryPlan {
+  id: string | null;
+  srcName: string | undefined;
+  options: { id: string; name?: string }[];
+  needsChoice: boolean;
+  required: boolean;
+}
+
+/** What happens to the rubric: matched by name, copied into the other class, or none. */
+type AcRubricPlan =
+  | { mode: 'match'; id: string; name?: string }
+  | { mode: 'copy'; source: FvRubric; name?: string }
+  | { mode: 'none' };
+
+/** The dates one class's copy gets. */
+interface AcDates {
+  dateAssigned?: string;
+  dueDate?: string;
+}
+
+/** What copying a quiz answers (shared/data-quizzes.js copy). */
+interface AcQuizReply {
+  copied: boolean;
+  unmatched: number;
+  notOffered: boolean;
+}
+
+/** What copying one assessment into one class would do. Nothing is saved. heading and source are set when several are added into one class; dates by copyToClasses; quiz once the copy is saved. */
+interface AcPlan {
+  srcCid: string;
+  dstCid: string;
+  dstName: string;
+  notes: string[];
+  needsReview: boolean;
+  category: AcCategoryPlan;
+  tagIds: string[];
+  droppedTags: string[];
+  rubric: AcRubricPlan;
+  moduleId: string | null;
+  quiz?: Promise<AcQuizReply | null> | null;
+  dates?: AcDates;
+  heading?: string;
+  source?: FvAssessment;
+}
+
+/** The other class's copy of an assessment: where it is and what the class is called. */
+interface AcCopyRef {
+  cid: string;
+  assessmentId: string;
+  className: string;
+}
+
+/** An assessment's fields as words that mean the same thing in any class. */
+interface AcView {
+  title: string;
+  description: string;
+  dateAssigned: string;
+  dueDate: string;
+  scoreMode: string;
+  maxPoints: number;
+  weight: number;
+  studentsSeeFactored: boolean;
+  evidenceType: string;
+  category: string;
+  rubric: string;
+  module: string;
+  tags: string;
+}
+
+/** What a linked edit does to one copy. */
+interface AcLinkedPlan {
+  patch: Partial<FvAssessment>;
+  skipped: string[];
+  changed: boolean;
+}
+
+/** What the copy dialog is given. */
+interface AcDialogOpts {
+  title: string;
+  html: string;
+  okLabel?: string;
+  cancelLabel?: string;
+  onOk?: (root: HTMLElement) => boolean | void;
+  onCancel?: () => void;
+  onOpen?: (root: HTMLElement) => void;
+}
+
+/** A class ticked in the Classes field, with the dates it was given. */
+interface AcTarget {
+  cid: string;
+  dateAssigned?: string;
+  dueDate?: string;
+}
