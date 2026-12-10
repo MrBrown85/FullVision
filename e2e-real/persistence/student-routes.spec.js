@@ -189,7 +189,7 @@ test.describe('Student routes — every student-submit route a student uses, liv
    * A class with `n` students and one piece, its student page on (Return Grades "on return") and Send Work on, the
    * piece taking Photos, Files and the Text Editor unless `work` says otherwise. Resolves the server ids.
    */
-  async function setup(page, suffix, { n = 1, work = {} } = {}) {
+  async function setup(page, suffix, { n = 1, work = {}, piece = {} } = {}) {
     const courseId = await createTestCourse(page, makeCourseName(`routes-${suffix}`));
     const students = Array.from({ length: n }, (_, i) => makeStudent({ firstName: 'Route' + i, lastName: 'Probe' }));
     await page.evaluate(
@@ -197,7 +197,7 @@ test.describe('Student routes — every student-submit route a student uses, liv
         window.saveStudents(cid, students);
         window.saveAssessments(cid, [a]);
       },
-      { cid: courseId, students, a: makeAssessment({ title: 'Routes Probe' }) },
+      { cid: courseId, students, a: makeAssessment({ title: 'Routes Probe', ...piece }) },
     );
     await page.waitForFunction(
       ({ cid, n }) => {
@@ -526,7 +526,7 @@ test.describe('Student routes — every student-submit route a student uses, liv
       draft_rev: saved.rev,
       request_id: key(),
     });
-    expect(sent).toMatchObject({ state: 'sent', version: 1 });
+    expect(sent, 'writing alone is handed in by the start').toMatchObject({ state: 'sent' });
     w = await ok(page, student, 'writing', { assessment_id: ctx.assessmentId });
     expect(w.sent[0]).toMatchObject({ version: 1, submission_id: sent.submission_id });
     expect(w.sent[0].body.blocks).toHaveLength(2);
@@ -561,7 +561,7 @@ test.describe('Student routes — every student-submit route a student uses, liv
       draft_rev: saved.rev,
       request_id: key(),
     });
-    expect(revised).toMatchObject({ state: 'sent', version: 2 });
+    expect(revised, 'the typed revision is handed in').toMatchObject({ state: 'sent' });
     w = await ok(page, student, 'writing', { assessment_id: ctx.assessmentId });
     expect(w.sent.map(s => s.version)).toEqual([2, 1]);
     expect(w.sent[0].body.blocks).toHaveLength(3);
@@ -696,7 +696,8 @@ test.describe('Student routes — every student-submit route a student uses, liv
   });
 
   test('Quiz — quiz-list, quiz, quiz-save, quiz-send, then returned: quiz-result', async ({ page }) => {
-    const ctx = await setup(page, 'quiz', { work: null });
+    // Scored in points, so Confirm has a score to write for the choice answered.
+    const ctx = await setup(page, 'quiz', { work: null, piece: { scoreMode: 'points', maxPoints: 1 } });
     const saved = await page.evaluate(
       async ({ cid, aid }) => {
         if (!(await window.probeQuizzes(cid))) return { ok: false, step: 'not offered' };
@@ -742,9 +743,39 @@ test.describe('Student routes — every student-submit route a student uses, liv
     expect(sent.can_try_again).toBe(false);
     const before = await ok(page, student, 'quiz-result', { assessment_id: ctx.assessmentId });
     expect(before.returned, 'not returned yet').toBe(false);
-    await gradeAndReturn(page, ctx);
+    // The teacher confirms the try on the quiz card (QuizCardUpdate.quizPlan, Grader.confirmQuiz), then returns it.
+    const confirmed = await page.evaluate(
+      async ({ cid, aid }) => {
+        await window.probeQuizzes(cid);
+        await window.loadQuiz(cid, aid);
+        await window.QuizTries.load(cid, aid);
+        const m = window.QuizResults.model(cid, aid);
+        if (!m) return { ok: false, step: 'no model' };
+        const plan = window.QuizCardUpdate.quizPlan(m).confirm;
+        const seen = {
+          students: m.students.length,
+          tries: m.students.map(x => x.sug && x.sug.tries && x.sug.tries.length),
+          cells: (plan.cells || []).length,
+          draft: m.a && m.a.isDraft,
+          ask: plan.ask,
+        };
+        const done = window.Grader.confirmQuiz(cid, aid, plan);
+        await window.waitForPendingSyncs(15_000);
+        const back = window.Grader.returnGrades(
+          cid,
+          aid,
+          m.students.map(s => s.sid),
+        );
+        await window.waitForPendingSyncs(15_000);
+        return { ok: true, set: done.set, returned: back && back.returned, seen };
+      },
+      { cid: ctx.courseId, aid: ctx.assessmentId },
+    );
+    expect(confirmed, 'confirmed and returned: ' + JSON.stringify(confirmed)).toMatchObject({ ok: true, set: 1 });
+    await waitForReturn(page, ctx);
     const after = await ok(page, student, 'quiz-result', { assessment_id: ctx.assessmentId });
     console.log('quiz-result after Return', JSON.stringify(after).slice(0, 300));
+    expect(after.returned, 'the returned view').toBe(true);
     await ok(page, student, 'done');
   });
 
