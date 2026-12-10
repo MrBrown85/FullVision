@@ -329,3 +329,97 @@ interface RsKept {
   key: string;
   r: RsLaid;
 }
+
+// ── s/questionnaire.js: the questionnaire on the student page ──────────────────────────────────
+// What the `form` route gives the page, and what its screens pass between their own functions.
+// The page's state is StudentPageState (s/student.js); its pieces that stay `any` there are read
+// here through these shapes.
+
+/** What a question's builder set on it (each kind reads its own). */
+interface SqOptions {
+  optional?: boolean;
+  required?: boolean;
+  starters?: string[];
+  labels?: string[];
+  choices?: string[];
+  multiple?: boolean;
+  other?: boolean;
+  levels?: number;
+  low?: string;
+  high?: string;
+  statements?: string[];
+  subtitle?: string;
+}
+
+/** One question of a part. */
+interface SqQuestion {
+  id: string;
+  kind: string;
+  prompt?: string;
+  options?: SqOptions | null;
+  core_ids?: string[];
+  teacher_only?: boolean;
+  repeated_key?: string;
+}
+
+/** One part: a questionnaire, a Core Competency reflection, a Goal Check-In or a teacher's own. */
+interface SqPart {
+  id?: string;
+  kind: string;
+  title: string;
+  theme?: string;
+  grade?: number | string | null;
+  closes_on?: string | null;
+  questions?: SqQuestion[];
+}
+
+/** A questionnaire as the `form` route gives it (and as Demo Mode and the preview make it). */
+interface SqData {
+  ok?: boolean;
+  token?: string;
+  check?: string;
+  student?: { first_name?: string };
+  course: { name: string; block?: string };
+  parts: SqPart[];
+  context?: { course_goal?: { text?: string; at?: string } };
+}
+
+/** A scale4 answer: one level, or a level for each Core Competency, and the why. */
+interface SqScaleAnswer {
+  level?: number;
+  levels?: Record<string, number>;
+  why?: string | Record<string, string>;
+}
+
+/** One answer, by the kind of its question. */
+type SqAnswer = string | number | string[] | SqScaleAnswer | null | undefined;
+
+/** A run of questions in a Goal Check-In: its first question's kind, and the questions. */
+interface SqGoalGroup {
+  lead: string;
+  items: SqQuestion[];
+}
+
+/** A control the page drew: it always carries the data- fields its handler reads. */
+type SqEl = HTMLElement & { dataset: Record<string, string> };
+type SqInput = HTMLInputElement & { dataset: Record<string, string> };
+
+/** A question of the teacher's builder draft left for the preview. */
+interface SqDraftQuestion {
+  id?: string | number | null;
+  kind: string;
+  prompt: string;
+  options?: SqOptions | null;
+}
+
+interface SqDraft {
+  questions: SqDraftQuestion[];
+  course?: { name?: unknown };
+  title?: unknown;
+  description?: unknown;
+}
+
+/** What s/questionnaire.js adds to StudentPage beyond StudentPageExtras. */
+interface SqPageExtras {
+  demoCustom: () => SqData;
+}
