@@ -1,8 +1,8 @@
 {
-  "lines": 866,
+  "lines": 985,
   "functions": {
     "_profileHtml": 130,
-    "_renderSectionCard": 127,
-    "renderDetail": 161
+    "_renderSectionCard": 133,
+    "renderDetail": 171
   }
 }

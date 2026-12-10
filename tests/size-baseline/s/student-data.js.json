@@ -1,8 +1,8 @@
 {
-  "lines": 885,
+  "lines": 1051,
   "functions": {
-    "demoBulletins": 64,
-    "fromServer": 72,
-    "learningFrom": 122
+    "demoBulletins": 67,
+    "fromServer": 79,
+    "learningFrom": 130
   }
 }

@@ -3,6 +3,7 @@
 window.Router = (function () {
   'use strict';
 
+  /** @type {Record<string, RouterPage>} */
   var _routes = {
     '/dashboard': window.PageDashboard,
     '/assignments': window.PageAssignments,
@@ -14,6 +15,7 @@ window.Router = (function () {
     '/reports': window.PageReports,
   };
 
+  /** @type {Record<string, string>} */
   var _titles = {
     '/dashboard': 'Dashboard',
     '/assignments': 'Assignments',
@@ -33,6 +35,7 @@ window.Router = (function () {
      ReportQuestionnaire as it loads. comment-realiser.js stays in
      app.html: comment-bank.js reads it as it loads. sw.js precaches every
      file here, so each opens offline too (e2e/loading-on-demand.spec.js). */
+  /** @type {Record<string, RouterSpec>} */
   var _onDemand = {
     '/reports': {
       page: 'PageReports',
@@ -80,15 +83,19 @@ window.Router = (function () {
     // The QR maker every print sheet of slips or cards draws with (teacher/qr-slips.js printSheet).
     qrcode: { title: 'QR Codes', needs: ['qrcode'], scripts: ['/vendor/qrcode.js'] },
   };
+  /** @type {Record<string, boolean>} */
   var _ran = {}; // src → true once the script has run
+  /** @type {Record<string, Promise<void> | null>} */
   var _pageLoads = {}; // path or feature → the load in progress
+  /** @type {Record<string, RouterPress | null>} */
   var _pressed = {}; // feature → the press to run once its scripts have
 
-  /** @type {{ destroy?: Function } | null} */ var _currentPage = null;
+  /** @type {RouterPage | null} */ var _currentPage = null;
   /** @type {string | null} */ var _currentUrl = null;
   var _routeSeq = 0;
   var _booted = false;
 
+  /** @param {string} path */
   function _isRoute(path) {
     // Bulletins has no address until its build switch is on: the address then
     // opens the Dashboard like any other unknown one.
@@ -110,10 +117,15 @@ window.Router = (function () {
   }
 
   /* ── Parse URL ───────────────────────────────────────────── */
+  /**
+   * @param {string} pathname
+   * @param {string} [search]
+   */
   function _parseUrl(pathname, search) {
     // e.g. ("/student", "?id=st1&course=sci8") → { path: '/student', params: { id:'st1', course:'sci8' } }
     var path = pathname || '/dashboard';
     if (path.length > 1 && path.charAt(path.length - 1) === '/') path = path.slice(0, -1);
+    /** @type {Record<string, string>} */
     var params = {};
     var qs = (search || '').replace(/^\?/, '');
     if (qs) {
@@ -129,6 +141,7 @@ window.Router = (function () {
 
   // A broken %-code in a pasted link (%E0%A4%A) is kept as typed rather
   // than throwing, which left the app on its loading screen.
+  /** @param {string} s */
   function _decode(s) {
     try {
       return decodeURIComponent(s);
@@ -138,6 +151,7 @@ window.Router = (function () {
   }
 
   // "#/gradebook?course=x", "/gradebook?course=x" → "/gradebook?course=x"
+  /** @param {string} target */
   function _toUrl(target) {
     var url = String(target || '').replace(/^#/, '');
     return url.charAt(0) === '/' ? url : '/' + url;
@@ -147,6 +161,11 @@ window.Router = (function () {
   // Links from before clean URLs (/teacher/app.html#/gradebook?course=x) and
   // a trailing slash (/gradebook/) both get tidied. Only "#/" hashes are
   // routes; #main (the skip link) and anything else are left alone.
+  /**
+   * @param {string} pathname
+   * @param {string} search
+   * @param {string} hash
+   */
   function _legacyUrl(pathname, search, hash) {
     if (hash && hash.indexOf('#/') === 0) return hash.length > 2 ? _toUrl(hash) : '/dashboard';
     if (!pathname || pathname === '/' || /\/app\.html$/.test(pathname)) return '/dashboard';
@@ -158,26 +177,33 @@ window.Router = (function () {
 
   /* ── Render dock ─────────────────────────────────────────── */
   // The top bar: drawn once, then only the lit tab changes (teacher/top-bar.js).
+  /** @param {string} activePage */
   function _renderDock(activePage) {
     if (window.TopBar) window.TopBar.draw(activePage);
   }
 
   /* ── Pages loaded on demand ──────────────────────────────── */
   // Whether an entry's scripts have run: each global it needs is there.
+  /** @param {RouterSpec} spec */
   function _ready(spec) {
-    return (spec.needs || [spec.page]).every(function (name) {
-      return !!window[name];
+    return /** @type {string[]} */ (spec.needs || [spec.page]).every(function (name) {
+      return !!(/** @type {Record<string, unknown>} */ (/** @type {unknown} */ (window))[name]);
     });
   }
 
   // The page module for a path, once its scripts have run.
+  /** @param {string} path */
   function _pageFor(path) {
     var spec = _onDemand[path];
     if (spec && !_ready(spec)) return null;
-    if (!_routes[path] && spec) _routes[path] = window[spec.page];
+    if (!_routes[path] && spec)
+      _routes[path] = /** @type {Record<string, RouterPage>} */ (/** @type {unknown} */ (window))[
+        /** @type {string} */ (spec.page)
+      ];
     return _routes[path];
   }
 
+  /** @param {string} src */
   function _runScript(src) {
     return /** @type {Promise<void>} */ (
       new Promise(function (resolve, reject) {
@@ -200,6 +226,7 @@ window.Router = (function () {
      (preload), then runs them one at a time in order, so one that fails
      stops the rest. A failed load is forgotten, so Try Again starts from
      the file that failed. */
+  /** @param {string} path */
   function _loadPage(path) {
     if (_pageLoads[path]) return _pageLoads[path];
     var spec = _onDemand[path];
@@ -235,6 +262,7 @@ window.Router = (function () {
   }
 
   // While a page's scripts load: the app's loading screen, in the page.
+  /** @param {string} title */
   function _showPageLoading(title) {
     var main = /** @type {HTMLElement} */ (document.getElementById('main'));
     // html-safe: FVLoading.html is fixed markup; the label goes through esc.
@@ -244,6 +272,7 @@ window.Router = (function () {
 
   // A page's scripts could not be fetched (offline before the app was
   // ever cached, or the connection dropped): say so, with Try Again.
+  /** @param {string} title */
   function _showPageLoadFailed(title) {
     var main = /** @type {HTMLElement} */ (document.getElementById('main'));
     main.innerHTML = '';
@@ -277,6 +306,10 @@ window.Router = (function () {
      while they load run once, the last one, and only if its page is still
      the one showing. A file that cannot be fetched: a question that says
      so, whose Try Again presses again. */
+  /**
+   * @param {string} key
+   * @param {() => unknown} run
+   */
   function withScripts(key, run) {
     var spec = _onDemand[key];
     if (!spec || _ready(spec)) return run();
@@ -299,13 +332,14 @@ window.Router = (function () {
           'Try Again',
           'primary',
           function () {
-            withScripts(key, press.run);
+            withScripts(key, /** @type {RouterPress} */ (press).run);
           },
         );
       },
     );
   }
 
+  /** @param {string | undefined} cid */
   function _needsCourseLoad(cid) {
     // getActiveCourse() never returns an archived class, so one is never
     // "loaded" and would loop here.
@@ -412,7 +446,7 @@ window.Router = (function () {
     if (path === '/dashboard' && params.manage && params.manage !== 'starters') pageTitle = 'Class Settings';
     if (path === '/student' && params.id) {
       try {
-        var stu = getStudents(getActiveCourse()).find(function (s) {
+        var stu = /** @type {FvStudent[]} */ (getStudents(getActiveCourse())).find(function (s) {
           return s.id === params.id;
         });
         if (stu) pageTitle = displayName(stu);
@@ -511,6 +545,7 @@ window.Router = (function () {
     }, 200);
   }
 
+  /** @param {() => void} fn */
   function _whenIdle(fn) {
     if (typeof requestIdleCallback === 'function') requestIdleCallback(fn, { timeout: 3000 });
     else setTimeout(fn, 1500);
@@ -519,6 +554,10 @@ window.Router = (function () {
   /* ── Navigate ────────────────────────────────────────────── */
   // Accepts "/gradebook?course=x" or the older "#/gradebook?course=x".
   // Going to the address already showing does nothing, unless replacing.
+  /**
+   * @param {string} target
+   * @param {boolean} [replace]
+   */
   function navigate(target, replace) {
     var url = _toUrl(target);
     if (!replace && url === location.pathname + location.search) return;
@@ -529,6 +568,7 @@ window.Router = (function () {
 
   // Change the address without re-rendering: a page recording its own state
   // (the open tab, a cleared filter) so a reload or a link reopens it.
+  /** @param {string} target */
   function setUrl(target) {
     var url = _toUrl(target);
     if (url !== location.pathname + location.search) history.replaceState(null, '', url);
@@ -540,6 +580,7 @@ window.Router = (function () {
     boot: boot,
     navigate: navigate,
     setUrl: setUrl,
+    /** @param {string} pathname */
     isRoute: function (pathname) {
       return _isRoute(_parseUrl(pathname).path);
     },
