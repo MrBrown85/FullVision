@@ -228,7 +228,7 @@ function load(file) {
 globalThis.loadModule = file => import(/* @vite-ignore */ pathToFileURL(resolve(root, file)).href);
 
 await loadModule('shared/html.js');
-load('shared/build-flags.js');
+await loadModule('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
 await loadModule('shared/website-ask.js');
 load('shared/constants.js');
@@ -316,7 +316,7 @@ await loadModule('shared/photo-expiry.js');
 load('shared/data-demo.js');
 load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
-load('shared/overwrite-count.js');
+await loadModule('shared/overwrite-count.js');
 // One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
 await loadModule('shared/quiz-try-rules.js');
 load('shared/calc.js');
@@ -489,7 +489,7 @@ load('teacher/cm-student-page.js');
 load('shared/student-voice.js');
 load('teacher/learner-profile.js');
 load('shared/loading-screen.js');
-load('shared/backup-restore.js');
+await loadModule('shared/backup-restore.js');
 load('teacher/cm-roster-dates.js');
 load('teacher/cm-roster-file.js');
 load('teacher/cm-block-picker.js');

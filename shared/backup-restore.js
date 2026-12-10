@@ -17,7 +17,9 @@
    sends one import_json_restore through the outbox, keyed for idempotency,
    so it survives going offline and is applied once. Demo Mode keeps it on
    this device only. */
-(function () {
+import { _backupOwnTotal } from './score-own-total.js';
+
+export const FVBackupRestore = (function () {
   'use strict';
 
   var UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -1007,7 +1009,7 @@
     );
   }
 
-  window.FVBackupRestore = {
+  return {
     PHOTOS_NOTE: PHOTOS_NOTE,
     PHOTOS_NOT_IN_BACKUP: PHOTOS_NOT_IN_BACKUP,
     BULLETINS_NOTE: BULLETINS_NOTE,
@@ -1022,3 +1024,5 @@
     restoreClassFromBackup: restoreClassFromBackup,
   };
 })();
+
+window.FVBackupRestore = FVBackupRestore; // bridge until the classic files that read it import it

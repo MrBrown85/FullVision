@@ -50,7 +50,7 @@
  * or comments.
  * Demo Mode has no server and never reports. Nothing shows on screen.
  */
-(function () {
+export const OverwriteCount = (function () {
   'use strict';
 
   var MIN_WAIT_MS = 60 * 1000; // a normal online tap goes in about two seconds
@@ -578,5 +578,7 @@
   } catch (err) {
     _unsubscribe = null;
   }
-  window.OverwriteCount = { detach: detach };
+  return { detach: detach };
 })();
+
+window.OverwriteCount = OverwriteCount; // bridge until the classic files that read it import it
