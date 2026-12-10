@@ -2078,9 +2078,10 @@ document.addEventListener(
 // html-safe: colours come from PROF_COLORS / PROF_TINT; title and text go through esc.
 function _sidebarGradeBadge(/** @type {GradeBadge} */ part) {
   // IE has no level colour; the level-0 grey (#bbb) is too faint to read as text.
-  var level = /** @type {0 | 1 | 2 | 3 | 4} */ (part.level);
-  var color = level ? PROF_COLORS[level] || PROF_COLORS[0] : 'var(--text-2)';
-  var tint = PROF_TINT[level] || 'transparent';
+  var color = part.level
+    ? PROF_COLORS[/** @type {0 | 1 | 2 | 3 | 4} */ (part.level)] || PROF_COLORS[0]
+    : 'var(--text-2)';
+  var tint = PROF_TINT[/** @type {0 | 1 | 2 | 3 | 4} */ (part.level)] || 'transparent';
   var title = part.title ? ` title="${esc(part.title)}"` : '';
   return `<span class="student-row-prof" style="color:${color};background:${tint}"${title}>${esc(part.text)}</span>`;
 }

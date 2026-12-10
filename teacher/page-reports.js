@@ -48,7 +48,7 @@ window.PageReports = (function () {
      themselves the same way in their own files. What this page keeps to
      draw faster (the class fit, the last render's summary) is keyed by the
      set, _reportSet(). */
-  var _inReportScores = function (fn) {
+  var _inReportScores = function (/** @type {(...args: any[]) => any} */ fn) {
     return ReportScores.scoped('progress', fn);
   };
   var renderReportPreview = _inReportScores(renderReportPreviewBare);
@@ -61,6 +61,11 @@ window.PageReports = (function () {
 
   /* -- Listener tracking for cleanup ---------------------- */
   pageState._listeners = [];
+  /**
+   * @param {string} type
+   * @param {(e: any) => void} handler
+   * @param {boolean | AddEventListenerOptions} [options]
+   */
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
     pageState._listeners.push({ type: type, handler: handler, options: options });
@@ -93,6 +98,7 @@ window.PageReports = (function () {
      with print() for what it does, key(e), resize() and pickStudent(sid)
      (a click on the roster). The first tab that isn't hidden is the one Reports
      opens on, and the one a hidden tab's id opens. */
+  /** @type {ReportsTab[]} */
   var TABS = [
     {
       id: 'questionnaire',
@@ -157,7 +163,7 @@ window.PageReports = (function () {
     },
   ];
 
-  function _shownTabs(tabs) {
+  function _shownTabs(/** @type {ReportsTab[]} */ tabs) {
     return tabs.filter(function (t) {
       return !t.hidden;
     });
@@ -170,6 +176,7 @@ window.PageReports = (function () {
      without the dialog, a roster click opens that student's questionnaire,
      and the address keeps the stray name. It is not in TABS, so it has no
      button. Fixing it (open the first tab instead) is its own change. */
+  /** @type {ReportsTab} */
   var UNKNOWN_TAB = {
     printButton: true,
     render: _renderProgressTab,
@@ -181,6 +188,10 @@ window.PageReports = (function () {
   /* The tab an id opens. A tab on the bar opens itself. A hidden tab's id,
      or no id, opens the first tab on the bar: a hidden tab can't be opened.
      An id the list doesn't have at all gets UNKNOWN_TAB. */
+  /**
+   * @param {ReportsTab[]} tabs
+   * @param {string | null} [id]
+   */
   function _tabFor(tabs, id) {
     var shown = _shownTabs(tabs);
     var named = tabs.find(function (t) {
@@ -192,6 +203,10 @@ window.PageReports = (function () {
 
   /* The name kept for the open tab, in activeTab and the address: the
      tab's own id, or the stray name as it came for UNKNOWN_TAB. */
+  /**
+   * @param {ReportsTab[]} tabs
+   * @param {string | null} [id]
+   */
   function _tabIdFor(tabs, id) {
     var t = _tabFor(tabs, id);
     return t === UNKNOWN_TAB ? id : t.id;
@@ -200,7 +215,7 @@ window.PageReports = (function () {
   /* The bar's buttons, one for each tab that isn't hidden. The first is
      drawn selected; switchTab moves the selection when the page opens. */
   // html-safe: fixed markup around each tab's id, tooltip and label from the TABS list, all through esc
-  function _tabBarHtml(tabs) {
+  function _tabBarHtml(/** @type {ReportsTab[]} */ tabs) {
     return _shownTabs(tabs)
       .map(function (t, i) {
         return (
@@ -221,7 +236,7 @@ window.PageReports = (function () {
   }
 
   pageState.activeCourse = /** @type {string} */ (/** @type {unknown} */ (undefined)); // set by mount() before any use
-  pageState.activeTab = _tabIdFor(TABS);
+  pageState.activeTab = /** @type {string} */ (_tabIdFor(TABS));
 
   // The open tab's entry.
   function _tab() {
@@ -241,7 +256,7 @@ window.PageReports = (function () {
   var PAPERS = ['letter', 'legal'];
   pageState.reportPaper = 'letter';
 
-  function _loadPaper(cid) {
+  function _loadPaper(/** @type {string} */ cid) {
     var v = getViewPref('gb-report-paper-' + cid);
     return PAPERS.indexOf(v) >= 0 ? v : 'letter';
   }
@@ -254,7 +269,7 @@ window.PageReports = (function () {
     });
   }
 
-  function setPaper(paper) {
+  function setPaper(/** @type {string} */ paper) {
     if (PAPERS.indexOf(paper) < 0) return;
     pageState.reportPaper = paper;
     saveViewPref('gb-report-paper-' + pageState.activeCourse, paper === 'letter' ? null : paper);
@@ -263,10 +278,10 @@ window.PageReports = (function () {
   }
 
   /* ── Tab switching ───────────────────────────────────────────── */
-  function switchTab(tab) {
+  function switchTab(/** @type {string} */ tab) {
     // A comment typed in the last moment is saved before the page changes.
     RQ.tqSaveCurrentIfNeeded();
-    pageState.activeTab = _tabIdFor(TABS, tab);
+    pageState.activeTab = /** @type {string} */ (_tabIdFor(TABS, tab));
     pageState.viewingIssue = null;
     segSelect(document.querySelector('.report-seg-btn[data-tab="' + pageState.activeTab + '"]'));
     // Show/hide contextual toolbar elements
@@ -281,7 +296,7 @@ window.PageReports = (function () {
     renderReports();
   }
 
-  function _showQuestionnaireTab(on) {
+  function _showQuestionnaireTab(/** @type {boolean} */ on) {
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.tq-only')).forEach(function (el) {
       el.style.display = on ? '' : 'none';
     });
@@ -290,7 +305,7 @@ window.PageReports = (function () {
     if (out) out.classList.toggle('qn-output', on);
   }
 
-  function _showProgressTab(on) {
+  function _showProgressTab(/** @type {boolean} */ on) {
     if (!on) ReportOneHead.reset();
     /** @type {HTMLElement} */ (document.getElementById('student-picker')).style.display = on ? '' : 'none';
     const copySel = document.getElementById('report-copy');
@@ -309,7 +324,7 @@ window.PageReports = (function () {
     const students = sortStudents(getStudents(pageState.activeCourse), 'lastName');
     const dd = /** @type {HTMLElement} */ (document.getElementById('picker-dropdown'));
     let html = '';
-    students.forEach(s => {
+    students.forEach((/** @type {FvStudent} */ s) => {
       const checked = pageState.selectedStudentIds === null || pageState.selectedStudentIds.includes(s.id);
       html += `<div class="student-picker-item${checked ? ' checked' : ''}" data-sid="${s.id}" data-action="toggleStudentSelection">
       <div class="student-picker-check">${checked ? '✓' : ''}</div>
@@ -324,19 +339,22 @@ window.PageReports = (function () {
     updatePickerLabel();
   }
 
+  /**
+   * @param {Event} [e]
+   */
   function toggleStudentPicker(e) {
     if (e) e.stopPropagation();
     const dd = /** @type {HTMLElement} */ (document.getElementById('picker-dropdown'));
     dd.classList.toggle('open');
   }
 
-  function toggleStudentSelection(sid) {
+  function toggleStudentSelection(/** @type {string} */ sid) {
     const students = getStudents(pageState.activeCourse);
-    const allIds = students.map(s => s.id);
+    const allIds = students.map((/** @type {FvStudent} */ s) => s.id);
 
     if (pageState.selectedStudentIds === null) {
       // Was "all" — deselect this one student
-      pageState.selectedStudentIds = allIds.filter(id => id !== sid);
+      pageState.selectedStudentIds = allIds.filter((/** @type {string} */ id) => id !== sid);
     } else if (pageState.selectedStudentIds.includes(sid)) {
       // Deselect this student
       pageState.selectedStudentIds = pageState.selectedStudentIds.filter(id => id !== sid);
@@ -394,7 +412,9 @@ window.PageReports = (function () {
     } else if (pageState.selectedStudentIds.length === 0) {
       label.textContent = 'No Students Selected';
     } else if (pageState.selectedStudentIds.length === 1) {
-      const st = students.find(s => s.id === /** @type {string[]} */ (pageState.selectedStudentIds)[0]);
+      const st = students.find(
+        (/** @type {FvStudent} */ s) => s.id === /** @type {string[]} */ (pageState.selectedStudentIds)[0],
+      );
       label.textContent = st ? fullName(st) : '1 Student';
     } else {
       label.textContent = `${pageState.selectedStudentIds.length} of ${total} Students`;
@@ -430,7 +450,7 @@ window.PageReports = (function () {
     const has =
       n != null &&
       typeof getReportingTerms === 'function' &&
-      getReportingTerms(cid).some(function (t) {
+      getReportingTerms(cid).some(function (/** @type {ReportsTermRow} */ t) {
         return t.ordinal === n;
       });
     const after = setActiveTerm(cid, has ? n : null);
@@ -447,6 +467,9 @@ window.PageReports = (function () {
      keeps Report 1–6. Values stay "Report N" so saved questionnaire data
      (term-N) lines up. Keeps the current choice when it still exists,
      otherwise picks the term that contains today. */
+  /**
+   * @param {boolean} [keepChoice]
+   */
   function populateReportPeriods(keepChoice) {
     const sel = /** @type {HTMLSelectElement | null} */ (document.getElementById('report-period'));
     if (!sel) return;
@@ -460,18 +483,18 @@ window.PageReports = (function () {
         return { n: n, label: 'Report ' + n };
       });
     } else {
-      opts = terms.map(function (t, i) {
+      opts = terms.map(function (/** @type {ReportsTermRow} */ t, /** @type {number} */ i) {
         let label = t.label || 'Report ' + t.ordinal;
         if (names) label = names[i] || label + ' (no report published)';
         return { n: t.ordinal, label: label };
       });
     }
     sel.innerHTML = opts
-      .map(function (o) {
+      .map(function (/** @type {{ n: number, label: string }} */ o) {
         return '<option value="Report ' + o.n + '">' + esc(o.label) + '</option>';
       })
       .join('');
-    const values = opts.map(function (o) {
+    const values = opts.map(function (/** @type {{ n: number, label: string }} */ o) {
       return 'Report ' + o.n;
     });
     if (prev && values.indexOf(prev) >= 0) {
@@ -479,12 +502,12 @@ window.PageReports = (function () {
       return;
     }
     const today = typeof courseToday === 'function' ? courseToday(pageState.activeCourse) : '';
-    let pick = terms.find(function (t) {
+    let pick = terms.find(function (/** @type {ReportsTermRow} */ t) {
       return today && t.starts_on <= today && today <= t.ends_on;
     });
     if (!pick && today)
       pick = terms
-        .filter(function (t) {
+        .filter(function (/** @type {ReportsTermRow} */ t) {
           return t.starts_on <= today;
         })
         .pop();
@@ -508,6 +531,9 @@ window.PageReports = (function () {
 
   /* keep: a change of view only (One Student, Everyone, the Print dialog):
      the canvas uses the layouts it kept (renderReportPreview). */
+  /**
+   * @param {boolean} [keep]
+   */
   function renderReports(keep) {
     const cid = pageState.activeCourse;
     const output = document.getElementById('report-output');
@@ -533,16 +559,16 @@ window.PageReports = (function () {
       return;
     }
     pageState._waitingForReturns = false;
-    t.render(cid, output, keep);
+    t.render(cid, /** @type {HTMLElement} */ (output), keep);
   }
   pageState._waitingForReturns = false; // the page drew the waiting line, not the tab
 
-  function _renderQuestionnaireTab(cid, output) {
+  function _renderQuestionnaireTab(/** @type {string} */ cid, /** @type {HTMLElement} */ output) {
     // The sentence bank loads the first time Reports needs it.
     if (typeof COMMENT_BANK === 'undefined') {
       output.innerHTML =
         '<div class="empty-state"><div class="empty-state-text">Loading the sentence bank…</div></div>';
-      CommentBank.loadBank().then(function (ok) {
+      CommentBank.loadBank().then(function (/** @type {boolean} */ ok) {
         // The teacher may have left Reports while the bank loaded.
         if (!pageState._mounted || pageState.activeTab !== 'questionnaire') return;
         if (ok) renderReports();
@@ -562,6 +588,10 @@ window.PageReports = (function () {
   /* The questionnaire's student, remembered per class on this computer, so
      leaving Reports and coming back opens them again. gb- keys go when the
      teacher signs out (supabase.js, _clearDeviceData). */
+  /**
+   * @param {string} cid
+   * @param {string} [sid]
+   */
   function _tqRemember(cid, sid) {
     try {
       if (sid) localStorage.setItem('gb-tq-student-' + cid, sid);
@@ -571,9 +601,13 @@ window.PageReports = (function () {
     }
   }
   // The student in the address, else the one remembered, else the first.
+  /**
+   * @param {string} cid
+   * @param {string} [sid]
+   */
   function _tqOpen(cid, sid) {
     var want = sid || _tqRemember(cid);
-    var idx = getTqStudents().findIndex(function (s) {
+    var idx = getTqStudents().findIndex(function (/** @type {{ id: string }} */ s) {
       return s.id === want;
     });
     RQ.tqStudentIndex = Math.max(0, idx);
@@ -583,10 +617,10 @@ window.PageReports = (function () {
      which loads the first time a report that prints them (Rubrics on) needs
      it, once: drawn now and again once it is here. */
   pageState._bankAsked = false;
-  function _bankLevels(cid) {
+  function _bankLevels(/** @type {string} */ cid) {
     if (pageState._bankAsked || !_oneModel().feedback.rubrics || !RubricPrint.classUsesBankLevels(cid)) return;
     pageState._bankAsked = true;
-    RubricPrint.loadBankLevels().then(function (ok) {
+    RubricPrint.loadBankLevels().then(function (/** @type {boolean} */ ok) {
       pageState._bankAsked = false;
       if (!ok || !pageState._mounted || pageState.activeTab === 'questionnaire' || pageState.activeCourse !== cid)
         return;
@@ -595,6 +629,11 @@ window.PageReports = (function () {
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {HTMLElement} output
+   * @param {boolean} [keep]
+   */
   function _renderProgressTab(cid, output, keep) {
     // Progress Reports: One Report's panel beside the pages.
     output.innerHTML = _layoutHtml();
@@ -666,17 +705,22 @@ window.PageReports = (function () {
   /* Everyone leads with the students who need more than one sheet, most
      first, then the rest in roster order. summary: the class fit (or
      null, which keeps the order given). */
+  /**
+   * @template {{ id: string | undefined }} T
+   * @param {T[]} students
+   * @param {ReportsFitSummary | null | undefined} summary
+   */
   function _orderBySheets(students, summary) {
     if (!summary || !summary.perStudent) return students.slice();
-    var sheetsOf = function (st) {
-      var p = summary.perStudent[st.id];
+    var sheetsOf = function (/** @type {T} */ st) {
+      var p = summary.perStudent[/** @type {string} */ (st.id)];
       return p && p.sheets ? p.sheets : 1;
     };
     return students
       .map(function (st, i) {
         return { st: st, i: i, n: sheetsOf(st) };
       })
-      .sort(function (a, b) {
+      .sort(function (/** @type {{ n: number, i: number }} */ a, /** @type {{ n: number, i: number }} */ b) {
         return b.n - a.n || a.i - b.i;
       })
       .map(function (x) {
@@ -686,7 +730,7 @@ window.PageReports = (function () {
 
   /* The student whose report is longest (most measured px), for the
      default preview; null until the summary is in. */
-  function _longestStudent(summary) {
+  function _longestStudent(/** @type {ReportsFitSummary | null | undefined} */ summary) {
     if (!summary || !summary.perStudent) return null;
     /** @type {{ id: string, used: any } | null} */
     var best = null;
@@ -707,7 +751,7 @@ window.PageReports = (function () {
     var chosen =
       pageState.selectedStudentIds === null
         ? all
-        : all.filter(function (st) {
+        : all.filter(function (/** @type {FvStudent} */ st) {
             return /** @type {string[]} */ (pageState.selectedStudentIds).includes(st.id);
           });
     // Everyone leads with the students on more than one sheet.
@@ -717,7 +761,7 @@ window.PageReports = (function () {
       var longest = _longestStudent(pageState._classFitKey === _classFitKeyNow() ? pageState._classFit : null);
       if (
         longest &&
-        chosen.some(function (st) {
+        chosen.some(function (/** @type {FvStudent} */ st) {
           return st.id === longest;
         })
       ) {
@@ -725,7 +769,7 @@ window.PageReports = (function () {
         pageState.previewAuto = false;
       }
     }
-    var one = chosen.find(function (st) {
+    var one = chosen.find(function (/** @type {FvStudent} */ st) {
       return st.id === pageState.previewSid;
     });
     if (!one) one = chosen[0];
@@ -735,6 +779,9 @@ window.PageReports = (function () {
 
   /* keep: the draw follows a change of the report only (a tick, a comment
      saved through redraw), so kept layouts are used; any other may follow new data. */
+  /**
+   * @param {boolean} [keep]
+   */
   function renderReportPreviewBare(keep) {
     if (pageState._issueState) keep = false; // the Print dialog's pages are what prints: laid out from the data now
     if (!keep && _kept.changed()) pageState._classFitKey = '';
@@ -775,7 +822,7 @@ window.PageReports = (function () {
      student needs ("1 sheet", "2 sheets") or "No comment", with the reason
      as its title. The grade badges come back on any other tab. */
   pageState._sidebarAnnotated = false;
-  function _annotateSidebar(summary) {
+  function _annotateSidebar(/** @type {ReportsFitSummary | null | undefined} */ summary) {
     if (!summary || !summary.perStudent) return;
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#gb-sidebar .student-row[data-sid]')).forEach(
       function (row) {
@@ -823,7 +870,7 @@ window.PageReports = (function () {
   pageState._lastSummarySet = ''; // the set of scores the summary was drawn from
   pageState.viewingIssue = null; // the loaded copy while one is shown
 
-  function _rememberSummary(summary) {
+  function _rememberSummary(/** @type {ReportsFitSummary | null | undefined} */ summary) {
     pageState._lastSummary = summary;
     pageState._lastSummarySet = _reportSet();
     _annotateSidebar(summary);
@@ -840,7 +887,7 @@ window.PageReports = (function () {
 
   /* Everyone, once its own render has measured the class: the students
      on more than one sheet move to the front, in place, without a redraw. */
-  function _leadWithLongest(summary) {
+  function _leadWithLongest(/** @type {ReportsFitSummary | null | undefined} */ summary) {
     var preview = document.getElementById('rb-preview');
     if (!preview || !summary || !summary.perStudent) return;
     var nodes = Array.prototype.slice.call(preview.querySelectorAll(':scope > .sheet-student'));
@@ -849,14 +896,14 @@ window.PageReports = (function () {
         return { id: el.dataset.sid };
       }),
       summary,
-    ).map(function (x) {
+    ).map(function (/** @type {{ id: string | undefined }} */ x) {
       return x.id;
     });
     var current = nodes.map(function (el) {
       return el.dataset.sid;
     });
     if (wanted.join() === current.join()) return;
-    wanted.forEach(function (sid) {
+    wanted.forEach(function (/** @type {string | undefined} */ sid) {
       var el = nodes.find(function (n) {
         return n.dataset.sid === sid;
       });
@@ -880,7 +927,7 @@ window.PageReports = (function () {
     sel.innerHTML =
       '<option value="">Live</option>' +
       issues
-        .map(function (e) {
+        .map(function (/** @type {{ id: string }} */ e) {
           return '<option value="' + esc(e.id) + '">' + esc(ReportIssues.label(e)) + '</option>';
         })
         .join('');
@@ -888,38 +935,40 @@ window.PageReports = (function () {
     sel.style.display = '';
   }
 
-  function _showIssue(id) {
+  function _showIssue(/** @type {string} */ id) {
     var preview = document.getElementById('rb-preview');
     if (!id || !preview) {
       pageState.viewingIssue = null;
       renderReports();
       return;
     }
-    ReportIssues.load(id, pageState.activeCourse).then(function (rec) {
-      if (!pageState._mounted) return;
-      if (!rec) {
-        pageState.viewingIssue = null;
-        renderReports();
-        return;
-      }
-      pageState.viewingIssue = rec;
-      _paintIssue(rec, preview);
-    });
+    ReportIssues.load(id, pageState.activeCourse).then(
+      function (/** @type {ReportsIssueRec | null | undefined} */ rec) {
+        if (!pageState._mounted) return;
+        if (!rec) {
+          pageState.viewingIssue = null;
+          renderReports();
+          return;
+        }
+        pageState.viewingIssue = rec;
+        _paintIssue(rec, /** @type {HTMLElement} */ (preview));
+      },
+    );
   }
 
   /* A loaded copy on the canvas: every student in it in Everyone view, one
      in One Student view. */
-  function _paintIssue(rec, preview) {
+  function _paintIssue(/** @type {ReportsIssueRec} */ rec, /** @type {HTMLElement} */ preview) {
     var shown = rec.students;
     if (pageState.studioView !== 'all') {
-      var one = rec.students.find(function (st) {
+      var one = rec.students.find(function (/** @type {{ sid: string }} */ st) {
         return st.sid === pageState.previewSid;
       });
       shown = one ? [one] : rec.students.slice(0, 1);
     }
     // html-safe: an issued copy's HTML, saved at Issue from the sheet engine's own render (ReportSheets/GradeReport layoutStudent over ReportBlocks)
     preview.innerHTML = shown
-      .map(function (st) {
+      .map(function (/** @type {{ html?: string }} */ st) {
         return st.html;
       })
       .join('');
@@ -937,7 +986,7 @@ window.PageReports = (function () {
   /* The saved PDF's name: "Progress Reports – Science 8 Block B – Term 1",
      or one student's "Progress Report – Cece Ahn – Science 8 Block B –
      Term 1". `names` are the students printed. */
-  function reportPrintTitle(cid, names, termLabel) {
+  function reportPrintTitle(/** @type {string} */ cid, /** @type {string[]} */ names, /** @type {string} */ termLabel) {
     var one = names.length === 1;
     return [one ? 'Progress Report' : 'Progress Reports', one ? names[0] : '', printClassName(COURSES[cid]), termLabel];
   }
@@ -948,7 +997,7 @@ window.PageReports = (function () {
     var chosen =
       pageState.selectedStudentIds === null
         ? all
-        : all.filter(function (st) {
+        : all.filter(function (/** @type {FvStudent} */ st) {
             return /** @type {string[]} */ (pageState.selectedStudentIds).includes(st.id);
           });
     return reportPrintTitle(pageState.activeCourse, chosen.map(fullName), ReportBlocks.reportContext().termLabel);
@@ -957,7 +1006,7 @@ window.PageReports = (function () {
   /* After a print on Legal: did the pages come out small? Use Letter
      Instead switches the class to Letter and opens the Print box again
      (teacher/print-legal.js). */
-  function _afterPrintPaper(paper) {
+  function _afterPrintPaper(/** @type {string} */ paper) {
     if (typeof PrintLegal === 'undefined') return;
     PrintLegal.after({
       paper: paper,
@@ -991,11 +1040,11 @@ window.PageReports = (function () {
     var restoreTitle = setPrintTitle(
       reportPrintTitle(
         rec.cid || pageState.activeCourse,
-        (rec.students || []).map(function (st) {
+        (rec.students || []).map(function (/** @type {{ sid: string, name?: string }} */ st) {
           // A copy read back from the server keeps no names: the roster's.
           var r = st.name
             ? null
-            : getStudents(rec.cid || pageState.activeCourse).find(function (x) {
+            : getStudents(rec.cid || pageState.activeCourse).find(function (/** @type {FvStudent} */ x) {
                 return x.id === st.sid;
               });
           return st.name || (r ? fullName(r) : '');
@@ -1014,7 +1063,7 @@ window.PageReports = (function () {
       if (!wasOne) return;
       wasOne = false;
       pageState.studioView = 'one';
-      if (pageState.viewingIssue === rec) _paintIssue(rec, preview);
+      if (pageState.viewingIssue === rec) _paintIssue(rec, /** @type {HTMLElement} */ (preview));
     };
     window.addEventListener('afterprint', restore);
     window.print();
@@ -1040,7 +1089,7 @@ window.PageReports = (function () {
   /* Printing takes every selected student, whatever the canvas shows: the
      canvas switches to Everyone for the print and back afterwards. */
   function _printNow() {
-    ensureClassFresh(pageState.activeCourse).then(function (fresh) {
+    ensureClassFresh(pageState.activeCourse).then(function (/** @type {boolean} */ fresh) {
       if (!pageState._mounted) return;
       if (!(fresh || window.confirm("Couldn't confirm this class is up to date. Print the saved copy anyway?"))) {
         if (_putBackSelection()) renderReports();
@@ -1089,7 +1138,7 @@ window.PageReports = (function () {
       noAttendance: [],
     };
     var ids = Object.keys(s.perStudent || {});
-    var hashes = {};
+    var hashes = /** @type {Record<string, string>} */ ({});
     ids.forEach(function (sid) {
       hashes[sid] = ReportIssues.hash(s.perStudent[sid].html);
     });
@@ -1111,7 +1160,7 @@ window.PageReports = (function () {
   }
 
   // One Print Box (report-print-box.js). While it re-counts for a new paper (_issuePaper), that paper shows.
-  function _printDialogHtml(c) {
+  function _printDialogHtml(/** @type {ReturnType<typeof _issueCounts>} */ c) {
     var course = COURSES[pageState.activeCourse] || {};
     var wait = pageState._issueState && pageState._issueState.counting;
     var paper = wait || pageState.reportPaper;
@@ -1131,7 +1180,7 @@ window.PageReports = (function () {
      block taller than a page. Attendance is optional: a student without
      totals prints without the block, and the box says so once. */
   // html-safe: student names esc()'d; the rest is fixed markup
-  function _issueWarnHtml(c) {
+  function _issueWarnHtml(/** @type {ReturnType<typeof _issueCounts>} */ c) {
     var warn = [];
     var no = c.summary.noComment;
     if (no.length) {
@@ -1199,8 +1248,8 @@ window.PageReports = (function () {
 
   /* Write Them Now and Enter It Now in Before You Print: the Term
      Questionnaire on the first student it names. */
-  function _issueWriteNow(e) {
-    var a = e.target.closest ? e.target.closest('[data-issue]') : null;
+  function _issueWriteNow(/** @type {FvDomEvent} */ e) {
+    var a = /** @type {HTMLElement | null} */ (e.target.closest ? e.target.closest('[data-issue]') : null);
     if (!a) return false;
     var key = a.dataset.issue === 'write' ? 'noComment' : 'noAttendance';
     var c = pageState._issueState.counts;
@@ -1216,22 +1265,22 @@ window.PageReports = (function () {
   }
 
   /* What each choice in the box does (One Print Box, print-box-bind.js). */
-  function _issueHandlers(overlay) {
-    var redraw = function (focusId) {
+  function _issueHandlers(/** @type {HTMLElement} */ overlay) {
+    var redraw = function (/** @type {string} */ focusId) {
       if (!pageState._issueState) return;
       // html-safe: _printDialogHtml is escaped; the card's contents only, so it does not pop in again
       var fresh = document.createElement('div');
       fresh.innerHTML = _printDialogHtml(pageState._issueState.counts);
       /** @type {Element} */ (overlay.firstElementChild).replaceChildren.apply(
         overlay.firstElementChild,
-        /** @type {Element} */ (fresh.firstElementChild).childNodes,
+        /** @type {Node[]} */ (/** @type {unknown} */ (/** @type {Element} */ (fresh.firstElementChild).childNodes)),
       );
       ReportPrintBox.refresh(
         overlay,
         pageState._issueState,
         (pageState._issueState.counting || pageState.reportPaper) === 'legal',
       );
-      var el = focusId && overlay.querySelector(focusId);
+      var el = /** @type {HTMLElement | null} */ (focusId && overlay.querySelector(focusId));
       if (el && el.focus) el.focus();
     };
     return {
@@ -1242,13 +1291,13 @@ window.PageReports = (function () {
           value: ReportPrintBox.who(pageState._issueState, c),
         };
       },
-      pick: function (key, value) {
+      pick: function (/** @type {string} */ key, /** @type {string} */ value) {
         pageState._issueState.who = value;
         pageState._issueState.at = 0;
         redraw('#pb-who');
       },
       // Name changes the Letterhead option and redraws the reports: what prints is what is on screen.
-      seg: function (key, value) {
+      seg: function (/** @type {string} */ key, /** @type {string} */ value) {
         if (key === 'paper') return _issuePaper(overlay, value, redraw);
         _setOne(ReportOne.setOption(_oneModel(), 'header', 'name', value === 'first' ? 'first' : 'preferred'));
         pageState._issueState.nameChanged = true;
@@ -1256,10 +1305,12 @@ window.PageReports = (function () {
         redraw('#pb-name [aria-checked="true"]');
       },
       toggle: function () {},
-      page: function (dir) {
+      page: function (/** @type {number} */ dir) {
         pageState._issueState.at += dir;
         ReportPrintBox.refresh(overlay, pageState._issueState, pageState.reportPaper === 'legal');
-        var back = overlay.querySelector('[data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]');
+        var back = /** @type {HTMLButtonElement | null} */ (
+          overlay.querySelector('[data-pb="' + (dir < 0 ? 'prev' : 'next') + '"]')
+        );
         if (back && !back.disabled) back.focus();
       },
       click: _issueWriteNow,
@@ -1274,7 +1325,11 @@ window.PageReports = (function () {
 
   /* Paper in the box: the toolbar's setPaper. Counting Sheets… with Print off until the pages
      are laid out for the new paper (a few hundred ms for a class), then the new counts. */
-  function _issuePaper(overlay, paper, redraw) {
+  function _issuePaper(
+    /** @type {HTMLElement} */ overlay,
+    /** @type {string} */ paper,
+    /** @type {(focus: string) => void} */ redraw,
+  ) {
     var state = pageState._issueState;
     if (!state || state.counting || paper === pageState.reportPaper) return;
     var focus = '#pb-paper [data-value="' + paper + '"]';
@@ -1294,6 +1349,9 @@ window.PageReports = (function () {
 
   /* keepEveryone: the dialog closes to print, so the canvas stays on
      Everyone and the Name chosen in it stays. Any other close is a cancel. */
+  /**
+   * @param {boolean} [keepEveryone]
+   */
   function closeIssueDialog(keepEveryone) {
     DraftsBeforePrint.close();
     var overlay = document.getElementById(ISSUE_OVERLAY_ID);
@@ -1327,14 +1385,14 @@ window.PageReports = (function () {
      report counts (the year to date as of the report's term), or null
      when the class does not hold grades or none is a draft
      (teacher/drafts-before-print.js). */
-  function _draftsInPrintBare(ids) {
+  function _draftsInPrintBare(/** @type {string[]} */ ids) {
     var cid = pageState.activeCourse;
     if (!DraftsBeforePrint.holds(cid)) return null;
     var aids = (getAssignedAssessments(cid) || [])
-      .filter(function (a) {
+      .filter(function (/** @type {FvAssessment} */ a) {
         return assessmentInYearToDate(cid, a);
       })
-      .map(function (a) {
+      .map(function (/** @type {FvAssessment} */ a) {
         return a.id;
       });
     return DraftsBeforePrint.find(cid, aids, ids);
@@ -1345,7 +1403,7 @@ window.PageReports = (function () {
      Return Them, Then Print returns exactly those drafts and prints with
      them in; Print Without Them prints the returned grades; Cancel goes
      back to the dialog and does nothing. */
-  function _issueFromDialog(overlay) {
+  function _issueFromDialog(/** @type {HTMLElement} */ overlay) {
     var c = pageState._issueState && pageState._issueState.counts;
     // Never counts or pages laid out for the other paper (_issuePaper).
     if (!c || pageState._issueState.counting || c.paper !== pageState.reportPaper) return;
@@ -1364,7 +1422,7 @@ window.PageReports = (function () {
     DraftsBeforePrint.ask(
       found,
       'reports',
-      function (choice) {
+      function (/** @type {string} */ choice) {
         if (choice === 'cancel') return;
         if (choice === 'return') {
           // Every draft it named is returned, or nothing prints and no copy is saved.
@@ -1391,7 +1449,7 @@ window.PageReports = (function () {
     );
   }
 
-  function _issueAndPrint(c, who) {
+  function _issueAndPrint(/** @type {ReturnType<typeof _issueCounts>} */ c, /** @type {string} */ who) {
     var doPrint = true;
     // Read before the dialog closes: This Student is the dialog's.
     var ids = ReportPrintBox.ids(pageState._issueState, c, who);
@@ -1404,7 +1462,7 @@ window.PageReports = (function () {
       populateStudentSelect();
       renderReportPreview();
     }
-    var students = ids.map(function (sid) {
+    var students = ids.map(function (/** @type {string} */ sid) {
       var p = c.summary.perStudent[sid];
       return { sid: sid, name: p.name, sheets: p.sheets, html: p.html };
     });
@@ -1415,7 +1473,7 @@ window.PageReports = (function () {
       paper: pageState.reportPaper,
       form: { one: _oneModel() },
       students: students,
-    }).then(function (res) {
+    }).then(function (/** @type {{ entry?: { id: string } } | null | undefined} */ res) {
       if (!pageState._mounted) return;
       _populateCopies();
       if (res && res.entry) {
@@ -1470,6 +1528,10 @@ window.PageReports = (function () {
   /* Every change saves the model. `label` names the change on the Undo
      toast; without one there is no toast. A named change also goes on the
      Undo list ⌘Z steps back through (report-one-undo.js). */
+  /**
+   * @param {any} model
+   * @param {string} [label]
+   */
   function _setOne(model, label) {
     var before = pageState.reportConfig.one ? JSON.parse(JSON.stringify(pageState.reportConfig.one)) : null;
     pageState.reportConfig.one = ReportOne.normalize(model);
@@ -1486,7 +1548,7 @@ window.PageReports = (function () {
         _putBackOne(before);
       });
   }
-  function _putBackOne(before) {
+  function _putBackOne(/** @type {any} */ before) {
     if (before) pageState.reportConfig.one = before;
     else delete pageState.reportConfig.one;
     _saveReportConfig();
@@ -1517,11 +1579,11 @@ window.PageReports = (function () {
         var st = pageState._oneForStudent && pageState.studioView === 'one' ? _previewStudent() : null;
         return st ? st.id : null;
       },
-      setScope: function (forStudent) {
+      setScope: function (/** @type {boolean} */ forStudent) {
         pageState._oneForStudent = !!forStudent;
         _redrawStudio();
       },
-      goStudent: function (sid) {
+      goStudent: function (/** @type {string} */ sid) {
         pageState.previewSid = sid;
         pageState.previewAuto = false;
         // On One Student already: the panel and the sheet, not the whole tab.
@@ -1542,7 +1604,7 @@ window.PageReports = (function () {
       fit: function () {
         return pageState._classFitKey === _classFitKeyNow() ? pageState._classFit : null;
       },
-      redraw: function (sid) {
+      redraw: function (/** @type {string} */ sid) {
         _kept.dirty(sid); // a change of data: one student's (a saved comment), or the class's
         pageState._classFitKey = '';
         _redrawStudio();
@@ -1592,7 +1654,7 @@ window.PageReports = (function () {
   }
 
   /* The class's report settings as saved, every key kept as it is. */
-  function _loadReportConfig(cid) {
+  function _loadReportConfig(/** @type {string} */ cid) {
     // Changes Apply To a student ends with the class it was set in.
     pageState._oneForStudent = false;
     return Object.assign({}, (typeof getReportConfig === 'function' && getReportConfig(cid)) || {});
@@ -1601,7 +1663,7 @@ window.PageReports = (function () {
   /* A control in the panel that has focus, as a selector that finds the
      same control after the panel is redrawn (the class fit redraws it a
      moment after an option changes). */
-  function _focusedPaletteControl(palette) {
+  function _focusedPaletteControl(/** @type {HTMLElement | null} */ palette) {
     var el = /** @type {HTMLElement | null} */ (document.activeElement);
     if (!palette || !el || !palette.contains(el) || !el.dataset || !el.dataset.action) return null;
     var sel = '[data-action="' + el.dataset.action + '"]';
@@ -1663,7 +1725,7 @@ window.PageReports = (function () {
     return typeof courseToday === 'function' ? courseToday(pageState.activeCourse) : new Date().toDateString();
   }
   /* A piece of the class fit, run inside the report's set of scores. */
-  function _classSummaryBare(piece) {
+  function _classSummaryBare(/** @type {() => unknown} */ piece) {
     return piece();
   }
   function _scheduleClassFit() {
@@ -1683,7 +1745,7 @@ window.PageReports = (function () {
     var students = sortStudents(getStudents(pageState.activeCourse), 'lastName');
     _kept.fit(students, ReportOne.layoutWith(_oneModel()), _classSummary, alive, _fitIn);
   }
-  function _fitIn(summary) {
+  function _fitIn(/** @type {ReportsFitSummary} */ summary) {
     pageState._classFit = summary;
     // The panel and the fit line are redrawn once the fit is in, and
     // every student's badge in the rail is redrawn from it: a render of
@@ -1703,7 +1765,7 @@ window.PageReports = (function () {
     }
   }
 
-  function _announce(text) {
+  function _announce(/** @type {string} */ text) {
     var live = document.getElementById('studio-live');
     if (live) live.textContent = text;
   }
@@ -1713,7 +1775,7 @@ window.PageReports = (function () {
   }
 
   /* ── Course switching ────────────────────────────────────────── */
-  async function switchCourse(cid) {
+  async function switchCourse(/** @type {string} */ cid) {
     // The Print dialog and any question over it are this class's.
     closeIssueDialog();
     RQ.tqSaveCurrentIfNeeded();
@@ -1758,11 +1820,11 @@ window.PageReports = (function () {
   function tqCopyNarrative() {
     RQ.tqCopyNarrative();
   }
-  function tqSelectStudent(sid) {
+  function tqSelectStudent(/** @type {string} */ sid) {
     RQ.tqSelectStudent(sid);
   }
   // html-safe: returns ReportQuestionnaire.renderTermQuestionnaire, which is checked
-  function renderTermQuestionnaire(cid) {
+  function renderTermQuestionnaire(/** @type {string} */ cid) {
     return RQ.renderTermQuestionnaire(cid);
   }
 
@@ -1775,7 +1837,7 @@ window.PageReports = (function () {
       },
       // The Edit Student icon opens the Student Dashboard's dialog; a save
       // redraws this page with the new name or pronouns.
-      openEditStudent: function (cid, sid) {
+      openEditStudent: function (/** @type {string} */ cid, /** @type {string} */ sid) {
         if (typeof PageStudent !== 'undefined' && PageStudent.openEditStudent) {
           PageStudent.openEditStudent(cid, sid, function () {
             SidebarKeep.draw(renderSidebar(pageState.activeCourse, null));
@@ -1787,7 +1849,7 @@ window.PageReports = (function () {
   }
 
   /* -- Delegated click handler ---------------------------- */
-  function _handleClick(e) {
+  function _handleClick(/** @type {FvDomEvent} */ e) {
     if (ReportToolbar.click(e)) return;
     if (!e.target.closest('.student-picker')) {
       var dd = /** @type {HTMLElement | null} */ (document.getElementById('picker-dropdown'));
@@ -1799,17 +1861,17 @@ window.PageReports = (function () {
     // And outside the Support Line menu.
     if (RQ.linesOpen()) RQ.clickOutside(e.target);
 
-    var el = e.target.closest('[data-action]');
+    var el = /** @type {HTMLElement} */ (e.target.closest('[data-action]'));
     if (!el) return;
-    var action = el.dataset.action;
+    var action = /** @type {string} */ (el.dataset.action);
     // One Report's own controls (data-action="one…") go to its panel and page.
     if (/^one[A-Z]/.test(action)) {
       if (ReportOnePanel.handle(action, el, _oneApi(), e)) return;
       if (ReportOnePage.handle(action, el, _oneApi(), e)) return;
     }
-    var handlers = {
+    var handlers = /** @type {Record<string, () => void>} */ ({
       switchTab: function () {
-        switchTab(el.dataset.tab);
+        switchTab(/** @type {string} */ (el.dataset.tab));
       },
       tqSetBasis: function () {
         RQ.tqSetBasis(el.dataset.basis);
@@ -1890,7 +1952,7 @@ window.PageReports = (function () {
         else _printNow();
       },
       setPaper: function () {
-        setPaper(el.dataset.paper);
+        setPaper(/** @type {string} */ (el.dataset.paper));
       },
       studioView: function () {
         pageState.studioView = el.dataset.view === 'all' ? 'all' : 'one';
@@ -1911,14 +1973,14 @@ window.PageReports = (function () {
       fitMapPick: function () {
         // In Everyone view a student's thumbnail opens that student.
         if (pageState.studioView !== 'all') return;
-        pageState.previewSid = el.dataset.sid;
+        pageState.previewSid = /** @type {string} */ (el.dataset.sid);
         pageState.previewAuto = false;
         pageState.studioView = 'one';
         renderReports(true);
       },
       toggleStudentSelection: function () {
         e.stopPropagation();
-        toggleStudentSelection(el.dataset.sid);
+        toggleStudentSelection(/** @type {string} */ (el.dataset.sid));
       },
       selectAllStudents: function () {
         e.stopPropagation();
@@ -1962,10 +2024,11 @@ window.PageReports = (function () {
       tqEditStudent: function () {
         RQ.tqEditStudent();
       },
-    };
+    });
     if (handlers[action]) handlers[action]();
   }
 
+  /** @param {FvDomEvent} e */
   function _handleStudioChange(e) {
     var el = e.target;
     if (!el || !el.dataset) return;
@@ -1993,6 +2056,7 @@ window.PageReports = (function () {
   }
 
   // The CSP blocks inline on* attributes, so the comment box's typing is heard here.
+  /** @param {FvDomEvent & { target: HTMLInputElement }} e */
   function _handleNarrativeInput(e) {
     if (e.target && e.target.id === 'tq-narrative') RQ.tqNarrativeInput();
     else if (e.target && e.target.id === 'tq-browse-search') RQ.tqSentences('search', e.target);
@@ -2005,7 +2069,7 @@ window.PageReports = (function () {
      on a narrow screen, focus going back to the Parts button. A dialog, the
      comment editor and its save question, an inline rename and a drag keep
      Escape for themselves. Returns true when it closed the panel. */
-  function _closeRailOnEscape(e) {
+  function _closeRailOnEscape(/** @type {KeyboardEvent} */ e) {
     var layout = document.getElementById('studio');
     if (!layout || !layout.classList.contains('rail-open')) return false;
     if (document.querySelector('.confirm-overlay, .one-dlg-overlay, .one-com-edit, .one-com-ask, .is-dragging'))
@@ -2013,7 +2077,7 @@ window.PageReports = (function () {
     if (document.querySelector('[data-one-title][contenteditable]')) return false;
     // An Escape a dialog used to close itself (it is gone from the page) or
     // pressed inside one is the dialog's.
-    var t = e && e.target;
+    var t = e && /** @type {HTMLElement | null} */ (e.target);
     if (t && t.nodeType === 1 && (!t.isConnected || (t.closest && t.closest('[role="dialog"]')))) return false;
     layout.classList.remove('rail-open');
     var rail = document.getElementById('tb-rail-btn');
@@ -2026,7 +2090,7 @@ window.PageReports = (function () {
   }
 
   /* A key press goes to the open tab, when it listens for keys. */
-  function _handleTabKey(e) {
+  function _handleTabKey(/** @type {KeyboardEvent} */ e) {
     if (ReportToolbar.keydown(e)) return;
     var t = _tab();
     if (t.key) t.key(e);
@@ -2039,14 +2103,14 @@ window.PageReports = (function () {
     renderReports();
   }
 
-  function _handleCopyChange(e) {
-    _showIssue(e.target.value);
+  function _handleCopyChange(/** @type {Event} */ e) {
+    _showIssue(/** @type {HTMLSelectElement} */ (e.target).value);
   }
 
   /* The issued copies are kept on the server; this device's copies show at
      once and are refreshed from it when the page opens or the class
      changes. Demo Mode and offline keep the device copies. */
-  function _syncFromServer(cid) {
+  function _syncFromServer(/** @type {string} */ cid) {
     // Student Voice answers (Self-Assessment and Goal) arrive after the
     // class; the reports redraw once when they do.
     if (typeof StudentVoice !== 'undefined' && !StudentVoice.loaded(cid)) {
@@ -2064,7 +2128,7 @@ window.PageReports = (function () {
       });
     }
     if (typeof ReportIssues !== 'undefined' && typeof ReportIssues.sync === 'function') {
-      ReportIssues.sync(cid).then(function (changed) {
+      ReportIssues.sync(cid).then(function (/** @type {boolean} */ changed) {
         if (changed && pageState._mounted && cid === pageState.activeCourse) _populateCopies();
       });
     }
@@ -2076,8 +2140,8 @@ window.PageReports = (function () {
     if (t.resize) t.resize();
   }
 
-  function _handleSidebarClick(e) {
-    var row = e.target.closest('.student-row');
+  function _handleSidebarClick(/** @type {MouseEvent} */ e) {
+    var row = /** @type {HTMLElement} */ (e.target).closest('.student-row');
     if (!row) return;
     e.preventDefault();
     var href = row.getAttribute('data-href') || '';
@@ -2089,7 +2153,7 @@ window.PageReports = (function () {
   }
 
   /* -- Late policy contenteditable handlers (replaces inline onblur/onfocus) -- */
-  function _handleLatePolicyFocus(e) {
+  function _handleLatePolicyFocus(/** @type {FvDomEvent} */ e) {
     var el = e.target;
     if (!el || el.dataset.action !== 'latePolicyEdit') return;
     var cid = pageState.activeCourse;
@@ -2099,7 +2163,7 @@ window.PageReports = (function () {
       el.style.fontStyle = 'normal';
     }
   }
-  function _handleLatePolicyBlur(e) {
+  function _handleLatePolicyBlur(/** @type {FvDomEvent} */ e) {
     var el = e.target;
     if (!el || el.dataset.action !== 'latePolicyEdit') return;
     var cid = pageState.activeCourse;
@@ -2117,11 +2181,11 @@ window.PageReports = (function () {
   /* True from init to destroy: a load, save or timer that finishes after
      the teacher has left Reports draws nothing (as page-gradebook.js). */
   pageState._mounted = false;
-  function init(params) {
+  function init(/** @type {{ course?: string, tab?: string, student?: string }} */ params) {
     pageState._mounted = true;
     pageState.activeCourse = params.course || getActiveCourse();
     setActiveCourse(pageState.activeCourse);
-    pageState.activeTab = _tabIdFor(TABS, params.tab);
+    pageState.activeTab = /** @type {string} */ (_tabIdFor(TABS, params.tab));
     pageState.selectedStudentIds = null;
 
     pageState.reportConfig = _loadReportConfig(pageState.activeCourse);
@@ -2258,7 +2322,7 @@ window.PageReports = (function () {
       tabFor: _tabFor,
       tabIdFor: _tabIdFor,
       tabBarHtml: _tabBarHtml,
-      readSaved: function (rc) {
+      readSaved: function (/** @type {any} */ rc) {
         return ReportOne.readSaved(rc);
       },
       orderBySheets: _orderBySheets,

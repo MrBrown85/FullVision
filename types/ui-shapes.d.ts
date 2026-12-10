@@ -8,3 +8,43 @@ interface UiSessionRetryOpts {
   getDraftText?: () => string;
   email?: string;
 }
+
+/** A tab on the Reports bar (teacher/page-reports.js, TABS). Only `id`, `label`, `title`, `show` and `render` are on every tab. */
+interface ReportsTab {
+  id?: string;
+  label?: string;
+  title?: string;
+  hidden?: boolean;
+  show?: (on: boolean) => void;
+  render: (cid: string, output: HTMLElement, keep?: boolean) => void;
+  teardown?: () => void;
+  address?: () => string;
+  longForm?: () => { kind: string; getDraftText: () => string };
+  printButton?: boolean;
+  print?: () => void;
+  key?: (e: KeyboardEvent) => void;
+  resize?: () => void;
+  pickStudent?: (sid: string) => void;
+}
+
+/** The class fit the Reports page keeps (what ReportOne's layout measured): one entry per student, by id. */
+interface ReportsFitSummary {
+  perStudent: Record<string, { sheets: number; used: number; html?: string; name?: string; [field: string]: any }>;
+  [field: string]: any;
+}
+
+/** An issued copy of the progress reports (ReportIssues.load), as the page paints it. */
+interface ReportsIssueRec {
+  students: { sid: string; name?: string; html?: string }[];
+  paper?: string;
+  cid?: string;
+  [field: string]: any;
+}
+
+/** A reporting term as the Reports page reads it: calc.js ReportTerm with its two dates, which the page always has. */
+interface ReportsTermRow {
+  ordinal: number;
+  label?: string;
+  starts_on: string;
+  ends_on: string;
+}
