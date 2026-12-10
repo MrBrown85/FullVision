@@ -21,6 +21,8 @@ window.MSweep = (function () {
   ];
 
   /* ── Pure helpers ─────────────────────────────────────────── */
+  /** @param {string | number | Date} iso
+   * @returns {string} */
   function localDay(iso) {
     var d = new Date(iso);
     if (isNaN(d.getTime())) return '';
@@ -29,13 +31,20 @@ window.MSweep = (function () {
     );
   }
 
+  /** @param {FvObservation} ob
+   * @returns {string} */
   function obDay(ob) {
     return ob.created ? localDay(ob.created) : ob.date || '';
   }
 
   /* sid → true for every student with an observation dated `today`. */
+  /**
+   * @param {FvObservation[] | null | undefined} obs
+   * @param {string} today
+   * @returns {SweepIdMap}
+   */
   function doneSet(obs, today) {
-    var done = {};
+    /** @type {SweepIdMap} */ var done = {};
     (obs || []).forEach(function (ob) {
       if (ob && ob.studentId && obDay(ob) === today) done[ob.studentId] = true;
     });
@@ -43,8 +52,12 @@ window.MSweep = (function () {
   }
 
   /* sid → newest `created` among that student's observations. */
+  /**
+   * @param {FvObservation[] | null | undefined} obs
+   * @returns {Record<string, string>}
+   */
   function lastObserved(obs) {
-    var last = {};
+    /** @type {Record<string, string>} */ var last = {};
     (obs || []).forEach(function (ob) {
       if (!ob || !ob.studentId || !ob.created) return;
       if (!last[ob.studentId] || ob.created > last[ob.studentId]) last[ob.studentId] = ob.created;
@@ -52,32 +65,46 @@ window.MSweep = (function () {
     return last;
   }
 
+  /** @param {FvStudent} st
+   * @returns {string} */
   function firstName(st) {
     return st.preferred || st.firstName || st.lastName || '';
   }
 
+  /** @param {FvStudent} st
+   * @returns {string} */
   function fullName(st) {
     return (firstName(st) + ' ' + (st.lastName || '')).trim();
   }
 
   /* sid → tile label: the first name, with a last initial when two
      students share it, and the whole last name if that still collides. */
+  /**
+   * @param {FvStudent[]} students
+   * @returns {Record<string, string>}
+   */
   function tileNames(students) {
+    /**
+     * @param {FvStudent[]} list
+     * @param {(st: FvStudent) => string} fn
+     * @returns {Record<string, number>}
+     */
     function count(list, fn) {
-      var n = {};
+      /** @type {Record<string, number>} */ var n = {};
       list.forEach(function (st) {
         var k = fn(st).toLowerCase();
         n[k] = (n[k] || 0) + 1;
       });
       return n;
     }
+    /** @param {FvStudent} st */
     var withInitial = function (st) {
       var initial = (st.lastName || '').charAt(0);
       return initial ? firstName(st) + ' ' + initial + '.' : firstName(st);
     };
     var firsts = count(students, firstName);
     var initials = count(students, withInitial);
-    var names = {};
+    /** @type {Record<string, string>} */ var names = {};
     students.forEach(function (st) {
       if (firsts[firstName(st).toLowerCase()] < 2) names[st.id] = firstName(st);
       else if (initials[withInitial(st).toLowerCase()] < 2) names[st.id] = withInitial(st);
@@ -89,12 +116,18 @@ window.MSweep = (function () {
   /* Student ids in sweep order. 'roster' keeps the roster as given;
      'longest' puts never-observed students first, then the longest since
      an observation, ties in roster order. */
+  /**
+   * @param {FvStudent[]} students
+   * @param {string} mode
+   * @param {Record<string, string>} last
+   * @returns {string[]}
+   */
   function orderIds(students, mode, last) {
     var ids = students.map(function (st) {
       return st.id;
     });
     if (mode !== 'longest') return ids;
-    var pos = {};
+    /** @type {Record<string, number>} */ var pos = {};
     ids.forEach(function (id, i) {
       pos[id] = i;
     });
@@ -105,6 +138,13 @@ window.MSweep = (function () {
 
   /* The next student after `afterSid` (wrapping round) who is neither done
      nor skipped, or null when no one is left. */
+  /**
+   * @param {string[]} ids
+   * @param {SweepIdMap} done
+   * @param {SweepIdMap} skipped
+   * @param {string | null} afterSid
+   * @returns {string | null}
+   */
   function nextStudent(ids, done, skipped, afterSid) {
     var start = afterSid ? ids.indexOf(afterSid) + 1 : 0;
     for (var i = 0; i < ids.length; i++) {
@@ -123,6 +163,7 @@ window.MSweep = (function () {
     }
   }
 
+  /** @param {string} mode */
   function writeOrder(mode) {
     try {
       localStorage.setItem(ORDER_KEY, mode);
@@ -131,14 +172,24 @@ window.MSweep = (function () {
     }
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} day
+   * @returns {string}
+   */
   function skipKey(cid, day) {
     return SKIP_PREFIX + cid + '-' + day;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} day
+   * @returns {SweepIdMap}
+   */
   function readSkipped(cid, day) {
-    var out = {};
+    /** @type {SweepIdMap} */ var out = {};
     try {
-      JSON.parse(localStorage.getItem(skipKey(cid, day)) || '[]').forEach(function (sid) {
+      /** @type {string[]} */ (JSON.parse(localStorage.getItem(skipKey(cid, day)) || '[]')).forEach(function (sid) {
         out[sid] = true;
       });
     } catch (e) {
@@ -148,6 +199,11 @@ window.MSweep = (function () {
   }
 
   /* Writes today's set and drops this class's older days. */
+  /**
+   * @param {string} cid
+   * @param {string} day
+   * @param {SweepIdMap} skipped
+   */
   function writeSkipped(cid, day, skipped) {
     try {
       var prefix = SKIP_PREFIX + cid + '-';
@@ -192,15 +248,28 @@ window.MSweep = (function () {
     return typeof getTodayStr === 'function' ? getTodayStr() : localDay(new Date().toISOString());
   }
 
+  /**
+   * @param {string} cid
+   * @returns {FvStudent[]}
+   */
   function _students(cid) {
     return sortStudents(getStudents(cid).slice(), 'alpha');
   }
 
+  /**
+   * @param {string} cid
+   * @returns {SweepStarter[]}
+   */
   function _starters(cid) {
     return MObserve.quickStarters(cid).items;
   }
 
   /* Starters with the chosen type's first, otherwise in bank order. */
+  /**
+   * @param {SweepStarter[]} items
+   * @param {string | null} type
+   * @returns {SweepStarter[]}
+   */
   function sortStarters(items, type) {
     if (!type) return items.slice();
     return items
@@ -214,6 +283,7 @@ window.MSweep = (function () {
       );
   }
 
+  /** @param {string} cid */
   function _open(cid) {
     var day = _today();
     _s = {
@@ -238,11 +308,13 @@ window.MSweep = (function () {
     _s.ids = orderIds(_students(_s.cid), _s.order, lastObserved(getAllQuickObs(_s.cid)));
   }
 
+  /** @returns {SweepIdMap} */
   function _done() {
     if (!_s) return {};
     return doneSet(getAllQuickObs(_s.cid), _s.day);
   }
 
+  /** @returns {SweepStarter | null} */
   function _starter() {
     if (!_s || !_s.starterKey) return null;
     var s = _s;
@@ -255,6 +327,7 @@ window.MSweep = (function () {
 
   /* What Save and next would write: the typed text when writing, otherwise
      the chosen starter's text. */
+  /** @returns {SweepDraft} */
   function _draft() {
     if (!_s) return { text: '', sentiment: null, context: null, dims: [] };
     var st = _starter();
@@ -271,6 +344,8 @@ window.MSweep = (function () {
   var TICK =
     '<svg class="m-sweep-tick" width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 7.5l3 3 6-7"/></svg>';
 
+  /** @param {SweepIdMap} done
+   * @returns {string} */
   function _countText(done) {
     if (!_s) return '';
     var n = _s.ids.filter(function (id) {
@@ -279,12 +354,14 @@ window.MSweep = (function () {
     return n + ' of ' + _s.ids.length + ' observed today';
   }
 
+  /** @param {SweepIdMap} done
+   * @returns {string} */
   // html-safe: ids, labels and names go through MC.esc; state and TICK are constants.
   function _gridHtml(done) {
     if (!_s) return '';
     var s = _s;
     var students = _students(_s.cid);
-    var byId = {};
+    /** @type {Record<string, FvStudent>} */ var byId = {};
     students.forEach(function (st) {
       byId[st.id] = st;
     });
@@ -339,6 +416,8 @@ window.MSweep = (function () {
       .join('');
   }
 
+  /** @param {SweepIdMap} done
+   * @returns {string} */
   // html-safe: names, starter keys and text go through MC.esc; TYPES are constants; typePill and tagChips are checked; counts are numbers.
   function _panelHtml(done) {
     if (!_s) return '';
@@ -366,7 +445,7 @@ window.MSweep = (function () {
         ? ''
         : '<div class="m-empty"><div class="m-empty-title">No students in this class</div></div>';
     }
-    var st = getStudents(_s.cid).find(function (x) {
+    var st = /** @type {FvStudent[]} */ (getStudents(_s.cid)).find(function (x) {
       return x.id === s.sid;
     });
     if (!st) return '';
@@ -444,6 +523,11 @@ window.MSweep = (function () {
   }
 
   // `opts.keep` draws the sweep in progress again instead of starting over.
+  /**
+   * @param {string} cid
+   * @param {SweepRenderOpts} [opts]
+   * @returns {string}
+   */
   function render(cid, opts) {
     if (!(opts && opts.keep && _s && _s.cid === cid)) _open(cid);
     var done = _done();
@@ -471,11 +555,13 @@ window.MSweep = (function () {
     );
   }
 
+  /** @param {string} id */
   function _el(id) {
     return /** @type {HTMLElement} */ (document.getElementById(id));
   }
 
   /* Redraws the count, grid and panel from the data. */
+  /** @param {SweepRefreshOpts} [opts] */
   function refresh(opts) {
     if (!_s || !_el('m-screen-obs-sweep')) return;
     var done = _done();
@@ -497,6 +583,7 @@ window.MSweep = (function () {
 
   /* Brings the panel's top (the student's name) just under the glass nav bar: the content's scroll-padding-top is
      the bar's height, and the panel's scroll-margin-top (styles.css) the 8 px under it. */
+  /** @param {HTMLElement | null} panel */
   function _scrollToPanel(panel) {
     if (!panel || typeof panel.scrollIntoView !== 'function') return;
     var calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -526,6 +613,7 @@ window.MSweep = (function () {
     });
   }
 
+  /** @param {string | null} sid */
   function _resetPanel(sid) {
     if (!_s) return;
     _s.sid = sid;
@@ -538,12 +626,14 @@ window.MSweep = (function () {
   }
 
   /* ── Actions ──────────────────────────────────────────────── */
+  /** @param {string} sid */
   function pick(sid) {
     if (!_s || _s.ids.indexOf(sid) < 0) return;
     _resetPanel(sid);
     refresh({ scroll: true });
   }
 
+  /** @param {string | null} mode */
   function setOrder(mode) {
     if (!_s || (mode !== 'roster' && mode !== 'longest')) return;
     _s.order = mode;
@@ -552,6 +642,7 @@ window.MSweep = (function () {
     refresh();
   }
 
+  /** @param {string | null} type */
   function setType(type) {
     if (!_s || !_s.sid) return;
     _s.type = _s.type === type ? null : type;
@@ -560,6 +651,7 @@ window.MSweep = (function () {
   }
 
   /* A starter's own type preselects the type button. */
+  /** @param {string | null} key */
   function chooseStarter(key) {
     if (!_s || !_s.sid) return;
     if (_s.starterKey === key) {
@@ -581,6 +673,7 @@ window.MSweep = (function () {
     refresh({ focusText: true });
   }
 
+  /** @param {string} fromSid */
   function _advance(fromSid) {
     if (!_s) return;
     var next = nextStudent(_s.ids, _done(), _s.skipped, fromSid);
@@ -596,7 +689,7 @@ window.MSweep = (function () {
     if (!draft.text) return;
     var cid = _s.cid;
     var sid = _s.sid;
-    var before = {};
+    /** @type {SweepIdMap} */ var before = {};
     getStudentQuickObs(cid, sid).forEach(function (o) {
       before[o.id] = true;
     });
@@ -619,7 +712,7 @@ window.MSweep = (function () {
       delete _s.skipped[sid];
       writeSkipped(cid, _s.day, _s.skipped);
     }
-    var st = getStudents(cid).find(function (x) {
+    var st = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (x) {
       return x.id === sid;
     });
     MC.showToast('Saved for ' + (st ? firstName(st) : 'student'), {
@@ -635,6 +728,11 @@ window.MSweep = (function () {
 
   /* Removes exactly the observation Save and next wrote, through the
      phone's delete path, with no confirm. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} obId
+   */
   function undo(cid, sid, obId) {
     var id = typeof resolveObservationId === 'function' ? resolveObservationId(cid, obId) : obId;
     MObserve.deleteObservation(cid, sid, id);
@@ -658,9 +756,13 @@ window.MSweep = (function () {
     _advance(sid);
   }
 
+  /**
+   * @param {string} action
+   * @param {Element} target
+   */
   function handleAction(action, target) {
     var val = target && target.getAttribute ? target.getAttribute('data-val') : null;
-    if (action === 'm-sweep-pick') pick(target.getAttribute('data-sid'));
+    if (action === 'm-sweep-pick') pick(/** @type {string} */ (target.getAttribute('data-sid')));
     else if (action === 'm-sweep-order') setOrder(val);
     else if (action === 'm-sweep-type') setType(val);
     else if (action === 'm-sweep-starter') chooseStarter(target.getAttribute('data-key'));
