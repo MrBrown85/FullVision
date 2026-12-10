@@ -50,3 +50,30 @@ interface AssignGraderNotesHandover {
   _closedChecklists: Set<string>;
   _openChecklists: Set<string>;
 }
+
+/** What AssignGraderQueue asks the Assignments page for (configure). */
+interface AssignGraderQueueHandover {
+  RES_LINK_WORDS: Record<string, string>;
+  _CLASS_RESULTS_ICON: string;
+  _GRADER_MORE_ICON: string;
+  _checklistMode: () => string;
+  _isAdvancedRubric: (rubric: FvRubric | null | undefined) => boolean;
+  editAssess: (aid: string) => void;
+  openGrader: (
+    cid: string,
+    aid: string,
+    sid: string,
+    opts: { show?: string; overPage?: boolean; onClose?: (lastSid: string | null) => void; [field: string]: any },
+  ) => void;
+  pageState: AssignPageState;
+  render: () => void;
+  _workLineText: (cid: string, a: FvAssessment, sid: string, sub: GraderWorkSub | null) => string;
+  _workShortName: (st: FvStudent | null | undefined) => string;
+  _workStudent: (cid: string, sid: string | null | undefined) => FvStudent | null;
+  _workSubOf: (cid: string, sid: string, aid: string) => GraderWorkSub | null;
+}
+
+/** An element whose data-* values are strings (a control the row's + menu or link form is built on). */
+interface AssignWorkEl extends Omit<HTMLElement, 'dataset'> {
+  dataset: Record<string, string>;
+}

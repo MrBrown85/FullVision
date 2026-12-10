@@ -6,19 +6,20 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var RES_LINK_WORDS,
-    _CLASS_RESULTS_ICON,
-    _GRADER_MORE_ICON,
-    _checklistMode,
-    _isAdvancedRubric,
-    editAssess,
-    openGrader,
-    pageState,
-    render,
-    _workLineText,
-    _workShortName,
-    _workStudent,
-    _workSubOf;
+  var /** @type {AssignGraderQueueHandover['RES_LINK_WORDS']} */ RES_LINK_WORDS,
+    /** @type {AssignGraderQueueHandover['_CLASS_RESULTS_ICON']} */ _CLASS_RESULTS_ICON,
+    /** @type {AssignGraderQueueHandover['_GRADER_MORE_ICON']} */ _GRADER_MORE_ICON,
+    /** @type {AssignGraderQueueHandover['_checklistMode']} */ _checklistMode,
+    /** @type {AssignGraderQueueHandover['_isAdvancedRubric']} */ _isAdvancedRubric,
+    /** @type {AssignGraderQueueHandover['editAssess']} */ editAssess,
+    /** @type {AssignGraderQueueHandover['openGrader']} */ openGrader,
+    /** @type {AssignGraderQueueHandover['pageState']} */ pageState,
+    /** @type {AssignGraderQueueHandover['render']} */ render,
+    /** @type {AssignGraderQueueHandover['_workLineText']} */ _workLineText,
+    /** @type {AssignGraderQueueHandover['_workShortName']} */ _workShortName,
+    /** @type {AssignGraderQueueHandover['_workStudent']} */ _workStudent,
+    /** @type {AssignGraderQueueHandover['_workSubOf']} */ _workSubOf;
+  /** @param {AssignGraderQueueHandover} h */
   function configure(h) {
     if ('RES_LINK_WORDS' in h) RES_LINK_WORDS = h.RES_LINK_WORDS;
     if ('_CLASS_RESULTS_ICON' in h) _CLASS_RESULTS_ICON = h._CLASS_RESULTS_ICON;
@@ -41,6 +42,7 @@
      which opens the grader dialog on the work waiting (Show on To Grade),
      and on one student's grader, what came in and Add Work. Every number is
      GraderWork.workCounts', as the gradebook's and the dashboard's are. */
+  /** @param {string} cid @param {FvAssessment} a @param {string[]} shownIds @param {number | null | undefined} [tograde] @returns {string} */
   // html-safe: ids are ours; fixed words
   function _gradeSubmissionsHtml(cid, a, shownIds, tograde) {
     if (pageState.focusStudentId || !GraderWork.workOn(cid, a)) return '';
@@ -67,6 +69,7 @@
   var _WALL_ICON =
     '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="1.5" y="2" width="5.5" height="5" rx="1"/><rect x="9" y="2" width="5.5" height="5" rx="1"/><rect x="1.5" y="9" width="5.5" height="5" rx="1"/><rect x="9" y="9" width="5.5" height="5" rx="1"/></svg>';
 
+  /** @param {string} attrs @param {string | null | undefined} icon @param {string} label @param {string} [cls] @returns {string} */
   // html-safe: attrs are built from our ids and fixed words; label and icon are fixed
   function _cardMenuItem(attrs, icon, label, cls) {
     return (
@@ -87,6 +90,7 @@
      mark or DIBELS): a submenu of the four levels in the class's order
      (teacher/card-menu.js). Points and Complete/Incomplete keep their Set
      Unmarked To buttons above their grid. */
+  /** @param {string} cid @param {FvAssessment} a @returns {string} */
   // html-safe: ids are ours; level names are fixed
   function _setEveryoneMenuHtml(cid, a) {
     if (pageState.focusStudentId || isDibelsScored(a) || isCompletionScored(a) || a.scoreMode === 'points') return '';
@@ -124,7 +128,9 @@
   }
 
   // The ⋯ menu's Print: the same print the card always offered.
+  /** @param {string} cid @param {FvAssessment} a @returns {string} */
   function _cardPrintItem(cid, a) {
+    /** @param {string} action @param {string} title */
     var attrs = function (action, title) {
       return 'data-action="' + action + '" data-aid="' + a.id + '" title="' + title + '"';
     };
@@ -143,7 +149,7 @@
     if (!isPointsScored(a)) {
       // No rubric of its own: a Tag Rubric, or a General Rubric when it
       // has no competencies, with the proficiency scale's wording.
-      var kind = scoreTagIds(a, cid).some(function (t) {
+      var kind = /** @type {string[]} */ (scoreTagIds(a, cid)).some(function (t) {
         return !isUnlinkedTag(t);
       })
         ? 'tag'
@@ -162,6 +168,7 @@
     );
   }
 
+  /** @param {string} cid @param {FvAssessment} a @returns {string} */
   // html-safe: ids are ours; labels and icons are fixed
   function _cardMoreMenuHtml(cid, a) {
     var aid = 'data-aid="' + a.id + '"';
@@ -231,6 +238,7 @@
 
   /* Copy to Another Class…: the edit form, at its Classes row (the copy is
      made when the form is saved, as from the form itself). */
+  /** @param {string} aid */
   function copyAssessToClass(aid) {
     editAssess(aid);
     var field = document.getElementById('af-copy-field');
@@ -243,13 +251,14 @@
   /* One student's grader on the page: what came in ("Submitted Oct 30 ·
      2 photos", "Not In · 7 days late"), Same photo as, and the work icon
      (See the Work, or + to attach work when nothing is in). */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {string} */
   // html-safe: names go through esc; ids are ours
   function _inlineWorkHtml(cid, a, sid) {
     if (!GraderWork.workShown(cid, a)) return '';
     var sub = _workSubOf(cid, sid, a.id);
     var st = _workStudent(cid, sid);
     var html = '<span class="grader-inline-work">' + esc(_workLineText(cid, a, sid, sub)) + '</span>';
-    GraderWork.samePhotoAs(cid, a.id, sid).forEach(function (other) {
+    /** @type {string[]} */ (GraderWork.samePhotoAs(cid, a.id, sid)).forEach(function (other) {
       var o = _workStudent(cid, other);
       if (o)
         html +=
@@ -272,8 +281,10 @@
      Attach Work, a menu of Image or PDF… (the grader's Add Work, from the
      row) and, where links can be kept, Link…. What is attached shows as
      the teacher's added work, and the + becomes See the Work. */
+  /** @type {Record<string, boolean>} */
   var _attachBusy = {}; // 'aid|sid' → true while the row's + adds files
 
+  /** @param {string} cid @param {string} aid @param {FvStudent | null | undefined} st @param {GraderWorkSub | null} [known] @returns {string} */
   // html-safe: ids are ours (and go through esc); the name goes through esc; icons and labels are fixed
   // known: the student's work when the caller has looked it up already
   // (null for none), so a row's work is read once: the speed guard counts it.
@@ -323,9 +334,11 @@
 
   /* The + menu for one row, made the first time it opens: Image or PDF…
      and, where links can be kept, Link…, with the hidden file picker. */
+  /** @param {string} cid @param {string} aid @param {string} sid @param {string} label @returns {string} */
   // html-safe: ids are ours (and go through esc); the label goes through esc; icons and words are fixed
   function _attachMenuHtml(cid, aid, sid, label) {
     var ids = ' data-cid="' + esc(cid) + '" data-aid="' + esc(aid) + '" data-sid="' + esc(sid) + '"';
+    /** @param {string} action @param {string} icon @param {string} text */
     var item = function (action, icon, text) {
       return (
         '<button type="button" role="menuitem" class="assess-menu-item" data-stop-prop="true" data-action="' +
@@ -353,13 +366,14 @@
       '>'
     );
   }
+  /** @param {HTMLElement} btn */
   function _attachMenuOpen(btn) {
     var wrap = btn.closest('.rsg-attach');
     if (!wrap) return;
     if (!wrap.querySelector('.rsg-attach-menu')) {
-      var cid = btn.getAttribute('data-cid');
-      var aid = btn.getAttribute('data-aid');
-      var sid = btn.getAttribute('data-sid');
+      var cid = /** @type {string} */ (btn.getAttribute('data-cid'));
+      var aid = /** @type {string} */ (btn.getAttribute('data-aid'));
+      var sid = /** @type {string} */ (btn.getAttribute('data-sid'));
       // html-safe: _attachMenuHtml escapes its ids and label; the rest is fixed
       wrap.insertAdjacentHTML('beforeend', _attachMenuHtml(cid, aid, sid, btn.getAttribute('aria-label') || ''));
     }
@@ -367,6 +381,7 @@
   }
 
   // The row's work icon for `sid`, once the page is drawn again.
+  /** @param {string} aid @param {string} sid */
   function _focusWorkIcon(aid, sid) {
     var sel = '.rsg-work-btn[data-aid="' + aid + '"][data-sid="' + sid + '"]';
     /** @type {any} */ var btn = null;
@@ -379,6 +394,7 @@
   }
 
   // A file the row's + couldn't use, or an answer that isn't "added": said once, in a toast.
+  /** @param {string | null | undefined} text */
   function _attachSay(text) {
     if (!text || typeof showSyncToast !== 'function') return;
     try {
@@ -389,12 +405,13 @@
   }
 
   // Image or PDF…: the files go in as the grader's Add Work puts them (shrunk, in order).
+  /** @param {HTMLInputElement} input */
   function _attachWorkFiles(input) {
     var files = Array.prototype.slice.call(input.files || []);
     input.value = '';
     var cid = pageState.activeCourse;
-    var aid = input.getAttribute('data-aid');
-    var sid = input.getAttribute('data-sid');
+    var aid = /** @type {string} */ (input.getAttribute('data-aid'));
+    var sid = /** @type {string} */ (input.getAttribute('data-sid'));
     var key = aid + '|' + sid;
     if (!files.length || !window.PhotoShrink || !cid || !aid || !sid || _attachBusy[key]) return;
     _attachBusy[key] = true;
@@ -418,6 +435,7 @@
 
   /* Link…: a small form under the +, a web address and an optional name,
      checked as the assessment form's links are (assessmentLinkCheck). */
+  /** @param {string} cid @param {string} aid @param {string} sid @returns {string} */
   // html-safe: the name goes through esc; ids are ours (and go through esc); labels are fixed
   function _attachLinkHtml(cid, aid, sid) {
     var st = _workStudent(cid, sid);
@@ -438,18 +456,27 @@
       '</div></div>'
     );
   }
+  /** @param {AssignWorkEl | null} el */
   function _openAttachLink(el) {
     var wrap = el && el.closest('.rsg-attach');
     if (!wrap) return;
     _closeAttachLink(false);
     CardMenu.close();
     // html-safe: built by _attachLinkHtml, which escapes the name and the ids
-    wrap.insertAdjacentHTML('beforeend', _attachLinkHtml(pageState.activeCourse, el.dataset.aid, el.dataset.sid));
+    wrap.insertAdjacentHTML(
+      'beforeend',
+      _attachLinkHtml(
+        pageState.activeCourse,
+        /** @type {AssignWorkEl} */ (el).dataset.aid,
+        /** @type {AssignWorkEl} */ (el).dataset.sid,
+      ),
+    );
     var btn = wrap.querySelector('.rsg-attach-btn');
     if (btn) btn.setAttribute('aria-expanded', 'true');
-    var url = wrap.querySelector('.rsg-attach-url');
+    var url = /** @type {HTMLInputElement | null} */ (wrap.querySelector('.rsg-attach-url'));
     if (url) url.focus({ preventScroll: true });
   }
+  /** @param {boolean} refocus */
   function _closeAttachLink(refocus) {
     var open = document.querySelector('.rsg-attach-link');
     if (!open) return;
@@ -461,13 +488,15 @@
       if (refocus) btn.focus({ preventScroll: true });
     }
   }
+  /** @param {AssignWorkEl | null} form */
   function _attachLinkAdd(form) {
     if (!form || form.dataset.busy) return;
     var cid = pageState.activeCourse;
     var aid = form.dataset.aid;
     var sid = form.dataset.sid;
-    var urlEl = form.querySelector('.rsg-attach-url');
-    var msg = form.querySelector('.rsg-attach-msg');
+    var urlEl = /** @type {HTMLInputElement | null} */ (form.querySelector('.rsg-attach-url'));
+    var msg = /** @type {HTMLElement | null} */ (form.querySelector('.rsg-attach-msg'));
+    /** @param {string} text */
     var say = function (text) {
       if (!msg) return;
       msg.textContent = text;
@@ -482,28 +511,31 @@
       }
       return;
     }
-    var titleEl = form.querySelector('.rsg-attach-title');
+    var titleEl = /** @type {HTMLInputElement | null} */ (form.querySelector('.rsg-attach-title'));
     form.dataset.busy = '1';
-    addStudentWorkLink(cid, sid, aid, check.url, titleEl ? titleEl.value : '').then(function (res) {
-      delete form.dataset.busy;
-      if (res.result !== 'sent') {
-        say(
-          res.result === 'invalid'
-            ? RES_LINK_WORDS[res.reason] || RES_LINK_WORDS.not_web
-            : res.result === 'on_paper'
-              ? 'This was handed in on paper.'
-              : res.result === 'not_found'
-                ? 'This student is no longer in this class.'
-                : 'Links can be added in Demo Mode only for now.',
-        );
-        return;
-      }
-      if (pageState.activeCourse !== cid) return;
-      render();
-      _focusWorkIcon(aid, sid);
-    });
+    addStudentWorkLink(cid, sid, aid, check.url, titleEl ? titleEl.value : '').then(
+      function (/** @type {{ result?: string; reason?: string }} */ res) {
+        delete form.dataset.busy;
+        if (res.result !== 'sent') {
+          say(
+            res.result === 'invalid'
+              ? RES_LINK_WORDS[/** @type {string} */ (res.reason)] || RES_LINK_WORDS.not_web
+              : res.result === 'on_paper'
+                ? 'This was handed in on paper.'
+                : res.result === 'not_found'
+                  ? 'This student is no longer in this class.'
+                  : 'Links can be added in Demo Mode only for now.',
+          );
+          return;
+        }
+        if (pageState.activeCourse !== cid) return;
+        render();
+        _focusWorkIcon(aid, sid);
+      },
+    );
   }
   // Enter adds the link and Esc closes the form; every other key is the field's own.
+  /** @param {KeyboardEvent & { target: HTMLElement }} e @returns {boolean} */
   function _attachLinkKeydown(e) {
     var form = e.target && e.target.closest ? e.target.closest('.rsg-attach-link') : null;
     if (!form) return false;
@@ -512,17 +544,18 @@
       _closeAttachLink(true);
     } else if (e.key === 'Enter' && e.target.tagName === 'INPUT') {
       e.preventDefault();
-      _attachLinkAdd(form);
+      _attachLinkAdd(/** @type {AssignWorkEl} */ (form));
     }
     return true;
   }
 
   /* The grader dialog over this page, on `sid` or the first student whose
      work waits, with Show on To Grade when work waits. */
+  /** @param {string} aid @param {string} [sid] */
   function _openGraderOnWork(aid, sid) {
     var cid = pageState.activeCourse;
     if (pageState._grader || !aid || !_assessmentById(cid, aid)) return;
-    var ids = sortStudents(getStudents(cid), 'lastName').map(function (s) {
+    var ids = /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName')).map(function (s) {
       return s.id;
     });
     var waiting = GraderWork.workCounts(cid, aid, ids).ids.tograde;
