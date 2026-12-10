@@ -37,6 +37,23 @@
  *   | { kind: 'zero', category: string }} CourseWorth - What one assessment is worth in the course % (assessmentCourseWorth)
  */
 
+/**
+ * @typedef {Object} CalcCell - What assessmentCellValue gives for one student's cell
+ * @property {string} kind
+ * @property {number} value
+ * @property {number} level
+ * @property {string} text
+ * @property {string | null} status
+ * @property {boolean} late
+ * @property {string | null} mark
+ * @property {boolean} outOfRange
+ * @property {number | null} outOf
+ * @property {{ period: string, level: string | null }} dibels - Set on a DIBELS cell
+ * @property {number | null} percent - Set on a cell shown as a % beside its level
+ * @property {string} percentText - Set with percent
+ */
+
+/** @typedef {{ counts: Record<number, number>, ids: Record<number, string[]>, avg: number | null, count: number, id?: string, kind?: string, name?: string }} GridRow - One row of a class grid: students by level (id, kind and name are added for a rubric's rows) */
 /** @typedef {{ name: string, before: any, after: any }} ChangeExample - One student whose grade a setting change moves */
 
 /* ── Memoization caches ─────────────────────────────────────── */
@@ -1740,7 +1757,9 @@ function getCategoryAverage(cid, studentId, categoryId) {
  * @param {Record<string, any> | null | undefined} percents
  */
 function countsAsStepPercents(percents) {
+  /** @type {Record<number, number>} */
   var d = DEFAULT_GRADING_SCALE.percents;
+  /** @type {Record<string, number | string | null>} */
   var p = percents || d;
   /**
    * @param {number | string} key
@@ -1892,6 +1911,7 @@ function _assessmentPoints(cid, studentId, assessment) {
      and rubric work counts as 0 there, as it does in the % and the level
      averages (letterProficiency).
    Students without a score are left out. */
+/** @type {Record<string, Record<string, string>>} */
 var COLUMN_STATUS_RULES = {
   points: { EXC: 'out', NS: 'zero' },
   proficiency: { EXC: 'out', NS: 'out' },
@@ -1971,7 +1991,7 @@ function classColumnAverage(cid, students, col) {
   var count = 0;
   let mixed = false;
   (students || []).forEach(function (s) {
-    var v = columnCountedValue(cid, s.id, col);
+    var v = /** @type {{ earned: number, possible: number, value: number } | null} */ (columnCountedValue(cid, s.id, col));
     if (!v) return;
     if (asPoints) {
       total += v.earned;
@@ -2766,7 +2786,7 @@ function getCourseLetterData(cid, studentId) {
  * @param {Score[]} scores - Array of score entries to evaluate
  * @param {string} method - Calculation method: 'mostRecent'|'highest'|'mode'|'decayingAvg'
  * @param {number} decayWeight - Weight for decaying average (0-1), default 0.65
- * @param {Object} [assessmentWeights] - Map of assessmentId to weight multiplier
+ * @param {Record<string, number> | null} [assessmentWeights] - Map of assessmentId to weight multiplier
  * @returns {number} Calculated proficiency level (0-4), or 0 if no valid scores
  */
 function _calcGroup(scores, method, decayWeight, assessmentWeights) {
@@ -2866,8 +2886,8 @@ function _lastScoredEntries(scores, n) {
  * @param {string} method - Calculation method: 'mostRecent'|'highest'|'mode'|'decayingAvg'
  * @param {number} decayWeight - Weight for decaying average (0-1), default 0.65
  * @param {Object} [opts] - Additional options
- * @param {Object} [opts.categoryWeights] - { summative: number, formative: number }
- * @param {Object} [opts.assessmentWeights] - Map of assessmentId to weight multiplier
+ * @param {{ summative?: number, formative?: number }} [opts.categoryWeights] - { summative: number, formative: number }
+ * @param {Record<string, number>} [opts.assessmentWeights] - Map of assessmentId to weight multiplier
  * @param {number | null} [opts.recentLimit] - Count only the last N scored entries (any method but Most Recent); null counts all
  * @param {(entry: Score) => string} [opts.getScoreBucket] - The category bucket an entry counts in
  * @returns {number} Proficiency level (0-4)
@@ -4119,7 +4139,7 @@ function assessmentCellValue(cid, sid, assessment) {
   var pointsVal = isPoints && !isComplete ? _scoreRead.pointsScore(cid, sid, a) : null;
   if (pointsVal != null) val = pointsVal;
   var status = _scoreRead.status(cid, sid, a.id);
-  var out = {
+  var out = /** @type {CalcCell} */ ({
     kind: 'none',
     value: 0,
     level: 0,
@@ -4129,7 +4149,7 @@ function assessmentCellValue(cid, sid, assessment) {
     mark: /** @type {string | null} */ (null),
     outOfRange: false,
     outOf: pointsVal != null ? pointsOwnTotal(cid, sid, a) : null,
-  };
+  });
   if (status === 'NS' || status === 'EXC') {
     out.kind = 'status';
     out.value = val;
@@ -4149,7 +4169,7 @@ function assessmentCellValue(cid, sid, assessment) {
       return !!latest;
     });
     if (latest && latest.level) {
-      out.text = DIBELS_LEVELS[latest.level].label;
+      out.text = DIBELS_LEVELS[/** @type {keyof typeof DIBELS_LEVELS} */ (latest.level)].label;
       out.dibels = latest;
     }
     return out;
@@ -4174,8 +4194,8 @@ function assessmentCellValue(cid, sid, assessment) {
     }
     var own = rubricVal !== undefined ? getAssessmentGroupPercentage(cid, sid, [a]) : null;
     out.percent = own && own.pct != null ? own.pct : levelToPercent(cid, val);
-    out.percentText = _wholePercent(out.percent) + '%';
-    out.text = _levelAtPercent(cid, val, out.percent);
+    out.percentText = _wholePercent(/** @type {number} */ (out.percent)) + '%';
+    out.text = _levelAtPercent(cid, val, /** @type {number} */ (out.percent));
     return out;
   }
   return out;
@@ -4189,7 +4209,7 @@ function assessmentCellValue(cid, sid, assessment) {
  */
 function levelWord(cid, value) {
   if (!(value > 0) || courseGradeMode(cid) === 'letter') return '';
-  return PROF_LABELS[roundLevel(value)] || '';
+  return PROF_LABELS[/** @type {0 | 1 | 2 | 3 | 4} */ (roundLevel(value))] || '';
 }
 
 /* A student's or competency's level (an average) as the class describes it
@@ -4347,6 +4367,7 @@ function studentLevelStep(value) {
    proficiency. 'grade', a missing value (a server without the column) and
    anything unknown are the grade as calculated, IE under 50% included. */
 var REPORTING_BASES = ['grade', 'ie', 'language_goals', 'iep_goals'];
+/** @type {Record<string, string>} */
 var REPORTING_BASIS_TEXT = {
   ie: 'IE',
   language_goals: 'No Letter Grade',
@@ -4439,7 +4460,7 @@ function studentGradeBadges(cid, sid, termId) {
  */
 function levelCode(value) {
   if (!(value > 0)) return PROF_CODES[0];
-  return PROF_CODES[Math.max(1, Math.min(4, roundLevel(value)))];
+  return PROF_CODES[/** @type {0 | 1 | 2 | 3 | 4} */ (Math.max(1, Math.min(4, roundLevel(value))))];
 }
 
 /* One score's level as its code with its + or −, "DEV+", where the whole name would be cut (Colin, Nov 30 2026). */
@@ -4448,7 +4469,7 @@ function levelCode(value) {
  * @param {any} mod
  */
 function scoreLevelCode(level, mod) {
-  return level > 0 && PROF_CODES[level] ? PROF_CODES[level] + scoreModSuffix(normalizeScoreMod(level, mod)) : '';
+  return level > 0 && PROF_CODES[/** @type {0 | 1 | 2 | 3 | 4} */ (level)] ? PROF_CODES[/** @type {0 | 1 | 2 | 3 | 4} */ (level)] + scoreModSuffix(normalizeScoreMod(level, mod)) : '';
 }
 
 /* The grades beside a name in the roster: studentGradeBadges with the proficiency as its code ("PRF", titled
@@ -4463,7 +4484,7 @@ function studentRosterBadges(cid, sid) {
   var prof = null;
   if (courseGradeMode(cid) !== 'letter') {
     var level = badges.prof ? Math.max(1, Math.min(4, badges.prof.level)) : 0;
-    prof = { text: levelCode(level), level: level, title: PROF_LABELS[level] };
+    prof = { text: levelCode(level), level: level, title: PROF_LABELS[/** @type {0 | 1 | 2 | 3 | 4} */ (level)] };
   }
   return { prof: prof, letter: badges.letter };
 }
@@ -4587,6 +4608,7 @@ function reportName(term) {
 function classGradeChange(cid, studentIds) {
   var prev = previousReportTerm(cid);
   if (!prev) return null;
+  /** @type {'pct' | 'prof'} */
   var key = courseGradeMode(cid) === 'letter' ? 'pct' : 'prof';
   var now = _classGradeMeans(cid, studentIds)[key];
   var before = readAsOfTerm(cid, prev.ordinal, function () {
@@ -4782,7 +4804,7 @@ function nextStepLevel(cid, sid, sectionId) {
   });
   if (!(v > 0)) return null;
   var level = _wordLevel(v);
-  return { level: level, key: PROF_LABELS[level], top: level === 4 };
+  return { level: level, key: PROF_LABELS[/** @type {0 | 1 | 2 | 3 | 4} */ (level)], top: level === 4 };
 }
 
 /* How a class sits on one competency: each student's proficiency on a
@@ -4798,7 +4820,7 @@ function nextStepLevel(cid, sid, sectionId) {
  */
 function competencyDistribution(cid, studentIds, which) {
   var bands = [1, 2, 3, 4].map(function (level) {
-    return { level: level, label: PROF_LABELS[level], ids: /** @type {string[]} */ ([]) };
+    return { level: level, label: PROF_LABELS[/** @type {0 | 1 | 2 | 3 | 4} */ (level)], ids: /** @type {string[]} */ ([]) };
   });
   /** @type {Record<string, number>} */
   var values = {};
@@ -5007,7 +5029,7 @@ function classGradeDistribution(cid, studentIds) {
     });
   } else {
     bands = [4, 3, 2, 1].map(function (level) {
-      return { label: PROF_LABELS[level], level: level, ids: [] };
+      return { label: PROF_LABELS[/** @type {0 | 1 | 2 | 3 | 4} */ (level)], level: level, ids: [] };
     });
     (studentIds || []).forEach(function (sid) {
       var level = roundLevel(getOverallProficiency(cid, sid));
@@ -5024,8 +5046,8 @@ function renderGrowthSparkline(points) {
   if (!points || points.length === 0) return '<span style="font-size:0.75rem;color:var(--text-3)">No data yet</span>';
   return `<div class="growth-sparkline">${points
     .map((/** @type {{ prof: number, date: string }} */ p, /** @type {number} */ i) => {
-      const color = PROF_COLORS[roundLevel(p.prof)] || PROF_COLORS[0];
-      return `${i > 0 ? '<span class="sparkline-line"></span>' : ''}<span class="sparkline-dot" style="background:${color}" title="${formatDate(p.date)}: ${PROF_LABELS[roundLevel(p.prof)] || '—'}"></span>`;
+      const color = PROF_COLORS[/** @type {0 | 1 | 2 | 3 | 4} */ (roundLevel(p.prof))] || PROF_COLORS[0];
+      return `${i > 0 ? '<span class="sparkline-line"></span>' : ''}<span class="sparkline-dot" style="background:${color}" title="${formatDate(p.date)}: ${PROF_LABELS[/** @type {0 | 1 | 2 | 3 | 4} */ (roundLevel(p.prof))] || '—'}"></span>`;
     })
     .join('')}</div>`;
 }
@@ -5134,12 +5156,12 @@ function previewCompetencyRemoval(cid, sectionIds) {
   var before = students.map(function (/** @type {CalcStudent} */ s) {
     return text(s.id);
   });
-  var saved = _cache.learningMaps[cid];
+  var saved = /** @type {Record<string, any>} */ (_cache.learningMaps)[cid];
   var map = getLearningMap(cid);
   /** @type {Record<string, any>} */
   var after;
   try {
-    _cache.learningMaps[cid] = Object.assign({}, map, {
+    /** @type {Record<string, any>} */ (_cache.learningMaps)[cid] = Object.assign({}, map, {
       sections: (map.sections || []).filter(function (/** @type {CalcSection} */ sec) {
         return !drop[sec.id];
       }),
@@ -5149,8 +5171,8 @@ function previewCompetencyRemoval(cid, sectionIds) {
       return text(s.id);
     });
   } finally {
-    if (saved === undefined) delete _cache.learningMaps[cid];
-    else _cache.learningMaps[cid] = saved;
+    if (saved === undefined) delete /** @type {Record<string, any>} */ (_cache.learningMaps)[cid];
+    else /** @type {Record<string, any>} */ (_cache.learningMaps)[cid] = saved;
     clearProfCache();
   }
   var changed = 0;
@@ -5198,19 +5220,19 @@ function previewLearningMapChange(cid, change) {
   var before = students.map(function (/** @type {CalcStudent} */ s) {
     return shown(getOverallProficiency(cid, s.id));
   });
-  var saved = _cache.learningMaps[cid];
+  var saved = /** @type {Record<string, any>} */ (_cache.learningMaps)[cid];
   var copy = structuredClone(getLearningMap(cid));
   /** @type {Record<string, any>} */
   var after;
   try {
     change(copy);
-    _cache.learningMaps[cid] = copy;
+    /** @type {Record<string, any>} */ (_cache.learningMaps)[cid] = copy;
     if (typeof clearProfCache === 'function') clearProfCache();
     after = students.map(function (/** @type {CalcStudent} */ s) {
       return shown(getOverallProficiency(cid, s.id));
     });
   } finally {
-    _cache.learningMaps[cid] = saved;
+    /** @type {Record<string, any>} */ (_cache.learningMaps)[cid] = saved;
     if (typeof clearProfCache === 'function') clearProfCache();
   }
   var changed = 0;
@@ -5322,7 +5344,7 @@ function classColumnSpread(cid, students, col) {
   var values = [];
   let mixed = false;
   (students || []).forEach(function (s) {
-    var v = columnCountedValue(cid, s.id, col);
+    var v = /** @type {{ earned: number, possible: number, value: number } | null} */ (columnCountedValue(cid, s.id, col));
     if (!v) return;
     if (asPoints && _onPaper(/** @type {any} */ (v).possible) !== _onPaper(pieceTotal(a) || 100)) mixed = true;
     if (asPoints)
@@ -5381,7 +5403,9 @@ function _spreadBand(cid, v, asPoints) {
  * @param {CalcEntry} col
  */
 function classColumnLevelCounts(cid, students, col) {
+  /** @type {Record<number, number>} */
   var counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  /** @type {Record<number, string[]>} */
   var ids = { 1: [], 2: [], 3: [], 4: [] };
   var spread = classColumnSpread(cid, students, col);
   if (spread)
@@ -5402,7 +5426,7 @@ function classColumnLevelCounts(cid, students, col) {
  */
 function levelBands(cid) {
   return levelOrderFor(cid).map(function (level) {
-    return { level: level, label: PROF_LABELS[level] };
+    return { level: level, label: PROF_LABELS[/** @type {0 | 1 | 2 | 3 | 4} */ (level)] };
   });
 }
 
@@ -5411,9 +5435,12 @@ function levelBands(cid) {
 /**
  * @param {CalcStudent[]} students
  * @param {any} levelOf
+ * @returns {GridRow}
  */
 function _gridRow(students, levelOf) {
+  /** @type {Record<number, number>} */
   var counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  /** @type {Record<number, string[]>} */
   var ids = { 1: [], 2: [], 3: [], 4: [] };
   var total = 0;
   var n = 0;
@@ -5699,6 +5726,7 @@ function completionCounts(cid, students, assessment) {
 }
 
 // DIBELS support levels, lowest first.
+/** @type {Record<string, number>} */
 var DIBELS_RANK = { intensive: 1, strategic: 2, core: 3, above: 4 };
 
 /* A DIBELS benchmark's reading levels (Oral Reading Fluency) for the class,
