@@ -9,6 +9,7 @@
 // raise errors CALLER_TYPES.
 import fs from 'node:fs';
 import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { planFiles, studyAll, editsFor } from './convert.mjs';
 import { proveFiles } from './prove.mjs';
 import { overlay } from './repo.mjs';
@@ -110,6 +111,7 @@ export function runSurvey(repo, dirs, opts) {
   const old = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
   const text = ledgerText(old, dirs, files);
   fs.writeFileSync(file, text);
+  execFileSync('npx', ['prettier', '--write', '--log-level', 'warn', LEDGER], { cwd: repo.root, stdio: 'inherit' });
   const counts = countCodes(files);
   const lines = [`${Object.keys(files).length} classic files in ${dirs.join(', ')}:`];
   for (const [code, n] of Object.entries(counts))
