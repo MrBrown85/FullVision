@@ -35,6 +35,7 @@
 var REFLECTION_TEXT_MAX = 1000;
 var ANSWER_TEXT_MAX = 2000;
 
+/** @param {string} cid */
 function _courseFeedbackOptions(cid) {
   if (_fbOn(cid) && !_isDemoSession()) return Object.assign({}, _fbCourseOptions(cid));
   var cfg = getCourseConfig(cid) || {};
@@ -45,6 +46,7 @@ function _courseFeedbackOptions(cid) {
    the screens read them: Demo Mode's settings, or a signed-in class's
    from the server (with a change not yet answered laid over it). Both off
    for a class that keeps no student-page rows. */
+/** @param {string} cid */
 function getCourseFeedbackOptions(cid) {
   if (!_fbReads(cid)) return { reflect_on_feedback: false, show_my_learning: false };
   return _courseFeedbackOptions(cid);
@@ -52,6 +54,7 @@ function getCourseFeedbackOptions(cid) {
 
 /* True when the class's reflections show: Demo Mode or a signed-in class
    the server keeps rows for, the build switch and Reflect on Feedback on. */
+/** @param {string} cid */
 function getReflectOnFeedback(cid) {
   if (!_fbReads(cid)) return false;
   if (!_isDemoSession()) return _courseFeedbackOptions(cid).reflect_on_feedback;
@@ -66,6 +69,11 @@ function getReflectOnFeedback(cid) {
    { result: 'not_available' } (a class that keeps no student-page rows).
    Signed in it is set_course_feedback_options through the outbox, and shows
    at once. */
+/**
+ * @param {string} cid
+ * @param {Record<string, unknown>} patch
+ * @param {string} key
+ */
 function setCourseFeedbackOptions(cid, patch, key) {
   if (!cid || !_fbReads(cid)) return Promise.resolve({ result: 'not_available' });
   if (!_plainObject(patch) || !_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
@@ -82,9 +90,14 @@ function setCourseFeedbackOptions(cid, patch, key) {
 }
 
 // set_course_feedback_options for a live class: shown at once, sent through the outbox, as Send Work's two switches are.
+/**
+ * @param {string} cid
+ * @param {Record<string, unknown>} patch
+ * @param {string} key
+ */
 function _setCourseFeedbackLive(cid, patch, key) {
   var mine = { patch: Object.assign({}, (_fbCourseHere[cid] || {}).patch, patch) };
-  _fbCourseHere[cid] = mine;
+  /** @type {AnyMap} */ (_fbCourseHere)[cid] = mine;
   _fbChanged(cid);
   var sent = _writeRpc('set_course_feedback_options', {
     p_course_id: cid,
@@ -92,8 +105,8 @@ function _setCourseFeedbackLive(cid, patch, key) {
     p_idempotency_key: _isUuid(key) ? key : _newEntryId(),
   });
   var done = Promise.resolve(sent).then(function (res) {
-    var still = _fbCourseHere[cid] === mine;
-    if (still) delete _fbCourseHere[cid];
+    var still = /** @type {AnyMap} */ (_fbCourseHere)[cid] === mine;
+    if (still) delete (/** @type {AnyMap} */ (_fbCourseHere)[cid]);
     var data = res && !res.error ? _rpcObject(res.data) : null;
     if (data && still) _noteCourseFeedbackOptions(cid, data);
     if (res && res.error && !res.error.handledSessionExpired && !res.error.refused) {
@@ -107,6 +120,11 @@ function _setCourseFeedbackLive(cid, patch, key) {
 }
 
 // A non-blank string of at most `max` characters, or null when blank or missing.
+/**
+ * @param {unknown} v
+ * @param {number} max
+ * @returns {{ ok: boolean, value?: string | null }}
+ */
 function _reflectionText(v, max) {
   if (v == null) return { ok: true, value: null };
   if (typeof v !== 'string' || v.length > max) return { ok: false };
@@ -115,6 +133,11 @@ function _reflectionText(v, max) {
 
 /* A piece the student has been given a grade on: returned, or a draft over
    a grade returned before (the student still has that one). */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ */
 function _feedbackReturned(cid, sid, aid) {
   var row = getGradeReturn(cid, sid, aid);
   if (row && row.returned_at) return true;
@@ -122,14 +145,24 @@ function _feedbackReturned(cid, sid, aid) {
   return GradeState.stateOf(cid, sid, aid) === GradeState.RETURNED;
 }
 
+/**
+ * @param {{ reflections: Record<string, Record<string, B20Reflection>> } | null | undefined} stored
+ * @returns {Record<string, Record<string, B20Reflection>>}
+ */
 function _reflectionsOf(stored) {
   return stored && _plainObject(stored.reflections) ? stored.reflections : {};
 }
 
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @returns {B20Reflection | null}
+ */
 function _reflectionKept(cid, sid, aid) {
   if (_fbOn(cid) && !_isDemoSession()) {
     return (
-      _fbReflections(cid).find(function (r) {
+      /** @type {B20Reflection[]} */ (_fbReflections(cid)).find(function (r) {
         return r && r.assessment_id === aid && r.enrollment_id === sid;
       }) || null
     );
@@ -139,12 +172,17 @@ function _reflectionKept(cid, sid, aid) {
 }
 
 // What is waiting for the teacher: a question (or, with none, the reflection), then a follow-up.
+/** @param {B20Reflection} r */
 function _reflectionWaiting(r) {
   if (r.follow_up && !r.follow_up_answer) return true;
   return !!r.question && !r.answer;
 }
 
 // list_course_feedback's reflection.
+/**
+ * @param {B20Reflection} r
+ * @returns {B20ReflectionRow}
+ */
 function _reflectionRow(r) {
   return {
     id: r.id,
@@ -168,6 +206,7 @@ function _reflectionRow(r) {
 }
 
 // The student's feedback(...).reflection: their own words and the answers, no ids.
+/** @param {B20Reflection} r */
 function _studentReflection(r) {
   return {
     makes_sense: r.makes_sense,
@@ -186,25 +225,32 @@ function _studentReflection(r) {
 
 /* Every reflection of the class that shows, on a piece and a student still
    in the class, oldest first. [] while Reflect on Feedback is off. */
+/**
+ * @param {string} cid
+ * @returns {B20Reflection[]}
+ */
 function _classReflections(cid) {
   if (!getReflectOnFeedback(cid)) return [];
+  /** @type {Record<string, boolean>} */
   var students = {};
-  (getStudents(cid) || []).forEach(function (s) {
+  /** @type {FvStudent[]} */ (getStudents(cid) || []).forEach(function (s) {
     if (s && s.id) students[s.id] = true;
   });
+  /** @type {B20Reflection[]} */
   var out = [];
   if (!_isDemoSession()) {
     // The server's list, on a piece and a student still in the class.
+    /** @type {Record<string, boolean>} */
     var pieces = {};
-    (getAssessments(cid) || []).forEach(function (a) {
+    /** @type {FvAssessment[]} */ (getAssessments(cid) || []).forEach(function (a) {
       if (a && a.id) pieces[a.id] = true;
     });
-    out = _fbReflections(cid).filter(function (r) {
+    out = /** @type {B20Reflection[]} */ (_fbReflections(cid)).filter(function (r) {
       return r && pieces[r.assessment_id] && students[r.enrollment_id];
     });
   } else {
     var all = _reflectionsOf(_studentFeedbackStored(cid));
-    (getAssessments(cid) || []).forEach(function (a) {
+    /** @type {FvAssessment[]} */ (getAssessments(cid) || []).forEach(function (a) {
       var of = a && all[a.id];
       if (!_plainObject(of)) return;
       Object.keys(of).forEach(function (sid) {
@@ -225,13 +271,15 @@ function _classReflections(cid) {
    reflections: as _reflectionRow, [] while Reflect on Feedback is off.
    A class that keeps no student-page rows: everything empty and both
    switches off. */
+/** @param {string} cid */
 function getCourseFeedback(cid) {
   var demo = _fbReads(cid);
+  /** @type {B20MarkupRow[]} */
   var markup = [];
   if (demo) {
-    (getAssessments(cid) || []).forEach(function (a) {
+    /** @type {FvAssessment[]} */ (getAssessments(cid) || []).forEach(function (a) {
       if (!a || !a.id) return;
-      getAssessmentMarkup(cid, a.id).forEach(function (r) {
+      /** @type {B20MarkupRow[]} */ (getAssessmentMarkup(cid, a.id)).forEach(function (r) {
         markup.push({
           file_id: r.file_id,
           assessment_id: a.id,
@@ -247,7 +295,7 @@ function getCourseFeedback(cid) {
   return {
     course: demo ? _courseFeedbackOptions(cid) : { reflect_on_feedback: false, show_my_learning: false },
     markup: markup,
-    revisions: _classRevisions(cid).map(function (r) {
+    revisions: /** @type {any[]} */ (_classRevisions(cid)).map(function (r) {
       return _revisionRow(cid, r);
     }),
     reflections: _classReflections(cid).map(_reflectionRow),
@@ -258,6 +306,10 @@ function getCourseFeedback(cid) {
    not answered, oldest first, for the class or (with `sid`) one student.
    What the dashboard's card, the gradebook's mark and the Learner
    Profile's mark count; one answer clears all three. */
+/**
+ * @param {string} cid
+ * @param {string} [sid]
+ */
 function getQuestionsWaiting(cid, sid) {
   return _classReflections(cid)
     .filter(function (r) {
@@ -271,9 +323,13 @@ function getQuestionsWaiting(cid, sid) {
    "Did You Do It?" on it ({ assessment_id, followed_plan }, followed_plan
    yes, partly, no or null), or null when none is in yet. For the Learner
    Profile's Reflections on Feedback and "2 of 3 plans followed". */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function getStudentReflections(cid, sid) {
   // Read only, through the work's index: nothing is copied.
-  var subs = _workSentIn(cid, 'student', sid).filter(function (s) {
+  var subs = /** @type {FvWorkSubmission[]} */ (_workSentIn(cid, 'student', sid)).filter(function (s) {
     return s.sent_at;
   });
   return _classReflections(cid)
@@ -297,6 +353,10 @@ function getStudentReflections(cid, sid) {
 
 /* Your Plan From Last Time (feedback(...).last_plan): the student's newest
    plan in the class, { assessment_id, plan, sent_at }, or null. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function getStudentLastPlan(cid, sid) {
   var withPlan = _classReflections(cid).filter(function (r) {
     return r.enrollment_id === sid && r.plan;
@@ -314,6 +374,12 @@ function getStudentLastPlan(cid, sid) {
    'not_available' } (a class that keeps no student-page rows). The same key
    again answers the same. Signed in it is answer_reflection through the
    outbox (_answerReflectionLive). */
+/**
+ * @param {string} cid
+ * @param {string} reflectionId
+ * @param {string} answer
+ * @param {string} key
+ */
 function answerReflection(cid, reflectionId, answer, key) {
   if (!cid || !_fbReads(cid)) return Promise.resolve({ result: 'not_available' });
   if (typeof answer !== 'string' || !answer.trim() || answer.length > ANSWER_TEXT_MAX || !_idemKeyOk(key)) {
@@ -348,6 +414,12 @@ function answerReflection(cid, reflectionId, answer, key) {
    over the list), sent through the outbox under its own key. The screen
    waits for the server's answer a few seconds and goes on as if sent when
    there is none (offline). */
+/**
+ * @param {string} cid
+ * @param {string} reflectionId
+ * @param {string} answer
+ * @param {string} key
+ */
 function _answerReflectionLive(cid, reflectionId, answer, key) {
   var found = _isUuid(reflectionId)
     ? _classReflections(cid).find(function (r) {
@@ -388,10 +460,16 @@ function _answerReflectionLive(cid, reflectionId, answer, key) {
 /* The student `from` (the one signed in on the page) acting on their own
    piece: an error code, or null to go on. The server answers not_found
    for an enrollment the session does not hold. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string | null | undefined} from
+ */
 function _studentFeedbackCheck(cid, sid, aid, from) {
   if (!cid || !_isDemoSession()) return 'not_available';
   if (!sid || from !== sid) return 'not_found';
-  var inClass = (getStudents(cid) || []).some(function (s) {
+  var inClass = /** @type {FvStudent[]} */ (getStudents(cid) || []).some(function (s) {
     return s && s.id === sid;
   });
   if (!inClass || !_assessmentById(cid, aid)) return 'not_found';
@@ -408,6 +486,13 @@ function _studentFeedbackCheck(cid, sid, aid, from) {
    reflect_off, not_found, not_returned (the student has no grade back on
    the piece), already_answered, invalid (a wrong shape), not_available
    (signed in). */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {B20ReflectionIn} reflection
+ * @param {string | null | undefined} from
+ */
 function sendStudentReflection(cid, sid, aid, reflection, from) {
   var refused = _studentFeedbackCheck(cid, sid, aid, from);
   if (refused) return { ok: false, error: refused };
@@ -419,8 +504,9 @@ function sendStudentReflection(cid, sid, aid, reflection, from) {
   if ((sense !== 'yes' && sense !== 'not_sure') || !q.ok || !p.ok || !w.ok) return { ok: false, error: 'invalid' };
   if ((sense === 'not_sure' && !q.value) || (sense === 'yes' && !p.value)) return { ok: false, error: 'invalid' };
   if (!_feedbackReturned(cid, sid, aid)) return { ok: false, error: 'not_returned' };
-  var kept = _reflectionKept(cid, sid, aid);
+  var kept = /** @type {B20Reflection} */ (_reflectionKept(cid, sid, aid)); // null when there is none: the guards below handle it, but the check below reads it in a callback
   if (kept && kept.answer) return { ok: false, error: 'already_answered' };
+  /** @type {Record<string, string | null | undefined>} */
   var words = { makes_sense: sense, question: q.value, plan: p.value, went_well: w.value };
   // The same reflection twice is the same.
   if (
@@ -451,6 +537,13 @@ function sendStudentReflection(cid, sid, aid, reflection, from) {
    characters at most). Answers { ok: true, reflection } or { ok: false,
    error }: reflect_off, not_found (no reflection), not_answered (no answer
    yet), already_asked (a follow-up is in), invalid, not_available. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {B20ReplyIn} reply
+ * @param {string | null | undefined} from
+ */
 function sendStudentReply(cid, sid, aid, reply, from) {
   var refused = _studentFeedbackCheck(cid, sid, aid, from);
   if (refused) return { ok: false, error: refused };
@@ -479,6 +572,10 @@ function sendStudentReply(cid, sid, aid, reply, from) {
    asked (getStudentRevision, S11) or a reflection. Reflections and
    last_plan only while Reflect on Feedback is on; revisions only while
    revisionsOn. Signed in: the switches off and nothing listed. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function getStudentFeedback(cid, sid) {
   var demo = _fbReads(cid);
   var on = getReflectOnFeedback(cid);
@@ -491,7 +588,7 @@ function getStudentFeedback(cid, sid) {
     last_plan: on ? getStudentLastPlan(cid, sid) : null,
   };
   if (!demo) return out;
-  (getAssessments(cid) || []).forEach(function (a) {
+  /** @type {FvAssessment[]} */ (getAssessments(cid) || []).forEach(function (a) {
     if (!a || !a.id) return;
     var marks = getStudentMarkCounts(cid, sid, a.id);
     var kept = on ? _reflectionKept(cid, sid, a.id) : null;
@@ -514,6 +611,12 @@ function getStudentFeedback(cid, sid) {
    { result: 'not_found' }, { result: 'invalid' }, or signed in { result:
    'not_available' }. Demo Mode's own way in: the student's real send passes
    it with the work. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {string | null} value
+ */
 function setStudentFollowedPlan(cid, sid, aid, value) {
   if (!cid || !_isDemoSession()) return Promise.resolve({ result: 'not_available' });
   if (value !== null && value !== 'yes' && value !== 'partly' && value !== 'no') {
@@ -535,10 +638,15 @@ function setStudentFollowedPlan(cid, sid, aid, value) {
    answered_at, sense_now, sense_now_at }], kept as sent whatever the
    switch says (the readers show them only while it is on). false outside
    Demo Mode, or for a student or piece not in the class. */
+/**
+ * @param {string} cid
+ * @param {B20Reflection[]} list
+ */
 function saveDemoReflections(cid, list) {
   if (!cid || !_isDemoSession() || !Array.isArray(list)) return false;
+  /** @type {Record<string, boolean>} */
   var students = {};
-  (getStudents(cid) || []).forEach(function (s) {
+  /** @type {FvStudent[]} */ (getStudents(cid) || []).forEach(function (s) {
     if (s && s.id) students[s.id] = true;
   });
   var ok = list.every(function (r) {
@@ -595,6 +703,7 @@ function saveDemoReflections(cid, list) {
    being created (a local id) waits in the outbox behind their create. */
 var _SPO_MAX_IDS = 500; // the most students set_student_page_options takes
 var _SPO_STALE_MS = 60000; // a signed-in class's list is read again after this long
+/** @type {Record<string, boolean>} */
 var _SPO_GRADE = { class: true, show: true, hide: true };
 var _SPO_QUIET = { suppressSessionExpiredModal: true }; // the read asks no one to sign in again
 /** @type {Record<string, Record<string, { show_overall_grade: string; paused_at: string | null }>>} */
@@ -608,13 +717,16 @@ var _spoHere = {}; // cid → changes on their way from this page, oldest first
    (as StudentCards drops a card list read begun before a press). */
 /** @type {Record<string, number>} */
 var _spoWrites = {};
+/** @param {string} cid */
 function _spoWriteMoved(cid) {
   _spoWrites[cid] = (_spoWrites[cid] || 0) + 1;
 }
 
+/** @param {string} cid */
 function _spoOnDevice(cid) {
   return !!cid && _gradesKept(cid) && !_writesEnabled();
 }
+/** @param {string} cid */
 function _spoOnServer(cid) {
   return !!cid && !_isDemoSession() && _serverKeepsRows(cid);
 }
@@ -622,12 +734,18 @@ function _spoOnServer(cid) {
 /* True where a class's per-student options can be read and changed: Demo
    Mode with the class's student page on, or a signed-in class whose
    list_student_page_options has been read. */
+/** @param {string} cid */
 function studentPageOptionsOffered(cid) {
   if (_spoOnDevice(cid)) return true;
   return _spoOnServer(cid) && !!_spoRead[cid] && _spoRead[cid].state === 'ok';
 }
 
 // One student's options as kept: Show Overall Grade as a word, paused_at as a time or null.
+/**
+ * @param {unknown} grade
+ * @param {unknown} pausedAt
+ * @returns {B20SpoRow}
+ */
 function _spoRow(grade, pausedAt) {
   return {
     show_overall_grade: grade === 'show' || grade === 'hide' ? grade : 'class',
@@ -637,22 +755,27 @@ function _spoRow(grade, pausedAt) {
 /* The server's row: show_overall_grade as a word ('class', 'show' or
    'hide'). The enrollment column's own true, false or null (the class
    bundle's) reads the same. */
+/** @param {Record<string, any>} r */
 function _spoFromServer(r) {
   var v = r.show_overall_grade;
   var g = v === true || v === 'show' ? 'show' : v === false || v === 'hide' ? 'hide' : 'class';
   return _spoRow(g, r.paused_at);
 }
 // A reply of either function: { ok: true, options: [...] }. A refusal is a raised error, never a reply.
+/** @param {Record<string, any> | null} data */
 function _spoReply(data) {
   return !!data && data.ok !== false && (data.ok === true || Array.isArray(data.options));
 }
+/** @param {B20SpoRow} row */
 function _spoSet(row) {
   return row.show_overall_grade !== 'class' || !!row.paused_at;
 }
 
+/** @param {string} cid */
 function _spoDeviceKey(cid) {
   return 'gb-student-page-options-' + cid;
 }
+/** @param {string} cid */
 function _spoDeviceKept(cid) {
   var kept = _safeParseLS(_spoDeviceKey(cid), null);
   /** @type {Record<string, { show_overall_grade: string; paused_at: string | null }>} */
@@ -668,6 +791,11 @@ function _spoDeviceKept(cid) {
 }
 
 // One change laid over a student's options. `at` is when a pause began.
+/**
+ * @param {B20SpoRow} row
+ * @param {Record<string, unknown>} change
+ * @param {string} at
+ */
 function _spoApply(row, change, at) {
   var next = _spoRow(row.show_overall_grade, row.paused_at);
   if (typeof change.show_overall_grade === 'string' && _SPO_GRADE[change.show_overall_grade]) {
@@ -677,6 +805,12 @@ function _spoApply(row, change, at) {
   if (change.paused === false) next.paused_at = null;
   return next;
 }
+/**
+ * @param {Record<string, B20SpoRow>} out
+ * @param {unknown[] | null | undefined} ids
+ * @param {Record<string, unknown>} change
+ * @param {string} at
+ */
 function _spoLay(out, ids, change, at) {
   (ids || []).forEach(function (sid) {
     if (typeof sid !== 'string') return;
@@ -686,6 +820,7 @@ function _spoLay(out, ids, change, at) {
   });
 }
 // A queued payload as the change it makes.
+/** @param {Record<string, any>} p */
 function _spoPayloadChange(p) {
   /** @type {Record<string, unknown>} */
   var change = {};
@@ -697,6 +832,10 @@ function _spoPayloadChange(p) {
 /* The class's options, { student id: { show_overall_grade, paused_at } },
    for students still in the class with either set. {} where they are not
    offered. A copy: changing it changes nothing kept. */
+/**
+ * @param {string} cid
+ * @returns {Record<string, B20SpoRow>}
+ */
 function getStudentPageOptions(cid) {
   if (!studentPageOptionsOffered(cid)) return {};
   /** @type {Record<string, { show_overall_grade: string; paused_at: string | null }>} */
@@ -707,17 +846,18 @@ function getStudentPageOptions(cid) {
     Object.keys(server).forEach(function (sid) {
       out[sid] = _spoRow(server[sid].show_overall_grade, server[sid].paused_at);
     });
-    _workQueued('set_student_page_options', function (p) {
+    _workQueued('set_student_page_options', function (/** @type {Record<string, any>} */ p) {
       return p.p_course_id === cid;
-    }).forEach(function (e) {
+    }).forEach(function (/** @type {B20WorkQueued} */ e) {
       _spoLay(out, e.payload.p_enrollment_ids, _spoPayloadChange(e.payload), String(e.created_at || ''));
     });
     (_spoHere[cid] || []).forEach(function (h) {
       _spoLay(out, h.ids, h.change, h.at);
     });
   }
+  /** @type {Record<string, boolean>} */
   var inClass = {};
-  (getStudents(cid) || []).forEach(function (s) {
+  /** @type {FvStudent[]} */ (getStudents(cid) || []).forEach(function (s) {
     if (s && s.id) inClass[s.id] = true;
   });
   Object.keys(out).forEach(function (sid) {
@@ -731,6 +871,10 @@ function getStudentPageOptions(cid) {
    A Promise of true when the list was read. A server without the function
    answers false, and the class's options are not offered again on this
    page. Demo Mode reads nothing: a Promise of true. */
+/**
+ * @param {string} cid
+ * @param {boolean} [force]
+ */
 function loadStudentPageOptions(cid, force) {
   if (_spoOnDevice(cid)) return Promise.resolve(true);
   if (!_spoOnServer(cid)) return Promise.resolve(false);
@@ -761,7 +905,7 @@ function loadStudentPageOptions(cid, force) {
     if (read.state === 'ok' && (_spoWrites[cid] || 0) !== began) return true;
     /** @type {Record<string, { show_overall_grade: string; paused_at: string | null }>} */
     var rows = {};
-    _rpcRows(data.options).forEach(function (r) {
+    /** @type {Record<string, any>[]} */ (_rpcRows(data.options)).forEach(function (r) {
       if (!_plainObject(r) || typeof r.enrollment_id !== 'string') return;
       var row = _spoFromServer(r);
       if (_spoSet(row)) rows[r.enrollment_id] = row;
@@ -782,6 +926,12 @@ function loadStudentPageOptions(cid, force) {
    (not offered for this class) or { result: 'failed' } (the server
    refused it; what is shown goes back to the server's). Signed in, it
    shows at once and goes through the outbox. */
+/**
+ * @param {string} cid
+ * @param {unknown[]} studentIds
+ * @param {Record<string, unknown>} change
+ * @param {string | null} [key]
+ */
 function setStudentPageOptions(cid, studentIds, change, key) {
   if (!cid || !studentPageOptionsOffered(cid)) return Promise.resolve({ result: 'not_available' });
   if (!Array.isArray(studentIds) || !studentIds.length || studentIds.length > _SPO_MAX_IDS) {
@@ -792,16 +942,20 @@ function setStudentPageOptions(cid, studentIds, change, key) {
   var ok =
     names.length > 0 &&
     names.every(function (k) {
-      if (k === 'show_overall_grade') return typeof change[k] === 'string' && !!_SPO_GRADE[change[k]];
+      if (k === 'show_overall_grade')
+        return typeof change[k] === 'string' && !!_SPO_GRADE[/** @type {string} */ (change[k])];
       if (k === 'paused') return typeof change[k] === 'boolean';
       return false;
     });
   if (!ok) return Promise.resolve({ result: 'invalid' });
+  /** @type {Record<string, boolean>} */
   var inClass = {};
-  (getStudents(cid) || []).forEach(function (s) {
+  /** @type {FvStudent[]} */ (getStudents(cid) || []).forEach(function (s) {
     if (s && s.id) inClass[s.id] = true;
   });
+  /** @type {string[]} */
   var ids = [];
+  /** @type {Record<string, boolean>} */
   var seen = {};
   for (var i = 0; i < studentIds.length; i++) {
     var sid = studentIds[i];
@@ -810,6 +964,7 @@ function setStudentPageOptions(cid, studentIds, change, key) {
     seen[sid] = true;
   }
   var at = new Date().toISOString();
+  /** @type {Record<string, unknown>} */
   var asked = {};
   if ('show_overall_grade' in change) asked.show_overall_grade = change.show_overall_grade;
   if ('paused' in change) asked.paused = change.paused;
@@ -829,6 +984,13 @@ function setStudentPageOptions(cid, studentIds, change, key) {
   return _setStudentPageOptionsLive(cid, ids, asked, key, at);
 }
 
+/**
+ * @param {string} cid
+ * @param {string[]} ids
+ * @param {Record<string, unknown>} change
+ * @param {string | null | undefined} key
+ * @param {string} at
+ */
 function _setStudentPageOptionsLive(cid, ids, change, key, at) {
   var mine = { ids: ids.slice(), change: change, at: at };
   (_spoHere[cid] = _spoHere[cid] || []).push(mine);
@@ -849,7 +1011,7 @@ function _setStudentPageOptionsLive(cid, ids, change, key, at) {
     var data = res && !res.error ? _rpcObject(res.data) : null;
     if (_spoReply(data)) {
       var server = _spoServer[cid] || (_spoServer[cid] = {});
-      _rpcRows(data.options).forEach(function (r) {
+      /** @type {Record<string, any>[]} */ (_rpcRows(data.options)).forEach(function (r) {
         if (!_plainObject(r) || typeof r.enrollment_id !== 'string') return;
         var row = _spoFromServer(r);
         if (_spoSet(row)) server[r.enrollment_id] = row;
@@ -857,7 +1019,7 @@ function _setStudentPageOptionsLive(cid, ids, change, key, at) {
       });
       /* Students the server skipped (no longer active in the class): nothing changed for them, and with
          this change answered they show what the server has. */
-      var skipped = _rpcRows(data.skipped).filter(function (id) {
+      var skipped = /** @type {unknown[]} */ (_rpcRows(data.skipped)).filter(function (id) {
         return typeof id === 'string';
       });
       return { ok: true, options: getStudentPageOptions(cid), skipped: skipped };
@@ -874,6 +1036,7 @@ function _setStudentPageOptionsLive(cid, ids, change, key, at) {
 }
 
 // The class's Show Overall Grade, as Preview and the student view read it (StudentView.learningOn).
+/** @param {string} cid */
 function _classShowsOverallGrade(cid) {
   var cfg = getCourseConfig(cid) || {};
   if (cfg.show_my_learning === true) return true;
@@ -883,6 +1046,10 @@ function _classShowsOverallGrade(cid) {
 /* Whether student `sid` is shown their overall grade: their own Show or
    Hide, else the class's Show Overall Grade. What Preview as Student and
    the student view read, so Preview shows what that one student sees. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function effectiveShowOverallGrade(cid, sid) {
   var own = sid ? getStudentPageOptions(cid)[sid] : null;
   if (own && own.show_overall_grade === 'show') return true;

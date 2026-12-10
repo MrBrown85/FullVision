@@ -95,6 +95,7 @@
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
+  /** @type {Record<string, boolean>} */
   const DEVICE_OFF = {
     recordings: true,
     workTogether: true,
