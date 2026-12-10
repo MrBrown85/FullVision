@@ -57,24 +57,26 @@
     return /** @type {any} */ (window).AddWorkTwoClasses || null;
   }
   // What the two-classes screen may use of this page.
+  /** @type {AwcCtx} */
   var _ctx = {
     state: function () {
       return _s;
     },
-    draw: function (o) {
+    draw: function (/** @type {AwcDrawOpts | undefined} */ o) {
       if (_s) _draw(o);
     },
-    release: function (pieces) {
+    release: function (/** @type {AwcPiece[]} */ pieces) {
       if (_s) _release(_s, pieces);
     },
     read: _read,
     students: students,
     offered: offered,
-    full: function (s, sid) {
+    full: function (/** @type {AwcState} */ s, /** @type {string} */ sid) {
       return _full(s, sid);
     },
   };
 
+  /** @param {AwcResult} res */
   function _say(res) {
     return window.AddWorkFiles ? AddWorkFiles.answer(res) : "The photos couldn't be kept. Try again.";
   }
@@ -83,15 +85,20 @@
   /* The students, in roster order (the Assignments page's), as the row's +
      is offered: every student but those graded together in a pair or a
      group (their row has no +). Withdrawn students are not in the roster. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @returns {FvStudent[]}
+   */
   function students(cid, a) {
-    var list = sortStudents(getStudents(cid) || [], 'lastName');
+    var list = /** @type {FvStudent[]} */ (sortStudents(getStudents(cid) || [], 'lastName'));
     var ids = list.map(function (st) {
       return st.id;
     });
     var units = typeof groupGradingUnits === 'function' ? groupGradingUnits(cid, a, ids) : null;
     if (!units) return list;
-    var together = {};
-    units.forEach(function (u) {
+    /** @type {Record<string, boolean>} */ var together = {};
+    /** @type {{ linked?: string[] }[]} */ (units).forEach(function (u) {
       (u.linked || []).forEach(function (sid) {
         together[sid] = true;
       });
@@ -104,6 +111,10 @@
   /* Offered in every class (plan decision 2, Colin, Nov 17 2026): on every
      piece that is not a draft and not DIBELS-scored, student page and Send
      Work on or off. The third argument (once "shown") is no longer read. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null} a
+   */
   function offered(cid, a) {
     if (!cid || !a || a.isDraft) return false;
     if (typeof isDibelsScored === 'function' && isDibelsScored(a)) return false;
@@ -112,6 +123,7 @@
     return students(cid, a).length > 0;
   }
 
+  /** @param {string} [iso] */
   function _day(iso) {
     if (!iso) return '';
     var d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
@@ -119,6 +131,7 @@
   }
 
   // "Nothing in", "2 photos, Oct 30", "Handed in on paper".
+  /** @param {AwcSubmission | null} sub */
   function _alreadyText(sub) {
     if (!sub) return 'Nothing in';
     if (sub.on_paper) return 'Handed in on paper';
@@ -134,7 +147,7 @@
   }
 
   /* ── The screen ──────────────────────────────────────────────── */
-  /** @type {any} */
+  /** @type {AwcState | null} */
   var _s = null; // the open page's state
 
   function _layout() {
@@ -144,6 +157,7 @@
       return 'column';
     }
   }
+  /** @param {string} v */
   function _keepLayout(v) {
     try {
       localStorage.setItem(LAYOUT_KEY, v);
@@ -152,18 +166,31 @@
     }
   }
 
+  /**
+   * @param {AwcState} s
+   * @param {string} sid
+   */
   function _student(s, sid) {
     return s.byId[sid] || null;
   }
+  /**
+   * @param {AwcState} s
+   * @param {string} sid
+   */
   function _first(s, sid) {
     var st = _student(s, sid);
     return st ? displayNameFirst(st) || displayNameWithLast(st) : '';
   }
+  /**
+   * @param {AwcState} s
+   * @param {string} sid
+   */
   function _full(s, sid) {
     var st = _student(s, sid);
     return st ? displayNameWithLast(st) : '';
   }
 
+  /** @type {Record<string, string>} */
   var CHOICE_WORDS = { add: 'Add as More Pages', replace: 'Replace Them' };
 
   /* ── Drawing ── */
@@ -176,10 +203,11 @@
   var GRID_ICON =
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"></rect><rect x="14" y="3" width="7" height="7" rx="1"></rect><rect x="3" y="14" width="7" height="7" rx="1"></rect><rect x="14" y="14" width="7" height="7" rx="1"></rect></svg>';
 
+  /** @param {AwcState} s */
   // html-safe: every name, file name and word goes through esc; ids are ours (esc too); icons are fixed
   function _pageHtml(s) {
     var c = s.stage.counts();
-    var course = (typeof COURSES !== 'undefined' && COURSES[s.cid]) || {};
+    var course = /** @type {FvCourse} */ ((typeof COURSES !== 'undefined' && COURSES[s.cid]) || {});
     var busy = !!s.busy;
     var reading = _readingAny(s);
     var off = busy ? ' disabled' : '';
@@ -263,6 +291,7 @@
   }
 
   // Whether any file is still being read (shrunk) for any student.
+  /** @param {AwcState} s */
   function _readingAny(s) {
     if (s.tray && s.tray.reading()) return true;
     // The other class being read (B6): Add Work waits for it too.
@@ -273,6 +302,7 @@
   }
 
   // "N ready to add · 3 files waiting · …": the tray's count after the ready students.
+  /** @param {AwcState} s */
   function _footer(s) {
     var parts = s.stage.footerText() ? s.stage.footerText().split(' · ') : [];
     var waiting = s.tray ? s.tray.count() : 0;
@@ -280,6 +310,7 @@
     return parts.join(' · ');
   }
 
+  /** @param {string} id @param {string} label @param {string} icon @param {boolean} on */
   function _segBtn(id, label, icon, on) {
     return (
       '<button type="button" class="awc-seg-btn' +
@@ -297,6 +328,7 @@
     );
   }
 
+  /** @param {AwcState} s */
   // html-safe: names go through esc; ids are ours (esc too)
   function _columnHtml(s) {
     return (
@@ -328,6 +360,7 @@
     );
   }
 
+  /** @param {AwcState} s */
   // html-safe: names go through esc; ids are ours (esc too)
   function _gridHtml(s) {
     return (
@@ -366,6 +399,7 @@
   }
 
   // The file chooser for one student, hidden; the drop space opens it.
+  /** @param {string} sid */
   function _fileInput(sid) {
     return (
       '<input type="file" class="awc-file" multiple accept="' +
@@ -376,6 +410,7 @@
     );
   }
 
+  /** @param {AwcState} s @param {AwcRow} r @param {boolean} grid */
   // html-safe: names and file names go through esc; ids are ours (esc too); icons are fixed
   function _workHtml(s, r, grid) {
     var sid = r.sid;
@@ -474,6 +509,7 @@
     return html;
   }
 
+  /** @param {AwcState} s @param {string} sid @param {string} pid */
   // html-safe: names go through esc; ids are ours (esc too)
   function _moveMenuHtml(s, sid, pid) {
     return (
@@ -501,13 +537,14 @@
     );
   }
 
+  /** @param {AwcState} s @param {AwcRow} r */
   // html-safe: names go through esc; ids are ours (esc too); words are fixed
   function _alreadyHtml(s, r) {
     var off = s.busy ? ' disabled' : '';
     var text = esc(_alreadyText(s.subs[r.sid] || null));
     if (!r.pieces.length || r.had === 'none') return '<span class="awc-had">' + text + '</span>';
     var first = _first(s, r.sid);
-    var btn = function (choice, label) {
+    var btn = /** @param {string} choice @param {string} label */ function (choice, label) {
       var on = r.choice === choice;
       return (
         '<button type="button" class="awc-choice' +
@@ -550,15 +587,17 @@
   }
 
   // "1 set to Handed in on paper"
+  /** @param {number} n */
   function _paperLine(n) {
     return n + ' set to Handed in on paper';
   }
 
+  /** @param {AwcState} s */
   // html-safe: names go through esc; ids are ours (esc too); words are fixed
   function _doneHtml(s) {
     var added = s.added;
     var paper = s.paperSet;
-    var students = function (n) {
+    var students = /** @param {number} n */ function (n) {
       return n + (n === 1 ? ' Student' : ' Students');
     };
     // Only students whose pages went in count as Added Work; On Paper says so on its own.
@@ -609,18 +648,19 @@
 
   /* Draw the page again: scroll, focus (by data-key) and, for a moved
      piece, a glide from where it was. */
+  /** @param {AwcDrawOpts} [opts] */
   function _draw(opts) {
-    var s = _s;
+    var s = /** @type {AwcState} */ (_s);
     if (!s) return;
     opts = opts || {};
     // Every scroll on the page (the students, the tray) stays where it was.
-    var tops = {};
+    /** @type {Record<string, number>} */ var tops = {};
     Array.prototype.forEach.call(s.overlay.querySelectorAll('[data-keep-scroll]'), function (el) {
       tops[el.getAttribute('data-keep-scroll')] = el.scrollTop;
     });
     var active = document.activeElement;
     var key = opts.focus || (active && s.overlay.contains(active) ? active.getAttribute('data-key') : null);
-    var before = Object.assign({}, opts.glideFrom || {});
+    /** @type {Record<string, DOMRect>} */ var before = Object.assign({}, opts.glideFrom || {});
     (opts.glide || []).forEach(function (pid) {
       var el = s.overlay.querySelector('.awc-chip[data-piece="' + pid + '"]');
       if (el && el.getBoundingClientRect) before[pid] = el.getBoundingClientRect();
@@ -634,8 +674,11 @@
       if (top) el.scrollTop = top;
     });
     if (key) {
-      var el = s.overlay.querySelector('[data-key="' + key + '"]');
-      if (!el || el.disabled) el = opts.fallback ? s.overlay.querySelector('[data-key="' + opts.fallback + '"]') : null;
+      var el = /** @type {HTMLButtonElement | null} */ (s.overlay.querySelector('[data-key="' + key + '"]'));
+      if (!el || el.disabled)
+        el = /** @type {HTMLButtonElement | null} */ (
+          opts.fallback ? s.overlay.querySelector('[data-key="' + opts.fallback + '"]') : null
+        );
       if (el && !el.disabled) el.focus({ preventScroll: !opts.focus });
     }
     if (Object.keys(before).length) _glide(s, before);
@@ -650,6 +693,7 @@
   }
 
   // FLIP: each moved piece starts where it was and glides to its new place.
+  /** @param {AwcState} s @param {Record<string, DOMRect>} before */
   function _glide(s, before) {
     const calm = _reducedMotion(); // Reduce Motion: a piece that moved fades up where it is
     Object.keys(before).forEach(function (pid) {
@@ -668,6 +712,7 @@
   }
 
   /* ── Files ── */
+  /** @param {AwcState} s @param {AwcPiece[] | null} [pieces] */
   function _release(s, pieces) {
     (pieces || []).forEach(function (piece) {
       var url = s.urls[piece.id];
@@ -681,6 +726,7 @@
     });
   }
 
+  /** @param {AwcPage | undefined} page */
   function _thumbUrl(page) {
     if (!page || !page.thumb || typeof URL === 'undefined' || !URL.createObjectURL) return '';
     try {
@@ -693,10 +739,12 @@
   /* Files for one student: each shrunk at once, in turn, through
      AddWorkFiles.prepare, so a refusal shows beside that student and that
      file does not wait. → Promise. */
+  /** @param {string} sid @param {ArrayLike<File> | null} [files] */
   function addFiles(sid, files) {
-    var s = _s;
+    var s = /** @type {AwcState} */ (_s);
     files = Array.prototype.slice.call(files || []);
-    if (!s || s.busy || s.view !== 'stage' || !files.length || !s.stage.row(sid)) return Promise.resolve();
+    if (!s || s.busy || s.view !== 'stage' || !(/** @type {File[]} */ (files).length) || !s.stage.row(sid))
+      return Promise.resolve();
     if (!window.AddWorkFiles || !window.PhotoShrink) {
       s.stage.note(sid, "Photos can't be added on this page.");
       _draw();
@@ -704,10 +752,10 @@
     }
     s.headNote = '';
     s.stage.note(sid, '');
-    s.reading[sid] = (s.reading[sid] || 0) + files.length;
+    s.reading[sid] = (s.reading[sid] || 0) + /** @type {File[]} */ (files).length;
     _draw();
     var said = '';
-    return files
+    return /** @type {File[]} */ (files)
       .reduce(function (p, file) {
         return p.then(function () {
           if (_s !== s) return;
@@ -744,6 +792,7 @@
       });
   }
 
+  /** @param {AwcState} s @param {string} from @param {string} to @param {string} pid @param {string} [focusKey] */
   function _move(s, from, to, pid, focusKey) {
     var res = s.stage.move(from, to, pid);
     s.moveMenu = null;
@@ -766,6 +815,7 @@
 
   /* Pieces with their pages already read (Split the Scan, the tray) onto
      their students, with no draw. → [{ ok, piece, reason }], one each. */
+  /** @param {AwcState} s @param {AwcGiven[] | null} [pieces] */
   function _placeAll(s, pieces) {
     return (pieces || []).map(function (given) {
       if (!given || s.busy || s.view !== 'stage') return { ok: false, reason: 'busy' };
@@ -784,6 +834,7 @@
     });
   }
 
+  /** @param {AwcGiven[]} pieces */
   function placePieces(pieces) {
     var s = _s;
     if (!s || s.busy || s.view !== 'stage') return { placed: 0, waiting: 0 };
@@ -791,6 +842,11 @@
   }
 
   /* ── The run ── */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @returns {AwcApi}
+   */
   function _api(cid, aid) {
     return {
       add: function (sid, pages, mode) {
@@ -806,13 +862,15 @@
   }
 
   // Each target's students' work in its own class and assessment.
+  /** @param {string} cid @param {string} aid @param {FvStudent[]} list */
   function _subsOf(cid, aid, list) {
-    var subs = {};
+    /** @type {Record<string, AwcSubmission | null>} */ var subs = {};
     list.forEach(function (st) {
       subs[st.id] = getStudentSubmission(cid, st.id, aid);
     });
     return subs;
   }
+  /** @param {AwcState} s */
   function _readSubs(s) {
     s.stage.targets().forEach(function (t) {
       t.subs = _subsOf(t.cid, t.aid, t.list);
@@ -820,16 +878,21 @@
     s.subs = s.stage.subs();
   }
   // A class and assessment as a target takes them, or null.
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @returns {AwcClassRead | null}
+   */
   function _read(cid, aid) {
     var a = _piece(cid, aid);
     if (!a || !offered(cid, a)) return null;
     var list = students(cid, a);
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+    var course = /** @type {FvCourse} */ ((typeof COURSES !== 'undefined' && COURSES[cid]) || {});
     return { cid: cid, aid: aid, a: a, list: list, subs: _subsOf(cid, aid, list), name: course.name || '' };
   }
 
   function _run() {
-    var s = _s;
+    var s = /** @type {AwcState} */ (_s);
     // A file still being read would land during the run: Add Work waits for it.
     if (!s || s.busy || _readingAny(s) || !s.stage.counts().ready) return;
     s.busy = true;
@@ -838,8 +901,8 @@
     s.progress = '';
     _draw({ focus: 'run' });
     // Who was added to the page's assessment, for Grade in Scan Order.
-    var sent = function (t, sid) {
-      return function (res) {
+    var sent = /** @param {AwcTarget} t @param {string} sid */ function (t, sid) {
+      return function (/** @type {AwcResult | null} */ res) {
         if (res && res.result === 'sent') s.addedAny[sid] = true;
         if (t.home && res && res.result === 'sent' && s.addedSids.indexOf(sid) < 0) s.addedSids.push(sid);
         return res;
@@ -848,13 +911,13 @@
     // Each target through its own class and assessment's calls.
     return AddWorkTargets.run(
       s.stage,
-      function (t) {
+      function (/** @type {AwcTarget} */ t) {
         var api = _api(t.cid, t.aid);
         return {
-          add: function (sid, pages, mode) {
+          add: function (/** @type {string} */ sid, /** @type {AwcPage[]} */ pages, /** @type {string} */ mode) {
             return Promise.resolve(api.add(sid, pages, mode)).then(sent(t, sid));
           },
-          replace: function (sid, pages) {
+          replace: function (/** @type {string} */ sid, /** @type {AwcPage[]} */ pages) {
             return Promise.resolve(api.replace(sid, pages)).then(sent(t, sid));
           },
           paper: api.paper,
@@ -864,16 +927,16 @@
         alive: function () {
           return _s === s;
         },
-        progress: function (n, total) {
+        progress: function (/** @type {number} */ n, /** @type {number} */ total) {
           s.progress = 'Adding ' + n + ' of ' + total + '…';
           var btn = s.overlay.querySelector('.awc-primary');
           if (btn) btn.textContent = s.progress;
         },
-        release: function (pieces) {
+        release: function (/** @type {AwcPiece[]} */ pieces) {
           _release(s, pieces);
         },
       },
-    ).then(function (out) {
+    ).then(function (/** @type {AwcRunOut} */ out) {
       if (_s !== s || out.closed) return;
       s.busy = false;
       // Each student once, across targets and runs.
@@ -905,6 +968,7 @@
 
   // After the run, the next student's On Paper (or Done) takes the focus
   // when a student's buttons go.
+  /** @param {AwcState} s @param {string} sid */
   function _nextKey(s, sid) {
     var still = s.stillNotIn.filter(function (id) {
       return !s.leftAlone[id] && (!s.paperDone[id] || id === sid);
@@ -914,8 +978,9 @@
   }
 
   // On Paper after the run: the teacher's click, one student.
+  /** @param {string} sid */
   function _paperNow(sid) {
-    var s = _s;
+    var s = /** @type {AwcState} */ (_s);
     if (!s || s.paperDone[sid]) return;
     var focus = _nextKey(s, sid);
     s.paperDone[sid] = 'Saving…';
@@ -925,7 +990,7 @@
       .then(null, function () {
         return { result: 'store_failed' };
       })
-      .then(function (res) {
+      .then(function (/** @type {AwcResult | null} */ res) {
         if (_s !== s) return;
         if (res && res.result === 'sent') s.paperDone[sid] = true;
         else {
@@ -941,10 +1006,11 @@
      ones added from files, not the scan, after them in the list's order.
      Kept in memory only. */
   // For one class (`t`, the page's own when left out), its own students only.
+  /** @param {AwcState} s @param {AwcTarget} [t] */
   function scanOrder(s, t) {
     t = t || s.stage.main();
-    var mine = function (sid) {
-      return s.addedSids.indexOf(sid) >= 0 && !!t.stage.row(sid);
+    var mine = function (/** @type {string} */ sid) {
+      return s.addedSids.indexOf(sid) >= 0 && !!(/** @type {AwcTarget} */ (t).stage.row(sid));
     };
     var scanned = s.scanOrder.filter(mine);
     if (!scanned.length) return [];
@@ -960,6 +1026,7 @@
   }
 
   // One button per class with students off the scan: "Grade Block A in Scan Order".
+  /** @param {AwcState} s */
   // html-safe: class names go through esc; ids are ours (esc too)
   function _gradeButtons(s) {
     var pa = /** @type {any} */ (window).PageAssignments;
@@ -987,14 +1054,16 @@
   // the first. The page behind is drawn again when the grader closes. For the
   // second class the Assignments page switches to it first, as it does to
   // open a copy in another class (switchCourse).
+  /** @param {string | null} cid */
   function _gradeInOrder(cid) {
     var s = _s;
-    var t =
+    var t = /** @type {AwcTarget} */ (
       s &&
-      (s.stage.classes().find(function (x) {
-        return x.cid === cid;
-      }) ||
-        s.stage.main());
+        (s.stage.classes().find(function (x) {
+          return x.cid === cid;
+        }) ||
+          s.stage.main())
+    );
     var ids = s ? scanOrder(s, t) : [];
     var pa = /** @type {any} */ (window).PageAssignments;
     if (!s || !ids.length || !pa || !pa.openGrader) return;
@@ -1038,9 +1107,12 @@
   }
 
   /* ── Events ── */
+  /** @param {Event & { target: HTMLElement }} e */
   function _click(e) {
     var s = _s;
-    var btn = e.target && e.target.closest ? e.target.closest('[data-awc], [data-awt]') : null;
+    var btn = /** @type {HTMLButtonElement | null} */ (
+      e.target && e.target.closest ? e.target.closest('[data-awc], [data-awt]') : null
+    );
     if (!s) return;
     if (
       s.moveMenu &&
@@ -1056,8 +1128,8 @@
       return;
     }
     var what = btn.getAttribute('data-awc');
-    var sid = btn.getAttribute('data-sid');
-    var pid = btn.getAttribute('data-piece');
+    var sid = /** @type {string} */ (btn.getAttribute('data-sid'));
+    var pid = /** @type {string} */ (btn.getAttribute('data-piece'));
     if (what === 'leave') return _leave();
     if (what === 'done') return close();
     if (what === 'scanOrder') return _gradeInOrder(btn.getAttribute('data-cid'));
@@ -1070,7 +1142,7 @@
     if (s.busy) return;
     if (_two() && AddWorkTwoClasses.click(s, what, btn, _ctx)) return;
     if (what === 'choose') {
-      var input = btn.parentNode && btn.parentNode.querySelector('.awc-file');
+      var input = /** @type {HTMLElement | null} */ (btn.parentNode && btn.parentNode.querySelector('.awc-file'));
       if (input) input.click();
       return;
     }
@@ -1083,14 +1155,15 @@
       s.moveMenu = open ? null : { sid: sid, pid: pid };
       _draw();
       if (!open) {
-        var item = s.overlay.querySelector('.awc-move-menu .awc-move-item');
+        var item = /** @type {HTMLElement | null} */ (s.overlay.querySelector('.awc-move-menu .awc-move-item'));
         if (item) item.focus();
       }
       return;
     }
-    if (what === 'moveTo') return _move(s, sid, btn.getAttribute('data-to'), pid, 'move:' + pid);
+    if (what === 'moveTo')
+      return _move(s, sid, /** @type {string} */ (btn.getAttribute('data-to')), pid, 'move:' + pid);
     if (what === 'choice') {
-      s.stage.choose(sid, btn.getAttribute('data-choice'));
+      s.stage.choose(sid, /** @type {string} */ (btn.getAttribute('data-choice')));
       return _draw();
     }
     if (what === 'paper') {
@@ -1106,6 +1179,7 @@
     }
   }
 
+  /** @param {Event & { target: HTMLInputElement }} e */
   function _change(e) {
     var input = e.target;
     if (!_s || !input || !input.classList) return;
@@ -1114,23 +1188,27 @@
     if (!input.classList.contains('awc-file')) return;
     var files = Array.prototype.slice.call(input.files || []);
     input.value = '';
-    addFiles(input.getAttribute('data-sid'), files);
+    addFiles(/** @type {string} */ (input.getAttribute('data-sid')), files);
   }
 
   // Typing in the tray's Choose a Student.
+  /** @param {Event & { target: HTMLElement }} e */
   function _input(e) {
     if (_s) _s.tray.input(e.target);
   }
 
+  /** @param {DragEvent} e */
   function _hasFiles(e) {
     var types = e.dataTransfer && e.dataTransfer.types;
     return !!types && Array.prototype.indexOf.call(types, 'Files') >= 0;
   }
 
+  /** @param {Event & { target: HTMLElement }} e */
   function _targetOf(e) {
     return e.target && e.target.closest ? e.target.closest('[data-awc-target]') : null;
   }
 
+  /** @param {AwcState} s */
   function _overOff(s) {
     if (!s.over) return;
     s.over.classList.remove('is-over');
@@ -1139,6 +1217,7 @@
     s.over = null;
   }
 
+  /** @param {DragEvent & { target: HTMLElement }} e */
   function _dragOver(e) {
     var s = _s;
     if (!s) return;
@@ -1170,13 +1249,15 @@
     if (drop) drop.textContent = drop.getAttribute(files || (s.drag && s.drag.tray) ? 'data-over' : 'data-move');
   }
 
+  /** @param {DragEvent} e */
   function _dragLeave(e) {
     var s = _s;
     if (!s || !s.over) return;
     // Leaving the page altogether: the highlight goes.
-    if (!e.relatedTarget || !s.overlay.contains(e.relatedTarget)) _overOff(s);
+    if (!e.relatedTarget || !s.overlay.contains(/** @type {Node} */ (e.relatedTarget))) _overOff(s);
   }
 
+  /** @param {DragEvent & { target: HTMLElement }} e */
   function _drop(e) {
     var s = _s;
     if (!s) return;
@@ -1190,24 +1271,31 @@
     if (drag) {
       if (drag.tray) {
         if (sid) s.tray.placeItem(drag.tray, sid);
-      } else if (sid && sid !== drag.sid) _move(s, drag.sid, sid, drag.pid);
+      } else if (sid && sid !== drag.sid)
+        _move(s, /** @type {string} */ (drag.sid), sid, /** @type {string} */ (drag.pid));
       return;
     }
     var files = e.dataTransfer && e.dataTransfer.files;
     if (!files || !files.length) return;
     // Off a student, or a folder anywhere: each file is matched by its name.
-    if (!sid || s.tray.hasFolder(e.dataTransfer)) return s.tray.takeDrop(e.dataTransfer);
+    if (!sid || s.tray.hasFolder(/** @type {DataTransfer} */ (e.dataTransfer)))
+      return s.tray.takeDrop(/** @type {DataTransfer} */ (e.dataTransfer));
     // On a student: that student's, whatever it is called.
     addFiles(sid, files);
   }
 
+  /** @param {DragEvent & { target: HTMLElement }} e */
   function _dragStart(e) {
     var s = _s;
     var chip = e.target && e.target.closest ? e.target.closest('.awc-chip, .awt-item') : null;
     if (!s || !chip || s.busy) return;
     s.drag = chip.hasAttribute('data-awt-item')
-      ? { tray: chip.getAttribute('data-awt-item'), el: chip }
-      : { sid: chip.getAttribute('data-sid'), pid: chip.getAttribute('data-piece'), el: chip };
+      ? { tray: /** @type {string} */ (chip.getAttribute('data-awt-item')), el: chip }
+      : {
+          sid: /** @type {string} */ (chip.getAttribute('data-sid')),
+          pid: /** @type {string} */ (chip.getAttribute('data-piece')),
+          el: chip,
+        };
     if (e.dataTransfer) {
       e.dataTransfer.effectAllowed = 'move';
       try {
@@ -1229,6 +1317,7 @@
 
   // Escape: the Move to… list first, then the page (asking when files wait).
   // Ahead of the Work Wall's own Escape, which would close the wall too.
+  /** @param {KeyboardEvent} e */
   function _keydown(e) {
     var s = _s;
     if (!s || e.defaultPrevented) return;
@@ -1258,6 +1347,7 @@
     _leave();
   }
 
+  /** @param {BeforeUnloadEvent} e */
   function _beforeUnload(e) {
     var s = _s;
     if (!s || (!s.busy && !(s.view === 'stage' && s.stage.counts().files + s.tray.count()))) return;
@@ -1278,13 +1368,18 @@
                 given: they go to the tray as files chosen there do
                 (tray.take), so a single PDF opens Split the Scan.
      Nothing is saved until Add Work is pressed on the page. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {{ onClose?: () => void, drop?: DataTransfer, files?: unknown }} [opts]
+   */
   function open(cid, aid, opts) {
     var a = _piece(cid, aid);
     if (!offered(cid, a)) return false;
     close(true);
     opts = opts || {};
     var list = students(cid, a);
-    var byId = {};
+    /** @type {Record<string, FvStudent>} */ var byId = {};
     list.forEach(function (st) {
       byId[st.id] = st;
     });
@@ -1292,37 +1387,39 @@
     overlay.id = 'add-work-class-overlay';
     overlay.className = 'awc-overlay';
     document.body.appendChild(overlay);
-    var s = {
-      cid: cid,
-      aid: aid,
-      a: a,
-      list: list,
-      byId: byId,
-      subs: {},
-      layout: _layout(),
-      view: 'stage',
-      busy: false,
-      progress: '',
-      reading: {},
-      urls: {},
-      moveMenu: null,
-      drag: null,
-      over: null,
-      headNote: '',
-      added: 0,
-      paperSet: 0,
-      stillNotIn: [],
-      leftAlone: {},
-      paperDone: {},
-      scanOrder: [],
-      byName: {},
-      addedSids: [],
-      addedAny: {},
-      overlay: overlay,
-      opener: document.activeElement,
-      onClose: typeof opts.onClose === 'function' ? opts.onClose : null,
-    };
-    var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
+    var s = /** @type {AwcState} */ (
+      /** @type {unknown} */ ({
+        cid: cid,
+        aid: aid,
+        a: a,
+        list: list,
+        byId: byId,
+        subs: {},
+        layout: _layout(),
+        view: 'stage',
+        busy: false,
+        progress: '',
+        reading: {},
+        urls: {},
+        moveMenu: null,
+        drag: null,
+        over: null,
+        headNote: '',
+        added: 0,
+        paperSet: 0,
+        stillNotIn: [],
+        leftAlone: {},
+        paperDone: {},
+        scanOrder: [],
+        byName: {},
+        addedSids: [],
+        addedAny: {},
+        overlay: overlay,
+        opener: document.activeElement,
+        onClose: typeof opts.onClose === 'function' ? opts.onClose : null,
+      })
+    );
+    var course = /** @type {FvCourse} */ ((typeof COURSES !== 'undefined' && COURSES[cid]) || {});
     s.stage = AddWorkTargets.create(
       { cid: cid, aid: aid, a: a, list: list, subs: _subsOf(cid, aid, list), name: course.name || '' },
       _read,
@@ -1339,7 +1436,7 @@
       },
       // Every class on the page: a name in both is offered, never taken.
       roster: function () {
-        return s.stage.classes().reduce(function (all, t) {
+        return s.stage.classes().reduce(function (/** @type {FvStudent[]} */ all, t) {
           return all.concat(getStudents(t.cid) || []);
         }, []);
       },
@@ -1348,11 +1445,11 @@
           return r.sid;
         });
       },
-      full: function (sid) {
+      full: function (/** @type {string} */ sid) {
         return _full(s, sid) + (_two() ? AddWorkTwoClasses.label(s, sid) : '');
       },
       // The name alone, without its class: for "Two students are named …".
-      name: function (sid) {
+      name: function (/** @type {string} */ sid) {
         return _full(s, sid);
       },
       // Split the Scan with two classes: both lists, each name with its class.
@@ -1364,13 +1461,13 @@
           return t.name;
         });
       },
-      first: function (sid) {
+      first: function (/** @type {string} */ sid) {
         return _first(s, sid);
       },
-      place: function (pieces) {
+      place: function (/** @type {AwcGiven[]} */ pieces) {
         return _placeAll(s, pieces);
       },
-      draw: function (o) {
+      draw: function (/** @type {AwcDrawOpts | undefined} */ o) {
         if (_s === s) _draw(o);
       },
       layout: function () {
@@ -1378,13 +1475,13 @@
       },
     });
     _s = s;
-    overlay.addEventListener('click', _click);
-    overlay.addEventListener('change', _change);
-    overlay.addEventListener('input', _input);
-    overlay.addEventListener('dragover', _dragOver);
+    overlay.addEventListener('click', /** @type {EventListener} */ (_click));
+    overlay.addEventListener('change', /** @type {EventListener} */ (_change));
+    overlay.addEventListener('input', /** @type {EventListener} */ (_input));
+    overlay.addEventListener('dragover', /** @type {EventListener} */ (_dragOver));
     overlay.addEventListener('dragleave', _dragLeave);
-    overlay.addEventListener('drop', _drop);
-    overlay.addEventListener('dragstart', _dragStart);
+    overlay.addEventListener('drop', /** @type {EventListener} */ (_drop));
+    overlay.addEventListener('dragstart', /** @type {EventListener} */ (_dragStart));
     // On the document: a chip drawn away mid-drag still ends its drag.
     document.addEventListener('dragend', _dragEnd, true);
     document.addEventListener('keydown', _keydown, true);
@@ -1397,8 +1494,9 @@
     return true;
   }
 
+  /** @param {boolean} [quiet] */
   function close(quiet) {
-    var s = _s;
+    var s = /** @type {AwcState} */ (_s);
     if (!s) return;
     _s = null;
     document.removeEventListener('keydown', _keydown, true);
@@ -1428,7 +1526,7 @@
     // For tests: the files for one student, as a drop or the chooser gives them.
     addFiles: addFiles,
     // For tests: files dropped off a student or chosen from the tray, and what waits.
-    takeFiles: function (files) {
+    takeFiles: function (/** @type {unknown} */ files) {
       return _s ? _s.tray.take(files) : Promise.resolve();
     },
     waiting: function () {

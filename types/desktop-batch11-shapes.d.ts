@@ -87,3 +87,184 @@ interface AssignModule {
   name?: string;
   [field: string]: any;
 }
+
+/** A page of staged work: the thumbnail is what the screen draws. */
+interface AwcPage {
+  thumb?: Blob;
+}
+
+/** One file's pages, as a student's row holds them (teacher/add-work-stage.js). */
+interface AwcPiece {
+  id: string;
+  from?: string;
+  pages: AwcPage[];
+}
+
+/** A student's row in the staging model. */
+interface AwcRow {
+  sid: string;
+  pieces: AwcPiece[];
+  onPaper?: boolean;
+  had: string;
+  choice?: string;
+  note?: string;
+}
+
+/** A student's work already in, as the page reads it. */
+interface AwcSubmission {
+  on_paper?: boolean;
+  files?: unknown[];
+  links?: unknown[];
+  sent_at?: string;
+  created_at?: string;
+}
+
+/** What placing or moving a piece answers. */
+interface AwcPlaced {
+  ok: boolean;
+  reason?: string;
+  piece: AwcPiece;
+  moved: AwcPiece[];
+}
+
+/** A class and assessment as a target takes them. */
+interface AwcClassRead {
+  cid: string;
+  aid: string;
+  a: FvAssessment | null;
+  name: string;
+  list: FvStudent[];
+  subs: Record<string, AwcSubmission | null>;
+}
+
+/** A class and assessment the page lists, with its own staging model. */
+interface AwcTarget extends AwcClassRead {
+  key?: string;
+  home?: boolean;
+  stage: AwcStage;
+}
+
+/** What a run answers (AddWorkTargets.run). */
+interface AwcRunOut {
+  closed?: boolean;
+  stopped?: boolean;
+  paper: number;
+  said?: string;
+}
+
+/** The staging model and the set of targets (teacher/add-work-stage.js, add-work-targets.js). */
+interface AwcStage {
+  rows(): AwcRow[];
+  row(sid: string): AwcRow | undefined;
+  choices(sid: string): string[];
+  place(sid: string, given: { from?: string; pages: AwcPage[] }): AwcPlaced;
+  move(from: string, to: string, pid: string): AwcPlaced;
+  takeOff(sid: string, pid: string): AwcPiece[];
+  choose(sid: string, choice: string): void;
+  setOnPaper(sid: string, on: boolean): void;
+  note(sid: string, text: string): void;
+  counts(): { ready: boolean; files: number; paper: number };
+  buttonLabel(): string;
+  footerText(): string;
+  targets(): AwcTarget[];
+  main(): AwcTarget;
+  classes(): AwcTarget[];
+  home(sid: string): AwcTarget | null;
+  subs(): Record<string, AwcSubmission | null>;
+}
+
+/** The Waiting for a Student tray (teacher/add-work-tray.js). */
+interface AwcTray {
+  html(): string;
+  reading(): boolean;
+  progress(): string;
+  count(): number;
+  click(btn: Element): void;
+  change(input: Element): boolean;
+  input(el: EventTarget | null): void;
+  keydown(e: KeyboardEvent): boolean;
+  placeItem(item: string, sid: string): void;
+  hasFolder(dt: DataTransfer): boolean;
+  takeDrop(dt: DataTransfer): void;
+  take(files: unknown): Promise<void>;
+  placeOrHold(pieces: AwcGiven[]): { placed: number; waiting: number };
+  release(): void;
+  items(): unknown[];
+}
+
+/** A piece handed to the page to place (Split the Scan, the tray). */
+interface AwcGiven {
+  sid: string;
+  from?: string;
+  pages: AwcPage[];
+  forAid?: string;
+  scan?: boolean;
+  byName?: boolean;
+  url?: string;
+}
+
+/** What drawing the page again may keep or move. */
+interface AwcDrawOpts {
+  focus?: string | null;
+  fallback?: string;
+  glide?: string[];
+  glideFrom?: Record<string, DOMRect>;
+}
+
+/** What the page holds while it is open. */
+interface AwcState {
+  cid: string;
+  aid: string;
+  a: FvAssessment;
+  list: FvStudent[];
+  byId: Record<string, FvStudent>;
+  subs: Record<string, AwcSubmission | null>;
+  layout: string;
+  view: string;
+  busy: boolean;
+  progress: string;
+  reading: Record<string, number>;
+  urls: Record<string, string>;
+  moveMenu: { sid: string | null; pid: string | null } | null;
+  drag: { tray?: string; sid?: string; pid?: string; el: Element } | null;
+  over: Element | null;
+  headNote: string;
+  added: number;
+  paperSet: number;
+  stillNotIn: string[];
+  leftAlone: Record<string, boolean>;
+  paperDone: Record<string, boolean | string>;
+  scanOrder: string[];
+  byName: Record<string, boolean>;
+  addedSids: string[];
+  addedAny: Record<string, boolean>;
+  overlay: HTMLElement;
+  opener: HTMLElement | null;
+  onClose: (() => void) | null;
+  stage: AwcStage;
+  tray: AwcTray;
+  twoState?: { reading?: string } | null;
+}
+
+/** What the two-classes screen may use of the page. */
+interface AwcCtx {
+  state(): AwcState | null;
+  draw(o?: AwcDrawOpts): void;
+  release(pieces: AwcPiece[]): void;
+  read(cid: string, aid: string): AwcClassRead | null;
+  students(cid: string, a: FvAssessment): FvStudent[];
+  offered(cid: string, a: FvAssessment | null): boolean;
+  full(s: AwcState, sid: string): string;
+}
+
+/** The calls a run makes for one student's work. */
+interface AwcApi {
+  add(sid: string, pages: AwcPage[], mode: string): Promise<AwcResult | null>;
+  replace(sid: string, pages: AwcPage[]): Promise<AwcResult | null>;
+  paper(sids: string[]): Promise<AwcResult | null>;
+}
+
+/** A write's answer. */
+interface AwcResult {
+  result?: string;
+}
