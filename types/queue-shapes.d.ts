@@ -1,0 +1,139 @@
+// Shapes for shared/offline-queue.js (window.v2Queue, the outbox every write goes through), written so
+// that file passes `tsc --strict`. No running code reads this file.
+
+/** The params of one RPC call: open, because each endpoint takes its own. */
+type QueuePayload = Record<string, any>;
+
+/** What the sender is told with each attempt (shared/data.js sends it on). */
+type QueueSendOptions = Record<string, any>;
+
+/** A set of ids: id → true. */
+type QueueIdSet = Record<string, boolean>;
+
+/** A server error, or what the queue makes of one. */
+type QueueError = {
+  message?: string | null;
+  code?: string;
+  name?: string;
+  status?: number;
+  statusCode?: number;
+  /** The auth guard could not refresh the session. */
+  handledSessionExpired?: boolean;
+  /** The sender says this write must never go again. */
+  noRetry?: boolean;
+  /** With noRetry: the class whose reload ends the discard. */
+  untilReload?: string;
+  /** Removed from the outbox before it was sent. */
+  cancelled?: boolean;
+  /** The outbox was full (or storage was): the reason. */
+  refused?: string;
+};
+
+/** What a write settles with. */
+type QueueResult = { data?: any; error?: QueueError | null; status?: number };
+
+/** One write in the outbox (see the Entry shape at the top of shared/offline-queue.js). */
+interface QueueEntry {
+  id: string;
+  created_at: string;
+  owner: string | null;
+  tab?: string;
+  key?: string | null;
+  endpoint: string;
+  payload: QueuePayload;
+  attempts: number;
+  last_error: string | null;
+  last_code?: string;
+  next_at?: string;
+  /** Local ids the payload carries whose create is still queued. */
+  blocked_on?: string[];
+  sent_at?: string;
+  /** What the sender checks before a write that waited may go. */
+  guard?: Record<string, unknown>;
+  no_retry?: boolean;
+  /** The class whose reload ends a discard. */
+  until_reload?: string;
+  reloaded?: boolean;
+  /** The one more try after a reload. */
+  last_try?: boolean;
+  /** The tab whose start-up re-check this entry waits on. */
+  held?: string;
+}
+
+/** What fv-sync-queue-v1 holds. */
+interface QueueFile {
+  entries: QueueEntry[];
+  last_flush_at: string | null;
+}
+
+/** What stats() gives. */
+type QueueStats = {
+  queued: number;
+  blocked: number;
+  slow: number;
+  signedOut: boolean;
+  deadLettered: number;
+  lastFlushAt: string | null;
+  online: boolean;
+  flushing: boolean;
+  owner: boolean;
+};
+
+/** What flush() gives. */
+type QueueFlushResult = { processed: number; succeeded: number; deadLettered: number; note?: string };
+
+/** What an event says about itself; which fields are set depends on the kind. */
+type QueueEventMeta = {
+  id?: string;
+  ids?: string[];
+  endpoint?: string;
+  key?: string | null;
+  payload?: QueuePayload;
+  data?: any;
+  error?: string | null;
+  result?: QueueResult | null;
+  attempts?: number;
+  count?: number;
+  from?: string;
+  to?: string;
+  online?: boolean;
+  superseded?: boolean;
+};
+
+/** What a subscriber hears. */
+type QueueEvent = { kind: string; meta: QueueEventMeta | null; stats: QueueStats };
+type QueueListener = (event: QueueEvent) => void;
+
+/** What the tabs say to each other over the BroadcastChannel. */
+type QueueMessage =
+  | { type: 'event'; kind: string; meta: QueueEventMeta | null }
+  | { type: 'flushed'; req: string; result: QueueFlushResult }
+  | { type: 'released' }
+  | { type: 'flush'; force?: boolean; req?: string }
+  | { type: 'resume' };
+
+/** What configure() takes. */
+type QueueConfig = {
+  send?: (endpoint: string, payload: QueuePayload, options?: QueueSendOptions) => any;
+  isPaused?: () => boolean;
+  onSend?: (info: { endpoint: string; fromThisTab: boolean }) => void;
+};
+
+/** What enqueue() and push() take. */
+type QueueOpts = {
+  id?: string;
+  key?: string | null;
+  blockedOn?: string[];
+  guard?: Record<string, unknown>;
+  noFlush?: boolean;
+  sendOptions?: QueueSendOptions;
+};
+
+/** What enqueue() gives. */
+type QueueEnqueued = { ok: boolean; id?: string; reason?: string; replaced?: string };
+
+/** What a rewrite() callback gives for an entry it wants changed. */
+type QueueRewrite = { payload?: QueuePayload; blockedOn?: string[]; key?: string };
+
+/** A copy of a queued write, as queued() gives it. */
+type QueuedCopy = { id: string; created_at: string; payload: QueuePayload };

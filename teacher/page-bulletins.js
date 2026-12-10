@@ -238,8 +238,9 @@
     );
   }
 
+  /** @param {string | null | undefined} selected */
   function _assessmentOptions(selected) {
-    var list = (typeof getAssessments === 'function' && getAssessments(_cid)) || [];
+    var list = /** @type {FvAssessment[]} */ ((typeof getAssessments === 'function' && getAssessments(_cid)) || []);
     // An assessment still waiting to be saved has an id made here, which the server would not know: not offered.
     list = list.filter(function (a) {
       return _isDemo() || _isUuid(a.id);
@@ -768,7 +769,7 @@
     var react = bulletinReactionText(b);
     if (react) h += '<span>' + esc(react) + '</span>';
     if (b.assessment_id) {
-      var list = (typeof getAssessments === 'function' && getAssessments(_cid)) || [];
+      var list = /** @type {FvAssessment[]} */ ((typeof getAssessments === 'function' && getAssessments(_cid)) || []);
       var a = list.filter(function (x) {
         return x.id === b.assessment_id;
       })[0];
@@ -983,7 +984,7 @@
   }
 
   /** The data changed: the header and the feed draw again; each open Seen by list reads again. */
-  function _onChanged(e) {
+  function _onChanged(/** @type {CustomEvent<{ cid?: string }> | null | undefined} */ e) {
     if (!_alive) return;
     var cid = e && e.detail && e.detail.cid;
     if (cid && cid !== _cid) return;

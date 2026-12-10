@@ -80,21 +80,30 @@ var CmStudentPage = (function () {
     { value: 'on_save', label: 'As Soon As I Save' },
   ];
 
+  /**
+   * @param {string | null | undefined} cid
+   * @returns {CmStudentPageSettings | null}
+   */
   function _settings(cid) {
     return typeof getReturnSettings === 'function' && cid ? getReturnSettings(cid) : null;
   }
 
   // Whether this class has the tab: every class there is, on or off (the
   // switch turns it on).
+  /**
+   * @param {string | null | undefined} cid
+   * @returns {boolean}
+   */
   function isShown(cid) {
     // Class Settings asks this of the class it is on, each time it draws.
     _classOnScreen = cid || null;
     var s = _settings(cid);
     if (!s) return false;
-    return s.student_page === true || (typeof COURSES !== 'undefined' && !!COURSES[cid]);
+    return s.student_page === true || (typeof COURSES !== 'undefined' && !!COURSES[/** @type {string} */ (cid)]); // not empty: _settings gave settings
   }
 
   // The class Class Settings last asked this tab about: the one it is on.
+  /** @type {string | null} */
   var _classOnScreen = null;
 
   function _rerender() {
@@ -106,15 +115,23 @@ var CmStudentPage = (function () {
   }
 
   // True while Class Settings is open on this class.
+  /**
+   * @param {string} cid
+   * @returns {boolean}
+   */
   function _stillHere(cid) {
     return (
       typeof DashClassManager !== 'undefined' && DashClassManager.classManagerOpen === true && _classOnScreen === cid
     );
   }
 
+  /**
+   * @param {HTMLElement | null | undefined} el
+   * @returns {string | null}
+   */
   function _cid(el) {
-    var box = el && el.closest ? el.closest('[data-cid]') : null;
-    return box ? box.dataset.cid : null;
+    var box = /** @type {HTMLElement | null} */ (el && el.closest ? el.closest('[data-cid]') : null);
+    return box ? /** @type {string} */ (box.dataset.cid) : null; // the selector matched [data-cid]
   }
 
   /* ── Changing one of the two settings ──────────────────────── */
@@ -123,17 +140,30 @@ var CmStudentPage = (function () {
   var COULD_NOT_COUNT = 'Could not check for grades waiting to be returned. Check the connection and try again.';
 
   // What the tab is in the middle of, by class: { busy: { row, want }, note: { row, text } }.
+  /** @type {Record<string, CmSpState>} */
   var _state = {};
+  /**
+   * @param {string} cid
+   * @returns {CmSpState}
+   */
   function _st(cid) {
     return _state[cid] || (_state[cid] = { busy: null, note: null });
   }
 
+  /**
+   * @param {string} id
+   */
   function _focus(id) {
     var el = typeof document !== 'undefined' && id ? document.getElementById(id) : null;
     if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
   }
 
   // True when the class already has what a change asked for.
+  /**
+   * @param {string} cid
+   * @param {CmSpChange | null | undefined} change
+   * @returns {boolean}
+   */
   function _inEffect(cid, change) {
     var now = _settings(cid);
     if (!now || !change) return false;
@@ -143,6 +173,11 @@ var CmStudentPage = (function () {
   }
 
   // The line under a row: what it is waiting on, or why it did not change.
+  /**
+   * @param {string} cid
+   * @param {string} row
+   * @returns {string}
+   */
   function _lineFor(cid, row) {
     var st = _st(cid);
     // "Could not change this" goes once the class has the change after all
@@ -160,6 +195,11 @@ var CmStudentPage = (function () {
 
   // Still this tab's to change? The class may have lost the tab while a
   // question was up or the server was answering.
+  /**
+   * @param {string | null | undefined} cid
+   * @param {string} row
+   * @returns {cid is string}
+   */
   function _mayChange(cid, row) {
     if (!isShown(cid)) return false;
     return row === 'switch' ? true : /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page === true;
@@ -169,16 +209,23 @@ var CmStudentPage = (function () {
      one setting the click changes. Made at once (Demo Mode, and a change
      that stops the class holding), the tab is redrawn with it. Asked of
      the server first, the row says Changing… until it answers. */
+  /**
+   * @param {string} cid
+   * @param {string} row
+   * @param {CmSpChange} change
+   * @param {string} focusId
+   */
   function _make(cid, row, change, focusId) {
     if (!_mayChange(cid, row)) return;
     var st = _st(cid);
+    /** @param {{ ok?: boolean } | null} out */
     var done = function (out) {
       st.busy = null;
       st.note = out && out.ok ? null : { row: row, text: COULD_NOT_CHANGE, want: change };
       _rerender();
       if (_stillHere(cid)) _focus(focusId);
     };
-    var asked = /** @type {Promise<any> & { now?: object }} */ (saveReturnSettings(cid, change));
+    var asked = /** @type {Promise<any> & { now?: { ok?: boolean } }} */ (saveReturnSettings(cid, change));
     if (asked.now) {
       done(asked.now);
       return;
@@ -193,6 +240,10 @@ var CmStudentPage = (function () {
 
   // The question asked before a class stops holding grades with `n`
   // waiting. The message is ruling 8's.
+  /**
+   * @param {number} n
+   * @returns {{ title: string, message: string }}
+   */
   function _leaveQuestion(n) {
     return n === 1
       ? {
@@ -209,10 +260,17 @@ var CmStudentPage = (function () {
      first (draftsWaitingToReturn: this device's count in Demo Mode, the
      server's for a signed-in teacher). With any waiting the tab asks; with
      the number not known the change is not made. */
+  /**
+   * @param {string} cid
+   * @param {string} row
+   * @param {CmSpChange} change
+   * @param {string} focusId
+   */
   function _askThenMake(cid, row, change, focusId) {
     if (!_mayChange(cid, row)) return;
     var st = _st(cid);
     var waited = false;
+    /** @param {{ count?: number | null } | null} out */
     var counted = function (out) {
       st.busy = null;
       // The count took a moment and the teacher has closed Class Settings,
@@ -246,7 +304,7 @@ var CmStudentPage = (function () {
         _make(cid, row, change, focusId);
       });
     };
-    var asked = /** @type {Promise<any> & { now?: object }} */ (draftsWaitingToReturn(cid));
+    var asked = /** @type {Promise<any> & { now?: { count?: number | null } }} */ (draftsWaitingToReturn(cid));
     if (asked.now) {
       counted(asked.now);
       return;
@@ -262,6 +320,10 @@ var CmStudentPage = (function () {
 
   /* ── Return Grades ─────────────────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _returnGradesRow(cid) {
     var chosen = /** @type {CmStudentPageSettings} */ (_settings(cid)).return_grades;
     return (
@@ -303,6 +365,10 @@ var CmStudentPage = (function () {
     );
   }
 
+  /**
+   * @param {string | null} cid
+   * @param {string | null | undefined} value
+   */
   function _chooseReturnGrades(cid, value) {
     if (!_mayChange(cid, 'return') || _st(cid).busy) return;
     var known = RETURN_CHOICES.some(function (c) {
@@ -331,6 +397,9 @@ var CmStudentPage = (function () {
     "Photos stay as long as this class exists. They're deleted when the class is deleted, or after a year without being opened.";
 
   // Demo Mode, or a signed-in class whose student work is the server's.
+  /**
+   * @param {string} cid
+   */
   function _workHere(cid) {
     return _demo() || (typeof studentWorkLive === 'function' && studentWorkLive(cid));
   }
@@ -340,6 +409,10 @@ var CmStudentPage = (function () {
      the rows are not drawn (a signed-in teacher, or the student page off),
      and then send_work is false too: nothing about student work shows
      anywhere. */
+  /**
+   * @param {string} cid
+   * @returns {{ offered: boolean, send_work: boolean }}
+   */
   function workSettings(cid) {
     var s = _settings(cid);
     var offered = !!s && s.student_page === true && _workHere(cid) && typeof getCourseSendWork === 'function';
@@ -348,11 +421,19 @@ var CmStudentPage = (function () {
   }
 
   // The one writer of the class's Send Work (setCourseSendWork).
+  /**
+   * @param {string} cid
+   * @param {{ send_work: boolean }} change
+   */
   function _saveWork(cid, change) {
     setCourseSendWork(cid, change);
     _rerender();
   }
 
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _sendWorkRows(cid) {
     var w = workSettings(cid);
     if (!w.offered) return '';
@@ -376,6 +457,10 @@ var CmStudentPage = (function () {
     );
   }
 
+  /**
+   * @param {string | null} cid
+   * @param {HTMLInputElement | null | undefined} el
+   */
   function _turnSendWork(cid, el) {
     if (!cid || !workSettings(cid).offered) return;
     var on = !!(el && el.checked);
@@ -391,12 +476,20 @@ var CmStudentPage = (function () {
      asked: photos sent before it was turned off are still kept. The one
      question the delete warnings (dash-class-manager.js, page-gradebook.js)
      and the sentence above ask. */
+  /**
+   * @param {string} cid
+   * @param {string} [aid]
+   * @returns {Record<string, boolean>}
+   */
   function studentsWithPhotos(cid, aid) {
+    /** @type {Record<string, boolean>} */
     var who = {};
     if (!cid || typeof getCourseSubmissions !== 'function') return who;
     var s = _settings(cid);
     if (!s || s.student_page !== true) return who;
-    (getCourseSubmissions(cid).submissions || []).forEach(function (sub) {
+    /** @type {{ files?: unknown[], assessment_id?: string, enrollment_id: string }[]} */ (
+      getCourseSubmissions(cid).submissions || []
+    ).forEach(function (sub) {
       if (!sub || !Array.isArray(sub.files) || !sub.files.length) return;
       if (aid && sub.assessment_id !== aid) return;
       who[sub.enrollment_id] = true;
@@ -405,6 +498,10 @@ var CmStudentPage = (function () {
   }
 
   // True when the class has photos of student work kept.
+  /**
+   * @param {string} cid
+   * @returns {boolean}
+   */
   function classHasPhotos(cid) {
     return Object.keys(studentsWithPhotos(cid)).length > 0;
   }
@@ -423,6 +520,10 @@ var CmStudentPage = (function () {
      reads it. */
 
   // { offered, on }: offered in Demo Mode, or a signed-in class the server keeps rows for, with the student page on; on only where offered.
+  /**
+   * @param {string} cid
+   * @returns {{ offered: boolean, on: boolean }}
+   */
   function reflectSettings(cid) {
     var s = _settings(cid);
     var live = typeof studentWorkLive === 'function' && studentWorkLive(cid);
@@ -435,6 +536,10 @@ var CmStudentPage = (function () {
     return { offered: offered, on: offered && getCourseFeedbackOptions(cid).reflect_on_feedback === true };
   }
 
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _reflectRow(cid) {
     var r = reflectSettings(cid);
     if (!r.offered) return '';
@@ -456,6 +561,10 @@ var CmStudentPage = (function () {
     );
   }
 
+  /**
+   * @param {string | null} cid
+   * @param {HTMLInputElement | null | undefined} el
+   */
   function _turnReflect(cid, el) {
     if (!cid || !reflectSettings(cid).offered) return;
     var on = !!(el && el.checked);
@@ -495,14 +604,23 @@ var CmStudentPage = (function () {
      saved. A student's card shows the same: page sends this student's own
      hand-set levels with the rest (E9), and the edge function adds the
      Next Step sentences. */
+  /** @type {Record<string, string>} */
   var STYLE_NAMES = { proficiency: 'Proficiency', letter: 'Letter', both: 'Both' };
 
   // { offered, on }: offered where Reflect on Feedback is (reflectSettings); on only where offered.
+  /**
+   * @param {string} cid
+   * @returns {{ offered: boolean, on: boolean }}
+   */
   function learningSettings(cid) {
     var offered = reflectSettings(cid).offered;
     return { offered: offered, on: offered && getCourseFeedbackOptions(cid).show_my_learning === true };
   }
 
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _learningRow(cid) {
     var l = learningSettings(cid);
     if (!l.offered) return '';
@@ -539,6 +657,10 @@ var CmStudentPage = (function () {
     );
   }
 
+  /**
+   * @param {string | null} cid
+   * @param {HTMLInputElement | null | undefined} el
+   */
   function _turnLearning(cid, el) {
     if (!cid || !learningSettings(cid).offered) return;
     var on = !!(el && el.checked);
@@ -561,8 +683,14 @@ var CmStudentPage = (function () {
   }
 
   // The student Preview as Student's list shows: the one chosen there, else the first (ViewAsStudent uses it too).
+  /**
+   * @param {string} cid
+   * @returns {string | null}
+   */
   function _previewStudent(cid) {
-    var students = typeof sortStudents === 'function' ? sortStudents(getStudents(cid) || [], 'lastName') : [];
+    var students = /** @type {FvStudent[]} */ (
+      typeof sortStudents === 'function' ? sortStudents(getStudents(cid) || [], 'lastName') : []
+    );
     var chosen = _previewFor[cid];
     var found = students.some(function (s) {
       return s.id === chosen;
@@ -570,6 +698,10 @@ var CmStudentPage = (function () {
     return found ? chosen : students.length ? students[0].id : null;
   }
 
+  /**
+   * @param {string | null} cid
+   * @param {HTMLElement} el
+   */
   function _seeLearning(cid, el) {
     if (!cid || !learningSettings(cid).offered || typeof PreviewStudent === 'undefined') return;
     var sid = _previewStudent(cid);
@@ -581,12 +713,21 @@ var CmStudentPage = (function () {
 
   // The switch's card, on every class's tab. The row is Class Settings'
   // own switch row (Folders Count as One).
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _buildSwitchCard(cid) {
     var on = /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page;
     var busy = _st(cid).busy;
     var waiting = !!busy && busy.row === 'switch';
     // While the server is asked to turn it on, the switch shows what was asked.
-    var shown = waiting && busy.want && busy.want.student_page_enabled === true ? true : on;
+    var shown =
+      waiting &&
+      /** @type {CmSpBusy} */ (busy).want &&
+      /** @type {CmSpChange} */ (/** @type {CmSpBusy} */ (busy).want).student_page_enabled === true
+        ? true
+        : on;
     return (
       '<div class="cm-section sp-build" data-cid="' +
       esc(cid) +
@@ -610,6 +751,10 @@ var CmStudentPage = (function () {
     );
   }
 
+  /**
+   * @param {string | null} cid
+   * @param {HTMLInputElement | null | undefined} el
+   */
   function _turnBuildSwitch(cid, el) {
     if (!_mayChange(cid, 'switch')) return;
     var on = !!(el && el.checked);
@@ -625,18 +770,25 @@ var CmStudentPage = (function () {
     }
     // Still on until the count is known and the teacher has answered;
     // Cancel leaves it so.
-    el.checked = true;
+    /** @type {HTMLInputElement} */ (el).checked = true; // the handler always passes the switch
     _askThenMake(cid, 'switch', { student_page_enabled: false }, 'sp-build-switch');
   }
 
   /* ── Preview as Student ────────────────────────────────────── */
 
   // The student the list shows, by class: the last one previewed.
+  /** @type {Record<string, string>} */
   var _previewFor = {};
 
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _previewCard(cid) {
     if (typeof PreviewStudent === 'undefined') return '';
-    var students = typeof sortStudents === 'function' ? sortStudents(getStudents(cid) || [], 'lastName') : [];
+    var students = /** @type {FvStudent[]} */ (
+      typeof sortStudents === 'function' ? sortStudents(getStudents(cid) || [], 'lastName') : []
+    );
     if (!students.length) return '';
     var chosen = _previewStudent(cid);
     return (
@@ -669,6 +821,10 @@ var CmStudentPage = (function () {
     );
   }
 
+  /**
+   * @param {string | null} cid
+   * @param {HTMLElement} el
+   */
   function _openPreview(cid, el) {
     if (
       !cid ||
@@ -676,8 +832,8 @@ var CmStudentPage = (function () {
       typeof PreviewStudent === 'undefined'
     )
       return;
-    var box = el && el.closest ? el.closest('.sp-preview') : null;
-    var select = box ? box.querySelector('#sp-preview-student') : null;
+    var box = /** @type {HTMLElement | null} */ (el && el.closest ? el.closest('.sp-preview') : null);
+    var select = /** @type {HTMLSelectElement | null} */ (box ? box.querySelector('#sp-preview-student') : null);
     var sid = (select && select.value) || _previewFor[cid];
     if (!sid) return;
     _previewFor[cid] = sid;
@@ -708,6 +864,9 @@ var CmStudentPage = (function () {
   // A preview that is open draws again with the class (rows that loaded,
   // a change); on another class, or one whose page is off, it closes. Class
   // Settings asks this on every draw, on this tab or another.
+  /**
+   * @param {string} cid
+   */
   function followPreview(cid) {
     if (typeof PreviewStudent !== 'undefined' && PreviewStudent.isOpen()) {
       if (isShown(cid) && /** @type {CmStudentPageSettings} */ (_settings(cid)).student_page === true)
@@ -716,6 +875,10 @@ var CmStudentPage = (function () {
     }
   }
 
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function render(cid) {
     followPreview(cid);
     if (!isShown(cid)) return '';
@@ -753,6 +916,10 @@ var CmStudentPage = (function () {
      Sticker Sheets: its row stands on its own (Add Work for the Class, and
      with it the stickers, is in every class). */
   // html-safe: the row is StudentCards.stickersHtml's fixed words; the id goes through esc
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _stickersCard(cid) {
     var row = typeof StudentCards !== 'undefined' && StudentCards.stickersHtml ? StudentCards.stickersHtml(cid) : '';
     if (!row) return '';
@@ -766,6 +933,11 @@ var CmStudentPage = (function () {
   }
 
   // Each returns true when the click, change or blur was this tab's.
+  /**
+   * @param {string} action
+   * @param {FvActionEl} el
+   * @returns {boolean}
+   */
   function handleAction(action, el) {
     // Print Sticker Sheets: in every class, student page on or off.
     if (action === 'spCardsStickers') {
@@ -807,6 +979,10 @@ var CmStudentPage = (function () {
     return true;
   }
 
+  /**
+   * @param {FvActionEl} el
+   * @returns {boolean}
+   */
   function handleChange(el) {
     if (el && el.dataset && /^spStudent/.test(el.dataset.actionChange || '')) {
       var at = _cid(el);
@@ -850,6 +1026,10 @@ var CmStudentPage = (function () {
     return true;
   }
 
+  /**
+   * @param {HTMLElement} el
+   * @returns {boolean}
+   */
   function handleBlur(el) {
     return false;
   }
@@ -881,4 +1061,19 @@ if (typeof window !== 'undefined') window.CmStudentPage = CmStudentPage;
 /**
  * A class's Return Grades settings, as this file reads them.
  * @typedef {{ student_page?: boolean, return_grades?: unknown }} CmStudentPageSettings
+ */
+
+/**
+ * What a change to the class's two settings asks (saveReturnSettings takes one).
+ * @typedef {{ student_page_enabled?: boolean, return_grades?: unknown }} CmSpChange
+ */
+
+/**
+ * What the tab is in the middle of for one class, and the line under a row.
+ * @typedef {{ busy: CmSpBusy | null, note: { row: string, text: string, want?: CmSpChange } | null }} CmSpState
+ */
+
+/**
+ * The change the tab is waiting on, and the row it is for.
+ * @typedef {{ row: string, want: CmSpChange | null }} CmSpBusy
  */

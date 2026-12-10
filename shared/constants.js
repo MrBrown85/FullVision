@@ -40,10 +40,31 @@
  * @property {any[]} [criteria] - Each criterion has an id, its levels and its linked competencies
  */
 
+/**
+ * The fields of an assessment this file reads (mode, weight, points, rubric, competencies).
+ * @typedef {{ scoreMode?: string | null, score_mode?: string | null, weight?: unknown, maxPoints?: number | null, max_points?: number | null, tagIds?: string[], tag_ids?: string[], rubricId?: string | null, rubric_id?: string | null, [field: string]: any }} AssessmentFields
+ */
+
+/**
+ * A BC special-education designation, or a support flag.
+ * @typedef {{ name: string, desc: string, level: number, iep: boolean, modified: boolean }} Designation
+ */
+
+/**
+ * What a score entry carries into a level: its whole level in `score`, a + or − in `mod`.
+ * @typedef {{ score?: number | string | null, level?: number | null, mod?: unknown }} ScoreModEntry
+ */
+
+/**
+ * What an observation says about itself for privacy: its context and sentiment.
+ * @typedef {{ context?: string | null, sentiment?: string | null }} ObsPrivacy
+ */
+
 /* ── Student Display Helpers ───────────────────────────────── */
 const PRONOUNS_OPTIONS = ['he/him', 'she/her', 'they/them', 'prefer not to say'];
 
 /* ── BC Ministry of Education — Special Education Designations ── */
+/** @type {Record<string, Designation>} */
 const BC_DESIGNATIONS = {
   A: {
     name: 'Physically Dependent',
@@ -135,6 +156,7 @@ const BC_DESIGNATIONS = {
    Supports that aren't ministry special-ed designations. They're stored in
    the same enrollment.designations array (as 'ELL'), but kept out of
    BC_DESIGNATIONS so they never count toward IEP or Modified. */
+/** @type {Record<string, Designation>} */
 const SUPPORT_FLAGS = {
   ELL: {
     name: 'English Language Learner',
@@ -146,13 +168,19 @@ const SUPPORT_FLAGS = {
 };
 
 // Lookup for any code in student.designations, designation or support flag.
+/**
+ * @param {string} code
+ * @returns {Designation | null}
+ */
 function designationInfo(code) {
   return BC_DESIGNATIONS[code] || SUPPORT_FLAGS[code] || null;
 }
 
+/** @type {Record<number, string>} */
 const PROF_LABELS = { 0: 'No Evidence', 1: 'Emerging', 2: 'Developing', 3: 'Proficient', 4: 'Extending' };
 // A level's short code, as the roster beside the names shows it. 0 is IE,
 // Insufficient Evidence, as BC reports say it: nothing scored yet.
+/** @type {Record<number, string>} */
 const PROF_CODES = { 0: 'IE', 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
 
 /* Rubric Levels: the order a class draws the four levels, wherever it draws
@@ -164,11 +192,19 @@ const PROF_CODES = { 0: 'IE', 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
    Keyboard shortcuts stay tied to the level: 1 is always Emerging and 4
    always Extending, wherever the button sits. */
 const LEVEL_ORDER_DEFAULT = 'desc';
+/**
+ * @param {{ levelOrder?: string, level_order?: string } | null | undefined} course
+ * @returns {number[]}
+ */
 function levelOrder(course) {
   var v = course && (course.levelOrder || course.level_order);
   return v === 'asc' ? [1, 2, 3, 4] : [4, 3, 2, 1];
 }
 /* The order for a class by id: its course config, else the course row. */
+/**
+ * @param {string | null | undefined} cid
+ * @returns {number[]}
+ */
 function levelOrderFor(cid) {
   var cfg = cid && typeof getCourseConfig === 'function' ? getCourseConfig(cid) : null;
   if (cfg && (cfg.levelOrder === 'asc' || cfg.levelOrder === 'desc')) return levelOrder(cfg);
@@ -183,6 +219,11 @@ function levelOrderFor(cid) {
 const SCORE_MOD_STEP = 1 / 3;
 
 // The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+.
+/**
+ * @param {unknown} level
+ * @param {unknown} mod
+ * @returns {number}
+ */
 function normalizeScoreMod(level, mod) {
   var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
   var lv = Number(level);
@@ -193,6 +234,10 @@ function normalizeScoreMod(level, mod) {
 
 // The value an entry counts as in averages. Entries from getTagScores already
 // carry it in `score` (with the whole level in `level`).
+/**
+ * @param {ScoreModEntry | null | undefined} entry
+ * @returns {number}
+ */
 function scoreModValue(entry) {
   if (!entry) return 0;
   if (entry.level != null) return Number(entry.score) || 0;
@@ -200,11 +245,20 @@ function scoreModValue(entry) {
   return level + normalizeScoreMod(level, entry.mod) * SCORE_MOD_STEP;
 }
 
+/**
+ * @param {number} mod
+ * @returns {string}
+ */
 function scoreModSuffix(mod) {
   return mod > 0 ? '+' : mod < 0 ? '\u2212' : '';
 }
 
 // "3+", "2−", "4" — the level as teachers write it.
+/**
+ * @param {number} level
+ * @param {unknown} [mod]
+ * @returns {string}
+ */
 function formatScoreLevel(level, mod) {
   if (!(level > 0)) return '';
   return String(level) + scoreModSuffix(normalizeScoreMod(level, mod));
@@ -212,6 +266,11 @@ function formatScoreLevel(level, mod) {
 
 // "Proficient +", "Developing −", "Extending" — one score's level by name,
 // with its + or −. '' with no level.
+/**
+ * @param {any} level a level; a caller may pass null (the check is `level > 0`)
+ * @param {unknown} [mod]
+ * @returns {string}
+ */
 function scoreLevelText(level, mod) {
   if (!(level > 0) || !PROF_LABELS[level]) return '';
   var m = normalizeScoreMod(level, mod);
@@ -223,12 +282,20 @@ function scoreLevelText(level, mod) {
    calculation that handles points handles them through isPointsScored. */
 const COMPLETE_MAX_POINTS = 1;
 
+/**
+ * @param {AssessmentFields | null | undefined} assessment
+ * @returns {boolean}
+ */
 function isCompletionScored(assessment) {
   return !!assessment && (assessment.scoreMode || assessment.score_mode) === 'complete';
 }
 
 /* A DIBELS 8 benchmark: raw reading scores in three windows (dibels_score),
    kept for the reading record and counted toward no grade. */
+/**
+ * @param {AssessmentFields | null | undefined} assessment
+ * @returns {boolean}
+ */
 function isDibelsScored(assessment) {
   return !!assessment && (assessment.scoreMode || assessment.score_mode) === 'dibels';
 }
@@ -270,6 +337,10 @@ var DIBELS_COURSE_TAGS = [
   'NMED12',
   'SPKN12',
 ];
+/**
+ * @param {{ curriculumTags?: unknown[] } | null | undefined} course
+ * @returns {boolean}
+ */
 function courseOffersDibels(course) {
   var tags = (course && course.curriculumTags) || [];
   return tags.some(function (t) {
@@ -282,6 +353,7 @@ function courseOffersDibels(course) {
    support level, per window. Above = Blue (core support, negligible risk),
    Core = Green (core support, minimal risk), Strategic = Yellow (some risk);
    anything lower is Intensive = Red (at risk). Maze is the adjusted score. */
+/** @type {Record<string, Record<string, { above: number, core: number, strategic: number }>>} */
 var DIBELS_CUTS = {
   orf: {
     boy: { above: 142, core: 125, strategic: 110 },
@@ -303,18 +375,34 @@ var DIBELS_LEVELS = {
 };
 
 /* Words read correctly as a percent of words attempted, to one decimal. */
+/**
+ * @param {unknown} wordsCorrect
+ * @param {unknown} errors
+ * @returns {number | null}
+ */
 function dibelsAccuracy(wordsCorrect, errors) {
   if (wordsCorrect == null || errors == null) return null;
   var total = Number(wordsCorrect) + Number(errors);
   return total > 0 ? Math.round((Number(wordsCorrect) / total) * 1000) / 10 : null;
 }
 /* The Maze score the goals use: correct − incorrect ÷ 2, never below 0. */
+/**
+ * @param {unknown} correct
+ * @param {unknown} incorrect
+ * @returns {number | null}
+ */
 function dibelsMazeAdjusted(correct, incorrect) {
   if (correct == null) return null;
   return Math.max(0, Number(correct) - Number(incorrect || 0) / 2);
 }
 /* The support level for an ORF words-correct or adjusted Maze score in a
    window: 'above' | 'core' | 'strategic' | 'intensive', or null. */
+/**
+ * @param {string} measure
+ * @param {string} period
+ * @param {unknown} value
+ * @returns {string | null}
+ */
 function dibelsLevel(measure, period, value) {
   var cut = DIBELS_CUTS[measure] && DIBELS_CUTS[measure][period];
   if (!cut || value == null || !isFinite(Number(value))) return null;
@@ -325,6 +413,10 @@ function dibelsLevel(measure, period, value) {
   return 'intensive';
 }
 /* The window a date falls in: Aug–Nov Beginning, Dec–Mar Middle, Apr–Jul End. */
+/**
+ * @param {string | null | undefined} isoDate
+ * @returns {string}
+ */
 function dibelsPeriodFor(isoDate) {
   var m = Number(String(isoDate || '').slice(5, 7));
   if (m >= 8 && m <= 11) return 'boy';
@@ -332,6 +424,10 @@ function dibelsPeriodFor(isoDate) {
   return 'eoy';
 }
 
+/**
+ * @param {AssessmentFields | null | undefined} assessment
+ * @returns {boolean}
+ */
 function isPointsScored(assessment) {
   var mode = assessment && (assessment.scoreMode || assessment.score_mode);
   return mode === 'points' || mode === 'complete';
@@ -340,6 +436,11 @@ function isPointsScored(assessment) {
 // Whether an entry counts as graded. On points and Complete/Incomplete work
 // a 0 is a score (Incomplete is stored as 0); on proficiency work 0 means no
 // score.
+/**
+ * @param {AssessmentFields | null | undefined} assessment
+ * @param {{ score?: unknown } | null | undefined} entry
+ * @returns {boolean}
+ */
 function isScoreEntered(assessment, entry) {
   if (!entry) return false;
   if (isPointsScored(assessment)) return entry.score != null && entry.score !== '' && isFinite(Number(entry.score));
@@ -352,6 +453,10 @@ function isScoreEntered(assessment, entry) {
    a competency. Scores hydrated before this key existed used ''. */
 const UNLINKED_TAG_ID = 'overall';
 
+/**
+ * @param {string} tagId
+ * @returns {boolean}
+ */
 function isUnlinkedTag(tagId) {
   return tagId === UNLINKED_TAG_ID || tagId === '';
 }
@@ -360,6 +465,10 @@ function isUnlinkedTag(tagId) {
    competencies it feeds, so two criteria on one competency each keep their
    own level. The score rolls up to each of the criterion's competencies in
    getTagScores (docs/DECISIONS.md, "Rubric criteria score on their own"). */
+/**
+ * @param {{ id?: string } | null | undefined} criterion
+ * @returns {string[]}
+ */
 function rubricCriterionScoreKeys(criterion) {
   return criterion && criterion.id ? [criterion.id] : [];
 }
@@ -369,6 +478,11 @@ function rubricCriterionScoreKeys(criterion) {
    when there are neither. Rubric criteria are only found when `cid` is
    given. An assessment graded by criterion ids never uses the unlinked key
    as well, so one score is never counted twice. */
+/**
+ * @param {AssessmentFields | null | undefined} assessment
+ * @param {string | null} [cid]
+ * @returns {any} a list of keys; left open because shared/data-group-rows.js hands it on with null
+ */
 function scoreTagIds(assessment, cid) {
   var ids = (assessment && (assessment.tagIds || assessment.tag_ids)) || [];
   // A competency removed from the class keeps its link to the assessment
@@ -416,11 +530,17 @@ function scoreTagIds(assessment, cid) {
    under (its competencies, or its own id when it has none). The first key
    is the one a cell shows. Empty for a points assessment or one with no
    rubric, so the caller falls back to one column per competency. */
+/**
+ * @param {AssessmentFields | null | undefined} assessment
+ * @param {string | null} [cid]
+ * @returns {{ criterion: FvCriterion, keys: string[] }[]}
+ */
 function rubricCriterionColumns(assessment, cid) {
   var rubricId = assessment && (assessment.rubricId || assessment.rubric_id);
   if (!cid || !rubricId || isPointsScored(assessment) || typeof getRubricById !== 'function') return [];
   var rubric = getRubricById(cid, rubricId);
-  var criteria = (rubric && rubric.criteria) || [];
+  var criteria = /** @type {FvCriterion[]} */ ((rubric && rubric.criteria) || []);
+  /** @type {{ criterion: FvCriterion, keys: string[] }[]} */
   var out = [];
   criteria.forEach(function (criterion) {
     if (!criterion || !criterion.id) return;
@@ -441,6 +561,12 @@ const POINTS_EXTRA_CREDIT_FACTOR = 2;
    the decimal point too. Text that isn't a number (a typo like "abc") is
    not a blank: it gives back `saved`, the score already there, so a slip
    never deletes a score. Without `saved` it is null. */
+/**
+ * @param {unknown} text
+ * @param {number} max
+ * @param {number | null} [saved]
+ * @returns {any} the number, null, or `saved` as the caller gave it
+ */
 function parsePointsInput(text, max, saved) {
   var str = String(text == null ? '' : text).trim();
   if (str === '') return null;
@@ -455,6 +581,12 @@ function parsePointsInput(text, max, saved) {
    1 prints one decimal (85.9%), anything else a whole % (86%), each as
    calc.js prints a %: on paper, a half rounding up (57.5% is 58%). Returns
    HTML; empty when there is no score. */
+/**
+ * @param {number | null | undefined} v
+ * @param {number} max
+ * @param {number | boolean} [digits]
+ * @returns {string}
+ */
 function pointsPctHtml(v, max, digits) {
   if (v == null || !(max > 0)) return '';
   var pct = (v / max) * 100;
@@ -463,6 +595,10 @@ function pointsPctHtml(v, max, digits) {
 }
 
 /* A points score as people write it: 33.5, 8, 12.25 — never 33.50 or 8.00. */
+/**
+ * @param {unknown} n
+ * @returns {string}
+ */
 function formatPoints(n) {
   var v = Number(n);
   if (!isFinite(v)) return '';
@@ -471,6 +607,10 @@ function formatPoints(n) {
 
 /* An assessment's Factor as the app writes it: 2.3×, 1×, 0.5×. Anything
    that isn't more than 0 counts as 1 (getAssessmentWeight). */
+/**
+ * @param {unknown} w
+ * @returns {string}
+ */
 function formatFactor(w) {
   var v = Number(w);
   return (v > 0 && isFinite(v) ? formatPoints(v) : '1') + '\u00d7';
@@ -484,6 +624,12 @@ function formatFactor(w) {
    Factor of 1× (anything not more than 0 counts as 1, as
    getAssessmentWeight), or no score. maxPoints defaults to the
    assessment's own. */
+/**
+ * @param {AssessmentFields | null | undefined} a
+ * @param {unknown} points
+ * @param {number | null} [maxPoints]
+ * @returns {{ points: number, outOf: number, factor: number } | null}
+ */
 function factoredPoints(a, points, maxPoints) {
   if (!a || !isPointsScored(a) || isCompletionScored(a)) return null;
   var factor = Number(a.weight) > 0 ? Number(a.weight) : 1;
@@ -523,6 +669,11 @@ const CATEGORY_PALETTE = [
 ];
 const _CATEGORY_TINT_NEUTRAL = { bg: 'var(--surface-2)', fg: 'var(--text-2)' };
 
+/**
+ * @param {number | null | undefined} idx
+ * @param {string} [fallbackName]
+ * @returns {{ bg: string, fg: string }}
+ */
 function categoryTintByIndex(idx, fallbackName) {
   if (typeof idx === 'number' && idx >= 0) {
     return CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length];
@@ -631,6 +782,10 @@ const PROF_COLORS = { 0: '#bbb', 1: 'var(--score-1)', 2: 'var(--score-2)', 3: 'v
 
 // A section, subject or competency colour used as text: the same hue mixed
 // with the text colour, so small labels stay readable in light and dark mode.
+/**
+ * @param {string} color
+ * @returns {string}
+ */
 function tintText(color) {
   return 'color-mix(in srgb, ' + color + ' 65%, var(--text))';
 }
@@ -650,6 +805,9 @@ const CORE_COMPETENCIES = [
   { id: 'PAR', label: 'Personal Awareness & Responsibility', group: 'Personal & Social', color: 'var(--score-3)' },
   { id: 'SAR', label: 'Social Awareness & Responsibility', group: 'Personal & Social', color: 'var(--score-3)' },
 ];
+/**
+ * @param {string} id
+ */
 function getCoreCompetency(id) {
   return CORE_COMPETENCIES.find(c => c.id === id);
 }
@@ -814,6 +972,10 @@ const OBS_SENTIMENTS = {
    context as fixed, and updateQuickOb (shared/data.js) refuses to change
    it. */
 const REFLECTION_OBS_CONTEXT = 'reflection';
+/**
+ * @param {ObsPrivacy | null | undefined} ob
+ * @returns {boolean}
+ */
 function isReflectionObservation(ob) {
   return !!ob && ob.context === REFLECTION_OBS_CONTEXT;
 }
@@ -821,7 +983,12 @@ function isReflectionObservation(ob) {
    a meeting with parents or a worry, so they never print or go home on any
    report, and the screens that list them say "Private" (Colin, Oct 29). An
    observation from a reflection is private whatever its type (above). */
+/** @type {(string | null | undefined)[]} */
 const PRIVATE_OBS_SENTIMENTS = ['concern', 'note'];
+/**
+ * @param {ObsPrivacy | null | undefined} ob
+ * @returns {boolean}
+ */
 function isPrivateObservation(ob) {
   return !!ob && (isReflectionObservation(ob) || PRIVATE_OBS_SENTIMENTS.indexOf(ob.sentiment) >= 0);
 }
@@ -829,6 +996,10 @@ function isPrivateObservation(ob) {
    (styled in teacher/obs-capture.css, which the desktop and phone apps
    both load); on one from a reflection it says why it is not offered to a
    report. '' for any other observation. */
+/**
+ * @param {ObsPrivacy | null | undefined} ob
+ * @returns {string}
+ */
 function obsPrivateLabelHtml(ob) {
   if (!isPrivateObservation(ob)) return '';
   var lock = typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.lock : '';
@@ -881,6 +1052,7 @@ const OBS_STARTER_SUGGESTIONS = [
    (docs/DECISIONS.md, "Observations (2026-10-18)"). Tag pills keep a colour
    dot: one colour per disposition, one for Core Competencies, one for custom
    tags. */
+/** @type {Record<string, string>} */
 const OBS_TAG_COLORS = {
   engagement: '#3b82f6',
   curiosity: '#9333ea',
@@ -894,6 +1066,10 @@ const OBS_TAG_COLORS = {
 };
 const OBS_CC_COLOR = '#e67700';
 const OBS_CUSTOM_COLOR = '#8b5cf6';
+/**
+ * @param {unknown} key
+ * @returns {string}
+ */
 function obsTagColor(key) {
   var k = String(key || '');
   if (k.indexOf('cc:') === 0) return OBS_CC_COLOR;
