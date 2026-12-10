@@ -165,7 +165,8 @@ export async function testStudentRoutes(url, { fail, say }) {
   const calls = new Map(); // function name -> { runs, errors: [] }
   const dbErrors = [];
   const called = (sql, error) => {
-    if (error) dbErrors.push(`${(/student_submit\.(\w+)\(/.exec(sql) || [])[1]}: ${error}`);
+    const fn = /student_submit\.(\w+)\(/.exec(sql);
+    if (error) dbErrors.push(`${fn ? `student_submit.${fn[1]}` : `"${sql}"`}: ${error}`);
     for (const m of sql.matchAll(/student_submit\.(\w+)\(/g)) {
       const c = calls.get(m[1]) || { runs: 0, errors: [] };
       c.runs++;
@@ -252,7 +253,7 @@ export async function testStudentRoutes(url, { fail, say }) {
   const route = async (what, body) => {
     const before = dbErrors.length;
     const r = await post(handleStudent, body);
-    const fresh = dbErrors.slice(before).map(e => `student_submit.${e}`);
+    const fresh = dbErrors.slice(before);
     steps.push(what);
     if (r.status !== 200 || r.body.ok !== true)
       fail(
@@ -345,6 +346,7 @@ export async function testStudentRoutes(url, { fail, say }) {
   await route('Unsend', { route: 'unsend', ...me, ...photo });
   await send('Send Work again', 'send-start', 'send-finish', photo);
   await send('Replace', 'replace', 'send-finish', photo);
+  await route("the group's pages linked", { route: 'group-links', ...me, ...photo });
   const submissions = () => asTeacher(`public.list_course_submissions('${ids.course}')`).submissions;
   const sentTo = a => submissions().filter(x => x.assessment_id === a && x.enrollment_id === S1.e && x.state === 'sent');
   check('the teacher sees the replaced work, one page, sent by the student', () => {
@@ -399,21 +401,53 @@ export async function testStudentRoutes(url, { fail, say }) {
   check('the teacher sees the reply', () => JSON.stringify(reflection()).includes('Add one'));
   await route('the pieces marked opened', { route: 'seen', ...me, assessment_ids: [ids.a_graded] });
 
-  // A quiz: listed, opened, answered, sent, and its result read.
+  // A quiz: listed, opened, its picture opened, answered (the True or False one wrongly), sent; the teacher marks
+  // and returns it; the student reads the result and sends a fix.
   const quiz = { assessment_id: ids.a_quiz };
   await route('the quizzes listed', { route: 'quiz-list', ...me });
   const opened = await route('the quiz opened', { route: 'quiz', ...me, ...quiz });
-  await route('an answer saved', {
-    route: 'quiz-save',
+  await route("a question's picture opened", { route: 'quiz-picture', ...me, ...quiz, picture_id: ids.picture });
+  for (const [question_id, answer] of [
+    [ids.quiz_q, 'Because of photosynthesis'],
+    [ids.quiz_tf, false],
+  ])
+    await route('an answer saved', {
+      route: 'quiz-save',
+      ...me,
+      ...quiz,
+      question_id,
+      answer,
+      version: opened.versions?.[question_id] ?? null,
+    });
+  await route('the quiz sent', { route: 'quiz-send', ...me, ...quiz });
+  const tries = check('the teacher sees the try', () => {
+    const t = asTeacher(`public.list_quiz_tries('${ids.a_quiz}')`);
+    return JSON.stringify(t).includes('photosynthesis') && t;
+  });
+  const attempt = tries?.students?.find(x => x.enrollment_id === S1.e)?.tries?.[0]?.attempt_id;
+  const marked = {
+    earned: 1,
+    possible: 3,
+    questions: { [ids.quiz_q]: { earned: 1, result: 'partly' }, [ids.quiz_tf]: { earned: 0, result: 'wrong' } },
+  };
+  asTeacher(
+    `public.confirm_quiz('${ids.a_quiz}', ${lit(JSON.stringify([{ attempt_id: attempt, marked }]))}::jsonb, gen_random_uuid())`,
+  );
+  asTeacher(`public.upsert_score('${S1.e}', '${ids.a_quiz}', 1, null)`);
+  asTeacher(`public.return_grades('${ids.a_quiz}', array['${S1.e}']::uuid[], gen_random_uuid())`);
+  const result = await route('the quiz result read', { route: 'quiz-result', ...me, ...quiz });
+  check('the result is returned, with the True or False question to fix', () =>
+    result.returned === true && result.questions?.some(x => x.id === ids.quiz_tf && x.can_fix),
+  );
+  await route('a fix sent', {
+    route: 'quiz-fix',
     ...me,
     ...quiz,
-    question_id: ids.quiz_q,
-    answer: 'Because of photosynthesis',
-    version: opened.versions?.[ids.quiz_q] ?? null,
+    fixes: [{ question_id: ids.quiz_tf, answer: true, why: 'I misread it' }],
   });
-  await route('the quiz sent', { route: 'quiz-send', ...me, ...quiz });
-  check('the teacher sees the try', () => JSON.stringify(asTeacher(`public.list_quiz_tries('${ids.a_quiz}')`)).includes('photosynthesis'));
-  await route('the quiz result read', { route: 'quiz-result', ...me, ...quiz });
+  check('the teacher sees the fix', () =>
+    JSON.stringify(asTeacher(`public.list_quiz_tries('${ids.a_quiz}')`)).includes('I misread it'),
+  );
 
   // A questionnaire: listed, opened, answered.
   await route('the questionnaires listed', { route: 'forms', ...me });
@@ -504,6 +538,91 @@ export async function testStudentRoutes(url, { fail, say }) {
     recordings().links.some(l => l.url === 'https://example.com/my-report' && l.enrollment_id === S1.e),
   );
   await route("the teacher's comments read", { route: 'rec-feedback', ...me, ...rec });
+
+  // A take saved as it is recorded: started, a piece's upload link and the piece, listed, read back, dropped.
+  const device = { ...me, device: 'route-test-device-1' };
+  const take = { take_id: crypto.randomUUID() };
+  await route('a take started', { route: 'rec-take-start', ...device, ...rec, ...take, mime: 'audio/webm' });
+  const pieces = await route("a take's upload links", { route: 'rec-take-links', ...device, ...take, from: 0, count: 1 });
+  for (const l of pieces.links || []) files.put(l.url, wav.slice(0, 4000), 'application/octet-stream');
+  await route("the take's lengths reported", {
+    route: 'rec-take-links',
+    ...device,
+    ...take,
+    from: 1,
+    count: 0,
+    ms: [[0, 500]],
+  });
+  await route('the takes listed', { route: 'rec-take-list', ...device, ...rec });
+  const back = await route('the take read back', { route: 'rec-take-read', ...device, ...take });
+  check('the take read back holds the piece that landed', () => back.pieces?.length === 1);
+  await route('the take dropped', { route: 'rec-take-drop', ...me, ...take });
+
+  // The Word file the typed work came from: the student's, then one the teacher adds to the second student's
+  // typed work, and the teacher's download link.
+  const DOCX = new Uint8Array(readFileSync(join(root, 'tests', 'fixtures', 'docx', 'mac-word-letter.docx')));
+  const original = await route('a Word original started', {
+    route: 'original-start',
+    ...me,
+    submission_id: handedIn.submission_id,
+    bytes: DOCX.length,
+  });
+  if (original.upload_url) files.put(original.upload_url, DOCX);
+  await route('the Word original finished', { route: 'original-finish', ...me, submission_id: handedIn.submission_id });
+  const theirs = { session: S2.session, enrollment_id: S2.e, ...write };
+  const draft2 = await route('a second draft saved', { route: 'writing-save', ...theirs, body, base_rev: 0 });
+  const handedIn2 = await route('the second writing handed in', {
+    route: 'writing-send',
+    ...theirs,
+    intent: 'new',
+    pages: [],
+    draft_rev: draft2.rev,
+    request_id: crypto.randomUUID(),
+  });
+  const signedIn = { access_token: 'teacher-a-sign-in-token-0123456789' };
+  const added = await route("the teacher's Word original started", {
+    route: 'teacher-original-start',
+    ...signedIn,
+    submission_id: handedIn2.submission_id,
+    bytes: DOCX.length,
+  });
+  if (added.upload_url) files.put(added.upload_url, DOCX);
+  await route("the teacher's Word original finished", {
+    route: 'teacher-original-finish',
+    ...signedIn,
+    submission_id: handedIn2.submission_id,
+  });
+  await route('the Word original downloaded', {
+    route: 'teacher-original-link',
+    ...signedIn,
+    submission_id: handedIn.submission_id,
+  });
+
+  // The teacher's Sweep: the removal worker, run from a signed-in teacher's browser.
+  await route('the Sweep', { route: 'sweep', ...signedIn });
+
+  // Send Just the File: a .doc handed in as it is.
+  const DOC = new Uint8Array(readFileSync(join(root, 'tests', 'fixtures', 'doc', 'textutil-letter.doc')));
+  const kept = await route('a .doc file started', {
+    route: 'file-start',
+    session: S2.session,
+    enrollment_id: S2.e,
+    ...photo,
+    intent: 'new',
+    kind: 'doc',
+    bytes: DOC.length,
+    request_id: crypto.randomUUID(),
+  });
+  if (kept.upload_url) files.put(kept.upload_url, DOC, 'application/msword');
+  await route('the .doc file handed in', {
+    route: 'file-finish',
+    session: S2.session,
+    enrollment_id: S2.e,
+    submission_id: kept.submission_id,
+  });
+  check('the teacher sees the .doc kept', () =>
+    submissions().some(x => x.enrollment_id === S2.e && x.assessment_id === ids.a_photo && x.state === 'sent' && x.kept),
+  );
 
   await route('signed out', { route: 'done', session: S2.session });
 

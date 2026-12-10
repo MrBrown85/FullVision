@@ -28,7 +28,7 @@ declare
     _r jsonb;
     c uuid; e1 uuid; e2 uuid; cat uuid;
     a_photo uuid; a_write uuid; a_graded uuid; a_quiz uuid; a_team uuid; a_rec uuid; a_hand uuid;
-    q uuid; qq uuid; quiz_q uuid; bl uuid; blf uuid; h_pdf uuid; h_file uuid;
+    q uuid; qq uuid; quiz_q uuid; quiz_tf uuid; pic uuid; _quiz jsonb; bl uuid; blf uuid; h_pdf uuid; h_file uuid;
 begin
     perform set_config('request.jwt.claims', _claims, true);
     perform set_config('role', 'authenticated', true);
@@ -62,15 +62,32 @@ begin
     perform public.save_score_comment(e1, a_graded, 'Good start');
     perform public.return_grades(a_graded, array[e1], gen_random_uuid());
 
-    -- A quiz of one question.
-    a_quiz := public.create_assessment(c, 'Quiz', cat, p_score_mode => 'points', p_max_points => 2,
+    -- A quiz with Corrections on: a Text question with a picture, and a True or False one. Saved once to make the
+    -- quiz, the picture uploaded to it, then saved with the picture on the first question.
+    a_quiz := public.create_assessment(c, 'Quiz', cat, p_score_mode => 'points', p_max_points => 3,
                                        p_idempotency_key => gen_random_uuid());
-    _r := public.save_quiz(a_quiz, jsonb_build_object(
+    _quiz := jsonb_build_object(
         'shuffle_questions', false, 'shuffle_choices', false, 'tries', 1, 'counts', 'best', 'shows', 'answers',
         'add_total', false, 'after_due', 'keep', 'accept_until', null, 'updated_at', null, 'passages', '[]'::jsonb,
-        'questions', jsonb_build_array(jsonb_build_object('kind', 'text', 'prompt', 'Explain', 'points', 2, 'tag_id', null,
-            'key', jsonb_build_object('answer', null, 'why', 'Because')))), gen_random_uuid());
+        'corrections', 'half',
+        'questions', jsonb_build_array(
+            jsonb_build_object('kind', 'text', 'prompt', 'Explain', 'points', 2, 'tag_id', null,
+                               'key', jsonb_build_object('answer', null, 'why', 'Because')),
+            jsonb_build_object('kind', 'true_false', 'prompt', 'Plants make food', 'points', 1, 'tag_id', null,
+                               'key', jsonb_build_object('answer', true, 'why', 'Photosynthesis'))));
+    _r := public.save_quiz(a_quiz, _quiz, gen_random_uuid());
     quiz_q := _r->'questions'->0->>'id';
+    quiz_tf := _r->'questions'->1->>'id';
+    pic := gen_random_uuid();
+    perform public.start_quiz_picture_upload(a_quiz, pic, 'A leaf', 'image/jpeg', 1000, gen_random_uuid());
+    perform set_config('role', 'none', true);
+    perform rls_test.put_object('quiz-pictures', public._quiz_picture_path(c, a_quiz, pic, 'image/jpeg'), 1000, 'image/jpeg');
+    perform set_config('role', 'authenticated', true);
+    perform public.finish_quiz_picture_upload(pic, gen_random_uuid());
+    _quiz := jsonb_set(_quiz, '{questions}', jsonb_build_array(
+        (_quiz->'questions'->0) || jsonb_build_object('id', quiz_q, 'body', jsonb_build_object('picture', pic)),
+        (_quiz->'questions'->1) || jsonb_build_object('id', quiz_tf)));
+    perform public.save_quiz(a_quiz, _quiz || jsonb_build_object('updated_at', _r->'quiz'->'updated_at'), gen_random_uuid());
 
     -- Work Together: a piece students make their own groups for.
     a_team := public.create_assessment(c, 'Group Poster', cat, p_idempotency_key => gen_random_uuid());
@@ -118,7 +135,7 @@ begin
 
     perform set_config('role', 'none', true);
     return jsonb_build_object('course', c, 'e1', e1, 'e2', e2, 'category', cat, 'a_photo', a_photo,
-        'a_write', a_write, 'a_graded', a_graded, 'a_quiz', a_quiz, 'quiz_q', quiz_q, 'a_team', a_team,
+        'a_write', a_write, 'a_graded', a_graded, 'a_quiz', a_quiz, 'quiz_q', quiz_q, 'quiz_tf', quiz_tf, 'picture', pic, 'a_team', a_team,
         'a_rec', a_rec, 'a_hand', a_hand, 'q', q, 'qq', qq, 'bulletin', bl, 'bulletin_file', blf,
         'h_pdf', h_pdf, 'h_file', h_file);
 end;
