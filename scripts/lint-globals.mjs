@@ -161,7 +161,11 @@ function runtimeScriptsOf(htmlRel, tagged) {
 export function definedBy(rel) {
   if (VENDOR_GLOBALS[rel]) return VENDOR_GLOBALS[rel];
   const ast = parse(rel);
-  if (!ast) return [];
+  return ast ? definedIn(ast) : [];
+}
+
+/** The globals a parsed file offers: a classic file's top-level names, and whatever any file puts on window. */
+export function definedIn(ast) {
   const names = new Set();
   // A module's own top-level names are not the page's: only what it puts on window is.
   for (const node of ast.sourceType === 'module' ? [] : ast.body) {

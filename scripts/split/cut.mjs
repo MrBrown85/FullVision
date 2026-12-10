@@ -8,6 +8,10 @@
 //   node scripts/split/cut.mjs teacher/dash-class-manager.js \
 //     --prove origin/main --piece teacher/cm-roster.js
 //
+// --module writes the new file as a module (`export const CmRoster = …`, and the bridge `window.CmRoster =
+// CmRoster` while the main file is classic), as new files are (docs/plans/es-modules-plan.md, "Guards"). A piece
+// of a file that is a module already is always a module, and the main file imports it.
+//
 // The moved code is copied as text, never retyped. What is written new is
 // small and fixed in shape, so the proof can name every line of it:
 //   in the new file   the closure wrapper; one `var` naming what the main file
@@ -29,6 +33,7 @@
 // The cut and its proof are scripts/split/plain.mjs; its header says what the
 // proof establishes and what it refuses.
 import fs from 'node:fs';
+import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { analyze as scopes } from 'eslint-scope';
 import { analyzeSource, pieceReport, parse, closureOf, setParents } from './analyze.mjs';
@@ -125,12 +130,16 @@ export function cut(src, opts) {
   const names = moving.flatMap(i => a.statements[i].declares);
   const today = new Date().toISOString().slice(0, 10);
   const base = opts.to.split('/').pop();
+  const mainBase = opts.file.split('/').pop();
+  /* A module piece (--module, or any piece of a module): `export const`, and a bridge while the main file is
+     classic and reads it as a global (docs/plans/es-modules-plan.md, "The Bridge"). */
+  const asModule = opts.module || a.module;
   const piece =
     '// @ts-check\n' +
     `/* ${base} — ${opts.title || 'part of ' + opts.file}. Moved from ${opts.file}\n` +
     `   on ${today} with scripts/split/cut.mjs, as text, unchanged. ${host} hands\n` +
-    `   over what this file uses through configure(). It loads before ${opts.file.split('/').pop()}. */\n` +
-    `/** @type {any} */ (window).${G} = (function () {\n` +
+    `   over what this file uses through configure(). ${a.module ? `${mainBase} imports it` : `It loads before ${mainBase}`}. */\n` +
+    (asModule ? `export const ${G} = (function () {\n` : `/** @type {any} */ (window).${G} = (function () {\n`) +
     "  'use strict';\n\n" +
     (handed.length
       ? `  /* Handed over by ${host} (configure). */\n` +
@@ -143,7 +152,8 @@ export function cut(src, opts) {
     '\n\n  return {\n    configure: configure,\n' +
     given.map(n => `    ${n}: ${n},`).join('\n') +
     (given.length ? '\n' : '') +
-    '  };\n})();\n';
+    '  };\n})();\n' +
+    (asModule && !a.module ? `\nwindow.${G} = ${G}; // bridge until ${mainBase} imports it\n` : '');
 
   /* The main file: the moved lines go; pointers and configure calls come. */
   const gone = new Set();
@@ -204,8 +214,17 @@ export function cut(src, opts) {
   if (pointerText) add(afterPointers.to, pointerText);
   if (firstCall.length || early.length) add(scaffoldEnd.to, '\n' + callText([...firstCall, ...early]));
   if (late.length) add(lateAfter.to, '\n' + callText(late));
+  /* A module main file imports its piece, on the line above its closure (or below its last import). */
+  if (a.module) {
+    const rel = path.posix.relative(path.posix.dirname(opts.file), opts.to);
+    const lastImport = parse(src)
+      .ast.body.filter(st => st.type === 'ImportDeclaration')
+      .pop();
+    const at = lastImport ? lastImport.loc.end.line : a.closure.line - 1;
+    add(at, `\nimport { ${G} } from '${rel.startsWith('.') ? rel : './' + rel}';` + (lastImport ? '' : '\n'));
+  }
 
-  const out = [];
+  const out = insertions.has(0) ? insertions.get(0).replace(/^\n/, '').split('\n') : [];
   lines.forEach((line, k) => {
     const n = k + 1;
     if (!gone.has(n)) out.push(line);
@@ -223,6 +242,8 @@ export function cut(src, opts) {
     handed,
     given,
     host,
+    module: asModule,
+    mainModule: a.module,
   };
 }
 
@@ -244,13 +265,50 @@ const declaredNames = st =>
       ? st.declarations.map(d => d.id.name)
       : [];
 
-export function proveMove(before, mainNow, pieceNow) {
+/* A module piece may have one line outside its closure, its bridge `window.G = G;` (while the main file is classic);
+   a module main file one more, `import { G } from './piece.js';`, where `paths` gives both files. */
+function outsideLines(M, P, G, paths) {
+  const written = [];
+  for (const st of P.ast.body) {
+    if (st === P.closure.statement) continue;
+    const e = st.type === 'ExpressionStatement' && st.expression;
+    const bridge =
+      e &&
+      e.type === 'AssignmentExpression' &&
+      e.left.type === 'MemberExpression' &&
+      e.left.object.name === 'window' &&
+      e.left.property.name === G &&
+      e.right.type === 'Identifier' &&
+      e.right.name === G;
+    if (!bridge || P.ast.sourceType !== 'module' || M.ast.sourceType === 'module')
+      throw new Error(`${G} has a statement outside its closure (line ${line(st)})`);
+    written.push(`${G}: window.${G} = ${G} (the bridge)`);
+  }
+  if (M.ast.sourceType !== 'module') return { written, imported: null };
+  if (P.ast.sourceType !== 'module') throw new Error(`the main file is a module, so ${G} must be one`);
+  const want = paths ? path.posix.relative(path.posix.dirname(paths.main), paths.piece) : null;
+  const imported = M.ast.body.find(
+    st =>
+      st.type === 'ImportDeclaration' &&
+      st.specifiers.length === 1 &&
+      st.specifiers[0].type === 'ImportSpecifier' &&
+      st.specifiers[0].imported.name === G &&
+      st.specifiers[0].local.name === G &&
+      (!want || path.posix.normalize(st.source.value) === path.posix.normalize(want)),
+  );
+  if (!imported) throw new Error(`the main file does not import ${G} from the new file`);
+  written.push(`main: import { ${G} } from '${imported.source.value}'`);
+  return { written, imported };
+}
+
+export function proveMove(before, mainNow, pieceNow, paths) {
   const O = load(before);
   const M = load(mainNow);
   const P = load(pieceNow);
   const G = P.closure.name;
   if (!G) throw new Error('the new file does not assign its closure to window.Name');
-  const written = [];
+  const outside = outsideLines(M, P, G, paths);
+  const written = [...outside.written];
 
   /* The new file's own lines: 'use strict', the handed-over names,
      configure, the return. Everything else must come from the old file. */
@@ -401,14 +459,17 @@ export function proveMove(before, mainNow, pieceNow) {
   if (p !== pieceRest.length)
     throw new Error(`the new file has a statement the old file did not (line ${line(pieceRest[p])})`);
 
-  /* Outside the closure's body the main file is untouched. */
+  /* Outside the closure's body the main file is untouched, but for the import of a module piece. */
   const keepO = O.closure.fn.body.body;
   const keepM = M.closure.fn.body.body;
+  const keepTop = M.ast.body;
   O.closure.fn.body.body = [];
   M.closure.fn.body.body = [];
+  M.ast.body = keepTop.filter(st => st !== outside.imported);
   const outsideSame = sameTree(O.ast, M.ast);
   O.closure.fn.body.body = keepO;
   M.closure.fn.body.body = keepM;
+  M.ast.body = keepTop;
   if (!outsideSame) throw new Error('the main file changed outside its closure body');
 
   /* Every name is still reachable: nothing in either file now reads, as a
@@ -443,6 +504,7 @@ function runPlainProve(file, ref, piece) {
 
 function runPlainCut(file, args, opt) {
   if (args.includes('--global')) throw new Error(`${file} is a plain script: leave out --global`);
+  if (args.includes('--module')) throw new Error(`${file} is a plain script: --module cuts only a closure file`);
   const to = opt('--to');
   if (!to) throw new Error('give --to <new file>');
   const ranges = opt('--lines')
@@ -505,7 +567,10 @@ if (import.meta.url === 'file://' + process.argv[1]) {
         encoding: 'utf8',
         maxBuffer: 1 << 28,
       });
-      const r = proveMove(before, fs.readFileSync(file, 'utf8'), fs.readFileSync(opt('--piece'), 'utf8'));
+      const r = proveMove(before, fs.readFileSync(file, 'utf8'), fs.readFileSync(opt('--piece'), 'utf8'), {
+        main: file,
+        piece: opt('--piece'),
+      });
       console.log(
         `PROVED: ${r.moved} statements moved from ${file} to ${opt('--piece')} unchanged; ${r.kept} stayed, unchanged and in order.\n` +
           `Lines written on purpose (${r.written.length}):\n  ` +
@@ -521,6 +586,7 @@ if (import.meta.url === 'file://' + process.argv[1]) {
         global: opt('--global'),
         title: opt('--title'),
         ranges,
+        module: args.includes('--module'),
       });
       if (r.blockers.length) {
         console.log(`STOPPED: these lines cannot move as they are:\n  ${[...new Set(r.blockers)].join('\n  ')}`);
@@ -532,6 +598,16 @@ if (import.meta.url === 'file://' + process.argv[1]) {
           `Handed over (${r.handed.length}): ${r.handed.join(', ') || 'nothing'}\n` +
           `The main file still uses (${r.given.length}): ${r.given.join(', ') || 'nothing'}`,
       );
+      if (r.module) {
+        const to = opt('--to');
+        console.log(
+          `By hand: <script type="module" src> for ${to} right before ${file}'s tag on each page, ` +
+            `\`await loadModule('${to}');\` right before ${file}'s line in tests/setup*.js, and ` +
+            (r.mainModule
+              ? `types/globals/${to.replace(/\.js$/, '.d.ts')} only if a classic file reads ${opt('--global')}.`
+              : `types/globals/${to.replace(/\.js$/, '.d.ts')}: declare var ${opt('--global')}: typeof import('…/${to}').${opt('--global')};`),
+        );
+      }
       if (!args.includes('--dry')) {
         fs.writeFileSync(opt('--to'), r.piece);
         fs.writeFileSync(file, r.main);
