@@ -1,7 +1,9 @@
 // scripts/modules/prove.mjs: convert.mjs --prove. Each file was classic at the old commit and is a module now, and
 // the conversion changed nothing but what the bridge allows (docs/plans/es-modules-plan.md, "The Bridge"):
 //   - the statements are the old ones, in order, the same program text, each one either as it was, with `export`
-//     before it, or `window.X = e` become `export const X = e`; the only new statements are imports and bridges;
+//     before it, `window.X = e` become `export const X = e`, or a closure rewritten by a rule in rules.mjs and
+//     checked by that rule's own proof (rule 1: `(function () { …; window.X = e; })()` become
+//     `export const X = (function () { …; return e; })()`); the only new statements are imports and bridges;
 //   - its exports are its old globals: none lost, none added. A name it sets on window inside a function is not
 //     exported and must still be set there;
 //   - the bridge puts every exported name a classic app file or a test reads back on window;
@@ -24,6 +26,7 @@ import {
   windowName,
 } from './repo.mjs';
 import { testWords } from './readers.mjs';
+import { closureExported, closureOf } from './rules.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
 
@@ -46,7 +49,16 @@ function matchStatements(old, now) {
     if (was && (sameNode(was, inner) || asWindowConst(was, inner))) {
       names.forEach(n => exported.add(n));
       i++;
+    } else if (was && inner !== st && closureExported(old, was, inner)) {
+      exported.add(closureExported(old, was, inner));
+      i++;
     } else if (inner === st && isBridge(st)) bridges.push(st);
+    else if (was && closureOf(was))
+      throw new Error(
+        `line ${lineOf(now.src, st)} changes the closure at line ${lineOf(old.src, was)} other than rule 1 ` +
+          '(rules.mjs, CLOSURE_RETURNS) allows: only its last statement, window.X = e, may become return e, ' +
+          'and only when it never returns early, sets window.X nowhere else and never reads X bare',
+      );
     else
       throw new Error(
         `line ${lineOf(now.src, st)} is neither the old statement at line ${was ? lineOf(old.src, was) : 'end'} nor an import or bridge`,

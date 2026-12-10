@@ -1,0 +1,865 @@
+{
+  "about": "Written by node scripts/modules/convert.mjs --survey: why the converter refuses each classic app file, by code (CODES in convert.mjs). READY files convert as they are. Each round teaches the converter the code that blocks the most files (rules.mjs) and converts the files it frees.",
+  "dirs": [
+    "shared"
+  ],
+  "counts": {
+    "LATER_SLICE": {
+      "files": 69,
+      "alone": 69
+    },
+    "ON_DEMAND": {
+      "files": 26,
+      "alone": 8
+    },
+    "GLOBAL_SET_IN_FUNCTION": {
+      "files": 17,
+      "alone": 5
+    },
+    "NO_TAG": {
+      "files": 14,
+      "alone": 0
+    },
+    "DECLARED_ELSEWHERE": {
+      "files": 13,
+      "alone": 12
+    },
+    "READY": {
+      "files": 5,
+      "alone": 5
+    },
+    "WINDOW_SET_SHAPE": {
+      "files": 5,
+      "alone": 3
+    },
+    "LOAD_ORDER": {
+      "files": 4,
+      "alone": 4
+    },
+    "TAG_NOT_DEFER": {
+      "files": 4,
+      "alone": 2
+    },
+    "CALLER_TYPES": {
+      "files": 3,
+      "alone": 3
+    },
+    "NAME_REASSIGNED_ELSEWHERE": {
+      "files": 1,
+      "alone": 0
+    }
+  },
+  "files": {
+    "shared/audio-output.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioOutput is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-output.d.ts"
+    },
+    "shared/audio-peaks.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioPeaks is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-peaks.d.ts"
+    },
+    "shared/audio-player.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioPlayer is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-player.d.ts"
+    },
+    "shared/audio-rec-session.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioRecSession is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-rec-session.d.ts"
+    },
+    "shared/audio-rec-store.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioRecStore is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-rec-store.d.ts"
+    },
+    "shared/audio-recorder.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioRecorder is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-recorder.d.ts"
+    },
+    "shared/audio-squeeze-opus.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/audio-squeeze-pcm.js": {
+      "codes": [
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "shared/audio-squeeze-worker.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/audio-squeeze-read.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/audio-squeeze-resample.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/audio-squeeze-stream.js": {
+      "codes": [
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "shared/audio-squeeze-worker.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/audio-squeeze-webm.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/audio-squeeze-worker.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/audio-squeeze.js": {
+      "codes": [
+        "READY"
+      ]
+    },
+    "shared/audio-timeline.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioTimeline is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-timeline.d.ts"
+    },
+    "shared/audio-wave.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "AudioWave is declared in types/audio-engine.d.ts, not in types/globals/shared/audio-wave.d.ts"
+    },
+    "shared/backup-restore.js": {
+      "codes": [
+        "CALLER_TYPES"
+      ],
+      "detail": "raises type errors in teacher/cm-class-actions.js (+1)"
+    },
+    "shared/bank-comment.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "shared/competency-wording.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/bank-core-competencies.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/bank-proficiency.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/bank-sets.js": {
+      "codes": [
+        "NAME_REASSIGNED_ELSEWHERE",
+        "NO_TAG",
+        "ON_DEMAND"
+      ],
+      "detail": "BANK_SETS is set again by teacher/comment-bank.js: it needs a setter (plan, The Bridge, rule 2)"
+    },
+    "shared/build-flags.js": {
+      "codes": [
+        "READY"
+      ]
+    },
+    "shared/calc.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 5 of the plan, grade math (Colin reviews it)"
+    },
+    "shared/comment-bank.js": {
+      "codes": [
+        "WINDOW_SET_SHAPE",
+        "NO_TAG",
+        "ON_DEMAND"
+      ],
+      "detail": "sets window.COMMENT_BANK inside a function as well as at the top level"
+    },
+    "shared/constants.js": {
+      "codes": [
+        "WINDOW_SET_SHAPE",
+        "ON_DEMAND"
+      ],
+      "detail": "sets window.categoryTintByIndex inside a function as well as at the top level"
+    },
+    "shared/data-assessment-dates.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-assessments.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-bulletin-files.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-bulletins-demo.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-bulletins-queue.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-bulletins.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-categories.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-class-bundle.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-config-settings.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-courses-terms.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-curriculum-index.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-demo.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-dibels.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-draft-returned.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-feedback-live.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-group-rows-set.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-group-rows.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-handout-files.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-landing.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-learning-map.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-map-helpers.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-markup-student.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-markup.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-observations.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-overrides.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-profile-summaries.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-copy.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-fix.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-kinds.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-later.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-overrides.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-passages.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-pictures-send.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-pictures.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-read.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quiz-tries.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-quizzes.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-recordings-live.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-recordings-shape.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-recordings.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-reflect.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-report-notes.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-resources.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-revisions.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-roster.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-rpc-wrappers.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-rubrics.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-scan-labels.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-scoring.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-server-rows.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-shape-upgrades.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-student-cards.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-student-records.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-student-work.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-teacher-writing.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-teams-demo.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-teams-live.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-teams.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-term-ratings.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-utilities.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-withdrawn.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-work-kinds.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-work-until.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-write-scores.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-writing-comments.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/device.js": {
+      "codes": [
+        "TAG_NOT_DEFER"
+      ],
+      "detail": "launch.html loads it with src, not plain defer"
+    },
+    "shared/grade-state.js": {
+      "codes": [
+        "CALLER_TYPES"
+      ],
+      "detail": "raises type errors in shared/data-revisions.js (+4), shared/data-server-rows.js (+2), shared/grader.js (+1), shared/data-revisions.js (+4 strict), shared/data-server-rows.js (+2 strict), shared/grader.js (+1 strict)"
+    },
+    "shared/grader.js": {
+      "codes": [
+        "CALLER_TYPES"
+      ],
+      "detail": "raises type errors in teacher-mobile/tab-grade.js (+6), teacher/assign-dibels.js (+1), teacher/assign-grader-notes.js (+1), teacher/assign-ledger.js (+3), teacher/assign-levels.js (+1), teacher/assign-past.js (+1), teacher/page-gradebook.j…"
+    },
+    "shared/health.js": {
+      "codes": [
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "shared/line-icons-more.js": {
+      "codes": [
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "shared/link-nav.js": {
+      "codes": [
+        "TAG_NOT_DEFER",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "privacy.html loads it with src, not plain defer"
+    },
+    "shared/loading-screen.js": {
+      "codes": [
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script (window.FVLoading: set inside a function, not as the last statement of a closure the file runs once)"
+    },
+    "shared/motion-safety.js": {
+      "codes": [
+        "TAG_NOT_DEFER"
+      ],
+      "detail": "s/index.html loads it with src, not plain defer"
+    },
+    "shared/obs-capture.js": {
+      "codes": [
+        "LOAD_ORDER"
+      ],
+      "detail": "reads ObsCard from shared/obs-card.js, which teacher-mobile/index.html does not load before it"
+    },
+    "shared/obs-card.js": {
+      "codes": [
+        "LOAD_ORDER"
+      ],
+      "detail": "reads ObsFollowUps from shared/obs-follow-ups.js, which teacher-mobile/index.html does not load before it"
+    },
+    "shared/offline-queue.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/overwrite-count.js": {
+      "codes": [
+        "READY"
+      ]
+    },
+    "shared/photo-queue.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "s/send.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/photo-readers.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "s/send.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/photo-shrink.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "s/send.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/questionnaire-templates.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "s/student.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/questionnaires.js": {
+      "codes": [
+        "WINDOW_SET_SHAPE"
+      ],
+      "detail": "sets window.Questionnaires inside a function as well as at the top level"
+    },
+    "shared/quiz-picture-shrink.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "QuizPictureShrink is declared in types/globals/shared/data-quiz-pictures.d.ts, not in types/globals/shared/quiz-picture-shrink.d.ts"
+    },
+    "shared/quiz-piece.js": {
+      "codes": [
+        "LOAD_ORDER"
+      ],
+      "detail": "reads GraderQuiz from shared/grader-quiz.js, which teacher-mobile/index.html does not load before it"
+    },
+    "shared/recording-model.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "RecordingModel is declared in types/recordings-seam.d.ts, not in types/globals/shared/recording-model.d.ts"
+    },
+    "shared/reporting-term-presets.js": {
+      "codes": [
+        "WINDOW_SET_SHAPE"
+      ],
+      "detail": "sets window.REPORTING_TERM_PRESETS inside a function as well as at the top level"
+    },
+    "shared/scan-label-look.js": {
+      "codes": [
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "shared/scan-label-worker.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/scan-label-pool.js": {
+      "codes": [
+        "READY"
+      ]
+    },
+    "shared/scan-label-read.js": {
+      "codes": [
+        "READY"
+      ]
+    },
+    "shared/scan-label-worker.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/seed-data.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/seed-kept-file.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "KeptFileDemo is declared in types/globals/shared/kept-file.d.ts, not in types/globals/shared/seed-kept-file.d.ts"
+    },
+    "shared/seed-recordings.js": {
+      "codes": [
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "seedDemoRecordings is declared in types/recordings-seam.d.ts, not in types/globals/shared/seed-recordings.d.ts"
+    },
+    "shared/sentry-init.js": {
+      "codes": [
+        "TAG_NOT_DEFER",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "health.html loads it with src, not plain defer"
+    },
+    "shared/student-view.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "s/app.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/student-voice.js": {
+      "codes": [
+        "WINDOW_SET_SHAPE"
+      ],
+      "detail": "sets window.StudentVoice inside a function as well as at the top level"
+    },
+    "shared/supabase.js": {
+      "codes": [
+        "LATER_SLICE"
+      ],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/team-groups.js": {
+      "codes": [
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "shared/transcribe-worker.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/transcribe.js": {
+      "codes": [
+        "GLOBAL_SET_IN_FUNCTION"
+      ],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "shared/word-equations.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND",
+        "DECLARED_ELSEWHERE"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/word-writing.js": {
+      "codes": [
+        "NO_TAG",
+        "ON_DEMAND"
+      ],
+      "detail": "no page loads it by a tag"
+    },
+    "shared/work-viewer.js": {
+      "codes": [
+        "LOAD_ORDER"
+      ],
+      "detail": "reads MarkupPaint from shared/markup-paint.js, which teacher-mobile/index.html does not load before it"
+    },
+    "shared/writing-paste-lines.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "shared/add-work-files.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "shared/writing-paste.js": {
+      "codes": [
+        "ON_DEMAND"
+      ],
+      "detail": "shared/add-work-files.js names it (it may load it on demand, which needs type=module there)"
+    }
+  }
+}

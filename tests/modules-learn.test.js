@@ -1,0 +1,261 @@
+/**
+ * The converter learning as it goes (scripts/modules/survey.mjs and rules.mjs): every refusal has a code, --survey
+ * counts them, and each rule taught to the converter comes with a case it converts, a case it must still refuse,
+ * and the proof catching a rewrite that goes wrong. The fixture repository is in memory, so each case shows the
+ * whole file.
+ */
+import { describe, expect, it } from 'vitest';
+import fs from 'node:fs';
+import { resolve } from 'node:path';
+import { CODES, convert } from '../scripts/modules/convert.mjs';
+import { proveFiles } from '../scripts/modules/prove.mjs';
+import { countCodes, ledgerText, notProved, survey } from '../scripts/modules/survey.mjs';
+import { declaredNames } from '../scripts/modules/declarations.mjs';
+import { diskRepo, overlay } from '../scripts/modules/repo.mjs';
+
+const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
+const page = srcs =>
+  '<!doctype html>\n<html><body>\n' +
+  srcs.map(s => `<script defer src="/${s}"></script>\n`).join('') +
+  '</body></html>\n';
+const codes = r => r.plans[0].refusals.map(x => x.code);
+
+/* A closure run once that sets its one global last, read by a classic file; its declaration file says `any`. */
+const FLAGS =
+  '// @ts-check\n/* Flags. */\n(function () {\n  function on(name) {\n    return name === "a";\n  }\n\n' +
+  '  /** @type {any} */ (window).Flags = { on: on };\n})();\n';
+const flagsRepo = (flags = FLAGS, more = {}) =>
+  memRepo({
+    'teacher/app.html': page(['shared/flags.js', 'teacher/page.js']),
+    'shared/flags.js': flags,
+    'teacher/page.js': 'window.Page = { go: () => Flags.on("a") };\n',
+    'types/globals/shared/flags.d.ts': '// What shared/flags.js sets.\ninterface Window {\n  Flags: any;\n}\n',
+    'tests/setup.js': "// setup\nload('shared/flags.js');\nload('teacher/page.js');\n",
+    ...more,
+  });
+
+describe('rule 1, CLOSURE_RETURNS: a closure that sets its one global last', () => {
+  const repo = flagsRepo();
+  const r = convert(repo, ['shared/flags.js']);
+
+  it('becomes export const with the closure returning what it set, its other statements untouched', () => {
+    expect(r.ok).toBe(true);
+    expect(r.edits.get('shared/flags.js')).toBe(
+      '// @ts-check\n/* Flags. */\nexport const Flags = (function () {\n  function on(name) {\n    return name === "a";\n  }\n\n' +
+        '  return { on: on };\n})();\n\n' +
+        'window.Flags = Flags; // bridge until the classic files that read it import it\n',
+    );
+    expect(r.plans[0].notes).toContain('window.Flags becomes export const Flags (rule 1, CLOSURE_RETURNS)');
+  });
+
+  it('points the declaration at the module, loads it as a module and proves', () => {
+    expect(r.edits.get('types/globals/shared/flags.d.ts')).toContain(
+      "declare var Flags: typeof import('../../../shared/flags.js').Flags;",
+    );
+    expect(r.edits.get('types/globals/shared/flags.d.ts')).not.toContain('interface Window');
+    expect(r.edits.get('teacher/app.html')).toContain('<script type="module" src="/shared/flags.js">');
+    const proof = proveFiles(repo, overlay(repo, r.edits), ['shared/flags.js']);
+    expect(proof.lines[0]).toBe('PROVED shared/flags.js: exports 1 (Flags); bridge 1; imports 0');
+    expect(proof.ok).toBe(true);
+  });
+
+  it('takes an arrow closure and one called inside its parentheses too', () => {
+    for (const [open, close] of [
+      ['(() => {', '})();'],
+      ['(function () {', '}());'],
+    ]) {
+      const text = FLAGS.replace('(function () {', open).replace('})();', close);
+      const rr = convert(flagsRepo(text), ['shared/flags.js']);
+      expect(rr.ok).toBe(true);
+      expect(proveFiles(flagsRepo(text), overlay(flagsRepo(text), rr.edits), ['shared/flags.js']).ok).toBe(true);
+    }
+  });
+});
+
+describe('rule 1 still refuses what it cannot prove safe, saying why', () => {
+  const refused = text => {
+    const r = convert(flagsRepo(text), ['shared/flags.js']);
+    expect(r.ok).toBe(false);
+    expect(codes(r)).toEqual(['GLOBAL_SET_IN_FUNCTION']);
+    return r.plans[0].blockers[0];
+  };
+
+  it('a closure that can return before it sets the global', () =>
+    expect(refused(FLAGS.replace('  function on', '  if (!window.document) return;\n  function on'))).toContain(
+      'window.Flags: its closure can return early, before it sets window.Flags',
+    ));
+  it('a file that reads the name bare, which in a module is the const, unset until the closure returns', () =>
+    expect(refused(FLAGS.replace('return name === "a";', 'return name === "a" && !!Flags;'))).toContain(
+      'it reads Flags as a bare name',
+    ));
+  it('a global set twice', () =>
+    expect(refused(FLAGS.replace('  function on', '  window.Flags = null;\n  function on'))).toContain(
+      'it sets window.Flags more than once',
+    ));
+  it('a closure that takes parameters', () =>
+    expect(refused(FLAGS.replace('(function () {', '(function (w) {').replace('})();', '})(window);'))).toContain(
+      'its closure takes parameters',
+    ));
+  it('a global set inside the closure but not last', () =>
+    expect(
+      refused(
+        FLAGS.replace(
+          '  /** @type {any} */ (window).Flags = { on: on };\n',
+          '  window.Flags = { on: on };\n  on("b");\n',
+        ),
+      ),
+    ).toContain('window.Flags: set inside a function, not as the last statement of a closure the file runs once'));
+});
+
+describe('the proof catches a rule 1 rewrite that goes wrong', () => {
+  const repo = flagsRepo();
+  const made = convert(repo, ['shared/flags.js']).edits;
+  const prove = (f, base = repo) => {
+    const edits = new Map(made);
+    edits.set('shared/flags.js', f(made.get('shared/flags.js')));
+    const r = proveFiles(base, overlay(base, edits), ['shared/flags.js']);
+    return r.ok ? 'PROVED' : r.lines.find(l => l.startsWith('NOT PROVED'));
+  };
+
+  it('passes as made', () => expect(prove(t => t)).toBe('PROVED'));
+  it('a closure returning something else', () =>
+    expect(prove(t => t.replace('return { on: on };', 'return { on: on, off: on };'))).toMatch(
+      /changes the closure at line 3 other than rule 1 \(rules.mjs, CLOSURE_RETURNS\) allows/,
+    ));
+  it('an early return slipped into the closure', () =>
+    expect(prove(t => t.replace('  function on', '  if (!window.document) return {};\n  function on'))).toMatch(
+      /changes the closure at line 3/,
+    ));
+  it('the global still set on window inside the closure as well as returned', () =>
+    expect(
+      prove(t => t.replace('  return { on: on };', '  window.Flags = { on: on };\n  return window.Flags;')),
+    ).toMatch(/changes the closure at line 3/));
+  it('a file the rule refuses, rewritten by hand the same way', () => {
+    const early = FLAGS.replace('  function on', '  if (!window.document) return;\n  function on');
+    const base = flagsRepo(early);
+    const edits = new Map(made);
+    edits.set(
+      'shared/flags.js',
+      made.get('shared/flags.js').replace('  function on', '  if (!window.document) return;\n  function on'),
+    );
+    const r = proveFiles(base, overlay(base, edits), ['shared/flags.js']);
+    expect(r.ok).toBe(false);
+    expect(r.lines[0]).toMatch(/NOT PROVED shared\/flags.js: line 3 changes the closure at line 3/);
+  });
+});
+
+describe('refusal codes', () => {
+  it('every code the converter refuses with is listed in CODES', () => {
+    const src = ['convert.mjs', 'survey.mjs']
+      .map(f => fs.readFileSync(resolve(import.meta.dirname, '../scripts/modules', f), 'utf8'))
+      .join('\n');
+    const used = new Set([...src.matchAll(/\b(?:refuse\(|code: )'([A-Z_]+)'/g)].map(m => m[1]));
+    expect(used.size).toBeGreaterThan(10);
+    for (const c of used) expect(CODES, c).toHaveProperty(c);
+  });
+
+  it('a function declared in a block of sloppy code: a module scopes it to the block', () => {
+    const repo = memRepo({
+      'teacher/app.html': page(['shared/a.js']),
+      'shared/a.js': 'function A(x) {\n  if (x) {\n    function b() {}\n  }\n  return b;\n}\n',
+    });
+    expect(convert(repo, ['shared/a.js']).plans[0].refusals).toEqual([
+      {
+        code: 'NOT_STRICT',
+        text: 'declares function b in a block in code that is not strict; a module scopes it to the block',
+      },
+    ]);
+  });
+
+  it("a name another declaration file declares, which the converter does not rewrite, and a file's old bridge line", () => {
+    const repo = memRepo({
+      'teacher/app.html': page(['shared/a.js']),
+      'shared/a.js': 'const Shrink = 1;\n/** @type {any} */ (window).Shrink = Shrink;\n',
+      'types/globals/shared/other.d.ts': 'interface Window {\n  Other: number;\n  Shrink?: any;\n}\n',
+    });
+    const r = convert(repo, ['shared/a.js']);
+    expect(r.plans[0].bridge).toEqual([]);
+    expect(r.plans[0].declared).toEqual(['Shrink']);
+    expect(r.plans[0].refusals).toEqual([
+      {
+        code: 'DECLARED_ELSEWHERE',
+        text: 'Shrink is declared in types/globals/shared/other.d.ts, not in types/globals/shared/a.d.ts',
+      },
+    ]);
+  });
+
+  it('declaredNames reads declare lines and Window members, inside declare global too', () => {
+    expect([
+      ...declaredNames(
+        'declare var A: any; // a\ndeclare function B(): void;\ninterface Window {\n  C?: number;\n  readonly D: string;\n  e(x: number): void;\n}\n' +
+          'interface Other {\n  F: number;\n}\nexport {};\ndeclare global {\n  interface Window {\n    G: any;\n  }\n  var H: number;\n}\n',
+      ),
+    ]).toEqual(['A', 'B', 'C', 'D', 'e', 'G']);
+  });
+});
+
+describe('--survey, the ledger', () => {
+  const fixture = diskRepo(resolve(import.meta.dirname, 'fixtures/convert'));
+  const files = survey(fixture, ['shared', 'teacher']);
+
+  it('gives each classic file its codes and the first refusal in words', () => {
+    expect(files).toEqual({
+      'shared/bump.js': { codes: ['READY'] },
+      'shared/clock.js': {
+        codes: ['NAME_REASSIGNED_HERE'],
+        detail:
+          'now is set again by this file and read by teacher/page.js: a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
+      },
+      'shared/counter.js': {
+        codes: ['NAME_REASSIGNED_ELSEWHERE'],
+        detail: 'COUNT is set again by shared/bump.js: it needs a setter (plan, The Bridge, rule 2)',
+      },
+      'shared/leaf.js': { codes: ['READY'] },
+      'shared/sentry-init.js': {
+        codes: ['TAG_NOT_DEFER'],
+        detail: 'teacher/app.html loads it with src, not plain defer',
+      },
+      'shared/widget.js': { codes: ['READY'] },
+      'teacher/page.js': { codes: ['READY'] },
+    });
+  });
+
+  it('leaves a later slice of the plan classic, as LATER_SLICE, and READY files proved', () => {
+    const repo = memRepo({
+      'teacher/app.html': page(['shared/data-x.js', 'shared/a.js']),
+      'shared/data-x.js': 'function dataX() {}\n',
+      'shared/a.js': 'const A = 1;\n/** @type {any} */ (window).A = A;\n',
+    });
+    expect(survey(repo, ['shared'])).toEqual({
+      'shared/a.js': { codes: ['READY'] },
+      'shared/data-x.js': { codes: ['LATER_SLICE'], detail: 'slice 6 of the plan, the data layer' },
+    });
+  });
+
+  it("reads the files a proof did not prove from the proof's lines, as NOT_PROVED", () =>
+    expect([
+      ...notProved([
+        'PROVED shared/a.js: exports 1 (A); bridge 1; imports 0',
+        'NOT PROVED shared/b.js: no longer offers B',
+        'NOT PROVED: teacher/app.html has another number of script tags',
+      ]),
+    ]).toEqual([['shared/b.js', 'no longer offers B']]));
+
+  it('counts the files each code blocks, and those it alone blocks', () => {
+    expect(
+      countCodes({
+        a: { codes: ['ON_DEMAND', 'NO_TAG'] },
+        b: { codes: ['ON_DEMAND'] },
+        c: { codes: ['READY'] },
+      }),
+    ).toEqual({ ON_DEMAND: { files: 2, alone: 1 }, NO_TAG: { files: 1, alone: 0 }, READY: { files: 1, alone: 1 } });
+  });
+
+  it("replaces only the surveyed folders' entries and recounts the whole ledger", () => {
+    const old = { dirs: ['s'], files: { 's/a.js': { codes: ['NO_TAG'] }, 'shared/b.js': { codes: ['ON_DEMAND'] } } };
+    const next = JSON.parse(ledgerText(old, ['shared'], { 'shared/c.js': { codes: ['READY'] } }));
+    expect(next.dirs).toEqual(['s', 'shared']);
+    expect(next.files).toEqual({ 's/a.js': { codes: ['NO_TAG'] }, 'shared/c.js': { codes: ['READY'] } });
+    expect(next.counts).toEqual({ NO_TAG: { files: 1, alone: 1 }, READY: { files: 1, alone: 1 } });
+  });
+});
