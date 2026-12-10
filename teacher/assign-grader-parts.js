@@ -6,36 +6,37 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _countsAsText,
-    _dibelsLevelPillsHtml,
-    _focusGraderPoints,
-    _graderHtml,
-    _graderToTop,
-    _printMarkHtml,
-    _scoreTagObjs,
-    pageState,
-    render,
-    _graderForgetDrawn,
-    _graderGrade,
-    _graderShortLevels,
-    _graderShowOn,
-    _graderShowWanted,
-    _graderStops,
-    _holdsGrades,
-    _inlineReturnRowHtml,
-    _inlineWorkHtml,
-    _nextShownStop,
-    _refreshGraderReturn,
-    _refreshGraderRevision,
-    _refreshGraderShow,
-    _refreshGraderWas,
-    _refreshGraderWorkLine,
-    _refreshReportNote,
-    _returnDrafts,
-    _returnsAfterEvent,
-    _stopShown,
-    _workStudent,
-    closeGrader;
+  var /** @type {GraderPartsHandover['_countsAsText']} */ _countsAsText,
+    /** @type {GraderPartsHandover['_dibelsLevelPillsHtml']} */ _dibelsLevelPillsHtml,
+    /** @type {GraderPartsHandover['_focusGraderPoints']} */ _focusGraderPoints,
+    /** @type {GraderPartsHandover['_graderHtml']} */ _graderHtml,
+    /** @type {GraderPartsHandover['_graderToTop']} */ _graderToTop,
+    /** @type {GraderPartsHandover['_printMarkHtml']} */ _printMarkHtml,
+    /** @type {GraderPartsHandover['_scoreTagObjs']} */ _scoreTagObjs,
+    /** @type {GraderPartsHandover['pageState']} */ pageState,
+    /** @type {GraderPartsHandover['render']} */ render,
+    /** @type {GraderPartsHandover['_graderForgetDrawn']} */ _graderForgetDrawn,
+    /** @type {GraderPartsHandover['_graderGrade']} */ _graderGrade,
+    /** @type {GraderPartsHandover['_graderShortLevels']} */ _graderShortLevels,
+    /** @type {GraderPartsHandover['_graderShowOn']} */ _graderShowOn,
+    /** @type {GraderPartsHandover['_graderShowWanted']} */ _graderShowWanted,
+    /** @type {GraderPartsHandover['_graderStops']} */ _graderStops,
+    /** @type {GraderPartsHandover['_holdsGrades']} */ _holdsGrades,
+    /** @type {GraderPartsHandover['_inlineReturnRowHtml']} */ _inlineReturnRowHtml,
+    /** @type {GraderPartsHandover['_inlineWorkHtml']} */ _inlineWorkHtml,
+    /** @type {GraderPartsHandover['_nextShownStop']} */ _nextShownStop,
+    /** @type {GraderPartsHandover['_refreshGraderReturn']} */ _refreshGraderReturn,
+    /** @type {GraderPartsHandover['_refreshGraderRevision']} */ _refreshGraderRevision,
+    /** @type {GraderPartsHandover['_refreshGraderShow']} */ _refreshGraderShow,
+    /** @type {GraderPartsHandover['_refreshGraderWas']} */ _refreshGraderWas,
+    /** @type {GraderPartsHandover['_refreshGraderWorkLine']} */ _refreshGraderWorkLine,
+    /** @type {GraderPartsHandover['_refreshReportNote']} */ _refreshReportNote,
+    /** @type {GraderPartsHandover['_returnDrafts']} */ _returnDrafts,
+    /** @type {GraderPartsHandover['_returnsAfterEvent']} */ _returnsAfterEvent,
+    /** @type {GraderPartsHandover['_stopShown']} */ _stopShown,
+    /** @type {GraderPartsHandover['_workStudent']} */ _workStudent,
+    /** @type {GraderPartsHandover['closeGrader']} */ closeGrader;
+  /** @param {GraderPartsHandover} h */
   function configure(h) {
     if ('_countsAsText' in h) _countsAsText = h._countsAsText;
     if ('_dibelsLevelPillsHtml' in h) _dibelsLevelPillsHtml = h._dibelsLevelPillsHtml;
@@ -113,23 +114,25 @@
   /* A part's root in the dialog: the dialog itself for the head (the name
      and the status sit apart); the element holding the panel's pieces; the
      toolbar; the foot. Null when the dialog has none. */
+  /** @param {HTMLElement | null} dialog @param {string} part @returns {HTMLElement | null} */
   function _graderPart(dialog, part) {
     if (!dialog) return null;
     if (part === 'head') return dialog;
     if (part === 'panel') {
       var body = dialog.querySelector('.grader-body');
-      return body ? body.parentNode : null;
+      return body ? /** @type {HTMLElement} */ (body.parentNode) : null;
     }
-    if (part === 'toolbar') return dialog.querySelector('.grader-toolbar');
-    if (part === 'foot') return dialog.querySelector('.grader-foot');
+    if (part === 'toolbar') return /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-toolbar'));
+    if (part === 'foot') return /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-foot'));
     return null;
   }
 
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a */
   function _drawGraderToolbar(dialog, cid, a) {
-    var bar = _graderPart(dialog, 'toolbar');
-    bar.querySelector('.grader-title').textContent = a.title || 'Assessment';
-    bar.querySelector('.grader-counts-as').textContent = _countsAsText(cid, a);
-    var needsCat = bar.querySelector('.grader-needs-category');
+    var bar = /** @type {HTMLElement} */ (_graderPart(dialog, 'toolbar'));
+    /** @type {HTMLElement} */ (bar.querySelector('.grader-title')).textContent = a.title || 'Assessment';
+    /** @type {HTMLElement} */ (bar.querySelector('.grader-counts-as')).textContent = _countsAsText(cid, a);
+    var needsCat = /** @type {HTMLElement} */ (bar.querySelector('.grader-needs-category'));
     needsCat.hidden = !assessmentNeedsCategory(cid, a);
     needsCat.textContent = NEEDS_CATEGORY_LABEL;
     needsCat.title = NEEDS_CATEGORY_TIP;
@@ -139,13 +142,16 @@
 
   /* The head for `st` (the member a group's grade is drawn from, when
      `view` is a group): the name, and ← → off at either end. */
+  /** @param {HTMLElement} head @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {GraderGroupView | null} view */
   function _drawGraderHead(head, cid, a, st, view) {
     var i = pageState._grader.studentIds.indexOf(st.id);
     var steps = _graderSteps(cid, a);
     var u = steps ? _graderUnitIndex(steps, st.id) : -1;
-    var prev = head.querySelector('[data-grader="prev"]');
-    var next = head.querySelector('[data-grader="next"]');
-    head.querySelector('.grader-student').textContent = view ? view.label : displayNameWithLast(st);
+    var prev = /** @type {HTMLButtonElement} */ (head.querySelector('[data-grader="prev"]'));
+    var next = /** @type {HTMLButtonElement} */ (head.querySelector('[data-grader="next"]'));
+    /** @type {HTMLElement} */ (head.querySelector('.grader-student')).textContent = view
+      ? view.label
+      : displayNameWithLast(st);
     prev.disabled = steps ? !(u > 0) : !(i > 0);
     next.disabled = steps
       ? !(u >= 0 && u < steps.length - 1)
@@ -155,12 +161,13 @@
   }
 
   // The grading controls for `st`.
+  /** @param {HTMLElement} panel @param {string} cid @param {FvAssessment} a @param {FvStudent} st */
   function _drawGraderPanel(panel, cid, a, st) {
-    var body = panel.querySelector('.grader-body');
+    var body = /** @type {HTMLElement} */ (panel.querySelector('.grader-body'));
     // Students in This Group may sit among the criteria: keep it out of
     // the redraw (_placeGroupMembers puts it back).
     var members = panel.querySelector('.grader-members');
-    if (members && body.contains(members)) body.parentNode.insertBefore(members, body);
+    if (members && body.contains(members)) /** @type {HTMLElement} */ (body.parentNode).insertBefore(members, body);
     // html-safe: a.id is our id; _graderHtml is reviewed
     body.innerHTML =
       '<div class="assess-card open active" id="ac-' +
@@ -170,7 +177,9 @@
       '</div></div>';
     // The Overall Comment sits at the column's foot, over the grade, and
     // never scrolls away (the board). It saves by its own data, wherever it is.
-    var slot = panel.parentNode && panel.parentNode.querySelector('.grader-foot-comment');
+    var slot = /** @type {HTMLElement | null} */ (
+      panel.parentNode && panel.parentNode.querySelector('.grader-foot-comment')
+    );
     if (!slot) return;
     slot.textContent = '';
     var overall = body.querySelector('.grdt-overall');
@@ -182,11 +191,12 @@
      name. Each is redrawn only when it changes: pressing a button moves
      focus, which runs this, and new buttons under the mouse before it is
      released lose the click. */
+  /** @param {HTMLElement} head @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderGroupView | null} view */
   function _refreshGraderHead(head, cid, a, sid, view) {
     var status = getAssignmentStatus(cid, sid, a.id);
     // A DIBELS benchmark is given on the day or not at all: no Late.
     var statusHtml = _graderStatusButtons(a.id, sid, status, isDibelsScored(a) ? ['NS', 'EXC'] : ['NS', 'EXC', 'LATE']);
-    var statusBox = head.querySelector('.grader-rubric-head .grader-status');
+    var statusBox = /** @type {HTMLElement} */ (head.querySelector('.grader-rubric-head .grader-status'));
     if (pageState._grader.statusHtml !== statusHtml) {
       // html-safe: statusHtml is built by _graderStatusButtons
       if (!_patchStatusButtons(statusBox, statusHtml)) statusBox.innerHTML = statusHtml;
@@ -195,7 +205,7 @@
     statusBox.hidden = !!view;
     // Printed / Changed Since Printed beside the name (teacher/rubric-print.js).
     var markHtml = view ? '' : _printMarkHtml(cid, a.id, sid);
-    var markBox = head.querySelector('.grader-print-mark');
+    var markBox = /** @type {HTMLElement | null} */ (head.querySelector('.grader-print-mark'));
     if (markBox && pageState._grader.markHtml !== markHtml) {
       // html-safe: _printMarkHtml is RubricPrint.markHtml, which escapes its text
       markBox.innerHTML = markHtml;
@@ -206,13 +216,17 @@
   /* The panel after a click: the members card and the Graded Separately
      From line, the controls set aside under Missing or Excused, and the
      Note for the Report (one student's; the group view has none). */
+  /** @param {HTMLElement} panel @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderGroupView | null} view */
   function _refreshGraderPanel(panel, cid, a, sid, view) {
     _refreshGroupChrome(panel, cid, a, sid, view);
     var status = getAssignmentStatus(cid, sid, a.id);
     // Missing and Excused set the grading controls aside, as the grids do.
-    panel.querySelector('.grader-body').classList.toggle('is-locked', status === 'NS' || status === 'EXC');
+    /** @type {HTMLElement} */ (panel.querySelector('.grader-body')).classList.toggle(
+      'is-locked',
+      status === 'NS' || status === 'EXC',
+    );
     _refreshReportNote(panel, cid, a, sid);
-    if (view) panel.querySelector('.grader-report-note').hidden = true;
+    if (view) /** @type {HTMLElement} */ (panel.querySelector('.grader-report-note')).hidden = true;
   }
 
   var _SUGGESTED_ICON =
@@ -220,12 +234,14 @@
   var _NOT_SCORED_ICON =
     '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>';
 
+  /** @type {Record<string, string>} */
   var _GRADER_STATUS_LABELS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
   // Missing and Excused are greyed out on work with a score or feedback
   // (canSetAssignmentStatus, shared/data.js).
   // It says why, and what to do (Nov 3 sweep).
   var _STATUS_LOCKED_TITLE =
     'This student has a score or feedback on this work. Clear it first to mark Missing or Excused.';
+  /** @param {string} aid @param {string} sid @param {string} key @returns {string} */
   function _statusLockAttrs(aid, sid, key) {
     return canSetAssignmentStatus(pageState.activeCourse, sid, aid, key)
       ? ''
@@ -234,19 +250,20 @@
   // Brings the status buttons up to date after a score or comment changes,
   // without redrawing anything: every one on the page, or those of the
   // piece of work (and student) in `scope` (_eventScope).
+  /** @param {GraderScope | null} scope */
   function _syncStatusLocks(scope) {
     var sel = '[data-action="toggleStudentStatus"]';
     if (scope) sel += '[data-aid="' + scope.aid + '"]' + (scope.sid ? '[data-sid="' + scope.sid + '"]' : '');
-    document.querySelectorAll(sel).forEach(function (btn) {
+    /** @type {NodeListOf<HTMLButtonElement>} */ (document.querySelectorAll(sel)).forEach(function (btn) {
       var locked = !canSetAssignmentStatus(
         pageState.activeCourse,
-        /** @type {any} */ (btn).dataset.sid,
-        /** @type {any} */ (btn).dataset.aid,
-        /** @type {any} */ (btn).dataset.status,
+        /** @type {string} */ (btn.dataset.sid),
+        /** @type {string} */ (btn.dataset.aid),
+        /** @type {string} */ (btn.dataset.status),
       );
-      if (/** @type {any} */ (btn).disabled === locked) return;
-      /** @type {any} */ (btn).disabled = locked;
-      if (locked) /** @type {any} */ (btn).title = _STATUS_LOCKED_TITLE;
+      if (btn.disabled === locked) return;
+      btn.disabled = locked;
+      if (locked) btn.title = _STATUS_LOCKED_TITLE;
       else btn.removeAttribute('title');
     });
   }
@@ -256,20 +273,25 @@
      work, where one row writes every member. Elsewhere in a card (a
      column's fill, Set Everyone To) it is the card's; outside every card
      (a question's OK, Undo, the toolbar, Class Results) it is anything. */
+  /** @param {GraderEvent | null} e @returns {GraderScope | null} */
   function _eventScope(e) {
     var t = e && e.target;
     var card = t && t.closest ? t.closest('.assess-card') : null;
     var main = document.getElementById('main');
     if (!card || !main || !main.contains(card)) return null;
-    var row = t.closest('[data-sid], [data-student], [data-status-student]');
+    var row = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (t).closest('[data-sid], [data-student], [data-status-student]')
+    );
     var sid = row && card.contains(row) && (row.dataset.sid || row.dataset.student || row.dataset.statusStudent);
-    return _gradingScope(card.id.slice(3), sid);
+    return _gradingScope(card.id.slice(3), /** @type {string} */ (sid));
   }
+  /** @param {string} aid @param {string} sid @returns {GraderScope} */
   function _gradingScope(aid, sid) {
     var a = sid && _assessmentById(pageState.activeCourse, aid);
     return a && (!a.collaboration || a.collaboration === 'individual') ? { aid: aid, sid: sid } : { aid: aid };
   }
   // A key typed in a box saves nothing until Enter or leaving it (a key was two page-wide sweeps).
+  /** @param {GraderEvent} e @returns {boolean} */
   function _typingKey(e) {
     var t = e.target;
     if (e.type !== 'keyup' || e.key === 'Enter' || !t) return false;
@@ -280,6 +302,7 @@
   }
   // After an event that may have saved a grade: the Missing | Excused locks,
   // then the Draft marks and counts to return (S1-F2), for what it touched.
+  /** @param {GraderEvent} e */
   function _afterGradingEvent(e) {
     // The new or edit form grades nothing (Save Changes draws the page again): each of its events swept every count.
     if (_typingKey(e) || (e.target && e.target.closest && e.target.closest('#new-assess-form'))) return;
@@ -290,6 +313,7 @@
     _returnsAfterEvent(scope);
   }
   // The Missing | Excused | Late control's buttons, in the order given.
+  /** @param {string} aid @param {string} sid @param {string | null} status @param {string[]} order @returns {string} */
   // html-safe: status keys and labels are constants; aid and sid are our ids
   function _graderStatusButtons(aid, sid, status, order) {
     return order
@@ -319,6 +343,7 @@
   /* One student open on the Assignments page: the dialog's grader inside
      the card, under a row with the student's name, the Missing | Excused |
      Late control, the arrow-key hint and the grade. */
+  /** @param {string} cid @param {FvAssessment} a @param {GraderTagObj[]} tagObjs @param {FvStudent} st @param {Record<string, FvScoreEntry[]>} scores @returns {string} */
   function _inlineGraderHtml(cid, a, tagObjs, st, scores) {
     var status = getAssignmentStatus(cid, st.id, a.id);
     var grade = _graderGrade(cid, a, st.id);
@@ -366,6 +391,7 @@
 
   // The group view for `sid` (a member still graded with their group), or
   // null: { group, label, members, linked, source } (groupGradingUnits).
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {GraderGroupView | null} */
   function _graderGroupView(cid, a, sid) {
     var units = _graderUnits(cid, a);
     var unit =
@@ -373,37 +399,41 @@
       units.find(function (u) {
         return u.linked && u.linked.indexOf(sid) >= 0;
       });
-    return unit ? Object.assign({ label: collabGroupLabel(unit.group) }, unit) : null;
+    return unit ? /** @type {GraderGroupView} */ (Object.assign({ label: collabGroupLabel(unit.group) }, unit)) : null;
   }
 
   // Group work's grading units in the class's last-name order (null on
   // other work).
+  /** @param {string} cid @param {FvAssessment} a @returns {GraderUnit[] | null} */
   function _graderUnits(cid, a) {
     return groupGradingUnits(
       cid,
       a,
-      sortStudents(getStudents(cid), 'lastName').map(function (s) {
+      /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName')).map(function (s) {
         return s.id;
       }),
     );
   }
   // The student ids a unit stands for: a group's linked members, or one.
+  /** @param {GraderUnit} unit @returns {string[]} */
   function _unitIds(unit) {
-    return unit.linked || [unit.sid];
+    return unit.linked || [/** @type {string} */ (unit.sid)];
   }
+  /** @param {GraderUnit[]} units @param {string} sid @returns {number} */
   function _graderUnitIndex(units, sid) {
     for (var i = 0; i < units.length; i++) if (_unitIds(units[i]).indexOf(sid) >= 0) return i;
     return -1;
   }
   // The dialog's steps: from the gradebook, only the units with a row on
   // screen, in the rows' order; otherwise every unit.
+  /** @param {string} cid @param {FvAssessment} a @returns {GraderUnit[] | null} */
   function _graderSteps(cid, a) {
     var units = _graderUnits(cid, a);
     var rows = pageState._grader && pageState._grader.rowOrder;
     if (!units || !rows) return units;
-    var at = function (unit) {
+    var at = function (/** @type {GraderUnit} */ unit) {
       return _unitIds(unit).reduce(function (best, id) {
-        var i = rows.indexOf(id);
+        var i = /** @type {string[]} */ (rows).indexOf(id);
         return i >= 0 && (best < 0 || i < best) ? i : best;
       }, -1);
     };
@@ -423,6 +453,7 @@
      first step goes back to the last step of the one before. After the
      last piece Next reads Finish and the dialog shows All Caught Up. With
      no queue none of this draws and nothing here runs. */
+  /** @param {GraderQueueItem[] | null | undefined} queue @param {string} aid @returns {GraderQueueItem[] | null} */
   function _graderQueueOf(queue, aid) {
     if (!queue || !queue.length) return null;
     var out = queue
@@ -440,9 +471,10 @@
   }
 
   // A piece the queue can carry into: it is in the class and has someone in its list.
+  /** @param {number} dir @returns {number} */
   function _graderQueueTarget(dir) {
     var cid = pageState.activeCourse;
-    var roster = getStudents(cid).map(function (s) {
+    var roster = /** @type {FvStudent[]} */ (getStudents(cid)).map(function (s) {
       return s.id;
     });
     for (var i = pageState._grader.qi + dir; i >= 0 && i < pageState._grader.queue.length; i += dir) {
@@ -458,6 +490,7 @@
 
   /* True when a step in `dir` has nowhere to go in this piece: the last (or
      first) student, group or one Show lists. */
+  /** @param {number} dir @returns {boolean} */
   function _graderEdge(dir) {
     var cid = pageState.activeCourse;
     var a = _assessmentById(cid, pageState._grader.aid);
@@ -473,6 +506,7 @@
   }
 
   // ← → at an edge of a piece in a queue. True when it was used.
+  /** @param {number} dir @returns {boolean} */
   function _graderQueueStep(dir) {
     if (!pageState._grader.queue || !_graderEdge(dir)) return false;
     var to = _graderQueueTarget(dir);
@@ -486,14 +520,15 @@
      it: its students, its work pane and Show as they began. The dialog, its
      listeners and onClose stay. `which` is the student it lands on: the
      first one Show lists, or the last. */
+  /** @param {number} qi @param {string} which */
   function _graderSwitchPiece(qi, which) {
     var cid = pageState.activeCourse;
     var q = pageState._grader.queue[qi];
     // A field being typed in saves on blur, so finish it first.
-    var active = /** @type {any} */ (document.activeElement);
+    var active = /** @type {HTMLElement | null} */ (document.activeElement);
     if (active && pageState._grader.overlay.contains(active) && active.blur) active.blur();
     if (window.MarkUp && MarkUp.isOpen()) MarkUp.close();
-    var roster = getStudents(cid).map(function (s) {
+    var roster = /** @type {FvStudent[]} */ (getStudents(cid)).map(function (s) {
       return s.id;
     });
     var ids = q.studentIds.filter(function (id) {
@@ -533,9 +568,14 @@
     _graderToTop();
     render();
     if (!pageState._grader) return;
-    var again = pageState._grader.overlay.querySelector('[data-grader="next"]:not(:disabled)');
+    var again = /** @type {HTMLElement | null} */ (
+      pageState._grader.overlay.querySelector('[data-grader="next"]:not(:disabled)')
+    );
     if (again) again.focus({ preventScroll: true });
-    else pageState._grader.overlay.querySelector('.grader-dialog').focus({ preventScroll: true });
+    else
+      /** @type {HTMLElement} */ (pageState._grader.overlay.querySelector('.grader-dialog')).focus({
+        preventScroll: true,
+      });
     if (which === 'first') _focusGraderPoints(q.aid);
   }
 
@@ -543,11 +583,12 @@
      next piece (or reads Finish after the last); on the first step Previous
      is on when a piece comes before. Called after the dialog's chrome is
      drawn, so it has the last word on both buttons. */
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {GraderGroupView | null} view */
   function _graderApplyQueue(dialog, cid, a, view) {
     if (!pageState._grader.queue) return;
     if (pageState._grader.caughtUp && !dialog.querySelector('.grader-caught-up')) pageState._grader.caughtUp = false;
-    var next = dialog.querySelector('[data-grader="next"]');
-    var prev = dialog.querySelector('[data-grader="prev"]');
+    var next = /** @type {HTMLButtonElement | null} */ (dialog.querySelector('[data-grader="next"]'));
+    var prev = /** @type {HTMLButtonElement | null} */ (dialog.querySelector('[data-grader="prev"]'));
     if (!next || !prev) return;
     if (_graderEdge(1)) {
       var to = _graderQueueTarget(1);
@@ -588,13 +629,14 @@
   }
 
   // The queue's pieces with grades waiting, in order: [{ aid, title, sids }], whole class.
+  /** @param {string} cid @returns {GraderWaiting[]} */
   function _graderQueueWaiting(cid) {
     if (!_holdsGrades(cid)) return [];
-    var roster = getStudents(cid).map(function (s) {
+    var roster = /** @type {FvStudent[]} */ (getStudents(cid)).map(function (s) {
       return s.id;
     });
-    var seen = {};
-    var out = [];
+    /** @type {Record<string, boolean>} */ var seen = {};
+    /** @type {GraderWaiting[]} */ var out = [];
     pageState._grader.queue.forEach(function (q) {
       var a = _assessmentById(cid, q.aid);
       if (!a || seen[q.aid]) return;
@@ -609,6 +651,7 @@
      what is waiting to be returned, piece by piece, then Return N Graded
      and Not Yet; in a class that holds no grades, or with nothing waiting,
      Done. */
+  /** @param {GraderWaiting[]} items @returns {string} */
   // html-safe: counts and fixed words; titles go through esc
   function _graderCaughtUpHtml(items) {
     var n = items.reduce(function (sum, i) {
@@ -642,9 +685,9 @@
 
   function _graderShowCaughtUp() {
     var cid = pageState.activeCourse;
-    var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
+    var dialog = /** @type {HTMLElement | null} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
     if (!dialog) return;
-    var active = /** @type {any} */ (document.activeElement);
+    var active = /** @type {HTMLElement | null} */ (document.activeElement);
     if (active && pageState._grader.overlay.contains(active) && active.blur) active.blur();
     _graderHideCaughtUp();
     var panel = document.createElement('section');
@@ -652,33 +695,34 @@
     panel.setAttribute('aria-labelledby', 'grader-caught-up-title');
     // html-safe: built by _graderCaughtUpHtml
     panel.innerHTML = _graderCaughtUpHtml(_graderQueueWaiting(cid));
-    Array.prototype.forEach.call(dialog.children, function (el) {
+    Array.prototype.forEach.call(dialog.children, function (/** @type {HTMLElement} */ el) {
       el.setAttribute('inert', '');
     });
     dialog.appendChild(panel);
     pageState._grader.caughtUp = true;
-    var first = panel.querySelector('button');
+    var first = /** @type {HTMLElement | null} */ (panel.querySelector('button'));
     if (first) first.focus({ preventScroll: true });
   }
 
   function _graderHideCaughtUp() {
     if (!pageState._grader) return;
-    var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
+    var dialog = /** @type {HTMLElement | null} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
     if (!dialog) return;
     var panel = dialog.querySelector('.grader-caught-up');
     if (panel) panel.remove();
-    Array.prototype.forEach.call(dialog.children, function (el) {
+    Array.prototype.forEach.call(dialog.children, function (/** @type {HTMLElement} */ el) {
       el.removeAttribute('inert');
     });
     var wasUp = pageState._grader.caughtUp;
     pageState._grader.caughtUp = false;
     if (wasUp) {
-      var back = dialog.querySelector('[data-grader="next"]') || dialog;
+      var back = /** @type {HTMLElement} */ (dialog.querySelector('[data-grader="next"]') || dialog);
       back.focus({ preventScroll: true });
     }
   }
 
   // Return N Graded on the panel: asks first, naming everyone, then returns each piece's drafts and closes.
+  /** @param {HTMLElement | null} button */
   function _graderCaughtReturn(button) {
     if (!pageState._grader) return;
     var cid = pageState.activeCourse;
@@ -696,8 +740,9 @@
 
   /* One question for the drafts waiting on several pieces: "Return 4 Grades
      Now?" and the names, once each, of everyone with a grade waiting. */
+  /** @param {string} cid @param {GraderReturnItem[]} items @param {HTMLElement | null} button @param {() => void} then */
   function _askReturnPieces(cid, items, button, then) {
-    var all = [];
+    /** @type {string[]} */ var all = [];
     items.forEach(function (i) {
       all = all.concat(i.sids);
     });
@@ -716,12 +761,13 @@
      and `then` is called. It reads nothing from the page shown: every call
      takes the class. Nothing happens, and `then` is not called, in a class
      that holds no grades or with nothing waiting. */
+  /** @param {string} cid @param {string[] | null | undefined} aids @param {HTMLElement | null} button @param {(() => void) | undefined} then */
   function askReturn(cid, aids, button, then) {
     if (!_holdsGrades(cid)) return;
-    var roster = getStudents(cid).map(function (s) {
+    var roster = /** @type {FvStudent[]} */ (getStudents(cid)).map(function (s) {
       return s.id;
     });
-    var items = [];
+    /** @type {GraderReturnItem[]} */ var items = [];
     (aids || []).forEach(function (aid) {
       var have = items.some(function (i) {
         return i.aid === aid;
@@ -740,6 +786,7 @@
   }
 
   // ← → on group work. False on other work, which steps student by student.
+  /** @param {number} dir @returns {boolean} */
   function _graderStepGroup(dir) {
     var cid = pageState.activeCourse;
     var a = _assessmentById(cid, pageState._grader.aid);
@@ -748,13 +795,14 @@
     var next = units[_graderUnitIndex(units, pageState.focusStudentId) + dir];
     if (_graderUnitIndex(units, pageState.focusStudentId) < 0 || !next) return true;
     pageState._grader.menuSid = null;
-    pageState.focusStudentId = next.source || next.sid;
+    pageState.focusStudentId = /** @type {string} */ (next.source || next.sid);
     render();
     return true;
   }
 
   // The members card's buttons: the ⋯ menu, Grade Separately, Back to
   // Group Grade and a separated member's name, which opens their view.
+  /** @param {string} what @param {string | undefined} sid */
   function _graderGroupAction(what, sid) {
     var cid = pageState.activeCourse;
     var aid = pageState._grader.aid;
@@ -763,9 +811,9 @@
     if (what === 'member-menu') {
       pageState._grader.menuSid = pageState._grader.menuSid === sid ? null : sid;
       _refreshGraderChrome();
-      var item =
-        pageState._grader.menuSid &&
-        pageState._grader.overlay.querySelector('.grader-member-menu:not([hidden]) button');
+      var item = /** @type {HTMLElement | null} */ (
+        pageState._grader.menuSid && pageState._grader.overlay.querySelector('.grader-member-menu:not([hidden]) button')
+      );
       if (item) item.focus();
     } else if (what === 'separate') {
       pageState._grader.menuSid = null;
@@ -798,8 +846,9 @@
     }
   }
 
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid */
   function _confirmBackToGroupGrade(cid, a, sid) {
-    var st = getStudents(cid).find(function (x) {
+    var st = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (x) {
       return x.id === sid;
     });
     var group = getCollabGroupOf(a, sid);
@@ -825,26 +874,27 @@
      graded on their own, criterion by criterion, against the group's
      grade ("Roles on the Manor: Emerging · changed for Leo"). Levels are
      named through scoreLevelText. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {string | undefined} source @returns {string[]} */
   function _memberChanges(cid, a, sid, source) {
     if (!source || source === sid) return [];
-    var levelsOf = function (id) {
-      var out = {};
-      (getScores(cid)[id] || []).forEach(function (e) {
+    var levelsOf = function (/** @type {string} */ id) {
+      /** @type {Record<string, FvScoreEntry>} */ var out = {};
+      /** @type {FvScoreEntry[]} */ (getScores(cid)[id] || []).forEach(function (e) {
         if (e && e.assessmentId === a.id && e.tagId && e.tagId !== 'overall') out[e.tagId] = e;
       });
       return out;
     };
     var mine = levelsOf(sid);
     var theirs = levelsOf(source);
-    var names = {};
+    /** @type {Record<string, string>} */ var names = {};
     var rubric = a.rubricId ? getRubricById(cid, a.rubricId) : null;
-    ((rubric && rubric.criteria) || []).forEach(function (c) {
+    /** @type {FvCriterion[]} */ ((rubric && rubric.criteria) || []).forEach(function (c) {
       rubricCriterionScoreKeys(c).forEach(function (k) {
         names[k] = c.name || c.title || '';
       });
     });
     var first = displayNameFirst(_workStudent(cid, sid) || {});
-    var out = [];
+    /** @type {string[]} */ var out = [];
     Object.keys(mine).forEach(function (k) {
       var m = mine[k];
       var t = theirs[k];
@@ -861,6 +911,7 @@
      name, "Same as group" (or what was changed for them) at the right,
      their own Missing | Excused | Late, and ⋯ (Grade Separately) or Back
      to Group Grade. */
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {string | null} menuSid @param {string | undefined} source @returns {string} */
   // html-safe: names go through esc(); ids are ours; labels are constants
   function _graderMemberHtml(cid, a, st, menuSid, source) {
     var sid = st.id;
@@ -932,27 +983,31 @@
   /* Students in This Group sits after the criteria and before the Overall
      Comment, as on the board; with no group it goes back above the
      scoring, where _drawGraderPanel keeps it while the scoring is redrawn. */
+  /** @param {HTMLElement} panel @param {HTMLElement} card @param {boolean} inGroup */
   function _placeGroupMembers(panel, card, inGroup) {
-    var body = panel.querySelector('.grader-body');
+    var body = /** @type {HTMLElement | null} */ (panel.querySelector('.grader-body'));
     if (!body) return;
-    var overall = inGroup ? body.querySelector('.grdt-overall') : null;
+    var overall = /** @type {HTMLElement | null} */ (inGroup ? body.querySelector('.grdt-overall') : null);
     if (overall) {
-      if (card.nextElementSibling !== overall) overall.parentNode.insertBefore(card, overall);
+      if (card.nextElementSibling !== overall)
+        /** @type {HTMLElement} */ (overall.parentNode).insertBefore(card, overall);
     } else if (inGroup) {
-      if (card.previousElementSibling !== body) body.parentNode.insertBefore(card, body.nextSibling);
+      if (card.previousElementSibling !== body)
+        /** @type {HTMLElement} */ (body.parentNode).insertBefore(card, body.nextSibling);
     } else if (card.nextElementSibling !== body) {
-      body.parentNode.insertBefore(card, body);
+      /** @type {HTMLElement} */ (body.parentNode).insertBefore(card, body);
     }
   }
 
   // The members card (group view) and the Graded Separately From line (a
   // member graded separately), redrawn only when they change.
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderGroupView | null} view */
   function _refreshGroupChrome(dialog, cid, a, sid, view) {
-    var card = dialog.querySelector('.grader-members');
+    var card = /** @type {HTMLElement} */ (dialog.querySelector('.grader-members'));
     var html = '';
     if (view) {
-      var byId = {};
-      getStudents(cid).forEach(function (s) {
+      /** @type {Record<string, FvStudent>} */ var byId = {};
+      /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (s) {
         byId[s.id] = s;
       });
       var n = view.members.length;
@@ -1005,7 +1060,7 @@
     }
     card.hidden = !view;
     _placeGroupMembers(dialog, card, !!view);
-    var line = dialog.querySelector('.grader-separate-line');
+    var line = /** @type {HTMLElement} */ (dialog.querySelector('.grader-separate-line'));
     var group = !view && isGradedSeparately(a, sid) ? getCollabGroupOf(a, sid) : null;
     var lineHtml = group
       ? esc('Graded Separately From ' + collabGroupLabel(group)) +
@@ -1027,25 +1082,26 @@
      typed and then Late clicked locks Missing and Excused as the box loses
      focus, mid-click, and a Late button swapped in then can lose the click.
      False when the buttons themselves differ. */
+  /** @param {HTMLElement} box @param {string} html @returns {boolean} */
   function _patchStatusButtons(box, html) {
     var tpl = document.createElement('template');
     // html-safe: html is built by _graderStatusButtons
     tpl.innerHTML = html;
-    var fresh = tpl.content.querySelectorAll('.grader-status-btn');
-    var now = box.querySelectorAll('.grader-status-btn');
+    var fresh = /** @type {NodeListOf<HTMLButtonElement>} */ (tpl.content.querySelectorAll('.grader-status-btn'));
+    var now = /** @type {NodeListOf<HTMLButtonElement>} */ (box.querySelectorAll('.grader-status-btn'));
     if (!now.length || fresh.length !== now.length) return false;
     for (var i = 0; i < now.length; i++) {
       if (
-        now[i].dataset.status !== /** @type {any} */ (fresh[i]).dataset.status ||
-        now[i].dataset.sid !== /** @type {any} */ (fresh[i]).dataset.sid ||
-        now[i].dataset.aid !== /** @type {any} */ (fresh[i]).dataset.aid
+        now[i].dataset.status !== fresh[i].dataset.status ||
+        now[i].dataset.sid !== fresh[i].dataset.sid ||
+        now[i].dataset.aid !== fresh[i].dataset.aid
       )
         return false;
     }
     now.forEach(function (btn, j) {
-      var f = /** @type {any} */ (fresh[j]);
+      var f = fresh[j];
       btn.className = f.className;
-      btn.setAttribute('aria-pressed', f.getAttribute('aria-pressed'));
+      btn.setAttribute('aria-pressed', /** @type {string} */ (f.getAttribute('aria-pressed')));
       btn.disabled = f.disabled;
       if (f.hasAttribute('title')) btn.title = f.title;
       else btn.removeAttribute('title');
@@ -1056,18 +1112,18 @@
     if (!pageState._grader) return;
     var cid = pageState.activeCourse;
     var sid = pageState.focusStudentId;
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === pageState._grader.aid;
     });
-    var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
+    var dialog = /** @type {HTMLElement | null} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
     if (!a || !sid || !dialog) return;
     var view = _graderGroupView(cid, a, sid);
     // The member the group's grade comes from changed (Missing, Excused or
     // Grade Separately): draw the group again from the new one.
     if ((view ? view.source : null) !== (pageState._grader.source || null)) return render();
-    _refreshGraderPanel(_graderPart(dialog, 'panel'), cid, a, sid, view);
-    _refreshGraderHead(_graderPart(dialog, 'head'), cid, a, sid, view);
-    var foot = _graderPart(dialog, 'foot');
+    _refreshGraderPanel(/** @type {HTMLElement} */ (_graderPart(dialog, 'panel')), cid, a, sid, view);
+    _refreshGraderHead(/** @type {HTMLElement} */ (_graderPart(dialog, 'head')), cid, a, sid, view);
+    var foot = /** @type {HTMLElement} */ (_graderPart(dialog, 'foot'));
     _refreshGraderReturn(dialog, cid, a, sid, view);
     if (view) GraderAudioGroup.words(dialog, cid, a, sid, view);
     // A revision's card and its "Was …" lines (S11-F3), on one student's own piece.
@@ -1086,19 +1142,20 @@
     var grade = _graderGrade(cid, a, sid);
     // The foot's: a member graded separately has a grade of her own in the
     // members card, above it.
-    var pill = foot.querySelector('.grader-grade');
+    var pill = /** @type {HTMLElement} */ (foot.querySelector('.grader-grade'));
     pill.textContent = grade.text;
     pill.className = 'grader-grade' + (grade.tone ? ' tone-' + grade.tone : '');
     // A DIBELS benchmark has no grade: its footer shows the ORF and Maze levels.
     var dibels = isDibelsScored(a);
-    foot.querySelector('.grader-grade-label').hidden = dibels || !!(view && GraderGroupRows.on(cid, a));
+    /** @type {HTMLElement} */ (foot.querySelector('.grader-grade-label')).hidden =
+      dibels || !!(view && GraderGroupRows.on(cid, a));
     pill.hidden = dibels || !!(view && GraderGroupRows.on(cid, a)); // rows split: each member's is in the card
-    var levels = foot.querySelector('.grader-dibels-levels');
+    var levels = /** @type {HTMLElement | null} */ (foot.querySelector('.grader-dibels-levels'));
     if (dibels) {
       if (!levels) {
         levels = document.createElement('span');
         levels.className = 'grader-dibels-levels';
-        foot.querySelector('.grader-foot-line').appendChild(levels);
+        /** @type {HTMLElement} */ (foot.querySelector('.grader-foot-line')).appendChild(levels);
       }
       levels.innerHTML = _dibelsLevelPillsHtml(cid, a, sid);
     } else if (levels) levels.remove();
