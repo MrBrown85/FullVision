@@ -63,6 +63,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
+import { sourceTypeOf } from '../../scripts/source-type.mjs';
 import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -77,7 +78,8 @@ export function studentPageScripts() {
 
 /** Every name a script reads that it does not declare itself, at any depth. */
 export function freeNames(file) {
-  const ast = parse(readFileSync(resolve(ROOT, file), 'utf8'), { ecmaVersion: 'latest', sourceType: 'script' });
+  const source = readFileSync(resolve(ROOT, file), 'utf8');
+  const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
   const read = new Set();
   const declared = new Set();
   const named = node => node.id && declared.add(node.id.name);

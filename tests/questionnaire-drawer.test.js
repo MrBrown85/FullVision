@@ -5,8 +5,8 @@
  * its word. Escape closes the drawer before a sheet; changing student
  * closes it. Demo Mode, Science 8 from the bank, Cece on Report 2.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -23,7 +23,7 @@ beforeAll(() => {
   window.isDemoMode = () => true;
   localStorage.clear();
   CURRICULUM_INDEX = newBankIndex(['SCI8']);
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   seedIfNeeded();
   setActiveTerm(CID, 2);
   hadDoc = 'document' in globalThis;
@@ -171,7 +171,7 @@ describe('closing the drawer', () => {
   });
 
   it('is wired to the reports page', () => {
-    const src = readFileSync('teacher/page-reports.js', 'utf-8');
+    const src = appSource('teacher/page-reports.js');
     expect(src).toContain('RQ.tqOpenSkills(el)');
     expect(src).toContain('RQ.tqCloseDrawer()');
   });

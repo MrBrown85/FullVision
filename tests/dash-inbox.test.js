@@ -5,8 +5,8 @@
  * student page and Send Work on, its stacks adding up to the top bar's To
  * Grade, the chosen view and an open stack kept through a redraw.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -49,7 +49,7 @@ function clickOn(doc, selector, extra) {
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

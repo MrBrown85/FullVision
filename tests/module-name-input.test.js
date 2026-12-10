@@ -3,17 +3,18 @@
  * the whole module, Enter and Escape did nothing, and clearing it left an
  * empty box.
  */
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const src = readFileSync(resolve(root, 'teacher/page-assignments.js'), 'utf-8');
+const src = appSource(resolve(root, 'teacher/page-assignments.js'));
 // _handleFocus and _handleBlur moved to teacher/assign-inputs.js (the last function there is _handleBlur).
-const inputs = readFileSync(resolve(root, 'teacher/assign-inputs.js'), 'utf-8');
+const inputs = appSource(resolve(root, 'teacher/assign-inputs.js'));
 // The module header's markup (renderAssessmentList) moved to teacher/assign-dibels.js.
-const listing = readFileSync(resolve(root, 'teacher/assign-dibels.js'), 'utf-8');
+const listing = appSource(resolve(root, 'teacher/assign-dibels.js'));
 const css = readFileSync(resolve(root, 'teacher/assignments.css'), 'utf-8');
 
 describe('module name box', () => {

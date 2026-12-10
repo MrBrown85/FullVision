@@ -4,9 +4,9 @@
  * student, scores and class give the same competency, section and overall
  * grade with or without a level-4 observation on that competency.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
@@ -92,7 +92,7 @@ describe('observation level never changes a grade', () => {
 
   it('calc.js does not read observations at all', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const src = readFileSync(resolve(here, '../shared/calc.js'), 'utf-8');
+    const src = appSource(resolve(here, '../shared/calc.js'));
     expect(src).not.toMatch(/QuickOb|getObservations|competencyId/);
   });
 });

@@ -5,8 +5,8 @@
  * shared/data-bulletins-queue.js, slice B1f). A sign-out stopped for unsent
  * changes never sets it; a clear that fails sets it back.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -64,7 +64,7 @@ function loadSupabase(queueStats) {
       };
     },
   };
-  runInThisContext(readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8'), { filename: 'shared/supabase.js' });
+  runInThisContext(appSource(resolve(root, 'shared/supabase.js')), { filename: 'shared/supabase.js' });
   globalThis.v2Queue = { stats: () => queueStats, flush: async () => ({}) };
   localStorage.setItem('gb-students-c1', '[]');
 }

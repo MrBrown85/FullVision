@@ -5,8 +5,8 @@
  * is saved at once through Grader; a Text answer's points through QuizTries.mark; a comment through
  * QuizOverrides.note, For the Student unless switched; Confirm leaves a level picked by hand as it is.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,7 +30,7 @@ describe('A quiz graded in its own card', () => {
     globalThis.document = doc;
     globalThis.CSS = { escape: s => String(s) };
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
-    runInThisContext(readFileSync('teacher/quiz-card-grade.js', 'utf-8'), { filename: 'teacher/quiz-card-grade.js' });
+    runInThisContext(appSource('teacher/quiz-card-grade.js'), { filename: 'teacher/quiz-card-grade.js' });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => name === 'quizzes' || name === 'quizCard' || realOn(name);

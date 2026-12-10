@@ -19,6 +19,7 @@
  * Signed-in tests run the real teacher-cards handler over a stand-in
  * database (tests/helpers/fake-teacher-cards.js).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
@@ -383,7 +384,7 @@ describe('Demo Mode: the same contract, on this device', () => {
     expect(storedCards('c-one').map(c => c.id)).toEqual(['a']);
     expect(storedCards('c-two').map(c => c.id)).toEqual(['b']);
     // shared/data.js does this as it loads.
-    const src = readFileSync(new URL('../shared/data-student-cards.js', import.meta.url), 'utf-8');
+    const src = appSource(new URL('../shared/data-student-cards.js', import.meta.url));
     expect(src).toMatch(/\n_dropOldCardCodes\(\);\n/);
   });
 

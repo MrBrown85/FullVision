@@ -5,13 +5,13 @@
  * no longer in the class opens the first. The key starts gb-, so signing out
  * wipes it.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 // setup.js stubs PageReports for the router; this loads the real page.
-runInThisContext(readFileSync('teacher/page-reports.js', 'utf-8'), { filename: 'teacher/page-reports.js' });
+runInThisContext(appSource('teacher/page-reports.js'), { filename: 'teacher/page-reports.js' });
 
 const { tqOpen, tqRemember } = PageReports._helpers;
 const RQ = ReportQuestionnaire;

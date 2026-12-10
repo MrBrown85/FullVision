@@ -8,13 +8,15 @@
   var MC = window.MComponents;
   var APP_VERSION = '1.0';
   var _activeTab = 'students';
+  /** @type {Record<string, string[]>} */
   var _navStacks = { students: [], observe: [], grade: [], bulletins: [] };
   // Where each tab was left: scroll, card, and the screens open on it.
-  /** @type {Record<string, unknown>} */
+  /** @type {Record<string, PhoneTabState | null>} */
   var _tabState = { students: null, observe: null, grade: null, bulletins: null };
-  var _cid = null;
+  var _cid = /** @type {string} */ (/** @type {unknown} */ (null)); // set when the app boots, before any screen reads it
   var _searchTimer = /** @type {number | null} */ (null);
   // The student whose page opened the current grading screen (Grade button).
+  /** @type {string | null} */
   var _gradeReturnSid = null;
   var _userEmail = '';
   var _userName = '';
@@ -81,7 +83,7 @@
     // Add Work, Then Grade It opens the grader on the work just filed (S7-F3).
     if (window.MAddWork) {
       MAddWork.configure({
-        onGrade: function (cid, aid, sid) {
+        onGrade: function (/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
           if (cid === _cid) _openGraderAt(sid, aid, true);
         },
       });
@@ -89,7 +91,7 @@
     // Split a Scan (B7): a class switched there is the app's class too.
     if (window.MSplitScan)
       MSplitScan.configure({
-        onClass: function (cid) {
+        onClass: function (/** @type {string} */ cid) {
           _cid = cid;
           _tabState = { students: null, observe: null, grade: null };
           _gradeReturnSid = null;
@@ -147,7 +149,8 @@
       if (courseLoadFailed(getActiveCourse())) throw new Error('could not reach the server');
     } catch (e) {
       console.warn('Pull-to-refresh error:', e);
-      var msg = e.message === 'timeout' ? 'Sync timed out' : 'Refresh failed — ' + (e.message || 'unknown error');
+      // prettier-ignore
+      var msg = /** @type {Error} */ (e).message === 'timeout' ? 'Sync timed out' : 'Refresh failed — ' + (/** @type {Error} */ (e).message || 'unknown error');
       MC.showToast(msg);
     }
   }
@@ -183,7 +186,7 @@
     if (app) app.style.display = '';
   }
 
-  function _authError(msg) {
+  function _authError(/** @type {string} */ msg) {
     var el = document.getElementById('m-auth-error');
     var success = document.getElementById('m-auth-success');
     if (el) {
@@ -193,7 +196,7 @@
     if (success) success.classList.remove('visible');
   }
 
-  function _authSuccess(msg) {
+  function _authSuccess(/** @type {string} */ msg) {
     var el = document.getElementById('m-auth-success');
     var err = document.getElementById('m-auth-error');
     if (el) {
@@ -220,7 +223,7 @@
       var action = /** @type {string} */ (target.getAttribute('data-action'));
 
       if (action === 'm-auth-tab') {
-        _authShowTab(target.getAttribute('data-tab'));
+        _authShowTab(/** @type {string} */ (target.getAttribute('data-tab')));
       }
 
       if (action === 'm-auth-forgot') {
@@ -269,7 +272,7 @@
     }
   }
 
-  function _authShowTab(tab) {
+  function _authShowTab(/** @type {string} */ tab) {
     var isSignIn = tab === 'signin';
     /** @type {HTMLElement} */ (document.getElementById('m-form-signin')).hidden = !isSignIn;
     /** @type {HTMLElement} */ (document.getElementById('m-form-signup')).hidden = isSignIn;
@@ -287,7 +290,7 @@
   var _stopInbox = null;
   var _inboxEmail = '';
 
-  function _setAuthFormsHidden(hidden) {
+  function _setAuthFormsHidden(/** @type {boolean} */ hidden) {
     /** @type {HTMLElement} */ (document.querySelector('.m-auth-tabs')).hidden = hidden;
     /** @type {HTMLElement} */ (document.querySelector('.m-auth-google')).hidden = hidden;
     /** @type {HTMLElement} */ (document.querySelector('.m-auth-demo')).hidden = hidden;
@@ -297,7 +300,7 @@
     }
   }
 
-  function _showInbox(email, justSent) {
+  function _showInbox(/** @type {string} */ email, /** @type {boolean} */ justSent) {
     _inboxEmail = email;
     _setAuthFormsHidden(true);
     /** @type {HTMLElement} */ (document.getElementById('m-panel-inbox')).hidden = false;
@@ -315,7 +318,7 @@
     /** @type {HTMLElement} */ (document.getElementById('m-inbox-title')).focus();
   }
 
-  function _leaveInbox(tab) {
+  function _leaveInbox(/** @type {string} */ tab) {
     if (_stopInbox) _stopInbox();
     _stopInbox = null;
     /** @type {HTMLElement} */ (document.getElementById('m-panel-inbox')).hidden = true;
@@ -325,7 +328,7 @@
 
   /* Into the app once signed in. An account set to be deleted asks Restore
    * Account first, as on login.html. Returns false if the teacher stays out. */
-  async function _enterApp(user) {
+  async function _enterApp(/** @type {any} */ user) {
     var goOn = await promptRestoreAccount(user, _authSuccess);
     if (!goOn) return false;
     if (_stopInbox) _stopInbox();
@@ -339,9 +342,9 @@
   /* Continue with Google leaves for Google and comes back to
    * login.html?signin=google, which signs the teacher in and opens this app
    * again on a phone. */
-  async function _handleGoogle(btn) {
+  async function _handleGoogle(/** @type {HTMLButtonElement | HTMLInputElement} */ btn) {
     _authClearMessages();
-    var label = btn.querySelector('span');
+    var label = /** @type {HTMLElement} */ (btn.querySelector('span'));
     btn.disabled = true;
     label.textContent = 'Opening Google…';
     try {
@@ -349,7 +352,11 @@
     } catch (err) {
       btn.disabled = false;
       label.textContent = 'Continue with Google';
-      _authError((err && err.message) || "Couldn't open Google sign-in. Please try again.");
+      _authError(
+        /** @type {string} */ (
+          (err && /** @type {Error} */ (err).message) || "Couldn't open Google sign-in. Please try again."
+        ),
+      );
     }
   }
 
@@ -378,7 +385,7 @@
         _authError("Your email isn't confirmed yet. Open the link we sent, or send a new one.");
         return;
       }
-      _authError(err.message || 'Sign in failed. Please try again.');
+      _authError(/** @type {Error} */ (err).message || 'Sign in failed. Please try again.');
     }
   }
 
@@ -416,7 +423,7 @@
       /** @type {HTMLInputElement} */ (document.getElementById('m-su-confirm')).value = '';
       _showInbox(email, true);
     } catch (err) {
-      _authError(err.message || 'Sign up failed. Please try again.');
+      _authError(/** @type {Error} */ (err).message || 'Sign up failed. Please try again.');
       btn.disabled = false;
       btn.textContent = 'Create Account';
     }
@@ -438,12 +445,12 @@
       if (result.error) throw result.error;
       _authSuccess('Password reset email sent. Check your inbox.');
     } catch (err) {
-      _authError(err.message || 'Could not send reset email.');
+      _authError(/** @type {Error} */ (err).message || 'Could not send reset email.');
     }
   }
 
   /* ── Tab switching ──────────────────────────────────────────── */
-  function _switchTab(tab) {
+  function _switchTab(/** @type {string} */ tab) {
     if (tab === _activeTab) return;
     MGradeLook.flush(); // a return held for Undo goes now
     var slide = MTabSlide.take(_activeTab, tab); // the page leaving, before the new tab is drawn
@@ -474,7 +481,7 @@
       keep: MScreenKeep.capture(screens[0]),
       cardIndex: _activeTab === 'students' && MStudents.getCardIndex ? MStudents.getCardIndex() : 0,
       gradeReturnSid: _gradeReturnSid,
-      pushed: /** @type {{ desc: unknown, keep: unknown }[]} */ ([]),
+      pushed: /** @type {PhonePushedScreen[]} */ ([]),
     };
     for (var i = 1; i < screens.length; i++) {
       var raw = screens[i].getAttribute('data-restore');
@@ -484,7 +491,7 @@
     return state;
   }
 
-  function _restoreTabState(state) {
+  function _restoreTabState(/** @type {PhoneTabState | null | undefined} */ state) {
     if (!state) return;
     var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     var root = stack.querySelector('.m-screen');
@@ -496,7 +503,7 @@
   }
 
   // A screen that was open on this tab, put back without the slide.
-  function _restorePushed(p) {
+  function _restorePushed(/** @type {PhonePushedScreen} */ p) {
     var desc = p.desc;
     var html;
     if (desc.kind === 'detail') html = MStudents.renderDetail(_cid, desc.sid);
@@ -539,7 +546,7 @@
 
   // signOut stopped because changes have not reached the server: say so,
   // in the sheet, with Leave Demo Mode (deletes them) and Cancel.
-  function _demoUnsentConfirmHtml(n, href) {
+  function _demoUnsentConfirmHtml(/** @type {number} */ n, /** @type {string} */ href) {
     return (
       '<h2 class="m-demo-title" id="m-demo-title">Unsent Changes</h2>' +
       '<p class="m-demo-text">' +
@@ -579,7 +586,7 @@
     );
   }
 
-  function _renderTab(tab) {
+  function _renderTab(/** @type {string} */ tab) {
     // Clean up previous tab's resources
     if (MStudents.destroyCardStack) MStudents.destroyCardStack();
     // The Grade tab's red count follows the class's work waiting (S7-F4).
@@ -623,7 +630,7 @@
   }
 
   // The top bar's class list, or Open Class on a photo warning.
-  function _switchClass(newCid) {
+  function _switchClass(/** @type {string | null} */ newCid) {
     if (!newCid || newCid === _cid) return;
     MGradeLook.flush(); // a return held for Undo goes now
     _cid = newCid;
@@ -631,7 +638,7 @@
     _tabState = { students: null, observe: null, grade: null };
     _gradeReturnSid = null;
     document.body.setAttribute('aria-busy', 'true');
-    var settle = function (switched) {
+    var settle = function (/** @type {boolean} */ switched) {
       document.body.removeAttribute('aria-busy');
       if (switched) MC.dismissSheet(); // failed: the sheet stays
       _renderTab(_activeTab);
@@ -648,6 +655,10 @@
 
   /* ── Push/pop screens ───────────────────────────────────────── */
   // `restore` says how to draw the screen again when its tab is reopened.
+  /**
+   * @param {string} html
+   * @param {PhoneScreenDesc} [restore]
+   */
   function _pushScreen(html, restore) {
     var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     var current = /** @type {HTMLElement} */ (stack.querySelector('.m-screen:last-child'));
@@ -690,12 +701,15 @@
   }
 
   // `fromHistory`: the browser's own back already removed the entry.
+  /**
+   * @param {boolean} [fromHistory]
+   */
   function _popScreen(fromHistory) {
     var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     var screens = stack.querySelectorAll('.m-screen');
     if (screens.length < 2) return;
 
-    var top = screens[screens.length - 1];
+    var top = /** @type {HTMLElement} */ (screens[screens.length - 1]);
     var below = /** @type {HTMLElement} */ (screens[screens.length - 2]);
     if (top.id === 'm-screen-grade-swiper') MGradeLook.flush(); // a return held for Undo goes now
     if (_gradeReturnSid && top.id === 'm-screen-grade-swiper') {
@@ -720,11 +734,15 @@
   /* The Grade tab's list, about to show again from under a grading screen:
      its To Return list and count follow what was graded or returned there
      (S1-F3). Nothing is drawn in a class that holds no grades. */
-  function _refreshUnder(below) {
+  function _refreshUnder(/** @type {HTMLElement | null} */ below) {
     if (below && below.id === 'm-screen-grade-picker') MGrade.refreshToReturn(_cid);
   }
 
-  function _finishPop(top, below, fromHistory) {
+  function _finishPop(
+    /** @type {HTMLElement} */ top,
+    /** @type {HTMLElement} */ below,
+    /** @type {boolean | undefined} */ fromHistory,
+  ) {
     top.remove();
     below.classList.remove('m-pop-enter-active');
     _navStacks[_activeTab].pop();
@@ -738,10 +756,10 @@
 
   /* Back from a grading screen that a student page's Grade button opened:
      that student's page again, on the Students tab, with the usual slide. */
-  function _returnToStudent(sid, top) {
+  function _returnToStudent(/** @type {string} */ sid, /** @type {HTMLElement} */ top) {
     // The grading screen leaves the Grade tab for good.
     top.removeAttribute('data-restore');
-    top.parentNode.removeChild(top);
+    /** @type {Node} */ (top.parentNode).removeChild(top);
     _switchTab('students');
     var stack = /** @type {HTMLElement} */ (document.getElementById('m-nav-stack'));
     // The tab switch usually puts the student's page back itself.
@@ -828,7 +846,7 @@
     };
     stack.addEventListener('touchcancel', off, { passive: true });
 
-    function move(e) {
+    function move(/** @type {TouchEvent} */ e) {
       if (!top) return;
       var t = e.touches[0];
       dx = t.clientX - startX;
@@ -899,10 +917,10 @@
      (wantAid). Back returns to the page. */
   /* `oneStudent` (Grade on a To Grade row, Save and Grade): the grader on
      that student's work only, a tab for each piece (S7-F4). */
-  function _openWorkWall(cid, aid) {
+  function _openWorkWall(/** @type {string} */ cid, /** @type {string} */ aid) {
     if (!window.WorkWall) return false;
     return WorkWall.open(cid, aid, {
-      onGrade: function (sid, ids) {
+      onGrade: function (/** @type {string} */ sid, /** @type {string[]} */ ids) {
         // The wall answers for the class it was opened on, while it still shows.
         if (_cid !== cid || !WorkWall.isOpen()) return;
         WorkWall.close(true);
@@ -912,7 +930,7 @@
   }
 
   // The grader on `ids`, in that order, at `sid`, from the Grade tab's list.
-  function _gradeInOrder(aid, sid, ids) {
+  function _gradeInOrder(/** @type {string} */ aid, /** @type {string} */ sid, /** @type {string[]} */ ids) {
     var html = MGrade.renderSwiper(_cid, aid, { ids: ids });
     _pushScreen(html, { kind: 'swiper', aid: aid, ids: ids.slice() });
     MGrade.setupSwiper(_cid, aid);
@@ -920,14 +938,19 @@
     if (idx > 0) MGrade.jumpToStudent(idx, true);
   }
 
+  /**
+   * @param {string} gradeSid
+   * @param {string} [wantAid]
+   * @param {boolean} [oneStudent]
+   */
   function _openGraderAt(gradeSid, wantAid, oneStudent) {
     var newest = wantAid
-      ? getAssignedAssessments(_cid).find(function (a) {
+      ? getAssignedAssessments(_cid).find(function (/** @type {FvAssessment} */ a) {
           return a.id === wantAid;
         })
       : getAssignedAssessments(_cid)
           .slice()
-          .sort(function (a, b) {
+          .sort(function (/** @type {FvAssessment} */ a, /** @type {FvAssessment} */ b) {
             return (b.date || '').localeCompare(a.date || '') || samePieceDateOrder(_cid, b.id, a.id);
           })[0];
     // The Grade tab opens on its list: a grading screen left there would share this one's ids.
@@ -974,8 +997,8 @@
       // the Grade tab, at that student's card. Back returns to the page.
       if (action === 'm-assess-grade') {
         _openGraderAt(
-          target.getAttribute('data-sid'),
-          target.getAttribute('data-aid'),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          /** @type {string} */ (target.getAttribute('data-aid')),
           target.getAttribute('data-only') === 'student',
         );
         return;
@@ -1022,7 +1045,7 @@
           '<div class="m-class-sheet" role="group" aria-label="Choose a Class">' +
             '<h2 class="m-class-sheet-title">Choose a Class</h2>' +
             classes
-              .map(function (c) {
+              .map(function (/** @type {FvCourse} */ c) {
                 var open = c.id === _cid;
                 return (
                   '<button type="button" class="m-class-row" data-action="m-class-pick" data-cid="' +
@@ -1158,7 +1181,7 @@
       }
 
       if (action === 'm-student-detail') {
-        var sid = target.getAttribute('data-sid');
+        var sid = /** @type {string} */ (target.getAttribute('data-sid'));
         var html = MStudents.renderDetail(_cid, sid);
         _pushScreen(html, { kind: 'detail', sid: sid });
         return;
@@ -1353,7 +1376,7 @@
       // the students the wall showed, in its order, at the one picked.
       if (action === 'm-work-wall') {
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
-        _openWorkWall(_cid, target.getAttribute('data-aid'));
+        _openWorkWall(_cid, /** @type {string} */ (target.getAttribute('data-aid')));
         return;
       }
       if (action === 'm-grade-filter-done') {
@@ -1404,7 +1427,9 @@
       }
 
       if (action === 'm-grade-assess') {
-        var aid = /** @type {HTMLElement} */ (target.closest('[data-aid]')).getAttribute('data-aid');
+        var aid = /** @type {string} */ (
+          /** @type {HTMLElement} */ (target.closest('[data-aid]')).getAttribute('data-aid')
+        );
         // A To Grade row, or the row menu's Grade the N Waiting: only the
         // work waiting (S7-F2). The menu's sheet goes first.
         var waitingOnly = target.getAttribute('data-only') || null;
@@ -1623,7 +1648,7 @@
     /** @type {HTMLElement} */ (document.getElementById('m-tab-bar')).addEventListener('click', function (e) {
       var tab = /** @type {HTMLInputElement} */ (e.target).closest('.m-tab-item');
       if (!tab) return;
-      _switchTab(tab.getAttribute('data-tab'));
+      _switchTab(/** @type {string} */ (tab.getAttribute('data-tab')));
     });
 
     // Search input

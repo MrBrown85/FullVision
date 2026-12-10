@@ -4,13 +4,13 @@
  * The "Quoted in Report N" mark, the "with …" line for a multi-student
  * capture, and the date filter ranges.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/page-observations.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/page-observations.js')), {
   filename: 'teacher/page-observations.js',
 });
 const H = window.PageObservations._helpers;

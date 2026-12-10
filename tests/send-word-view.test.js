@@ -3,7 +3,7 @@
  * that always starts "All", a locked file and one too long, and Replace Your Writing?'s date written by hand
  * ("Dec 3", never "Dec. 3"), on the device's own day in any time zone (run once with TZ=UTC).
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
@@ -23,7 +23,7 @@ function load(touch) {
       icon: paths => '<svg>' + paths + '</svg>',
     },
   };
-  runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, esc, Date, isNaN, String });
+  runInNewContext(appSource('s/send-word-view.js'), { window, esc, Date, isNaN, String });
   return window.SendWordView;
 }
 const text = html =>

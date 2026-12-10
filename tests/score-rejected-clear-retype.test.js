@@ -7,9 +7,9 @@
  * it once more, and the 17 was gone. A rejected Note for the Report is
  * only dismissed when the note, too, is back to the server's.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -17,7 +17,7 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 // Production loads the outbox next to shared/data.js; so do these tests.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8');
+const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
 runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
 
 const CID = '11111111-1111-4111-8111-111111111111';

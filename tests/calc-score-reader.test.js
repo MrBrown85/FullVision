@@ -15,13 +15,13 @@
  * - Every cache key carries the score set, and a second set gets its own
  *   numbers.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
-const SOURCE = readFileSync(join(ROOT, 'shared/calc.js'), 'utf-8');
+const SOURCE = appSource(join(ROOT, 'shared/calc.js'));
 
 /* ── The source guard ────────────────────────────────────────── */
 

@@ -4,14 +4,14 @@
  * switches, a switch click turning a part off through api.set, a part's
  * options when it is open, and the fit line in sheets.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
-runInThisContext(readFileSync('teacher/report-one.js', 'utf-8'), { filename: 'teacher/report-one.js' });
-runInThisContext(readFileSync('teacher/report-one-panel.js', 'utf-8'), { filename: 'teacher/report-one-panel.js' });
-runInThisContext(readFileSync('teacher/report-one-opts.js', 'utf-8'), { filename: 'teacher/report-one-opts.js' });
+runInThisContext(appSource('teacher/report-one.js'), { filename: 'teacher/report-one.js' });
+runInThisContext(appSource('teacher/report-one-panel.js'), { filename: 'teacher/report-one-panel.js' });
+runInThisContext(appSource('teacher/report-one-opts.js'), { filename: 'teacher/report-one-opts.js' });
 
 const CECE = { id: 'st1', firstName: 'Cece', lastName: 'Adeyemi' };
 

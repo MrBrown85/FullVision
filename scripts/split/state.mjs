@@ -30,7 +30,7 @@ const POSITION = new Set(['start', 'end', 'loc', 'range', 'parent', 'raw']);
 function load(src) {
   const { ast } = parse(src);
   setParents(ast, null);
-  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: 'script', range: true });
+  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
   const closure = closureOf(ast, src);
   if (!closure) throw new Error('this file is not one closure (window.Name = (function () { … })();)');
   return { src, ast, manager, closure, body: closure.fn.body.body, scope: manager.acquire(closure.fn) };

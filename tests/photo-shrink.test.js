@@ -8,12 +8,12 @@
  * show (a real decode, a real canvas, real JPEG sizes) is in
  * e2e/photo-modules.spec.js.
  */
+import { appSource } from './helpers/app-source.js';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { beforeEach, describe, expect, it } from 'vitest';
 
-const source = readFileSync(new URL('../shared/photo-shrink.js', import.meta.url), 'utf-8');
+const source = appSource(new URL('../shared/photo-shrink.js', import.meta.url));
 runInThisContext(source, { filename: 'shared/photo-shrink.js' });
 const PS = window.PhotoShrink;
 

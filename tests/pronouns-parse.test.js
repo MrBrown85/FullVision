@@ -6,8 +6,8 @@
  * verbs (Colin, Nov 1, #596). Before this, "prefer not to say" was split on
  * "/" and printed in the comment ("…, prefer not to say is Developing…").
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -109,7 +109,7 @@ describe('a rendered comment (Demo Mode, Science 8, Report 2)', () => {
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);

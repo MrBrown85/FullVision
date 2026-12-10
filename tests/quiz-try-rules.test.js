@@ -5,13 +5,14 @@
  * takes in a matching or ordering question, drawn with md5 as the server draws it. The server’s side:
  * migrations/local-test/quiz_added_items.py.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(readFileSync('s/quiz-model.js', 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
 const M = globalThis.StudentQuizModel;
 const R = { answerText: globalThis.quizAnswerText, itemOrder: globalThis.quizItemOrder };
 

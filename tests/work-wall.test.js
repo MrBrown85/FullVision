@@ -9,10 +9,10 @@
  * an answer that comes after the wall closed is let go; with Send Work off
  * there is no wall and no Work tab.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
@@ -632,7 +632,7 @@ describe("work on the teacher's other screens", () => {
 
 describe("the Work tab on the teacher's student page", () => {
   function openStudent(sid) {
-    runInThisContext(readFileSync('teacher/page-student.js', 'utf-8'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
     PageStudent.init({ id: sid, course: CID, tab: 'work' });
     return doc.getElementById('main');
   }
@@ -801,7 +801,7 @@ describe("the Work tab on the teacher's student page", () => {
 
 describe('the rubric card: how a piece was scored, by its card', () => {
   function openStudent(sid) {
-    runInThisContext(readFileSync('teacher/page-student.js', 'utf-8'), { filename: 'teacher/page-student.js' });
+    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
     PageStudent.init({ id: sid, course: CID, tab: 'work' });
     return doc.getElementById('main');
   }
@@ -896,7 +896,7 @@ describe('the rubric card: how a piece was scored, by its card', () => {
 
 describe('no server', () => {
   it('names no server function', () => {
-    const src = readFileSync(new URL('../shared/work-wall.js', import.meta.url), 'utf-8');
+    const src = appSource(new URL('../shared/work-wall.js', import.meta.url));
     expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
   });
 });

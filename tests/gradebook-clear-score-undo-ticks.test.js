@@ -4,10 +4,10 @@
  * tick record was gone for good from the grader, the printed rubric and the
  * phone (Nov 3 bug sweep, Gradebook group 1). Cmd+Z now ticks them again.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 const CID = 'cA';
@@ -61,7 +61,7 @@ beforeEach(() => {
   globalThis.CSS = { escape: s => String(s) };
   globalThis.getComputedStyle = () => ({});
   PageAssignments.graderOpen = () => false;
-  runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
+  runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
   _cache.students[CID] = [{ id: 's1', firstName: 'Ava', lastName: 'Test' }];
   _cache.rubrics[CID] = [rubric];
   _cache.assessments[CID] = [lab];

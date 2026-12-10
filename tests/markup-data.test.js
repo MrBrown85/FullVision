@@ -6,6 +6,7 @@
  * applied): save_markup, list_assessment_markup, return_work, and the
  * student's markup(...) and feedback(...).marks.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
@@ -45,7 +46,7 @@ function holdGrades() {
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 
 afterAll(() => {

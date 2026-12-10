@@ -5,8 +5,8 @@
  * the name moving to the first sentence), Other Wording's alternatives,
  * Edited sentences kept by Generate, Reset Order, and the Browse list.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -289,7 +289,7 @@ describe('Demo Mode (Science 8, Report 2)', () => {
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);
@@ -779,7 +779,7 @@ describe('the card drawn for a Demo Mode student', () => {
     window.isDemoMode = () => true;
     localStorage.clear();
     if (typeof seedIfNeeded !== 'function')
-      runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+      runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);

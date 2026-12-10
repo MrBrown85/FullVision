@@ -6,6 +6,7 @@
  * save_score_report_note with an idempotency key, and used by the comment's
  * best-piece sentence.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -140,7 +141,7 @@ describe('the note in the data layer', () => {
   });
 
   it('queues and coalesces like the other score writes', () => {
-    const queue = readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8');
+    const queue = appSource(resolve(root, 'shared/offline-queue.js'));
     const coalesce = queue.slice(queue.indexOf('var COALESCE_ENDPOINTS'), queue.indexOf('function _target'));
     expect(coalesce).toContain('save_score_report_note: true');
   });
@@ -422,7 +423,7 @@ describe('the comment engine', () => {
   });
 
   it('reads the note from the data layer in facts()', () => {
-    const src = readFileSync(resolve(root, 'teacher/comment-bank.js'), 'utf-8');
+    const src = appSource(resolve(root, 'teacher/comment-bank.js'));
     const facts = src.slice(src.indexOf('function factsBare('), src.indexOf('function focusOptions('));
     expect(facts).toContain('getScoreReportNote(cid, sid, a.id)');
     expect(facts).toContain('pronounsOnFile');

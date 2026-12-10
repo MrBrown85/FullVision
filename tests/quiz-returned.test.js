@@ -4,6 +4,7 @@
  * network. Each `shows` value, Add a Total, an unanswered question, a question with no result, a question the
  * marking left out, and what is never read.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
@@ -16,8 +17,8 @@ globalThis.esc = s =>
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 globalThis.StudentQuestionKinds = {};
-runInThisContext(readFileSync('s/quiz-model.js', 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
-runInThisContext(readFileSync('s/quiz-view.js', 'utf8') + '\nglobalThis.StudentQuizView = StudentQuizView;');
+runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+runInThisContext(appSource('s/quiz-view.js') + '\nglobalThis.StudentQuizView = StudentQuizView;');
 const M = globalThis.StudentQuizModel;
 const V = globalThis.StudentQuizView;
 

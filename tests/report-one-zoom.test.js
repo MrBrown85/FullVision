@@ -3,13 +3,13 @@
  * decides how large a student's sides are drawn and how many sit in a row.
  * Pure functions, swept across pane widths from a phone to a wide monitor.
  */
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { describe, expect, it } from 'vitest';
 
 globalThis.window = globalThis.window || globalThis;
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/report-one-zoom.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-zoom.js')), {
   filename: 'teacher/report-one-zoom.js',
 });
 const Z = window.ReportOneZoom;

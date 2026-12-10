@@ -3,10 +3,10 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -67,7 +67,7 @@ describe('gradebook-class-overall', () => {
       globalThis.CSS = { escape: s => String(s) };
       globalThis.getComputedStyle = () => ({});
       PageAssignments.graderOpen = () => false;
-      runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
+      runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     });
 
     afterEach(() => {
@@ -182,8 +182,8 @@ describe('gradebook-letter-all-missing-average', () => {
       URL.createObjectURL = () => 'blob:csv';
       URL.revokeObjectURL = () => {};
       PageAssignments.graderOpen = () => false;
-      runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
-      runInThisContext(readFileSync('teacher/gradebook-csv.js', 'utf-8'), { filename: 'teacher/gradebook-csv.js' });
+      runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
+      runInThisContext(appSource('teacher/gradebook-csv.js'), { filename: 'teacher/gradebook-csv.js' });
       seed('letter');
       PageGradebook.init({ course: CID });
     });
@@ -291,7 +291,7 @@ describe('gradebook-mark-blank-undo', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     seed('cA');
     seed('cB');
   });
@@ -401,7 +401,7 @@ describe('gradebook-name-tip-missing-term', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     COURSES[CID] = { id: CID, name: 'History 12', gradingSystem: 'letter' };
     _cache.students[CID] = [{ id: 's1', firstName: 'Ava', lastName: 'Test' }];
     // Two Term 1 quizzes marked Missing; a Term 2 quiz with a score.
@@ -532,7 +532,7 @@ describe('gradebook-rubric-criterion-columns', () => {
   });
 
   describe('the Competencies view uses them', () => {
-    const src = readFileSync(resolve(root, 'teacher/page-gradebook.js'), 'utf-8');
+    const src = appSource(resolve(root, 'teacher/page-gradebook.js'));
 
     it('remembers the choice per class and defaults to criteria', () => {
       expect(src).toContain("getViewPref('gb_rubricColumns_' + cid) === 'competencies' ? 'competencies' : 'criteria'");
@@ -638,7 +638,7 @@ describe('gradebook-status-range-average', () => {
   });
 
   describe('gradebook views use them', () => {
-    const src = readFileSync(resolve(root, 'teacher/page-gradebook.js'), 'utf-8');
+    const src = appSource(resolve(root, 'teacher/page-gradebook.js'));
 
     it('marks NS and EXC cells in both views', () => {
       expect(src.match(/scoreStatusMarker\(/g).length).toBeGreaterThanOrEqual(2);
@@ -646,7 +646,7 @@ describe('gradebook-status-range-average', () => {
 
     it('warns only above the extra-credit cap', () => {
       // The Scores view reads the flag from assessmentCellValue (calc.js).
-      const calc = readFileSync(resolve(root, 'shared/calc.js'), 'utf-8');
+      const calc = appSource(resolve(root, 'shared/calc.js'));
       // With the student's own total, when they have one (2026120502).
       expect(calc).toContain('isScoreOutOfRange(a, val, out.outOf)');
       expect(src).toContain('cell.outOfRange');
@@ -812,7 +812,7 @@ describe('gradebook-undo-scope', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     seed('cA', 3);
     seed('cB', 2);
   });
@@ -920,7 +920,7 @@ describe('gradebook-zero-on-points', () => {
     globalThis.CSS = { escape: s => String(s) };
     globalThis.getComputedStyle = () => ({});
     PageAssignments.graderOpen = () => false;
-    runInThisContext(readFileSync('teacher/page-gradebook.js', 'utf-8'), { filename: 'teacher/page-gradebook.js' });
+    runInThisContext(appSource('teacher/page-gradebook.js'), { filename: 'teacher/page-gradebook.js' });
     _cache.students[CID] = [{ id: 's1', firstName: 'Ava', lastName: 'Test' }];
     _cache.assessments[CID] = [quiz, lab];
     _cache.scores[CID] = { s1: [entry('qz', 7), entry('lv', 3)] };

@@ -8,15 +8,15 @@
  * Comment card once approved, on the row before. Nothing changes until the
  * teacher picks.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 let RQ = ReportQuestionnaire;
 /* The page loaded again: the questionnaire with nothing in memory. */
 const reload = () => {
-  runInThisContext(readFileSync('teacher/report-questionnaire.js', 'utf-8'), {
+  runInThisContext(appSource('teacher/report-questionnaire.js'), {
     filename: 'teacher/report-questionnaire.js',
   });
   RQ = window.ReportQuestionnaire;
@@ -51,7 +51,7 @@ describe('preferred name changed after the comment was written (Demo Mode, Scien
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);

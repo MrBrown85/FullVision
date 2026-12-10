@@ -4,9 +4,9 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { key, mount, unmount } from './helpers/gradebook-dom.js';
 import { U, clearClass, seedClass } from './helpers/pin-save-paths.js';
@@ -46,12 +46,12 @@ describe('grader-arrows-step-students', () => {
   function openGrader() {
     mount(seed, { course: CID });
     realPage = window.PageAssignments;
-    runInThisContext(readFileSync('teacher/crit-bank.js', 'utf-8'), { filename: 'teacher/crit-bank.js' });
-    runInThisContext(readFileSync('teacher/crit-comment.js', 'utf-8'), { filename: 'teacher/crit-comment.js' });
-    runInThisContext(readFileSync('teacher/rubric-comment-lines.js', 'utf-8'), {
+    runInThisContext(appSource('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+    runInThisContext(appSource('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
+    runInThisContext(appSource('teacher/rubric-comment-lines.js'), {
       filename: 'teacher/rubric-comment-lines.js',
     });
-    runInThisContext(readFileSync('teacher/page-assignments.js', 'utf-8'), { filename: 'teacher/page-assignments.js' });
+    runInThisContext(appSource('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
     const cell = document.querySelector('.gb-scores-cell[data-aid="q1"][data-sid="s1"]');
     cell.classList.add('gb-focus');
     cell.focus();
@@ -239,12 +239,12 @@ describe('grader-tab-after-points', () => {
   function openGrader() {
     mount(seed, { course: CID });
     realPage = window.PageAssignments;
-    runInThisContext(readFileSync('teacher/crit-bank.js', 'utf-8'), { filename: 'teacher/crit-bank.js' });
-    runInThisContext(readFileSync('teacher/crit-comment.js', 'utf-8'), { filename: 'teacher/crit-comment.js' });
-    runInThisContext(readFileSync('teacher/rubric-comment-lines.js', 'utf-8'), {
+    runInThisContext(appSource('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+    runInThisContext(appSource('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
+    runInThisContext(appSource('teacher/rubric-comment-lines.js'), {
       filename: 'teacher/rubric-comment-lines.js',
     });
-    runInThisContext(readFileSync('teacher/page-assignments.js', 'utf-8'), { filename: 'teacher/page-assignments.js' });
+    runInThisContext(appSource('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
     const cell = document.querySelector('.gb-scores-cell[data-aid="q1"][data-sid="s1"]');
     cell.classList.add('gb-focus');
     cell.focus();

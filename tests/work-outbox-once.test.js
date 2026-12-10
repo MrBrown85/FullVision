@@ -10,8 +10,8 @@
  * This file holds the view beside the view the old way gives, with writes of
  * every kind waiting, another teacher's left out, and counts the reads.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -29,7 +29,7 @@ let realGet;
 let reads;
 
 beforeAll(() => {
-  runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
     filename: 'shared/offline-queue.js',
   });
 });

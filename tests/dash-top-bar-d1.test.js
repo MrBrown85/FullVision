@@ -2,6 +2,7 @@
  * Dashboard top bar, slice D1: the Missing and Late line never repeats its
  * number, the "No Change" line is kept but hidden, and BuildFlags.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -11,7 +12,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/build-flags.js'), 'utf-8'), { filename: 'shared/build-flags.js' });
+runInThisContext(appSource(resolve(root, 'shared/build-flags.js')), { filename: 'shared/build-flags.js' });
 
 function items(ns, late) {
   return [...Array(ns).fill({ kind: 'ns' }), ...Array(late).fill({ kind: 'late' })];

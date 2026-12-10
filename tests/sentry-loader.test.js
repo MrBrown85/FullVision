@@ -6,11 +6,12 @@
  * address, and no error, overwrite count or refused write reached Sentry.
  * This pins the loader to the DSN's region, and the page's CSP to the loader.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-const SRC = readFileSync(new URL('../shared/sentry-init.js', import.meta.url), 'utf-8');
+const SRC = appSource(new URL('../shared/sentry-init.js', import.meta.url));
 const EDGE = readFileSync(new URL('../netlify/edge-functions/inject-env.js', import.meta.url), 'utf-8');
 
 /* Runs sentry-init.js on fullvision.ca and returns the loader's address. */
