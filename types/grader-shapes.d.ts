@@ -79,14 +79,25 @@ interface GraderState {
   revisionMsg: string | null;
   revisionBusy?: boolean;
   rowOrder: string[] | null;
+  /** The pieces that follow in the Inbox's order; null with no queue, and the queue code runs only with one. */
+  queue: GraderQueueItem[];
+  qi: number;
+  queueShow: string;
+  caughtUp: boolean;
+  show: string;
+  source: string | null;
+  statusHtml?: string | null;
+  markHtml?: string | null;
+  membersHtml?: string | null;
+  lineHtml?: string | null;
   workHtml?: string | null;
   workLineHtml?: string | null;
   workToolsHtml?: string | null;
   [field: string]: any;
 }
 
-/** The Assignments page's state with the grader open on it. */
-type GraderPageState = AssignPageState & { _grader: GraderState };
+/** The Assignments page's state with the grader open on it: a student is in focus and the dialog's state is set. */
+type GraderPageState = Omit<AssignPageState, 'focusStudentId'> & { focusStudentId: string; _grader: GraderState };
 
 /** The page on screen in the work pane, for a layer drawn over it (Mark Up). */
 interface GraderSurface {
@@ -100,12 +111,73 @@ interface GraderSurface {
   turn: number;
 }
 
-/** One unit the grader steps through: a student, or a group with its linked members (groupGradingUnits). */
+/** A DOM event the grader reads: its target is an element, and a key event has a key. */
+interface GraderEvent extends Event {
+  target: HTMLElement | null;
+  key?: string;
+}
+
+/** A pair or group of students on Pair or Group work (groupGradingUnits). */
+interface GraderGroup {
+  kind: string;
+  index: number;
+  members: string[];
+}
+
+/** One unit the grader steps through: a group with its linked members, a member graded separately ({ sid, separateFrom }), or a student in no group ({ sid }) (groupGradingUnits). */
 interface GraderUnit {
-  sid: string;
+  sid?: string;
+  group?: GraderGroup;
+  members?: string[];
   linked?: string[];
-  group?: unknown;
-  [field: string]: any;
+  source?: string;
+  separateFrom?: GraderGroup;
+}
+
+/** The group a member still graded with their group is shown in (_graderGroupView). */
+interface GraderGroupView extends GraderUnit {
+  label: string;
+  group: GraderGroup;
+  members: string[];
+  linked: string[];
+  source: string;
+}
+
+/** One stop the dialog steps through: a group or a student, with who it stands for. */
+interface GraderStop {
+  focus: string;
+  ids: string[];
+}
+
+/** The grade the grader shows for a student, in words, with the tone its capsule takes. */
+interface GraderGrade {
+  text: string;
+  tone?: string;
+}
+
+/** What an event on the page can have changed: one student's piece ({ aid, sid }) or one piece ({ aid }). */
+interface GraderScope {
+  aid: string;
+  sid?: string;
+}
+
+/** A piece the Inbox's queue carries the grader into. */
+interface GraderQueueItem {
+  aid: string;
+  studentIds: string[];
+}
+
+/** A piece in the queue with grades waiting to be returned. */
+interface GraderWaiting {
+  aid: string;
+  title: string;
+  sids: string[];
+}
+
+/** What a student's drafts waiting on a piece come to (askReturn). */
+interface GraderReturnItem {
+  aid: string;
+  sids: string[];
 }
 
 /** What Set Everyone To plans (assign-rubric-grading.js _setEveryonePlan). */
@@ -133,7 +205,7 @@ interface GraderAddWorkRes {
 /** What assign-grader-work.js is handed by PageAssignments (configure). */
 interface GraderWorkHandover {
   _formWorkDemo: () => boolean;
-  _graderGroupView: (cid: string, a: FvAssessment, sid: string) => (GraderUnit & { label: string }) | null;
+  _graderGroupView: (cid: string, a: FvAssessment, sid: string) => GraderGroupView | null;
   _graderPanelHtml: () => string;
   _graderToTop: () => void;
   _graderUnits: (cid: string, a: FvAssessment) => GraderUnit[] | null;
@@ -148,4 +220,51 @@ interface GraderWorkHandover {
   _revisionFirstSub: (cid: string, a: FvAssessment, sid: string, r: GraderRevision) => GraderWorkSub | null;
   _revisionIn: (r: GraderRevision | null) => r is GraderRevision;
   _revisionWhen: (ts: string | null | undefined) => string;
+}
+
+/** What assign-grader-parts.js is handed by PageAssignments (configure). */
+interface GraderPartsHandover {
+  _countsAsText: (cid: string, a: FvAssessment) => string;
+  _dibelsLevelPillsHtml: (cid: string, a: FvAssessment, sid: string) => string;
+  _focusGraderPoints: (aid: string) => void;
+  _graderHtml: (
+    cid: string,
+    a: FvAssessment,
+    tagObjs: unknown[],
+    students: FvStudent[],
+    scores: Record<string, FvScoreEntry[]>,
+    oneStudent?: boolean,
+  ) => string;
+  _graderToTop: () => void;
+  _printMarkHtml: (cid: string, aid: string, sid: string) => string;
+  _scoreTagObjs: (cid: string, a: FvAssessment) => unknown[];
+  pageState: GraderPageState;
+  render: () => void;
+  _graderForgetDrawn: () => void;
+  _graderGrade: (cid: string, a: FvAssessment, sid: string) => GraderGrade;
+  _graderShortLevels: (dialog: HTMLElement) => void;
+  _graderShowOn: () => boolean;
+  _graderShowWanted: (cid: string, a: FvAssessment) => boolean;
+  _graderStops: (cid: string, a: FvAssessment) => GraderStop[];
+  _holdsGrades: (cid: string) => boolean;
+  _inlineReturnRowHtml: (cid: string, a: FvAssessment, sid: string) => string;
+  _inlineWorkHtml: (cid: string, a: FvAssessment, sid: string) => string;
+  _nextShownStop: (cid: string, a: FvAssessment, dir: number) => GraderStop | null;
+  _refreshGraderReturn: (
+    dialog: HTMLElement,
+    cid: string,
+    a: FvAssessment,
+    sid: string,
+    view: GraderGroupView | null,
+  ) => void;
+  _refreshGraderRevision: (dialog: HTMLElement, cid: string, a: FvAssessment, st: FvStudent) => void;
+  _refreshGraderShow: (dialog: HTMLElement, cid: string, a: FvAssessment) => boolean;
+  _refreshGraderWas: (dialog: HTMLElement, cid: string, a: FvAssessment, sid: string | null) => void;
+  _refreshGraderWorkLine: (dialog: HTMLElement, cid: string, a: FvAssessment, sid: string) => void;
+  _refreshReportNote: (panel: HTMLElement, cid: string, a: FvAssessment, sid: string) => void;
+  _returnDrafts: (cid: string, aid: string, sids: string[]) => boolean;
+  _returnsAfterEvent: (scope: GraderScope | null) => void;
+  _stopShown: (cid: string, aid: string, stop: GraderStop, show: string) => boolean;
+  _workStudent: (cid: string, sid: string | null | undefined) => FvStudent | null;
+  closeGrader: () => void;
 }
