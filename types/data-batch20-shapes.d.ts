@@ -84,3 +84,188 @@ interface B20LoadTiming {
   ms: number;
   at: string;
 }
+
+// ── data-rpc-wrappers ──
+
+/** What upsertCategory reads of a category. */
+interface B20CategoryParams {
+  id?: string | null;
+  courseId?: string;
+  name?: string;
+  weight?: number | string | null;
+  displayOrder?: number | string | null;
+}
+
+/** A row handed to saveCategories: a cache row (calcMode) or a Class Settings row (calc_mode). */
+interface B20CategoryRow {
+  id?: string;
+  name?: string;
+  weight?: number | string | null;
+  calcMode?: string;
+  calc_mode?: string;
+}
+
+/** A category as sent to save_categories. */
+interface B20CategoryWire {
+  id?: string;
+  name: string;
+  weight: number;
+  calc_mode: string;
+}
+
+/** One checkbox of a rubric level, as the caller hands it in. */
+interface B20CheckParams {
+  id?: string;
+  level?: number | string;
+  label?: string | null;
+  displayOrder?: number | string | null;
+}
+
+/** One checkbox as sent to upsert_rubric. */
+interface B20CheckWire {
+  id?: string;
+  level: number;
+  label: string;
+  display_order: number;
+}
+
+/** A rubric row as the caller hands it to upsertRubric. */
+interface B20CriterionParams {
+  id?: string;
+  name?: string;
+  level1Descriptor?: string | null;
+  level2Descriptor?: string | null;
+  level3Descriptor?: string | null;
+  level4Descriptor?: string | null;
+  level5Descriptor?: string | null;
+  level6Descriptor?: string | null;
+  level1Value?: number | string | null;
+  level2Value?: number | string | null;
+  level3Value?: number | string | null;
+  level4Value?: number | string | null;
+  weight?: number | string | null;
+  displayOrder?: number | string | null;
+  linkedTagIds?: string[];
+  checks?: B20CheckParams[];
+  comments?: { level: number; text: string }[];
+  gradeIndividually?: boolean;
+}
+
+/** A rubric row as sent to upsert_rubric. */
+interface B20CriterionWire {
+  id?: string;
+  name: string;
+  level_1_descriptor: string | null;
+  level_2_descriptor: string | null;
+  level_3_descriptor: string | null;
+  level_4_descriptor: string | null;
+  level_5_descriptor: string | null;
+  level_6_descriptor: string | null;
+  level_1_value?: number;
+  level_2_value?: number;
+  level_3_value?: number;
+  level_4_value?: number;
+  weight: number;
+  display_order: number;
+  linked_tag_ids: string[];
+  checks: B20CheckWire[];
+  comments?: { level: number; text: string }[];
+  grade_individually?: boolean;
+}
+
+/** What upsertRubric reads of a rubric. */
+interface B20RubricParams {
+  id?: string | null;
+  courseId?: string;
+  name?: string;
+  criteria?: B20CriterionParams[];
+  copyGroup?: string | null;
+  style?: string;
+  linkedTagIds?: string[] | null;
+  scale?: unknown[] | null;
+  overallComments?: string[] | null;
+}
+
+/** The arguments of upsert_rubric. */
+interface B20RubricArgs {
+  p_id: string | null | undefined;
+  p_course_id: string | undefined;
+  p_name: string;
+  p_criteria: B20CriterionWire[];
+  p_copy_group: string | null | undefined;
+  p_style: string;
+  p_linked_tag_ids: string[] | null;
+  p_scale: unknown[];
+  p_overall_comments?: string[];
+}
+
+/** What saveReportTemplate reads. */
+interface B20ReportTemplateParams {
+  id?: string | null;
+  name?: string | null;
+  form?: Record<string, any> | null; // the report form builder's own shape
+}
+
+/** What saveCommentTemplate reads. */
+interface B20CommentTemplateParams {
+  id?: string | null;
+  text?: string | null;
+  slots?: unknown[] | null;
+  condition?: Record<string, any> | null;
+  uses?: number | string | null;
+}
+
+/** One student's sheet of an issued report. */
+interface B20ReportIssueStudent {
+  enrollmentId?: string;
+  sheets?: number | string;
+  hash?: string | null;
+  html?: string | null;
+}
+
+/** What createReportIssue reads. */
+interface B20ReportIssueParams {
+  courseId?: string;
+  term?: number | string;
+  termLabel?: string | null;
+  paper?: string;
+  form?: Record<string, any> | null;
+  students?: (B20ReportIssueStudent | null)[];
+}
+
+/** What upsertGuardian reads. */
+interface B20GuardianParams {
+  id?: string | null;
+  studentId?: string;
+  name?: string | null;
+  relationship?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  language?: string | null;
+  consentAt?: string | null;
+  consentSource?: string | null;
+}
+
+/** What upsertQuestionnaire reads. */
+interface B20QuestionnaireParams {
+  id?: string | null;
+  courseId?: string;
+  kind?: string;
+  title?: string | null;
+  templateId?: string | null;
+  theme?: string | null;
+  reportPeriod?: number | string | null;
+  parentId?: string | null;
+  opensOn?: string | null;
+  closesOn?: string | null;
+  isOn?: boolean;
+  myedComment?: string | null;
+  questions?: unknown[] | null;
+}
+
+/** What getObservations reads of its options. */
+interface B20ObservationOpts {
+  filters?: Record<string, unknown>;
+  page?: number;
+  pageSize?: number;
+}
