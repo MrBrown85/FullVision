@@ -1,8 +1,9 @@
 {
-  "lines": 1977,
+  "lines": 2433,
   "functions": {
     "_openNow": 71,
-    "renderSheet": 92,
-    "sheetData": 88
+    "_studentsGroupHtmlBare": 52,
+    "renderSheet": 94,
+    "sheetData": 90
   }
 }
