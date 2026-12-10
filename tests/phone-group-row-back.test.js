@@ -7,9 +7,9 @@
  * case runs offline through the outbox, which keeps only the newest write to a cell, then reads the server's row
  * as the sent writes leave it.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -18,7 +18,7 @@ import { U, seedClass, clearClass, signIn, settle } from './helpers/pin-save-pat
 
 // Production loads the outbox next to shared/data.js; so does this file.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

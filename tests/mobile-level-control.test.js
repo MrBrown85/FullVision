@@ -8,8 +8,8 @@
  * Science 8: the Cell Microscope Lab is an Advanced Rubric; the Immune System
  * Quick Check is scored by competency.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -23,7 +23,7 @@ let stubDocument;
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

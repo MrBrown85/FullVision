@@ -6,6 +6,7 @@
  * given by hand To Assess, and Class Results. The marking: tests/quiz-overrides-golden.test.js. The edge function:
  * tests/student-submit-quiz-routes.test.js. The Quiz Creator: tests/quiz-creator.test.js.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
@@ -293,7 +294,7 @@ describe('Demo Mode’s sample quiz with Numbers With a Unit', () => {
     stubDocument = globalThis.document;
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
-    runInThisContext(readFileSync('teacher/quiz-card-grade.js', 'utf-8'), { filename: 'teacher/quiz-card-grade.js' });
+    runInThisContext(appSource('teacher/quiz-card-grade.js'), { filename: 'teacher/quiz-card-grade.js' });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);

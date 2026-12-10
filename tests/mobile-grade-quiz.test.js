@@ -4,8 +4,8 @@
  * the desktop), lists a quiz with answers waiting under To Grade, and its sheet says it is graded in its card on
  * Assignments, on a computer, with Grade Everyone; it never offers Grade the N Waiting on a quiz.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -53,7 +53,7 @@ const row = aid => stack().querySelector('.m-tg-row[data-aid="' + aid + '"]');
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

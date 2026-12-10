@@ -5,8 +5,8 @@
  * (tests/grader-work-pane.test.js holds it); these hold the phone's card,
  * its sheet and what a tap does.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
@@ -70,7 +70,7 @@ function open(aid = LAB) {
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;
@@ -218,7 +218,7 @@ describe('with the student page and Send Work on', () => {
 
 describe('the phone dispatches Set Logan To', () => {
   it('from the card’s button and the sheet’s levels', () => {
-    const shell = readFileSync('teacher-mobile/shell.js', 'utf-8');
+    const shell = appSource('teacher-mobile/shell.js');
     expect(shell).toContain("action === 'm-work-setto-menu'");
     expect(shell).toContain('MGrade.openSetTo(');
     expect(shell).toContain("action === 'm-work-setto'");

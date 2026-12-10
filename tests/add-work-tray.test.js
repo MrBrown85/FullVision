@@ -10,10 +10,10 @@
  * Scan, Escape standing aside while it is open, folders, and that no file
  * name reaches the data layer or the photo queue.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
@@ -70,7 +70,7 @@ function memoryQueue() {
     remove: async () => {},
     clear: async () => {},
   };
-  runInThisContext(readFileSync('shared/photo-queue.js', 'utf-8'), { filename: 'shared/photo-queue.js' });
+  runInThisContext(appSource('shared/photo-queue.js'), { filename: 'shared/photo-queue.js' });
   window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
   return kept;
 }

@@ -1,3 +1,4 @@
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
@@ -57,7 +58,7 @@ describe('Demo Mode pill', () => {
     // After the class name at the left, as the student page's header has it; then the sync dot and the menu.
     var kids = [...inDemo.querySelector('.m-tabbar-inner').children].map(n => n.className);
     expect(kids.slice(0, 2)).toEqual(['m-tabbar-class', 'm-tabbar-demo']);
-    var src = readFileSync(resolve(root, 'teacher-mobile/shell.js'), 'utf8');
+    var src = appSource(resolve(root, 'teacher-mobile/shell.js'));
     expect(src).toContain('Demo Mode');
     expect(src).toContain("'/login.html#signup'");
     expect(src).toContain('Reset Demo Data');
@@ -65,7 +66,7 @@ describe('Demo Mode pill', () => {
 
   it('leaves Demo Mode before the sign-in page, signing out a live session', () => {
     expect(typeof window.leaveDemoMode).toBe('function');
-    var data = readFileSync(resolve(root, 'shared/data-demo.js'), 'utf8');
+    var data = appSource(resolve(root, 'shared/data-demo.js'));
     expect(data).toContain('await signOut({ force: !!opts.force, redirect: href })');
     expect(window.leaveDemoUnsentText(1)).toBe(
       '1 change has not reached the server. Leaving Demo Mode signs out and deletes it.',
@@ -73,13 +74,13 @@ describe('Demo Mode pill', () => {
     expect(window.leaveDemoUnsentText(3)).toBe(
       '3 changes have not reached the server. Leaving Demo Mode signs out and deletes them.',
     );
-    var shell = readFileSync(resolve(root, 'teacher-mobile/shell.js'), 'utf8');
+    var shell = appSource(resolve(root, 'teacher-mobile/shell.js'));
     expect(shell).toContain('window.leaveDemoMode(demoHref)');
   });
 
   it('runs one shared reset on both apps', () => {
     expect(typeof window.resetDemoData).toBe('function');
-    var ui = readFileSync(resolve(root, 'teacher/ui.js'), 'utf8');
+    var ui = appSource(resolve(root, 'teacher/ui.js'));
     expect(ui).toContain('await window.resetDemoData()');
   });
 });

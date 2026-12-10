@@ -18,8 +18,8 @@
  * 10. The Student Work answers wait while a saved quiz is read.
  * 11. The save is read when the form's check passes.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -40,7 +40,7 @@ import {
 } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 
@@ -319,7 +319,7 @@ describe('in Demo Mode', () => {
     expect(Object.keys(localStorage._store).filter(k => /quiz/.test(k) && k.endsWith(CID))).toEqual([]);
     // Every quiz key starts gb-, so Sign Out's wipe of gb- keys takes them (shared/supabase.js).
     ['gb-quizzes-', 'gb-quiz-keys-', 'gb-quiz-unsent-'].forEach(k => expect(k.indexOf('gb-')).toBe(0));
-    expect(readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8')).toContain("key.startsWith('gb-')");
+    expect(appSource(resolve(root, 'shared/supabase.js'))).toContain("key.startsWith('gb-')");
   });
 
   it('the page’s Delete Assessment calls the quiz’s forget', async () => {

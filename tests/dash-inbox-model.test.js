@@ -6,8 +6,8 @@
  * tile, moved here when the By Assessment view went (slice I5 of
  * docs/plans/inbox-redesign-plan.md).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -22,7 +22,7 @@ describe('the sample class (Science 8) with Send Work on', () => {
 
   beforeAll(() => {
     wasDemo = window.isDemoMode;
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   });
   afterAll(() => {
     window.isDemoMode = wasDemo;

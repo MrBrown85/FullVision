@@ -111,6 +111,7 @@ export default [
         ...globals.vitest,
         ...pages.desktop.globals,
         ...pages.phone.globals,
+        loadModule: 'readonly', // tests/setup.js
       },
     },
     rules: RULES,

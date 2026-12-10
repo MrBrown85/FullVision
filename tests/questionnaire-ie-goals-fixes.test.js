@@ -22,8 +22,8 @@
  *    Approve use that one range; the arrow keys in the open calendar never
  *    move to another student.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const RQ = ReportQuestionnaire;
@@ -91,7 +91,7 @@ function open(sid) {
 /* The reports page's change handler, as written in page-reports.js, run
    with the real questionnaire. */
 function studioChange() {
-  const src = readFileSync('teacher/page-reports.js', 'utf-8');
+  const src = appSource('teacher/page-reports.js');
   const fn = src.match(/ {2}function _handleStudioChange\(e\) \{[\s\S]*?\n {2}\}\n/);
   expect(fn, '_handleStudioChange in page-reports.js').toBeTruthy();
   // eslint-disable-next-line no-new-func

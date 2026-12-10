@@ -5,6 +5,7 @@
  * photo queue. Shapes follow batch-b-contract.md's start_work_upload +
  * finish_work_upload and mark_handed_in_paper; nothing is sent anywhere.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
@@ -14,7 +15,7 @@ import { newBankIndex } from './helpers/bc-bank-fixture.js';
 
 const CID = 'sci8';
 const LAB = 'sci8a1';
-const queueSource = readFileSync('shared/photo-queue.js', 'utf-8');
+const queueSource = appSource('shared/photo-queue.js');
 let wasDemo;
 let store;
 let realUrl;
@@ -79,7 +80,7 @@ function seedDemo() {
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
   realUrl = { create: URL.createObjectURL, revoke: URL.revokeObjectURL };
 });
 
@@ -430,9 +431,7 @@ describe('openStudentWorkPage', () => {
 describe('an offline student or assessment gets its server id', () => {
   it('data.js listens for the re-key', () => {
     // The test page's document has no events, so read the hook from the source.
-    expect(readFileSync('shared/data.js', 'utf-8')).toContain(
-      "document.addEventListener('fv:id-rekeyed', _studentWorkRekeyed);",
-    );
+    expect(appSource('shared/data.js')).toContain("document.addEventListener('fv:id-rekeyed', _studentWorkRekeyed);");
   });
 
   it('the photos waiting for it take the new id; other kinds are not the queue’s', async () => {

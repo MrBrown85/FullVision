@@ -9,10 +9,10 @@
  * Core Competency reflection brings its Goal Check-In; status, answered
  * counts and the question editor follow what is saved. No slips print here.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -20,7 +20,7 @@ import { runInThisContext } from 'vm';
 // The builder, which tests/setup.js does not load.
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(readFileSync(resolve(ROOT, 'teacher/cm-reflect-builder.js'), 'utf-8'), {
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
     filename: 'teacher/cm-reflect-builder.js',
   });
 

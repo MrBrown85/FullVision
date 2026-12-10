@@ -16,6 +16,7 @@
  *   its text only when that frame says it is ready; a message from anyone
  *   else is not read. An EPUB's chapters, read with fflate.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -33,7 +34,7 @@ load('shared/offline-queue.js');
 load('shared/handout-files.js');
 load('shared/handout-viewer.js');
 load('vendor/fflate/fflate.min.js');
-const queueSource = readFileSync(resolve(root, 'shared/photo-queue.js'), 'utf-8');
+const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const file = (name, body, type = '') => new File([body], name, { type });

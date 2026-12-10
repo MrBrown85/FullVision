@@ -6,15 +6,15 @@
  * page load the outbox sends each one once more; one rejected again, or one
  * that can't be retried, is dropped and reported to Sentry.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8');
+const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
 const TEACHER_A = '11111111-1111-4111-8111-111111111111';
 const TEACHER_B = '22222222-2222-4222-8222-222222222222';
 

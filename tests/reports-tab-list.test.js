@@ -7,13 +7,13 @@
  * An address naming a tab the list doesn't have at all (?tab=bogus) is a
  * different case with a known bug, pinned at the foot of this file.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 
 // setup.js stubs PageReports for the router; this loads the real page.
-runInThisContext(readFileSync('teacher/page-reports.js', 'utf-8'), { filename: 'teacher/page-reports.js' });
+runInThisContext(appSource('teacher/page-reports.js'), { filename: 'teacher/page-reports.js' });
 
 const { tabs, unknownTab, tabFor, tabIdFor, tabBarHtml } = PageReports._helpers;
 

@@ -5,9 +5,9 @@
  * edit. Then the tick in the Rubric Bank's editor window, which saves with the rubric and changes no piece.
  * What a piece takes from the default is in tests/assign-form-each-default.test.js.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -16,7 +16,7 @@ import { U, seedClass, clearClass, click, openAssignments, closePages } from './
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (!window.v2Queue)
-  runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
     filename: 'shared/offline-queue.js',
   });
 

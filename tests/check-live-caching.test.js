@@ -2,8 +2,8 @@
  * The pure parts of scripts/check-live-caching.mjs: reading the nonce, the
  * script tags, the placeholders, the page list and the verdict.
  */
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import {
@@ -17,7 +17,7 @@ import {
 } from '../scripts/check-live-caching.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const router = readFileSync(resolve(root, 'teacher/router.js'), 'utf-8');
+const router = appSource(resolve(root, 'teacher/router.js'));
 
 const goodPage = {
   path: '/login.html',

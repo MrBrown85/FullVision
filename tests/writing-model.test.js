@@ -7,13 +7,14 @@
  * migration applied (55 of 55, Nov 30 2026), and the browser must give the same answers. Pastes are
  * HTML in the shapes Google Docs, Word and a web page put on the clipboard, parsed with linkedom.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 import { DOMParser } from 'linkedom';
 
 for (const f of ['writing-model', 'writing-rule', 'writing-html', 'writing-paste-lines', 'writing-paste']) {
-  runInThisContext(readFileSync(new URL(`../shared/${f}.js`, import.meta.url), 'utf-8'), {
+  runInThisContext(appSource(new URL(`../shared/${f}.js`, import.meta.url)), {
     filename: `shared/${f}.js`,
   });
 }

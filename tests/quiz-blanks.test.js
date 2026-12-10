@@ -6,8 +6,8 @@
  * page reads it, and Demo Mode's sample quiz. The marking: tests/quiz-overrides-golden.test.js. The Quiz Creator:
  * tests/quiz-creator.test.js. The student's boxes: tests/quiz-student.test.js.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { quizReply, rawAnswer, resultReply } from '../supabase/functions/student-submit/quiz-routes.ts';
@@ -185,7 +185,7 @@ describe('a returned or open Fill in the Blanks, as the edge function sends it',
 });
 
 describe('a Fill in the Blanks on the student’s page', () => {
-  runInThisContext(readFileSync('s/quiz-model.js', 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+  runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
   const M = globalThis.StudentQuizModel;
   const raw = { id: 'q1', number: 1, kind: 'blanks', prompt: 'Fill in the blanks.', points: 2, multiple: false };
 

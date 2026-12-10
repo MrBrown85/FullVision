@@ -24,9 +24,9 @@
  * the cache holds. It records today's behaviour, oddities included; the PR
  * that added it lists them.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { mount, showCompetencies } from './helpers/gradebook-dom.js';
 import {
@@ -49,7 +49,7 @@ import {
 import { recordWriters } from './helpers/pin-writer-calls.js';
 
 // Loaded before the page starts, as teacher/app.html does.
-runInThisContext(readFileSync('teacher/class-results.js', 'utf-8'), { filename: 'teacher/class-results.js' });
+runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
 
 const CID = U(1);
 const AVA = U(11);

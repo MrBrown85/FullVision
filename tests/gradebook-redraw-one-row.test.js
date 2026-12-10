@@ -12,12 +12,12 @@
  * before (they were not drawn again), and that the page then reads exactly
  * as a whole redraw of it does.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, seedClass, clearClass, closePages, click, key, leave } from './helpers/pin-save-paths.js';
 import { mount, unmount, showCompetencies } from './helpers/gradebook-dom.js';
 import { runInThisContext } from 'vm';
-import { readFileSync } from 'fs';
 
 const CID = U(1);
 const [AVA, BEN, CARA, DEV] = [U(11), U(12), U(13), U(14)];
@@ -267,12 +267,12 @@ describe('a sort by grade redraws the whole grid, as the order may change', () =
 describe('closing the grader opened from the gradebook', () => {
   function openFromGradebook(seed, sid) {
     mount(seed, { course: CID });
-    runInThisContext(readFileSync('teacher/crit-bank.js', 'utf-8'), { filename: 'teacher/crit-bank.js' });
-    runInThisContext(readFileSync('teacher/crit-comment.js', 'utf-8'), { filename: 'teacher/crit-comment.js' });
-    runInThisContext(readFileSync('teacher/rubric-comment-lines.js', 'utf-8'), {
+    runInThisContext(appSource('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+    runInThisContext(appSource('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
+    runInThisContext(appSource('teacher/rubric-comment-lines.js'), {
       filename: 'teacher/rubric-comment-lines.js',
     });
-    runInThisContext(readFileSync('teacher/page-assignments.js', 'utf-8'), { filename: 'teacher/page-assignments.js' });
+    runInThisContext(appSource('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
     click(scoresCell(LAB, sid));
     expect(document.getElementById('grader-overlay')).not.toBeNull();
   }

@@ -6,6 +6,7 @@
  * export honest as the app grows: a new per-class accessor in
  * any shared/data*.js file must be exported or listed here with a reason.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
@@ -15,7 +16,7 @@ import { runInThisContext } from 'vm';
 import { dataFiles } from './helpers/data-files.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const SOURCE = readFileSync(resolve(root, 'teacher/export-all.js'), 'utf-8');
+const SOURCE = appSource(resolve(root, 'teacher/export-all.js'));
 runInThisContext(SOURCE, { filename: 'export-all.js' });
 
 const CID = 'course-xa';

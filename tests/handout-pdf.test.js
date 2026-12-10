@@ -5,14 +5,14 @@
  * every JPEG's bytes sit in it unchanged. Print and Save to Phone in a real
  * browser are in e2e/student-handout-out.spec.js.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
-runInThisContext(readFileSync(new URL('../shared/handout-pdf.js', import.meta.url), 'utf-8'), {
+runInThisContext(appSource(new URL('../shared/handout-pdf.js', import.meta.url)), {
   filename: 'shared/handout-pdf.js',
 });
-runInThisContext(readFileSync(new URL('../shared/handout-out.js', import.meta.url), 'utf-8'), {
+runInThisContext(appSource(new URL('../shared/handout-out.js', import.meta.url)), {
   filename: 'shared/handout-out.js',
 });
 const Pdf = window.HandoutPdf;

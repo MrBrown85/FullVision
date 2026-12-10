@@ -11,9 +11,9 @@
  * says. The class is the fixture tests/mobile-counts-from-grader-work.test.js
  * pins (5 to grade), seeded twice.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { U, seedClass, clearClass, signIn } from './helpers/pin-save-paths.js';
@@ -125,7 +125,7 @@ beforeAll(() => {
   const was = globalThis.document;
   globalThis.document = page.document;
   try {
-    runInThisContext(readFileSync('shared/app-badge-teacher.js', 'utf8'), { filename: 'shared/app-badge-teacher.js' });
+    runInThisContext(appSource('shared/app-badge-teacher.js'), { filename: 'shared/app-badge-teacher.js' });
   } finally {
     globalThis.document = was;
   }

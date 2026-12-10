@@ -4,16 +4,16 @@
  * way One Report's editor does" 2): a question one card at a time, a
  * heading with the questions under it.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 if (typeof CmReflectBuilder === 'undefined')
-  runInThisContext(readFileSync(resolve(ROOT, 'teacher/cm-reflect-builder.js'), 'utf-8'), {
+  runInThisContext(appSource(resolve(ROOT, 'teacher/cm-reflect-builder.js')), {
     filename: 'teacher/cm-reflect-builder.js',
   });
 const B = () => CmReflectBuilder;

@@ -3,6 +3,7 @@
  * Reads source files as text and evaluates them so all top-level
  * functions become available as globals, just like in the browser.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'fs';
 import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, resolve } from 'path';
@@ -240,7 +241,7 @@ Object.assign(
   globalThis,
   runInThisContext(
     '(function () {\n' +
-      readFileSync(resolve(root, 'shared/seed-data.js'), 'utf-8') +
+      appSource(resolve(root, 'shared/seed-data.js')) +
       '\nreturn { DEFAULT_COURSES: DEFAULT_COURSES, LEARNING_MAP: LEARNING_MAP };\n})()',
     { filename: 'shared/seed-data.js' },
   ),

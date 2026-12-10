@@ -4,6 +4,7 @@
  * the gradebook, saves the new password, then opens FullVision. A used or
  * expired link goes back to Sign In and says why.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { readFileSync } from 'fs';
@@ -13,8 +14,8 @@ import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(resolve(root, 'login.html'), 'utf-8');
-const device = readFileSync(resolve(root, 'shared/device.js'), 'utf-8');
-const shared = readFileSync(resolve(root, 'shared/sign-in.js'), 'utf-8');
+const device = appSource(resolve(root, 'shared/device.js'));
+const shared = appSource(resolve(root, 'shared/sign-in.js'));
 const script = readFileSync(resolve(root, 'login-auth.js'), 'utf-8');
 const USER = { email: 'teacher@example.com', user_metadata: { portal: 'teacher' } };
 

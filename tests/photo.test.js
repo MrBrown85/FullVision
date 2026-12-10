@@ -3,6 +3,7 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -388,7 +389,7 @@ describe('photo-readers', () => {
    * JPEG pages under the live CSP is in e2e/pdf-pages.spec.js.
    */
 
-  const source = readFileSync(new URL('../shared/photo-readers.js', import.meta.url), 'utf-8');
+  const source = appSource(new URL('../shared/photo-readers.js', import.meta.url));
   runInThisContext(source, { filename: 'shared/photo-readers.js' });
   const PR = window.PhotoReaders;
   const PS = window.PhotoShrink;

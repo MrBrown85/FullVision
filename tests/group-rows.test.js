@@ -6,17 +6,17 @@
  * the existing group tests passing unchanged, with one check here that keys naming nothing are no keys. No screen
  * sets the keys in G1: the tests set them.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, seedClass, clearClass, signIn, settle } from './helpers/pin-save-paths.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 // The outbox, as the app loads it: a write made offline waits in it.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

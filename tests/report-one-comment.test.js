@@ -8,15 +8,15 @@
  * 3. Save writes the new text the way the Term Questionnaire saves a typed
  *    comment, and an approved comment then needs approving again.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'teacher/report-one-comment.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'teacher/report-one-comment.js')), {
   filename: 'teacher/report-one-comment.js',
 });
 

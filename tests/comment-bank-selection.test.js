@@ -8,8 +8,8 @@
  * never used (Colin, Oct 30). After the drafts, nearIdentical() flags pairs
  * of comments sharing five or more sentences.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -86,7 +86,7 @@ describe('most specific wins', () => {
   });
 
   it('fills the exclude list on the screen from last report’s approved record (PR 12)', () => {
-    const src = readFileSync('teacher/report-questionnaire.js', 'utf-8');
+    const src = appSource('teacher/report-questionnaire.js');
     expect(src).not.toMatch(/exclude: \[\],/);
     // Generate, the habits redraw, the redraft and the Deadline
     // sentence put in when a date is picked (Nov 2).
@@ -313,7 +313,7 @@ describe('Demo Mode (Science 8, Report 2)', () => {
     saved = window.isDemoMode;
     window.isDemoMode = () => true;
     localStorage.clear();
-    runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+    runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
     seedIfNeeded();
     cid = 'sci8';
     setActiveTerm(cid, 2);

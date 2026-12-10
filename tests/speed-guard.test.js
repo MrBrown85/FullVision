@@ -34,6 +34,7 @@
  *   UPDATE_SPEED_BASELINE=1 npx vitest run tests/speed-guard.test.js
  * and say in the PR which numbers moved and why.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
@@ -378,7 +379,7 @@ describe('a class the size of History 12, with 635 pieces of work in', { timeout
 
   it('the Gradebook with Class Results open', () => {
     if (!window.ClassResults)
-      runInThisContext(readFileSync('teacher/class-results.js', 'utf-8'), { filename: 'teacher/class-results.js' });
+      runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
     mount(quietSeed, { course: CID });
     showCompetencies();
     // Open on one piece; a score typed on another.

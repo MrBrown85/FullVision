@@ -8,10 +8,10 @@
  * In, a refused file, no file name reaching the data layer, and asking
  * before leaving with files waiting.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
@@ -516,7 +516,7 @@ describe('the page', () => {
       remove: async () => {},
       clear: async () => {},
     };
-    runInThisContext(readFileSync('shared/photo-queue.js', 'utf-8'), { filename: 'shared/photo-queue.js' });
+    runInThisContext(appSource('shared/photo-queue.js'), { filename: 'shared/photo-queue.js' });
     window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
     const group = () => getAssessments(CID).find(a => a.id === GROUP);
     const piece = () => getAssessments(CID).find(a => a.id === PIECE);
@@ -630,7 +630,7 @@ describe('the page', () => {
       remove: async () => {},
       clear: async () => {},
     };
-    runInThisContext(readFileSync('shared/photo-queue.js', 'utf-8'), { filename: 'shared/photo-queue.js' });
+    runInThisContext(appSource('shared/photo-queue.js'), { filename: 'shared/photo-queue.js' });
     window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
     const scoresBefore = JSON.stringify(getScores(CID));
     AddWorkClass.open(CID, PIECE);
@@ -669,7 +669,7 @@ describe('the page', () => {
       remove: async () => {},
       clear: async () => {},
     };
-    runInThisContext(readFileSync('shared/photo-queue.js', 'utf-8'), { filename: 'shared/photo-queue.js' });
+    runInThisContext(appSource('shared/photo-queue.js'), { filename: 'shared/photo-queue.js' });
     window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
     const realPA = window.PageAssignments;
     const openGrader = vi.fn();

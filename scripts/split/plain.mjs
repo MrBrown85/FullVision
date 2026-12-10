@@ -209,8 +209,10 @@ export function study(src, file) {
     throw new Refusal(9, `${file} does not parse as a script: ${e.message}`);
   }
   const { ast } = parsed;
+  // This proof is about classic scripts, where a top-level name is a global; a module's names are not.
+  if (ast.sourceType === 'module') throw new Refusal(9, `${file} is a module, not a script`);
   setParents(ast, null);
-  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
+  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: 'script', range: true });
   const g = manager.globalScope;
   let k = 0;
   while (k < ast.body.length && ast.body[k].type === 'ExpressionStatement' && ast.body[k].directive !== undefined) k++;

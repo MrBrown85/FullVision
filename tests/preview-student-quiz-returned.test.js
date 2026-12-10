@@ -4,16 +4,16 @@
  * piece. The quiz, its key and Jordan's confirmed try are the teacher's cache (getQuiz, getQuizTries), stood in
  * for here; the preview works out what `quiz-result` would answer and reads it with the student page's own reader.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 globalThis.StudentQuestionKinds = globalThis.StudentQuestionKinds || {};
-runInThisContext(readFileSync('s/quiz-model.js', 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
-runInThisContext(readFileSync('s/quiz-view.js', 'utf8') + '\nglobalThis.StudentQuizView = StudentQuizView;');
+runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+runInThisContext(appSource('s/quiz-view.js') + '\nglobalThis.StudentQuizView = StudentQuizView;');
 
 const CID = 'pq-class';
 const S1 = 'pq-jordan';

@@ -4,6 +4,7 @@
  * fills in with the logo and a line; the student page draws it with its
  * own lines, which stay kind and never mention marks.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -11,7 +12,7 @@ import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(__dirname, '..');
-const SRC = readFileSync(resolve(ROOT, 'shared/loading-screen.js'), 'utf8');
+const SRC = appSource(resolve(ROOT, 'shared/loading-screen.js'));
 // tests/setup.js has loaded shared/html.js and shared/loading-screen.js.
 const FVLoading = globalThis.FVLoading;
 
