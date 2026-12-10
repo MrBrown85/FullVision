@@ -149,3 +149,125 @@ interface ROPickRow {
   classOff?: boolean;
   ownOff?: boolean;
 }
+
+// ── teacher/report-one-words.js: the wording edited where it prints ──
+
+/** The marks report-one-words.js leaves on page elements, to find its controls again. */
+interface HTMLElement {
+  /** On a row: its ⋯ button. */
+  _oneMore?: HTMLElement;
+  /** On a rated row: its ⠿ grip. */
+  _oneGrip?: HTMLElement;
+  /** On a ⋯ button or grip: its row. */
+  _oneRow?: HTMLElement;
+  /** On words showing {name}: what showed before the raw words were put in. */
+  _oneShown?: string | null;
+  /** On a sheet: the rows it holds, to find the one a pointer is beside. */
+  _oneWRows?: HTMLElement[];
+  /** On the preview: its listeners are bound. */
+  _oneWords?: boolean;
+}
+
+/** A row of a reflection or the response, and the part it is in. */
+interface RWRow {
+  el: HTMLElement;
+  cell: HTMLElement;
+  rect: DOMRect;
+  cr: DOMRect;
+}
+
+/** One sheet's rows, read once and then given their ⋯ and ⠿. */
+interface RWJob {
+  sheet: HTMLElement;
+  rows: RWRow[];
+  sr: DOMRect;
+  zoom: number;
+}
+
+/** The words being typed in. */
+interface RWEdit {
+  el: HTMLElement;
+  key: string;
+  path: string;
+  orig: string;
+}
+
+/** The open ⋯ menu. */
+interface RWMenu {
+  el: HTMLElement;
+  btn: HTMLElement;
+  key: string;
+  path: string;
+}
+
+/** A row to type in, put on the page where a new one will go. */
+interface RWBlank {
+  key: string;
+  field: string;
+  at: number;
+  g: string;
+  el?: HTMLElement | null;
+}
+
+/** A place a + can add at: under a row, a heading or a question. */
+interface RWSpot {
+  key: string;
+  y: number;
+  cr: DOMRect;
+  at?: number;
+  g?: string;
+  q?: number;
+  acts: string[];
+  d?: number;
+}
+
+/** The + between two rows. */
+interface RWIns {
+  el: HTMLElement;
+  sheet: HTMLElement;
+  spot: RWSpot;
+  zoom: number;
+  parted: HTMLElement[];
+  open: boolean;
+}
+
+/** A row in a drag: where it was at the press. */
+interface RWDragRow {
+  el: HTMLElement;
+  head: boolean;
+  empty: boolean;
+  i: number;
+  sheet: HTMLElement;
+  table: HTMLElement | null;
+  rect: DOMRect;
+  zoom: number;
+}
+
+/** A statement or a heading being dragged. */
+interface RWDrag {
+  api: ROApi;
+  key: string;
+  w: ReportWording;
+  isHead: boolean;
+  idx: number;
+  all: RWDragRow[];
+  dragged: RWDragRow[];
+  cands: RWDragRow[];
+  x: number;
+  y: number;
+  y0: number;
+  grab: number;
+  h: number;
+  b: number;
+  pane: HTMLElement | null;
+  top0: number;
+  from: HTMLElement | null;
+  frame: number;
+}
+
+/** A run of statements under one heading: [start, end), and the heading's words. */
+interface RWBlock {
+  start: number;
+  end: number;
+  group: string;
+}
