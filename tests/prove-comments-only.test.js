@@ -28,3 +28,10 @@ describe('prove-comments-only', () => {
     expect(classify('scripts/old.js', true, false)).toBe('skip-deleted');
   });
 });
+
+describe('prove-comments-only, modules', () => {
+  it('reads a file that uses import', () => {
+    expect(sameCode("import a from 'a';\nf(a);\n", "import a from 'a'; // x\nf(a);\n")).toBe(true);
+    expect(sameCode("import a from 'a';\nf(a);\n", "import a from 'b';\nf(a);\n")).toBe(false);
+  });
+});

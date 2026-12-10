@@ -19,21 +19,14 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const POSITIONS = new Set(['range', 'loc', 'start', 'end']);
 
 export function codeOf(source) {
-  const ast = espree.parse(source, { ecmaVersion: 'latest', sourceType: 'script', comment: false });
+  const parse = sourceType => espree.parse(source, { ecmaVersion: 'latest', sourceType, comment: false });
+  let ast;
+  try {
+    ast = parse('script');
+  } catch {
+    ast = parse('module'); // tests and scripts use import and export
+  }
   return JSON.stringify(ast, (k, v) => (POSITIONS.has(k) ? undefined : v));
-}
-
-const APP_DIRS = ['shared', 'teacher', 'teacher-mobile', 's']; // scripts/typecheck-ratchet.mjs DIRS
-
-export const isAppFile = rel => APP_DIRS.some(d => rel.startsWith(d + '/'));
-
-// What to do with a changed file: 'compare' when it exists before and after,
-// 'fail-added' / 'fail-deleted' for an app file that was added or deleted,
-// 'skip-added' for any other new file, 'skip-deleted' for any other deleted one.
-export function classify(rel, existedBefore, existsNow) {
-  if (existedBefore && existsNow) return 'compare';
-  const kind = existsNow ? 'added' : 'deleted';
-  return (isAppFile(rel) ? 'fail-' : 'skip-') + kind;
 }
 
 export function sameCode(oldSource, newSource) {
