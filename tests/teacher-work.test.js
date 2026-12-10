@@ -458,7 +458,7 @@ describe('the phone has the photo modules', () => {
     const sw = fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'));
     const setup = readFileSync('tests/setup-mobile.js', 'utf-8');
     ['photo-shrink.js', 'photo-queue.js'].forEach(f => {
-      expect(phone).toContain('<script src="../shared/' + f + '"></script>');
+      expect(phone).toContain('<script defer src="../shared/' + f + '"></script>');
       expect(sw).toContain('/shared/' + f);
       expect(setup).toContain("load('shared/" + f + "')");
     });

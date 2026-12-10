@@ -639,7 +639,7 @@ describe('the Advanced Rubric, all in a list (ruling 145)', () => {
 describe('the phone loads Add Work', () => {
   it('in its page, its offline copy and its tests', () => {
     expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(
-      '<script src="../teacher-mobile/add-work.js"></script>',
+      '<script defer src="../teacher-mobile/add-work.js"></script>',
     );
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(

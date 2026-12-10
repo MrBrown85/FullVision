@@ -71,7 +71,9 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** The scripts s/index.html loads, as paths from the repo root. */
 export function studentPageScripts() {
   const html = readFileSync(resolve(ROOT, 's/index.html'), 'utf8');
-  return [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => 's/' + m[1]).map(p => p.replace('s/../', ''));
+  return [...html.matchAll(/<script (?:defer )?src="([^"]+)"><\/script>/g)]
+    .map(m => 's/' + m[1])
+    .map(p => p.replace('s/../', ''));
 }
 
 /** Every name a script reads that it does not declare itself, at any depth. */

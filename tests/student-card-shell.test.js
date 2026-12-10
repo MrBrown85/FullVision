@@ -383,7 +383,7 @@ describe('Preview as Student draws what the student page draws', () => {
     const body = src.slice(src.indexOf('function drawPage('), src.indexOf('/* ── The two lists'));
     expect(body).toContain('StudentPageView.html(');
     expect(readFileSync(new URL('../teacher/app.html', import.meta.url), 'utf8')).toContain(
-      '<script src="/s/page-view.js"></script>',
+      '<script defer src="/s/page-view.js"></script>',
     );
   });
 });

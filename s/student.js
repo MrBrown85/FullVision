@@ -1224,7 +1224,7 @@ var StudentPage = (function () {
         document.head.appendChild(s);
       });
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fetchMissing);
+    if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', fetchMissing);
     else fetchMissing();
   }
 
