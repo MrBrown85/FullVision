@@ -402,3 +402,55 @@ interface B20Bundle {
 interface B20QueuedEntry {
   payload?: { p_course_id?: string; p_patch?: any; [field: string]: any }; // the patch is an open map of columns
 }
+
+// ── data-server-rows ──
+
+/** One student's row on one piece of work in the Draft and Returned rows (shared/data-draft-returned.js). */
+interface B20GradeRow {
+  is_draft: boolean;
+  returned_at?: string;
+  returned_copy?: unknown; // a kept copy of the grade (GradeState.copyOf)
+  previous_copy?: unknown;
+  updated_at?: string;
+  seen_at?: string;
+  held_note_at?: string;
+  held_note?: string;
+  [field: string]: any;
+}
+
+/** The rows of a class: assessment id → student id → row. */
+type B20GradeRows = Record<string, Record<string, B20GradeRow>>;
+
+/** A grade's one part (a competency's or a criterion's): the level, the + or −, the line, and Went Beyond. */
+interface B20GradePart {
+  value: number | null;
+  modifier: number;
+  comment: string | null;
+  beyond?: string | null;
+  own?: string;
+}
+
+/** A grade as a copy keeps it (what _gradeOf builds); a quiz part may be laid over it. */
+interface B20GradeCopy {
+  value: number | null;
+  out_of?: number;
+  modifier: number;
+  comment: string | null;
+  tags: Record<string, any>;
+  criteria: Record<string, any>;
+  checks: any[];
+  [field: string]: any;
+}
+
+/** One student's score entries and ticks on one piece of work (_gradeCells). */
+interface B20GradeCell {
+  entries: FvScoreEntry[];
+  checks: string[];
+}
+
+/** What _gradeBefore keeps of the grades before a save: the ticks, one cell, or the whole scores. */
+interface B20GradeBefore {
+  checks?: any; // the saved ticks, as read back
+  cells?: { sid: string; aid: string; entries: FvScoreEntry[] }[];
+  scores?: any; // the saved scores, as read back
+}
