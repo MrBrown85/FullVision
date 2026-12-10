@@ -302,3 +302,80 @@ interface McLevelOpts {
   action: string;
   attrs: string;
 }
+
+// ── teacher-mobile/markup.js: Mark Up a photo on the phone ──
+
+/** One mark on a page: a tick, a cross, a note, or a pen or highlight stroke. x and y are fractions of the page from its top left. */
+interface MkMark {
+  id?: string;
+  type: string;
+  x?: number;
+  y?: number;
+  color?: string;
+  width?: number;
+  text?: string;
+  points?: number[][];
+}
+
+/** A stroke being drawn: a mark with its points. */
+interface MkStroke extends MkMark {
+  points: number[][];
+}
+
+/** A page of the work, as the screen reads it. */
+interface MkFile {
+  id: string;
+  width: number;
+  height: number;
+}
+
+/** A finger on the screen. */
+interface MkPoint {
+  x: number;
+  y: number;
+}
+
+/** The page's box on screen before the view moves it. */
+interface MkBase {
+  left: number;
+  top: number;
+  ox: number;
+  oy: number;
+  w: number;
+  h: number;
+}
+
+/** What the fingers are doing: one draws, two move the page. */
+type MkGesture =
+  | { kind: 'one'; id: string; x0: number; y0: number; moved: boolean }
+  | { kind: 'two'; d0: number; m0: MkPoint; v0: { x: number; y: number; s: number } };
+
+/** The open Mark Up screen. */
+interface MkState {
+  cid: string;
+  aid: string;
+  sid: string;
+  page: number;
+  tool: string;
+  color: string;
+  marks: MkMark[];
+  rev: number;
+  undo: MkMark[][];
+  redo: MkMark[][];
+  dirty: boolean;
+  busy: boolean;
+  msg: string;
+  /** A note being written: the id of an existing one, or where a new one goes. */
+  editing: { id?: string; x?: number; y?: number } | null;
+  view: { x: number; y: number; s: number };
+  /** The page's own shape; the picture's, once it has loaded. */
+  size: { w: number; h: number };
+  img: { url: string; release: () => void; key: string } | null;
+  ptrs: Record<string, MkPoint>;
+  gesture: MkGesture | null;
+  stroke?: MkStroke | null;
+  erasing?: Record<string, boolean> | null;
+  held?: MkBase | null;
+  laid?: { w: number; h: number; ox: number; oy: number } | null;
+  frame?: number;
+}
