@@ -20,6 +20,7 @@
 window.GradingSetupCopy = (function () {
   'use strict';
 
+  /** @type {{ key: string, label: string, on: boolean }[]} */
   var GROUPS = [
     { key: 'gradingSystem', label: 'Grading System', on: true },
     { key: 'categories', label: 'Categories and Weights', on: true },
@@ -32,15 +33,19 @@ window.GradingSetupCopy = (function () {
     { key: 'reportingTerms', label: 'Reporting Terms', on: false },
   ];
 
+  /** @type {Record<string, string>} */
   var SYSTEM_LABELS = { proficiency: 'Proficiency', letter: 'Letter', both: 'Both' };
 
   /* Rubric Levels as Class Details names it: 'asc' or 'desc'. */
+  /** @param {string} cid */
   function _levelOrderOf(cid) {
     return levelOrderFor(cid)[0] === 1 ? 'asc' : 'desc';
   }
+  /** @param {string} order */
   function _levelOrderLabel(order) {
     return order === 'asc' ? 'Emerging First' : 'Extending First';
   }
+  /** @type {Record<string, string>} */
   var METHOD_LABELS = {
     mostRecent: 'Most Recent',
     highest: 'Highest',
@@ -51,6 +56,7 @@ window.GradingSetupCopy = (function () {
   };
 
   /* Make another class's data available without switching to it. */
+  /** @param {string} cid */
   function loadClass(cid) {
     if (typeof initData !== 'function') return Promise.resolve();
     return Promise.resolve(initData(cid)).catch(function (e) {
@@ -59,12 +65,17 @@ window.GradingSetupCopy = (function () {
   }
 
   /* ── Reading a class's setup ───────────────────────────────── */
+  /**
+   * @param {string} cid
+   * @returns {FvCategory[]}
+   */
   function _sortedCategories(cid) {
-    return (getCategories(cid) || []).slice().sort(function (a, b) {
+    return /** @type {FvCategory[]} */ (getCategories(cid) || []).slice().sort(function (a, b) {
       return (Number(a.displayOrder) || 0) - (Number(b.displayOrder) || 0);
     });
   }
 
+  /** @param {string} cid */
   function _calcOf(cid) {
     var cc = getCourseConfig(cid) || {};
     var course = COURSES[cid] || {};
@@ -79,6 +90,7 @@ window.GradingSetupCopy = (function () {
     };
   }
 
+  /** @param {ReturnType<typeof _calcOf>} calc */
   function _calcLabel(calc) {
     var label = METHOD_LABELS[calc.method] || calc.method;
     if (calc.method === 'decayingAvg') label += ' (' + Math.round(calc.decayWeight * 100) + '%)';
@@ -88,6 +100,7 @@ window.GradingSetupCopy = (function () {
     return label;
   }
 
+  /** @param {CtTerm[] | null | undefined} terms */
   function _termsKey(terms) {
     return JSON.stringify(
       (terms || []).map(function (t) {
@@ -97,9 +110,10 @@ window.GradingSetupCopy = (function () {
   }
 
   /* The source's value for each group, as the dialog shows it. */
+  /** @param {string} cid */
   function describeSource(cid) {
     var cats = _sortedCategories(cid);
-    var terms = getReportingTerms(cid);
+    var terms = /** @type {CtTerm[]} */ (getReportingTerms(cid));
     var late = (COURSES[cid] && COURSES[cid].lateWorkPolicy) || '';
     return {
       gradingSystem: SYSTEM_LABELS[courseGradeMode(cid)],
@@ -126,15 +140,22 @@ window.GradingSetupCopy = (function () {
   }
 
   // A category's Calculation, as Class Settings names it.
+  /** @type {Record<string, string>} */
   var _CALC_MODE_LABELS = { points: 'Total Points', percent: 'Average of Percentages' };
 
   /* ── Categories ────────────────────────────────────────────── */
   /* What the source's categories would do in dstCid. Nothing is saved.
      rows: the target's new list, in the source's order; a row with an id
      is an existing category kept under that id. */
+  /**
+   * @param {string} srcCid
+   * @param {string} dstCid
+   * @returns {CgCatPlan}
+   */
   function planCategories(srcCid, dstCid) {
     var src = _sortedCategories(srcCid);
     var dst = _sortedCategories(dstCid);
+    /** @type {Record<string, boolean>} */
     var used = {};
     var rows = src.map(function (s, i) {
       var hit = dst.find(function (d) {
@@ -157,7 +178,8 @@ window.GradingSetupCopy = (function () {
           : null,
       };
     });
-    var assessments = getAssessments(dstCid) || [];
+    var assessments = /** @type {FvAssessment[]} */ (getAssessments(dstCid) || []);
+    /** @param {FvAssessment | null | undefined} a */
     var catOf = function (a) {
       return (a && (a.categoryId || a.category_id)) || '';
     };
@@ -181,6 +203,7 @@ window.GradingSetupCopy = (function () {
       return dstIds.indexOf(catOf(a)) < 0;
     }).length;
 
+    /** @type {string[]} */
     var lines = [];
     rows.forEach(function (r) {
       if (!r.before) {
@@ -200,9 +223,11 @@ window.GradingSetupCopy = (function () {
           '.',
       );
     });
-    var kept = rows.filter(function (r) {
-      return r.before;
-    });
+    var kept = /** @type {CgKeptRow[]} */ (
+      rows.filter(function (r) {
+        return r.before;
+      })
+    );
     var reordered = kept.some(function (r, i) {
       return i > 0 && r.before.order < kept[i - 1].before.order;
     });
@@ -239,6 +264,12 @@ window.GradingSetupCopy = (function () {
      for the before and after pictures. When the course % of any student in the
      target would change and a reporting term there has already ended, the
      sentence that says every term changes is kept in plan.endedNote. */
+  /**
+   * @param {CgPlan} plan
+   * @param {string} srcCid
+   * @param {string} dstCid
+   * @param {CgAdd} add
+   */
   function planScale(plan, srcCid, dstCid, add) {
     var from = getGradingScale(dstCid);
     var to = getGradingScale(srcCid);
@@ -258,10 +289,17 @@ window.GradingSetupCopy = (function () {
   }
 
   // Course % rounding, Rubric Levels and the late work policy: one line each.
+  /**
+   * @param {string} srcCid
+   * @param {string} dstCid
+   * @param {Record<string, boolean>} groups
+   * @param {CgAdd} add
+   */
   function planSimple(srcCid, dstCid, groups, add) {
     if (groups.roundPercent) {
       var ra = getRoundWholePercent(srcCid);
       var rb = getRoundWholePercent(dstCid);
+      /** @param {unknown} w */
       var rl = function (w) {
         return w ? 'Whole number' : 'One decimal';
       };
@@ -283,9 +321,16 @@ window.GradingSetupCopy = (function () {
   /* groups: { key: true } for the ticked groups. Both classes must be
      loaded. Returns { dstCid, dstName, changes: [{ key, label, lines }],
      same: [labels already matching], skipped: [notes], categories }. */
+  /**
+   * @param {string} srcCid
+   * @param {string} dstCid
+   * @param {Record<string, boolean>} groups
+   * @returns {CgPlan}
+   */
   function planSetup(srcCid, dstCid, groups) {
-    /** @type {{ srcCid: any, dstCid: any, dstName: any, changes: { key: any, label: string, lines: any }[], same: string[], skipped: string[], categories?: any }} */
+    /** @type {CgPlan} */
     var plan = { srcCid: srcCid, dstCid: dstCid, dstName: _className(dstCid), changes: [], same: [], skipped: [] };
+    /** @type {CgAdd} */
     function add(key, lines) {
       var label = /** @type {{ label: string }} */ (
         GROUPS.find(function (g) {
@@ -323,8 +368,8 @@ window.GradingSetupCopy = (function () {
     if (groups.gradingScale) planScale(plan, srcCid, dstCid, add);
     planSimple(srcCid, dstCid, groups, add);
     if (groups.reportingTerms) {
-      var ta = getReportingTerms(srcCid);
-      var tb = getReportingTerms(dstCid);
+      var ta = /** @type {CtTerm[]} */ (getReportingTerms(srcCid));
+      var tb = /** @type {CtTerm[]} */ (getReportingTerms(dstCid));
       add(
         'reportingTerms',
         _termsKey(ta) === _termsKey(tb)
@@ -346,6 +391,10 @@ window.GradingSetupCopy = (function () {
   }
 
   /* ── Applying ──────────────────────────────────────────────── */
+  /**
+   * @param {Record<string, unknown> | null} queue
+   * @param {string} cid
+   */
   function _wait(queue, cid) {
     return Promise.resolve(queue && queue[cid]);
   }
@@ -360,6 +409,11 @@ window.GradingSetupCopy = (function () {
 
   // `copy`: { from, rest }, kept with the save in case it has to wait
   // (saveCategories in shared/data.js).
+  /**
+   * @param {string} cid
+   * @param {CgSaveRow[]} rows
+   * @param {CgCopyNote | undefined} copy
+   */
   function _saveCats(cid, rows, copy) {
     saveCategories(
       cid,
@@ -372,6 +426,10 @@ window.GradingSetupCopy = (function () {
   }
 
   /* After a save lands, the cache holds the server's ids in list order. */
+  /**
+   * @param {string} cid
+   * @param {CgSaveRow[]} rows
+   */
   function _landedIds(cid, rows) {
     var cached = _sortedCategories(cid);
     return rows.map(function (r, i) {
@@ -388,6 +446,10 @@ window.GradingSetupCopy = (function () {
      server's list is read first (categoriesStillCurrent in shared/data.js).
      Resolves null to go ahead, else 'changed' or 'offline': the categories
      are then left as they are. */
+  /**
+   * @param {string} dstCid
+   * @param {CgCatPlan} cats
+   */
   function _categoriesCurrent(dstCid, cats) {
     if (typeof categoriesStillCurrent !== 'function') return Promise.resolve(null);
     return Promise.resolve(categoriesStillCurrent(dstCid, cats.opened || [])).then(function (res) {
@@ -401,8 +463,15 @@ window.GradingSetupCopy = (function () {
      1. save the new list plus those categories at 0% (still totals 100),
      2. move the work and wait for it to land,
      3. save the final list, which deletes them. */
+  /**
+   * @param {string} dstCid
+   * @param {CgCatPlan} cats
+   * @param {CgMoves | undefined} moves
+   * @param {CgCopyNote} copy
+   */
   function _applyCategories(dstCid, cats, moves, copy) {
     moves = moves || {};
+    /** @type {CgSaveRow[]} */
     var rows = cats.rows.map(function (r) {
       return { id: r.id || uid(), name: r.name, weight: r.weight, calcMode: r.calcMode };
     });
@@ -418,13 +487,15 @@ window.GradingSetupCopy = (function () {
       return d.id;
     });
     var knownIds = removedIds.concat(
-      cats.rows
-        .filter(function (r) {
-          return r.id;
-        })
-        .map(function (r) {
-          return r.id;
-        }),
+      /** @type {string[]} */ (
+        cats.rows
+          .filter(function (r) {
+            return r.id;
+          })
+          .map(function (r) {
+            return r.id;
+          })
+      ),
     );
 
     return _saveCats(dstCid, rows.concat(holding), copy).then(function () {
@@ -435,13 +506,15 @@ window.GradingSetupCopy = (function () {
       // it is; Class Settings offers the move once the list lands.
       var writes = typeof _writesEnabled === 'function' && _writesEnabled() && _isUuid(dstCid);
       if (writes && !ids.every(_isUuid)) return;
+      /** @param {number | string | null | undefined} idx */
       var target = function (idx) {
         var i = Number(idx);
         return ids[i >= 0 && i < ids.length ? i : 0];
       };
       var moved = 0;
-      var list = (getAssessments(dstCid) || []).map(function (a) {
+      var list = /** @type {FvAssessment[]} */ (getAssessments(dstCid) || []).map(function (a) {
         var cur = (a && (a.categoryId || a.category_id)) || '';
+        /** @type {string | null} */
         var to = null;
         if (removedIds.indexOf(cur) >= 0) to = target(moves[cur]);
         else if (moveUncat && knownIds.indexOf(cur) < 0) to = target(moves.uncategorized);
@@ -462,6 +535,12 @@ window.GradingSetupCopy = (function () {
 
   /* What a copy sets on the class's course row (courseUpdates) and in its
      settings (cc, a copy), for the ticked groups. True when cc changed. */
+  /**
+   * @param {CgPlan} plan
+   * @param {Record<string, boolean>} keys
+   * @param {AnyMap} cc
+   * @param {AnyMap} courseUpdates
+   */
   function stageSettings(plan, keys, cc, courseUpdates) {
     var srcCid = plan.srcCid;
     var changed = false;
@@ -498,13 +577,19 @@ window.GradingSetupCopy = (function () {
 
   /* Apply one class's plan. Resolves when every write has been handed to the
      data layer (and, for categories, landed in order). */
+  /**
+   * @param {CgPlan} plan
+   * @param {CgMoves | undefined} moves
+   */
   function applySetup(plan, moves) {
     var srcCid = plan.srcCid;
     var dstCid = plan.dstCid;
+    /** @type {Record<string, boolean>} */
     var keys = {};
     plan.changes.forEach(function (c) {
       keys[c.key] = true;
     });
+    /** @type {AnyMap} */
     var courseUpdates = {};
     var cc = Object.assign({}, getCourseConfig(dstCid) || {});
     var ccChanged = stageSettings(plan, keys, cc, courseUpdates);
@@ -524,7 +609,7 @@ window.GradingSetupCopy = (function () {
                 return c.key !== 'categories';
               }),
             };
-            if (!why) return _applyCategories(dstCid, plan.categories, moves, note);
+            if (!why) return _applyCategories(dstCid, /** @type {CgCatPlan} */ (plan.categories), moves, note);
             plan.categoriesNotCopied = why;
             if (typeof noteCategoriesNotCopied === 'function') {
               noteCategoriesNotCopied(dstCid, { why: why, from: note.from, rest: note.rest });
@@ -539,7 +624,9 @@ window.GradingSetupCopy = (function () {
 
   /* What the teacher is told after a copy. Categories left alone because
      they changed on another device, or could not be checked, are named. */
+  /** @param {CgPlan[]} changing */
   function copiedMessage(changing) {
+    /** @param {CgPlan[]} plans */
     var names = function (plans) {
       return plans
         .map(function (p) {
@@ -554,6 +641,7 @@ window.GradingSetupCopy = (function () {
       return p.categoriesNotCopied && p.categoriesNotCopied !== 'changed';
     });
     if (!changed.length && !offline.length) return 'Copied the grading setup to ' + names(changing) + '.';
+    /** @type {string[]} */
     var parts = [];
     if (changed.length)
       parts.push('The categories in ' + names(changed) + ' changed on another device, so they were not copied.');
@@ -571,7 +659,12 @@ window.GradingSetupCopy = (function () {
   /* ── The check step ────────────────────────────────────────── */
   /* Where a removed category's work most likely belongs: a new category
      sharing its first word ("Quizzes" → "Quizzes & Checks"), else the first. */
+  /**
+   * @param {string} name
+   * @param {CgPlanRow[]} rows
+   */
   function guessRow(name, rows) {
+    /** @param {unknown} s */
     var norm = function (s) {
       return String(s == null ? '' : s)
         .trim()
@@ -593,6 +686,12 @@ window.GradingSetupCopy = (function () {
   /* With allowNone (work with no category), the select starts on "Choose a
      Category" and Copy waits for a choice; leaving the work is one of them
      (Colin, 2026-11-03: "Make me choose"). */
+  /**
+   * @param {string} attr
+   * @param {CgPlanRow[]} rows
+   * @param {number} selected
+   * @param {boolean} allowNone
+   */
   function moveSelect(attr, rows, selected, allowNone) {
     return (
       '<select class="af-input" ' +
@@ -610,8 +709,12 @@ window.GradingSetupCopy = (function () {
   }
 
   // The category choices a plan asks for: where each removed category's work goes, and work with none.
+  /**
+   * @param {CgPlan} p
+   * @param {number} pi
+   */
   function moveFields(p, pi) {
-    var cats = p.categories;
+    var cats = /** @type {CgCatPlan} */ (p.categories);
     var out = '';
     cats.removed.forEach(function (d) {
       if (!d.count) return;
@@ -640,6 +743,10 @@ window.GradingSetupCopy = (function () {
   }
 
   // One class in the check step: its name, its markers before → after, what changes.
+  /**
+   * @param {CgPlan} p
+   * @param {number} pi
+   */
   // html-safe: names and lines through esc
   function classHtml(p, pi) {
     var out =
@@ -679,6 +786,10 @@ window.GradingSetupCopy = (function () {
   }
 
   /* Show every class's changes; the teacher picks where moved work goes. */
+  /**
+   * @param {CgPlan[]} plans
+   * @param {((dstCids: string[]) => void) | undefined} onDone
+   */
   function review(plans, onDone) {
     var changing = plans.filter(function (p) {
       return p.changes.length;
@@ -686,7 +797,7 @@ window.GradingSetupCopy = (function () {
     if (!changing.length) {
       var notes = plans.reduce(function (acc, p) {
         return acc.concat(p.skipped);
-      }, []);
+      }, /** @type {string[]} */ ([]));
       _toast(
         notes[0] ||
           (plans.length === 1
@@ -707,20 +818,27 @@ window.GradingSetupCopy = (function () {
       html: html,
       okLabel: n === 1 ? 'Copy Setup' : 'Copy to ' + _plural(n, 'Class', 'Classes'),
       cancelLabel: 'Don’t Copy',
+      /** @param {HTMLElement} root */
       onOpen: function (root) {
         root.classList.add('gsc-dialog');
         // A choice clears the outline a stopped Copy left.
         root.addEventListener('change', function (e) {
-          var sel = e.target.closest('[data-gsc-move]');
+          var sel = /** @type {HTMLElement | null} */ (
+            /** @type {HTMLElement} */ (e.target).closest('[data-gsc-move]')
+          );
           if (!sel) return;
           sel.style.border = '';
           sel.removeAttribute('aria-invalid');
         });
       },
+      /** @param {HTMLElement} root */
       onOk: function (root) {
-        var unchosen = Array.prototype.filter.call(root.querySelectorAll('[data-gsc-move]'), function (sel) {
-          return sel.value === '';
-        });
+        var unchosen = Array.prototype.filter.call(
+          root.querySelectorAll('[data-gsc-move]'),
+          function (/** @type {HTMLSelectElement} */ sel) {
+            return sel.value === '';
+          },
+        );
         if (unchosen.length) {
           unchosen.forEach(function (sel) {
             sel.style.border = '2px solid var(--score-1)';
@@ -729,11 +847,13 @@ window.GradingSetupCopy = (function () {
           unchosen[0].focus();
           return false;
         }
-        var movesByPlan = plans.map(function () {
-          return {};
-        });
-        root.querySelectorAll('[data-gsc-move]').forEach(function (sel) {
-          movesByPlan[Number(sel.dataset.gscMove)][sel.dataset.gscCat] =
+        var movesByPlan = /** @type {CgMoves[]} */ (
+          plans.map(function () {
+            return {};
+          })
+        );
+        /** @type {NodeListOf<HTMLSelectElement>} */ (root.querySelectorAll('[data-gsc-move]')).forEach(function (sel) {
+          movesByPlan[Number(sel.dataset.gscMove)][/** @type {string} */ (sel.dataset.gscCat)] =
             sel.value === 'none' ? null : Number(sel.value);
         });
         Promise.all(
@@ -756,6 +876,10 @@ window.GradingSetupCopy = (function () {
   }
 
   // The small picture of a class's markers (grading-setup-copy-dialog.js draws it; both load together).
+  /**
+   * @param {unknown} scale
+   * @param {string} label
+   */
   function mini(scale, label) {
     return /** @type {any} */ (window).GradingSetupCopyDialog.mini(scale, label);
   }

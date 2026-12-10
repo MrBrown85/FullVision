@@ -1,12 +1,12 @@
 {
-  "lines": 727,
+  "lines": 856,
   "functions": {
-    "offerLinkedEdit": 117,
-    "offerLinkedEdit > then callback 1": 114,
-    "offerLinkedEdit > then callback 1 > then callback 1": 107,
-    "offerLinkedEdit > then callback 1 > then callback 1 > Promise callback 1": 92,
-    "openCopyDialog": 99,
-    "planLinkedEdit": 124,
-    "planLinkedEdit > forEach callback 2": 62
+    "offerLinkedEdit": 121,
+    "offerLinkedEdit > then callback 1": 118,
+    "offerLinkedEdit > then callback 1 > then callback 1": 111,
+    "offerLinkedEdit > then callback 1 > then callback 1 > Promise callback 1": 96,
+    "openCopyDialog": 110,
+    "planLinkedEdit": 136,
+    "planLinkedEdit > forEach callback 2": 64
   }
 }

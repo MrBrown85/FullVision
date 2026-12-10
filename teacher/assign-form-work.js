@@ -6,7 +6,11 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var AC, pageState, _studentPageOn, _weekAfter;
+  var /** @type {AssignFormWorkHandover['AC']} */ AC,
+    /** @type {AssignFormWorkHandover['pageState']} */ pageState,
+    /** @type {AssignFormWorkHandover['_studentPageOn']} */ _studentPageOn,
+    /** @type {AssignFormWorkHandover['_weekAfter']} */ _weekAfter;
+  /** @param {AssignFormWorkHandover} h */
   function configure(h) {
     if ('AC' in h) AC = h.AC;
     if ('pageState' in h) pageState = h.pageState;
@@ -14,6 +18,10 @@
     if ('_weekAfter' in h) _weekAfter = h._weekAfter;
   }
 
+  /**
+   * @param {string} cid
+   * @returns {boolean}
+   */
   function _formWorkOffered(cid) {
     return (
       typeof CmStudentPage !== 'undefined' &&
@@ -23,6 +31,10 @@
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} assess
+   */
   function _formWorkFor(cid, assess) {
     var w = assess
       ? getAssessmentStudentWork(cid, assess.id)
@@ -47,11 +59,23 @@
   }
 
   // The day Until starts at: a week after the due date (or today).
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _formWorkUntilDefault(cid) {
-    var due = /** @type {any} */ (document.getElementById('af-due') || {}).value;
+    var due = /** @type {{ value?: string }} */ (document.getElementById('af-due') || {}).value;
     return _weekAfter(due || courseToday(cid));
   }
 
+  /**
+   * @param {string} field
+   * @param {string} labelId
+   * @param {AssignWorkChoice[]} choices
+   * @param {string} chosen
+   * @param {string} [action]
+   * @returns {string}
+   */
   // html-safe: fixed labels and values
   function _formWorkSegHtml(field, labelId, choices, chosen, action) {
     return (
@@ -84,6 +108,14 @@
 
   /* One row of the Student Work list: the question and a line under it on
      the left, the choices on the right (board "Assessment Form" 2b). */
+  /**
+   * @param {string} field
+   * @param {string} question
+   * @param {string} hintText
+   * @param {(id: string) => string} control
+   * @param {string} [extra]
+   * @returns {string}
+   */
   // html-safe: question and hint are fixed text or go through esc
   function _formWorkRowHtml(field, question, hintText, control, extra) {
     var id = 'af-work-' + field + '-label';
@@ -107,11 +139,15 @@
   }
 
   /* The card (docs/plans/student-work-card-plan.md): rows in assign-form-card.js; a quiz's card stays out of view. */
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   // html-safe: built by AssignFormCard.listHtml and _workPeekHtml, which escape every value
   function _formWorkCardHtml(cid) {
     var w = pageState._formWork;
     if (window.QuizBuilder && QuizBuilder.picked()) return '<section class="af-card af-card-work" hidden></section>';
-    var dueEl = /** @type {any} */ (document.getElementById('af-due'));
+    var dueEl = /** @type {HTMLInputElement | null} */ (document.getElementById('af-due'));
     var collab = typeof AC !== 'undefined' && AC.collaboration ? AC.collaboration : 'individual';
     var list = AssignFormCard.listHtml(w, {
       due: dueEl ? dueEl.value || '' : pageState._formSeedDue,
@@ -137,6 +173,13 @@
      shared/data-work-until.js's. `to` names where a press goes; the Quiz
      card asks the same question through it (teacher/quiz-builder.js), with
      its own field, actions and date box, and without Until End of Term. */
+  /**
+   * @param {string} due
+   * @param {string} chosen
+   * @param {string} until
+   * @param {AssignAfterDueTo} [to]
+   * @returns {string}
+   */
   // html-safe: fixed labels; the dates are esc'd or formatted
   function _afterDueRowHtml(due, chosen, until, to) {
     var t = to || { field: 'after_due', action: 'setFormWork', change: 'setFormWorkUntil', dateId: 'af-accept-until' };
@@ -170,20 +213,25 @@
   /* "Cece Sees": the student page's card for this piece as the class's first
      student will see it, beside the settings (Colin, Nov 11). It reads the
      form as typed; nothing is saved. */
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   // html-safe: every value goes through esc
   function _workPeekHtml(cid) {
     var w = pageState._formWork;
     if (!w) return '';
+    /** @param {string} id */
     var val = function (id) {
-      return /** @type {any} */ (document.getElementById(id) || {}).value || '';
+      return /** @type {{ value?: string }} */ (document.getElementById(id) || {}).value || '';
     };
     var students = typeof sortStudents === 'function' ? sortStudents(getStudents(cid) || [], 'lastName') : [];
     var first = students[0];
     var who = first ? (first.preferred || first.firstName || displayName(first)).split(' ')[0] : 'Your Student';
     var title = val('af-title').trim();
-    var modSel = /** @type {any} */ (document.getElementById('af-module'));
+    var modSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('af-module'));
     var unit = modSel && modSel.value ? modSel.options[modSel.selectedIndex].text : '';
-    var catSel = /** @type {any} */ (document.getElementById('af-category'));
+    var catSel = /** @type {HTMLSelectElement | null} */ (document.getElementById('af-category'));
     var cat = catSel && catSel.value ? catSel.options[catSel.selectedIndex].text : '';
     var due = val('af-due');
     var dueText = '';
@@ -222,6 +270,7 @@
   }
 
   // Cece Sees follows the form as it's typed.
+  /** @returns {void} */
   function _refreshWorkPeek() {
     var peek = document.getElementById('af-work-peek');
     if (!peek || !pageState._formWork) return;
@@ -230,19 +279,29 @@
   }
 
   // Redraws the card where it is, and the Students row's group switches; the rest of the form is left as typed.
+  /**
+   * @param {string} [focusSel]
+   * @returns {void}
+   */
   function _refreshFormWorkCard(focusSel) {
     var card = document.querySelector('.af-card-work');
     if (!card || !pageState._formWork) return;
     var tpl = document.createElement('template');
     // html-safe: built by _formWorkCardHtml
     tpl.innerHTML = _formWorkCardHtml(pageState.activeCourse);
-    card.replaceWith(/** @type {any} */ (tpl.content.firstChild));
+    card.replaceWith(/** @type {ChildNode} */ (tpl.content.firstChild));
     AssignFormGroups.refresh(pageState._formWork);
-    var to = focusSel && document.querySelector(focusSel);
+    var to = /** @type {HTMLElement | null} */ (focusSel && document.querySelector(focusSel));
     if (to) to.focus({ preventScroll: true });
   }
 
   /* A press on the card or the group switches. `focusSel` is where the keyboard goes after (the pressed answer). */
+  /**
+   * @param {string} field
+   * @param {string} value
+   * @param {string} [focusSel]
+   * @returns {void}
+   */
   function _setFormWork(field, value, focusSel) {
     var w = pageState._formWork;
     if (!w) return;
@@ -263,9 +322,13 @@
   }
 
   // The Assignment Close Date: a day is Until it; an empty box keeps it open (Yes, Marked Late).
+  /**
+   * @param {HTMLInputElement | null} el
+   * @returns {void}
+   */
   function _setFormWorkUntil(el) {
     if (!pageState._formWork || !el) return;
-    var due = /** @type {any} */ (document.getElementById('af-due') || {}).value || '';
+    var due = /** @type {{ value?: string }} */ (document.getElementById('af-due') || {}).value || '';
     if (AssignFormCard.closeDate(pageState._formWork, String(el.value || ''), due))
       _refreshFormWorkCard('#af-accept-until');
   }
@@ -282,6 +345,12 @@
      Nothing when the card was not drawn. `w` is the card's choices as read
      before the save: saving the assessment can draw the form again from
      what is stored. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {AssignFormWorkState | null} w
+   * @returns {void}
+   */
   function _saveFormWork(cid, aid, w) {
     if (!w || !aid || !_formWorkOffered(cid) || typeof saveAssessmentStudentWork !== 'function') return;
     var collab = typeof AC !== 'undefined' && AC.collaboration ? AC.collaboration : 'individual';
@@ -303,11 +372,18 @@
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"></path></svg>';
   var RES_VIDEO_HOSTS = /^(youtube\.com|m\.youtube\.com|youtu\.be|vimeo\.com)$/;
 
+  /** @param {string} cid */
   function _formResOffered(cid) {
     return _studentPageOn(cid) && typeof assessmentResourcesOffered === 'function' && assessmentResourcesOffered(cid);
   }
 
+  /**
+   * @param {string} cid
+   * @param {{ id: string } | null | undefined} assess
+   * @returns {AssignFormRes}
+   */
   function _formResFor(cid, assess) {
+    /** @type {AssignFormResItem[]} */
     var saved = assess && typeof getAssessmentResources === 'function' ? getAssessmentResources(cid, assess.id) : [];
     if (assess && typeof refreshAssessmentResources === 'function') refreshAssessmentResources(cid);
     return {
@@ -325,6 +401,7 @@
   }
 
   // What the field holds, for the form's unsaved-changes check.
+  /** @returns {string} */
   function _formResSnapshot() {
     if (!pageState._formRes) return '';
     return JSON.stringify(
@@ -338,20 +415,35 @@
     );
   }
 
+  /**
+   * @param {number} n
+   * @returns {string}
+   */
   function _pagesWord(n) {
     return n === 1 ? '1 page' : n + ' pages';
   }
 
+  /** @type {Record<string, string>} */
   var RES_FILE_WORDS = { html: 'Web Page', txt: 'Text File', epub: 'EPUB' };
+  /**
+   * @param {number} [bytes]
+   * @returns {string}
+   */
   function _sizeWord(bytes) {
     return window.HandoutFiles ? HandoutFiles.sizeWord(bytes) : Math.max(1, Math.round((bytes || 0) / 1024)) + ' KB';
   }
 
+  /**
+   * @param {AssignFormResItem} it
+   * @returns {string}
+   */
   function _formResItemHtml(it) {
     var pdf = it.kind === 'pdf';
     var file = !!RES_FILE_WORDS[it.kind];
     var meta = pdf
-      ? ' · PDF · ' + _pagesWord(it.pageCount) + (it.status === 'uploading' ? ' · Uploading' : '')
+      ? ' · PDF · ' +
+        _pagesWord(/** @type {number} */ (it.pageCount)) +
+        (it.status === 'uploading' ? ' · Uploading' : '')
       : file
         ? ' · ' +
           RES_FILE_WORDS[it.kind] +
@@ -383,8 +475,9 @@
     );
   }
 
+  /** @returns {string} */
   function _formResHtml() {
-    var res = pageState._formRes;
+    var res = /** @type {AssignFormRes} */ (pageState._formRes);
     var shown = res.items.filter(function (it) {
       return !it.removed;
     });
@@ -422,25 +515,34 @@
   }
 
   // Draw the field again in place; `focus` is where the keyboard goes after.
+  /**
+   * @param {string} [focus]
+   * @returns {void}
+   */
   function _refreshFormRes(focus) {
     var el = document.getElementById('af-res');
     if (!el || !pageState._formRes) return;
+    /** @type {Record<string, string>} */
     var keep = {};
     ['af-res-url', 'af-res-title'].forEach(function (id) {
-      var input = /** @type {any} */ (document.getElementById(id));
+      var input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
       if (input) keep[id] = input.value;
     });
     // html-safe: built by _formResHtml, which escapes every name, address and line
     el.outerHTML = _formResHtml();
     pageState._formRes.fresh = '';
     Object.keys(keep).forEach(function (id) {
-      var input = /** @type {any} */ (document.getElementById(id));
+      var input = /** @type {HTMLInputElement | null} */ (document.getElementById(id));
       if (input) input.value = keep[id];
     });
-    var to = focus ? document.querySelector(focus) : null;
+    var to = /** @type {HTMLElement | null} */ (focus ? document.querySelector(focus) : null);
     if (to && typeof to.focus === 'function') to.focus({ preventScroll: true });
   }
 
+  /**
+   * @param {string} [text]
+   * @returns {void}
+   */
   function _formResSay(text) {
     if (!pageState._formRes) return;
     pageState._formRes.msg = text || '';
@@ -470,6 +572,7 @@
     _refreshFormRes('[data-action="afResAddLink"]');
   }
 
+  /** @type {Record<string, string>} */
   var RES_LINK_WORDS = {
     empty: 'Paste a web address first.',
     not_web: 'That isn’t a web address. Copy it from the browser’s address bar.',
@@ -479,8 +582,8 @@
   function _formResAddLink() {
     var res = pageState._formRes;
     if (!res || !res.linkOpen) return;
-    var urlEl = /** @type {any} */ (document.getElementById('af-res-url'));
-    var titleEl = /** @type {any} */ (document.getElementById('af-res-title'));
+    var urlEl = /** @type {HTMLInputElement | null} */ (document.getElementById('af-res-url'));
+    var titleEl = /** @type {HTMLInputElement | null} */ (document.getElementById('af-res-title'));
     var check = typeof assessmentLinkCheck === 'function' ? assessmentLinkCheck(urlEl ? urlEl.value : '') : null;
     if (!check || !check.ok) {
       _formResSay(RES_LINK_WORDS[(check && check.reason) || 'not_web'] || RES_LINK_WORDS.not_web);
@@ -517,6 +620,10 @@
     _refreshFormRes('[data-action="afResAddLink"]');
   }
 
+  /**
+   * @param {string} key
+   * @returns {void}
+   */
   function _formResRemove(key) {
     var res = pageState._formRes;
     if (!res) return;
@@ -530,6 +637,7 @@
     else res.items.splice(at, 1);
     res.msg = '';
     // The keyboard goes to the next item's Remove, else the one before, else + Add a File.
+    /** @param {AssignFormResItem} x */
     var shown = function (x) {
       return x && !x.removed;
     };
@@ -539,6 +647,10 @@
     );
   }
 
+  /**
+   * @param {{ reason?: string, locked?: boolean } | null | undefined} out
+   * @returns {string}
+   */
   function _formResRefusal(out) {
     var R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
     if (out && out.reason === R.TOO_MANY_PAGES)
@@ -551,6 +663,10 @@
   }
 
   // A PDF's name as students see it: the file's name without .pdf.
+  /**
+   * @param {string} name
+   * @returns {string}
+   */
   function _formResPdfTitle(name) {
     var t = String(name || '')
       .replace(/\.pdf$/i, '')
@@ -562,6 +678,11 @@
 
   /* One PDF made into pages (shared/photo-shrink.js): its item in the
      list, or the sentence saying why not. → Promise of '' or a sentence. */
+  /**
+   * @param {AssignFormRes} res
+   * @param {File} file
+   * @returns {Promise<string>}
+   */
   function _formResReadPdf(res, file) {
     if (!window.PhotoShrink)
       return Promise.resolve("The PDF reader couldn't load. Check the connection and try again.");
@@ -596,8 +717,12 @@
      web page (with the pictures picked beside it), text file and EPUB is
      kept as it is (HandoutFiles.prepare). What could not be added, and
      any picture a page names that was not picked, is said in the field. */
+  /**
+   * @param {HTMLInputElement | null} input
+   * @returns {void}
+   */
   function _formResFiles(input) {
-    var res = pageState._formRes;
+    var res = /** @type {AssignFormRes} */ (pageState._formRes);
     var picked = input && input.files ? Array.prototype.slice.call(input.files) : [];
     if (input) input.value = '';
     if (!res || res.busy || !picked.length) return;
@@ -608,8 +733,9 @@
     res.busy = true;
     res.msg = 'Reading the file' + (picked.length > 1 ? 's' : '') + '…';
     _refreshFormRes();
+    /** @type {string[]} */
     var words = [];
-    HandoutFiles.prepare(picked)
+    /** @type {Promise<AssignHandoutOut>} */ (HandoutFiles.prepare(picked))
       .then(function (out) {
         if (pageState._formRes !== res) return;
         out.ready.forEach(function (f) {
@@ -650,8 +776,15 @@
   /* After a save: what was added and removed in the field, for `aid`. `res`
      is the field as read before the save: saving draws the page again. In
      the order the teacher added them, one after another. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {AssignFormRes | null} res
+   * @returns {Promise<void>}
+   */
   function _saveFormRes(cid, aid, res) {
     if (!res || !aid || res.cid !== cid) return Promise.resolve();
+    /** @type {Array<() => Promise<{ ok?: boolean, reason?: string } | undefined>>} */
     var steps = [];
     res.items.forEach(function (it) {
       if (it.saved && it.removed) {
@@ -686,6 +819,7 @@
   /* Before a save: a close date before the due date holds it (teacher/assign-form-card.js); a PDF still being read
      holds it until it is in the list; an address typed in the open link row is added (or, when it is not a web
      address, holds the save with the reason), so nothing is lost. */
+  /** @returns {boolean} */
   function _formResBusy() {
     if (AssignFormCard.holdSave(pageState._formWork)) return true;
     if (!pageState._formRes) return false;
@@ -693,7 +827,7 @@
       _formResSay('The file is still being read. Save once it is in the list.');
       return true;
     }
-    var url = /** @type {any} */ (document.getElementById('af-res-url'));
+    var url = /** @type {HTMLInputElement | null} */ (document.getElementById('af-res-url'));
     if (pageState._formRes.linkOpen && url && url.value.trim()) {
       _formResAddLink();
       return !!pageState._formRes.linkOpen;
@@ -702,8 +836,12 @@
   }
 
   // Keys in the link row: Enter adds the link, Escape closes the row (not the form).
+  /**
+   * @param {KeyboardEvent} e
+   * @returns {void}
+   */
   function _formResKeydown(e) {
-    var t = e.target;
+    var t = /** @type {HTMLElement | null} */ (e.target);
     if (!t || !t.closest || !t.closest('.af-res-linkrow') || e.isComposing) return;
     if (e.key === 'Enter' && !e.metaKey && !e.ctrlKey) {
       e.preventDefault();
@@ -717,6 +855,10 @@
   /* The class's handouts and links changed (read from the server, an
      upload done): the field shows them, unless the teacher has changed
      it, which is kept as it is. A server without the calls hides it. */
+  /**
+   * @param {CustomEvent<{ cid?: string }> | null | undefined} e
+   * @returns {void}
+   */
   function _formResChanged(e) {
     var res = pageState._formRes;
     var d = e && e.detail;

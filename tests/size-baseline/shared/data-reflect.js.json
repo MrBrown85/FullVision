@@ -1,3 +1,6 @@
 {
-  "lines": 899
+  "lines": 1066,
+  "functions": {
+    "setStudentPageOptions": 51
+  }
 }

@@ -6,38 +6,39 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var AC,
-    _commitOpenBlank,
-    _formAssessWeight,
-    _formCategoryChosen,
-    _formChanges,
-    _formCompetencyTagged,
-    _formMaxPoints,
-    _formMaxPointsOk,
-    _formModeOf,
-    _formResBusy,
-    _markFormStart,
-    _persistPendingFormRubric,
-    _refreshCategoryHint,
-    _refreshCountsToward,
-    _refreshDueHint,
-    _saveFormRes,
-    _saveFormWork,
-    _syncCodes,
-    _syncMaxPointsPicks,
-    _tickExactly,
-    _useRubricInForm,
-    autoSetDueDate,
-    hideNewForm,
-    onRubricSelect,
-    pageState,
-    render,
-    renderAssessForm,
-    setScoreMode,
-    showNewForm,
-    _getAssessmentCategoryId,
-    loadCollabData,
-    renderCollabPanel;
+  var /** @type {AssignPastHandover['AC']} */ AC,
+    /** @type {AssignPastHandover['_commitOpenBlank']} */ _commitOpenBlank,
+    /** @type {AssignPastHandover['_formAssessWeight']} */ _formAssessWeight,
+    /** @type {AssignPastHandover['_formCategoryChosen']} */ _formCategoryChosen,
+    /** @type {AssignPastHandover['_formChanges']} */ _formChanges,
+    /** @type {AssignPastHandover['_formCompetencyTagged']} */ _formCompetencyTagged,
+    /** @type {AssignPastHandover['_formMaxPoints']} */ _formMaxPoints,
+    /** @type {AssignPastHandover['_formMaxPointsOk']} */ _formMaxPointsOk,
+    /** @type {AssignPastHandover['_formModeOf']} */ _formModeOf,
+    /** @type {AssignPastHandover['_formResBusy']} */ _formResBusy,
+    /** @type {AssignPastHandover['_markFormStart']} */ _markFormStart,
+    /** @type {AssignPastHandover['_persistPendingFormRubric']} */ _persistPendingFormRubric,
+    /** @type {AssignPastHandover['_refreshCategoryHint']} */ _refreshCategoryHint,
+    /** @type {AssignPastHandover['_refreshCountsToward']} */ _refreshCountsToward,
+    /** @type {AssignPastHandover['_refreshDueHint']} */ _refreshDueHint,
+    /** @type {AssignPastHandover['_saveFormRes']} */ _saveFormRes,
+    /** @type {AssignPastHandover['_saveFormWork']} */ _saveFormWork,
+    /** @type {AssignPastHandover['_syncCodes']} */ _syncCodes,
+    /** @type {AssignPastHandover['_syncMaxPointsPicks']} */ _syncMaxPointsPicks,
+    /** @type {AssignPastHandover['_tickExactly']} */ _tickExactly,
+    /** @type {AssignPastHandover['_useRubricInForm']} */ _useRubricInForm,
+    /** @type {AssignPastHandover['autoSetDueDate']} */ autoSetDueDate,
+    /** @type {AssignPastHandover['hideNewForm']} */ hideNewForm,
+    /** @type {AssignPastHandover['onRubricSelect']} */ onRubricSelect,
+    /** @type {AssignPastHandover['pageState']} */ pageState,
+    /** @type {AssignPastHandover['render']} */ render,
+    /** @type {AssignPastHandover['renderAssessForm']} */ renderAssessForm,
+    /** @type {AssignPastHandover['setScoreMode']} */ setScoreMode,
+    /** @type {AssignPastHandover['showNewForm']} */ showNewForm,
+    /** @type {AssignPastHandover['_getAssessmentCategoryId']} */ _getAssessmentCategoryId,
+    /** @type {AssignPastHandover['loadCollabData']} */ loadCollabData,
+    /** @type {AssignPastHandover['renderCollabPanel']} */ renderCollabPanel;
+  /** @param {AssignPastHandover} h */
   function configure(h) {
     if ('AC' in h) AC = h.AC;
     if ('_commitOpenBlank' in h) _commitOpenBlank = h._commitOpenBlank;
@@ -80,13 +81,14 @@
      copying does), Core Competencies and the rubric (from another class, a
      copy held until Create). Dates reset to today; the title is selected.
      Nothing is saved until Create Assessment. */
+  /** @returns {void} */
   function startFromPast() {
     var cid = pageState.activeCourse;
-    var trigger = /** @type {any} */ (document.activeElement);
+    var trigger = /** @type {HTMLElement | null} */ (document.activeElement);
     var others = Object.keys(COURSES || {}).filter(function (id) {
       return id !== cid;
     });
-    var overlay = /** @type {any} */ (document.createElement('div'));
+    var overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
@@ -99,21 +101,27 @@
       '<div class="af-past-list" id="af-past-list" role="listbox" aria-label="Past assessments">Loading\u2026</div>' +
       '<div class="confirm-actions"><button type="button" class="confirm-cancel" data-past="cancel">Cancel</button></div>' +
       '</div>';
+    /** @type {AssignPastRow[]} */
     var rows = [];
     var close = function () {
       overlay.remove();
       if (trigger && document.body.contains(trigger) && trigger.focus) trigger.focus();
     };
     var draw = function () {
-      var list = /** @type {any} */ (overlay.querySelector('#af-past-list'));
-      var q = /** @type {any} */ (overlay.querySelector('#af-past-find').value || '').trim().toLowerCase();
+      var list = /** @type {HTMLElement} */ (overlay.querySelector('#af-past-list'));
+      var q = /** @type {string} */ (
+        /** @type {HTMLInputElement} */ (overlay.querySelector('#af-past-find')).value || ''
+      )
+        .trim()
+        .toLowerCase();
       var shown = rows.filter(function (r) {
-        return !q || r.a.title.toLowerCase().indexOf(q) >= 0;
+        return !q || /** @type {string} */ (r.a.title).toLowerCase().indexOf(q) >= 0;
       });
       if (!shown.length) {
         list.textContent = rows.length ? 'No assessment matches.' : 'You have no assessments yet.';
         return;
       }
+      /** @type {string | null} */
       var lastClass = null;
       // html-safe: every value goes through esc()
       list.innerHTML = shown
@@ -141,13 +149,14 @@
         })
         .join('');
     };
+    /** @param {AssignPastRow} r */
     var pick = function (r) {
       close();
       _fillFromPast(r.cid, r.a);
     };
     overlay.addEventListener('click', function (e) {
-      if (e.target === overlay || /** @type {any} */ (e.target).closest('[data-past="cancel"]')) return close();
-      var row = /** @type {any} */ (e.target).closest('[data-past-i]');
+      if (e.target === overlay || /** @type {HTMLElement} */ (e.target).closest('[data-past="cancel"]')) return close();
+      var row = /** @type {AssignDataEl | null} */ (/** @type {HTMLElement} */ (e.target).closest('[data-past-i]'));
       if (row) pick(rows[Number(row.dataset.pastI)]);
     });
     overlay.addEventListener('input', draw);
@@ -156,25 +165,29 @@
         e.preventDefault();
         return close();
       }
-      var all = /** @type {any[]} */ (Array.from(overlay.querySelectorAll('.af-past-row')));
-      var at = all.indexOf(document.activeElement);
+      var all = /** @type {HTMLElement[]} */ (Array.from(overlay.querySelectorAll('.af-past-row')));
+      var at = all.indexOf(/** @type {HTMLElement} */ (document.activeElement));
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
         e.preventDefault();
         var next = all[Math.max(0, Math.min(all.length - 1, at + (e.key === 'ArrowDown' ? 1 : -1)))];
         if (next) next.focus();
-      } else if (e.key === 'Enter' && /** @type {any} */ (e.target).id === 'af-past-find' && all[0]) {
+      } else if (e.key === 'Enter' && /** @type {HTMLElement} */ (e.target).id === 'af-past-find' && all[0]) {
         e.preventDefault();
         all[0].click();
       }
     });
     document.body.appendChild(overlay);
-    /** @type {any} */ (overlay.querySelector('#af-past-find')).focus();
+    /** @type {HTMLElement} */ (overlay.querySelector('#af-past-find')).focus();
     // Each class's assessments appear as it loads (this one at once).
     var classes = [cid].concat(
       others.sort(function (x, y) {
         return _pastClassName(x).localeCompare(_pastClassName(y));
       }),
     );
+    /**
+     * @param {FvAssessment} x
+     * @param {FvAssessment} y
+     */
     var byDate = function (x, y) {
       return String(y.dateAssigned || y.date || '').localeCompare(String(x.dateAssigned || x.date || ''));
     };
@@ -182,7 +195,7 @@
       if (!document.body.contains(overlay)) return;
       rows = [];
       classes.forEach(function (id) {
-        (getAssessments(id) || [])
+        /** @type {FvAssessment[]} */ (getAssessments(id) || [])
           .slice()
           .sort(byDate)
           .forEach(function (a) {
@@ -196,14 +209,16 @@
             });
           });
       });
-      var active = /** @type {any} */ (overlay.contains(document.activeElement) ? document.activeElement : null);
+      var active = /** @type {AssignDataEl | null} */ (
+        overlay.contains(document.activeElement) ? document.activeElement : null
+      );
       var key = active && active.dataset ? active.dataset.pastKey : null;
       draw();
       if (!active) return;
       // Back to the same row if it's still listed, else the search box, so
       // Enter and Escape keep working.
       var row = key ? overlay.querySelector('[data-past-key="' + CSS.escape(key) + '"]') : null;
-      /** @type {any} */ (row || overlay.querySelector('#af-past-find')).focus();
+      /** @type {HTMLElement} */ (row || overlay.querySelector('#af-past-find')).focus();
     };
     collect();
     // Other classes load once per session, one at a time.
@@ -222,10 +237,19 @@
           });
         }, Promise.resolve());
   }
+  /** @type {Record<string, boolean>} */
   var _pastLoaded = {};
+  /**
+   * @param {string} id
+   * @returns {string}
+   */
   function _pastClassName(id) {
     return (COURSES[id] && courseDisplayName(COURSES[id])) || 'Another Class';
   }
+  /**
+   * @param {FvAssessment} a
+   * @returns {string}
+   */
   function _pastModeLabel(a) {
     var m = a.scoreMode || 'proficiency';
     if (m === 'points') return (pieceTotal(a) || 100) + ' Points';
@@ -234,16 +258,21 @@
     return a.rubricId ? 'Rubric' : 'Competencies';
   }
 
+  /**
+   * @param {string} srcCid
+   * @param {FvAssessment} a
+   * @returns {void}
+   */
   function _fillFromPast(srcCid, a) {
     var cid = pageState.activeCourse;
-    var title = /** @type {any} */ (document.getElementById('af-title'));
+    var title = /** @type {HTMLInputElement | null} */ (document.getElementById('af-title'));
     if (!title) return;
     title.value = a.title || '';
     title.removeAttribute('aria-invalid');
     var mode = _formModeOf(a, srcCid);
     if (!document.querySelector('.af-scoremode-btn[data-mode="' + mode + '"]')) mode = 'proficiency';
     setScoreMode(mode);
-    var mp = /** @type {any} */ (document.getElementById('af-maxpoints'));
+    var mp = /** @type {AssignNumberField | null} */ (document.getElementById('af-maxpoints'));
     if (mp && mode === 'points') mp.value = a.maxPoints || 100;
     FactorField.set(document.getElementById('af-weight'), getAssessmentWeight(a));
     FactorField.setFactored(document, a.studentsSeeFactored);
@@ -261,24 +290,28 @@
     }
     var cc = a.coreCompetencyIds || [];
     document.querySelectorAll('.af-cc-chip').forEach(function (chip) {
-      var on = cc.indexOf(/** @type {any} */ (chip).dataset.cc) >= 0;
+      var on = cc.indexOf(/** @type {AssignDataEl} */ (chip).dataset.cc) >= 0;
       chip.classList.toggle('active', on);
       chip.setAttribute('aria-pressed', String(on));
     });
     // From this class, its Category, Module and Description too (their ids
     // mean nothing in another class).
     if (srcCid === cid) {
+      /**
+       * @param {string} id
+       * @param {string} v
+       */
       var pick = function (id, v) {
-        var el = /** @type {any} */ (document.getElementById(id));
+        var el = /** @type {HTMLSelectElement | null} */ (document.getElementById(id));
         if (el && v && el.querySelector('option[value="' + CSS.escape(v) + '"]')) el.value = v;
       };
       pick('af-category', _getAssessmentCategoryId(a));
       pick('af-module', a.moduleId || '');
-      var desc = /** @type {any} */ (document.getElementById('af-desc'));
+      var desc = /** @type {HTMLTextAreaElement | null} */ (document.getElementById('af-desc'));
       if (desc && a.description) desc.value = a.description;
       _refreshCategoryHint();
     }
-    var assigned = /** @type {any} */ (document.getElementById('af-date-assigned'));
+    var assigned = /** @type {HTMLInputElement | null} */ (document.getElementById('af-date-assigned'));
     if (assigned) assigned.value = courseToday(cid);
     autoSetDueDate();
     _refreshCountsToward();
@@ -288,14 +321,18 @@
 
   /* Hold a rubric made for this form (saved only on Create, PR 8) and
      choose it. */
+  /**
+   * @param {AssignHeldRubric} held
+   * @returns {void}
+   */
   function _holdFormRubric(held) {
     // A chosen rubric closes whichever start was open.
     pageState._startOpen = null;
     pageState._blank = null;
     pageState._pendingFormRubric = held;
-    var dd = /** @type {any} */ (document.getElementById('af-rubric'));
+    var dd = /** @type {HTMLSelectElement | null} */ (document.getElementById('af-rubric'));
     if (dd) {
-      var opt = /** @type {any} */ (dd.querySelector('option[value="' + held.id + '"]'));
+      var opt = /** @type {HTMLOptionElement | null} */ (dd.querySelector('option[value="' + held.id + '"]'));
       if (!opt) {
         opt = document.createElement('option');
         opt.value = held.id;
@@ -310,9 +347,11 @@
   /* Create and Add Another keeps what a run of similar work shares: Classes
      (remembered as always), Module, Scoring, Max Points, Factor and dates.
      Not the Category, title, competencies or rubric. */
+  /** @returns {AssignFormKeep} */
   function _formKeepForNext() {
+    /** @param {string} id */
     var val = function (id) {
-      return (document.getElementById(id) || /** @type {any} */ ({})).value || '';
+      return /** @type {{ value?: string }} */ (document.getElementById(id) || {}).value || '';
     };
     return {
       module: val('af-module'),
@@ -323,10 +362,18 @@
       due: val('af-due'),
     };
   }
+  /**
+   * @param {AssignFormKeep} keep
+   * @returns {void}
+   */
   function _reopenWith(keep) {
     showNewForm();
+    /**
+     * @param {string} id
+     * @param {string} v
+     */
     var set = function (id, v) {
-      var el = /** @type {any} */ (document.getElementById(id));
+      var el = /** @type {HTMLInputElement | HTMLSelectElement | null} */ (document.getElementById(id));
       if (!el || !v) return;
       if (el.tagName === 'SELECT' && !el.querySelector('option[value="' + CSS.escape(v) + '"]')) return;
       el.value = v;
@@ -337,7 +384,7 @@
     FactorField.set(document.getElementById('af-weight'), keep.weight);
     set('af-date-assigned', keep.assigned);
     set('af-due', keep.due);
-    var assignedEl = /** @type {any} */ (document.getElementById('af-date-assigned'));
+    var assignedEl = /** @type {HTMLInputElement | null} */ (document.getElementById('af-date-assigned'));
     if (assignedEl) assignedEl.dataset.was = assignedEl.value;
     _refreshDueHint();
     if (
@@ -352,9 +399,13 @@
     if (title) title.focus({ preventScroll: true });
   }
 
+  /**
+   * @param {string} aid
+   * @returns {void}
+   */
   function editAssess(aid) {
     var cid = pageState.activeCourse;
-    var assess = getAssessments(cid).find(function (a) {
+    var assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
       return a.id === aid;
     });
     if (!assess) return;
@@ -375,9 +426,13 @@
     }
   }
 
+  /**
+   * @param {string} aid
+   * @returns {void}
+   */
   function saveEditAssess(aid) {
     if (_formResBusy()) return;
-    var titleEl = /** @type {any} */ (document.getElementById('af-title'));
+    var titleEl = /** @type {HTMLInputElement | null} */ (document.getElementById('af-title'));
     var title = (titleEl ? titleEl.value : '').trim();
     if (!title) {
       if (titleEl) {
@@ -404,6 +459,7 @@
       })
     )
       return;
+    /** @type {FvAssessment[]} */
     var assessments = getAssessments(pageState.activeCourse);
     var idx = assessments.findIndex(function (a) {
       return a.id === aid;
@@ -413,11 +469,13 @@
     // Only the fields the teacher changed are written; the rest keep their
     // stored value, so Save Changes with no edits changes nothing.
     var changes = _formChanges();
+    /** @param {string} k */
     var changed = function (k) {
       return !pageState._formStart || changes.indexOf(k) >= 0;
     };
+    /** @param {string} id */
     var val = function (id) {
-      return (document.getElementById(id) || /** @type {any} */ ({})).value || '';
+      return /** @type {{ value?: string }} */ (document.getElementById(id) || {}).value || '';
     };
     var next = structuredClone(before);
     if (changed('title')) next.title = title;
@@ -429,7 +487,7 @@
     if (changed('desc')) next.description = val('af-desc').trim();
     if (changed('tags'))
       next.tagIds = Array.from(document.querySelectorAll('.af-tag-cb:checked')).map(function (cb) {
-        return /** @type {any} */ (cb).value;
+        return /** @type {HTMLInputElement} */ (cb).value;
       });
     if (changed('evidence')) next.evidenceType = val('af-evidence');
     if (changed('category')) {
@@ -443,7 +501,7 @@
       next.rubricId = scoreModeVal === 'proficiency' ? val('af-rubric') || undefined : undefined;
     if (changed('cc')) {
       var ccIds = Array.from(document.querySelectorAll('.af-cc-chip.active')).map(function (el) {
-        return /** @type {any} */ (el).dataset.cc;
+        return /** @type {AssignDataEl} */ (el).dataset.cc;
       });
       next.coreCompetencyIds = ccIds.length > 0 ? ccIds : undefined;
     }
@@ -514,7 +572,7 @@
     _saveFormWork(pageState.activeCourse, aid, formWork);
     if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, aid);
     _saveFormRes(pageState.activeCourse, aid, formRes);
-    var move = pageState._scoreMoveAfterSave;
+    var move = /** @type {{ aid: string, rubricId?: string } | null} */ (pageState._scoreMoveAfterSave);
     pageState._scoreMoveAfterSave = null;
     if (move && move.aid === aid && after.rubricId === move.rubricId)
       Grader.moveToRubric(pageState.activeCourse, aid, move);
@@ -541,17 +599,25 @@
      competency the work is now scored on, unless one already has a score.
      The Overall entry stays, so unticking them all brings it back. Rubric,
      points, Complete/Incomplete and DIBELS work score their own way. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} before
+   * @param {FvAssessment} after
+   * @returns {number}
+   */
   function _carryOverallToCompetencies(cid, before, after) {
     if (after.rubricId || isPointsScored(after) || after.scoreMode === 'dibels') return 0;
     if (!isUnlinkedTag(scoreTagIds(before, cid)[0])) return 0;
+    /** @type {string[]} */
     var tagIds = scoreTagIds(after, cid);
     if (!tagIds.length || isUnlinkedTag(tagIds[0])) return 0;
     var copied = 0;
+    /** @type {Record<string, FvScoreEntry[]>} */
     var scores = getScores(cid);
     Object.keys(scores).forEach(function (sid) {
       var entries = scores[sid] || [];
       var overall = entries.find(function (e) {
-        return e.assessmentId === after.id && isUnlinkedTag(e.tagId) && Number(e.score) > 0;
+        return e.assessmentId === after.id && isUnlinkedTag(/** @type {string} */ (e.tagId)) && Number(e.score) > 0;
       });
       if (!overall) return;
       tagIds.forEach(function (tid) {
@@ -566,8 +632,13 @@
     return copied;
   }
 
+  /**
+   * @param {string} aid
+   * @returns {void}
+   */
   function dupeAssess(aid) {
     var cid = pageState.activeCourse;
+    /** @type {FvAssessment[]} */
     var assessments = getAssessments(cid);
     var orig = assessments.find(function (a) {
       return a.id === aid;
@@ -589,11 +660,19 @@
   /* Said only when students have sent photos for it (Colin, ruling 102):
      the photos go with the assessment. Counts students, not pages. Demo
      Mode's sample work only until S5-W1. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {boolean} maybe
+   * @returns {string}
+   */
   function _photosGoNote(cid, aid, maybe) {
     if (typeof getCourseSubmissions !== 'function') return '';
+    /** @type {Record<string, boolean>} */
     var who = {};
-    (getCourseSubmissions(cid).submissions || []).forEach(function (sub) {
-      if (sub.assessment_id === aid && sub.files && sub.files.length) who[sub.enrollment_id] = true;
+    /** @type {FvWorkSubmission[]} */ (getCourseSubmissions(cid).submissions || []).forEach(function (sub) {
+      if (sub.assessment_id === aid && sub.files && sub.files.length)
+        who[/** @type {string} */ (sub.enrollment_id)] = true;
     });
     var n = Object.keys(who).length;
     // The class's work could not be read: photos may go, so it says so rather than miss them.
@@ -611,8 +690,10 @@
      (readStudentWorkForDelete; Send Work off reads nothing else), then
      the dialog: if that read failed it says photos may go. At once when
      nothing needs reading. */
+  /** @param {string} aid */
   function deleteAssess(aid) {
     var cid0 = pageState.activeCourse;
+    /** @type {Promise<{ known?: boolean } | undefined> | null} */
     var read = typeof readStudentWorkForDelete === 'function' ? readStudentWorkForDelete(cid0) : null;
     if (!read) return _confirmDeleteAssess(aid, false);
     return read.then(function (res) {
@@ -620,8 +701,13 @@
     });
   }
 
+  /**
+   * @param {string} aid
+   * @param {boolean} maybe
+   * @returns {void}
+   */
   function _confirmDeleteAssess(aid, maybe) {
-    var target = getAssessments(pageState.activeCourse).find(function (a) {
+    var target = /** @type {FvAssessment[]} */ (getAssessments(pageState.activeCourse)).find(function (a) {
       return a.id === aid;
     });
     var note = window.AssessmentCopy && target ? AssessmentCopy.deleteNote(pageState.activeCourse, target) : '';
@@ -634,10 +720,11 @@
         var cid = pageState.activeCourse;
         saveAssessments(
           cid,
-          getAssessments(cid).filter(function (a) {
+          /** @type {FvAssessment[]} */ (getAssessments(cid)).filter(function (a) {
             return a.id !== aid;
           }),
         );
+        /** @type {Record<string, FvScoreEntry[]>} */
         var scores = getScores(cid);
         Object.keys(scores).forEach(function (sid) {
           scores[sid] = (scores[sid] || []).filter(function (s) {

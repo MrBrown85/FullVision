@@ -18,15 +18,24 @@
 var CmQuestionnaires = (function () {
   'use strict';
 
+  /** @type {Record<number, string>} */
   var PERIOD_NAMES = { 1: 'November', 2: 'March', 3: 'June' };
   var FRESH_MS = 15000;
+  /** @type {Record<string, boolean>} */
   var _open = {}; // qid -> questions shown
+  /** @type {Record<string, { closes: string }>} */
   var _dates = {}; // qid -> the date editor's { opens, closes } while it is open
+  /** @type {Record<string, number | null>} */
   var _grade = {}; // cid -> grade picked for a class with no single grade
+  /** @type {Record<string, string>} */
   var _msg = {}; // qid or card key -> a line under the card's buttons
+  /** @type {Record<string, Promise<unknown>>} */
   var _saving = {}; // qid -> the save in flight, so saves go one at a time
+  /** @type {Record<string, boolean>} */
   var _draft = {}; // qid -> a new question shown but not saved until it has words
+  /** @type {Record<string, boolean>} */
   var _turning = {}; // card key -> true while a first turn-on saves, so the switch shows On at once
+  /** @type {Record<string, string>} */
   var _answers = {}; // cid -> the reflection whose answers are shown in place of the list
 
   function _rerender() {
@@ -35,8 +44,9 @@ var CmQuestionnaires = (function () {
     }
   }
 
+  /** @param {Element | null | undefined} el */
   function _cid(el) {
-    var box = el && el.closest ? el.closest('[data-cid]') : null;
+    var box = /** @type {HTMLElement | null} */ (el && el.closest ? el.closest('[data-cid]') : null);
     return box ? box.dataset.cid : null;
   }
 
@@ -51,26 +61,37 @@ var CmQuestionnaires = (function () {
     return typeof CmReflectBuilder !== 'undefined' ? CmReflectBuilder : null;
   }
 
+  /** @returns {RfAnswersView | null} */
   function _answersView() {
     var a = typeof window !== 'undefined' ? window.CmReflectAnswers : null;
     return a && typeof a.render === 'function' ? a : null;
   }
 
+  /** @param {FvStudent} st */
   function _shortName(st) {
     var first = (st.preferred || st.firstName || '').trim();
     var last = (st.lastName || '').trim();
     return (first + (last ? ' ' + last.charAt(0) + '.' : '')).trim();
   }
 
+  /**
+   * @param {RfQuestionnaire | null | undefined} q
+   * @returns {RfQuestion[]}
+   */
   function _questions(q) {
     return ((q && q.questions) || []).filter(function (x) {
       return !x.archived;
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire | null | undefined} q
+   * @returns {RfQuestionnaire | null}
+   */
   function _child(cid, q) {
     if (!q) return null;
-    return Questionnaires.find(cid, function (x) {
+    return Questionnaires.find(cid, function (/** @type {RfQuestionnaire} */ x) {
       return x.kind === 'goal_checkin' && x.parent_id === q.id;
     });
   }
@@ -79,17 +100,18 @@ var CmQuestionnaires = (function () {
      read). Asks for the class's reflections when they have not been read:
      the Dashboard's old Core card used to read them first (removed in #1740).
      The tab no longer shows it. */
+  /** @param {string | null | undefined} cid */
   function countOn(cid) {
     if (!cid) return null;
     if (!Questionnaires.loaded(cid)) {
-      Questionnaires.load(cid, function (loadedCid) {
+      Questionnaires.load(cid, function (/** @type {string} */ loadedCid) {
         if (loadedCid === cid) _arrived(cid);
       });
       // Demo Mode reads them at once.
       if (!Questionnaires.loaded(cid)) return null;
     }
     var today = _today();
-    return Questionnaires.list(cid).filter(function (q) {
+    return /** @type {RfQuestionnaire[]} */ (Questionnaires.list(cid)).filter(function (q) {
       return !q.parent_id && Questionnaires.visible(q, today);
     }).length;
   }
@@ -100,18 +122,26 @@ var CmQuestionnaires = (function () {
      all of Class Settings again there closed a menu the teacher had just
      opened (Class Actions, a student's row menu) a moment after they opened
      it. */
+  /** @param {string} cid */
   function _arrived(cid) {
     var tab = typeof document !== 'undefined' ? document.getElementById('cm-tab-questionnaires') : null;
     if (!tab || tab.classList.contains('active')) _rerender();
   }
 
   /* On, as the switch shows it: on and not past its closing date. */
+  /** @param {RfQuestionnaire | null | undefined} q */
   function _isOn(q) {
     return !!q && !!q.is_on && Questionnaires.status(q, _today()).state !== 'closed';
   }
 
   /* ── Rendering ─────────────────────────────────────────────── */
 
+  /**
+   * @param {string} label
+   * @param {boolean} on
+   * @param {string} action
+   * @param {string} attrs
+   */
   function _seg(label, on, action, attrs) {
     return (
       '<div class="seg seg-sm" role="radiogroup" aria-label="' +
@@ -138,6 +168,7 @@ var CmQuestionnaires = (function () {
     );
   }
 
+  /** @param {RfQuestionnaire} q */
   function _status(q) {
     var s = Questionnaires.status(q, _today());
     var color = { open: 'var(--score-3)', upcoming: 'var(--score-2)', closed: 'var(--text-3)', off: 'var(--text-3)' }[
@@ -150,13 +181,23 @@ var CmQuestionnaires = (function () {
     };
   }
 
+  /**
+   * @param {string} label
+   * @param {string} valueHtml
+   * @param {string} [extra]
+   */
   function _fact(label, valueHtml, extra) {
     return '<div><span>' + esc(label) + '</span><strong>' + valueHtml + '</strong>' + (extra || '') + '</div>';
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   */
   function _facts(cid, q) {
     var st = _status(q);
-    var students = getStudents(cid);
+    var students = /** @type {FvStudent[]} */ (getStudents(cid));
+    /** @type {Record<string, boolean>} */
     var done = {};
     (q.answered || []).forEach(function (id) {
       done[id] = true;
@@ -191,6 +232,7 @@ var CmQuestionnaires = (function () {
   }
 
   /* The teacher's other classes, for Copy to Another Class. */
+  /** @param {string} cid */
   function _otherClasses(cid) {
     if (typeof COURSES === 'undefined') return [];
     return Object.keys(COURSES)
@@ -205,6 +247,10 @@ var CmQuestionnaires = (function () {
       });
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   */
   // html-safe: class names are escaped; ids are the teacher's class ids, escaped too
   function _copyHtml(cid, q) {
     var others = _otherClasses(cid);
@@ -229,6 +275,11 @@ var CmQuestionnaires = (function () {
   /* A teacher-built reflection's own buttons: edit, copy and Delete. Delete
      on one students have answered says why it can't be (the server keeps
      answers: it refuses). */
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   * @param {boolean} withEdit
+   */
   function _customButtons(cid, q, withEdit) {
     return (
       (withEdit
@@ -244,6 +295,7 @@ var CmQuestionnaires = (function () {
   }
 
   // See Answers, on any reflection the answers view can show.
+  /** @param {RfQuestionnaire} q */
   function _seeAnswersBtn(q) {
     return _answersView()
       ? '<button type="button" class="btn btn-primary" data-action="sqSeeAnswers" data-qid="' +
@@ -252,6 +304,10 @@ var CmQuestionnaires = (function () {
       : '';
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   */
   function _actions(cid, q) {
     var shown = !!_open[q.id];
     var html =
@@ -299,6 +355,7 @@ var CmQuestionnaires = (function () {
     return html;
   }
 
+  /** @type {Record<string, string>} */
   var TYPE_LABELS = {
     text: 'Written answer',
     scale4: 'Self-assessment · Beginning to Leading, plus why',
@@ -306,6 +363,7 @@ var CmQuestionnaires = (function () {
     core_pick: 'Pick a Core Competency',
   };
 
+  /** @param {RfQuestion} x */
   function _typeLabel(x) {
     var o = x.options || {};
     if (x.kind === 'short_set') return ((o.labels || []).length || 'Several') + ' short answers';
@@ -313,6 +371,11 @@ var CmQuestionnaires = (function () {
     return TYPE_LABELS[x.kind] || 'Question';
   }
 
+  /**
+   * @param {string} qid
+   * @param {number} idx
+   * @param {RfQuestion} x
+   */
   function _coreChips(qid, idx, x) {
     var ids = x.core_ids || [];
     var chips = ids
@@ -352,19 +415,29 @@ var CmQuestionnaires = (function () {
     return '<div class="sq-sub">Core Competencies: ' + chips + add + '</div>';
   }
 
+  /**
+   * @param {string} qid
+   * @param {number} idx
+   * @param {RfQuestion} x
+   */
   function _sub(qid, idx, x) {
     var o = x.options || {};
     if (x.kind === 'short_set' && (o.labels || []).length) {
-      return '<div class="sq-sub">' + esc(o.labels.join(' · ')) + '</div>';
+      return '<div class="sq-sub">' + esc(/** @type {string[]} */ (o.labels).join(' · ')) + '</div>';
     }
     if (x.kind === 'choice' && (o.choices || []).length) {
-      return '<div class="sq-sub">' + esc(o.choices.join(' · ')) + '</div>';
+      return '<div class="sq-sub">' + esc(/** @type {string[]} */ (o.choices).join(' · ')) + '</div>';
     }
     if (x.kind === 'scale4') return _coreChips(qid, idx, x);
     if (x.teacher_only) return '<div class="sq-sub">Only you see the answer.</div>';
     return '';
   }
 
+  /**
+   * @param {RfQuestionnaire} q
+   * @param {RfQuestion} x
+   * @param {number} idx
+   */
   function _questionHtml(q, x, idx) {
     var id = 'sq-q-' + q.id + '-' + idx;
     return (
@@ -399,9 +472,16 @@ var CmQuestionnaires = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   * @param {RfQuestionnaire | null} child
+   * @param {number} n
+   */
   function _slipItemHtml(cid, q, child, n) {
     var on = !!(child && child.is_on);
     var tpl = Questionnaires.template('goal-checkin');
+    /** @type {RfQuestion[]} */
     var qs = child ? _questions(child) : tpl ? tpl.questions : [];
     return (
       '<li class="sq-q sq-q-slip">' +
@@ -424,6 +504,10 @@ var CmQuestionnaires = (function () {
     );
   }
 
+  /**
+   * @param {RfQuestionnaire} q
+   * @param {number} idx
+   */
   function _draftHtml(q, idx) {
     var id = 'sq-q-' + q.id + '-' + idx;
     return (
@@ -448,6 +532,11 @@ var CmQuestionnaires = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   * @param {boolean} [withSlip]
+   */
   function _editorHtml(cid, q, withSlip) {
     var qs = _questions(q);
     var n = qs.length + (_draft[q.id] ? 1 : 0);
@@ -480,6 +569,7 @@ var CmQuestionnaires = (function () {
     return html + '<div class="cm-hint sq-hint">Changes apply to this class only.</div></div>';
   }
 
+  /** @param {RfCardOpts} opts */
   function _card(opts) {
     var q = opts.q;
     var on = _isOn(q) || (!q && !!_turning[opts.key]);
@@ -517,6 +607,7 @@ var CmQuestionnaires = (function () {
 
   /* A teacher-built reflection's questions as students see them; they
      change in the builder. */
+  /** @param {RfQuestionnaire} q */
   function _customQuestionsHtml(q) {
     var b = _builder();
     if (!b) return '';
@@ -529,6 +620,10 @@ var CmQuestionnaires = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   */
   function _customCard(cid, q) {
     var n = _questions(q).filter(function (x) {
       return x.kind !== 'section';
@@ -543,10 +638,12 @@ var CmQuestionnaires = (function () {
     });
   }
 
+  /** @param {string} cid */
   function _aboutMeCard(cid) {
-    var q = Questionnaires.find(cid, function (x) {
+    var q = Questionnaires.find(cid, function (/** @type {RfQuestionnaire} */ x) {
       return x.kind === 'about_me';
     });
+    /** @type {RfQuestion[]} */
     var qs = q ? _questions(q) : (Questionnaires.template('about-me') || {}).questions || [];
     var asked = qs.filter(function (x) {
       return !x.teacher_only;
@@ -570,10 +667,16 @@ var CmQuestionnaires = (function () {
     });
   }
 
+  /** @param {string} cid */
   function _gradeFor(cid) {
     return Questionnaires.courseGrade(COURSES[cid]) || _grade[cid] || null;
   }
 
+  /**
+   * @param {string} cid
+   * @param {number} period
+   * @param {RfQuestionnaire | null} q
+   */
   function _reflectionCard(cid, period, q) {
     var grade = q && q.template_id ? Number((/^core-(\d+)-/.exec(q.template_id) || [])[1]) || null : _gradeFor(cid);
     var tpl = grade ? Questionnaires.reflectionTemplate(grade, period) : null;
@@ -622,9 +725,10 @@ var CmQuestionnaires = (function () {
   /* What every draw of Class Settings asks for, on this tab or another:
      the class's questionnaires (the tab's count), and once read, a fresh
      read when they are old. False while they are not read yet. */
+  /** @param {string} cid */
   function prepare(cid) {
     if (!Questionnaires.loaded(cid)) {
-      Questionnaires.load(cid, function (loadedCid) {
+      Questionnaires.load(cid, function (/** @type {string} */ loadedCid) {
         if (loadedCid === cid) _arrived(cid);
       });
       // Demo Mode reads the class's own copy at once, without a callback:
@@ -636,23 +740,28 @@ var CmQuestionnaires = (function () {
     // Answers sent since the last read show when the tab opens again,
     // redrawn only when who has answered changed.
     var answeredSig = function () {
-      return Questionnaires.list(cid)
+      return /** @type {RfQuestionnaire[]} */ (Questionnaires.list(cid))
         .map(function (x) {
           return x.id + ':' + (x.answered || []).length + ':' + !!x.is_on;
         })
         .join('|');
     };
     var was = answeredSig();
-    Questionnaires.refreshIfStale(cid, FRESH_MS, function (loadedCid) {
+    Questionnaires.refreshIfStale(cid, FRESH_MS, function (/** @type {string} */ loadedCid) {
       if (loadedCid === cid && answeredSig() !== was) _arrived(cid);
     });
     return true;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} inner
+   */
   function _section(cid, inner) {
     return '<div class="cm-section sq-section" data-cid="' + esc(cid) + '">' + inner + '</div>';
   }
 
+  /** @param {string} cid */
   function render(cid) {
     if (!prepare(cid)) return '<div class="cm-section"><div class="cm-hint">Loading reflections…</div></div>';
     var b = _builder();
@@ -668,7 +777,8 @@ var CmQuestionnaires = (function () {
     }
     delete _answers[cid];
     var current = Questionnaires.periodFor(new Date());
-    var all = Questionnaires.list(cid);
+    var all = /** @type {RfQuestionnaire[]} */ (Questionnaires.list(cid));
+    /** @type {Record<number, RfQuestionnaire | null>} */
     var periods = {};
     all.forEach(function (x) {
       if (x.kind === 'core_reflection' && x.report_period) periods[x.report_period] = x;
@@ -706,11 +816,16 @@ var CmQuestionnaires = (function () {
 
   /* Saves the whole questionnaire after any save already going, so a new
      question is never sent twice. */
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   * @param {Partial<RfQuestionnaire>} changes
+   */
   function _save(cid, q, changes) {
     var prev = _saving[q.id] || Promise.resolve();
     var run = prev.then(function () {
       var cur =
-        Questionnaires.find(cid, function (x) {
+        Questionnaires.find(cid, function (/** @type {RfQuestionnaire} */ x) {
           return x.id === q.id;
         }) || q;
       return Questionnaires.save(cid, Object.assign({}, cur, { questions: _questions(cur) }, changes));
@@ -719,8 +834,13 @@ var CmQuestionnaires = (function () {
     return run;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | undefined} qid
+   * @returns {RfQuestionnaire | null}
+   */
   function _find(cid, qid) {
-    return Questionnaires.find(cid, function (x) {
+    return Questionnaires.find(cid, function (/** @type {RfQuestionnaire} */ x) {
       return x.id === qid;
     });
   }
@@ -728,8 +848,14 @@ var CmQuestionnaires = (function () {
   /* On: today, with no closing date; one past its closing date opens
      again with none (Questionnaires.turnOn). A reflection's Goal Check-In
      keeps its dates. */
+  /**
+   * @param {string} cid
+   * @param {HTMLElement} el
+   */
   function _turnOn(cid, el) {
-    var key = el.closest('[data-card]') ? el.closest('[data-card]').dataset.card : '';
+    var key = el.closest('[data-card]')
+      ? /** @type {string} */ (/** @type {HTMLElement} */ (el.closest('[data-card]')).dataset.card)
+      : '';
     var today = _today();
     var kind = el.dataset.kind;
     var period = el.dataset.period ? Number(el.dataset.period) : null;
@@ -748,7 +874,7 @@ var CmQuestionnaires = (function () {
     _turning[key] = true;
     var saving = Questionnaires.turnOn(cid, spec, today);
     _rerender();
-    return saving.then(function (q) {
+    return saving.then(function (/** @type {RfQuestionnaire | null} */ q) {
       delete _turning[key];
       if (!q) {
         _msg[key] = 'Could not turn this on. Check the connection and try again.';
@@ -774,6 +900,11 @@ var CmQuestionnaires = (function () {
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   * @param {string | null} closes
+   */
   function _saveCloses(cid, q, closes) {
     delete _msg[q.id];
     delete _dates[q.id];
@@ -787,6 +918,10 @@ var CmQuestionnaires = (function () {
     _rerender();
   }
 
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire} q
+   */
   function _delete(cid, q) {
     if ((q.answered || []).length) {
       _msg[q.id] = ANSWERED_NO_DELETE;
@@ -795,12 +930,14 @@ var CmQuestionnaires = (function () {
     }
     var go = function () {
       delete _msg[q.id];
-      Questionnaires.remove(cid, q.id).then(function (res) {
-        if (res && res.deleted) delete _open[q.id];
-        else if (res && res.refused) _msg[q.id] = ANSWERED_NO_DELETE;
-        else _msg[q.id] = 'Could not delete this. Check the connection and try again.';
-        _rerender();
-      });
+      Questionnaires.remove(cid, q.id).then(
+        function (/** @type {{ deleted?: boolean, refused?: boolean, error?: string } | null} */ res) {
+          if (res && res.deleted) delete _open[q.id];
+          else if (res && res.refused) _msg[q.id] = ANSWERED_NO_DELETE;
+          else _msg[q.id] = 'Could not delete this. Check the connection and try again.';
+          _rerender();
+        },
+      );
     };
     if (typeof showConfirm !== 'function') return go();
     showConfirm(
@@ -812,6 +949,10 @@ var CmQuestionnaires = (function () {
     );
   }
 
+  /**
+   * @param {string} action
+   * @param {HTMLElement} el
+   */
   function handleAction(action, el) {
     if (action === 'sqAnsBack') {
       var back = _cid(el);
@@ -827,7 +968,7 @@ var CmQuestionnaires = (function () {
     if (/^sqB[A-Z]/.test(action)) return b ? b.handleAction(action, el) : false;
     var cid = _cid(el);
     if (!cid) return false;
-    var qid = el.dataset.qid;
+    var qid = /** @type {string} */ (el.dataset.qid);
     var q = qid ? _find(cid, qid) : null;
     var idx = el.dataset.idx != null ? Number(el.dataset.idx) : -1;
     switch (action) {
@@ -836,7 +977,7 @@ var CmQuestionnaires = (function () {
           if (!_isOn(q)) _turnOn(cid, el);
         } else if (_isOn(q)) {
           // setOn changes the copy at once; draw it now, not after the save.
-          Questionnaires.setOn(cid, q.id, false).then(_rerender);
+          Questionnaires.setOn(cid, /** @type {RfQuestionnaire} */ (q).id, false).then(_rerender);
           _rerender();
         }
         return true;
@@ -927,11 +1068,11 @@ var CmQuestionnaires = (function () {
         // show under it again.
         if (typeof showUndoToast === 'function') {
           showUndoToast('Question ' + (idx + 1) + ' removed', function () {
-            var cur = _find(cid, q.id);
+            var cur = _find(/** @type {string} */ (cid), /** @type {RfQuestionnaire} */ (q).id);
             if (!cur) return;
             var back = _questions(cur).slice();
             back.splice(Math.min(idx, back.length), 0, gone);
-            _save(cid, cur, { questions: back }).then(_rerender);
+            _save(/** @type {string} */ (cid), cur, { questions: back }).then(_rerender);
           });
         }
         return true;
@@ -953,6 +1094,7 @@ var CmQuestionnaires = (function () {
     return false;
   }
 
+  /** @param {HTMLInputElement & HTMLSelectElement} el */
   function handleChange(el) {
     var ans = _answersView();
     var a = (el.dataset && el.dataset.actionChange) || '';
@@ -978,8 +1120,8 @@ var CmQuestionnaires = (function () {
       var src = _find(cid, el.dataset.qid);
       if (!to || !src) return true;
       var name = (COURSES[to] && COURSES[to].name) || 'the other class';
-      Questionnaires.copyTo(cid, src.id, to).then(function (row) {
-        _msg[src.id] = row
+      Questionnaires.copyTo(cid, src.id, to).then(function (/** @type {unknown} */ row) {
+        _msg[/** @type {RfQuestionnaire} */ (src).id] = row
           ? 'Copied to ' + name + '. It is off there until you turn it on.'
           : 'Could not copy this. Check the connection and try again.';
         _rerender();
@@ -1003,6 +1145,7 @@ var CmQuestionnaires = (function () {
   /* A prompt or the MyEd comment saves when the box is left, without
      redrawing, so Tab moves on to the next box. A prompt left empty goes
      back to what it was; Remove takes a question out. */
+  /** @param {HTMLInputElement} el */
   function handleBlur(el) {
     var kind = el.dataset.actionBlur;
     var b = _builder();
@@ -1017,7 +1160,7 @@ var CmQuestionnaires = (function () {
       var words = el.value.trim();
       if (!words) return true;
       delete _draft[q.id];
-      _save(cid, q, {
+      _save(/** @type {string} */ (cid), q, {
         questions: _questions(q).concat([
           { kind: 'text', prompt: words, options: {}, core_ids: [], teacher_only: false, prompt_translations: {} },
         ]),
@@ -1025,7 +1168,7 @@ var CmQuestionnaires = (function () {
       return true;
     }
     if (kind === 'sqMyed') {
-      if ((q.myed_comment || '') !== el.value) _save(cid, q, { myed_comment: el.value });
+      if ((q.myed_comment || '') !== el.value) _save(/** @type {string} */ (cid), q, { myed_comment: el.value });
       return true;
     }
     var idx = Number(el.dataset.idx);
@@ -1038,7 +1181,7 @@ var CmQuestionnaires = (function () {
     var next = qs.map(function (x, i) {
       return i === idx ? Object.assign({}, x, { prompt: el.value }) : x;
     });
-    _save(cid, q, { questions: next });
+    _save(/** @type {string} */ (cid), q, { questions: next });
     return true;
   }
 

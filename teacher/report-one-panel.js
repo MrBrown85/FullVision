@@ -16,20 +16,21 @@
 window.ReportOnePanel = (function () {
   'use strict';
 
-  var _apiFn = /** @type {(() => any) | null} */ (null); // () => api, set at mount
+  var _apiFn = /** @type {(() => ROApi) | null} */ (null); // () => api, set at mount
   var _palette = /** @type {HTMLElement | null} */ (null);
-  var _open = {}; // parts whose options are open
-  var _fold = { add: true }; // sections folded shut: on, fb, add
+  var _open = /** @type {Record<string, boolean>} */ ({}); // parts whose options are open
+  var _fold = /** @type {Record<string, boolean>} */ ({ add: true }); // sections folded shut: on, fb, add
   var _menu = false; // the Setup menu is open
   var _focusAfter = /** @type {string | null} */ (null); // a selector to focus once the panel is redrawn
-  var _drag = /** @type {{ key: any, item: HTMLElement, list: HTMLElement, moved: boolean } | null} */ (null); // a pointer drag in progress
+  var _drag = /** @type {RODragState | null} */ (null); // a pointer drag in progress
   var _owed = false; // a redraw asked for during the drag
-  var _lit = null; // the part lit on the page while a row is pointed to
+  var _lit = /** @type {string | null | undefined} */ (null); // the part lit on the page while a row is pointed to
   var _docBound = false;
   var GLIDE = 200; // ms
 
   /* ── Icons ─────────────────────────────────────────────────── */
 
+  /** @type {Record<string, string>} */
   var IC = {
     head: '<rect x="2.5" y="3" width="11" height="10" rx="1.5"/><path d="M2.5 6.5h11"/>',
     prof: '<path d="M3 5h3M3 8h3M3 11h3"/><circle cx="9" cy="5" r=".9"/><circle cx="11.5" cy="5" r=".9"/><circle cx="9" cy="8" r=".9"/><circle cx="9" cy="11" r=".9"/><circle cx="11.5" cy="11" r=".9"/>',
@@ -53,6 +54,7 @@ window.ReportOnePanel = (function () {
     obs: '<rect x="3.5" y="2.5" width="9" height="11" rx="1.5"/><path d="M6 6h4M6 9h4"/>',
     part: '<rect x="3" y="2.5" width="10" height="11" rx="1.5"/><path d="M5.5 6h5M5.5 9h3"/>',
   };
+  /** @type {Record<string, string>} */
   var ICON_OF = {
     header: 'head',
     proficiency: 'prof',
@@ -74,16 +76,19 @@ window.ReportOnePanel = (function () {
     'fb-comments': 'acom',
     'fb-observations': 'obs',
   };
+  /** @param {string} key */
   function _icon(key) {
     return '<svg class="one-gi" viewBox="0 0 16 16" aria-hidden="true">' + IC[ICON_OF[key] || 'part'] + '</svg>';
   }
 
   /* ── Small readers ─────────────────────────────────────────── */
 
+  /** @param {FvStudent | null | undefined} st */
   function _first(st) {
     if (!st) return '';
     return typeof displayNameFirst === 'function' ? displayNameFirst(st) : st.firstName || '';
   }
+  /** @param {string} key */
   function _isFb(key) {
     return ReportOne.FEEDBACK.some(function (f) {
       return f.key === key;
@@ -97,10 +102,12 @@ window.ReportOnePanel = (function () {
     }
   }
   /* The student on the canvas, in One Student view only. */
+  /** @param {ROApi} api */
   function _canvas(api) {
     return api.view() === 'one' ? api.student() || null : null;
   }
   /* Does a part open options under its name. */
+  /** @param {ROModel} m @param {string} key @param {string} cid */
   function _hasOpts(m, key, cid) {
     if (_isFb(key)) return false;
     var d = ReportOne.PARTS[key];
@@ -109,17 +116,20 @@ window.ReportOnePanel = (function () {
   }
   /* A part that can be dragged: on for the class, not the letterhead or
      the response. */
+  /** @param {ROModel} m @param {string} key */
   function _draggable(m, key) {
     return ReportOne.canMove(key, m) && m.parts.indexOf(key) >= 0;
   }
   /* Was the part changed for this student only. */
+  /** @param {ROModel} m @param {string} key @param {string | null | undefined} sid */
   function _mine(m, key, sid) {
     var p = sid && m.perStudent[sid];
     if (!p) return false;
     return p.on.indexOf(key) >= 0 || p.off.indexOf(key) >= 0 || !!(p.removed[key] && p.removed[key].length);
   }
+  /** @param {ROModel} m */
   function _setupOf(m) {
-    return ReportOne.SETUPS.filter(function (s) {
+    return /** @type {ROSetup[]} */ (ReportOne.SETUPS).filter(function (s) {
       return s.id === m.setup;
     })[0];
   }
@@ -127,6 +137,7 @@ window.ReportOnePanel = (function () {
   /* ── Drawing ───────────────────────────────────────────────── */
 
   /* The small line under a part's name. */
+  /** @param {ROModel} m @param {string} key @param {ROApi} api @param {boolean} on @param {ROPanelCtx} c */
   function _subHtml(m, key, api, on, c) {
     if (key === 'teacher-narrative' && on) {
       var fit = api.fit();
@@ -138,12 +149,12 @@ window.ReportOnePanel = (function () {
           ' none · <button type="button" class="one-link" data-action="oneWriteThem">Write Them</button></div>'
         );
     }
-    var bits = [];
+    /** @type {string[]} */ var bits = [];
     var p = c.csid && m.perStudent[c.csid];
     if (p && p.on.indexOf(key) >= 0) bits.push('For ' + c.first + ' only');
     if (p && p.off.indexOf(key) >= 0 && !c.sid) bits.push('Off for ' + c.first);
     if (on && !_isFb(key)) {
-      var gone = ReportOne.removedOf(m, key, c.csid).length;
+      var gone = ReportOne.removedOf(m, key, /** @type {string} */ (c.csid)).length;
       if (gone)
         bits.push(
           key === 'assessments'
@@ -154,14 +165,15 @@ window.ReportOnePanel = (function () {
     if (m.titles[key]) bits.push('Prints as “' + m.titles[key] + '”');
     if (m.wording[key]) bits.push('Your wording');
     if (key === ReportOne.PINNED && on) bits.push(ReportResponse.where(m));
-    if (key === 'proficiency' && on && ReportOne.isOn(m, 'course-grade', c.sid))
+    if (key === 'proficiency' && on && ReportOne.isOn(m, 'course-grade', /** @type {string | undefined} */ (c.sid)))
       bits.push('Overall prints under ' + ReportOne.label('course-grade', api.cid));
     return bits.length ? '<div class="one-sub">' + esc(bits.join(' · ')) + '</div>' : '';
   }
 
   /* A part's options, under its row. */
+  /** @param {ROModel} m @param {string} key @param {ROApi} api @param {boolean} open */
   function _optsHtml(m, key, api, open) {
-    var list = ReportOne.optionsFor(m, key, api.cid);
+    var list = /** @type {ROPanelOption[]} */ (ReportOne.optionsFor(m, key, api.cid));
     var d = ReportOne.PARTS[key] || {};
     var h =
       '<div class="one-opts' +
@@ -169,7 +181,7 @@ window.ReportOnePanel = (function () {
       '" id="one-opts-' +
       esc(key) +
       '"><div class="one-opts-in">';
-    var chips = [];
+    /** @type {string[]} */ var chips = [];
     var flush = function () {
       if (chips.length) h += '<div class="one-chips">' + chips.join('') + '</div>';
       chips = [];
@@ -199,7 +211,7 @@ window.ReportOnePanel = (function () {
           '</span><div class="seg seg-sm one-o-seg" role="radiogroup" aria-labelledby="' +
           lid +
           '">' +
-          o.choices
+          /** @type {ROChoice[]} */ (o.choices)
             .map(function (ch, i) {
               return (
                 '<button type="button" class="seg-btn" role="radio" aria-checked="' +
@@ -232,6 +244,7 @@ window.ReportOnePanel = (function () {
   }
 
   /* One part's row. c: { list: 'on' | 'fb' | 'add', on, sid, csid, first }. */
+  /** @param {ROModel} m @param {string} key @param {ROApi} api @param {ROPanelCtx} c */
   function _rowHtml(m, key, api, c) {
     var label = ReportOne.label(key, api.cid);
     var on = c.on;
@@ -293,6 +306,7 @@ window.ReportOnePanel = (function () {
   }
 
   /* A section's heading, a button that folds it, and the start of its body. */
+  /** @param {string} id @param {string} title @param {string} aside */
   function _secOpen(id, title, aside) {
     var open = !_fold[id];
     return (
@@ -314,6 +328,7 @@ window.ReportOnePanel = (function () {
     );
   }
 
+  /** @param {ROModel} m */
   function _setupHtml(m) {
     var cur = _setupOf(m);
     return (
@@ -342,8 +357,9 @@ window.ReportOnePanel = (function () {
     );
   }
 
+  /** @param {ROModel} m @param {ROWho} c */
   function _appliesToHtml(m, c) {
-    var seg = function (value, text, on) {
+    var seg = /** @param {string} value @param {string} text @param {boolean} on */ function (value, text, on) {
       return (
         '<button type="button" class="seg-btn" role="radio" aria-checked="' +
         on +
@@ -369,6 +385,7 @@ window.ReportOnePanel = (function () {
     return h;
   }
 
+  /** @param {ROApi} api */
   function panelHtml(api) {
     var m = api.model();
     var cid = api.cid;
@@ -376,7 +393,7 @@ window.ReportOnePanel = (function () {
     var c = { sid: api.scope(), csid: st ? st.id : null, first: _first(st) };
     var h = '<div class="one-panel">' + _setupHtml(m) + _appliesToHtml(m, c);
 
-    var on = ReportOne.order(m, c.sid).filter(function (k) {
+    var on = ReportOne.order(m, /** @type {string | undefined} */ (c.sid)).filter(function (k) {
       return ReportOne.available(k, cid);
     });
     h += _secOpen('on', 'On the Report', _plural(on.length, 'part', 'parts')) + '<div class="one-card one-onlist">';
@@ -400,7 +417,7 @@ window.ReportOnePanel = (function () {
     });
     h += '</div></div></div>';
 
-    var off = ReportOne.offParts(m, cid, c.sid);
+    var off = ReportOne.offParts(m, cid, /** @type {string | undefined} */ (c.sid));
     h += _secOpen('add', 'Add a Part', off.length ? off.length + ' more' : 'None');
     if (!off.length) h += '<div class="one-empty">Every part is on the report.</div>';
     ReportOne.GROUPS.forEach(function (g, gi) {
@@ -420,23 +437,26 @@ window.ReportOnePanel = (function () {
 
   /* ── Gliding (FLIP) ────────────────────────────────────────── */
 
+  /** @param {HTMLElement | null | undefined} root @returns {HTMLElement[]} */
   function _items(root) {
     return root && root.querySelectorAll
       ? Array.prototype.slice.call(root.querySelectorAll('.one-onlist > .one-item'))
       : [];
   }
+  /** @param {HTMLElement | null | undefined} root */
   function _tops(root) {
-    var out = {};
+    /** @type {Record<string, number>} */ var out = {};
     _items(root).forEach(function (el) {
-      out[el.dataset.part] = el.offsetTop;
+      out[/** @type {string} */ (el.dataset.part)] = el.offsetTop;
     });
     return out;
   }
   /* Each row that moved slides from where it was to where it is (with Reduce Motion it fades up where it is). */
+  /** @param {HTMLElement | null | undefined} root @param {Record<string, number> | undefined} before */
   function _glide(root, before) {
     if (!before) return;
     _items(root).forEach(function (el) {
-      var was = before[el.dataset.part];
+      var was = before[/** @type {string} */ (el.dataset.part)];
       if (was == null) return;
       var dy = was - el.offsetTop;
       if (Math.abs(dy) < 1) return;
@@ -453,6 +473,7 @@ window.ReportOnePanel = (function () {
     });
   }
 
+  /** @param {HTMLElement | null} palette @param {ROApi} api */
   function render(palette, api) {
     if (!palette) return;
     // Never under a part being dragged: the drop reads the rows it moved.
@@ -468,7 +489,7 @@ window.ReportOnePanel = (function () {
     palette.innerHTML = panelHtml(api);
     _glide(palette, before);
     if (_focusAfter && palette.querySelector) {
-      var el = palette.querySelector(_focusAfter);
+      var el = /** @type {HTMLElement | null} */ (palette.querySelector(_focusAfter));
       _focusAfter = null;
       if (el && el.focus) el.focus();
     }
@@ -479,11 +500,13 @@ window.ReportOnePanel = (function () {
 
   /* ── The page: light a part, or find it ────────────────────── */
 
+  /** @param {string} key @returns {HTMLElement[]} */
   function _cells(key) {
     if (typeof document === 'undefined' || !document.querySelectorAll) return [];
     var sel = _isFb(key) ? '#rb-preview .fb-sheet .sheet-body' : '#rb-preview .sheet-cell[data-part="' + key + '"]';
     return Array.prototype.slice.call(document.querySelectorAll(sel));
   }
+  /** @param {string | null | undefined} key */
   function _light(key) {
     if (_lit === key) return;
     _unlight();
@@ -501,6 +524,7 @@ window.ReportOnePanel = (function () {
     _lit = null;
   }
   /* Scrolls a part into view on the page and flashes it. */
+  /** @param {string} key @param {ROApi} api */
   function _flash(key, api) {
     var els = _cells(key);
     if (!els.length) {
@@ -508,7 +532,8 @@ window.ReportOnePanel = (function () {
       api.announce(ReportOne.label(key, api.cid) + ' prints nothing' + (st ? ' for ' + _first(st) : '') + '.');
       return;
     }
-    if (els[0].scrollIntoView) els[0].scrollIntoView({ block: 'center', behavior: _reduced() ? 'auto' : 'smooth' });
+    if (/** @type {Partial<HTMLElement>} */ (els[0]).scrollIntoView)
+      els[0].scrollIntoView({ block: 'center', behavior: _reduced() ? 'auto' : 'smooth' });
     els.forEach(function (el) {
       el.classList.add('one-hl', 'one-flash');
     });
@@ -524,6 +549,7 @@ window.ReportOnePanel = (function () {
 
   /* Opens or shuts a fold in place, so it slides; once open it lets its
      contents show past its edge (a focus ring, a dragged row's shadow). */
+  /** @param {HTMLElement | null | undefined} wrap @param {boolean} open */
   function _setFold(wrap, open) {
     if (!wrap) return;
     wrap.classList.remove('settled');
@@ -548,10 +574,12 @@ window.ReportOnePanel = (function () {
       menu: /** @type {HTMLElement | null} */ (_palette.querySelector('.one-setup-menu')),
     };
   }
+  /** @returns {HTMLElement[]} */
   function _menuItems() {
     var e = _menuEls();
     return e.menu ? Array.prototype.slice.call(e.menu.querySelectorAll('.one-setup-item')) : [];
   }
+  /** @param {unknown} open @param {boolean} focus */
   function _setMenu(open, focus) {
     _menu = !!open;
     var e = _menuEls();
@@ -572,6 +600,7 @@ window.ReportOnePanel = (function () {
 
   /* Where a part goes in m.parts to sit just before `next` or just after
      `prev` (two parts that can be dragged). */
+  /** @param {ROModel} m @param {string} key @param {string | null | undefined} prev @param {string | null | undefined} next */
   function _indexFor(m, key, prev, next) {
     var list = m.parts.filter(function (k) {
       return k !== key;
@@ -580,6 +609,7 @@ window.ReportOnePanel = (function () {
     if (prev && list.indexOf(prev) >= 0) return list.indexOf(prev) + 1;
     return null;
   }
+  /** @param {HTMLElement | null | undefined} root */
   function _dragKeys(root) {
     return _items(root)
       .filter(function (el) {
@@ -589,12 +619,14 @@ window.ReportOnePanel = (function () {
         return el.dataset.part;
       });
   }
+  /** @param {ROApi} api @param {string} key */
   function _placeText(api, key) {
-    var keys = ReportOne.order(api.model(), api.scope()).filter(function (k) {
+    var keys = ReportOne.order(api.model(), /** @type {string | undefined} */ (api.scope())).filter(function (k) {
       return ReportOne.available(k, api.cid);
     });
     return ReportOne.label(key, api.cid) + ', ' + (keys.indexOf(key) + 1) + ' of ' + keys.length + ' on the report.';
   }
+  /** @param {string} key @param {number} dir */
   function _keyMove(key, dir) {
     var api = _apiFn && _apiFn();
     if (!api) return;
@@ -612,16 +644,20 @@ window.ReportOnePanel = (function () {
     api.announce(_placeText(api, key));
   }
 
+  /** @param {PointerEvent} e */
   function _onPointerDown(e) {
-    var h = e.target.closest && e.target.closest('[data-action="oneDrag"]');
+    var h = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (e.target).closest &&
+        /** @type {HTMLElement} */ (e.target).closest('[data-action="oneDrag"]')
+    );
     if (!h || e.button !== 0) return;
     e.preventDefault();
     if (h.focus) h.focus({ preventScroll: true });
-    var item = h.closest('.one-item');
-    var list = item && item.parentNode;
+    var item = /** @type {HTMLElement | null} */ (h.closest('.one-item'));
+    var list = /** @type {HTMLElement | null} */ (item && item.parentNode);
     if (!item || !list) return;
     _unlight();
-    _drag = { key: h.dataset.part, item: item, list: list, moved: false };
+    _drag = { key: /** @type {string} */ (h.dataset.part), item: item, list: list, moved: false };
     item.classList.add('dragging');
     var panel = _palette && _palette.querySelector('.one-panel');
     if (panel) panel.classList.add('is-dragging');
@@ -629,13 +665,16 @@ window.ReportOnePanel = (function () {
     document.addEventListener('pointerup', _onPointerUp);
     document.addEventListener('pointercancel', _onPointerUp);
   }
+  /** @param {PointerEvent} e */
   function _onPointerMove(e) {
     if (!_drag) return;
     var list = _drag.list;
     var box = list.getBoundingClientRect();
-    var items = Array.prototype.filter.call(list.children, function (el) {
-      return el.classList.contains('can-drag');
-    });
+    var items = /** @type {HTMLElement[]} */ (
+      Array.prototype.filter.call(list.children, function (/** @type {HTMLElement} */ el) {
+        return el.classList.contains('can-drag');
+      })
+    );
     var cur = items.indexOf(_drag.item);
     var target = cur;
     items.forEach(function (el, i) {
@@ -660,6 +699,7 @@ window.ReportOnePanel = (function () {
     // A redraw that came while the part was held (the class fit coming in).
     if (_owed) _redrawPanel();
   }
+  /** @param {RODragState} d */
   function _drop(d) {
     d.item.classList.remove('dragging');
     var panel = _palette && _palette.querySelector('.one-panel');
@@ -679,8 +719,9 @@ window.ReportOnePanel = (function () {
 
   /* ── Listeners ─────────────────────────────────────────────── */
 
+  /** @param {KeyboardEvent} e */
   function _onKeyDown(e) {
-    var t = e.target;
+    var t = /** @type {HTMLElement} */ (e.target);
     if (!t || !t.closest) return;
     if (_menu && t.closest('.one-setup')) {
       var items = _menuItems();
@@ -711,30 +752,36 @@ window.ReportOnePanel = (function () {
       _setMenu(true, true);
       return;
     }
-    var h = t.closest('[data-action="oneDrag"]');
+    var h = /** @type {HTMLElement | null} */ (t.closest('[data-action="oneDrag"]'));
     if (h && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       e.stopPropagation();
-      _keyMove(h.dataset.part, e.key === 'ArrowUp' ? -1 : 1);
+      _keyMove(/** @type {string} */ (h.dataset.part), e.key === 'ArrowUp' ? -1 : 1);
     }
   }
+  /** @param {FocusEvent} e */
   function _onFocusOut(e) {
     if (!_menu) return;
-    var to = e.relatedTarget;
+    var to = /** @type {HTMLElement | null} */ (e.relatedTarget);
     if (to && to.closest && !to.closest('.one-setup')) _setMenu(false, false);
   }
+  /** @param {PointerEvent} e */
   function _onPointerOver(e) {
     if (_drag) return;
-    var item = e.target.closest && e.target.closest('.one-item');
+    var item = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (e.target).closest && /** @type {HTMLElement} */ (e.target).closest('.one-item')
+    );
     _light(item ? item.dataset.part : null);
   }
+  /** @param {MouseEvent} e */
   function _onDocClick(e) {
     if (!_menu) return;
-    var t = e.target;
+    var t = /** @type {HTMLElement} */ (e.target);
     if (t && t.closest && t.closest('.one-setup')) return;
     _setMenu(false, false);
   }
 
+  /** @param {HTMLElement | null} palette @param {() => ROApi} apiFn */
   function mount(palette, apiFn) {
     _apiFn = apiFn;
     _palette = palette;
@@ -755,6 +802,7 @@ window.ReportOnePanel = (function () {
 
   /* ── Clicks and changes ────────────────────────────────────── */
 
+  /** @param {ROApi} api @param {ROModel} m @param {string} key @param {boolean} on */
   function _switch(api, m, key, on) {
     var sid = _isFb(key) ? null : api.scope();
     var st = sid ? api.student() : null;
@@ -772,20 +820,27 @@ window.ReportOnePanel = (function () {
       (on ? 'Added ' : 'Removed ') + ReportOne.label(key, api.cid) + (st ? ' for ' + _first(st) : ''),
     );
   }
+  /** @param {ROModel} m @param {string} key @param {string} optKey @param {string} cid @returns {ROPanelOption | undefined} */
   function _optOf(m, key, optKey, cid) {
     return ReportOne.optionsFor(m, key, cid).filter(function (o) {
       return o.key === optKey;
     })[0];
   }
 
+  /** @param {string} action @param {HTMLElement} el @param {ROApi} api */
   function handle(action, el, api) {
     var m = api.model();
-    var key = el.dataset.part;
-    var o;
+    var key = /** @type {string} */ (el.dataset.part);
+    /** @type {ROPanelOption | undefined} */ var o;
     switch (action) {
       case 'oneSwitch':
         if (key === 'header') return true;
-        _switch(api, m, key, !ReportOne.isOn(m, key, _isFb(key) ? null : api.scope()));
+        _switch(
+          api,
+          m,
+          key,
+          !ReportOne.isOn(m, key, /** @type {string | undefined} */ (_isFb(key) ? null : api.scope())),
+        );
         return true;
       case 'oneAdd':
         _switch(api, m, key, true);
@@ -803,10 +858,10 @@ window.ReportOnePanel = (function () {
         return true;
       }
       case 'oneFold': {
-        var id = el.dataset.value;
+        var id = /** @type {string} */ (el.dataset.value);
         _fold[id] = !_fold[id];
         el.setAttribute('aria-expanded', String(!_fold[id]));
-        _setFold(el.nextElementSibling, !_fold[id]);
+        _setFold(/** @type {HTMLElement | null} */ (el.nextElementSibling), !_fold[id]);
         return true;
       }
       case 'oneSetupMenu':
@@ -833,21 +888,22 @@ window.ReportOnePanel = (function () {
         return true;
       }
       case 'oneOpt':
-        o = _optOf(m, key, el.dataset.opt, api.cid);
+        o = _optOf(m, key, /** @type {string} */ (el.dataset.opt), api.cid);
         if (o) api.set(ReportOne.setOption(m, key, o.key, !o.value));
         return true;
       case 'oneOptChoice': {
-        o = _optOf(m, key, el.dataset.opt, api.cid);
+        o = _optOf(m, key, /** @type {string} */ (el.dataset.opt), api.cid);
         var ch = o && o.choices && o.choices[Number(el.dataset.value)];
-        if (ch && ch.v !== o.value) api.set(ReportOne.setOption(m, key, o.key, ch.v));
+        if (ch && ch.v !== /** @type {ROPanelOption} */ (o).value)
+          api.set(ReportOne.setOption(m, key, /** @type {ROPanelOption} */ (o).key, ch.v));
         return true;
       }
       case 'oneLines': {
         if (el.getAttribute('aria-disabled') === 'true') return true;
         o = _optOf(m, key, 'lines', api.cid);
         if (!o) return true;
-        var lo = o.min != null ? o.min : 0;
-        var hi = o.max != null ? o.max : 40;
+        var lo = o.min != null ? /** @type {number} */ (o.min) : 0;
+        var hi = o.max != null ? /** @type {number} */ (o.max) : 40;
         var v = Math.max(lo, Math.min(hi, (Number(o.value) || 0) + Number(el.dataset.value)));
         if (v !== o.value) api.set(ReportOne.setOption(m, key, 'lines', v));
         return true;
@@ -859,20 +915,30 @@ window.ReportOnePanel = (function () {
     return false;
   }
 
+  /** @param {string} action @param {HTMLInputElement} el @param {ROApi} api */
   function change(action, el, api) {
     if (action !== 'oneOptText') return false;
     var m = api.model();
-    var o = _optOf(m, el.dataset.part, el.dataset.opt, api.cid);
-    if (o && o.value !== el.value) api.set(ReportOne.setOption(m, el.dataset.part, el.dataset.opt, el.value));
+    var o = _optOf(m, /** @type {string} */ (el.dataset.part), /** @type {string} */ (el.dataset.opt), api.cid);
+    if (o && o.value !== el.value)
+      api.set(
+        ReportOne.setOption(
+          m,
+          /** @type {string} */ (el.dataset.part),
+          /** @type {string} */ (el.dataset.opt),
+          el.value,
+        ),
+      );
     return true;
   }
 
   /* ── The line over the pages ───────────────────────────────── */
 
+  /** @param {ROApi} api */
   function fitHtml(api) {
     var fit = api.fit();
     if (!fit) return '';
-    var bits = [];
+    /** @type {string[]} */ var bits = [];
     var st = _canvas(api);
     var per = st && fit.perStudent && fit.perStudent[st.id];
     if (per) bits.push(esc(_plural(per.sheets, 'sheet', 'sheets') + ' for ' + _first(st)));

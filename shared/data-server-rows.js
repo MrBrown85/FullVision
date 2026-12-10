@@ -9,13 +9,17 @@
    out and its fields in the order the rule writes them, each kept copy in
    its one written form (the server leaves a copy's null fields out too;
    GradeState.copyOf puts them back). */
+/** @param {B20GradeRows} list */
 function _serverGradeRows(list) {
+  /** @type {B20GradeRows} */
   var out = {};
   Object.keys(_plainObject(list) ? list : {}).forEach(function (aid) {
+    /** @type {Record<string, B20GradeRow>} */
     var of = {};
     Object.keys(_plainObject(list[aid]) ? list[aid] : {}).forEach(function (sid) {
       var r = list[aid][sid];
       if (!_plainObject(r)) return;
+      /** @type {B20GradeRow} */
       var row = { is_draft: r.is_draft === true };
       if (r.returned_at != null) row.returned_at = r.returned_at;
       ['returned_copy', 'previous_copy'].forEach(function (f) {
@@ -40,10 +44,13 @@ function _serverGradeRows(list) {
    students and fields are in. The times are days, since a Return made here
    is timed by this device's clock and the server's own time for it is a
    moment later. When a student opened a piece is on no teacher's screen. */
+/** @param {B20GradeRows | null | undefined} rows */
 function _gradeRowsLook(rows) {
+  /** @param {string | null | undefined} iso */
   var day = function (iso) {
     return iso ? _localDayOf(iso) : null;
   };
+  /** @param {unknown} c */
   var copy = function (c) {
     return c ? JSON.stringify(GradeState.copyOf(c)) : null;
   };
@@ -75,6 +82,7 @@ function _gradeRowsLook(rows) {
   );
 }
 // How many changes this device has made to what a class's rows follow.
+/** @param {string} cid */
 function _gradeWritesSeen(cid) {
   return ['scores', 'rubricChecks', 'gradeReturns', 'courseConfigs', 'assessments']
     .map(function (field) {
@@ -88,6 +96,7 @@ function _gradeWritesSeen(cid) {
    send (the rows read are from before it: they are left out, and the caller
    reads again), else { changed } saying whether a screen would look
    different. Only ever called for a class the server keeps rows for. */
+/** @param {string} cid */
 async function _fetchGradeReturns(cid) {
   var seen = _gradeWritesSeen(cid);
   var res;
@@ -107,11 +116,11 @@ async function _fetchGradeReturns(cid) {
   if (!_serverKeepsRows(cid)) return { skipped: true };
   if (_gradeWritesSeen(cid) !== seen || _hasUnsentWrites()) return { skipped: true };
   var was = _gradeRowsLook(getGradeReturns(cid));
-  var wasLoaded = _gradeReturnsLoadedFor[cid] === true;
+  var wasLoaded = /** @type {AnyMap} */ (_gradeReturnsLoadedFor)[cid] === true;
   _loadGradeReturns(cid, _serverGradeRows(list));
-  delete _gradeReturnsStale[cid];
-  var first = !_gradeReturnsReadThisSession[cid];
-  _gradeReturnsReadThisSession[cid] = true;
+  delete (/** @type {AnyMap} */ (_gradeReturnsStale)[cid]);
+  var first = !(/** @type {AnyMap} */ (_gradeReturnsReadThisSession)[cid]);
+  /** @type {AnyMap} */ (_gradeReturnsReadThisSession)[cid] = true;
   return { changed: !wasLoaded || was !== _gradeRowsLook(getGradeReturns(cid)), first: first };
 }
 /* The class has just been read from the server (_doInitData): read its
@@ -121,11 +130,20 @@ async function _fetchGradeReturns(cid) {
    dot says so and the load is tried again; it answers false then. Rows
    left out because of a change made here have the refresh run again
    (_refreshMustSkip's way). */
+/**
+ * @param {string} cid
+ * @param {boolean} [fresh]
+ */
 async function _loadServerGradeReturns(cid, fresh) {
   if (!_serverKeepsRows(cid)) return;
   _loadServerStudentWork(cid);
   _loadServerFeedback(cid);
-  if (!fresh && _gradeReturnsLoadedFor[cid] === true && !_gradeReturnsStale[cid]) return;
+  if (
+    !fresh &&
+    /** @type {AnyMap} */ (_gradeReturnsLoadedFor)[cid] === true &&
+    !(/** @type {AnyMap} */ (_gradeReturnsStale)[cid])
+  )
+    return;
   var got = await _fetchGradeReturns(cid);
   if (got.error) {
     _courseLoadFailed(cid, got.error);
@@ -143,9 +161,10 @@ async function _loadServerGradeReturns(cid, fresh) {
   }
 }
 
+/** @param {string} cid */
 function _refreshGradeReturnsSoon(cid) {
   if (!_serverKeepsRows(cid)) return Promise.resolve();
-  var st = _gradeReturnsRefresh[cid] || (_gradeReturnsRefresh[cid] = {});
+  var st = /** @type {AnyMap} */ (_gradeReturnsRefresh)[cid] || (_gradeReturnsRefresh[cid] = {}); // data.js declares the map as {}; its writer needs its type there
   st.again = true;
   if (!st.running) {
     st.running = (async function () {
@@ -157,7 +176,7 @@ function _refreshGradeReturnsSoon(cid) {
           if (!_serverKeepsRows(cid)) return;
           var got = await _fetchGradeReturns(cid);
           if (got.error) {
-            _gradeReturnsStale[cid] = true;
+            /** @type {AnyMap} */ (_gradeReturnsStale)[cid] = true;
             _courseLoadFailed(cid, got.error);
           } else if (got.skipped && _serverKeepsRows(cid)) st.again = true;
           else if (got.changed) _invalidateAndRerender();
@@ -178,21 +197,28 @@ function _refreshGradeReturnsSoon(cid) {
    holds grades fails closed in between rather than read old rows against
    new scores. The rows themselves are left where they are. A class kept on
    this device only is never loaded from a server, and keeps its rows. */
+/** @param {string} cid */
 function _gradeScoresLoaded(cid) {
-  delete _gradeReturnsLoadedFor[cid];
-  delete _returnedSets[cid];
+  delete (/** @type {AnyMap} */ (_gradeReturnsLoadedFor)[cid]);
+  delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
 }
 /* True when the class's rows are known. A class kept on this device only
    (Demo Mode) keeps them in localStorage, which is always there to read:
    no key means no rows. A signed-in class's rows are known only once
    _loadGradeReturns has run for it: a row saved or read on this device
    before that says nothing about the drafts it has not heard of. */
+/** @param {string} cid */
 function _gradeReturnsLoaded(cid) {
-  return !_writesEnabled() || _gradeReturnsLoadedFor[cid] === true;
+  return !_writesEnabled() || /** @type {AnyMap} */ (_gradeReturnsLoadedFor)[cid] === true;
 }
 
 /* One student's grade on one assessment, from their score entries and ticks, in the parts of a copy
    (GradeState.copyOf tidies it). Points and Complete/Incomplete work keeps one score; out_of is points only. */
+/**
+ * @param {FvAssessment} a
+ * @param {FvScoreEntry[] | null | undefined} entries
+ * @param {any[] | null | undefined} [checks]
+ */
 function _gradeOf(a, entries, checks) {
   /** @type {{ value: number | null, out_of?: number, modifier: number, comment: string | null, tags: Record<string, any>, criteria: Record<string, any>, checks: any[] }} */
   var grade = { value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: checks || [] };
@@ -201,25 +227,36 @@ function _gradeOf(a, entries, checks) {
   (entries || []).forEach(function (e) {
     if (e.note && !grade.comment) grade.comment = String(e.note);
     var level = Number(e.score) > 0 ? Number(e.score) : null;
-    var part = { value: level, modifier: level ? e.mod || 0 : 0, comment: e.critNote || null };
+    /** @type {B20GradePart} */
+    var part = {
+      value: level,
+      modifier: level ? /** @type {number} */ (/** @type {unknown} */ (e.mod)) || 0 : 0, // mod holds a number; FvScoreEntry says string
+      comment: e.critNote || null,
+    };
     if (points) {
-      if (grade.value == null && e.score != null && e.score !== '') grade.value = Number(e.score);
+      if (grade.value == null && e.score != null && /** @type {unknown} */ (e.score) !== '')
+        grade.value = Number(e.score);
       if (grade.out_of == null && Number(e.outOf) > 0 && a.scoreMode === 'points') grade.out_of = Number(e.outOf);
-    } else if (isUnlinkedTag(e.tagId)) {
+    } else if (isUnlinkedTag(/** @type {string} */ (e.tagId))) {
       grade.value = part.value;
       grade.modifier = part.modifier;
     } else if (onRubric) {
       part.beyond = e.critBeyond || null;
       // The server's copy has `own` only when there is one (_grade_copy_entry).
       if (e.critOwn) part.own = String(e.critOwn);
-      grade.criteria[e.tagId] = part;
-    } else grade.tags[e.tagId] = part;
+      grade.criteria[/** @type {string} */ (e.tagId)] = part;
+    } else grade.tags[/** @type {string} */ (e.tagId)] = part;
   });
   return grade;
 }
 
 /* One cell's score entries, each copied, as they are now: what a one-cell
    writer takes before it changes them. Never throws. */
+/**
+ * @param {Record<string, FvScoreEntry[]> | null | undefined} scores
+ * @param {string} sid
+ * @param {string} aid
+ */
 function _cellEntries(scores, sid, aid) {
   var list = scores && Array.isArray(scores[sid]) ? scores[sid] : [];
   return list
@@ -231,6 +268,12 @@ function _cellEntries(scores, sid, aid) {
     });
 }
 // One cell as _gradeCells gives it, from those entries: null when it has no entry and no ticks.
+/**
+ * @param {FvScoreEntry[]} entries
+ * @param {Record<string, string[]> | null | undefined} checks
+ * @param {string} sid
+ * @param {string} aid
+ */
 function _gradeCell(entries, checks, sid, aid) {
   var ticks = (checks || {})[sid + ':' + aid];
   if (!entries.length && !Array.isArray(ticks)) return null;
@@ -244,6 +287,7 @@ function _gradeCell(entries, checks, sid, aid) {
    move under its criterion (_migrateRubricScoreKeys) and memory, checked
    once, would not. Another tab's write, a cleared or purged copy and a
    failed write all answer false. */
+/** @param {string} cid */
 function _savedScoresAreMine(cid) {
   var key = 'gb-scores-' + cid;
   try {
@@ -256,8 +300,17 @@ function _savedScoresAreMine(cid) {
 }
 
 // Every cell of a class: { aid: { sid: { entries, checks } } }.
+/**
+ * @param {Record<string, FvScoreEntry[]>} scores
+ * @param {Record<string, string[]>} checks
+ */
 function _gradeCells(scores, checks) {
+  /** @type {Record<string, Record<string, B20GradeCell>>} */
   var cells = {};
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   */
   var cell = function (aid, sid) {
     var of = cells[aid] || (cells[aid] = {});
     return of[sid] || (of[sid] = { entries: [], checks: [] });
@@ -283,11 +336,20 @@ function _gradeCells(scores, checks) {
    in it is the cell in memory, so only that cell can have changed: the
    saved copy is not read, and _gradeRule looks at that cell alone. The
    rows that follow are the ones the whole-class comparison gives. */
+/**
+ * @param {string} cid
+ * @param {string} field
+ * @param {string} [sid]
+ * @param {string} [aid]
+ * @param {FvScoreEntry[]} [entries]
+ * @returns {B20GradeBefore | null}
+ */
 function _gradeBefore(cid, field, sid, aid, entries) {
   try {
     if (!_gradesKept(cid) || _movingClass) return null;
     if (field !== 'scores') return { checks: _safeParseLS('gb-rubric-checks-' + cid, {}) };
-    if (entries && _savedScoresAreMine(cid)) return { cells: [{ sid: sid, aid: aid, entries: entries }] };
+    if (entries && _savedScoresAreMine(cid))
+      return { cells: [{ sid: /** @type {string} */ (sid), aid: /** @type {string} */ (aid), entries: entries }] };
     return { scores: _migrateRubricScoreKeys(cid, _safeParseLS('gb-scores-' + cid, {})) };
   } catch (e) {
     _gradeStateFailed('reading the grades before a save', e);
@@ -296,8 +358,13 @@ function _gradeBefore(cid, field, sid, aid, entries) {
 }
 /* The same writer, once its save is done: `was` is what _gradeBefore gave,
    `next` the scores or ticks just saved. Never throws. */
+/**
+ * @param {string} cid
+ * @param {B20GradeBefore | null} was
+ * @param {Record<string, any> | null | undefined} next
+ */
 function _gradeAfter(cid, was, next) {
-  delete _returnedSets[cid];
+  delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
   if (!was) return;
   try {
     _gradeRule(cid, was, next || {});
@@ -305,6 +372,11 @@ function _gradeAfter(cid, was, next) {
     _gradeStateFailed('keeping which grades are returned', e);
   }
 }
+/**
+ * @param {string} cid
+ * @param {B20GradeBefore} was
+ * @param {Record<string, any>} next
+ */
 function _gradeRule(cid, was, next) {
   var klass = getReturnSettings(cid);
   var scores = was.scores || was.cells ? next : getScores(cid);
@@ -320,6 +392,13 @@ function _gradeRule(cid, was, next) {
   var changed = false;
   var quizzes = /** @type {Record<string, any>} */ ({}); // aid → each student's quiz part (_quizPart), read once
   // One cell of work `a`: `b` is the cell as it was, `n` as it is now.
+  /**
+   * @param {FvAssessment} a
+   * @param {string} aid
+   * @param {string} sid
+   * @param {B20GradeCell | null | undefined} b
+   * @param {B20GradeCell | null | undefined} n
+   */
   var cell = function (a, aid, sid, b, n) {
     var quiz = _quizPart(quizzes, cid, aid, sid, (out[aid] || {})[sid]);
     var copyWas = b ? Object.assign(_gradeOf(a, b.entries, b.checks), quiz) : null;
@@ -334,6 +413,7 @@ function _gradeRule(cid, was, next) {
   };
   // A DIBELS benchmark is a reading record, not a grade that is returned:
   // nothing saved on it, its Overall Comment included, makes or changes a row.
+  /** @param {string} aid */
   var graded = function (aid) {
     var a = _assessmentById(cid, aid);
     return a && !isDibelsScored(a) ? a : null;
@@ -369,6 +449,12 @@ function _gradeRule(cid, was, next) {
    (returnWork's, for a signed-in class) sends each student's Return as
    return_work, which gives the marks on their pages too, in place of
    return_grades. */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string | string[]} studentIds
+ * @param {boolean} [withMarks]
+ */
 function returnGrades(cid, aid, studentIds, withMarks) {
   var nothing = { returned: 0, enrollment_ids: [], returned_at: null };
   try {
@@ -379,8 +465,15 @@ function returnGrades(cid, aid, studentIds, withMarks) {
     return nothing;
   }
 }
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string | string[]} studentIds
+ * @param {boolean} withMarks
+ */
 function _returnGrades(cid, aid, studentIds, withMarks) {
   var ids = Array.isArray(studentIds) ? studentIds : studentIds ? [studentIds] : [];
+  /** @type {string[]} */
   var done = [];
   var at = new Date().toISOString();
   var a = _assessmentById(cid, aid);
@@ -424,12 +517,21 @@ function _returnGrades(cid, aid, studentIds, withMarks) {
    `was` as it was). Nothing waits on the answer: a call the outbox has no
    room for puts the row back, and one the server refuses is put right by
    the next read of the rows. Either shows on the sync dot only. */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string[]} sids
+ * @param {Record<string, B20GradeRow>} was
+ * @param {Record<string, B20GradeRow>} now
+ * @param {boolean} [withMarks]
+ */
 function _sendReturns(cid, aid, sids, was, now, withMarks) {
   if (!_writesEnabled() || !_isSendableId(aid)) return;
   var endpoint = withMarks ? 'return_work' : 'return_grades'; // named in the calls below, as the drift check reads them
   sids.forEach(function (sid) {
     if (!_isSendableId(sid)) return;
-    if (was[sid]) _returnedHere[cid + ':' + aid + ':' + sid] = { was: was[sid], now: now[sid] || null };
+    if (was[sid])
+      /** @type {AnyMap} */ (_returnedHere)[cid + ':' + aid + ':' + sid] = { was: was[sid], now: now[sid] || null };
     var body = { p_assessment_id: aid, p_enrollment_ids: [sid], p_idempotency_key: _newEntryId() };
     var sent = withMarks ? _writeRpc('return_work', body) : _writeRpc('return_grades', body);
     // No room in the outbox: nothing was sent, so the grade is still a draft.
@@ -444,7 +546,7 @@ function _sendReturns(cid, aid, sids, was, now, withMarks) {
         }
         // A refusal by the server is put right from the outbox's own event
         // (_onReturnWriteRefused), which also runs after a reload.
-        if (!(res && res.error)) delete _returnedHere[cid + ':' + aid + ':' + sid];
+        if (!(res && res.error)) delete (/** @type {AnyMap} */ (_returnedHere)[cid + ':' + aid + ':' + sid]);
         _refreshGradeReturnsSoon(cid);
       }),
     );
@@ -455,11 +557,17 @@ function _sendReturns(cid, aid, sids, was, now, withMarks) {
    it): the row goes back to the draft it was, unless something has changed
    it since. With no record of the Return (a reload came between) the row is
    left for the read of the server's rows to put right. */
+/**
+ * @param {string | null} cid
+ * @param {string} aid
+ * @param {string} sid
+ * @returns {boolean | undefined}
+ */
 function _unreturn(cid, aid, sid) {
   try {
     var key = cid + ':' + aid + ':' + sid;
-    var made = _returnedHere[key];
-    delete _returnedHere[key];
+    var made = /** @type {AnyMap} */ (_returnedHere)[key];
+    delete (/** @type {AnyMap} */ (_returnedHere)[key]);
     if (!made) return;
     var rows = getGradeReturns(cid);
     var at = (rows[aid] || {})[sid] || null;
@@ -484,9 +592,18 @@ function _unreturn(cid, aid, sid) {
    carried the way the class's other entries are.
    The copy is read whole, as the working copy is: calc.js applies what a
    piece measures now the same way in both sets. */
+/**
+ * @param {string} cid
+ * @param {string} sid
+ * @param {string} aid
+ * @param {Record<string, any> | null | undefined} copy
+ * @param {FvScoreEntry[] | null | undefined} own
+ * @param {Record<string, FvScoreEntry[]>} working
+ */
 function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
   var a = _assessmentById(cid, aid);
   if (!a || !copy) return [];
+  /** @type {Record<string, Record<string, B20BundleCell>>} */
   var cells = {};
   cells[sid] = {};
   cells[sid][aid] = {
@@ -516,6 +633,7 @@ function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
   ).note;
   var sameComment = (comment || '') === (copy.comment || '');
   // In the working entries' order, so a changed grade reads back entry for entry.
+  /** @param {FvScoreEntry} e */
   var at = function (e) {
     var i = keys.indexOf(e.tagId);
     return i < 0 ? keys.length : i;
@@ -528,7 +646,7 @@ function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
     if (!mine) return e;
     var same =
       sameComment &&
-      (mine.score == null || mine.score === '' ? null : Number(mine.score)) === e.score &&
+      (mine.score == null || /** @type {unknown} */ (mine.score) === '' ? null : Number(mine.score)) === e.score &&
       _modAndOwnTotal(mine) === _modAndOwnTotal(e) &&
       (mine.critNote || '') === (e.critNote || '') &&
       (mine.critBeyond || '') === (e.critBeyond || '') &&
@@ -547,7 +665,15 @@ function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
    own working entries', else another student's on the same work, else
    every competency for a class kept on this device (as _setPointsScoreOne
    writes it) and the one key a loaded class has. */
+/**
+ * @param {FvAssessment} a
+ * @param {(string | undefined)[]} own
+ * @param {Record<string, FvScoreEntry[]>} working
+ * @param {string | undefined} loadedKey
+ * @returns {(string | undefined)[]}
+ */
 function _pointsScoreKeys(a, own, working, loadedKey) {
+  /** @param {(string | undefined)[]} ids */
   var distinct = function (ids) {
     return ids.filter(function (id, i) {
       return ids.indexOf(id) === i;
@@ -572,8 +698,14 @@ function _pointsScoreKeys(a, own, working, loadedKey) {
 /* A local id became a server id (_rekey): the rows move with it, whether it
    named an assessment, a student, or a competency, criterion or checkbox
    inside a kept copy. */
+/**
+ * @param {string} cid
+ * @param {string} localId
+ * @param {string} serverId
+ */
 function _rekeyGradeReturns(cid, localId, serverId) {
-  delete _returnedSets[cid];
+  delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
+  /** @type {Record<string, string>} */
   var map = {};
   map[localId] = serverId;
   _rekeyField('gradeReturns', cid, function (rows) {
@@ -593,8 +725,14 @@ function _rekeyGradeReturns(cid, localId, serverId) {
 /* moveRubricScores: an assessment's scores followed it to a copy of its
    rubric. Each grade keeps its state; the criteria and checkboxes inside
    its kept copies take their new ids (GradeState.afterMove). */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {Record<string, string>} criteria
+ * @param {Record<string, string>} checks
+ */
 function _repointGradeReturns(cid, aid, criteria, checks) {
-  delete _returnedSets[cid];
+  delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
   if (!getGradeReturns(cid)[aid]) return;
   var rows = Object.assign({}, getGradeReturns(cid));
   var of = (rows[aid] = Object.assign({}, rows[aid]));
@@ -609,6 +747,10 @@ function _repointGradeReturns(cid, aid, criteria, checks) {
 }
 
 // Assessments were deleted: their rows go with their scores.
+/**
+ * @param {string} cid
+ * @param {Set<string>} validIds
+ */
 function _dropGradeReturnsNotIn(cid, validIds) {
   var rows = getGradeReturns(cid);
   var gone = Object.keys(rows).filter(function (aid) {
@@ -622,6 +764,10 @@ function _dropGradeReturnsNotIn(cid, validIds) {
   _saveGradeReturns(cid, out);
 }
 // A withdrawn student was deleted for good: their rows go too.
+/**
+ * @param {string} cid
+ * @param {string} sid
+ */
 function _dropGradeReturnsOf(cid, sid) {
   var rows = getGradeReturns(cid);
   /** @type {Record<string, any> | null} */

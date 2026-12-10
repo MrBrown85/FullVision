@@ -19,12 +19,13 @@ var CmReflectBuilder = (function () {
      toolbar) are teacher/question-cards.js; this builder passes nothing, so
      they use the sqB action names and the limits below. */
   var KINDS = QuestionCards.KINDS;
+  /** @type {Record<string, number>} */
   var MAX = Object.assign({ title: 120, description: 500 }, QuestionCards.MAX);
   var LIKERT_COLUMNS = ['Never', 'Sometimes', 'Usually', 'Always'];
   var PREVIEW_KEY = 'fv-reflect-preview';
 
-  /** @type {any} */
-  var _b = null; // the open draft: { cid, qid, title, description, closes, savedCloses, questions, active, menu, showErrors, msg, saving, base, wasOn, answered }
+  // null when no draft is open: every use is behind isOpen or a check of the draft, as before
+  var _b = /** @type {RfDraft} */ (/** @type {unknown} */ (null)); // the open draft: { cid, qid, title, description, closes, savedCloses, questions, active, menu, showErrors, msg, saving, base, wasOn, answered }
   var _seq = 0;
 
   /* The page's other modules (DashClassManager, Questionnaires,
@@ -45,10 +46,16 @@ var CmReflectBuilder = (function () {
     );
   }
 
+  /** @param {unknown} s */
   function _clean(s) {
     return String(s == null ? '' : s).trim();
   }
 
+  /**
+   * @param {string[] | null | undefined} arr
+   * @param {number} max
+   * @param {number} len
+   */
   function _list(arr, max, len) {
     return (arr || [])
       .map(_clean)
@@ -61,6 +68,10 @@ var CmReflectBuilder = (function () {
 
   /* ── The draft ─────────────────────────────────────────────── */
 
+  /**
+   * @param {string} kind
+   * @returns {RfCard}
+   */
   function _blank(kind) {
     return {
       k: 'k' + ++_seq,
@@ -83,7 +94,9 @@ var CmReflectBuilder = (function () {
   }
 
   /* A saved question as a draft card. */
+  /** @param {RfQuestion} x */
   function fromSaved(x) {
+    /** @type {RfOptions} */
     var o = (x && x.options) || {};
     var d = _blank(x.kind);
     d.id = x.id;
@@ -109,7 +122,9 @@ var CmReflectBuilder = (function () {
 
   /* A draft card as the contract's question (reflect plan, "The data
      contract"): only the options its kind takes. */
+  /** @param {RfCard} d */
   function toContract(d) {
+    /** @type {RfOptions} */
     var o = {};
     if (d.kind !== 'section' && d.required) o.required = true;
     var sub = _clean(d.subtitle).slice(0, MAX.subtitle);
@@ -135,6 +150,7 @@ var CmReflectBuilder = (function () {
       o.statements = _list(d.statements, MAX.statements, MAX.statement);
       o.choices = _list(d.columns, MAX.columns, MAX.column);
     }
+    /** @type {RfQuestion} */
     var out = {
       prompt: _clean(d.prompt).slice(0, MAX.prompt),
       kind: d.kind,
@@ -147,7 +163,9 @@ var CmReflectBuilder = (function () {
     return out;
   }
 
+  /** @param {string[]} list */
   function _dupes(list) {
+    /** @type {Record<string, boolean>} */
     var seen = {};
     return list.some(function (s) {
       var k = s.toLowerCase();
@@ -162,8 +180,13 @@ var CmReflectBuilder = (function () {
      closing date is refused only when the teacher picked it: one already
      saved (a reflection that has closed) stays as it is on Save, Keep Off,
      and Save and Turn On clears it (_save). */
+  /**
+   * @param {Pick<RfDraft, 'title' | 'closes' | 'savedCloses' | 'questions'>} draft
+   * @param {string} [today]
+   * @returns {RfErrors | null}
+   */
   function validate(draft, today) {
-    /** @type {any} */
+    /** @type {RfErrors} */
     var e = { q: {} };
     var bad = false;
     if (!_clean(draft.title)) {
@@ -183,7 +206,8 @@ var CmReflectBuilder = (function () {
     }
     (draft.questions || []).forEach(function (d) {
       var c = toContract(d);
-      var o = c.options;
+      // each list is read only for the kind that sets it
+      var o = /** @type {RfOptions & { choices: string[], statements: string[] }} */ (c.options);
       /** @type {string|null} */
       var msg = null;
       if (!c.prompt) msg = d.kind === 'section' ? 'Write the heading.' : 'Write the question.';
@@ -212,6 +236,7 @@ var CmReflectBuilder = (function () {
     });
   }
 
+  /** @param {string} cid */
   function isOpen(cid) {
     return !!_b && _b.cid === cid;
   }
@@ -220,6 +245,7 @@ var CmReflectBuilder = (function () {
      on but closed shows as Off on its card ("Closed Feb 1"), so the builder
      offers Save, Keep Off and Save and Turn On for it, as for one that is
      off (cm-questionnaires.js _isOn). */
+  /** @param {RfQuestionnaire | null | undefined} q */
   function _isOn(q) {
     if (!q || !q.is_on) return false;
     var Q = _g().Questionnaires;
@@ -227,31 +253,37 @@ var CmReflectBuilder = (function () {
   }
 
   /* Opens the builder for a new reflection (q null) or a teacher-built one. */
+  /**
+   * @param {string} cid
+   * @param {RfQuestionnaire | null} q
+   */
   function open(cid, q) {
     _listen();
-    _b = {
-      cid: cid,
-      qid: q ? q.id : null,
-      title: q ? q.title || '' : '',
-      description: q ? q.theme || '' : '',
-      closes: q ? q.closes_on || '' : '',
-      savedCloses: q ? q.closes_on || '' : '',
-      questions: q
-        ? (q.questions || [])
-            .filter(function (x) {
-              return !x.archived;
-            })
-            .map(fromSaved)
-        : [],
-      active: -1,
-      menu: -1,
-      past: [], // the Undo list: { qs, active, label }, newest last
-      showErrors: false,
-      msg: '',
-      saving: false,
-      wasOn: _isOn(q),
-      answered: !!(q && (q.answered || []).length),
-    };
+    _b = /** @type {RfDraft} */ (
+      /** @type {unknown} */ ({
+        cid: cid,
+        qid: q ? q.id : null,
+        title: q ? q.title || '' : '',
+        description: q ? q.theme || '' : '',
+        closes: q ? q.closes_on || '' : '',
+        savedCloses: q ? q.closes_on || '' : '',
+        questions: q
+          ? (q.questions || [])
+              .filter(function (x) {
+                return !x.archived;
+              })
+              .map(fromSaved)
+          : [],
+        active: -1,
+        menu: -1,
+        past: [], // the Undo list: { qs, active, label }, newest last
+        showErrors: false,
+        msg: '',
+        saving: false,
+        wasOn: _isOn(q),
+        answered: !!(q && (q.answered || []).length),
+      })
+    );
     if (!q) {
       _b.questions.push(_blank('choice'));
       _b.active = 0;
@@ -260,11 +292,16 @@ var CmReflectBuilder = (function () {
   }
 
   function close() {
-    _b = null;
+    /** @type {RfDraft | null} */ (_b) = null;
   }
 
   /* ── Reading the fields back ──────────────────────────────── */
 
+  /**
+   * @param {string | number | undefined} i
+   * @param {string | undefined} path
+   * @param {string} value
+   */
   function _set(i, path, value) {
     if (!_b) return;
     if (i == null || i === '') {
@@ -275,14 +312,15 @@ var CmReflectBuilder = (function () {
     if (!d) return;
     var parts = String(path).split('.');
     if (parts.length === 2 && Array.isArray(d[parts[0]])) d[parts[0]][Number(parts[1])] = value;
-    else if (['prompt', 'subtitle', 'low', 'high'].indexOf(path) >= 0) d[path] = value;
+    else if (['prompt', 'subtitle', 'low', 'high'].indexOf(/** @type {string} */ (path)) >= 0)
+      d[/** @type {string} */ (path)] = value;
   }
 
   function _sync() {
     if (!_b || typeof document === 'undefined') return;
     var root = document.querySelector('.rb-build[data-rb-open]');
     if (!root) return;
-    root.querySelectorAll('[data-rb-path]').forEach(function (/** @type {any} */ el) {
+    /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll('[data-rb-path]')).forEach(function (el) {
       _set(el.dataset.i, el.dataset.rbPath, el.value);
     });
   }
@@ -296,7 +334,12 @@ var CmReflectBuilder = (function () {
      past a heading into the block next to it. */
 
   /* The blocks of a list of cards: [{ start, end, head }], end exclusive. */
+  /**
+   * @param {RfCard[] | null | undefined} qs
+   * @returns {RfBlock[]}
+   */
   function blocksOf(qs) {
+    /** @type {RfBlock[]} */
     var out = [];
     (qs || []).forEach(function (d, i) {
       if (d.kind === 'section' || !out.length) out.push({ start: i, end: i + 1, head: d.kind === 'section' });
@@ -305,6 +348,10 @@ var CmReflectBuilder = (function () {
     return out;
   }
 
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} i
+   */
   function _blockAt(qs, i) {
     return blocksOf(qs).filter(function (b) {
       return i >= b.start && i < b.end;
@@ -312,17 +359,31 @@ var CmReflectBuilder = (function () {
   }
 
   /* The cards from..to (exclusive) moved to sit before card `before`. */
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} from
+   * @param {number} to
+   * @param {number} before
+   */
   function _shift(qs, from, to, before) {
     if (before >= from && before <= to) return qs.slice();
     var out = qs.slice();
     var run = out.splice(from, to - from);
     var at = before > from ? before - run.length : before;
-    Array.prototype.splice.apply(out, [at, 0].concat(run));
+    Array.prototype.splice.apply(
+      out,
+      /** @type {[number, number, ...RfCard[]]} */ (/** @type {unknown[]} */ ([at, 0]).concat(run)),
+    );
     return out;
   }
 
   /* Card i one step up (dir -1) or down (1): a question one card, a heading
      with its block past the block next to it. The same list when it cannot. */
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} i
+   * @param {number} dir
+   */
   function moveBy(qs, i, dir) {
     var d = qs[i];
     if (!d) return qs.slice();
@@ -341,6 +402,11 @@ var CmReflectBuilder = (function () {
   }
 
   /* Question i to the foot of the block that starts at card `start`. */
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} i
+   * @param {number} start
+   */
   function moveTo(qs, i, start) {
     var b = _blockAt(qs, start);
     if (!qs[i] || qs[i].kind === 'section' || !b || (i >= b.start && i < b.end)) return qs.slice();
@@ -350,6 +416,11 @@ var CmReflectBuilder = (function () {
   /* Card i (a heading with its block) dragged to sit before card `before`
      (qs.length: the end). A heading lands only at the top, before another
      heading or at the end. */
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} i
+   * @param {number} before
+   */
   function dropAt(qs, i, before) {
     var d = qs[i];
     if (!d) return qs.slice();
@@ -362,6 +433,10 @@ var CmReflectBuilder = (function () {
   /* What a question added before card `at` is: the type of the nearest
      question above it, a Choice when there is none
      (DECISIONS, "Reflect's builder works the way One Report's editor does" 3). */
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} at
+   */
   function kindAbove(qs, at) {
     for (var k = Math.min(at, (qs || []).length) - 1; k >= 0; k--) if (qs[k].kind !== 'section') return qs[k].kind;
     return 'choice';
@@ -369,6 +444,10 @@ var CmReflectBuilder = (function () {
 
   /* Whether "Start a New Heading Here" fits question i: not when it is
      already the first question under its heading (or the very first). */
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} i
+   */
   function canStartHeading(qs, i) {
     var b = _blockAt(qs, i);
     if (!b || !qs[i] || qs[i].kind === 'section') return false;
@@ -378,6 +457,7 @@ var CmReflectBuilder = (function () {
   /* ── Drawing ───────────────────────────────────────────────── */
 
   /* A saved reflection's questions as students see them (the card's Show Questions). */
+  /** @param {RfQuestion[] | null | undefined} questions */
   function previewHtml(questions) {
     var num = 0;
     return (
@@ -397,9 +477,14 @@ var CmReflectBuilder = (function () {
   }
 
   /* The ⋯ menu's moving items for card i (QuestionCards opts.more). */
+  /**
+   * @param {RfCard} d
+   * @param {number} i
+   * @returns {RfMoreItem[]}
+   */
   function _moreItems(d, i) {
     var qs = _b.questions;
-    var same = function (next) {
+    var same = function (/** @type {RfCard[]} */ next) {
       return next.every(function (x, k) {
         return x === qs[k];
       });
@@ -417,7 +502,7 @@ var CmReflectBuilder = (function () {
         },
       ];
     }
-    /** @type {any[]} */
+    /** @type {RfMoreItem[]} */
     var out = [null, { label: 'Add a Question Below', action: 'sqBAddAt', data: { at: i + 1 } }];
     if (canStartHeading(qs, i))
       out.push({ label: 'Start a New Heading Here', action: 'sqBAddAt', data: { at: i, kind: 'section' } });
@@ -446,6 +531,7 @@ var CmReflectBuilder = (function () {
 
   var CARD_OPTS = { arrows: false, more: _moreItems };
 
+  /** @param {string} cid */
   function render(cid) {
     if (!isOpen(cid)) return '';
     var errs = _b.showErrors ? validate(_b) : null;
@@ -476,7 +562,7 @@ var CmReflectBuilder = (function () {
         );
       })
       .join('');
-    var errLine = function (msg) {
+    var errLine = function (/** @type {string | null | undefined} */ msg) {
       return msg ? '<div class="rb-err" role="alert">' + esc(msg) + '</div>' : '';
     };
     var editing = !!_b.qid;
@@ -549,20 +635,22 @@ var CmReflectBuilder = (function () {
   /* ── Motion: a moved card glides from its old place (FLIP) ── */
 
   function _tops() {
+    /** @type {Record<string, number>} */
     var out = {};
     if (typeof document === 'undefined') return out;
-    document.querySelectorAll('.rb-q[data-k]').forEach(function (/** @type {any} */ el) {
-      if (el.getBoundingClientRect) out[el.dataset.k] = el.getBoundingClientRect().top;
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.rb-q[data-k]')).forEach(function (el) {
+      if (el.getBoundingClientRect) out[/** @type {string} */ (el.dataset.k)] = el.getBoundingClientRect().top;
     });
     return out;
   }
 
+  /** @param {Record<string, number>} before */
   function _glide(before) {
     if (typeof document === 'undefined' || typeof requestAnimationFrame !== 'function') return;
     // Reduce Motion: a card that moved fades up where it is.
     const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    document.querySelectorAll('.rb-q[data-k]').forEach(function (/** @type {any} */ el) {
-      var was = before[el.dataset.k];
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.rb-q[data-k]')).forEach(function (el) {
+      var was = before[/** @type {string} */ (el.dataset.k)];
       if (was == null) return;
       var dy = was - el.getBoundingClientRect().top;
       if (!dy) return;
@@ -584,9 +672,10 @@ var CmReflectBuilder = (function () {
     });
   }
 
+  /** @param {string | null} selector */
   function _focus(selector) {
     if (typeof document === 'undefined') return;
-    var el = document.querySelector(selector);
+    var el = /** @type {HTMLElement | null} */ (document.querySelector(/** @type {string} */ (selector)));
     if (el && el.focus) el.focus();
   }
 
@@ -597,6 +686,7 @@ var CmReflectBuilder = (function () {
      Undo too. The list holds the cards themselves, so words typed since
      stay. It goes with the draft (Save, Cancel). */
 
+  /** @param {string} label */
   function _push(label) {
     _b.past.push({ qs: _b.questions.slice(), active: _b.active, label: label });
     if (_b.past.length > 50) _b.past.shift();
@@ -604,6 +694,7 @@ var CmReflectBuilder = (function () {
   }
 
   /* Steps back to `step` (the newest on the list), or to the newest. */
+  /** @param {RfUndo | null | undefined} step */
   function _undo(step) {
     if (!_b || !_b.past.length) return false;
     var top = _b.past[_b.past.length - 1];
@@ -624,6 +715,10 @@ var CmReflectBuilder = (function () {
   }
 
   /* What a card is called in a toast or to a screen reader. */
+  /**
+   * @param {RfCard[]} qs
+   * @param {number} i
+   */
   function _cardName(qs, i) {
     var d = qs[i];
     var words = _clean(d && d.prompt);
@@ -633,6 +728,7 @@ var CmReflectBuilder = (function () {
     return 'question ' + num + (words ? ', “' + words + '”' : '');
   }
 
+  /** @param {number} i */
   function _remove(i) {
     var qs = _b.questions;
     if (!qs[i]) return;
@@ -658,6 +754,12 @@ var CmReflectBuilder = (function () {
      back where the teacher was: `back` is 'menu' (the card's ⋯), or the id
      of the box being typed in with its caret. A screen reader hears where
      it went. */
+  /**
+   * @param {RfCard[]} next
+   * @param {RfCard} d
+   * @param {string | null} [back]
+   * @param {(number | null)[] | null} [caret]
+   */
   function _moveCard(next, d, back, caret) {
     var qs = _b.questions;
     if (
@@ -677,7 +779,9 @@ var CmReflectBuilder = (function () {
     _glide(before);
     if (back === 'menu') _focus('.rb-q[data-k="' + d.k + '"] .rb-qmore-btn');
     else if (back) {
-      var el = /** @type {any} */ (typeof document !== 'undefined' ? document.getElementById(back) : null);
+      var el = /** @type {HTMLInputElement | null} */ (
+        typeof document !== 'undefined' ? document.getElementById(back) : null
+      );
       if (el && el.focus) {
         el.focus();
         if (caret && el.setSelectionRange) {
@@ -693,6 +797,7 @@ var CmReflectBuilder = (function () {
     return true;
   }
 
+  /** @param {RfCard} d */
   function _movedText(d) {
     var qs = _b.questions;
     var at = qs.indexOf(d);
@@ -705,6 +810,7 @@ var CmReflectBuilder = (function () {
   }
 
   /* Said to a screen reader, from a box outside the redraw. */
+  /** @param {string} text */
   function _say(text) {
     if (typeof document === 'undefined' || !document.body) return;
     var box = document.getElementById('rb-said');
@@ -727,7 +833,9 @@ var CmReflectBuilder = (function () {
      moved would save its words into whichever card has that place by then
      (Safari keeps the focus in the box when a button is clicked). */
   function _settle() {
-    var typing = /** @type {any} */ (typeof document !== 'undefined' ? document.activeElement : null);
+    var typing = /** @type {HTMLInputElement | null} */ (
+      typeof document !== 'undefined' ? document.activeElement : null
+    );
     if (typing && typing.blur && typing.closest && typing.closest('.rb-build') && typing.dataset.rbPath != null)
       typing.blur();
   }
@@ -739,14 +847,16 @@ var CmReflectBuilder = (function () {
      pointer: the keyboard adds from ⋯. */
 
   var PART = 20; // px the cards part by, on top of .rb-qs's 12px gap
-  /** @type {any} */
+  /** @type {RfIns | null} */
   var _ins = null; // { el, at, y, open, next }
 
   /* The places between cards: { at, y } in page coordinates, y the middle of the gap. */
   function _gaps() {
+    /** @type {HTMLElement[]} */
     var cards = Array.prototype.slice.call(document.querySelectorAll('.rb-build[data-rb-open] .rb-qs > .rb-q'));
+    /** @type {{ at: number, y: number, el: HTMLElement }[]} */
     var out = [];
-    cards.forEach(function (/** @type {any} */ el, k) {
+    cards.forEach(function (el, k) {
       var r = el.getBoundingClientRect();
       if (k === 0) out.push({ at: 0, y: r.top - GAP / 2, el: el });
       else out.push({ at: k, y: (cards[k - 1].getBoundingClientRect().bottom + r.top) / 2, el: el });
@@ -762,6 +872,7 @@ var CmReflectBuilder = (function () {
     if (ins.next) ins.next.classList.remove('rb-q-parted');
   }
 
+  /** @param {boolean} open */
   function _part(open) {
     if (!_ins || _ins.open === open) return;
     _ins.open = open;
@@ -769,17 +880,17 @@ var CmReflectBuilder = (function () {
     if (_ins.next) _ins.next.classList.toggle('rb-q-parted', open);
   }
 
+  /** @param {PointerEvent} e */
   function _onPointerMove(e) {
     if (!_b || _drag || e.pointerType === 'touch') return;
-    var t = /** @type {any} */ (e.target);
-    var build = t && t.closest ? t.closest('.rb-build[data-rb-open]') : null;
+    var t = /** @type {HTMLElement} */ (e.target);
+    var build = /** @type {HTMLElement | null} */ (t && t.closest ? t.closest('.rb-build[data-rb-open]') : null);
     if (_ins && _ins.el.contains(t)) return;
     if (!build || (t.closest && t.closest('.rb-qmenu'))) return _hideIns();
-    var list = build.querySelector('.rb-qs');
+    var list = /** @type {HTMLElement} */ (build.querySelector('.rb-qs'));
     var lr = list.getBoundingClientRect();
     if (e.clientX < lr.left - 44 || e.clientX > lr.right) return _hideIns();
-    /** @type {any} */
-    var best = null;
+    var best = /** @type {{ at: number, y: number, d: number, el: HTMLElement } | null} */ (null);
     _gaps().forEach(function (g) {
       var dd = Math.abs(e.clientY - g.y);
       if (dd <= 8 && (!best || dd < best.d)) best = { at: g.at, y: g.y, d: dd, el: g.el };
@@ -823,6 +934,10 @@ var CmReflectBuilder = (function () {
   }
 
   /* A new card of `kind` before card `at`, open with the cursor in it. */
+  /**
+   * @param {number} at
+   * @param {string} kind
+   */
   function _addAt(at, kind) {
     at = Math.max(0, Math.min(at, _b.questions.length));
     var added = _blank(kind);
@@ -849,6 +964,7 @@ var CmReflectBuilder = (function () {
      empty, goes and a question is added below; a card with nothing more
      to fill adds a question below. Only an Enter does any of it. */
 
+  /** @type {Record<string, RfListSpec[]>} */
   var LISTS = {
     choice: [{ list: 'choices', min: 2, max: 'choices' }],
     ranking: [{ list: 'choices', min: 2, max: 'items' }],
@@ -858,11 +974,19 @@ var CmReflectBuilder = (function () {
     ],
   };
 
+  /**
+   * @param {RfCard} d
+   * @param {string} path
+   */
   function _box(d, path) {
     return '#rb-' + d.k + '-' + String(path).replace('.', '-');
   }
 
   /* The first box under the question's own words (and its subtitle). */
+  /**
+   * @param {RfCard} d
+   * @param {boolean} fromSubtitle
+   */
   function _firstBelow(d, fromSubtitle) {
     if (!fromSubtitle && d.subtitle !== null) return _box(d, 'subtitle');
     if (LISTS[d.kind]) return _box(d, LISTS[d.kind][0].list + '.0');
@@ -871,6 +995,7 @@ var CmReflectBuilder = (function () {
   }
 
   /* After card i: the next question under a heading, or a new question. */
+  /** @param {number} i */
   function _onward(i) {
     var d = _b.questions[i];
     var next = _b.questions[i + 1];
@@ -883,6 +1008,7 @@ var CmReflectBuilder = (function () {
     _addAt(i + 1, d.kind === 'section' ? kindAbove(_b.questions, i + 1) : d.kind);
   }
 
+  /** @param {HTMLInputElement} t */
   function _onEnter(t) {
     var path = t.dataset.rbPath;
     _sync();
@@ -932,15 +1058,17 @@ var CmReflectBuilder = (function () {
   }
 
   /* ⌘Z (Ctrl+Z) on the builder, outside a text box (where it undoes typing). */
+  /** @param {KeyboardEvent & { target: HTMLElement }} e */
   function _isUndoKey(e) {
     if (!_b || !(e.metaKey || e.ctrlKey) || e.shiftKey || e.altKey || String(e.key).toLowerCase() !== 'z') return false;
     if (typeof document === 'undefined' || !document.querySelector('.rb-build[data-rb-open]')) return false;
-    var t = /** @type {any} */ (e.target);
+    var t = e.target;
     if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return false;
     return !document.querySelector('.confirm-overlay, body.rb-dragging');
   }
 
   /* ⌥↑ ⌥↓ in the card being edited move it, the caret staying put. */
+  /** @param {KeyboardEvent & { target: HTMLInputElement }} e */
   function _onKey(e) {
     if (_isUndoKey(e)) {
       if (_undo(null)) e.preventDefault();
@@ -967,7 +1095,7 @@ var CmReflectBuilder = (function () {
     }
     if (!_b || !e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
     if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
-    var t = /** @type {any} */ (e.target);
+    var t = e.target;
     if (!t || !t.closest || !t.closest('.rb-build[data-rb-open] .rb-q-on')) return;
     e.preventDefault();
     _sync();
@@ -981,18 +1109,22 @@ var CmReflectBuilder = (function () {
   /* ── Dragging a card by its ⠿ ──────────────────────────────── */
 
   var GAP = 12; // .rb-qs's gap
-  /** @type {any} */
+  /** @type {RfDrag | null} */
   var _drag = null;
 
+  /** @param {PointerEvent & { target: HTMLElement }} e */
   function _onPointerDown(e) {
     if (!_b || e.button !== 0) return;
-    var g = e.target && e.target.closest ? e.target.closest('.rb-build[data-rb-open] [data-rb-grip]') : null;
+    var g = /** @type {HTMLElement | null} */ (
+      e.target && e.target.closest ? e.target.closest('.rb-build[data-rb-open] [data-rb-grip]') : null
+    );
     if (!g) return;
     e.preventDefault();
     _sync();
     var i = Number(g.dataset.rbGrip);
     var d = _b.questions[i];
     if (!d) return;
+    /** @type {HTMLElement[]} */
     var cards = Array.prototype.slice.call(document.querySelectorAll('.rb-build[data-rb-open] .rb-q[data-k]'));
     var b = d.kind === 'section' ? _blockAt(_b.questions, i) : { start: i, end: i + 1 };
     var rows = cards.map(function (el, k) {
@@ -1035,8 +1167,9 @@ var CmReflectBuilder = (function () {
   /* Where the dragged cards would land: they go before cands[at]
      (cands.length: the end). A heading lands only at the top, before
      another heading or at the end. */
+  /** @param {number} y */
   function _landing(y) {
-    var dr = _drag;
+    var dr = /** @type {RfDrag} */ (_drag);
     var c = dr.cands;
     var mid = y - dr.grab + dr.span / 2;
     var at = 0;
@@ -1056,8 +1189,9 @@ var CmReflectBuilder = (function () {
     return best;
   }
 
+  /** @param {PointerEvent} e */
   function _onDragMove(e) {
-    var dr = _drag;
+    var dr = /** @type {RfDrag} */ (_drag);
     if (!dr) return;
     var dy = e.clientY - dr.y0;
     dr.moving.forEach(function (r) {
@@ -1077,7 +1211,7 @@ var CmReflectBuilder = (function () {
   }
 
   function _onDragEnd() {
-    var dr = _drag;
+    var dr = /** @type {RfDrag} */ (_drag);
     _drag = null;
     window.removeEventListener('pointermove', _onDragMove);
     window.removeEventListener('pointerup', _onDragEnd);
@@ -1105,9 +1239,9 @@ var CmReflectBuilder = (function () {
   function _listen() {
     if (_listening || typeof document === 'undefined') return;
     _listening = true;
-    document.addEventListener('pointerdown', _onPointerDown);
-    document.addEventListener('pointermove', _onPointerMove);
-    document.addEventListener('keydown', _onKey);
+    document.addEventListener('pointerdown', /** @type {EventListener} */ (_onPointerDown));
+    document.addEventListener('pointermove', /** @type {EventListener} */ (_onPointerMove));
+    document.addEventListener('keydown', /** @type {EventListener} */ (_onKey));
   }
 
   /* ── Actions ───────────────────────────────────────────────── */
@@ -1155,12 +1289,13 @@ var CmReflectBuilder = (function () {
     if (!w) _rerender();
   }
 
+  /** @param {string | undefined} on */
   function _save(on) {
     var errs = validate(_b);
     if (errs) {
       _b.showErrors = true;
       var errsQ = errs.q;
-      var bad = _b.questions.findIndex(function (/** @type {any} */ d) {
+      var bad = _b.questions.findIndex(function (d) {
         return errsQ[d.k];
       });
       if (bad >= 0 && !errs.title) _b.active = bad;
@@ -1170,7 +1305,7 @@ var CmReflectBuilder = (function () {
     }
     var cid = _b.cid;
     var prev = _b.qid
-      ? _g().Questionnaires.find(cid, function (x) {
+      ? _g().Questionnaires.find(cid, function (/** @type {RfQuestionnaire} */ x) {
           return x.id === _b.qid;
         })
       : null;
@@ -1195,7 +1330,7 @@ var CmReflectBuilder = (function () {
       questions: p.questions,
     });
     _rerender();
-    return saving.then(function (row) {
+    return saving.then(function (/** @type {RfQuestionnaire | null} */ row) {
       if (_b !== draft) return row;
       if (!row) {
         draft.saving = false;
@@ -1220,6 +1355,10 @@ var CmReflectBuilder = (function () {
     );
   }
 
+  /**
+   * @param {string} action
+   * @param {HTMLElement} el
+   */
   function handleAction(action, el) {
     if (!_b || !/^sqB/.test(action)) return false;
     _sync();
@@ -1275,7 +1414,7 @@ var CmReflectBuilder = (function () {
         return true;
       case 'sqBToggle': {
         if (!d) return true;
-        var opt = el.dataset.opt;
+        var opt = /** @type {string} */ (el.dataset.opt);
         d[opt] = !d[opt];
         if (opt === 'multiple' && d.multiple) d.dropdown = false;
         if (opt === 'dropdown' && d.dropdown) d.multiple = false;
@@ -1289,7 +1428,7 @@ var CmReflectBuilder = (function () {
         _rerender();
         return true;
       case 'sqBOptAdd': {
-        var list = el.dataset.list;
+        var list = /** @type {string} */ (el.dataset.list);
         if (!d || !Array.isArray(d[list])) return true;
         d[list].push('');
         _rerender();
@@ -1297,7 +1436,7 @@ var CmReflectBuilder = (function () {
         return true;
       }
       case 'sqBOptRemove': {
-        var l = el.dataset.list;
+        var l = /** @type {string} */ (el.dataset.list);
         if (!d || !Array.isArray(d[l])) return true;
         d[l].splice(Number(el.dataset.j), 1);
         _rerender();
@@ -1306,7 +1445,7 @@ var CmReflectBuilder = (function () {
       case 'sqBMenu':
         _b.menu = _b.menu === i ? -1 : i;
         _rerender();
-        if (_b.menu === i) _focus('.rb-q[data-k="' + d.k + '"] .rb-qmenu-item');
+        if (_b.menu === i) _focus('.rb-q[data-k="' + /** @type {RfCard} */ (d).k + '"] .rb-qmenu-item');
         return true;
       case 'sqBSubtitle':
         if (!d) return true;
@@ -1327,6 +1466,7 @@ var CmReflectBuilder = (function () {
     return false;
   }
 
+  /** @param {HTMLInputElement} el */
   function handleChange(el) {
     if (!_b) return false;
     var a = el.dataset.actionChange;
@@ -1360,6 +1500,7 @@ var CmReflectBuilder = (function () {
     return true;
   }
 
+  /** @param {HTMLInputElement} el */
   function handleBlur(el) {
     if (!_b || el.dataset.actionBlur !== 'sqBField') return false;
     _set(el.dataset.i, el.dataset.rbPath, el.value);
@@ -1371,7 +1512,7 @@ var CmReflectBuilder = (function () {
   }
 
   function _reset() {
-    _b = null;
+    /** @type {RfDraft | null} */ (_b) = null;
     _seq = 0;
   }
 

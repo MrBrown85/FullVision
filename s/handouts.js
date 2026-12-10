@@ -36,8 +36,8 @@
 
   var S = /** @type {StudentPageState} */ (/** @type {unknown} */ (null)); // the page's state (student.js); set by share() before any use
   var asked = 0; // each fetch, so an older answer never draws over a newer one
-  var urls = []; // blob: addresses made here
-  var answerFn = /** @type {((route: string, body: any) => any) | null} */ (null); // tests answer the route themselves
+  var urls = /** @type {string[]} */ ([]); // blob: addresses made here
+  var answerFn = /** @type {HoAnswerFn | null} */ (null); // tests answer the route themselves
 
   function letGo() {
     urls.forEach(function (u) {
@@ -50,6 +50,7 @@
     urls = [];
   }
 
+  /** @param {Blob | null | undefined} blob @returns {string} */
   function objectUrl(blob) {
     try {
       var u = blob && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : '';
@@ -61,9 +62,15 @@
   }
 
   // One page's picture from its link, or null. The link carries its own key: nothing else is sent.
+  /** @param {string | null | undefined} url @returns {Promise<Blob | null>} */
   function picture(url) {
     if (typeof fetch !== 'function' || !/^https:\/\//.test(String(url || ''))) return Promise.resolve(null);
-    return fetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
+    return fetch(/** @type {string} */ (url), {
+      method: 'GET',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      cache: 'no-store',
+    }).then(
       function (res) {
         return res && res.ok ? res.blob() : null;
       },
@@ -73,21 +80,27 @@
     );
   }
 
+  /** @param {HoBody} body @param {string} [route] @returns {Promise<StudentRouteReply>} */
   function answerOf(body, route) {
     var r = route || 'handout-links';
     if (answerFn) return Promise.resolve(answerFn(r, body));
-    if (!S || S.demo || typeof StudentPage.askClass !== 'function') {
+    if (!S || S.demo || typeof (/** @type {StudentPageFull} */ (StudentPage).askClass) !== 'function') {
       return Promise.resolve({ ok: false, error: 'not_found' });
     }
-    return Promise.resolve(StudentPage.askClass(r, body, body.enrollment_id)).then(null, function () {
-      return { ok: false, error: 'network' };
-    });
+    return Promise.resolve(/** @type {StudentPageFull} */ (StudentPage).askClass(r, body, body.enrollment_id)).then(
+      null,
+      function () {
+        return { ok: false, error: 'network' };
+      },
+    );
   }
 
   /* ── A handout file ── */
+  /** @type {Record<string, { student: string, blob: Blob }>} */
   var files = {}; // resource id → { student, blob } once fetched, for the session
 
   // The file's bytes, from what is kept or through `handout-file`; null when it did not come.
+  /** @param {string} rid @param {string} piece @param {string} student @returns {Promise<Blob | null>} */
   function fileBlob(rid, piece, student) {
     var k = files[rid];
     if (k && k.student === student) return Promise.resolve(k.blob);
@@ -104,11 +117,18 @@
   }
 
   // A tap on a handout file's row: it opens over the page.
+  /** @param {Element | null | undefined} el */
   function openFile(el) {
-    if (!S || !S.page || typeof HandoutViewer === 'undefined' || typeof StudentPage.viewOf !== 'function') return;
+    if (
+      !S ||
+      !S.page ||
+      typeof HandoutViewer === 'undefined' ||
+      typeof (/** @type {StudentPageFull} */ (StudentPage).viewOf) !== 'function'
+    )
+      return;
     var rid = (el && el.getAttribute('data-resource')) || '';
     var piece = (el && el.getAttribute('data-piece')) || '';
-    var view = StudentPage.viewOf(S);
+    var view = /** @type {StudentPageFull} */ (StudentPage).viewOf(S);
     var p =
       view &&
       (view.work || []).filter(function (x) {
@@ -126,7 +146,7 @@
       kind: r.type,
       returnTo: el,
       load: function () {
-        return fileBlob(r.id, piece, student);
+        return fileBlob(/** @type {SvResource} */ (r).id, piece, student);
       },
     });
   }
@@ -149,12 +169,14 @@
      route has no rate limit of its own (student_submit.handout_links reads
      and counts nothing), so a student scrolling a long list cannot run into
      one. */
+  /** @type {Record<string, HoKept>} */
   var kept = {};
   var WARM_MAX = 4;
   var LINK_FRESH = 45000;
   var RETRY_AFTER = 15000;
 
   // Demo Mode's sample handouts: their pages are the site's own pictures.
+  /** @type {Record<string, string[]>} */
   var DEMO_PAGES = {
     'demo-res-checklist': [
       '../assets/sample-handouts/poster-checklist-1.jpg',
@@ -172,7 +194,7 @@
      carousels can be seen fetching their pages only as they come near the
      screen: five more pieces Missing after the Quick Check, then one due
      today with the Proposal Planner. isoDay: app.js's day `n` from today. */
-  StudentPage.demoFeed = function (isoDay) {
+  /** @type {StudentPageFull} */ (StudentPage).demoFeed = function (isoDay) {
     var names = [
       'Body Systems Vocabulary',
       'Digestion Diagram',
@@ -182,7 +204,7 @@
     ];
     return names
       .map(function (title, i) {
-        return /** @type {Object<string, any>} */ ({
+        return /** @type {StudentDemoWork} */ ({
           id: 'demo-feed-' + (i + 1),
           title: title,
           date: isoDay(-6),
@@ -201,11 +223,13 @@
   };
 
   // Is the handout still open on resource `id`, for this student?
+  /** @param {string} id @param {string} student @returns {boolean} */
   function showing(id, student) {
     return !!S && S.screen === 'assignments' && S.handout === id && !!S.page && S.page.student.id === student;
   }
 
   // What the open handout shows: loading until a page is here, failed when none can come.
+  /** @param {HoKept} k @returns {string} */
   function stateOf(k) {
     if (k.failed) return 'failed';
     var got = k.pages.some(function (pg) {
@@ -217,6 +241,7 @@
   }
 
   // The open handout drawn from what is kept: a page that landed shows at once.
+  /** @param {string} id @param {string} student */
   function show(id, student) {
     var k = kept[id];
     if (!k || !showing(id, student)) return;
@@ -242,6 +267,7 @@
   }
 
   // What is kept of handout `id` for this student, started if need be.
+  /** @param {string} id @param {string} piece @param {string} student @returns {HoKept} */
   function entry(id, piece, student) {
     var k = kept[id];
     if (k && k.student === student) return k;
@@ -274,6 +300,7 @@
   /* The handout's links, by page (null when the route refused or failed):
      the ones kept while they are fresh, or asked for (`again`: asked for
      anew whatever is kept). One ask at a time. */
+  /** @param {HoKept} k @param {string} id @param {boolean} again @returns {Promise<string[] | null>} */
   function linksOf(k, id, again) {
     if (!again && k.links && Date.now() - k.linksAt < LINK_FRESH) return Promise.resolve(k.links);
     if (k.asking) return k.asking;
@@ -283,7 +310,7 @@
       if (kept[id] !== k) return null;
       var list =
         res && res.ok === true && Array.isArray(res.pages)
-          ? res.pages
+          ? /** @type {HoLink[]} */ (res.pages)
               .filter(function (pg) {
                 return pg && typeof pg.url === 'string';
               })
@@ -312,6 +339,7 @@
   }
 
   // Page i kept as this device's own copy, or marked as one that did not come.
+  /** @param {HoKept} k @param {string} id @param {number} i @param {Blob | null | undefined} blob @returns {string} */
   function keep(k, id, i, blob) {
     var u = blob ? objectUrl(new Blob([blob], { type: 'image/jpeg' })) : '';
     if (u) {
@@ -327,6 +355,7 @@
 
   /* Page i of handout `id` (from 0): its address on this device, or ''
      when it did not come. A link that fails is asked for again once. */
+  /** @param {HoKept} k @param {string} id @param {number} i @returns {Promise<string>} */
   function pageOf(k, id, i) {
     if (k.pages[i] && k.pages[i].url) return Promise.resolve(k.pages[i].url);
     if (S && S.demo) return Promise.resolve('');
@@ -351,6 +380,7 @@
 
   /* Fetch every page of handout `id` into kept (or reuse it). `open`: the
      student is looking at it, so each page that lands is drawn. */
+  /** @param {string} id @param {string} piece @param {string} student @param {boolean} open */
   function fetchHandout(id, piece, student, open) {
     var k = entry(id, piece, student);
     if (open) show(id, student);
@@ -370,6 +400,7 @@
   /* The pages a card's carousel shows (s/page-carousel.js): known gives
      what is already here, load fetches one page. Quiet: a page that does
      not come is ''. */
+  /** @type {HoSource} */
   var source = {
     known: function (id, i) {
       var k = S && S.page ? kept[id] : null;
@@ -400,16 +431,19 @@
 
   // What a row uses: the original file when there is one, else the pages. Print opens the original
   // in the phone's viewer, which has Print; Save to Phone shares or downloads it as it is.
+  /** @param {boolean} have @param {string} how @returns {string} */
   function sourceOf(have, how) {
     if (have && (how === 'open' || how === 'print')) return 'original-open';
     if (have && how === 'save') return 'original-save';
     return how === 'print' ? 'pages-print' : 'pages-save';
   }
 
+  /** @param {StudentRouteReply | null | undefined} res @returns {boolean} */
   function isLink(res) {
     return !!res && res.ok === true && res.original === true && /^https:\/\//.test(String(res.url || ''));
   }
 
+  /** @param {HoKept} k @param {string} id */
   function askOriginal(k, id) {
     if (k.original) return;
     if (!S || S.demo) {
@@ -437,13 +471,14 @@
   }
 
   // The original's bytes as a PDF blob (ahead of a tap, and again on a tap), or null when they did not come.
+  /** @param {HoKept} k @param {string} id @returns {Promise<Blob | null>} */
   function originalBlob(k, id) {
-    var o = k.original;
+    var o = /** @type {HoOriginal} */ (k.original);
     if (!o || o.state !== 'have') return Promise.resolve(null);
     if (o.blob) return Promise.resolve(o.blob);
     if (o.getting) return o.getting;
     var link =
-      o.url && Date.now() - o.at < LINK_FRESH
+      o.url && Date.now() - /** @type {number} */ (o.at) < LINK_FRESH
         ? Promise.resolve(o.url)
         : StudentPage.whileCurrent(
             answerOf({ enrollment_id: k.student, assessment_id: k.piece, resource_id: id }, 'handout-original'),
@@ -470,6 +505,7 @@
      the original when the handout has one (sourceOf), else every page,
      asking again for any that did not come: nothing goes out if one is
      missing, and the row says so. `how`: 'open', 'print' or 'save'. */
+  /** @param {string} how @param {string} id @param {string} piece */
   function output(how, id, piece) {
     var student = S && S.page ? S.page.student.id : '';
     var k = kept[id];
@@ -500,7 +536,7 @@
     function fromPages() {
       k.out = { state: 'working', how: how, what: 'pages' };
       show(id, student);
-      var all = [];
+      var all = /** @type {Promise<string>[]} */ ([]);
       for (var i = 0; i < k.count; i++) all.push(pageOf(k, id, i));
       return Promise.all(all)
         .then(function () {
@@ -522,6 +558,7 @@
           return how === 'print' ? HandoutOut.print(pages) : HandoutOut.save(pages, title);
         });
     }
+    /** @param {Blob} blob */
     function useOriginal(blob) {
       done();
       return source === 'original-save' ? HandoutOut.saveBlob(blob, title) : HandoutOut.openPdf(blob, title);
@@ -531,8 +568,8 @@
       return;
     }
     // Fetched ahead: opened in this very press, as a phone's browser lets a tab open.
-    if (have && k.original.blob) {
-      Promise.resolve(useOriginal(k.original.blob)).then(null, fail);
+    if (have && /** @type {HoOriginal} */ (k.original).blob) {
+      Promise.resolve(useOriginal(/** @type {Blob} */ (/** @type {HoOriginal} */ (k.original).blob))).then(null, fail);
       return;
     }
     k.out = { state: 'working', how: how, what: 'pdf' };
@@ -549,6 +586,7 @@
     });
   }
 
+  /** @param {string} id @param {string} piece */
   function load(id, piece) {
     if (!S || !S.page || !id) return;
     asked += 1;
@@ -565,8 +603,8 @@
      Mode's are on the device). A card still to do shows its pages in its
      carousel, which fetches them as the card comes near the screen. */
   function warm() {
-    if (!S || !S.page || S.demo || typeof StudentPage.viewOf !== 'function') return;
-    var view = StudentPage.viewOf(S);
+    if (!S || !S.page || S.demo || typeof (/** @type {StudentPageFull} */ (StudentPage).viewOf) !== 'function') return;
+    var view = /** @type {StudentPageFull} */ (StudentPage).viewOf(S);
     if (!view) return;
     var student = S.page.student.id;
     var n = 0;
@@ -579,7 +617,7 @@
       });
     });
   }
-  StudentPage.warmHandouts = warm;
+  /** @type {StudentPageFull} */ (StudentPage).warmHandouts = warm;
 
   // Everything kept goes: a sign-out, another class or another card.
   function forgetAll() {
@@ -589,6 +627,7 @@
     if (typeof HandoutViewer !== 'undefined') HandoutViewer.close();
   }
 
+  /** @param {string} act @param {Element | null | undefined} el */
   function onClick(act, el) {
     if (!S) return;
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') {
@@ -632,11 +671,11 @@
     render: {},
     click: onClick,
     // Once the page is drawn: the cards' carousels are watched, and fetch their pages as they come near.
-    drawn: function (root, state) {
+    drawn: /** @param {HTMLElement} root @param {StudentPageState} state */ function (root, state) {
       if (state.screen !== 'assignments' || typeof StudentPageCarousel === 'undefined') return;
       StudentPageCarousel.attach(root, source);
     },
-    share: function (state) {
+    share: /** @param {StudentPageState} state */ function (state) {
       // A new state is a sign-out: the last student's pictures go with it.
       if (state !== S) forgetAll();
       S = state;
@@ -645,7 +684,7 @@
       // Tests answer `handout-links` themselves (to hold one, or fail it); null puts the real route back.
       handoutSource: source,
       sourceOf: sourceOf,
-      setHandoutAnswer: function (fn) {
+      setHandoutAnswer: /** @param {HoAnswerFn | null} fn */ function (fn) {
         answerFn = fn;
       },
     },
