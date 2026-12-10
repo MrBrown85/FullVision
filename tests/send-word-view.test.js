@@ -20,9 +20,10 @@ function load(touch) {
           ? 'Press and hold the words, tap Select All, then Copy. Come back and tap Paste It Here.'
           : 'Select all the words (Ctrl+A, or ⌘A on a Mac), then copy them (Ctrl+C or ⌘C). Come back and click Paste It Here.',
       html: () => '',
+      icon: paths => '<svg>' + paths + '</svg>',
     },
   };
-  runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, Date, isNaN, String });
+  runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, esc, Date, isNaN, String });
   return window.SendWordView;
 }
 const text = html =>
