@@ -26,10 +26,6 @@ window.SendWriting = (function () {
     W = W || /** @type {any} */ (window).Writing;
     return W;
   }
-  /** @param {string} s */
-  function esc(s) {
-    return window.WritingHtml.esc(s);
-  }
 
   /** Whether writing can go with this piece: the flag on, the piece takes work, and Text Editor is on
       (s/send-ways.js). @param {any} p */

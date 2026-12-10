@@ -112,6 +112,7 @@
   }
 
   var api = {
+    refuse: refuse,
     REFUSALS: REFUSALS,
     LETTERS: LETTERS,
     cleanCode: cleanCode,

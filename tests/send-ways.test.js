@@ -268,9 +268,9 @@ describe('the Word flow', () => {
     const window = {
       WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
       SendWriting: { labelHtml: () => 'Hand It In' },
-      SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '' },
+      SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '', icon: () => '' },
     };
-    runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, Date, isNaN, String });
+    runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, esc, Date, isNaN, String });
     const V = window.SendWordView;
     const pickIn = label => '<label>' + label + '<input accept="x"></label>';
     const word = { name: 'Essay.docx', words: 9, pages: [], doc: {}, saved: true, left: 2, equations: 0 };

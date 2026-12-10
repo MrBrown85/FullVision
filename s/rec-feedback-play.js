@@ -13,9 +13,7 @@ window.RecHear = (function () {
   /** @type {any} */ var S = null;
   var RATES = [1, 1.5, 2];
 
-  function on() {
-    return !!(window.RecCard && /** @type {any} */ (window).BuildFlags.on('recordings'));
-  }
+  const on = window.RecUi.on;
 
   /** @param {any} H */
   function dom(H) {

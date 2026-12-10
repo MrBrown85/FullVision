@@ -37,15 +37,15 @@ window.MGrade = (function () {
      Who a Return returns (pair and group partners included), the line of
      names and the question's words are shared/grade-state.js's, as they
      are the gradebook's (S1-T5). */
-  function _holdsGrades(cid) {
+  function _holdsGrades(/** @type {string} */ cid) {
     if (!cid || typeof getReturnSettings !== 'function' || !window.GradeState) return false;
     var klass = getReturnSettings(cid);
     return !!klass.student_page && GradeState.holds(klass);
   }
 
-  function _assessmentById(cid, aid) {
+  function _assessmentById(/** @type {string} */ cid, /** @type {string | null | undefined} */ aid) {
     return (
-      (getAssignedAssessments(cid) || []).find(function (a) {
+      (getAssignedAssessments(cid) || []).find(function (/** @type {FvAssessment} */ a) {
         return a.id === aid;
       }) || null
     );
@@ -70,7 +70,7 @@ window.MGrade = (function () {
     var _FILTER_ICON_SVG =
       '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>';
 
-    function _cloneFilters(f) {
+    function _cloneFilters(/** @type {PhoneFilterState} */ f) {
       return {
         category: (f.category || []).slice(),
         module: (f.module || []).slice(),
@@ -80,21 +80,21 @@ window.MGrade = (function () {
     }
 
     /* The class's reporting terms (shared/data.js). Empty when it has none. */
-    function _terms(cid) {
+    function _terms(/** @type {string} */ cid) {
       return typeof getReportingTerms === 'function' ? getReportingTerms(cid) || [] : [];
     }
 
     /* The dateRange value for a term: 'term:<ordinal>'. */
-    function _termValue(term) {
+    function _termValue(/** @type {PhoneReportingTerm} */ term) {
       return 'term:' + term.ordinal;
     }
 
     /* The term a dateRange value names, or null for the fixed ranges. */
-    function _termForValue(cid, value) {
+    function _termForValue(/** @type {string} */ cid, /** @type {unknown} */ value) {
       if (typeof value !== 'string' || value.indexOf('term:') !== 0) return null;
       var ordinal = Number(value.slice(5));
       return (
-        _terms(cid).find(function (t) {
+        _terms(cid).find(function (/** @type {PhoneReportingTerm} */ t) {
           return t.ordinal === ordinal;
         }) || null
       );
@@ -103,12 +103,12 @@ window.MGrade = (function () {
     /* A saved dateRange is kept only if it is still an option. The old
      * 'term' value (last 90 days) and a term the class no longer has fall
      * back to all time. */
-    function _validDateRange(cid, value) {
+    function _validDateRange(/** @type {string} */ cid, /** @type {string} */ value) {
       if (['all', 'week', '30d'].indexOf(value) >= 0) return value;
       return _termForValue(cid, value) ? value : 'all';
     }
 
-    function _loadFilters(cid) {
+    function _loadFilters(/** @type {string} */ cid) {
       var raw = typeof _safeParseLS === 'function' ? _safeParseLS('gb-grade-filters-' + cid, null) : null;
       if (!raw || typeof raw !== 'object') return _cloneFilters(_FILTER_DEFAULTS);
       return {
@@ -119,7 +119,7 @@ window.MGrade = (function () {
       };
     }
 
-    function _saveFilters(cid) {
+    function _saveFilters(/** @type {string} */ cid) {
       if (typeof _safeLSSet === 'function') {
         _safeLSSet('gb-grade-filters-' + cid, JSON.stringify(_filters));
       }
@@ -147,7 +147,7 @@ window.MGrade = (function () {
       }
     }
 
-    function _assessmentBadgeData(cid, assessment) {
+    function _assessmentBadgeData(/** @type {string} */ cid, /** @type {FvAssessment} */ assessment) {
       var categoryId = getAssessmentCategoryId(assessment);
       return {
         label: getAssessmentCategoryName(cid, assessment),
@@ -157,8 +157,8 @@ window.MGrade = (function () {
     }
 
     // Every student in the class: the phone's lists hide nobody.
-    function _rosterIds(cid) {
-      return sortStudents(getStudents(cid), 'lastName').map(function (s) {
+    function _rosterIds(/** @type {string} */ cid) {
+      return sortStudents(getStudents(cid), 'lastName').map(function (/** @type {FvStudent} */ s) {
         return s.id;
       });
     }
@@ -168,7 +168,7 @@ window.MGrade = (function () {
        Return hands it, and returns the drafts among them. The drafts are
        counted again here, so a question answered late returns what is
        waiting now. True when any was returned. */
-    function _returnDrafts(cid, aid, sids) {
+    function _returnDrafts(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string[]} */ sids) {
       if (!_holdsGrades(cid)) return false;
       var waiting = GraderWork.draftsIn(cid, aid, sids);
       if (!waiting.length) return false;
@@ -181,7 +181,14 @@ window.MGrade = (function () {
        nobody, asks first (Colin, 2026-11-10), in the desktop's words: "Return
        3 Grades Now?", who is waiting and who a quiz leaves out, Return 3
        Graded and Cancel. `then` runs once the drafts are returned. */
-    function _askReturn(cid, aid, waiting, sids, from, then) {
+    function _askReturn(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {string[]} */ waiting,
+      /** @type {string[]} */ sids,
+      /** @type {HTMLElement | null | undefined} */ from,
+      /** @type {() => void} */ then,
+    ) {
       var n = waiting.length;
       MC.confirmSheet(
         GradeState.returnQuestion(n),
@@ -198,32 +205,32 @@ window.MGrade = (function () {
     /* ── The Grade tab's To Return list ──────────────────────────── */
 
     // The assessments with a draft, newest first, each with who is waiting.
-    function _toReturnRows(cid) {
+    function _toReturnRows(/** @type {string} */ cid) {
       var ids = _rosterIds(cid);
       return getAssignedAssessments(cid)
         .slice()
-        .sort(function (a, b) {
+        .sort(function (/** @type {FvAssessment} */ a, /** @type {FvAssessment} */ b) {
           return (b.date || '').localeCompare(a.date || '');
         })
-        .map(function (a) {
+        .map(function (/** @type {FvAssessment} */ a) {
           return { a: a, waiting: GraderWork.draftsReturned(cid, a.id, ids) };
         })
-        .filter(function (row) {
+        .filter(function (/** @type {PhoneToReturnRow} */ row) {
           return row.waiting.length > 0;
         });
     }
 
     // html-safe: n is a number
-    function _toReturnSegHtml(n) {
+    function _toReturnSegHtml(/** @type {number} */ n) {
       return 'To Return' + (n ? '<span class="m-seg-count" aria-hidden="true">' + n + '</span>' : '');
     }
 
-    function _toReturnSegLabel(n) {
+    function _toReturnSegLabel(/** @type {number} */ n) {
       return n ? 'To Return, ' + n + (n === 1 ? ' draft' : ' drafts') : '';
     }
 
     // html-safe: titles, names, the category and the class name go through MC.esc; ids are ours; counts are numbers
-    function _toReturnHtml(cid, rows) {
+    function _toReturnHtml(/** @type {string} */ cid, /** @type {PhoneToReturnRow[]} */ rows) {
       if (!rows.length) {
         var course = COURSES[cid];
         return (
@@ -238,7 +245,7 @@ window.MGrade = (function () {
       return (
         '<div class="m-list m-to-return-list">' +
         rows
-          .map(function (row) {
+          .map(function (/** @type {PhoneToReturnRow} */ row) {
             var a = row.a;
             var n = row.waiting.length;
             var meta = [];
@@ -288,12 +295,12 @@ window.MGrade = (function () {
     /* The To Return list and its count, drawn again from the class as it is
        now: after a return, and when the Grade tab comes back from a grading
        screen (shell.js). Nothing is drawn in a class that holds no grades. */
-    function refreshToReturn(cid) {
+    function refreshToReturn(/** @type {string} */ cid) {
       if (!_holdsGrades(cid)) return;
       var panel = document.getElementById('m-grade-to-return');
       if (!panel) return;
       var rows = _toReturnRows(cid);
-      var n = rows.reduce(function (sum, row) {
+      var n = rows.reduce(function (/** @type {number} */ sum, /** @type {PhoneToReturnRow} */ row) {
         return sum + row.waiting.length;
       }, 0);
       // html-safe: built by _toReturnHtml
@@ -310,7 +317,11 @@ window.MGrade = (function () {
        so it asks first, for one draft too. Afterwards the list is drawn
        again; the row is gone, so the next row, or the To Return tab, takes
        the focus. */
-    function askReturnAll(cid, aid, button) {
+    function askReturnAll(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {HTMLElement | null | undefined} */ button,
+    ) {
       if (!_holdsGrades(cid)) return;
       var ids = _rosterIds(cid);
       var waiting = GraderWork.draftsReturned(cid, aid, ids);
@@ -334,13 +345,13 @@ window.MGrade = (function () {
     /* The assessments on which `sid` has a draft, newest first: the rows of
        the card's To Return list (teacher-mobile/card-widgets.js). Empty in a
        class that holds no grades. */
-    function studentDrafts(cid, sid) {
+    function studentDrafts(/** @type {string} */ cid, /** @type {string} */ sid) {
       if (!_holdsGrades(cid)) return [];
       return getAssignedAssessments(cid)
-        .filter(function (a) {
+        .filter(function (/** @type {FvAssessment} */ a) {
           return GraderWork.draftsIn(cid, a.id, [sid]).length > 0;
         })
-        .sort(function (a, b) {
+        .sort(function (/** @type {FvAssessment} */ a, /** @type {FvAssessment} */ b) {
           return (b.date || '').localeCompare(a.date || '');
         });
     }
@@ -349,7 +360,13 @@ window.MGrade = (function () {
        student and shows the grade, so returning that one grade is one tap.
        On pair or group work a partner's draft is returned with it, so it
        asks first and names everyone. `then` runs once the return is done. */
-    function returnFromCard(cid, aid, sid, button, then) {
+    function returnFromCard(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {string} */ sid,
+      /** @type {HTMLElement | null | undefined} */ button,
+      /** @type {() => void} */ then,
+    ) {
       if (!_holdsGrades(cid)) return;
       var waiting = GraderWork.draftsReturned(cid, aid, [sid]);
       if (!waiting.length) return then();
@@ -371,7 +388,7 @@ window.MGrade = (function () {
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
 
     // html-safe: n is a number
-    function _toGradeSegHtml(cid, active, holds) {
+    function _toGradeSegHtml(/** @type {string} */ cid, /** @type {boolean} */ active, /** @type {boolean} */ holds) {
       var n = MGradePhotos.classToGrade(cid);
       return (
         '<button class="m-seg-btn' +
@@ -391,7 +408,7 @@ window.MGrade = (function () {
        category, date and count stays on a piece with nothing waiting, where
        it tells one piece from another. */
     // html-safe: the title and category go through MC.esc; ids are ours; counts are numbers; dateStr is a date
-    function _rowHtml(cid, a, shown) {
+    function _rowHtml(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {boolean} */ shown) {
       var students = getStudents(cid);
       var dateStr = a.date
         ? parseLocalDate(a.date).toLocaleDateString('en-CA', { month: 'short', day: 'numeric' })
@@ -456,8 +473,12 @@ window.MGrade = (function () {
     }
 
     // html-safe: the class name goes through MC.esc
-    function _caughtUpHtml(cid, sorted, ctx) {
-      var any = sorted.some(function (a) {
+    function _caughtUpHtml(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment[]} */ sorted,
+      /** @type {PhoneListContext} */ ctx,
+    ) {
+      var any = sorted.some(function (/** @type {FvAssessment} */ a) {
         return _matchesAllFilters(a, ctx);
       });
       var course = COURSES[cid];
@@ -475,13 +496,13 @@ window.MGrade = (function () {
     }
 
     // "Logan F., Olivia M."
-    function _shortNames(cid, sids) {
-      var byId = {};
-      getStudents(cid).forEach(function (st) {
+    function _shortNames(/** @type {string} */ cid, /** @type {string[]} */ sids) {
+      var byId = /** @type {Record<string, FvStudent>} */ ({});
+      getStudents(cid).forEach(function (/** @type {FvStudent} */ st) {
         byId[st.id] = st;
       });
       return sids
-        .map(function (sid) {
+        .map(function (/** @type {string} */ sid) {
           var st = byId[sid];
           if (!st) return '';
           var last = String(st.lastName || '');
@@ -504,7 +525,11 @@ window.MGrade = (function () {
       scan: '<path d="M7 3h7l4 4v14H7z"/><path d="M4 12h16"/>',
     };
 
-    function openRowMenu(cid, aid, from) {
+    function openRowMenu(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {HTMLElement | null | undefined} */ from,
+    ) {
       var a = _assessmentById(cid, aid);
       if (!a || MGradeQuiz.menu(cid, a)) return;
       var waiting = MGradePhotos.toGrade(cid, a);
@@ -516,13 +541,19 @@ window.MGrade = (function () {
       if (showsCategoryBadge(cid, a)) meta.push(getAssessmentCategoryName(cid, a));
       meta.push(dateStr); // no "27/27 graded" count (Colin, Dec 6 2026, the grey text audit)
       var firstSt = waiting.length
-        ? students.find(function (st) {
+        ? students.find(function (/** @type {FvStudent} */ st) {
             return st.id === waiting[0];
           })
         : null;
       var notIn = MGradePhotos.notIn(cid, a);
       var wall = !!(window.WorkWall && window.GraderWork && GraderWork.workOn(cid, a));
-      var item = function (attrs, title, sub, action, icon) {
+      var item = function (
+        /** @type {string} */ attrs,
+        /** @type {string} */ title,
+        /** @type {string} */ sub,
+        /** @type {string | null} */ action,
+        /** @type {string} */ icon,
+      ) {
         return (
           '<button type="button" class="m-tg-menu-item" data-action="' +
           (action || 'm-grade-assess') +
@@ -531,7 +562,7 @@ window.MGrade = (function () {
           '"' +
           attrs +
           '><span class="m-tg-menu-icon" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
-          _MENU_ICONS[icon] +
+          /** @type {Record<string, string>} */ (_MENU_ICONS)[icon] +
           '</svg></span><span class="m-tg-menu-text"><span class="m-tg-menu-title">' +
           MC.esc(title) +
           '</span><span class="m-tg-menu-sub">' +
@@ -580,8 +611,8 @@ window.MGrade = (function () {
     }
 
     /* ── Assessment Picker Screen ───────────────────────────────── */
-    var _pickerCid = null;
-    function renderPicker(cid) {
+    var _pickerCid = /** @type {string | null} */ (null);
+    function renderPicker(/** @type {string} */ cid) {
       var nav = MC.tabBar(cid, { id: 'grade-picker' });
 
       var assessments = getAssignedAssessments(cid);
@@ -602,8 +633,8 @@ window.MGrade = (function () {
       var ctx = _filterCtx(cid);
 
       // Sort by date, newest first
-      var sorted = assessments.slice().sort(function (a, b) {
-        return b.date.localeCompare(a.date);
+      var sorted = assessments.slice().sort(function (/** @type {FvAssessment} */ a, /** @type {FvAssessment} */ b) {
+        return /** @type {string} */ (b.date).localeCompare(/** @type {string} */ (a.date));
       });
 
       // Filter bar: quick segments + a "more filters" icon button that opens
@@ -611,12 +642,12 @@ window.MGrade = (function () {
       // gradedStatus='has-ungraded' (richer: also supports fully-graded).
       var activeN = _activeFilterCount();
       var toReturnRows = holds ? _toReturnRows(cid) : [];
-      var toReturnN = toReturnRows.reduce(function (sum, row) {
+      var toReturnN = toReturnRows.reduce(function (/** @type {number} */ sum, /** @type {PhoneToReturnRow} */ row) {
         return sum + row.waiting.length;
       }, 0);
       // In a class that holds grades each segment also says whether it is
       // the one chosen (aria-pressed), and To Return sits between the two.
-      var pressed = function (mode) {
+      var pressed = function (/** @type {string} */ mode) {
         return holds ? ' aria-pressed="' + (_segmentMode === mode) + '"' : '';
       };
       var segmented =
@@ -665,7 +696,7 @@ window.MGrade = (function () {
           '<div class="m-empty"><div class="m-empty-title">No Assessments</div><div class="m-empty-subtitle">Create assessments on the desktop app</div></div>';
       } else {
         cells = '<div class="m-tg-list" id="m-grade-list">';
-        sorted.forEach(function (a) {
+        sorted.forEach(function (/** @type {FvAssessment} */ a) {
           cells += _rowHtml(cid, a, _matchesAllFilters(a, ctx));
         });
         cells += '</div>';
@@ -697,7 +728,7 @@ window.MGrade = (function () {
     }
 
     // The list of assessments or the To Return list, whichever the segment says.
-    function _showSegment(cid) {
+    function _showSegment(/** @type {string} */ cid) {
       if (!_holdsGrades(cid)) return;
       var main = document.getElementById('m-grade-main');
       var panel = document.getElementById('m-grade-to-return');
@@ -715,19 +746,23 @@ window.MGrade = (function () {
       if (seg) /** @type {HTMLElement} */ (seg).focus({ preventScroll: true });
     }
 
-    function _setHidden(el, hidden) {
+    function _setHidden(/** @type {HTMLElement} */ el, /** @type {boolean} */ hidden) {
       if (hidden) el.setAttribute('hidden', '');
       else el.removeAttribute('hidden');
     }
 
     /* ── Filter evaluation ──────────────────────────────────────── */
 
-    function _gradedCountFor(a, students, allScores) {
+    function _gradedCountFor(
+      /** @type {FvAssessment} */ a,
+      /** @type {FvStudent[]} */ students,
+      /** @type {PhoneScoreMap} */ allScores,
+    ) {
       var n = 0;
-      students.forEach(function (st) {
+      students.forEach(function (/** @type {FvStudent} */ st) {
         var stScores = allScores[st.id] || [];
         if (
-          stScores.some(function (s) {
+          stScores.some(function (/** @type {FvScoreEntry} */ s) {
             return s.assessmentId === a.id && isScoreEntered(a, s);
           })
         )
@@ -739,7 +774,7 @@ window.MGrade = (function () {
     /* Returns true if the assessment passes every active filter dimension
      * plus the current segment mode. `ctx` pre-computes shared values so
      * we're not rebuilding dates/counts in a hot loop. */
-    function _matchesAllFilters(a, ctx) {
+    function _matchesAllFilters(/** @type {FvAssessment} */ a, /** @type {PhoneListContext} */ ctx) {
       // Segment: 'recent' narrows to last 30 days regardless of sheet state.
       // An undated assessment is in no date range, as in no term.
       if (_segmentMode === 'recent') {
@@ -782,7 +817,7 @@ window.MGrade = (function () {
     }
 
     /* ── Filter assessment list ─────────────────────────────────── */
-    function _filterCtx(cid) {
+    function _filterCtx(/** @type {string} */ cid) {
       var now = new Date();
       return {
         cid: cid,
@@ -797,7 +832,7 @@ window.MGrade = (function () {
       };
     }
 
-    function filterAssessments(cid, mode) {
+    function filterAssessments(/** @type {string} */ cid, /** @type {string | null} */ mode) {
       // To Return is a segment only in a class that holds grades (S1-F3).
       if (mode === 'toreturn' && !_holdsGrades(cid)) mode = null;
       // To Grade is a segment only in a class whose students send work (S7-F1).
@@ -822,10 +857,10 @@ window.MGrade = (function () {
 
       document.querySelectorAll('#m-grade-list .m-tg-row').forEach(function (row) {
         var aid = row.getAttribute('data-aid');
-        var a = assessments.find(function (x) {
+        var a = assessments.find(function (/** @type {FvAssessment} */ x) {
           return x.id === aid;
         });
-        _setHidden(row, !a || !_matchesAllFilters(a, ctx));
+        _setHidden(/** @type {HTMLElement} */ (row), !a || !_matchesAllFilters(a, ctx));
       });
       _syncWorkList(cid, assessments, ctx);
 
@@ -834,8 +869,12 @@ window.MGrade = (function () {
 
     /* All Caught Up (a class whose students send work), for the list as
        it is now. */
-    function _syncWorkList(cid, assessments, ctx) {
-      var shown = assessments.filter(function (a) {
+    function _syncWorkList(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment[]} */ assessments,
+      /** @type {PhoneListContext} */ ctx,
+    ) {
+      var shown = assessments.filter(function (/** @type {FvAssessment} */ a) {
         return _matchesAllFilters(a, ctx);
       }).length;
       var caught = MGradeQuiz.lists(cid) ? document.getElementById('m-grade-caught') : null;
@@ -850,10 +889,16 @@ window.MGrade = (function () {
        and Done. Each tap changes the list under the sheet at once. */
 
     // html-safe: labels go through MC.esc; values are ours or category ids through MC.esc
-    function _renderLiveFilterSheet(cid) {
+    function _renderLiveFilterSheet(/** @type {string} */ cid) {
       var categories = typeof getCategories === 'function' ? getCategories(cid) : [];
       var modules = typeof getModules === 'function' ? getModules(cid) : [];
-      var chip = function (action, kind, value, label, on) {
+      var chip = function (
+        /** @type {string} */ action,
+        /** @type {PhoneFilterKind} */ kind,
+        /** @type {string} */ value,
+        /** @type {string} */ label,
+        /** @type {boolean} */ on,
+      ) {
         return (
           '<button type="button" class="m-filter-row' +
           (on ? ' m-filter-active' : '') +
@@ -870,20 +915,28 @@ window.MGrade = (function () {
           '</span></button>'
         );
       };
-      var one = function (kind, value, label) {
+      var one = function (
+        /** @type {PhoneFilterKind} */ kind,
+        /** @type {string} */ value,
+        /** @type {string} */ label,
+      ) {
         return chip('m-grade-filter-seg', kind, value, label, _filters[kind] === value);
       };
       // Category and Module: any number of chips, and their None.
-      var many = function (kind, list, none) {
+      var many = function (
+        /** @type {PhoneFilterKind} */ kind,
+        /** @type {PhoneFilterOption[]} */ list,
+        /** @type {string} */ none,
+      ) {
         return (
           list
-            .map(function (x) {
+            .map(function (/** @type {PhoneFilterOption} */ x) {
               return chip('m-grade-filter-toggle', kind, x.id, x.name, _filters[kind].indexOf(x.id) >= 0);
             })
             .join('') + chip('m-grade-filter-toggle', kind, '__none', none, _filters[kind].indexOf('__none') >= 0)
         );
       };
-      var section = function (title, chips) {
+      var section = function (/** @type {string} */ title, /** @type {string} */ chips) {
         return (
           '<div class="m-filter-sheet-section" role="group" aria-label="' +
           title +
@@ -910,7 +963,7 @@ window.MGrade = (function () {
           one('dateRange', 'week', 'This Week') +
             one('dateRange', '30d', 'Last 30 Days') +
             _terms(cid)
-              .map(function (t) {
+              .map(function (/** @type {PhoneReportingTerm} */ t) {
                 return one('dateRange', _termValue(t), t.label);
               })
               .join(''),
@@ -923,8 +976,8 @@ window.MGrade = (function () {
 
     function _syncLiveChips() {
       document.querySelectorAll('#m-sheet-container .m-live-filter .m-filter-row').forEach(function (btn) {
-        var kind = btn.getAttribute('data-kind');
-        var val = btn.getAttribute('data-val');
+        var kind = /** @type {PhoneFilterKind} */ (btn.getAttribute('data-kind'));
+        var val = /** @type {string} */ (btn.getAttribute('data-val'));
         var on = Array.isArray(_filters[kind]) ? _filters[kind].indexOf(val) >= 0 : _filters[kind] === val;
         btn.classList.toggle('m-filter-active', on);
         btn.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -934,22 +987,25 @@ window.MGrade = (function () {
     // The filters apply to the whole list: Recent would otherwise keep
     // hiding older work under them without a word.
     function _liveChanged() {
-      _saveFilters(_pickerCid);
+      _saveFilters(/** @type {string} */ (_pickerCid));
       _syncLiveChips();
-      filterAssessments(_pickerCid, _segmentMode === 'recent' && _activeFilterCount() > 0 ? 'all' : null);
+      filterAssessments(
+        /** @type {string} */ (_pickerCid),
+        _segmentMode === 'recent' && _activeFilterCount() > 0 ? 'all' : null,
+      );
     }
 
     function doneFilterSheet() {
       MC.dismissSheet();
     }
 
-    function openFilterSheet(cid) {
+    function openFilterSheet(/** @type {string} */ cid) {
       MC.presentSheet(_renderLiveFilterSheet(cid));
     }
 
     /* ── Action dispatch from shell.js ──────────────────────────── */
 
-    function onFilterTogglePill(kind, value) {
+    function onFilterTogglePill(/** @type {PhoneFilterKind} */ kind, /** @type {string} */ value) {
       var list = _filters[kind];
       if (!Array.isArray(list)) return;
       var at = list.indexOf(value);
@@ -959,12 +1015,12 @@ window.MGrade = (function () {
     }
 
     // A chip tapped again lets go of it.
-    function onFilterSegChange(kind, value) {
-      _filters[kind] = _filters[kind] === value ? 'all' : value;
+    function onFilterSegChange(/** @type {PhoneFilterKind} */ kind, /** @type {string} */ value) {
+      /** @type {Record<string, string | string[]>} */ (_filters)[kind] = _filters[kind] === value ? 'all' : value;
       _liveChanged();
     }
 
-    function clearFilterSheet(cid) {
+    function clearFilterSheet(/** @type {string} */ cid) {
       _filters = _cloneFilters(_FILTER_DEFAULTS);
       _saveFilters(cid);
       _liveChanged();
@@ -992,7 +1048,7 @@ window.MGrade = (function () {
   /* ══ The grader ══════════════════════════════════════════════ */
   var Speed = (function () {
     var _currentIdx = 0;
-    var _undoStack = [];
+    var _undoStack = /** @type {PhoneUndoEntry[]} */ ([]);
     /** @type {number | null} */
     var _scrollRAF = null;
     // The card a jump is sliding to: the cards it passes on the way never
@@ -1004,8 +1060,8 @@ window.MGrade = (function () {
     var _jumpTimer = null;
     // Rubric view per assessment (true unless Tags is chosen) and the
     // Advanced Rubric checklists open, keyed sid:aid:critId.
-    var _rubricView = {};
-    var _openChecks = {};
+    var _rubricView = /** @type {Record<string, boolean>} */ ({});
+    var _openChecks = /** @type {Record<string, boolean>} */ ({});
 
     /* ── Student Card Swiper Screen ─────────────────────────────── */
     /* ── Group work (Group grading, shared/data.js) ─────────────────
@@ -1038,13 +1094,13 @@ window.MGrade = (function () {
     var _student = null;
 
     // Is this the last card: in one student's work, the last piece.
-    function _lastCard(units, idx) {
+    function _lastCard(/** @type {PhoneGradeUnit[]} */ units, /** @type {number} */ idx) {
       if (_student) return (_swiperAid == null ? -1 : _student.aids.indexOf(_swiperAid)) >= _student.aids.length - 1;
       return idx >= units.length - 1;
     }
 
     // html-safe: titles go through MC.esc; ids are ours
-    function _studentTabsHtml(cid, st) {
+    function _studentTabsHtml(/** @type {string} */ cid, /** @type {FvStudent} */ st) {
       var first = displayNameFirst(st) || displayName(st);
       return (
         '<div class="m-work-tabs" role="tablist" aria-label="' +
@@ -1075,44 +1131,44 @@ window.MGrade = (function () {
       );
     }
 
-    function _swiperUnits(cid, a) {
+    function _swiperUnits(/** @type {string} */ cid, /** @type {FvAssessment | null} */ a) {
       var all = _allUnits(cid, a);
       if (!_onlyIds || !a || a.id !== _onlyAid) return all;
       // Where a unit (a group shows once) falls in the list: its first member's place.
-      var at = function (u) {
+      var at = function (/** @type {PhoneGradeUnit} */ u) {
         var ids = u.view ? u.view.members : [u.st.id];
         var best = -1;
-        ids.forEach(function (m) {
+        ids.forEach(function (/** @type {string} */ m) {
           var i = /** @type {string[]} */ (_onlyIds).indexOf(m);
           if (i !== -1 && (best === -1 || i < best)) best = i;
         });
         return best;
       };
-      var kept = all.filter(function (u) {
+      var kept = all.filter(function (/** @type {PhoneGradeUnit} */ u) {
         return at(u) !== -1;
       });
       if (_onlyOrdered)
-        kept.sort(function (x, y) {
+        kept.sort(function (/** @type {PhoneGradeUnit} */ x, /** @type {PhoneGradeUnit} */ y) {
           return at(x) - at(y);
         });
       return kept;
     }
 
-    function _allUnits(cid, a) {
+    function _allUnits(/** @type {string} */ cid, /** @type {FvAssessment | null} */ a) {
       var students = sortStudents(getStudents(cid).slice(), 'alpha');
-      var byId = {};
-      students.forEach(function (st) {
+      var byId = /** @type {Record<string, FvStudent>} */ ({});
+      students.forEach(function (/** @type {FvStudent} */ st) {
         byId[st.id] = st;
       });
       var units = groupGradingUnits(
         cid,
         a,
-        students.map(function (st) {
+        students.map(function (/** @type {FvStudent} */ st) {
           return st.id;
         }),
       );
       if (!units)
-        return students.map(function (st) {
+        return students.map(function (/** @type {FvStudent} */ st) {
           return { st: st, label: displayName(st) };
         });
       return units.map(function (u) {
@@ -1128,12 +1184,12 @@ window.MGrade = (function () {
     }
 
     // Which card a student is graded on: their own, or their group's.
-    function studentCardIndex(cid, aid, sid) {
-      var a = (getAssignedAssessments(cid) || []).find(function (x) {
+    function studentCardIndex(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
+      var a = (getAssignedAssessments(cid) || []).find(function (/** @type {FvAssessment} */ x) {
         return x.id === aid;
       });
       if (!a) return -1;
-      return _swiperUnits(cid, a).findIndex(function (u) {
+      return _swiperUnits(cid, a).findIndex(function (/** @type {PhoneGradeUnit} */ u) {
         if (u.view) return u.view.members.indexOf(sid) !== -1 && !isGradedSeparately(a, sid);
         return u.st.id === sid;
       });
@@ -1143,36 +1199,47 @@ window.MGrade = (function () {
        status (Late, Missing, Excused; set from ⋯, a tap on its chip takes it off) and, on a
        pair's or group's card, whose it is; Graded Separately. Nothing when there is nothing to say. */
     // html-safe: names go through MC.esc; classes and labels are fixed words
-    function _chipsHtml(cid, assessment, unit, allStatuses) {
+    function _chipsHtml(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {PhoneGradeUnit} */ unit,
+      /** @type {Record<string, string>} */ allStatuses,
+    ) {
       var members = unit.view ? unit.view.members : [unit.st.id];
       var students = getStudents(cid);
-      var seen = {};
+      var seen = /** @type {Record<string, boolean>} */ ({});
       var html = '';
-      var add = function (cls, text) {
+      var add = function (/** @type {string} */ cls, /** @type {string} */ text) {
         html += '<span class="' + cls + '">' + MC.esc(text) + '</span>';
       };
-      members.forEach(function (m) {
-        var st = students.find(function (x) {
+      members.forEach(function (/** @type {string} */ m) {
+        var st = students.find(function (/** @type {FvStudent} */ x) {
           return x.id === m;
         });
         if (!st) return;
-        (st.designations || []).forEach(function (code) {
-          var des = BC_DESIGNATIONS[code];
+        (st.designations || []).forEach(function (/** @type {string} */ code) {
+          var des = /** @type {Record<string, { iep?: boolean, modified?: boolean }>} */ (BC_DESIGNATIONS)[code];
           var kind = des && des.iep ? 'iep' : des && des.modified ? 'mod' : code === 'ELL' ? 'ell' : '';
           if (!kind || seen[kind]) return;
           seen[kind] = true;
           add('m-badge m-badge-' + kind, kind.toUpperCase());
         });
       });
-      members.forEach(function (m) {
-        var st = students.find(function (x) {
+      members.forEach(function (/** @type {string} */ m) {
+        var st = students.find(function (/** @type {FvStudent} */ x) {
           return x.id === m;
         });
         // A pair's or group's chip says whose it is.
         var who = unit.view && st ? (displayNameFirst(st) || displayName(st)) + ': ' : '';
         if (unit.view && isGradedSeparately(assessment, m)) return add('m-grade-chip', who + 'Graded Separately');
         var status = allStatuses[m + ':' + assessment.id] || null;
-        if (status) html += MGradeLook.statusChip(m, assessment.id, status, who + _STATUS_WORDS[status]);
+        if (status)
+          html += MGradeLook.statusChip(
+            m,
+            assessment.id,
+            status,
+            who + /** @type {Record<string, string>} */ (_STATUS_WORDS)[status],
+          );
       });
       if (unit.separateFrom) add('m-grade-chip', 'Graded Separately');
       return html ? '<div class="m-grade-chips">' + html + '</div>' : '';
@@ -1180,7 +1247,7 @@ window.MGrade = (function () {
     var _STATUS_WORDS = { NS: 'Missing', EXC: 'Excused', LATE: 'Late' };
 
     // Draw the swiper's cards and the progress line again in place, on the same card.
-    function _redrawSwiper(cid, aid) {
+    function _redrawSwiper(/** @type {string} */ cid, /** @type {string} */ aid) {
       var swiper = document.getElementById('m-swiper');
       var strip = document.getElementById('m-grade-progress');
       if (!swiper || !strip) return;
@@ -1199,11 +1266,15 @@ window.MGrade = (function () {
     }
 
     // opts.only 'tograde': the students whose work waits, as it is now (S7-F2).
-    function renderSwiper(cid, aid, opts) {
+    function renderSwiper(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {PhoneSwiperOpts | undefined} */ opts,
+    ) {
       _swiperCid = cid;
       _swiperAid = aid;
       var assessments = getAssignedAssessments(cid);
-      var assessment = assessments.find(function (a) {
+      var assessment = assessments.find(function (/** @type {FvAssessment} */ a) {
         return a.id === aid;
       });
       if (!assessment) return '<div class="m-screen"><div class="m-empty">Assessment not found</div></div>';
@@ -1223,15 +1294,15 @@ window.MGrade = (function () {
         var aids = opts.aids;
         var kinds = opts.kinds;
         if (!Array.isArray(aids) || !Array.isArray(kinds) || aids.length !== kinds.length) {
-          var rows = MGradePhotos.studentList(cid, stuSid);
-          aids = rows.map(function (r) {
+          var rows = /** @type {{ a: FvAssessment, kind: string }[]} */ (MGradePhotos.studentList(cid, stuSid));
+          aids = rows.map(function (/** @type {{ a: FvAssessment, kind: string }} */ r) {
             return r.a.id;
           });
-          kinds = rows.map(function (r) {
+          kinds = rows.map(function (/** @type {{ a: FvAssessment, kind: string }} */ r) {
             return r.kind;
           });
         }
-        var known = getStudents(cid).some(function (x) {
+        var known = getStudents(cid).some(function (/** @type {FvStudent} */ x) {
           return x.id === stuSid;
         });
         if (known && aids.indexOf(aid) !== -1) {
@@ -1250,12 +1321,12 @@ window.MGrade = (function () {
       }
       // The Work Wall's Grade in This Order (S14): these students, in this order.
       if (opts && Array.isArray(opts.ids) && !opts.student && opts.only !== 'tograde') {
-        var inClass = {};
-        getStudents(cid).forEach(function (x) {
+        var inClass = /** @type {Record<string, boolean>} */ ({});
+        getStudents(cid).forEach(function (/** @type {FvStudent} */ x) {
           inClass[x.id] = true;
         });
-        var ordered = opts.ids.filter(function (id, i) {
-          return inClass[id] && opts.ids.indexOf(id) === i;
+        var ordered = opts.ids.filter(function (/** @type {string} */ id, /** @type {number} */ i) {
+          return inClass[id] && /** @type {string[]} */ (opts.ids).indexOf(id) === i;
         });
         if (ordered.length) {
           _onlyAid = aid;
@@ -1266,7 +1337,7 @@ window.MGrade = (function () {
 
       var units = _swiperUnits(cid, assessment);
       _drawn = { cid: cid, aid: aid, units: units };
-      var students = units.map(function (u) {
+      var students = units.map(function (/** @type {PhoneGradeUnit} */ u) {
         return u.st;
       });
       var allScores = getScores(cid);
@@ -1295,8 +1366,8 @@ window.MGrade = (function () {
       // the card count.
       var progress =
         '<div class="m-grade-progress" id="m-grade-progress" aria-hidden="true"' + (stuSt ? ' hidden' : '') + '>';
-      students.forEach(function (st, idx) {
-        var isGraded = (allScores[st.id] || []).some(function (s) {
+      students.forEach(function (/** @type {FvStudent} */ st, /** @type {number} */ idx) {
+        var isGraded = (allScores[st.id] || []).some(function (/** @type {FvScoreEntry} */ s) {
           return s.assessmentId === aid && isScoreEntered(assessment, s);
         });
         progress +=
@@ -1312,7 +1383,7 @@ window.MGrade = (function () {
 
       var allStatuses = getAssignmentStatuses(cid);
       var swiper = '<div class="m-swiper" id="m-swiper">';
-      students.forEach(function (st, idx) {
+      students.forEach(function (/** @type {FvStudent} */ st, /** @type {number} */ idx) {
         swiper += _renderStudentCard(cid, st, assessment, allScores, allStatuses, units[idx]);
       });
       swiper += '</div>';
@@ -1347,20 +1418,25 @@ window.MGrade = (function () {
     var RETURN_SLIDE_MS = 500;
 
     // The students a card's Return returns: the group's linked members, or the one student.
-    function _cardReturnIds(unit) {
+    function _cardReturnIds(/** @type {PhoneGradeUnit} */ unit) {
       return unit.view ? (unit.view.linked || []).slice() : [unit.st.id];
     }
 
     // { state, act }: the line that says where the grade stands, and the buttons.
     // html-safe: fixed labels; the name and the date go through MC.esc
-    function _returnBarParts(cid, a, unit, last) {
+    function _returnBarParts(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment} */ a,
+      /** @type {PhoneGradeUnit} */ unit,
+      /** @type {boolean} */ last,
+    ) {
       var parts = _returnBarOwn(cid, a, unit, last);
       // For Revision or Take Back, then the blue button.
       return { state: parts.state, act: (parts.lead || '') + parts.act };
     }
 
     // The blue button of a class that returns as it saves: on to the next card.
-    function _nextStudentBtn(last) {
+    function _nextStudentBtn(/** @type {boolean} */ last) {
       return (
         '<button type="button" class="m-grade-return-btn" data-action="m-grade-next-student">' +
         (last ? 'Finish' : 'Next Student') +
@@ -1368,7 +1444,13 @@ window.MGrade = (function () {
       );
     }
 
-    function _returnBarOwn(cid, a, unit, last) {
+    /** @returns {PhoneBarParts} */
+    function _returnBarOwn(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment} */ a,
+      /** @type {PhoneGradeUnit} */ unit,
+      /** @type {boolean} */ last,
+    ) {
       var none = { state: '', act: '' };
       if (!unit) return none;
       // A return held for Undo already reads as returned.
@@ -1387,7 +1469,13 @@ window.MGrade = (function () {
     }
 
     // html-safe: fixed labels; the name and the date go through MC.esc
-    function _returnBarArea(cid, a, unit, last, area) {
+    function _returnBarArea(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment} */ a,
+      /** @type {PhoneGradeUnit} */ unit,
+      /** @type {boolean} */ last,
+      /** @type {PhoneReturnArea} */ area,
+    ) {
       var label = last ? 'Return and Finish' : 'Return and Next';
       // Out for revision: no Return until the revision is in.
       if (area.kind === 'none' || area.kind === 'revising') return { state: '', act: '' };
@@ -1439,14 +1527,20 @@ window.MGrade = (function () {
     var _revisionMsg = null;
 
     // "Tue, Nov 10" for a 'YYYY-MM-DD'.
-    function _reviseByText(day) {
+    function _reviseByText(/** @type {string | null | undefined} */ day) {
       var d = parseLocalDate(String(day || ''));
       if (isNaN(d.getTime())) return '';
       return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
     }
 
     // html-safe: fixed labels; dates through MC.esc; ids are ours or escaped
-    function _revisionBarParts(cid, a, unit, area, parts) {
+    function _revisionBarParts(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment} */ a,
+      /** @type {PhoneGradeUnit} */ unit,
+      /** @type {PhoneReturnArea} */ area,
+      /** @type {PhoneBarParts} */ parts,
+    ) {
       var ids = ' data-sid="' + unit.st.id + '" data-aid="' + a.id + '"';
       if (area.revise) {
         return {
@@ -1486,22 +1580,22 @@ window.MGrade = (function () {
     }
 
     // The grading screen still shows `sid`'s card on `aid` in `cid`.
-    function _stillOn(cid, aid, sid) {
+    function _stillOn(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
       if (_swiperCid !== cid || _swiperAid !== aid || !document.getElementById('m-screen-grade-swiper')) return false;
       var a = _assessmentById(cid, aid);
       var unit = a ? _swiperUnits(cid, a)[_currentIdx] : null;
       return !!unit && unit.st.id === sid;
     }
 
-    function _revisionKey(prefix) {
+    function _revisionKey(/** @type {string} */ prefix) {
       return window.crypto && crypto.randomUUID
         ? crypto.randomUUID()
         : prefix + '-' + Date.now().toString(36) + Math.random().toString(36).slice(2);
     }
 
-    function openRevisionSheet(cid, aid, sid) {
+    function openRevisionSheet(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
       var a = _assessmentById(cid, aid);
-      var st = (getStudents(cid) || []).find(function (x) {
+      var st = (getStudents(cid) || []).find(function (/** @type {FvStudent} */ x) {
         return x.id === sid;
       });
       if (!a || !st || _revisionBusy || !_stillOn(cid, aid, sid)) return;
@@ -1512,75 +1606,94 @@ window.MGrade = (function () {
       if (fix) fix.focus();
     }
 
-    function sendRevision(cid, aid, sid, btn) {
-      var sheet = btn && btn.closest('.m-revision-sheet');
+    function sendRevision(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {string} */ sid,
+      /** @type {HTMLButtonElement} */ btn,
+    ) {
+      var sheet = /** @type {HTMLElement & { _fvBusy?: boolean }} */ (btn && btn.closest('.m-revision-sheet'));
       if (!sheet || sheet._fvBusy) return;
-      var say = function (text) {
-        sheet.querySelector('.m-revision-msg').textContent = text;
+      var say = function (/** @type {string} */ text) {
+        /** @type {HTMLElement} */ (sheet.querySelector('.m-revision-msg')).textContent = text;
       };
-      var fix = sheet.querySelector('.m-revision-fix'); // may be empty: the feedback can be in the work itself
-      var crit = sheet.querySelector('.m-revision-crit');
+      var fix = /** @type {HTMLTextAreaElement} */ (sheet.querySelector('.m-revision-fix')); // may be empty: the feedback can be in the work itself
+      var crit = /** @type {HTMLSelectElement | null} */ (sheet.querySelector('.m-revision-crit'));
       var request = {
         what_to_fix: fix.value.slice(0, 2000),
-        revise_by: sheet.querySelector('.m-revision-by').value || null,
+        revise_by: /** @type {HTMLInputElement} */ (sheet.querySelector('.m-revision-by')).value || null,
         criterion_ids: crit && crit.value ? [crit.value] : [],
       };
       sheet._fvBusy = true;
       btn.disabled = true;
       btn.textContent = 'Returning…';
-      Grader.returnForRevision(cid, sid, aid, request, _revisionKey('rv')).then(function (res) {
-        sheet._fvBusy = false;
-        // The sheet went, or the screen moved on: nothing more happens here.
-        if (!sheet.isConnected || !_stillOn(cid, aid, sid)) return;
-        var result = res && res.result;
-        if (result === 'made' || result === 'already_open') {
-          MC.dismissSheet();
-          MC.haptic();
-          _revisionMsg = null;
-          _redrawSwiper(cid, aid);
-          return;
-        }
-        btn.disabled = false;
-        btn.textContent = 'Return for Revision';
-        say(
-          result === 'invalid'
-            ? 'Check What to Fix and the date, then try again.'
-            : 'This couldn’t be returned for revision. Try again.',
-        );
-      });
+      Grader.returnForRevision(cid, sid, aid, request, _revisionKey('rv')).then(
+        function (/** @type {PhoneRevisionReply | null | undefined} */ res) {
+          sheet._fvBusy = false;
+          // The sheet went, or the screen moved on: nothing more happens here.
+          if (!sheet.isConnected || !_stillOn(cid, aid, sid)) return;
+          var result = res && res.result;
+          if (result === 'made' || result === 'already_open') {
+            MC.dismissSheet();
+            MC.haptic();
+            _revisionMsg = null;
+            _redrawSwiper(cid, aid);
+            return;
+          }
+          btn.disabled = false;
+          btn.textContent = 'Return for Revision';
+          say(
+            result === 'invalid'
+              ? 'Check What to Fix and the date, then try again.'
+              : 'This couldn’t be returned for revision. Try again.',
+          );
+        },
+      );
     }
 
-    function takeBackRevision(cid, aid, sid, requestId) {
+    function takeBackRevision(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {string} */ sid,
+      /** @type {string} */ requestId,
+    ) {
       if (_revisionBusy || !_stillOn(cid, aid, sid)) return;
       var r = getRevisionRequest(cid, sid, aid);
       if (!r || r.id !== requestId) return;
       _revisionBusy = true;
       _revisionMsg = null;
       _syncReturnBar();
-      Grader.cancelRevision(cid, sid, aid, r.id, _revisionKey('rc')).then(function (res) {
-        _revisionBusy = false;
-        var ok = res && (res.result === 'cancelled' || res.result === 'not_open');
-        if (!_stillOn(cid, aid, sid)) return;
-        _revisionMsg = ok ? null : 'This couldn’t be taken back. Try again.';
-        _redrawSwiper(cid, aid);
-      });
+      Grader.cancelRevision(cid, sid, aid, r.id, _revisionKey('rc')).then(
+        function (/** @type {PhoneRevisionReply | null | undefined} */ res) {
+          _revisionBusy = false;
+          var ok = res && (res.result === 'cancelled' || res.result === 'not_open');
+          if (!_stillOn(cid, aid, sid)) return;
+          _revisionMsg = ok ? null : 'This couldn’t be taken back. Try again.';
+          _redrawSwiper(cid, aid);
+        },
+      );
     }
 
     // The cards' units as renderSwiper drew them: a save does not sort the class again.
     /** @type {{ cid: string, aid: string, units: ReturnType<typeof _swiperUnits> } | null} */
     var _drawn = null;
-    function _drawnUnits(cid, a) {
+    function _drawnUnits(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
       return _drawn && _drawn.cid === cid && _drawn.aid === a.id ? _drawn.units : _swiperUnits(cid, a);
     }
 
     // The card on screen's parts.
-    function _returnBarNow(cid, a) {
+    function _returnBarNow(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
       var units = _drawnUnits(cid, a);
       return _returnBarParts(cid, a, units[_currentIdx], _lastCard(units, _currentIdx));
     }
 
     // html-safe: built by _returnBarParts
-    function _returnBarHtml(cid, a, units, idx) {
+    function _returnBarHtml(
+      /** @type {string} */ cid,
+      /** @type {FvAssessment} */ a,
+      /** @type {PhoneGradeUnit[]} */ units,
+      /** @type {number} */ idx,
+    ) {
       var parts = _returnBarParts(cid, a, units[idx], _lastCard(units, idx));
       return (
         '<div class="m-grade-return' +
@@ -1602,9 +1715,12 @@ window.MGrade = (function () {
        `scrolled` says the cards moved under a finger or a slide: while
        Return and Next's own slide runs, the bar already shows the card it is
        going to and stays on it. */
+    /**
+     * @param {boolean} [scrolled]
+     */
     function _syncReturnBar(scrolled) {
       MGroupRows.paint(); // each member's grade on a group's split card
-      var cid = _swiperCid;
+      var cid = /** @type {string} */ (_swiperCid);
       var a = _assessmentById(cid, _swiperAid);
       if (!a) return;
       if (scrolled && _returnSliding) return;
@@ -1640,7 +1756,7 @@ window.MGrade = (function () {
 
     /* A grading screen just drawn (renderSwiper) shows its first card's bar:
        the bar is told so, and is not drawn a second time. */
-    function _noteReturnBar(cid, aid) {
+    function _noteReturnBar(/** @type {string} */ cid, /** @type {string} */ aid) {
       var a = _assessmentById(cid, aid);
       if (!a) return;
       var bar = /** @type {(HTMLElement & { _fvShown?: { state?: unknown, act?: unknown } }) | null} */ (
@@ -1653,21 +1769,23 @@ window.MGrade = (function () {
        after the last key, and points when the field is left. A phone's button
        does not take the focus from a field, so Return saves them first:
        nothing typed is left behind as a new draft on a grade just returned. */
-    function _saveTyped(cid, sid) {
+    function _saveTyped(/** @type {string} */ cid, /** @type {string} */ sid) {
       var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
       if (!card) return;
-      card.querySelectorAll('.m-pts-input').forEach(function (inp) {
+      /** @type {NodeListOf<HTMLInputElement>} */ (card.querySelectorAll('.m-pts-input')).forEach(function (inp) {
         commitPointsInput(cid, inp);
       });
-      card.querySelectorAll('.m-crit-comment').forEach(function (el) {
+      /** @type {NodeListOf<HTMLTextAreaElement>} */ (card.querySelectorAll('.m-crit-comment')).forEach(function (el) {
         _saveCritComment(cid, el);
       });
       card.querySelectorAll('.m-crit-own-input').forEach(function (el) {
         MCritOwn.save(cid, el);
       });
-      card.querySelectorAll('.m-overall-comment').forEach(function (el) {
-        _saveOverallComment(cid, el);
-      });
+      /** @type {NodeListOf<HTMLTextAreaElement>} */ (card.querySelectorAll('.m-overall-comment')).forEach(
+        function (el) {
+          _saveOverallComment(cid, el);
+        },
+      );
     }
 
     /* Return and Next: the grade on screen is returned (a group's, to every
@@ -1676,7 +1794,7 @@ window.MGrade = (function () {
        it is and shows the grade. On the last card, Return and Finish, and
        All Caught Up. */
     function returnAndNext() {
-      var cid = _swiperCid;
+      var cid = /** @type {string} */ (_swiperCid);
       if (!cid || !_holdsGrades(cid)) return;
       // A second tap while the next card slides in returns nothing: a grade
       // is returned only once its card is on screen.
@@ -1689,7 +1807,7 @@ window.MGrade = (function () {
       _saveTyped(cid, unit.st.id);
       var ids = _cardReturnIds(unit);
       if (!GraderWork.draftsIn(cid, a.id, ids).length) return _syncReturnBar();
-      MGradeLook.hold(cid, a.id, unit, function (late) {
+      MGradeLook.hold(cid, a.id, unit, function (/** @type {boolean} */ late) {
         Grader.returnGrades(cid, a.id, ids);
         clearProfCache();
         if (late) _syncReturnBar();
@@ -1701,7 +1819,7 @@ window.MGrade = (function () {
     /* Next Student: in a class that returns as it saves there is nothing to
        return, so the button only moves on. */
     function nextStudent() {
-      var cid = _swiperCid;
+      var cid = /** @type {string} */ (_swiperCid);
       if (_returnSliding) return;
       var a = _assessmentById(cid, _swiperAid);
       var units = a ? _swiperUnits(cid, a) : [];
@@ -1711,7 +1829,7 @@ window.MGrade = (function () {
     }
 
     // On to the next card, or the student's next piece; after the last, All Caught Up.
-    function _moveOn(cid, a, units) {
+    function _moveOn(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {PhoneGradeUnit[]} */ units) {
       if (_student) {
         var at = _student.aids.indexOf(a.id);
         if (at >= 0 && at < _student.aids.length - 1) return showStudentPiece(cid, _student.aids[at + 1]);
@@ -1729,25 +1847,25 @@ window.MGrade = (function () {
        class that returns nothing), what is not handed in, and the next piece
        with work waiting. Undo on the held return takes the grader back. */
     var _caughtUp = false;
-    function _showCaughtUp(cid, a) {
+    function _showCaughtUp(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
       var screen = document.getElementById('m-screen-grade-swiper');
       if (!screen || _caughtUp) return _syncReturnBar();
       var students = getStudents(cid);
       var scores = getScores(cid);
       var holds = _holdsGrades(cid);
-      var done = students.filter(function (st) {
+      var done = students.filter(function (/** @type {FvStudent} */ st) {
         return holds
           ? GradeState.stateOf(cid, st.id, a.id) === GradeState.RETURNED
-          : (scores[st.id] || []).some(function (s) {
+          : (scores[st.id] || []).some(function (/** @type {FvScoreEntry} */ s) {
               return s.assessmentId === a.id && isScoreEntered(a, s);
             });
       }).length;
       var next = getAssignedAssessments(cid)
         .slice()
-        .sort(function (x, y) {
+        .sort(function (/** @type {FvAssessment} */ x, /** @type {FvAssessment} */ y) {
           return (y.date || '').localeCompare(x.date || '');
         })
-        .find(function (b) {
+        .find(function (/** @type {FvAssessment} */ b) {
           return b.id !== a.id && MGradePhotos.toGradeCount(cid, b) > 0;
         });
       _caughtUp = true;
@@ -1772,8 +1890,8 @@ window.MGrade = (function () {
     }
 
     // All Caught Up's next piece: the grading screen in place, on the work waiting.
-    function gradeNextPiece(aid) {
-      var cid = _swiperCid;
+    function gradeNextPiece(/** @type {string} */ aid) {
+      var cid = /** @type {string} */ (_swiperCid);
       var screen = document.getElementById('m-screen-grade-swiper');
       if (!screen || !_assessmentById(cid, aid)) return;
       var tmp = document.createElement('div');
@@ -1791,7 +1909,7 @@ window.MGrade = (function () {
     /* One student's work: show another of their pieces in place (a tab, or
        Return and Next). What was typed is saved first; the screen keeps its
        place in the stack, and its restore entry names the new piece. */
-    function showStudentPiece(cid, aid) {
+    function showStudentPiece(/** @type {string} */ cid, /** @type {string} */ aid) {
       if (!_student || _student.cid !== cid || _student.aids.indexOf(aid) === -1) return false;
       var screen = document.getElementById('m-screen-grade-swiper');
       if (!screen) return false;
@@ -1816,11 +1934,11 @@ window.MGrade = (function () {
     }
 
     /* The card to open a To Return row on: the first with a draft. */
-    function jumpToFirstDraft(cid, aid) {
+    function jumpToFirstDraft(/** @type {string} */ cid, /** @type {string} */ aid) {
       if (!_holdsGrades(cid)) return;
       var a = _assessmentById(cid, aid);
       if (!a) return;
-      var idx = _swiperUnits(cid, a).findIndex(function (unit) {
+      var idx = _swiperUnits(cid, a).findIndex(function (/** @type {PhoneGradeUnit} */ unit) {
         return GraderWork.draftsIn(cid, aid, _cardReturnIds(unit)).length > 0;
       });
       if (idx > 0) jumpToStudent(idx, true);
@@ -1831,11 +1949,18 @@ window.MGrade = (function () {
        (stored as 0) is reached by tapping the chosen level off, and reads as
        no level chosen, as a fresh card does (every layer treats `score > 0`
        alike). */
+    /**
+     * @param {string} cid
+     * @param {string} sid
+     * @param {FvAssessment} assessment
+     * @param {string} tid
+     * @param {FvScoreEntry[]} [stScores]
+     */
     function _tagState(cid, sid, assessment, tid, stScores) {
       var rowState = _rubricRowState(cid, sid, assessment, tid);
       if (rowState)
         return { level: rowState.level ? roundLevel(rowState.level) : 0, mod: rowState.mod, mixed: !!rowState.mixed };
-      var existing = (stScores || getScores(cid)[sid] || []).filter(function (s) {
+      var existing = (stScores || getScores(cid)[sid] || []).filter(function (/** @type {FvScoreEntry} */ s) {
         return s.assessmentId === assessment.id && s.tagId === tid;
       });
       if (!existing.length) return { level: 0, mod: 0, mixed: false };
@@ -1851,7 +1976,12 @@ window.MGrade = (function () {
        (the board "Add Work for a Student"); Late waits for ⋯, where a status
        is set on work that is in. */
     // html-safe: fixed labels; ids are ours
-    function _statusTrackHtml(cid, st, assessment, status) {
+    function _statusTrackHtml(
+      /** @type {string} */ cid,
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {string | null} */ status,
+    ) {
       return (
         '<div class="m-status-row" role="group" aria-label="Status">' +
         [
@@ -1883,7 +2013,7 @@ window.MGrade = (function () {
     }
 
     // A competency's name and its section's colour, as its row shows them.
-    function _tagInfo(cid, assessment, tid) {
+    function _tagInfo(/** @type {string} */ cid, /** @type {FvAssessment} */ assessment, /** @type {string} */ tid) {
       var tag = getTagById(cid, tid);
       var sec = getSectionForTag(cid, tid);
       var key = tag ? null : scoreKeyInfo(cid, assessment, tid);
@@ -1899,6 +2029,14 @@ window.MGrade = (function () {
        criterion): its name over a track, with − and + beside the name once a
        level is chosen, and `more` (a ⋯ on a group's split card) after them. */
     // html-safe: labels go through MC.esc; colours through cssColor; ids and levels are ours or numbers
+    /**
+     * @param {string} cid
+     * @param {FvStudent} st
+     * @param {FvAssessment} assessment
+     * @param {string} tid
+     * @param {FvScoreEntry[]} [stScores]
+     * @param {boolean} [more]
+     */
     function _tagGroupHtml(cid, st, assessment, tid, stScores, more) {
       var rowIds = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-tid="' + tid + '"';
       var info = _tagInfo(cid, assessment, tid);
@@ -1931,7 +2069,14 @@ window.MGrade = (function () {
 
     // The points control: − 17.5 / 24 +, and the percent under it.
     // html-safe: names go through MC.esc; ids and numbers are ours
-    function _pointsHtml(cid, st, assessment, unit, tagLines, tid) {
+    function _pointsHtml(
+      /** @type {string} */ cid,
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {PhoneGradeUnit} */ unit,
+      /** @type {string} */ tagLines,
+      /** @type {string} */ tid,
+    ) {
       var max = pointsPossibleFor(cid, st.id, assessment);
       var ids = ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-max="' + max + '"';
       var rawScore = getPointsScore(cid, st.id, assessment.id);
@@ -1948,7 +2093,7 @@ window.MGrade = (function () {
         ids +
         ' aria-label="Minus 1">\u2212</button>' +
         '<input class="m-pts-input" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="\u2014" aria-label="Points for ' +
-        MC.esc(unit && unit.view ? unit.view.label : displayNameWithLast(st)) +
+        MC.esc(unit && unit.view ? unit.label : displayNameWithLast(st)) +
         ', out of ' +
         max +
         '" id="m-pts-' +
@@ -1977,7 +2122,14 @@ window.MGrade = (function () {
     }
 
     // html-safe: names, labels and criterion text go through MC.esc; colours through cssColor; ids, levels and points are ours or numbers; _criterionGroupHtml, _completionBtnsHtml, _tagGroupHtml, _pointsHtml, _chipsHtml, MC.levelButtonsHTML and pointsPctHtml are checked.
-    function _renderStudentCard(cid, st, assessment, allScores, allStatuses, unit) {
+    function _renderStudentCard(
+      /** @type {string} */ cid,
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {PhoneScoreMap} */ allScores,
+      /** @type {Record<string, string>} */ allStatuses,
+      /** @type {PhoneGradeUnit} */ unit,
+    ) {
       var stScores = allScores[st.id] || [];
       var status = allStatuses[st.id + ':' + assessment.id] || null;
       // Points and Complete/Incomplete are one value per assessment, so they get
@@ -2003,7 +2155,7 @@ window.MGrade = (function () {
       var rubric = _rubricViewOn(cid, assessment) ? _ownRubric(cid, assessment) : null;
       if (rubric) {
         tagGroups = (rubric.criteria || [])
-          .map(function (crit) {
+          .map(function (/** @type {PhoneCriterion} */ crit) {
             return _criterionGroupHtml(cid, st, assessment, rubric, crit);
           })
           .join('');
@@ -2013,11 +2165,11 @@ window.MGrade = (function () {
       if (notInCard && rubric && !_paperOpen[st.id + ':' + assessment.id])
         tagGroups = _notScoredHtml(cid, st, assessment, rubric);
       var ptsTagLines = '';
-      var ptsTid = null;
+      var ptsTid = /** @type {string | null} */ (null);
       // Rubric work lists the competencies its criteria feed, as the desktop's
       // Competencies view does (rubricCompetencyRowKeys).
       (isCompletionScored(assessment) || rubric ? [] : rubricCompetencyRowKeys(cid, assessment)).forEach(
-        function (tid) {
+        function (/** @type {string} */ tid) {
           if (!(isPoints && assessment.maxPoints))
             return (tagGroups += _tagGroupHtml(cid, st, assessment, tid, stScores));
           // Points mode: one score for the assessment, drawn after the loop
@@ -2087,17 +2239,17 @@ window.MGrade = (function () {
        also has a Checks button that opens its checkboxes under the row;
        ticking writes the level they suggest unless the teacher picked one by
        hand (RubricChecks.levelAfterTick). */
-    function _ownRubric(cid, assessment) {
+    function _ownRubric(/** @type {string} */ cid, /** @type {FvAssessment | null} */ assessment) {
       if (!assessment || !assessment.rubricId) return null;
       if (isPointsScored(assessment) || isCompletionScored(assessment)) return null;
       return getRubricById(cid, assessment.rubricId) || null;
     }
 
-    function _rubricViewOn(cid, assessment) {
-      return !!_ownRubric(cid, assessment) && _rubricView[assessment.id] !== false;
+    function _rubricViewOn(/** @type {string} */ cid, /** @type {FvAssessment | null} */ assessment) {
+      return !!_ownRubric(cid, assessment) && _rubricView[/** @type {FvAssessment} */ (assessment).id] !== false;
     }
 
-    function _isAdvanced(rubric) {
+    function _isAdvanced(/** @type {FvRubric | null | undefined} */ rubric) {
       return !!rubric && typeof rubricStyle === 'function' && rubricStyle(rubric) === 'advanced';
     }
 
@@ -2105,27 +2257,38 @@ window.MGrade = (function () {
        stored as the level and ± it counts as, so these read and write the
        stored pair. Its checklist works as an Advanced Rubric's. */
     // The rubric when it has level columns of its own, else null.
-    function _isSix(rubric) {
+    function _isSix(/** @type {FvRubric | null | undefined} */ rubric) {
       return !!window.RubricScale && RubricScale.has(rubric) ? rubric : null;
     }
-    function _sixOf(cid, aid) {
+    function _sixOf(/** @type {string} */ cid, /** @type {string} */ aid) {
       return _isSix(_ownRubric(cid, _assessmentById(cid, aid)));
     }
     // A criterion's six-point score from its _critState, 0 for none.
-    function _sixNow(rubric, state) {
+    function _sixNow(/** @type {FvRubric} */ rubric, /** @type {PhoneLevelState} */ state) {
       return state.level ? RubricScale.fromStored(rubric, state.level, state.mod) : 0;
     }
     // Write a six-point score (0 clears) under every key of the criterion.
-    function _writeSix(cid, sid, found, key) {
+    function _writeSix(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {PhoneFoundCriterion} */ found,
+      /** @type {number | null} */ key,
+    ) {
       var s = key ? RubricScale.toStored(found.rubric, key) : null;
       _writeCriterion(cid, sid, found, s ? s.level : 0, s ? s.mod : 0);
     }
     // The six score buttons, number over word, in the class's order.
     // html-safe: score names are fixed words; ids are ours; scores are numbers
-    function _sixBtnsHtml(cid, st, assessment, crit, current) {
+    function _sixBtnsHtml(
+      /** @type {string} */ cid,
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {PhoneCriterion} */ crit,
+      /** @type {number} */ current,
+    ) {
       var rubric = _ownRubric(cid, assessment);
       return RubricScale.keys(rubric, levelOrderFor(cid))
-        .map(function (k) {
+        .map(function (/** @type {number} */ k) {
           var on = current === k;
           var s = RubricScale.toStored(rubric, k);
           return (
@@ -2152,22 +2315,28 @@ window.MGrade = (function () {
         })
         .join('');
     }
-    function _paintSix(group, current, rubric) {
+    function _paintSix(
+      /** @type {HTMLElement} */ group,
+      /** @type {number} */ current,
+      /** @type {FvRubric} */ rubric,
+    ) {
       group.setAttribute('data-level', current ? RubricScale.toStored(rubric, current).level : 0);
-      group.querySelectorAll('.m-six-btn').forEach(function (btn) {
-        var on = Number(btn.getAttribute('data-score')) === current;
-        btn.classList.toggle('m-score-active', on);
-        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      });
+      /** @type {NodeListOf<HTMLElement>} */ (group.querySelectorAll('.m-six-btn')).forEach(
+        function (/** @type {HTMLElement} */ btn) {
+          var on = Number(btn.getAttribute('data-score')) === current;
+          btn.classList.toggle('m-score-active', on);
+          btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        },
+      );
       var now = group.querySelector('.m-six-now');
       if (now) now.textContent = current ? RubricScale.label(rubric, current) : '';
     }
 
-    function _findCriterion(cid, aid, critId) {
+    function _findCriterion(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ critId) {
       var a = _assessmentById(cid, aid);
       var rubric = _ownRubric(cid, a);
       var crit = rubric
-        ? (rubric.criteria || []).find(function (c) {
+        ? (rubric.criteria || []).find(function (/** @type {PhoneCriterion} */ c) {
             return c.id === critId;
           })
         : null;
@@ -2176,27 +2345,39 @@ window.MGrade = (function () {
 
     /* A criterion's level and ±. It is saved under one key
        (rubricCriterionScoreKeys), so it is never mixed. */
+    /**
+     * @param {string} cid
+     * @param {string} sid
+     * @param {string} aid
+     * @param {PhoneCriterion} crit
+     */
     function _critState(cid, sid, aid, crit) {
       var entries = getScores(cid)[sid] || [];
       var tid = rubricCriterionScoreKeys(crit)[0];
       var e =
         tid &&
-        entries.find(function (s) {
+        entries.find(function (/** @type {FvScoreEntry} */ s) {
           return s.assessmentId === aid && s.tagId === tid;
         });
       if (!e || !(e.score > 0)) return { level: 0, mod: 0, mixed: false };
       return { level: e.score, mod: normalizeScoreMod(e.score, e.mod), mixed: false };
     }
 
-    function _checklistHtml(cid, sid, aid, crit, state) {
+    function _checklistHtml(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {PhoneCriterion} */ crit,
+      /** @type {PhoneLevelState} */ state,
+    ) {
       var ticked = getRubricCheckIds(cid, sid, aid);
       var suggested = RubricChecks.suggestedLevel(crit, ticked);
       // On a Six-Point rubric the levels are its six scores, in their words.
       var six = _sixOf(cid, aid);
       var cur = six ? _sixNow(six, state) : state.level;
       var word = 'level';
-      var name = function (lv) {
-        return six ? RubricScale.label(six, lv) : PROF_LABELS[lv];
+      var name = function (/** @type {number} */ lv) {
+        return six ? RubricScale.label(six, lv) : /** @type {Record<number, string>} */ (PROF_LABELS)[lv];
       };
       var head = suggested ? 'Suggested: ' + name(suggested) : 'No Level Suggested Yet';
       var hint = !suggested
@@ -2210,45 +2391,52 @@ window.MGrade = (function () {
         MC.esc(head) +
         '</div>' +
         (hint ? '<div class="m-checklist-hint">' + MC.esc(hint) + '</div>' : '');
-      (six ? RubricScale.keys(six, levelOrderFor(cid)) : levelOrderFor(cid)).forEach(function (lv) {
-        var boxes = RubricChecks.checksAt(crit, lv);
-        if (!boxes.length) return;
-        html +=
-          '<div class="m-checklist-level"><div class="m-checklist-level-name l' +
-          (six ? RubricScale.tone(six, lv) : lv) +
-          '">' +
-          name(lv) +
-          '</div>';
-        boxes.forEach(function (check) {
+      (six ? RubricScale.keys(six, levelOrderFor(cid)) : levelOrderFor(cid)).forEach(
+        function (/** @type {number} */ lv) {
+          var boxes = RubricChecks.checksAt(crit, lv);
+          if (!boxes.length) return;
           html +=
-            '<label class="m-check"><input type="checkbox" data-action="m-grade-tick" data-sid="' +
-            sid +
-            '" data-aid="' +
-            aid +
-            '" data-critid="' +
-            crit.id +
-            '" data-checkid="' +
-            check.id +
-            '"' +
-            (ticked.indexOf(check.id) >= 0 ? ' checked' : '') +
-            '><span>' +
-            MC.esc(check.label) +
-            '</span></label>';
-        });
-        html += '</div>';
-      });
+            '<div class="m-checklist-level"><div class="m-checklist-level-name l' +
+            (six ? RubricScale.tone(six, lv) : lv) +
+            '">' +
+            name(lv) +
+            '</div>';
+          boxes.forEach(function (/** @type {{ id: string, [field: string]: any }} */ check) {
+            html +=
+              '<label class="m-check"><input type="checkbox" data-action="m-grade-tick" data-sid="' +
+              sid +
+              '" data-aid="' +
+              aid +
+              '" data-critid="' +
+              crit.id +
+              '" data-checkid="' +
+              check.id +
+              '"' +
+              (ticked.indexOf(check.id) >= 0 ? ' checked' : '') +
+              '><span>' +
+              MC.esc(check.label) +
+              '</span></label>';
+          });
+          html += '</div>';
+        },
+      );
       return html + '</div>';
     }
 
     // Not-in cards whose criteria were opened from Grade From Paper, by "sid:aid".
-    var _paperOpen = {};
+    var _paperOpen = /** @type {Record<string, boolean>} */ ({});
 
     // html-safe: criterion names go through MC.esc; level words are constants; ids are ours; indexes are numbers
-    function _notScoredHtml(cid, st, assessment, rubric) {
+    function _notScoredHtml(
+      /** @type {string} */ cid,
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {FvRubric} */ rubric,
+    ) {
       return (
         '<div class="m-paper-crits">' +
         (rubric.criteria || [])
-          .map(function (crit, i) {
+          .map(function (/** @type {PhoneCriterion} */ crit, /** @type {number} */ i) {
             var state = _critState(cid, st.id, assessment.id, crit);
             var now = !state.level
               ? 'Not scored'
@@ -2275,7 +2463,12 @@ window.MGrade = (function () {
     }
 
     // A "Not scored ›" row tapped: the card's criteria open, that one in view.
-    function openPaperCriterion(cid, sid, aid, idx) {
+    function openPaperCriterion(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {number} */ idx,
+    ) {
       _paperOpen[sid + ':' + aid] = true;
       _refreshCard(cid, sid, aid);
       var card = document.querySelector('.m-swiper-card[data-sid="' + sid + '"]');
@@ -2284,12 +2477,18 @@ window.MGrade = (function () {
     }
 
     // A level's name, for a group of boxes and the ± row: a word, not a grade.
-    function _levelName(lv) {
-      return PROF_LABELS[lv] || '';
+    function _levelName(/** @type {number} */ lv) {
+      return /** @type {Record<number, string>} */ (PROF_LABELS)[lv] || '';
     }
 
     // A criterion's four level buttons (MC.levelButtonsHTML).
-    function _critLevelBtnsHtml(cid, st, assessment, crit, state) {
+    function _critLevelBtnsHtml(
+      /** @type {string} */ cid,
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {PhoneCriterion} */ crit,
+      /** @type {PhoneLevelState} */ state,
+    ) {
       return MC.levelButtonsHTML({
         order: levelOrderFor(cid),
         level: state.level || 0,
@@ -2301,7 +2500,12 @@ window.MGrade = (function () {
     }
 
     // A criterion's Fine-tune row.
-    function _critFineTuneHtml(st, assessment, crit, state) {
+    function _critFineTuneHtml(
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {PhoneCriterion} */ crit,
+      /** @type {PhoneLevelState} */ state,
+    ) {
       return _fineTuneHtml(
         ' data-sid="' + st.id + '" data-aid="' + assessment.id + '" data-critid="' + crit.id + '"',
         state.mixed ? 0 : state.level,
@@ -2313,11 +2517,15 @@ window.MGrade = (function () {
     /* The words behind a Standard rubric's chevron: what each level looks
        like for this criterion, in the order of the track. */
     // html-safe: titles and descriptors go through MC.esc; tones and levels are numbers
-    function _levelWordsHtml(cid, rubric, crit) {
+    function _levelWordsHtml(
+      /** @type {string} */ cid,
+      /** @type {FvRubric} */ rubric,
+      /** @type {PhoneCriterion} */ crit,
+    ) {
       var six = _isSix(rubric);
       var keys = six ? RubricScale.keys(six, levelOrderFor(cid)) : levelOrderFor(cid);
       var items = keys
-        .map(function (k) {
+        .map(function (/** @type {number} */ k) {
           var text = String((crit.levels && crit.levels[k]) || '').trim();
           if (!text) return '';
           return (
@@ -2334,7 +2542,7 @@ window.MGrade = (function () {
       return items ? '<div class="m-level-words">' + items + '</div>' : '';
     }
 
-    function _hasLevelWords(crit) {
+    function _hasLevelWords(/** @type {PhoneCriterion} */ crit) {
       return Object.keys(crit.levels || {}).some(function (k) {
         return !!String(crit.levels[k] || '').trim();
       });
@@ -2348,7 +2556,14 @@ window.MGrade = (function () {
        (`show`: an Advanced criterion whose checklist is closed; an open one
        says it in its own head). */
     // html-safe: the words go through MC.esc; the tone is a number
-    function _suggestedHtml(cid, st, assessment, crit, six, show) {
+    function _suggestedHtml(
+      /** @type {string} */ cid,
+      /** @type {FvStudent} */ st,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {PhoneCriterion} */ crit,
+      /** @type {FvRubric | null | undefined} */ six,
+      /** @type {boolean} */ show,
+    ) {
       var suggested = show ? RubricChecks.suggestedLevel(crit, getRubricCheckIds(cid, st.id, assessment.id)) : 0;
       return suggested
         ? '<div class="m-crit-suggested l' +
@@ -2360,6 +2575,14 @@ window.MGrade = (function () {
     }
 
     // `more`: a ⋯ after the comment button (a row of a group's split card, teacher-mobile/grade-group-rows.js).
+    /**
+     * @param {string} cid
+     * @param {FvStudent} st
+     * @param {FvAssessment} assessment
+     * @param {FvRubric} rubric
+     * @param {PhoneCriterion} crit
+     * @param {boolean} [more]
+     */
     function _criterionGroupHtml(cid, st, assessment, rubric, crit, more) {
       var state = _critState(cid, st.id, assessment.id, crit);
       // A Six-Point criterion: six scores, no ±, an Advanced checklist.
@@ -2434,7 +2657,12 @@ window.MGrade = (function () {
        teacher types; it saves like the Overall Comment. Under an empty box
        that is open, the last comment the teacher wrote on this criterion
        waits as a suggestion (MGradeLook.suggestion); a tap fills it in. */
-    function _critCommentHtml(cid, sid, aid, crit) {
+    function _critCommentHtml(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {PhoneCriterion} */ crit,
+    ) {
       var text = getRubricCriterionComment(cid, sid, aid, crit);
       return (
         '<textarea class="m-crit-comment" rows="1" maxlength="500" placeholder="Comment" aria-label="Comment on ' +
@@ -2465,7 +2693,12 @@ window.MGrade = (function () {
        name. Filled once there is a comment, which then reads as a note under
        the levels. */
     // html-safe: the name goes through MC.esc; sid, aid and critId are ids; the rest is fixed markup.
-    function _critCommentBtnHtml(cid, sid, aid, crit) {
+    function _critCommentBtnHtml(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {PhoneCriterion} */ crit,
+    ) {
       var has = !!getRubricCriterionComment(cid, sid, aid, crit) || MCritOwn.lines(cid, sid, aid, crit).length > 0;
       var name = crit.name || 'criterion';
       return (
@@ -2484,68 +2717,74 @@ window.MGrade = (function () {
     }
 
     // Comment tapped: show the criterion's box and put the cursor in it.
-    function openCritComment(btn) {
+    function openCritComment(/** @type {HTMLElement} */ btn) {
       if (MCritOwn.openOwnRow(btn)) return; // a member's own row: their line alone
       var group = btn.closest('.m-crit-group');
-      var box = group && group.querySelector('.m-crit-comment');
+      var box = /** @type {HTMLTextAreaElement | null} */ (group && group.querySelector('.m-crit-comment'));
       if (!box) return;
       box.hidden = false;
-      var own = group.querySelector('.m-crit-own-wrap');
+      var own = /** @type {HTMLElement | null} */ (/** @type {Element} */ (group).querySelector('.m-crit-own-wrap'));
       if (own) own.hidden = false;
       // The last comment written on this criterion waits under an empty box.
-      var suggest = group.querySelector('.m-crit-suggest');
+      var suggest = /** @type {HTMLElement | null} */ (/** @type {Element} */ (group).querySelector('.m-crit-suggest'));
       if (suggest) {
         var last = MGradeLook.suggestion(_swiperCid, _swiperAid, suggest.dataset.critid);
-        suggest.querySelector('span').textContent = last;
+        /** @type {HTMLElement} */ (suggest.querySelector('span')).textContent = last;
         suggest.hidden = !!box.value || !last;
       }
       box.focus();
     }
 
     // The suggestion tapped: it becomes this student's comment.
-    function useSuggestion(btn) {
+    function useSuggestion(/** @type {HTMLElement} */ btn) {
       var group = btn.closest('.m-crit-group');
-      var box = group && group.querySelector('.m-crit-comment');
+      var box = /** @type {HTMLTextAreaElement | null} */ (group && group.querySelector('.m-crit-comment'));
       if (!box) return;
       box.hidden = false;
-      box.value = btn.querySelector('span').textContent.trim();
+      box.value = /** @type {string} */ (/** @type {HTMLElement} */ (btn.querySelector('span')).textContent).trim();
       btn.hidden = true;
       _fitCritComment(box);
-      _saveCritComment(_swiperCid, box);
+      _saveCritComment(/** @type {string} */ (_swiperCid), box);
       box.focus();
     }
 
     // Left empty: back behind its button. On a group's card it stays while
     // the names under it show: hiding it would move them as one is tapped,
     // and the tap would land on what moved into its place.
-    function _closeEmptyCritComment(el) {
+    function _closeEmptyCritComment(/** @type {HTMLTextAreaElement} */ el) {
       if (el.value.trim()) return;
       var group = el.closest && el.closest('.m-crit-group');
-      var own = group && group.querySelector('.m-crit-own-wrap');
+      var own = /** @type {HTMLElement | null} */ (group && group.querySelector('.m-crit-own-wrap'));
       if (own && !own.hidden) return;
       // A tap on the suggestion is not leaving: it ends the box's focus first.
-      var suggest = group && group.querySelector('.m-crit-suggest');
+      var suggest = /** @type {HTMLElement | null} */ (group && group.querySelector('.m-crit-suggest'));
       if (suggest && !suggest.hidden) return;
       el.hidden = true;
     }
 
-    function _fitCritComment(el) {
+    function _fitCritComment(/** @type {HTMLElement} */ el) {
       el.style.height = 'auto';
       el.style.height = el.scrollHeight + 'px';
     }
 
-    function _fitCritComments(root) {
+    function _fitCritComments(/** @type {HTMLElement} */ root) {
       if (!root || !root.querySelectorAll) return;
-      root.querySelectorAll('.m-crit-comment, .m-crit-own-input').forEach(function (el) {
+      /** @type {NodeListOf<HTMLTextAreaElement>} */ (
+        root.querySelectorAll('.m-crit-comment, .m-crit-own-input')
+      ).forEach(function (/** @type {HTMLTextAreaElement} */ el) {
         if (el.value) _fitCritComment(el);
       });
     }
 
-    function _saveCritComment(cid, el) {
+    function _saveCritComment(/** @type {string} */ cid, /** @type {HTMLTextAreaElement} */ el) {
       var key = el.dataset.sid + ':' + el.dataset.aid + ':' + el.dataset.critid;
       clearTimeout(_commentTimers[key]);
       delete _commentTimers[key];
-      var found = _findCriterion(cid, el.dataset.aid, el.dataset.critid);
+      var found = _findCriterion(
+        cid,
+        /** @type {string} */ (el.dataset.aid),
+        /** @type {string} */ (el.dataset.critid),
+      );
       if (!found) return;
       var text = el.value.trim();
       if (text === getRubricCriterionComment(cid, el.dataset.sid, el.dataset.aid, found.crit)) return;
@@ -2556,7 +2795,11 @@ window.MGrade = (function () {
     }
 
     // The Comment button filled, or not, as the comment now is.
-    function _markCritCommentBtn(el, crit, has) {
+    function _markCritCommentBtn(
+      /** @type {HTMLElement} */ el,
+      /** @type {PhoneCriterion} */ crit,
+      /** @type {boolean} */ has,
+    ) {
       var group = el.closest && el.closest('.m-crit-group');
       var btn = group && group.querySelector('.m-crit-comment-btn');
       if (!btn) return;
@@ -2567,29 +2810,29 @@ window.MGrade = (function () {
     /* Redraw one student's card in place after a criterion change. */
     /* The card a student's marks are on: their own, or their group's (on a
        split card a member's rows carry their id, grade-group-rows.js). */
-    function _cardOf(sid) {
+    function _cardOf(/** @type {string} */ sid) {
       var mark = document.querySelector('#m-swiper [data-sid="' + sid + '"]');
       return (
         document.querySelector('.m-swiper-card[data-sid="' + sid + '"]') || (mark && mark.closest('.m-swiper-card'))
       );
     }
 
-    function _refreshCard(cid, sid, aid) {
+    function _refreshCard(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
       var card = _cardOf(sid);
       var assessment = _assessmentById(cid, aid);
       var on = card && card.getAttribute('data-sid');
-      var st = getStudents(cid).find(function (s) {
+      var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
         return s.id === on;
       });
       if (!card || !assessment || !st) return;
-      var unit = _drawnUnits(cid, assessment).find(function (u) {
+      var unit = _drawnUnits(cid, assessment).find(function (/** @type {PhoneGradeUnit} */ u) {
         return u.st.id === on;
       });
       // The card is its own vertical scroller: keep its place, or every tap on
       // a lower criterion jumps back to the top.
       var top = card.scrollTop;
       card.outerHTML = _renderStudentCard(cid, st, assessment, getScores(cid), getAssignmentStatuses(cid), unit);
-      var fresh = document.querySelector('.m-swiper-card[data-sid="' + on + '"]');
+      var fresh = /** @type {HTMLElement | null} */ (document.querySelector('.m-swiper-card[data-sid="' + on + '"]'));
       if (!fresh) return;
       _fitCritComments(fresh);
       MGradePhotos.hydrate(fresh, cid);
@@ -2600,12 +2843,14 @@ window.MGrade = (function () {
        again (as _syncModBtns does for one row): each criterion's buttons, ±
        and open checklist, and each competency row on rubric work, whose
        level comes from its criteria. The button tapped keeps the focus. */
-    function _paintCard(cid, sid, a) {
+    function _paintCard(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvAssessment} */ a) {
       var card = /** @type {HTMLElement} */ (_cardOf(sid));
       if (card && card.querySelector('.m-paper-crits')) return _refreshCard(cid, sid, a.id);
       var crits = (card && (_ownRubric(cid, a) || {}).criteria) || [];
-      crits.forEach(function (crit) {
-        var group = card.querySelector('.m-crit-group[data-critid="' + crit.id + '"][data-sid="' + sid + '"]');
+      crits.forEach(function (/** @type {PhoneCriterion} */ crit) {
+        var group = /** @type {HTMLElement | null} */ (
+          card.querySelector('.m-crit-group[data-critid="' + crit.id + '"][data-sid="' + sid + '"]')
+        );
         if (!group) return;
         var state = _critState(cid, sid, a.id, crit);
         var own = _isSix(_ownRubric(cid, a));
@@ -2615,15 +2860,26 @@ window.MGrade = (function () {
         // html-safe: _checklistHtml escapes its labels; ids are ours
         if (list) list.outerHTML = _checklistHtml(cid, sid, a.id, crit, state);
       });
-      (card ? card.querySelectorAll('.m-score-mods[data-tid][data-sid="' + sid + '"]') : []).forEach(function (box) {
-        var state = _rubricRowState(cid, sid, a, box.getAttribute('data-tid'));
-        if (state) _paintRow(box.closest('.m-score-group'), state.level ? roundLevel(state.level) : 0, state);
+      /** @type {NodeListOf<HTMLElement>} */ (
+        card ? card.querySelectorAll('.m-score-mods[data-tid][data-sid="' + sid + '"]') : []
+      ).forEach(function (box) {
+        var state = _rubricRowState(cid, sid, a, /** @type {string} */ (box.getAttribute('data-tid')));
+        if (state)
+          _paintRow(
+            /** @type {HTMLElement} */ (box.closest('.m-score-group')),
+            state.level ? roundLevel(state.level) : 0,
+            state,
+          );
       });
     }
 
-    function _paintRow(row, level, state) {
+    function _paintRow(
+      /** @type {HTMLElement} */ row,
+      /** @type {number} */ level,
+      /** @type {PhoneLevelState} */ state,
+    ) {
       // − and + show once a level is chosen, in that level's colour.
-      row.setAttribute('data-level', state.mixed ? 0 : level);
+      row.setAttribute('data-level', /** @type {string} */ (/** @type {unknown} */ (state.mixed ? 0 : level)));
       MC.paintLevelButtons(row.querySelectorAll('.m-score-btns .m-score-btn'), level, state.mod, state.mixed);
       var box = row.querySelector('.m-score-mods');
       if (!box) return;
@@ -2634,7 +2890,7 @@ window.MGrade = (function () {
       box.setAttribute('aria-label', MC.fineTuneLabel(tune, box.getAttribute('data-name')));
       // html-safe: MC.fineTuneButtonsHTML is fixed markup
       box.innerHTML = MC.fineTuneButtonsHTML(tune, state.mod);
-      var again = held && box.querySelector('[data-mod="' + held + '"]');
+      var again = /** @type {HTMLElement | null} */ (held && box.querySelector('[data-mod="' + held + '"]'));
       if (again) again.focus({ preventScroll: true });
     }
 
@@ -2644,7 +2900,7 @@ window.MGrade = (function () {
        student has no level for and records the work as handed in on paper:
        GraderWork.setToFromPaper in shared/grader.js, the desktop's rule.
        The toast's Undo puts the levels back, as on the desktop. */
-    function _onScreen(cid, aid, sid) {
+    function _onScreen(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
       return (
         _swiperCid === cid &&
         _swiperAid === aid &&
@@ -2654,11 +2910,11 @@ window.MGrade = (function () {
     }
 
     // html-safe: the name and title go through MC.esc; ids are ours; levels are numbers
-    function openSetTo(cid, aid, sid) {
-      var a = getAssignedAssessments(cid).find(function (x) {
+    function openSetTo(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
+      var a = getAssignedAssessments(cid).find(function (/** @type {FvAssessment} */ x) {
         return x.id === aid;
       });
-      var st = getStudents(cid).find(function (s) {
+      var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
         return s.id === sid;
       });
       if (!a || !st || !MGradePhotos.takes(cid, a) || !MGradePhotos.paperLevels(cid, a)) return;
@@ -2697,7 +2953,12 @@ window.MGrade = (function () {
       );
     }
 
-    function setToFromPaper(cid, aid, sid, level) {
+    function setToFromPaper(
+      /** @type {string} */ cid,
+      /** @type {string} */ aid,
+      /** @type {string} */ sid,
+      /** @type {number} */ level,
+    ) {
       MC.dismissSheet();
       // The grader moved on (another piece, another screen) while the sheet was up.
       if (!_onScreen(cid, aid, sid)) return null;
@@ -2713,7 +2974,7 @@ window.MGrade = (function () {
         if (_onScreen(cid, aid, sid)) _redrawSwiper(cid, aid);
       });
       if (done.set) {
-        var st = getStudents(cid).find(function (s) {
+        var st = getStudents(cid).find(function (/** @type {FvStudent} */ s) {
           return s.id === sid;
         });
         MC.showToast((st ? displayNameFirst(st) || displayName(st) : 'Student') + ' set to ' + _levelName(level), {
@@ -2732,21 +2993,46 @@ window.MGrade = (function () {
     }
 
     /* Write one level (and ±) under every key of a criterion, undoable as one. */
+    /**
+     * @param {string} cid
+     * @param {string} sid
+     * @param {PhoneFoundCriterion} found
+     * @param {number} level
+     * @param {number} mod
+     * @param {boolean} [plusMinus]
+     */
     function _writeCriterion(cid, sid, found, level, mod, plusMinus) {
-      _writeKeys(cid, sid, found.assessment, rubricCriterionScoreKeys(found.crit), level, mod, plusMinus);
+      _writeKeys(
+        cid,
+        sid,
+        /** @type {FvAssessment} */ (found.assessment),
+        rubricCriterionScoreKeys(found.crit),
+        level,
+        mod,
+        plusMinus,
+      );
     }
 
     /* Write one level (and ±) under several score keys, undoable as one.
        `plusMinus` says the tap was a + or −, not a level. */
+    /**
+     * @param {string} cid
+     * @param {string} sid
+     * @param {FvAssessment} assessment
+     * @param {string[]} keys
+     * @param {number} level
+     * @param {number} mod
+     * @param {boolean} [plusMinus]
+     */
     function _writeKeys(cid, sid, assessment, keys, level, mod, plusMinus) {
       var aid = assessment.id;
-      var prev = keys.map(function (tid) {
+      var prev = keys.map(function (/** @type {string} */ tid) {
         var e = _currentEntry(cid, sid, aid, tid);
         return { tid: tid, prev: e ? [JSON.parse(JSON.stringify(e))] : [] };
       });
       _undoStack.push({ cid: cid, sid: sid, aid: aid, multi: prev });
       if (_undoStack.length > 20) _undoStack.shift();
-      keys.forEach(function (tid) {
+      keys.forEach(function (/** @type {string} */ tid) {
         if (plusMinus) Grader.setPlusMinusOnPhone(cid, sid, aid, tid, level, mod || 0, '');
         else Grader.setLevelOnPhone(cid, sid, aid, tid, level, mod || 0);
       });
@@ -2757,7 +3043,12 @@ window.MGrade = (function () {
        feed it, as on the desktop: it shows their level (one level, or the
        lowest marked mixed, with no ±), and a level set on it goes to each of
        them. Null for any other row, which is scored on its own. */
-    function _rubricRowState(cid, sid, assessment, tid) {
+    function _rubricRowState(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {string} */ tid,
+    ) {
       if (!_ownRubric(cid, assessment)) return null;
       var crits = rubricCriteriaForTag(cid, assessment, tid);
       if (!crits.length) return null;
@@ -2766,7 +3057,14 @@ window.MGrade = (function () {
       return { level: lv.score, mod: lv.mixed ? 0 : lv.mod, mixed: !!lv.mixed };
     }
 
-    function _setRubricRowScore(cid, sid, assessment, tid, state, level) {
+    function _setRubricRowScore(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {string} */ tid,
+      /** @type {PhoneLevelState} */ state,
+      /** @type {number} */ level,
+    ) {
       var cleared = state.level === level && !state.mixed;
       _writeKeys(cid, sid, assessment, rubricRowScoreKeys(cid, assessment, tid), cleared ? 0 : level, 0);
       MC.haptic();
@@ -2776,7 +3074,14 @@ window.MGrade = (function () {
     }
 
     // Tapping the active + or − again clears it.
-    function _setRubricRowMod(cid, sid, assessment, tid, state, mod) {
+    function _setRubricRowMod(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {FvAssessment} */ assessment,
+      /** @type {string} */ tid,
+      /** @type {PhoneLevelState} */ state,
+      /** @type {number} */ mod,
+    ) {
       if (!(state.level > 0) || state.mixed) return;
       var next = state.mod === mod ? 0 : mod;
       if (normalizeScoreMod(state.level, next) !== next) return;
@@ -2787,7 +3092,13 @@ window.MGrade = (function () {
     }
 
     /* A level tapped on a criterion; tapping the active one clears it. */
-    function setCriterionScore(cid, sid, aid, critId, level) {
+    function setCriterionScore(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ critId,
+      /** @type {number} */ level,
+    ) {
       var found = _findCriterion(cid, aid, critId);
       if (!found) return;
       var state = _critState(cid, sid, aid, found.crit);
@@ -2810,7 +3121,13 @@ window.MGrade = (function () {
     }
 
     // Tapping the active + or − again clears it.
-    function setCriterionMod(cid, sid, aid, critId, mod) {
+    function setCriterionMod(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ critId,
+      /** @type {number} */ mod,
+    ) {
       var found = _findCriterion(cid, aid, critId);
       if (!found || _isSix(found.rubric)) return;
       var state = _critState(cid, sid, aid, found.crit);
@@ -2823,9 +3140,9 @@ window.MGrade = (function () {
       _syncReturnBar();
     }
 
-    function setGradeView(cid, aid, view) {
+    function setGradeView(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ view) {
       _rubricView[aid] = view !== 'tags';
-      var assessment = getAssignedAssessments(cid).find(function (a) {
+      var assessment = getAssignedAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
         return a.id === aid;
       });
       var swiper = document.getElementById('m-swiper');
@@ -2834,7 +3151,7 @@ window.MGrade = (function () {
       var scores = getScores(cid);
       var statuses = getAssignmentStatuses(cid);
       swiper.innerHTML = _swiperUnits(cid, assessment)
-        .map(function (u) {
+        .map(function (/** @type {PhoneGradeUnit} */ u) {
           return _renderStudentCard(cid, u.st, assessment, scores, statuses, u);
         })
         .join('');
@@ -2843,7 +3160,12 @@ window.MGrade = (function () {
       MGradePhotos.hydrate(swiper, cid);
     }
 
-    function toggleChecklist(cid, sid, aid, critId) {
+    function toggleChecklist(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ critId,
+    ) {
       var key = sid + ':' + aid + ':' + critId;
       if (_openChecks[key]) delete _openChecks[key];
       else _openChecks[key] = true;
@@ -2852,7 +3174,14 @@ window.MGrade = (function () {
 
     /* A box ticked or cleared: save it, then write the level the boxes suggest
        unless the teacher picked a different one by hand. */
-    function tickCheck(cid, sid, aid, critId, checkId, on) {
+    function tickCheck(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ critId,
+      /** @type {string} */ checkId,
+      /** @type {boolean} */ on,
+    ) {
       var found = _findCriterion(cid, aid, critId);
       if (!found) return;
       var before = getRubricCheckIds(cid, sid, aid);
@@ -2874,7 +3203,12 @@ window.MGrade = (function () {
 
     /* ── + / − on a level: Fine-tune <level>, − Minus and + Plus ── */
     // html-safe: attrs are our ids; the label goes through MC.esc; the buttons are MC.fineTuneButtonsHTML's fixed markup
-    function _fineTuneHtml(attrs, level, mod, name) {
+    function _fineTuneHtml(
+      /** @type {string} */ attrs,
+      /** @type {number} */ level,
+      /** @type {number} */ mod,
+      /** @type {string} */ name,
+    ) {
       return (
         '<div class="m-score-mods"' +
         attrs +
@@ -2888,15 +3222,25 @@ window.MGrade = (function () {
       );
     }
 
-    function _currentEntry(cid, sid, aid, tid) {
-      var matches = (getScores(cid)[sid] || []).filter(function (s) {
+    function _currentEntry(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ tid,
+    ) {
+      var matches = (getScores(cid)[sid] || []).filter(function (/** @type {FvScoreEntry} */ s) {
         return s.assessmentId === aid && s.tagId === tid;
       });
       return matches.length ? matches[matches.length - 1] : null;
     }
 
     // A competency row after a save or an undo: its levels and Fine-tune.
-    function _syncModBtns(cid, sid, aid, tid) {
+    function _syncModBtns(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ tid,
+    ) {
       var card = _cardOf(sid);
       if (!card) return;
       var e = _currentEntry(cid, sid, aid, tid);
@@ -2913,7 +3257,13 @@ window.MGrade = (function () {
     }
 
     // Tapping the active + or − again clears it.
-    function setScoreMod(cid, sid, aid, tid, mod) {
+    function setScoreMod(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ tid,
+      /** @type {number} */ mod,
+    ) {
       var rowAssessment = _assessmentById(cid, aid);
       var rowState = rowAssessment ? _rubricRowState(cid, sid, rowAssessment, tid) : null;
       if (rowState) return _setRubricRowMod(cid, sid, rowAssessment, tid, rowState, mod);
@@ -2931,7 +3281,13 @@ window.MGrade = (function () {
     }
 
     /* ── Score a student (auto-save) ────────────────────────────── */
-    function setScore(cid, sid, aid, tid, score) {
+    function setScore(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ tid,
+      /** @type {number} */ score,
+    ) {
       var rowAssessment = _assessmentById(cid, aid);
       var rowState = rowAssessment ? _rubricRowState(cid, sid, rowAssessment, tid) : null;
       if (rowState) return _setRubricRowScore(cid, sid, rowAssessment, tid, rowState, score);
@@ -2939,7 +3295,7 @@ window.MGrade = (function () {
       var stScores = allScores[sid] || [];
 
       // Save previous state for undo
-      var prevEntries = stScores.filter(function (s) {
+      var prevEntries = stScores.filter(function (/** @type {FvScoreEntry} */ s) {
         return s.assessmentId === aid && s.tagId === tid;
       });
       _undoStack.push({ cid: cid, sid: sid, aid: aid, tid: tid, prev: JSON.parse(JSON.stringify(prevEntries)) });
@@ -2968,7 +3324,12 @@ window.MGrade = (function () {
       // a toast over the card got in the way (Colin, 2026-11-05).
     }
 
-    function setStatus(cid, sid, aid, status) {
+    function setStatus(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string} */ status,
+    ) {
       var current = getAssignmentStatus(cid, sid, aid);
       var newStatus = current === status ? null : status;
       // Missing and Excused never go on work with a score or feedback.
@@ -2984,7 +3345,7 @@ window.MGrade = (function () {
       _refreshCard(cid, sid, aid);
       if (newStatus === 'NS' && clearsScores) _updateGraded(cid, aid);
       // Group work: a member's status can change whose grade the card shows.
-      var a = getAssignedAssessments(cid).find(function (x) {
+      var a = getAssignedAssessments(cid).find(function (/** @type {FvAssessment} */ x) {
         return x.id === aid;
       });
       if (groupGradingUnits(cid, a, [])) _redrawSwiper(cid, aid);
@@ -2995,54 +3356,58 @@ window.MGrade = (function () {
 
     /* The entries an undo puts back. Missing or Excused work takes no score
        (isScoreLocked), so none with a level or points goes back under it. */
-    function _undoEntries(entry, prev) {
+    function _undoEntries(/** @type {PhoneUndoEntry} */ entry, /** @type {FvScoreEntry[]} */ prev) {
       if (!isScoreLocked(entry.cid, entry.sid, entry.aid)) return prev;
-      var a = getAssignedAssessments(entry.cid).find(function (x) {
+      var a = getAssignedAssessments(entry.cid).find(function (/** @type {FvAssessment} */ x) {
         return x.id === entry.aid;
       });
-      return prev.filter(function (p) {
+      return prev.filter(function (/** @type {FvScoreEntry} */ p) {
         return !isScoreEntered(a, p);
       });
     }
 
     function undoLastScore() {
-      var entry = _undoStack.pop();
+      var entry = /** @type {PhoneUndoEntry} */ (_undoStack.pop());
       if (!entry) return;
       if (entry.multi) return _undoCriterion(entry);
-      var prev = _undoEntries(entry, entry.prev);
+      var prev = _undoEntries(entry, /** @type {FvScoreEntry[]} */ (entry.prev));
       var allScores = getScores(entry.cid);
       var beforeScores = structuredClone(allScores);
-      var stScores = (allScores[entry.sid] || []).filter(function (s) {
+      var stScores = (allScores[entry.sid] || []).filter(function (/** @type {FvScoreEntry} */ s) {
         return !(s.assessmentId === entry.aid && s.tagId === entry.tid);
       });
       // Restore previous entries
-      prev.forEach(function (p) {
+      prev.forEach(function (/** @type {FvScoreEntry} */ p) {
         stScores.push(p);
       });
       allScores[entry.sid] = stScores;
       Grader.undoOnPhone(entry.cid, entry.sid, entry.aid, beforeScores, allScores);
       clearProfCache();
 
-      _syncModBtns(entry.cid, entry.sid, entry.aid, entry.tid);
+      _syncModBtns(entry.cid, entry.sid, entry.aid, /** @type {string} */ (entry.tid));
       _updateGraded(entry.cid, entry.aid, entry.sid);
       MC.showToast('Score reverted');
     }
 
     /* A criterion's change, put back on every key it wrote. */
-    function _undoCriterion(entry) {
+    function _undoCriterion(/** @type {PhoneUndoEntry} */ entry) {
       var allScores = getScores(entry.cid);
       var beforeScores = structuredClone(allScores);
-      var tids = entry.multi.map(function (m) {
-        return m.tid;
+      var tids = /** @type {PhoneUndoStep[]} */ (entry.multi).map(
+        function (/** @type {{ tid: string, prev: FvScoreEntry[] }} */ m) {
+          return m.tid;
+        },
+      );
+      var stScores = (allScores[entry.sid] || []).filter(function (/** @type {FvScoreEntry} */ s) {
+        return !(s.assessmentId === entry.aid && tids.indexOf(/** @type {string} */ (s.tagId)) >= 0);
       });
-      var stScores = (allScores[entry.sid] || []).filter(function (s) {
-        return !(s.assessmentId === entry.aid && tids.indexOf(s.tagId) >= 0);
-      });
-      entry.multi.forEach(function (m) {
-        _undoEntries(entry, m.prev).forEach(function (p) {
-          stScores.push(p);
-        });
-      });
+      /** @type {PhoneUndoStep[]} */ (entry.multi).forEach(
+        function (/** @type {{ tid: string, prev: FvScoreEntry[] }} */ m) {
+          _undoEntries(entry, m.prev).forEach(function (/** @type {FvScoreEntry} */ p) {
+            stScores.push(p);
+          });
+        },
+      );
       allScores[entry.sid] = stScores;
       Grader.undoOnPhone(entry.cid, entry.sid, entry.aid, beforeScores, allScores);
       clearProfCache();
@@ -3052,14 +3417,14 @@ window.MGrade = (function () {
     }
 
     /* ── Swiper scroll tracking ─────────────────────────────────── */
-    function setupSwiper(cid, aid) {
+    function setupSwiper(/** @type {string} */ cid, /** @type {string} */ aid) {
       var swiper = document.getElementById('m-swiper');
       if (!swiper) return;
       // A bank competency's wording, ready for the level sheet.
-      var assess = (getAssignedAssessments(cid) || []).find(function (a) {
+      var assess = (getAssignedAssessments(cid) || []).find(function (/** @type {FvAssessment} */ a) {
         return a.id === aid;
       });
-      var hasBank = ((assess && assess.tagIds) || []).some(function (t) {
+      var hasBank = ((assess && assess.tagIds) || []).some(function (/** @type {string} */ t) {
         var tag = getTagById(cid, t);
         return tag && tag.bank_id;
       });
@@ -3105,7 +3470,7 @@ window.MGrade = (function () {
           e.preventDefault();
           var inp = /** @type {HTMLInputElement} */ (e.target);
           inp.blur();
-          _nextStudentPoints(swiper, inp);
+          _nextStudentPoints(/** @type {HTMLElement} */ (swiper), inp);
         }
       });
       // The % follows the typing, as on the desktop.
@@ -3113,14 +3478,19 @@ window.MGrade = (function () {
         var inp = /** @type {HTMLInputElement} */ (e.target);
         if (!inp.classList.contains('m-pts-input')) return;
         var max = parseFloat(/** @type {string} */ (inp.dataset.max)) || 100;
-        _updatePointsPct(inp.dataset.sid, inp.dataset.aid, parsePointsInput(inp.value, max), max);
+        _updatePointsPct(
+          /** @type {string} */ (inp.dataset.sid),
+          /** @type {string} */ (inp.dataset.aid),
+          parsePointsInput(inp.value, max),
+          max,
+        );
       });
       swiper.addEventListener('focusout', function (e) {
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-overall-comment'))
-          return _saveOverallComment(cid, /** @type {HTMLElement} */ (e.target));
+          return _saveOverallComment(cid, /** @type {HTMLTextAreaElement} */ (e.target));
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-crit-comment')) {
-          _saveCritComment(cid, e.target);
-          return _closeEmptyCritComment(e.target);
+          _saveCritComment(cid, /** @type {HTMLTextAreaElement} */ (e.target));
+          return _closeEmptyCritComment(/** @type {HTMLTextAreaElement} */ (e.target));
         }
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-crit-own-input')) {
           MCritOwn.save(cid, e.target);
@@ -3128,14 +3498,14 @@ window.MGrade = (function () {
         }
         if (!(/** @type {HTMLInputElement} */ (e.target).classList.contains('m-pts-input'))) return;
         selectOnUp = null;
-        commitPointsInput(cid, e.target);
+        commitPointsInput(cid, /** @type {HTMLInputElement} */ (e.target));
       });
       // The Overall Comment saves as the teacher types and when they leave it.
       swiper.addEventListener('input', function (e) {
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-crit-own-input'))
           return MCritOwn.input(cid, /** @type {HTMLElement} */ (e.target));
         if (/** @type {HTMLInputElement} */ (e.target).classList.contains('m-crit-comment')) {
-          var box = /** @type {HTMLElement} */ (e.target);
+          var box = /** @type {HTMLTextAreaElement} */ (e.target);
           _fitCritComment(box);
           var ckey = box.dataset.sid + ':' + box.dataset.aid + ':' + box.dataset.critid;
           clearTimeout(_commentTimers[ckey]);
@@ -3145,7 +3515,7 @@ window.MGrade = (function () {
           return;
         }
         if (!(/** @type {HTMLInputElement} */ (e.target).classList.contains('m-overall-comment'))) return;
-        var el = /** @type {HTMLElement} */ (e.target);
+        var el = /** @type {HTMLTextAreaElement} */ (e.target);
         var key = el.dataset.sid + ':' + el.dataset.aid;
         clearTimeout(_commentTimers[key]);
         _commentTimers[key] = setTimeout(function () {
@@ -3159,7 +3529,7 @@ window.MGrade = (function () {
           if (_scrollRAF) return;
           _scrollRAF = requestAnimationFrame(function () {
             _scrollRAF = null;
-            _noteScroll(swiper);
+            _noteScroll(/** @type {HTMLElement} */ (swiper));
           });
         },
         { passive: true },
@@ -3167,7 +3537,7 @@ window.MGrade = (function () {
     }
 
     // The card the cards have scrolled to becomes the one on screen.
-    function _noteScroll(swiper) {
+    function _noteScroll(/** @type {HTMLElement} */ swiper) {
       var idx = Math.round(swiper.scrollLeft / swiper.clientWidth);
       if (_jumpTo !== null) {
         if (idx === _jumpTo) _jumpTo = null;
@@ -3208,7 +3578,7 @@ window.MGrade = (function () {
       });
     }
 
-    function _nextStudentPoints(swiper, inp) {
+    function _nextStudentPoints(/** @type {HTMLElement} */ swiper, /** @type {HTMLInputElement} */ inp) {
       var cards = Array.prototype.slice.call(swiper.querySelectorAll('.m-swiper-card'));
       var idx = cards.indexOf(inp.closest('.m-swiper-card'));
       if (idx < 0 || idx >= cards.length - 1) return;
@@ -3217,7 +3587,7 @@ window.MGrade = (function () {
       if (next) next.focus({ preventScroll: true });
     }
 
-    var _commentTimers = {};
+    var _commentTimers = /** @type {Record<string, number>} */ ({});
     // The Line for One Student (teacher-mobile/crit-own.js) borrows these.
     // A group's split card draws its rows here (teacher-mobile/grade-group-rows.js).
     MGroupRows.configure({ critRow: _criterionGroupHtml, tagRow: _tagGroupHtml });
@@ -3228,7 +3598,7 @@ window.MGrade = (function () {
       fit: _fitCritComment,
       timers: _commentTimers,
     });
-    function _saveOverallComment(cid, el) {
+    function _saveOverallComment(/** @type {string} */ cid, /** @type {HTMLTextAreaElement} */ el) {
       var key = el.dataset.sid + ':' + el.dataset.aid;
       clearTimeout(_commentTimers[key]);
       delete _commentTimers[key];
@@ -3239,6 +3609,10 @@ window.MGrade = (function () {
     }
 
     // `instant` lands on the student with no scroll animation.
+    /**
+     * @param {number} idx
+     * @param {boolean} [instant]
+     */
     function jumpToStudent(idx, instant) {
       var swiper = document.getElementById('m-swiper');
       if (!swiper) return;
@@ -3247,7 +3621,7 @@ window.MGrade = (function () {
       if (!instant)
         _jumpTimer = setTimeout(function () {
           _jumpTo = null;
-          _noteScroll(swiper);
+          _noteScroll(/** @type {HTMLElement} */ (swiper));
         }, 1000);
       swiper.scrollTo({ left: idx * swiper.clientWidth, behavior: instant ? 'auto' : 'smooth' });
       _currentIdx = idx;
@@ -3256,26 +3630,31 @@ window.MGrade = (function () {
       _syncReturnBar();
     }
 
-    function _updateCurrentSeg(idx) {
+    function _updateCurrentSeg(/** @type {number} */ idx) {
       document.querySelectorAll('#m-grade-progress .m-prog-seg').forEach(function (seg, i) {
         seg.classList.toggle('is-current', i === idx);
       });
     }
 
-    function _noteCard(idx) {
+    function _noteCard(/** @type {number} */ idx) {
       MGradeLook.show(idx);
     }
 
     // `sid`: only that student's segment of the progress line, after a score of theirs changed.
+    /**
+     * @param {string} cid
+     * @param {string} aid
+     * @param {string} [sid]
+     */
     function _updateGraded(cid, aid, sid) {
       var allScores = getScores(cid);
       var assessment = _assessmentById(cid, aid);
       var segs = document.querySelectorAll('#m-grade-progress .m-prog-seg' + (sid ? '[data-sid="' + sid + '"]' : ''));
-      segs.forEach(function (/** @type {HTMLElement} */ seg) {
+      /** @type {NodeListOf<HTMLElement>} */ (segs).forEach(function (/** @type {HTMLElement} */ seg) {
         var stScores = allScores[/** @type {string} */ (seg.dataset.sid)] || [];
         seg.classList.toggle(
           'is-graded',
-          stScores.some(function (s) {
+          stScores.some(function (/** @type {FvScoreEntry} */ s) {
             return s.assessmentId === aid && isScoreEntered(assessment, s);
           }),
         );
@@ -3284,7 +3663,7 @@ window.MGrade = (function () {
 
     /* ── Complete / Incomplete ──────────────────────────────── */
     // html-safe: fixed markup; m is 'complete' or 'incomplete'.
-    function _completionBtnsHtml(mark) {
+    function _completionBtnsHtml(/** @type {string | null | undefined} */ mark) {
       return (
         '<div class="m-cmp-btns">' +
         ['complete', 'incomplete']
@@ -3306,7 +3685,12 @@ window.MGrade = (function () {
     }
 
     // Tapping the active mark again clears it.
-    function setCompletion(cid, sid, aid, mark) {
+    function setCompletion(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {string | null | undefined} */ mark,
+    ) {
       var next = getCompletionMark(cid, sid, aid) === mark ? null : mark;
       Grader.setMark(cid, sid, aid, next);
       clearProfCache();
@@ -3318,7 +3702,13 @@ window.MGrade = (function () {
     }
 
     // + and − step within the same limit as typing: 0 up to the bonus cap.
-    function adjustPointsScore(cid, sid, aid, delta, maxPts) {
+    function adjustPointsScore(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {number} */ delta,
+      /** @type {number} */ maxPts,
+    ) {
       var current = getPointsScore(cid, sid, aid) || 0;
       var next = Math.max(0, Math.min(maxPts * POINTS_EXTRA_CREDIT_FACTOR, current + delta));
       Grader.setPoints(cid, sid, aid, next);
@@ -3334,7 +3724,12 @@ window.MGrade = (function () {
 
     /* The % beside the points field, as the desktop shows it: "bonus" under
        it above the maximum, nothing with no score. */
-    function _updatePointsPct(sid, aid, value, max) {
+    function _updatePointsPct(
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {number | null} */ value,
+      /** @type {number} */ max,
+    ) {
       var el = document.getElementById('m-pts-pct-' + sid + '-' + aid);
       if (el) el.innerHTML = pointsPctHtml(value, max, 0);
       var fac = document.getElementById('m-pts-fac-' + sid + '-' + aid);
@@ -3344,12 +3739,21 @@ window.MGrade = (function () {
 
     /* Under the %, the score times its Factor, as the desktop grader shows it: "= 20 / 24"
        for 5 / 6 at 4× (constants.js's factoredPoints). Read-only; points work not at 1× only. */
-    function _factoredText(a, value, max) {
+    function _factoredText(
+      /** @type {PhoneFactorSource} */ a,
+      /** @type {number | null} */ value,
+      /** @type {number} */ max,
+    ) {
       var fp = factoredPoints(a, value, max);
       return fp ? '= ' + formatPoints(fp.points) + ' / ' + formatPoints(fp.outOf) : '';
     }
     // html-safe: the id is ours, the factor a number and the text esc'd
-    function _factoredHtml(a, value, /** @type {number} */ max, id) {
+    function _factoredHtml(
+      /** @type {PhoneFactorSource} */ a,
+      /** @type {number | null} */ value,
+      /** @type {number} */ max,
+      /** @type {string} */ id,
+    ) {
       if (!factoredPoints(a, 0)) return '';
       var attrs = ' id="' + id + '" data-factor="' + MC.esc(String(a.weight)) + '"';
       return '<span class="m-pts-factored"' + attrs + '>' + MC.esc(_factoredText(a, value, max)) + '</span>';
@@ -3359,9 +3763,9 @@ window.MGrade = (function () {
        (parsePointsInput), blank clears, a typed 0 is a score, a typo ("abc")
        puts back the saved score, and leaving the field unchanged saves
        nothing. */
-    function commitPointsInput(cid, inp) {
-      var sid = inp.dataset.sid;
-      var aid = inp.dataset.aid;
+    function commitPointsInput(/** @type {string} */ cid, /** @type {HTMLInputElement} */ inp) {
+      var sid = /** @type {string} */ (inp.dataset.sid);
+      var aid = /** @type {string} */ (inp.dataset.aid);
       var max = parseFloat(/** @type {string} */ (inp.dataset.max)) || 100;
       var prev = getPointsScore(cid, sid, aid);
       // Escape puts the saved score back without saving.
@@ -3382,7 +3786,7 @@ window.MGrade = (function () {
        card's marks as a list, one for each criterion (or competency), with
        the buttons of the track. Points and Complete or Incomplete have none:
        the paper alone is shown. */
-    function readerModel(cid, sid, aid) {
+    function readerModel(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
       var a = _assessmentById(cid, aid);
       if (!a) return null;
       var rubric = _rubricViewOn(cid, a) ? _ownRubric(cid, a) : null;
@@ -3390,7 +3794,7 @@ window.MGrade = (function () {
       var keys = six ? RubricScale.keys(six, levelOrderFor(cid)) : levelOrderFor(cid);
       var items = [];
       if (rubric) {
-        items = (rubric.criteria || []).map(function (crit) {
+        items = (rubric.criteria || []).map(function (/** @type {PhoneCriterion} */ crit) {
           var st = _critState(cid, sid, aid, crit);
           var value = six ? _sixNow(six, st) : st.level ? roundLevel(st.level) : 0;
           return {
@@ -3403,7 +3807,7 @@ window.MGrade = (function () {
           };
         });
       } else if (!isPointsScored(a) && !isCompletionScored(a)) {
-        items = rubricCompetencyRowKeys(cid, a).map(function (tid) {
+        items = rubricCompetencyRowKeys(cid, a).map(function (/** @type {string} */ tid) {
           var tag = getTagById(cid, tid);
           var key = tag ? null : scoreKeyInfo(cid, a, tid);
           var now = _tagState(cid, sid, a, tid);
@@ -3421,13 +3825,13 @@ window.MGrade = (function () {
           };
         });
       }
-      var unit = _drawnUnits(cid, a).find(function (u) {
+      var unit = _drawnUnits(cid, a).find(function (/** @type {PhoneGradeUnit} */ u) {
         return u.st.id === sid;
       });
       return {
         name: unit ? MGradeLook.unitName(cid, unit) : '',
         items: items,
-        buttons: keys.map(function (k) {
+        buttons: keys.map(function (/** @type {number} */ k) {
           return {
             value: k,
             code: six ? String(k) : levelCode(k),
@@ -3444,11 +3848,23 @@ window.MGrade = (function () {
     }
 
     // A tap on Full Screen's track or its − and +: the card's own writes.
-    function readerScore(cid, sid, aid, item, value) {
+    function readerScore(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {PhoneReaderItem} */ item,
+      /** @type {number} */ value,
+    ) {
       if (item.kind === 'crit') setCriterionScore(cid, sid, aid, item.id, value);
       else setScore(cid, sid, aid, item.id, value);
     }
-    function readerMod(cid, sid, aid, item, mod) {
+    function readerMod(
+      /** @type {string} */ cid,
+      /** @type {string} */ sid,
+      /** @type {string} */ aid,
+      /** @type {PhoneReaderItem} */ item,
+      /** @type {number} */ mod,
+    ) {
       if (item.kind === 'crit') setCriterionMod(cid, sid, aid, item.id, mod);
       else setScoreMod(cid, sid, aid, item.id, mod);
     }
@@ -3456,7 +3872,7 @@ window.MGrade = (function () {
     /* What ⋯ draws its sheet from (grade-look.js): the card on screen's
        piece and unit, and how the piece is scored. Null when no card is up. */
     function moreContext() {
-      var cid = _swiperCid;
+      var cid = /** @type {string} */ (_swiperCid);
       var a = _assessmentById(cid, _swiperAid);
       var unit = a ? _drawnUnits(cid, a)[_currentIdx] : null;
       if (!a || !unit || !document.getElementById('m-screen-grade-swiper')) return null;
@@ -3514,7 +3930,7 @@ window.MGrade = (function () {
       },
       jumpToFirstDraft: jumpToFirstDraft,
       // Draw the grading screen again in place, if it shows this piece (Add Work, S7-F3).
-      refreshSwiper: function (cid, aid) {
+      refreshSwiper: function (/** @type {string} */ cid, /** @type {string} */ aid) {
         if (_swiperCid === cid && _swiperAid === aid && document.getElementById('m-screen-grade-swiper')) {
           _redrawSwiper(cid, aid);
         }
@@ -3528,13 +3944,13 @@ window.MGrade = (function () {
       },
       // Each student card scrolls on its own; a redraw puts them back.
       getCardScrolls: function () {
-        var tops = {};
+        var tops = /** @type {Record<string, number>} */ ({});
         document.querySelectorAll('#m-swiper .m-swiper-card').forEach(function (c) {
-          if (c.scrollTop) tops[c.getAttribute('data-sid')] = c.scrollTop;
+          if (c.scrollTop) tops[/** @type {string} */ (c.getAttribute('data-sid'))] = c.scrollTop;
         });
         return tops;
       },
-      setCardScrolls: function (tops) {
+      setCardScrolls: function (/** @type {Record<string, number> | null | undefined} */ tops) {
         document.querySelectorAll('#m-swiper .m-swiper-card').forEach(function (c) {
           var top = tops && tops[/** @type {string} */ (c.getAttribute('data-sid'))];
           if (top) c.scrollTop = top;
@@ -3572,7 +3988,7 @@ window.MGrade = (function () {
     backToGroup: Speed.backToGroup,
     // Draft and Returned (S1-F3)
     holdsGrades: _holdsGrades,
-    draftsSentence: function (cid, sids) {
+    draftsSentence: function (/** @type {string} */ cid, /** @type {string[]} */ sids) {
       return GradeState.draftsSentence(cid, sids);
     },
     refreshToReturn: List.refreshToReturn,

@@ -23,11 +23,17 @@ npx playwright test e2e/<the spec for your change>.spec.js
 
 The ratchet can pass while full `tsc` fails (a mixed-shape array literal in a checked file did it), so run both.
 
+`npm run typecheck` also runs the strict ratchet (`scripts/strict-ratchet.mjs`, about 2 seconds): it counts `tsc --strict` errors per app file against `tests/strict-baseline/<path>.json` (`{ "errors": N }`, one file per source file). A file fails when it has more errors than its entry, or any errors and no entry, so new files and files already clean (`shared/calc.js` among them) must pass strict. A count that falls never fails; lower the entries with `node scripts/strict-ratchet.mjs --update` (it deletes an entry that reaches 0 and never raises one). Raising an entry is by hand, with a reason in the pull request.
+
 CI also counts the eight code-quality debts on the Board (`npm run debt`: copied helpers, HTML built from text, fields read in both spellings, strict type errors, `clearProfCache()` callers, `typeof` load checks, CSS `!important`, `var`) and fails a pull request that raises any of them over main's. There is no baseline file: a count that falls stays down because the next change is compared with it. Moving code between files changes no count. If a count must rise, say why in the pull request and ask Colin.
 
 ### A pull request the proof passes on skips the browser run on the Mac
 
 A type-check pull request (`docs/plans/typecheck-rest-plan.md`: a title starting `Type check:`) adds comments, casts and declaration files and changes no running code. When `node scripts/split/same-program.mjs --prove origin/main` passes on it (it proves the commit, read from git, so commit first; what is not committed is not proved), the program is the same and nothing is silenced, so no browser can behave differently: skip your browser spec and every browser spec that loads a file you changed, and say in the pull request that the proof passed. The rest of the list above still runs. GitHub runs the same proof on the pull request (the `changes` job) and, when it passes, skips the browser shards too; `main` still runs them all after the merge. A pull request that changes the proof's own files (`scripts/split/same-program.mjs`, `scripts/size-limits.mjs`, `scripts/typecheck-ratchet.mjs`), `package.json`, `package-lock.json` or `.github/` is never proved there and runs the shards. A pull request the proof does not pass on, for any file, runs the browser specs as usual.
+
+### Proving a pull request changes comments only
+
+For a pull request that only adds or edits comments (JSDoc types, notes), run `node scripts/prove-comments-only.mjs origin/main` on your branch, or name files after the ref. It compares against the merge base with the ref, parses each changed `.js` file then and now with espree, ignores positions and comments, and exits 1 naming any file whose code changed. An added or deleted file in an app folder (`shared`, `teacher`, `teacher-mobile`, `s`) fails it; a new test or script file is allowed and reported as not checked. Start the pull request's title with "Comments only" and CI runs the proof (the `checks` job) and fails the pull request if any code changed. Its test is `tests/prove-comments-only.test.js`.
 
 ### A new file must be registered
 

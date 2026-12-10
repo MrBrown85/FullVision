@@ -170,6 +170,13 @@ jobs:
           path: schema-snapshot.live.sql
           retention-days: 7
 
+      # A pull request whose title starts with "Comments only" must change comments only: the
+      # same code before and after, read from the merge base with main
+      # (scripts/prove-comments-only.mjs).
+      - name: Prove a "Comments only" pull request
+        if: startsWith(github.event.pull_request.title, 'Comments only')
+        run: node scripts/prove-comments-only.mjs origin/${{ github.base_ref }}
+
       - name: Collect changed files for format check
         id: changed-files
         shell: bash

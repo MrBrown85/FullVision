@@ -226,10 +226,7 @@
     };
   }
 
-  /** @param {any} v */
-  function copy(v) {
-    return JSON.parse(JSON.stringify(v));
-  }
+  const copy = /** @type {any} */ (window).RecDataSplit.copy;
 
   /** @param {any} rec */
   function editable(rec) {
