@@ -102,3 +102,20 @@ interface AssignLevelsHandover {
 interface AssignRowScore extends AssignRowScoreState {
   tagIds: string[];
 }
+
+/** What AssignLedger asks the Assignments page for (configure). */
+interface AssignLedgerHandover {
+  _groupRows: Record<string, unknown>;
+  pageState: AssignPageState;
+  render: () => void;
+  _assignmentCommentCount: (cid: string, sid: string, aid: string) => number;
+  _groupRowFor: (aid: string, sid: string) => AssignGroupRow | null;
+  _ledgerMembersHtml: (cid: string, aid: string, sid: string) => string;
+  _ledgerStatusOrNoteHtml: (aid: string, sid: string, stStatus: string | null) => string;
+  _overallCommentFieldHtml: (cid: string, aid: string, st: FvStudent, cls: string) => string;
+  _returnMarkHtml: (cid: string, aid: string, sid: string) => string;
+  _showFillUndo: (message: string, undo: () => void) => void;
+  _statusLockAttrs: (aid: string, sid: string, key: string) => string;
+  _workIconHtml: (cid: string, aid: string, st: FvStudent | null | undefined, known?: GraderWorkSub | null) => string;
+  syncModRow: (row: AssignDataEl | null) => void;
+}
