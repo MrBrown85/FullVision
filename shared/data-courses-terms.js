@@ -387,10 +387,11 @@ function semesterTwoStart(terms, fallbackDate) {
 /** The terms of `rows` that fall in a span: Semester 1 is every term that
  * ends before `sem2Start`, Semester 2 every term that starts on or after it.
  * A term that runs across the turnaround belongs to neither.
- * @param {FvReportingTerm[] | null | undefined} rows
+ * @template {{ starts_on: string, ends_on: string }} T
+ * @param {T[] | null | undefined} rows
  * @param {string} span
  * @param {string | null | undefined} sem2Start
- * @returns {FvReportingTerm[]}
+ * @returns {T[]}
  */
 function termsInSpan(rows, span, sem2Start) {
   if (span !== 's1' && span !== 's2') return (rows || []).slice();
@@ -401,7 +402,7 @@ function termsInSpan(rows, span, sem2Start) {
 }
 
 /** 'full', 's1' or 's2' for the terms a class carries. No terms is full.
- * @param {FvReportingTerm[] | null | undefined} terms
+ * @param {{ starts_on: string, ends_on: string }[] | null | undefined} terms
  * @param {string | null | undefined} sem2Start
  * @returns {string}
  */
