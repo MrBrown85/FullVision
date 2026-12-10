@@ -368,7 +368,7 @@
     if (gone) qs[out || ''] = { earned: 0, result: 'out' };
     return { earned: DEMO_TRY.earned, possible: DEMO_TRY.possible - (gone ? gone.points : 0), questions: qs };
   }
-  /** @param {{ shows?: string, addTotal?: boolean, out?: any, wait?: boolean, corrections?: any, closed?: boolean } | null} [opts] */
+  /** @param {{ shows?: string, addTotal?: boolean, out?: string, wait?: boolean, corrections?: unknown, closed?: boolean } | null} [opts] */
   function demoReturn(opts) {
     var o = opts || {};
     if (!on() || !(S && S.demo)) return false;
