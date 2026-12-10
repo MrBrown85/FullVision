@@ -6,6 +6,7 @@
  * test files, saved by Word 2010 and 2016 on Windows (BSD-2-Clause, LICENSE beside them). The refusals
  * are built here from bytes, so the file's name is never what decides.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
@@ -20,7 +21,7 @@ for (const f of [
   'vendor/fflate/fflate.min.js',
   'vendor/mammoth/mammoth.browser.min.js',
 ]) {
-  runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), 'utf-8'), { filename: f });
+  runInThisContext(appSource(new URL(`../${f}`, import.meta.url)), { filename: f });
 }
 const W = window.WordWriting;
 const Rule = window.WritingRule;

@@ -19,7 +19,7 @@
  * phone and the student page (which loads neither constants.js nor
  * calc.js), so it depends on nothing.
  */
-window.RubricScale = (function () {
+export const RubricScale = (function () {
   'use strict';
 
   var MAX = 6;
@@ -578,3 +578,5 @@ window.RubricScale = (function () {
     fromTemplate: fromTemplate,
   };
 })();
+
+window.RubricScale = RubricScale; // bridge until the classic files that read it import it

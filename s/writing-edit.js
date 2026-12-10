@@ -212,7 +212,7 @@ window.WritingEdit = (function () {
     var line = blk.t === 'ul' || blk.t === 'ol' ? blk.items[where.i].c : blk.c;
     var lines =
       blk.t === 'ul' || blk.t === 'ol'
-        ? blk.items.map(function (it) {
+        ? blk.items.map(function (/** @type {any} */ it) {
             return it.c;
           })
         : [blk.c];
@@ -221,7 +221,7 @@ window.WritingEdit = (function () {
       // On a list of this kind: its lines become paragraphs. Otherwise the line becomes (or joins) a list.
       next =
         blk.t === kind
-          ? lines.map(function (c) {
+          ? lines.map(function (/** @type {any} */ c) {
               return { t: 'p', c: c };
             })
           : [{ t: kind, items: blk.t === 'ul' || blk.t === 'ol' ? blk.items : [{ c: line }] }];
@@ -234,7 +234,7 @@ window.WritingEdit = (function () {
     } else {
       next = [{ t: blk.t === kind ? 'p' : kind, c: line }];
     }
-    doc.blocks.splice.apply(doc.blocks, [where.b, 1].concat(next));
+    doc.blocks.splice.apply(doc.blocks, /** @type {any} */ ([where.b, 1].concat(next)));
     doc = Rule.normalize(doc);
     draw(sheet, doc, at);
     return doc;

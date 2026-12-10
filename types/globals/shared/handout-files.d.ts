@@ -1,5 +1,3 @@
-// What shared/handout-files.js sets for other files to use, as the type check sees it.
-declare var HandoutFiles: any;
-interface Window {
-  HandoutFiles?: any;
-}
+// What shared/handout-files.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var HandoutFiles: typeof import('../../../shared/handout-files.js').HandoutFiles;

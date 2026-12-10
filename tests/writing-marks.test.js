@@ -7,6 +7,7 @@
  * Behind the build flag writingMarks: every check is made with it off (the rule is live's, nothing new is kept
  * or drawn) and on.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -26,7 +27,7 @@ for (const f of [
   'vendor/fflate/fflate.min.js',
   'vendor/mammoth/mammoth.browser.min.js',
 ]) {
-  runInThisContext(readFileSync(new URL(`../${f}`, import.meta.url), 'utf-8'), { filename: f });
+  runInThisContext(appSource(new URL(`../${f}`, import.meta.url)), { filename: f });
 }
 const M = window.WritingModel;
 const MR = window.WritingMarkRule;

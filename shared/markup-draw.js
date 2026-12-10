@@ -28,7 +28,7 @@
  *   without(marks, ids)           the marks with those taken out
  *   history(marks)                Undo and Redo over whole sets of marks
  */
-window.MarkupDraw = (function () {
+export const MarkupDraw = (function () {
   'use strict';
 
   var COLORS = { red: '#d93025', green: '#188038', blue: '#1a73e8' };
@@ -421,3 +421,5 @@ window.MarkupDraw = (function () {
     history: history,
   };
 })();
+
+window.MarkupDraw = MarkupDraw; // bridge until the classic files that read it import it

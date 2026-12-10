@@ -15,7 +15,7 @@
  *
  * Symbols (× ÷ ± √ π …) are plain characters: no mark at all.
  */
-window.WritingMarkRule = (function () {
+export const WritingMarkRule = (function () {
   'use strict';
 
   var COLOURS = ['y', 'g', 'b', 'p'];
@@ -222,3 +222,5 @@ window.WritingMarkRule = (function () {
     fromElement: fromElement,
   };
 })();
+
+window.WritingMarkRule = WritingMarkRule; // bridge until the classic files that read it import it

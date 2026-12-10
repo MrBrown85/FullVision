@@ -9,7 +9,7 @@
  * level, so the browser numbers and indents them as a word processor does.
  * writing-paste.js reads this markup back into the same document.
  */
-window.WritingHtml = (function () {
+export const WritingHtml = (function () {
   'use strict';
 
   var ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -91,3 +91,5 @@ window.WritingHtml = (function () {
 
   return { toHTML: toHTML, esc: esc };
 })();
+
+window.WritingHtml = WritingHtml; // bridge until the classic files that read it import it

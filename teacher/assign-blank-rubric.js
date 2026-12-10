@@ -103,7 +103,7 @@
     var menu = '';
     if (open) {
       var steps = own ? RubricScale.stepsFor(d, lv) : [];
-      var now = own ? RubricScale.toStored(d, lv) : { level: lv, mod: 0 };
+      var now = own ? /** @type {RsStored} */ (RubricScale.toStored(d, lv)) : { level: lv, mod: 0 };
       menu =
         '<div class="af-ge-colmenu" role="group" aria-label="' +
         esc(name + ' settings') +
