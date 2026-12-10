@@ -21,6 +21,7 @@
 // student_submit schema never has to be exposed through the API.
 import { loadCardKey } from '../_shared/card-key.ts';
 import { dbLogin } from '../_shared/db-login.ts';
+import { makeReporter } from '../_shared/error-report.ts';
 import { authUser, makeHandler } from './handler.ts';
 
 const sql = dbLogin(Deno.env.get('TEACHER_CARDS_DB_URL'));
@@ -31,9 +32,22 @@ const sql = dbLogin(Deno.env.get('TEACHER_CARDS_DB_URL'));
 // is read and let go inside loadCardKey; nothing here holds it.
 const cardKey = await loadCardKey('teacher-cards', () => Deno.env.get('STUDENT_CARD_KEY'));
 
+// Server errors to Sentry (../_shared/error-report.ts): the route, the error's class, and for a database
+// error its SQLSTATE and scrubbed message. Off without SENTRY_DSN_EDGE. SENTRY_RELEASE, a commit sha, is
+// optional. The send is handed to EdgeRuntime.waitUntil so it outlives the answer.
+const edge = (globalThis as { EdgeRuntime?: { waitUntil?: (work: Promise<unknown>) => void } }).EdgeRuntime;
+const waitUntil = edge && typeof edge.waitUntil === 'function' ? edge.waitUntil.bind(edge) : null;
+const report = makeReporter({
+  fn: 'teacher-cards',
+  dsn: Deno.env.get('SENTRY_DSN_EDGE'),
+  release: Deno.env.get('SENTRY_RELEASE'),
+  defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
+});
+
 const handle = makeHandler({
   region: Deno.env.get('SB_REGION'),
   cardKey,
+  report,
   whoIs: authUser(fetch, Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!),
   db: {
     // One statement. The items are tags and ids; no code is among them.

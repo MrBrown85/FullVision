@@ -37,6 +37,7 @@
 // Kept free of Deno and database imports so the tests run it under Node.
 // index.ts wires the real database and the real Auth.
 import { type CardKey, type RandomSource, drawCode, drawPassword, prettyCode } from '../_shared/card-key.ts';
+import type { Report } from '../_shared/error-report.ts';
 
 type Json = Record<string, unknown>;
 
@@ -72,6 +73,9 @@ export type Options = {
   // The random source for codes and passwords. crypto.getRandomValues unless a test gives another.
   random?: RandomSource;
   log?: (entry: Record<string, unknown>) => void;
+  // Sends the function's own faults to Sentry (../_shared/error-report.ts). Given the route's name, the
+  // outcome and the thrown error only, never the request. Absent: nothing is reported.
+  report?: Report | null;
 };
 
 export const REGION = 'ca-central-1';
@@ -269,6 +273,16 @@ function buildReply(
 
 export function makeHandler(opts: Options) {
   const log = opts.log || (entry => console.log(JSON.stringify(entry)));
+  /* For the function's own faults, one report to Sentry. The reporter decides what is a fault (FAULTS in
+     error-report.ts) and never throws; the try is for a stand-in that might. */
+  const report = (route: string | null, outcome: string, error?: unknown): void => {
+    if (!opts.report) return;
+    try {
+      opts.report(error === undefined ? { route, outcome } : { route, outcome, error });
+    } catch {
+      /* Reporting never fails a request. */
+    }
+  };
 
   return async function handle(req: Request): Promise<Response> {
     const origin = req.headers.get('origin');
@@ -277,6 +291,7 @@ export function makeHandler(opts: Options) {
     const done = (status: number, outcome: string, body: unknown, cards?: number): Response => {
       const counted = cards == null ? {} : { cards };
       log({ route: 'issue', outcome, ...counted, ms: Date.now() - started });
+      report('issue', outcome);
       return reply(status, body, origin);
     };
     const refuse = (status: number, error: string, outcome?: string) =>
@@ -294,6 +309,7 @@ export function makeHandler(opts: Options) {
         ...(state ? { sqlstate: state } : {}),
         ms: Date.now() - started,
       });
+      report('issue', 'error', e);
       return reply(500, { ok: false, error: 'server' }, origin);
     };
 
@@ -303,6 +319,7 @@ export function makeHandler(opts: Options) {
     // Student data is handled in Canada or not at all.
     if (opts.region !== REGION) {
       log({ route: null, outcome: 'wrong_region', region: opts.region || null });
+      report(null, 'wrong_region');
       return reply(421, { ok: false, error: 'wrong_region' }, origin);
     }
     if (req.method !== 'POST') return reply(405, { ok: false, error: 'method' }, origin);
@@ -321,6 +338,7 @@ export function makeHandler(opts: Options) {
         kind: e instanceof Error ? e.name : typeof e,
         ms: Date.now() - started,
       });
+      report('issue', 'auth_error', e);
       return reply(500, { ok: false, error: 'server' }, origin);
     }
     if (!teacherId) return refuse(401, 'unauthorized');
