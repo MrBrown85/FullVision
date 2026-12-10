@@ -6,35 +6,36 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var CHECKLIST_MODE_KEY,
-    _GRADER_MORE_ICON,
-    _closedChecklists,
-    _levelInnerHtml,
-    _offerClearUndo,
-    _openChecklists,
-    _showFillUndo,
-    _sixCriterionRowHtml,
-    _sixRubricOf,
-    _sixScoreNow,
-    _syncTagRows,
-    _tagState,
-    _writeSixScore,
-    fillScores,
-    kbFocusCell,
-    ledgerStatusHtml,
-    pageState,
-    render,
-    rowScoreState,
-    syncModRow,
-    syncModRows,
-    _graderStatusButtons,
-    _graderUnits,
-    _gradingScope,
-    _returnMarkHtml,
-    _returnsAfterEvent,
-    _syncStatusLocks,
-    _unitIds,
-    _workIconHtml;
+  var /** @type {AssignRubricGradingHandover['CHECKLIST_MODE_KEY']} */ CHECKLIST_MODE_KEY,
+    /** @type {AssignRubricGradingHandover['_GRADER_MORE_ICON']} */ _GRADER_MORE_ICON,
+    /** @type {AssignRubricGradingHandover['_closedChecklists']} */ _closedChecklists,
+    /** @type {AssignRubricGradingHandover['_levelInnerHtml']} */ _levelInnerHtml,
+    /** @type {AssignRubricGradingHandover['_offerClearUndo']} */ _offerClearUndo,
+    /** @type {AssignRubricGradingHandover['_openChecklists']} */ _openChecklists,
+    /** @type {AssignRubricGradingHandover['_showFillUndo']} */ _showFillUndo,
+    /** @type {AssignRubricGradingHandover['_sixCriterionRowHtml']} */ _sixCriterionRowHtml,
+    /** @type {AssignRubricGradingHandover['_sixRubricOf']} */ _sixRubricOf,
+    /** @type {AssignRubricGradingHandover['_sixScoreNow']} */ _sixScoreNow,
+    /** @type {AssignRubricGradingHandover['_syncTagRows']} */ _syncTagRows,
+    /** @type {AssignRubricGradingHandover['_tagState']} */ _tagState,
+    /** @type {AssignRubricGradingHandover['_writeSixScore']} */ _writeSixScore,
+    /** @type {AssignRubricGradingHandover['fillScores']} */ fillScores,
+    /** @type {AssignRubricGradingHandover['kbFocusCell']} */ kbFocusCell,
+    /** @type {AssignRubricGradingHandover['ledgerStatusHtml']} */ ledgerStatusHtml,
+    /** @type {AssignRubricGradingHandover['pageState']} */ pageState,
+    /** @type {AssignRubricGradingHandover['render']} */ render,
+    /** @type {AssignRubricGradingHandover['rowScoreState']} */ rowScoreState,
+    /** @type {AssignRubricGradingHandover['syncModRow']} */ syncModRow,
+    /** @type {AssignRubricGradingHandover['syncModRows']} */ syncModRows,
+    /** @type {AssignRubricGradingHandover['_graderStatusButtons']} */ _graderStatusButtons,
+    /** @type {AssignRubricGradingHandover['_graderUnits']} */ _graderUnits,
+    /** @type {AssignRubricGradingHandover['_gradingScope']} */ _gradingScope,
+    /** @type {AssignRubricGradingHandover['_returnMarkHtml']} */ _returnMarkHtml,
+    /** @type {AssignRubricGradingHandover['_returnsAfterEvent']} */ _returnsAfterEvent,
+    /** @type {AssignRubricGradingHandover['_syncStatusLocks']} */ _syncStatusLocks,
+    /** @type {AssignRubricGradingHandover['_unitIds']} */ _unitIds,
+    /** @type {AssignRubricGradingHandover['_workIconHtml']} */ _workIconHtml;
+  /** @param {AssignRubricGradingHandover} h */
   function configure(h) {
     if ('CHECKLIST_MODE_KEY' in h) CHECKLIST_MODE_KEY = h.CHECKLIST_MODE_KEY;
     if ('_GRADER_MORE_ICON' in h) _GRADER_MORE_ICON = h._GRADER_MORE_ICON;
@@ -68,17 +69,30 @@
   }
 
   /* ── Rubric Grading ─────────────────────────────────────── */
+  /**
+   * @param {string} aid
+   * @param {string} critId
+   * @returns {FvCriterion | null | undefined}
+   */
   function getRubricCriterion(aid, critId) {
-    var assess = getAssessments(pageState.activeCourse).find(function (a) {
+    var assess = /** @type {FvAssessment[]} */ (getAssessments(pageState.activeCourse)).find(function (a) {
       return a.id === aid;
     });
     if (!assess || !assess.rubricId) return null;
     var rubric = getRubricById(pageState.activeCourse, assess.rubricId);
     if (!rubric) return null;
-    return rubric.criteria.find(function (c) {
+    return /** @type {FvCriterion[]} */ (rubric.criteria).find(function (c) {
       return c.id === critId;
     });
   }
+  /**
+   * @param {HTMLElement} el
+   * @param {number} value
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} critId
+   * @returns {void}
+   */
   function selectRubricScore(el, value, aid, sid, critId) {
     var crit = getRubricCriterion(aid, critId);
     if (!crit) return;
@@ -90,7 +104,7 @@
     rubricCriterionScoreKeys(crit).forEach(function (tagId) {
       Grader.setLevel(pageState.activeCourse, sid, aid, tagId, next);
     });
-    el.parentElement.querySelectorAll('.rsg-level').forEach(function (o) {
+    /** @type {HTMLElement} */ (el.parentElement).querySelectorAll('.rsg-level').forEach(function (o) {
       o.classList.remove('active', 'mixed');
     });
     if (!wasActive) el.classList.add('active');
@@ -101,6 +115,11 @@
       _refreshChecklistRow(aid, sid, critId, false);
     if (before) _offerClearUndo(pageState.activeCourse, before);
   }
+  /**
+   * @param {HTMLElement} row
+   * @param {number} value
+   * @returns {void}
+   */
   function updateRubricRowUI(row, value) {
     row.querySelectorAll('.rsg-level').forEach(function (l) {
       l.classList.remove('active', 'mixed');
@@ -111,17 +130,27 @@
       if (lvl) lvl.classList.add('active');
     }
   }
+  /**
+   * @param {string} aid
+   * @param {string | null} critId
+   * @param {number} value
+   * @param {string} scope
+   * @param {string} [label]
+   * @returns {void}
+   */
   function fillRubricScores(aid, critId, value, scope, label) {
     var cid = pageState.activeCourse;
     var prevScores = structuredClone(getScores(cid));
+    /** @type {FvStudent[]} */
     var students = getStudents(cid);
-    var assess = getAssessments(cid).find(function (a) {
+    var assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
       return a.id === aid;
     });
     var statuses = getAssignmentStatuses(cid);
+    /** @type {string} */
     var selector, toastMsg;
     if (scope === 'col') {
-      var crit = getRubricCriterion(aid, critId);
+      var crit = getRubricCriterion(aid, /** @type {string} */ (critId));
       if (!crit) return;
       students.forEach(function (st) {
         if (statuses[st.id + ':' + aid]) return;
@@ -135,7 +164,7 @@
       var rubric = assess && assess.rubricId && getRubricById(cid, assess.rubricId);
       if (!rubric || AssignGroupLines.fillRefused(cid, assess, critId)) return;
       // On group work whose rows split, every line the group's block shows (teacher/assign-group-lines.js).
-      var rows = rubric.criteria.map(function (crit) {
+      var rows = /** @type {FvCriterion[]} */ (rubric.criteria).map(function (crit) {
         return { id: crit.id, keys: rubricCriterionScoreKeys(crit) };
       });
       selector = AssignGroupLines.fillRow(cid, assess, critId, value, rows, '.rsg-criterion-row');
@@ -153,7 +182,7 @@
     }
     // Each row shows what it now holds, drawn from the saved scores, so a
     // skipped student or a criterion already scored keeps what it had.
-    document.querySelectorAll(selector).forEach(function (row) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll(selector)).forEach(function (row) {
       var st = rowScoreState(row);
       updateRubricRowUI(row, st.mixed ? 0 : st.level);
     });
@@ -173,12 +202,25 @@
      score yet are set, a rubric criterion at a time, and students marked
      Missing or Excused are skipped. The cells to set, and the counts the
      dialog and the toast name. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @returns {AssignEveryonePlan}
+   */
   function _setEveryonePlan(cid, aid) {
-    /** @type {any} */ var plan = { cells: [], students: 0, scored: 0, locked: 0, perStudent: 0, rubric: false };
-    var assess = getAssessments(cid).find(function (a) {
+    /** @type {AssignEveryonePlan} */ var plan = {
+      cells: [],
+      students: 0,
+      scored: 0,
+      locked: 0,
+      perStudent: 0,
+      rubric: false,
+    };
+    var assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
       return a.id === aid;
     });
     if (!assess) return plan;
+    /** @type {string[][]} */
     var groups;
     if (assess.rubricId) {
       var rubric = getRubricById(cid, assess.rubricId);
@@ -186,13 +228,14 @@
       plan.rubric = true;
       groups = (rubric.criteria || []).map(rubricCriterionScoreKeys);
     } else {
-      groups = scoreTagIds(assess, cid).map(function (tid) {
+      groups = /** @type {string[]} */ (scoreTagIds(assess, cid)).map(function (tid) {
         return [tid];
       });
     }
     plan.perStudent = groups.length;
+    /** @type {Record<string, FvScoreEntry[]>} */
     var scores = getScores(cid);
-    getStudents(cid).forEach(function (st) {
+    /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st) {
       if (isScoreLocked(cid, st.id, aid)) {
         plan.locked++;
         return;
@@ -220,6 +263,11 @@
   }
   // "5 students" when each student has one score to set, else "13 criteria"
   // or "13 competencies".
+  /**
+   * @param {AssignEveryonePlan} plan
+   * @param {number} n
+   * @returns {string}
+   */
   function _setEveryoneCount(plan, n) {
     var words =
       plan.perStudent === 1
@@ -229,6 +277,13 @@
           : ['competency', 'competencies'];
     return n + ' ' + words[n === 1 ? 0 : 1];
   }
+  /**
+   * @param {string} aid
+   * @param {number} value
+   * @param {string} label
+   * @param {() => void} fill
+   * @returns {void}
+   */
   function _confirmSetEveryone(aid, value, label, fill) {
     var plan = _setEveryonePlan(pageState.activeCourse, aid);
     var n = plan.cells.length;
@@ -268,11 +323,23 @@
       });
     showConfirm(title, message + skipped, button, 'primary', fill);
   }
+  /**
+   * @param {string} aid
+   * @param {number} value
+   * @param {string} label
+   * @returns {void}
+   */
   function confirmFillAll(aid, value, label) {
     _confirmSetEveryone(aid, value, label, function () {
       fillScores(aid, null, value, 'all', label);
     });
   }
+  /**
+   * @param {string} aid
+   * @param {number} value
+   * @param {string} label
+   * @returns {void}
+   */
   function confirmFillRubricAll(aid, value, label) {
     _confirmSetEveryone(aid, value, label, function () {
       fillRubricScores(aid, null, value, 'all', label);
@@ -283,6 +350,14 @@
      (levelOrderFor). The `lN` / `hlN` classes and data-level stay on the
      level itself, so the 1–4 keys and the fill actions mean the same level
      wherever the button sits. */
+  /**
+   * @param {string} cid
+   * @param {(l: number) => string} activeClass
+   * @param {(l: number) => string} attrs
+   * @param {number} modLevel
+   * @param {number} mod
+   * @returns {string}
+   */
   function _levelButtonsHtml(cid, activeClass, attrs, modLevel, mod) {
     return levelOrderFor(cid)
       .map(function (l) {
@@ -302,6 +377,10 @@
   }
   /* A single-point rubric's Proficient standard, once above the class:
      a tinted card per criterion. */
+  /**
+   * @param {FvRubric} rubric
+   * @returns {string}
+   */
   function _singlePointStripHtml(rubric) {
     return (
       '<div class="rsg-sp-strip"><span class="rsg-sp-strip-label"><span class="grsp-dot" aria-hidden="true"></span>Proficient Standard</span>' +
@@ -322,11 +401,24 @@
   }
   /* Work On and Went Beyond under a single-point criterion's level control:
      white fields, label above, saved when they lose focus. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {FvCriterion} crit
+   * @returns {string}
+   */
   function _rsgSinglePointNotesHtml(cid, aid, sid, crit) {
-    var st = getStudents(cid).find(function (x) {
+    var st = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (x) {
       return x.id === sid;
     });
     var name = esc((crit.name || '') + (st ? ', ' + displayNameWithLast(st) : ''));
+    /**
+     * @param {string} kind
+     * @param {string} label
+     * @param {string} text
+     * @returns {string}
+     */
     function field(kind, label, text) {
       return (
         '<label class="rsg-sp-field is-' +
@@ -364,25 +456,36 @@
      grading rows of the member the group's grade is copied from. A member
      graded separately follows their group as their own block, with Graded
      Separately From and Back to Group Grade. DIBELS stays per student. */
+  /** @type {Record<string, Record<string, AssignGroupRow>>} */
   var _groupRows = {};
 
   // The students the list shows for `a`: one per group (the member its
   // grade comes from), members graded separately and students in no group,
   // in the dialog's order. Only groups with someone the search shows.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent[]} students
+   * @returns {FvStudent[]}
+   */
   function _groupRowStudents(cid, a, students) {
     var units = _graderUnits(cid, a);
     delete _groupRows[a.id];
     if (!units) return students;
+    /** @type {Record<string, boolean>} */
     var shown = {};
+    /** @type {Record<string, FvStudent>} */
     var byId = {};
     students.forEach(function (st) {
       shown[st.id] = true;
       byId[st.id] = st;
     });
-    getStudents(cid).forEach(function (st) {
+    /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st) {
       if (!byId[st.id]) byId[st.id] = st;
     });
+    /** @type {Record<string, AssignGroupRow>} */
     var rows = {};
+    /** @type {FvStudent[]} */
     var list = [];
     units.forEach(function (unit) {
       if (
@@ -392,25 +495,39 @@
       )
         return;
       if (unit.linked) {
-        rows[unit.source] = { view: Object.assign({ label: collabGroupLabel(unit.group) }, unit) };
-        list.push(byId[unit.source]);
+        rows[/** @type {string} */ (unit.source)] = {
+          view: /** @type {GraderGroupView} */ (Object.assign({ label: collabGroupLabel(unit.group) }, unit)),
+        };
+        list.push(byId[/** @type {string} */ (unit.source)]);
         return;
       }
-      if (unit.separateFrom) rows[unit.sid] = { separateFrom: unit.separateFrom };
-      list.push(byId[unit.sid]);
+      if (unit.separateFrom) rows[/** @type {string} */ (unit.sid)] = { separateFrom: unit.separateFrom };
+      list.push(byId[/** @type {string} */ (unit.sid)]);
     });
     _groupRows[a.id] = rows;
     return list.filter(Boolean);
   }
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @returns {AssignGroupRow | null}
+   */
   function _groupRowFor(aid, sid) {
     return (_groupRows[aid] && _groupRows[aid][sid]) || null;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {GraderGroupView} view
+   * @returns {string}
+   */
   // html-safe: names go through esc(); ids are ours; labels are constants
   function _groupMembersStripHtml(cid, aid, view) {
     var a = _assessmentById(cid, aid);
+    /** @type {Record<string, FvStudent>} */
     var byId = {};
-    getStudents(cid).forEach(function (st) {
+    /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st) {
       byId[st.id] = st;
     });
     return (
@@ -452,6 +569,12 @@
     );
   }
 
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @param {GraderGroup} group
+   * @returns {string}
+   */
   // html-safe: the label goes through esc(); ids are ours
   function _groupSeparateNoteHtml(aid, sid, group) {
     return (
@@ -467,11 +590,23 @@
 
   // A ledger row's status cell, or an empty cell on a group's row (its
   // members' statuses are in the strip under it).
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string | null} stStatus
+   * @returns {string}
+   */
   function _ledgerStatusOrNoteHtml(aid, sid, stStatus) {
     var row = _groupRowFor(aid, sid);
     return row && row.view ? '<div class="ldg-status"></div>' : ledgerStatusHtml(aid, sid, stStatus);
   }
   // Under a ledger row: a group's members, or a separated member's note.
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @returns {string}
+   */
   function _ledgerMembersHtml(cid, aid, sid) {
     var row = _groupRowFor(aid, sid);
     if (row && row.view) return _groupMembersStripHtml(cid, aid, row.view);
@@ -481,25 +616,41 @@
   }
 
   // The strip's ⋯ menu: one open at a time; a click elsewhere closes it.
+  /**
+   * @param {Element | null} [except]
+   * @returns {void}
+   */
   function _closeGroupMenus(except) {
     document.querySelectorAll('.rsg-group-members .grader-member-menu').forEach(function (menu) {
       if (menu === except) return;
-      /** @type {any} */ (menu).hidden = true;
-      var more = /** @type {any} */ (menu.parentNode).querySelector('.grader-member-more');
+      /** @type {HTMLElement} */ (menu).hidden = true;
+      var more = /** @type {HTMLElement} */ (menu.parentNode).querySelector('.grader-member-more');
       if (more) more.setAttribute('aria-expanded', 'false');
     });
   }
+  /**
+   * @param {HTMLElement} btn
+   * @returns {void}
+   */
   function _toggleGroupMenu(btn) {
-    var menu = btn.parentNode.querySelector('.grader-member-menu');
+    var menu = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (btn.parentNode).querySelector('.grader-member-menu')
+    );
     if (!menu) return;
     _closeGroupMenus(menu);
     menu.hidden = !menu.hidden;
     btn.setAttribute('aria-expanded', String(!menu.hidden));
-    if (!menu.hidden) menu.querySelector('button').focus();
+    if (!menu.hidden) /** @type {HTMLElement} */ (menu.querySelector('button')).focus();
   }
 
   /* The small Printed / Changed Since Printed marker beside a name, once the
      student's completed rubric has been printed (teacher/rubric-print.js). */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @returns {string}
+   */
   function _printMarkHtml(cid, aid, sid) {
     return window.RubricPrint && RubricPrint.markHtml ? RubricPrint.markHtml(cid, aid, sid) : '';
   }
@@ -514,6 +665,14 @@
 
   /* A student's row in the whole-class grid: the name, Missing | Excused |
      Late, and the row's fill menu. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {FvStudent} st
+   * @param {string | null} status
+   * @param {string} fillAction
+   * @returns {string}
+   */
   function _rsgStudentHeadHtml(cid, aid, st, status, fillAction) {
     var row = _groupRowFor(aid, st.id);
     return (
@@ -553,6 +712,13 @@
      comment on the work; it prints on the rubric handout). One line until
      clicked, three while it holds text; it saves as the teacher types and
      when they leave it, level or not. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {FvStudent} st
+   * @param {string} cls
+   * @returns {string}
+   */
   function _overallCommentFieldHtml(cid, aid, st, cls) {
     var row = _groupRowFor(aid, st.id);
     var first = row && row.view ? row.view.label : displayNameFirst(st);
@@ -574,11 +740,23 @@
       '</textarea>'
     );
   }
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {FvStudent} st
+   * @returns {string}
+   */
   function _rsgOverallCommentHtml(cid, aid, st) {
     return '<div class="rsg-overall">' + _overallCommentFieldHtml(cid, aid, st, 'rsg-overall-comment') + '</div>';
   }
   /* The one-student views' Overall Comment: a row under the tiles, cards
      or single-point rows, the same field and saving as the grid's. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent} st
+   * @returns {string}
+   */
   function _graderOverallCommentHtml(cid, a, st) {
     var text = getScoreComment(cid, st.id, a.id);
     return (
@@ -601,7 +779,12 @@
       '</textarea></div></section></div>'
     );
   }
+  /** @type {Record<string, ReturnType<typeof setTimeout>>} */
   var _overallCommentTimers = {};
+  /**
+   * @param {AssignDataTextarea} el
+   * @returns {void}
+   */
   function _saveOverallComment(el) {
     var key = el.dataset.sid + ':' + el.dataset.aid;
     clearTimeout(_overallCommentTimers[key]);
@@ -616,6 +799,10 @@
     _syncStatusLocks(scope);
     _returnsAfterEvent(scope);
   }
+  /**
+   * @param {AssignDataTextarea} el
+   * @returns {void}
+   */
   function _queueOverallComment(el) {
     el.classList.toggle('has-text', !!el.value.trim());
     var key = el.dataset.sid + ':' + el.dataset.aid;
@@ -626,6 +813,13 @@
   }
   var _ROW_FILL_ICON =
     '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+  /**
+   * @param {string} cid
+   * @param {string} action
+   * @param {string} aid
+   * @param {string} sid
+   * @returns {string}
+   */
   function _rowFillOptionsHtml(cid, action, aid, sid) {
     return levelOrderFor(cid)
       .map(function (l) {
@@ -650,6 +844,10 @@
       .join('');
   }
 
+  /**
+   * @param {GraderTagObj} tag
+   * @returns {string}
+   */
   // html-safe: the competency's name and words through esc; the icon is fixed
   function _tagLabelHtml(tag) {
     return (
@@ -662,6 +860,14 @@
       '</span></div>'
     );
   }
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {GraderTagObj[]} tagObjs
+   * @param {FvStudent[]} students
+   * @param {Record<string, FvScoreEntry[]>} scores
+   * @returns {string}
+   */
   function renderTagGrid(cid, a, tagObjs, students, scores) {
     var html = '<div class="rsg-grid">';
     var statuses = getAssignmentStatuses(cid);
@@ -679,46 +885,52 @@
         '">' +
         _rsgStudentHeadHtml(cid, a.id, st, stStatus, 'fillScoresAndClose') +
         '<div class="rsg-criteria">';
-      html += AssignGroupLines.rowsHtml(cid, a, st.id, tagObjs, function (sid, tag) {
-        var state = _tagState(cid, sid, a.id, tag.id);
-        var score = state.level;
-        var mod = normalizeScoreMod(score, state.mod);
-        return (
-          '<div class="rsg-criterion-row is-tag" data-student="' +
-          sid +
-          '" data-assess="' +
-          a.id +
-          '" data-tag="' +
-          tag.id +
-          '">' +
-          '<div class="rsg-criterion-side">' +
-          AssignGroupLines.labelHtml(cid, a.id, sid, tag.id, _tagLabelHtml(tag)) +
-          '</div>' +
-          '<div class="rsg-levels">' +
-          _levelButtonsHtml(
-            cid,
-            function (l) {
-              return score === l ? (state.mixed ? ' active mixed' : ' active') : '';
-            },
-            function (l) {
-              return (
-                'data-action="selectTagLevel" data-level="' +
-                l +
-                '" data-aid="' +
-                a.id +
-                '" data-sid="' +
-                sid +
-                '" data-tagid="' +
-                tag.id +
-                '"'
-              );
-            },
-            state.mixed ? 0 : score,
-            mod,
-          ) +
-          '</div></div>'
-        );
-      });
+      html += AssignGroupLines.rowsHtml(
+        cid,
+        a,
+        st.id,
+        tagObjs,
+        function (/** @type {string} */ sid, /** @type {GraderTagObj} */ tag) {
+          var state = _tagState(cid, sid, a.id, tag.id);
+          var score = state.level;
+          var mod = normalizeScoreMod(score, state.mod);
+          return (
+            '<div class="rsg-criterion-row is-tag" data-student="' +
+            sid +
+            '" data-assess="' +
+            a.id +
+            '" data-tag="' +
+            tag.id +
+            '">' +
+            '<div class="rsg-criterion-side">' +
+            AssignGroupLines.labelHtml(cid, a.id, sid, tag.id, _tagLabelHtml(tag)) +
+            '</div>' +
+            '<div class="rsg-levels">' +
+            _levelButtonsHtml(
+              cid,
+              function (l) {
+                return score === l ? (state.mixed ? ' active mixed' : ' active') : '';
+              },
+              function (l) {
+                return (
+                  'data-action="selectTagLevel" data-level="' +
+                  l +
+                  '" data-aid="' +
+                  a.id +
+                  '" data-sid="' +
+                  sid +
+                  '" data-tagid="' +
+                  tag.id +
+                  '"'
+                );
+              },
+              state.mixed ? 0 : score,
+              mod,
+            ) +
+            '</div></div>'
+          );
+        },
+      );
       html += '</div>' + _rsgOverallCommentHtml(cid, a.id, st) + '</div>';
     });
     html += '</div>';
@@ -730,6 +942,10 @@
      checkboxes under the row, one column under each level button. Ticking
      a box saves the tick and writes the level the boxes suggest, unless the
      teacher picked a different level by hand (RubricChecks.levelAfterTick). */
+  /**
+   * @param {FvRubric | null | undefined} rubric
+   * @returns {boolean}
+   */
   function _isAdvancedRubric(rubric) {
     return (
       !!rubric &&
@@ -740,6 +956,7 @@
       })
     );
   }
+  /** @returns {string} */
   function _checklistMode() {
     try {
       return localStorage.getItem(CHECKLIST_MODE_KEY) === 'hide' ? 'hide' : 'show';
@@ -747,13 +964,32 @@
       return 'show';
     }
   }
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} critId
+   * @returns {string}
+   */
   function _checklistKey(aid, sid, critId) {
     return aid + ':' + sid + ':' + critId;
   }
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} critId
+   * @returns {boolean}
+   */
   function _isChecklistOpen(aid, sid, critId) {
     var key = _checklistKey(aid, sid, critId);
     return _checklistMode() === 'show' ? !_closedChecklists.has(key) : _openChecklists.has(key);
   }
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {FvCriterion} crit
+   * @returns {string}
+   */
   function _checksButtonHtml(cid, aid, sid, crit) {
     if (!RubricChecks.hasChecks(crit)) return '';
     var count = RubricChecks.tickedCount(crit, getRubricCheckIds(cid, sid, aid));
@@ -785,6 +1021,12 @@
      the level they suggest at the left. */
   /* What the ticked boxes say about a criterion's level, in the words the
      checklist and the grader both show. */
+  /**
+   * @param {FvCriterion} crit
+   * @param {string[]} ticked
+   * @param {number | string} currentLevel
+   * @returns {AssignChecklistAdvice}
+   */
   function _checklistAdvice(crit, ticked, currentLevel) {
     var suggested = RubricChecks.suggestedLevel(crit, ticked);
     var current = Number(currentLevel) || 0;
@@ -799,6 +1041,14 @@
             '',
     };
   }
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {FvCriterion} crit
+   * @param {number} currentLevel
+   * @returns {string}
+   */
   function _checklistPanelHtml(cid, aid, sid, crit, currentLevel) {
     var ticked = getRubricCheckIds(cid, sid, aid);
     var html =
@@ -811,7 +1061,7 @@
         '" data-level="' +
         lv +
         '">';
-      RubricChecks.checksAt(crit, lv).forEach(function (check) {
+      /** @type {FvRubricCheck[]} */ (RubricChecks.checksAt(crit, lv)).forEach(function (check) {
         html +=
           '<label class="rsg-check"><input type="checkbox" data-action="tickRubricCheck" data-aid="' +
           aid +
@@ -833,14 +1083,31 @@
   }
   /* The level a criterion row shows now: the grid's rule (lowest when its
      competencies disagree). */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {FvCriterion} crit
+   * @returns {number}
+   */
   function _criterionLevelNow(cid, aid, sid, crit) {
     return RubricPrint.criterionLevel(getScores(cid)[sid] || [], aid, crit).level;
   }
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} critId
+   * @returns {HTMLElement | null}
+   */
   function _criterionRow(aid, sid, critId) {
     return document.querySelector(
       '.rsg-criterion-row[data-assess="' + aid + '"][data-student="' + sid + '"][data-criterion="' + critId + '"]',
     );
   }
+  /**
+   * @param {AssignDataEl} el
+   * @returns {void}
+   */
   function toggleChecklist(el) {
     var aid = el.dataset.aid,
       sid = el.dataset.sid,
@@ -852,6 +1119,10 @@
     else set.delete(key);
     _refreshChecklistRow(aid, sid, critId, true);
   }
+  /**
+   * @param {string} mode
+   * @returns {void}
+   */
   function setChecklistMode(mode) {
     try {
       localStorage.setItem(CHECKLIST_MODE_KEY, mode === 'hide' ? 'hide' : 'show');
@@ -864,6 +1135,13 @@
   }
   /* Redraw one criterion row after its checklist opens, closes or ticks,
      keeping keyboard focus on it. */
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} critId
+   * @param {boolean} focusButton
+   * @returns {void}
+   */
   function _refreshChecklistRow(aid, sid, critId, focusButton) {
     var cid = pageState.activeCourse;
     var crit = getRubricCriterion(aid, critId);
@@ -874,10 +1152,14 @@
     var fresh = _criterionRow(aid, sid, critId);
     if (hadKb && fresh) kbFocusCell(fresh);
     if (focusButton && fresh) {
-      var btn = /** @type {any} */ (fresh.querySelector('.rsg-checks-btn'));
+      var btn = /** @type {HTMLElement | null} */ (fresh.querySelector('.rsg-checks-btn'));
       if (btn) btn.focus();
     }
   }
+  /**
+   * @param {AssignDataInput} el
+   * @returns {void}
+   */
   function tickRubricCheck(el) {
     var cid = pageState.activeCourse;
     var aid = el.dataset.aid,
@@ -904,7 +1186,7 @@
       var box = document.querySelector(
         '.rsg-checklist input[data-sid="' + sid + '"][data-aid="' + aid + '"][data-checkid="' + checkId + '"]',
       );
-      if (box) /** @type {any} */ (box).focus();
+      if (box) /** @type {HTMLElement} */ (box).focus();
       return;
     }
     var current = _criterionLevelNow(cid, aid, sid, crit);
@@ -924,9 +1206,16 @@
     var again = document.querySelector(
       '.rsg-checklist input[data-sid="' + sid + '"][data-aid="' + aid + '"][data-checkid="' + checkId + '"]',
     );
-    if (again) /** @type {any} */ (again).focus();
+    if (again) /** @type {HTMLElement} */ (again).focus();
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent[]} students
+   * @param {Record<string, FvScoreEntry[]>} scores
+   * @returns {string}
+   */
   function renderRubricGradingView(cid, a, students, scores) {
     var rubric = getRubricById(cid, a.rubricId);
     if (!rubric) return '';
@@ -961,9 +1250,15 @@
         '">' +
         _rsgStudentHeadHtml(cid, a.id, st, stStatus, 'fillRubricScoresAndClose') +
         '<div class="rsg-criteria">';
-      html += AssignGroupLines.rowsHtml(cid, a, st.id, criteria, function (sid, crit) {
-        return _rubricCriterionRowHtml(cid, a.id, sid, crit, scores[sid] || [], advanced, single);
-      });
+      html += AssignGroupLines.rowsHtml(
+        cid,
+        a,
+        st.id,
+        criteria,
+        function (/** @type {string} */ sid, /** @type {FvCriterion} */ crit) {
+          return _rubricCriterionRowHtml(cid, a.id, sid, crit, scores[sid] || [], advanced, single);
+        },
+      );
       html += '</div>' + _rsgOverallCommentHtml(cid, a.id, st) + '</div>';
     });
     html += '</div>';
@@ -987,16 +1282,27 @@
   /* One criterion for one student in the whole-class grid. On an Advanced
      rubric with its checklist open, the suggestion sits under the tools and
      a column of boxes under each level button, inside the row. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {FvCriterion} crit
+   * @param {FvScoreEntry[]} studentScores
+   * @param {boolean} advanced
+   * @param {boolean} [single]
+   * @returns {string}
+   */
   // html-safe: criterion names, check labels and comments through esc; levels are numbers; ids are ours
   function _rubricCriterionRowHtml(cid, aid, sid, crit, studentScores, advanced, single) {
     if (_sixRubricOf(cid, aid)) return _sixCriterionRowHtml(cid, aid, sid, crit);
+    /** @type {number[]} */
     var tagMods = [];
     var tagScores = rubricCriterionScoreKeys(crit).map(function (tid) {
       var entry = studentScores.find(function (s) {
         return s.assessmentId === aid && s.tagId === tid;
       });
-      if (entry && entry.score > 0) tagMods.push(normalizeScoreMod(entry.score, entry.mod));
-      return entry ? entry.score : 0;
+      if (entry && /** @type {number} */ (entry.score) > 0) tagMods.push(normalizeScoreMod(entry.score, entry.mod));
+      return entry ? /** @type {number} */ (entry.score) : 0;
     });
     var nonZero = tagScores.filter(function (s) {
       return s > 0;

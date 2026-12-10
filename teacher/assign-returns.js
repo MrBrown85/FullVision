@@ -6,18 +6,19 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _graderGroupView,
-    _graderSteps,
-    _graderToTop,
-    _groupRowFor,
-    _refreshGraderChrome,
-    _returnState,
-    _setHas,
-    _unitIds,
-    pageState,
-    render,
-    stepFocusStudent,
-    _graderRevisionReturnHtml;
+  var /** @type {AssignReturnsHandover['_graderGroupView']} */ _graderGroupView,
+    /** @type {AssignReturnsHandover['_graderSteps']} */ _graderSteps,
+    /** @type {AssignReturnsHandover['_graderToTop']} */ _graderToTop,
+    /** @type {AssignReturnsHandover['_groupRowFor']} */ _groupRowFor,
+    /** @type {AssignReturnsHandover['_refreshGraderChrome']} */ _refreshGraderChrome,
+    /** @type {AssignReturnsHandover['_returnState']} */ _returnState,
+    /** @type {AssignReturnsHandover['_setHas']} */ _setHas,
+    /** @type {AssignReturnsHandover['_unitIds']} */ _unitIds,
+    /** @type {AssignReturnsHandover['pageState']} */ pageState,
+    /** @type {AssignReturnsHandover['render']} */ render,
+    /** @type {AssignReturnsHandover['stepFocusStudent']} */ stepFocusStudent,
+    /** @type {AssignReturnsHandover['_graderRevisionReturnHtml']} */ _graderRevisionReturnHtml;
+  /** @param {AssignReturnsHandover} h */
   function configure(h) {
     if ('_graderGroupView' in h) _graderGroupView = h._graderGroupView;
     if ('_graderSteps' in h) _graderSteps = h._graderSteps;
@@ -44,10 +45,23 @@
      benchmark is not returned: no row. With the switch off the row is
      never made and the dialog is as it was. Group work is returned to every member still graded with the
      group. */
+  /**
+   * @param {string} sid
+   * @param {GraderUnit | null | undefined} view
+   * @returns {string[]}
+   */
   function _graderReturnIds(sid, view) {
     return view && view.linked ? view.linked.slice() : [sid];
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   * @param {GraderGroupView | null} view
+   * @param {string} [attrs]
+   * @returns {string}
+   */
   // html-safe: fixed labels; the name and the date go through esc; `attrs` is built by the caller from our ids and an escaped title
   function _graderReturnHtml(cid, a, sid, view, attrs) {
     // The dialog's Return; one student's view on the page passes its own.
@@ -68,6 +82,15 @@
     return own + _graderRevisionReturnHtml(cid, a, sid, area, !attrs);
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   * @param {GraderGroupView | null} view
+   * @param {string} act
+   * @param {AssignReturnArea} area
+   * @returns {string}
+   */
   // html-safe: fixed labels; the name and the date go through esc; `act` is the caller's
   function _graderReturnOwnHtml(cid, a, sid, view, act, area) {
     // Out for revision (S11-F1): no Return until the revision is in.
@@ -95,7 +118,7 @@
     var given = area.given;
     var still = '';
     if (given) {
-      var st = getStudents(cid).find(function (x) {
+      var st = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (x) {
         return x.id === sid;
       });
       var who = view ? view.label : st ? displayNameFirst(st) : 'The student';
@@ -119,6 +142,14 @@
      after the last level, beside the grade it returns), so Return is in
      view however long the grading is. It is redrawn only when it changes: a
      button swapped out under the mouse loses its click. */
+  /**
+   * @param {HTMLElement} dialog
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   * @param {GraderGroupView | null} view
+   * @returns {void}
+   */
   function _refreshGraderReturn(dialog, cid, a, sid, view) {
     var html = _graderReturnHtml(cid, a, sid, view);
     var box = dialog.querySelector('.grader-return');
@@ -132,7 +163,7 @@
     if (!box) {
       box = document.createElement('div');
       box.className = 'grader-return';
-      dialog.querySelector('.grader-foot-line').appendChild(box);
+      /** @type {Element} */ (dialog.querySelector('.grader-foot-line')).appendChild(box);
       dialog.classList.add('has-return');
       pageState._grader.returnHtml = null;
     }
@@ -145,7 +176,7 @@
   function _graderReturn() {
     if (!pageState._grader || !pageState.focusStudentId) return;
     var cid = pageState.activeCourse;
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === pageState._grader.aid;
     });
     if (!a) return;
@@ -156,7 +187,7 @@
     );
     _refreshGraderChrome();
     // The button is gone: the dialog keeps the keys.
-    var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
+    var dialog = /** @type {HTMLElement | null} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
     if (dialog && !pageState._grader.overlay.contains(document.activeElement)) dialog.focus({ preventScroll: true });
   }
 
@@ -164,7 +195,7 @@
   function _graderReturnNext() {
     if (!pageState._grader || !pageState.focusStudentId) return;
     // A comment being typed is saved first (its change event).
-    var t = /** @type {any} */ (document.activeElement);
+    var t = /** @type {HTMLElement | null} */ (document.activeElement);
     if (t && pageState._grader.overlay.contains(t) && typeof t.blur === 'function') t.blur();
     _graderReturn();
     stepFocusStudent(1);
@@ -199,10 +230,18 @@
      through Grader.returnGrades. Nothing here changes a number. */
   // True when the class's Student Page is on (the build switch, as the
   // server holds it for a signed-in teacher): its students read the page.
+  /**
+   * @param {string} cid
+   * @returns {boolean}
+   */
   function _studentPageOn(cid) {
     return !!cid && typeof getReturnSettings === 'function' && getReturnSettings(cid).student_page === true;
   }
 
+  /**
+   * @param {string} cid
+   * @returns {boolean}
+   */
   function _holdsGrades(cid) {
     if (!cid || typeof getReturnSettings !== 'function') return false;
     var klass = getReturnSettings(cid);
@@ -210,9 +249,13 @@
   }
 
   // The students on screen: the one open, or the whole class.
+  /**
+   * @param {string} cid
+   * @returns {string[]}
+   */
   function _returnShownIds(cid) {
     if (pageState.focusStudentId) return [pageState.focusStudentId];
-    return sortStudents(getStudents(cid), 'lastName').map(function (s) {
+    return /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName')).map(function (s) {
       return s.id;
     });
   }
@@ -220,6 +263,13 @@
   /* A card's chips: the drafts among the students on screen, and with the
      whole class on screen how many have their grade. */
   // `drafts`, when given, is the count render() worked out.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string[]} shownIds
+   * @param {number | null} [drafts]
+   * @returns {string}
+   */
   // html-safe: numbers and fixed words
   function _returnChipsHtml(cid, a, shownIds, drafts) {
     var n = drafts != null ? drafts : GraderWork.draftsIn(cid, a.id, shownIds).length;
@@ -236,6 +286,12 @@
 
   /* A card's Return N Graded, with the whole class on screen: drawn only while the assessment has drafts.
      With one student open, the row under their grader has Return. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string[]} shownIds
+   * @returns {string}
+   */
   // html-safe: the id is ours; the names and the title go through esc
   function _returnDraftsButtonHtml(cid, a, shownIds) {
     if (pageState.focusStudentId) return '';
@@ -257,6 +313,11 @@
   }
 
   // The students a row stands for: a group's members still graded with it, or one.
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @returns {string[]}
+   */
   function _returnMarkIds(aid, sid) {
     var row = _groupRowFor(aid, sid);
     return row && row.view ? row.view.linked.slice() : [sid];
@@ -264,10 +325,16 @@
 
   /* A row's mark: Draft while a grade of the row's waits, Returned (with
      its date, when one is known) once it is given, nothing with no grade. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[]} ids
+   * @returns {string}
+   */
   // html-safe: fixed words; the date goes through esc
   function _returnMarkInner(cid, aid, ids) {
     if (GraderWork.draftsIn(cid, aid, ids).length) return '<span class="ret-draft">Draft</span>';
-    /** @type {any} */ var on = null;
+    /** @type {string | null} */ var on = null;
     var given = ids.filter(function (id) {
       if (GradeState.stateOf(cid, id, aid) !== GradeState.RETURNED) return false;
       var row = getGradeReturn(cid, id, aid);
@@ -280,6 +347,12 @@
 
   /* The mark beside a student's name in a whole-class grid or ledger.
      '' in a class that holds no grades and on a DIBELS benchmark. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @returns {string}
+   */
   // html-safe: ids are ours; the inner HTML is _returnMarkInner's
   function _returnMarkHtml(cid, aid, sid) {
     if (!_holdsGrades(cid)) return '';
@@ -302,6 +375,12 @@
      student on screen, on pair and group work too (the dialog shows the
      group there; the page shows the student), so it agrees with the count
      on the toolbar and with what Return does (_returnOne). */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   * @returns {string}
+   */
   // html-safe: ids are ours; the title goes through esc; the row is _graderReturnHtml's
   function _inlineReturnInner(cid, a, sid) {
     return _graderReturnHtml(
@@ -318,6 +397,12 @@
         '"',
     );
   }
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {string} sid
+   * @returns {string}
+   */
   // html-safe: ids are ours; the row is _inlineReturnInner's
   function _inlineReturnRowHtml(cid, a, sid) {
     if (!_holdsGrades(cid) || isDibelsScored(a)) return '';
@@ -335,15 +420,27 @@
     );
   }
 
+  /**
+   * @template {string | number | undefined} T
+   * @param {string} key
+   * @param {T} html
+   * @returns {T}
+   */
   function _drawnReturn(key, html) {
-    if (pageState._drawnReturns) pageState._drawnReturns[key] = html;
+    // The stored copy is a string, but a count goes in under its own key (assign-dibels.js).
+    if (pageState._drawnReturns) pageState._drawnReturns[key] = /** @type {string} */ (html);
     return html;
   }
+  /**
+   * @param {AssignReturnRoot} root
+   * @returns {void}
+   */
   function _seedReturns(root) {
     if (pageState._grader || !_holdsGrades(pageState.activeCourse) || !document.getElementById('main')) return;
     var kept = pageState._drawnReturns || {};
     root.querySelectorAll('[data-returns-aid]').forEach(function (el) {
-      el._drafts = kept['d' + el.dataset.returnsAid];
+      // What _drawnReturn kept under 'd' is the count itself, a number, though the field is typed as a string.
+      el._drafts = /** @type {number} */ (/** @type {unknown} */ (kept['d' + el.dataset.returnsAid]));
     });
     // Each piece's selector, its key's letter (_drawnReturn) and the data that names it.
     [
@@ -358,16 +455,25 @@
       });
     });
   }
+  /**
+   * @param {GraderScope} [scope]
+   * @returns {void}
+   */
   function _refreshReturns(scope) {
     if (pageState._grader) return;
     var cid = pageState.activeCourse;
-    /** @type {any} */ var root = document.getElementById('main');
+    var root = /** @type {AssignReturnRoot | null} */ (document.getElementById('main'));
     if (!_holdsGrades(cid) || !root) return;
     var only = scope ? '="' + scope.aid + '"' : '';
+    /** @param {string[]} sids */
     var forStudent = function (sids) {
       return !scope || !scope.sid || sids.indexOf(scope.sid) >= 0;
     };
     var shownIds = _returnShownIds(cid);
+    /**
+     * @param {AssignReturnEl} el
+     * @param {string} html
+     */
     var set = function (el, html) {
       if (el._returnsHtml === html) {
         el._returnsHtml = html;
@@ -384,7 +490,8 @@
         var a = _assessmentById(cid, el.dataset.returnsAid);
         if (!a) return;
         el._drafts = GraderWork.draftsIn(cid, a.id, shownIds).length;
-        if (el.closest('.assess-card')) _setHas(el.closest('.assess-card'), 'toreturn', el._drafts > 0);
+        if (el.closest('.assess-card'))
+          _setHas(/** @type {HTMLElement} */ (el.closest('.assess-card')), 'toreturn', el._drafts > 0);
         set(el, _returnChipsHtml(cid, a, shownIds, el._drafts));
       }
       total += el._drafts || 0;
@@ -409,6 +516,10 @@
     if (!total && pageState._toReturnOnly) return render();
     AssignShow.syncReturn(pageState.activeCourse, _returnState(pageState.activeCourse));
   }
+  /**
+   * @param {GraderScope} [scope]
+   * @returns {void}
+   */
   function _returnsAfterEvent(scope) {
     if (pageState._grader || !_holdsGrades(pageState.activeCourse)) return;
     setTimeout(function () {
@@ -420,6 +531,12 @@
      group, as the dialog's Return hands it, and returns the drafts among them. The drafts are counted again here,
      so a question answered late returns what is waiting now. A quiz's open card is drawn again, so its Undo of
      Confirm goes. True when any was returned. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[]} sids
+   * @returns {boolean}
+   */
   function _returnDrafts(cid, aid, sids) {
     if (!_holdsGrades(cid)) return false;
     var waiting = GraderWork.draftsIn(cid, aid, sids);
@@ -439,7 +556,12 @@
 
   /** A Return that returns more than the one grade on screen, or names nobody, asks first (Colin, 2026-11-10):
      "Return 3 Grades Now?", who is waiting and `more`, Return 3 Graded and Cancel. Cancel returns nothing and
-     gives `button` the focus back. @param {string} [more] */
+     gives `button` the focus back.
+     @param {string} cid
+     @param {string[]} waiting
+     @param {HTMLElement | null | undefined} button
+     @param {() => void} then
+     @param {string} [more] */
   function _askReturn(cid, waiting, button, then, more) {
     var n = waiting.length;
     // The dialog gives the focus back to what had it when it opened. Safari
@@ -456,6 +578,11 @@
 
   /* A card's Return N Graded. The button goes with the drafts, so the
      card's next button takes the focus. */
+  /**
+   * @param {string} aid
+   * @param {HTMLElement | null} button
+   * @returns {void}
+   */
   function _askReturnDrafts(aid, button) {
     var cid = pageState.activeCourse;
     if (!_holdsGrades(cid) || pageState.focusStudentId) return;
@@ -466,7 +593,7 @@
       _returnDrafts(cid, aid, _returnShownIds(cid));
       _afterPageReturn();
       var card = document.getElementById('ac-' + aid);
-      var next = /** @type {any} */ (card && card.querySelector('.assess-header-actions button'));
+      var next = /** @type {HTMLElement | null} */ (card && card.querySelector('.assess-header-actions button'));
       if (!next) next = document.querySelector('.atb-show [data-show="toreturn"], .assess-search-input');
       if (next) next.focus({ preventScroll: true });
     };
@@ -476,6 +603,12 @@
   /* Return under one student's grader on the page. It returns the grade
      on screen, so it is one click. On pair or group work a partner's draft
      goes with it: then it asks first and names everyone. */
+  /**
+   * @param {string} aid
+   * @param {string} sid
+   * @param {HTMLElement | null} button
+   * @returns {void}
+   */
   function _returnOne(aid, sid, button) {
     var cid = pageState.activeCourse;
     if (!_holdsGrades(cid)) return;
@@ -487,8 +620,10 @@
       _afterPageReturn();
       // The button is gone: the student's grader keeps the keys.
       var card = document.getElementById('ac-' + aid);
-      var box = /** @type {any} */ (card && card.querySelector('.grader-inline'));
-      var to = /** @type {any} */ (box && box.querySelector('.grdt-crit, .grdl-card, .grdp-input, .cmp-btn'));
+      var box = /** @type {HTMLElement} */ (card && card.querySelector('.grader-inline'));
+      var to = /** @type {HTMLElement | null} */ (
+        box && box.querySelector('.grdt-crit, .grdl-card, .grdp-input, .cmp-btn')
+      );
       if (to && !box.contains(document.activeElement)) to.focus({ preventScroll: true });
     };
     if (waiting.length > 1) return _askReturn(cid, waiting, button, done);
@@ -504,6 +639,7 @@
      hidden, as the gradebook's column does. Show is what ← → step
      through: the student on screen stays until a step, and when the last
      one it lists is gone it goes back to All. */
+  /** @type {Record<string, string>} */
   var _SHOW_LABELS = {
     tograde: 'To Grade',
     toreturn: 'To Return',
@@ -514,22 +650,37 @@
 
   /* Show's buttons: To Grade and Not In join them while the piece takes
      student work (S6-F3, Grader.workOn). */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @returns {string[]}
+   */
   function _graderShowKeys(cid, a) {
     return GraderWork.workOn(cid, a)
       ? ['tograde', 'toreturn', 'returned', 'notin', 'all']
       : ['toreturn', 'returned', 'all'];
   }
   // The bar is drawn: a class that holds grades, or a piece that takes work.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @returns {boolean}
+   */
   function _graderShowWanted(cid, a) {
     return (_holdsGrades(cid) || GraderWork.workOn(cid, a)) && !isDibelsScored(a);
   }
 
   // The dialog's stops, in order: a group or a student each.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @returns {GraderStop[]}
+   */
   function _graderStops(cid, a) {
     var steps = _graderSteps(cid, a);
     if (steps)
       return steps.map(function (u) {
-        return { focus: u.source || u.sid, ids: _unitIds(u) };
+        return { focus: /** @type {string} */ (u.source || u.sid), ids: _unitIds(u) };
       });
     return pageState._grader.studentIds.map(function (sid) {
       return { focus: sid, ids: [sid] };
@@ -537,6 +688,13 @@
   }
   /* True when Show lists the stop: one of its students is in what Show
      is on (Grader.workStateOf); for Returned, none of them has a draft. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {GraderStop} stop
+   * @param {string} show
+   * @returns {boolean}
+   */
   function _stopShown(cid, aid, stop, show) {
     if (!_SHOW_LABELS[show] || show === 'all') return true;
     var states = stop.ids.map(function (id) {
@@ -545,11 +703,22 @@
     if (show === 'returned' && states.indexOf('toreturn') >= 0) return false;
     return states.indexOf(show) >= 0;
   }
+  /**
+   * @param {GraderStop[]} stops
+   * @param {string} sid
+   * @returns {number}
+   */
   function _stopIndex(stops, sid) {
     for (var i = 0; i < stops.length; i++) if (stops[i].ids.indexOf(sid) >= 0) return i;
     return -1;
   }
   // The next stop Show lists from the one on screen, or null.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {number} dir
+   * @returns {GraderStop | null}
+   */
   function _nextShownStop(cid, a, dir) {
     var stops = _graderStops(cid, a);
     var at = _stopIndex(stops, pageState.focusStudentId);
@@ -567,6 +736,10 @@
   }
 
   // ← → while Show is on To Return or Returned. False when it is on All.
+  /**
+   * @param {number} dir
+   * @returns {boolean}
+   */
   function _graderStepShown(dir) {
     if (!_graderShowOn()) return false;
     var cid = pageState.activeCourse;
@@ -584,10 +757,21 @@
      one counting function the gradebook and the dashboard call too
      (Grader.workCounts). Students, except a group to grade, which counts
      once. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @returns {Record<string, number>}
+   */
   function _graderShowCounts(cid, a) {
     return GraderWork.workCounts(cid, a.id, pageState._grader.studentIds);
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {Record<string, number>} counts
+   * @returns {string}
+   */
   // html-safe: Show's menu, Return N Graded last while grades wait (GraderTop.showMenuHtml)
   function _graderShowHtml(cid, a, counts) {
     var waiting = _holdsGrades(cid) ? GraderWork.draftsReturned(cid, a.id, pageState._grader.studentIds) : [];
@@ -597,6 +781,12 @@
   /* The bar is made only in a class that holds grades, under the
      dialog's title bar, and redrawn only when it changes. True when it
      drew the whole dialog again: what Show listed has run out. */
+  /**
+   * @param {HTMLElement} dialog
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @returns {boolean}
+   */
   function _refreshGraderShow(dialog, cid, a) {
     var box = dialog.querySelector('.grader-show');
     var on = _graderShowWanted(cid, a) && pageState._grader.studentIds.length > 1;
@@ -615,7 +805,7 @@
     if (!box) {
       box = document.createElement('div');
       box.className = 'grader-show';
-      dialog.querySelector('.grader-show-slot').appendChild(box);
+      /** @type {Element} */ (dialog.querySelector('.grader-show-slot')).appendChild(box);
       pageState._grader.showHtml = null;
     }
     var html = _graderShowHtml(cid, a, counts);
@@ -626,14 +816,26 @@
     }
     // Previous and Next follow what Show lists.
     if (_graderShowOn()) {
-      dialog.querySelector('[data-grader="prev"]').disabled = !_nextShownStop(cid, a, -1);
-      dialog.querySelector('[data-grader="next"]').disabled = !_nextShownStop(cid, a, 1);
+      /** @type {HTMLButtonElement} */ (dialog.querySelector('[data-grader="prev"]')).disabled = !_nextShownStop(
+        cid,
+        a,
+        -1,
+      );
+      /** @type {HTMLButtonElement} */ (dialog.querySelector('[data-grader="next"]')).disabled = !_nextShownStop(
+        cid,
+        a,
+        1,
+      );
     }
     return false;
   }
 
   /* A press on To Return, Returned or All. When the student on screen is
      not one it lists, the first one it lists opens. */
+  /**
+   * @param {string} show
+   * @returns {void}
+   */
   function _graderSetShow(show) {
     if (!pageState._grader || !_SHOW_LABELS[show]) return;
     var cid = pageState.activeCourse;
@@ -655,7 +857,9 @@
       }
     }
     render();
-    var pressed = pageState._grader && pageState._grader.overlay.querySelector('.grader-show-btn');
+    var pressed = /** @type {HTMLElement | null} */ (
+      pageState._grader && pageState._grader.overlay.querySelector('.grader-show-btn')
+    );
     if (pressed) pressed.focus({ preventScroll: true });
   }
 
@@ -663,20 +867,26 @@
      students, and their partners'. It asks first, unless the only drafts
      are the grade on screen, which the dialog's own Return returns in one
      click. */
+  /**
+   * @param {HTMLElement | null} [button]
+   * @returns {void}
+   */
   function _graderReturnAll(button) {
     if (!pageState._grader) return;
     var cid = pageState.activeCourse;
     var a = _assessmentById(cid, pageState._grader.aid);
     if (!a || !_holdsGrades(cid)) return;
     var ids = pageState._grader.studentIds;
-    var waiting = GraderWork.draftsReturned(cid, a.id, ids);
+    /** @type {string[]} */ var waiting = GraderWork.draftsReturned(cid, a.id, ids);
     if (!waiting.length) return _refreshGraderChrome();
     var overlay = pageState._grader.overlay;
     var done = function () {
       if (!pageState._grader || pageState._grader.overlay !== overlay || pageState.activeCourse !== cid) return;
       _returnDrafts(cid, a.id, ids);
       _refreshGraderChrome();
-      var dialog = pageState._grader && pageState._grader.overlay.querySelector('.grader-dialog'); // keeps the keys
+      var dialog = /** @type {HTMLElement | null} */ (
+        pageState._grader && pageState._grader.overlay.querySelector('.grader-dialog')
+      ); // keeps the keys
       if (dialog && !pageState._grader.overlay.contains(document.activeElement)) dialog.focus({ preventScroll: true });
     };
     var onScreen = _graderReturnIds(pageState.focusStudentId, _graderGroupView(cid, a, pageState.focusStudentId));
