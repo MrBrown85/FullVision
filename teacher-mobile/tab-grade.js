@@ -2093,7 +2093,7 @@ window.MGrade = (function () {
         ids +
         ' aria-label="Minus 1">\u2212</button>' +
         '<input class="m-pts-input" type="text" inputmode="decimal" enterkeyhint="next" autocomplete="off" placeholder="\u2014" aria-label="Points for ' +
-        MC.esc(unit && unit.view ? unit.view.label : displayNameWithLast(st)) +
+        MC.esc(unit && unit.view ? unit.label : displayNameWithLast(st)) +
         ', out of ' +
         max +
         '" id="m-pts-' +

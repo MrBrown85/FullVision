@@ -16,8 +16,6 @@ interface PhoneGroupView {
   group: PhoneCollabGroup;
   members: string[];
   linked: any;
-  /** Read by the card's title (_renderStudentCard); _allUnits never sets it, so it reads as undefined. */
-  label?: string;
 }
 
 /** One card on the grader's strip: a student, or a group shown once under its first member. */
