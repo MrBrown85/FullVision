@@ -223,6 +223,41 @@ test('offline after a first visit that never opened Reports, Reports opens from 
   await context.setOffline(false);
 });
 
+// The modules pilot (docs/plans/es-modules-plan.md, slice 2): a module tag is still a tag, so the install saves it,
+// and with the network off the Dashboard opens with shared/html.js and the Bulletins strip (a module that imports it).
+test('offline after the worker installed, the Dashboard opens with its modules from the cache', async ({
+  page,
+  context,
+}) => {
+  await demo(page);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+    if (!navigator.serviceWorker.controller) {
+      await new Promise(r => navigator.serviceWorker.addEventListener('controllerchange', r, { once: true }));
+    }
+  });
+  const MODULES = ['/shared/html.js', '/teacher/dash-bulletins-strip.js'];
+  const cached = await page.evaluate(async files => {
+    const out = [];
+    for (const f of files) if (await caches.match(f)) out.push(f);
+    return out;
+  }, MODULES);
+  expect(cached).toEqual(MODULES);
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('.dash-glance')).toBeVisible();
+  await expect(page.locator('.dash-bulletins-tile')).toBeVisible();
+  expect(
+    await page.evaluate(
+      () =>
+        typeof esc === 'function' &&
+        DashBulletinsStrip.html('c1', { mode: 'empty', offered: false }, '').includes('Nothing Posted Yet'),
+    ),
+  ).toBe(true);
+  await context.setOffline(false);
+});
+
 /* ── Print, QR and the Rubric Bank ───────────────────────────── */
 
 const RUBRIC = ['/teacher/rubric-library.js', '/teacher/rubric-bank.js'];

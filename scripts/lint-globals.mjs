@@ -184,6 +184,24 @@ export function definedBy(rel) {
         names.add(l.property.name);
       }
     },
+    // A module's bridge for plain functions: Object.assign(window, { esc, icon16 }) (docs/plans/es-modules-plan.md).
+    CallExpression(n) {
+      const [target, obj] = n.arguments;
+      if (
+        n.callee.type === 'MemberExpression' &&
+        n.callee.object.type === 'Identifier' &&
+        n.callee.object.name === 'Object' &&
+        n.callee.property.type === 'Identifier' &&
+        n.callee.property.name === 'assign' &&
+        target &&
+        target.type === 'Identifier' &&
+        ['window', 'globalThis', 'self'].includes(target.name) &&
+        obj &&
+        obj.type === 'ObjectExpression'
+      ) {
+        for (const p of obj.properties) if (p.type === 'Property' && p.key.type === 'Identifier') names.add(p.key.name);
+      }
+    },
   });
   return [...names];
 }

@@ -238,9 +238,7 @@ interface AcCategoryPlan {
 
 /** What happens to the rubric: matched by name, copied into the other class, or none. */
 type AcRubricPlan =
-  | { mode: 'match'; id: string; name?: string }
-  | { mode: 'copy'; source: FvRubric; name?: string }
-  | { mode: 'none' };
+  { mode: 'match'; id: string; name?: string } | { mode: 'copy'; source: FvRubric; name?: string } | { mode: 'none' };
 
 /** The dates one class's copy gets. */
 interface AcDates {

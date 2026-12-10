@@ -11,7 +11,7 @@ const arch = read('docs/ARCHITECTURE.md');
 
 describe('docs/ARCHITECTURE.md', () => {
   it("lists the shared scripts in teacher/app.html's order", () => {
-    const loaded = [...read('teacher/app.html').matchAll(/<script (?:defer )?src="\/([^"]+)"/g)]
+    const loaded = [...read('teacher/app.html').matchAll(/<script (?:defer |type="module" )?src="\/([^"]+)"/g)]
       .map(m => m[1])
       .filter(src => src.startsWith('shared/') || src.startsWith('vendor/'));
     const section = arch.slice(

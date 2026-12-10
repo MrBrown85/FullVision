@@ -227,7 +227,7 @@ function load(file) {
 // its own imports resolve, and its bridge lines (`window.X = X`) set the globals load() would. Resolves to its exports.
 globalThis.loadModule = file => import(/* @vite-ignore */ pathToFileURL(resolve(root, file)).href);
 
-load('shared/html.js');
+await loadModule('shared/html.js');
 load('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
 load('shared/website-ask.js');
@@ -532,7 +532,7 @@ load('teacher/dash-overview.js');
 load('teacher/dash-competencies.js');
 load('teacher/dash-recent.js');
 load('teacher/bulletins-format.js');
-load('teacher/dash-bulletins-strip.js');
+await loadModule('teacher/dash-bulletins-strip.js');
 load('teacher/dash-bulletins.js');
 load('teacher/dash-inbox-model.js');
 load('teacher/dash-inbox.js');

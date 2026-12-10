@@ -25,9 +25,17 @@ describe('sourceTypeOf', () => {
     expect(sourceTypeOf("import('./later.js').then(function () {});\n")).toBe('script');
   });
 
-  it('reads every app file today as a classic script', () => {
-    const files = ['shared/html.js', 'shared/calc.js', 'teacher/router.js', 's/student.js', 'teacher-mobile/shell.js'];
+  it('reads the classic app files as classic scripts and the pilot files (slice 2) as modules', () => {
+    const files = [
+      'shared/constants.js',
+      'shared/calc.js',
+      'teacher/router.js',
+      's/student.js',
+      'teacher-mobile/shell.js',
+    ];
     for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
+    for (const f of ['shared/html.js', 'teacher/dash-bulletins-strip.js'])
+      expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('module');
   });
 });
 
@@ -53,11 +61,17 @@ describe('the tools on a small module', () => {
     pageGlobals(process.cwd()); // sets the folder definedBy reads from
     expect(definedBy(BRIDGE)).toEqual(['Doubler']);
   });
+
+  it('globals lint: a bridge of plain functions, Object.assign(window, { … }), offers each name', () => {
+    pageGlobals(process.cwd());
+    expect(definedBy('shared/html.js').sort()).toEqual(['ICON16_GRIP', 'esc', 'icon16']);
+    expect(definedBy('teacher/dash-bulletins-strip.js')).toEqual(['DashBulletinsStrip']);
+  });
 });
 
 describe('appSource', () => {
   it('gives a classic script back untouched', () => {
-    expect(appSource('shared/html.js')).toBe(readFileSync('shared/html.js', 'utf-8'));
+    expect(appSource('shared/constants.js')).toBe(readFileSync('shared/constants.js', 'utf-8'));
   });
 
   it('takes the import lines and export words out of a module, keeping its line numbers', () => {
@@ -81,5 +95,14 @@ describe('loadModule', () => {
     const mod = await loadModule(BRIDGE);
     expect(mod.Doubler.run(5)).toBe(10);
     expect(globalThis.Doubler).toBe(mod.Doubler);
+  });
+
+  it('tests/setup.js imports the pilot modules: the globals every classic file reads are their exports', async () => {
+    const html = await loadModule('shared/html.js');
+    expect(globalThis.esc).toBe(html.esc);
+    expect(globalThis.icon16).toBe(html.icon16);
+    expect(globalThis.ICON16_GRIP).toBe(html.ICON16_GRIP);
+    const strip = await loadModule('teacher/dash-bulletins-strip.js');
+    expect(globalThis.DashBulletinsStrip).toBe(strip.DashBulletinsStrip);
   });
 });
