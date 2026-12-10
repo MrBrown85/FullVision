@@ -2,9 +2,13 @@
 //
 //   node scripts/prove-comments-only.mjs <git-ref> [files…]
 //
-// For each .js file changed since the ref (or each file listed), parses the old
-// and new versions with espree, drops positions, and compares the trees.
-// Exits 1 naming any file whose code changed.
+// Compares HEAD with the merge base of the ref and HEAD, so changes that landed
+// on the ref since the branch was cut do not count. For each .js file changed
+// (or each file listed), parses the old and new versions with espree, drops
+// positions, and compares the trees. Exits 1 naming any file whose code
+// changed, and any app file (shared, teacher, teacher-mobile, s) that was
+// added or deleted: that is a code change. A new .js file elsewhere (a test, a
+// script) is allowed but reported as not checked.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
@@ -19,6 +23,19 @@ export function codeOf(source) {
   return JSON.stringify(ast, (k, v) => (POSITIONS.has(k) ? undefined : v));
 }
 
+const APP_DIRS = ['shared', 'teacher', 'teacher-mobile', 's']; // scripts/typecheck-ratchet.mjs DIRS
+
+export const isAppFile = rel => APP_DIRS.some(d => rel.startsWith(d + '/'));
+
+// What to do with a changed file: 'compare' when it exists before and after,
+// 'fail-added' / 'fail-deleted' for an app file that was added or deleted,
+// 'skip-added' for any other new file, 'skip-deleted' for any other deleted one.
+export function classify(rel, existedBefore, existsNow) {
+  if (existedBefore && existsNow) return 'compare';
+  const kind = existsNow ? 'added' : 'deleted';
+  return (isAppFile(rel) ? 'fail-' : 'skip-') + kind;
+}
+
 export function sameCode(oldSource, newSource) {
   return codeOf(oldSource) === codeOf(newSource);
 }
@@ -30,25 +47,33 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   const git = (...a) => execFileSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1 << 28 });
-  const files = (listed.length ? listed : git('diff', '--name-only', ref).split('\n'))
+  const base = git('merge-base', ref, 'HEAD').trim();
+  const files = (listed.length ? listed : git('diff', '--name-only', base, 'HEAD').split('\n'))
     .map(f => f.trim())
     .filter(f => f.endsWith('.js'));
   const bad = [];
+  const unchecked = [];
   for (const f of files) {
-    const rel = path.relative(ROOT, path.resolve(ROOT, f));
-    if (!fs.existsSync(path.join(ROOT, rel))) continue;
-    let old;
+    const rel = path.relative(ROOT, path.resolve(ROOT, f)).split(path.sep).join('/');
+    let old = null;
     try {
-      old = git('show', `${ref}:${rel}`);
-    } catch {
-      continue; // a new file has no old version
-    }
-    if (!sameCode(old, fs.readFileSync(path.join(ROOT, rel), 'utf8'))) bad.push(rel);
-    else console.log(`comments only: ${rel}`);
+      old = git('show', `${base}:${rel}`);
+    } catch {}
+    let now = null;
+    try {
+      now = git('show', `HEAD:${rel}`);
+    } catch {}
+    const what = classify(rel, old !== null, now !== null);
+    if (what === 'compare') {
+      if (sameCode(old, now)) console.log(`comments only: ${rel}`);
+      else bad.push(`${rel} (code changed)`);
+    } else if (what.startsWith('fail-')) bad.push(`${rel} (${what.slice(5)}: a code change)`);
+    else unchecked.push(`${rel} (${what.slice(5)})`);
   }
+  if (unchecked.length) console.log(`NOT checked (not app code):\n  ${unchecked.join('\n  ')}`);
   if (bad.length) {
-    console.error(`CODE CHANGED in:\n  ${bad.join('\n  ')}`);
+    console.error(`NOT comments only:\n  ${bad.join('\n  ')}`);
     process.exit(1);
   }
-  console.log(`checked ${files.length} file(s): no code changed`);
+  console.log(`checked ${files.length - unchecked.length} file(s): no code changed`);
 }

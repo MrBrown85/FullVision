@@ -31,7 +31,7 @@ A type-check pull request (`docs/plans/typecheck-rest-plan.md`: a title starting
 
 ### Proving a pull request changes comments only
 
-For a pull request that only adds or edits comments (JSDoc types, notes), run `node scripts/prove-comments-only.mjs origin/main` on your branch, or name files after the ref. It parses each changed `.js` file at the ref and now with espree, ignores positions and comments, and exits 1 naming any file whose code changed. Paste its output in the pull request. Its test is `tests/prove-comments-only.test.js`.
+For a pull request that only adds or edits comments (JSDoc types, notes), run `node scripts/prove-comments-only.mjs origin/main` on your branch, or name files after the ref. It compares against the merge base with the ref, parses each changed `.js` file then and now with espree, ignores positions and comments, and exits 1 naming any file whose code changed. An added or deleted file in an app folder (`shared`, `teacher`, `teacher-mobile`, `s`) fails it; a new test or script file is allowed and reported as not checked. Put the `comments-only` label on such a pull request and CI runs the proof (the `checks` job) and fails the pull request if any code changed. Its test is `tests/prove-comments-only.test.js`.
 
 ### A new file must be registered
 
