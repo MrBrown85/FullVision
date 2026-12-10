@@ -40,15 +40,19 @@
    own dead letter. Nothing here shows a banner or a toast. */
 var _MARKUP_SAVE_WAIT_MS = 5000; // how long a save waits for the server's answer before the screen goes on
 var _FB_REFRESH_MS = 30000; // refreshCourseFeedback's wait between reads, unless forced
+/** @type {Record<string, { reflect_on_feedback: boolean, show_my_learning: boolean }>} */
 var _fbCourseRow = {}; // cid → { reflect_on_feedback, show_my_learning }, as the server last said
+/** @type {Record<string, { patch: Record<string, unknown> }>} */
 var _fbCourseHere = {}; // cid → a change of the two on its way: { patch }
 /** @type {Record<string, { markup?: unknown; revisions?: { id?: string }[]; reflections?: { id?: string }[] }>} */
 var _fbServer = {}; // cid → list_course_feedback's answer, as last read
-/** @type {Record<string, Record<string, Record<string, { enrollment_id?: string; rev?: unknown; marks?: unknown; saved_at?: string | null; given?: unknown; given_rev?: unknown; given_at?: string | null; waiting?: boolean }>>>} */
+/** @type {Record<string, Record<string, Record<string, FlRow>>>} */
 var _fbRows = {}; // cid → { assessment id → { file id → list_assessment_markup's row } }
+/** @type {Record<string, FlRead>} */
 var _fbRead = {}; // cid → { running, again, at }
 /** @type {Record<string, number>} */
 var _fbWrites = {}; // cid → how many of this device's feedback writes have landed
+/** @type {Record<string, Record<string, unknown>>} */
 var _fbMemo = {}; // cid → { name → this turn's view }
 var _fbMemoClearing = false;
 /** @type {Record<string, boolean>} */
@@ -65,20 +69,30 @@ var _FB_ENDPOINTS = {
 
 /* True when class `cid`'s marks and reflections are the server's (a
    signed-in class with the build switch on). */
+/** @param {string} cid */
 function _fbOn(cid) {
   return _workRowsOnServer(cid);
 }
 // Demo Mode, or a class the server keeps rows for: where the readers answer.
+/** @param {string | null | undefined} cid */
 function _fbReads(cid) {
   return !!cid && (_isDemoSession() || _fbOn(cid));
 }
 
+/** @param {string} cid */
 function _fbChanged(cid) {
   delete _fbMemo[cid];
 }
+/**
+ * @template T
+ * @param {string} cid
+ * @param {string} name
+ * @param {() => T} build
+ * @returns {T}
+ */
 function _fbMemoized(cid, name, build) {
   var held = _fbMemo[cid] || (_fbMemo[cid] = {});
-  if (name in held) return held[name];
+  if (name in held) return /** @type {T} */ (held[name]);
   held[name] = build();
   if (!_fbMemoClearing) {
     _fbMemoClearing = true;
@@ -87,10 +101,14 @@ function _fbMemoized(cid, name, build) {
       _fbMemo = {};
     });
   }
-  return held[name];
+  return /** @type {T} */ (held[name]);
 }
 
 // The course row's two switches, when the class loads (_applyBundleCourseConfig) or list_course_feedback is read.
+/**
+ * @param {string} cid
+ * @param {AnyMap} courseRow
+ */
 function _noteCourseFeedbackOptions(cid, courseRow) {
   if (!cid || !_plainObject(courseRow)) return;
   if (!('reflect_on_feedback' in courseRow) && !('show_my_learning' in courseRow)) return;
@@ -102,18 +120,20 @@ function _noteCourseFeedbackOptions(cid, courseRow) {
 }
 
 // The two switches as the screens read them: the server's, with this device's unanswered change laid over.
+/** @param {string} cid */
 function _fbCourseOptions(cid) {
   return _fbMemoized(cid, 'course', function () {
     var out = Object.assign({ reflect_on_feedback: false, show_my_learning: false }, _fbCourseRow[cid] || {});
+    /** @param {Record<string, unknown>} patch */
     var lay = function (patch) {
       if (!_plainObject(patch)) return;
       ['reflect_on_feedback', 'show_my_learning'].forEach(function (k) {
-        if (typeof patch[k] === 'boolean') out[k] = patch[k];
+        if (typeof patch[k] === 'boolean') /** @type {AnyMap} */ (out)[k] = patch[k];
       });
     };
-    _workQueued('set_course_feedback_options', function (p) {
+    _workQueued('set_course_feedback_options', function (/** @type {FlPayload} */ p) {
       return p.p_course_id === cid;
-    }).forEach(function (e) {
+    }).forEach(function (/** @type {FlEntry} */ e) {
       lay(e.payload.p_patch);
     });
     if (_fbCourseHere[cid]) lay(_fbCourseHere[cid].patch);
@@ -124,6 +144,7 @@ function _fbCourseOptions(cid) {
 /* True when reading the class's feedback is worth a request: Reflect on
    Feedback is on, or Send Work is (Mark Up lives on it). A class with both
    off is sent nothing. */
+/** @param {string} cid */
 function _fbWanted(cid) {
   if (!_fbOn(cid)) return false;
   if (_fbCourseOptions(cid).reflect_on_feedback) return true;
@@ -131,12 +152,17 @@ function _fbWanted(cid) {
 }
 
 // This device's unanswered writes among `endpoints`, oldest first.
+/**
+ * @param {string[]} endpoints
+ * @returns {FlWrite[]}
+ */
 function _fbQueuedWrites(endpoints) {
+  /** @type {FlWrite[]} */
   var all = [];
   endpoints.forEach(function (endpoint, order) {
     _workQueued(endpoint, function () {
       return true;
-    }).forEach(function (e, i) {
+    }).forEach(function (/** @type {FlEntry} */ e, /** @type {number} */ i) {
       all.push({ endpoint: endpoint, payload: e.payload, at: String(e.created_at || ''), order: order, i: i });
     });
   });
@@ -146,6 +172,7 @@ function _fbQueuedWrites(endpoints) {
   });
 }
 
+/** @param {FlMarks | null | undefined} marks */
 function _fbMarksEmpty(marks) {
   return !marks || !Array.isArray(marks.marks) || !marks.marks.length;
 }
@@ -155,6 +182,11 @@ function _fbMarksEmpty(marks) {
    waiting: the student would be given a change at the next Return, as
    list_assessment_markup says it; a page never given whose marks were all
    erased is not waiting. */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {FlRow} k
+ */
 function _fbWaiting(cid, aid, k) {
   if (k.rev === k.given_rev) return false;
   if (k.given == null && _fbMarksEmpty(k.marks)) return false;
@@ -164,8 +196,10 @@ function _fbWaiting(cid, aid, k) {
 /* Every marked page of the class by file id, from the server's rows with
    this device's unanswered saves and Returns laid over them, in the order
    they were made. */
+/** @param {string} cid */
 function _fbMarkupKept(cid) {
   return _fbMemoized(cid, 'markup', function () {
+    /** @type {Record<string, FlKept>} */
     var out = {};
     var byAssessment = _fbRows[cid] || {};
     Object.keys(byAssessment).forEach(function (aid) {
@@ -173,7 +207,7 @@ function _fbMarkupKept(cid) {
         var r = byAssessment[aid][fid];
         out[fid] = {
           aid: aid,
-          sid: r.enrollment_id,
+          sid: /** @type {string} */ (r.enrollment_id),
           rev: r.rev || 0,
           marks: _studentWorkCopy(r.marks) || { v: 1, marks: [] },
           saved_at: r.saved_at || null,
@@ -192,9 +226,10 @@ function _fbMarkupKept(cid) {
         if (!page) return;
         var was = out[p.p_file_id];
         var rev = (p.p_base_rev != null ? p.p_base_rev : was ? was.rev : 0) + 1;
+        /** @type {FlKept} */
         var next = {
-          aid: page.submission.assessment_id,
-          sid: page.submission.enrollment_id,
+          aid: /** @type {string} */ (page.submission.assessment_id),
+          sid: /** @type {string} */ (page.submission.enrollment_id),
           rev: rev,
           marks: _studentWorkCopy(p.p_marks),
           saved_at: w.at || null,
@@ -212,6 +247,7 @@ function _fbMarkupKept(cid) {
         out[p.p_file_id] = next;
         return;
       }
+      /** @type {Record<string, boolean>} */
       var listed = {};
       (Array.isArray(p.p_enrollment_ids) ? p.p_enrollment_ids : []).forEach(function (sid) {
         listed[sid] = true;
@@ -232,6 +268,12 @@ function _fbMarkupKept(cid) {
 /* ── Reflections ── */
 
 // What the server does with an answer (answer_reflection) on a copy of the reflection: false when there is nothing to answer.
+/**
+ * @param {FlReflection} r
+ * @param {unknown} text
+ * @param {boolean} onlyMe
+ * @param {string} at
+ */
 function _fbApplyAnswer(r, text, onlyMe, at) {
   var t = String(text).trim();
   var followUpOpen = r.follow_up != null && r.follow_up_answer == null;
@@ -255,8 +297,10 @@ function _fbApplyAnswer(r, text, onlyMe, at) {
 }
 
 // The class's reflections as the server listed them, with this device's unanswered answers laid over them.
+/** @param {string} cid */
 function _fbReflections(cid) {
   return _fbMemoized(cid, 'reflections', function () {
+    /** @type {FlReflection[]} */
     var list = _studentWorkCopy((_fbServer[cid] || {}).reflections) || [];
     _fbQueuedWrites(['answer_reflection']).forEach(function (w) {
       var r = list.find(function (x) {
@@ -273,10 +317,14 @@ function _fbReflections(cid) {
 /* ── Revisions ── */
 
 // What the server does with a request's edit (set_revision_request) on a copy of the request.
+/**
+ * @param {RevisionRequest} r
+ * @param {AnyMap} patch
+ */
 function _fbApplyPatch(r, patch) {
   if (!_plainObject(patch)) return;
   ['what_to_fix', 'revise_by', 'criterion_ids'].forEach(function (k) {
-    if (k in patch) r[k] = Array.isArray(patch[k]) ? patch[k].slice() : patch[k];
+    if (k in patch) /** @type {AnyMap} */ (r)[k] = Array.isArray(patch[k]) ? patch[k].slice() : patch[k];
   });
 }
 
@@ -286,11 +334,14 @@ function _fbApplyPatch(r, patch) {
    made-up id (pending-rv:<key>): it can be neither edited nor taken back
    until the server has answered. Each carries _live so the readers below
    take the server's own state. */
+/** @param {string} cid */
 function _fbRevisions(cid) {
   return _fbMemoized(cid, 'revisions', function () {
-    var list = (_studentWorkCopy((_fbServer[cid] || {}).revisions) || []).map(function (r) {
-      return Object.assign(r, { _live: true });
-    });
+    var list = (_studentWorkCopy((_fbServer[cid] || {}).revisions) || []).map(
+      function (/** @type {RevisionRequest} */ r) {
+        return Object.assign(r, { _live: true });
+      },
+    );
     _fbQueuedWrites(['return_for_revision', 'set_revision_request', 'cancel_revision']).forEach(function (w) {
       var p = w.payload;
       var at = w.at || new Date().toISOString();
@@ -323,7 +374,7 @@ function _fbRevisions(cid) {
         });
         return;
       }
-      var r = list.find(function (x) {
+      var r = list.find(function (/** @type {RevisionRequest} */ x) {
         return x.id === p.p_request_id;
       });
       if (!r || r.state === 'cancelled' || r.state === 'returned') return;
@@ -345,6 +396,7 @@ function _fbRevisions(cid) {
 /* ── Reading ── */
 
 // A signature of the marked pages of one piece, from list_course_feedback's lines or list_assessment_markup's rows.
+/** @param {FlLine[]} rows */
 function _fbSignature(rows) {
   return rows
     .map(function (m) {
@@ -354,11 +406,16 @@ function _fbSignature(rows) {
     .join(',');
 }
 
+/** @param {string} cid */
 function _fbLook(cid) {
   return JSON.stringify([_fbCourseOptions(cid), _fbMarkupKept(cid), _fbReflections(cid), _fbRevisions(cid)]);
 }
 
 // list_assessment_markup for one piece: { file id → row }, or null when the read failed.
+/**
+ * @param {string} aid
+ * @returns {Promise<Record<string, FlRow> | null>}
+ */
 async function _fetchAssessmentMarkup(aid) {
   var res;
   try {
@@ -375,9 +432,10 @@ async function _fetchAssessmentMarkup(aid) {
     if (res && res.error && !res.error.handledSessionExpired) console.warn('list_assessment_markup failed:', res.error);
     return null;
   }
+  /** @type {Record<string, FlRow>} */
   var out = {};
-  rows.forEach(function (r) {
-    if (r && _isUuid(r.file_id)) out[r.file_id] = r;
+  rows.forEach(function (/** @type {FlRow} */ r) {
+    if (r && _isUuid(r.file_id)) out[/** @type {string} */ (r.file_id)] = r;
   });
   return out;
 }
@@ -387,6 +445,11 @@ async function _fetchAssessmentMarkup(aid) {
    (a read under way is joined). A Promise of { changed } or { error };
    never rejects. A screen that changes is redrawn. Nothing for a class that
    is not live or has Send Work and Reflect on Feedback both off. */
+/**
+ * @param {string} cid
+ * @param {{ force?: boolean }} [opts]
+ * @returns {Promise<FlReadOut>}
+ */
 function refreshCourseFeedback(cid, opts) {
   if (!_fbWanted(cid)) return Promise.resolve({ changed: false });
   var st = _fbRead[cid] || (_fbRead[cid] = {});
@@ -418,6 +481,10 @@ function refreshCourseFeedback(cid, opts) {
   return st.running;
 }
 
+/**
+ * @param {string} cid
+ * @returns {Promise<FlReadOut>}
+ */
 async function _fetchCourseFeedback(cid) {
   var writes = _fbWrites[cid] || 0;
   var res;
@@ -437,11 +504,13 @@ async function _fetchCourseFeedback(cid) {
     return { error: (res && res.error) || { message: 'no answer' } };
   }
   // The pieces whose marked pages are not what was read before.
+  /** @type {Record<string, FlLine[]>} */
   var lines = {};
-  data.markup.forEach(function (m) {
+  data.markup.forEach(function (/** @type {FlLine} */ m) {
     if (m && m.assessment_id) (lines[m.assessment_id] = lines[m.assessment_id] || []).push(m);
   });
   var have = _fbRows[cid] || {};
+  /** @type {Record<string, Record<string, FlRow> | null>} */
   var fresh = {};
   var aids = Object.keys(lines).filter(function (aid) {
     var held = have[aid]
@@ -480,6 +549,7 @@ async function _fetchCourseFeedback(cid) {
     revisions: Array.isArray(data.revisions) ? data.revisions : [],
   };
   if (_plainObject(data.course)) _noteCourseFeedbackOptions(cid, data.course);
+  /** @type {Record<string, Record<string, FlRow>>} */
   var rows = {};
   Object.keys(lines).forEach(function (aid) {
     rows[aid] = fresh[aid] || have[aid] || {};
@@ -494,6 +564,10 @@ async function _fetchCourseFeedback(cid) {
    copies, so a page marked on another device shows what is there. A Promise
    of true when read; false when it could not be (offline: Mark Up goes on
    from what this device has). Nothing for a class that is not live. */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ */
 function loadAssessmentMarkup(cid, aid) {
   if (!_fbOn(cid) || !_isUuid(aid)) return Promise.resolve(false);
   var writes = _fbWrites[cid] || 0;
@@ -513,6 +587,7 @@ function loadAssessmentMarkup(cid, aid) {
    (_loadServerGradeReturns): its feedback too, when it is wanted and its
    work is not being read (Send Work off, Reflect on Feedback on). Never
    waited for, never a failed load. */
+/** @param {string} cid */
 function _loadServerFeedback(cid) {
   // A class with Send Work on (or not known yet) has it read with its work (refreshStudentWork).
   var known = _workCourseRow[cid];
@@ -520,6 +595,7 @@ function _loadServerFeedback(cid) {
 }
 
 // A write of this device's landed: reads begun before it are dropped, and the class read again soon.
+/** @param {string | null | undefined} cid */
 function _fbWriteLanded(cid) {
   if (!cid) return;
   _fbWrites[cid] = (_fbWrites[cid] || 0) + 1;
@@ -530,10 +606,15 @@ function _fbWriteLanded(cid) {
 }
 
 /* The class a Mark Up page or a reflection belongs to, from what is in memory. */
+/**
+ * @param {string} fileId
+ * @returns {string | null}
+ */
 function _fbClassOfFile(fileId) {
   /** @type {string | null} */
   var found = null;
   Object.keys(_workServer).some(function (cid) {
+    /** @type {{ files?: { id?: string }[] }[]} */
     var subs = (_workServer[cid] && _workServer[cid].submissions) || [];
     var hit = subs.some(function (s) {
       return (s.files || []).some(function (f) {
@@ -545,6 +626,10 @@ function _fbClassOfFile(fileId) {
   });
   return found;
 }
+/**
+ * @param {string} id
+ * @returns {string | null}
+ */
 function _fbClassOfRevision(id) {
   return (
     Object.keys(_fbServer).find(function (cid) {
@@ -554,6 +639,10 @@ function _fbClassOfRevision(id) {
     }) || null
   );
 }
+/**
+ * @param {string} id
+ * @returns {string | null}
+ */
 function _fbClassOfReflection(id) {
   return (
     Object.keys(_fbServer).find(function (cid) {
@@ -565,6 +654,12 @@ function _fbClassOfReflection(id) {
 }
 
 // Put a page's row into the cache as the server now has it.
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string} fileId
+ * @param {FlRow} row
+ */
 function _fbPutRow(cid, aid, fileId, row) {
   var all = _fbRows[cid] || (_fbRows[cid] = {});
   (all[aid] = all[aid] || {})[fileId] = row;
@@ -574,6 +669,12 @@ function _fbPutRow(cid, aid, fileId, row) {
    put in the cache as the server answered, so the screen does not fall
    back to what was read before; a refused write has the class read again.
    Runs from the outbox's own event, so after a reload and in every tab. */
+/**
+ * @param {string} kind
+ * @param {string} endpoint
+ * @param {AnyMap} payload
+ * @param {AnyMap} data
+ */
 function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
   try {
     payload = payload || {};
@@ -603,7 +704,9 @@ function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
       var page = _markupPage(cid, payload.p_file_id);
       var aid = page && page.submission.assessment_id;
       if (aid && data.result === 'saved') {
-        var was = (_fbRows[cid] && _fbRows[cid][aid] && _fbRows[cid][aid][payload.p_file_id]) || {};
+        var was = /** @type {FlRow} */ (
+          (_fbRows[cid] && _fbRows[cid][aid] && _fbRows[cid][aid][payload.p_file_id]) || {}
+        );
         var given = data.given_rev != null && data.given_rev === data.rev;
         _fbPutRow(cid, aid, payload.p_file_id, {
           file_id: payload.p_file_id,
@@ -618,7 +721,9 @@ function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
         });
       } else if (aid && data.result === 'changed' && _plainObject(data.marks)) {
         // Another device saved first: its marks are the page's (the teacher's own are not applied).
-        var earlier = (_fbRows[cid] && _fbRows[cid][aid] && _fbRows[cid][aid][payload.p_file_id]) || {};
+        var earlier = /** @type {FlRow} */ (
+          (_fbRows[cid] && _fbRows[cid][aid] && _fbRows[cid][aid][payload.p_file_id]) || {}
+        );
         _fbPutRow(cid, aid, payload.p_file_id, {
           file_id: payload.p_file_id,
           enrollment_id: /** @type {NonNullable<typeof page>} */ (page).submission.enrollment_id,
@@ -637,14 +742,15 @@ function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
       }
     } else if (endpoint === 'return_work') {
       // Every page of these students on this piece that was waiting is theirs now.
+      /** @type {Record<string, boolean>} */
       var listed = {};
       (Array.isArray(payload.p_enrollment_ids) ? payload.p_enrollment_ids : []).forEach(function (sid) {
         listed[sid] = true;
       });
-      var rows = (_fbRows[cid] || {})[payload.p_assessment_id] || {};
+      var rows = /** @type {Record<string, FlRow>} */ ((_fbRows[cid] || {})[payload.p_assessment_id] || {});
       Object.keys(rows).forEach(function (fid) {
         var r = rows[fid];
-        if (!listed[r.enrollment_id] || r.waiting !== true) return;
+        if (!listed[/** @type {string} */ (r.enrollment_id)] || r.waiting !== true) return;
         r.given = r.marks;
         r.given_rev = r.rev;
         r.given_at = new Date().toISOString();
@@ -687,12 +793,19 @@ function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
    slow) it goes on as if saved, and the outbox sends the marks when it
    can. A save that landed after the screen moved on is put in the cache by
    _onFeedbackWriteEvent either way. */
+/**
+ * @param {string} cid
+ * @param {string} fileId
+ * @param {FlMarks} marks
+ * @param {number | null | undefined} baseRev
+ * @param {string} key
+ */
 function _saveMarkupLive(cid, fileId, marks, baseRev, key) {
   var page = _isUuid(fileId) ? _markupPage(cid, fileId) : null;
   var sub = page && page.submission;
   if (!sub || !_isUuid(sub.assessment_id) || !_isUuid(sub.enrollment_id))
     return Promise.resolve({ result: 'not_found' });
-  var before = (_fbMarkupKept(cid)[fileId] || {}).rev || 0;
+  var before = /** @type {Partial<FlKept>} */ (_fbMarkupKept(cid)[fileId] || {}).rev || 0;
   var base = baseRev == null ? null : baseRev;
   var sent = _writeRpc(
     'save_markup',
@@ -746,7 +859,13 @@ function _saveMarkupLive(cid, fileId, marks, baseRev, key) {
    each with its own key, so a retry returns nothing twice. Synchronous, as
    returnGrades is; the marks show as given at once (_fbMarkupKept lays the
    queued call over them). */
+/**
+ * @param {string} cid
+ * @param {string} aid
+ * @param {string[]} ids
+ */
 function _returnWorkLive(cid, aid, ids) {
+  /** @type {Record<string, boolean>} */
   var listed = {};
   ids.forEach(function (sid) {
     if (typeof sid === 'string') listed[sid] = true;
