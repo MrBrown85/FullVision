@@ -5,11 +5,13 @@
 window.DashInsights = (function () {
   'use strict';
 
+  /** @type {Record<number, string>} */
   var GLYPHS = { 1: '○', 2: '◐', 3: '●', 4: '◆' };
 
   /* One competency as a column, as columns() draws a section outside any
      folder. The Competencies tile lists every competency on its own, so it
      asks for a section's column even where the class groups them in folders. */
+  /** @param {FvSection} sec @returns {DashCol} */
   function _sectionCol(sec) {
     var tag = sec.tags && sec.tags[0];
     return {
@@ -26,14 +28,15 @@ window.DashInsights = (function () {
      the sections outside a group; every section when there are no groups.
      Each has `which` for competencyDistribution, its short `label`, its
      full `title`, and `sectionIds`. */
+  /** @param {string} cid @returns {DashCol[]} */
   function columns(cid) {
-    var grouped = getGroupedSections(cid);
+    var grouped = /** @type {ReportGrouped} */ (getGroupedSections(cid));
     var hasGroups = grouped.groups.some(function (g) {
       return g.sections.length > 0;
     });
     var secCol = _sectionCol;
-    if (!hasGroups) return getSections(cid).map(secCol);
-    var out = [];
+    if (!hasGroups) return /** @type {FvSection[]} */ (getSections(cid)).map(secCol);
+    /** @type {DashCol[]} */ var out = [];
     grouped.groups.forEach(function (gi) {
       if (!gi.sections.length) return;
       out.push({
@@ -58,12 +61,14 @@ window.DashInsights = (function () {
      folder's common letter prefix of its competencies' codes (QP1, QP2 →
      QP), a competency's code without digits (QP1 → QP), else the initials of
      the first two words of its name (Continuity & Change → CC). */
+  /** @param {unknown} code */
   function _codeLetters(code) {
     return String(code || '')
       .replace(/[^A-Za-z]/g, '')
       .toUpperCase()
       .slice(0, 3);
   }
+  /** @param {unknown} name */
   function _nameInitials(name) {
     var words = String(name || '')
       .split(/[^A-Za-z0-9]+/)
@@ -75,6 +80,7 @@ window.DashInsights = (function () {
   // A column's code on its own: a folder's common prefix of its
   // competencies' codes, a competency's code without digits, else the
   // initials of its name.
+  /** @param {DashCol} col @param {Record<string, FvSection>} byId @returns {string} */
   function _baseCode(col, byId) {
     var codes = (col.sectionIds || []).map(function (id) {
       var sec = byId[id];
@@ -98,6 +104,7 @@ window.DashInsights = (function () {
   // out: Self-Assessment → SA, Perspectives on Work → PW, Significance →
   // SIG, Purpose & Community → PC.
   var JOIN_WORDS = ['and', 'or', 'of', 'on', 'the', 'a', 'an', 'to', 'in', 'for', 'with', 'by', 'at'];
+  /** @param {unknown} name */
   function _shortInitials(name) {
     var words = String(name || '')
       .split(/[^A-Za-z0-9]+/)
@@ -116,6 +123,7 @@ window.DashInsights = (function () {
   }
 
   // The number in a column's code (CE12 → 12), or '' with none.
+  /** @param {DashCol} col @param {Record<string, FvSection>} byId */
   function _codeNumber(col, byId) {
     var sec = byId[(col.sectionIds || [])[0]];
     var tag = sec && sec.tags && sec.tags[0];
@@ -123,8 +131,9 @@ window.DashInsights = (function () {
     return m ? m[1] : '';
   }
 
+  /** @param {string[]} codes */
   function _dupes(codes) {
-    var seen = {};
+    /** @type {Record<string, number>} */ var seen = {};
     codes.forEach(function (c) {
       seen[c] = (seen[c] || 0) + 1;
     });
@@ -136,10 +145,11 @@ window.DashInsights = (function () {
      instead; where those still collide, the column's number from its code
      goes on the end (CE1, CE2), or its place in the class when it has none.
      → { [col.key]: code } */
+  /** @param {string} cid @param {DashCol[]} [cols] @returns {Record<string, string>} */
   function columnCodes(cid, cols) {
     cols = cols || columns(cid);
-    var byId = {};
-    getSections(cid).forEach(function (sec) {
+    /** @type {Record<string, FvSection>} */ var byId = {};
+    /** @type {FvSection[]} */ (getSections(cid)).forEach(function (sec) {
       byId[sec.id] = sec;
     });
     var codes = cols.map(function (col) {
@@ -153,7 +163,7 @@ window.DashInsights = (function () {
     codes = codes.map(function (c, i) {
       return count[c] > 1 ? c + (_codeNumber(cols[i], byId) || String(i + 1)) : c;
     });
-    var out = {};
+    /** @type {Record<string, string>} */ var out = {};
     cols.forEach(function (col, i) {
       out[col.key] = codes[i];
     });
@@ -161,40 +171,46 @@ window.DashInsights = (function () {
   }
 
   /* One column's code, as columnCodes gives it for the class. */
+  /** @param {string} cid @param {DashCol | null | undefined} col */
   function columnCode(cid, col) {
     if (!col) return '';
     var code = columnCodes(cid)[col.key];
     if (code != null) return code;
-    var byId = {};
-    getSections(cid).forEach(function (sec) {
+    /** @type {Record<string, FvSection>} */ var byId = {};
+    /** @type {FvSection[]} */ (getSections(cid)).forEach(function (sec) {
       byId[sec.id] = sec;
     });
     return _baseCode(col, byId);
   }
 
+  /** @param {string} cid */
   function showsProficiency(cid) {
     return courseGradeMode(cid) !== 'letter';
   }
 
+  /** @param {FvStudent[]} students @returns {string[]} */
   function _ids(students) {
     return students.map(function (s) {
       return s.id;
     });
   }
 
+  /** @param {FvStudent[]} students */
   function _byId(students) {
-    var m = {};
+    /** @type {Record<string, FvStudent>} */ var m = {};
     students.forEach(function (s) {
       m[s.id] = s;
     });
     return m;
   }
 
+  /** @param {string} cid @param {string} sid @param {string} [tab] */
   function _studentHref(cid, sid, tab) {
     return '/student?id=' + sid + '&course=' + cid + (tab ? '&tab=' + tab : '');
   }
 
   // A student's name with their proficiency on one competency, tinted by it.
+  /** @param {string} cid @param {FvStudent} st @param {number} value */
   function _personChip(cid, st, value) {
     var level = value > 0 ? Math.max(1, Math.min(4, roundLevel(value))) : 0;
     return (
@@ -212,14 +228,15 @@ window.DashInsights = (function () {
 
   /* The students on one segment, for the popover page-dashboard.js places
      under it. '' when the segment is gone (another term, a removed score). */
+  /** @param {string} cid @param {FvStudent[]} allStudents @param {DashPop | null | undefined} pop */
   function popHtml(cid, allStudents, pop) {
     if (!pop) return '';
-    var col = columns(cid).find(function (c) {
+    /** @type {DashCol | null | undefined} */ var col = columns(cid).find(function (c) {
       return c.key === pop.key;
     });
     // A competency inside a folder is not a column of its own: build it.
     if (!col && String(pop.key).indexOf('s:') === 0) {
-      var sec = getSections(cid).find(function (x) {
+      var sec = /** @type {FvSection[]} */ (getSections(cid)).find(function (x) {
         return 's:' + x.id === pop.key;
       });
       col = sec ? _sectionCol(sec) : null;
@@ -258,6 +275,7 @@ window.DashInsights = (function () {
 
   /* The gradebook on some students (all of them when `ids` is empty) and,
      for a single competency, scrolled to it. */
+  /** @param {string} cid @param {string[] | undefined} ids @param {DashCol | null | undefined} col */
   function _gradebookHref(cid, ids, col) {
     return (
       '/gradebook?course=' +
@@ -268,6 +286,7 @@ window.DashInsights = (function () {
   }
 
   /* ── Missing and Late ───────────────────────────────────── */
+  /** @type {Record<string, { label: string, cls: string }>} */
   var MISSING_KINDS = {
     ns: { label: 'Missing', cls: 'is-ns' },
     late: { label: 'Late', cls: 'is-late' },
@@ -275,15 +294,16 @@ window.DashInsights = (function () {
 
   /* Work labelled Missing or Late in the active term, newest assessment
      first. An empty cell past its due date is not missing. */
+  /** @param {string} cid @param {FvStudent[]} allStudents */
   function missingItems(cid, allStudents) {
-    var assessments = getAssignedAssessments(cid)
+    var assessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid))
       .filter(function (a) {
         return assessmentInYearToDate(cid, a);
       })
       .sort(function (a, b) {
         return (b.dueDate || b.date || '').localeCompare(a.dueDate || a.date || '');
       });
-    var items = [];
+    /** @type {DashMissingItem[]} */ var items = [];
     assessments.forEach(function (a) {
       allStudents.forEach(function (st) {
         var status = getAssignmentStatus(cid, st.id, a.id);
@@ -294,8 +314,9 @@ window.DashInsights = (function () {
     return items;
   }
 
+  /** @param {DashMissingItem[]} items */
   function missingCounts(items) {
-    var counts = { ns: 0, late: 0, total: items.length };
+    /** @type {Record<string, number>} */ var counts = { ns: 0, late: 0, total: items.length };
     items.forEach(function (it) {
       counts[it.kind]++;
     });
@@ -304,6 +325,7 @@ window.DashInsights = (function () {
 
   /* The second line under the big number never repeats it: both parts when
      both are above zero, otherwise "All Missing" or "All Late". */
+  /** @param {Record<string, number>} c */
   function missingSubLine(c) {
     if (c.ns && !c.late) return 'All ' + MISSING_KINDS.ns.label;
     if (c.late && !c.ns) return 'All ' + MISSING_KINDS.late.label;
@@ -316,6 +338,7 @@ window.DashInsights = (function () {
 
   /* The top bar's Missing and Late cell: the two counts (or that nothing is
      missing), and a click opens the class's gradebook (plan F.8). */
+  /** @param {DashMissingItem[]} items @param {string} [cid] */
   function missingGlanceHtml(items, cid) {
     var c = missingCounts(items);
     var inner =
@@ -338,16 +361,18 @@ window.DashInsights = (function () {
 
   /* The curriculum bank's next step for one competency at a value's level
      (CompetencyWording.nextStep): '' for one with no bank id. */
+  /** @param {string} cid @param {string} secId @param {number} value */
   function _secNextStep(cid, secId, value) {
     if (!(value > 0) || !window.CompetencyWording) return '';
-    var sec = getSections(cid).find(function (x) {
+    var sec = /** @type {FvSection[]} */ (getSections(cid)).find(function (x) {
       return x.id === secId;
     });
     var tag = sec && sec.tags && sec.tags[0];
     return tag ? CompetencyWording.nextStep(tag, Math.max(1, Math.min(4, roundLevel(value)))) : '';
   }
+  /** @param {string} cid @param {string} secId */
   function _secLabel(cid, secId) {
-    var sec = getSections(cid).find(function (x) {
+    var sec = /** @type {FvSection[]} */ (getSections(cid)).find(function (x) {
       return x.id === secId;
     });
     var tag = sec && sec.tags && sec.tags[0];
@@ -356,6 +381,7 @@ window.DashInsights = (function () {
   /* A student's lowest competency in a folder column: the lowest
      proficiency with a score, the one with more pieces on a tie, then the
      first in the folder. { secId, value } or null. */
+  /** @param {string} cid @param {DashCol} col @param {string} sid */
   function _folderLowest(cid, col, sid) {
     /** @type {{ secId: string, value: number, n: number } | null} */ var best = null;
     col.sectionIds.forEach(function (secId) {
@@ -370,6 +396,7 @@ window.DashInsights = (function () {
      value; in a folder, the step of their lowest competency there, at
      their level on it, named (Colin, 2026-11-02). { text, label } or
      null. */
+  /** @param {string} cid @param {DashCol | null | undefined} col @param {number} value @param {string} [sid] @returns {DashNext | null} */
   function _colNextStep(cid, col, value, sid) {
     if (!col || !col.sectionIds || !col.sectionIds.length) return null;
     if (col.sectionIds.length === 1) {
@@ -384,21 +411,23 @@ window.DashInsights = (function () {
      a folder, the competency that is lowest for the most students in the
      band (the first in the folder on a tie), at the band's level, named
      (Colin, 2026-11-02). { text, label } or null. */
+  /** @param {string} cid @param {DashCol | null | undefined} col @param {number} level @param {string[]} ids @returns {DashNext | null} */
   function _bandNextStep(cid, col, level, ids) {
     if (!col || !col.sectionIds || col.sectionIds.length < 2) return _colNextStep(cid, col, level);
-    var count = {};
+    /** @type {Record<string, number>} */ var count = {};
     ids.forEach(function (sid) {
       var low = _folderLowest(cid, col, sid);
       if (low) count[low.secId] = (count[low.secId] || 0) + 1;
     });
-    var top = null;
+    /** @type {string | null} */ var top = null;
     col.sectionIds.forEach(function (secId) {
       if (count[secId] && (!top || count[secId] > count[top])) top = secId;
     });
     var text = top ? _secNextStep(cid, top, level) : '';
-    return text ? { text: text, label: _secLabel(cid, top) } : null;
+    return text ? { text: text, label: _secLabel(cid, /** @type {string} */ (/** @type {unknown} */ (top))) } : null;
   }
   /* "Next step:" or, in a folder, "Next step (Data Patterns):". */
+  /** @param {string} head @param {DashNext} next */
   function _nextHead(head, next) {
     return '<b>' + head + (next.label ? ' (' + esc(next.label) + ')' : '') + ':</b> ';
   }
@@ -406,8 +435,9 @@ window.DashInsights = (function () {
   /* ── Students: Cards | Grid ─────────────────────────────── */
   /* The title and count, Cards | Grid beside them, then the controls
      (search, sort, Flagged) on the right. */
+  /** @param {string} view @param {string | undefined} controlsHtml @param {number} count */
   function studentsHeaderHtml(view, controlsHtml, count) {
-    var seg = function (id, label) {
+    var seg = /** @param {string} id @param {string} label */ function (id, label) {
       var on = view === id;
       return (
         '<button type="button" class="seg-btn" data-action="studentView" data-view="' +
@@ -433,6 +463,7 @@ window.DashInsights = (function () {
     );
   }
 
+  /** @param {number | null | undefined} daysSince */
   function _obsWhen(daysSince) {
     if (daysSince == null) return 'None Yet';
     if (daysSince === 0) return 'Today';
@@ -442,6 +473,7 @@ window.DashInsights = (function () {
 
   // A competency cell: the value as the class shows it, tinted by its
   // proficiency, with the proficiency's shape unless the class is Letter.
+  /** @param {string} cid @param {number} value @param {string} title @param {boolean} prof */
   function _cellHtml(cid, value, title, prof) {
     var level = value > 0 ? Math.max(1, Math.min(4, roundLevel(value))) : 0;
     if (!level) return '<td class="dash-sg-cell"><span class="dash-sg-none" title="' + esc(title) + '">—</span></td>';
@@ -466,6 +498,7 @@ window.DashInsights = (function () {
      Student by last name, Overall by the grade it shows (the course % in a
      Letter class), each competency by proficiency, Last Observed by days
      since. A second click turns the order round. */
+  /** @param {string | null | undefined} sortMode @returns {DashGridSort | null} */
   function gridSortOf(sortMode) {
     var m = /^(?:col:(.+)|obs):(asc|desc)$/.exec(sortMode || '');
     if (m) return { key: m[1] ? 'col:' + m[1] : 'obs', dir: m[2] };
@@ -477,6 +510,7 @@ window.DashInsights = (function () {
      Overall by the grade it shows (the course % in a Letter class), those
      with none last either way; Flagged First; else a grid column. Moved
      from page-dashboard.js. */
+  /** @param {string} cid @param {FvStudent[]} students @param {string} mode @param {Record<string, unknown>} flags */
   function orderStudents(cid, students, mode, flags) {
     switch (mode) {
       case 'last-asc':
@@ -515,12 +549,13 @@ window.DashInsights = (function () {
      (obs:dir) by days since. Ties and unscored students keep last-name
      order; unscored students and the never-observed go last, except that
      Longest Ago First puts the never-observed first. */
+  /** @param {string} cid @param {FvStudent[]} students @param {string} mode */
   function _gridSorted(cid, students, mode) {
     var sort = gridSortOf(mode);
-    var byLast = sortStudents(students, 'lastName');
+    var byLast = /** @type {FvStudent[]} */ (sortStudents(students, 'lastName'));
     if (!sort) return byLast;
     var sign = sort.dir === 'asc' ? 1 : -1;
-    var val = {};
+    /** @type {Record<string, number | null>} */ var val = {};
     if (sort.key === 'obs') {
       var today = getTodayStr();
       var term = getActiveTerm(cid);
@@ -537,7 +572,7 @@ window.DashInsights = (function () {
       byLast.forEach(function (st) {
         var v = col.which.groupId
           ? getGroupProficiency(cid, st.id, col.which.groupId)
-          : getSectionProficiency(cid, st.id, col.which.sectionId);
+          : getSectionProficiency(cid, st.id, /** @type {string} */ (col.which.sectionId));
         val[st.id] = v > 0 ? v : null;
       });
     }
@@ -552,6 +587,7 @@ window.DashInsights = (function () {
   }
 
   // The students whose name or student number holds the search, any case.
+  /** @param {FvStudent[]} students @param {string} query */
   function searchStudents(students, query) {
     var q = query.toLowerCase();
     return students.filter(function (s) {
@@ -564,6 +600,7 @@ window.DashInsights = (function () {
     });
   }
 
+  /** @param {string} key @param {string} label @param {DashGridSort | null} current */
   function _sortHead(key, label, current) {
     var on = current && current.key === key;
     return (
@@ -574,15 +611,17 @@ window.DashInsights = (function () {
       '">' +
       esc(label) +
       '<span class="dash-sg-arrow" aria-hidden="true">' +
-      (on ? (current.dir === 'asc' ? '\u2191' : '\u2193') : '') +
+      (on ? (/** @type {DashGridSort} */ (current).dir === 'asc' ? '\u2191' : '\u2193') : '') +
       '</span></button>'
     );
   }
+  /** @param {string} key @param {DashGridSort | null} current */
   function _ariaSort(key, current) {
     if (!current || current.key !== key) return '';
     return ' aria-sort="' + (current.dir === 'asc' ? 'ascending' : 'descending') + '"';
   }
 
+  /** @param {string} cid @param {FvStudent[]} students @param {FvStudent[]} allStudents @param {string} sortMode */
   function studentGridHtml(cid, students, allStudents, sortMode) {
     var cols = columns(cid);
     var current = gridSortOf(sortMode);
