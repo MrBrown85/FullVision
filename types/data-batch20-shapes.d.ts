@@ -269,3 +269,71 @@ interface B20ObservationOpts {
   page?: number;
   pageSize?: number;
 }
+
+// ── data-assessments ──
+
+/** A piece of work's collaboration settings as kept on the server (save_collab's p_config). */
+interface B20CollabConfig {
+  pairs?: string[][];
+  groups?: string[][];
+  excludedStudents?: any; // student ids; the panel's own shape
+  groupCount?: number;
+  gradedSeparately?: string[];
+  groupGradeAside?: Record<string, any>;
+  [field: string]: any; // the rows graded for each student (shared/data-group-rows.js) add their own keys
+}
+
+/** What the collaboration helpers read of a piece of work: a cache row, a backup row or `{ collaboration }`. */
+interface B20CollabSource {
+  collaboration?: string;
+  collabMode?: string;
+  [field: string]: any;
+}
+
+/** The arguments of create_assessment: the last four go only when set. */
+type B20CreateAssessmentParams = {
+  p_course_id: string;
+  p_title: string;
+  p_category_id: string | null | undefined;
+  p_description: string | null | undefined;
+  p_date_assigned: string | null | undefined;
+  p_due_date: string | null | undefined;
+  p_score_mode: string;
+  p_max_points: number | null;
+  p_weight: number;
+  p_evidence_type: string | null | undefined;
+  p_rubric_id: string | null | undefined;
+  p_module_id: string | null | undefined;
+  p_tag_ids: string[];
+  p_copy_group?: string | null;
+  p_core_competency_ids?: string[];
+  p_is_draft?: boolean;
+  p_students_see_factored?: boolean;
+};
+
+/** The arguments of update_assessment. */
+type B20UpdateAssessmentParams = {
+  p_id: string;
+  p_patch: Record<string, unknown>;
+  p_tag_ids?: string[];
+};
+
+/** The fields update_assessment's patch carries (a type, not an interface, so it reads as a plain map). */
+type B20AssessmentPatch = {
+  title: string;
+  description: string;
+  category_id: string | null | undefined;
+  date_assigned: string | null | undefined;
+  due_date: string | null | undefined;
+  score_mode: string;
+  max_points: string | null;
+  weight: string;
+  evidence_type: string | null | undefined;
+  rubric_id: string | null | undefined;
+  module_id: string | null | undefined;
+  display_order: number;
+  core_competency_ids: string[];
+  is_draft: boolean;
+  students_see_factored: boolean;
+  copy_group?: string | null;
+};
