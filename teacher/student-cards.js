@@ -89,6 +89,7 @@ var StudentCards = (function () {
      list alone: the card named still there is "still has their old card";
      an unprinted card numbered one more than it is "old card stopped, new
      one not printed". A student is dropped once neither is true. */
+  /** @type {Record<string, StudentCardsState>} */
   var _state = {};
 
   /* The codes of the last press, for Print Again: { cid, items, count,
@@ -97,17 +98,17 @@ var StudentCards = (function () {
      go; the timer only hurries that along, since a closed lid, a tab in the
      background or an open print dialog can hold a timer back for hours.
      Every use looks at the clock (_heldFor). */
-  /** @typedef {{ cid: any, items: any, count: number, shown: boolean, until: number, timer: number }} StudentCardsHeld */
+  /** @typedef {{ cid: string, items: StudentCardItem[], count: number, shown: boolean, until: number, timer: number }} StudentCardsHeld */
   /** @type {StudentCardsHeld | null} */
   var _held = null;
   /* The screen that asked: { cid, gen, observer, interval }. gen changes
      whenever that screen goes away. */
-  /** @typedef {{ cid: any, gen: number, observer: MutationObserver | null, interval: number | null }} StudentCardsWatch */
+  /** @typedef {{ cid: string, gen: number, observer: MutationObserver | null, interval: number | null }} StudentCardsWatch */
   /** @type {StudentCardsWatch | null} */
   var _watch = null;
   var _gen = 0;
 
-  function _st(cid) {
+  function _st(/** @type {string} */ cid) {
     return (
       _state[cid] ||
       (_state[cid] = {
@@ -138,33 +139,34 @@ var StudentCards = (function () {
     if (DashClassManager.classManagerOpen) DashClassManager.renderClassManager();
   }
 
-  function _fmtDay(iso) {
+  function _fmtDay(/** @type {string} */ iso) {
     var t = new Date(/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? iso + 'T12:00:00' : iso);
     return isNaN(t.getTime()) ? '' : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
-  function _first(st) {
+  function _first(/** @type {FvStudent} */ st) {
     return (st.preferred || st.firstName || '').trim();
   }
 
-  function _name(st) {
+  function _name(/** @type {FvStudent} */ st) {
     return (_first(st) + ' ' + (st.lastName || '')).trim();
   }
 
-  function _roster(cid) {
+  /** @returns {FvStudent[]} */
+  function _roster(/** @type {string} */ cid) {
     return sortStudents(getStudents(cid), 'lastName');
   }
 
   /* ── The screen that asked ─────────────────────────────────── */
 
   // True when this class's Student Cards card is on the page now.
-  function _onPage(cid) {
+  function _onPage(/** @type {string} */ cid) {
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return false;
     var el = document.querySelector('.sc-card');
     return !!el && !!(/** @type {HTMLElement} */ (el).dataset) && /** @type {HTMLElement} */ (el).dataset.cid === cid;
   }
 
-  function _shown(cid) {
+  function _shown(/** @type {string} */ cid) {
     if (typeof DashClassManager !== 'undefined' && !DashClassManager.classManagerOpen) return false;
     return _onPage(cid);
   }
@@ -184,7 +186,7 @@ var StudentCards = (function () {
   }
 
   // The held codes for this class, if their ten minutes have not run out by the clock; else none, and they go.
-  function _heldFor(cid) {
+  function _heldFor(/** @type {string} */ cid) {
     if (_held && Date.now() >= _held.until) _drop();
     return _held && _held.cid === cid ? _held : null;
   }
@@ -209,7 +211,7 @@ var StudentCards = (function () {
      codes held). Every change to the page is checked, so the card leaving
      the page is seen even if it comes straight back; a timer checks too,
      where the page cannot be watched. */
-  function _watchScreen(cid) {
+  function _watchScreen(/** @type {string} */ cid) {
     if (_watch && _watch.cid === cid) return _watch.gen;
     _left();
     _watch = { cid: cid, gen: _gen, observer: null, interval: null };
@@ -226,7 +228,7 @@ var StudentCards = (function () {
   }
 
   // True when the answer to a press or a question made under `gen` may still be used.
-  function _stillAsking(cid, gen) {
+  function _stillAsking(/** @type {string} */ cid, /** @type {number} */ gen) {
     _check();
     return !!_watch && _watch.cid === cid && _watch.gen === gen && _shown(cid);
   }
@@ -234,7 +236,7 @@ var StudentCards = (function () {
   /* ── Reading the cards ─────────────────────────────────────── */
 
   // Read the class's cards. One read at a time for a class.
-  function load(cid) {
+  function load(/** @type {string} */ cid) {
     var st = _st(cid);
     if (st.loading) {
       // One read at a time: this one starts when the one out lands, so it begins after whatever asked for it.
@@ -267,14 +269,14 @@ var StudentCards = (function () {
   }
 
   // A press has finished: any read begun before now is older than what it did.
-  function _pressDone(st) {
+  function _pressDone(/** @type {StudentCardsState} */ st) {
     st.pressed = st.reads;
   }
 
   /* After an answer that is not a clean success: read the list again, now
      if it is on the page (its buttons stay off until the read lands), else
      the next time it is drawn. */
-  function _readAgain(cid) {
+  function _readAgain(/** @type {string} */ cid) {
     var st = _st(cid);
     st.at = 0;
     if (_shown(cid)) load(cid);
@@ -284,7 +286,7 @@ var StudentCards = (function () {
      open one, for this class) and its cards have not been read, or were
      read a minute or more ago, read them. Never in a loop, whether the
      last read worked or not: a failed one waits for Try Again. */
-  function _readIfShown(cid) {
+  function _readIfShown(/** @type {string} */ cid) {
     var st = _st(cid);
     if (st.looking || st.loading || st.making) return;
     if (st.at && (st.failed || Date.now() - st.at <= STALE_MS)) return;
@@ -299,7 +301,13 @@ var StudentCards = (function () {
     }, 0);
   }
 
+  /**
+   * @template {{ enrollment_id: string }} T
+   * @param {T[] | null} cards
+   * @returns {Record<string, T>}
+   */
   function _byStudent(cards) {
+    /** @type {Record<string, T>} */
     var out = {};
     (cards || []).forEach(function (c) {
       if (c && c.enrollment_id) out[c.enrollment_id] = c;
@@ -308,12 +316,12 @@ var StudentCards = (function () {
   }
 
   // A card a student may be holding: it was printed (here or anywhere) or opened.
-  function _handedOut(card) {
+  function _handedOut(/** @type {StudentCardRow | null | undefined} */ card) {
     return !!card && !!(card.printed_at || card.last_opened_at);
   }
 
   // The students Make and Print is for: no card, or a card never printed and never opened.
-  function _toMake(students, byStudent) {
+  function _toMake(/** @type {FvStudent[]} */ students, /** @type {Record<string, StudentCardRow>} */ byStudent) {
     return students.filter(function (s) {
       return !_handedOut(byStudent[s.id]);
     });
@@ -321,7 +329,7 @@ var StudentCards = (function () {
 
   /* ── The printed card ──────────────────────────────────────── */
 
-  function _className(cid) {
+  function _className(/** @type {string} */ cid) {
     var c = typeof COURSES !== 'undefined' ? COURSES[cid] : null;
     if (!c) return '';
     var block = typeof courseBlockLabel === 'function' ? courseBlockLabel(c) : '';
@@ -331,7 +339,11 @@ var StudentCards = (function () {
   /* The address a card's QR opens: <site>/s/#<code>, as a slip's is (the
      code sits after # so it never reaches a server log). Demo Mode's cards
      open no real page, so theirs is the student page's own demo. */
-  function cardUrl(card, origin, demo) {
+  function cardUrl(
+    /** @type {StudentCardMade} */ card,
+    /** @type {string | null} */ origin,
+    /** @type {boolean} */ demo,
+  ) {
     if (!demo) return QrSlips.slipUrl(card.code, origin);
     var base = origin || (typeof location !== 'undefined' && location.origin) || 'https://fullvision.ca';
     return base.replace(/\/$/, '') + '/s/#demo-card' + (card.password ? '-password' : '');
@@ -340,7 +352,13 @@ var StudentCards = (function () {
   /* One item to print for each card just made, A to Z by last name:
      { id, name, code, url, password, seq }. `made` is makeStudentCards'
      results; only a made card whose code came back is printed. */
-  function cardItems(students, made, origin, demo) {
+  function cardItems(
+    /** @type {FvStudent[]} */ students,
+    /** @type {StudentCardMade[]} */ made,
+    /** @type {string | null} */ origin,
+    /** @type {boolean} */ demo,
+  ) {
+    /** @type {Record<string, StudentCardMade>} */
     var byStudent = {};
     (made || []).forEach(function (r) {
       if (r && r.result === 'made' && r.code && r.card_id) byStudent[r.enrollment_id] = r;
@@ -352,7 +370,7 @@ var StudentCards = (function () {
       .map(function (st) {
         var r = byStudent[st.id];
         return {
-          id: r.card_id,
+          id: /** @type {string} */ (r.card_id),
           name: _name(st),
           sortName: ((st.lastName || '') + ' ' + (st.preferred || st.firstName || '')).toLowerCase(),
           code: String(r.code),
@@ -371,7 +389,7 @@ var StudentCards = (function () {
      password when the student has no birthday or student number on file.
      The cell and its words are the slip's (teacher/qr-slips.css). */
   // html-safe: name, class, card number, address, code and password all esc()'d; svg is vendor qrcode's own rect markup
-  function cardHtml(item, className, svg) {
+  function cardHtml(/** @type {StudentCardItem} */ item, /** @type {string} */ className, /** @type {string} */ svg) {
     return (
       '<div class="qs-head"><div class="qs-who"><div class="qs-name">' +
       esc(item.name) +
@@ -402,12 +420,12 @@ var StudentCards = (function () {
     );
   }
 
-  function _print(cid, items) {
+  function _print(/** @type {string} */ cid, /** @type {StudentCardItem[]} */ items) {
     var className = _className(cid);
     var course = typeof COURSES !== 'undefined' ? COURSES[cid] : null;
     QrSlips.printSheet(
       items,
-      function (item) {
+      function (/** @type {StudentCardItem} */ item) {
         return cardHtml(item, className, QrSlips.qrSvg(item.url));
       },
       QrSlips.sheetTitle('Student Card', items, '', printClassName(course)),
@@ -415,10 +433,10 @@ var StudentCards = (function () {
   }
 
   // Show on Screen: the cards just made, up on this screen (teacher/card-show.js).
-  function _showOnScreen(cid, items) {
+  function _showOnScreen(/** @type {string} */ cid, /** @type {StudentCardItem[]} */ items) {
     if (typeof CardShow === 'undefined') return;
     var className = _className(cid);
-    CardShow.open(items, function (item) {
+    CardShow.open(items, function (/** @type {StudentCardItem} */ item) {
       return cardHtml(item, className, QrSlips.qrSvg(item.url));
     });
   }
@@ -427,11 +445,12 @@ var StudentCards = (function () {
 
   /* The list, as it is after a press: each made card in place of the
      student's old one. No code goes into it. */
-  function _putMade(st, results) {
+  function _putMade(/** @type {StudentCardsState} */ st, /** @type {StudentCardMade[]} */ results) {
     var cards = (st.cards || []).slice();
     var now = new Date().toISOString();
     results.forEach(function (r) {
       if (!r || r.result !== 'made' || !r.card_id) return;
+      /** @type {StudentCardRow} */
       var card = {
         id: r.card_id,
         enrollment_id: r.enrollment_id,
@@ -461,32 +480,36 @@ var StudentCards = (function () {
      answer, the rest are not sent. Answers every student's result, in the
      order asked: a student whose request was not answered, or not sent, is
      { result: 'unanswered' } (a word of this file's, not the function's). */
-  function _askInBatches(cid, asked, gen) {
+  /** @returns {Promise<StudentCardMade[]>} */
+  function _askInBatches(/** @type {string} */ cid, /** @type {StudentCardAsk[]} */ asked, /** @type {number} */ gen) {
+    /** @type {StudentCardMade[]} */
     var results = [];
-    var unanswered = function (items) {
+    var unanswered = function (/** @type {StudentCardAsk[]} */ items) {
       items.forEach(function (it) {
         results.push({ enrollment_id: it.enrollment_id, result: 'unanswered' });
       });
     };
-    var next = function (from) {
+    var next = function (/** @type {number} */ from) {
       if (from >= asked.length) return Promise.resolve(results);
       if (from > 0 && !_stillAsking(cid, gen)) {
         unanswered(asked.slice(from));
         return Promise.resolve(results);
       }
       var chunk = asked.slice(from, from + BATCH);
-      return makeStudentCards(cid, chunk).then(function (res) {
-        var got = res && res.data && Array.isArray(res.data.results) ? res.data.results : null;
-        if (!got) {
-          unanswered(asked.slice(from));
-          return results;
-        }
-        var byStudent = _byStudent(got);
-        chunk.forEach(function (it) {
-          results.push(byStudent[it.enrollment_id] || { enrollment_id: it.enrollment_id, result: 'unanswered' });
-        });
-        return next(from + BATCH);
-      });
+      return makeStudentCards(cid, chunk).then(
+        function (/** @type {{ data?: { results?: StudentCardMade[] } } | null} */ res) {
+          var got = res && res.data && Array.isArray(res.data.results) ? res.data.results : null;
+          if (!got) {
+            unanswered(asked.slice(from));
+            return results;
+          }
+          var byStudent = _byStudent(got);
+          chunk.forEach(function (it) {
+            results.push(byStudent[it.enrollment_id] || { enrollment_id: it.enrollment_id, result: 'unanswered' });
+          });
+          return next(from + BATCH);
+        },
+      );
     };
     return next(0);
   }
@@ -497,6 +520,12 @@ var StudentCards = (function () {
      with the card they had is named afterwards. `show`: the cards go up on
      this screen (Show on Screen) instead of to the printer. Answers how
      many cards were printed or shown. */
+  /**
+   * @param {string} cid
+   * @param {StudentCardAsk[]} asked
+   * @param {boolean} replacing
+   * @param {boolean} [show]
+   */
   function _makeAndPrint(cid, asked, replacing, show) {
     var st = _st(cid);
     if (st.making) return st.making;
@@ -508,6 +537,7 @@ var StudentCards = (function () {
     var gen = _watchScreen(cid);
     if (replacing) {
       var now = _byStudent(st.cards);
+      /** @type {StudentCardsReplaced['cards']} */
       var named = st.replaced ? st.replaced.cards : {};
       asked.forEach(function (it) {
         if (!it.replaces) return;
@@ -610,7 +640,7 @@ var StudentCards = (function () {
   /* Make and Print N Cards: a card for each student with none, and in
      place of each card never printed and never opened. A second press
      while it is out is the first. */
-  function makeAndPrint(cid) {
+  function makeAndPrint(/** @type {string} */ cid) {
     var st = _st(cid);
     if (st.making) return st.making;
     // Not while the list is being read: the press would name the cards of a list about to change.
@@ -628,7 +658,7 @@ var StudentCards = (function () {
      while the list is being read waits for the read to land, so the press
      finishes after it and no older answer lands on top of it. Cancel
      changes nothing. */
-  function _ask(cid, q, then) {
+  function _ask(/** @type {string} */ cid, /** @type {StudentCardsQuestion} */ q, /** @type {() => void} */ then) {
     var gen = _watchScreen(cid);
     var st = _st(cid);
     var yes = function () {
@@ -651,7 +681,7 @@ var StudentCards = (function () {
   }
 
   // The question Replace Card asks (design section 4; renamed Nov 24 2026: "Print New Card" hid that the old card stops).
-  function newCardQuestion(first, show) {
+  function newCardQuestion(/** @type {string} */ first, /** @type {boolean | undefined} */ show) {
     return {
       title: 'Replace ' + first + '\u2019s Card?',
       message:
@@ -661,7 +691,7 @@ var StudentCards = (function () {
   }
 
   // The question New Codes for This Class asks (design section 4): `stop` cards stop, `first` students get their first.
-  function newCodesQuestion(stop, first) {
+  function newCodesQuestion(/** @type {number} */ stop, /** @type {number} */ first) {
     var all = stop + first;
     return {
       title: all === 1 ? 'New Code for 1 Student?' : 'New Codes for All ' + all + ' Students?',
@@ -680,7 +710,11 @@ var StudentCards = (function () {
 
   /* Print New Card for one student. Answers a promise of how many were
      printed, or null when a question went up instead (its Yes makes it). */
-  function printNewCard(cid, enrollmentId, show) {
+  function printNewCard(
+    /** @type {string} */ cid,
+    /** @type {string} */ enrollmentId,
+    /** @type {boolean | undefined} */ show,
+  ) {
     var st = _st(cid);
     if (st.making || st.loading || st.cards === null) return Promise.resolve(0);
     var student = _roster(cid).filter(function (s) {
@@ -698,7 +732,7 @@ var StudentCards = (function () {
 
   /* New Codes for This Class: asks first, then a new card for every
      student, each in place of the card the list shows for them. */
-  function newCodes(cid) {
+  function newCodes(/** @type {string} */ cid) {
     var st = _st(cid);
     if (st.making || st.loading || st.cards === null) return;
     var byStudent = _byStudent(st.cards);
@@ -717,7 +751,11 @@ var StudentCards = (function () {
   }
 
   // The question Print New Cards asks for ticked students: `stop` cards stop, `first` students get their first.
-  function newCardsQuestion(stop, first, show) {
+  function newCardsQuestion(
+    /** @type {number} */ stop,
+    /** @type {number} */ first,
+    /** @type {boolean | undefined} */ show,
+  ) {
     var all = stop + first;
     return {
       title: stop
@@ -742,10 +780,16 @@ var StudentCards = (function () {
   /* Print New Cards for the students ticked on the list (the Students
      list's bar): asks first, then one press for just those students, each
      card in place of the one the list shows for them. */
-  function printNewCards(cid, ids, onYes, show) {
+  function printNewCards(
+    /** @type {string} */ cid,
+    /** @type {string[]} */ ids,
+    /** @type {(() => void) | undefined} */ onYes,
+    /** @type {boolean | undefined} */ show,
+  ) {
     var st = _st(cid);
     if (st.making || st.loading || st.cards === null) return;
     var byStudent = _byStudent(st.cards);
+    /** @type {Record<string, boolean>} */
     var want = {};
     (ids || []).forEach(function (id) {
       want[id] = true;
@@ -771,14 +815,14 @@ var StudentCards = (function () {
   /* Show one filter (the line under Show Overall Grade shows Exceptions).
      A different filter clears the Students list's ticks, so its bar acts only
      on students the teacher can see. */
-  function setFilter(cid, value) {
+  function setFilter(/** @type {string} */ cid, /** @type {string} */ value) {
     var st = _st(cid);
     if (st.filter !== value && _sps()) /** @type {NonNullable<ReturnType<typeof _sps>>} */ (_sps()).clearPicked(cid);
     st.filter = value;
   }
 
   // Print the held codes again. Returns how many were printed.
-  function printAgain(cid) {
+  function printAgain(/** @type {string} */ cid) {
     _check();
     var held = _heldFor(cid);
     if (!held) return 0;
@@ -789,14 +833,14 @@ var StudentCards = (function () {
 
   /* ── Unlock ────────────────────────────────────────────────── */
 
-  function _unlocked(card) {
+  function _unlocked(/** @type {StudentCardRow} */ card) {
     card.locked_at = null;
     card.wrong_tries = 0;
     card.wrong_tries_7d = 0;
   }
 
   // Unlock one card. Answers how many were unlocked here.
-  function unlock(cid, cardId) {
+  function unlock(/** @type {string} */ cid, /** @type {string} */ cardId) {
     var st = _st(cid);
     if (st.making || st.loading) return 0;
     var card = (st.cards || []).filter(function (c) {
@@ -816,7 +860,7 @@ var StudentCards = (function () {
   }
 
   // Unlock every locked card in the class. Answers how many the list showed locked.
-  function unlockAll(cid) {
+  function unlockAll(/** @type {string} */ cid) {
     var st = _st(cid);
     if (st.making || st.loading) return 0;
     var locked = (st.cards || []).filter(function (c) {
@@ -836,16 +880,16 @@ var StudentCards = (function () {
 
   /* ── The list ──────────────────────────────────────────────── */
 
-  function _today(cid) {
+  function _today(/** @type {string} */ cid) {
     return typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10);
   }
 
   // A card after the first was made to replace one: Reissued.
-  function _reissued(card) {
+  function _reissued(/** @type {StudentCardRow | null} */ card) {
     return !!card && Number(card.seq) > 1;
   }
 
-  function _cardText(card) {
+  function _cardText(/** @type {StudentCardRow | null} */ card) {
     if (!card) return 'No Card Yet';
     var made = card.created_at ? (_reissued(card) ? 'Reissued ' : 'Made ') + _fmtDay(card.created_at) : '';
     var seq = Number(card.seq) > 0 ? 'Card ' + Number(card.seq) : '';
@@ -853,12 +897,12 @@ var StudentCards = (function () {
   }
 
   // "Locked: 5 wrong tries": the tries that locked it, five in a row or the week's.
-  function _lockedText(card) {
+  function _lockedText(/** @type {StudentCardRow} */ card) {
     var tries = Number(card.wrong_tries) >= 5 ? Number(card.wrong_tries) : Number(card.wrong_tries_7d) || 0;
     return tries > 0 ? 'Locked: ' + tries + ' wrong tries' : 'Locked';
   }
 
-  function _status(cid, card) {
+  function _status(/** @type {string} */ cid, /** @type {StudentCardRow | null} */ card) {
     if (!card) return '';
     if (card.needs_new === true) return 'Needs a New Card';
     if (card.works_until && String(card.works_until).slice(0, 10) < _today(cid)) return 'Past Its Last Day';
@@ -872,7 +916,13 @@ var StudentCards = (function () {
      their panel, teacher/student-page-students.js), Card and Status, what
      they have done and their Overall Grade, and Unlock on a locked card.
      Print New Card is in the student's panel. */
-  function _rowHtml(cid, st, card, off, facts) {
+  function _rowHtml(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ st,
+    /** @type {StudentCardRow | null} */ card,
+    /** @type {boolean} */ off,
+    /** @type {unknown} */ facts,
+  ) {
     var status = _status(cid, card);
     var name = _name(st);
     var dis = off ? ' disabled' : '';
@@ -934,7 +984,7 @@ var StudentCards = (function () {
      Not Printed is the students Make and Print is for (no card, or a card
      never printed and never opened); Never Opened is a card that was
      printed and has not been opened. */
-  /** @typedef {{ value: string, label: string, tone?: string, empty: string, shows?: (card: any, student?: any, facts?: any) => boolean }} StudentCardsFilter */
+  /** @typedef {{ value: string, label: string, tone?: string, empty: string, shows?: (card: StudentCardRow | null | undefined, student?: FvStudent, facts?: unknown) => boolean }} StudentCardsFilter */
   /** @type {StudentCardsFilter[]} */
   var FILTERS = [
     { value: 'all', label: 'All', empty: '' },
@@ -969,12 +1019,12 @@ var StudentCards = (function () {
   /* The class's filters: All, then the Students list's own (Feedback Not
      Opened, Questions, Exceptions; teacher/student-page-students.js), then
      the cards'. Each `shows(card, student, facts)`. */
-  function _filters(cid) {
+  function _filters(/** @type {string} */ cid) {
     var sps = _sps();
     return [FILTERS[0]].concat(sps ? sps.filters(cid) : [], FILTERS.slice(1));
   }
 
-  function _filter(st, cid) {
+  function _filter(/** @type {StudentCardsState} */ st, /** @type {string} */ cid) {
     var all = cid ? _filters(cid) : FILTERS;
     return (
       all.filter(function (f) {
@@ -983,7 +1033,13 @@ var StudentCards = (function () {
     );
   }
 
-  function _filterHtml(st, students, byStudent, cid, facts) {
+  function _filterHtml(
+    /** @type {StudentCardsState} */ st,
+    /** @type {FvStudent[]} */ students,
+    /** @type {Record<string, StudentCardRow>} */ byStudent,
+    /** @type {string} */ cid,
+    /** @type {Record<string, unknown>} */ facts,
+  ) {
     var on = _filter(st, cid).value;
     return (
       '<div class="sc-filters" role="radiogroup" aria-label="Show">' +
@@ -1026,11 +1082,11 @@ var StudentCards = (function () {
      end of the course (the default: the class's last reporting date, or
      June 30 with none ahead, shared/data.js's rule) and the end of the
      reporting period under way, when that is another day. */
-  function _untilDays(cid) {
+  function _untilDays(/** @type {string} */ cid) {
     var today = _today(cid);
     var course = typeof _demoCardsWorkUntil === 'function' ? _demoCardsWorkUntil(cid) : '';
     var term = '';
-    (getReportingTerms(cid) || []).forEach(function (t) {
+    (getReportingTerms(cid) || []).forEach(function (/** @type {{ ends_on: string } | null} */ t) {
       var end = t && /^\d{4}-\d{2}-\d{2}$/.test(t.ends_on) ? t.ends_on : '';
       if (end && end >= today && (!term || end < term)) term = end;
     });
@@ -1038,7 +1094,11 @@ var StudentCards = (function () {
   }
 
   // Which choice the class's day is: 'course', 'term' or 'day'.
-  function _untilKind(cid, until, days) {
+  function _untilKind(
+    /** @type {string} */ cid,
+    /** @type {StudentCardsUntil} */ until,
+    /** @type {StudentCardsUntilDays} */ days,
+  ) {
     if (!until.chosen || until.chosen === days.course) return 'course';
     if (days.term && until.chosen === days.term) return 'term';
     return 'day';
@@ -1048,7 +1108,7 @@ var StudentCards = (function () {
      (when the period under way ends before the course), and Pick a Day…,
      which shows a day box beside it. A day picked before shows in the menu
      by its date. */
-  function _untilHtml(cid, off) {
+  function _untilHtml(/** @type {string} */ cid, /** @type {boolean} */ off) {
     var st = _st(cid);
     var until = getCardsWorkUntil(cid);
     var days = _untilDays(cid);
@@ -1098,7 +1158,7 @@ var StudentCards = (function () {
   /* A choice in the Cards Work Until menu: End of the Course goes back to
      the default; End of Term sets that day; Pick a Day… shows the day box,
      and nothing changes until a day is put in it. */
-  function pickUntil(cid, choice) {
+  function pickUntil(/** @type {string} */ cid, /** @type {string} */ choice) {
     var st = _st(cid);
     if (st.making || st.loading) return null;
     if (choice === 'day') {
@@ -1124,7 +1184,7 @@ var StudentCards = (function () {
   /* Set the class's Cards Work Until (null: back to the default). The list
      shows the new day on every card at once; if the server refuses it, the
      list is read again and the day goes back to what the server has. */
-  function workUntil(cid, date) {
+  function workUntil(/** @type {string} */ cid, /** @type {string | null} */ date) {
     var st = _st(cid);
     if (st.making || st.loading) return null;
     var now = getCardsWorkUntil(cid);
@@ -1132,6 +1192,7 @@ var StudentCards = (function () {
     st.picking = false;
     // A read begun before this change is older than it.
     _pressDone(st);
+    /** @type {string | null} */
     var out = null;
     setCardsWorkUntil(cid, date || null, function () {
       _readAgain(cid);
@@ -1152,17 +1213,17 @@ var StudentCards = (function () {
     return true;
   }
 
-  function _focus(selector) {
+  function _focus(/** @type {string} */ selector) {
     if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return;
-    var el = document.querySelector(selector);
+    var el = /** @type {HTMLElement | null} */ (document.querySelector(selector));
     if (el && typeof el.focus === 'function') el.focus({ preventScroll: true });
   }
 
   // True when the change was one of this card's: the Cards Work Until menu, or its day.
-  function handleChange(el) {
+  function handleChange(/** @type {HTMLInputElement} */ el) {
     var act = el && el.dataset ? el.dataset.actionChange : '';
     if (act !== 'spCardsWorkUntil' && act !== 'spCardsWorkUntilPick') return false;
-    var box = el.closest ? el.closest('[data-cid]') : null;
+    var box = /** @type {HTMLElement | null} */ (el.closest ? el.closest('[data-cid]') : null);
     var cid = box ? box.dataset.cid : null;
     var value = String(el.value || '');
     if (!cid) return true;
@@ -1175,7 +1236,7 @@ var StudentCards = (function () {
     return true;
   }
 
-  function _heldLine(n, shown) {
+  function _heldLine(/** @type {number} */ n, /** @type {boolean} */ shown) {
     return (
       (n === 1 ? '1 card ' : n + ' cards ') +
       (shown ? (n === 1 ? 'was' : 'were') + ' shown on screen.' : 'went to the printer.') +
@@ -1183,7 +1244,7 @@ var StudentCards = (function () {
     );
   }
 
-  function _stillOldLine(names) {
+  function _stillOldLine(/** @type {string[]} */ names) {
     // With the Students panel, Print New Card is in the panel a name opens.
     var how = _sps()
       ? names.length === 1
@@ -1198,7 +1259,7 @@ var StudentCards = (function () {
   }
 
   // `n` is the number on the Make and Print button.
-  function _stoppedLine(names, single, n) {
+  function _stoppedLine(/** @type {string[]} */ names, /** @type {string | null} */ single, /** @type {number} */ n) {
     var press = 'Press Make and Print ' + n + (n === 1 ? ' Card' : ' Cards');
     if (single && names.length === 1) {
       return single + "'s old card has stopped, but the new one didn't print. " + press + ' to print it.';
@@ -1217,19 +1278,26 @@ var StudentCards = (function () {
      Codes for This Class named, decided from the list alone (see `replaced`
      at the top): null while the list read after the press has not landed;
      else the lines to show, A to Z. */
-  function _replacedLines(st, students, byStudent, n) {
+  function _replacedLines(
+    /** @type {StudentCardsState} */ st,
+    /** @type {FvStudent[]} */ students,
+    /** @type {Record<string, StudentCardRow>} */ byStudent,
+    /** @type {number} */ n,
+  ) {
     var r = st.replaced;
     if (!r) return [];
     if (st.making || (r.after && st.landed < r.after)) return null;
+    /** @type {string[]} */
     var old = [];
+    /** @type {string[]} */
     var stopped = [];
     students.forEach(function (s) {
-      var named = r.cards[s.id];
+      var named = /** @type {StudentCardsReplaced} */ (r).cards[s.id];
       if (!named) return;
       var c = byStudent[s.id];
       if (c && c.id === named.id) old.push(_name(s));
       else if (c && !_handedOut(c) && (named.seq === null || Number(c.seq) === named.seq + 1)) stopped.push(_name(s));
-      else delete r.cards[s.id];
+      else delete (/** @type {StudentCardsReplaced} */ (r).cards[s.id]);
     });
     if (!old.length && !stopped.length) {
       st.replaced = null;
@@ -1249,7 +1317,7 @@ var StudentCards = (function () {
   }
 
   // True while a Yes on this class waits on the list read, and the screen that asked it is this one.
-  function _waitingHere(st, cid) {
+  function _waitingHere(/** @type {StudentCardsState} */ st, /** @type {string} */ cid) {
     return st.waiting !== null && !!_watch && _watch.cid === cid && _watch.gen === st.waiting;
   }
 
@@ -1258,7 +1326,7 @@ var StudentCards = (function () {
      (teacher/cm-student-page.js), since Add Work for the Class is in every
      class. '' with no students, or no sticker sheets on this page. */
   // html-safe: fixed words only
-  function stickersHtml(cid) {
+  function stickersHtml(/** @type {string} */ cid) {
     if (!_roster(cid).length || typeof ScanLabels === 'undefined') return '';
     return (
       '<div class="sc-stickers"><span class="cm-hint">Sticker sheets name scanned paper work. They don’t open the student page.</span>' +
@@ -1267,7 +1335,7 @@ var StudentCards = (function () {
   }
 
   // The Student Cards card for a class whose student page is on.
-  function render(cid) {
+  function render(/** @type {string} */ cid) {
     var st = _st(cid);
     // Another class's card is drawn: the codes held for this screen's class go.
     if (_watch && _watch.cid !== cid) _left();
@@ -1305,6 +1373,7 @@ var StudentCards = (function () {
     var dis = off ? ' disabled' : '';
     var sps = _sps();
     if (sps) sps.leave(cid);
+    /** @type {Record<string, unknown>} */
     var facts = known && sps ? sps.classFacts(cid, students) : {};
     var filter = _filter(st, cid);
     var shown = students.filter(function (s) {
@@ -1402,7 +1471,7 @@ var StudentCards = (function () {
   /* "Cards work until Jan 26, the end of the course.": the class's Cards
      Work Until, named as the end of the course when it is the default (the
      class's last reporting date). */
-  function _untilLine(cid) {
+  function _untilLine(/** @type {string} */ cid) {
     var until = getCardsWorkUntil(cid);
     if (!until.date) return '';
     var day = _fmtDay(until.date);
@@ -1416,7 +1485,7 @@ var StudentCards = (function () {
      Page"): how many cards are printed and locked, the last day they work,
      and Manage Cards, which goes to the full list (render). It reads the
      same list render does and asks for nothing itself. */
-  function summaryHtml(cid) {
+  function summaryHtml(/** @type {string} */ cid) {
     var st = _st(cid);
     var students = _roster(cid);
     var byStudent = _byStudent(st.cards);
@@ -1457,8 +1526,8 @@ var StudentCards = (function () {
   }
 
   // True when the click was one of this card's.
-  function handleAction(action, el) {
-    var box = el && el.closest ? el.closest('[data-cid]') : null;
+  function handleAction(/** @type {string} */ action, /** @type {HTMLElement | null} */ el) {
+    var box = /** @type {HTMLElement | null} */ (el && el.closest ? el.closest('[data-cid]') : null);
     var cid = box ? box.dataset.cid : null;
     var data = (el && el.dataset) || {};
     if (action === 'spCardsManage') {
@@ -1514,7 +1583,7 @@ var StudentCards = (function () {
   }
 
   // True while codes are held for Print Again (tests). Looks at the clock, as every use does.
-  function _holding(cid) {
+  function _holding(/** @type {string | undefined} */ cid) {
     if (_held && Date.now() >= _held.until) _drop();
     return !!_held && (!cid || _held.cid === cid);
   }
@@ -1525,7 +1594,7 @@ var StudentCards = (function () {
   }
   // The page came back from the browser's Back cache: what is on screen was drawn before it went, with a
   // Print Again whose codes are gone. It is drawn again.
-  function _pageshow(e) {
+  function _pageshow(/** @type {PageTransitionEvent} */ e) {
     if (!e || !e.persisted) return;
     _left();
     _rerender();
@@ -1568,7 +1637,7 @@ var StudentCards = (function () {
     _holding: _holding,
     _reset: _reset,
     // The press out for a class, or a promise of 0 with none (tests wait on the press itself, not the clock).
-    _making: function (cid) {
+    _making: function (/** @type {string} */ cid) {
       return _st(cid).making || Promise.resolve(0);
     },
     /* What is still to come for the class (every class, with no cid):
@@ -1576,7 +1645,7 @@ var StudentCards = (function () {
        Tests wait on these, never for a fixed time: a press signs its
        request with WebCrypto, off the event loop, so no fixed number of
        turns outlasts it. */
-    _busy: function (cid) {
+    _busy: function (/** @type {string | undefined} */ cid) {
       var out = { read: false, press: false };
       (cid ? [cid] : Object.keys(_state)).forEach(function (id) {
         var st = _state[id];
@@ -1589,7 +1658,7 @@ var StudentCards = (function () {
     _stoppedLine: _stoppedLine,
     _pagehide: _pagehide,
     _pageshow: _pageshow,
-    _setBatch: function (n) {
+    _setBatch: function (/** @type {number} */ n) {
       BATCH = n > 0 ? n : 250;
     },
   };
