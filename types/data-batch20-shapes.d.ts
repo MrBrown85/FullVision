@@ -337,3 +337,68 @@ type B20AssessmentPatch = {
   students_see_factored: boolean;
   copy_group?: string | null;
 };
+
+// ── data-class-bundle ──
+
+/** One row of the server's tables, as it arrives: open, since the server may add columns. */
+type B20ServerRow = Record<string, any>;
+
+/** A piece of work as get_class_bundle's gradebook lists it. */
+interface B20BundleAssessment {
+  id: string;
+  score_mode?: string;
+  tag_ids?: string[];
+  [field: string]: any;
+}
+
+/** The gradebook part of get_class_bundle: lists, and compact rows that point into them by position. */
+interface B20BundleGradebook {
+  students?: { enrollment_id?: string }[];
+  assessments?: B20BundleAssessment[];
+  tag_index?: string[];
+  criterion_index?: string[];
+  check_index?: string[];
+  score_rows?: any[][]; // [student, assessment, …score values]
+  tag_rows?: any[][];
+  criterion_rows?: any[][];
+  check_rows?: number[][];
+  print_rows?: any[][];
+  course?: B20ServerRow;
+  [field: string]: any;
+}
+
+/** One cell of get_gradebook's shape, rebuilt from the compact rows. */
+interface B20BundleCell {
+  score: any; // the score row's values (_bundleScoreOf)
+  tag_scores: B20ServerRow[];
+  rubric_scores: B20ServerRow[];
+}
+
+/** A term rating row of the bundle. */
+interface B20BundleTermRating {
+  enrollment_id?: string;
+  term?: number;
+  [field: string]: any;
+}
+
+/** What get_class_bundle returns; each section keeps the shape of the call it replaces. */
+interface B20Bundle {
+  gradebook?: B20BundleGradebook;
+  rubrics?: B20ServerRow;
+  learning_map?: B20ServerRow;
+  withdrawn_students?: any;
+  observations?: B20ServerRow;
+  profiles?: any[];
+  term_ratings?: B20BundleTermRating[];
+  report_config?: B20ServerRow | null;
+  custom_tags?: any[];
+  observation_templates?: any[];
+  course_config?: B20ServerRow | null;
+  version?: number | string | null;
+  [field: string]: any;
+}
+
+/** A queued update_course write, as the outbox copy gives it. */
+interface B20QueuedEntry {
+  payload?: { p_course_id?: string; p_patch?: any; [field: string]: any }; // the patch is an open map of columns
+}
