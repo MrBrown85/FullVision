@@ -49,6 +49,7 @@ var QuizResults = (function () {
   function _on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
   }
+  var _n = _plural;
   /** @param {any} st */
   function _name(st) {
     return typeof displayNameWithLast === 'function'
@@ -680,7 +681,7 @@ var QuizResults = (function () {
               ? 'To assess'
               : r.result === 'level'
                 ? 'By Level'
-                : _pts(r.earned) + ' of ' + _plural(Number(q.points) || 0, 'point', 'points'),
+                : _pts(r.earned) + ' of ' + _n(Number(q.points) || 0, 'point', 'points'),
           ) +
           '</span></div>' +
           extra +
@@ -740,11 +741,7 @@ var QuizResults = (function () {
             '</b> <span class="quiz-q-prompt">' +
             esc(q.prompt) +
             '</span> <span class="quiz-hint">' +
-            esc(
-              (tag ? tag.code || tag.name : 'No Competency') +
-                ' · ' +
-                _plural(Number(q.points) || 0, 'point', 'points'),
-            ) +
+            esc((tag ? tag.code || tag.name : 'No Competency') + ' · ' + _n(Number(q.points) || 0, 'point', 'points')) +
             '</span></div>' +
             '<div class="quiz-q-bar"><span class="quiz-track" role="img" aria-label="' +
             esc(right + ' of ' + of + ' right') +
@@ -793,7 +790,7 @@ var QuizResults = (function () {
       (undo
         ? '<div class="quiz-undo" role="status"><span>' +
           esc(
-            _plural(undo.set, m.points ? 'score' : 'level', m.points ? 'scores' : 'levels') +
+            _n(undo.set, m.points ? 'score' : 'level', m.points ? 'scores' : 'levels') +
               ' confirmed' +
               (held ? ' as drafts.' : '.'),
           ) +
@@ -802,12 +799,12 @@ var QuizResults = (function () {
       '<button type="button" class="btn btn-primary" data-quiz-act="confirm"' +
       (m.a.isDraft || !n ? ' disabled' : '') +
       '>' +
-      esc(n ? 'Confirm ' + _plural(n, unit[0], unit[1]) : 'Nothing to Confirm Yet') +
+      esc(n ? 'Confirm ' + _n(n, unit[0], unit[1]) : 'Nothing to Confirm Yet') +
       '</button>' +
       (plan.waiting
         ? '<span class="quiz-hint">' +
           esc(
-            _plural(plan.waiting, m.points ? 'score waits' : 'level waits', m.points ? 'scores wait' : 'levels wait') +
+            _n(plan.waiting, m.points ? 'score waits' : 'level waits', m.points ? 'scores wait' : 'levels wait') +
               ' for a short answer to be assessed.',
           ) +
           '</span>'
@@ -847,7 +844,7 @@ var QuizResults = (function () {
         'Suggested: ' +
           _word(c.suggested) +
           ' from ' +
-          (c.levels ? G.QuizCardLevel.evidence(c) : _pts(c.earned) + ' of ' + _plural(c.possible, 'point', 'points')) +
+          (c.levels ? G.QuizCardLevel.evidence(c) : _pts(c.earned) + ' of ' + _n(c.possible, 'point', 'points')) +
           '.',
       ) +
       (c.changed ? ' <button type="button" class="quiz-link" data-quiz-act="reset">Use the Suggestion</button>' : '') +
@@ -885,7 +882,7 @@ var QuizResults = (function () {
       ' of ' +
       m.students.length +
       ' sent · ' +
-      _plural(m.toAssess, 'short answer', 'short answers') +
+      _n(m.toAssess, 'short answer', 'short answers') +
       ' to assess' +
       (cls ? ' · ' + cls : '');
     R.overlay.querySelectorAll('[data-quiz-view]').forEach(function (/** @type {HTMLElement} */ b) {
