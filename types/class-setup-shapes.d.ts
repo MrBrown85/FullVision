@@ -141,3 +141,68 @@ interface CgCopyNote {
   from: string;
   rest: boolean;
 }
+
+/* ── Rubric Library (teacher/rubric-library.js) ── */
+
+/** One criterion in a copy plan: the competencies that matched in the target class and the labels left off. */
+interface RlPlanCriterion {
+  name?: string;
+  matched: string[];
+  dropped: string[];
+}
+
+/** What copying a rubric into one class would do. Nothing is saved. */
+interface RlPlan {
+  dstCid: string;
+  dstName: string;
+  name: string;
+  collision: boolean;
+  criteria: RlPlanCriterion[];
+  matchedCount: number;
+  tagCount: number;
+  mostlyDropped: boolean;
+}
+
+/** A criterion as the compare step reads it: levels and weights may be blank strings as well as numbers. */
+interface RlCritLoose {
+  name?: string;
+  levels?: Record<string, string>;
+  levelValues?: Record<string, number | string> | null;
+  weight?: number | string;
+  checks?: FvRubricCheck[];
+  comments?: { level: number; text: string }[];
+  gradeIndividually?: boolean;
+}
+
+/** Another class's copy of a rubric. */
+interface RlCopy {
+  cid: string;
+  rubricId: string;
+  className: string;
+}
+
+/** A criterion the edit removes from a copy, and how many students have scores on it. */
+interface RlRemoval {
+  id: string;
+  name?: string;
+  students: number;
+  index: number;
+}
+
+/** A rubric copy being changed: its criteria are always a list. */
+type RlNext = FvRubric & { criteria: FvCriterion[] };
+
+/** What carrying an edit onto one copy would do. */
+interface RlLinkedPlan {
+  changed: boolean;
+  next: RlNext;
+  lines: string[];
+  removals: RlRemoval[];
+  skipped: string[];
+}
+
+/** One class's copy of a rubric, with what Update the Other Classes would change. */
+interface RlLinkedRow extends RlLinkedPlan {
+  copy: RlCopy;
+  original: FvRubric;
+}
