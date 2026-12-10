@@ -1,0 +1,180 @@
+// scripts/modules/repo.mjs: what the converter (convert.mjs) reads of the repository. Every app file is parsed
+// once, for the globals it offers, reads and writes; every page, for its script tags. A repo is { list, read }, so
+// the same code reads the working tree, a commit (for --prove) or a fixture folder (the tests).
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import * as walk from 'acorn-walk';
+import { analyze as scopes } from 'eslint-scope';
+import { parse } from '../split/analyze.mjs';
+import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
+import { DIRS } from '../typecheck-ratchet.mjs';
+import { definedIn } from '../lint-globals.mjs';
+
+const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: 'pipe' });
+
+function filesOnDisk(root, dir = '', out = []) {
+  for (const e of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = dir ? dir + '/' + e.name : e.name;
+    if (e.isDirectory()) {
+      if (e.name !== 'node_modules' && !e.name.startsWith('.')) filesOnDisk(root, rel, out);
+    } else out.push(rel);
+  }
+  return out;
+}
+
+/** The working tree: the files git tracks, or every file in a folder git does not hold (a fixture). */
+export function diskRepo(root) {
+  let files;
+  try {
+    files = git(root, ['ls-files', '-z', '--full-name', '.']).split('\0').filter(Boolean);
+    if (git(root, ['rev-parse', '--show-prefix']).trim()) files = null; // a folder inside the repo: a fixture
+  } catch {
+    files = null;
+  }
+  files ||= filesOnDisk(root);
+  const read = rel => (fs.existsSync(path.join(root, rel)) ? fs.readFileSync(path.join(root, rel), 'utf8') : null);
+  return { root, list: () => files.filter(f => fs.existsSync(path.join(root, f))), read };
+}
+
+/** A commit, for --prove: the files as they were at `ref`. */
+export function gitRepo(root, ref) {
+  const files = git(root, ['ls-tree', '-r', '-z', '--name-only', ref]).split('\0').filter(Boolean);
+  const have = new Set(files);
+  return { root, list: () => files, read: rel => (have.has(rel) ? git(root, ['show', `${ref}:${rel}`]) : null) };
+}
+
+/** A repo with some files' text replaced: the converter's result before it is written, for the proof. */
+export function overlay(repo, edits) {
+  const files = [...new Set([...repo.list(), ...edits.keys()])];
+  return { root: repo.root, list: () => files, read: rel => (edits.has(rel) ? edits.get(rel) : repo.read(rel)) };
+}
+
+export const isAppFile = rel => rel.endsWith('.js') && DIRS.some(d => rel.startsWith(d + '/'));
+export const isPage = rel => rel.endsWith('.html') && !rel.startsWith('docs/');
+export const WINDOW = new Set(['window', 'globalThis', 'self']);
+export const SETUPS = ['tests/setup.js', 'tests/setup-mobile.js'];
+export const dtsOf = rel => 'types/globals/' + rel.replace(/\.js$/, '.d.ts');
+
+/** A module's path as an import from `from`: './x.js', '../shared/x.js'. */
+export function importPath(from, to) {
+  const p = path.posix.relative(path.posix.dirname(from), to);
+  return p.startsWith('.') ? p : './' + p;
+}
+
+/** `window.X` (or globalThis.X, self.X) as a name, else null. */
+export function windowName(n) {
+  return n &&
+    n.type === 'MemberExpression' &&
+    !n.computed &&
+    n.object.type === 'Identifier' &&
+    WINDOW.has(n.object.name) &&
+    n.property.type === 'Identifier'
+    ? n.property.name
+    : null;
+}
+
+/** One app file: what it offers, reads and writes as globals. */
+export function readAppFile(rel, src) {
+  const { ast, comments } = parse(src);
+  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
+  const bare = new Set();
+  const writes = new Set();
+  for (const r of manager.globalScope.through) {
+    if (r.isRead()) bare.add(r.identifier.name);
+    if (r.isWrite()) writes.add(r.identifier.name);
+  }
+  /* Each `window.X = …`, where it stands: a whole top-level statement, or anywhere else. */
+  const reads = new Set(bare);
+  const windowSets = [];
+  const top = new Set(ast.body);
+  walk.ancestor(ast, {
+    AssignmentExpression(n, _s, anc) {
+      const name = windowName(n.left);
+      if (!name) return;
+      const st = anc[1];
+      const whole = anc.length === 3 && top.has(st) && st.type === 'ExpressionStatement' && n.operator === '=';
+      windowSets.push({ name, node: n, statement: whole ? st : null });
+    },
+    MemberExpression(n, _s, anc) {
+      const name = windowName(n);
+      const parent = anc[anc.length - 2];
+      if (name && !(parent && parent.type === 'AssignmentExpression' && parent.left === n)) reads.add(name);
+    },
+  });
+  /* A top-level name the file itself sets again after its declaration (no stand-in on window can follow it). */
+  const own = manager.acquire(ast, ast.sourceType === 'module') || manager.globalScope;
+  const reassigned = new Set(
+    own.variables.filter(v => v.references.some(r => r.isWrite() && !r.init)).map(v => v.name),
+  );
+  for (const s of windowSets) if (windowSets.filter(o => o.name === s.name).length > 1) reassigned.add(s.name);
+  return {
+    rel,
+    src,
+    ast,
+    comments,
+    module: ast.sourceType === 'module',
+    offers: new Set(definedIn(ast)),
+    top: topNames(src, rel),
+    windowSets,
+    bare,
+    reads,
+    writes,
+    reassigned,
+  };
+}
+
+/** What a module puts on window for the classic files: the names in its bridge lines. */
+export function bridgeOf(info) {
+  const names = new Set();
+  for (const st of info.ast.body) {
+    const e = st.type === 'ExpressionStatement' ? st.expression : null;
+    if (!e) continue;
+    const name = e.type === 'AssignmentExpression' ? windowName(e.left) : null;
+    if (name && e.right.type === 'Identifier' && e.right.name === name) names.add(name);
+    if (isAssignBridge(e)) for (const p of e.arguments[1].properties) names.add(p.key.name);
+  }
+  return names;
+}
+
+/** `Object.assign(window, { a, b })`: the bridge for a file of plain names. */
+export function isAssignBridge(e) {
+  return (
+    e.type === 'CallExpression' &&
+    e.callee.type === 'MemberExpression' &&
+    e.callee.object.name === 'Object' &&
+    e.callee.property.name === 'assign' &&
+    e.arguments.length === 2 &&
+    e.arguments[0].type === 'Identifier' &&
+    WINDOW.has(e.arguments[0].name) &&
+    e.arguments[1].type === 'ObjectExpression' &&
+    e.arguments[1].properties.every(
+      p => p.type === 'Property' && p.shorthand && p.key.type === 'Identifier' && p.value.type === 'Identifier',
+    )
+  );
+}
+
+/** Every page and its script tags, each tag with the repo path it loads. */
+export function readPages(repo) {
+  return repo
+    .list()
+    .filter(isPage)
+    .map(rel => {
+      const html = repo.read(rel);
+      return { rel, html, tags: scriptTags(html).map(t => ({ ...t, path: srcPath(rel, t.attrs.src) })) };
+    })
+    .filter(p => p.tags.some(t => t.path && isAppFile(t.path)));
+}
+
+/** The repository as the converter needs it. */
+export function study(repo) {
+  const files = new Map();
+  for (const rel of repo.list().filter(isAppFile)) {
+    try {
+      files.set(rel, readAppFile(rel, repo.read(rel)));
+    } catch (e) {
+      throw new Error(`${rel} does not parse: ${e.message}`);
+    }
+  }
+  return { repo, files, pages: readPages(repo) };
+}
