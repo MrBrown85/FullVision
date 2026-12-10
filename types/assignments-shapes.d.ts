@@ -98,6 +98,8 @@ interface AssignPastRow {
 /** The Assignments page's own copy of the collaboration panel's setting (AssignCollab). */
 interface AssignCollabSetting {
   collaboration: string;
+  /** The students left out of the piece. */
+  excluded?: Set<string>;
 }
 
 /** What assign-past.js is handed by PageAssignments (configure), in two calls: the first is everything but AC, the second is AC. */
@@ -134,4 +136,92 @@ interface AssignPastHandover {
   _getAssessmentCategoryId: (assessment: FvAssessment | null | undefined) => string;
   loadCollabData: (assess: FvAssessment) => void;
   renderCollabPanel: () => void;
+}
+
+/** The Student Work card's choices as the form holds them (assign-form-rec.js seeds them, assign-form-card.js changes them). */
+interface AssignFormWorkState {
+  students_send: string;
+  after_due: string;
+  accept_until: string | null;
+  group_work: string;
+  students_see_markup: boolean;
+  _collabWas: string | null;
+  _dueWas: string;
+  [field: string]: unknown;
+}
+
+/** One handout or link in the form's Handouts and Links field: a saved one (marked removed when taken out) or one added since the form opened. */
+interface AssignFormResItem {
+  key: string;
+  saved: boolean;
+  removed: boolean;
+  kind: string;
+  title: string;
+  id?: string;
+  url?: string;
+  host?: string;
+  named?: string;
+  status?: string;
+  pageCount?: number;
+  pages?: unknown[];
+  original?: File;
+  bytes?: number;
+  blob?: Blob;
+  [field: string]: unknown;
+}
+
+/** What HandoutFiles.prepare answers for the files picked: the ones kept as they are, and the PDFs still to read. */
+interface AssignHandoutOut {
+  ready: { kind: string; title: string; bytes: number; blob: Blob }[];
+  pdfs: File[];
+}
+
+/** The Handouts and Links field as the form holds it (assign-form-work.js _formResFor). */
+interface AssignFormRes {
+  cid: string;
+  aid: string | null;
+  items: AssignFormResItem[];
+  linkOpen: boolean;
+  busy: boolean;
+  msg: string;
+  next: number;
+  /** The item (or 'link', the link row) just added, which comes in once. */
+  fresh: string;
+}
+
+/** What the form remembers of itself when it opens, to tell what changed. */
+interface AssignFormStart {
+  res?: string;
+  [field: string]: unknown;
+}
+
+/** The page's state as assign-form-work.js reads it: the card's choices, the field and the form's start are typed. */
+type AssignFormWorkPageState = Omit<AssignPageState, '_formWork' | '_formRes' | '_formStart'> & {
+  _formWork: AssignFormWorkState | null;
+  _formRes: AssignFormRes | null;
+  _formStart: AssignFormStart | null;
+};
+
+/** One choice on a segmented row of the Student Work card. */
+interface AssignWorkChoice {
+  value: string;
+  label: string;
+}
+
+/** Where a press on the After Due row goes (the Quiz card asks the same question through its own). */
+interface AssignAfterDueTo {
+  field: string;
+  action: string;
+  change: string;
+  dateId: string;
+  noTerm?: boolean;
+  keepLabel?: string;
+}
+
+/** What assign-form-work.js is handed by PageAssignments (configure), in two calls: AC alone, then the rest. */
+interface AssignFormWorkHandover {
+  AC: AssignCollabSetting;
+  pageState: AssignFormWorkPageState;
+  _studentPageOn: (cid: string) => boolean;
+  _weekAfter: (day: string) => string;
 }
