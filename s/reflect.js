@@ -32,7 +32,7 @@
   var NETWORK = 'Couldn’t reach FullVision. Check your internet and try again.';
 
   // The board's sentence starters: what each puts in the box.
-  var STARTERS = {
+  /** @type {Record<string, string[][]>} */ var STARTERS = {
     plan: [
       ['Next time I’ll…', 'Next time I’ll '],
       ['I’ll practise…', 'I’ll practise '],
@@ -48,16 +48,23 @@
       ['I don’t know how to…', 'I don’t know how to '],
     ],
   };
-  var FIELDS = {
+  /** @type {Record<string, string>} */ var FIELDS = {
     plan: 'sp-reflect-plan',
     went: 'sp-reflect-went',
     question: 'sp-reflect-question',
     follow: 'sp-reflect-follow',
   };
 
+  /** @returns {SvView | null} */
   function view() {
-    return S && typeof StudentPage.viewOf === 'function' ? StudentPage.viewOf(S) : null;
+    return S && typeof (/** @type {StudentPageFull} */ (StudentPage).viewOf) === 'function'
+      ? /** @type {StudentPageFull} */ (StudentPage).viewOf(S)
+      : null;
   }
+  /**
+   * @param {string} id
+   * @returns {SvPiece | null}
+   */
   function pieceOf(id) {
     var v = view();
     return (
@@ -68,31 +75,43 @@
       null
     );
   }
+  /** @param {string | undefined} iso
+   * @returns {string} */
   function day(iso) {
     var t = iso ? new Date(iso) : null;
     return t && !isNaN(t.getTime()) ? t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' }) : '';
   }
   // Only a returned piece with a result, in a class with Reflect on Feedback on.
+  /**
+   * @param {SvView | null} v
+   * @param {SvPiece | null} p
+   * @returns {boolean}
+   */
   function canReflect(v, p) {
     return !!(v && v.reflectOn && p && p.kind === 'back' && p.result && p.result.text);
   }
 
   // Is this reflection still the one on screen, for the student on screen?
+  /** @param {RflState} r
+   * @returns {boolean} */
   function current(r) {
     return !!S && S.reflect === r && S.screen === 'reflect' && !!S.page && S.page.student.id === r.student;
   }
 
   /* ── Opening and leaving ───────────────────────────────────── */
 
+  /** @param {SvPiece} p
+   * @returns {string} */
   function stepFor(p) {
     var r = p.reflection;
     if (!r) return 'form';
     return r.answer || r.followUpAnswer ? 'answer' : 'sent';
   }
 
+  /** @param {string} id */
   function open(id) {
     var v = view();
-    var p = pieceOf(id);
+    var p = /** @type {SvPiece} */ (pieceOf(id));
     if (!canReflect(v, p)) return;
     S.reflect = {
       id: p.id,
@@ -114,8 +133,10 @@
   }
 
   // A teacher's answer on screen is marked seen (`answer-seen`, a real card only; s/feedback.js).
+  /** @param {RflState} r */
   function seen(r) {
-    if (r.step === 'answer' && typeof StudentPage.feedbackSeen === 'function') StudentPage.feedbackSeen([r.id]);
+    if (r.step === 'answer' && typeof (/** @type {StudentPageFull} */ (StudentPage).feedbackSeen) === 'function')
+      /** @type {StudentPageFull} */ (StudentPage).feedbackSeen([r.id]);
   }
 
   function leave() {
@@ -127,6 +148,8 @@
 
   /* ── Sending ───────────────────────────────────────────────── */
 
+  /** @param {{ error?: string } | null | undefined} res
+   * @returns {string} */
   function said(res) {
     var e = res && res.error;
     if (e === 'reflect_off') return 'Reflect on Feedback is turned off for this class now.';
@@ -135,6 +158,8 @@
     return NETWORK;
   }
 
+  /** @param {RflState} r
+   * @returns {boolean} */
   function ready(r) {
     if (r.step === 'form') {
       if (r.sense === 'yes') return !!r.plan.trim();
@@ -147,29 +172,33 @@
   function sendReflection() {
     var r = S.reflect;
     if (!r || r.busy || r.step !== 'form' || !ready(r)) return Promise.resolve();
-    var body = {
-      enrollment_id: r.student,
-      assessment_id: r.id,
-      reflection:
-        r.sense === 'yes'
-          ? { makes_sense: 'yes', plan: r.plan.trim(), went_well: r.went.trim() || null }
-          : { makes_sense: 'not_sure', question: r.question.trim() },
-    };
+    var body = /** @type {FbBody} */ (
+      /** @type {unknown} */ ({
+        enrollment_id: r.student,
+        assessment_id: r.id,
+        reflection:
+          r.sense === 'yes'
+            ? { makes_sense: 'yes', plan: r.plan.trim(), went_well: r.went.trim() || null }
+            : { makes_sense: 'not_sure', question: r.question.trim() },
+      })
+    );
     return go(r, 'reflect', body, function () {
       r.step = 'sent';
       return '#sp-reflect-title';
     });
   }
 
+  /** @param {string} sense
+   * @returns {Promise<void>} */
   function sendReply(sense) {
     var r = S.reflect;
     if (!r || r.busy || r.step !== 'answer') return Promise.resolve();
     if (sense === 'not_sure' && !r.follow.trim()) return Promise.resolve();
-    var body = {
+    var body = /** @type {FbBody} */ ({
       enrollment_id: r.student,
       assessment_id: r.id,
       reply: sense === 'yes' ? { sense_now: 'yes' } : { sense_now: 'not_sure', follow_up: r.follow.trim() },
-    };
+    });
     return go(r, 'reply', body, function () {
       r.asking = false;
       r.follow = '';
@@ -177,11 +206,21 @@
     });
   }
 
+  /**
+   * @param {RflState} r
+   * @param {string} route
+   * @param {FbBody} body
+   * @param {() => string} done
+   * @returns {Promise<void>}
+   */
   function go(r, route, body, done) {
     r.busy = true;
     r.message = '';
     StudentPage.paint();
-    var ask = typeof StudentPage.feedbackAsk === 'function' ? StudentPage.feedbackAsk : null;
+    var ask =
+      typeof (/** @type {StudentPageFull} */ (StudentPage).feedbackAsk) === 'function'
+        ? /** @type {StudentPageFull} */ (StudentPage).feedbackAsk
+        : null;
     var answer = ask ? ask(route, body) : Promise.resolve({ ok: false, error: 'network' });
     return StudentPage.whileCurrent(
       Promise.resolve(answer).then(null, function () {
@@ -214,7 +253,7 @@
   var TICK =
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
   // A chosen answer's colour, as the boards: Yes green, Not Sure amber, the rest blue.
-  var TONE = { yes: ' sp-choice-green', not_sure: ' sp-choice-amber' };
+  /** @type {Record<string, string>} */ var TONE = { yes: ' sp-choice-green', not_sure: ' sp-choice-amber' };
 
   function backHtml() {
     return (
@@ -224,6 +263,11 @@
     );
   }
 
+  /**
+   * @param {string} title
+   * @param {string} [sub]
+   * @returns {string}
+   */
   function head(title, sub) {
     return (
       backHtml() +
@@ -235,6 +279,14 @@
     );
   }
 
+  /**
+   * @param {string} label
+   * @param {string} act
+   * @param {string[][]} options
+   * @param {string} chosen
+   * @param {boolean} busy
+   * @returns {string}
+   */
   function choicesHtml(label, act, options, chosen, busy) {
     return (
       '<div class="sp-choices" role="radiogroup" aria-label="' +
@@ -266,6 +318,8 @@
     );
   }
 
+  /** @param {string} field
+   * @returns {string} */
   function startersHtml(field) {
     return (
       '<div class="sp-starters">' +
@@ -287,6 +341,12 @@
   }
 
   // Named by its label for a screen reader; the starters above it say what to write, not grey words inside it.
+  /**
+   * @param {string} field
+   * @param {string} value
+   * @param {string} label
+   * @returns {string}
+   */
   function boxHtml(field, value, label) {
     return (
       '<textarea class="sp-reflect-box" id="' +
@@ -303,6 +363,14 @@
   }
 
   // A step's number; a green check once it is answered (step 1 on Yes, the board).
+  /**
+   * @param {number} n
+   * @param {string} title
+   * @param {string} body
+   * @param {string} [aside]
+   * @param {boolean} [done]
+   * @returns {string}
+   */
   function stepHtml(n, title, body, aside, done) {
     return (
       '<section class="sp-reflect-step"><h2 class="sp-reflect-step-title">' +
@@ -317,6 +385,8 @@
     );
   }
 
+  /** @param {SvPiece} p
+   * @returns {string} */
   function saidHtml(p) {
     if (!p.comment) return '';
     return (
@@ -328,6 +398,8 @@
     );
   }
 
+  /** @param {RflState} r
+   * @returns {string} */
   function messageHtml(r) {
     return r.message
       ? '<p class="sp-msg" id="sp-reflect-msg" role="alert" tabindex="-1">' + esc(r.message) + '</p>'
@@ -336,6 +408,12 @@
 
   // Reflect on Feedback and Reflect, Not Sure (the boards). On a Chromebook
   // the teacher's words sit left of the steps and Send is pinned bottom right.
+  /**
+   * @param {RflState} r
+   * @param {SvPiece} p
+   * @param {SvView} v
+   * @returns {string}
+   */
   function formHtml(r, p, v) {
     var who = 'your teacher';
     var said = saidHtml(p);
@@ -395,8 +473,14 @@
 
   // Reflection Sent (the board), and its question form (mine): centred, the
   // check above the title, the plan in amber, Done at the bottom.
+  /**
+   * @param {RflState} r
+   * @param {SvPiece} p
+   * @param {SvView} v
+   * @returns {string}
+   */
   function sentHtml(r, p, v) {
-    var mine = p.reflection || {};
+    var mine = /** @type {SvReflection} */ (p.reflection || {});
     var who = 'Your teacher';
     var plan = mine.makesSense === 'yes';
     return (
@@ -423,6 +507,13 @@
     );
   }
 
+  /**
+   * @param {string} who
+   * @param {string} when
+   * @param {string} words
+   * @param {boolean} theirs
+   * @returns {string}
+   */
   function bubbleHtml(who, when, words, theirs) {
     return (
       '<div class="sp-bubble' +
@@ -437,8 +528,13 @@
   }
 
   // Your Teacher Answered (the board): the question and the answer, then Does It Make Sense Now?
+  /**
+   * @param {RflState} r
+   * @param {SvPiece} p
+   * @returns {string}
+   */
   function answerHtml(r, p) {
-    var mine = p.reflection || {};
+    var mine = /** @type {SvReflection} */ (p.reflection || {});
     var who = 'Your Teacher';
     var asked = mine.makesSense === 'not_sure';
     var talk =
@@ -487,9 +583,11 @@
     return head(who + ' Answered', p.title) + '<div class="sp-talk">' + talk + '</div>' + after;
   }
 
+  /** @param {StudentPageState} state
+   * @returns {string} */
   function renderReflect(state) {
     var r = state.reflect;
-    var v = view();
+    var v = /** @type {SvView} */ (view());
     var p = r && state.page && state.page.student.id === r.student ? pieceOf(r.id) : null;
     if (!p || !canReflect(v, p)) {
       return '<main class="sp-main sp-main-center"><p class="sp-lead" role="status">Opening your page…</p></main>';
@@ -508,8 +606,13 @@
 
   /* ── Presses ───────────────────────────────────────────────── */
 
+  /**
+   * @param {string} act
+   * @param {Element | null} el
+   */
   function onClick(act, el) {
     if (!S) return;
+    /** @param {string} n */
     var attr = function (n) {
       return (el && el.getAttribute && el.getAttribute(n)) || '';
     };
@@ -555,6 +658,7 @@
   }
 
   // Typing keeps the focus: the words are kept and Send follows them, with no redraw.
+  /** @param {HTMLTextAreaElement | null} el */
   function onInput(el) {
     if (!el || !S || !S.reflect || S.screen !== 'reflect') return;
     var r = S.reflect;
@@ -577,6 +681,7 @@
     render: { reflect: renderReflect },
     click: onClick,
     input: onInput,
+    /** @param {StudentPageState} state */
     share: function (state) {
       S = state;
     },

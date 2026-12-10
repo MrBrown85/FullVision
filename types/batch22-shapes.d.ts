@@ -431,3 +431,20 @@ interface AssignmentsReply {
 
 /** The page state as the Assignments screen reads it: what s/student.js's typedef lists, and the bulletin and class-hold fields s/app.js adds. */
 type AssignmentsUiState = StudentPageState & { classHold?: string; bulletinFile?: string; bulletinPage?: number };
+
+/* ── Reflect on Feedback (s/reflect.js) ── */
+
+/** The reflection open on screen: the piece, the student, the step and what has been typed. */
+interface RflState {
+  id: string;
+  student: string;
+  step: string;
+  sense: string;
+  plan: string;
+  went: string;
+  question: string;
+  follow: string;
+  asking: boolean;
+  busy: boolean;
+  message: string;
+}
