@@ -119,3 +119,45 @@ interface AssignLedgerHandover {
   _workIconHtml: (cid: string, aid: string, st: FvStudent | null | undefined, known?: GraderWorkSub | null) => string;
   syncModRow: (row: AssignDataEl | null) => void;
 }
+
+/** What AssignFormTips asks the Assignments page for (configure). */
+interface AssignFormTipsHandover {
+  pageState: AssignPageState;
+  _afAfterPause: (el: HTMLElement, show: () => void) => void;
+  _byKeyboard: (e: FvDomEvent) => boolean;
+  _compCounts: (cid: string, exceptId: string | null) => Record<string, number>;
+  _getAssessmentCategoryId: (assessment: FvAssessment | null | undefined) => string;
+  _holdsGrades: (cid: string) => boolean;
+  _loadDibelsOnce: (cid: string) => void;
+  _newFormHtml: (cid: string) => string;
+  _refreshClassResultsSoon: () => void;
+  _renderGrader: () => void;
+  _returnShownIds: (cid: string) => string[];
+  _seedReturns: (root: AssignReturnRoot) => void;
+  _syncCodes: () => void;
+  refreshLedgerSummary: (grid: AssignDataEl | null) => void;
+  renderAssessToolbar: (cid: string) => { toolbarHtml: string };
+  renderAssessmentList: (
+    cid: string,
+    assessments: FvAssessment[],
+    allAssessments: FvAssessment[],
+    students: FvStudent[],
+    scores: Record<string, FvScoreEntry[]>,
+    modules: FvSubject[],
+    nums: Record<string, AssignCardNums>,
+    shownIds: string[],
+  ) => string;
+  sortAssessmentsForList: (arr: FvAssessment[]) => FvAssessment[];
+}
+
+/** A pointer or focus event on the assessment form: its target is an element, and it may name the element it came from or went to. */
+interface AssignTipEvent extends Event {
+  target: HTMLElement;
+  relatedTarget: Node | null;
+}
+
+/** What a hover tip shows: its markup, and whether it is the dark kind. */
+interface AssignTipContent {
+  html: string;
+  dark: boolean;
+}

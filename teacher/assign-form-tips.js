@@ -6,23 +6,24 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var pageState,
-    _afAfterPause,
-    _byKeyboard,
-    _compCounts,
-    _getAssessmentCategoryId,
-    _holdsGrades,
-    _loadDibelsOnce,
-    _newFormHtml,
-    _refreshClassResultsSoon,
-    _renderGrader,
-    _returnShownIds,
-    _seedReturns,
-    _syncCodes,
-    refreshLedgerSummary,
-    renderAssessToolbar,
-    renderAssessmentList,
-    sortAssessmentsForList;
+  var /** @type {AssignFormTipsHandover['pageState']} */ pageState,
+    /** @type {AssignFormTipsHandover['_afAfterPause']} */ _afAfterPause,
+    /** @type {AssignFormTipsHandover['_byKeyboard']} */ _byKeyboard,
+    /** @type {AssignFormTipsHandover['_compCounts']} */ _compCounts,
+    /** @type {AssignFormTipsHandover['_getAssessmentCategoryId']} */ _getAssessmentCategoryId,
+    /** @type {AssignFormTipsHandover['_holdsGrades']} */ _holdsGrades,
+    /** @type {AssignFormTipsHandover['_loadDibelsOnce']} */ _loadDibelsOnce,
+    /** @type {AssignFormTipsHandover['_newFormHtml']} */ _newFormHtml,
+    /** @type {AssignFormTipsHandover['_refreshClassResultsSoon']} */ _refreshClassResultsSoon,
+    /** @type {AssignFormTipsHandover['_renderGrader']} */ _renderGrader,
+    /** @type {AssignFormTipsHandover['_returnShownIds']} */ _returnShownIds,
+    /** @type {AssignFormTipsHandover['_seedReturns']} */ _seedReturns,
+    /** @type {AssignFormTipsHandover['_syncCodes']} */ _syncCodes,
+    /** @type {AssignFormTipsHandover['refreshLedgerSummary']} */ refreshLedgerSummary,
+    /** @type {AssignFormTipsHandover['renderAssessToolbar']} */ renderAssessToolbar,
+    /** @type {AssignFormTipsHandover['renderAssessmentList']} */ renderAssessmentList,
+    /** @type {AssignFormTipsHandover['sortAssessmentsForList']} */ sortAssessmentsForList;
+  /** @param {AssignFormTipsHandover} h */
   function configure(h) {
     if ('pageState' in h) pageState = h.pageState;
     if ('_afAfterPause' in h) _afAfterPause = h._afAfterPause;
@@ -43,6 +44,7 @@
     if ('sortAssessmentsForList' in h) sortAssessmentsForList = h.sortAssessmentsForList;
   }
 
+  /** @param {string} name @param {string} text @returns {string} */
   function _chipTipAttrs(name, text) {
     return ' tabindex="0" data-chip-tip="' + esc(text) + '" data-chip-tip-name="' + esc(name) + '"';
   }
@@ -50,6 +52,7 @@
   /* The card's scoring and Factor (Nov 3 sweep): how the work is scored,
      unless its rubric chip already says so, and its Factor when it isn't
      1x, so a teacher needn't open the form or the gradebook to see them. */
+  /** @param {FvAssessment} a @returns {string} */
   function _cardScoringBadges(a) {
     var mode = a.scoreMode || 'proficiency';
     var kind = '';
@@ -83,6 +86,7 @@
     );
   }
 
+  /** @param {string} cid @param {string | null | undefined} categoryId @returns {string} */
   function _categoryChipTip(cid, categoryId) {
     if (!categoryId) return 'This work has no category.';
     var category = getCategoryById(cid, categoryId);
@@ -93,6 +97,7 @@
       : 'Category worth 0%, so this work doesn’t count toward the course grade.';
   }
 
+  /** @param {HTMLElement} chip */
   function _showChipTip(chip) {
     var tip = document.getElementById('gb-tooltip');
     if (!tip) return;
@@ -124,12 +129,14 @@
      doesn't flash up while grading, or at once on a tap. */
   var NAME_TIP_MS = 600;
 
+  /** @param {HTMLElement} label @returns {boolean} */
   function _hasNameTip(label) {
     var name = label.querySelector('.rsg-criterion-name');
     return !!label.dataset.nameTipText || (!!name && name.scrollWidth > name.clientWidth);
   }
+  /** @param {HTMLElement} label */
   function _queueNameTip(label) {
-    clearTimeout(pageState._nameTipTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._nameTipTimer));
     if (!_hasNameTip(label)) return;
     pageState._nameTipTimer = setTimeout(function () {
       if (label.isConnected) _showChipTip(label);
@@ -137,7 +144,7 @@
   }
 
   function _hideChipTip() {
-    clearTimeout(pageState._nameTipTimer);
+    clearTimeout(/** @type {number | undefined} */ (pageState._nameTipTimer));
     if (!pageState._chipTipSource) return;
     pageState._chipTipSource.removeAttribute('aria-describedby');
     pageState._chipTipSource = null;
@@ -152,6 +159,7 @@
   /* A folder's checkbox ticks or unticks every competency in it; it shows a
      dash when only some are ticked (Colin, Nov 2). _syncCodes keeps it in
      step with the competencies. */
+  /** @param {FvSection[]} secs @param {string} name @returns {string} */
   function _afGroupBox(secs, name) {
     return (
       '<input type="checkbox" class="af-group-cb" data-tags="' +
@@ -161,6 +169,7 @@
       '">'
     );
   }
+  /** @param {HTMLElement} box */
   function _tickGroup(box) {
     var ids = String(box.dataset.tags || '')
       .split(',')
@@ -180,6 +189,7 @@
     _syncCodes();
   }
 
+  /** @param {FvSection[] | null | undefined} secs @returns {string} */
   function _afSecTagIds(secs) {
     return (secs || [])
       .map(function (sec) {
@@ -190,8 +200,9 @@
   }
 
   // The class's other assessments (not the one being edited), newest first.
+  /** @param {string} cid @returns {FvAssessment[]} */
   function _afOtherAssessments(cid) {
-    return getAssessments(cid)
+    return /** @type {FvAssessment[]} */ (getAssessments(cid))
       .filter(function (a) {
         return a && a.id !== pageState._editingAssessId;
       })
@@ -200,10 +211,12 @@
       });
   }
 
+  /** @param {number} n @param {string} one @param {string} many @returns {string} */
   function _afPlural(n, one, many) {
     return n + ' ' + (n === 1 ? one : many);
   }
 
+  /** @param {FvAssessment[]} list @returns {string} */
   function _afLatest(list) {
     var a = list[0];
     if (!a) return '';
@@ -212,6 +225,7 @@
   }
 
   // { html, dark } for one hover target, or null.
+  /** @param {HTMLElement} el @returns {AssignTipContent | null} */
   function _afTipContent(el) {
     var cid = pageState.activeCourse;
     var kind = el.dataset.afTip;
@@ -219,7 +233,7 @@
     if (kind === 'comp') {
       var tag = getTagById(cid, el.dataset.tag);
       if (!tag) return null;
-      var sec = (getSections(cid) || []).find(function (x) {
+      var sec = /** @type {FvSection[]} */ (getSections(cid) || []).find(function (x) {
         return (x.tags || []).some(function (t) {
           return t.id === tag.id;
         });
@@ -227,7 +241,7 @@
       var used = all.filter(function (a) {
         return (a.tagIds || []).indexOf(tag.id) >= 0;
       });
-      var icans = (tag.i_can_statements || []).filter(Boolean);
+      var icans = /** @type {string[]} */ ((tag.i_can_statements || []).filter(Boolean));
       // Where it comes from: the curriculum, the course and its folder.
       var folder = sec && sec.groupId ? getCompetencyGroupById(cid, sec.groupId) : null;
       var source = [
@@ -294,15 +308,16 @@
     }
     if (kind === 'rubric') {
       var rid = /** @type {any} */ (document.getElementById('af-rubric') || {}).value;
-      var rubric =
-        pageState._pendingFormRubric && pageState._pendingFormRubric.id === rid
+      var rubric = /** @type {FvRubric | null} */ (
+        pageState._pendingFormRubric && /** @type {FvRubric} */ (pageState._pendingFormRubric).id === rid
           ? pageState._pendingFormRubric
           : rid
             ? getRubricById(cid, rid)
-            : null;
+            : null
+      );
       if (!rubric) return null;
       var on = all.filter(function (a) {
-        return a.rubricId === rubric.id;
+        return a.rubricId === /** @type {FvRubric} */ (rubric).id;
       });
       return {
         dark: false,
@@ -331,7 +346,7 @@
           ((rubric.tagIds || []).length
             ? '<div class="gb-tip-row"><span class="gb-tip-label">Whole Rubric</span><span class="gb-tip-val">' +
               esc(
-                rubric.tagIds
+                /** @type {string[]} */ (rubric.tagIds)
                   .map(function (id) {
                     var t = getTagById(cid, id);
                     return (t && t.code) || id;
@@ -373,7 +388,7 @@
       };
     }
     if (kind === 'core') {
-      var cc = /** @type {any} */ (getCoreCompetency(el.dataset.cc));
+      var cc = /** @type {any} */ (getCoreCompetency(/** @type {string} */ (el.dataset.cc)));
       if (!cc) return null;
       var bank = window.BANK_CORE_COMPETENCIES && window.BANK_CORE_COMPETENCIES[cc.id];
       var tagged = all.filter(function (a) {
@@ -417,11 +432,12 @@
     return pageState._afCoreLoading;
   }
 
+  /** @param {HTMLElement} el @param {boolean} byKeyboard */
   function _showAfTip(el, byKeyboard) {
     var tip = document.getElementById('gb-tooltip');
     if (!tip) return;
     if (el.dataset.afTip === 'core' && !window.BANK_CORE_COMPETENCIES) {
-      var load = _afLoadCore();
+      var load = /** @type {Promise<void> | undefined} */ (_afLoadCore());
       if (load)
         load.then(function () {
           if (pageState._afTipSource === el) _showAfTip(el, byKeyboard);
@@ -454,6 +470,7 @@
     tip.style.top = top + 'px';
   }
 
+  /** @param {HTMLElement} el */
   function _afUndescribe(el) {
     var before = el.dataset.afDescribedBy;
     if (before) el.setAttribute('aria-describedby', before);
@@ -473,17 +490,22 @@
     }
   }
 
+  /** @param {AssignTipEvent} e @returns {HTMLElement | null} */
   function _afTipTarget(e) {
-    var el = e.target && e.target.closest ? e.target.closest('[data-af-tip]') : null;
+    var el = /** @type {HTMLElement | null} */ (
+      e.target && e.target.closest ? e.target.closest('[data-af-tip]') : null
+    );
     return el && el.closest('#new-assess-form') ? el : null;
   }
+  /** @param {AssignTipEvent} e */
   function _afTipOver(e) {
     var el = _afTipTarget(e);
     if (!el || el === pageState._afTipSource) return;
     _afAfterPause(el, function () {
-      _showAfTip(el, false);
+      _showAfTip(/** @type {HTMLElement} */ (el), false);
     });
   }
+  /** @param {AssignTipEvent} e */
   function _afTipOut(e) {
     var el = _afTipTarget(e);
     if (
@@ -494,10 +516,12 @@
     )
       _hideAfTip();
   }
+  /** @param {AssignTipEvent} e */
   function _afTipFocus(e) {
     var el = _afTipTarget(e);
     if (el && _byKeyboard(e)) _showAfTip(el, true);
   }
+  /** @param {AssignTipEvent} e */
   function _afTipBlur(e) {
     var el = _afTipTarget(e);
     if (el && el === pageState._afTipSource) _hideAfTip();
@@ -512,11 +536,13 @@
     else _hideAfTip();
   }
   // A changed category, date or Factor updates its open tip.
+  /** @param {AssignTipEvent} e */
   function _afTipChange(e) {
     var el = _afTipTarget(e);
     if (el && el === pageState._afTipSource) _showAfTip(el, el === document.activeElement);
   }
 
+  /** @param {string} cid @returns {HTMLElement | null} */
   function _openFormToKeep(cid) {
     if (!pageState._showingNewForm) return null;
     var form = document.getElementById('new-assess-form');
@@ -535,9 +561,9 @@
     if (typeof refreshStudentWork === 'function') refreshStudentWork(cid);
     _loadDibelsOnce(cid);
     var allAssessments = sortAssessmentsForList(getAssessments(cid));
-    var students = sortStudents(getStudents(cid), 'lastName');
-    var scores = getScores(cid);
-    var modules = getModules(cid);
+    var students = /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName'));
+    var scores = /** @type {Record<string, FvScoreEntry[]>} */ (getScores(cid));
+    var modules = /** @type {FvSubject[]} */ (getModules(cid));
 
     // Apply filters
     var assessments = allAssessments;
@@ -569,11 +595,13 @@
       assessments = assessments.filter(function (a) {
         return students.some(function (st) {
           var sc = scores[st.id] || [];
-          return !scoreTagIds(a, cid).every(function (tid) {
-            return sc.some(function (s) {
-              return s.assessmentId === a.id && s.tagId === tid && isScoreEntered(a, s);
-            });
-          });
+          return !(
+            /** @type {string[]} */ (scoreTagIds(a, cid)).every(function (tid) {
+              return sc.some(function (s) {
+                return s.assessmentId === a.id && s.tagId === tid && isScoreEntered(a, s);
+              });
+            })
+          );
         });
       });
     }
@@ -584,6 +612,7 @@
     // Each card's counts are worked out here, once a draw, and handed to
     // the cards (nums).
     var shownIds = _returnShownIds(cid);
+    /** @type {Record<string, AssignCardNums>} */
     var nums = {};
     assessments.forEach(function (a) {
       nums[a.id] = {};
@@ -592,13 +621,13 @@
     if (_holdsGrades(cid)) {
       assessments.forEach(function (a) {
         nums[a.id].drafts = GraderWork.draftsIn(cid, a.id, shownIds).length;
-        pageState._toReturnTotal += nums[a.id].drafts;
+        pageState._toReturnTotal += /** @type {number} */ (nums[a.id].drafts);
       });
       // Returning the last draft turns the filter off.
       if (!pageState._toReturnTotal) pageState._toReturnOnly = false;
       if (pageState._toReturnOnly && AssignShow.here())
         assessments = assessments.filter(function (a) {
-          return nums[a.id].drafts > 0;
+          return /** @type {number} */ (nums[a.id].drafts) > 0;
         });
     } else pageState._toReturnOnly = false;
 
@@ -633,18 +662,21 @@
       if (freshForm) freshForm.replaceWith(keptForm);
       if (keptFocus && keptFocus.isConnected) /** @type {any} */ (keptFocus).focus({ preventScroll: true });
     }
-    _afterCardsDrawn(document.getElementById('main'));
+    _afterCardsDrawn(/** @type {HTMLElement} */ (document.getElementById('main')));
     AssignList.afterDraw(document.getElementById('main'));
   }
 
   /* After a draw of the list or of cards: the ledgers' counts, the Class
      Results panel, and what was drawn to return remembered (S1-F2). */
+  /** @param {HTMLElement} root */
   function _afterCardsDrawn(root) {
     var kept = pageState._drawnReturns || {};
-    root.querySelectorAll('.assess-header[data-aid]').forEach(function (head) {
-      head._countsHtml = kept['n' + head.dataset.aid];
-    });
-    root.querySelectorAll('.ldg-grid').forEach(refreshLedgerSummary);
+    /** @type {NodeListOf<AssignCardHead>} */ (root.querySelectorAll('.assess-header[data-aid]')).forEach(
+      function (head) {
+        head._countsHtml = kept['n' + head.dataset.aid];
+      },
+    );
+    root.querySelectorAll('.ldg-grid').forEach(/** @type {(el: Element) => void} */ (refreshLedgerSummary));
     _refreshClassResultsSoon();
     _seedReturns(root);
     pageState._drawnReturns = null;
