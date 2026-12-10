@@ -142,6 +142,81 @@ interface CgCopyNote {
   rest: boolean;
 }
 
+/* ── Class Settings edit actions (teacher/cm-edit-actions.js) ── */
+
+/** One category row in the Class Settings form, in the server's spelling. A new row has no id yet; `key` marks one in a list sent with no answer. */
+interface CeCatRow {
+  id: string | null;
+  name: string;
+  weight: number;
+  display_order: number;
+  calc_mode?: string;
+  key?: string;
+}
+
+/** A category list row as the cache or the server gives it, in either spelling. */
+interface CeCatLoose {
+  id?: string | null;
+  name?: string;
+  weight?: unknown;
+  displayOrder?: number | null;
+  display_order?: number | null;
+  calcMode?: string;
+  calc_mode?: string;
+}
+
+/** The one line shown above the categories, and what it is about. */
+interface CeNotice {
+  kind: string;
+  on?: string | null;
+  from?: string;
+  rest?: boolean;
+}
+
+/** What the form holds for one class's categories while Class Settings is open. */
+interface CeCatState {
+  rows: CeCatRow[];
+  loaded: boolean;
+  loading: Promise<unknown> | null;
+  /** The list as the server gave it or last took it. */
+  opened?: CeCatRow[];
+  dirty?: boolean;
+  keeping?: boolean;
+  notice?: CeNotice | null;
+  /** What the teacher had typed when the list turned out to have changed elsewhere. */
+  typed?: CeCatRow[] | null;
+  /** A list sent whose answer never came. */
+  tried?: { rows: CeCatRow[]; snap: CeCatRow[] } | null;
+  moving?: { idx: number } | null;
+  /** Assessment id → the category it moves to when Save is pressed. */
+  moves?: Record<string, string>;
+  saving?: Promise<unknown>;
+  followServer?: boolean;
+}
+
+/** What this device keeps for a class's categories while a save has not been made (getCategoryDraft). */
+interface CeDraft {
+  rows?: CeCatRow[];
+  opened?: CeCatRow[];
+  tried?: CeCatRow[];
+  typed?: CeCatRow[];
+  note?: { why: string; from?: string; rest?: boolean };
+}
+
+/** What a grading change would do to the class, as the confirm says it (previewCalcMethodChange and its kin). */
+interface CePreview {
+  changed: number;
+  total: number;
+  example?: { name: string; before: unknown; after: unknown } | null;
+}
+
+/** DashClassManager's document listener helper. */
+type CeAddListener = (
+  type: string,
+  handler: (e: any) => void,
+  options?: boolean | AddEventListenerOptions | undefined,
+) => void;
+
 /* ── Rubric Library (teacher/rubric-library.js) ── */
 
 /** One criterion in a copy plan: the competencies that matched in the target class and the labels left off. */
