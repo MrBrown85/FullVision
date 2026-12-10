@@ -6,29 +6,30 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _checklistKey,
-    _checklistMode,
-    _closedChecklists,
-    _criterionLevelNow,
-    _criterionState,
-    _graderNotesOpen,
-    _hideChipTip,
-    _isChecklistOpen,
-    _offerClearUndo,
-    _openChecklists,
-    _pointsOverLimit,
-    _refreshGraderChrome,
-    _sayPointsCapped,
-    _sixRubricOf,
-    _sixScoreNow,
-    _tagScoreKeys,
-    _tagState,
-    _writeSixScore,
-    getRubricCriterion,
-    pageState,
-    render,
-    _addDocListener,
-    _graderReleasePage;
+  var /** @type {AssignGraderNotesHandover['_checklistKey']} */ _checklistKey,
+    /** @type {AssignGraderNotesHandover['_checklistMode']} */ _checklistMode,
+    /** @type {AssignGraderNotesHandover['_closedChecklists']} */ _closedChecklists,
+    /** @type {AssignGraderNotesHandover['_criterionLevelNow']} */ _criterionLevelNow,
+    /** @type {AssignGraderNotesHandover['_criterionState']} */ _criterionState,
+    /** @type {AssignGraderNotesHandover['_graderNotesOpen']} */ _graderNotesOpen,
+    /** @type {AssignGraderNotesHandover['_hideChipTip']} */ _hideChipTip,
+    /** @type {AssignGraderNotesHandover['_isChecklistOpen']} */ _isChecklistOpen,
+    /** @type {AssignGraderNotesHandover['_offerClearUndo']} */ _offerClearUndo,
+    /** @type {AssignGraderNotesHandover['_openChecklists']} */ _openChecklists,
+    /** @type {AssignGraderNotesHandover['_pointsOverLimit']} */ _pointsOverLimit,
+    /** @type {AssignGraderNotesHandover['_refreshGraderChrome']} */ _refreshGraderChrome,
+    /** @type {AssignGraderNotesHandover['_sayPointsCapped']} */ _sayPointsCapped,
+    /** @type {AssignGraderNotesHandover['_sixRubricOf']} */ _sixRubricOf,
+    /** @type {AssignGraderNotesHandover['_sixScoreNow']} */ _sixScoreNow,
+    /** @type {AssignGraderNotesHandover['_tagScoreKeys']} */ _tagScoreKeys,
+    /** @type {AssignGraderNotesHandover['_tagState']} */ _tagState,
+    /** @type {AssignGraderNotesHandover['_writeSixScore']} */ _writeSixScore,
+    /** @type {AssignGraderNotesHandover['getRubricCriterion']} */ getRubricCriterion,
+    /** @type {AssignGraderNotesHandover['pageState']} */ pageState,
+    /** @type {AssignGraderNotesHandover['render']} */ render,
+    /** @type {AssignGraderNotesHandover['_addDocListener']} */ _addDocListener,
+    /** @type {AssignGraderNotesHandover['_graderReleasePage']} */ _graderReleasePage;
+  /** @param {AssignGraderNotesHandover} h */
   function configure(h) {
     if ('_checklistKey' in h) _checklistKey = h._checklistKey;
     if ('_checklistMode' in h) _checklistMode = h._checklistMode;
@@ -74,17 +75,19 @@
      this student alone (answerReflection). Demo Mode only for now: signed
      in no reflection is read (S10-W1). The row is made only when there is
      a reflection, so with the switch off the dialog is as it was. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {AssignReflection | null} */
   function _graderReflection(cid, a, sid) {
     // getStudentReflections lists none while Reflect on Feedback is off.
     if (typeof getStudentReflections !== 'function' || isDibelsScored(a)) return null;
     return (
-      getStudentReflections(cid, sid).find(function (r) {
+      /** @type {AssignReflection[]} */ (getStudentReflections(cid, sid)).find(function (r) {
         return r.assessment_id === a.id;
       }) || null
     );
   }
 
   // "Nov 4, the day after you returned it"
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {AssignReflection} r @returns {string} */
   function _reflectWhen(cid, a, sid, r) {
     var day = String(r.sent_at || '').slice(0, 10);
     if (!day) return '';
@@ -99,12 +102,14 @@
   }
 
   // The words Save as Observation keeps: the student's own, quoted.
+  /** @param {FvAssessment} a @param {AssignReflection} r @returns {string} */
   function _reflectObservationText(a, r) {
     var out = [];
     if (r.plan) out.push('Plan after ' + (a.title || 'this work') + ': “' + r.plan.trim() + '”');
     if (r.went_well) out.push('Went well: “' + r.went_well.trim() + '”');
     return out.join(' ');
   }
+  /** @param {string} cid @param {string} sid @param {FvAssessment} a @param {AssignReflection} r @returns {boolean} */
   function _reflectSaved(cid, sid, a, r) {
     var text = _reflectObservationText(a, r);
     if (!text) return false;
@@ -113,14 +118,17 @@
     });
   }
 
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @returns {string} */
   // html-safe: the student's words, names and dates go through esc; ids are escaped; labels are fixed words
   function _graderReflectionHtml(cid, a, st) {
     var r = _graderReflection(cid, a, st.id);
     if (!r) return '';
     var first = displayNameFirst(st);
+    /** @param {string} who @param {string} text */
     var said = function (who, text) {
       return '<p class="grader-reflect-who">' + esc(who) + '</p><p class="grader-reflect-said">' + esc(text) + '</p>';
     };
+    /** @param {string | null | undefined} ts */
     var on = function (ts) {
       return formatShortDate(String(ts || '').slice(0, 10));
     };
@@ -187,6 +195,7 @@
   /* The row sits above the scoring, in both layouts, and is made only when
      there is a reflection. Redrawn only when it changes; an answer being
      written goes back in its box. */
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {FvStudent} st */
   function _refreshGraderReflection(dialog, cid, a, st) {
     var html = _graderReflectionHtml(cid, a, st);
     var box = dialog.querySelector('.grader-reflect-host');
@@ -209,13 +218,14 @@
     var typing = !!had && had.classList.contains('grader-reflect-input');
     // html-safe: built by _graderReflectionHtml
     box.innerHTML = html;
-    var input = box.querySelector('.grader-reflect-input');
+    var input = /** @type {AssignDataTextarea | null} */ (box.querySelector('.grader-reflect-input'));
     if (input) {
       input.value = pageState._grader.reflectDrafts[input.dataset.id] || '';
       if (typing) input.focus({ preventScroll: true });
     }
   }
 
+  /** @param {string} what @param {HTMLElement} btn */
   function _graderReflectAction(what, btn) {
     if (!pageState._grader) return;
     var cid = pageState.activeCourse;
@@ -228,6 +238,7 @@
     if (what === 'reflect-observe') return _graderSaveReflection(cid, a, sid, r);
   }
 
+  /** @param {AssignReflectAnswer} res @returns {string} */
   function _reflectAnswerLine(res) {
     if (res.result === 'already_answered') return 'This was answered already. The answer is shown.';
     if (res.result === 'not_found') return 'This reflection is no longer here.';
@@ -239,17 +250,18 @@
   /* Send Answer: the answer goes to this student alone. The data layer's
      answer is drawn only while the dialog still shows this piece and
      student; the box keeps what was typed when it was not sent. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {AssignReflection} r */
   function _graderSendAnswer(cid, a, sid, r) {
     var g = pageState._grader;
     if (g.reflectBusy) return;
-    var input = g.overlay.querySelector('.grader-reflect-input');
+    var input = /** @type {HTMLTextAreaElement | null} */ (g.overlay.querySelector('.grader-reflect-input'));
     var text = input ? input.value : g.reflectDrafts[r.id] || '';
     g.reflectDrafts[r.id] = text;
     g.reflectMsg = null;
     if (!text.trim()) {
       g.reflectMsg = { id: r.id, text: 'Write an answer first.' };
       render();
-      var box = g.overlay.querySelector('.grader-reflect-input');
+      var box = /** @type {HTMLElement | null} */ (g.overlay.querySelector('.grader-reflect-input'));
       if (box) box.focus({ preventScroll: true });
       return;
     }
@@ -278,6 +290,7 @@
      as a Note on them linked to the piece. Once only. Its context marks it
      as from a reflection (REFLECTION_OBS_CONTEXT, shared/constants.js), so
      no report or comment ever offers or prints it (Colin's ruling 110). */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {AssignReflection} r */
   function _graderSaveReflection(cid, a, sid, r) {
     var text = _reflectObservationText(a, r);
     if (!text || _reflectSaved(cid, sid, a, r)) return;
@@ -288,7 +301,9 @@
     pageState._grader.reflectMsg =
       ok === false ? { id: r.id, text: 'The observation couldn’t be kept on this computer. Try again.' } : null;
     render();
-    var b = pageState._grader && pageState._grader.overlay.querySelector('[data-grader="reflect-observe"]');
+    var b = /** @type {HTMLElement | null} */ (
+      pageState._grader && pageState._grader.overlay.querySelector('[data-grader="reflect-observe"]')
+    );
     if (b) b.focus({ preventScroll: true });
   }
 
@@ -300,13 +315,14 @@
   var _REPORT_NOTE_TITLE = 'What the student did well here. Their report comment uses it if this is their best piece.';
   var _REPORT_NOTE_LOCKED_TITLE = 'Score this work first. The note is saved with the score.';
 
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {string} sid */
   function _refreshReportNote(dialog, cid, a, sid) {
-    var card = dialog.querySelector('.grader-report-note');
+    var card = /** @type {HTMLDetailsElement | null} */ (dialog.querySelector('.grader-report-note'));
     if (!card) return;
     var never = isDibelsScored(a) || isCompletionScored(a);
     card.hidden = never;
     if (never) return;
-    var input = card.querySelector('.grader-report-note-input');
+    var input = /** @type {AssignDataInput} */ (card.querySelector('.grader-report-note-input'));
     // The saved note goes in only when the student or work changes: this
     // runs after every click and key, typing in the box too.
     if (input.dataset.sid !== sid || input.dataset.aid !== a.id) {
@@ -316,7 +332,7 @@
       // Open where a note is written; closed for the next student otherwise.
       card.open = !!String(input.value || '').trim();
     }
-    var scored = (getScores(cid)[sid] || []).some(function (e) {
+    var scored = /** @type {FvScoreEntry[]} */ (getScores(cid)[sid] || []).some(function (e) {
       return e && e.assessmentId === a.id;
     });
     input.disabled = !scored;
@@ -331,13 +347,14 @@
      shows its no-note form and an orange line, shown only then, says why. */
   var _REPORT_NOTE_HINT =
     'Your note isn\u2019t used yet: start it with what the student did, like \u201Cused \u2026\u201D or \u201Cexplained \u2026\u201D.';
+  /** @param {AssignDataInput} input */
   function _reportNotePreview(input) {
     var cid = pageState.activeCourse;
-    var preview = input.parentNode.querySelector('.grader-report-note-preview');
-    var st = getStudents(cid).find(function (x) {
+    var preview = /** @type {HTMLElement} */ (input.parentNode).querySelector('.grader-report-note-preview');
+    var st = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (x) {
       return x.id === input.dataset.sid;
     });
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === input.dataset.aid;
     });
     if (!preview || !st || !a) return;
@@ -349,8 +366,8 @@
       var f = ReportScores.withReportScores('grader', function () {
         return CommentBank.facts(cid, st);
       });
-      var w = (f.work || []).find(function (x) {
-        return x.id === a.id;
+      var w = /** @type {{ id: string }[]} */ (f.work || []).find(function (x) {
+        return x.id === /** @type {FvAssessment} */ (a).id;
       });
       skill = (w && (CommentBank.bestPieceSkillOf(f, w) || {}).skill) || '';
     }
@@ -372,6 +389,7 @@
     preview.classList.toggle('warn', off);
   }
 
+  /** @param {AssignDataInput} input */
   function _saveReportNote(input) {
     var cid = pageState.activeCourse;
     var sid = input.dataset.sid;
@@ -385,6 +403,7 @@
   // The assessment's grade for the student, in words, and the colour its
   // capsule takes: a level's own colour, Complete green, Incomplete and
   // Missing red, points dark, Excused and ungraded grey.
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {GraderGrade} */
   function _graderGrade(cid, a, sid) {
     var cell = assessmentCellValue(cid, sid, a);
     if (cell.kind === 'status')
@@ -401,19 +420,23 @@
 
   // The assessment a grading control belongs to: the card it sits in, in
   // the dialog or open on the Assignments page for one student.
+  /** @param {HTMLElement | null} el @returns {string | null} */
   function _graderAid(el) {
     var card = el && el.closest ? el.closest('.assess-card') : null;
     if (card && card.id.indexOf('ac-') === 0) return card.id.slice(3);
     return pageState._grader ? pageState._grader.aid : null;
   }
+  /** @param {string | null} aid @returns {HTMLElement | null} */
   function _graderRoot(aid) {
     return pageState._grader ? pageState._grader.overlay : document.getElementById('ac-' + aid);
   }
+  /** @param {string | null} aid @param {string} critId @returns {FvCriterion | null | undefined} */
   function _graderCriterion(aid, critId) {
     return aid ? getRubricCriterion(aid, critId) : null;
   }
   /* Picking the chosen level again clears it; another level replaces it
      and drops any + or −. */
+  /** @param {string | null} aid @param {string} critId @param {number} level */
   function _graderSetLevel(aid, critId, level) {
     if (!aid || !pageState.focusStudentId) return;
     var crit = _graderCriterion(aid, critId);
@@ -443,6 +466,7 @@
     _focusGraderCard(aid, '.grdt-crit[data-critid="' + critId + '"]');
     if (before) _offerClearUndo(pageState.activeCourse, before);
   }
+  /** @param {string | null} aid @param {string} critId @param {number} mod */
   function _graderSetMod(aid, critId, mod) {
     if (!aid || !pageState.focusStudentId) return;
     if (_sixRubricOf(pageState.activeCourse, aid)) return;
@@ -461,6 +485,7 @@
   }
   /* A rubric row's Checklist or Comment chip opens or closes what folds
      under it; the checklist keeps the Assignments page's Show | Hide rule. */
+  /** @param {string | null} aid @param {string} critId @param {string} what */
   function _graderToggleRow(aid, critId, what) {
     if (!aid || !pageState.focusStudentId) return;
     var key = _checklistKey(aid, pageState.focusStudentId, critId);
@@ -480,14 +505,16 @@
     var root = _graderRoot(aid);
     var card = root && root.querySelector('.grdt-crit[data-critid="' + critId + '"]');
     if (!card) return;
-    var to =
+    var to = /** @type {HTMLElement | null} */ (
       what === 'note' && opened
         ? card.querySelector('textarea.grdt-note')
-        : card.querySelector(what === 'checks' ? '[data-action="graderChecks"]' : '[data-action="graderNote"]');
+        : card.querySelector(what === 'checks' ? '[data-action="graderChecks"]' : '[data-action="graderNote"]')
+    );
     if (to) to.focus({ preventScroll: true });
   }
   /* A tick saves the box and, like the Assignments checklist, moves the
      level to the one the boxes suggest unless the teacher picked another. */
+  /** @param {string | null} aid @param {string} critId @param {string} checkId @param {boolean} on */
   function _graderTick(aid, critId, checkId, on) {
     if (!aid || !pageState.focusStudentId) return;
     var cid = pageState.activeCourse;
@@ -515,9 +542,12 @@
     refreshSidebarGrades(pageState.focusStudentId);
     render();
     var root = _graderRoot(aid);
-    var box = root && root.querySelector('.grdt-check input[data-checkid="' + checkId + '"]');
+    var box = /** @type {HTMLElement | null} */ (
+      root && root.querySelector('.grdt-check input[data-checkid="' + checkId + '"]')
+    );
     if (box) box.focus({ preventScroll: true });
   }
+  /** @param {string | null} aid @param {string} tagId @param {number} level */
   function _graderSetTagLevel(aid, tagId, level) {
     if (!aid || !pageState.focusStudentId) return;
     var state = _tagState(pageState.activeCourse, pageState.focusStudentId, aid, tagId);
@@ -531,6 +561,7 @@
     _focusGraderCard(aid, '.grdl-card[data-tag="' + tagId + '"]');
     if (before) _offerClearUndo(pageState.activeCourse, before);
   }
+  /** @param {string | null} aid @param {string} tagId @param {number} mod */
   function _graderSetTagMod(aid, tagId, mod) {
     if (!aid || !pageState.focusStudentId) return;
     var state = _tagState(pageState.activeCourse, pageState.focusStudentId, aid, tagId);
@@ -547,6 +578,7 @@
   // Saves typed points the way the Assignments ledger does: blank clears, a
   // typed 0 is a score, a typo puts the saved score back, leaving an
   // unchanged box saves nothing. `sid` is the box's student (AssignInputs' _boxStudent), not the page's by now.
+  /** @param {AssignDataInput} inp @param {HTMLElement | null} next @param {string} sid */
   function _graderCommitPoints(inp, next, sid) {
     var aid = _graderAid(inp);
     if (!aid || !sid) return;
@@ -584,9 +616,10 @@
     }
   }
   // A redraw keeps keyboard scoring on the same card.
+  /** @param {string} aid @param {string} selector */
   function _focusGraderCard(aid, selector) {
     var root = _graderRoot(aid);
-    var card = root && root.querySelector(selector);
+    var card = /** @type {HTMLElement | null} */ (root && root.querySelector(selector));
     var active = document.activeElement;
     var lost = !active || active === document.body || active.classList.contains('grader-dialog');
     if (card && lost) card.focus({ preventScroll: true });
@@ -605,7 +638,7 @@
     if (active && pageState._grader.overlay.contains(active) && active.blur) active.blur();
     var g = pageState._grader;
     _graderReleasePage(g);
-    pageState._grader = null;
+    /** @type {any} */ (pageState)._grader = null;
     // Mark Up opened from this dialog goes with it.
     if (window.MarkUp && MarkUp.isOpen()) MarkUp.close();
     _hideChipTip();
@@ -614,7 +647,7 @@
     });
     pageState._listeners = [];
     if (g.pageListeners) {
-      g.pageListeners.forEach(function (l) {
+      /** @type {AssignPageListener[]} */ (g.pageListeners).forEach(function (l) {
         _addDocListener(l.type, l.handler, l.options);
       });
     }
@@ -631,7 +664,7 @@
     pageState._kbFocusEl = null;
     // The student it ended on, so the gradebook selects their cell.
     var lastSid = pageState.focusStudentId;
-    pageState.focusStudentId = null;
+    /** @type {any} */ (pageState).focusStudentId = null;
     // The page under the dialog is as it was, and has not seen what was graded.
     if (g.page) {
       pageState.openAssessIds = g.page.open;
