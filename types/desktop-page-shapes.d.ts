@@ -97,3 +97,60 @@ type FvDomEvent<E extends Event = Event> = E & { target: HTMLElement };
 
 /** A control a delegated handler finds with closest('[data-action]'): its data-* values are strings (the handler reads only those the markup sets), and it may be an input or a select. */
 type FvActionEl = HTMLInputElement & { dataset: Record<string, string> };
+
+// ── page-gradebook ──
+
+/** A grading category (an entry of getCategories). */
+interface FvCategory {
+  id: string;
+  name?: string;
+  displayOrder?: number;
+  [field: string]: any;
+}
+
+/** A question a student asked that waits for an answer (getQuestionsWaiting). */
+interface FvQuestionRow {
+  enrollment_id: string;
+  assessment_id: string;
+  follow_up?: unknown;
+  follow_up_answer?: unknown;
+  sense_now_at?: string | null;
+  sent_at?: string | null;
+  [field: string]: any;
+}
+
+/** A competency (an entry of the learning map's tags). */
+interface FvTag {
+  id: string;
+  code?: string;
+  shortName?: string;
+  label?: string;
+  [field: string]: any;
+}
+
+/** A proficiency level used as the key of PROF_COLORS, PROF_TINT and PROF_LABELS (0 is none). */
+type ProfLevel = 0 | 1 | 2 | 3 | 4;
+
+/** A score entry on a level: its score is a number (a cell that holds one). */
+type FvLevelEntry = FvScoreEntry & { score: number };
+
+/** A class's average on one column (classColumnAverage, getClassPointsAverage). */
+interface FvColumnStats {
+  pct: number;
+  avg: number;
+  mixed?: boolean;
+  [field: string]: any;
+}
+
+/** One criterion of a rubric. */
+interface FvCriterion {
+  id: string;
+  name?: string;
+  tagIds?: string[];
+  [field: string]: any;
+}
+
+// ── page-student ──
+
+/** A level on the 1 to 4 confidence scale (CONFIDENCE_LABELS, CONFIDENCE_COLORS). */
+type ConfLevel = 1 | 2 | 3 | 4;
