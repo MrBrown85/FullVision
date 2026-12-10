@@ -5,6 +5,10 @@ window.MStudentDetail = (function () {
 
   var MC = window.MComponents;
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} assessment
+   */
   function _assessmentBadgeData(cid, assessment) {
     var categoryId = getAssessmentCategoryId(assessment);
     return {
@@ -14,20 +18,29 @@ window.MStudentDetail = (function () {
     };
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {FvSection} sec
+   */
   function _renderSectionCard(cid, sid, sec) {
     var prof = getSectionProficiency(cid, sid, sec.id);
     var profRounded = roundLevel(prof);
     // The Improving / Dropped line reads the counted evidence's first and last levels (calc.js evidenceChange).
     var change = evidenceChange(sectionCountedEvidence(cid, sid, sec.id));
-    var allAssessments = getAssignedAssessments(cid);
+    var allAssessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid));
+    /** @type {FvScoreEntry[]} */
     var allEvidenceScores = [];
     sec.tags.forEach(function (tag) {
-      getTagScores(cid, sid, tag.id).forEach(function (s) {
-        if (s.score > 0) allEvidenceScores.push(s);
+      /** @type {FvScoreEntry[]} */ (getTagScores(cid, sid, tag.id)).forEach(function (s) {
+        if (/** @type {number} */ (s.score) > 0) allEvidenceScores.push(s);
       });
     });
     allEvidenceScores.sort(function (a, b) {
-      return (a.date || '').localeCompare(b.date || '') || samePieceDateOrder(cid, a.assessmentId, b.assessmentId);
+      return (
+        (a.date || '').localeCompare(b.date || '') ||
+        samePieceDateOrder(cid, /** @type {string} */ (a.assessmentId), /** @type {string} */ (b.assessmentId))
+      );
     });
     var recentScores = allEvidenceScores.slice(-5);
 
@@ -56,7 +69,7 @@ window.MStudentDetail = (function () {
           '<div class="m-sec-tl-date">' +
           shortDate +
           ' · ' +
-          PROF_LABELS[roundLevel(s.score)] +
+          /** @type {Record<number, string>} */ (PROF_LABELS)[roundLevel(s.score)] +
           '</div>' +
           '</div>' +
           '</div>';
@@ -69,23 +82,23 @@ window.MStudentDetail = (function () {
       if (change.same) {
         insightHtml =
           '<div class="m-sec-insight">Consistently <strong>' +
-          PROF_LABELS[change.first] +
+          /** @type {Record<number, string>} */ (PROF_LABELS)[change.first] +
           '</strong> across ' +
           change.count +
           ' assessments</div>';
       } else if (change.dir > 0) {
         insightHtml =
           '<div class="m-sec-insight m-sec-insight-up">Improving from <strong>' +
-          PROF_LABELS[change.first] +
+          /** @type {Record<number, string>} */ (PROF_LABELS)[change.first] +
           '</strong> → <strong>' +
-          PROF_LABELS[change.last] +
+          /** @type {Record<number, string>} */ (PROF_LABELS)[change.last] +
           '</strong></div>';
       } else if (change.dir < 0) {
         insightHtml =
           '<div class="m-sec-insight m-sec-insight-down">Dropped from <strong>' +
-          PROF_LABELS[change.first] +
+          /** @type {Record<number, string>} */ (PROF_LABELS)[change.first] +
           '</strong> → <strong>' +
-          PROF_LABELS[change.last] +
+          /** @type {Record<number, string>} */ (PROF_LABELS)[change.last] +
           '</strong></div>';
       }
     } else if (allEvidenceScores.length === 0) {
@@ -102,12 +115,14 @@ window.MStudentDetail = (function () {
       // Work the teacher marked Missing or Excused says so; only the rest
       // is "not yet scored".
       var statuses = getAssignmentStatuses(cid);
+      /** @type {Record<string, number>} */
       var by = { NS: 0, EXC: 0, open: 0 };
       secAssessments.forEach(function (a) {
         var st = statuses[sid + ':' + a.id];
         by[st === 'NS' || st === 'EXC' ? st : 'open']++;
       });
       var lines = [];
+      /** @param {string} k */
       var n = function (k) {
         return by[k] + (by[k] === 1 ? ' assessment' : ' assessments');
       };
@@ -150,6 +165,12 @@ window.MStudentDetail = (function () {
   var _bankAsked = false;
   // The class last drawn, for the refresh once the bank's wording lands.
   /** @type {string | null} */ var _nowCid = null;
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {FvSection} sec
+   * @param {number} prof
+   */
   function _secNowHtml(cid, sid, sec, prof) {
     _nowCid = cid;
     var tag = sec && sec.tags ? sec.tags[0] : null;
@@ -158,7 +179,7 @@ window.MStudentDetail = (function () {
     if (!l || (!l.descriptor && !l.next)) return '';
     if (!l.ready && !_bankAsked) {
       _bankAsked = true;
-      CompetencyWording.loadBank().then(function (ok) {
+      CompetencyWording.loadBank().then(function (/** @type {boolean} */ ok) {
         if (!ok) {
           _bankAsked = false;
           return;
@@ -166,7 +187,7 @@ window.MStudentDetail = (function () {
         var at = /** @type {string} */ (_nowCid);
         document.querySelectorAll('.m-section-card[data-sec] .m-sec-now').forEach(function (box) {
           var card = box.closest('.m-section-card');
-          var s = (getSections(at) || []).find(function (x) {
+          var s = /** @type {FvSection[]} */ (getSections(at) || []).find(function (x) {
             return x.id === /** @type {Element} */ (card).getAttribute('data-sec');
           });
           var sid = box.getAttribute('data-sid');
@@ -189,16 +210,22 @@ window.MStudentDetail = (function () {
     );
   }
 
+  /** @param {FvObservation | null | undefined} ob */
   function _obDay(ob) {
     return (ob && (ob.date || (ob.created || '').slice(0, 10))) || '';
   }
 
+  /**
+   * @param {FvObservation} ob
+   * @param {SdTerm | null | undefined} term
+   */
   function _obsInTerm(ob, term) {
     if (!term || !term.startsOn || !term.endsOn) return true;
     var d = _obDay(ob).slice(0, 10);
     return !!d && d >= term.startsOn && d <= term.endsOn;
   }
 
+  /** @param {string | null | undefined} dateStr */
   function _shortDay(dateStr) {
     if (!dateStr) return '';
     var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
@@ -208,6 +235,10 @@ window.MStudentDetail = (function () {
   }
 
   /* One assessment's score as the gradebook shows it: 65/80 · 81%, 3.3. */
+  /**
+   * @param {CalcCell} cell
+   * @param {FvAssessment} a
+   */
   function _cellText(cell, a) {
     if (cell.kind === 'points') {
       var max = cell.outOf || pieceTotal(a) || 100;
@@ -217,6 +248,7 @@ window.MStudentDetail = (function () {
   }
 
   /* ── The student's own words (questionnaires) ─────────────── */
+  /** @param {string | null | undefined} iso */
   function _voiceDay(iso) {
     if (!iso) return '';
     var t = new Date(String(iso).length === 10 ? iso + 'T12:00:00' : iso);
@@ -224,19 +256,27 @@ window.MStudentDetail = (function () {
       ? ''
       : t.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
+  /** @param {string} id */
   function _coreLabel(id) {
     var c = typeof getCoreCompetency === 'function' ? getCoreCompetency(id) : null;
     return c ? c.label : id;
   }
   // An answer as plain text: the words, a list, or each competency's step.
+  /**
+   * @param {SdQuestion} q
+   * @param {SdAnswer | null} v
+   * @returns {string}
+   */
   function _answerText(q, v) {
     if (!v) return '';
     if (q.kind === 'scale4') {
       var j = v.json || {};
       var levels = j.levels || {};
       var why = j.why && typeof j.why === 'object' ? j.why : {};
-      var steps = typeof CONFIDENCE_LABELS !== 'undefined' ? CONFIDENCE_LABELS : {};
-      var ids = (q.core_ids || []).length ? q.core_ids : Object.keys(levels);
+      var steps = /** @type {Record<string, string>} */ (
+        typeof CONFIDENCE_LABELS !== 'undefined' ? CONFIDENCE_LABELS : {}
+      );
+      var ids = /** @type {string[]} */ ((q.core_ids || []).length ? q.core_ids : Object.keys(levels));
       return ids
         .filter(function (k) {
           return levels[k] || why[k];
@@ -252,7 +292,7 @@ window.MStudentDetail = (function () {
       return StudentVoice.answerText(q, v);
     if (Array.isArray(v.json))
       return v.json
-        .filter(function (x) {
+        .filter(function (/** @type {unknown} */ x) {
           return String(x || '').trim();
         })
         .join(', ');
@@ -270,6 +310,10 @@ window.MStudentDetail = (function () {
   var LOCK =
     '<svg width="16" height="18" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="8" width="12" height="9" rx="2"/><path d="M5 8V5.5a3 3 0 016 0V8"/></svg>';
 
+  /**
+   * @param {string} text
+   * @param {boolean} clamp
+   */
   // html-safe: the words go through MC.esc
   function _bubble(text, clamp) {
     // The cut is on the text inside the bubble: padding on the cut box would show a sixth line.
@@ -285,6 +329,11 @@ window.MStudentDetail = (function () {
       : bubble;
   }
 
+  /**
+   * @param {string} title
+   * @param {string | null | undefined} when
+   * @param {string} body
+   */
   // html-safe: the title and the date go through MC.esc; body is markup the caller built
   function _card(title, when, body) {
     return (
@@ -299,6 +348,12 @@ window.MStudentDetail = (function () {
   }
 
   // A row that opens in place: its label, an optional tag at the right, then what it holds.
+  /**
+   * @param {string} label
+   * @param {string} tag
+   * @param {string} body
+   * @param {string} [cls]
+   */
   // html-safe: the label and the tag go through MC.esc; body is markup the caller built
   function _row(label, tag, body, cls) {
     return (
@@ -316,6 +371,10 @@ window.MStudentDetail = (function () {
   }
 
   // A row with nothing to open: a reflection not answered.
+  /**
+   * @param {string} label
+   * @param {string} tag
+   */
   function _flatRow(label, tag) {
     return (
       '<div class="m-sp-row m-sp-flat"><span class="m-sp-row-label">' +
@@ -326,6 +385,11 @@ window.MStudentDetail = (function () {
     );
   }
 
+  /**
+   * @param {string} label
+   * @param {string} text
+   * @param {boolean} clamp
+   */
   // html-safe: the label and the answer go through MC.esc
   function _qa(label, text, clamp) {
     return '<div class="m-sp-label">' + MC.esc(label) + '</div>' + _bubble(text, clamp);
@@ -333,6 +397,7 @@ window.MStudentDetail = (function () {
 
   /* How to say their name as the student wrote it: a syllable written in
      capitals is the stressed one ("SHAY-oon"), shown bold. */
+  /** @param {string} text */
   // html-safe: every word goes through MC.esc
   function _sayHtml(text) {
     return String(text)
@@ -345,6 +410,7 @@ window.MStudentDetail = (function () {
   }
 
   // "with a partner" as the board shows it: "With a Partner".
+  /** @param {string} text */
   function _titleCase(text) {
     return String(text).replace(/[A-Za-z']+/g, function (w, at) {
       return at > 0 && /^(a|an|the|of|in|on|to|and|or|at|by|for)$/i.test(w)
@@ -354,20 +420,30 @@ window.MStudentDetail = (function () {
   }
 
   // One answer as text, '' when there is none.
+  /** @param {SdItem | null | undefined} it */
   function _ans(it) {
     return it && it.v ? _answerText(it.q, it.v) : '';
   }
 
   // The reflections a class has on and a student has not answered.
+  /**
+   * @param {string} cid
+   * @param {string[]} answeredIds
+   */
   function _unanswered(cid, answeredIds) {
     if (typeof Questionnaires === 'undefined') return [];
-    return Questionnaires.list(cid).filter(function (q) {
+    return /** @type {SdQnr[]} */ (Questionnaires.list(cid)).filter(function (q) {
       return Questionnaires.status(q).state !== 'off' && answeredIds.indexOf(q.id) < 0;
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {SdEntry[]} list
+   */
   // html-safe: titles, dates and answers go through MC.esc
   function _reflectionsHtml(cid, list) {
+    /** @type {string[]} */
     var answered = [];
     var rows = '';
     list.forEach(function (e) {
@@ -397,6 +473,7 @@ window.MStudentDetail = (function () {
     );
   }
 
+  /** @param {SdProfileIn} p */
   // html-safe: names, answers, titles and dates go through MC.esc; the badges, the observation cards, the work and the competencies are built escaped above and by MObserve.cardHtml
   function _profileHtml(p) {
     var st = p.st;
@@ -529,11 +606,12 @@ window.MStudentDetail = (function () {
     return who + noteHtml + goalHtml + aboutHtml + noticed + reflections + tail;
   }
 
+  /** @param {{ cid: string, sid: string, renderBadges: (st: FvStudent) => string }} opts */
   // html-safe: names, titles, goals, reflections and observation text go through MC.esc; colours through cssColor or constants; grades come from calc.js; MObserve.cardHtml and obsPrivateLabelHtml are checked.
   function renderDetail(opts) {
     var cid = opts.cid;
     var sid = opts.sid;
-    var st = getStudents(cid).find(function (s) {
+    var st = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (s) {
       return s.id === sid;
     });
     if (!st) return '<div class="m-screen"><div class="m-empty">Student not found</div></div>';
@@ -549,17 +627,24 @@ window.MStudentDetail = (function () {
     // header shows them, then the IEP / MOD / ELL badges.
     var desPills = (st.designations || [])
       .filter(function (code) {
-        return typeof BC_DESIGNATIONS !== 'undefined' && BC_DESIGNATIONS[code];
+        return (
+          typeof BC_DESIGNATIONS !== 'undefined' &&
+          /** @type {Record<string, { name: string }>} */ (BC_DESIGNATIONS)[code]
+        );
       })
       .map(function (code) {
-        return '<span class="m-badge m-badge-des">' + MC.esc(code + ' ' + BC_DESIGNATIONS[code].name) + '</span>';
+        return (
+          '<span class="m-badge m-badge-des">' +
+          MC.esc(code + ' ' + /** @type {Record<string, { name: string }>} */ (BC_DESIGNATIONS)[code].name) +
+          '</span>'
+        );
       })
       .join('');
 
     // Everything below follows the class's chosen reporting term.
     var term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
     var statuses = getAssignmentStatuses(cid);
-    var termAssess = getAssignedAssessments(cid)
+    var termAssess = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid))
       .filter(function (a) {
         return typeof assessmentInYearToDate !== 'function' || assessmentInYearToDate(cid, a);
       })
@@ -622,7 +707,7 @@ window.MStudentDetail = (function () {
     });
 
     // Competencies, by folder, each opening in place.
-    var grouped = getGroupedSections(cid);
+    var grouped = /** @type {{ groups: SdGroupInfo[], ungrouped: FvSection[] }} */ (getGroupedSections(cid));
     var sectionCards = '';
     if (grouped.groups.length) {
       grouped.groups.forEach(function (gi) {
@@ -649,12 +734,13 @@ window.MStudentDetail = (function () {
         sectionCards += _renderSectionCard(cid, sid, sec);
       });
     } else {
-      getSections(cid).forEach(function (sec) {
+      /** @type {FvSection[]} */ (getSections(cid)).forEach(function (sec) {
         sectionCards += _renderSectionCard(cid, sid, sec);
       });
     }
 
     // The student's own words from questionnaires: they load once per class and the profile is drawn again when they arrive.
+    /** @type {SdEntry[]} */
     var list = [];
     if (typeof StudentVoice !== 'undefined') {
       if (!StudentVoice.loaded(cid)) {
@@ -662,9 +748,11 @@ window.MStudentDetail = (function () {
           refreshPanels(cid);
         });
       }
-      if (StudentVoice.loaded(cid)) list = StudentVoice.entries(cid, sid);
+      if (StudentVoice.loaded(cid)) list = /** @type {SdEntry[]} */ (StudentVoice.entries(cid, sid));
     }
-    var voice = typeof StudentVoice !== 'undefined' && StudentVoice.loaded(cid) ? StudentVoice.profile(list) : null;
+    var voice = /** @type {SdVoice | null} */ (
+      typeof StudentVoice !== 'undefined' && StudentVoice.loaded(cid) ? StudentVoice.profile(list) : null
+    );
 
     var obsCtx = ObsCard.context(cid);
     return (
@@ -679,7 +767,7 @@ window.MStudentDetail = (function () {
         list: list,
         obs: obs,
         allObs: allObs,
-        obsHtml: function (ob) {
+        obsHtml: function (/** @type {FvObservation} */ ob) {
           return MObserve.cardHtml(cid, Object.assign({ studentId: sid }, ob), obsCtx, {
             showStudent: false,
             when: 'date',
@@ -698,17 +786,19 @@ window.MStudentDetail = (function () {
      ResizeObserver measures it when it is laid out, and again if the
      width or the text size changes. */
   /** @type {ResizeObserver | null} */ var _measure = null;
+  /** @param {HTMLElement} box */
   function _fits(box) {
     var answer = box.closest('.m-sp-answer');
     if (!answer || box.classList.contains('is-open')) return;
     answer.classList.toggle('is-long', box.scrollHeight > box.clientHeight + 1);
   }
+  /** @param {Element | null | undefined} root */
   function watchLong(root) {
     if (!root || !root.querySelectorAll || typeof ResizeObserver !== 'function') return;
     if (!_measure)
       _measure = new ResizeObserver(function (entries) {
         entries.forEach(function (e) {
-          _fits(e.target);
+          _fits(/** @type {HTMLElement} */ (e.target));
         });
       });
     root.querySelectorAll('.m-sp-clamp').forEach(function (box) {
@@ -717,17 +807,20 @@ window.MStudentDetail = (function () {
   }
 
   /* A screen just pushed: its answers are measured. */
+  /** @param {Element | null} screen */
   function opened(screen) {
     watchLong(screen);
   }
 
   /* After an observation is edited, deleted or put back from the student's
      page, the profile is drawn again in place. */
+  /** @param {string} cid */
   function refreshEvidence(cid) {
     refreshPanels(cid);
   }
 
   /* Draws the open profile again in place, where it is scrolled. */
+  /** @param {string} cid */
   function refreshPanels(cid) {
     var screen = document.getElementById('m-screen-student-detail');
     if (!screen) return;
@@ -765,11 +858,19 @@ window.MStudentDetail = (function () {
 
   // + Observe: the quick menu, as on the Students card. No quote of the student's own words over the note (Colin,
   // Dec 6 2026: "why does that pop up when i'm recording an observation about a student?").
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function observeFrom(cid, sid) {
     if (window.MObserve) MObserve.presentQuickMenu(cid, sid);
   }
 
   // The open concerns, each with its one-tap follow-ups, in a sheet.
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   // html-safe: names, dates and the teacher's words go through MC.esc; kinds are constants
   function concernsSheetHtml(cid, sid) {
     var open = getStudentQuickObs(cid, sid).filter(function (o) {
@@ -799,7 +900,7 @@ window.MStudentDetail = (function () {
                 '" data-kind="' +
                 k +
                 '">' +
-                MC.esc(OBS_FOLLOW_UP_KINDS[k].label) +
+                MC.esc(/** @type {Record<string, { label: string }>} */ (OBS_FOLLOW_UP_KINDS)[k].label) +
                 '</button>'
               );
             })
@@ -811,6 +912,10 @@ window.MStudentDetail = (function () {
     return '<div class="m-sp-concerns">' + cards + '</div>';
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   */
   function showConcerns(cid, sid) {
     MC.presentSheet(concernsSheetHtml(cid, sid));
   }
@@ -818,12 +923,20 @@ window.MStudentDetail = (function () {
   /* A follow-up from the sheet: the same write the Observe tab's follow-up
      makes (addObservationFollowUp). The sheet closes and the profile is
      drawn again, so the chip's count is right at once. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} obId
+   * @param {string} kind
+   */
   function followUp(cid, sid, obId, kind) {
     var f = addObservationFollowUp(cid, obId, kind, '');
     if (!f) return;
     MC.dismissSheet();
     refreshPanels(cid);
-    var label = OBS_FOLLOW_UP_KINDS[kind] ? OBS_FOLLOW_UP_KINDS[kind].label : '';
+    var label = /** @type {Record<string, { label: string }>} */ (OBS_FOLLOW_UP_KINDS)[kind]
+      ? /** @type {Record<string, { label: string }>} */ (OBS_FOLLOW_UP_KINDS)[kind].label
+      : '';
     MC.showToast(label, {
       onUndo: function () {
         deleteObservationFollowUp(cid, obId, /** @type {{ id: string }} */ (f).id);
@@ -847,9 +960,15 @@ window.MStudentDetail = (function () {
         var openNow = /** @type {Element} */ (box).classList.toggle('is-open');
         el.setAttribute('aria-expanded', String(openNow));
         el.textContent = openNow ? 'Less' : 'More';
-      } else if (action === 'observe') observeFrom(cid, sid);
-      else if (action === 'concerns') showConcerns(cid, sid);
-      else if (action === 'follow-up') followUp(cid, sid, el.getAttribute('data-obid'), el.getAttribute('data-kind'));
+      } else if (action === 'observe') observeFrom(/** @type {string} */ (cid), /** @type {string} */ (sid));
+      else if (action === 'concerns') showConcerns(/** @type {string} */ (cid), /** @type {string} */ (sid));
+      else if (action === 'follow-up')
+        followUp(
+          /** @type {string} */ (cid),
+          /** @type {string} */ (sid),
+          /** @type {string} */ (el.getAttribute('data-obid')),
+          /** @type {string} */ (el.getAttribute('data-kind')),
+        );
     });
 
   return {
