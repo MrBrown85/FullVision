@@ -1,5 +1,5 @@
 {
-  "lines": 685,
+  "lines": 686,
   "functions": {
     "_clearCourseLocalState": 72,
     "createCourse": 75,
