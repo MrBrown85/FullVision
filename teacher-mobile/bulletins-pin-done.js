@@ -32,6 +32,16 @@
     }
   }
 
+  /** Pinned again from ⋯ (bulletins-edit.js): its bar shows on this phone again. @param {string} id */
+  function forget(id) {
+    const ids = Object.keys(done()).filter(k => k !== id);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(Object.fromEntries(ids.map(k => [k, 1]))));
+    } catch (e) {
+      /* storage off: nothing was kept, so nothing hides it */
+    }
+  }
+
   /** The bulletins as the bar should see them: a ticked reminder reads as done. @param {any[]} items */
   function mark(items) {
     const ticked = done();
@@ -77,5 +87,5 @@
     setTimeout(after, 700);
   }
 
-  return { mark: mark, play: play };
+  return { mark: mark, play: play, forget: forget };
 })();
