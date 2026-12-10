@@ -496,14 +496,14 @@
     frame.setAttribute('aria-hidden', 'true');
     frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
     document.body.appendChild(frame);
-    /** @type {any} */ (frame.contentDocument).open();
-    /** @type {any} */ (frame.contentDocument).write(html);
-    /** @type {any} */ (frame.contentDocument).close();
+    /** @type {Document} */ (frame.contentDocument).open();
+    /** @type {Document} */ (frame.contentDocument).write(html);
+    /** @type {Document} */ (frame.contentDocument).close();
     setTimeout(function () {
       // The frame's title names the file; the page's too, for a browser that names it from the page.
       var restoreTitle = setPrintTitle([fileName]);
-      /** @type {any} */ (frame.contentWindow).focus();
-      /** @type {any} */ (frame.contentWindow).print();
+      /** @type {Window} */ (frame.contentWindow).focus();
+      /** @type {Window} */ (frame.contentWindow).print();
       setTimeout(function () {
         restoreTitle();
         frame.remove();
