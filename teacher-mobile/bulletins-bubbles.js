@@ -10,8 +10,9 @@
    reminder's amber bar held under the top bar, as on the student page. Under
    each bubble is the teacher's own line, "8 Not Seen" or "All Seen", and no
    grey counts (Colin, Dec 6: "help text slop"); a tap on it opens who has seen
-   it and who answered what (teacher-mobile/tab-bulletins.js). One still on
-   this phone says Not Sent Yet, with Take It Back. Nothing about one student
+   it and who answered what (teacher-mobile/tab-bulletins.js), then ⋯ with
+   Edit and Delete (bulletins-edit.js). One still on this phone says Not Sent
+   Yet, with Take It Back. Nothing about one student
    is ever drawn on a bubble.
 
    Drawn in place: a bubble that did not change is left as it is, so its
@@ -124,7 +125,9 @@
         (allSeen
           ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>All Seen'
           : esc(line.rest || line.main)) +
-        '</button>';
+        '</button>' +
+        // Edit and Delete, behind ⋯ (bulletins-edit.js).
+        W.MBulletinsEdit.moreButton(b);
     return seen + (note ? '<p class="m-bulletin-note-line" role="status">' + esc(note) + '</p>' : '');
   }
 
