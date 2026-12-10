@@ -216,7 +216,7 @@ window.MGradePhotos = (function () {
     if (!on(cid)) return [];
     /** @type {{ a: FvAssessment, kind: string, sub?: PhoneWorkAnswer | null }[]} */
     var rows = [];
-    /** @type {FvAssessment[]} */ ((getAssignedAssessments(cid)) || []).forEach(function (a) {
+    /** @type {FvAssessment[]} */ (getAssignedAssessments(cid) || []).forEach(function (a) {
       if (!takes(cid, a)) return;
       var state = GraderWork.workStateOf(cid, a.id, sid);
       if (state === 'tograde') rows.push({ a: a, kind: 'grade', sub: work(cid, sid, a.id) });
@@ -259,7 +259,7 @@ window.MGradePhotos = (function () {
       var by =
         sub.sent_by === 'teacher' || !cid
           ? null
-          : /** @type {FvStudent[]} */ ((getStudents(cid)) || []).find(function (s) {
+          : /** @type {FvStudent[]} */ (getStudents(cid) || []).find(function (s) {
               return s.id === sub.sender;
             });
       var last = by ? String(by.lastName || '').trim() : '';
@@ -356,10 +356,10 @@ window.MGradePhotos = (function () {
    * @param {Element | null | undefined} from
    */
   function askUnsubmit(cid, aid, sid, from) {
-    var a = /** @type {FvAssessment[]} */ ((getAssessments(cid)) || []).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid) || []).find(function (x) {
       return x.id === aid;
     });
-    var st = /** @type {FvStudent[]} */ ((getStudents(cid)) || []).find(function (s) {
+    var st = /** @type {FvStudent[]} */ (getStudents(cid) || []).find(function (s) {
       return s.id === sid;
     });
     var sub = submission(cid, sid, aid);
