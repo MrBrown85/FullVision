@@ -114,12 +114,42 @@ interface FvScoreEntry {
   [field: string]: any;
 }
 
+/** A checkbox in one level cell of an Advanced rubric's criterion. */
+interface FvRubricCheck {
+  id: string;
+  level: number;
+  label: string;
+  displayOrder?: number;
+}
+
+/** A rubric row (criterion), as the client keeps it (shared/data-rubrics.js _canonicalRubricRowsToCache). */
+interface FvCriterion {
+  id: string;
+  name?: string;
+  label?: string;
+  tagIds?: string[];
+  levels?: Record<string, string>;
+  levelValues?: Record<string, number> | null;
+  weight?: number;
+  displayOrder?: number;
+  checks?: FvRubricCheck[];
+  comments?: { level: number; text: string }[];
+  gradeIndividually?: boolean;
+  [field: string]: any;
+}
+
 /** A rubric with its criteria. */
 interface FvRubric {
-  id?: string;
+  id: string;
   name?: string;
   title?: string;
-  criteria?: any[];
+  style?: string;
+  kind?: string;
+  scale?: { k: number; name: string; level: number; mod: number }[];
+  tagIds?: string[];
+  copyGroup?: string;
+  overallComments?: string[];
+  criteria?: FvCriterion[];
   [field: string]: any;
 }
 
