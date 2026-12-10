@@ -379,3 +379,82 @@ interface MkState {
   laid?: { w: number; h: number; ox: number; oy: number } | null;
   frame?: number;
 }
+
+// ── shared/grade-state.js: the Draft and Returned rule ──
+
+/** One competency's or criterion's part of a grade, as a caller may hold it (any field may be missing). */
+interface GsPartIn {
+  value?: unknown;
+  modifier?: unknown;
+  comment?: unknown;
+  beyond?: unknown;
+  own?: unknown;
+}
+
+/** One competency's or criterion's part of a copy, in its one written form. */
+interface GsPart {
+  value: number | null;
+  modifier: number;
+  comment: string | null;
+  beyond?: string | null;
+  own?: string;
+}
+
+/** A grade as a caller holds it: the score row and its parts, before copyOf writes it in its one form. */
+interface GsGradeIn {
+  value?: unknown;
+  modifier?: unknown;
+  comment?: unknown;
+  out_of?: unknown;
+  tags?: Record<string, GsPartIn>;
+  criteria?: Record<string, GsPartIn>;
+  checks?: unknown[];
+  quiz?: unknown;
+}
+
+/** A copy of a grade in its one written form (copyOf). */
+interface GsCopy {
+  v: number;
+  value: number | null;
+  modifier: number;
+  comment: string | null;
+  out_of?: number;
+  tags: Record<string, GsPart>;
+  criteria: Record<string, GsPart>;
+  checks: string[];
+  quiz?: unknown;
+}
+
+/** One row of grade state: what the student has been given, beside the working copy (the server's grade_return row, nulls left out). */
+type GsRow = {
+  is_draft: boolean;
+  returned_at?: string | null;
+  returned_copy?: GsCopy | null;
+  previous_copy?: GsCopy | null;
+  updated_at?: string | null;
+  seen_at?: string | null;
+  held_note?: string | null;
+  held_note_at?: string | null;
+};
+
+/** The rows of a class: { assessmentId: { studentId: row } }. */
+type GsRows = Record<string, Record<string, GsRow>>;
+
+/** The settings of a class that matter to the rule. */
+interface GsClass {
+  student_page?: boolean;
+  return_grades?: string;
+}
+
+/** What the work is scored by now (partInUse). */
+interface GsScoring {
+  kind: string;
+  tags?: string[];
+  criteria?: string[];
+  checks?: string[];
+}
+
+/** One group-grading unit: the students graded together. */
+interface GsUnit {
+  linked: string[];
+}
