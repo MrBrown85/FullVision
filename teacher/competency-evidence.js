@@ -484,12 +484,13 @@ window.CompetencyEvidence = (function () {
 
   /** @param {MouseEvent} e */
   function onClick(e) {
-    var target = /** @type {Element} */ (e.target);
     // A closed drawer's row, pressed: the drawer is built before the page opens it.
-    var row = target.closest && target.closest('.dash-tag-row[aria-controls]');
+    var row =
+      /** @type {Element} */ (e.target).closest &&
+      /** @type {Element} */ (e.target).closest('.dash-tag-row[aria-controls]');
     if (row && _root && _root.contains(row))
       fill(document.getElementById(/** @type {string} */ (row.getAttribute('aria-controls'))));
-    var el = target.closest && target.closest('[data-ced]');
+    var el = /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('[data-ced]');
     if (!el || !_root || !_root.contains(el)) return;
     var drawer = /** @type {HTMLElement | null} */ (el.closest('.ced'));
     if (!drawer) return;
