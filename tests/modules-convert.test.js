@@ -110,7 +110,8 @@ describe('what it refuses, writing nothing', () => {
       'teacher/app.html': page(['shared/a.js', 'shared/b.js']),
       'shared/a.js': 'var A = this;\n',
       'shared/b.js':
-        'function B() {\n  return arguments.length;\n}\nfunction C() {\n  "use strict";\n  return this;\n}\n',
+        'function B() {\n  return arguments.length;\n}\nfunction C() {\n  "use strict";\n  return this;\n}\n' +
+        'class D {\n  e() {\n    return this;\n  }\n}\n',
     });
     const r = convert(repo, ['shared/a.js', 'shared/b.js']);
     expect(r.plans[0].blockers).toEqual(['uses this at the top level, which a module leaves undefined']);

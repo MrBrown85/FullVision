@@ -53,7 +53,7 @@ function offerPlan(S, info, words) {
   const bridge = [];
   for (const name of exported) {
     const setters = others.filter(f => f.writes.has(name) || f.windowSets.some(s => s.name === name));
-    const declarers = others.filter(f => f.top.has(name));
+    const declarers = others.filter(f => !f.module && f.top.has(name));
     if (setters.length)
       blockers.push(`${name} is set again by ${list(setters)}: it needs a setter (plan, The Bridge, rule 2)`);
     if (declarers.length) blockers.push(`${name} is also declared by ${list(declarers)}`);
@@ -88,7 +88,8 @@ const strictBody = body => body.some(st => st.directive === 'use strict');
 function strictProblems(info) {
   const out = new Set();
   const strictAt = anc =>
-    strictBody(info.ast.body) || anc.some(n => FUNCTION.test(n.type) && n.body.body && strictBody(n.body.body));
+    strictBody(info.ast.body) ||
+    anc.some(n => n.type === 'ClassBody' || (FUNCTION.test(n.type) && n.body.body && strictBody(n.body.body)));
   const look = (word, anc) => {
     const fn = [...anc].reverse().find(n => FUNCTION.test(n.type));
     if (!fn && word === 'this') out.add('uses this at the top level, which a module leaves undefined');
