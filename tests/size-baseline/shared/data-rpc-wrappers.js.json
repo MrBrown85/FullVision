@@ -1,3 +1,6 @@
 {
-  "lines": 682
+  "lines": 793,
+  "functions": {
+    "window.v2.upsertRubric": 53
+  }
 }
