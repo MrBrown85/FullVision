@@ -1107,8 +1107,8 @@ window.PageAssignments = (function () {
   AssignFormWork.configure({ AC: AC });
   pageState.newCollaboration = /** @type {string} */ (/** @type {unknown} */ (undefined)); // alias for reads in save logic
   pageState.collabExcluded = /** @type {Set<string>} */ (/** @type {unknown} */ (undefined));
-  pageState.collabPairs = /** @type {unknown[]} */ (/** @type {unknown} */ (undefined));
-  pageState.collabGroups = /** @type {unknown[]} */ (/** @type {unknown} */ (undefined));
+  pageState.collabPairs = /** @type {string[][]} */ (/** @type {unknown} */ (undefined));
+  pageState.collabGroups = /** @type {string[][]} */ (/** @type {unknown} */ (undefined));
   pageState.collabGroupCount = /** @type {number} */ (/** @type {unknown} */ (undefined));
   function _syncCollabState() {
     pageState.newCollaboration = AC.collaboration;

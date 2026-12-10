@@ -41,8 +41,8 @@ interface AssignPageState {
   _searchTimer: ReturnType<typeof setTimeout> | null;
   newCollaboration: string;
   collabExcluded: Set<string>;
-  collabPairs: unknown[];
-  collabGroups: unknown[];
+  collabPairs: string[][];
+  collabGroups: string[][];
   collabGroupCount: number;
   _editingRubric: unknown;
   _pendingFormRubric: unknown;
@@ -119,15 +119,6 @@ interface FvQuestionRow {
   [field: string]: any;
 }
 
-/** A competency (an entry of the learning map's tags). */
-interface FvTag {
-  id: string;
-  code?: string;
-  shortName?: string;
-  label?: string;
-  [field: string]: any;
-}
-
 /** A proficiency level used as the key of PROF_COLORS, PROF_TINT and PROF_LABELS (0 is none). */
 type ProfLevel = 0 | 1 | 2 | 3 | 4;
 
@@ -139,14 +130,6 @@ interface FvColumnStats {
   pct: number;
   avg: number;
   mixed?: boolean;
-  [field: string]: any;
-}
-
-/** One criterion of a rubric. */
-interface FvCriterion {
-  id: string;
-  name?: string;
-  tagIds?: string[];
   [field: string]: any;
 }
 

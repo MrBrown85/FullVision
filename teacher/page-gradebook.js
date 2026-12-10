@@ -759,7 +759,7 @@ window.PageGradebook = (function () {
     });
     if (!a) return;
     e.preventDefault();
-    var status = getAssignmentStatus(cid, cell.dataset.sid, a.id);
+    var status = getAssignmentStatus(cid, /** @type {string} */ (cell.dataset.sid), a.id);
     if (status === 'NS' || status === 'EXC') {
       _showCellTip(
         cell,
@@ -4285,7 +4285,7 @@ window.PageGradebook = (function () {
         return (
           (tags.length > 1 ? '<div class="gb-code-tip-sub">' + esc(_tagShortCode(t) || t.label || '') + '</div>' : '') +
           '<ul class="gb-code-tip-icans">' +
-          t.i_can_statements
+          /** @type {string[]} */ (t.i_can_statements)
             .filter(Boolean)
             .map(function (/** @type {string} */ x) {
               return '<li>' + esc(x) + '</li>';
