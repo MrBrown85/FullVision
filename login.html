@@ -251,9 +251,12 @@
     <script defer src="login-auth.js"></script>
 
     <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch(() => {});
-      }
+      // After the deferred scripts, as it was when it came last: the install fetches every file, and would compete with them.
+      window.addEventListener('DOMContentLoaded', function () {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js').catch(() => {});
+        }
+      });
     </script>
   </body>
 </html>

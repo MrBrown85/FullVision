@@ -620,9 +620,12 @@
     <script defer src="../teacher-mobile/tab-room.js"></script>
     <script defer src="../teacher-mobile/shell.js"></script>
     <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch(function () {});
-      }
+      // After the deferred scripts, as it was when it came last: the install fetches every file, and would compete with them.
+      window.addEventListener('DOMContentLoaded', function () {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        }
+      });
     </script>
   </body>
 </html>
