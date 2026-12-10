@@ -18,7 +18,7 @@
 
   var D = /** @type {any} */ (window).MarkupDraw;
   /** @type {any} */ var _s = null; // the tools, while they are down
-  /** @type {any} */ var _ctx = null; // the piece and student the pane shows: { cid, aid, sid, version }
+  /** @type {MuCtx | null} */ var _ctx = null; // the piece and student the pane shows: { cid, aid, sid, version }
   /** @type {any} */ var _dialog = null;
 
   var NOTE_MAX = typeof MARKUP_NOTE_MAX === 'number' ? MARKUP_NOTE_MAX : 500;
@@ -33,6 +33,11 @@
     return 'mk-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 12);
   }
 
+  /**
+   * @param {MuCtx | null} a
+   * @param {MuCtx | null} b
+   * @returns {boolean}
+   */
   function _same(a, b) {
     return !!a && !!b && a.cid === b.cid && a.aid === b.aid && a.sid === b.sid && a.version === b.version;
   }
@@ -42,6 +47,11 @@
   /* After each draw of the work pane: the piece and student on screen, or null where marks can't be
      made (no pages, the first version, the class not keeping the student page's rows). Another
      student keeps the tools down with fresh pages; nowhere to mark puts them away. */
+  /**
+   * @param {HTMLElement | null} dialog
+   * @param {MuCtx | null} ctx
+   * @returns {void}
+   */
   function sync(dialog, ctx) {
     _dialog = dialog;
     var was = _ctx;
@@ -53,6 +63,12 @@
     _drawTray();
   }
 
+  /**
+   * @param {MuCtx} ctx
+   * @param {string} [tool]
+   * @param {string} [color]
+   * @returns {MuState}
+   */
   function _state(ctx, tool, color) {
     return {
       cid: ctx.cid,
@@ -74,6 +90,10 @@
   }
 
   // The page's marks as Undo and Redo know them, read once from the data layer.
+  /**
+   * @param {string} fileId
+   * @returns {MuHist}
+   */
   function _hist(fileId) {
     var s = _s;
     if (!s.hists[fileId]) {
@@ -122,9 +142,13 @@
 
   /* ── The tray ────────────────────────────────────────────── */
 
+  /**
+   * @param {MuState} s
+   * @returns {FvStudent | null}
+   */
   function _workStudentOf(s) {
     return (
-      (getStudents(s.cid) || []).find(function (x) {
+      /** @type {FvStudent[]} */ (getStudents(s.cid) || []).find(function (x) {
         return x.id === s.sid;
       }) || null
     );
@@ -133,6 +157,10 @@
   /* Who sees the marks, on a chip, and the whole sentence on hover: the
      piece's Students See Your Mark Up, and whether the class holds its grades
      for a Return, decide it. */
+  /**
+   * @param {MuState} s
+   * @returns {MuSees}
+   */
   function _sees(s) {
     var st = _workStudentOf(s);
     var first = st ? displayNameFirst(st) : 'The student';
@@ -169,10 +197,10 @@
     if (!tray.firstChild) tray.innerHTML = GraderTools.trayHtml(D);
     tray.hidden = false;
     _compact(work);
-    tray.querySelectorAll('[data-mk-tool]').forEach(function (b) {
+    /** @type {NodeListOf<HTMLElement>} */ (tray.querySelectorAll('[data-mk-tool]')).forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.mkTool === s.tool));
     });
-    tray.querySelectorAll('[data-mk-color]').forEach(function (b) {
+    /** @type {NodeListOf<HTMLElement>} */ (tray.querySelectorAll('[data-mk-color]')).forEach(function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.mkColor === s.color));
     });
     var h = s.at ? _hist(s.at) : null;
@@ -187,6 +215,10 @@
   }
 
   /* The tools' names go when the bar would not fit the pane: icons only. */
+  /**
+   * @param {HTMLElement} work
+   * @returns {void}
+   */
   function _compact(work) {
     GraderTools.fitBars(work); // and again once the frame is laid out: as the tools come down the first can read short
     if (typeof requestAnimationFrame === 'function')
@@ -198,6 +230,11 @@
   /* ── The marks on the pages ──────────────────────────────── */
 
   // The marks a page shows: the tools' own while they are down, else the saved working copy.
+  /**
+   * @param {string} cid
+   * @param {string} fileId
+   * @returns {MuMarks | null}
+   */
   function _marksOf(cid, fileId) {
     if (_s && _s.cid === cid) return _hist(fileId).now();
     var row = typeof getPageMarkup === 'function' ? getPageMarkup(cid, fileId) : null;
@@ -206,8 +243,15 @@
 
   /* One page's marks over its picture, with each note's words beside its
      pin; drawn again only when they change. `live` is a set being drawn. */
+  /**
+   * @param {HTMLElement} surface
+   * @param {string} cid
+   * @param {string} fileId
+   * @param {MuMarks} [live]
+   * @returns {void}
+   */
   function drawSurface(surface, cid, fileId, live) {
-    var img = surface && surface.querySelector('.grader-work-img');
+    var img = /** @type {HTMLImageElement & MuFlagged} */ (surface && surface.querySelector('.grader-work-img'));
     if (!img || !D) return;
     if (!img._markupLoad) {
       img._markupLoad = true;
@@ -223,7 +267,7 @@
     // html-safe: built by MarkupDraw.svgHtml, which escapes a note's words, and _calloutsHtml, which escapes them through esc
     var turn = _turnOf(surface);
     var html = has || pending ? D.svgHtml(marks, D.aspect(img), { pending: pending }) + _calloutsHtml(marks, turn) : '';
-    var host = surface.querySelector('.markup-layer-host');
+    var host = /** @type {MuFlagged | null} */ (surface.querySelector('.markup-layer-host'));
     if (host && host._html === html) return;
     if (host) host.remove();
     if (!html) return;
@@ -237,8 +281,8 @@
 
   function _drawSurfaces() {
     if (!_dialog || !_ctx) return;
-    _dialog.querySelectorAll('.grader-work-surface').forEach(function (el) {
-      drawSurface(el, _ctx.cid, el.dataset.fileId);
+    /** @type {NodeListOf<HTMLElement>} */ (_dialog.querySelectorAll('.grader-work-surface')).forEach(function (el) {
+      drawSurface(el, /** @type {MuCtx} */ (_ctx).cid, /** @type {string} */ (el.dataset.fileId));
       _drawNoteEdit(el);
     });
   }
@@ -248,8 +292,13 @@
      On a turned page they stay upright (teacher/grader.css). While the tools
      are down each has its × to take it off. */
   // html-safe: a note's words go through esc; places and numbers are ours
+  /**
+   * @param {MuMarks | null} marks
+   * @param {number} turn
+   * @returns {string}
+   */
   function _calloutsHtml(marks, turn) {
-    var notes = D.notes(marks);
+    var notes = /** @type {MuNote[]} */ (D.notes(marks));
     if (!notes.length) return '';
     return (
       '<div class="markup-callouts">' +
@@ -281,19 +330,33 @@
   }
 
   // The page's turn on screen, and where a place on it falls across the screen once turned.
+  /**
+   * @param {HTMLElement} surface
+   * @returns {number}
+   */
   function _turnOf(surface) {
-    var sheet = surface.closest('.grader-work-sheet');
+    var sheet = /** @type {HTMLElement | null} */ (surface.closest('.grader-work-sheet'));
     return (((Number(sheet && sheet.dataset.turn) || 0) % 360) + 360) % 360;
   }
+  /**
+   * @param {number} x
+   * @param {number} y
+   * @param {number} t
+   * @returns {number}
+   */
   function _across(x, y, t) {
     return t === 90 ? 1 - y : t === 180 ? 1 - x : t === 270 ? y : x;
   }
 
   /* A note being written: its box at the pin, Save Note and Cancel, on the side toward the page's middle. */
+  /**
+   * @param {HTMLElement} surface
+   * @returns {void}
+   */
   function _drawNoteEdit(surface) {
     var s = _s;
     var p = s && s.pending && s.pending.fileId === surface.dataset.fileId ? s.pending : null;
-    var box = surface.querySelector('.markup-note-edit');
+    var box = /** @type {MuFlagged | null} */ (surface.querySelector('.markup-note-edit'));
     if (!p) return void (box && box.remove());
     if (box && box._at === p) return;
     if (box) box.remove();
@@ -310,16 +373,25 @@
       '<button type="button" class="markup-note-btn" data-mk="note-cancel">Cancel</button>' +
       '<button type="button" class="markup-note-btn is-primary" data-mk="note-save">Save Note</button></span>';
     surface.appendChild(box);
-    box.querySelector('textarea').focus({ preventScroll: true });
+    /** @type {HTMLElement} */ (box.querySelector('textarea')).focus({ preventScroll: true });
   }
 
   /* ── Changes, each saved as made ─────────────────────────── */
 
+  /**
+   * @param {string} fileId
+   * @param {MuMarks} next
+   * @returns {void}
+   */
   function _commit(fileId, next) {
     _hist(fileId).push(next);
     _changed(fileId);
   }
 
+  /**
+   * @param {string} fileId
+   * @returns {void}
+   */
   function _changed(fileId) {
     var s = _s;
     s.edited = true;
@@ -330,6 +402,10 @@
     _save(s, fileId, _hist(fileId).now());
   }
 
+  /**
+   * @param {{ result: string }} res
+   * @returns {string}
+   */
   function _answerLine(res) {
     if (res.result === 'not_available') return 'Mark Up is not on for this class.';
     if (res.result === 'not_found') return 'This page is no longer handed in, so its marks can’t be saved.';
@@ -340,6 +416,12 @@
      one answered. Another save that came first (changed) wins: its marks
      are shown, and saves queued behind on the old marks are dropped. The
      grader hears of each save (fv:markup-saved), so Return is up to date. */
+  /**
+   * @param {MuState} s
+   * @param {string} id
+   * @param {MuMarks} marks
+   * @returns {void}
+   */
   function _save(s, id, marks) {
     var gen = s.gens[id] || 0;
     s.chain[id] = (s.chain[id] || Promise.resolve()).then(function () {
@@ -365,6 +447,10 @@
     });
   }
 
+  /**
+   * @param {boolean} [redo]
+   * @returns {void}
+   */
   function _undo(redo) {
     var s = _s;
     if (!s || !s.at) return;
@@ -372,6 +458,7 @@
     if (redo ? h.redo() : h.undo()) _changed(s.at);
   }
 
+  /** @returns {void} */
   function _saveNote() {
     var s = _s;
     var input = _dialog.querySelector('.markup-note-input');
@@ -382,6 +469,7 @@
     _commit(at.fileId, D.plus(_hist(at.fileId).now(), D.place('note', s.color, at, text)));
   }
 
+  /** @returns {void} */
   function _cancelNote() {
     _s.pending = null;
     _drawSurfaces();
@@ -390,9 +478,14 @@
   /* ── Pointer on the pages ────────────────────────────────── */
 
   // Where on its page a pointer is, the page laid out before it turns.
+  /**
+   * @param {PointerEvent} e
+   * @param {HTMLElement} surface
+   * @returns {MkPoint}
+   */
   function _place(e, surface) {
     var r = surface.getBoundingClientRect();
-    var sheet = surface.closest('.grader-work-sheet');
+    var sheet = /** @type {HTMLElement | null} */ (surface.closest('.grader-work-sheet'));
     var turn = Number((sheet && sheet.dataset.turn) || 0);
     var side = turn % 180 !== 0;
     var w = surface.offsetWidth || (side ? r.height : r.width);
@@ -400,17 +493,22 @@
     return D.toPage(e.clientX, e.clientY, { cx: r.left + r.width / 2, cy: r.top + r.height / 2, w: w, h: h }, turn);
   }
 
+  /**
+   * @param {HTMLElement} surface
+   * @returns {number}
+   */
   function _aspect(surface) {
     return D.aspect(surface.querySelector('.grader-work-img'));
   }
 
+  /** @param {PointerEvent} e */
   function _onDown(e) {
     var s = _s;
-    var t = e.target;
+    var t = /** @type {Element} */ (e.target);
     if (!s || (e.button != null && e.button !== 0) || t.closest('.markup-note-edit, .markup-note-remove')) return;
-    var surface = t.closest('.grader-work-surface');
+    var surface = /** @type {HTMLElement | null} */ (t.closest('.grader-work-surface'));
     if (!surface) return;
-    var fileId = surface.dataset.fileId;
+    var fileId = /** @type {string} */ (surface.dataset.fileId);
     var p = _place(e, surface);
     var now = _hist(fileId).now();
     e.preventDefault();
@@ -425,12 +523,13 @@
       return _drawSurfaces();
     } else return _commit(fileId, D.plus(now, D.place(s.tool, s.color, p)));
     try {
-      e.currentTarget.setPointerCapture(e.pointerId);
+      /** @type {Element} */ (e.currentTarget).setPointerCapture(e.pointerId);
     } catch (err) {
       // A pointer the browser no longer knows: the drag still works.
     }
   }
 
+  /** @param {PointerEvent} e */
   function _onMove(e) {
     var s = _s;
     var d = s && s.drag;
@@ -469,11 +568,15 @@
   }
 
   /* The pane and the tray are drawn once a dialog: their listeners too. */
+  /**
+   * @param {HTMLElement | null} dialog
+   * @returns {void}
+   */
   function _bind(dialog) {
-    var work = dialog && dialog.querySelector('.grader-work');
+    var work = /** @type {MuFlagged | null} */ (dialog && dialog.querySelector('.grader-work'));
     if (!work || work._markupBound) return;
     work._markupBound = true;
-    var scroll = work.querySelector('.grader-work-scroll');
+    var scroll = /** @type {HTMLElement} */ (work.querySelector('.grader-work-scroll'));
     scroll.addEventListener('pointerdown', _onDown);
     scroll.addEventListener('pointermove', _onMove);
     scroll.addEventListener('pointerup', _onUp);
@@ -483,9 +586,10 @@
 
   /* ── Buttons and keys ────────────────────────────────────── */
 
+  /** @param {MouseEvent} e */
   function _onClick(e) {
     var s = _s;
-    var b = s && e.target.closest('button');
+    var b = s && /** @type {Element} */ (e.target).closest('button');
     if (!b || b.disabled || !b.closest('.grader-markup-tray, .grader-work-scroll')) return;
     if (b.dataset.mkTool) {
       s.tool = b.dataset.mkTool;
@@ -510,8 +614,12 @@
   /* The grader's keys hand Mark Up its own first: in a note, Enter saves it
      and Escape drops it; M puts the tools down or up; ⌘Z and ⌘⇧Z (or ⌘Y)
      undo and redo a mark while they are down. True when the key was used. */
+  /**
+   * @param {KeyboardEvent} e
+   * @returns {boolean}
+   */
   function onKey(e) {
-    var t = e.target;
+    var t = /** @type {HTMLElement | null} */ (e.target);
     var mod = e.metaKey || e.ctrlKey;
     if (_s && t && t.classList && t.classList.contains('markup-note-input')) {
       if (e.key === 'Escape') _cancelNote();
