@@ -1,8 +1,8 @@
 {
-  "lines": 2070,
+  "lines": 2063,
   "functions": {
     "_pump": 71,
-    "_settle": 88,
+    "_settle": 86,
     "enqueue": 54
   }
 }
