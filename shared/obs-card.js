@@ -13,10 +13,6 @@ window.ObsCard = (function () {
 
   /* ── Pure helpers (exported for tests) ──────────────────── */
 
-  function obDay(ob) {
-    return ob.date || (ob.created || '').slice(0, 10);
-  }
-
   /* sid|obId → sorted term numbers whose rating quotes that observation
      (term ratings are keyed 'term-N'; mentionObs holds observation ids). */
   function quotedIndex(termRatings) {

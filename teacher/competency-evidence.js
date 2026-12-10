@@ -20,18 +20,14 @@ window.CompetencyEvidence = (function () {
     return (ob && (ob.date || (ob.created || '').slice(0, 10))) || '';
   }
 
-  function plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /* "3 scores · 2 observations", "1 score · 0 observations", or
      "No evidence yet" when there is neither. */
   function countLabel(scoreCount, obsCount) {
     if (!scoreCount && !obsCount) return 'No evidence yet';
     // No "0 observations" on every row: the observations show when there are some.
-    if (!obsCount) return plural(scoreCount, 'score', 'scores');
-    if (!scoreCount) return plural(obsCount, 'observation', 'observations');
-    return plural(scoreCount, 'score', 'scores') + ' · ' + plural(obsCount, 'observation', 'observations');
+    if (!obsCount) return _plural(scoreCount, 'score', 'scores');
+    if (!scoreCount) return _plural(obsCount, 'observation', 'observations');
+    return _plural(scoreCount, 'score', 'scores') + ' · ' + _plural(obsCount, 'observation', 'observations');
   }
 
   /* Whether an observation is dated inside the term (true with no term). */

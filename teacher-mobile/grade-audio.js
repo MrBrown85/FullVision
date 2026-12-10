@@ -30,11 +30,6 @@ window.MGradeAudio = (function () {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('recordings');
   }
 
-  /** @param {string} s */
-  function esc(s) {
-    return window.MComponents.esc(s);
-  }
-
   /** The recording to grade: sent, with at least one part. @param {string} cid @param {string} aid @param {string} sid */
   function recOf(cid, aid, sid) {
     var rec = window.RecordingData && RecordingData.of(cid, aid, sid);

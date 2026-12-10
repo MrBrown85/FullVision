@@ -187,14 +187,6 @@
       return '';
     }
   }
-  function _revoke(url) {
-    if (!url) return;
-    try {
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      /* nothing held */
-    }
-  }
 
   function _makeCrop(page) {
     if (!page || !page.blob || typeof createImageBitmap !== 'function') return Promise.resolve(null);
@@ -282,10 +274,6 @@
     '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
   var TURN_ICON =
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>';
-
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
 
   function _student(s, sid) {
     return s.byId[sid] || null;

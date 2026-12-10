@@ -9,11 +9,6 @@ window.MGradeAudioMoments = (function () {
 
   var M = window.MGradeAudioModel;
 
-  /** @param {string} s */
-  function esc(s) {
-    return window.MComponents.esc(s);
-  }
-
   /** The id a criterion's group saves its comments under: a rubric criterion's id, or the competency's. @param {any} group */
   function idOf(group) {
     var c = group.getAttribute('data-critid');

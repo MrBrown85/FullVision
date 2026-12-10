@@ -31,13 +31,6 @@
   var GLIDE = 240; // the glide's 180 ms and a little room
   var LETTER = 11 / 8.5;
 
-  function _read(key) {
-    try {
-      return localStorage.getItem(key);
-    } catch (e) {
-      return null;
-    }
-  }
   function _write(key, value) {
     try {
       if (value == null) localStorage.removeItem(key);

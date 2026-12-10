@@ -32,14 +32,6 @@
   var SEARCH_ICON =
     '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7" cy="7" r="4.5" /><line x1="10.5" y1="10.5" x2="14" y2="14" /></svg>';
 
-  /** @param {any} s */
-  function _norm(s) {
-    return String(s == null ? '' : s)
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
   /** @param {any[]} list @returns {Record<string, any>} */
   function _byId(list) {
     /** @type {Record<string, any>} */

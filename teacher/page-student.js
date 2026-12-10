@@ -263,10 +263,6 @@ window.PageStudent = (function () {
     });
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   function _shortDay(dateStr) {
     if (!dateStr) return '';
     var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');

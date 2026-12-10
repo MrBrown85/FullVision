@@ -49,9 +49,6 @@ window.StudentEvidence = (function () {
   function dayStr(n) {
     return new Date(n * DAY_MS).toISOString().slice(0, 10);
   }
-  function obDay(ob) {
-    return ob.date || (ob.created || '').slice(0, 10);
-  }
   function isDay(d) {
     return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) && !isNaN(Date.parse(d.slice(0, 10)));
   }

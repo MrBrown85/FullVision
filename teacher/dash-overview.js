@@ -434,15 +434,6 @@ window.DashOverview = (function () {
      The student cards and the Observations page's roster use these. They
      are pure and take today's date as 'YYYY-MM-DD' so tests can pin it. */
   var OBS_OVERDUE_DAYS = 21;
-  var DAY_MS = 86400000;
-
-  function _dayNum(dateStr) {
-    return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / DAY_MS);
-  }
-
-  function _isDateStr(d) {
-    return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) && !isNaN(Date.parse(d.slice(0, 10)));
-  }
 
   /** The latest observation date in a list, or '' when there is none. */
   function obsLastDate(obs) {

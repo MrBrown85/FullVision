@@ -448,11 +448,6 @@ window.Grader = (function () {
     return plan;
   }
 
-  // "1 level", "3 students"
-  function _n(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /* What Confirm asks: { title, message, button }. */
   function _quizAsk(cid, a, plan) {
     var n = plan.cells.length;
@@ -470,9 +465,9 @@ window.Grader = (function () {
     var held = typeof GradeState !== 'undefined' && GradeState.holds(getReturnSettings(cid));
     var parts = [
       'Confirm ' +
-        _n(n, unit[0], unit[1]) +
+        _plural(n, unit[0], unit[1]) +
         ' for ' +
-        _n(plan.students, 'student', 'students') +
+        _plural(plan.students, 'student', 'students') +
         ' on ' +
         title +
         (plan.replaced
@@ -485,7 +480,7 @@ window.Grader = (function () {
     ];
     if (plan.kept)
       parts.push(
-        (plan.points ? _n(plan.kept, 'score', 'scores') : _n(plan.kept, 'level', 'levels')) +
+        (plan.points ? _plural(plan.kept, 'score', 'scores') : _plural(plan.kept, 'level', 'levels')) +
           ' you set on this piece ' +
           (plan.kept === 1 ? 'stays as it is.' : 'stay as they are.'),
       );
@@ -496,15 +491,15 @@ window.Grader = (function () {
       );
     if (plan.waiting)
       parts.push(
-        _n(plan.waiting, 'student waits', 'students wait') +
+        _plural(plan.waiting, 'student waits', 'students wait') +
           ' for a short answer to be assessed and ' +
           (plan.waiting === 1 ? 'is' : 'are') +
           ' left out.',
       );
     return {
-      title: 'Confirm ' + _n(n, unit[2], unit[3]),
+      title: 'Confirm ' + _plural(n, unit[2], unit[3]),
       message: parts.join(' '),
-      button: 'Confirm ' + _n(n, unit[2], unit[3]),
+      button: 'Confirm ' + _plural(n, unit[2], unit[3]),
     };
   }
 
@@ -666,14 +661,6 @@ window.Grader = (function () {
      group still graded together is one piece of work to grade, so it
      counts once (the Dashboard board's "A group counts once"). Its members
      are all listed in ids.tograde. */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (a) {
-        return a && a.id === aid;
-      }) || null
-    );
-  }
-
   /* The build switch and Send Work, both on for the class. */
   function workOnInClass(cid) {
     if (!cid || typeof getReturnSettings !== 'function' || typeof getCourseSendWork !== 'function') return false;

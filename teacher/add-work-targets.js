@@ -36,11 +36,6 @@
 /** @type {any} */ (window).AddWorkTargets = (function () {
   'use strict';
 
-  function _had(sub) {
-    if (!sub) return 'none';
-    return sub.on_paper ? 'paper' : 'work';
-  }
-
   function _target(given, home) {
     var subs = given.subs || {};
     return {

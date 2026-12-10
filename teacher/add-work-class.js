@@ -80,14 +80,6 @@
   }
 
   /* ── Who is listed ─────────────────────────────────────────── */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (a) {
-        return a && a.id === aid;
-      }) || null
-    );
-  }
-
   /* The students, in roster order (the Assignments page's), as the row's +
      is offered: every student but those graded together in a pair or a
      group (their row has no +). Withdrawn students are not in the roster. */
@@ -118,11 +110,6 @@
     // Only a pair or group piece can leave nobody to list; a card's menu draws this for every piece.
     if (a.collaboration !== 'pair' && a.collaboration !== 'group') return true;
     return students(cid, a).length > 0;
-  }
-
-  function _had(sub) {
-    if (!sub) return 'none';
-    return sub.on_paper ? 'paper' : 'work';
   }
 
   function _day(iso) {
@@ -175,10 +162,6 @@
   function _full(s, sid) {
     var st = _student(s, sid);
     return st ? displayNameWithLast(st) : '';
-  }
-
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
   }
 
   var CHOICE_WORDS = { add: 'Add as More Pages', replace: 'Replace Them' };
