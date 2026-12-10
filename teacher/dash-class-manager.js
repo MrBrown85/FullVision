@@ -1,12 +1,72 @@
 // @ts-check
 /* dash-class-manager.js — Class manager + curriculum wizard (extracted from page-dashboard.js) */
+/**
+ * @typedef {object} CmState What the Class Manager holds while it is open.
+ * @property {Array<{type: string, handler: (e: any) => void, options?: boolean | AddEventListenerOptions}>} _listeners
+ * @property {string | null} _activeCourse
+ * @property {(() => void) | null} _onRender
+ * @property {((cid: string) => void) | null} _onCourseChange
+ * @property {boolean} _activeCourseChanged
+ * @property {boolean} classManagerOpen
+ * @property {string | null} cmSelectedCourse
+ * @property {string} cmMode
+ * @property {string} cmTab
+ * @property {number} cwStep
+ * @property {number | string | null} cwSelectedGrade
+ * @property {string | null} cwSelectedSubject
+ * @property {string[]} cwSelectedTags
+ * @property {boolean} cwCurriculumLoaded
+ * @property {boolean} cwLoadError
+ * @property {string | null} cmEditingStudentId
+ * @property {string} cmRosterSortMode
+ * @property {string} cmRosterQuery
+ * @property {Record<string, boolean>} _cmGuardiansLoaded
+ * @property {Record<string, boolean>} _cmGuardiansReady
+ * @property {Record<string, boolean>} _cmGuardiansLoading
+ * @property {object | null} cmPendingImport
+ * @property {boolean} cmImportFormatOpen
+ * @property {{kind: string, fileName?: string} | null} cmImportError
+ * @property {{cid: string, added: number, blanks: number, counts: object, undone: boolean} | null} cmImportDone
+ * @property {Record<string, boolean> | null} cmRosterOnly
+ * @property {string | null} cmRelinkCid
+ * @property {number} cmRelinkStep
+ * @property {Record<string, boolean>} _cmCollapsedStdFolders
+ * @property {Record<string, boolean>} _cmOpenStdCards
+ * @property {boolean} _cmLevelsBankAsked
+ * @property {{secId: string, idx: number} | null} _cmIcanDrag
+ * @property {Record<string, {course: string, path: string}> | null} _cmBankPlaces
+ * @property {object | null} _cmBankPlacesOf
+ * @property {boolean} _cmBankLoading
+ * @property {string | null} _cmDragStdId
+ * @property {string | null} _cmMergeTargetId
+ * @property {ReturnType<typeof setTimeout> | null} _cmMergeHoverTimer
+ * @property {boolean} _cmMergeAnimating
+ * @property {Record<string, boolean>} cwSkipped
+ * @property {{id: string, name: string, grade: number, tags: string[]} | null} cwPreset
+ * @property {string} cwFindText
+ * @property {string} cwOpen
+ * @property {string | null} cwStep2Name
+ * @property {string} cwStep2Grade
+ * @property {string} cwStep2Block
+ * @property {string} cwStep2Span
+ * @property {string | undefined} cwStep2Grading
+ * @property {string | undefined} cwStep2Calc
+ * @property {string} cwStep2Decay
+ * @property {Record<string, any>} _cmCategoryState
+ * @property {string | null} _cmCatDragId
+ * @property {boolean} cmCompSelect
+ * @property {Record<string, boolean>} cmCompSelected
+ * @property {Record<string, any> | null} cmCompReview
+ * @property {object | null} _cmCrosswalk
+ * @property {string | null} _cmKeepFocusSel
+ */
 window.DashClassManager = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
-  var state = {};
+  var state = /** @type {CmState} */ (/** @type {unknown} */ ({})); // each field is set below, at load, before any use
   /* In cm-withdrawn.js (moved 2026-11-26). */
   var _cmPhotosBeforeDelete = CmWithdrawn._cmPhotosBeforeDelete;
   var _cmWithdrawnRecordRows = CmWithdrawn._cmWithdrawnRecordRows;
@@ -586,7 +646,11 @@ window.DashClassManager = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
-  function _addDocListener(type, handler, options) {
+  function _addDocListener(
+    /** @type {string} */ type,
+    /** @type {(e: any) => void} */ handler,
+    /** @type {boolean | AddEventListenerOptions | undefined} */ options,
+  ) {
     document.addEventListener(type, handler, options);
     state._listeners.push({ type: type, handler: handler, options: options });
   }
@@ -609,7 +673,9 @@ window.DashClassManager = (function () {
   // — announcing it mid-wizard would tear down the panel the teacher is using.
   state._activeCourseChanged = false;
 
-  function configure(opts) {
+  function configure(
+    /** @type {{activeCourse: string, onRender: () => void, onCourseChange: (cid: string) => void}} */ opts,
+  ) {
     // The parent is telling us which course it is on, so any pending switch of
     // ours is now reflected there and must not be replayed on close.
     state._activeCourse = opts.activeCourse;
@@ -724,10 +790,10 @@ window.DashClassManager = (function () {
     selectedCourse: function () {
       return state.cmSelectedCourse;
     },
-    catRows: function (cid) {
+    catRows: function (/** @type {string} */ cid) {
       return _cmCatState(cid).rows;
     },
-    setWeight: function (idx, value) {
+    setWeight: function (/** @type {number} */ idx, /** @type {string} */ value) {
       cmCatWeightLive(idx, value);
     },
   });
@@ -769,7 +835,7 @@ window.DashClassManager = (function () {
   });
   // True unless the promise settles false within ms. A slow or offline save
   // is still queued in the outbox, so it isn't reported as a failure.
-  function _resolvesTrueWithin(promise, ms) {
+  function _resolvesTrueWithin(/** @type {unknown} */ promise, /** @type {number} */ ms) {
     return Promise.race([
       Promise.resolve(promise).then(function (ok) {
         return ok !== false;
@@ -784,11 +850,11 @@ window.DashClassManager = (function () {
 
   // Inputs rendered before a new row's server id came back still carry its
   // local id; look rows up by their current id.
-  function _currentId(kind, id) {
+  function _currentId(/** @type {string} */ kind, /** @type {string} */ id) {
     return state.cmSelectedCourse && id ? resolveLearningMapId(state.cmSelectedCourse, kind, id) : id;
   }
 
-  function _isCanonicalId(id) {
+  function _isCanonicalId(/** @type {unknown} */ id) {
     return typeof id === 'string' && _UUID_RE_CM.test(id);
   }
 
@@ -798,7 +864,7 @@ window.DashClassManager = (function () {
   // the RPC callback runs and replaces COURSES[localId] with
   // COURSES[canonicalId]. The canonical row keeps a __pendingLocalId tag so
   // we can find it after rekey.
-  async function _awaitCanonicalCourse(localId, timeoutMs) {
+  async function _awaitCanonicalCourse(/** @type {string} */ localId, /** @type {number | undefined} */ timeoutMs) {
     if (_isCanonicalId(localId)) return localId;
     var deadline = Date.now() + (timeoutMs || 10000);
     while (Date.now() < deadline) {
@@ -842,12 +908,12 @@ window.DashClassManager = (function () {
   state.cwStep2Grading = '';
   state.cwStep2Calc = '';
   state.cwStep2Decay = '65';
-  ROSTER_IMPORT_FIELDS.forEach(function (f) {
+  ROSTER_IMPORT_FIELDS.forEach(function (/** @type {string[]} */ f) {
     _CM_FIELD_LABEL[f[0]] = f[1];
   });
 
   /* ── CM Actions ─────────────────────────────────────────── */
-  function cmSelectClass(cid) {
+  function cmSelectClass(/** @type {string} */ cid) {
     if (cid !== state.cmSelectedCourse) {
       // A review or a selection belongs to its class.
       state.cmPendingImport = null;
@@ -900,7 +966,7 @@ window.DashClassManager = (function () {
     renderClassManager();
   }
 
-  function cmCreateToggle(btn, containerId) {
+  function cmCreateToggle(/** @type {HTMLElement} */ btn, /** @type {string} */ containerId) {
     segSelect(btn);
     if (containerId === 'cm-cg-span') {
       state.cwStep2Span = btn.dataset.val || 'full';
@@ -920,19 +986,23 @@ window.DashClassManager = (function () {
 
   // Typing a grade level re-applies the grade defaults to any picker the
   // teacher hasn't chosen yet.
-  function cwGradeInput(value) {
+  function cwGradeInput(/** @type {string} */ value) {
     state.cwStep2Grade = value || '';
     _cwRailSync();
     if (!state.cwStep2Grading) {
       var gs = _cmDefaultGradingSystem({ gradeLevel: value });
-      var gbtn = document.querySelector('#cm-cg-grading .cm-seg-btn[data-val="' + gs + '"]');
+      var gbtn = /** @type {HTMLElement | null} */ (
+        document.querySelector('#cm-cg-grading .cm-seg-btn[data-val="' + gs + '"]')
+      );
       if (gbtn) {
         cmCreateToggle(gbtn, 'cm-cg-grading');
         state.cwStep2Grading = '';
       }
     }
     if (!state.cwStep2Calc) {
-      var cbtn = document.querySelector('#cm-cg-calc .cm-seg-btn[data-val="' + _cmDefaultCalcMethod() + '"]');
+      var cbtn = /** @type {HTMLElement | null} */ (
+        document.querySelector('#cm-cg-calc .cm-seg-btn[data-val="' + _cmDefaultCalcMethod() + '"]')
+      );
       if (cbtn) {
         cmCreateToggle(cbtn, 'cm-cg-calc');
         state.cwStep2Calc = '';
@@ -1026,12 +1096,12 @@ window.DashClassManager = (function () {
     // The Edit Student dialog's Parent Email and Parent Email 2.
     guardianEmails: _cmGuardianEmails,
     saveGuardianEmail: _cmSetGuardianEmail,
-    reportingTermsDraft: function (cid) {
+    reportingTermsDraft: function (/** @type {string | undefined} */ cid) {
       var st = _cmTermRows(cid || state.cmSelectedCourse);
       return { rows: st.rows.slice(), dirty: st.dirty, error: _cmTermError(cid || state.cmSelectedCourse) };
     },
     // The categories as Class Settings holds them, and a drag's move.
-    categoriesDraft: function (cid) {
+    categoriesDraft: function (/** @type {string | undefined} */ cid) {
       var st = _cmCatState(cid || state.cmSelectedCourse);
       return {
         rows: st.rows.slice(),
@@ -1041,7 +1111,7 @@ window.DashClassManager = (function () {
         typed: st.notice && st.notice.kind === 'changed' && st.typed ? st.typed.map(_cmCatTypedLine) : null,
       };
     },
-    reorderCategory: function (fromIdx, toIdx) {
+    reorderCategory: function (/** @type {number} */ fromIdx, /** @type {number} */ toIdx) {
       return state.cmSelectedCourse ? _cmCatReorder(state.cmSelectedCourse, fromIdx, toIdx) : Promise.resolve();
     },
     handleInput: handleInput,
