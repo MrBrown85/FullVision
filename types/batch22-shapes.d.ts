@@ -32,3 +32,81 @@ interface SweepRenderOpts {
 
 /** A set of student ids, true for each member. */
 type SweepIdMap = Record<string, boolean>;
+
+/* ── Split a Scan on the phone (teacher-mobile/split-scan.js) ── */
+
+/** What MSplitScan.configure takes: each one a function or null. */
+interface SscConfig {
+  onClass: ((cid: string) => void) | null;
+  onClose: (() => void) | null;
+  nameFirst: ((m: AwsModel, list: FvStudent[]) => void) | null;
+  read: ((file: File, opts: AwsReadOpts) => Promise<AwsReadReply>) | null;
+}
+
+/** A picture held for a piece's first page. failed names the page a crop could not be made from. */
+interface SscCrop {
+  page: AwsPage | null;
+  url: string;
+  failed?: AwsPage;
+}
+
+/** One student's row in the check step (teacher/add-work-stage.js, as the phone reads it). */
+interface SscRow {
+  sid: string;
+  pieces: { id: string; from: string; pages: unknown[] }[];
+  choice?: string;
+  note?: string;
+}
+
+/** The staging model the phone's check step draws and runs. */
+interface SscStage {
+  rows(): SscRow[];
+  row(sid: string): SscRow | undefined;
+  choices(sid: string): string[];
+  choose(sid: string, choice: string): boolean;
+  counts(): { ready: boolean };
+  buttonLabel(): string;
+}
+
+/** The progress of Add Work: busy while writing, stopped when it could not go on. */
+interface SscRun {
+  busy: boolean;
+  line?: string;
+  said: string;
+  stopped: unknown;
+}
+
+/** The open screen's state. m, file and stage are null before the scan is read; the code asks for them only after. */
+interface SscState {
+  cid: string;
+  aid: string;
+  phase: 'pick' | 'reading' | 'split' | 'check' | 'done';
+  file: File | null;
+  said: string;
+  read: number;
+  total: number;
+  step: string;
+  m: AwsModel;
+  list: FvStudent[];
+  byId: Record<string, FvStudent>;
+  thumbs: Record<string, AwsHeld>;
+  crops: Record<string, SscCrop>;
+  turning: Record<string, boolean>;
+  choices: Record<string, string>;
+  stage: SscStage | null;
+  firsts: Record<string, number>;
+  run: SscRun | null;
+  added: number;
+  note: string;
+  asking: boolean;
+  root: HTMLElement;
+  switching?: boolean;
+  cropping?: boolean;
+  drawnPhase?: string;
+}
+
+/** One assessment the phone's Split a Scan offers: the piece of work and how many students have nothing in (MSplitScanModel.assessments). */
+interface SscOffered {
+  a: FvAssessment;
+  notIn: number;
+}
