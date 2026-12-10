@@ -230,14 +230,14 @@ interface GraderPartsHandover {
   _graderHtml: (
     cid: string,
     a: FvAssessment,
-    tagObjs: unknown[],
+    tagObjs: GraderTagObj[],
     students: FvStudent[],
     scores: Record<string, FvScoreEntry[]>,
     oneStudent?: boolean,
   ) => string;
   _graderToTop: () => void;
   _printMarkHtml: (cid: string, aid: string, sid: string) => string;
-  _scoreTagObjs: (cid: string, a: FvAssessment) => unknown[];
+  _scoreTagObjs: (cid: string, a: FvAssessment) => GraderTagObj[];
   pageState: GraderPageState;
   render: () => void;
   _graderForgetDrawn: () => void;
@@ -267,4 +267,114 @@ interface GraderPartsHandover {
   _stopShown: (cid: string, aid: string, stop: GraderStop, show: string) => boolean;
   _workStudent: (cid: string, sid: string | null | undefined) => FvStudent | null;
   closeGrader: () => void;
+}
+
+/** What the grader scores in one row: a competency, a rubric criterion, or Overall (scoreKeyInfo). `tag` is set only for a competency. */
+interface GraderTagObj {
+  id: string;
+  label?: string;
+  text?: string;
+  tag?: FvTag;
+}
+
+/** One DIBELS window's four numbers, nothing where not entered (getDibelsScore). */
+interface DibelsRow {
+  orfWrc?: number | null;
+  orfErrors?: number | null;
+  mazeCorrect?: number | null;
+  mazeIncorrect?: number | null;
+}
+
+/** One student's numbers in one DIBELS window and what they work out to (assign-dibels.js _dibelsFigures). */
+interface DibelsFigures {
+  row: DibelsRow;
+  accuracy: number | null;
+  adjusted: number | null;
+  orfLevel: string | null;
+  mazeLevel: string | null;
+}
+
+/** How many of each level a class has in one window. */
+interface DibelsCounts {
+  orf: Record<string, number>;
+  maze: Record<string, number>;
+}
+
+/** What a card's counts are drawn from for one piece (_cardHas): the numbers the list works out. */
+interface AssignCardNums {
+  submitted?: number;
+  tograde?: number;
+  drafts?: number;
+  notin?: number;
+}
+
+/** What a card's header shows that grading in place leaves as drawn: Missing, To Grade and Grade Submissions. */
+interface AssignCardCounts {
+  meta: string;
+  button: string;
+}
+
+/** The level a student has on one row of the competency grid (_tagState). */
+interface GraderTagState {
+  level: number;
+  mod: number;
+  mixed: boolean;
+}
+
+/** A card's header as the page keeps it: the counts last drawn in it. */
+interface AssignCardHead extends HTMLElement {
+  _countsHtml?: string;
+}
+
+/** What assign-dibels.js is handed by PageAssignments (configure). */
+interface DibelsHandover {
+  _CHEVRON_ICON: string;
+  _MODULE_CHEVRON: string;
+  _MODULE_TRASH: string;
+  _NOT_SCORED_ICON: string;
+  _RUBRIC_ICON: string;
+  _WARNING_ICON: string;
+  _cardHas: (n: AssignCardNums) => string;
+  _cardScoringBadges: (a: FvAssessment) => string;
+  _categoryChipTip: (cid: string, categoryId: string) => string;
+  _chipTipAttrs: (name: string, text: string) => string;
+  _getAssessmentCategoryId: (a: FvAssessment) => string;
+  _getCategoryName: (cid: string, categoryId: string) => string;
+  _graderHtml: GraderPartsHandover['_graderHtml'];
+  _newQuizBtn: (cid: string) => string;
+  _scoreTagObjs: (cid: string, a: FvAssessment) => GraderTagObj[];
+  pageState: GraderPageState;
+  render: () => void;
+  renderAssessForm: (cid: string, assess: FvAssessment | null | undefined) => string;
+  _cardMoreMenuHtml: (cid: string, a: FvAssessment) => string;
+  _drawnReturn: <T extends string | number | undefined>(key: string, html: T) => T;
+  _gradeSubmissionsHtml: (cid: string, a: FvAssessment, shownIds: string[], tograde?: number) => string;
+  _graderStatusButtons: (aid: string, sid: string, status: string | null, order: string[]) => string;
+  _groupRowStudents: (cid: string, a: FvAssessment, students: FvStudent[]) => FvStudent[];
+  _holdsGrades: (cid: string) => boolean;
+  _inlineGraderHtml: (
+    cid: string,
+    a: FvAssessment,
+    tagObjs: GraderTagObj[],
+    st: FvStudent,
+    scores: Record<string, FvScoreEntry[]>,
+  ) => string;
+  _returnChipsHtml: (cid: string, a: FvAssessment, shownIds: string[], drafts?: number) => string;
+  _returnDraftsButtonHtml: (cid: string, a: FvAssessment, shownIds: string[]) => string;
+}
+
+/** The label and tone DIBELS_LEVELS gives each support level, by level name. */
+type DibelsLevelTable = Record<string, { label: string; tone: string }>;
+
+/** The words DIBELS_PERIOD_NAMES gives each benchmark window, by window. */
+type DibelsPeriodNames = Record<string, string>;
+
+/** One score entry as the grader reads it: the level and its fine-tune are numbers (FvScoreEntry types `mod` as a string). */
+interface GraderScoreEntry extends Omit<FvScoreEntry, 'mod'> {
+  mod?: number;
+}
+
+/** A DIBELS number box: it names its student, piece and field in its data attributes. */
+interface DibelsFieldInput extends HTMLInputElement {
+  dataset: DOMStringMap & { sid: string; aid: string; field: string };
 }

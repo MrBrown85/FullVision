@@ -343,7 +343,7 @@
   /* One student open on the Assignments page: the dialog's grader inside
      the card, under a row with the student's name, the Missing | Excused |
      Late control, the arrow-key hint and the grade. */
-  /** @param {string} cid @param {FvAssessment} a @param {unknown[]} tagObjs @param {FvStudent} st @param {Record<string, FvScoreEntry[]>} scores @returns {string} */
+  /** @param {string} cid @param {FvAssessment} a @param {GraderTagObj[]} tagObjs @param {FvStudent} st @param {Record<string, FvScoreEntry[]>} scores @returns {string} */
   function _inlineGraderHtml(cid, a, tagObjs, st, scores) {
     var status = getAssignmentStatus(cid, st.id, a.id);
     var grade = _graderGrade(cid, a, st.id);
