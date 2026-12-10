@@ -68,7 +68,7 @@
   /** @type {{ text: string, undo: () => void } | null} */
   var _undo = null;
   // The class's assessments in the page's order, and the rows shown, at the last draw.
-  /** @type {any[]} */
+  /** @type {FvAssessment[]} */
   var _all = [];
   /** @type {string[]} */
   var _shown = [];
@@ -122,25 +122,25 @@
   }
 
   /* ── What a row reads ────────────────────────────────────── */
-  /** @param {any} a */
+  /** @param {FvAssessment} a */
   function dateOf(a) {
     return String(a.date || a.dateAssigned || a.assigned_at || a.date_assigned || '').slice(0, 10);
   }
-  /** @param {any} a */
+  /** @param {FvAssessment} a */
   function dueOf(a) {
     return String(a.dueDate || a.due_date || '').slice(0, 10);
   }
-  /** @param {any} a */
+  /** @param {FvAssessment} a */
   function categoryOf(a) {
     return (a && (a.categoryId || a.category_id)) || '';
   }
-  /** @param {string} cid @param {any} a */
+  /** @param {string} cid @param {FvAssessment} a */
   function scoringOf(cid, a) {
     var mode = a.scoreMode || a.score_mode || 'proficiency';
     if (mode === 'dibels' || mode === 'complete' || mode === 'points') return mode;
     return a.rubricId && G.getRubricById(cid, a.rubricId) ? 'rubric' : 'competencies';
   }
-  /** @param {string} cid @param {any} a */
+  /** @param {string} cid @param {FvAssessment} a */
   function scoringLabel(cid, a) {
     var kind = scoringOf(cid, a);
     if (kind === 'points') return G.formatPoints(G.pieceTotal(a) || Number(a.max_points) || 100) + ' Points';
@@ -152,7 +152,7 @@
 
   /* Under the Factor: this piece's part of its category, as the form's
      share bar says it (assessmentCategoryShare in shared/calc.js). */
-  /** @param {string} cid @param {any} a */
+  /** @param {string} cid @param {FvAssessment} a */
   function shareText(cid, a) {
     if (G.isDibelsScored(a)) return 'Counts toward no grade';
     var info = G.assessmentCategoryShare(cid, a);
@@ -164,12 +164,14 @@
     return G.formatShare(info.share, true) + ' of ' + (info.category ? 'its category' : 'the course %');
   }
 
-  /** @param {string} cid */
+  /** @param {string} cid @returns {AssignCategory[]} */
   function _categories(cid) {
-    return (G.getCategories(cid) || []).slice().sort(function (/** @type {any} */ a, /** @type {any} */ b) {
-      var d = Number(a.displayOrder || 0) - Number(b.displayOrder || 0);
-      return d || String(a.name || '').localeCompare(String(b.name || ''));
-    });
+    return (G.getCategories(cid) || [])
+      .slice()
+      .sort(function (/** @type {AssignCategory} */ a, /** @type {AssignCategory} */ b) {
+        var d = Number(a.displayOrder || 0) - Number(b.displayOrder || 0);
+        return d || String(a.name || '').localeCompare(String(b.name || ''));
+      });
   }
 
   /** @param {string} cid */
@@ -178,7 +180,7 @@
   }
 
   /* ── Which rows, in which order ──────────────────────────── */
-  /** @param {string} cid @param {any[]} assessments */
+  /** @param {string} cid @param {FvAssessment[]} assessments */
   function rowsFor(cid, assessments) {
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
     var term = _filters.term !== '' ? terms[Number(_filters.term)] : null;
@@ -199,20 +201,20 @@
 
   /* Sorted by a column; empty values last whichever way. Ties keep the
      class's order. */
-  /** @param {string} cid @param {any[]} rows @param {string} key @param {number} dir */
+  /** @param {string} cid @param {FvAssessment[]} rows @param {string} key @param {number} dir */
   function sorted(cid, rows, key, dir) {
-    var mods = {};
-    (G.getModules(cid) || []).forEach(function (/** @type {any} */ m) {
+    /** @type {Record<string, string>} */ var mods = {};
+    (G.getModules(cid) || []).forEach(function (/** @type {AssignModule} */ m) {
       mods[m.id] = m.name || '';
     });
-    var cats = {};
-    _categories(cid).forEach(function (/** @type {any} */ c) {
+    /** @type {Record<string, string>} */ var cats = {};
+    _categories(cid).forEach(function (/** @type {AssignCategory} */ c) {
       cats[c.id] = c.name || '';
     });
-    /** @param {any} a @returns {string | number} */
+    /** @param {FvAssessment} a @returns {string | number} */
     function val(a) {
       if (key === 'title') return String(a.title || '').toLowerCase();
-      if (key === 'module') return mods[a.moduleId] || '';
+      if (key === 'module') return mods[/** @type {string} */ (a.moduleId)] || '';
       if (key === 'category') return cats[categoryOf(a)] || '';
       if (key === 'date') return dateOf(a);
       if (key === 'due') return dueOf(a);
@@ -242,7 +244,7 @@
     var list = G.getAssessments(cid);
     var n = 0;
     ids.forEach(function (id) {
-      var a = list.find(function (/** @type {any} */ x) {
+      var a = list.find(function (/** @type {FvAssessment} */ x) {
         return x && x.id === id;
       });
       if (!a) return;
@@ -254,7 +256,7 @@
   }
 
   /* One field of a piece, as the form writes it. */
-  /** @param {any} a @param {string} field @param {any} value */
+  /** @param {FvAssessment} a @param {string} field @param {any} value */
   function _setField(a, field, value) {
     if (field === 'title') a.title = value;
     else if (field === 'module') a.moduleId = value || undefined;
@@ -268,7 +270,7 @@
     else if (field === 'factor') a.weight = Number(value) !== 1 ? Number(value) : undefined;
   }
 
-  /** @param {any} a @param {string} field */
+  /** @param {FvAssessment} a @param {string} field */
   function _getField(a, field) {
     if (field === 'title') return a.title || '';
     if (field === 'module') return a.moduleId || '';
@@ -294,11 +296,11 @@
   /** @param {string} cid @param {string[]} order */
   function saveOrder(cid, order) {
     var list = G.getAssessments(cid);
-    var at = {};
+    /** @type {Record<string, number>} */ var at = {};
     order.forEach(function (id, i) {
       at[id] = i + 1;
     });
-    list.forEach(function (/** @type {any} */ a) {
+    list.forEach(function (/** @type {FvAssessment} */ a) {
       if (a && at[a.id]) a.display_order = at[a.id];
     });
     G.saveAssessments(cid, list);
@@ -337,7 +339,7 @@
     return '<option value="' + G.esc(value) + '"' + (on ? ' selected' : '') + '>' + G.esc(label) + '</option>';
   }
 
-  /** @param {string} cid @param {any[]} modules @param {any[]} terms @param {number} shown @param {number} total */
+  /** @param {string} cid @param {AssignModule[]} modules @param {any[]} terms @param {number} shown @param {number} total */
   function _filtersHtml(cid, modules, terms, shown, total) {
     /** @param {string} key @param {string} label @param {string} body */
     function chip(key, label, body) {
@@ -409,7 +411,7 @@
     return html + '<span class="alv-count">' + shown + ' of ' + total + '</span></div>';
   }
 
-  /** @param {string} cid @param {any[]} cats @param {any[]} modules @param {boolean} work */
+  /** @param {string} cid @param {AssignCategory[]} cats @param {AssignModule[]} modules @param {boolean} work */
   function _bulkHtml(cid, cats, modules, work) {
     if (!_sel.size && !_undo) return '';
     if (!_sel.size)
@@ -527,11 +529,11 @@
      the filters, the bars and the rows. assessments are the ones the page's
      filters leave; allAssessments every one, in the class's order. */
   // html-safe: titles, names and labels through esc; ids are ours; dates, Factors and counts are numbers
-  /** @param {string} cid @param {any[]} assessments @param {any[]} allAssessments @param {string} formHtml */
+  /** @param {string} cid @param {FvAssessment[]} assessments @param {FvAssessment[]} allAssessments @param {string} formHtml */
   function html(cid, assessments, allAssessments, formHtml) {
     _forClass(cid);
     _all = allAssessments.slice();
-    var ids = {};
+    /** @type {Record<string, boolean>} */ var ids = {};
     _all.forEach(function (a) {
       ids[a.id] = true;
       if (!(a.id in _base)) _base[a.id] = G.getAssessmentWeight(a) + '|' + categoryOf(a);
@@ -540,15 +542,15 @@
       if (!ids[id]) _sel.delete(id);
     });
     var cats = _categories(cid);
-    var tints = {};
+    /** @type {Record<string, string>} */ var tints = {};
     // Each module's and category's name, for the title a clipped cell shows.
-    var names = {};
+    /** @type {Record<string, string>} */ var names = {};
     cats.forEach(function (c, i) {
       tints[c.id] = G.categoryTintByIndex(i, c.name).fg;
       names[c.id] = c.name || 'Untitled';
     });
-    var modules = G.getModules(cid) || [];
-    modules.forEach(function (/** @type {any} */ m) {
+    var modules = /** @type {AssignModule[]} */ (G.getModules(cid) || []);
+    modules.forEach(function (/** @type {AssignModule} */ m) {
       names[m.id] = m.name || 'Untitled';
     });
     var terms = typeof G.getReportingTerms === 'function' ? G.getReportingTerms(cid) || [] : [];
@@ -642,7 +644,7 @@
           '<td><select class="alv-cell' +
           (a.moduleId ? '' : ' is-empty') +
           '" data-alv-k="module"' +
-          f('module', names[a.moduleId]) +
+          f('module', names[/** @type {string} */ (a.moduleId)]) +
           ' aria-label="Module">' +
           _opt('', 'No Module', !a.moduleId) +
           modules
@@ -798,6 +800,7 @@
 
   /* A change that moves grades asks first and can be undone (Colin,
      Nov 16): which changes, and the question, are teacher/grade-change.js's. */
+  /** @type {Record<string, string>} */
   var FIELD_NAMES = {
     title: 'Title',
     module: 'Module',
@@ -814,10 +817,10 @@
   /** @param {string} cid */
   function _tickedDrafts(cid) {
     return (G.getAssessments(cid) || [])
-      .filter(function (/** @type {any} */ a) {
+      .filter(function (/** @type {FvAssessment} */ a) {
         return a && a.isDraft && _sel.has(a.id);
       })
-      .map(function (/** @type {any} */ a) {
+      .map(function (/** @type {FvAssessment} */ a) {
         return a.id;
       });
   }
@@ -828,7 +831,7 @@
     var ids = _tickedDrafts(cid);
     /** @type {Record<string, string>} */
     var dates = {};
-    (G.getAssessments(cid) || []).forEach(function (/** @type {any} */ a) {
+    (G.getAssessments(cid) || []).forEach(function (/** @type {FvAssessment} */ a) {
       if (a && ids.indexOf(a.id) >= 0) dates[a.id] = dateOf(a);
     });
     var n = G.AssignDraft.assign(cid, ids);
@@ -871,7 +874,7 @@
     var list = G.getAssessments(cid);
     var pieces = ids
       .map(function (id) {
-        return list.find(function (/** @type {any} */ x) {
+        return list.find(function (/** @type {FvAssessment} */ x) {
           return x && x.id === id;
         });
       })
