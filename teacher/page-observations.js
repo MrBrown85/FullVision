@@ -1,26 +1,37 @@
 // @ts-check
 /* ── page-observations.js — Observations page module ──────── */
 /** @typedef {{ text: string, sentiment: string | null, context: string | null, dims: string[] }} PageObservationsDraft */
-/** @typedef {{ cid: string, of: object, n: number, obs: any[], ctx: unknown, hay: Record<string, string> }} PageObservationsFeed */
+/** @typedef {{ cid: string, of: object, n: number, obs: FvObservation[], ctx: unknown, hay: Record<string, string> }} PageObservationsFeed */
 window.PageObservations = (function () {
   'use strict';
 
   /* ── Listener tracking for cleanup ──────────────────────── */
+  /** @type {ObListener[]} */
   var _listeners = [];
+  /**
+   * @param {string} type
+   * @param {(e: any) => void} handler
+   * @param {boolean | AddEventListenerOptions} [options]
+   */
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
     _listeners.push({ type: type, handler: handler, options: options });
   }
 
   /* ── State variables ────────────────────────────────────── */
+  /** @type {string} */
   var activeCourse;
+  /** @type {string[]} */
   var filterStudents = [];
+  /** @type {string[]} */
   var filterTags = [];
   var searchQuery = '';
   /* The shared capture strip (shared/obs-capture.js). */
   /** @type {{ mount(el: Element | null): void, destroy(): void, pickStudent(sid: string, additive: boolean): void, getStudents(): string[] } | null} */
   var _capture = null;
+  /** @type {string[]} */
   var filterSentiment = []; // the types ticked: any of them
+  /** @type {string[]} */
   var filterContext = []; // the contexts ticked: any of them
   /** @type {'week' | 'term' | 'custom' | null} */
   var filterDate = null; // 'week' | 'term' | 'custom'
@@ -32,10 +43,13 @@ window.PageObservations = (function () {
 
   /* Deleted observations stay in the data layer until their Undo toast
      closes; until then the feed hides them. obId → { cid, sid }. */
+  /** @type {Record<string, ObPending>} */
   var _pendingDeletes = {};
   var UNDO_MS = 6000;
 
+  /** @type {FvStudent[]} */
   var _students = [];
+  /** @type {Record<string, FvStudent>} */
   var _studentsById = {};
 
   // The feed shows the newest 50 that pass the filters; Show More adds 50; a search or filter starts over.
@@ -72,7 +86,7 @@ window.PageObservations = (function () {
   var sameCaptureIndex = Card.sameCaptureIndex;
 
   function refreshStudentCache() {
-    _students = sortStudents(getStudents(activeCourse), 'lastName');
+    _students = /** @type {FvStudent[]} */ (sortStudents(getStudents(activeCourse), 'lastName'));
     _studentsById = {};
     _students.forEach(function (s) {
       _studentsById[s.id] = s;
@@ -123,6 +137,7 @@ window.PageObservations = (function () {
   }
 
   /* ── Course switch ──────────────────────────────────────── */
+  /** @param {string} cid */
   async function switchCourse(cid) {
     activeCourse = cid;
     if (!(await switchActiveCourse(cid))) return;
@@ -139,6 +154,7 @@ window.PageObservations = (function () {
     overrideSidebarLinks();
   }
 
+  /** @param {string[]} students */
   function makeCapture(students) {
     if (_capture) _capture.destroy();
     _capture = ObsCapture.create({
@@ -151,7 +167,7 @@ window.PageObservations = (function () {
 
   // A click on a roster row picks the student; shift-click adds them.
   function overrideSidebarLinks() {
-    ObsRoster.wireRows(function (sid, shift) {
+    ObsRoster.wireRows(function (/** @type {string} */ sid, /** @type {boolean} */ shift) {
       if (!_capture) return null;
       _capture.pickStudent(sid, shift);
       filterStudents = _capture.getStudents();
@@ -187,9 +203,14 @@ window.PageObservations = (function () {
     if (_capture) _capture.mount(document.getElementById('obs-capture-host'));
   }
 
+  /**
+   * @param {string} id
+   * @param {string[]} selectedArr
+   * @param {string} toggleFn
+   */
   // html-safe: tag keys and labels are escaped; dot colours come from obsTagColor; ids and actions are fixed.
   function renderTagPopover(id, selectedArr, toggleFn) {
-    var items = ObsCapture.tagMenuItems(activeCourse);
+    var items = /** @type {ObTagMenuItem[]} */ (ObsCapture.tagMenuItems(activeCourse));
     var h =
       '<div class="obs-popover right-align" id="' +
       id +
@@ -253,6 +274,10 @@ window.PageObservations = (function () {
 
   /* The state the bar and its panel draw (obs-toolbar.js). The open concerns
      are counted only when asked: a tick in the panel does not read them. */
+  /**
+   * @param {boolean} withConcerns
+   * @returns {ObBarState}
+   */
   function barState(withConcerns) {
     return {
       cid: activeCourse,
@@ -277,6 +302,10 @@ window.PageObservations = (function () {
   }
 
   // Date: one choice at a time; the chosen one again lets go (and the range with it).
+  /**
+   * @param {string} key
+   * @param {'week' | 'term' | 'custom' | null} value
+   */
   function setFilterOption(key, value) {
     if (key !== 'date') return;
     filterDate = filterDate === value ? null : value;
@@ -288,6 +317,10 @@ window.PageObservations = (function () {
     refilter();
   }
 
+  /**
+   * @param {string} which
+   * @param {string} [value]
+   */
   function setCustomDate(which, value) {
     if (which === 'from') filterDateFrom = value || '';
     else filterDateTo = value || '';
@@ -297,12 +330,17 @@ window.PageObservations = (function () {
   }
 
   /* ── Apply filters ──────────────────────────────────────── */
+  /**
+   * @param {FvObservation[]} allObs
+   * @returns {FvObservation[]}
+   */
   function visibleObs(allObs) {
     return allObs.filter(function (o) {
       return !_pendingDeletes[o.id];
     });
   }
 
+  /** @returns {ObDateBounds | null} */
   function dateBounds() {
     if (filterDate === 'week') return weekRange(getTodayStr());
     if (filterDate === 'term') return termRange(getReportingTerms(activeCourse), getTodayStr());
@@ -310,11 +348,15 @@ window.PageObservations = (function () {
     return null;
   }
 
+  /**
+   * @param {FvObservation[]} allObs
+   * @returns {FvObservation[]}
+   */
   function applyFilters(allObs) {
     var f = allObs;
     if (filterStudents.length > 0)
       f = f.filter(function (o) {
-        return filterStudents.includes(o.studentId);
+        return filterStudents.includes(/** @type {string} */ (o.studentId));
       });
     if (filterTags.length > 0)
       f = f.filter(function (o) {
@@ -328,13 +370,16 @@ window.PageObservations = (function () {
       });
     if (filterContext.length)
       f = f.filter(function (o) {
-        return filterContext.includes(o.context);
+        return filterContext.includes(/** @type {string} */ (o.context));
       });
     var b = dateBounds();
     if (b)
       f = f.filter(function (o) {
         var d = obDay(o);
-        return (!b.from || d >= b.from) && (!b.to || d <= b.to);
+        return (
+          (!(/** @type {ObDateBounds} */ (b).from) || d >= /** @type {ObDateBounds} */ (b).from) &&
+          (!(/** @type {ObDateBounds} */ (b).to) || d <= /** @type {ObDateBounds} */ (b).to)
+        );
       });
     if (filterOpenConcerns) f = f.filter(isOpenConcern);
     if (searchQuery) {
@@ -350,9 +395,12 @@ window.PageObservations = (function () {
 
   /* What a search looks in, lower case, a field to a line (a search holds no
      line break): note, name, tags, context, linked assessment. */
+  /** @param {FvObservation} o */
   function searchText(o) {
-    var sn = _studentsById[o.studentId] ? displayName(_studentsById[o.studentId]) : '';
-    var ctx = o.context && OBS_CONTEXTS[o.context];
+    var sn = _studentsById[/** @type {string} */ (o.studentId)]
+      ? displayName(_studentsById[/** @type {string} */ (o.studentId)])
+      : '';
+    var ctx = o.context && /** @type {Record<string, { label: string }>} */ (OBS_CONTEXTS)[o.context];
     return [o.text || '', sn]
       .concat(
         (o.dims || []).map(function (t) {
@@ -374,6 +422,7 @@ window.PageObservations = (function () {
   function feedChanged() {
     _feed = null;
   }
+  /** @returns {PageObservationsFeed} */
   function feedData() {
     var byStudent = getQuickObs(activeCourse) || {};
     var n = 0;
@@ -395,8 +444,9 @@ window.PageObservations = (function () {
 
   /* An id changed in place (a save landed): drop the kept feed; a card on
      screen, a pending delete and the open editor take the server id. */
+  /** @param {CustomEvent<ObRekey>} e */
   function onRekeyed(e) {
-    var d = (e && e.detail) || {};
+    var d = /** @type {ObRekey} */ ((e && e.detail) || {});
     if (!_alive || d.cid !== activeCourse) return;
     feedChanged();
     if (d.kind !== 'observation') return;
@@ -408,6 +458,10 @@ window.PageObservations = (function () {
     });
   }
 
+  /**
+   * @param {FvObservation[]} filtered
+   * @param {PageObservationsFeed} data
+   */
   // html-safe: day labels go through ObsCard.dayHeaderHtml's esc; ObsCard.html escapes names, text, tags and titles.
   function renderFeedHtml(filtered, data) {
     if (filtered.length === 0) {
@@ -421,7 +475,9 @@ window.PageObservations = (function () {
       );
     }
     // A day's heading counts all of its observations, shown or not yet.
+    /** @type {Record<string, FvObservation[]>} */
     var groups = {};
+    /** @type {Record<string, FvObservation[]>} */
     var shown = {};
     filtered.forEach(function (ob, i) {
       var d = ob.date || ob.created.slice(0, 10);
@@ -462,6 +518,10 @@ window.PageObservations = (function () {
   }
 
   /* ── The panel's tags, types and contexts ──────────────── */
+  /**
+   * @param {string} kind
+   * @param {string} value
+   */
   function toggleFilter(kind, value) {
     var list = kind === 'type' ? filterSentiment : kind === 'context' ? filterContext : filterTags;
     var idx = list.indexOf(value);
@@ -471,6 +531,7 @@ window.PageObservations = (function () {
     refilter();
   }
   // A chip's ×: that filter goes (the students, the tags, the types, the contexts, the date and its range).
+  /** @param {string} kind */
   function dropFilter(kind) {
     if (kind === 'date') return setFilterOption('date', filterDate);
     if (kind === 'students') filterStudents = [];
@@ -483,6 +544,10 @@ window.PageObservations = (function () {
   }
 
   /* ── The focus card's tag popover ───────────────────────── */
+  /**
+   * @param {string} popoverId
+   * @param {string} q
+   */
   function filterPopoverItems(popoverId, q) {
     var lower = q.toLowerCase();
     /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#' + popoverId + ' .obs-popover-item')).forEach(
@@ -517,6 +582,10 @@ window.PageObservations = (function () {
   /* One click hides the card and offers Undo for six seconds. The delete
      reaches the data layer only when the toast closes without Undo (it times
      out, another toast replaces it, or the page is left). */
+  /**
+   * @param {string | null} sid
+   * @param {string | null} obId
+   */
   function deleteOb(sid, obId) {
     if (!sid || !obId || _pendingDeletes[obId]) return;
     var cid = activeCourse;
@@ -552,6 +621,11 @@ window.PageObservations = (function () {
      FOCUS CARD — click-to-expand inline editor
      ══════════════════════════════════════════════════════════ */
 
+  /**
+   * @param {string} sid
+   * @param {string} obId
+   * @returns {FvObservation | null}
+   */
   function _focusFindOb(sid, obId) {
     var ob = ((getQuickObs(activeCourse) || {})[sid] || []).find(function (o) {
       return o.id === obId;
@@ -671,6 +745,7 @@ window.PageObservations = (function () {
   }
 
   /* "Quoted in Report 1. Changes here show in that report." */
+  /** @param {string} [label] */
   function _quotedNotice(label) {
     if (!label) return '';
     var several = /Reports /.test(label);
@@ -684,6 +759,7 @@ window.PageObservations = (function () {
     );
   }
 
+  /** @param {FvObservation} ob */
   // html-safe: the name, with-text, notice and note text are escaped; the type band uses fixed OBS_SENTIMENTS keys.
   function _renderFocusCardHtml(ob) {
     if (!_focusDraft) return '';
@@ -742,6 +818,7 @@ window.PageObservations = (function () {
     _focusEl.classList.add('open');
   }
 
+  /** @param {() => void} done */
   function _animateFocusClose(done) {
     var bd = _focusBackdropEl;
     var card = _focusEl;
@@ -769,6 +846,13 @@ window.PageObservations = (function () {
        host: { onSaved(), onDelete(obId) } */
   /** @type {{ onSaved?: () => void, onDelete?: (obId: string | null) => void } | null} */
   var _focusHost = null;
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} obId
+   * @param {{ onSaved?: () => void, onDelete?: (obId: string | null) => void }} [host]
+   * @returns {boolean}
+   */
   function openEditor(cid, sid, obId, host) {
     if (_alive || _focusBackdropEl) return false;
     activeCourse = cid;
@@ -776,13 +860,17 @@ window.PageObservations = (function () {
     if (!_focusBackdropEl) return false;
     _focusHost = host || {};
     var bd = /** @type {HTMLDivElement} */ (_focusBackdropEl); // openFocus() above filled it
-    bd.addEventListener('click', _handleClick);
-    bd.addEventListener('mousedown', _handleMousedown);
-    bd.addEventListener('input', _handleInput);
-    bd.addEventListener('keydown', _handleKeydown);
+    bd.addEventListener('click', /** @type {EventListener} */ (/** @type {unknown} */ (_handleClick)));
+    bd.addEventListener('mousedown', /** @type {EventListener} */ (/** @type {unknown} */ (_handleMousedown)));
+    bd.addEventListener('input', /** @type {EventListener} */ (/** @type {unknown} */ (_handleInput)));
+    bd.addEventListener('keydown', /** @type {EventListener} */ (/** @type {unknown} */ (_handleKeydown)));
     return true;
   }
 
+  /**
+   * @param {string} sid
+   * @param {string} obId
+   */
   function openFocus(sid, obId) {
     if (_focusBackdropEl) return; // already open
     var ob = _focusFindOb(sid, obId);
@@ -849,6 +937,7 @@ window.PageObservations = (function () {
   }
 
   /* A type tab picks the type; the chosen tab again clears it. */
+  /** @param {string} val */
   function focusToggleSentiment(val) {
     if (!_focusDraft) return;
     _focusDraft.sentiment = _focusDraft.sentiment === val ? null : val;
@@ -867,6 +956,7 @@ window.PageObservations = (function () {
     }
   }
 
+  /** @param {string} [val] */
   function focusPickContext(val) {
     if (!_focusDraft || _focusFromReflection()) return;
     _focusDraft.context = val || null;
@@ -876,6 +966,7 @@ window.PageObservations = (function () {
     if (btn) btn.focus();
   }
 
+  /** @param {string} t */
   function focusRemoveDim(t) {
     if (!_focusDraft) return;
     _focusDraft.dims = _focusDraft.dims.filter(function (d) {
@@ -884,6 +975,7 @@ window.PageObservations = (function () {
     _refreshFocusRow();
   }
 
+  /** @param {string} t */
   function toggleFocusDim(t) {
     if (!_focusDraft) return;
     var idx = _focusDraft.dims.indexOf(t);
@@ -924,6 +1016,7 @@ window.PageObservations = (function () {
     return _focusFocusables;
   }
 
+  /** @param {KeyboardEvent} e */
   function _focusHandleTab(e) {
     var focusables = _focusGetFocusables();
     if (focusables.length === 0) return;
@@ -939,6 +1032,7 @@ window.PageObservations = (function () {
   }
 
   /* ── Click-away for popovers ────────────────────────────── */
+  /** @param {ObMouse} e */
   function _handleMousedown(e) {
     if (_focusBackdropEl && e.target === _focusBackdropEl) {
       // A click outside leaves only when there is nothing to lose.
@@ -956,6 +1050,7 @@ window.PageObservations = (function () {
     }
   }
 
+  /** @param {ObInputEvent} e */
   function _handleInput(e) {
     if (e.target.matches('[data-action-input="tagPopoverSearch"]')) {
       filterPopoverItems(e.target.dataset.popoverId, e.target.value);
@@ -969,12 +1064,14 @@ window.PageObservations = (function () {
   }
 
   /* ── Delegated click handler ──────────────────────────────── */
+  /** @param {ObMouse} e */
   function _handleClick(e) {
-    var el = e.target.closest('[data-action]');
+    var el = /** @type {SqEl} */ (e.target.closest('[data-action]'));
     if (!el) return;
     var action = el.dataset.action;
     if (el.dataset.stopProp === 'true') e.stopPropagation();
 
+    /** @type {Record<string, () => void>} */
     var handlers = {
       toggleNotObserved: toggleNotObserved,
       obsShowMore: showMore,
@@ -1011,6 +1108,7 @@ window.PageObservations = (function () {
   }
 
   /* ── Capture input keydown ──────────────────────────────── */
+  /** @param {ObKeyEvent} e */
   function _handleKeydown(e) {
     if (_focusBackdropEl) {
       if (e.key === 'Escape') {
@@ -1051,6 +1149,7 @@ window.PageObservations = (function () {
   }
 
   /* ── init / destroy ─────────────────────────────────────── */
+  /** @param {ObParams} params */
   function init(params) {
     activeCourse = params.course || getActiveCourse();
     setActiveCourse(activeCourse);
@@ -1072,6 +1171,7 @@ window.PageObservations = (function () {
     refreshStudentCache();
 
     // A link with ?student= opens this page with that student picked.
+    /** @type {string[]} */
     var preset = [];
     if (params.student && _studentsById[params.student]) {
       preset = [params.student];
@@ -1089,7 +1189,7 @@ window.PageObservations = (function () {
     // A Resolved follow-up closes a Concern: the Open Concerns count follows.
     _addDocListener('fv:follow-ups-changed', syncConcernBtn);
     ObsToolbar.start({
-      search: function (text) {
+      search: function (/** @type {string} */ text) {
         searchQuery = text;
         refilter();
       },
