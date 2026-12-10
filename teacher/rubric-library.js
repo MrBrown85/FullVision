@@ -12,11 +12,21 @@
 window.RubricLibrary = (function () {
   'use strict';
 
+  /**
+   * @param {string} cid
+   * @param {string | null | undefined} tagId
+   */
   function _labelOf(cid, tagId) {
     var tag = typeof getTagById === 'function' ? getTagById(cid, tagId) : null;
     return tag ? tag.label || tag.text || tag.code || '' : '';
   }
 
+  /**
+   * @template {{ name?: string }} T
+   * @param {T[] | null | undefined} list
+   * @param {unknown} name
+   * @returns {T | null}
+   */
   function _byName(list, name) {
     var n = _norm(name);
     if (!n) return null;
@@ -28,6 +38,10 @@ window.RubricLibrary = (function () {
   }
 
   /* "Lab rubric" becomes "Lab rubric (2)" when the class already has one. */
+  /**
+   * @param {unknown} name
+   * @param {FvRubric[]} existing
+   */
   function uniqueName(name, existing) {
     var base = String(name || 'Rubric').trim() || 'Rubric';
     if (!_byName(existing, base)) return base;
@@ -38,6 +52,10 @@ window.RubricLibrary = (function () {
 
   /* An Advanced Rubric's checkboxes with new ids: a copy has its own rows,
      so ticks (keyed by check id) never cross classes. */
+  /**
+   * @param {FvRubricCheck[] | null | undefined} checks
+   * @returns {FvRubricCheck[]}
+   */
   function freshChecks(checks) {
     return (checks || []).map(function (check) {
       return Object.assign({}, check, { id: uid() });
@@ -46,6 +64,12 @@ window.RubricLibrary = (function () {
 
   /* A copy of `rubric` for `dstCid`: new ids, competencies matched by name,
      the style and checkboxes carried. */
+  /**
+   * @param {string} srcCid
+   * @param {string} dstCid
+   * @param {FvRubric} rubric
+   * @returns {FvRubric}
+   */
   function cloneRubric(srcCid, dstCid, rubric) {
     var clone = structuredClone(rubric);
     clone.id = uid();
@@ -62,21 +86,29 @@ window.RubricLibrary = (function () {
   /* What copying `rubric` into `dstCid` would do. The target class must be
      loaded. Returns { dstCid, dstName, name, collision, criteria: [{ name,
      matched, dropped }], matchedCount, tagCount, mostlyDropped }. */
+  /**
+   * @param {string} srcCid
+   * @param {FvRubric} rubric
+   * @param {string} dstCid
+   * @returns {RlPlan}
+   */
   function planCopy(srcCid, rubric, dstCid) {
-    var existing = getRubrics(dstCid) || [];
+    var existing = /** @type {FvRubric[]} */ (getRubrics(dstCid) || []);
     var plan = {
       dstCid: dstCid,
       dstName: _className(dstCid),
       name: uniqueName(rubric.name, existing),
       collision: !!_byName(existing, rubric.name),
-      criteria: /** @type {object[]} */ ([]),
+      criteria: /** @type {RlPlanCriterion[]} */ ([]),
       matchedCount: 0,
       tagCount: 0,
       mostlyDropped: false,
     };
     (rubric.criteria || []).forEach(function (crit) {
       if (!crit) return;
-      var tags = AssessmentCopy.mapTags(srcCid, dstCid, crit.tagIds || []);
+      var tags = /** @type {{ ids: string[], dropped: string[] }} */ (
+        AssessmentCopy.mapTags(srcCid, dstCid, crit.tagIds || [])
+      );
       var matched = tags.ids.map(function (id) {
         return _labelOf(dstCid, id);
       });
@@ -89,7 +121,9 @@ window.RubricLibrary = (function () {
   }
 
   /* The lines a dialog shows under a target class. */
+  /** @param {RlPlan} plan */
   function summaryLines(plan) {
+    /** @type {string[]} */
     var lines = [];
     var critCount = plan.criteria.length;
     lines.push(
@@ -99,6 +133,7 @@ window.RubricLibrary = (function () {
           ? ', ' + plan.matchedCount + ' of ' + plan.tagCount + ' competencies matched'
           : ', no competencies'),
     );
+    /** @type {string[]} */
     var dropped = [];
     plan.criteria.forEach(function (c) {
       c.dropped.forEach(function (label) {
@@ -120,6 +155,7 @@ window.RubricLibrary = (function () {
     return lines;
   }
 
+  /** @param {string} cid */
   function loadClass(cid) {
     if (typeof initData !== 'function') return Promise.resolve();
     return Promise.resolve(initData(cid)).catch(function (e) {
@@ -130,6 +166,11 @@ window.RubricLibrary = (function () {
   /* Copy `rubric` into each class. The source gets a copy group the first
      time it is copied and every copy shares it, so a later edit can offer to
      update them. Resolves to [{ dstCid, rubric }]. */
+  /**
+   * @param {string} srcCid
+   * @param {FvRubric} rubric
+   * @param {string[] | null | undefined} dstCids
+   */
   function copyTo(srcCid, rubric, dstCids) {
     var targets = (dstCids || []).filter(function (id) {
       return id && id !== srcCid;
@@ -142,7 +183,7 @@ window.RubricLibrary = (function () {
         rubric.copyGroup = group;
         saveRubrics(
           srcCid,
-          (getRubrics(srcCid) || []).map(function (r) {
+          /** @type {FvRubric[]} */ (getRubrics(srcCid) || []).map(function (r) {
             return r.id === rubric.id ? Object.assign({}, r, { copyGroup: group }) : r;
           }),
         );
@@ -152,23 +193,31 @@ window.RubricLibrary = (function () {
         var clone = cloneRubric(srcCid, dstCid, rubric);
         clone.name = plan.name;
         clone.copyGroup = group;
-        saveRubrics(dstCid, (getRubrics(dstCid) || []).concat([clone]));
+        saveRubrics(dstCid, /** @type {FvRubric[]} */ (getRubrics(dstCid) || []).concat([clone]));
         return { dstCid: dstCid, rubric: clone };
       });
     });
   }
 
   /* ── Linked copies ─────────────────────────────────────────── */
+  /** @param {string} cid */
   function _isLive(cid) {
     return !!COURSES[cid] && !(typeof isCourseArchived === 'function' && isCourseArchived(cid));
   }
 
   /* The copies of `rubric` in the classes already on this device. */
+  /**
+   * @param {string} cid
+   * @param {FvRubric | null | undefined} rubric
+   * @returns {RlCopy[]}
+   */
   function localCopies(cid, rubric) {
     if (!rubric || !rubric.copyGroup) return [];
+    /** @type {RlCopy[]} */
     var out = [];
     Object.keys(COURSES || {}).forEach(function (id) {
       if (id === cid || !_isLive(id)) return;
+      /** @type {FvRubric[]} */
       var list;
       try {
         list = getRubrics(id) || [];
@@ -184,6 +233,11 @@ window.RubricLibrary = (function () {
 
   /* Every live copy of `rubric`: from the server when signed in, else from
      the classes on this device. Resolves to [{ cid, rubricId, className }]. */
+  /**
+   * @param {string} cid
+   * @param {FvRubric | null | undefined} rubric
+   * @returns {Promise<RlCopy[]>}
+   */
   function findCopies(cid, rubric) {
     if (!rubric || !rubric.copyGroup) return Promise.resolve([]);
     var useServer =
@@ -214,12 +268,14 @@ window.RubricLibrary = (function () {
     });
   }
 
+  /** @param {string[]} names */
   function _listNames(names) {
     if (names.length <= 1) return names[0] || '';
     return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
   }
 
   /* What a criterion says, ids left out, so two classes' copies compare. */
+  /** @param {RlCritLoose | null | undefined} c */
   function _critView(c) {
     var lv = (c && c.levels) || {};
     var vals = (c && c.levelValues) || {};
@@ -256,6 +312,16 @@ window.RubricLibrary = (function () {
   }
 
   /* Grade Individually follows the edit when the copy still had what the original had (G6). */
+  /**
+   * @param {ReturnType<typeof _critView>} bv
+   * @param {ReturnType<typeof _critView>} av
+   * @param {ReturnType<typeof _critView>} cv
+   * @param {FvCriterion} ac
+   * @param {FvCriterion} target
+   * @param {FvCriterion} nextCrit
+   * @param {string[]} lines
+   * @param {string[]} skipped
+   */
   function _carryEach(bv, av, cv, ac, target, nextCrit, lines, skipped) {
     if (bv.each === av.each) return;
     if (cv.each !== bv.each) return skipped.push('the Grade Individually tick of “' + target.name + '”');
@@ -265,6 +331,7 @@ window.RubricLibrary = (function () {
   }
 
   /* A rubric's overall comments, as they compare. */
+  /** @param {FvRubric | null | undefined} rubric */
   function _overallView(rubric) {
     return ((rubric && rubric.overallComments) || [])
       .filter(function (t) {
@@ -273,18 +340,30 @@ window.RubricLibrary = (function () {
       .map(_norm);
   }
 
+  /** @param {FvRubric} rubric */
   function _styleOf(rubric) {
     return rubricStyle(rubric);
   }
 
+  /**
+   * @param {unknown} a
+   * @param {unknown} b
+   */
   function _same(a, b) {
     return JSON.stringify(a) === JSON.stringify(b);
   }
 
   /* The copy's criterion that stands for a source criterion: same name,
      else the one in the same position when neither side has a name match. */
+  /**
+   * @param {FvRubric} before
+   * @param {FvRubric} copy
+   * @param {number} idx
+   * @param {Record<string, boolean>} usedIds
+   * @returns {FvCriterion | null}
+   */
   function _matchCopyCriterion(before, copy, idx, usedIds) {
-    var bc = before.criteria[idx];
+    var bc = /** @type {FvCriterion[]} */ (before.criteria)[idx];
     var hit = (copy.criteria || []).find(function (c) {
       return c && !usedIds[c.id] && _norm(c.name) === _norm(bc.name);
     });
@@ -301,13 +380,26 @@ window.RubricLibrary = (function () {
      dstCid. Only what the copy still shared with `before` changes; a field
      the other class had changed on its own stays. Returns { changed, next,
      lines, removals: [{ name, students, index }], skipped }. */
+  /**
+   * @param {string} srcCid
+   * @param {FvRubric} before
+   * @param {FvRubric} after
+   * @param {string} dstCid
+   * @param {FvRubric} copy
+   * @returns {RlLinkedPlan}
+   */
   function planLinkedEdit(srcCid, before, after, dstCid, copy) {
-    var next = structuredClone(copy);
+    var next = /** @type {RlNext} */ (structuredClone(copy));
+    /** @type {string[]} */
     var lines = [];
+    /** @type {string[]} */
     var skipped = [];
+    /** @type {RlRemoval[]} */
     var removals = [];
     var scored = typeof RubricGuard !== 'undefined' ? RubricGuard.scoredStudentsByCriterion(dstCid, copy) : {};
+    /** @type {Record<string, boolean>} */
     var usedIds = {};
+    /** @type {Record<string, FvCriterion>} */
     var afterById = {};
     (after.criteria || []).forEach(function (c) {
       if (c) afterById[c.id] = c;
@@ -323,7 +415,12 @@ window.RubricLibrary = (function () {
     if (_styleOf(before) !== _styleOf(after)) {
       if (_styleOf(copy) === _styleOf(before)) {
         next.style = _styleOf(after);
-        lines.push('Style → ' + ({ advanced: 'Advanced', single_point: 'Single-Point' }[next.style] || 'Standard'));
+        lines.push(
+          'Style → ' +
+            ({ advanced: 'Advanced', single_point: 'Single-Point' }[
+              /** @type {'advanced' | 'single_point'} */ (next.style)
+            ] || 'Standard'),
+        );
       } else skipped.push('the style');
     }
 
@@ -342,15 +439,17 @@ window.RubricLibrary = (function () {
       if (!target) return;
       usedIds[target.id] = true;
       var ac = afterById[bc.id];
-      var nextCrit = next.criteria.find(function (c) {
-        return c.id === target.id;
-      });
+      var nextCrit = /** @type {FvCriterion} */ (
+        next.criteria.find(function (c) {
+          return c.id === /** @type {FvCriterion} */ (target).id;
+        })
+      );
       if (!ac) {
         var students = scored[target.id] || 0;
         removals.push({ id: target.id, name: target.name, students: students, index: removals.length });
         if (!students) {
           next.criteria = next.criteria.filter(function (c) {
-            return c.id !== target.id;
+            return c.id !== /** @type {FvCriterion} */ (target).id;
           });
           lines.push('Remove criterion “' + target.name + '”');
         }
@@ -429,6 +528,11 @@ window.RubricLibrary = (function () {
   /* After a rubric with copies is saved: "Update the other classes too?".
      A scored criterion is removed from a copy only when its own box is
      ticked. Resolves when the dialog is closed or there was nothing to ask. */
+  /**
+   * @param {string} srcCid
+   * @param {FvRubric | null | undefined} before
+   * @param {FvRubric | null | undefined} after
+   */
   function offerLinkedEdit(srcCid, before, after) {
     if (!before || !after || !after.copyGroup) return Promise.resolve();
     return findCopies(srcCid, after).then(function (copies) {
@@ -438,10 +542,10 @@ window.RubricLibrary = (function () {
           return loadClass(c.cid);
         }),
       ).then(function () {
-        var rows = /** @type {RubricLibraryLinkedRow[]} */ (
+        var rows = /** @type {RlLinkedRow[]} */ (
           copies
             .map(function (c) {
-              var copy = (getRubrics(c.cid) || []).find(function (r) {
+              var copy = /** @type {FvRubric[]} */ (getRubrics(c.cid) || []).find(function (r) {
                 return r.id === c.rubricId;
               });
               if (!copy) return null;
@@ -513,22 +617,26 @@ window.RubricLibrary = (function () {
             html: html,
             okLabel: 'Update',
             cancelLabel: 'Only this class',
+            /** @param {HTMLElement} root */
             onOk: function (root) {
+              /** @type {string[]} */
               var names = [];
               rows.forEach(function (r, i) {
-                var cb = root.querySelector('[data-rubric-row="' + i + '"]');
+                var cb = /** @type {HTMLInputElement | null} */ (root.querySelector('[data-rubric-row="' + i + '"]'));
                 if (!cb || !cb.checked) return;
                 var nextRubric = r.next;
-                root.querySelectorAll('[data-rubric-removal^="' + i + ':"]').forEach(function (box) {
+                /** @type {NodeListOf<HTMLInputElement>} */ (
+                  root.querySelectorAll('[data-rubric-removal^="' + i + ':"]')
+                ).forEach(function (box) {
                   if (!box.checked) return;
-                  var critId = box.dataset.rubricRemoval.slice(String(i).length + 1);
+                  var critId = /** @type {string} */ (box.dataset.rubricRemoval).slice(String(i).length + 1);
                   nextRubric.criteria = nextRubric.criteria.filter(function (c) {
                     return c.id !== critId;
                   });
                 });
                 saveRubrics(
                   r.copy.cid,
-                  (getRubrics(r.copy.cid) || []).map(function (x) {
+                  /** @type {FvRubric[]} */ (getRubrics(r.copy.cid) || []).map(function (x) {
                     return x.id === r.copy.rubricId ? nextRubric : x;
                   }),
                 );
@@ -550,8 +658,9 @@ window.RubricLibrary = (function () {
   /* Load the teacher's other live classes so "Also in …" chips can be drawn
      from this device's data. Resolves true when the class has a linked rubric
      and another class was loaded, so the caller knows to render again. */
+  /** @param {string} cid */
   function warmCopies(cid) {
-    var linked = (getRubrics(cid) || []).some(function (r) {
+    var linked = /** @type {FvRubric[]} */ (getRubrics(cid) || []).some(function (r) {
       return r && r.copyGroup;
     });
     var others = Object.keys(COURSES || {}).filter(function (id) {
@@ -564,6 +673,10 @@ window.RubricLibrary = (function () {
   }
 
   /* "Also in …" chips for a Rubric Bank row. */
+  /**
+   * @param {string} cid
+   * @param {FvRubric} rubric
+   */
   function renderCopies(cid, rubric) {
     return localCopies(cid, rubric)
       .map(function (c) {
@@ -579,6 +692,10 @@ window.RubricLibrary = (function () {
   }
 
   /* The sentence a delete confirmation adds when copies exist. */
+  /**
+   * @param {string} cid
+   * @param {FvRubric} rubric
+   */
   function deleteNote(cid, rubric) {
     var copies = localCopies(cid, rubric);
     if (!copies.length) return '';
@@ -593,6 +710,7 @@ window.RubricLibrary = (function () {
     );
   }
 
+  /** @param {string[]} lines */
   function _lines(lines) {
     return lines
       .map(function (l) {
@@ -602,10 +720,15 @@ window.RubricLibrary = (function () {
   }
 
   /* ── Rubric Bank: Copy to another class ────────────────────── */
+  /**
+   * @param {string} srcCid
+   * @param {string} rubricId
+   * @param {((done: { dstCid: string, rubric: FvRubric }[]) => void) | undefined} onDone
+   */
   function openCopyDialog(srcCid, rubricId, onDone) {
     var rubric = getRubricById(srcCid, rubricId);
     if (!rubric) return;
-    var targets = AssessmentCopy.copyTargets(srcCid);
+    var targets = /** @type {{ sameCourse: AcRow[], other: AcRow[] }} */ (AssessmentCopy.copyTargets(srcCid));
     var classes = targets.sameCourse.concat(targets.other);
     if (!classes.length) {
       _toast('You have no other classes to copy to.');
@@ -617,11 +740,16 @@ window.RubricLibrary = (function () {
       '” into:</div>' +
       '<div id="rubric-copy-list" class="copy-from-list">Loading…</div>';
 
+    /** @type {Record<string, boolean>} */
     var haveCopy = {};
     localCopies(srcCid, rubric).forEach(function (c) {
       haveCopy[c.cid] = true;
     });
 
+    /**
+     * @param {AcRow} c
+     * @param {RlPlan} plan
+     */
     function row(c, plan) {
       var already = !!haveCopy[c.id];
       return (
@@ -640,9 +768,10 @@ window.RubricLibrary = (function () {
       );
     }
 
+    /** @param {HTMLElement} root */
     function updateOk(root) {
       var n = root.querySelectorAll('[data-rubric-dst]:checked').length;
-      var ok = root.querySelector('[data-copy-ok]');
+      var ok = /** @type {HTMLButtonElement | null} */ (root.querySelector('[data-copy-ok]'));
       if (ok) {
         ok.textContent = n ? 'Copy to ' + n + (n === 1 ? ' class' : ' classes') : 'Copy';
         ok.disabled = !n;
@@ -653,6 +782,7 @@ window.RubricLibrary = (function () {
       title: 'Copy rubric to another class',
       html: html,
       okLabel: 'Copy',
+      /** @param {HTMLElement} root */
       onOpen: function (root) {
         updateOk(root);
         Promise.all(
@@ -662,6 +792,7 @@ window.RubricLibrary = (function () {
         ).then(function () {
           var list = root.querySelector('#rubric-copy-list');
           if (!list) return;
+          /** @type {string[]} */
           var parts = [];
           targets.sameCourse.forEach(function (c) {
             parts.push(row(c, planCopy(srcCid, rubric, c.id)));
@@ -678,9 +809,12 @@ window.RubricLibrary = (function () {
           });
         });
       },
+      /** @param {HTMLElement} root */
       onOk: function (root) {
-        var ids = Array.from(root.querySelectorAll('[data-rubric-dst]:checked')).map(function (cb) {
-          return cb.dataset.rubricDst;
+        var ids = Array.from(
+          /** @type {NodeListOf<HTMLInputElement>} */ (root.querySelectorAll('[data-rubric-dst]:checked')),
+        ).map(function (cb) {
+          return /** @type {string} */ (cb.dataset.rubricDst);
         });
         if (!ids.length) return false;
         copyTo(srcCid, rubric, ids).then(function (done) {
@@ -720,8 +854,3 @@ window.RubricLibrary = (function () {
     openCopyDialog: openCopyDialog,
   };
 })();
-
-/**
- * One class's copy of a rubric, with what Update the Other Classes would change.
- * @typedef {{ copy: { cid: string, rubricId: string, className: string }, original: object, changed: boolean, next: { criteria: any[] }, lines: any[], removals: any[], skipped: any[] }} RubricLibraryLinkedRow
- */

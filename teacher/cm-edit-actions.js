@@ -6,16 +6,17 @@
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
-  var CM_METHOD_TEXT,
-    _cmEndedTerm,
-    _cmMethodRule,
-    _cmRefreshSidebar,
-    _cmTermState,
-    renderClassManager,
-    state,
-    _addDocListener,
-    _cmRenderWithScroll,
-    _currentId;
+  var /** @type {Record<string, { label: string, desc: string }>} */ CM_METHOD_TEXT,
+    /** @type {(cid: string) => CtTerm | null} */ _cmEndedTerm,
+    /** @type {(method: string, dw: number) => string} */ _cmMethodRule,
+    /** @type {() => void} */ _cmRefreshSidebar,
+    /** @type {Record<string, CtTermState>} */ _cmTermState,
+    /** @type {() => void} */ renderClassManager,
+    /** @type {CmState} */ state,
+    /** @type {CeAddListener} */ _addDocListener,
+    /** @type {() => void} */ _cmRenderWithScroll,
+    /** @type {(kind: string, id: string) => string} */ _currentId;
+  /** @param {AnyMap} h */
   function configure(h) {
     if ('CM_METHOD_TEXT' in h) CM_METHOD_TEXT = h.CM_METHOD_TEXT;
     if ('_cmEndedTerm' in h) _cmEndedTerm = h._cmEndedTerm;
@@ -30,13 +31,18 @@
   }
 
   /* ── CM Edit Actions ────────────────────────────────────── */
+  /**
+   * @param {string} field
+   * @param {string} value  (a cleared optional field arrives as null)
+   * @param {HTMLInputElement | null} [inputEl]
+   */
   function cmUpdateField(field, value, inputEl) {
     if (!state.cmSelectedCourse) return;
     if (field === 'name' && !value.trim()) {
       if (inputEl) {
         inputEl.style.border = '2px solid var(--score-1)';
         inputEl.placeholder = 'Class name is required';
-        inputEl.oninput = function () {
+        inputEl.oninput = /** @this {any} */ function () {
           this.style.border = '';
         };
         inputEl.focus();
@@ -52,6 +58,7 @@
   // Default grading_system by grade level: 8–9 → proficiency, 10–12 → letter.
   // Every new class defaults to Mean (_cmDefaultCalcMethod).
   // Falls back to proficiency when the grade isn't a number we recognize.
+  /** @param {FvCourse | null | undefined} course */
   function _cmDefaultGradingSystem(course) {
     var gl = parseInt((course && course.gradeLevel) || '', 10);
     if (!isNaN(gl) && gl >= 10 && gl <= 12) return 'letter';
@@ -67,6 +74,7 @@
   // proficiency (grades 8–9), Extending First otherwise.
   // Grades 10–12 report a %, so their Counts As starts on the BC Letter
   // Bands (Colin, 2026-10-29); other grades keep the default scale (null).
+  /** @param {unknown} gradeLevel */
   function _cmDefaultGradingScale(gradeLevel) {
     if (_cmDefaultGradingSystem({ gradeLevel: gradeLevel }) !== 'letter') return null;
     return {
@@ -76,6 +84,7 @@
     };
   }
 
+  /** @param {unknown} gradeLevel */
   function _cmDefaultLevelOrder(gradeLevel) {
     return _cmDefaultGradingSystem({ gradeLevel: gradeLevel }) === 'proficiency' ? 'asc' : 'desc';
   }
@@ -83,10 +92,12 @@
   // Calculation-method descriptions (verbatim from Project Phoneox React build
   // `src/components/courses/grading-config.tsx:100-115`). Keep these two copies
   // in sync — changes to one should land in the other.
+  /** @param {string} method */
   function _cmCalcMethodDescription(method) {
     // Mean / Median copy matches Phoneox src/components/courses/grading-config.tsx:107-109
     // (Phoneox labels the value 'mean'; we persist 'average' to match the backend CHECK
     // constraint — same concept, different internal string).
+    /** @type {Record<string, string>} */
     var map = {
       mostRecent:
         'Only the latest score counts. If a student scores 2, then 3, then 4, their grade is 4. Earlier scores are ignored entirely. It answers "where is the student now?" rather than "how did they do on average?"',
@@ -106,7 +117,9 @@
   // Grading-system descriptions — proficiency + letter copy adapted from
   // Project Phoneox (grading-config.tsx:58-62). 'both' is original (FullVision
   // v2-only; INSTRUCTIONS.md:15 states it runs both pipelines side by side).
+  /** @param {string} gs */
   function _cmGradingSystemDescription(gs) {
+    /** @type {Record<string, string>} */
     var map = {
       proficiency:
         'Students are scored on the BC proficiency scale: 1 Emerging, 2 Developing, 3 Proficient, 4 Extending.',
@@ -117,6 +130,10 @@
     return esc(map[gs] || map.proficiency);
   }
 
+  /**
+   * @param {string} cid
+   * @returns {CeCatState}
+   */
   function _cmCatState(cid) {
     if (!state._cmCategoryState[cid]) state._cmCategoryState[cid] = { rows: [], loaded: false, loading: null };
     return state._cmCategoryState[cid];
@@ -129,25 +146,39 @@
      teacher types. `inOrder`: the rows were just saved in this order, so
      their place in the list is their display order; otherwise each keeps
      the display order the server gave it (two rows can share one). */
+  /**
+   * @param {CeCatRow[] | null | undefined} rows
+   * @param {boolean} [inOrder]
+   * @returns {CeCatRow[]}
+   */
   function _cmCatSnapshot(rows, inOrder) {
     return (rows || []).map(function (r, i) {
-      var row = {
+      var row = /** @type {CeCatRow} */ ({
         id: r.id || null,
         name: r.name || '',
         weight: Number(r.weight) || 0,
         display_order: inOrder || r.display_order == null ? i : Number(r.display_order) || 0,
         calc_mode: categoryCalcMode(r),
-      };
+      });
       // A new row in a list sent with no answer: which row it is, so the id
       // the server gave it can be found again after the tab is closed.
       if (!row.id && r.key) row.key = r.key;
       return row;
     });
   }
+  /**
+   * @param {CeCatState} st
+   * @param {CeCatRow[]} rows
+   * @param {boolean} [inOrder]
+   */
   function _cmCatRemember(st, rows, inOrder) {
     st.opened = _cmCatSnapshot(rows, inOrder);
   }
   // Rows for the form from a list in cache shape (the server's, as read).
+  /**
+   * @param {CeCatLoose[] | null | undefined} list
+   * @returns {CeCatRow[]}
+   */
   function _cmCatRowsFrom(list) {
     return (list || []).map(function (r, i) {
       var order = r.displayOrder != null ? r.displayOrder : r.display_order;
@@ -164,6 +195,7 @@
   /* The one line shown above the categories when a save was not made, or
      when something was kept for the teacher. With `typed`, what the teacher
      had typed is listed under it to copy from. */
+  /** @type {Record<string, string>} */
   var CM_CAT_NOTICES = {
     changed: 'The categories changed on another device, so nothing was saved. These are the current ones.',
     changedTyped:
@@ -188,8 +220,13 @@
     waitingOrderOtherTab:
       'Other changes from this computer are waiting for another FullVision tab to send them, so nothing was saved. Try again once that tab has sent them.',
   };
+  /** @type {Record<string, string>} */
   var CM_CAT_WAITING_ON = { signIn: 'SignIn', otherTab: 'OtherTab' };
   var CM_CAT_REST = ' Everything else was copied.';
+  /**
+   * @param {CeCatState} st
+   * @returns {string | null}
+   */
   function _cmCatNoticeText(st) {
     var n = st.notice;
     if (!n) return null;
@@ -210,9 +247,10 @@
       );
     }
     if (n.kind === 'changed') return st.typed && st.typed.length ? CM_CAT_NOTICES.changedTyped : CM_CAT_NOTICES.changed;
-    return CM_CAT_NOTICES[n.kind + (CM_CAT_WAITING_ON[n.on] || '')] || null;
+    return CM_CAT_NOTICES[n.kind + (CM_CAT_WAITING_ON[/** @type {string} */ (n.on)] || '')] || null;
   }
   // The button beside the line: what it does, and its label.
+  /** @param {CeCatState} st */
   function _cmCatNoticeAction(st) {
     var n = st.notice;
     if (!n) return null;
@@ -220,16 +258,19 @@
     if (n.kind === 'offlineOrder' || n.kind === 'waitingOrder') return null;
     return 'Dismiss';
   }
+  /** @type {Record<string, string>} */
   var CM_CAT_MODE_LABELS = { points: 'Total Points', percent: 'Average of Percentages' };
+  /** @param {CeCatRow} r */
   function _cmCatTypedLine(r) {
     return (r.name || 'Unnamed') + ' · ' + (Number(r.weight) || 0) + '% · ' + CM_CAT_MODE_LABELS[categoryCalcMode(r)];
   }
+  /** @param {CeCatState} st */
   // html-safe: the line and each typed row through esc; the label is a constant
   function _cmCatNoticeHtml(st) {
     var text = _cmCatNoticeText(st);
     if (!text) return '';
     var action = _cmCatNoticeAction(st);
-    var typed = st.notice.kind === 'changed' && st.typed && st.typed.length ? st.typed : null;
+    var typed = /** @type {CeNotice} */ (st.notice).kind === 'changed' && st.typed && st.typed.length ? st.typed : null;
     return (
       '<div class="cm-cat-notice" role="status">' +
       '<div class="cm-cat-notice-text">' +
@@ -254,9 +295,11 @@
      could not be saved, or what was typed when the list turned out to have
      changed. Written when a save is refused and after every edit from
      then on; removed when a save is made or the teacher discards it. */
+  /** @param {string} cid */
   function _cmCatKeep(cid) {
     var st = _cmCatState(cid);
     if (typeof saveCategoryDraft !== 'function') return;
+    /** @type {CeDraft} */
     var draft = {};
     if (st.keeping) {
       draft.rows = _cmCatSnapshot(st.rows, true);
@@ -274,6 +317,7 @@
     saveCategoryDraft(cid, draft);
   }
   // After an edit: the kept copy follows what is on screen.
+  /** @param {string} cid */
   function _cmCatEdited(cid) {
     var st = _cmCatState(cid);
     st.dirty = true;
@@ -281,6 +325,10 @@
   }
   /* The form has just been filled with the class's list (`opened` set).
      Lay over it what this device kept from before. */
+  /**
+   * @param {string} cid
+   * @param {CeCatState} st
+   */
   function _cmCatApplyKept(cid, st) {
     var draft = typeof getCategoryDraft === 'function' ? getCategoryDraft(cid) : null;
     if (!draft) return;
@@ -296,6 +344,10 @@
       st.notice = { kind: 'changed' };
     }
     if (!Array.isArray(draft.rows)) return;
+    /**
+     * @param {unknown} a
+     * @param {unknown} b
+     */
     var same = function (a, b) {
       return typeof _categoryListsMatch === 'function' && _categoryListsMatch(a, b);
     };
@@ -336,7 +388,14 @@
   /* Kept rows typed over a list that was sent with no answer and then
      found on the server (`landed`, in its order): a new row of that list
      takes the id the server gave it, found by its key. */
+  /**
+   * @param {CeCatRow[] | null | undefined} rows
+   * @param {CeCatRow[]} tried
+   * @param {CeCatRow[] | undefined} landed
+   * @returns {CeCatRow[]}
+   */
   function _cmCatWithLandedIds(rows, tried, landed) {
+    /** @param {CeCatRow[] | undefined} list */
     var byOrder = function (list) {
       return (list || [])
         .map(function (r, i) {
@@ -351,6 +410,7 @@
     };
     var sent = byOrder(tried);
     var there = byOrder(landed);
+    /** @type {Record<string, string>} */
     var idOf = {};
     sent.forEach(function (r, i) {
       if (!r.id && r.key && there[i] && there[i].id) idOf[r.key] = there[i].id;
@@ -399,6 +459,7 @@
      changed on another device ('changed'). With no connection, or with new
      edits typed meanwhile, it waits for the next time Class Settings draws
      the categories (st.followServer). */
+  /** @param {string} cid */
   function _cmCatFollowServer(cid) {
     var st = _cmCatState(cid);
     st.followServer = false;
@@ -407,6 +468,10 @@
       st.followServer = true;
       return Promise.resolve();
     }
+    /**
+     * @param {unknown} a
+     * @param {unknown} b
+     */
     var same = function (a, b) {
       return typeof _categoryListsMatch === 'function' && _categoryListsMatch(a, b);
     };
@@ -436,12 +501,17 @@
      Settings back over the page they went to, or show this class's line on
      another class. The state is updated either way, so the class shows the
      right list and line when it is next opened. */
+  /** @param {string} cid */
   function _cmCatRedraw(cid) {
     if (state.classManagerOpen && state.cmMode === 'edit' && state.cmSelectedCourse === cid) renderClassManager();
   }
 
   /* One save of the list at a time, in the order asked: each one's check
      reads the list the one before it left. */
+  /**
+   * @param {string} cid
+   * @param {() => unknown} fn
+   */
   function _cmCatInTurn(cid, fn) {
     var st = _cmCatState(cid);
     var next = Promise.resolve(st.saving).then(fn, fn);
@@ -458,6 +528,7 @@
   // until the next sign-in (which re-hydrates via get_gradebook).
   // The class manager is the one writer for its category edits; this only
   // brings the cache in line with what it already sent.
+  /** @param {string} cid */
   function _cmMirrorCategoriesToCache(cid) {
     if (!cid || typeof adoptCategoriesFromServer !== 'function') return;
     var st = _cmCatState(cid);
@@ -477,9 +548,13 @@
   function _cmCatsLocalOnly() {
     return !window.v2 || !window.v2.listCategories || !_useSupabase;
   }
+  /**
+   * @param {string} cid
+   * @param {CeCatState} st
+   */
   function _cmCatFillLocal(cid, st) {
     st.loaded = true;
-    st.rows = (getCategories(cid) || []).map(function (c, i) {
+    st.rows = /** @type {FvCategory[]} */ (getCategories(cid) || []).map(function (c, i) {
       return {
         id: c.id,
         name: c.name || '',
@@ -492,6 +567,7 @@
     _cmCatApplyKept(cid, st);
   }
 
+  /** @param {string} cid */
   function _cmLoadCategories(cid) {
     if (!cid) return;
     var st = _cmCatState(cid);
@@ -532,6 +608,7 @@
       });
   }
 
+  /** @param {string} cid */
   function _cmCatSum(cid) {
     var rows = _cmCatState(cid).rows;
     var s = 0;
@@ -543,25 +620,30 @@
   // counts all work by total points). Edits stay on this screen until Save
   // sends the whole list at once: going from 50/50 to 60/40 one row at a time
   // would pass through 110 or 90, which the server refuses.
+  /** @param {string} cid */
   function _cmCatSumOk(cid) {
     var rows = _cmCatState(cid).rows;
     return rows.length === 0 || Math.abs(_cmCatSum(cid) - 100) < 1e-9;
   }
 
+  /** @param {string} cid */
   function _cmCatNamesOk(cid) {
     return _cmCatState(cid).rows.every(function (r) {
       return (r.name || '').trim() !== '';
     });
   }
 
+  /** @param {string} cid */
   function _cmCatCanSave(cid) {
     return !!_cmCatState(cid).dirty && _cmCatSumOk(cid) && _cmCatNamesOk(cid);
   }
 
+  /** @param {string} cid */
   function _cmCatSumClass(cid) {
     return _cmCatSumOk(cid) ? 'cm-cat-sum' : 'cm-cat-sum cm-cat-sum-over';
   }
 
+  /** @param {string} cid */
   function _cmCatSumHtml(cid) {
     var html = 'Total: <strong>' + _cmCatSum(cid) + '</strong> / 100%';
     if (!_cmCatSumOk(cid)) html += ' <span class="cm-cat-sum-warn">(weights must total 100)</span>';
@@ -571,6 +653,7 @@
 
   // Update the total and both Save buttons without re-rendering, so typing
   // keeps focus.
+  /** @param {string} cid */
   function _cmCatRefreshFooter(cid) {
     var sumEl = document.getElementById('cm-cat-sum-' + cid);
     if (sumEl) {
@@ -583,6 +666,10 @@
   /* On every draw, any tab: cached categories are read now and the server's
      asked for (its answer redraws). Discarded with a save's answer outstanding
      and no connection then: the server's list is read now. */
+  /**
+   * @param {string} cid
+   * @param {CeCatState} st
+   */
   function _cmCatPrepare(cid, st) {
     if (!cid) return;
     if (!st.loaded && !st.loading && _cmCatsLocalOnly()) _cmCatFillLocal(cid, st);
@@ -606,6 +693,10 @@
     renderClassManager();
   }
 
+  /**
+   * @param {number} idx
+   * @param {string} value
+   */
   function cmCatNameLive(idx, value) {
     if (!state.cmSelectedCourse) return;
     var st = _cmCatState(state.cmSelectedCourse);
@@ -616,6 +707,10 @@
     _cmCatRefreshFooter(state.cmSelectedCourse);
   }
 
+  /**
+   * @param {number} idx
+   * @param {string} value
+   */
   function cmCatMode(idx, value) {
     if (!state.cmSelectedCourse) return;
     var st = _cmCatState(state.cmSelectedCourse);
@@ -626,6 +721,10 @@
     _cmCatRefreshFooter(state.cmSelectedCourse);
   }
 
+  /**
+   * @param {number} idx
+   * @param {string} value
+   */
   function cmCatWeightLive(idx, value) {
     if (!state.cmSelectedCourse) return;
     var st = _cmCatState(state.cmSelectedCourse);
@@ -639,27 +738,41 @@
   }
 
   // An assessment's category, with a move made while editing that Save has not sent yet.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   */
   function _cmAssessmentCategoryId(cid, a) {
     var moved = _cmCatState(cid).moves;
     return (a && ((moved && moved[a.id]) || a.categoryId || a.category_id)) || '';
   }
   // Moves wait for Save (CmPctEdit), which sends them before the list.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment[]} list
+   * @param {string} categoryId
+   */
   function _cmCatMoveLater(cid, list, categoryId) {
     var st = _cmCatState(cid);
     st.moves = st.moves || {};
     list.forEach(function (a) {
-      st.moves[a.id] = categoryId;
+      /** @type {Record<string, string>} */ (st.moves)[a.id] = categoryId;
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} categoryId
+   */
   function _cmAssessmentsInCategory(cid, categoryId) {
-    return getAssessments(cid).filter(function (a) {
+    return /** @type {FvAssessment[]} */ (getAssessments(cid)).filter(function (a) {
       return _cmAssessmentCategoryId(cid, a) === categoryId;
     });
   }
 
   // Assessments that count toward no letter grade: no category, or one that
   // no longer exists, in a class that has categories.
+  /** @param {string} cid */
   function _cmUncategorizedAssessments(cid) {
     var ids = _cmCatState(cid)
       .rows.filter(function (r) {
@@ -669,12 +782,16 @@
         return r.id;
       });
     if (ids.length === 0) return [];
-    return getAssessments(cid).filter(function (a) {
+    return /** @type {FvAssessment[]} */ (getAssessments(cid)).filter(function (a) {
       return ids.indexOf(_cmAssessmentCategoryId(cid, a)) < 0;
     });
   }
 
   // The row leaves the list; Save deletes it on the server.
+  /**
+   * @param {string} cid
+   * @param {CeCatRow} row
+   */
   function _cmDeleteCategoryRow(cid, row) {
     var st = _cmCatState(cid);
     var i = st.rows.indexOf(row);
@@ -686,6 +803,7 @@
   // A category whose work would be left with no category is moved first, as
   // Schoology requires. The last category can go: with none, the letter grade
   // counts all work by total points.
+  /** @param {number} idx */
   function cmCatDelete(idx) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
@@ -710,12 +828,13 @@
     renderClassManager();
   }
 
+  /** @param {number} idx */
   function cmCatMoveDelete(idx) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
     var st = _cmCatState(cid);
     var row = st.rows[idx];
-    var target = /** @type {any} */ (document.getElementById('cm-cat-move-target') || {}).value;
+    var target = /** @type {{ value?: string }} */ (document.getElementById('cm-cat-move-target') || {}).value;
     st.moving = null;
     if (!row || !target) {
       renderClassManager();
@@ -729,7 +848,7 @@
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
     var sel = document.getElementById('cm-cat-uncat-target');
-    var target = /** @type {any} */ (sel || {}).value;
+    var target = /** @type {{ value?: string }} */ (sel || {}).value;
     if (!target) {
       if (sel && typeof sel.focus === 'function') sel.focus();
       return;
@@ -738,6 +857,10 @@
     renderClassManager();
   }
 
+  /**
+   * @param {string} cid
+   * @param {CeCatRow[]} rows
+   */
   function _cmCatSaveRows(cid, rows) {
     return _cmCatInTurn(cid, function () {
       return _cmCatSaveNow(cid, rows, 0);
@@ -747,6 +870,12 @@
      with, and the save sent, in one online moment or not at all
      (saveCategoriesNow in shared/data.js). Nothing is left in the outbox
      to go out later over a change made elsewhere. */
+  /**
+   * @param {string} cid
+   * @param {CeCatRow[]} rows
+   * @param {number} again
+   * @returns {Promise<void>}
+   */
   function _cmCatSaveNow(cid, rows, again) {
     var st = _cmCatState(cid);
     var tried = st.tried ? st.tried.snap : null;
@@ -821,6 +950,10 @@
   /* A list sent whose answer never came. Its new rows get a key, kept with
      them on this device, so the ids the server gave them can be found again
      after the tab is closed (_cmCatWithLandedIds). */
+  /**
+   * @param {CeCatState} st
+   * @param {CeCatRow[]} rows
+   */
   function _cmCatTried(st, rows) {
     rows.forEach(function (r) {
       if (!r.id && !r.key) r.key = uid();
@@ -832,6 +965,7 @@
   // Unsaved category or term edits would be lost under the copy, so they
   // are saved or undone first.
   // grading-setup-copy.js loads the first time this is pressed (router.js _onDemand).
+  /** @param {AnyMap | undefined} opts */
   function cmOpenSetupCopy(opts) {
     window.Router.withScripts('gradingSetupCopy', function () {
       if (!state.cmSelectedCourse || !(/** @type {any} */ (window).GradingSetupCopy)) return;
@@ -845,6 +979,7 @@
       /** @type {any} */ (window).GradingSetupCopy.openDialog(
         cid,
         Object.assign({}, opts, {
+          /** @param {string[] | null | undefined} cids */
           onDone: function (cids) {
             // A class whose categories were left as they were says so above
             // them when it is next shown here (noteCategoriesNotCopied).
@@ -864,6 +999,11 @@
      (reorderCategoriesNow in shared/data.js): the list changed elsewhere,
      the current one shows; no connection, the row goes back where it was;
      sent with no answer, it stays, as a change not yet saved. */
+  /**
+   * @param {string} cid
+   * @param {number} fromIdx
+   * @param {number} toIdx
+   */
   function _cmCatReorder(cid, fromIdx, toIdx) {
     var st = _cmCatState(cid);
     var before = st.rows.slice();
@@ -978,6 +1118,7 @@
     });
   }
 
+  /** @param {string} val */
   function cmSetGradingSystem(val) {
     if (!state.cmSelectedCourse) return;
     updateCourse(state.cmSelectedCourse, { gradingSystem: val });
@@ -991,6 +1132,7 @@
     { value: 'asc', label: 'Emerging First' },
     { value: 'desc', label: 'Extending First' },
   ];
+  /** @param {string} cid */
   function _cmRenderLevelOrderField(cid) {
     var current = levelOrderFor(cid)[0] === 1 ? 'asc' : 'desc';
     return (
@@ -1016,6 +1158,7 @@
       '</div>'
     );
   }
+  /** @param {string} val */
   function cmSetLevelOrder(val) {
     if (!state.cmSelectedCourse) return;
     var cc = getCourseConfig(state.cmSelectedCourse);
@@ -1024,6 +1167,7 @@
     renderClassManager();
   }
 
+  /** @param {string} val */
   function cmSetRoundPercent(val) {
     if (!state.cmSelectedCourse) return;
     var cc = getCourseConfig(state.cmSelectedCourse);
@@ -1035,6 +1179,7 @@
 
   // A new method moves grades that already exist, so the change says how
   // many students it moves before it is made.
+  /** @param {string} val */
   function cmSetCalcMethod(val) {
     if (!state.cmSelectedCourse || !CM_METHOD_TEXT[val]) return;
     var cid = state.cmSelectedCourse;
@@ -1056,6 +1201,10 @@
   }
 
   /* What a grading change does to the class, for its confirm. */
+  /**
+   * @param {string} cid
+   * @param {CePreview} preview
+   */
   function _cmGradeChangeMessage(cid, preview) {
     var letterOnly = courseGradeMode(cid) === 'letter';
     return (
@@ -1082,6 +1231,7 @@
 
   // Like a new method, a new limit moves existing grades, so it says how
   // many students first. The menu shows the saved choice until confirmed.
+  /** @param {string} val */
   function cmSetRecentLimit(val) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
@@ -1105,6 +1255,7 @@
 
   // Folders Count as One moves the overall, so like a new method it says
   // how many students first. The switch shows the saved value until confirmed.
+  /** @param {boolean} on */
   function cmSetFoldersCountAsOne(on) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
@@ -1126,6 +1277,7 @@
 
   var CM_FOLDER_COUNT_SENT = ' Reports already printed or sent and approved comments keep what they say.';
 
+  /** @param {boolean} on */
   function _cmApplyFoldersCountAsOne(on) {
     if (!state.cmSelectedCourse) return;
     var cc = getCourseConfig(state.cmSelectedCourse);
@@ -1136,6 +1288,7 @@
   }
 
   // Each Course Counts Equally moves the overall too, so it asks the same way.
+  /** @param {boolean} on */
   function cmSetCoursesCountEqually(on) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
@@ -1155,6 +1308,7 @@
     );
   }
 
+  /** @param {boolean} on */
   function _cmApplyCoursesCountEqually(on) {
     if (!state.cmSelectedCourse) return;
     var cc = getCourseConfig(state.cmSelectedCourse);
@@ -1165,6 +1319,10 @@
   }
 
   // One folder's Counts as One, from its header in Competencies.
+  /**
+   * @param {string} grpId
+   * @param {boolean} on
+   */
   function cmSetFolderCountsAsOne(grpId, on) {
     grpId = _currentId('group', grpId);
     if (!state.cmSelectedCourse) return;
@@ -1186,10 +1344,14 @@
     );
   }
 
+  /**
+   * @param {string} grpId
+   * @param {boolean} on
+   */
   function _cmApplyFolderCountsAsOne(grpId, on) {
     if (!state.cmSelectedCourse) return;
     var cid = state.cmSelectedCourse;
-    var map = ensureCustomLearningMap(cid);
+    var map = /** @type {FvLearningMap} */ (ensureCustomLearningMap(cid));
     var g = (map.competencyGroups || []).find(function (x) {
       return x.id === grpId;
     });
@@ -1200,6 +1362,7 @@
     _cmRenderWithScroll();
   }
 
+  /** @param {number | null} n */
   function _cmApplyRecentLimit(n) {
     if (!state.cmSelectedCourse) return;
     var cc = getCourseConfig(state.cmSelectedCourse);
@@ -1208,6 +1371,7 @@
     renderClassManager();
   }
 
+  /** @param {string} val */
   function _cmApplyCalcMethod(val) {
     if (!state.cmSelectedCourse) return;
     var cc = getCourseConfig(state.cmSelectedCourse);
@@ -1219,12 +1383,14 @@
 
   /* While the slider moves, only its words follow it; letting it go saves
      (cmSaveDecay): a save clears the grade caches and goes to the server. */
+  /** @param {string} val */
   function cmUpdateDecay(val) {
     if (!state.cmSelectedCourse) return;
-    /** @type {any} */ (document.getElementById('cm-decay-val')).textContent = val + '%';
+    /** @type {HTMLElement} */ (document.getElementById('cm-decay-val')).textContent = val + '%';
     var rule = document.getElementById('cm-method-rule');
     if (rule) rule.textContent = _cmMethodRule('decayingAvg', parseInt(val, 10) / 100);
   }
+  /** @param {string} val */
   function cmSaveDecay(val) {
     if (!state.cmSelectedCourse) return;
     var cc = getCourseConfig(state.cmSelectedCourse);
