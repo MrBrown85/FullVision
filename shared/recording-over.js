@@ -10,7 +10,7 @@
 
    RecordingOver.limit(cid, aid, rec) → ms or null; RecordingOver.words(ms, limit) → "6:40" or "6:40 (1:40 over)";
    RecordingOver.length(cid, aid, rec) → the recording's whole length in those words. */
-window.RecordingOver = (function () {
+export const RecordingOver = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -41,3 +41,5 @@ window.RecordingOver = (function () {
 
   return { limit: limit, words: words, length: length };
 })();
+
+window.RecordingOver = RecordingOver; // bridge until the classic files that read it import it

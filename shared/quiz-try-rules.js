@@ -19,15 +19,15 @@
    Board, slice T7; docs/decisions/2026-12-05-quiz-type-storage.md 7), as _quiz_new_order makes a try's order and
    _quiz_questions lists it (2026120805), and as the student sees it. */
 /** @param {unknown} v @returns {string} */
-function quizAnswerText(v) {
+export function quizAnswerText(v) {
   return typeof v === 'string' ? v.replace(/^[\t\n\v\f\r   ]+|[\t\n\v\f\r   ]+$/g, '') : '';
 }
 
 /* md5 of a text's UTF-8 bytes, as PostgreSQL's md5(text) in a UTF8 database: 32 hex digits. */
-const _MD5_S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
-const _MD5_K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0);
+export const _MD5_S = [7, 12, 17, 22, 5, 9, 14, 20, 4, 11, 16, 23, 6, 10, 15, 21];
+export const _MD5_K = Array.from({ length: 64 }, (_, i) => Math.floor(Math.abs(Math.sin(i + 1)) * 2 ** 32) >>> 0);
 /** @param {string} s */
-function _quizMd5(s) {
+export function _quizMd5(s) {
   const bytes = new TextEncoder().encode(s);
   const words = new Uint32Array((((bytes.length + 8) >>> 6) + 1) * 16);
   bytes.forEach((b, i) => (words[i >> 2] |= b << ((i % 4) * 8)));
@@ -52,10 +52,10 @@ function _quizMd5(s) {
 
 /* What PostgreSQL's jsonb output escapes in a string. */
 /** @type {Record<string, string>} */
-const _JSONB_ESC = { '"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t' };
+export const _JSONB_ESC = { '"': '\\"', '\\': '\\\\', '\b': '\\b', '\f': '\\f', '\n': '\\n', '\r': '\\r', '\t': '\\t' };
 /** A value as PostgreSQL writes a jsonb as text: an object's keys by length, then byte by byte, with ", " and ": "
    between. @param {any} v @returns {string} */
-function _quizJsonbText(v) {
+export function _quizJsonbText(v) {
   if (Array.isArray(v)) return '[' + v.map(_quizJsonbText).join(', ') + ']';
   if (v && typeof v === 'object') {
     const keys = Object.keys(v)
@@ -71,7 +71,7 @@ function _quizJsonbText(v) {
 
 /** The seed a try's order draws with, as _quiz_questions takes it: the order's seed, or with none (a try started
    before 2026120506) the order itself as jsonb text. @param {any} order the try's question_order */
-function quizTrySeed(order) {
+export function quizTrySeed(order) {
   const o = order && typeof order === 'object' ? order : {};
   return o.seed != null && typeof o.seed !== 'object' ? String(o.seed) : _quizJsonbText(o);
 }
@@ -84,7 +84,7 @@ function quizTrySeed(order) {
  * @param {string} seed the try's seed (quizTrySeed)
  * @returns {string[]}
  */
-function quizItemOrder(ids, named, seed) {
+export function quizItemOrder(ids, named, seed) {
   /** @type {Record<string, string>} */
   const key = {};
   ids.forEach(id => (key[id] = _quizMd5(seed + id)));
@@ -102,7 +102,7 @@ function quizItemOrder(ids, named, seed) {
  * @param {{ id: string, kind: string, choices?: C[] | null }} q @param {any} order the try's question_order
  * @returns {C[] | null}
  */
-function quizTryChoices(q, order) {
+export function quizTryChoices(q, order) {
   if (!Array.isArray(q.choices)) return null;
   const all = q.choices;
   const named = /** @type {string[]} */ ((order && order.choices && order.choices[q.id]) || []);
@@ -135,7 +135,7 @@ function quizTryChoices(q, order) {
  * @param {boolean} shuffle @param {() => number} [rand]
  * @returns {string[]}
  */
-function quizNewQuestionOrder(qs, shuffle, rand) {
+export function quizNewQuestionOrder(qs, shuffle, rand) {
   const group = (/** @type {number} */ i) => qs[i].passage_id || qs[i].id;
   /** @type {Record<string, number>} */
   const draw = {};
@@ -160,7 +160,7 @@ function quizNewQuestionOrder(qs, shuffle, rand) {
  * @template {{ passage?: { id: string } | null }} Q
  * @param {Q[]} list @returns {Q[]}
  */
-function quizKeepPassages(list) {
+export function quizKeepPassages(list) {
   const of = (/** @type {Q} */ q) => (q.passage ? q.passage.id : null);
   /** @type {Q[]} */
   const out = [];
@@ -171,3 +171,18 @@ function quizKeepPassages(list) {
   });
   return out;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  quizAnswerText,
+  _MD5_S,
+  _MD5_K,
+  _quizMd5,
+  _JSONB_ESC,
+  _quizJsonbText,
+  quizTrySeed,
+  quizItemOrder,
+  quizTryChoices,
+  quizNewQuestionOrder,
+  quizKeepPassages,
+});
