@@ -1,7 +1,7 @@
 {
-  "lines": 910,
+  "lines": 977,
   "functions": {
     "returnForRevision": 51,
-    "sendStudentRevision": 72
+    "sendStudentRevision": 77
   }
 }
