@@ -1224,7 +1224,8 @@ var StudentPage = (function () {
         document.head.appendChild(s);
       });
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fetchMissing);
+    // The page's scripts are deferred: all have run, in order, by DOMContentLoaded, and not before.
+    if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', fetchMissing);
     else fetchMissing();
   }
 
