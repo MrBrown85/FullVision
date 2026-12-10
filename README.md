@@ -114,6 +114,11 @@ npm run test:e2e          # browser tests (Playwright) against the static build
 npm run format:check      # Prettier; CI fails on unformatted files
 ```
 
+Two developer tools (neither is a check):
+
+- `node scripts/hotspots.mjs` ranks app files by recent commits × size, with strict-error and copied-helper counts, so you fix debt where it costs time. Options: `--days`, `--top`, `--json`.
+- `node scripts/tidy-local.mjs` lists the merged worktrees and local branches in your clone that are safe to remove (dry run); add `--apply` to remove them.
+
 ### Run locally with Supabase credentials
 
 1. Copy `.env.example` to `.env`
