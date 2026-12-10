@@ -322,3 +322,74 @@ interface PsDone {
   kind: string;
   pages: PsPage[];
 }
+
+/** An error as the card calls hand it back: the server's, or the teacher-cards function's status and word. */
+interface ScError {
+  status?: number;
+  error?: string;
+  message?: string;
+  handledSessionExpired?: boolean;
+  refused?: unknown;
+  [field: string]: unknown;
+}
+
+/** A card as kept and handed out: never a code or a password (shared/data-student-cards.js). */
+interface ScCard {
+  id: string;
+  enrollment_id: string;
+  seq?: number | null;
+  created_at?: string;
+  printed_at?: string | null;
+  last_opened_at?: string | null;
+  locked_at?: string | null;
+  wrong_tries?: number;
+  wrong_tries_7d?: number;
+  works_until?: string | null;
+  check?: string;
+  has_password?: boolean;
+  needs_new?: boolean;
+  [field: string]: unknown;
+}
+
+/** A card this device sent to the printer: the time and the class. */
+interface ScPrintedNote {
+  at: string;
+  cid: string;
+}
+
+/** What a write in the outbox carries, for the card endpoints. */
+interface ScQueuePayload {
+  p_card_ids?: string[];
+  p_card_id?: string;
+  p_course_id?: string;
+  p_date?: string | null;
+}
+
+/** One waiting entry of the outbox. */
+interface ScQueueEntry {
+  endpoint?: string;
+  payload: ScQueuePayload;
+  created_at?: string;
+}
+
+/** A student a press is asked to make a card for. */
+interface ScMakeItem {
+  enrollment_id: string;
+  replaces?: string | null;
+}
+
+/** The body of one request to teacher-cards. */
+interface ScAskBody {
+  course_id: string;
+  items: ScMakeItem[];
+  request_id: string;
+}
+
+/** A change to Cards Work Until on its way to the server. */
+interface ScWork {
+  date: string | null;
+  at: string;
+}
+
+/** A write that has answered, or is on its way. */
+type ScSent = { error?: ScError | null } | null | undefined;
