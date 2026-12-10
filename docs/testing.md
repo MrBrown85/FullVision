@@ -83,6 +83,8 @@ A test that depends on timing (motion, drags, typing, anything read frame by fra
 
 Check student-page work in WebKit (Safari's engine) as well as Chromium, 320 to 430 px wide: the `webkit-student` project in `playwright.config.js`, on with `FV_WEBKIT=1`. GitHub installs only Chromium. WebKit is not iOS Safari: a real iPhone is the only proof of address-bar, safe-area and text-size behaviour.
 
+The `e2e/student-*.spec.js` specs answer the page from a fake `student-submit` function, so they prove the page looks and behaves right, not that it works: on Dec 10 2026 they all passed while the live database refused the function and no student could hand in work. `e2e-real/student/` proves it works: the real page, a printed card's code and password typed in, a photo handed in and unsent, a revision, typed work, a quiz, a reflection and a returned comment, each through the live function and checked from the teacher's side. A change to `s/`, `supabase/functions/student-submit/` or a migration the student page reads runs them before its pull request opens, when no one else is using the shared test account: `PORT=8392 npx playwright test --config=playwright.real.config.js e2e-real/student/` (setup: `e2e-real/README.md`). They also run nightly on GitHub (`.github/workflows/live-student.yml`), which opens an issue labelled `live-student-failing` on a failure.
+
 ### Unit-test traps
 
 - linkedom has no capture phase, so a menu opened inside a click handler is closed by its own click-away. Open it with `contextmenu` in a unit test and test the click in Playwright.
