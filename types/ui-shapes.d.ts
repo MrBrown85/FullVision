@@ -71,3 +71,78 @@ interface PhoneTabState {
   pushed: PhonePushedScreen[];
   gradeReturnSid: string | null;
 }
+
+/** A level a quiz result suggests for one competency (shared/grader.js, the confirm plan). */
+interface QuizConfirmLevel {
+  tagId: string;
+  level: number;
+  mod?: number;
+  suggested?: number | null;
+  [field: string]: any;
+}
+
+/** One student's row of what the teacher is confirming from a quiz (shared/grader.js quizConfirmPlan). */
+interface QuizConfirmRow {
+  sid: string;
+  attemptId?: string;
+  marked?: any;
+  prior?: { attempt_id?: string; marked?: any } | null;
+  levels?: QuizConfirmLevel[];
+  points?: number | null;
+  outOf?: number;
+  waiting?: number;
+  [field: string]: any;
+}
+
+/** What a quiz cell is wanted to hold, and what the quiz suggested for it. */
+interface QuizWant {
+  score?: number;
+  mod?: number;
+  sugg?: number;
+  suggOutOf?: number;
+  outOf?: number | null;
+  [field: string]: any;
+}
+
+/** One cell a Confirm writes. */
+interface QuizPlanCell {
+  sid: string;
+  key: string;
+  level?: number;
+  mod?: number;
+  points?: number;
+  want: QuizWant;
+  replaces?: QuizWant | null;
+}
+
+/** The marking of one counted try, stored when a Confirm runs. */
+interface QuizPlanMark {
+  sid: string;
+  always: boolean;
+  mark: { attempt_id: string; marked: any };
+  undo: { attempt_id: string; marked: any };
+}
+
+/** What quizConfirmPlan works out. */
+interface QuizPlan {
+  aid: string;
+  points: boolean;
+  cells: QuizPlanCell[];
+  students: number;
+  kept: number;
+  locked: number;
+  waiting: number;
+  replaced: number;
+  marks: QuizPlanMark[];
+  ask?: { title: string; message: string; button: string; none?: boolean };
+}
+
+/** What confirmQuiz answers, for undoConfirmQuiz. */
+interface QuizDone {
+  set: number;
+  replaced: number;
+  before: Record<string, FvScoreEntry[]>;
+  after: Record<string, FvScoreEntry[]> | null;
+  record: Record<string, QuizWant>;
+  undoMarks: QuizPlanMark['undo'][];
+}
