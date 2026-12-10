@@ -9,6 +9,11 @@ window.ReportBlocks = (function () {
      ReportScores.withReportScores every time it is called, from a click, a
      timer or another module alike, so no block reads a grade outside it.
      A block drawn for another surface (a phone copy) takes that one's set. */
+  /**
+   * @template {(...args: never[]) => unknown} F
+   * @param {F} fn
+   * @returns {F}
+   */
   const _inReportScores = fn => ReportScores.scoped('progress', fn);
   var renderReportBlock = _inReportScores(renderReportBlockBare);
   var focusArea = _inReportScores(focusAreaBare);
@@ -38,7 +43,7 @@ window.ReportBlocks = (function () {
      Block renderers are pure: they take the report's term as an argument
      and never read the page. The one place that reads the term picker is
      reportContext(), for the Reports page and the questionnaire. */
-  function termIdFromPeriod(period) {
+  function termIdFromPeriod(/** @type {string | null} */ period) {
     period = (period || 'Report 1').trim();
     // Map "Report N" → "term-N" for backwards compatibility with stored data
     const m = period.match(/Report\s+(\d+)/i);
@@ -64,7 +69,7 @@ window.ReportBlocks = (function () {
 
   /* The year's attendance as one sentence for the comment, from the totals
      to date (getTermAttendance). Empty when neither number is entered. */
-  function attendanceSentence(student, att) {
+  function attendanceSentence(/** @type {FvStudent} */ student, /** @type {ReportAttendance | null} */ att) {
     const first = displayNameFirst(student);
     const a = att ? att.absences : null;
     const l = att ? att.lates : null;
@@ -98,6 +103,7 @@ window.ReportBlocks = (function () {
      takes them/their. Anything else, such as "ze/hir/hir", is used as
      written. */
   // subject: [object, possessive, possessive pronoun, reflexive]
+  /** @type {Record<string, string[]>} */
   const PRONOUN_SETS = {
     she: ['her', 'her', 'hers', 'herself'],
     he: ['him', 'his', 'his', 'himself'],
@@ -110,15 +116,17 @@ window.ReportBlocks = (function () {
     ve: ['ver', 'vis', 'vis', 'verself'],
     it: ['it', 'its', 'its', 'itself'],
   };
-  function getPronouns(student) {
+  function getPronouns(/** @type {FvStudent | null | undefined} */ student) {
     const raw = String((student && student.pronouns) || '')
       .trim()
       .toLowerCase();
     const parts = raw ? raw.split('/').map(x => x.trim()) : [];
+    /** @param {string | undefined} x */
     const word = x => /^[a-z]{2,}$/.test(x || '');
     const ok = parts.length >= 2 && parts.length <= 3 && parts.every(word) && parts[0] !== parts[1];
     const subj = ok ? parts[0] : 'they';
     const set = PRONOUN_SETS[subj];
+    /** @param {string} x */
     const isSubject = x => Object.prototype.hasOwnProperty.call(PRONOUN_SETS, x);
     const rest = ok ? parts.slice(1) : [];
     let obj, poss, refl;
@@ -144,7 +152,7 @@ window.ReportBlocks = (function () {
 
   /* ●●●○ for level 3: the level as a shape, so a photocopy still reads it
      (DECISIONS.md, "Report forms" 6). Nothing for no evidence. */
-  function levelDots(level) {
+  function levelDots(/** @type {CalcNumberish} */ level) {
     const n = Math.max(0, Math.min(4, roundLevel(Number(level) || 0)));
     if (n === 0) return '';
     return `<span class="report-dots" aria-hidden="true">${'\u25CF'.repeat(n)}${'\u25CB'.repeat(4 - n)}</span>`;
@@ -152,21 +160,23 @@ window.ReportBlocks = (function () {
 
   /* A level's printed figure in tenths (2.47 prints 2.5, so 25), for
      comparing two figures as they print (calc.js printedLevel). */
+  /** @param {number} v */
   const _tenths = v => Math.round(printedLevel(v) * 10);
 
   /* sanitizeNarrativeHtml — delegates to shared sanitizeHtml in gb-ui.js */
-  function sanitizeNarrativeHtml(raw) {
+  function sanitizeNarrativeHtml(/** @type {string} */ raw) {
     return sanitizeHtml(raw);
   }
 
   /* A student's scores as levels: points work becomes its level on the
      grading scale (18/20 is Extending, not level 18), a + or − is counted in
      (3+ = 3.33), and excused work is left out. Same as the proficiency calc. */
-  function _levelScores(cid, sid) {
-    const tagIds = [...new Set(ReportScores.entries(cid, sid).map(s => s.tagId))];
-    return tagIds.flatMap(tagId => getTagScores(cid, sid, tagId));
+  function _levelScores(/** @type {string} */ cid, /** @type {string} */ sid) {
+    const tagIds = [...new Set(/** @type {ReportScore[]} */ (ReportScores.entries(cid, sid)).map(s => s.tagId))];
+    return tagIds.flatMap(tagId => /** @type {ReportScore[]} */ (getTagScores(cid, sid, tagId)));
   }
 
+  /** @type {Record<string, { prompt: string, desc: string, example: string }>} */
   const OBS_DESCRIPTORS = {
     // Learning Dispositions
     engagement: {
@@ -221,7 +231,7 @@ window.ReportBlocks = (function () {
    REPORT BLOCK RENDERERS — Each renders one configurable block
    ══════════════════════════════════════════════════════════════ */
   /* "Sep 2 – Nov 14, 2026": one year when both dates share it. */
-  function _formatDateRange(a, b) {
+  function _formatDateRange(/** @type {string | null | undefined} */ a, /** @type {string | null | undefined} */ b) {
     if (!a || !b) return '';
     const da = parseLocalDate(a);
     const db = parseLocalDate(b);
@@ -234,16 +244,23 @@ window.ReportBlocks = (function () {
   /* The letterhead: school (when the class uses a school's preset terms),
      class and block, the student; then the report by its name, the term's
      dates, the teacher and the student number. DECISIONS.md, "Report forms" 7. */
-  function renderBlockHeaderBare(cid, student, ctx, options) {
+  function renderBlockHeaderBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const course = COURSES[cid];
     const period = (ctx && ctx.termLabel) || '';
-    const terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
+    const terms = /** @type {ReportBlockTerm[]} */ (
+      typeof getReportingTerms === 'function' ? getReportingTerms(cid) : []
+    );
     const match =
       terms.length && typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(terms) : null;
     const school = options.school !== false && match && match.school ? match.school.name : '';
     const n = Number((((ctx && ctx.termId) || '').match(/^term-(\d+)$/) || [])[1]);
-    const term = terms.find(t => Number(t.ordinal) === n) || null;
+    const term = /** @type {ReportBlockTerm} */ (terms.find(t => Number(t.ordinal) === n) || null);
     const block = typeof courseBlockLabel === 'function' ? courseBlockLabel(course) : '';
     const teacher = (typeof getConfig === 'function' && getConfig().displayName) || '';
 
@@ -279,7 +296,11 @@ window.ReportBlocks = (function () {
   /* The line at the top of every side after the Front, so a loose sheet names its
      student: the name as the letterhead prints it, the class and block.
      options: the letterhead's ({ name }). */
-  function renderContinuedLine(cid, student, options) {
+  function renderContinuedLine(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     const course = COURSES[cid] || {};
     const block = typeof courseBlockLabel === 'function' ? courseBlockLabel(course) : '';
     const parts = [printedStudentName(student, (options || {}).name), course.name, block].filter(Boolean);
@@ -289,8 +310,12 @@ window.ReportBlocks = (function () {
   /* ctx: the report ({ termId }); its reporting basis can print IE, or No
      Letter Grade for language or IEP goals, in place of the letter
      (calc.js reportingBasis). */
-  function renderBlockAcademicSummaryBare(cid, student, ctx) {
-    const sections = getSections(cid);
+  function renderBlockAcademicSummaryBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+  ) {
+    const sections = /** @type {FvSection[]} */ (getSections(cid));
     const overall = getOverallProficiency(cid, student.id);
     const overallRound = roundLevel(overall);
     const cc = getCourseConfig(cid);
@@ -300,7 +325,7 @@ window.ReportBlocks = (function () {
     const course = COURSES[cid];
     const isLetter = courseShowsLetterGrades(course);
     const letterData = getCourseLetterData(cid, student.id);
-    const profDisplay = overall > 0 ? PROF_LABELS[overallRound] : 'No Evidence';
+    const profDisplay = overall > 0 ? /** @type {Record<number, string>} */ (PROF_LABELS)[overallRound] : 'No Evidence';
     let overallDisplay, overallHeading;
     // Letter and Both classes lead with the letter and %, as Class Summary
     // does ("A (97%)"). Both also keeps the proficiency word under it.
@@ -310,8 +335,8 @@ window.ReportBlocks = (function () {
       overallDisplay = letterData && letterData.S ? `${letterData.S} (${letterData.R}%)` : 'No Evidence';
       const basis = reportingBasis(cid, student.id, ctx && ctx.termId);
       if (basis !== 'grade') {
-        overallDisplay = REPORTING_BASIS_TEXT[basis];
-        profLine = `<div class="report-overall-label" style="margin-top:6px">${esc(REPORTING_BASIS_NOTE[basis])}</div>`;
+        overallDisplay = /** @type {Record<string, string>} */ (REPORTING_BASIS_TEXT)[basis];
+        profLine = `<div class="report-overall-label" style="margin-top:6px">${esc(/** @type {Record<string, string>} */ (REPORTING_BASIS_NOTE)[basis])}</div>`;
       }
       if (course.gradingSystem === 'both') {
         profLine += `<div class="report-overall-label" style="margin-top:6px">Overall Proficiency: ${profDisplay}</div>`;
@@ -329,11 +354,13 @@ window.ReportBlocks = (function () {
       <div class="report-overall-word">${overallDisplay}</div>${profLine}
     </div>
     <div class="report-overall-sections">`;
-    const _rptGrouped = getGroupedSections(cid);
-    const _renderChip = (name, prof, color) => {
+    const _rptGrouped = /** @type {ReportGrouped} */ (getGroupedSections(cid));
+    const _renderChip = (/** @type {string} */ name, /** @type {number} */ prof, /** @type {string} */ color) => {
       const sr = roundLevel(prof);
       const slabel = prof > 0 ? esc(levelText(cid, prof)) : 'No Evidence';
-      const scolor = PROF_COLORS[sr] || PROF_COLORS[0];
+      const scolor =
+        /** @type {Record<number, string>} */ (PROF_COLORS)[sr] ||
+        /** @type {Record<number, string>} */ (PROF_COLORS)[0];
       return `<div class="report-section-chip">
       <div class="report-section-chip-name" style="color:${cssColor(color)}">${esc(name)}</div>
       <div class="report-section-chip-value" data-prof="${sr}" style="color:${scolor}">${prof > 0 ? levelDots(sr) : ''}${slabel}</div>
@@ -369,7 +396,12 @@ window.ReportBlocks = (function () {
      Rated off lists the unrated with a dash); a student with none rated
      prints no block. Three columns at Row width, one at Side by Side. No
      dots, no bars; Developing only means proficiency. */
-  function renderBlockLearnerDimensionsBare(cid, student, ctx, options) {
+  function renderBlockLearnerDimensionsBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const half = options.size === 'half';
     const termId = ctx && ctx.termId;
@@ -377,7 +409,8 @@ window.ReportBlocks = (function () {
     const habits = (rating && rating.habits) || {};
     const bank = window.CommentBank;
     // Rarely to Consistently (the bank's scale ends in Not Seen).
-    const scale = bank.SCALE.slice(0, 4);
+    const scale = /** @type {string[]} */ (bank.SCALE.slice(0, 4));
+    /** @param {ReportHabit} h */
     const rated = h => habits[h.key] >= 1 && habits[h.key] <= 4;
     // The student rates every habit beside the teacher's, on paper.
     const mine = options.student === true;
@@ -412,7 +445,7 @@ window.ReportBlocks = (function () {
 
   /* The Teacher Comment box around already-safe HTML. The sheet engine
      measures one line of it to size the room the form reserves. */
-  function renderCommentBox(contentHtml) {
+  function renderCommentBox(/** @type {string} */ contentHtml) {
     let html = `<div class="report-block-box report-comment-box" style="page-break-inside:avoid">`;
     html += `<div class="report-block-title">Teacher Comment</div>`;
     html += `<div class="report-comment-text" style="font-size:0.88rem;color:var(--text);line-height:1.6;padding:4px 0">${contentHtml}</div>`;
@@ -430,7 +463,12 @@ window.ReportBlocks = (function () {
      never prints. The sentence is left out until a deadline is picked, then
      says the date; a saved date that has passed or falls after the school
      year counts as none. An approved comment is printed as approved. */
-  function printableComment(cid, rating, narrative) {
+  /** @returns {string} */
+  function printableComment(
+    /** @type {string} */ cid,
+    /** @type {ReportTermRating | null | undefined} */ rating,
+    /** @type {string | null | undefined} */ narrative,
+  ) {
     narrative = String(narrative == null ? '' : narrative);
     if (HTML_COMMENT.test(narrative) || (rating && rating.approvedAt)) return narrative;
     if (typeof CommentBank === 'undefined' || !CommentBank.withDeadline) return narrative;
@@ -439,10 +477,15 @@ window.ReportBlocks = (function () {
     return CommentBank.withDeadline(narrative, iso, ok);
   }
 
-  function renderBlockTeacherNarrativeBare(cid, student, ctx) {
+  function renderBlockTeacherNarrativeBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+  ) {
     const termId = ctx && ctx.termId;
     // ctx.narrativeOverride is the questionnaire's unsaved draft, so the
     // editor can say how the comment will sit on the form while it is typed.
+    /** @type {string | null | undefined} */
     let narrative;
     const rating = getStudentTermRating(cid, student.id, termId);
     if (ctx && ctx.narrativeOverride != null) narrative = ctx.narrativeOverride;
@@ -470,15 +513,15 @@ window.ReportBlocks = (function () {
   /* A competency's level as the class's grading setting shows it: dots and
      the word, the letter, or both with the %. Nothing computes a grade
      here; calc.js does (formatLevel). */
-  function _levelHtml(cid, sp) {
+  function _levelHtml(/** @type {string} */ cid, /** @type {number} */ sp) {
     const r = roundLevel(sp);
     const mode = courseGradeMode(cid);
     if (!(sp > 0)) return '<span class="report-ct-none">No evidence yet</span>';
-    if (mode === 'proficiency') return levelDots(r) + esc(PROF_LABELS[r] || '');
+    if (mode === 'proficiency') return levelDots(r) + esc(/** @type {Record<number, string>} */ (PROF_LABELS)[r] || '');
     if (mode === 'letter') return levelDots(r) + esc(formatLevel(cid, sp));
     return (
       levelDots(r) +
-      esc(PROF_LABELS[r] || '') +
+      esc(/** @type {Record<number, string>} */ (PROF_LABELS)[r] || '') +
       ' <span class="report-ct-pct">' +
       esc(formatLevel(cid, sp).split(' \u00B7 ').pop()) +
       '</span>'
@@ -487,31 +530,40 @@ window.ReportBlocks = (function () {
 
   /* The class's competencies in report order: grouped sections first, then
      the ungrouped, else every section. */
-  function _reportSections(cid) {
-    const grouped = getGroupedSections(cid);
+  function _reportSections(/** @type {string} */ cid) {
+    const grouped = /** @type {ReportGrouped} */ (getGroupedSections(cid));
     if (grouped.groups.some(g => g.sections.length)) {
-      const out = [];
+      const out = /** @type {FvSection[]} */ ([]);
       grouped.groups.forEach(g => g.sections.forEach(sec => out.push(sec)));
       grouped.ungrouped.forEach(sec => out.push(sec));
       return out;
     }
-    return getSections(cid);
+    return /** @type {FvSection[]} */ (getSections(cid));
   }
 
-  function renderBlockCompetencyTableBare(cid, student, ctx, options) {
+  function renderBlockCompetencyTableBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const showEvidence = options.evidence !== false;
     const hideEmpty = options.noEvidence === 'hide';
-    const titles = {};
-    if (options.assignments) getAssignedAssessments(cid).forEach(a => (titles[a.id] = a.title));
+    const titles = /** @type {Record<string, string | undefined>} */ ({});
+    if (options.assignments)
+      /** @type {FvAssessment[]} */ (getAssignedAssessments(cid)).forEach(a => (titles[a.id] = a.title));
     const cols = showEvidence ? 3 : 2;
-    const grouped = getGroupedSections(cid);
+    const grouped = /** @type {ReportGrouped} */ (getGroupedSections(cid));
+    /**
+     * @param {FvSection} sec
+     */
     const row = sec => {
       const sp = getSectionProficiency(cid, student.id, sec.id);
       const r = roundLevel(sp);
       const ids = new Set();
       (sec.tags || []).forEach(tag => {
-        getTagScores(cid, student.id, tag.id).forEach(sc => {
+        /** @type {ReportScore[]} */ (getTagScores(cid, student.id, tag.id)).forEach(sc => {
           if (sc.score > 0) ids.add(sc.assessmentId);
         });
       });
@@ -543,7 +595,7 @@ window.ReportBlocks = (function () {
       });
       grouped.ungrouped.forEach(sec => (rows += row(sec)));
     } else {
-      getSections(cid).forEach(sec => (rows += row(sec)));
+      /** @type {FvSection[]} */ (getSections(cid)).forEach(sec => (rows += row(sec)));
     }
     if (!rows) return '';
     return `<div class="report-block-box report-competency-table">
@@ -553,7 +605,7 @@ window.ReportBlocks = (function () {
   </div>`;
   }
 
-  function renderBlockObservationsBare(cid, student) {
+  function renderBlockObservationsBare(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
     // Private (Concern, Note) observations never print.
     const quickObs = getStudentQuickObs(cid, student.id).filter(ob => !isPrivateObservation(ob));
     const recentObs = quickObs.slice(0, 5);
@@ -562,7 +614,7 @@ window.ReportBlocks = (function () {
     html += `<div class="report-learner-title">Observation Evidence</div>`;
     html += `<div class="report-obs-notes">`;
     recentObs.forEach(ob => {
-      const dimPills = (ob.dims || [])
+      const dimPills = /** @type {string[]} */ (ob.dims || [])
         .map(d => {
           const info = resolveTag(d);
           return `<span style="display:inline-flex;align-items:center;gap:3px;font-size:0.62rem;padding:1px 6px;border-radius:8px;background:var(--overlay-hover);color:var(--text-2);margin-left:4px;"><span style="width:5px;height:5px;border-radius:50%;background:${info.color};display:inline-block;"></span>${esc(info.label)}</span>`;
@@ -579,10 +631,10 @@ window.ReportBlocks = (function () {
     return html;
   }
 
-  function renderBlockSectionOutcomesBare(cid, student) {
-    const sections = getSections(cid);
-    const assessments = getAssignedAssessments(cid);
-    const allScores = ReportScores.entries(cid, student.id);
+  function renderBlockSectionOutcomesBare(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
+    const sections = /** @type {FvSection[]} */ (getSections(cid));
+    const assessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid));
+    const allScores = /** @type {ReportScore[]} */ (ReportScores.entries(cid, student.id));
     let html = `<div class="report-block-box">
     <div class="report-block-title">Learning Outcomes</div>
     <div style="font-size:0.62rem;color:var(--text-3);margin:-2px 0 6px">Competency levels: ${esc(describeCalcMethod(cid))}</div>`;
@@ -601,7 +653,7 @@ window.ReportBlocks = (function () {
       <div class="report-outcome-section-header" style="display:flex;align-items:center;justify-content:space-between">
         <span>${esc(sec.shortName || sec.name)}</span>`;
       if (secProf > 0) {
-        html += `<span data-prof="${sr}" style="font-size:0.68rem;font-weight:600;color:${PROF_COLORS[sr]}">${esc(levelText(cid, secProf))}</span>`;
+        html += `<span data-prof="${sr}" style="font-size:0.68rem;font-weight:600;color:${/** @type {Record<number, string>} */ (PROF_COLORS)[sr]}">${esc(levelText(cid, secProf))}</span>`;
       }
       html += `</div>`;
       if (secOverride && letterClass) {
@@ -613,8 +665,11 @@ window.ReportBlocks = (function () {
       sec.tags.forEach(tag => {
         const prof = handSet ? secProf : getTagProficiency(cid, student.id, tag.id);
         const r = roundLevel(prof);
-        const color = PROF_COLORS[r] || PROF_COLORS[0];
-        const tint = PROF_TINT[r] || PROF_TINT[0];
+        const color =
+          /** @type {Record<number, string>} */ (PROF_COLORS)[r] ||
+          /** @type {Record<number, string>} */ (PROF_COLORS)[0];
+        const tint =
+          /** @type {Record<number, string>} */ (PROF_TINT)[r] || /** @type {Record<number, string>} */ (PROF_TINT)[0];
         const label = prof > 0 ? esc(levelText(cid, prof)) : 'Not yet assessed';
         // By whole proficiency in a Proficiency class: the bar's length
         // shows no figure behind the word.
@@ -627,10 +682,10 @@ window.ReportBlocks = (function () {
         // must not move its piece to the end of the line (ROADMAP 1.9).
         const tagScores = inCountingOrder(
           cid,
-          getTagScores(cid, student.id, tag.id).filter(s => s.score > 0),
+          /** @type {ReportScore[]} */ (getTagScores(cid, student.id, tag.id)).filter(s => s.score > 0),
         );
-        const evidenceMap = {};
-        const pieceOrder = [];
+        const evidenceMap = /** @type {Record<string, number[]>} */ ({});
+        const pieceOrder = /** @type {string[]} */ ([]);
         tagScores.forEach(s => {
           if (!evidenceMap[s.assessmentId]) {
             evidenceMap[s.assessmentId] = [];
@@ -645,7 +700,7 @@ window.ReportBlocks = (function () {
               if (!a) return null;
               const avg = evidenceMap[aId].reduce((s, x) => s + x, 0) / evidenceMap[aId].length;
               const ar = roundLevel(avg);
-              return { title: a.title, r: ar, label: PROF_LABELS[ar] || '?' };
+              return { title: a.title, r: ar, label: /** @type {Record<number, string>} */ (PROF_LABELS)[ar] || '?' };
             })
             .filter(Boolean)
         );
@@ -657,7 +712,7 @@ window.ReportBlocks = (function () {
           const evStr = evidence
             .map(
               e =>
-                `<span class="report-outcome-ev" data-prof="${e.r}" style="color:${PROF_COLORS[e.r] || 'var(--text-3)'}">${esc(e.title)}\u2009<span style="font-weight:600">[${e.label[0]}]</span></span>`,
+                `<span class="report-outcome-ev" data-prof="${e.r}" style="color:${/** @type {Record<number, string>} */ (PROF_COLORS)[e.r] || 'var(--text-3)'}">${esc(e.title)}\u2009<span style="font-weight:600">[${e.label[0]}]</span></span>`,
             )
             .join('<span style="color:var(--text-3);margin:0 3px">·</span>');
           html += `<div class="report-outcome-evidence">${evStr}</div>`;
@@ -693,7 +748,7 @@ window.ReportBlocks = (function () {
      whose level changed most since the last report (or the start of this
      term), ties to the lowest now. Returns { sec, name, then, now } or
      null without evidence. */
-  function _areaRows(cid, student, ctx) {
+  function _areaRows(/** @type {string} */ cid, /** @type {FvStudent} */ student, /** @type {ReportBlockCtx} */ ctx) {
     const sid = student.id;
     const sections = _reportSections(cid);
     const last = _lastReportLevels(cid, sid, sections);
@@ -714,6 +769,13 @@ window.ReportBlocks = (function () {
       })
       .filter(r => r.now > 0);
   }
+  /**
+   * @param {string} cid
+   * @param {FvStudent} student
+   * @param {ReportBlockCtx} ctx
+   * @param {string} [which]
+   * @returns {ReportAreaRow | null}
+   */
   function focusAreaBare(cid, student, ctx, which) {
     const rows = _areaRows(cid, student, ctx);
     if (!rows.length) return null;
@@ -728,6 +790,9 @@ window.ReportBlocks = (function () {
       // The biggest change, then the lowest now. by says which picked it,
       // so a block never calls a change of 0.0 the biggest (step 4 group 3
       // #63).
+      /**
+       * @param {ReportAreaRow} r
+       */
       const change = r => (r.then > 0 ? Math.abs(_tenths(r.now) - _tenths(r.then)) : -1);
       sorted.sort((a, b) => change(b) - change(a) || a.now - b.now);
       return Object.assign({ by: change(sorted[0]) > 0 ? 'change' : 'lowest' }, sorted[0]);
@@ -740,13 +805,13 @@ window.ReportBlocks = (function () {
      (Colin, 2026-11-03). Progress in One Area and Next Steps read it. Pieces with the same date are in the order the
      grades count them in (calc.js samePieceDateOrder: the one made later is
      later), so "Latest" here is the piece the grade treats as latest. */
-  function _sectionWork(cid, sid, sec) {
-    const byId = {};
-    getAssignedAssessments(cid).forEach(a => (byId[a.id] = a));
-    const best = {};
+  function _sectionWork(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvSection} */ sec) {
+    const byId = /** @type {Record<string, FvAssessment>} */ ({});
+    /** @type {FvAssessment[]} */ (getAssignedAssessments(cid)).forEach(a => (byId[a.id] = a));
+    const best = /** @type {Record<string, number>} */ ({});
     (sec.tags || []).forEach(tag => {
       // One mark per piece of work on each competency (tagMarksByAssessment).
-      tagMarksByAssessment(cid, sid, tag.id).forEach(sc => {
+      /** @type {ReportScore[]} */ (tagMarksByAssessment(cid, sid, tag.id)).forEach(sc => {
         if (!(sc.score > 0) || !byId[sc.assessmentId]) return;
         if (!best[sc.assessmentId] || sc.score > best[sc.assessmentId]) best[sc.assessmentId] = sc.score;
       });
@@ -765,7 +830,12 @@ window.ReportBlocks = (function () {
      letter class. Never a figure out of 4 (DECISIONS, "Student-facing
      levels are proficiencies", 2026-11-12). `own`: the piece's own %
      (_ownPercent), printed in place of the % its level counts as. */
-  function _mark(cid, v, word, own) {
+  function _mark(
+    /** @type {string} */ cid,
+    /** @type {number} */ v,
+    /** @type {boolean | undefined} */ word,
+    /** @type {string | null | undefined} */ own,
+  ) {
     if (!(v > 0)) return '\u2014';
     const pct = own || formatLevelAs(cid, v, 'percent');
     return studentMarkText(cid, v, pct);
@@ -774,17 +844,31 @@ window.ReportBlocks = (function () {
      possible (calc.js), as Generate prints it (#565): its level is only a
      band of that %, so the % its level counts as is not what it earned.
      null for other work. */
-  function _ownPct(cid, sid, a) {
+  function _ownPct(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {FvAssessment | null | undefined} */ a,
+  ) {
     if (!a || !isPointsScored(a)) return null;
     const pc = getAssessmentGroupPercentage(cid, sid, [a]);
     return pc && pc.pct != null ? pc.pct : null;
   }
-  function _ownPercent(cid, sid, a) {
+  function _ownPercent(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {FvAssessment | null | undefined} */ a,
+  ) {
     const pct = _ownPct(cid, sid, a);
     return pct == null ? null : formatPointsPercent(pct, 100);
   }
   /* One piece's mark: w is { a, score }, or a whole piece (_wholeWork)
      with the text it prints. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {ReportWork} w
+   * @param {boolean} [word]
+   */
   function _workMark(cid, sid, w, word) {
     if (w.text) return w.text;
     return _mark(cid, w.score, word, _ownPercent(cid, sid, w.a));
@@ -793,7 +877,7 @@ window.ReportBlocks = (function () {
      (assessmentCellValue, _rowMarks): { a, score, ownPct, text }, or null
      for work with no level (Complete/Incomplete, Missing, Excused, DIBELS)
      (step 4 group 2 #3). */
-  function _wholeWork(cid, sid, a) {
+  function _wholeWork(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvAssessment} */ a) {
     const cv = assessmentCellValue(cid, sid, a);
     const mode = courseGradeMode(cid);
     if (cv.kind === 'points') {
@@ -810,13 +894,16 @@ window.ReportBlocks = (function () {
      A Letter or Both class ranks them by the % it prints for them (points
      work's own %, else the % the level counts as), level as tie-break, so
      a 17/20 (85%) is above a 3+ (83%); a Proficiency class by level. */
-  function _byMark(cid, sid, best) {
+  function _byMark(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {boolean} */ best) {
     const pctOn = courseGradeMode(cid) !== 'proficiency';
+    /**
+     * @param {ReportWork} w
+     */
     const shown = w => {
       const own = w.ownPct != null ? w.ownPct : _ownPct(cid, sid, w.a);
       return own != null ? own : levelToPercent(cid, w.score);
     };
-    return (x, y) => {
+    return (/** @type {ReportWork} */ x, /** @type {ReportWork} */ y) => {
       const [p, q] = best ? [y, x] : [x, y];
       // Whole pieces at one level (16/20 and 17/20) go by the % they earned.
       return (pctOn ? shown(p) - shown(q) : 0) || p.score - q.score || (p.text && q.text ? shown(p) - shown(q) : 0);
@@ -825,7 +912,12 @@ window.ReportBlocks = (function () {
   /* The pieces a Best or Lowest line names: at the highest (or lowest)
      mark (_byMark), at most two, sharing the mark the line prints.
      Returns { list, mark } or null. */
-  function _namedWork(cid, sid, items, best) {
+  function _namedWork(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {ReportWork[]} */ items,
+    /** @type {boolean} */ best,
+  ) {
     if (!items.length) return null;
     const byMark = _byMark(cid, sid, best);
     // At one mark: newest first, and on one date the piece made later first
@@ -847,20 +939,25 @@ window.ReportBlocks = (function () {
     return { list: once.filter(w => _workMark(cid, sid, w, false) === mark).slice(0, 2), mark };
   }
   /* "Chemical Reactions Lab, Oct 12 · Proficient +" */
-  function _workLine(cid, sid, w) {
+  function _workLine(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {ReportWork} */ w) {
     const when = _assessmentWhen(w.a);
     return esc(w.a.title || '') + (when ? ', ' + when : '') + ' \u00B7 ' + esc(_workMark(cid, sid, w));
   }
-  function _firstICan(sec) {
+  function _firstICan(/** @type {FvSection} */ sec) {
     const tag = (sec.tags || []).find(t => (t.i_can_statements || []).length);
-    return tag ? String(tag.i_can_statements[0]).trim() : '';
+    return tag ? String(/** @type {string[]} */ (tag.i_can_statements)[0]).trim() : '';
   }
 
   /* ── Next Steps ───────────────────────────────────────────────────
      The Focus Area (and the next lowest competency on request): its I Can
      statement and the student's latest score on it. The student's goal
      prints in Self-Assessment and Goal, not here. */
-  function renderBlockNextStepsBare(cid, student, ctx, options) {
+  function renderBlockNextStepsBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const half = options.size === 'half';
     const focus = focusArea(cid, student, ctx, 'focus');
@@ -897,7 +994,12 @@ window.ReportBlocks = (function () {
      the start of the term and now with the change, the best and latest
      work, and the first I Can statement to work toward. Side by Side
      stacks the facts over the list. */
-  function renderBlockProgressBare(cid, student, ctx, options) {
+  function renderBlockProgressBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const half = options.size === 'half';
     const which = options.area === 'lowest' || options.area === 'highest' ? options.area : 'focus';
@@ -930,11 +1032,17 @@ window.ReportBlocks = (function () {
             : area.by === 'lowest'
               ? 'Focus area (lowest now)'
               : 'Focus area (biggest change)';
+    /**
+     * @param {FvAssessment} a
+     */
     const when = a => (_assessmentWhen(a) ? ', ' + _assessmentWhen(a) : '');
     const facts = [];
     if (options.startNow !== false && (startV > 0 || nowV > 0)) {
       // As a student reads them: the proficiency (with its % in a Both
       // class), or a % for a letter class; the change in words.
+      /**
+       * @param {number} v
+       */
       const plain = v => studentLevelText(cid, v);
 
       facts.push([sinceLast ? esc(area.thenLabel) : 'Start of term', esc(plain(startV))]);
@@ -986,19 +1094,19 @@ window.ReportBlocks = (function () {
      group. More than 12 rows go in two columns, a group never split. No
      dots, no colour. Replaces Overall and Competencies, the Competency
      Table and Growth Since Last Report (DECISIONS "Report forms" 13). */
-  function _competencyLabel(sec) {
+  function _competencyLabel(/** @type {FvSection} */ sec) {
     const tag = (sec.tags || [])[0];
     return (tag && tag.label) || sec.name || '';
   }
   /* The assessments a section's level rests on: distinct, scored, and
      the best and lowest of them with their dates. */
-  function _sectionEvidence(cid, sid, sec) {
-    const titles = {};
-    getAssignedAssessments(cid).forEach(a => (titles[a.id] = a));
-    const byId = {};
+  function _sectionEvidence(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvSection} */ sec) {
+    const titles = /** @type {Record<string, FvAssessment>} */ ({});
+    /** @type {FvAssessment[]} */ (getAssignedAssessments(cid)).forEach(a => (titles[a.id] = a));
+    const byId = /** @type {Record<string, ReportWork>} */ ({});
     (sec.tags || []).forEach(tag => {
       // The competency's mark on each piece, as the gradebook shows it.
-      tagMarksByAssessment(cid, sid, tag.id).forEach(sc => {
+      /** @type {ReportScore[]} */ (tagMarksByAssessment(cid, sid, tag.id)).forEach(sc => {
         if (!(sc.score > 0)) return;
         const prev = byId[sc.assessmentId];
         if (!prev || sc.score > prev.score) byId[sc.assessmentId] = { score: sc.score, a: titles[sc.assessmentId] };
@@ -1009,10 +1117,15 @@ window.ReportBlocks = (function () {
   }
   /* A section's scores on one piece of work, each rubric criterion its own
      (calc.js getTagScores), as one level (averageLevels); 0 without any. */
-  function _pieceLevel(cid, sid, sec, a) {
-    const entries = [];
+  function _pieceLevel(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {FvSection} */ sec,
+    /** @type {FvAssessment} */ a,
+  ) {
+    const entries = /** @type {ReportScore[]} */ ([]);
     (sec.tags || []).forEach(tag =>
-      getTagScores(cid, sid, tag.id).forEach(sc => {
+      /** @type {ReportScore[]} */ (getTagScores(cid, sid, tag.id)).forEach(sc => {
         if (sc.assessmentId === a.id) entries.push(sc);
       }),
     );
@@ -1020,7 +1133,7 @@ window.ReportBlocks = (function () {
   }
   /* A section's level at the start of this term, from its scores in date
      order (calc.js startAndNow); null without enough dated scores. */
-  function _sectionStart(cid, sid, sec) {
+  function _sectionStart(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvSection} */ sec) {
     const now = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
     return _pass('start|' + cid + '|' + sid + '|' + (now ? now.ordinal : '') + '|' + sec.id, () =>
       _sectionStartNow(cid, sid, sec),
@@ -1030,23 +1143,23 @@ window.ReportBlocks = (function () {
      with too few dated scores the first piece's level this term; 0 without
      any. The Proficiency table printed "—" where Progress in One Area
      printed the first piece's level (step 4 group 3 #63). */
-  function _startLevel(cid, sid, sec) {
+  function _startLevel(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvSection} */ sec) {
     const start = _sectionStart(cid, sid, sec);
     if (start != null) return start;
     const work = _sectionWork(cid, sid, sec).filter(w => assessmentInTermWindow(cid, w.a));
     return work.length ? _pieceLevel(cid, sid, sec, work[0].a) : 0;
   }
-  function _sectionStartNow(cid, sid, sec) {
+  function _sectionStartNow(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvSection} */ sec) {
     // The start is measured inside the report's own term (the scores read
     // are the year to date as of its end; Colin, 2026-11-03).
-    const dates = {};
-    getAssignedAssessments(cid).forEach(a => {
+    const dates = /** @type {Record<string, string>} */ ({});
+    /** @type {FvAssessment[]} */ (getAssignedAssessments(cid)).forEach(a => {
       const d = typeof _assessmentDate === 'function' ? _assessmentDate(a) : a.date || a.dueDate || null;
       if (d && assessmentInTermWindow(cid, a)) dates[a.id] = d;
     });
-    const points = [];
+    const points = /** @type {{ t: number, v: number }[]} */ ([]);
     (sec.tags || []).forEach(tag => {
-      getTagScores(cid, sid, tag.id).forEach(sc => {
+      /** @type {ReportScore[]} */ (getTagScores(cid, sid, tag.id)).forEach(sc => {
         const d = dates[sc.assessmentId];
         if (!(sc.score > 0) || !d) return;
         points.push({ t: Math.round(parseLocalDate(d).getTime() / 86400000), v: sc.score });
@@ -1066,6 +1179,12 @@ window.ReportBlocks = (function () {
      from returned grades is never given to a report on all work. */
   /** @type {Object<string, any> | null} */
   let _passCache = null;
+  /**
+   * @template T
+   * @param {string} key
+   * @param {() => T} make
+   * @returns {T}
+   */
   function _pass(key, make) {
     key = ReportScores.setInUse() + '#' + key;
     if (!_passCache) {
@@ -1075,29 +1194,40 @@ window.ReportBlocks = (function () {
     if (!(key in _passCache)) _passCache[key] = make();
     return _passCache[key];
   }
-  function _lastReportLevels(cid, sid, sections) {
+  function _lastReportLevels(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {FvSection[]} */ sections,
+  ) {
     const now = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
     const key = 'last|' + cid + '|' + sid + '|' + (now ? now.ordinal : '') + '|' + sections.map(s => s.id).join(',');
     return _pass(key, () => _lastReportLevelsNow(cid, sid, sections));
   }
-  function _lastReportLevelsNow(cid, sid, sections) {
+  /** @returns {ReportLastLevels | null} */
+  function _lastReportLevelsNow(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {FvSection[]} */ sections,
+  ) {
     const now = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
     if (!now) return null;
     const prev = previousReportTerm(cid);
     if (!prev) return null;
-    const before = readAsOfTerm(cid, prev.ordinal, () => sections.map(sec => getSectionProficiency(cid, sid, sec.id)));
+    const before = /** @type {number[]} */ (
+      readAsOfTerm(cid, prev.ordinal, () => sections.map(sec => getSectionProficiency(cid, sid, sec.id)))
+    );
     if (!before.some(v => v > 0)) return null;
     return { label: reportName(prev), levels: before };
   }
   /* The course % (calc.js getCourseLetterData), null without one. */
-  function _coursePct(cid, sid) {
+  function _coursePct(/** @type {string} */ cid, /** @type {string} */ sid) {
     const lg = getCourseLetterData(cid, sid);
     return lg && lg.R != null ? lg.R : null;
   }
   /* The course grade at the last report (the year to date as of its end),
      read as _lastReportLevels reads levels: { text, pct, level }, or null
      without a previous term. */
-  function _lastReportCourse(cid, sid) {
+  function _lastReportCourse(/** @type {string} */ cid, /** @type {string} */ sid) {
     const now = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
     if (!now) return null;
     const prev = previousReportTerm(cid);
@@ -1109,17 +1239,22 @@ window.ReportBlocks = (function () {
       }),
     );
   }
-  function _profWord(v) {
-    return v > 0 ? PROF_LABELS[Math.min(4, Math.max(1, roundLevel(v)))] : '';
+  function _profWord(/** @type {number} */ v) {
+    return v > 0 ? /** @type {Record<number, string>} */ (PROF_LABELS)[Math.min(4, Math.max(1, roundLevel(v)))] : '';
   }
-  function _assessmentWhen(a) {
+  function _assessmentWhen(/** @type {FvAssessment | null | undefined} */ a) {
     const d = a && (typeof _assessmentDate === 'function' ? _assessmentDate(a) : a.date || a.dueDate);
     if (!d) return '';
     const dt = parseLocalDate(d);
     return dt.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
-  function renderBlockProficiencyBare(cid, student, ctx, options) {
+  function renderBlockProficiencyBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const sid = student.id;
     const half = options.size === 'half';
@@ -1135,7 +1270,7 @@ window.ReportBlocks = (function () {
     const hideEmpty = options.noEvidence === 'hide';
     const lowestFirst = options.order === 'lowest';
     const mode = courseGradeMode(cid);
-    const grouped = getGroupedSections(cid);
+    const grouped = /** @type {ReportGrouped} */ (getGroupedSections(cid));
     const hasGroups = grouped.groups.some(g => g.sections.length);
     const sections = _reportSections(cid);
     if (!sections.length) return '';
@@ -1147,7 +1282,7 @@ window.ReportBlocks = (function () {
     const last = _lastReportLevels(cid, sid, sections);
     const thenLabel = last ? last.label : 'Start of Term';
     const nowLabel = 'Now';
-    const rowsBySection = {};
+    const rowsBySection = /** @type {Record<string, ReportProfRow>} */ ({});
     sections.forEach((sec, i) => {
       const now = getSectionProficiency(cid, sid, sec.id);
       const then = last ? last.levels[i] : _startLevel(cid, sid, sec);
@@ -1161,6 +1296,9 @@ window.ReportBlocks = (function () {
     // class: the proficiency, never a figure out of 4, whatever a saved form
     // says for Score (DECISIONS, "Student-facing levels are proficiencies",
     // 2026-11-12); a Both class adds the % with Score on.
+    /**
+     * @param {number} v
+     */
     const fig = v => {
       if (!(v > 0)) return '<span class="report-ct-none">—</span>';
       if (mode !== 'letter') return esc(mode === 'both' && showScore ? studentLevelText(cid, v) : levelWord(cid, v));
@@ -1171,19 +1309,36 @@ window.ReportBlocks = (function () {
       if (!parts.length) parts.push(esc(num));
       return parts.join(' ');
     };
-    const change = (a, b) => studentLevelChange(cid, a, b);
+    const change = (/** @type {number} */ a, /** @type {number} */ b) => studentLevelChange(cid, a, b);
     const colCount = 2 + (showChange ? 1 : 0) + (showAssessed ? 1 : 0) + 1;
-    const head = (nameLabel, short) =>
+    const head = (/** @type {string} */ nameLabel, /** @type {boolean} */ short) =>
       `<tr><th>${nameLabel}</th><th class="report-prof-n">${esc(short ? thenLabel.replace(/^(Term|Start of Term)$/, m => (m === 'Start of Term' ? 'Start' : m)) : thenLabel)}</th><th class="report-prof-n">${nowLabel}</th>${showChange ? '<th class="report-prof-n">Change</th>' : ''}${showAssessed ? `<th class="report-prof-n">${assessedHead[short ? 1 : 0]}</th>` : ''}</tr>`;
+    /**
+     * @param {string} name
+     * @param {number} then
+     * @param {number} now
+     * @param {number} n
+     * @param {string} [cls]
+     * @param {number} [count]
+     */
     const tr = (name, then, now, n, cls, count) =>
       `<tr${cls ? ` class="${cls}"` : ''}><td class="report-ct-name">${esc(name)}${count ? `<span class="report-prof-count"> · ${count} competenc${count === 1 ? 'y' : 'ies'}</span>` : ''}</td><td class="report-prof-n">${fig(then)}</td><td class="report-prof-n">${fig(now)}</td>${showChange ? `<td class="report-prof-n">${esc(change(then, now))}</td>` : ''}${showAssessed ? `<td class="report-prof-n report-prof-ev">${n}</td>` : ''}</tr>`;
+    /**
+     * @param {string} name
+     */
     const headRow = name => `<tr class="report-ct-group"><td colspan="${colCount}">${esc(name)}</td></tr>`;
     // Lowest First goes by what is printed: the figure in a Letter class,
     // the proficiency in a Proficiency or Both class, ties in curriculum
     // order, so the order never shows a figure behind a word.
+    /**
+     * @param {ReportProfRow} r
+     */
     const shownNow = r => (r.now > 0 ? (mode === 'letter' ? r.now : roundLevel(r.now)) : 9);
+    /**
+     * @param {ReportProfRow[]} list
+     */
     const sortRows = list => (lowestFirst ? list.slice().sort((a, b) => shownNow(a) - shownNow(b)) : list);
-    const avg = (list, k) => {
+    const avg = (/** @type {ReportProfRow[]} */ list, /** @type {'then' | 'now'} */ k) => {
       const v = list.map(r => r[k]).filter(x => x > 0);
       return v.length ? v.reduce((t, x) => t + x, 0) / v.length : 0;
     };
@@ -1196,6 +1351,9 @@ window.ReportBlocks = (function () {
       return r && live.indexOf(r) >= 0 ? r.then : 0;
     });
     // Assessed: each assessment once, however many competencies it scored.
+    /**
+     * @param {ReportProfRow[]} rs
+     */
     const assessedOnce = rs => {
       const ids = new Set();
       rs.forEach(r => r.ev.list.forEach(w => ids.add(w.a || w)));
@@ -1214,6 +1372,9 @@ window.ReportBlocks = (function () {
       // (studentGradeText: "Proficient · B 82%"), so the word is in it.
       const nowG = { text: studentGradeText(cid, sid, termId).text, pct: _coursePct(cid, sid), level: overallNow };
       const thenG = last ? _lastReportCourse(cid, sid) : null;
+      /**
+       * @param {{ text?: string } | null} g
+       */
       const cell = g => (g && g.text ? esc(g.text) : '<span class="report-ct-none">—</span>');
       let ch = '\u2014';
       if (thenG && mode === 'both') ch = studentLevelChange(cid, thenG.level, nowG.level);
@@ -1231,12 +1392,18 @@ window.ReportBlocks = (function () {
     // one (folderCountsAsOne); Each Folder ('group') every folder; Each
     // Competency ('each') none. Competencies in no folder print one by one.
     const blocks = [];
-    const printed = [];
+    const printed = /** @type {ReportProfRow[]} */ ([]);
     const rowsMode = options.rows === 'group' || options.rows === 'each' ? options.rows : 'auto';
+    /**
+     * @param {ReportGroup} g
+     */
     const asOne = g =>
       rowsMode === 'group' ||
       (rowsMode === 'auto' && (typeof folderCountsAsOne !== 'function' || folderCountsAsOne(cid, g.group)));
     // A folder's work: each assessment once, at its best score in the folder.
+    /**
+     * @param {ReportProfRow[]} rs
+     */
     const folderEvidence = rs => {
       const byA = new Map();
       rs.forEach(r =>
@@ -1251,7 +1418,7 @@ window.ReportBlocks = (function () {
     let folderRowsOnly = hasGroups;
     if (hasGroups) {
       const loose = grouped.ungrouped.map(sec => rowsBySection[sec.id]).filter(r => live.indexOf(r) >= 0);
-      let run = [];
+      let run = /** @type {ReportProfRow[]} */ ([]);
       const flush = () => {
         if (run.length)
           blocks.push(sortRows(run).map(r => tr(r.name, r.then, r.now, r.ev.count, 'report-prof-group', r.count)));
@@ -1295,8 +1462,8 @@ window.ReportBlocks = (function () {
     const nameLabel = byGroup ? 'Group' : 'Competency';
     let body;
     if (twoCols) {
-      let left = [];
-      let right = [];
+      let left = /** @type {string[]} */ ([]);
+      let right = /** @type {string[]} */ ([]);
       if (blocks.length === 1) {
         const cut = Math.ceil(blocks[0].length / 2);
         left = blocks[0].slice(0, cut);
@@ -1310,6 +1477,9 @@ window.ReportBlocks = (function () {
           } else right = right.concat(b);
         });
       }
+      /**
+       * @param {string[]} rows
+       */
       const table = rows =>
         `<table class="report-ct report-prof"><thead>${head(nameLabel, true)}</thead><tbody>${rows.join('')}</tbody></table>`;
       body =
@@ -1333,13 +1503,16 @@ window.ReportBlocks = (function () {
         // a Letter class, the same proficiency in a Proficiency or Both
         // class, named in report order (DECISIONS, "Student-facing levels
         // are proficiencies", 2026-11-12).
-        const same = (x, y) =>
+        const same = (/** @type {number} */ x, /** @type {number} */ y) =>
           mode === 'letter' ? printedLevel(x) === printedLevel(y) : roundLevel(x) === roundLevel(y);
-        const ties = (list, pick) =>
+        const ties = (/** @type {ReportProfRow[]} */ list, /** @type {ReportProfRow} */ pick) =>
           list
             .filter(r => same(r.now, pick.now))
             .sort((x, y) => (mode === 'letter' ? 0 : printed.indexOf(x) - printed.indexOf(y)))
             .slice(0, 3);
+        /**
+         * @param {ReportProfRow[]} list
+         */
         const names = list =>
           list
             .map(r => r.name)
@@ -1353,12 +1526,15 @@ window.ReportBlocks = (function () {
         // its mark on one competency, so one piece shows one score on the
         // report; work with no level is left out (step 4 group 2 #3).
         const whole = new Map();
+        /**
+         * @param {FvAssessment} a
+         */
         const wholeOf = a => {
           if (!whole.has(a)) whole.set(a, _wholeWork(cid, sid, a));
           return whole.get(a);
         };
-        const work = (list, best) => {
-          const items = [];
+        const work = (/** @type {ReportProfRow[]} */ list, /** @type {boolean} */ best) => {
+          const items = /** @type {ReportWork[]} */ ([]);
           list.forEach(r =>
             r.ev.list.forEach(w => {
               const piece = w.a && (best || !namedBest.has(w.a)) && wholeOf(w.a);
@@ -1399,7 +1575,7 @@ window.ReportBlocks = (function () {
   }
 
   /* The BC Proficiency Scale: report-legend.js draws it. */
-  function renderBlockLegendBare(options, cid) {
+  function renderBlockLegendBare(/** @type {ReportBlockOptions | undefined} */ options, /** @type {string} */ cid) {
     return window.ReportLegend.html(options, cid);
   }
 
@@ -1428,13 +1604,18 @@ window.ReportBlocks = (function () {
       ['Learning Dispositions', LEARNING_DIMS],
       ['Relational & Identity', RELATIONAL_DIMS],
     ]);
+  /** @type {Record<string, () => ReportWording>} */
   const WORDING = {
     'student-reflection-learning': () => ({
       title: 'How I See Myself as a Learner',
       intro: '{name}, rate yourself honestly on each learning disposition. Fill in one circle per row.',
       scale: ['Rarely', 'Sometimes', 'Usually', 'Consistently'],
       items: _LEARNING_GROUPS().flatMap(([group, dims]) =>
-        dims.map(dim => ({ label: OBS_LABELS[dim], prompt: OBS_DESCRIPTORS[dim].prompt, group })),
+        dims.map(dim => ({
+          label: /** @type {Record<string, string>} */ (OBS_LABELS)[dim],
+          prompt: OBS_DESCRIPTORS[dim].prompt,
+          group,
+        })),
       ),
       open: ['My biggest strength as a learner:', 'One thing I want to work on:', 'What helps me learn best:'],
     }),
@@ -1476,19 +1657,23 @@ window.ReportBlocks = (function () {
     }),
   };
   /** Today's wording for a block, fresh each call; null for a block without wording. */
-  function wordingOf(blockId) {
+  function wordingOf(/** @type {string} */ blockId) {
     return WORDING[blockId] ? WORDING[blockId]() : null;
   }
   // Every string of today's wording: these print as they always have.
   /** @type {Set<string> | null} */
   let _ownText = null;
-  function _say(s) {
+  function _say(/** @type {string} */ s) {
     if (!_ownText) {
       _ownText = new Set();
+      /**
+       * @param {unknown} v
+       */
       const add = v => {
         if (typeof v === 'string') /** @type {Set<string>} */ (_ownText).add(v);
         else if (Array.isArray(v)) v.forEach(add);
-        else if (v && typeof v === 'object') Object.keys(v).forEach(k => add(v[k]));
+        else if (v && typeof v === 'object')
+          Object.keys(v).forEach(k => add(/** @type {Record<string, unknown>} */ (v)[k]));
       };
       Object.keys(WORDING).forEach(id => add(WORDING[id]()));
     }
@@ -1496,7 +1681,7 @@ window.ReportBlocks = (function () {
     return _ownText.has(s) ? s : esc(s);
   }
   /* The block's wording: options.wording over today's, field by field. */
-  function _wording(blockId, options) {
+  function _wording(/** @type {string} */ blockId, /** @type {ReportBlockOptions} */ options) {
     const own = WORDING[blockId]();
     const w = (options && options.wording) || {};
     Object.keys(own).forEach(k => {
@@ -1507,7 +1692,7 @@ window.ReportBlocks = (function () {
     });
     return own;
   }
-  function _intro(text, student) {
+  function _intro(/** @type {string} */ text, /** @type {FvStudent} */ student) {
     const teacher = (typeof getConfig === 'function' && getConfig().displayName) || '';
     return _say(text)
       .replace(/\{name\}/g, function () {
@@ -1520,7 +1705,11 @@ window.ReportBlocks = (function () {
 
   /* ── Parent / Guardian Response ── drawn by report-response.js, with
      the class's wording and this file's way of printing it. */
-  function renderBlockParentResponseBare(cid, student, options) {
+  function renderBlockParentResponseBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     return ReportResponse.html(cid, student, options, {
       wording: _wording('parent-response', options),
       say: _say,
@@ -1539,11 +1728,11 @@ window.ReportBlocks = (function () {
      lines did not print (Colin, 2026-11-25). One table, so
      a long form is cut between its rows; the questions print with its last
      rows. */
-  function _writeLines(options) {
+  function _writeLines(/** @type {ReportBlockOptions} */ options) {
     const n = Number(options && options.writeLines);
     return n >= 1 && n <= 8 ? Math.round(n) : 3;
   }
-  function _openHtml(list, options) {
+  function _openHtml(/** @type {string[]} */ list, /** @type {ReportBlockOptions} */ options) {
     if (!list.length) return '';
     const lines = _writeLines(options);
     return `<div class="report-reflect-write">${list
@@ -1553,23 +1742,23 @@ window.ReportBlocks = (function () {
       )
       .join('')}</div>`;
   }
-  function _scaleHead(scale, first) {
+  function _scaleHead(/** @type {string[]} */ scale, /** @type {string} */ first) {
     return `<thead><tr><th>${first}</th>${scale.map((s, i) => `<th class="report-habit-o" data-wt="scale.${i}">${_say(s)}</th>`).join('')}</tr></thead>`;
   }
-  function _bubbleCells(scale) {
+  function _bubbleCells(/** @type {string[]} */ scale) {
     return scale.map(() => '<td class="report-habit-o"><span class="report-bubble"></span></td>').join('');
   }
 
   /* The instructions, with the words as typed kept beside them (data-wraw)
      so One Report's page can edit {name} rather than the name. */
-  function _introHtml(text, student) {
+  function _introHtml(/** @type {string} */ text, /** @type {FvStudent} */ student) {
     return `<div class="report-habit-intro" data-wt="intro" data-wraw="${esc(text == null ? '' : String(text))}">${_intro(text, student)}</div>`;
   }
   /* The rated rows, a heading row where the heading changes. Each row says
      which wording it prints (data-wrow, data-wt, data-whead) for One
      Report's page to edit; the attributes print as nothing. A heading kept
      with no statement under it yet (a blank statement) prints alone. */
-  function _ratedRows(items, scale) {
+  function _ratedRows(/** @type {Array<string | ReportWordingItem>} */ items, /** @type {string[]} */ scale) {
     let rows = '';
     /** @type {string | null} */
     let group = null;
@@ -1588,7 +1777,11 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Student Self-Reflection: My Learning ── */
-  function renderBlockStudentReflectionLearningBare(cid, student, options) {
+  function renderBlockStudentReflectionLearningBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     const w = _wording('student-reflection-learning', options);
     const scale = w.scale;
     const rows = _ratedRows(w.items, scale);
@@ -1601,17 +1794,23 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Student Self-Reflection: My Habits ── */
-  function renderBlockStudentReflectionHabitsBare(cid, student, options) {
+  function renderBlockStudentReflectionHabitsBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     const w = _wording('student-reflection-habits', options);
     const scale = w.scale;
     const rows = _ratedRows(w.items, scale);
     const checks = w.checks.length
-      ? `<div class="report-reflect-checks"><div class="report-reflect-q-label" data-wt="checkHead">${_say(w.checkHead)}</div><div class="report-habits-checks">${w.checks
-          .map(
-            (c, i) =>
-              `<div class="report-parent-check" data-wrow="checks.${i}"><span class="report-parent-checkbox"></span> <span data-wt="checks.${i}">${_say(c)}</span></div>`,
-          )
-          .join('')}</div></div>`
+      ? `<div class="report-reflect-checks"><div class="report-reflect-q-label" data-wt="checkHead">${_say(w.checkHead)}</div><div class="report-habits-checks">${
+          /** @type {string[]} */ (w.checks)
+            .map(
+              (c, i) =>
+                `<div class="report-parent-check" data-wrow="checks.${i}"><span class="report-parent-checkbox"></span> <span data-wt="checks.${i}">${_say(c)}</span></div>`,
+            )
+            .join('')
+        }</div></div>`
       : '';
     return `<div class="report-block-box report-reflect">
     <div class="report-block-title">${_say(w.title)}</div>
@@ -1622,9 +1821,9 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Section Proficiency Bar Chart (horizontal bars) ── */
-  function renderBlockSectionChartBare(cid, student) {
-    const sections = getSections(cid);
-    const assessments = getAssignedAssessments(cid);
+  function renderBlockSectionChartBare(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
+    const sections = /** @type {FvSection[]} */ (getSections(cid));
+    const assessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid));
     const levelScores = _levelScores(cid, student.id);
     let html = `<div class="report-block-box report-section-chart">
     <div class="report-block-title">Section Proficiency Breakdown</div>`;
@@ -1654,15 +1853,16 @@ window.ReportBlocks = (function () {
       const touchedAssessIds = new Set(secScores.map(s => s.assessmentId));
       const touchedAssess = assessments.filter(a => touchedAssessIds.has(a.id));
       // Per-assessment avg for this section's tags
-      const assessPerf = touchedAssess
-        .map(a => {
-          const aScores = secScores.filter(s => s.assessmentId === a.id);
-          if (aScores.length === 0) return null;
-          const avg = aScores.reduce((s, x) => s + x.score, 0) / aScores.length;
-          return { title: a.title, avg, r: roundLevel(avg) };
-        })
-        .filter(Boolean)
-        .sort((a, b) => b.avg - a.avg);
+      const assessPerf = /** @type {{ title: string, avg: number, r: number }[]} */ (
+        touchedAssess
+          .map(a => {
+            const aScores = secScores.filter(s => s.assessmentId === a.id);
+            if (aScores.length === 0) return null;
+            const avg = aScores.reduce((s, x) => s + x.score, 0) / aScores.length;
+            return { title: a.title, avg, r: roundLevel(avg) };
+          })
+          .filter(Boolean)
+      ).sort((a, b) => b.avg - a.avg);
       // Missing: assessments with tags in this section labelled Missing.
       const missingAssess = assessments.filter(
         a =>
@@ -1695,7 +1895,7 @@ window.ReportBlocks = (function () {
       if (strengths.length > 0) {
         strengths.forEach(t => {
           html += `<div style="display:flex;align-items:baseline;gap:4px;color:var(--text)">
-          <span style="font-size:0.64rem;font-weight:600;color:var(--text-3);flex-shrink:0">${(PROF_LABELS[t.r] || '?')[0]}</span>
+          <span style="font-size:0.64rem;font-weight:600;color:var(--text-3);flex-shrink:0">${(PROF_LABELS[/** @type {ProfLevel} */ (t.r)] || '?')[0]}</span>
           <span>${esc(t.tag.label)}</span>
         </div>`;
         });
@@ -1710,7 +1910,7 @@ window.ReportBlocks = (function () {
       if (growth.length > 0) {
         growth.forEach(t => {
           html += `<div style="display:flex;align-items:baseline;gap:4px;color:var(--text)">
-          <span style="font-size:0.64rem;font-weight:600;color:var(--text-3);flex-shrink:0">${(PROF_LABELS[t.r] || '?')[0]}</span>
+          <span style="font-size:0.64rem;font-weight:600;color:var(--text-3);flex-shrink:0">${(PROF_LABELS[/** @type {ProfLevel} */ (t.r)] || '?')[0]}</span>
           <span>${esc(t.tag.label)}</span>
         </div>`;
         });
@@ -1730,7 +1930,7 @@ window.ReportBlocks = (function () {
         // flat learning map the same titles repeat under every competency.
         assessPerf.slice(0, 3).forEach(a => {
           html += `<div style="display:flex;align-items:baseline;gap:4px;color:var(--text)">
-          <span style="font-size:0.64rem;font-weight:600;color:var(--text-3);flex-shrink:0">${(PROF_LABELS[a.r] || '?')[0]}</span>
+          <span style="font-size:0.64rem;font-weight:600;color:var(--text-3);flex-shrink:0">${(PROF_LABELS[/** @type {ProfLevel} */ (a.r)] || '?')[0]}</span>
           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>
         </div>`;
         });
@@ -1760,20 +1960,25 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Score Distribution & Assignment Highlights ── */
-  function renderBlockScoreDistributionBare(cid, student) {
-    const allScores = ReportScores.entries(cid, student.id);
-    const assessments = getAssignedAssessments(cid);
+  function renderBlockScoreDistributionBare(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
+    const allScores = /** @type {ReportScore[]} */ (ReportScores.entries(cid, student.id));
+    const assessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid));
     const scored = _levelScores(cid, student.id).filter(s => s.score > 0);
     if (scored.length === 0) return '';
 
     // Count by proficiency level
-    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const counts = /** @type {Record<number, number>} */ ({ 1: 0, 2: 0, 3: 0, 4: 0 });
     scored.forEach(s => {
       const level = roundLevel(s.score);
       if (level >= 1 && level <= 4) counts[level]++;
     });
     const total = scored.length;
-    const rawColors = { 1: 'var(--score-1)', 2: 'var(--score-2)', 3: 'var(--score-3)', 4: 'var(--score-4)' };
+    const rawColors = /** @type {Record<number, string>} */ ({
+      1: 'var(--score-1)',
+      2: 'var(--score-2)',
+      3: 'var(--score-3)',
+      4: 'var(--score-4)',
+    });
 
     // Build donut chart SVG
     const cx = 50,
@@ -1794,18 +1999,20 @@ window.ReportBlocks = (function () {
     });
 
     // Per-assessment averages for top/bottom
-    const assessAvgs = assessments
-      .map(a => {
-        const aScores = scored.filter(s => s.assessmentId === a.id);
-        if (aScores.length === 0) return null;
-        let avg = aScores.reduce((s, x) => s + x.score, 0) / aScores.length;
-        // Rubric work counts each criterion once, at its weight.
-        const rawScores = allScores.filter(s => s.assessmentId === a.id && s.score > 0);
-        const rubricAvg = getRubricAssessmentScore(cid, a, rawScores);
-        if (rubricAvg != null) avg = rubricAvg;
-        return { title: a.title, avg, r: roundLevel(avg), type: a.type, id: a.id };
-      })
-      .filter(Boolean);
+    const assessAvgs = /** @type {{ title: string, avg: number, r: number, type?: string, id: string }[]} */ (
+      assessments
+        .map(a => {
+          const aScores = scored.filter(s => s.assessmentId === a.id);
+          if (aScores.length === 0) return null;
+          let avg = aScores.reduce((s, x) => s + x.score, 0) / aScores.length;
+          // Rubric work counts each criterion once, at its weight.
+          const rawScores = allScores.filter(s => s.assessmentId === a.id && s.score > 0);
+          const rubricAvg = getRubricAssessmentScore(cid, a, rawScores);
+          if (rubricAvg != null) avg = rubricAvg;
+          return { title: a.title, avg, r: roundLevel(avg), type: a.type, id: a.id };
+        })
+        .filter(Boolean)
+    );
     const sorted = [...assessAvgs].sort((a, b) => b.avg - a.avg);
     const top = sorted.filter(a => a.r >= 3).slice(0, 3);
     const bottom = sorted
@@ -1841,7 +2048,7 @@ window.ReportBlocks = (function () {
       const pct = total > 0 ? Math.round((counts[level] / total) * 100) : 0;
       html += `<div style="display:flex;align-items:center;gap:6px">
       <span data-prof-bg="${level}" style="width:7px;height:7px;border-radius:50%;background:${rawColors[level]};flex-shrink:0"></span>
-      <span style="font-size:0.68rem;font-weight:600;color:var(--text);width:65px">${PROF_LABELS[level]}</span>
+      <span style="font-size:0.68rem;font-weight:600;color:var(--text);width:65px">${/** @type {Record<number, string>} */ (PROF_LABELS)[level]}</span>
       <div style="flex:1;height:8px;background:var(--overlay-hover);border-radius:3px;overflow:hidden">
         <div data-prof-bg="${level}" style="height:100%;width:${pct}%;background:${rawColors[level]};border-radius:3px"></div>
       </div>
@@ -1855,7 +2062,7 @@ window.ReportBlocks = (function () {
       html += `<div style="font-weight:700;font-size:0.56rem;color:var(--text-2);margin:6px 0 3px">Top Assignments</div>`;
       top.forEach(a => {
         html += `<div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;line-height:1.6">
-        <span data-prof="${a.r}" style="font-weight:600;color:${PROF_COLORS[a.r]};font-size:0.64rem;width:14px;flex-shrink:0">${(PROF_LABELS[a.r] || '?')[0]}</span>
+        <span data-prof="${a.r}" style="font-weight:600;color:${/** @type {Record<number, string>} */ (PROF_COLORS)[a.r]};font-size:0.64rem;width:14px;flex-shrink:0">${(PROF_LABELS[/** @type {ProfLevel} */ (a.r)] || '?')[0]}</span>
         <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>
       </div>`;
       });
@@ -1865,7 +2072,7 @@ window.ReportBlocks = (function () {
       html += `<div style="font-weight:700;font-size:0.56rem;color:var(--text-2);margin:6px 0 3px">Needs Improvement</div>`;
       bottom.forEach(a => {
         html += `<div style="display:flex;align-items:center;gap:6px;font-size:0.72rem;line-height:1.6">
-        <span data-prof="${a.r}" style="font-weight:600;color:${PROF_COLORS[a.r]};font-size:0.64rem;width:14px;flex-shrink:0">${(PROF_LABELS[a.r] || '?')[0]}</span>
+        <span data-prof="${a.r}" style="font-weight:600;color:${/** @type {Record<number, string>} */ (PROF_COLORS)[a.r]};font-size:0.64rem;width:14px;flex-shrink:0">${(PROF_LABELS[/** @type {ProfLevel} */ (a.r)] || '?')[0]}</span>
         <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.title)}</span>
       </div>`;
       });
@@ -1923,7 +2130,7 @@ window.ReportBlocks = (function () {
 
   /* Which marks a class shows by default: the percent outside a
      Proficiency class, the proficiency word outside a Letter class. */
-  function showDefaults(cid) {
+  function showDefaults(/** @type {string} */ cid) {
     const mode = courseGradeMode(cid);
     return { percent: mode !== 'proficiency', word: mode !== 'letter' };
   }
@@ -1937,10 +2144,17 @@ window.ReportBlocks = (function () {
      dash; points read "7 / 10"; and in a Proficiency or Both class points
      carry no proficiency word, which was only the band the points fall
      in. A Letter class keeps the word beside points when Word is on. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {CalcCell} cv
+   * @param {number | null} [level]
+   * @param {string} [sid]
+   */
   function _rowMarks(cid, a, cv, level, sid) {
     if (level != null) {
       if (!(level > 0)) return { score: '', percent: '', word: '' };
-      const own = _ownPercent(cid, sid, a);
+      const own = _ownPercent(cid, /** @type {string} */ (sid), a);
       if (courseGradeMode(cid) !== 'letter')
         return _levelMarks(cid, level, own || formatLevelAs(cid, level, 'percent'));
       return {
@@ -1980,7 +2194,11 @@ window.ReportBlocks = (function () {
      piece's in a Both class and none in a Proficiency class, where a
      level's % would be its figure in other words. A saved form with Score
      on, Percent on or Word off prints the proficiency all the same. */
-  function _levelMarks(cid, v, pct) {
+  function _levelMarks(
+    /** @type {string} */ cid,
+    /** @type {number} */ v,
+    /** @type {string | null | undefined} */ pct,
+  ) {
     return {
       score: nearestScoreLevelName(v),
       percent: courseGradeMode(cid) === 'both' ? pct : '',
@@ -1989,12 +2207,16 @@ window.ReportBlocks = (function () {
   }
 
   /* ── Core Competencies ── */
-  function renderBlockCoreCompetenciesBare(cid, student, options) {
+  function renderBlockCoreCompetenciesBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
-    const assessments = getAssignedAssessments(cid);
+    const assessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid));
     // Count competency exposure: how many assessments touched each competency, and avg score
-    const compData = {};
-    CORE_COMPETENCIES.forEach(c => {
+    const compData = /** @type {Record<string, { count: number, totalScore: number, scored: number }>} */ ({});
+    /** @type {ReportCoreCompetency[]} */ (CORE_COMPETENCIES).forEach(c => {
       compData[c.id] = { count: 0, totalScore: 0, scored: 0 };
     });
     let hasAny = false;
@@ -2022,8 +2244,8 @@ window.ReportBlocks = (function () {
     });
     if (!hasAny) return '';
     // Group by competency group
-    const groups = {};
-    CORE_COMPETENCIES.forEach(c => {
+    const groups = /** @type {Record<string, ReportCoreCompetency[]>} */ ({});
+    /** @type {ReportCoreCompetency[]} */ (CORE_COMPETENCIES).forEach(c => {
       if (!groups[c.group]) groups[c.group] = [];
       groups[c.group].push(c);
     });
@@ -2041,7 +2263,8 @@ window.ReportBlocks = (function () {
         const r = roundLevel(avg);
         // By whole proficiency in a Proficiency class (calc.js).
         const pct = studentLevelBarPercent(cid, avg);
-        const color = avg > 0 ? PROF_COLORS[r] || 'var(--text-3)' : 'var(--border)';
+        const color =
+          avg > 0 ? /** @type {Record<number, string>} */ (PROF_COLORS)[r] || 'var(--text-3)' : 'var(--border)';
         const profLabel = d.count === 0 ? 'Not yet assessed' : avg > 0 ? esc(levelText(cid, avg)) : 'Not yet assessed';
         const labelColor = avg > 0 ? color : 'var(--text-3)';
         html += `<div style="margin-bottom:6px">
@@ -2063,28 +2286,28 @@ window.ReportBlocks = (function () {
 
   /* The assessments dated in the report's term (all when no term is
      active), each with its cell as the Scores view shows it. */
-  function _termCells(cid, student) {
-    return getAssignedAssessments(cid)
+  function _termCells(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
+    return /** @type {FvAssessment[]} */ (getAssignedAssessments(cid))
       .filter(a => assessmentInTermWindow(cid, a))
       .map(a => ({ a: a, cell: assessmentCellValue(cid, student.id, a) }));
   }
   /* Work labelled Missing up to the report's end, whatever term it was
      assigned in, undated work included (Colin, 2026-11-03): the year to
      date the grade counts. */
-  function _missingCells(cid, student) {
-    return getAssignedAssessments(cid)
+  function _missingCells(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
+    return /** @type {FvAssessment[]} */ (getAssignedAssessments(cid))
       .filter(a => assessmentInYearToDate(cid, a))
       .map(a => ({ a: a, cell: assessmentCellValue(cid, student.id, a) }))
       .filter(c => c.cell.status === 'NS');
   }
-  function _inActiveTerm(cid, day) {
+  function _inActiveTerm(/** @type {string} */ cid, /** @type {string} */ day) {
     const t = getActiveTerm(cid);
     if (!t) return true;
     return !!day && day >= t.startsOn && day <= t.endsOn;
   }
 
   /* ── This Term at a Glance ── six figures in a row. */
-  function renderBlockTermGlanceBare(cid, student) {
+  function renderBlockTermGlanceBare(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
     const cells = _termCells(cid, student);
     if (!cells.length) return '';
     const assessed = cells.filter(c => ['level', 'points', 'complete'].includes(c.cell.kind)).length;
@@ -2102,10 +2325,21 @@ window.ReportBlocks = (function () {
     const secs = _reportSections(cid);
     const bank = typeof CommentBank !== 'undefined' ? CommentBank : null;
     const comps = bank ? bank.compsOf(cid, student) : [];
+    /**
+     * @param {{ id: string } | null | undefined} c
+     */
     const secOf = c => (c ? secs.find(s => s.id === c.id) || null : null);
+    /**
+     * @param {FvSection | null} sec
+     */
     const name = sec => (sec ? esc(sec.shortName || sec.name) : '\u2014');
     const strongest = bank ? secOf(bank.strongestOf(comps)[0]) : null;
     const growing = bank ? secOf(bank.nextStepOf(comps)) : null;
+    /**
+     * @param {string | number} value
+     * @param {string} label
+     * @param {boolean} [word]
+     */
     const fig = (value, label, word) =>
       `<div class="report-glance-fig${word ? ' word' : ''}"><div class="report-glance-value">${value}</div><div class="report-glance-label">${label}</div></div>`;
     return `<div class="report-block-box report-term-glance">
@@ -2120,22 +2354,25 @@ window.ReportBlocks = (function () {
      by the reports ("Report 1", "Report 2"). calc.js reads the last report
      with its term in view and puts this one back (readAsOfTerm). Nothing
      when there is no previous term or no evidence by its end. */
-  function renderBlockGrowthBare(cid, student) {
+  function renderBlockGrowthBare(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
     const now = getActiveTerm(cid);
     if (!now) return '';
     const prev = previousReportTerm(cid);
     if (!prev) return '';
     const sections = _reportSections(cid);
     const current = sections.map(sec => getSectionProficiency(cid, student.id, sec.id));
-    const before = readAsOfTerm(cid, prev.ordinal, () =>
-      sections.map(sec => getSectionProficiency(cid, student.id, sec.id)),
+    const before = /** @type {number[]} */ (
+      readAsOfTerm(cid, prev.ordinal, () => sections.map(sec => getSectionProficiency(cid, student.id, sec.id)))
     );
     if (!before.some(v => v > 0)) return '';
     // The arrow follows the figures beside it: the proficiency word in a
     // Proficiency class, the % in a Letter or Both class (_levelHtml), so
     // 70% to 78% is up even when both are Proficient.
+    /**
+     * @param {number} v
+     */
     const shown = v => (courseGradeMode(cid) === 'proficiency' ? roundLevel(v) : wholePercent(levelToPercent(cid, v)));
-    const arrow = (a, b) => {
+    const arrow = (/** @type {number} */ a, /** @type {number} */ b) => {
       if (!(a > 0) || !(b > 0)) return '';
       const d = shown(b) - shown(a);
       if (d > 0) return '<span class="report-growth-up" aria-label="Up">\u2191</span>';
@@ -2161,17 +2398,27 @@ window.ReportBlocks = (function () {
      neither number is entered. When an earlier report's attendance is
      blank, this term's share is unknown, so the block prints the year to
      date (Colin, 2026-11-03). */
-  function renderBlockAttendanceBare(cid, student, ctx, options) {
+  function renderBlockAttendanceBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const half = options.size === 'half';
-    const att = getTermAttendance(cid, student.id, ctx.termId);
+    const att = /** @type {ReportAttendance} */ (getTermAttendance(cid, student.id, ctx.termId));
     if (att.absences == null && att.lates == null) return '';
     const year = options.period === 'year' || !!att.termUnknown;
     const absent = year ? att.absences : att.absencesThisTerm;
     const late = year ? att.lates : att.latesThisTerm;
+    /**
+     * @param {number | null | undefined} v
+     */
     const n = v => (v == null ? '—' : String(v));
     const when = year ? 'Year to Date' : 'This Term';
-    const cells = [['Classes Absent', absent]].concat(options.late !== false ? [['Times Late', late]] : []);
+    const cells = /** @type {[string, number | null | undefined][]} */ ([['Classes Absent', absent]]).concat(
+      options.late !== false ? [['Times Late', late]] : [],
+    );
     if (half) {
       return `<div class="report-block-box report-attendance report-strip-half">
     <div class="report-strip-head"><b>Attendance</b><span class="report-prof-meta">${when}</span></div>
@@ -2189,7 +2436,7 @@ window.ReportBlocks = (function () {
      reflection's "why" for each competency), and their goal from the
      latest Goal Check-In with how it is going and what they will do next.
      Nothing when the student has answered none of it. */
-  function _voiceText(v) {
+  function _voiceText(/** @type {{ text?: string | null, json?: unknown } | null | undefined} */ v) {
     if (!v) return '';
     if (v.text != null && String(v.text).trim()) return String(v.text).trim();
     if (Array.isArray(v.json)) return v.json.filter(Boolean).join(', ');
@@ -2201,7 +2448,15 @@ window.ReportBlocks = (function () {
      rates a Core Competency, in either form. options.title: the block's
      title in place of Self-Assessment and Goal. */
   const BLANK_CORE = ['Communication', 'Thinking', 'Personal and Social'];
-  function _blankSelfAssessment(student, options, title, half) {
+  function _blankSelfAssessment(
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockOptions} */ options,
+    /** @type {string} */ title,
+    /** @type {boolean} */ half,
+  ) {
+    /**
+     * @param {string} label
+     */
     const line = label =>
       `<div class="report-reflect-open-line">${label ? `<span class="report-reflect-open-label">${label}</span>` : ''}<span class="report-reflect-open-field"></span></div>`;
     const rows = BLANK_CORE.map(c => line(esc(c) + ':') + line(''));
@@ -2212,7 +2467,12 @@ window.ReportBlocks = (function () {
     <div class="report-reflect-open">${rows.join('')}</div>
   </div>`;
   }
-  function renderBlockSelfAssessmentBare(cid, student, ctx, options) {
+  function renderBlockSelfAssessmentBare(
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     options = options || {};
     const half = options.size === 'half';
     const ownTitle = typeof options.title === 'string' && options.title.trim();
@@ -2223,11 +2483,19 @@ window.ReportBlocks = (function () {
     if (!list.length) return '';
     const profile = StudentVoice.profile(list);
     const first = displayNameFirst(student);
-    const sources = [];
-    const left = [];
-    const right = [];
+    const sources = /** @type {string[]} */ ([]);
+    const left = /** @type {string[]} */ ([]);
+    const right = /** @type {string[]} */ ([]);
+    /**
+     * @param {string} k
+     * @param {string} v
+     * @param {boolean} [strong]
+     */
     const item = (k, v, strong) =>
       `<div class="report-self-item"><div class="report-self-k">${k}</div><div${strong ? ' class="report-self-goal"' : ''}>${esc(v)}</div></div>`;
+    /**
+     * @param {string} t
+     */
     const quote = t => '“' + t.replace(/^[“"]|[”"]$/g, '') + '”';
     if (
       options.strength !== false &&
@@ -2241,13 +2509,15 @@ window.ReportBlocks = (function () {
       sources.push('About Me');
     }
     if (options.core !== false) {
-      const refl = profile.reflections.find(e => e.kind === 'core_reflection');
+      const refl = /** @type {ReportReflection[]} */ (profile.reflections).find(e => e.kind === 'core_reflection');
       if (refl) {
         let any = false;
         refl.items.forEach(it => {
           if (it.q.kind !== 'scale4' || !it.v || !it.v.json || !it.v.json.why) return;
           (it.q.core_ids || []).forEach(id => {
-            const why = String(it.v.json.why[id] || '').trim();
+            const why = String(
+              /** @type {{ json: { why: Record<string, string> } }} */ (it.v).json.why[id] || '',
+            ).trim();
             if (!why) return;
             const core = typeof getCoreCompetency === 'function' ? getCoreCompetency(id) : null;
             left.push(item(esc(core ? core.label.replace(/ & /g, ' and ') : id), quote(why)));
@@ -2284,7 +2554,7 @@ window.ReportBlocks = (function () {
      with reportContext() and pass it for every student. */
   /* A block the teacher writes once for every student: a title and a few
      lines. Empty until the Studio's inspector gives it text (options.text). */
-  function renderBlockText(options) {
+  function renderBlockText(/** @type {ReportBlockOptions} */ options) {
     const text = String((options && options.text) || '').trim();
     if (!text) return '';
     const title = String((options && options.title) || '').trim();
@@ -2293,6 +2563,7 @@ window.ReportBlocks = (function () {
   }
 
   /* The blocks drawn from the class and the student alone. */
+  /** @type {Record<string, (cid: string, student: FvStudent) => string>} */
   const BY_STUDENT = {
     'section-chart': renderBlockSectionChart,
     'score-distribution': renderBlockScoreDistribution,
@@ -2300,11 +2571,18 @@ window.ReportBlocks = (function () {
     observations: renderBlockObservations,
     'term-glance': renderBlockTermGlance,
     growth: renderBlockGrowth,
-    'student-page': (cid, student) => window.ReportStudentPage.box(cid, student),
+    'student-page': (/** @type {string} */ cid, /** @type {FvStudent} */ student) =>
+      window.ReportStudentPage.box(cid, student),
   };
   /* options: the cell's options from the form (report-sheets.js), read by
      the renderers that offer choices; the rest ignore it. */
-  function renderReportBlockBare(blockId, cid, student, ctx, options) {
+  function renderReportBlockBare(
+    /** @type {string} */ blockId,
+    /** @type {string} */ cid,
+    /** @type {FvStudent} */ student,
+    /** @type {ReportBlockCtx} */ ctx,
+    /** @type {ReportBlockOptions} */ options,
+  ) {
     if (BY_STUDENT[blockId]) return BY_STUDENT[blockId](cid, student);
     ctx = ctx || reportContext();
     options = options || {};
