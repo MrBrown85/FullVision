@@ -85,11 +85,11 @@ interface FvAssessment {
   coreCompetencyIds?: string[];
   evidenceType?: string;
   collaboration?: string;
-  pairs?: any;
-  groups?: any;
+  pairs?: string[][];
+  groups?: string[][];
   excludedStudents?: any;
   groupCount?: number;
-  gradedSeparately?: boolean;
+  gradedSeparately?: string[];
   tagIds?: string[];
   tag_ids?: string[];
   has_rubric?: boolean;
@@ -114,22 +114,82 @@ interface FvScoreEntry {
   [field: string]: any;
 }
 
-/** A rubric with its criteria. */
-interface FvRubric {
-  id?: string;
+/** A checkbox in one level cell of an Advanced rubric's criterion. */
+interface FvRubricCheck {
+  id: string;
+  level: number;
+  label: string;
+  displayOrder?: number;
+}
+
+/** A rubric row (criterion), as the client keeps it (shared/data-rubrics.js _canonicalRubricRowsToCache). */
+interface FvCriterion {
+  id: string;
   name?: string;
-  title?: string;
-  criteria?: any[];
+  label?: string;
+  tagIds?: string[];
+  levels?: Record<string, string>;
+  levelValues?: Record<string, number> | null;
+  weight?: number;
+  displayOrder?: number;
+  checks?: FvRubricCheck[];
+  comments?: { level: number; text: string }[];
+  gradeIndividually?: boolean;
   [field: string]: any;
 }
 
-/** A quick observation (the observation log). */
+/** A rubric with its criteria. */
+interface FvRubric {
+  id: string;
+  name?: string;
+  title?: string;
+  style?: string;
+  kind?: string;
+  scale?: { k: number; name: string; level: number; mod: number }[];
+  tagIds?: string[];
+  copyGroup?: string;
+  overallComments?: string[];
+  criteria?: FvCriterion[];
+  [field: string]: any;
+}
+
+/** A quick observation (the observation log; shared/data-observations.js). One copy per student it names. */
 interface FvObservation {
-  id?: string;
+  id: string;
   studentId?: string;
   text?: string;
-  created?: string;
+  created: string;
+  date?: string;
+  modified?: string;
+  dims?: string[];
+  sentiment?: any; // a sentiment key or null; any because teacher/export-all.js indexes a map by it
+  context?: string | null;
+  competencyId?: string;
+  level?: number;
+  templateId?: string;
+  assignmentContext?: { assessmentId: string; assessmentTitle?: string };
+  followUps?: FvFollowUp[];
   [field: string]: any;
+}
+
+/** A dated follow-up under one observation. */
+interface FvFollowUp {
+  id: string;
+  kind: string | null;
+  text: string;
+  created: string;
+  date?: string;
+  modified?: string;
+}
+
+/** A sentence starter (observation_template), as _cleanObservationTemplate builds it. */
+interface FvObsTemplate {
+  id: string;
+  text: string;
+  sentiment: string | null;
+  context: string | null;
+  dims: string[];
+  uses: number;
 }
 
 /** One page of a student's sent work (data-student-work.js). */
@@ -171,5 +231,73 @@ interface FvWorkSettings {
   after_due?: string;
   accept_until?: string | null;
   group_work?: any;
+  [field: string]: any;
+}
+
+/** One competency (a learning-map tag): a section has one in the flat map (shared/data-learning-map.js). */
+interface FvTag {
+  id: string;
+  label?: string;
+  name?: string;
+  shortName?: string;
+  code?: string;
+  color: string;
+  subject: string;
+  text?: string;
+  i_can_statements?: string[];
+  iCanStatements?: string[];
+  source_text?: string | null;
+  bank_id?: string | null;
+  displayOrder?: number;
+  sortOrder?: number;
+  [field: string]: any;
+}
+
+/** A section of the learning map: a competency with its tags (one, in the flat map). */
+interface FvSection {
+  id: string;
+  name: string;
+  shortName: string;
+  subject: string;
+  color: string;
+  groupId?: string | null;
+  competencyGroupId?: string | null;
+  tags: FvTag[];
+  outcome?: FvTag;
+  displayOrder?: number;
+  sortOrder?: number;
+  [field: string]: any;
+}
+
+/** A learning-map subject (a column of sections). */
+interface FvSubject {
+  id: string;
+  name?: string;
+  color?: string;
+  displayOrder?: number;
+  sortOrder?: number;
+  [field: string]: any;
+}
+
+/** A group of competencies that counts as one. */
+interface FvCompetencyGroup {
+  id: string;
+  name?: string;
+  color?: string;
+  displayOrder?: number;
+  countsAsOne?: boolean;
+  [field: string]: any;
+}
+
+/** A class's learning map (shared/data-learning-map.js). */
+interface FvLearningMap {
+  subjects: FvSubject[];
+  sections: FvSection[];
+  competencyGroups?: FvCompetencyGroup[];
+  outcomes?: FvTag[];
+  _customized?: boolean;
+  _version?: number;
+  _flatVersion?: any;
+  _sectionToTagMap?: Record<string, string>;
   [field: string]: any;
 }

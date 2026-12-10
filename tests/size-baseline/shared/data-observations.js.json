@@ -1,9 +1,9 @@
 {
-  "lines": 1178,
+  "lines": 1477,
   "functions": {
-    "_persistCustomTagsToCanonical": 74,
-    "_persistCustomTagsToCanonical > then callback 1": 67,
-    "_persistObservationTemplatesToCanonical": 73,
-    "_persistObservationTemplatesToCanonical > then callback 1": 67
+    "_persistCustomTagsToCanonical": 77,
+    "_persistCustomTagsToCanonical > then callback 1": 70,
+    "_persistObservationTemplatesToCanonical": 77,
+    "_persistObservationTemplatesToCanonical > then callback 1": 71
   }
 }
