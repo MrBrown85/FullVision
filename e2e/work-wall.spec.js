@@ -12,7 +12,8 @@ import { demoStudentPageOff } from './demo-student-page-off.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
-test.use({ viewport: { width: 1366, height: 900 } });
+// The service worker precaches the sample photos: blocked, so every photo the page asks for reaches page.route and the request counts.
+test.use({ viewport: { width: 1366, height: 900 }, serviceWorkers: 'block' });
 
 const LAB = 'sci8a1';
 const SHOTS = process.env.FV_SHOTS || '';

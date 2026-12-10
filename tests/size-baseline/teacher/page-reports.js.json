@@ -1,8 +1,8 @@
 {
-  "lines": 2270,
+  "lines": 2334,
   "functions": {
     "_handleClick": 178,
-    "_issueHandlers": 55,
+    "_issueHandlers": 57,
     "init": 65
   }
 }

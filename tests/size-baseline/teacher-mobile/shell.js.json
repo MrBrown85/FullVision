@@ -1,10 +1,10 @@
 {
-  "lines": 1682,
+  "lines": 1707,
   "functions": {
     "_bindAuthEvents": 58,
     "_bindEdgeSwipe": 112,
-    "_bindEvents": 726,
-    "_bindEvents > addEventListener callback 1": 667,
+    "_bindEvents": 728,
+    "_bindEvents > addEventListener callback 1": 669,
     "_bootApp": 58
   }
 }
