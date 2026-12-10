@@ -1,0 +1,434 @@
+// Shapes for s/app.js and s/page-view.js (the student page), written so those files pass
+// `tsc --strict`. The student page gets its data from the student-submit edge function, not
+// from the teacher's cache, so these differ from data-shapes.d.ts: a `page` reply is read by
+// s/student-data.js, and shared/student-view.js turns it into the view s/page-view.js draws
+// (SvView below; the field list is in student-view.js's build()). Where a server payload is
+// open-ended it keeps `any`. No running code reads this file.
+
+/** The reply of one student-submit card route (supabase/functions/student-submit/card-routes.ts), as the page reads it. */
+interface StudentRouteReply {
+  ok: boolean;
+  error?: string;
+  kind?: string;
+  check?: string;
+  token?: string;
+  expires?: string | null;
+  enrollment?: string;
+  student?: { first_name?: string; enrollment_id?: string } | null;
+  course?: { name?: string; block?: string } | null;
+  also_present?: any;
+  retry_after?: number;
+  /** What a route adds that this page reads by name (a page reply's assessments, a `seen` list, the lock, …). */
+  [field: string]: any;
+}
+
+/** A class a signed-in student has opened on this device: the Switch Class list. */
+interface StudentClassEntry {
+  enrollmentId: string;
+  name: string;
+  block: string;
+  news?: number;
+  [field: string]: any;
+}
+
+/** One level in a sample grade: a competency's, or a rubric criterion's (then with Went Beyond and the line for one student). */
+interface StudentDemoLevel {
+  value: number | null;
+  modifier: number;
+  comment: string | null;
+  beyond?: string | null;
+  own?: string;
+}
+
+/** A sample grade as the teacher holds it, before it is copied into the reply's shape. */
+interface StudentDemoGrade {
+  score: { value: number | null; comment: string; modifier?: number };
+  tag_scores?: Array<StudentDemoScoreRow & { tag_id: string }>;
+  rubric_scores?: Array<StudentDemoScoreRow & { criterion_id: string }>;
+}
+
+/** One piece of work in a demo class: the teacher's working copy and its Draft or Returned record. */
+interface StudentDemoWork {
+  id: string;
+  title: string;
+  date: string;
+  due_date?: string;
+  tag_ids?: string[];
+  unit?: string;
+  category?: string;
+  about?: string;
+  core?: string[];
+  resources?: Array<{ id: string; kind: string; title: string; url: string | null; page_count: number | null }>;
+  score_mode?: string;
+  max_points?: number;
+  status?: string;
+  rubric_id?: string;
+  working?: StudentDemoGrade;
+  ret?: {
+    is_draft: boolean;
+    returned_at: string | null;
+    returned_copy: StudentDemoGrade | null;
+    previous_copy?: StudentDemoGrade;
+    updated_at?: string;
+    seen_at?: string;
+  };
+}
+
+/** One class of a demo student's sample page. */
+interface StudentDemoClass {
+  student: { enrollment_id: string; first_name: string };
+  course: { id: string; name: string; block: string; grading_scale: null; teacher_name: string };
+  categories?: Array<{ name: string; weight: number }>;
+  rubrics: Array<{ id: string; name: string; style: string; criteria: unknown[] }>;
+  work: StudentDemoWork[];
+}
+
+/** What the card routes are asked: the fields this page sends, and any other a route takes. */
+interface StudentRouteBody {
+  code?: string;
+  password?: string;
+  birthday?: string;
+  student_number?: string;
+  session?: string;
+  enrollment_id?: string;
+  assessment_ids?: string[];
+  questionnaire_id?: string;
+  [field: string]: unknown;
+}
+
+/** One questionnaire in a `forms` list (s/questionnaire.js). */
+interface StudentFormRow {
+  id: string;
+  state?: string;
+  sent_at?: string;
+  [field: string]: any;
+}
+
+/** One sample score row of a demo grade, as the teacher holds it. */
+interface StudentDemoScoreRow {
+  value: number | null;
+  modifier?: number;
+  comment?: string | null;
+  beyond?: string | null;
+  own?: string;
+}
+
+/** What s/student.js's StudentPage holds that the other student-page files add to it (each by assignment). */
+interface StudentPageExtras {
+  demoFeed: (isoDay: (offset: number) => string) => StudentDemoWork[];
+  demoQuiz: (isoDay: (offset: number) => string) => StudentDemoWork[];
+  quizLetGo: () => void;
+  quizHeld: (enrollment: string) => boolean;
+  viewOf: (state: StudentPageState) => SvView | null;
+  demoFormList: (isoDay: (offset: number) => string) => { questionnaires: StudentFormRow[] };
+  demoFormKind: (id: string) => string;
+  demoForms: () => { questionnaires: StudentFormRow[] };
+  bulletinsWith: (session: StudentAppSession, asked: Promise<StudentRouteReply>) => Promise<StudentRouteReply>;
+  quizzesWith: (session: StudentAppSession, asked: Promise<StudentRouteReply>) => Promise<StudentRouteReply>;
+  openingTab: (enrollment: string) => string;
+  bulletinsPlace: () => void;
+  pageOpened: () => void;
+  warmHandouts: () => void;
+  pageBack: () => void;
+  askClass: (route: string, body: StudentRouteBody | undefined, enrollment?: string) => Promise<StudentRouteReply>;
+  formsOf: (state: StudentPageState) => { questionnaires: StudentFormRow[] } | null;
+  formSent: (form: { student: string; id: string }, res: StudentRouteReply) => Promise<void>;
+  formMessage: (route: string, res: StudentRouteReply) => string;
+  formSessionOver: (route: string, res: StudentRouteReply) => boolean;
+  sessionRefused: (res: StudentRouteReply) => void;
+  iconCount: (on?: boolean) => boolean | null | undefined;
+}
+
+/** The student page's object, with what the other files add to it. */
+type StudentPageFull = typeof StudentPage & StudentPageExtras;
+
+/** A BarcodeDetector as s/app.js uses it: the one call. */
+interface StudentQrReader {
+  detect: (video: HTMLVideoElement) => Promise<Array<{ rawValue?: string }>>;
+}
+
+/** One level row of a view: a competency or a rubric criterion with its level. */
+interface SvRow {
+  id: string;
+  name: string;
+  level: number | null;
+  text: string;
+  comment: string;
+  beyond?: string;
+  toward?: string[];
+  descriptors?: string[];
+  checks?: SvCheck[];
+  levelName?: string;
+  descriptor?: string;
+  shown?: SvCheck[];
+  next?: { level: number; name: string; descriptor: string; checks: SvCheck[] } | null;
+  goal?: string;
+  whole?: Array<{ level: number; name: string; descriptor: string; checks: SvCheck[]; you?: boolean }>;
+  was?: string;
+  wasLevel?: number | null;
+  /** A line the teacher wrote for this student alone, on pair or group work (s/row-owner.js). */
+  own?: string;
+}
+
+/** A rubric box a criterion can tick. */
+interface SvCheck {
+  id: string;
+  level: number | null;
+  label: string;
+  ticked: boolean;
+}
+
+/** A piece's rubric, as the view holds it. */
+interface SvRubric {
+  id: string;
+  name: string;
+  style: string;
+  rows: SvRow[];
+}
+
+/** What a piece got: its words, and for a level or points the 1-4 band its colour comes from. */
+interface SvResult {
+  kind: 'level' | 'points' | 'complete' | 'none';
+  text: string;
+  word: string;
+  level?: number;
+  points?: string;
+  outOf?: string;
+  factor?: number;
+  percent?: string;
+  bar?: number;
+  was?: string;
+}
+
+/** A handout, link or file on a piece (student-view.js resourcesOf). */
+interface SvResource {
+  id: string;
+  kind: 'handout' | 'link' | 'file';
+  title: string;
+  pages?: number;
+  url?: string;
+  host?: string;
+  type?: string;
+}
+
+/** What a piece takes and what is in (student-view.js sendOf). */
+interface SvSend {
+  takes: string;
+  kinds: Record<string, any> | null;
+  open: boolean;
+  closesOn: string;
+  lateNow: boolean;
+  sent: {
+    at: string;
+    pages: number;
+    late: boolean;
+    note: string;
+    byTeacher: boolean;
+    onPaper: boolean;
+    grading: boolean;
+    canChange: boolean;
+    canSend: boolean;
+    teacherPages: number;
+    thumbs: string[];
+  } | null;
+}
+
+/** A revision asked for on a piece (student-view.js revisionView). */
+interface SvRevision {
+  state: string;
+  whatToFix: string;
+  reviseBy: string;
+  criteria: string[];
+  firstSentAt: string;
+  sentAt: string;
+  note: string;
+  late: boolean;
+  askedAt: string;
+  firstThumbs: string[];
+  thumbs: string[];
+  before: {
+    result: SvResult;
+    rows: Array<{
+      name: string;
+      before: string;
+      beforeLevel: number | null;
+      after: string;
+      level: number | null;
+      same: boolean;
+    }>;
+  } | null;
+}
+
+/** The student's own reflection on a returned piece. */
+interface SvReflection {
+  makesSense: string;
+  question: string;
+  plan: string;
+  wentWell: string;
+  sentAt: string;
+  answer: string;
+  answeredAt: string;
+  senseNow: string;
+  followUp: string;
+  followUpAnswer: string;
+  followUpAnsweredAt: string;
+}
+
+/** One piece of work in a view. */
+interface SvPiece {
+  id: string;
+  title: string;
+  date: string;
+  dueDate: string;
+  kind: 'due' | 'sent' | 'back' | 'missing' | 'excused' | 'revise';
+  feedbackOnly: boolean;
+  late: boolean;
+  returnedAt: string;
+  updated: boolean;
+  unseen: boolean;
+  result: SvResult;
+  comment: string;
+  competencies: SvRow[];
+  rubric: SvRubric | null;
+  gradedOn: Array<{ id: string; name: string; iCan: string[] }>;
+  created_at: string;
+  marks: { pages: number; notes: number } | null;
+  pages: number;
+  reflection: SvReflection | null;
+  plan: { text: string; fromTitle: string } | null;
+  group: { members: number; sent: boolean; pages: number; youSent: boolean; sentAt: string } | null;
+  revision: SvRevision | null;
+  reviseUnseen: boolean;
+  unit: string;
+  category: { name: string; percent: number | null } | null;
+  description: string;
+  resources: SvResource[];
+  coreCompetencies: Array<{ id: string; name: string; [field: string]: any }>;
+  send: SvSend | null;
+  updatedAt?: string;
+  /** Set by s/quiz.js on a piece that is a quiz the student answers on the page. */
+  quiz?: boolean;
+  quizWord?: string;
+  quizReturned?: boolean;
+  /** Set by s/quiz-later.js: the day a Writes Later quiz opens. */
+  quizOpensOn?: string;
+}
+
+/** One skill on My Learning. */
+interface SvSkill {
+  id: string;
+  name: string;
+  level: number;
+  text: string;
+  code: string;
+  iCan: string[];
+  pieces: Array<{ id: string; title: string; date: string; [field: string]: any }>;
+  next: { top: boolean; text: string } | null;
+}
+
+/** My Learning, as student-view.js learning() builds it. */
+interface SvLearning {
+  mode: string;
+  empty: boolean;
+  overall: { text: string; level: number; word: string; letter: { grade: string; pct: string } | null };
+  trend: { dir: number; from: string } | null;
+  next: { id: string; name: string; text: string } | null;
+  categories: Array<{ id: string; name: string; weight: number | null; text: string; level: number }>;
+  strongest: SvSkill | null;
+  missing: SvPiece[];
+  work: SvPiece[];
+  groups: Array<{ subject: string; folder: string; skills: SvSkill[] }>;
+  steps: Array<{ level: number; name: string; code: string }>;
+}
+
+/** What the student page draws: student-view.js's build(). */
+interface SvView {
+  student: { id: string; firstName: string };
+  course: { name: string; block: string; gradingSystem: string; teacherName: string };
+  counts: { toDo: number; sent: number; back: number; missing: number };
+  work: SvPiece[];
+  today: string;
+  changes: Array<{ id: string; title: string; why: string }>;
+  questionnaires: Array<{
+    id: string;
+    title: string;
+    line: string;
+    minutes: number | null;
+    state: string;
+    [field: string]: any;
+  }>;
+  learning: SvLearning | null;
+  reflectOn: boolean;
+  /** The bulletins the server sent, when the class has them (s/bulletins.js). */
+  bulletins?: any;
+}
+
+/** What the student chose to look at: the `ui` s/page-view.js's header comment lists. */
+interface SvUi {
+  tab?: string;
+  segment?: string;
+  pick?: string;
+  feedback?: string;
+  whole?: boolean;
+  compare?: boolean;
+  card?: string;
+  logout?: boolean;
+  settings?: boolean;
+  textSize?: string;
+  classes?: StudentClassEntry[];
+  classOn?: string;
+  classNews?: Record<string, number>;
+  classHold?: string;
+  form?: string;
+  noResults?: boolean;
+  sending?: boolean;
+  waiting?: boolean;
+  note?: string;
+  course?: { name?: string; block?: string };
+  iconCount?: any;
+  quizWaiting?: number;
+  /** The piece See Your Work is open on, its page, whether the marks are off, and the pages fetched (s/page-work.js). */
+  work?: string;
+  workPage?: number;
+  marksOff?: boolean;
+  workPages?: { id: string; [field: string]: any } | null;
+  /** A bulletin's file open full size (s/bulletins-view.js). */
+  bulletinFile?: string;
+  bulletinPage?: number;
+  handout?: string;
+  handoutPiece?: string;
+  handoutPage?: number;
+  handoutMenu?: boolean;
+  handoutPages?: SvHandoutPages | null;
+}
+
+/** The line one row says (s/page-view.js rowView). */
+interface SvRowLine {
+  kind: string;
+  title: string;
+  sub: string;
+  result: string;
+  unseen?: string;
+  dot?: string;
+}
+
+/** Where a piece lives on the page: its tab and, on Assignments, its segment (s/page-view.js homeOf). */
+interface SvHome {
+  tab: string;
+  segment: string;
+}
+
+/** A handout open on the page: its piece and the handout (s/page-view.js handoutOpen). */
+interface SvHandoutOpen {
+  piece: SvPiece;
+  resource: SvResource;
+}
+
+/** A handout's pages as fetched for the page (s/handouts.js), and the Save or Print choice made on them. */
+interface SvHandoutPages {
+  id: string;
+  state: string;
+  pages?: Array<{ url: string }>;
+  original?: boolean;
+  out?: { how: string; state: string; what?: string } | null;
+}
