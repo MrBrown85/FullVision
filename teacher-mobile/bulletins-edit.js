@@ -100,7 +100,8 @@
       linkUrl: String(b.link_url || ''),
       linkTitle: String(b.link_title || ''),
       reactions: b.reactions_on === true,
-      files: [],
+      files: [], // new files, added in Edit
+      removed: [], // the bulletin's own files taken off, until Save
       msg: '',
       busy: false,
     };
@@ -108,25 +109,18 @@
 
   /** What an edit sends: only what changed, as the desktop's _editPatch. Pure. @param {any} d @param {any} b */
   function patchOf(d, b) {
-    /** @type {Record<string, any>} */
-    const patch = {};
-    const body = String(d.body || '').trim();
-    if (body !== String(b.body || '').trim()) patch.body = body;
-    const link = d.linkOn ? String(d.linkUrl || '').trim() : '';
-    if (link !== (b.link_url || '')) patch.link_url = link || null;
-    const title = d.linkOn ? String(d.linkTitle || '').trim() : '';
-    if (link && title !== (b.link_title || '')) patch.link_title = title || null;
-    if (b.kind === 'reminder' && b.pinned && (d.until || '') !== (b.pinned_until || ''))
-      patch.pinned_until = d.until || null;
-    if (b.kind === 'reminder' && (d.assessmentId || '') !== (b.assessment_id || ''))
-      patch.assessment_id = d.assessmentId || null;
-    if (!!d.reactions !== (b.reactions_on === true)) patch.reactions_on = !!d.reactions;
-    return patch;
+    return W.bulletinEditPatch(d, b); // shared/data-bulletin-files.js: its kind too
   }
 
-  /** The bulletin's files, as rows with nothing to remove (an edit keeps them). html-safe: titles go through esc. @param {any} b */
-  function filesHtml(b) {
-    return (b.files || [])
+  /** The bulletin's files still kept. Pure. @param {any} b @param {string[]} removed */
+  function keptFiles(b, removed) {
+    return ((b && b.files) || []).filter((/** @type {any} */ f) => (removed || []).indexOf(f.id) < 0);
+  }
+
+  /** The bulletin's kept files, each with Remove (taken off at Save). html-safe: titles go through esc.
+   * @param {any} b @param {string[]} removed */
+  function filesHtml(b, removed) {
+    return keptFiles(b, removed)
       .map(function (/** @type {any} */ f) {
         const n = Number(f.page_count) || 1;
         return (
@@ -138,7 +132,9 @@
               n +
               (n === 1 ? ' Page' : ' Pages'),
           ) +
-          '</span></div>'
+          '</span><button type="button" class="m-bulletin-text-btn" data-m-bulletin="drop-kept" data-id="' +
+          esc(String(f.id)) +
+          '">Remove</button></div>'
         );
       })
       .join('');
@@ -191,7 +187,9 @@
 
   /** A sentence in the sheet when the edit cannot be saved as it is, or ''. @param {any} d @param {any} b */
   function problemOf(d, b) {
-    const files = (b.files || []).map(() => ({ pages: 1 }));
+    const files = keptFiles(b, d.removed)
+      .map((/** @type {any} */ f) => ({ pages: Number(f.page_count) || 1 }))
+      .concat(d.files.map((/** @type {any} */ f) => ({ pages: f.pages.length })));
     return W.bulletinDraftProblem(Object.assign({}, host.asDraft(d), { files: files }));
   }
 
@@ -206,12 +204,14 @@
     if (!ed) return Promise.resolve();
     const b = host.bulletinOf(ed.cid, ed.id);
     const patch = b ? patchOf(ed.d, b) : {};
-    const changed = !!b && Object.keys(patch).length > 0;
+    const files = ed.d.files.length + ed.d.removed.length > 0;
+    const changed = !!b && (Object.keys(patch).length > 0 || files);
     const problem = changed ? problemOf(ed.d, b) : '';
-    if (problem) {
-      ed.d.msg = problem;
+    if (problem || ed.d.busy) {
+      ed.d.msg = problem || ed.d.msg;
       return Promise.resolve(host.drawWrite());
     }
+    if (changed && files) return saveFiles(ed, patch);
     stop(true);
     delete kept[ed.id];
     delete host.notes[ed.id];
@@ -225,6 +225,32 @@
       if (ed.cid === host.cid()) host.drawFeed();
       return out;
     });
+  }
+
+  /**
+   * Save with a file added or taken off: it needs a connection, so the sheet stays (Save greyed) until the server
+   * has it all, then closes; a refusal or no connection says so in the sheet, with the edit kept.
+   * @param {{ cid: string, id: string, d: any }} ed @param {Record<string, any>} patch
+   */
+  function saveFiles(ed, patch) {
+    const d = ed.d;
+    d.busy = true;
+    d.msg = '';
+    host.drawWrite();
+    const adds = d.files.map((/** @type {any} */ f) => ({ kind: f.kind, title: f.title, pages: f.pages }));
+    return Promise.resolve(W.saveBulletinChanges(ed.cid, ed.id, patch, adds, d.removed.slice())).then(
+      (/** @type {any} */ out) => {
+        d.busy = false;
+        if (out && out.ok) {
+          if (editing === ed) stop(true);
+          delete kept[ed.id];
+          delete host.notes[ed.id];
+        } else d.msg = (out && out.message) || 'Your edit was not saved. Try again.';
+        if (editing === ed) host.drawWrite();
+        if (ed.cid === host.cid()) host.drawFeed();
+        return out;
+      },
+    );
   }
 
   /**
@@ -259,6 +285,14 @@
       navigator.clipboard.writeText(text).then(() => W.MComponents.showToast('Copied', { low: true }));
   }
 
+  /** Remove on one of the bulletin's own files: marked, taken off at Save. @param {string} fileId */
+  function dropKept(fileId) {
+    host.readWrite();
+    if (!editing || editing.d.busy) return;
+    editing.d.removed.push(fileId);
+    host.drawWrite();
+  }
+
   /** tab-bulletins.js's own parts, given once. @param {any} h */
   function use(h) {
     host = h;
@@ -274,6 +308,7 @@
     else if (what === 'edit') openEdit(id);
     else if (what === 'save') save();
     else if (what === 'pin') pin(id);
+    else if (what === 'drop-kept') dropKept(id);
     else if (what === 'share') share(id);
   });
 
@@ -292,6 +327,7 @@
     draftOf: draftOf,
     patchOf: patchOf,
     filesHtml: filesHtml,
+    keptFiles: keptFiles,
     name: name,
   };
 })();

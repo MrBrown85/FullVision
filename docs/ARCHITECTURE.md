@@ -68,7 +68,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
     its toolbar (Search with Filter in its end, Show, the filter chips, ⋯, + New Assessment) and its filter panel are `gradebook-toolbar.js`;
     its Export CSV is `gradebook-csv.js`, and the grid's hover, scroll sync, sticky Overall column, header height and slanted headers are `gradebook-chrome.js`, and the names column's fitted and dragged width is `gradebook-name-width.js`
   - `bulletins-format.js`: the Bulletins words (day headings, times, kind label, header notes) and the focus keepers, shared by the page and the Dashboard tile
-  - `page-bulletins.js`: Bulletins (`/bulletins`), a one-way class feed, on since B1g (the `bulletins` build switch); its data is `shared/data-bulletins.js` and its styles `bulletins.css`
+  - `page-bulletins.js`: Bulletins (`/bulletins`), a one-way class feed, on since B1g (the `bulletins` build switch); its data is `shared/data-bulletins.js` and its styles `bulletins.css`; Edit's files are `bulletin-edit-files.js`
   - `page-observations.js`; its bar (Search with Filter in its end, Show, the filter chips) and its filter panel are `obs-toolbar.js`
   - `page-starters.js`: Observations › Starters (`/observations/starters`)
   - `page-reports.js`: Reporting, with two tabs (Term Questionnaire and Print Reports);
@@ -224,6 +224,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-bulletins.js` (Bulletins: the class's bulletins read and written, a waiting bulletin kept as Not Sent Yet, a photo or PDF uploaded to its own bucket, who has seen it)
 - `shared/bulletins-refusals.js` (Bulletins: the server's refusals in plain sentences, and the class's date)
 - `shared/data-bulletins-demo.js` (Bulletins in Demo Mode, kept on the device)
+- `shared/data-bulletin-files.js` (Bulletins: Edit's Save for a sent bulletin, its kind and its files added or taken off)
 - `shared/data-revisions.js` (Revisions: returning work for another try, its edit and Take Back, the student's revision in Demo Mode, and Before and After)
 - `shared/data-roster.js` (the class list: students, enrolment, adding and editing a student, and the roster helpers)
 - `shared/data-withdrawn.js` (withdrawn students: withdrawing and re-enrolling, the Withdrawn list, permanent delete, and putting a withdrawn student's marks aside)

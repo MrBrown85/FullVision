@@ -555,8 +555,9 @@ test('⋯ under a bulletin: Edit fixes its words, Cancel keeps it as it was, and
   const sheet = page.locator('#m-bulletin-write');
   await expect(sheet.locator('#m-bulletin-write-title')).toHaveText('Edit Bulletin');
   await expect(sheet.locator('#m-bulletin-words')).toHaveValue(was);
-  await expect(sheet.locator('[data-m-bulletin="kind"]')).toHaveCount(0);
-  await expect(sheet.locator('input[type=file]')).toHaveCount(0);
+  // Its kind and its files can change too (shared/data-bulletin-files.js).
+  await expect(sheet.locator('[data-m-bulletin="kind"]')).toHaveText(['Announcement', 'Reminder']);
+  await expect(sheet.locator('input[type=file]')).toHaveCount(1);
   await expect(sheet.locator('[data-m-bulletin="save"]')).toHaveText('Save');
   await sheet.locator('#m-bulletin-words').fill('Not this, Cancel keeps the old words.');
   await sheet.locator('[data-m-bulletin="close"]').click();
@@ -635,6 +636,32 @@ test('⋯ on a reminder: Unpin takes the amber bar down, Pin puts it back, and S
   expect(shared).toHaveLength(1);
   expect(shared[0].title).toBe('Reminder');
   expect(shared[0].text.startsWith(words)).toBe(true);
+});
+
+test('Edit on the phone changes the kind and the files: a photo added, the PDF taken off, made a reminder', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await openTab(page);
+  const item = page.locator('.m-bubble-item:has(.sp-bulletin-file)', { hasText: 'Cell Theory' }).first();
+  const id = await item.getAttribute('data-id');
+  const bubble = page.locator(`.m-bubble-item[data-id="${id}"]`);
+  await bubble.locator('[data-m-bulletin="more"]').click();
+  await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+  const sheet = page.locator('#m-bulletin-write');
+  await sheet.locator('[data-m-bulletin="kind"][data-kind="reminder"]').click();
+  await expect(sheet.locator('#m-bulletin-until')).toBeVisible();
+  await expect(sheet.locator('[data-m-bulletin="drop-kept"]')).toHaveCount(1);
+  await sheet.locator('[data-m-bulletin="drop-kept"]').click();
+  await expect(sheet.locator('[data-m-bulletin="drop-kept"]')).toHaveCount(0);
+  await sheet.locator('.m-bulletin-file-input').setInputFiles(await boardPhoto(page));
+  await expect(sheet.locator('[data-m-bulletin="drop-file"]')).toHaveCount(1, { timeout: 15000 });
+  await sheet.locator('[data-m-bulletin="save"]').click();
+  await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+  await expect(bubble.locator('.sp-bulletin-kind')).toContainText('Reminder');
+  await expect(bubble.locator('.sp-bulletin-file-img').first()).toHaveAttribute('src', /^data:image\/jpeg/);
+  await expect(bubble).not.toContainText('Cell Theory Reading');
+  await expect(page.locator('#m-screen-bulletins .sp-bulletin-pinbar')).toBeVisible();
 });
 
 test('Edit: an empty bulletin is not saved, and the sentence says why', async ({ page }) => {
@@ -774,6 +801,33 @@ async function signedIn(page) {
           return Promise.resolve({ data: null, error: { code: '42501', message: 'permission denied' } });
         const row = s.rows[params.p_bulletin_id];
         Object.assign(row, params.p_patch, { edited_at: new Date().toISOString() });
+        write(s);
+        return ok({ bulletin: row });
+      }
+      if (name === 'add_bulletin_file') {
+        log(name, params);
+        const row = s.rows[params.p_bulletin_id];
+        const fid = fresh(s);
+        const f = params.p_file;
+        row.files.push({
+          id: fid,
+          kind: f.kind,
+          title: f.title,
+          page_count: f.pages,
+          status: 'uploading',
+          position: row.files.length + 1,
+          bytes: null,
+          finish_by: new Date(Date.now() + 7200000).toISOString(),
+          paths: Array.from({ length: f.pages }, (_, n) => cid + '/' + fid + '/' + (n + 1) + '.jpg'),
+        });
+        write(s);
+        return ok({ bulletin: row, file_id: fid, bucket: 'bulletin-files' });
+      }
+      if (name === 'remove_bulletin_file') {
+        log(name, params);
+        const row = Object.values(s.rows).find(r => r.files.some(f => f.id === params.p_bulletin_file_id));
+        row.files = row.files.filter(f => f.id !== params.p_bulletin_file_id);
+        row.edited_at = new Date().toISOString();
         write(s);
         return ok({ bulletin: row });
       }
@@ -1018,4 +1072,30 @@ test('signed in: Edit sends only what changed, once; a refused edit says so on t
   await expect
     .poll(async () => (await serverRows(page))[0].body, { timeout: 15000 })
     .toBe('Bring your lab book and a pencil');
+});
+
+test('signed in: Edit swaps a photo: add_bulletin_file, its page up, finish, then remove_bulletin_file', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await signedIn(page);
+  await postPhoto(page, 'Tonight');
+  await expect.poll(async () => (await serverRows(page)).filter(r => r.visible).length, { timeout: 15000 }).toBe(1);
+  await page.evaluate(() => MBulletins.refresh(true));
+  const oldFile = (await serverRows(page))[0].files[0].id;
+  const bubble = page.locator('.m-bubble-item').first();
+  await bubble.locator('[data-m-bulletin="more"]').click();
+  await page.locator('#m-sheet-container [data-m-bulletin="edit"]').click();
+  const sheet = page.locator('#m-bulletin-write');
+  await sheet.locator('[data-m-bulletin="drop-kept"]').click();
+  await sheet.locator('.m-bulletin-file-input').setInputFiles(await boardPhoto(page));
+  await expect(sheet.locator('[data-m-bulletin="drop-file"]')).toHaveCount(1, { timeout: 15000 });
+  await sheet.locator('[data-m-bulletin="save"]').click();
+  await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0, { timeout: 15000 });
+  const names = await page.evaluate(() => window.__e2eRpcLog.map(c => c.name).filter(n => /bulletin_file/.test(n)));
+  expect(names.slice(-3)).toEqual(['add_bulletin_file', 'finish_bulletin_file', 'remove_bulletin_file']);
+  expect((await rpcs(page, 'remove_bulletin_file'))[0].p_bulletin_file_id).toBe(oldFile);
+  const files = (await serverRows(page))[0].files;
+  expect(files.map(f => f.status)).toEqual(['ready']);
+  expect(files[0].id).not.toBe(oldFile);
 });

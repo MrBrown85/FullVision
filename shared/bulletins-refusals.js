@@ -61,6 +61,7 @@ var _BLT_REFUSALS = [
   ],
   [/^a file's name can be 200 characters at most$/, 'A file name can be up to 200 characters.'],
   [/^a bulletin can have 20 pages at most$/, 'A bulletin can hold up to 20 pages in all.'],
+  [/^files can be added only to a posted bulletin$/, 'Wait until this bulletin is posted, then add the file.'],
   [
     /^a class can hold 2000 bulletin pages at most/,
     'This class holds as many bulletin pages as it can. Delete some bulletins with files, then try again.',

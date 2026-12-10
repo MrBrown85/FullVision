@@ -4,7 +4,7 @@
    (Dec 9 2026), so neither file grows past its size limit.
 
    One sheet, two uses: a new bulletin (Write a Bulletin: Announcement or Reminder, Add a File, Post) and a sent one
-   (Edit Bulletin: no kind and no files to change, as on the desktop, and Save; teacher-mobile/bulletins-edit.js). */
+   (Edit Bulletin: its kind and files change too, and Save; teacher-mobile/bulletins-edit.js). */
 /** @type {any} */ (window).MBulletinsWrite = (function () {
   'use strict';
   /** @type {any} */
@@ -36,14 +36,12 @@
       '<h2 class="m-bulletin-sheet-title" id="m-bulletin-write-title">' +
       (o.eb ? 'Edit Bulletin' : 'Write a Bulletin') +
       '</h2><span class="m-bulletin-head-gap"></span></div>' +
-      // An edit keeps its kind and its files (edit_bulletin changes neither), as the desktop's does.
-      (o.eb
-        ? ''
-        : o.returned +
-          '<div class="m-segmented m-bulletin-kinds" role="group" aria-label="Kind of bulletin">' +
-          seg(o.d, 'announcement', 'Announcement') +
-          seg(o.d, 'reminder', 'Reminder') +
-          '</div>')
+      (o.eb ? '' : o.returned) +
+      // An edit changes the kind too (shared/data-bulletin-files.js).
+      '<div class="m-segmented m-bulletin-kinds" role="group" aria-label="Kind of bulletin">' +
+      seg(o.d, 'announcement', 'Announcement') +
+      seg(o.d, 'reminder', 'Reminder') +
+      '</div>'
     );
   }
 
@@ -52,8 +50,8 @@
     const d = o.d;
     if (d.kind !== 'reminder') return '';
     return (
-      // An edit changes the date only while the reminder is pinned, as on the desktop.
-      (o.eb && !o.eb.pinned
+      // An edit dates a reminder still pinned, or one that becomes a reminder now, as on the desktop.
+      (o.eb && o.eb.kind === 'reminder' && !o.eb.pinned
         ? ''
         : '<label class="m-bulletin-row" for="m-bulletin-until"><span>Stays Pinned Until</span>' +
           '<input type="date" id="m-bulletin-until" min="' +
@@ -95,10 +93,14 @@
     );
   }
 
-  /** The new bulletin's files, each with Remove; a sent one's, with nothing to remove. @param {any} o */
+  /** A sent bulletin's own files, then the new ones, each with Remove. @param {any} o */
   function files(o) {
-    if (o.eb) return W.MBulletinsEdit.filesHtml(o.eb);
-    return o.d.files
+    return (o.eb ? W.MBulletinsEdit.filesHtml(o.eb, o.d.removed) : '') + newFiles(o.d);
+  }
+
+  /** @param {any} d */
+  function newFiles(d) {
+    return d.files
       .map(function (/** @type {any} */ f, /** @type {number} */ i) {
         return (
           '<div class="m-bulletin-file-row"><span>' +
@@ -117,18 +119,17 @@
       .join('');
   }
 
-  /** Add a Link (until there is one) and, for a new bulletin, Add a File. @param {any} o */
+  /** Add a Link (until there is one) and Add a File. @param {any} o */
   function adds(o) {
     const link = o.d.linkOn
       ? ''
       : '<button type="button" class="m-bulletin-btn" data-m-bulletin="add-link">Add a Link</button>';
-    const file = o.eb
-      ? ''
-      : '<label class="m-bulletin-btn" tabindex="0">Add a File' +
-        '<input type="file" class="m-bulletin-file-input" accept="image/*,application/pdf"' +
-        (o.d.busy ? ' disabled' : '') +
-        '></label>';
-    return link || file ? '<div class="m-bulletin-two">' + link + file + '</div>' : '';
+    const file =
+      '<label class="m-bulletin-btn" tabindex="0">Add a File' +
+      '<input type="file" class="m-bulletin-file-input" accept="image/*,application/pdf"' +
+      (o.d.busy ? ' disabled' : '') +
+      '></label>';
+    return '<div class="m-bulletin-two">' + link + file + '</div>';
   }
 
   /** Let Students React, the sheet's sentence, then Post or Save. @param {any} o */

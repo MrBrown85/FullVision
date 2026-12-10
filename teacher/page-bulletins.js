@@ -44,7 +44,7 @@
   var _known = null;
 
   /** @typedef {{ key: string, kind: string, title: string, pageCount: number, pages: any[] }} DraftFile */
-  /** @typedef {{ open: boolean, editId: string, kind: string, body: string, linkOn: boolean, linkUrl: string, linkTitle: string, until: string, assessmentId: string, reactions: boolean, files: DraftFile[], note: string, busy: boolean, focus: string, nextFile: number }} Draft */
+  /** @typedef {{ open: boolean, editId: string, kind: string, body: string, linkOn: boolean, linkUrl: string, linkTitle: string, until: string, assessmentId: string, reactions: boolean, files: DraftFile[], removed: string[], note: string, busy: boolean, focus: string, nextFile: number }} Draft */
 
   /* ── Pure helpers (also exported for tests) ──────────────────── */
 
@@ -105,6 +105,7 @@
         assessmentId: '',
         reactions: false,
         files: [],
+        removed: [], // a sent bulletin's files taken off in Edit, until Save
         note: '',
         busy: false,
         focus: '',
@@ -211,30 +212,34 @@
       pinned_until: d.kind === 'reminder' ? d.until : '',
       assessment_id: d.assessmentId,
       reactions_on: d.reactions,
-      files: d.files.map(function (f) {
-        return { pages: f.pageCount };
-      }),
+      // An edit's kept files count too (bulletin-edit-files.js).
+      files: d.files
+        .map(function (f) {
+          return { pages: f.pageCount };
+        })
+        .concat(
+          BulletinEditFiles.kept(d.editId ? _editingNow() : null, d.removed).map(function (f) {
+            return { pages: f.page_count };
+          }),
+        ),
     };
   }
 
-  /** What stops a draft being posted: a sentence, or ''. Empty is '' too. @param {Draft} d */
-  function _problem(d) {
-    var p = bulletinDraftProblem(_asDraft(d));
-    return p === 'Write something, add a link or add a file.' ? '' : p;
-  }
   /** @param {Draft} d */
   function _canPost(d) {
-    if (d.busy) return false;
-    if (d.editId) {
-      var current = getBulletins(_cid).filter(function (b) {
-        return b.id === d.editId;
-      })[0];
-      var files = current ? current.files.length : 0;
-      var body = d.body.trim();
-      var link = d.linkOn ? d.linkUrl.trim() : '';
-      return !!(body || link || files) && !_problem(d);
-    }
-    return !bulletinDraftProblem(_asDraft(d));
+    return !d.busy && !bulletinDraftProblem(_asDraft(d));
+  }
+
+  /** The bulletin the box is editing, or null. */
+  function _editingNow() {
+    var id = _draft(_cid).editId;
+    return (
+      (id &&
+        getBulletins(_cid).filter(function (b) {
+          return b.id === id;
+        })[0]) ||
+      null
+    );
   }
 
   function _assessmentOptions(selected) {
@@ -297,9 +302,7 @@
             k +
             '" aria-pressed="' +
             (d.kind === k) +
-            '"' +
-            (editing ? ' disabled' : '') +
-            '>' +
+            '">' +
             (k === 'reminder' ? 'Reminder' : 'Announcement') +
             '</button>'
           );
@@ -315,12 +318,9 @@
       '</textarea>' +
       '<span class="bulletin-count" id="bulletin-count" hidden></span>';
     if (d.kind === 'reminder') {
-      var current = editing
-        ? getBulletins(_cid).filter(function (b) {
-            return b.id === d.editId;
-          })[0]
-        : null;
-      var canDate = !editing || (current && current.pinned);
+      var current = _editingNow();
+      // An edit dates a reminder still pinned, or one that becomes a reminder now (it is pinned then).
+      var canDate = !current || current.kind !== 'reminder' || current.pinned;
       h += '<div class="bulletin-pair">';
       if (canDate) {
         h +=
@@ -347,31 +347,11 @@
         '" autocomplete="off"></label></div>' +
         '<span class="bulletin-problem" id="bulletin-link-note" hidden></span>';
     }
-    if (editing) {
-      var cur = getBulletins(_cid).filter(function (b) {
-        return b.id === d.editId;
-      })[0];
-      if (cur && cur.files.length) {
-        h +=
-          '<div class="bulletin-chips">' +
-          cur.files
-            .map(function (f) {
-              return (
-                '<div class="bulletin-chip"><span class="bulletin-chip-name">' +
-                esc(f.title || (f.kind === 'pdf' ? 'PDF' : 'Photo')) +
-                '</span><span class="bulletin-chip-pages">' +
-                esc(f.page_count + (f.page_count === 1 ? ' page' : ' pages')) +
-                '</span></div>'
-              );
-            })
-            .join('') +
-          '</div>';
-      }
-      h +=
-        '<span class="bulletin-hint">Files cannot be changed after posting. Delete the bulletin and post it again to change one.</span>';
-    } else if (d.files.length) {
+    var kept = editing ? BulletinEditFiles.chipsHtml(_editingNow(), d.removed) : '';
+    if (kept || d.files.length) {
       h +=
         '<div class="bulletin-chips">' +
+        kept +
         d.files
           .map(function (f, i) {
             return (
@@ -403,11 +383,9 @@
       d.reactions +
       '"><span class="bulletin-sw-knob"></span></button></div>';
     h += '<div class="bulletin-actions">';
-    if (!editing) {
-      var tint = '<button type="button" class="tb-action-btn tb-action-secondary" data-bulletin="';
-      h += tint + 'add-file">Add a File</button>';
-      if (!d.linkOn) h += tint + 'add-link">Add a Link</button>';
-    }
+    var tint = '<button type="button" class="tb-action-btn tb-action-secondary" data-bulletin="';
+    h += tint + 'add-file">Add a File</button>';
+    if (!d.linkOn) h += tint + 'add-link">Add a Link</button>';
     h +=
       '<span class="bulletin-actions-end"><button type="button" class="tb-action-btn tb-action-grey" data-bulletin="cancel">Cancel</button>' +
       '<button type="button" class="tb-action-btn bulletin-post-btn" id="bulletin-post" data-bulletin="post"' +
@@ -583,48 +561,25 @@
     return "That file couldn't be read. Try another copy of it.";
   }
 
-  /** The patch an edit sends: only what changed. @param {Draft} d @param {any} b */
-  function _editPatch(d, b) {
-    /** @type {Record<string, any>} */
-    var patch = {};
-    var body = d.body.trim();
-    if (body !== b.body) patch.body = body;
-    var link = d.linkOn ? d.linkUrl.trim() : '';
-    if (link !== (b.link_url || '')) patch.link_url = link || null;
-    var title = d.linkOn ? d.linkTitle.trim() : '';
-    if (link && title !== (b.link_title || '')) patch.link_title = title || null;
-    if (b.kind === 'reminder' && b.pinned) {
-      if ((d.until || '') !== (b.pinned_until || '')) patch.pinned_until = d.until || null;
-    }
-    if (b.kind === 'reminder' && (d.assessmentId || '') !== (b.assessment_id || ''))
-      patch.assessment_id = d.assessmentId || null;
-    if (d.reactions !== b.reactions_on) patch.reactions_on = d.reactions;
-    return patch;
-  }
-
   function _post() {
     _readInputs();
     var d = _draft(_cid);
     if (d.busy) return;
     var cid = _cid;
     if (d.editId) {
-      var b = getBulletins(cid).filter(function (x) {
-        return x.id === d.editId;
-      })[0];
+      var b = _editingNow();
       if (!b) return _closeComposer();
-      var patch = _editPatch(d, b);
-      if (!Object.keys(patch).length) return _closeComposer();
-      var problem = bulletinDraftProblem(
-        Object.assign(_asDraft(d), {
-          files: b.files.map(function () {
-            return { pages: 1 };
-          }),
-        }),
-      );
+      // Its kind and files too (shared/data-bulletin-files.js): only what changed is sent.
+      var patch = bulletinEditPatch(d, b);
+      if (!Object.keys(patch).length && !d.files.length && !d.removed.length) return _closeComposer();
+      var problem = bulletinDraftProblem(_asDraft(d));
       if (problem) return _say(problem);
       d.busy = true;
       _drawComposer();
-      return void editBulletin(cid, b.id, patch).then(function (out) {
+      var adds = d.files.map(function (f) {
+        return { kind: f.kind, title: f.title, pages: f.pages };
+      });
+      return void saveBulletinChanges(cid, b.id, patch, adds, d.removed.slice()).then(function (out) {
         var cur = _draft(cid);
         cur.busy = false;
         if (!out.ok) {
@@ -692,6 +647,12 @@
       assessment_id: d.kind === 'reminder' ? d.assessmentId : '',
       reactions_on: d.reactions,
     };
+  }
+
+  /** Remove on a chip: a new file goes from the box; a sent one's is marked until Save. @param {Draft} d @param {DOMStringMap} at */
+  function _dropFile(d, at) {
+    if (at.fileId) d.removed.push(at.fileId);
+    else d.files.splice(Number(at.index), 1);
   }
 
   /** Open the box on a bulletin. @param {string} id */
@@ -1255,7 +1216,7 @@
       }
       case 'remove-file':
         _readInputs();
-        d.files.splice(Number(el.dataset.index), 1);
+        _dropFile(d, el.dataset);
         _say('');
         return _drawComposer();
       case 'kind':
