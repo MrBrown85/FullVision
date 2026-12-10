@@ -335,3 +335,171 @@ interface QkCardContext {
   prompt?: string | null;
   other?: boolean;
 }
+
+/* ── s/bulletins.js ─────────────────────────────────────────── */
+
+/** One file of a bulletin (s/bulletins.js readFile). */
+interface SBulletinFile {
+  id: string;
+  kind: string;
+  title: string;
+  page_count: number;
+  position: number;
+  paths: string[];
+}
+
+/** One bulletin as the page keeps it: the keys the contract names, then what the page adds. */
+interface SBulletin {
+  id: string;
+  kind: string;
+  body: string;
+  link_url: string | null;
+  link_title: string | null;
+  pinned: boolean;
+  pinned_until: string | null;
+  assessment_id: string | null;
+  reactions_on: boolean;
+  posted_at: string;
+  edited_at: string | null;
+  files: SBulletinFile[];
+  seen_at: string | null;
+  reaction: string | null;
+  seen?: boolean;
+  fresh?: boolean;
+  server?: string | null;
+  glide?: boolean;
+  pin_done?: boolean;
+}
+
+/** A file's signed links, kept for a short time. */
+interface SBulletinLinks {
+  urls: string[] | null;
+  at: number;
+  asking: Promise<string[] | null> | null;
+}
+
+/** What is held for one student's class (s/bulletins.js blank). */
+interface SBulletinHeld {
+  student: string;
+  state: string;
+  list: SBulletin[];
+  fresh: Record<string, boolean>;
+  told: Record<string, boolean>;
+  retry: Record<string, boolean>;
+  want: Record<string, string | null>;
+  sending: Record<string, boolean>;
+  news: Record<string, number>;
+  at: number;
+  error: string;
+  pictures: Record<string, string[]>;
+  links: Record<string, SBulletinLinks>;
+  urls: string[];
+  drawn: Record<string, boolean> | null;
+  decided?: boolean;
+}
+
+/** The answer of a bulletin route, or the page's own stand-in for none. */
+interface SBulletinAnswer {
+  ok: boolean;
+  error?: string;
+  bulletins?: Record<string, unknown>[];
+  new?: { enrollment_id?: string; count?: unknown }[];
+  reaction?: unknown;
+  pages?: { page?: unknown; url?: unknown }[];
+}
+
+/** The student page's state, the fields the Bulletins files read. */
+interface SBulletinsPageState {
+  demo?: boolean;
+  page: { student: { id: string } };
+  screen?: string;
+  tab?: string;
+  sendAsk?: unknown;
+  settings?: unknown;
+  logout?: unknown;
+  bulletinFile?: string | null;
+  bulletinPage?: number;
+}
+
+/** The kept answer of `bulletins`, by student, for the next open of a class. */
+interface SBulletinKept {
+  res: SBulletinAnswer;
+  told: Record<string, boolean>;
+}
+
+/** Where the Bulletins tab gets a page's picture (s/bulletins-view.js attach). */
+interface SBulletinSource {
+  known: (fid: string, i: number) => string;
+  load: (fid: string, i: number) => Promise<string>;
+}
+
+/** The file watcher s/seen-watch.js gives back. */
+interface SBulletinSeenWatcher {
+  stop: () => void;
+  tell: () => Promise<void>;
+}
+
+/** What s/bulletins.js asks of s/bulletins-view.js. */
+interface SBulletinsViewApi {
+  PAGE_URL: RegExp;
+  linkOf: (url: string) => { href: string } | null;
+  placeAsk: (box: Element, card: Element) => void;
+  fitTabs: (root: Element | null) => void;
+  fitViewer: (root: Element | null) => void;
+  attach: (root: Element, source: SBulletinSource) => void;
+}
+
+/** The student page's object, the members s/bulletins.js uses and adds. */
+interface SBulletinsPageApi {
+  addScreens: (screen: SBulletinsScreen) => void;
+  askClass: (route: string, body: object, student: string) => Promise<SBulletinAnswer>;
+  sessionRefused: (res: { ok: boolean; error: string }) => void;
+  later: (fn: () => void) => boolean;
+  paint: (focus?: string) => void;
+  whileCurrent: <T>(p: Promise<T>) => Promise<T>;
+  bulletinsWith: (mine: { enrollment?: string } | null | undefined, pageAsked: Promise<unknown>) => Promise<unknown>;
+  openingTab: (student: string) => string;
+  bulletinsPlace: () => void;
+  bulletinsOf: (state: SBulletinsPageState | null | undefined) => unknown;
+  bulletinNews: (state: SBulletinsPageState | null | undefined) => Record<string, number> | null;
+}
+
+/** The browser window with what s/bulletins.js reads off it. */
+interface SBulletinsWindow extends Window {
+  StudentPage: SBulletinsPageApi;
+  StudentSeenWatch: {
+    tabHidden: () => boolean;
+    watch: (opts: SBulletinWatchOpts) => SBulletinSeenWatcher;
+  };
+  WebsiteAsk: {
+    open: (opts: object) => Element | null;
+    close: () => void;
+  };
+  StudentBulletinsView: SBulletinsViewApi;
+}
+
+/** What s/bulletins.js hands s/seen-watch.js to watch the bulletins on screen. */
+interface SBulletinWatchOpts {
+  attr: string;
+  max: number;
+  live: () => boolean;
+  ready: () => boolean;
+  unseen: () => string[];
+  mark: (ids: string[]) => void;
+  send: (ids: string[]) => Promise<void>;
+}
+
+/** The screen s/bulletins.js registers with the student page (SP.addScreens). */
+interface SBulletinsScreen {
+  file: string;
+  render: object;
+  click: (act: string, el: Element) => void;
+  drawn: (root: HTMLElement, state: SBulletinsPageState) => void;
+  share: (state: SBulletinsPageState) => void;
+  test: {
+    bulletins: () => SBulletinHeld;
+    bulletinSource: SBulletinSource;
+    setBulletinAnswer: (fn: ((route: string, body: object) => unknown) | null) => void;
+    tellBulletinsSeen: () => Promise<void>;
+  };
+}
