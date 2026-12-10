@@ -293,3 +293,45 @@ interface RevisionCell {
   entries: unknown[];
   checks: unknown[];
 }
+
+/* ── s/question-kinds.js ────────────────────────────────────── */
+
+/** The options a teacher sets on a reflection question. */
+interface QkOptions {
+  required?: boolean;
+  levels?: number;
+  statements?: unknown;
+  choices?: unknown;
+  shuffle?: boolean;
+  subtitle?: string;
+  long?: boolean;
+  other?: boolean;
+  multiple?: boolean;
+  dropdown?: boolean;
+  low?: string;
+  high?: string;
+}
+
+/** A question of a teacher-built reflection, or of a quiz (the shape the `quiz` route sends). */
+interface QkQuestion {
+  id: string;
+  kind: string;
+  prompt?: string;
+  multiple?: boolean;
+  body?: unknown;
+  options?: QkOptions | null;
+  choices?: { id: string; text: string }[] | null;
+}
+
+/** The part of a questionnaire a question belongs to. */
+interface QkPart {
+  kind?: string;
+  title?: string;
+  theme?: string;
+}
+
+/** What card() is told about how to draw one question. */
+interface QkCardContext {
+  prompt?: string | null;
+  other?: boolean;
+}
