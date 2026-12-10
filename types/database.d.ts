@@ -5150,6 +5150,14 @@ export type Database = {
         }
         Returns: Json
       }
+      add_bulletin_file: {
+        Args: {
+          p_bulletin_id: string
+          p_file: Json
+          p_idempotency_key?: string
+        }
+        Returns: Json
+      }
       add_criterion_comment: {
         Args: {
           p_criterion_id: string
@@ -5800,6 +5808,10 @@ export type Database = {
       }
       remove_assessment_resource: {
         Args: { p_idempotency_key?: string; p_resource_id: string }
+        Returns: Json
+      }
+      remove_bulletin_file: {
+        Args: { p_bulletin_file_id: string; p_idempotency_key?: string }
         Returns: Json
       }
       remove_section: {

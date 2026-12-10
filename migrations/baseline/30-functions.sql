@@ -197,13 +197,19 @@ CREATE OR REPLACE FUNCTION fv_private.bulletin_drop_expired(p_course_id uuid)
 AS $function$
 declare
   _n int;
+  _m int;
 begin
   perform set_config('fv.bulletin_removal_reason', 'bulletin_expired', true);
   perform pg_advisory_xact_lock(hashtext('fv.bulletin'), hashtext(p_course_id::text));
   delete from bulletin b where b.course_id = p_course_id and b.posted_at is null and b.created_at < now() - interval '2 hours';
   get diagnostics _n = row_count;
+  -- 2026121001: a file added to a posted bulletin (add_bulletin_file) whose upload was never finished.
+  delete from bulletin_file f using bulletin b
+   where b.id = f.bulletin_id and b.course_id = p_course_id and f.course_id = p_course_id and b.posted_at is not null
+     and f.status = 'uploading' and f.created_at < now() - interval '2 hours';
+  get diagnostics _m = row_count;
   perform set_config('fv.bulletin_removal_reason', '', true);
-  return _n;
+  return _n + _m;
 end;
 $function$;
 
@@ -314,7 +320,7 @@ begin
   end if;
   for _k, _v in select key, value from jsonb_each(_p) loop
     _t := case when _k in ('pinned', 'reactions_on') then 'boolean' else 'string' end;
-    if _k not in ('body', 'link_url', 'link_title', 'pinned', 'pinned_until', 'assessment_id', 'reactions_on') and not (_k = 'kind' and p_b.id is null) then
+    if _k not in ('kind', 'body', 'link_url', 'link_title', 'pinned', 'pinned_until', 'assessment_id', 'reactions_on') then
       raise exception 'a bulletin has no % that can be set', _k using errcode = '22023';
     end if;
     if jsonb_typeof(_v) not in (_t, 'null') then
@@ -5092,6 +5098,65 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.add_bulletin_file(p_bulletin_id uuid, p_file jsonb, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  _cached jsonb;
+  _course uuid;
+  _b bulletin%rowtype;
+  _f jsonb := case when jsonb_typeof(p_file) = 'object' then p_file else '{}'::jsonb end;
+  _pages int;
+  _id uuid;
+  _out jsonb;
+begin
+  if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+  _cached := fv_idem_check(p_idempotency_key, 'add_bulletin_file');
+  if _cached is not null then return _cached; end if;
+  select b.course_id into _course from bulletin b where b.id = p_bulletin_id and fv_owns_course(b.course_id);
+  if _course is not null then
+    perform pg_advisory_xact_lock(hashtext('fv.bulletin'), hashtext(_course::text));
+    perform fv_private.bulletin_drop_expired(_course);
+    -- Re-read under the lock.
+    select * into _b from bulletin where id = p_bulletin_id for update;
+  end if;
+  if _b.id is null then
+    raise exception 'bulletin not found' using errcode = 'P0002';
+  elsif _b.posted_at is null then
+    raise exception 'files can be added only to a posted bulletin' using errcode = '22023';
+  end if;
+  -- Exactly as post_bulletin checks each file.
+  if exists (select 1 from jsonb_object_keys(_f) k where k not in ('kind', 'title', 'pages'))
+   or coalesce(_f->>'kind', '') not in ('photo', 'pdf') or jsonb_typeof(_f->'pages') is distinct from 'number'
+   or jsonb_typeof(coalesce(_f->'title', '""')) not in ('string', 'null')
+   or _f->>'pages' !~ (case when _f->>'kind' = 'photo' then '^1$' else '^([1-9]|1[0-9]|20)$' end) then
+    raise exception 'a file is { kind: photo or pdf, title, pages }: a photo is 1 page, a PDF 1 to 20' using errcode = '22023';
+  end if;
+  if char_length(regexp_replace(coalesce(_f->>'title', ''), '^[[:space:]]+|[[:space:]]+$', '', 'g')) > 200 then
+    raise exception 'a file''s name can be 200 characters at most' using errcode = '22023';
+  end if;
+  _pages := (_f->>'pages')::int;
+  -- Every file of the bulletin counts, ready or still uploading.
+  if _pages + (select coalesce(sum(f.page_count), 0) from bulletin_file f where f.bulletin_id = _b.id) > 20 then
+    raise exception 'a bulletin can have 20 pages at most' using errcode = '22023';
+  end if;
+  if _pages + (select coalesce(sum(f.page_count), 0) from bulletin_file f where f.course_id = _b.course_id) > 2000 then
+    raise exception 'a class can hold 2000 bulletin pages at most: delete some bulletins with files first' using errcode = '22023';
+  end if;
+  insert into bulletin_file (course_id, bulletin_id, kind, title, page_count, position)
+  values (_b.course_id, _b.id, _f->>'kind',
+      coalesce(nullif(regexp_replace(coalesce(_f->>'title', ''), '^[[:space:]]+|[[:space:]]+$', '', 'g'), ''), case when _f->>'kind' = 'photo' then 'Photo' else 'PDF' end),
+      _pages, (select coalesce(max(f.position), 0) + 1 from bulletin_file f where f.bulletin_id = _b.id))
+  returning id into _id;
+  _out := jsonb_build_object('bulletin', fv_private.bulletin_json(_b.id), 'file_id', _id, 'bucket', 'bulletin-files');
+  perform fv_idem_store(p_idempotency_key, 'add_bulletin_file', _out);
+  return _out;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION public.add_criterion_comment(p_criterion_id uuid, p_level smallint, p_text text, p_idempotency_key uuid DEFAULT NULL::uuid)
  RETURNS jsonb
  LANGUAGE plpgsql
@@ -6908,12 +6973,12 @@ begin
     raise exception 'bulletin not found' using errcode = 'P0002';
   end if;
   _n := fv_private.bulletin_patched(_o, p_patch, exists (select 1 from bulletin_file f where f.bulletin_id = _o.id));
-  if (_n.body, _n.link_url, _n.link_title, _n.pinned, _n.pinned_until, _n.assessment_id, _n.reactions_on)
-   is distinct from (_o.body, _o.link_url, _o.link_title, _o.pinned, _o.pinned_until, _o.assessment_id, _o.reactions_on) then
+  if (_n.kind, _n.body, _n.link_url, _n.link_title, _n.pinned, _n.pinned_until, _n.assessment_id, _n.reactions_on)
+   is distinct from (_o.kind, _o.body, _o.link_url, _o.link_title, _o.pinned, _o.pinned_until, _o.assessment_id, _o.reactions_on) then
     update bulletin
-     set body = _n.body, link_url = _n.link_url, link_title = _n.link_title, pinned = _n.pinned, pinned_until = _n.pinned_until,
+     set kind = _n.kind, body = _n.body, link_url = _n.link_url, link_title = _n.link_title, pinned = _n.pinned, pinned_until = _n.pinned_until,
        assessment_id = _n.assessment_id, reactions_on = _n.reactions_on, updated_at = now(),
-       edited_at = case when (_n.body, _n.link_url, _n.link_title) is distinct from (_o.body, _o.link_url, _o.link_title) then now() else edited_at end
+       edited_at = case when (_n.kind, _n.body, _n.link_url, _n.link_title) is distinct from (_o.kind, _o.body, _o.link_url, _o.link_title) then now() else edited_at end
     where id = _o.id;
   end if;
   _out := jsonb_build_object('bulletin', fv_private.bulletin_json(_o.id));
@@ -6983,6 +7048,8 @@ begin
       return jsonb_build_object('file_id', _f.id, 'bulletin', fv_private.bulletin_json(_f.bulletin_id), 'missing', _missing, 'bad', _bad);
     end if;
     update bulletin_file set status = 'ready', bytes = _bytes where id = _f.id;
+    -- 2026121001: a file added to a bulletin students can already see: they see it as edited.
+    update bulletin set edited_at = now(), updated_at = now() where id = _f.bulletin_id and posted_at is not null;
     if not exists (select 1 from bulletin_file x where x.bulletin_id = _f.bulletin_id and x.status = 'uploading') then
       update bulletin set posted_at = now(), updated_at = now() where id = _f.bulletin_id and posted_at is null;
     end if;
@@ -12071,6 +12138,52 @@ begin
     _cached := jsonb_build_object('removed', _n > 0);
     perform fv_idem_store(p_idempotency_key, 'remove_assessment_resource', _cached);
     return _cached;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.remove_bulletin_file(p_bulletin_file_id uuid, p_idempotency_key uuid DEFAULT NULL::uuid)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+  _cached jsonb;
+  _course uuid;
+  _bid uuid;
+  _b bulletin%rowtype;
+  _f bulletin_file%rowtype;
+  _out jsonb;
+begin
+  if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+  _cached := fv_idem_check(p_idempotency_key, 'remove_bulletin_file');
+  if _cached is not null then return _cached; end if;
+  select f.course_id, f.bulletin_id into _course, _bid from bulletin_file f where f.id = p_bulletin_file_id and fv_owns_course(f.course_id);
+  if _course is not null then
+    perform pg_advisory_xact_lock(hashtext('fv.bulletin'), hashtext(_course::text));
+    -- Re-read under the lock: the bulletin first, then the file, as delete_bulletin's cascade takes them.
+    select * into _b from bulletin where id = _bid for update;
+    select * into _f from bulletin_file where id = p_bulletin_file_id and bulletin_id = _bid for update;
+  end if;
+  if _f.id is null then
+    raise exception 'bulletin file not found' using errcode = 'P0002';
+  end if;
+  if _b.body = '' and _b.link_url is null
+     and not exists (select 1 from bulletin_file x where x.bulletin_id = _b.id and x.id <> _f.id and x.status = 'ready') then
+    raise exception 'a bulletin needs words, a link or a file' using errcode = '22023';
+  end if;
+  perform set_config('fv.bulletin_removal_reason', 'bulletin_file_removed', true);
+  delete from bulletin_file where id = _f.id;
+  perform set_config('fv.bulletin_removal_reason', '', true);
+  if _b.posted_at is not null then
+    update bulletin set edited_at = now(), updated_at = now() where id = _b.id;
+  elsif not exists (select 1 from bulletin_file x where x.bulletin_id = _b.id and x.status = 'uploading') then
+    -- Not yet posted, and nothing left uploading: posted now, as finish_bulletin_file posts it.
+    update bulletin set posted_at = now(), updated_at = now() where id = _b.id;
+  end if;
+  _out := jsonb_build_object('bulletin', fv_private.bulletin_json(_b.id));
+  perform fv_idem_store(p_idempotency_key, 'remove_bulletin_file', _out);
+  return _out;
 end;
 $function$;
 

@@ -443,6 +443,8 @@ revoke all on routine public._writing_runs(p_runs jsonb) from public;
 revoke all on routine public._writing_take(p_enrollment_id uuid, p_assessment_id uuid, p_draft_rev integer) from public;
 revoke all on routine public.add_assessment_link(p_assessment_id uuid, p_url text, p_title text, p_idempotency_key uuid) from public;
 grant execute on routine public.add_assessment_link(p_assessment_id uuid, p_url text, p_title text, p_idempotency_key uuid) to authenticated;
+revoke all on routine public.add_bulletin_file(p_bulletin_id uuid, p_file jsonb, p_idempotency_key uuid) from public;
+grant execute on routine public.add_bulletin_file(p_bulletin_id uuid, p_file jsonb, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.add_criterion_comment(p_criterion_id uuid, p_level smallint, p_text text, p_idempotency_key uuid) from public;
 grant execute on routine public.add_criterion_comment(p_criterion_id uuid, p_level smallint, p_text text, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.add_criterion_comment(p_criterion_id uuid, p_level smallint, p_text text, p_idempotency_key uuid) to service_role;
@@ -855,6 +857,8 @@ grant execute on routine public.relink_student(p_ghost_student_id uuid, p_canoni
 grant execute on routine public.relink_student(p_ghost_student_id uuid, p_canonical_student_id uuid) to service_role;
 revoke all on routine public.remove_assessment_resource(p_resource_id uuid, p_idempotency_key uuid) from public;
 grant execute on routine public.remove_assessment_resource(p_resource_id uuid, p_idempotency_key uuid) to authenticated;
+revoke all on routine public.remove_bulletin_file(p_bulletin_file_id uuid, p_idempotency_key uuid) from public;
+grant execute on routine public.remove_bulletin_file(p_bulletin_file_id uuid, p_idempotency_key uuid) to authenticated;
 revoke all on routine public.remove_section(p_id uuid, p_idempotency_key uuid) from public;
 grant execute on routine public.remove_section(p_id uuid, p_idempotency_key uuid) to authenticated;
 grant execute on routine public.remove_section(p_id uuid, p_idempotency_key uuid) to service_role;
