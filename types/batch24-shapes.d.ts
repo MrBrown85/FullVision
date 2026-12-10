@@ -116,3 +116,80 @@ interface CevDrawerOpts {
   map?: Record<string, FvAssessment>;
   later?: boolean;
 }
+
+/** The piece and student the grader's work pane shows (teacher/markup.js). */
+interface MuCtx {
+  cid: string;
+  aid: string;
+  sid: string;
+  version: number | string;
+}
+
+/** A set of marks on one page. */
+interface MuMarks {
+  marks: MkMark[];
+}
+
+/** One page's Undo and Redo history (MarkupDraw.history). */
+interface MuHist {
+  now(): MuMarks;
+  push(next: MuMarks): void;
+  reset(marks: MuMarks): void;
+  canUndo(): boolean;
+  canRedo(): boolean;
+  undo(): boolean;
+  redo(): boolean;
+}
+
+/** A pen or eraser drag in progress. */
+interface MuDrag {
+  fileId: string;
+  surface: HTMLElement;
+  line?: MkStroke;
+  erased?: string[];
+}
+
+/** A note being written. */
+interface MuPending {
+  fileId: string;
+  x: number;
+  y: number;
+}
+
+/** The tools while they are down. */
+interface MuState extends MuCtx {
+  tool: string;
+  color: string;
+  hists: Record<string, MuHist>;
+  revs: Record<string, number>;
+  gens: Record<string, number>;
+  chain: Record<string, Promise<void>>;
+  at: string | null;
+  pending: MuPending | null;
+  drag: MuDrag | null;
+  msg: string;
+  edited: boolean;
+}
+
+/** Who sees the marks: a chip and the whole sentence. */
+interface MuSees {
+  chip: string;
+  line: string;
+}
+
+/** A note as MarkupDraw.notes lists it. */
+interface MuNote {
+  id: string;
+  n: number;
+  x?: number;
+  y?: number;
+  text?: string;
+}
+
+/** An element the pane has marked as bound or drawn (private flags this file keeps on the DOM). */
+interface MuFlagged extends HTMLElement {
+  _markupBound?: boolean;
+  _markupLoad?: boolean;
+  _html?: string;
+  _at?: MuPending;
+}
