@@ -23,7 +23,7 @@
    push is for teachers, and it is not tied to the card):
    it is set each time they open their page, and their switch only asks the
    permission the icon's number needs. */
-/** @type {any} */ (window).AppBadge = (function () {
+export const AppBadge = (function () {
   'use strict';
 
   /** @returns {any} the browser's navigator, read each time */
@@ -261,3 +261,5 @@
   };
   return api;
 })();
+
+window.AppBadge = AppBadge; // bridge until the classic files that read it import it

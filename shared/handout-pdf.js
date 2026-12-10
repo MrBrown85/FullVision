@@ -11,7 +11,7 @@
    HandoutPdf.jpegInfo(bytes) → { width, height, components } or null
    HandoutPdf.build([{ bytes, width, height, components }]) → Uint8Array
 */
-/** @type {any} */ (window).HandoutPdf = (function () {
+export const HandoutPdf = (function () {
   'use strict';
 
   var LONG_SIDE = 792;
@@ -151,3 +151,5 @@
 
   return { jpegInfo: jpegInfo, build: build, LONG_SIDE: LONG_SIDE };
 })();
+
+window.HandoutPdf = HandoutPdf; // bridge until the classic files that read it import it

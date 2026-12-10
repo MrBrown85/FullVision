@@ -32,7 +32,7 @@
    screens that show work today load their pictures their own way (the
    grader's work pane in teacher/page-assignments.js,
    teacher-mobile/add-work.js); they can move to this later. Nothing here calls the server. */
-window.WorkThumbs = (function () {
+export const WorkThumbs = (function () {
   'use strict';
 
   function _which(img) {
@@ -159,3 +159,5 @@ window.WorkThumbs = (function () {
 
   return { holder: holder };
 })();
+
+window.WorkThumbs = WorkThumbs; // bridge until the classic files that read it import it

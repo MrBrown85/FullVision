@@ -16,7 +16,7 @@
 
    MarkupPaint.paint(img, marks)        one page
    MarkupPaint.all(root, cid, fileOf)   every whole page in root: fileOf(img) is its file */
-/** @type {any} */ (window).MarkupPaint = (function () {
+export const MarkupPaint = (function () {
   'use strict';
 
   /** @param {any} marks */
@@ -85,3 +85,5 @@
 
   return { paint: paint, all: all };
 })();
+
+window.MarkupPaint = MarkupPaint; // bridge until the classic files that read it import it

@@ -54,7 +54,7 @@
 
    NameMatch.compare(a, b)  file names in natural order ("2" before "10").
    NameMatch.plain(text)    text without accents, for type-to-find. */
-/** @type {any} */ (window).NameMatch = (function () {
+export const NameMatch = (function () {
   'use strict';
 
   // The words a scan, a phone or a copy adds to a file name. Kept short.
@@ -403,3 +403,5 @@
 
   return { match: match, compare: compare, plain: plain, FILLER: FILLER.slice() };
 })();
+
+window.NameMatch = NameMatch; // bridge until the classic files that read it import it

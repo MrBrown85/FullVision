@@ -209,9 +209,9 @@
       if (m.kind === 'many') {
         var sids = m.sids.filter(_listed);
         if (!sids.length) return /** @type {AwtMatch} */ ({ kind: 'none', why: 'not_listed' });
-        return Object.assign({}, m, { sids: sids, count: m.sids.length });
+        return /** @type {AwtMatch} */ (Object.assign({}, m, { sids: sids, count: m.sids.length }));
       }
-      return m;
+      return /** @type {AwtMatch} */ (/** @type {unknown} */ (m));
     }
 
     /** @param {AwtMatch | null} m

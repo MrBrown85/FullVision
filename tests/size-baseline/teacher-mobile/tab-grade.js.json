@@ -1,8 +1,8 @@
 {
-  "lines": 4027,
+  "lines": 4029,
   "functions": {
     "_checklistHtml": 59,
-    "_criterionGroupHtml": 66,
+    "_criterionGroupHtml": 68,
     "_pointsHtml": 51,
     "_renderLiveFilterSheet": 84,
     "_renderStudentCard": 108,

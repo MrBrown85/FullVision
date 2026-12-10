@@ -181,7 +181,9 @@
                 : btn;
             })
             .join('');
-      var count = hasChecks ? RubricChecks.tickedCount(crit, ticked) : null;
+      var count = /** @type {{ ticked: number, total: number }} */ (
+        hasChecks ? RubricChecks.tickedCount(crit, ticked) : null
+      );
       var chips =
         (hasChecks
           ? '<button type="button" class="rsg-checks-btn grdr-chip' +

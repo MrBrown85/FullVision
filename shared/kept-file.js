@@ -14,7 +14,9 @@
    - The download: a 60-second link the edge function makes (studentWorkOriginalLink, teacher-original-link),
      named "<piece> - <student>.pages"; in Demo Mode the sample file in assets/sample-files/. Never shown in the
      page. Every text is escaped. */
-window.KeptFile = (function () {
+import { esc } from './html.js';
+
+export const KeptFile = (function () {
   'use strict';
   var DOC_ICON =
     '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h4"/>';
@@ -136,3 +138,5 @@ window.KeptFile = (function () {
 
   return { KINDS: KINDS, icon: icon, kindOf: kindOf, words: words, paneOr: paneOr, link: link };
 })();
+
+window.KeptFile = KeptFile; // bridge until the classic files that read it import it

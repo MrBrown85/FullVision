@@ -16,7 +16,9 @@
      phone); until they arrive the lines use the other wording, and `ready`
      says whether to ask again.
    Stands alone, so the phone (teacher-mobile) can show the same lines. */
-window.CompetencyWording = (function () {
+import { esc } from './html.js';
+
+export const CompetencyWording = (function () {
   'use strict';
 
   function _sentence(t) {
@@ -147,3 +149,5 @@ window.CompetencyWording = (function () {
     GENERAL: GENERAL,
   };
 })();
+
+window.CompetencyWording = CompetencyWording; // bridge until the classic files that read it import it

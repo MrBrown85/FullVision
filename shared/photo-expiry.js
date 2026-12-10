@@ -28,7 +28,9 @@
                     arrives or a class is opened; where is 'dash' or 'phone'
      lines(now)     the classes to warn about, soonest first
      opened(cid)    a class was opened: its line goes */
-/** @type {any} */ (window).PhotoExpiry = (function () {
+import { esc } from './html.js';
+
+export const PhotoExpiry = (function () {
   'use strict';
 
   var DAY = 86400000;
@@ -209,3 +211,5 @@
     _reset: _reset,
   };
 })();
+
+window.PhotoExpiry = PhotoExpiry; // bridge until the classic files that read it import it
