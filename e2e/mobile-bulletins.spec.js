@@ -593,6 +593,50 @@ test('⋯ under a bulletin: Edit fixes its words, Cancel keeps it as it was, and
   await expect(page.locator(`.m-bubble-item[data-id="${id}"]`)).toHaveCount(0);
 });
 
+test('⋯ on a reminder: Unpin takes the amber bar down, Pin puts it back, and Share hands its words to the phone', async ({
+  page,
+}) => {
+  await openPhone(page);
+  await page.evaluate(() => {
+    window.__shared = [];
+    navigator.share = d => (window.__shared.push(d), Promise.resolve());
+  });
+  await openTab(page);
+  const bar = page.locator('#m-screen-bulletins .sp-bulletin-pinbar');
+  await expect(bar).toBeVisible();
+  const id = await bar.locator('[data-act="bulletin-pin"]').getAttribute('data-bulletin');
+  const more = page.locator(`.m-bubble-item[data-id="${id}"] [data-m-bulletin="more"]`);
+  const menu = page.locator('#m-sheet-container .m-bulletin-menu');
+
+  await more.click();
+  await expect(menu.locator('.m-tg-menu-title')).toHaveText(['Edit', 'Unpin', 'Share', 'Delete This Bulletin']);
+  await menu.locator('[data-m-bulletin="pin"]').click();
+  await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+  await expect(bar).toHaveCount(0);
+  // Kept across a reload: it is the bulletin's own, not this phone's.
+  await page.reload();
+  await expect(page.locator(`.m-bubble-item[data-id="${id}"]`)).toBeVisible();
+  await expect(bar).toHaveCount(0);
+
+  await more.click();
+  await expect(menu.locator('.m-tg-menu-title')).toHaveText(['Edit', 'Pin', 'Share', 'Delete This Bulletin']);
+  await menu.locator('[data-m-bulletin="pin"]').click();
+  await expect(bar).toBeVisible();
+
+  await page.evaluate(() => {
+    window.__shared = [];
+    navigator.share = d => (window.__shared.push(d), Promise.resolve());
+  });
+  const words = (await page.locator(`.m-bubble-item[data-id="${id}"] .sp-bulletin-words`).textContent()).trim();
+  await more.click();
+  await menu.locator('[data-m-bulletin="share"]').click();
+  await expect(page.locator('#m-sheet-container .m-sheet')).toHaveCount(0);
+  const shared = await page.evaluate(() => window.__shared);
+  expect(shared).toHaveLength(1);
+  expect(shared[0].title).toBe('Reminder');
+  expect(shared[0].text.startsWith(words)).toBe(true);
+});
+
 test('Edit: an empty bulletin is not saved, and the sentence says why', async ({ page }) => {
   await openPhone(page);
   await openTab(page);

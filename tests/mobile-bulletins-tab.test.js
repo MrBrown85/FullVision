@@ -332,3 +332,37 @@ describe('Edit and Delete behind ⋯ (bulletins-edit.js)', () => {
     expect(html).not.toContain('drop-file');
   });
 });
+
+describe('Pin, Unpin and Share behind ⋯, on a reminder (bulletins-edit.js)', () => {
+  const ME = globalThis.MBulletinsEdit;
+  const titles = html => [...html.matchAll(/m-tg-menu-title">([^<]*)</g)].map(m => m[1]);
+
+  it('a pinned reminder: Edit, Unpin, Share, Delete This Bulletin; an unpinned one has Pin', () => {
+    expect(titles(ME.menuHtml(bulletin({ kind: 'reminder', pinned: true })))).toEqual([
+      'Edit',
+      'Unpin',
+      'Share',
+      'Delete This Bulletin',
+    ]);
+    expect(titles(ME.menuHtml(bulletin({ kind: 'reminder', pinned: false })))).toEqual([
+      'Edit',
+      'Pin',
+      'Share',
+      'Delete This Bulletin',
+    ]);
+  });
+
+  it('an announcement has neither: its pin changes nothing students see', () => {
+    expect(titles(ME.menuHtml(bulletin({ pinned: true })))).toEqual(['Edit', 'Delete This Bulletin']);
+  });
+
+  it('Share hands over the words, then the link with its name; a reminder with nothing to share has no Share', () => {
+    expect(ME.shareText(bulletin({ body: ' Bring your form. ', link_url: 'https://a.ca/f', link_title: 'Form' }))).toBe(
+      'Bring your form.\nForm: https://a.ca/f',
+    );
+    expect(ME.shareText(bulletin({ body: '', link_url: 'https://a.ca' }))).toBe('https://a.ca');
+    expect(
+      titles(ME.menuHtml(bulletin({ kind: 'reminder', body: '', files: [{ id: 'f', kind: 'photo' }] }))),
+    ).not.toContain('Share');
+  });
+});
