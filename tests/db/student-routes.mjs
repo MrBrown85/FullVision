@@ -15,13 +15,16 @@
  *   2. Journeys. The teacher-cards handler issues two students their cards
  *      (as fv_teacher_cards), and the student-submit handler
  *      (supabase/functions/student-submit/handler.ts) runs the student's
- *      routes: sign in with the card, read the page, send work, revise,
- *      write, take a quiz, answer a questionnaire, read bulletins, work in a
- *      group, record. Its database calls go to the rebuilt database as
- *      fv_student_submit, statement for statement: what the handler sends
- *      is what runs, with the session token hashed and the address keyed as
- *      the function makes them. Storage is a stand-in in memory. Each step
- *      must succeed, and the teacher's side must read back what it wrote.
+ *      routes: sign in with the card, read the page, send work, unsend,
+ *      replace, revise, write and send the Word file, hand in a .doc, reflect
+ *      and reply, take a quiz and send a fix, answer a questionnaire, read
+ *      bulletins and handouts, work in a group, record and send a link, save
+ *      a take; and the teacher's Word file and Sweep. Its database calls go
+ *      to the rebuilt database as fv_student_submit, statement for
+ *      statement: what the handler sends is what runs, with the session
+ *      token hashed and the address keyed as the function makes them.
+ *      Storage is a stand-in in memory. Each step must succeed, and the
+ *      teacher's side must read back what it wrote.
  *   3. Coverage. Every student_submit.<fn>( in supabase/functions/
  *      student-submit/*.ts must be called by a journey or named in
  *      NOT_COVERED below with the reason. A new route needs a test.
@@ -158,6 +161,72 @@ function wavFile(ms) {
   return new Uint8Array(b);
 }
 
+/* The student_submit functions an edge function's code names. */
+function calledIn(fn) {
+  const names = new Set();
+  for (const f of readdirSync(join(fnDir, fn)).filter(f => f.endsWith('.ts')))
+    for (const m of readFileSync(join(fnDir, fn, f), 'utf-8').matchAll(/student_submit\.(\w+)\(/g)) names.add(m[1]);
+  return names;
+}
+
+/* Least privilege, read from the catalogs: each login signs in, is no superuser, inherits nothing and belongs to
+   no role; it may use the schema student_submit and no other app schema, create nothing, read or write no table,
+   view or sequence, run no function in public or fv_private (a teacher's), and run exactly the student_submit
+   functions its edge function calls. */
+function leastPrivilege(url, named, fail, say) {
+  const LOGINS = Object.keys(named);
+  const got = lastJson(
+    psql(
+      url,
+      `select jsonb_object_agg(l, jsonb_build_object(
+         'role', (select jsonb_build_object('login', rolcanlogin, 'super', rolsuper, 'inherit', rolinherit,
+                                            'createrole', rolcreaterole, 'createdb', rolcreatedb, 'bypassrls', rolbypassrls)
+                    from pg_roles where rolname = l),
+         'member_of', (select coalesce(jsonb_agg(r.rolname), '[]') from pg_auth_members m
+                         join pg_roles r on r.oid = m.roleid join pg_roles u on u.oid = m.member where u.rolname = l),
+         'schemas', (select coalesce(jsonb_agg(s || case when has_schema_privilege(l, s, 'create') then ' (create)' else '' end), '[]')
+                       from unnest(array['public', 'student_submit', 'fv_private', 'storage', 'auth']) s
+                      where has_schema_privilege(l, s, 'usage') or has_schema_privilege(l, s, 'create')),
+         'tables', (select coalesce(jsonb_agg(c.oid::regclass::text order by 1), '[]') from pg_class c
+                      join pg_namespace n on n.oid = c.relnamespace
+                     where n.nspname in ('public', 'student_submit', 'fv_private', 'storage', 'auth')
+                       and (c.relkind in ('r', 'p', 'v', 'm', 'f')
+                              and has_table_privilege(l, c.oid, 'select, insert, update, delete, truncate, references, trigger')
+                            or c.relkind = 'S' and has_sequence_privilege(l, c.oid, 'usage, select, update'))),
+         'teacher_functions', (select coalesce(jsonb_agg(p.oid::regprocedure::text order by 1), '[]') from pg_proc p
+                                 join pg_namespace n on n.oid = p.pronamespace
+                                where n.nspname in ('public', 'fv_private') and has_function_privilege(l, p.oid, 'execute')),
+         'student_functions', (select coalesce(jsonb_agg(distinct p.proname), '[]') from pg_proc p
+                                 where p.pronamespace = 'student_submit'::regnamespace and has_function_privilege(l, p.oid, 'execute'))))::text
+         from unnest(array[${LOGINS.map(lit).join(', ')}]) l`,
+    ),
+  );
+  for (const l of LOGINS) {
+    const g = got[l];
+    const r = g.role;
+    if (!r.login || r.super || r.inherit || r.createrole || r.createdb || r.bypassrls)
+      fail('least privilege', `${l} is not a plain login: ${JSON.stringify(r)}`);
+    if (g.member_of.length) fail('least privilege', `${l} is a member of ${g.member_of.join(', ')}`);
+    if (JSON.stringify(g.schemas) !== '["student_submit"]')
+      fail('least privilege', `${l} may use ${g.schemas.join(', ')}; it needs only student_submit, and no create`);
+    for (const t of g.tables) fail('least privilege', `${l} may read or write ${t} directly`);
+    for (const f of g.teacher_functions) fail('least privilege', `${l} may run ${f}, which is not its edge function's`);
+    for (const f of g.student_functions.filter(f => !named[l].has(f)))
+      fail('least privilege', `${l} may run student_submit.${f}, which its edge function never calls`);
+    for (const f of [...named[l]].filter(f => !g.student_functions.includes(f)).sort())
+      fail(
+        'least privilege',
+        `${l} may not run student_submit.${f}, which its edge function calls: a migration must grant it ` +
+          `(docs/migrations.md)`,
+      );
+  }
+  say(
+    `  Least privilege: each login may use only the schema student_submit, may read or write no table and run no ` +
+      `teacher's function, and may run exactly the student_submit functions its edge function calls ` +
+      `(${LOGINS.map(l => `${l} ${got[l].student_functions.length}`).join(', ')}).`,
+  );
+}
+
 /* ---------- the run ---------- */
 
 export async function testStudentRoutes(url, { fail, say }) {
@@ -180,21 +249,27 @@ export async function testStudentRoutes(url, { fail, say }) {
       called(sql, null);
       return r;
     } catch (e) {
-      const msg = String(e.message)
-        .split('\n')
-        .find(l => /ERROR:/.test(l)) || String(e.message);
+      const msg =
+        String(e.message)
+          .split('\n')
+          .find(l => /ERROR:/.test(l)) || String(e.message);
       called(sql, msg.replace(/^.*ERROR:\s*/, ''));
       throw e;
     }
   };
 
-  // 1. The logins, with what the migrations gave them.
+  // 1. The logins, with what the migrations gave them, and no more than each needs.
   const grants = lastJson(psql(url, loginGrantsSql(join(root, 'migrations'))));
   say(
     `Student routes: made fv_student_submit and fv_teacher_cards with the grants the migrations give them ` +
       `(${grants.granted.fv_student_submit} and ${grants.granted.fv_teacher_cards} functions; ` +
       `${grants.gone.length} granted on functions since dropped).`,
   );
+  const named = {
+    fv_student_submit: calledIn('student-submit'),
+    fv_teacher_cards: calledIn('teacher-cards'),
+  };
+  leastPrivilege(url, named, fail, say);
 
   /* ---------- the handlers ---------- */
   process.removeAllListeners('warning'); // Node's note that a .ts file is read as a module; nothing else is quieted.
@@ -207,7 +282,7 @@ export async function testStudentRoutes(url, { fail, say }) {
   psql(url, `update student_submit.card_key set key_id = ${lit(cardKey.id)};`);
 
   const files = fakeStore(text => psql(url, text));
-  const logs = [];
+  const quiet = () => {}; // the handlers' log lines: nothing in them is checked here
   const callStudent = viaLogin('fv_student_submit');
   const handleStudent = student.makeHandler({
     region: 'ca-central-1',
@@ -216,7 +291,7 @@ export async function testStudentRoutes(url, { fail, say }) {
     store: files.store,
     whoIs: async () => TEACHER_A,
     sweepSecret: null,
-    log: entry => logs.push(entry),
+    log: quiet,
     db: { call: callStudent },
   });
   const callCards = viaLogin('fv_teacher_cards');
@@ -224,14 +299,17 @@ export async function testStudentRoutes(url, { fail, say }) {
     region: 'ca-central-1',
     cardKey,
     whoIs: async () => TEACHER_A,
-    log: entry => logs.push(entry),
+    log: quiet,
     db: {
       // teacher-cards/index.ts's one statement, with the items as postgres.js sends sql.json().
       issue: (t, c, items, keyId, req) =>
-        callCards(
-          'select student_submit.issue_cards($1::uuid, $2::uuid, $3::jsonb, $4::text, $5::uuid) as r',
-          [t, c, JSON.stringify(items), keyId, req],
-        ),
+        callCards('select student_submit.issue_cards($1::uuid, $2::uuid, $3::jsonb, $4::text, $5::uuid) as r', [
+          t,
+          c,
+          JSON.stringify(items),
+          keyId,
+          req,
+        ]),
     },
   });
 
@@ -249,18 +327,21 @@ export async function testStudentRoutes(url, { fail, say }) {
     return { status: res.status, body: await res.json() };
   };
   const steps = [];
+  let refused = 0;
   /* One route, which must answer ok. On a failure the database's own error, if one came, is in the message. */
   const route = async (what, body) => {
     const before = dbErrors.length;
     const r = await post(handleStudent, body);
     const fresh = dbErrors.slice(before);
     steps.push(what);
-    if (r.status !== 200 || r.body.ok !== true)
+    if (r.status !== 200 || r.body.ok !== true) {
+      refused++;
       fail(
         'student routes',
         `${what} (route ${body.route}) answered ${r.status} ${JSON.stringify(r.body)}` +
           (fresh.length ? `; the database said: ${fresh.join('; ')}` : ''),
       );
+    }
     return r.body;
   };
   /* What the teacher's side reads back: `read` answers something truthy (returned) when it holds. */
@@ -327,8 +408,14 @@ export async function testStudentRoutes(url, { fail, say }) {
   const THUMB = jpeg('cell-lab-cece-1-thumb.jpg');
   const page = { width: 800, height: 1000, bytes: PAGE.length, thumb_bytes: THUMB.length, from: 'photo' };
   const send = async (what, start, finish, extra) => {
-    const s = await route(`${what}: started`, { route: start, ...me, request_id: crypto.randomUUID(), pages: [page], ...extra });
-    if (process.env.DEBUG_ROUTES) console.log(JSON.stringify(s));
+    const s = await route(`${what}: started`, {
+      route: start,
+      ...me,
+      request_id: crypto.randomUUID(),
+      pages: [page],
+      ...extra,
+    });
+    if (!s.ok) return s;
     for (const f of s.files || []) {
       files.put(f.upload_url, PAGE);
       files.put(f.thumb_upload_url, THUMB);
@@ -348,7 +435,8 @@ export async function testStudentRoutes(url, { fail, say }) {
   await send('Replace', 'replace', 'send-finish', photo);
   await route("the group's pages linked", { route: 'group-links', ...me, ...photo });
   const submissions = () => asTeacher(`public.list_course_submissions('${ids.course}')`).submissions;
-  const sentTo = a => submissions().filter(x => x.assessment_id === a && x.enrollment_id === S1.e && x.state === 'sent');
+  const sentTo = a =>
+    submissions().filter(x => x.assessment_id === a && x.enrollment_id === S1.e && x.state === 'sent');
   check('the teacher sees the replaced work, one page, sent by the student', () => {
     const s = sentTo(ids.a_photo);
     return s.length === 1 && s[0].sent_by === 'student' && s[0].files.length === 1 && s[0];
@@ -436,8 +524,9 @@ export async function testStudentRoutes(url, { fail, say }) {
   asTeacher(`public.upsert_score('${S1.e}', '${ids.a_quiz}', 1, null)`);
   asTeacher(`public.return_grades('${ids.a_quiz}', array['${S1.e}']::uuid[], gen_random_uuid())`);
   const result = await route('the quiz result read', { route: 'quiz-result', ...me, ...quiz });
-  check('the result is returned, with the True or False question to fix', () =>
-    result.returned === true && result.questions?.some(x => x.id === ids.quiz_tf && x.can_fix),
+  check(
+    'the result is returned, with the True or False question to fix',
+    () => result.returned === true && result.questions?.some(x => x.id === ids.quiz_tf && x.can_fix),
   );
   await route('a fix sent', {
     route: 'quiz-fix',
@@ -514,7 +603,12 @@ export async function testStudentRoutes(url, { fail, say }) {
   if (part.upload_url) files.put(part.upload_url, wav, 'audio/wav');
   const p1 = { ...me, part_id: part.part_id };
   await route('the part finished', { route: 'rec-part-finish', ...p1 });
-  const split = await route('the part split', { route: 'rec-part-split', ...p1, at: 1500, request_id: crypto.randomUUID() });
+  const split = await route('the part split', {
+    route: 'rec-part-split',
+    ...p1,
+    at: 1500,
+    request_id: crypto.randomUUID(),
+  });
   const p2 = { ...me, part_id: split.second?.id };
   await route('a part renamed', { route: 'rec-part-update', ...p1, patch: { name: 'Intro' } });
   await route('a part moved', { route: 'rec-part-move', ...p2, before_id: part.part_id });
@@ -543,7 +637,13 @@ export async function testStudentRoutes(url, { fail, say }) {
   const device = { ...me, device: 'route-test-device-1' };
   const take = { take_id: crypto.randomUUID() };
   await route('a take started', { route: 'rec-take-start', ...device, ...rec, ...take, mime: 'audio/webm' });
-  const pieces = await route("a take's upload links", { route: 'rec-take-links', ...device, ...take, from: 0, count: 1 });
+  const pieces = await route("a take's upload links", {
+    route: 'rec-take-links',
+    ...device,
+    ...take,
+    from: 0,
+    count: 1,
+  });
   for (const l of pieces.links || []) files.put(l.url, wav.slice(0, 4000), 'application/octet-stream');
   await route("the take's lengths reported", {
     route: 'rec-take-links',
@@ -621,31 +721,33 @@ export async function testStudentRoutes(url, { fail, say }) {
     submission_id: kept.submission_id,
   });
   check('the teacher sees the .doc kept', () =>
-    submissions().some(x => x.enrollment_id === S2.e && x.assessment_id === ids.a_photo && x.state === 'sent' && x.kept),
+    submissions().some(
+      x => x.enrollment_id === S2.e && x.assessment_id === ids.a_photo && x.state === 'sent' && x.kept,
+    ),
   );
 
   await route('signed out', { route: 'done', session: S2.session });
 
   // 3. Coverage.
-  const named = new Set();
-  for (const f of readdirSync(join(fnDir, 'student-submit')).filter(f => f.endsWith('.ts')))
-    for (const m of readFileSync(join(fnDir, 'student-submit', f), 'utf-8').matchAll(/student_submit\.(\w+)\(/g))
-      named.add(m[1]);
-  const ran = [...named].filter(f => calls.get(f)?.runs > (calls.get(f)?.errors.length || 0));
-  const missing = [...named].filter(f => !ran.includes(f) && !NOT_COVERED[f]).sort();
+  const routes = named.fv_student_submit;
+  const ran = [...routes].filter(f => calls.get(f)?.runs > (calls.get(f)?.errors.length || 0));
+  // A step that failed leaves the functions after it unrun: those failures are the ones to read.
+  const missing = refused ? [] : [...routes].filter(f => !ran.includes(f) && !NOT_COVERED[f]).sort();
   for (const f of missing)
     fail(
       'student routes',
       `student_submit.${f} is called by the edge function but no journey ran it. Add a step to ` +
         `tests/db/student-routes.mjs, or name it in NOT_COVERED with the reason.`,
     );
-  for (const f of Object.keys(NOT_COVERED).filter(f => !named.has(f)))
+  for (const f of Object.keys(NOT_COVERED).filter(f => !routes.has(f)))
     fail('student routes', `NOT_COVERED names student_submit.${f}, which the edge function no longer calls`);
   for (const f of Object.keys(NOT_COVERED).filter(f => ran.includes(f)))
     fail('student routes', `NOT_COVERED names student_submit.${f}, which a journey now runs: take it off the list`);
   say(
-    `  ${steps.length} route calls; ${ran.length} of the ${named.size} student_submit functions the edge function calls ` +
-      `ran as fv_student_submit; ${Object.keys(NOT_COVERED).length} not covered, each with its reason.`,
+    `  ${steps.length} route calls; ${ran.length} of the ${routes.size} student_submit functions the edge function calls ` +
+      `ran as fv_student_submit; ${Object.keys(NOT_COVERED).length} not covered, each with its reason` +
+      (refused ? ` (coverage not judged: ${refused} steps failed)` : '') +
+      '.',
   );
   say(`  Took ${Math.round((Date.now() - started) / 1000)} s.`);
   return { calls: Object.fromEntries(calls), steps };
