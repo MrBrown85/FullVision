@@ -1,9 +1,9 @@
 {
-  "lines": 1336,
+  "lines": 1413,
   "functions": {
-    "_tabControlsHtml": 90,
-    "_tabModel": 54,
-    "_tabRearrange": 82,
+    "_tabControlsHtml": 96,
+    "_tabModel": 57,
+    "_tabRearrange": 89,
     "_wallHtml": 75
   }
 }
