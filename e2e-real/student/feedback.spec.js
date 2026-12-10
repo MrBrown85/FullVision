@@ -27,7 +27,7 @@ test('a grade returned with a comment: the student reads the comment', async ({ 
   const { page: s, errors } = await openStudent(await makeCard(page, ctx.courseId, ctx.enrollmentId), ctx.first);
   await openTab(s, 'learning');
   await s.locator('.sp-ml-row', { hasText: TITLE }).click();
-  await expect(s.getByText(COMMENT)).toBeVisible();
+  await expect(s.locator('.sp-fb-comment').locator('visible=true')).toHaveText(COMMENT);
   await expect(s.locator('.sp-fb-big').first()).toContainText('Proficient');
   expect(errors).toEqual([]);
 });

@@ -26,7 +26,13 @@ test('typed work: the draft saves, survives a reload, and is handed in', async (
   await s.getByRole('button', { name: 'Write It Here' }).click();
   const sheet = s.getByRole('textbox', { name: 'Your writing' });
   await expect(sheet).toBeFocused();
+  // The editor says Saved before anything is typed: wait for the server to answer the save of the whole line.
+  const saved = s.waitForResponse(r => {
+    const sent = r.request().postData() || '';
+    return /\/functions\/v1\/student-submit/.test(r.url()) && sent.includes('"writing-save"') && sent.includes(LINE);
+  });
   await s.keyboard.type(LINE);
+  expect(await (await saved).json()).toMatchObject({ ok: true });
   await expect(s.locator('.sp-wr-status')).toHaveText('Saved');
 
   // A reload starts the page with nothing of the draft in memory: what comes back is the server's.

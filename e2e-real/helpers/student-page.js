@@ -83,19 +83,15 @@ export async function openStudentPage(browser, baseURL, card, first) {
   return { page, context, errors };
 }
 
-/** The piece's card on Assignments, in To Do or Coming Up, whichever holds it. */
+/** The piece's card on Assignments, in To Do or Coming Up, whichever holds it (the other one is tried in turn). */
 export async function pieceCard(page, title) {
   const card = page.locator('.sp-deck > .sp-piece', { hasText: title }).locator('visible=true');
   await expect(page.locator('.sp-segment').first()).toBeVisible();
-  if (!(await card.count())) await page.locator('.sp-segment[data-segment="upcoming"]').click();
-  await expect(card).toBeVisible();
+  await expect(async () => {
+    if (!(await card.count())) await page.locator('.sp-segment[aria-pressed="false"]').first().click();
+    await expect(card).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 15_000 });
   return card;
-}
-
-/** Back to Assignments from wherever the page is (the tab bar along the bottom of a phone). */
-export async function toAssignments(page) {
-  await page.locator('.sp-tabs-bottom [data-tab="assignments"]').click();
-  await expect(page.locator('.sp-segment').first()).toBeVisible();
 }
 
 /** A tab of the phone's tab bar: assignments, learning (My Learning) or reflect. */

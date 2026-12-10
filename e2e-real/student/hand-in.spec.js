@@ -62,7 +62,7 @@ test('Return for Revision: Needs Revision, Hand In My Revision, the teacher has 
   await s.reload();
   const card = await pieceCard(s, TITLE);
   await expect(card.locator('.sp-flag-revise')).toHaveText('Needs Revision');
-  await expect(card.getByText('Label the nucleus and the cell wall.')).toBeVisible();
+  await expect(card).toContainText('Label the nucleus and the cell wall.');
   await handInPhoto(s, TITLE, 'Hand In My Revision');
 
   const subs = await handedIn(page, ctx, aid);
