@@ -8,13 +8,15 @@
    (quizStudentBody) and may type any unit after the number. With no body the answer is a number, as it always was.
    Nothing here marks an answer: shared/calc.js does (quizNumberResult). */
 
-const QUIZ_NUMBER_TEXT_MAX = 100;
-const QUIZ_NUMBER_UNIT_MAX = 20;
+import { quizAnswerText } from './quiz-try-rules.js';
+
+export const QUIZ_NUMBER_TEXT_MAX = 100;
+export const QUIZ_NUMBER_UNIT_MAX = 20;
 
 /** The typed text as a number and the unit after it ('' for none), or null when it is not a number this question
    takes: a fraction without Fractions, words after the number without a unit, a fraction over 0, or beyond 10^12
    either way. @param {unknown} text @param {any} body @returns {{ value: number, unit: string, fraction: boolean } | null} */
-function quizNumberRead(text, body) {
+export function quizNumberRead(text, body) {
   const b = body || {};
   const t = quizAnswerText(text);
   const m = /^([-+]?)\s*(?:(\d+)\s+(\d+)\/(\d+)|(\d+)\/(\d+)|(\d+(?:[.,]\d*)?|[.,]\d+))(.*)$/.exec(t);
@@ -34,7 +36,7 @@ function quizNumberRead(text, body) {
    whose key has Unit Required goes without its unit and says unit_hidden, so the student types the unit and is not
    shown it; every other body as it is. Preview as a Student reads the teacher's question through it.
    @param {any} q a question as the teacher's app holds it, its key on it @returns {any} */
-function quizStudentBody(q) {
+export function quizStudentBody(q) {
   const b = q && q.body;
   const rules = (q && q.key && q.key.rules) || {};
   if (!b || q.kind !== 'number' || !Object.prototype.hasOwnProperty.call(b, 'unit') || rules.unit_required !== true) {
@@ -47,7 +49,7 @@ function quizStudentBody(q) {
 
 /** A unit as it is compared: capitals, every space and a closing full stop ignored ("Cups." is "cups", "m / s" is
    "m/s"). @param {unknown} s */
-function quizNumberUnit(s) {
+export function quizNumberUnit(s) {
   return String(s == null ? '' : s)
     .normalize('NFC')
     .toLowerCase()
@@ -58,14 +60,14 @@ function quizNumberUnit(s) {
 /** A number with a point and no zeros after, to at most `places` decimal places: four in the Quiz Creator's chip (the
    teacher's own right answer), two in the student's read-back, as the board draws it. @param {number} n
    @param {number} [places] */
-function quizNumberFigure(n, places = 4) {
+export function quizNumberFigure(n, places = 4) {
   const k = 10 ** places;
   return String(Math.round(n * k) / k);
 }
 
 /** The fractions a number is, over 2 to 16, as Fractions Accepted takes them: { improper: '9/4', mixed: '2 1/4' }, the
    mixed form only past 1; null for a whole number or one that is no such fraction. @param {number} n */
-function quizNumberFractions(n) {
+export function quizNumberFractions(n) {
   if (!isFinite(n) || Number.isInteger(n)) return null;
   const sign = n < 0 ? '-' : '';
   const x = Math.abs(n);
@@ -81,7 +83,7 @@ function quizNumberFractions(n) {
 /** What the student sees under the box as they type: "= 2.25" for a fraction (to two decimal places, "1/3" reads
    "= 0.33"), "Not a Number" when it is not one this question takes, nothing for a plain number or an empty box.
    @param {unknown} text @param {any} body */
-function quizNumberReadBack(text, body) {
+export function quizNumberReadBack(text, body) {
   if (!quizAnswerText(text)) return '';
   const r = quizNumberRead(text, body);
   return !r ? 'Not a Number' : r.fraction ? '= ' + quizNumberFigure(r.value, 2) : '';
@@ -89,9 +91,22 @@ function quizNumberReadBack(text, body) {
 
 /** A number answer as words: the text as typed, or a number with the question's unit after it ("2.25 cups").
    @param {any} q @param {unknown} answer */
-function quizNumberWords(q, answer) {
+export function quizNumberWords(q, answer) {
   if (typeof answer === 'string') return answer;
   if (typeof answer !== 'number' || !isFinite(answer)) return '';
   const unit = q && q.body && typeof q.body.unit === 'string' ? q.body.unit : '';
   return String(answer) + (unit ? ' ' + unit : '');
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  QUIZ_NUMBER_TEXT_MAX,
+  QUIZ_NUMBER_UNIT_MAX,
+  quizNumberRead,
+  quizStudentBody,
+  quizNumberUnit,
+  quizNumberFigure,
+  quizNumberFractions,
+  quizNumberReadBack,
+  quizNumberWords,
+});

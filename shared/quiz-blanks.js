@@ -4,8 +4,10 @@
    the sentence as text pieces with { id } for each blank, and the Word Bank, if any. An answer is each blank's id to
    its text. Nothing here marks an answer: shared/calc.js does (quizBlanksRight). */
 
+import { quizAnswerText } from './quiz-try-rules.js';
+
 /** The blanks' ids, in the sentence's order. @param {any} body @returns {string[]} */
-function quizBlankIds(body) {
+export function quizBlankIds(body) {
   const parts = body && Array.isArray(body.parts) ? body.parts : [];
   return parts
     .filter((/** @type {any} */ p) => p && typeof p === 'object' && typeof p.id === 'string')
@@ -15,7 +17,7 @@ function quizBlankIds(body) {
 /** An answer as the server keeps it (fv_private.quiz_answer_of): each blank's text trimmed (quizAnswerText), an
    empty one left out, the ids in byte order as jsonb holds them; null when no blank is filled or a text is over 200
    characters. @param {any} body @param {unknown} answer @returns {Record<string, string> | null} */
-function quizBlanksForm(body, answer) {
+export function quizBlanksForm(body, answer) {
   if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null;
   const said = /** @type {Record<string, unknown>} */ (answer);
   /** @type {Record<string, string>} */
@@ -33,7 +35,7 @@ function quizBlanksForm(body, answer) {
 
 /** An answer's words, blank by blank: "photosynthesis / — / cells", a dash for an empty blank. With a key's answer
    (each blank's id to its accepted answers), each blank's first. @param {any} body @param {unknown} answer */
-function quizBlanksWords(body, answer) {
+export function quizBlanksWords(body, answer) {
   const said = answer && typeof answer === 'object' && !Array.isArray(answer) ? /** @type {any} */ (answer) : {};
   return quizBlankIds(body)
     .map(id => {
@@ -42,3 +44,6 @@ function quizBlanksWords(body, answer) {
     })
     .join(' / ');
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { quizBlankIds, quizBlanksForm, quizBlanksWords });

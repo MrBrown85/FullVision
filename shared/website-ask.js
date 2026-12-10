@@ -21,7 +21,7 @@
        returnTo  where the keyboard goes back to when it closes
      Returns the question's element, or null when the address was not one.
    One question at a time: asking again replaces it. Nothing is sent. */
-/** @type {any} */ (window).WebsiteAsk = (function () {
+export const WebsiteAsk = (function () {
   'use strict';
 
   /** @type {{ box: HTMLElement, back: HTMLElement | null, close: () => void } | null} */
@@ -131,3 +131,5 @@
 
   return { open: open, close: close, webAddress: webAddress };
 })();
+
+window.WebsiteAsk = WebsiteAsk; // bridge until the classic files that read it import it

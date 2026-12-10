@@ -6,7 +6,7 @@
    (quizMatchRight). */
 
 /** The items, in the teacher's order. @param {any} body @returns {{ id: string, text: string }[]} */
-function quizMatchItems(body) {
+export function quizMatchItems(body) {
   return (body && Array.isArray(body.items) ? body.items : []).filter(
     (/** @type {any} */ x) => x && typeof x.id === 'string' && typeof x.text === 'string',
   );
@@ -15,7 +15,7 @@ function quizMatchItems(body) {
 /** An answer as the server keeps it (fv_private.quiz_answer_of): each item's id to one of the question's matches,
    the ids in byte order as jsonb holds them; null when no item is matched or one names what the question has not.
    @param {any} q @param {unknown} answer @returns {Record<string, string> | null} */
-function quizMatchForm(q, answer) {
+export function quizMatchForm(q, answer) {
   if (!answer || typeof answer !== 'object' || Array.isArray(answer)) return null;
   const said = /** @type {Record<string, unknown>} */ (answer);
   const items = quizMatchItems(q.body).map(x => x.id);
@@ -30,7 +30,7 @@ function quizMatchForm(q, answer) {
 
 /** An answer's pairs as words, item by item: "Nucleus → Holds the cell’s instructions; Chloroplast → —", a dash for
    an item not matched. The key's answer reads the same way. @param {any} q @param {unknown} answer */
-function quizMatchWords(q, answer) {
+export function quizMatchWords(q, answer) {
   const said = answer && typeof answer === 'object' && !Array.isArray(answer) ? /** @type {any} */ (answer) : {};
   const text = (/** @type {unknown} */ id) =>
     ((Array.isArray(q.choices) ? q.choices : []).find((/** @type {any} */ c) => c.id === id) || { text: '—' }).text;
@@ -38,3 +38,6 @@ function quizMatchWords(q, answer) {
     .map(x => x.text + ' → ' + text(said[x.id]))
     .join('; ');
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { quizMatchItems, quizMatchForm, quizMatchWords });

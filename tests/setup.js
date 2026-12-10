@@ -230,7 +230,7 @@ globalThis.loadModule = file => import(/* @vite-ignore */ pathToFileURL(resolve(
 await loadModule('shared/html.js');
 load('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
-load('shared/website-ask.js');
+await loadModule('shared/website-ask.js');
 load('shared/constants.js');
 load('shared/line-icons-more.js');
 // Demo Mode's class (DEFAULT_COURSES, LEARNING_MAP) lives in seed-data.js.
@@ -283,7 +283,7 @@ load('shared/late-work.js');
 load('shared/recording-model.js');
 load('shared/data-recordings.js');
 load('shared/data-recordings-shape.js');
-load('shared/recording-over.js');
+await loadModule('shared/recording-over.js');
 load('shared/data-teacher-writing.js');
 load('shared/data-handout-files.js');
 load('shared/data-feedback-live.js');
@@ -318,7 +318,7 @@ load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
 load('shared/overwrite-count.js');
 // One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
-load('shared/quiz-try-rules.js');
+await loadModule('shared/quiz-try-rules.js');
 load('shared/calc.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
@@ -415,13 +415,13 @@ load('shared/questionnaires.js');
 load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
 // Fill in the Blanks: its answer read one way (shared), and the student page's blanks.
-load('shared/quiz-blanks.js');
+await loadModule('shared/quiz-blanks.js');
 load('s/quiz-blanks.js');
-load('shared/quiz-match.js');
+await loadModule('shared/quiz-match.js');
 load('s/quiz-match.js');
-load('shared/quiz-order.js');
+await loadModule('shared/quiz-order.js');
 load('s/quiz-order.js');
-load('shared/quiz-number.js');
+await loadModule('shared/quiz-number.js');
 load('s/quiz-number.js');
 load('s/quiz-picture.js');
 load('s/quiz-passage.js');
