@@ -117,6 +117,19 @@ describe('what it refuses, writing nothing', () => {
     expect(r.plans[1].blockers).toEqual(['uses arguments in code that is not strict; a module is']);
   });
 
+  it('puts the imports above the doc comment of the first statement, not after a later one', () => {
+    const repo = memRepo({
+      'teacher/app.html':
+        '<script type="module" src="/shared/m.js"></script>\n<script defer src="/shared/a.js"></script>\n',
+      'shared/m.js': 'export function m() {}\nObject.assign(window, { m });\n',
+      'shared/a.js': '// @ts-check\n/* The file. */\n\nconst A = 1;\n\n/** Doc. */\nfunction B() {\n  return m();\n}\n',
+    });
+    expect(convert(repo, ['shared/a.js']).edits.get('shared/a.js')).toBe(
+      "// @ts-check\n/* The file. */\n\nimport { m } from './m.js';\n\nexport const A = 1;\n\n/** Doc. */\nexport function B() {\n  return m();\n}\n\n" +
+        '// The bridge: the classic files read these as globals until each imports them.\nObject.assign(window, { A, B });\n',
+    );
+  });
+
   it('a file another app file names, which may load it on demand', () => {
     const repo = memRepo({
       'teacher/app.html': page(['shared/a.js', 'teacher/loader.js']),

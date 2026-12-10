@@ -170,7 +170,11 @@ const lineEnd = (src, pos) => (src.indexOf('\n', pos) < 0 ? src.length : src.ind
 function importAt(info) {
   const first = info.ast.body.find(st => !st.directive);
   const doc = info.comments.find(
-    c => c.type === 'Block' && c.value.startsWith('*') && !info.src.slice(c.end, first.start).trim(),
+    c =>
+      c.type === 'Block' &&
+      c.value.startsWith('*') &&
+      c.end <= first.start &&
+      !info.src.slice(c.end, first.start).trim(),
   );
   return lineStart(info.src, doc ? doc.start : first.start);
 }
