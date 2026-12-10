@@ -79,6 +79,12 @@ Demo Mode's sample class (`shared/seed-data.js`) is dated from the day it is see
 
 A test that depends on timing (motion, drags, typing, anything read frame by frame) also runs with the CPU slowed four to six times, through a CDP session's `Emulation.setCPUThrottlingRate` (`e2e/panel-motion.spec.js` does it). Prove a timing fix with `--repeat-each=20 --workers=5` under the slowdown. A slowdown that changes what a teacher sees is a bug in the app, not in the test. In phone specs, wait for the swiper to settle (`settled()` in `e2e/phone-jump.js`) before reading the current card.
 
+### Speed for loading changes
+
+A change to how pages load (a module conversion, a script tag, an `import` or `export` line, `scripts/build.sh`, the preload or precache list, `scripts/modules/`) is timed by `.github/workflows/perf-ab.yml` on its pull request. It builds the merge commit and its base and runs `e2e-perf/speed.spec.js` on each, alternating, six rounds on one runner, then comments a table of ready ms per page with the difference. It fails only when the branch is slower than the base by more than 10% on every page (medians of all rounds), or never draws a page the base draws; it is not a required check. Read its comment before the merge; a page slower by more than about 5% is worth a look. Run it by hand on a branch with `gh workflow run perf-ab.yml --ref <branch>` (inputs `base`, `head`, `rounds`). `scripts/perf-ab.mjs` decides what to time and writes the comment; its test is `tests/perf-ab.test.js`.
+
+This replaces dispatching `perf.yml` for the branch and for `main` side by side: two runners differ by more than such a change does (Dec 10 2026: the same change read 33% slower, then 17% faster; on one runner it was within 6%, and `main` against itself within 4%). `perf.yml` still runs after each merge to `main` for the trend.
+
 ### The student page
 
 Check student-page work in WebKit (Safari's engine) as well as Chromium, 320 to 430 px wide: the `webkit-student` project in `playwright.config.js`, on with `FV_WEBKIT=1`. GitHub installs only Chromium. WebKit is not iOS Safari: a real iPhone is the only proof of address-bar, safe-area and text-size behaviour.
