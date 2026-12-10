@@ -89,9 +89,8 @@ describe('tidy-local decisions', () => {
 
   it('treats a PR head that equals or contains the tip as merged', async () => {
     const { coveredByPr } = await import('../scripts/tidy-local.mjs');
-    const anc = (a, b) => a === 'tip' && b === 'later';
-    expect(coveredByPr('tip', ['tip'], anc)).toBe(true);
-    expect(coveredByPr('tip', ['other', 'later'], anc)).toBe(true);
-    expect(coveredByPr('tip', ['other'], anc)).toBe(false);
+    const reachable = new Set(['tip', 'older']);
+    expect(coveredByPr('tip', reachable)).toBe(true);
+    expect(coveredByPr('other', reachable)).toBe(false);
   });
 });

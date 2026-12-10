@@ -73,9 +73,10 @@ export function branchKeepReason(f) {
   return null;
 }
 
-// Pure: a merged PR covers a tip if its head commit is the tip, or contains it.
-export function coveredByPr(tip, prHeads, isAncestor) {
-  return prHeads.some(h => h === tip || isAncestor(tip, h));
+// Pure: a merged PR covers a tip if its head commit is the tip or contains it,
+// that is, the tip is in the set of commits reachable from the merged PR heads.
+export function coveredByPr(tip, reachable) {
+  return reachable.has(tip);
 }
 
 const PIPES = { encoding: 'utf8', maxBuffer: 1 << 29, stdio: ['ignore', 'pipe', 'pipe'] };
@@ -138,16 +139,35 @@ function main(argv) {
   const common = path.resolve(mainPath, git(['-C', mainPath, 'rev-parse', '--git-common-dir']).trim());
   const now = Date.now();
 
-  const isAncestor = (a, b) => tryGit(['-C', mainPath, 'merge-base', '--is-ancestor', a, b]) !== null;
-  const isMerged = ref => isAncestor(ref, 'origin/main');
+  // One rev-list per set, not one git call per branch and PR.
+  const revList = refs => {
+    if (!refs.length) return new Set();
+    const out = execFileSync('git', ['-C', mainPath, 'rev-list', '--stdin'], {
+      ...PIPES,
+      input: refs.join('\n') + '\n',
+    });
+    return new Set(out.split('\n').filter(Boolean));
+  };
+  const onMain = revList(['origin/main']);
 
   const merged = ghJson(['pr', 'list', '--state', 'merged', '--limit', '4000', '--json', 'headRefName,headRefOid']);
   const open = ghJson(['pr', 'list', '--state', 'open', '--limit', '1000', '--json', 'headRefName']);
   if (!merged) console.log('Note: gh is missing or failed, so squash-merged branches are not recognised.');
   if (!open) console.log('Note: gh could not list open PRs, so no branch is known to have one.');
-  const prHeads = (merged || []).map(p => p.headRefOid);
+  // Heads that this clone has (squash-merged branches' heads are usually fetched).
+  const heads = [...new Set((merged || []).map(p => p.headRefOid))];
+  const have = heads.length
+    ? execFileSync('git', ['-C', mainPath, 'cat-file', '--batch-check=%(objectname) %(objecttype)'], {
+        ...PIPES,
+        input: heads.join('\n') + '\n',
+      })
+        .split('\n')
+        .filter(l => l.endsWith(' commit'))
+        .map(l => l.split(' ')[0])
+    : [];
+  const viaPr = revList(have);
   const openBranches = new Set((open || []).map(p => p.headRefName));
-  const mergedTip = tip => isMerged(tip) || coveredByPr(tip, prHeads, isAncestor);
+  const mergedTip = tip => onMain.has(tip) || coveredByPr(tip, viaPr);
 
   const busy = busyPaths();
   const inUse = p => busy.some(b => b === p || b.startsWith(p + path.sep));
