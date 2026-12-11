@@ -481,7 +481,7 @@ function readAsOfTerm(cid, ordinal, read) {
  * @returns {Array<Record<string, any>>}
  */
 function _swapProfCaches(caches) {
-  var was = [
+  const was = [
     _tagScoresCache,
     _criterionIndexCache,
     _tagProfCache,
@@ -496,7 +496,7 @@ function _swapProfCaches(caches) {
     _orderedEntriesCache,
     _countedScoresCache,
   ];
-  var next = caches || was.map(() => ({}));
+  const next = caches || was.map(() => ({}));
   _tagScoresCache = next[0];
   _criterionIndexCache = next[1];
   _tagProfCache = next[2];
