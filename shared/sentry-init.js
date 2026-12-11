@@ -25,8 +25,8 @@
      rejected promise and capture call waits here, and once the SDK has
      started they go to it in order. The SDK adds itself to window.Sentry,
      so code holding this object gets the real calls. */
-  /* name: a Sentry call, or the window handler the SDK sets for an event. */
-  /** @type {{ name: string, args: ArrayLike<unknown> }[]} */
+  /** By name: a Sentry call, or the window handler the SDK sets for an event.
+      @type {{ name: string, args: ArrayLike<unknown> }[]} */
   const waiting = [];
   let asked = false;
   /** @param {string} name @param {ArrayLike<unknown>} args */
