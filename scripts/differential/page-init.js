@@ -95,6 +95,51 @@ function differentialPageInit(opts) {
       if (e && e.destination && e.destination.sameDocument === false && !e.downloadRequest) window.__diffLeaving = true;
     });
   }
+  // The files the router loads on demand as modules, each with its own
+  // import() (teacher/router-imports.js, window.RouterImports). An import()
+  // is neither a tag nor a fetch, so it is counted here: each loader is
+  // wrapped as the object is set on window. Without this the run could move
+  // the clock while Assignments' first files were still on their way, and
+  // the page then drew after the move: its roster's grades wait for a timer
+  // (ui.js fillSidebarBadges), so every name was read with no grade beside
+  // it, in A or in B, whichever was slower (seed 1, step 600, Dec 11 2026).
+  // When the router imports the object itself (es-modules-plan.md, slice
+  // 11) this must count the router's loads another way.
+  var routerImports;
+  Object.defineProperty(window, 'RouterImports', {
+    configurable: true,
+    get: function () {
+      return routerImports;
+    },
+    set: function (loaders) {
+      routerImports = loaders;
+      if (!loaders || typeof loaders !== 'object') return;
+      Object.keys(loaders).forEach(function (src) {
+        var load = loaders[src];
+        if (typeof load !== 'function' || load.__diffTracked) return;
+        var counted = function () {
+          window.__diffPending++;
+          var over = false;
+          var done = function () {
+            if (over) return;
+            over = true;
+            window.__diffPending--;
+          };
+          var p;
+          try {
+            p = load.apply(this, arguments);
+          } catch (err) {
+            done();
+            throw err;
+          }
+          Promise.resolve(p).then(done, done);
+          return p;
+        };
+        counted.__diffTracked = true;
+        loaders[src] = counted;
+      });
+    },
+  });
   var realFetch = window.fetch;
   if (realFetch) {
     window.fetch = function () {
