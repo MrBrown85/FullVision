@@ -2197,6 +2197,63 @@ describe('a second save of a list made in the same page while the first still wa
       expectAllLanded(queue);
     });
 
+    // The review's steps (PR #2634, item 2): add a criterion and save; edit the
+    // rubric again; reconnect on a connection that drops one of the reads; reload.
+    // The read used to give up: the edit that waited went to the failed list, and
+    // the next page load emptied that list with it in it. The server kept "Lab
+    // Report", the device showed "Lab Report 2", and nothing said so.
+    it('a read-back lost on a dropped connection is tried again: the edit that waited lands, after a reload', async () => {
+      serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+      setOnline(false);
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method'), newCriterion()] }]);
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report 2', criteria: [crit(CRIT1, 'Method'), newCriterion()] }]);
+      await settle();
+      server.readsFail = 1;
+      // One send, and the page closes before the outbox sends again.
+      setOnline(true);
+      await window.v2Queue.flush();
+      await settle(30);
+      // The edit waits on in the outbox, where the sync dot counts it; nothing is on the failed list.
+      expect(server.rubrics[RUB1].name).toBe('Lab Report');
+      expect(stored().map(e => [e.payload.p_name, e.blocked_on])).toEqual([['Lab Report 2', ['critLOCAL7']]]);
+      expect(window.v2Queue.deadLetter()).toEqual([]);
+
+      var queue = reloadPage();
+      for (var i = 0; i < 3; i++) {
+        await reconnect(queue);
+        await settle(30);
+      }
+
+      expect(server.rubrics[RUB1].name).toBe('Lab Report 2');
+      var made = server.rubrics[RUB1].criteria[1].id;
+      expect(server.rubrics[RUB1].criteria.map(c => [c.id, c.name])).toEqual([
+        [CRIT1, 'Method'],
+        [made, 'Plan'],
+      ]);
+      expect(getRubrics(CID)[0].criteria.map(c => c.id)).toEqual([CRIT1, made]);
+      expectAllLanded(queue);
+    });
+
+    it('a read-back lost on a dropped connection is tried again in the same page', async () => {
+      serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+      setOnline(false);
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method'), newCriterion()] }]);
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report 2', criteria: [crit(CRIT1, 'Method'), newCriterion()] }]);
+      await settle();
+      server.readsFail = 2;
+      for (var i = 0; i < 4; i++) {
+        await reconnect(window.v2Queue);
+        await settle(30);
+      }
+
+      expect(server.rubrics[RUB1].name).toBe('Lab Report 2');
+      expect(server.rubrics[RUB1].criteria.map(c => c.name)).toEqual(['Method', 'Plan']);
+      expect(getRubrics(CID)[0].criteria.every(c => _isUuid(c.id))).toBe(true);
+      expectAllLanded(window.v2Queue);
+    });
+
     // The create was refused, and the page closed before it heard: there is no
     // row to read back, so the record is forgotten as before.
     it('the page closes on a create the server refused: nothing is read back', async () => {
