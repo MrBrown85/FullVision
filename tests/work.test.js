@@ -5,7 +5,8 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { WorkKept } from '../shared/work-kept.js';
 import { parseHTML } from 'linkedom';
 import { U, clearClass, seedClass } from './helpers/pin-save-paths.js';
 
@@ -14,7 +15,11 @@ describe('work-thumbs', () => {
    * shared/work-thumbs.js (S14-T1): pictures of student work through one
    * helper. Every address comes from openStudentWorkPage; one per file and
    * size is asked for once and kept while an img shows it; an answer that
-   * comes after the screen moved on is let go, never drawn.
+   * comes after the screen moved on is never drawn.
+   *
+   * shared/work-kept.js (Dec 10 2026): what a holder lets go is handed back
+   * to the page. A thumbnail stays in memory for the next draw, within its
+   * limits; a whole page is let go.
    */
 
   let doc;
@@ -38,7 +43,7 @@ describe('work-thumbs', () => {
           cid,
           id: f.id,
           which,
-          answer: () => resolve({ url: '/x/' + path, release: () => released.push(path) }),
+          answer: bytes => resolve({ url: '/x/' + path, bytes, release: () => released.push(path) }),
           none: () => resolve(null),
         });
       });
@@ -55,12 +60,19 @@ describe('work-thumbs', () => {
     return root;
   }
 
+  const srcs = root => [...root.querySelectorAll('img')].map(i => i.getAttribute('src'));
+
   beforeEach(() => {
     doc = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     realOpen = globalThis.openStudentWorkPage;
     fakeOpen();
+    WorkThumbs.forget(); // nothing kept from the test before
   });
-  afterEach(() => {
+  afterEach(async () => {
+    // Nothing still asked for, and nothing kept, when the next test starts.
+    asks.forEach(a => a.none());
+    await settle();
+    WorkThumbs.forget();
     globalThis.openStudentWorkPage = realOpen;
   });
 
@@ -76,10 +88,7 @@ describe('work-thumbs', () => {
       ]);
       asks.forEach(a => a.answer());
       await settle();
-      expect([...root.querySelectorAll('img')].map(i => i.getAttribute('src'))).toEqual([
-        '/x/p-a-thumb.jpg',
-        '/x/p-b-thumb.jpg',
-      ]);
+      expect(srcs(root)).toEqual(['/x/p-a-thumb.jpg', '/x/p-b-thumb.jpg']);
       expect(pics.held()).toBe(2);
     });
 
@@ -118,7 +127,7 @@ describe('work-thumbs', () => {
 
     it('an answer after the img left the page is let go, not drawn', async () => {
       const files = [file('a', 'p-a')];
-      const root = draw(files);
+      const root = draw(files, 'page');
       const pics = WorkThumbs.holder();
       pics.fill(root, 'c1', () => files[0]);
       const img = root.querySelector('img');
@@ -126,65 +135,59 @@ describe('work-thumbs', () => {
       asks[0].answer();
       await settle();
       expect(img.getAttribute('src')).toBe(null);
-      expect(released).toEqual(['p-a-thumb.jpg']);
+      expect(released).toEqual(['p-a.jpg']);
       expect(pics.held()).toBe(0);
     });
 
     it('an answer for work that changed meanwhile is let go, not drawn', async () => {
       let now = file('a', 'p-a');
-      const root = draw([now]);
+      const root = draw([now], 'page');
       WorkThumbs.holder().fill(root, 'c1', () => now);
       now = file('a2', 'p-a2'); // replaced while the answer was on its way
       asks[0].answer();
       await settle();
       expect(root.querySelector('img').getAttribute('src')).toBe(null);
-      expect(released).toEqual(['p-a-thumb.jpg']);
+      expect(released).toEqual(['p-a.jpg']);
     });
 
     it('releaseAll lets go of what is held and of answers still on their way', async () => {
       const files = [file('a', 'p-a'), file('b', 'p-b')];
-      const root = draw(files);
+      const root = draw(files, 'page');
       const pics = WorkThumbs.holder();
       pics.fill(root, 'c1', img => files[Number(img.dataset.i)]);
       asks[0].answer();
       await settle();
       pics.releaseAll();
-      expect(released).toEqual(['p-a-thumb.jpg']);
+      expect(released).toEqual(['p-a.jpg']);
       asks[1].answer();
       await settle();
-      expect(released).toEqual(['p-a-thumb.jpg', 'p-b-thumb.jpg']);
+      expect(released).toEqual(['p-a.jpg', 'p-b.jpg']);
       expect(root.querySelectorAll('img')[1].getAttribute('src')).toBe(null);
       expect(pics.held()).toBe(0);
     });
 
-    it('an answer asked for before releaseAll does not take the screen drawn after it', async () => {
+    it('an answer asked for before releaseAll is not drawn in an img of the screen before it', async () => {
       const files = [file('a', 'p-a')];
       const pics = WorkThumbs.holder();
-      pics.fill(draw(files), 'c1', () => files[0]);
+      const old = draw(files);
+      pics.fill(old, 'c1', () => files[0]);
       pics.releaseAll();
-      const root = draw(files);
-      pics.fill(root, 'c1', () => files[0]);
-      expect(asks.length).toBe(2);
-      asks[0].answer(); // the old one
+      asks[0].answer();
       await settle();
-      expect(released).toEqual(['p-a-thumb.jpg']);
-      expect(root.querySelector('img').getAttribute('src')).toBe(null);
-      asks[1].answer();
-      await settle();
-      expect(root.querySelector('img').getAttribute('src')).toBe('/x/p-a-thumb.jpg');
-      expect(pics.held()).toBe(1);
+      expect(srcs(old)).toEqual([null]);
+      expect(pics.held()).toBe(0);
     });
 
     it('sweep lets go of an address no img shows any more', async () => {
       const files = [file('a', 'p-a'), file('b', 'p-b')];
-      const root = draw(files);
+      const root = draw(files, 'page');
       const pics = WorkThumbs.holder();
       pics.fill(root, 'c1', img => files[Number(img.dataset.i)]);
       asks.forEach(a => a.answer());
       await settle();
       root.querySelectorAll('img')[0].remove();
       pics.sweep();
-      expect(released).toEqual(['p-a-thumb.jpg']);
+      expect(released).toEqual(['p-a.jpg']);
       expect(pics.held()).toBe(1);
     });
 
@@ -203,11 +206,331 @@ describe('work-thumbs', () => {
       await settle();
       expect(root.querySelector('img').getAttribute('src')).toBe(null);
       expect(pics.held()).toBe(0);
+      expect(WorkThumbs.kept().pictures).toBe(0);
     });
 
     it('names no server function', async () => {
-      const src = appSource(new URL('../shared/work-thumbs.js', import.meta.url));
-      expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
+      ['../shared/work-thumbs.js', '../shared/work-kept.js'].forEach(name => {
+        const src = appSource(new URL(name, import.meta.url));
+        expect(src).not.toMatch(/\bfetch\s*\(|XMLHttpRequest|sendBeacon|_writeRpc|\.rpc\(|getSupabase/);
+      });
+    });
+  });
+
+  describe('a redraw while the pictures are on their way', () => {
+    // Colin, Dec 10 2026: a Work tab of 34 pieces sat grey. The student page drew twice in 20 ms (its own
+    // draw, then the Learner Profile's answer); the answers were checked against the first draw's lookup,
+    // which by then answered nothing, so every picture was fetched and thrown away.
+    it('draws each answer in the second draw, by the lookup that draw gave', async () => {
+      const files = [file('a', 'p-a'), file('b', 'p-b')];
+      const pics = WorkThumbs.holder();
+      let live = 1;
+      const lookup = n => img => (live === n ? files[Number(img.dataset.i)] : null);
+      const first = draw(files);
+      pics.fill(first, 'c1', lookup(1));
+      first.remove();
+      live = 2;
+      const second = draw(files);
+      pics.fill(second, 'c1', lookup(2));
+      expect(asks.length).toBe(2);
+      asks.forEach(a => a.answer());
+      await settle();
+      expect(srcs(second)).toEqual(['/x/p-a-thumb.jpg', '/x/p-b-thumb.jpg']);
+      expect(srcs(first)).toEqual([null, null]);
+      expect(released).toEqual([]);
+    });
+
+    it('a screen let go and drawn again waits for the one answer and asks for nothing', async () => {
+      const files = [file('a', 'p-a')];
+      const pics = WorkThumbs.holder();
+      pics.fill(draw(files), 'c1', () => files[0]);
+      pics.releaseAll(); // another tab, or the whole page drawn again
+      const root = draw(files);
+      const next = WorkThumbs.holder();
+      next.fill(root, 'c1', () => files[0]);
+      expect(asks.length).toBe(1);
+      asks[0].answer();
+      await settle();
+      expect(srcs(root)).toEqual(['/x/p-a-thumb.jpg']);
+      expect(next.held()).toBe(1);
+      expect(released).toEqual([]);
+    });
+
+    it('two screens that want one file ask for it once and both draw it', async () => {
+      const files = [file('a', 'p-a')];
+      const one = draw(files, 'page');
+      const two = draw(files, 'page');
+      const a = WorkThumbs.holder();
+      const b = WorkThumbs.holder();
+      a.fill(one, 'c1', () => files[0]);
+      b.fill(two, 'c1', () => files[0]);
+      expect(asks.length).toBe(1);
+      asks[0].answer();
+      await settle();
+      expect(srcs(one).concat(srcs(two))).toEqual(['/x/p-a.jpg', '/x/p-a.jpg']);
+      // A whole page goes when the last screen showing it lets go, not before.
+      a.releaseAll();
+      expect(released).toEqual([]);
+      b.releaseAll();
+      expect(released).toEqual(['p-a.jpg']);
+    });
+  });
+
+  describe('an ask that never answers', () => {
+    it('is asked again after 30 seconds, and its late answer is let go', async () => {
+      vi.useFakeTimers();
+      try {
+        const files = [file('a', 'p-a')];
+        const pics = WorkThumbs.holder();
+        pics.fill(draw(files), 'c1', () => files[0]);
+        pics.releaseAll();
+        await vi.advanceTimersByTimeAsync(20000);
+        const soon = draw(files);
+        pics.fill(soon, 'c1', () => files[0]);
+        expect(asks.length).toBe(1); // still on its way: wait for it
+        pics.releaseAll();
+        await vi.advanceTimersByTimeAsync(15000);
+        const root = draw(files);
+        pics.fill(root, 'c1', () => files[0]);
+        expect(asks.length).toBe(2);
+        asks[1].answer();
+        await vi.advanceTimersByTimeAsync(0);
+        expect(srcs(root)).toEqual(['/x/p-a-thumb.jpg']);
+        asks[0].answer(); // the one that hung
+        await vi.advanceTimersByTimeAsync(0);
+        expect(released).toEqual(['p-a-thumb.jpg']);
+        expect(srcs(root)).toEqual(['/x/p-a-thumb.jpg']);
+        expect(WorkThumbs.kept().pictures).toBe(1);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
+
+  describe('thumbnails kept for the page', () => {
+    const LIMITS = () => WorkKept.LIMITS;
+
+    // n thumbnails drawn by a holder and answered, each `bytes` big.
+    async function show(n, bytes, cid, from) {
+      const files = Array.from({ length: n }, (_, i) => file('f' + ((from || 0) + i), 'p-' + ((from || 0) + i)));
+      const root = draw(files);
+      const pics = WorkThumbs.holder();
+      const before = asks.length;
+      pics.fill(root, cid || 'c1', img => files[Number(img.dataset.i)]);
+      asks.slice(before).forEach(a => a.answer(bytes));
+      await settle();
+      return { files, root, pics };
+    }
+
+    it('a thumbnail a screen let go is shown again with nothing asked', async () => {
+      const { files, pics } = await show(2, 30000);
+      pics.releaseAll(); // the teacher leaves the Work tab
+      expect(released).toEqual([]);
+      expect(WorkThumbs.kept()).toEqual({ pictures: 2, idle: 2, bytes: 60000 });
+      const root = draw(files);
+      const back = WorkThumbs.holder();
+      back.fill(root, 'c1', img => files[Number(img.dataset.i)]);
+      // At once, in the same turn: no grey tile on the way back.
+      expect(srcs(root)).toEqual(['/x/p-0-thumb.jpg', '/x/p-1-thumb.jpg']);
+      expect(asks.length).toBe(2);
+      expect(WorkThumbs.kept().idle).toBe(0);
+    });
+
+    it('a thumbnail whose img left before the answer is kept for the next draw, not drawn', async () => {
+      const files = [file('a', 'p-a')];
+      const root = draw(files);
+      WorkThumbs.holder().fill(root, 'c1', () => files[0]);
+      const img = root.querySelector('img');
+      root.remove();
+      asks[0].answer();
+      await settle();
+      expect(img.getAttribute('src')).toBe(null);
+      expect(released).toEqual([]);
+      expect(WorkThumbs.kept().idle).toBe(1);
+    });
+
+    it('a whole page is never kept once no screen shows it', async () => {
+      const files = [file('a', 'p-a')];
+      const pics = WorkThumbs.holder();
+      pics.fill(draw(files, 'page'), 'c1', () => files[0]);
+      asks[0].answer(900000);
+      await settle();
+      expect(WorkThumbs.kept().pictures).toBe(1);
+      pics.releaseAll();
+      expect(released).toEqual(['p-a.jpg']);
+      expect(WorkThumbs.kept().pictures).toBe(0);
+    });
+
+    it('past the limit on how many, the thumbnails let go longest ago go first', async () => {
+      const max = LIMITS().pictures;
+      const a = await show(3, 1000);
+      a.pics.releaseAll();
+      const b = await show(max, 1000, 'c1', 3);
+      // All of b is on screen: the three let go make room.
+      expect(released.sort()).toEqual(['p-0-thumb.jpg', 'p-1-thumb.jpg', 'p-2-thumb.jpg']);
+      expect(WorkThumbs.kept()).toEqual({ pictures: max, idle: 0, bytes: max * 1000 });
+      b.pics.releaseAll();
+      expect(WorkThumbs.kept().pictures).toBe(max);
+    });
+
+    it('past the limit on bytes, the oldest go; one on screen is never taken away', async () => {
+      const big = Math.floor(LIMITS().bytes / 4);
+      const shownNow = await show(1, big); // stays on screen
+      const idle = await show(3, big, 'c1', 1);
+      idle.pics.releaseAll();
+      expect(released).toEqual([]);
+      const more = await show(1, big, 'c1', 4);
+      more.pics.releaseAll();
+      // Five would be over: the oldest idle one went, the one on screen stayed.
+      expect(released).toEqual(['p-1-thumb.jpg']);
+      expect(srcs(shownNow.root)).toEqual(['/x/p-0-thumb.jpg']);
+      expect(WorkThumbs.kept().bytes).toBeLessThanOrEqual(LIMITS().bytes);
+    });
+
+    it('a thumbnail no screen has shown for ten minutes is let go', async () => {
+      vi.useFakeTimers();
+      try {
+        const settleFake = () => vi.advanceTimersByTimeAsync(0);
+        const files = [file('a', 'p-a'), file('b', 'p-b')];
+        const root = draw(files);
+        const pics = WorkThumbs.holder();
+        pics.fill(root, 'c1', img => files[Number(img.dataset.i)]);
+        asks.forEach(a => a.answer(1000));
+        await settleFake();
+        root.querySelectorAll('img')[0].remove();
+        pics.sweep(); // a is idle; b is still on screen
+        await vi.advanceTimersByTimeAsync(LIMITS().idleMs - 5000);
+        expect(released).toEqual([]);
+        await vi.advanceTimersByTimeAsync(10000);
+        expect(released).toEqual(['p-a-thumb.jpg']);
+        await vi.advanceTimersByTimeAsync(LIMITS().idleMs * 3);
+        expect(released).toEqual(['p-a-thumb.jpg']);
+        expect(srcs(root)).toEqual(['/x/p-b-thumb.jpg']);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('another class: the thumbnails of the class before go, but for one still on screen', async () => {
+      const idle = await show(2, 1000, 'c1');
+      idle.pics.releaseAll();
+      const onScreen = await show(1, 1000, 'c1', 2);
+      await show(1, 1000, 'c2', 3);
+      expect(released.sort()).toEqual(['p-0-thumb.jpg', 'p-1-thumb.jpg']);
+      // The one still shown goes as soon as its screen lets go, not kept.
+      onScreen.pics.releaseAll();
+      expect(released.sort()).toEqual(['p-0-thumb.jpg', 'p-1-thumb.jpg', 'p-2-thumb.jpg']);
+      expect(WorkThumbs.kept()).toEqual({ pictures: 1, idle: 0, bytes: 1000 });
+    });
+
+    it('forget lets go of every thumbnail no screen shows, and of one on screen when its screen lets go', async () => {
+      const idle = await show(2, 1000);
+      idle.pics.releaseAll();
+      const onScreen = await show(1, 1000, 'c1', 2);
+      WorkThumbs.forget(); // leaving the page, as signing out does
+      expect(released.sort()).toEqual(['p-0-thumb.jpg', 'p-1-thumb.jpg']);
+      expect(WorkThumbs.kept().pictures).toBe(0);
+      // Not handed to the next screen that wants the same file.
+      const again = draw(onScreen.files);
+      WorkThumbs.holder().fill(again, 'c1', () => onScreen.files[0]);
+      expect(srcs(again)).toEqual([null]);
+      onScreen.pics.releaseAll();
+      expect(released).toContain('p-2-thumb.jpg');
+    });
+
+    it('lets go when the page is left, and keeps nothing on the device', () => {
+      const src = appSource(new URL('../shared/work-kept.js', import.meta.url));
+      expect(src).toMatch(/addEventListener\('pagehide', forget\)/);
+      const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+      expect(code).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\b|_safeLSSet|document\.cookie/);
+    });
+
+    it('a page opened full size shows the kept thumbnail while it is on its way', async () => {
+      const { files, pics } = await show(1, 1000);
+      pics.releaseAll(); // the tab's own holder; the viewer has another
+      const root = doc.createElement('div');
+      root.innerHTML = '<img data-work-pic data-work-which="page" data-work-first="thumb">';
+      doc.body.appendChild(root);
+      const viewer = WorkThumbs.holder();
+      viewer.fill(root, 'c1', () => files[0]);
+      expect(srcs(root)).toEqual(['/x/p-0-thumb.jpg']);
+      expect(asks.map(a => a.which)).toEqual(['thumb', 'page']);
+      asks[1].answer();
+      await settle();
+      expect(srcs(root)).toEqual(['/x/p-0.jpg']);
+    });
+  });
+
+  describe('thumbnails on screen first', () => {
+    let realHeight;
+    let realWidth;
+    beforeEach(() => {
+      realHeight = window.innerHeight;
+      realWidth = window.innerWidth;
+      window.innerHeight = 800;
+      window.innerWidth = 1200;
+    });
+    afterEach(() => {
+      window.innerHeight = realHeight;
+      window.innerWidth = realWidth;
+    });
+
+    // Tiles 300 px tall in one column: the first three are in an 800 px window, the fourth within the strip
+    // around it, the rest below.
+    function place(root) {
+      [...root.querySelectorAll('img')].forEach((img, i) => {
+        img.getBoundingClientRect = () => ({
+          top: i * 300,
+          bottom: i * 300 + 280,
+          left: 0,
+          right: 200,
+          width: 200,
+          height: 280,
+        });
+      });
+    }
+
+    it('asks for the tiles on screen, then the rest when those are in', async () => {
+      const files = Array.from({ length: 6 }, (_, i) => file('f' + i, 'p-' + i));
+      const root = draw(files);
+      place(root);
+      const pics = WorkThumbs.holder();
+      pics.fill(root, 'c1', img => files[Number(img.dataset.i)]);
+      expect(asks.map(a => a.id)).toEqual(['f0', 'f1', 'f2', 'f3']);
+      asks[0].answer();
+      await settle();
+      expect(asks.length).toBe(4);
+      asks.slice(1).forEach(a => a.answer());
+      await settle();
+      expect(asks.map(a => a.id)).toEqual(['f0', 'f1', 'f2', 'f3', 'f4', 'f5']);
+      asks.slice(4).forEach(a => a.answer());
+      await settle();
+      expect(srcs(root).every(s => /-thumb\.jpg$/.test(s))).toBe(true);
+    });
+
+    it('the rest do not wait on a slow answer for ever', async () => {
+      vi.useFakeTimers();
+      try {
+        const files = Array.from({ length: 6 }, (_, i) => file('f' + i, 'p-' + i));
+        const root = draw(files);
+        place(root);
+        WorkThumbs.holder().fill(root, 'c1', img => files[Number(img.dataset.i)]);
+        expect(asks.length).toBe(4);
+        await vi.advanceTimersByTimeAsync(1600);
+        expect(asks.length).toBe(6);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('a tile with no layout is asked for at once, and a whole page always', () => {
+      const files = Array.from({ length: 6 }, (_, i) => file('f' + i, 'p-' + i));
+      WorkThumbs.holder().fill(draw(files), 'c1', img => files[Number(img.dataset.i)]);
+      expect(asks.length).toBe(6);
+      const pages = draw(files, 'page');
+      place(pages);
+      WorkThumbs.holder().fill(pages, 'c1', img => files[Number(img.dataset.i)]);
+      expect(asks.filter(a => a.which === 'page').length).toBe(6);
     });
   });
 });
