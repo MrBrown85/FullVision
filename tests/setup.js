@@ -246,7 +246,7 @@ Object.assign(
     { filename: 'shared/seed-data.js' },
   ),
 );
-load('shared/reporting-term-presets.js');
+await loadModule('shared/reporting-term-presets.js');
 load('shared/data-utilities.js');
 load('shared/data-report-notes.js');
 load('shared/data-scoring.js');
@@ -327,7 +327,7 @@ load('teacher/calc-scale.js');
 load('shared/grade-state.js');
 load('shared/grader.js');
 await loadModule('shared/grader-quiz.js');
-load('shared/quiz-piece.js');
+await loadModule('shared/quiz-piece.js');
 await loadModule('shared/rubric-draft.js');
 await loadModule('shared/rubric-checks.js');
 await loadModule('shared/rubric-comments.js');
@@ -414,7 +414,7 @@ load('teacher/report-one.js');
 load('teacher/report-preview.js');
 load('vendor/qrcode.js');
 load('shared/questionnaire-templates.js');
-load('shared/questionnaires.js');
+await loadModule('shared/questionnaires.js');
 await loadModule('teacher/qr-slips.js');
 await loadModule('teacher/question-cards.js');
 // Fill in the Blanks: its answer read one way (shared), and the student page's blanks.
@@ -489,7 +489,7 @@ load('teacher/preview-send.js');
 load('teacher/preview-student.js');
 await loadModule('teacher/view-as-student.js');
 load('teacher/cm-student-page.js');
-load('shared/student-voice.js');
+await loadModule('shared/student-voice.js');
 await loadModule('teacher/learner-profile.js');
 load('shared/loading-screen.js');
 await loadModule('shared/backup-restore.js');
@@ -559,7 +559,7 @@ load('shared/obs-card.js');
 await loadModule('shared/obs-follow-ups.js');
 await loadModule('teacher/student-evidence.js');
 await loadModule('teacher/competency-evidence.js');
-load('shared/work-viewer.js');
+await loadModule('shared/work-viewer.js');
 await loadModule('shared/writing-model.js');
 await loadModule('shared/writing-marks-rule.js');
 await loadModule('shared/writing-rule.js');

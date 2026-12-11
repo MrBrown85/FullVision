@@ -1076,7 +1076,7 @@ export const PageGradebook = (function () {
     button.focus({ preventScroll: true });
     showConfirm(
       GradeState.returnQuestion(n),
-      GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, _rowIds()),
+      GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, /** @type {string[]} */ (_rowIds())),
       GradeState.returnNGraded(n),
       'primary',
       function () {

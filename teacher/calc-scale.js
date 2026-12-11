@@ -11,7 +11,7 @@
    back, also when it throws. */
 
 /** The caches calc.js fills while it works out a grade, in clearProfCache's order. */
-function _profCaches() {
+export function _profCaches() {
   return [
     _tagScoresCache,
     _criterionIndexCache,
@@ -28,7 +28,7 @@ function _profCaches() {
     _countedScoresCache,
   ];
 }
-function _setProfCaches(c) {
+export function _setProfCaches(c) {
   _tagScoresCache = c[0];
   _criterionIndexCache = c[1];
   _tagProfCache = c[2];
@@ -48,7 +48,7 @@ function _setProfCaches(c) {
  * Proficiency scale: boundaries, percents, labels), and give back what it
  * returns. `fn` must finish at once, as withReturnedOnly's must. Calls can sit
  * inside each other, and inside readAsOfTerm. */
-function withGradingScale(cid, scale, fn) {
+export function withGradingScale(cid, scale, fn) {
   var was = _scaleOverride;
   var cachesWere = _profCaches();
   var result;
@@ -72,3 +72,6 @@ function withGradingScale(cid, scale, fn) {
   }
   return result;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _profCaches, _setProfCaches, withGradingScale });

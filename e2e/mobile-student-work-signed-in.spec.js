@@ -21,6 +21,7 @@ const SUBJECT = id(40);
 const SECTION = id(41);
 const TAG = id(51);
 const PHOTO = path.resolve(__dirname, '../assets/sample-work/cell-lab-cece-1.jpg');
+const THUMB = path.resolve(__dirname, '../assets/sample-work/cell-lab-cece-1-thumb.jpg');
 
 const student = (sid, first, last) => ({
   id: sid,
@@ -492,6 +493,38 @@ test('Mark Up on the phone saves to the server when Done is pressed', async ({ p
   expect(save.p_base_rev).toBe(0);
   expect(save.p_marks.marks.map(m => m.type)).toEqual(['tick']);
   expect(errors).toEqual([]);
+});
+
+test('Mark Up shows the page’s thumbnail while the whole page loads, and asks for the page once', async ({ page }) => {
+  await server(page);
+  // Thumbnails come at once; every whole page waits until let go.
+  const asked = [];
+  let letGo;
+  const held = new Promise(r => (letGo = r));
+  await page.route('https://e2e-test.supabase.co/storage/sign/**', async route => {
+    const thumb = route.request().url().endsWith('-thumb.jpg');
+    asked.push(route.request().url());
+    if (!thumb) await held;
+    await route.fulfill({ status: 200, contentType: 'image/jpeg', path: thumb ? THUMB : PHOTO });
+  });
+  await openGradeTab(page);
+  await page.locator('.m-seg-btn[data-val="all"]').click();
+  await page.locator('#m-grade-list .m-tg-row[data-aid="' + LAB + '"]').click();
+  await jumpTo(page, ALICE);
+  const card = page.locator('.m-swiper-card[data-sid="' + ALICE + '"]');
+  await expect(card.locator('.m-work-pin img').first()).toHaveAttribute('src', /^blob:/);
+  await card.locator('[data-action="m-markup-open"]').click();
+  const mk = page.locator('#m-markup');
+  const img = mk.locator('.m-markup-img');
+  // Before: nothing on screen until the whole page was in, and the page asked for a second time.
+  await expect.poll(() => img.evaluate(el => el.naturalWidth)).toBe(150);
+  await expect(mk).not.toHaveAttribute('data-page-shown');
+  letGo();
+  await expect(mk).toHaveAttribute('data-page-shown', SEED.alice.files[0].id);
+  expect(await img.evaluate(el => el.naturalWidth)).toBe(900);
+  const count = p => asked.filter(u => u.endsWith('/' + p)).length;
+  expect(count(SEED.alice.files[0].path)).toBe(1);
+  expect(count(SEED.alice.files[0].thumb_path)).toBe(1);
 });
 
 test('One per Group: the group’s work is one to grade, with every member’s pages', async ({ page }) => {

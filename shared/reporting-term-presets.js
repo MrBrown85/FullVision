@@ -41,7 +41,7 @@
    Questionnaire's report picker shows it when a class uses that school's
    terms. A term with no published report has none. */
 
-var REPORTING_TERM_PRESETS = {
+export var REPORTING_TERM_PRESETS = {
   schoolYear: '2026-2027',
   defaultSchool: 'grandviewheights',
   // In menu order. `termRule` is the line under a class's terms when they
@@ -208,7 +208,7 @@ var REPORTING_TERM_PRESETS = {
 };
 
 /** The school year a date falls in, as 'YYYY-YYYY'. August and later start a new year. */
-function reportingSchoolYear(date) {
+export function reportingSchoolYear(date) {
   var d = String(date || '');
   var y = parseInt(d.slice(0, 4), 10);
   var m = parseInt(d.slice(5, 7), 10);
@@ -219,7 +219,7 @@ function reportingSchoolYear(date) {
 
 /** A district of the presets by id, or null.
  * @param {string} id */
-function reportingTermDistrict(id) {
+export function reportingTermDistrict(id) {
   return (
     REPORTING_TERM_PRESETS.districts.find(function (d) {
       return d.id === id;
@@ -229,7 +229,7 @@ function reportingTermDistrict(id) {
 
 /** The schools with published presets for the preset school year: by
  * district in menu order, the default first in its district, then by name. */
-function reportingTermSchools() {
+export function reportingTermSchools() {
   var def = REPORTING_TERM_PRESETS.defaultSchool;
   const order = REPORTING_TERM_PRESETS.districts.map(function (d) {
     return d.id;
@@ -258,7 +258,7 @@ function reportingTermSchools() {
 }
 
 /** The schools in menu groups, one per district: { label: 'Surrey Schools', schools }. */
-function reportingTermSchoolGroups() {
+export function reportingTermSchoolGroups() {
   const schools = reportingTermSchools();
   return REPORTING_TERM_PRESETS.districts
     .map(function (d) {
@@ -277,7 +277,7 @@ function reportingTermSchoolGroups() {
 /** A school's terms as editor rows (ordinals 1..n), or null when the school
  * is unknown or the presets are for a different school year than `date`
  * (default today) falls in. */
-function reportingTermPreset(schoolId, date) {
+export function reportingTermPreset(schoolId, date) {
   // Today on this device (BC), not UTC's: UTC is tomorrow from 5 p.m.
   var year = reportingSchoolYear(date || new Date().toLocaleDateString('en-CA'));
   if (year && year !== REPORTING_TERM_PRESETS.schoolYear) return null;
@@ -294,7 +294,7 @@ function reportingTermPreset(schoolId, date) {
  * school's term with the same number (Term 3 is the school's third term), so
  * a semester class carrying only Terms 3 and 4 still matches. Null when the
  * terms match no school. */
-function reportingTermsSchoolMatch(terms) {
+export function reportingTermsSchoolMatch(terms) {
   if (!Array.isArray(terms) || !terms.length) return null;
   var school = REPORTING_TERM_PRESETS.schools.find(function (s) {
     return terms.every(function (t) {
@@ -315,7 +315,7 @@ function reportingTermsSchoolMatch(terms) {
 /** The report name for each of a class's terms when they are a school's
  * preset terms (all of them, or one semester's), else null. Entries are ''
  * for a term with no published report. */
-function reportingTermReportNames(terms) {
+export function reportingTermReportNames(terms) {
   var match = reportingTermsSchoolMatch(terms);
   if (!match) return null;
   return terms.map(function (t) {
