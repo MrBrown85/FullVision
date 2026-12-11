@@ -225,6 +225,50 @@ test.describe('the student page moves (phone)', () => {
   });
 });
 
+/* Text Size zooms the page, and the glide measured the screen's pixels and drew in the page's: at Large the pill
+   slid 15 percent too far and too wide, past a 320 px phone's edge, then jumped back (issue 2587). Its first and
+   last frames (the curve never overshoots) are on the screen, and the last is where the lit segment is. */
+test.describe('the lit segment glides onto Coming Up at each Text Size', () => {
+  test.use({ viewport: { width: 320, height: 568 }, isMobile: true, hasTouch: true });
+
+  for (const size of ['normal', 'large', 'larger']) {
+    test(size + ' on a 320 px phone', async ({ page }) => {
+      await demo(page);
+      if (size !== 'normal') {
+        await page.locator('.sp-gear').click();
+        await page.locator('.sp-set-size[data-size="' + size + '"]').click();
+        await page.locator('.sp-set-done').click();
+        await expect(page.locator('.sp-view.sp-text-' + size)).toBeVisible();
+        await settled(page);
+      }
+      await page.locator('[data-act="segment"][data-segment="upcoming"]').locator('visible=true').first().click();
+      await expect(page.locator('.sp-segments .seg-glide')).toHaveCount(1);
+      const at = await page.evaluate(() => {
+        const g = document.querySelector('.sp-segments .seg-glide');
+        const a = g.getAnimations()[0];
+        a.pause();
+        const frame = t => {
+          a.currentTime = t;
+          const r = g.getBoundingClientRect();
+          return [r.left, r.right];
+        };
+        const out = { first: frame(0), last: frame(a.effect.getTiming().duration - 1) };
+        const on = g.parentElement.querySelector('[data-segment="upcoming"]').getBoundingClientRect();
+        out.lit = [on.left, on.right];
+        a.play();
+        return out;
+      });
+      for (const edge of [...at.first, ...at.last]) {
+        expect(edge).toBeGreaterThanOrEqual(-1);
+        expect(edge).toBeLessThanOrEqual(321);
+      }
+      expect(Math.abs(at.last[0] - at.lit[0])).toBeLessThanOrEqual(1.5);
+      expect(Math.abs(at.last[1] - at.lit[1])).toBeLessThanOrEqual(1.5);
+      await settled(page);
+    });
+  }
+});
+
 /* A swipe is a finger's: Chromium's touch events through CDP. */
 test.describe('a sideways swipe moves between tabs (phone)', () => {
   test.use({ viewport: PHONE, hasTouch: true, isMobile: true });

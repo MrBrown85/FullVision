@@ -84,6 +84,8 @@ jobs:
       - name: Open, update or close the issue
         env:
           GH_TOKEN: ${{ github.token }}
+          # No checkout in this job, so gh is told the repository (without it, every gh call failed: issue 2587).
+          GH_REPO: ${{ github.repository }}
           RESULT: ${{ needs.sweep.result }}
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

@@ -38,7 +38,6 @@ window.MAddWork = (function () {
    * @property {string} msg
    * @property {boolean} busy
    * @property {AddWorkConflict | null} conflict
-   * @property {{ release: () => void, url: string }[]} shown
    */
   /** The open screen's state; null while it is closed. */
   var _s = /** @type {AddWorkState | null} */ (null);
@@ -47,6 +46,7 @@ window.MAddWork = (function () {
   var _prepare = null; // tests pass their own PhotoShrink.prepare
   /** @type {((cid: string, aid: string, sid: string) => void) | null} */
   var _onGrade = null; // (aid, sid): open the grader on that work
+  var _pics = WorkThumbs.holder(); // the conflict sheet's pictures of the pages already in
 
   var SHUTTER_SVG =
     '<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>';
@@ -150,7 +150,6 @@ window.MAddWork = (function () {
       msg: '',
       busy: false,
       conflict: null,
-      shown: [],
     };
     var root = document.createElement('div');
     root.id = 'm-addwork';
@@ -177,19 +176,11 @@ window.MAddWork = (function () {
     _s.pages = [];
   }
 
-  function _letGoShown() {
-    if (!_s) return;
-    _s.shown.forEach(function (p) {
-      p.release();
-    });
-    _s.shown = [];
-  }
-
   function close() {
     _seq++;
     if (!_s) return;
     _forgetPages();
-    _letGoShown();
+    _pics.releaseAll();
     var root = document.getElementById('m-addwork');
     if (root) root.remove();
     document.removeEventListener('keydown', _onKey);
@@ -242,7 +233,8 @@ window.MAddWork = (function () {
     var body = _s.conflict ? _conflictHtml(st) : _cameraHtml(a, st);
     // html-safe: built above from escaped parts
     root.innerHTML = head + body;
-    if (_s.conflict) _hydrateConflict(root);
+    _pics.fill(root, _s.cid, _conflictFile);
+    _pics.sweep();
   }
 
   /**
@@ -341,7 +333,7 @@ window.MAddWork = (function () {
 
   /** @param {FvStudent} st
    * @returns {string} */
-  // html-safe: names go through MC.esc; the pictures are filled in by _hydrateConflict
+  // html-safe: names go through MC.esc; the pictures are filled in by _pics
   function _conflictHtml(st) {
     if (!_s) return '';
     var sub = /** @type {AddWorkConflict} */ (_s.conflict);
@@ -369,7 +361,7 @@ window.MAddWork = (function () {
               return (
                 '<span class="m-addwork-conflict-page"><img alt="' +
                 MC.esc(first + '’s page ' + (i + 1)) +
-                '" data-aw-page="' +
+                '" data-work-pic data-aw-page="' +
                 i +
                 '"></span>'
               );
@@ -401,24 +393,11 @@ window.MAddWork = (function () {
     );
   }
 
-  // The pages already in, as small pictures. Each answer is used only if the
-  // screen still shows the same work.
-  /** @param {HTMLElement} root */
-  function _hydrateConflict(root) {
-    if (typeof openStudentWorkPage !== 'function') return;
-    if (!_s) return;
-    var s = _s;
-    var seq = _seq;
-    var sub = /** @type {AddWorkConflict} */ (_s.conflict);
-    root.querySelectorAll('img[data-aw-page]').forEach(function (img) {
-      var file = (sub.files || [])[Number(img.getAttribute('data-aw-page'))];
-      openStudentWorkPage(s.cid, file, 'thumb').then(function (page) {
-        if (!page) return;
-        if (seq !== _seq || !_s || _s.conflict !== sub || !img.isConnected) return page.release();
-        img.setAttribute('src', page.url);
-        _s.shown.push(page);
-      });
-    });
+  // The pages already in, as small pictures (shared/work-thumbs.js).
+  /** @param {Element} img */
+  function _conflictFile(img) {
+    var sub = _s && _s.conflict;
+    return /** @type {FvWorkFile | undefined} */ (sub && (sub.files || [])[Number(img.getAttribute('data-aw-page'))]);
   }
 
   /* ── Taking photos ──────────────────────────────────────────── */
@@ -543,7 +522,6 @@ window.MAddWork = (function () {
   function _advance() {
     if (!_s) return;
     _forgetPages();
-    _letGoShown();
     _s.conflict = null;
     _s.msg = '';
     if (_s.then === 'grade') {
