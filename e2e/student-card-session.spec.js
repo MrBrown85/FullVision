@@ -596,10 +596,15 @@ test.describe('"opened" means the row was on screen', () => {
     const posts = await serve(page, fn);
     await signIn(page);
     await expect.poll(() => sent(fn, posts).length).toBe(1);
-    // To the bottom and straight back to the top, inside half a second.
-    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-    await page.waitForTimeout(250);
-    await page.evaluate(() => window.scrollTo(0, 0));
+    // To the bottom and straight back to the top, well inside the 600 ms a row must stay on screen.
+    // Both scrolls run in one call inside the page, two frames and 350 ms apart: with a
+    // round trip between them, a busy WebKit runner could leave the row up past 600 ms.
+    await page.evaluate(async () => {
+      window.scrollTo(0, document.body.scrollHeight);
+      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+      await new Promise(done => setTimeout(done, 350));
+      window.scrollTo(0, 0);
+    });
     await page.waitForTimeout(1500);
     expect(sent(fn, posts).flat()).not.toContain('Piece 39');
     await page.reload();
