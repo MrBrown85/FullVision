@@ -649,7 +649,7 @@ load('teacher/assign-grader-notes.js');
 await loadModule('teacher/assign-audio-model.js');
 await loadModule('teacher/assign-audio-wave.js');
 await loadModule('teacher/assign-audio.js');
-await loadModule('teacher/assign-audio-play.js');
+load('teacher/assign-audio-play.js');
 await loadModule('teacher/assign-audio-bar.js');
 await loadModule('teacher/assign-audio-inbox.js');
 load('teacher/assign-audio-events.js');
