@@ -29,6 +29,8 @@ import { settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+// The read-back keeps the reads it has begun, and the ones it owes, in its module's own memory: a reload starts anew.
+const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.js')) + '\n})();';
 
 const CID = '11111111-1111-4111-8111-111111111111';
 const ENR = '22222222-2222-4222-8222-222222222222';
@@ -262,6 +264,7 @@ function resetSession() {
 
 function reloadPage() {
   resetSession();
+  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.js' });
   var queue = loadQueueModule();
   _outbox();
   return queue;
@@ -761,6 +764,116 @@ describe('saved again in the same page before the first save has gone', () => {
     expect(serverScores()).toEqual({ Data: 1, Evidence: 3 });
     expectAllLanded(window.v2Queue);
   });
+});
+
+/* A new criterion's id is read back in several round trips after its rubric's save lands. A save made in that time
+   names the row by its local id and waits for the read, as it waits for the save itself. Taken as new again, the
+   row went under the landed save's record, and the read then looked for it in the wrong place. */
+describe('saved again after a reopen, while the new criteria’s ids are still being read back', () => {
+  const debate = () => onDeviceNamed('Debate');
+  const onDeviceNamed = name => structuredClone(getRubrics(CID).find(r => r.name === name));
+  const saveDebate = criteria => saveRubrics(CID, [Object.assign(debate(), { criteria: criteria })]);
+  // Reads that take this many turns each, or fail, or never answer.
+  function reads(how) {
+    var from = server.from.bind(server);
+    server.from = function (name) {
+      var b = from(name);
+      var then = b.then.bind(b);
+      b.then = function (res, rej) {
+        if (how.hang) return new Promise(() => {});
+        if (how.fail > 0) {
+          how.fail -= 1;
+          return settle(2).then(() => res({ data: null, error: { message: 'network: failed to fetch' } }));
+        }
+        return settle(how.turns || 0).then(() => then(res, rej));
+      };
+      return b;
+    };
+    return how;
+  }
+  // Offline: make Debate with Claim, Plan and Data, Save, score all three; reopen; reconnect; its save lands.
+  async function madeScoredAndSent(how) {
+    _rememberServerState('rubrics', CID, []);
+    setOnline(false);
+    saveRubrics(CID, [
+      {
+        id: 'rubDEBATE',
+        name: 'Debate',
+        criteria: [crit('critC', 'Claim'), crit('critP', 'Plan'), crit('critD', 'Data')],
+      },
+    ]);
+    await settle();
+    score('Claim', 2);
+    score('Plan', 1);
+    score('Data', 4);
+    await settle();
+    reloadPage();
+    reads(how);
+    setOnline(true);
+    window.v2Queue.flush();
+    while (!server.calls.some(c => c.name === 'upsert_rubric')) await settle(1);
+    await settle(3);
+    expect(_isUuid(deviceCrit('Plan').id)).toBe(false); // the read is still out
+  }
+  async function allSent() {
+    for (var i = 0; i < 6; i++) await reconnect(window.v2Queue);
+  }
+
+  it('keeps every score when a criterion is renamed', async () => {
+    await madeScoredAndSent({ turns: 6 });
+    saveDebate([deviceCrit('Claim'), Object.assign(deviceCrit('Plan'), { name: 'Planning' }), deviceCrit('Data')]);
+    await allSent();
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Claim', 'Planning', 'Data']);
+    expect(serverScores()).toEqual({ Claim: 2, Planning: 1, Data: 4 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  it('keeps every score when they are reordered and one is added and scored', async () => {
+    await madeScoredAndSent({ turns: 6 });
+    saveDebate([deviceCrit('Data'), crit('critE', 'Evidence'), deviceCrit('Claim'), deviceCrit('Plan')]);
+    score('Evidence', 3);
+    await allSent();
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Data', 'Evidence', 'Claim', 'Plan']);
+    expect(serverScores()).toEqual({ Claim: 2, Plan: 1, Data: 4, Evidence: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  // The waiting save must not wait for a read that will not come.
+  for (const fails of [1, 4]) {
+    it('lets the save go when the read fails ' + (fails > 1 ? fails + ' times' : 'once'), async () => {
+      await madeScoredAndSent({ turns: 2, fail: fails });
+      saveDebate([deviceCrit('Data'), crit('critE', 'Evidence'), deviceCrit('Claim'), deviceCrit('Plan')]);
+      score('Evidence', 3);
+      await allSent();
+
+      expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Data', 'Evidence', 'Claim', 'Plan']);
+      expect(serverScores()).toEqual({ Claim: 2, Plan: 1, Data: 4, Evidence: 3 });
+      expectAllLanded(window.v2Queue);
+    });
+  }
+
+  for (const savedAgain of [true, false]) {
+    it('lets ' + (savedAgain ? 'the save' : 'the scores') + ' go when the app closes during the read', async () => {
+      var how = { hang: true };
+      await madeScoredAndSent(how);
+      if (savedAgain) {
+        saveDebate([deviceCrit('Data'), crit('critE', 'Evidence'), deviceCrit('Claim'), deviceCrit('Plan')]);
+        score('Evidence', 3);
+        await settle();
+      }
+      reloadPage();
+      how.hang = false;
+      await allSent();
+
+      var names = savedAgain ? ['Data', 'Evidence', 'Claim', 'Plan'] : ['Claim', 'Plan', 'Data'];
+      expect(serverCriteria(rubricByName('Debate').id)).toEqual(names);
+      expect(serverScores()).toEqual(Object.assign({ Claim: 2, Plan: 1, Data: 4 }, savedAgain ? { Evidence: 3 } : {}));
+      expect(getRubrics(CID)[0].criteria.every(c => _isUuid(c.id))).toBe(true);
+      expectAllLanded(window.v2Queue);
+    });
+  }
 });
 
 /* ── A rubric made in the same offline spell ────────────────────────────── */
