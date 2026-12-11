@@ -29,6 +29,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-resources.js',
   'shared/data-map-helpers.js',
   'shared/data-list-saves.js',
+  'shared/rubric-rows-as-sent.js',
   'shared/data-dibels.js',
   'shared/data-write-scores.js',
   'shared/data-landing.js',

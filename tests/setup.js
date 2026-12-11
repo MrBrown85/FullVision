@@ -258,6 +258,7 @@ await loadModule('shared/data-quiz-copy.js');
 await loadModule('shared/data-resources.js');
 load('shared/data-map-helpers.js');
 load('shared/data-list-saves.js');
+await loadModule('shared/rubric-rows-as-sent.js');
 await loadModule('shared/data-dibels.js');
 await loadModule('shared/data-write-scores.js');
 await loadModule('shared/data-landing.js');

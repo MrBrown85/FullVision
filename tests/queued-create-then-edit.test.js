@@ -32,6 +32,8 @@ import { settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+// The read-back of a rubric's new rows keeps the reads in flight in its module's own memory: a reload starts it anew.
+const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.js')) + '\n})();';
 
 const CID = '11111111-1111-4111-8111-111111111111';
 const ENR_Y = '22222222-2222-4222-8222-222222222222';
@@ -222,6 +224,7 @@ function makeServer() {
     keysReused: [], // a key that arrived again with other contents: the server answers it with the first answer
     readTurns: 0, // how many turns of the event loop each table read takes
     readsHang: false, // a read started now never returns: the page that asked has closed
+    readsFail: 0, // how many reads to come are lost on a connection that drops
     rows: { module: {}, subject: {}, group: {}, section: {}, tag: {} },
     categories: [],
     rubrics: {},
@@ -304,6 +307,10 @@ function makeServer() {
         },
         then(res, rej) {
           if (srv.readsHang) return new Promise(() => {});
+          if (srv.readsFail > 0) {
+            srv.readsFail -= 1;
+            return Promise.resolve({ data: null, error: { message: 'network: failed to fetch' } }).then(res, rej);
+          }
           // Read when the answer leaves, as a round trip that takes a while does.
           return settle(srv.readTurns)
             .then(() => ({
@@ -376,6 +383,7 @@ function resetSession() {
 
 function reloadPage() {
   resetSession();
+  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.js' });
   var queue = loadQueueModule();
   _outbox();
   return queue;

@@ -186,8 +186,10 @@ function _dropWaitingOn(q, rec, failed, error) {
 /* Rows of a saved rubric list that still have local ids get their
    pending-create record now, before the save's chain runs. A criterion is
    created inside its rubric's upsert, new rubric or not, and so are an
-   Advanced Rubric's checkboxes (read back by position within their level:
-   critIndex, level, index). The new rows of one rubric share the entry of the
+   Advanced Rubric's checkboxes. The record keeps the row's place in the list
+   the upsert sends (index; a checkbox: critIndex, level and index within its
+   level), where shared/rubric-rows-as-sent.js finds it in what the upsert
+   sent, to match it with the row read back. The new rows of one rubric share the entry of the
    upsert that creates them: the rubric's own create while that has not been
    queued, else one of their own. A row whose create already waits in the
    outbox keeps the record it has: the next upsert names it by its local id

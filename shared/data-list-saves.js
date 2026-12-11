@@ -177,7 +177,10 @@ function _rubricsAsSent(rubrics) {
    outbox, naming the row by its local id. Forgetting the record, as for any
    record whose entry is gone, let that save go with the local id in it, which
    the server refuses. The next page keeps the record and does the read itself,
-   when the outbox next starts to send (so, online). */
+   when the outbox next starts to send (so, online). So does this page when its
+   read fails (a dropped connection): the writes that wait on the row stay in
+   the outbox, held, instead of going to the failed list, which a page load
+   would empty with them in it. */
 /** @type {Record<string, any>[]} */
 const _readBacksOwed = [];
 /** @type {(() => void) | null} */
@@ -194,7 +197,7 @@ function _readBackOwed(q, rec) {
   if (typeof q.subscribe !== 'function' || typeof q.deadLetter !== 'function') return false;
   // Its create is on the failed list: the server refused it, and there is no row.
   if (q.deadLetter().some(e => e && e.id === rec.entryId)) return false;
-  _readBacksOwed.push(rec);
+  if (!_readBacksOwed.some(r => r.kind === rec.kind && r.localId === rec.localId)) _readBacksOwed.push(rec);
   if (!_readBackUnsubscribe) {
     _readBackUnsubscribe = q.subscribe(evt => {
       if (evt && evt.kind === 'flush:start') _readBackNow();
@@ -219,9 +222,10 @@ function _readBackNow() {
       ),
     );
     rec._serverRubricId = rubric && _isUuid(rubric.id) ? rubric.id : _isUuid(rec.parent) ? rec.parent : null;
-    const key = rec.cid + ' ' + rec._serverRubricId;
+    // One read for each save: its rows are matched against what that save sent (rec.sent, rubric-rows-as-sent.js).
+    const key = rec.cid + ' ' + rec._serverRubricId + ' ' + rec.entryId;
     (byRubric[key] = byRubric[key] || []).push(rec);
   });
   // No rubric found: nothing to pair with, and what waited on the row goes to the failed list.
-  Object.keys(byRubric).forEach(key => _resolveRubricCriteria(byRubric[key]));
+  Object.keys(byRubric).forEach(key => _resolveRubricCriteria(byRubric[key][0].entryId, byRubric[key]));
 }
