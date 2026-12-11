@@ -13,4 +13,3 @@ interface TeamTeacherModelApi {
   regroup(cols: string[][], locked: Record<string, boolean>, mode: 'individual' | 'pair'): string[][];
   notes(ctx: any): { kind: string; html: string }[];
 }
-declare var TeamRequests: TeamRequestsApi;
