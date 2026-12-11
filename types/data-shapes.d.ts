@@ -106,7 +106,7 @@ interface FvScoreEntry {
   type?: string;
   note?: string;
   created?: string;
-  mod?: string;
+  mod?: number; // -1, 0 or 1 (normalizeScoreMod)
   critNote?: string;
   critBeyond?: string;
   critOwn?: string;

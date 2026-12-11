@@ -535,7 +535,7 @@
   /** @param {string} cid @param {string} sid @param {string} aid @param {string} tagId @param {CalcNumberish} value @param {CalcNumberish} mod */
   function _setTagScore(cid, sid, aid, tagId, value, mod) {
     _tagScoreKeys(cid, aid, tagId).forEach(function (key) {
-      Grader.setLevel(cid, sid, aid, key, value, mod);
+      Grader.setLevel(cid, sid, aid, key, /** @type {number} */ (value), /** @type {number} */ (mod));
     });
   }
   /** @param {string} cid @param {string} sid @param {string} aid @param {string} tagId @returns {GraderTagState} */

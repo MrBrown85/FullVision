@@ -292,7 +292,7 @@
       var plan = _setEveryonePlan(cid, aid);
       plan.cells.forEach(function (cell) {
         cell.keys.forEach(function (tid) {
-          Grader.setLevel(cid, cell.sid, aid, tid, value);
+          Grader.setLevel(cid, cell.sid, aid, tid, /** @type {number} */ (value));
         });
       });
       selector = '.rsg-criterion-row.is-tag[data-assess="' + aid + '"]';

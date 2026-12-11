@@ -2799,7 +2799,13 @@ window.MGrade = (function () {
       if (!found) return;
       var text = el.value.trim();
       if (text === getRubricCriterionComment(cid, el.dataset.sid, el.dataset.aid, found.crit)) return;
-      Grader.setCriterionComment(cid, el.dataset.sid, el.dataset.aid, el.dataset.critid, text);
+      Grader.setCriterionComment(
+        cid,
+        /** @type {string} */ (el.dataset.sid),
+        /** @type {string} */ (el.dataset.aid),
+        /** @type {string} */ (el.dataset.critid),
+        text,
+      );
       if (text) MGradeLook.rememberComment(cid, el.dataset.aid, el.dataset.critid, text);
       _markCritCommentBtn(el, found.crit, !!text);
       _syncReturnBar();
@@ -3615,7 +3621,12 @@ window.MGrade = (function () {
       delete _commentTimers[key];
       var text = el.value.trim();
       if (text === getScoreComment(cid, el.dataset.sid, el.dataset.aid)) return;
-      Grader.setOverallComment(cid, el.dataset.sid, el.dataset.aid, text);
+      Grader.setOverallComment(
+        cid,
+        /** @type {string} */ (el.dataset.sid),
+        /** @type {string} */ (el.dataset.aid),
+        text,
+      );
       _syncReturnBar();
     }
 
