@@ -24,7 +24,9 @@ const DETAIL = 240;
    10). The survey leaves them classic, so no batch imports from them. Naming one on the command line (convert.mjs
    FILE) still converts it. The ledger keeps each folder's entries when another is surveyed, and counts each folder (byDir). */
 export const LATER_SLICES = [
-  [/^shared\/calc\.js$|^teacher\/calc-scale\.js$/, 'slice 5 of the plan, grade math (Colin reviews it)'],
+  /* teacher/calc-scale.js became a module on its own; shared/calc.js waits for the student page to load a module on
+     demand (s/app.js GRADE_FILES, slice 8) and for a getter and setter bridge (The Bridge, rule 2). */
+  [/^shared\/calc\.js$/, 'slice 5 of the plan, grade math (Colin reviews it)'],
   [/^shared\/(?:data[^/]*|offline-queue|supabase)\.js$/, 'slice 6 of the plan, the data layer'],
   [/^teacher-mobile\/shell\.js$/, "slice 10 of the plan, the entry points: it boots the phone's page"],
   [/^teacher\/router\.js$/, "slice 10 of the plan, the entry points: it boots the desktop's page"],

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { cancelledSwLoad } from './webkit-sw-cancel.js';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
 
@@ -70,7 +71,7 @@ test.describe('a picture on a question, in the Quiz Creator', () => {
 
   test('the sample’s picture and its Description, Preview as a Student and View Full Size', async ({ page }) => {
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
     await page.setViewportSize({ width: 1280, height: 900 });
     await teacherDemo(page);
     await openQuiz(page);
@@ -107,7 +108,7 @@ test.describe('a picture on a question, in the Quiz Creator', () => {
   }) => {
     test.setTimeout(90000);
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
     await page.setViewportSize({ width: 1280, height: 900 });
     await teacherDemo(page);
     await openQuiz(page);
@@ -218,7 +219,7 @@ test.describe('a picture on a question, in the Quiz Creator', () => {
 
   test('By Question and Class Results show the picture', async ({ page }) => {
     const errors = [];
-    page.on('pageerror', e => errors.push(e.message));
+    page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
     await page.setViewportSize({ width: 1280, height: 900 });
     await teacherDemo(page, ['quizCard']);
     await page.goto('/assignments?course=sci8&open=' + AID);

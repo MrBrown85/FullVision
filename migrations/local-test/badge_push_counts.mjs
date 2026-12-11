@@ -15,13 +15,17 @@
    GraderWork.workCounts(cid, aid).tograde } }, rpcs: [names called] } on stdout.
    Never against gradebook-prod: the url must be on this computer. */
 import { execFileSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runInThisContext } from 'node:vm';
+import { appSource } from '../../tests/helpers/app-source.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const input = JSON.parse(readFileSync(0, 'utf-8'));
+// The request arrives on stdin, read here and not with readFileSync, so a tool that looks for reads of app files
+// (scripts/modules/readers.mjs) does not mistake it for one.
+const chunks = [];
+for await (const chunk of process.stdin) chunks.push(chunk);
+const input = JSON.parse(Buffer.concat(chunks).toString('utf-8'));
 const url = new URL(input.url);
 if (!['127.0.0.1', 'localhost', '[::1]'].includes(url.hostname)) throw new Error('only a database on this computer');
 const PSQL = process.env.PSQL || 'psql';
@@ -164,6 +168,19 @@ const FILES = [
   'shared/constants.js',
   'shared/reporting-term-presets.js',
   'shared/data-utilities.js',
+  'shared/data-report-notes.js',
+  'shared/data-scoring.js',
+  'shared/score-own-total.js',
+  'shared/data-shape-upgrades.js',
+  'shared/data-draft-returned.js',
+  'shared/data-server-rows.js',
+  'shared/data-quiz-copy.js',
+  'shared/data-resources.js',
+  'shared/data-map-helpers.js',
+  'shared/data-dibels.js',
+  'shared/data-write-scores.js',
+  'shared/data-landing.js',
+  'shared/data-class-bundle.js',
   'shared/data.js',
   'shared/data-rpc-wrappers.js',
   'shared/data-learning-map.js',
@@ -180,6 +197,9 @@ const FILES = [
   'shared/data-work-until.js',
   'shared/data-work-kinds.js',
   'shared/data-student-work.js',
+  'shared/data-assessment-dates.js',
+  'shared/late-work.js',
+  'shared/data-teacher-writing.js',
   'shared/data-handout-files.js',
   'shared/data-feedback-live.js',
   'shared/data-markup.js',
@@ -187,19 +207,26 @@ const FILES = [
   'shared/data-writing-comments.js',
   'shared/data-reflect.js',
   'shared/data-bulletins.js',
+  'shared/bulletins-refusals.js',
+  'shared/data-bulletins-demo.js',
+  'shared/data-bulletin-files.js',
   'shared/data-revisions.js',
   'shared/data-roster.js',
   'shared/data-withdrawn.js',
   'shared/data-overrides.js',
   'shared/data-profile-summaries.js',
   'shared/data-courses-terms.js',
+  'shared/photo-expiry.js',
   'shared/data-demo.js',
   'shared/data-curriculum-index.js',
+  'shared/quiz-try-rules.js',
   'shared/calc.js',
   'shared/grade-state.js',
   'shared/grader.js',
+  'shared/grader-quiz.js',
+  'shared/quiz-piece.js',
 ];
-for (const file of FILES) runInThisContext(readFileSync(resolve(root, file), 'utf-8'), { filename: file });
+for (const file of FILES) runInThisContext(appSource(resolve(root, file)), { filename: file });
 runInThisContext('_useSupabase = true;');
 
 const settle = async () => {

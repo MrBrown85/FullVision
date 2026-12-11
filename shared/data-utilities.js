@@ -245,7 +245,8 @@ var _refusalsReported = {};
  * @returns {void}
  */
 function _warnWriteRefused(name, reason) {
-  console.warn(name + ' not queued (' + reason + '): the outbox has no room');
+  var why = reason === 'id_taken' ? 'another write waits under its id' : 'the outbox has no room';
+  console.warn(name + ' not queued (' + reason + '): ' + why);
   try {
     var text = 'Write refused: ' + name + ' (' + String(reason) + ')';
     if (_refusalsReported[text]) return;
