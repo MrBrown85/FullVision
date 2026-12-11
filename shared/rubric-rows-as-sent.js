@@ -118,6 +118,56 @@ export function rubricRowStillThere(lists, kind, id) {
   );
 }
 
+/**
+ * The record that names the outbox entry a rubric's save is (null: nothing in it is new), with the save's new
+ * rows recorded as made by that entry, each at its place in the list as it is sent.
+ *
+ * Asked as the save is sent, not when it was made. In one page the saves of a rubric wait for one another, and a
+ * criterion added while one waited was recorded under that one's entry (they shared the rubric's own record, or
+ * another new criterion's): the save that landed had never sent it, and it took the row in its place. A record
+ * this entry does not send gets an entry of its own, for the save that does.
+ * @param {string} cid
+ * @param {{ id?: string, criteria?: ReadCriterion[] }} rubric
+ * @returns {Record<string, any> | null}
+ */
+export function _rubricSaveRecord(cid, rubric) {
+  /** @type {{ kind: string, id: string, at: Record<string, any> }[]} */
+  const rows = [];
+  /** @param {string} kind @param {string | undefined} id @param {Record<string, any>} at */
+  const add = (kind, id, at) => {
+    if (id && !_savedId(kind, id)) rows.push({ kind: kind, id: id, at: at });
+  };
+  add('rubric', rubric.id, {});
+  (rubric.criteria || []).forEach((crit, i) => {
+    if (!crit) return;
+    add('criterion', crit.id, { parent: rubric.id, index: i });
+    /** @type {Record<number, number>} */
+    const perLevel = {};
+    (crit.checks || []).forEach(check => {
+      if (!check) return;
+      const level = Number(check.level);
+      const at = perLevel[level] || 0;
+      perLevel[level] = at + 1;
+      add('check', check.id, { parent: rubric.id, critIndex: i, level: level, index: at });
+    });
+  });
+  const map = _idmap();
+  const records = map[cid] || {};
+  const mine = rows.map(row => records[_pendingKey(row.kind, row.id)]);
+  const first = mine.find(Boolean) || null;
+  if (!first) return null;
+  const entryId = first.entryId;
+  Object.keys(records).forEach(key => {
+    const rec = records[key];
+    if (rec.entryId === entryId && mine.indexOf(rec) < 0) rec.entryId = _newEntryId();
+  });
+  mine.forEach((rec, i) => {
+    if (rec) Object.assign(rec, rows[i].at, { entryId: entryId });
+  });
+  _writeIdmap(map);
+  return first;
+}
+
 /** @type {Record<string, Promise<void>>} */
 const readingBack = {};
 
@@ -208,4 +258,10 @@ function readBack(recs, sent) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { rubricRowsAsSent, newRowAsSent, rubricRowStillThere, _resolveRubricCriteria });
+Object.assign(window, {
+  rubricRowsAsSent,
+  newRowAsSent,
+  rubricRowStillThere,
+  _rubricSaveRecord,
+  _resolveRubricCriteria,
+});

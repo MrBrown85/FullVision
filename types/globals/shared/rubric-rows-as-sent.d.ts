@@ -4,3 +4,4 @@ declare var rubricRowsAsSent: typeof import('../../../shared/rubric-rows-as-sent
 declare var newRowAsSent: typeof import('../../../shared/rubric-rows-as-sent.js').newRowAsSent;
 declare var rubricRowStillThere: typeof import('../../../shared/rubric-rows-as-sent.js').rubricRowStillThere;
 declare var _resolveRubricCriteria: typeof import('../../../shared/rubric-rows-as-sent.js')._resolveRubricCriteria;
+declare var _rubricSaveRecord: typeof import('../../../shared/rubric-rows-as-sent.js')._rubricSaveRecord;

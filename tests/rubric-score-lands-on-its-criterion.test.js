@@ -708,6 +708,40 @@ describe('saved again in the same page before the first save has gone', () => {
     expectAllLanded(window.v2Queue);
   });
 
+  // The same, with the second save made while the first is out and its new criterion's id is still being read back.
+  it('puts the score on its own criterion, added while the first save’s answer was on its way', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    saveLab([crit('critPLAN', 'Plan'), deviceCrit('Method')]);
+    while (!server.calls.length) await settle(1);
+    saveLab([deviceCrit('Plan'), crit('critDATA', 'Data'), deviceCrit('Method')]);
+    score('Data', 4);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Plan', 'Data', 'Method']);
+    expect(serverScores()).toEqual({ Method: 2, Data: 4 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  // Make Debate, Save; score it; edit another rubric twice before Debate's id is back: Debate is made once, and
+  // the score on it stays.
+  it('makes a new rubric once, however many saves were waiting behind it', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    var lab = onDevice(LAB);
+    var debate = { id: 'rubDEBATE', name: 'Debate', criteria: [crit('critPLAN', 'Plan')] };
+    var save = name => saveRubrics(CID, structuredClone([Object.assign({}, lab, { name: name }), debate]));
+    save('Lab Report');
+    score('Plan', 3);
+    save('Lab Report 2');
+    save('Lab Report 3');
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(Object.keys(server.rubrics).map(id => server.rubrics[id].name)).toEqual(['Lab Report 3', 'Debate']);
+    expect(serverScores()).toEqual({ Method: 2, Plan: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+
   // Offline: add Plan, Save; swap it for Data, Save; swap Method for Evidence, Save; score Evidence; reconnect.
   it('puts the score on its own criterion, on a saved rubric', async () => {
     savedLab([crit(METHOD, 'Method')], {});
