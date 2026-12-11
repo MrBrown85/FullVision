@@ -3,24 +3,24 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 
-function _dibelsCount(v) {
+export function _dibelsCount(v) {
   if (v === '' || v == null) return null;
   var n = Math.floor(Number(v));
   return isFinite(n) && n >= 0 ? n : null;
 }
-function getDibelsScores(cid) {
+export function getDibelsScores(cid) {
   if (_cache.dibels[cid] !== undefined) return _cache.dibels[cid];
   var stored = _safeParseLS('gb-dibels-' + cid, {});
   _cache.dibels[cid] = stored && typeof stored === 'object' && !Array.isArray(stored) ? stored : {};
   return _cache.dibels[cid];
 }
 /* One window's four numbers (nulls where not entered), or null when none. */
-function getDibelsScore(cid, sid, aid, period) {
+export function getDibelsScore(cid, sid, aid, period) {
   var row = (getDibelsScores(cid)[sid + ':' + aid] || {})[period];
   return row ? Object.assign({}, row) : null;
 }
 /* Saves one window's numbers; blanks are null, all blank clears the window. */
-function saveDibelsScore(cid, sid, aid, period, values) {
+export function saveDibelsScore(cid, sid, aid, period, values) {
   if (!cid || !sid || !aid || DIBELS_PERIODS.indexOf(period) < 0) return false;
   var row = {};
   var any = false;
@@ -58,7 +58,7 @@ function saveDibelsScore(cid, sid, aid, period, values) {
 /* The class's saved DIBELS scores from the server, laid over this device's
    copy. Read when a page that shows them opens, so a class still loads in
    one request. Resolves true when it changed anything here. */
-async function loadDibelsScores(cid) {
+export async function loadDibelsScores(cid) {
   if (!_useSupabase || !_isUuid(cid)) return false;
   var sb = getSupabase();
   if (!sb) return false;
@@ -86,3 +86,17 @@ async function loadDibelsScores(cid) {
     return false;
   }
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _dibelsCount, loadDibelsScores });
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getDibelsScores: { get: () => getDibelsScores, set: value => (getDibelsScores = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getDibelsScore: { get: () => getDibelsScore, set: value => (getDibelsScore = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveDibelsScore: { get: () => saveDibelsScore, set: value => (saveDibelsScore = value), configurable: true },
+});

@@ -43,10 +43,20 @@ import {
   sharedOf,
   study,
 } from './repo.mjs';
-import { readerReport, testWords } from './readers.mjs';
+import { readerReport, testSets, testWords } from './readers.mjs';
 import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
-import { closureEdits, closureExports, lateOn, offersNothing, sharedProblem, sharedText } from './rules.mjs';
+import {
+  closureEdits,
+  closureExports,
+  lateOn,
+  offersNothing,
+  readsOwn,
+  seamProblem,
+  sharedProblem,
+  sharedText,
+  topFunction,
+} from './rules.mjs';
 
 /* ── Refusal codes ──────────────────────────────────────────── */
 
@@ -66,6 +76,7 @@ export const CODES = {
   SETS_IMPORT: 'sets a name another module owns',
   SETS_UNDECLARED: 'sets a name no file declares, an error in a module',
   DECLARED_ELSEWHERE: 'another declaration file declares one of its names in a way rule 2 cannot take out',
+  TEST_SEAM: 'a test sets one of its names, which it reads itself in a shape no getter and setter can follow',
   CALLER_TYPES: 'its real types raise type errors (--types)',
   NOT_PROVED: 'the converter plans it but --prove does not pass on the result (survey.mjs)',
   LATER_SLICE: 'the plan converts it in a later slice (survey.mjs LATER_SLICES)',
@@ -98,6 +109,8 @@ function offerPlan(S, info, words) {
   const exported = [...info.top.keys(), ...asWindow.map(s => s.name), ...closed.map(t => t.name)];
   const bridge = [];
   const shared = [];
+  const seams = [];
+  const seamsPlain = [];
   for (const name of exported) {
     const setters = others.filter(f => f.writes.has(name) || f.windowSets.some(s => s.name === name));
     const declarers = others.filter(f => !f.module && f.top.has(name));
@@ -105,6 +118,28 @@ function offerPlan(S, info, words) {
       refusals.push(refuse('NAME_DECLARED_ELSEWHERE', `${name} is also declared by ${list(declarers)}`));
     const readers = others.filter(f => f.reads.has(name) && !f.top.has(name));
     const stale = info.reassigned.has(name) && (readers.length > 0 || words.has(name));
+    /* Rule TEST_SEAMS (rules.mjs): a test stubs the name on the global object. A variable or function gets rule
+       5's getter and setter, so the stub reaches the module's own calls too; any other shape stays a plain bridge
+       that no module imports, and the file may not read the name itself. */
+    const tested = !setters.length && (S.seams || new Map()).get(name);
+    if (tested && !stale) {
+      if (!seamProblem(info, name)) {
+        shared.push(name);
+        seams.push(name);
+        notes.push(`${name} is set by ${tested.slice(0, 2).join(', ')}: a getter and setter on window (TEST_SEAMS)`);
+        continue;
+      }
+      if (readsOwn(info, name)) {
+        refusals.push(
+          refuse(
+            'TEST_SEAM',
+            `${name} is set by ${tested.slice(0, 2).join(', ')} and read by this file, which a stub could not reach (${seamProblem(info, name)})`,
+          ),
+        );
+        continue;
+      }
+      seamsPlain.push(name);
+    }
     if (setters.length || stale) {
       /* SHARED_VARIABLES (rules.mjs): a getter and setter on window, so every file has the one variable. */
       const problem = sharedProblem(info, name);
@@ -143,7 +178,19 @@ function offerPlan(S, info, words) {
   /* What the declaration file points at the module: the bridge, and a bridge line the file had already
      (shared/quiz-picture-shrink.js's `(window).QuizPictureShrink = QuizPictureShrink`), which the proof holds too. */
   const declared = exported.filter(n => bridge.includes(n) || shared.includes(n) || isOldBridgeName(info, n));
-  return { exported, bridge, shared, declared, asWindow, closures: closed, closuresWhy: closures.why, refusals, notes };
+  return {
+    exported,
+    bridge,
+    shared,
+    seams,
+    seamsPlain,
+    declared,
+    asWindow,
+    closures: closed,
+    closuresWhy: closures.why,
+    refusals,
+    notes,
+  };
 }
 
 const list = files => files.map(f => f.rel).join(', ');
@@ -224,6 +271,9 @@ function providers(S, converting) {
     }
   for (const p of converting) for (const n of p.declared) out.set(n, p.rel); // its bridge, old and new, and shared
   for (const p of converting) for (const n of p.shared) out.shared.add(n);
+  /* Rule TEST_SEAMS: a name a test stubs on the global object is read as a global, never imported, so the stub
+     reaches this file as it reached it when the file was classic. */
+  for (const n of out.keys()) if (S.seams && S.seams.has(n)) out.shared.add(n);
   return out;
 }
 
@@ -330,7 +380,16 @@ export function moduleText(info, plan) {
         `Object.assign(window, { ${plan.bridge.join(', ')} });`;
     edits.push({ at: lineEnd(src, last.end), text });
   }
-  if (shared.length) edits.push({ at: lineEnd(src, lastOf.end), text: sharedText(shared), rank: 2 });
+  if (shared.length)
+    edits.push({
+      at: lineEnd(src, lastOf.end),
+      text: sharedText(
+        shared,
+        shared.filter(n => topFunction(ast, n)),
+        plan.seams || [],
+      ),
+      rank: 2,
+    });
   return splice(src, edits);
 }
 
@@ -427,6 +486,7 @@ function declarationMoves(S, rel, declared) {
 /** The repository as the converter needs it (repo.mjs study), with the globals each declaration file declares. */
 export function studyAll(repo) {
   const S = study(repo);
+  S.seams = testSets(repo);
   S.declarations = new Map(
     repo
       .list()
