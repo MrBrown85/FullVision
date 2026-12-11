@@ -348,12 +348,6 @@ type DscScore = FvScoreEntry & { score: number; assessmentId: string };
 
 /* ── The grader's work pane (teacher/grader-view.js) ── */
 
-/** A page's picture the pane has already shown. */
-interface GvPic {
-  loaded?: boolean;
-  [field: string]: unknown;
-}
-
 /** A dialog's work state: the page, the fit and percent, turns by file, and what the rubric column does. */
 interface GvWork {
   page: number;
@@ -363,7 +357,6 @@ interface GvWork {
   focus: boolean;
   widths: unknown;
   place: unknown;
-  pics: Record<string, GvPic>;
 }
 
 /** The point under the pane's centre: the page, and where on it. */
