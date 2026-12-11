@@ -13,6 +13,10 @@
 //   - each name another file sets, or that the file sets again while another file or a test reads it, is on the
 //     getter-and-setter bridge (SHARED_VARIABLES), whose every property gets and sets that name, a
 //     top-level var or let; and no module imports such a name;
+//   - each name a test sets on the global object (readers.mjs testSets) that is a top-level var, let or function is
+//     on that bridge too, every name on it is set by another file or a test (or set again here while others read
+//     it), a tested name of another shape is not read by its own file, and no module imports a tested name
+//     (TEST_SEAMS);
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
 //   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
 //     points each bridged name at the module's type, and no other declaration file declares one (rule 2).
@@ -32,8 +36,8 @@ import {
   sharedOf,
   windowName,
 } from './repo.mjs';
-import { testWords } from './readers.mjs';
-import { closureExported, closureOf, isEmptyExport, lateOn, topVariable } from './rules.mjs';
+import { testSets, testWords } from './readers.mjs';
+import { closureExported, closureOf, isEmptyExport, lateOn, readsOwn, topFunction, topVariable } from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -143,8 +147,24 @@ function proveOne(rel, oldRepo, newRepo, rest) {
   const shared = sharedOf(now);
   for (const n of shared) {
     if (!exported.has(n)) throw new Error(`shares ${n} through a getter and setter, which it does not export`);
-    if (!topVariable(now.ast, n))
-      throw new Error(`shares ${n}, which is not a top-level var or let (SHARED_VARIABLES)`);
+    if (!topVariable(now.ast, n) && !(rest.seams.has(n) && topFunction(now.ast, n)))
+      throw new Error(
+        `shares ${n}, which is not a top-level var or let (SHARED_VARIABLES), or a function a test sets (TEST_SEAMS)`,
+      );
+    const stale = old.reassigned.has(n) && rest.readsAny(n, rel);
+    if (!rest.sets(n, rel) && !stale && !rest.seams.has(n))
+      throw new Error(`shares ${n}, which no other file or test sets and no other file reads while this file sets it`);
+  }
+  /* Rule TEST_SEAMS: a name a test sets is behind the getter and setter when it is a variable or function, so the
+     stub reaches the module's own calls; any other shape the file may not read itself. */
+  for (const n of exported) {
+    if (!rest.seams.has(n) || shared.has(n)) continue;
+    if (topVariable(now.ast, n) || topFunction(now.ast, n))
+      throw new Error(
+        `${n} is set by a test (${rest.seams.get(n).slice(0, 2).join(', ')}): it must be on the getter-and-setter bridge (TEST_SEAMS)`,
+      );
+    if (readsOwn(now, n))
+      throw new Error(`${n} is set by a test and read by this file, which the stub would not reach (TEST_SEAMS)`);
   }
   for (const n of exported) {
     const setBy = rest.sets(n, rel);
@@ -170,6 +190,7 @@ function proveOne(rel, oldRepo, newRepo, rest) {
         throw new Error(
           `imports ${n}, which ${mod} shares through a getter and setter: read it as a global (SHARED_VARIABLES)`,
         );
+      if (rest.seams.has(n)) throw new Error(`imports ${n}, which a test sets: read it as a global (TEST_SEAMS)`);
       if (!old.bare.has(n)) throw new Error(`imports ${n}, which it did not read as a global`);
       if (now.writes.has(n)) throw new Error(`sets ${n}, which it imports`);
     }
@@ -243,6 +264,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const lines = [];
   let ok = true;
   const words = testWords(newRepo);
+  const seams = testSets(newRepo);
   const parsed = newRepo
     .list()
     .filter(isAppFile)
@@ -264,7 +286,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const readsAny = (n, rel) => others(rel, f => f.reads.has(n) && !f.top.has(n)) || (words.has(n) ? 'a test' : '');
   for (const rel of rels) {
     try {
-      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, modules, pages }));
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, seams, modules, pages }));
     } catch (e) {
       ok = false;
       lines.push(`NOT PROVED ${rel}: ${e.message}`);
