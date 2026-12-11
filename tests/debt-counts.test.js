@@ -10,6 +10,7 @@ import {
   countVar,
   countImportant,
   compare,
+  readRaises,
   COUNTS,
   appJsFiles,
   cssFiles,
@@ -97,6 +98,28 @@ describe('debt counts', () => {
     expect(problems).toHaveLength(1);
     expect(problems[0]).toContain('cq-css-important');
     expect(problems[0]).toContain('from 10 to 11');
+  });
+
+  it('lets through only a rise approved with its exact before and after counts', () => {
+    const base = Object.fromEntries(COUNTS.map(c => [c.key, 10]));
+    const raises = [{ key: 'important', from: 10, to: 11, approved: 'Colin, test', pr: 1, why: 'test' }];
+    expect(compare(base, { ...base, important: 11 }, raises)).toEqual([]);
+    expect(compare(base, { ...base, important: 12 }, raises)).toHaveLength(1);
+    expect(compare({ ...base, important: 11 }, { ...base, important: 12 }, raises)).toHaveLength(1);
+    expect(compare(base, { ...base, varDeclarations: 11 }, raises)).toHaveLength(1);
+    expect(compare(base, { ...base, important: 12 })[0]).toContain('scripts/debt-raises.json');
+  });
+
+  it('keeps every approved raise well formed', () => {
+    const raises = readRaises(path.resolve(__dirname, '..'));
+    const keys = COUNTS.map(c => c.key);
+    for (const r of raises) {
+      expect(keys).toContain(r.key);
+      expect(Number.isInteger(r.from) && Number.isInteger(r.to) && r.to > r.from).toBe(true);
+      expect(r.approved).toMatch(/^Colin, \d{4}-\d{2}-\d{2}/);
+      expect(Number.isInteger(r.pr)).toBe(true);
+      expect(typeof r.why).toBe('string');
+    }
   });
 
   it('counts only files git tracks in a checkout, and every file in a plain folder', () => {
