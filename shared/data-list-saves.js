@@ -151,3 +151,60 @@ function _rubricsAsSent(rubrics) {
   });
   return out;
 }
+
+/* ── A new criterion's id, read back by the next page ────────────────────
+   upsert_rubric answers with the rubric's id only; a new criterion's or
+   checkbox's id is read back from the rubric tables (_resolveRubricCriteria).
+   A page that closes before the read returns leaves the record of the create
+   with its entry gone, and maybe a later save of the rubric waiting in the
+   outbox, naming the row by its local id. Forgetting the record, as for any
+   record whose entry is gone, let that save go with the local id in it, which
+   the server refuses. The next page keeps the record and does the read itself,
+   when the outbox next starts to send (so, online). */
+/** @type {Record<string, any>[]} */
+const _readBacksOwed = [];
+/** @type {(() => void) | null} */
+let _readBackUnsubscribe = null;
+
+/**
+ * For a record whose entry has left the outbox (_prunePendingCreates).
+ * @param {NonNullable<Window['v2Queue']>} q
+ * @param {Record<string, any>} rec
+ * @returns {boolean} keep the record: its id will be read back
+ */
+function _readBackOwed(q, rec) {
+  if ((rec.kind !== 'criterion' && rec.kind !== 'check') || !rec.queued) return false;
+  if (typeof q.subscribe !== 'function' || typeof q.deadLetter !== 'function') return false;
+  // Its create is on the failed list: the server refused it, and there is no row.
+  if (q.deadLetter().some(e => e && e.id === rec.entryId)) return false;
+  _readBacksOwed.push(rec);
+  if (!_readBackUnsubscribe) {
+    _readBackUnsubscribe = q.subscribe(evt => {
+      if (evt && evt.kind === 'flush:start') _readBackNow();
+    });
+  }
+  return true;
+}
+
+function _readBackNow() {
+  if (!_readBacksOwed.length || !navigator.onLine) return;
+  const recs = _readBacksOwed.splice(0);
+  if (_readBackUnsubscribe) _readBackUnsubscribe();
+  _readBackUnsubscribe = null;
+  /** @type {Record<string, Record<string, any>[]>} */
+  const byRubric = {};
+  recs.forEach(rec => {
+    if (!_pendingCreateFor(rec.kind, rec.localId)) return; // another tab's read got there first
+    // The rubric that holds the row, under its server id: the page before this one re-keyed it when the create landed.
+    const rubric = /** @type {FvRubric[]} */ (getRubrics(rec.cid) || []).find(r =>
+      ((r && r.criteria) || []).some(
+        c => c && (c.id === rec.localId || (c.checks || []).some(check => check && check.id === rec.localId)),
+      ),
+    );
+    rec._serverRubricId = rubric && _isUuid(rubric.id) ? rubric.id : _isUuid(rec.parent) ? rec.parent : null;
+    const key = rec.cid + ' ' + rec._serverRubricId;
+    (byRubric[key] = byRubric[key] || []).push(rec);
+  });
+  // No rubric found: nothing to pair with, and what waited on the row goes to the failed list.
+  Object.keys(byRubric).forEach(key => _resolveRubricCriteria(byRubric[key]));
+}

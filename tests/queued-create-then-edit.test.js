@@ -362,6 +362,8 @@ function resetSession() {
   _noteSaveQueue = {};
   _serverState = {};
   Object.keys(_listSaves).forEach(key => delete _listSaves[key]);
+  _readBacksOwed.length = 0;
+  _readBackUnsubscribe = null;
   _idRekeys = {};
   _localWrites = {};
   _refreshState = {};

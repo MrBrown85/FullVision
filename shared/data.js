@@ -3045,7 +3045,7 @@ function _prunePendingCreates(q) {
     Object.keys(map[cid]).forEach(function (key) {
       var rec = map[cid][key];
       var stale = rec.queued ? !q.has(rec.entryId) : now - (rec.at || 0) > 5 * 60 * 1000;
-      if (!stale) return;
+      if (!stale || _readBackOwed(q, rec)) return; // a criterion whose id the page before this one had not read back
       delete map[cid][key];
       changed = true;
     });
