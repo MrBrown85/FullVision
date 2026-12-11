@@ -1,5 +1,3 @@
-// What teacher/cm-pct-edit.js sets for other files to use, as the type check sees it.
-interface Window {
-  CmPctEdit: unknown;
-}
-declare var CmPctEdit: any;
+// What teacher/cm-pct-edit.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var CmPctEdit: typeof import('../../../teacher/cm-pct-edit.js').CmPctEdit;

@@ -13,7 +13,9 @@
    report-blocks.js draws it through html() with the class's wording;
    report-one.js reads OPTIONS, docks() and dock(); the panel reads
    where(). Loaded with report-blocks.js, before report-one.js. */
-window.ReportResponse = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportResponse = (function () {
   'use strict';
 
   var KEY = 'parent-response';
@@ -163,3 +165,5 @@ window.ReportResponse = (function () {
 
   return { KEY: KEY, OPTIONS: OPTIONS, docks: docks, where: where, dock: dock, dueDate: dueDate, html: html };
 })();
+
+window.ReportResponse = ReportResponse; // bridge until the classic files that read it import it

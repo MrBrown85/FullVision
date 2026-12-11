@@ -7,7 +7,9 @@
    when it drew the one thing, false when the page was not in a state it knows
    (no tile, Class Settings open, the list itself changing), and the caller
    then draws the whole Dashboard as before. Nothing here touches grades. */
-window.DashTileRedraw = (function () {
+import { DashRowSize } from './dash-row-size.js';
+
+export const DashTileRedraw = (function () {
   'use strict';
 
   /** The Inbox slot alone; the left column's quiet class and its glide follow.
@@ -104,3 +106,5 @@ window.DashTileRedraw = (function () {
 
   return { inbox: inbox, competencies: competencies, flag: flag };
 })();
+
+window.DashTileRedraw = DashTileRedraw; // bridge until the classic files that read it import it

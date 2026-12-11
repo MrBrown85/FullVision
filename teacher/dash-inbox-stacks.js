@@ -16,7 +16,14 @@
    (the open stack, the scroll) is kept here. Motion: opening, closing and
    the stacks moving along glide in 200 ms (none under reduced motion);
    nothing fades in. */
-window.DashInboxStacks = (function () {
+import { DashComingUp } from './dash-coming-up.js';
+import { DashInbox } from './dash-inbox.js';
+import { DashInboxQueue } from './dash-inbox-queue.js';
+import { DashInboxQuiz } from './dash-inbox-quiz.js';
+import { TeamHooks } from './team-hooks.js';
+import { esc } from '../shared/html.js';
+
+export const DashInboxStacks = (function () {
   'use strict';
 
   // Opened, a stack is as tall as the tile allows (the closed size is DashRowSize's).
@@ -610,3 +617,5 @@ window.DashInboxStacks = (function () {
     },
   };
 })();
+
+window.DashInboxStacks = DashInboxStacks; // bridge until the classic files that read it import it

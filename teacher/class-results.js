@@ -1760,7 +1760,7 @@ export const ClassResults = (function () {
     var pageOpts = _page ? _page(cid, aid) || {} : {};
     opts = Object.assign({}, pageOpts, opts);
     if (typeof opts.beforeOpen === 'function') opts.beforeOpen();
-    if (typeof _helpOpen !== 'undefined' && _helpOpen && typeof setHelpOpen === 'function') setHelpOpen(false);
+    if (typeof helpIsOpen === 'function' && helpIsOpen() && typeof setHelpOpen === 'function') setHelpOpen(false);
     var kept = _state && _state.cid === cid && _state.aid === aid ? _state : null;
     var from = opts.from || (kept ? kept.from : /** @type {HTMLElement | null} */ (document.activeElement));
     _state = {

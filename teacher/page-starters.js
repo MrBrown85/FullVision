@@ -7,8 +7,11 @@
    page's; the "/" menu and the phone list the most-used first. One row is
    edited at a time; the edit lives here until Save. Reached from "Edit My
    Starters…" in any observation box. */
+import { ObsCapture } from '../shared/obs-capture.js';
+import { esc } from '../shared/html.js';
+
 /** @typedef {{ id: string, text: string, sentiment: string | null, context: string | null, dims: string[] }} PageStartersEdit */
-window.PageStarters = (function () {
+export const PageStarters = (function () {
   'use strict';
 
   var _listeners = [];
@@ -416,3 +419,5 @@ window.PageStarters = (function () {
 
   return { init: init, destroy: destroy, render: render };
 })();
+
+window.PageStarters = PageStarters; // bridge until the classic files that read it import it

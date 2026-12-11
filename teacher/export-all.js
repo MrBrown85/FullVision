@@ -14,7 +14,7 @@
    computes one. Grades read exactly as the class shows them. The export is
    read-only: there is no import. A class backup for restoring is Class
    Settings → Class Actions → Download Class Backup. */
-(function () {
+export const ExportAll = (function () {
   'use strict';
 
   /* The export is the teacher's own record: all work, drafts included
@@ -1403,7 +1403,7 @@
       });
   }
 
-  window.ExportAll = {
+  return {
     rows: rows,
     workbook: workbook,
     run: run,
@@ -1415,3 +1415,5 @@
     classIds: classIds,
   };
 })();
+
+window.ExportAll = ExportAll; // bridge until the classic files that read it import it

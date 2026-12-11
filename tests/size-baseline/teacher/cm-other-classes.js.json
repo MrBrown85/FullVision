@@ -1,5 +1,5 @@
 {
-  "lines": 1015,
+  "lines": 1024,
   "functions": {
     "_cmCompetenciesPanel": 244,
     "_cmCompetenciesPanel > forEach callback 5": 71,
