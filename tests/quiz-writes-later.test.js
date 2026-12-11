@@ -11,8 +11,8 @@
  * 4. The student's page: a card dated by the student's day and "Opens <day>", and a quiz given back while the answers
  *    wait (s/quiz-later.js, StudentQuizModel.resultFrom, StudentQuizView), and the same in Preview as Student.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -22,7 +22,7 @@ import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const run = f => runInThisContext(readFileSync(resolve(root, f), 'utf-8'), { filename: f });
+const run = f => runInThisContext(appSource(resolve(root, f)), { filename: f });
 run('shared/offline-queue.js');
 run('s/quiz-model.js');
 run('s/quiz-view.js');

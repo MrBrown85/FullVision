@@ -856,8 +856,8 @@ button.grader-chip {
   height: 100%;
   -webkit-user-drag: none;
 }
-/* Until the picture has loaded the page is a plain grey box: the <img> is
-   hidden so no broken-picture icon or alt text shows (_showPage). */
+/* Until a picture has loaded (the page's thumbnail first, when there is one) the page is a plain grey box: the
+   <img> is hidden so no broken-picture icon or alt text shows (teacher/grader-pages.js). */
 .grader-work-surface:not(.is-loaded) {
   background: var(--surface-2);
 }

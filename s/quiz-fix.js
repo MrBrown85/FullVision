@@ -17,7 +17,10 @@
 
    Nothing here knows a right answer before the server sends it, or works out a grade. Text reaches the HTML only
    through esc. */
-window.StudentQuizFix = (function () {
+import { QUIZ_NUMBER_TEXT_MAX, quizNumberReadBack } from '../shared/quiz-number.js';
+import { esc } from '../shared/html.js';
+
+export const StudentQuizFix = (function () {
   'use strict';
 
   const w = /** @type {any} */ (window);
@@ -388,3 +391,5 @@ window.StudentQuizFix = (function () {
 
   return { from: from, lead: lead, item: item, foot: foot, KINDS: KINDS, BACKS: BACKS, WHY_MAX: WHY_MAX };
 })();
+
+window.StudentQuizFix = StudentQuizFix; // bridge until the classic files that read it import it

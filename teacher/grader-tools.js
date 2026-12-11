@@ -294,7 +294,8 @@
       esc(file.id) +
       '" data-page="' +
       (at + 1) +
-      '"><img class="grader-work-img" draggable="false" alt="' +
+      // The picture comes through GraderPages: its thumbnail first, when that is in memory, then the whole page.
+      '"><img class="grader-work-img" data-work-pic data-work-which="page" data-work-first="thumb" draggable="false" alt="' +
       esc('Page ' + (at + 1) + ' of ' + (a.title || 'the work')) +
       '"' +
       size +
