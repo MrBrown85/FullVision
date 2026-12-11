@@ -43,8 +43,7 @@ function _rubricCriteriaPayload(rubric) {
       level2Descriptor: levels[2] || levels['2'] || '',
       level1Descriptor: levels[1] || levels['1'] || '',
       weight: crit && crit.weight != null && !isNaN(Number(crit.weight)) ? Number(crit.weight) : 1,
-      displayOrder:
-        crit && crit.displayOrder != null && !isNaN(Number(crit.displayOrder)) ? Number(crit.displayOrder) : idx,
+      displayOrder: idx, // its place in the list: a moved or copied criterion keeps an old number (rubric-rows-as-sent.js)
       linkedTagIds: crit && crit.tagIds ? crit.tagIds : [],
     };
     if (six) {
@@ -263,7 +262,7 @@ function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows
     if (!tagsByCriterion[row.criterion_id]) tagsByCriterion[row.criterion_id] = [];
     tagsByCriterion[row.criterion_id].push(row.tag_id);
   });
-  // Checkboxes in display order within their level, then by id, the order _resolveRubricCriteria pairs new ones by.
+  // Checkboxes in display order within their level, then by id.
   /** @type {Record<string, FvRubricCheck[]>} */
   var checksByCriterion = {};
   (criterionCheckRows || [])
@@ -477,6 +476,8 @@ function _persistRubricsToCanonical(cid, prev, arr) {
       target.forEach(function (rubric) {
         if (!rubric) return;
         if (rubric.id) keptCanonicalIds[rubric.id] = true; // still in the list, whatever its id: never cancelled below
+        // Nor deleted: a list saved before the rubric's id was known still has the local one.
+        if (rubric.id) keptCanonicalIds[_resolveKnownId('rubric', rubric.id)] = true;
         if (hasBaseline && _isUuid(rubric.id) && sentById[rubric.id] === _rubricSignature(rubric)) return;
         if (
           !_isUuid(rubric.id) ||
@@ -491,22 +492,8 @@ function _persistRubricsToCanonical(cid, prev, arr) {
         ) {
           insertedRows = true;
         }
-        // The rubric's own record, or a new criterion's or checkbox's: the first whose create
-        // is not already in the outbox names the entry this upsert is (_createQueued).
-        var rec = _savedId('rubric', rubric.id) ? null : _pendingCreateFor('rubric', /** @type {string} */ (rubric.id));
-        if (!rec) {
-          (rubric.criteria || []).some(function (c) {
-            if (!c) return false;
-            rec = !_savedId('criterion', c.id) ? _pendingCreateFor('criterion', c.id) : null;
-            if (!rec) {
-              (c.checks || []).some(function (check) {
-                rec = check && !_savedId('check', check.id) ? _pendingCreateFor('check', check.id) : null;
-                return !!rec;
-              });
-            }
-            return !!rec;
-          });
-        }
+        // Its new rows' records, which name the entry this upsert is.
+        const rec = _rubricSaveRecord(cid, rubric);
         ops.push(
           /** @type {(params: unknown, options?: unknown) => Promise<RpcResult<'upsert_rubric'>>} */ (
             window.v2.upsertRubric

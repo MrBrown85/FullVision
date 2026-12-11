@@ -2782,13 +2782,16 @@ function _serverIdFrom(rec, data) {
   return null;
 }
 
-/* The outbox entry `entryId` succeeded with `data`: re-key every local id it
-   created. Safe to call twice; the second call finds no record. */
+/* The outbox entry `entryId` succeeded with `data`, having sent `sent`: re-key every local id
+   it created. Safe to call twice; the second call finds no record. */
 /**
  * @param {any} [entryId]
  * @param {any} [data]
+ * @param {any} [sent]
  */
-function _onCreateLanded(entryId, data) {
+function _onCreateLanded(entryId, data, sent) {
+  sent = sent || _sentDirect[entryId];
+  delete _sentDirect[entryId];
   var recs = _pendingCreatesByEntry(entryId);
   if (!recs.length) return;
   /** @type {Record<string, any>} */
@@ -2831,70 +2834,13 @@ function _onCreateLanded(entryId, data) {
   var criteria = recs.filter(function (rec) {
     return (rec.kind === 'criterion' || rec.kind === 'check') && rec._serverRubricId;
   });
-  return criteria.length ? _resolveRubricCriteria(criteria) : undefined;
+  return criteria.length ? _resolveRubricCriteria(entryId, criteria, sent) : undefined;
 }
+/* What an upsert_rubric sent straight to the server (no outbox) sent, for the read-back of its new rows. */
+/** @type {Record<string, any>} */
+var _sentDirect = {};
 
-/* The checkbox at `index` among a criterion's checks for `level`, in the
-   order the server returns them (display order, then id). */
-/**
- * @param {any} [crit]
- * @param {any} [level]
- * @param {any} [index]
- */
-function _rubricCheckAt(crit, level, index) {
-  var list = ((crit && crit.checks) || []).filter(function (/** @type {any} */ check) {
-    return check && Number(check.level) === Number(level);
-  });
-  return list[index] || null;
-}
-
-/* upsert_rubric answers with the rubric id only; the criteria ids come from
-   the rubric tables. Pair the local criteria with the server's by position
-   (display order), the order the upsert sent them in. An Advanced Rubric's
-   checkboxes pair the same way, by position within their criterion's level. */
-/** @param {any} [recs] */
-function _resolveRubricCriteria(recs) {
-  var cid = recs[0].cid;
-  var serverRubricId = recs[0]._serverRubricId;
-  /** @param {any} [reason] */
-  function giveUp(reason) {
-    recs.forEach(function (/** @type {Record<string, any>} */ rec) {
-      _unregisterPendingCreate(rec);
-      var q = window.v2Queue;
-      if (q && typeof q.dropBlockedOn === 'function') q.dropBlockedOn(rec.localId, { deadLetter: true, error: reason });
-    });
-  }
-  return Promise.resolve()
-    .then(function () {
-      return _loadCanonicalRubrics(cid);
-    })
-    .then(function (canonical) {
-      var rubric = (canonical || []).find(function (/** @type {any} */ r) {
-        return r && r.id === serverRubricId;
-      });
-      if (!rubric) return giveUp('rubric criteria could not be read back');
-      recs.forEach(function (/** @type {Record<string, any>} */ rec) {
-        var isCheck = rec.kind === 'check';
-        var crit = (rubric.criteria || [])[isCheck ? rec.critIndex : rec.index];
-        var row = isCheck ? _rubricCheckAt(crit, rec.level, rec.index) : crit;
-        _unregisterPendingCreate(rec);
-        if (row && _isUuid(row.id)) _rekey(cid, rec.kind, rec.localId, row.id);
-        else {
-          var q = window.v2Queue;
-          if (q && typeof q.dropBlockedOn === 'function') {
-            q.dropBlockedOn(rec.localId, {
-              deadLetter: true,
-              error: isCheck ? 'rubric checkbox was not created' : 'rubric criterion was not created',
-            });
-          }
-        }
-      });
-    })
-    .catch(function (err) {
-      console.warn('Could not read back rubric criteria:', err);
-      giveUp('rubric criteria could not be read back');
-    });
-}
+// _resolveRubricCriteria (a rubric's new criteria and checkboxes read back) is in shared/rubric-rows-as-sent.js.
 
 /* create_course landed: the class moves to its server id and everything the
    wizard saved under the local id is replayed (P6.2). After a reload COURSES
@@ -2953,7 +2899,7 @@ function _onOutboxEvent(evt) {
   if (!meta.id) return;
   if (evt.kind === 'flush:success') {
     delete _baselineUndo[meta.id];
-    _onCreateLanded(meta.id, meta.data);
+    _onCreateLanded(meta.id, meta.data, meta.payload);
     if (meta.endpoint === 'import_json_restore') _onRestoreLanded(meta.payload, meta.data);
     if (_WORK_ENDPOINTS[meta.endpoint]) _onWorkWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
     if (_FB_ENDPOINTS[meta.endpoint]) _onFeedbackWriteEvent(evt.kind, meta.endpoint, meta.payload, meta.data);
@@ -3047,7 +2993,7 @@ function _prunePendingCreates(q) {
     Object.keys(map[cid]).forEach(function (key) {
       var rec = map[cid][key];
       var stale = rec.queued ? !q.has(rec.entryId) : now - (rec.at || 0) > 5 * 60 * 1000;
-      if (!stale) return;
+      if (!stale || _readBackOwed(q, rec)) return; // a criterion whose id the page before this one had not read back
       delete map[cid][key];
       changed = true;
     });
@@ -4889,6 +4835,7 @@ function _writeRpc(name, params, options) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve({ data: null, error: null });
   if (options.entryId) _markPendingQueued(options.entryId);
+  if (options.entryId && name === 'upsert_rubric') _sentDirect[options.entryId] = params;
   return _callRpcWithAuthGuard(name, params, options);
 }
 
