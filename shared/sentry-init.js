@@ -27,14 +27,14 @@
      so code holding this object gets the real calls. */
   /* name: a Sentry call, or the window handler the SDK sets for an event. */
   /** @type {{ name: string, args: ArrayLike<unknown> }[]} */
-  var waiting = [];
-  var asked = false;
+  const waiting = [];
+  let asked = false;
   /** @param {string} name @param {ArrayLike<unknown>} args */
   function wait(name, args) {
     waiting.push({ name: name, args: args });
     if (asked) return;
     asked = true;
-    var sdk = document.createElement('script');
+    const sdk = document.createElement('script');
     sdk.src = '/vendor/sentry/bundle.min.js';
     sdk.onload = start;
     (document.head || document.documentElement).appendChild(sdk);
@@ -64,7 +64,7 @@
     init();
     // An error goes through the handler the SDK has just set, as the loader replayed it.
     waiting.splice(0).forEach(function (item) {
-      var to = /^on/.test(item.name) ? /** @type {any} */ (window) : Sentry;
+      const to = /^on/.test(item.name) ? /** @type {any} */ (window) : Sentry;
       if (typeof to[item.name] === 'function') to[item.name].apply(to, item.args);
     });
   }
