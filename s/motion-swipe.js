@@ -251,3 +251,6 @@
   // Safari applies :active (the buttons' dip, s/motion.css) only on a page that listens for touches.
   document.addEventListener('touchstart', function () {}, { passive: true });
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rule 4).
+export {};

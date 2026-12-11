@@ -64,3 +64,6 @@
 
   w.MRevisionSheet = { html: html, wire: wire };
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rule 4).
+export {};
