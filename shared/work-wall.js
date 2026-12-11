@@ -744,6 +744,16 @@ export const WorkWall = (function () {
     return n + (n === 1 ? ' Piece' : ' Pieces');
   }
 
+  function _hasId(/** @type {{ id: string }[]} */ list, /** @type {string} */ id) {
+    return list.some(x => x.id === id);
+  }
+  // The Work tab's first screen in its order (18 tiles at 1366 by 900), fetched ahead in mountPiece.
+  const FIRST_SCREEN = 18;
+  function _firstFiles(/** @type {string} */ cid, /** @type {string} */ sid) {
+    const shown = _tabModel(cid, sid).shown.slice(0, FIRST_SCREEN);
+    return shown.map(p => (WritingWork.has(p.sub) ? null : p.pages[0]));
+  }
+
   /** @returns {WorkTabModel} */
   function _tabModel(/** @type {string} */ cid, /** @type {string} */ sid) {
     var key = cid + '|' + sid;
@@ -766,13 +776,7 @@ export const WorkWall = (function () {
     var sections = /** @type {FvSection[]} */ (getSections(cid) || []).filter(function (s) {
       return secIds.indexOf(s.id) >= 0;
     });
-    if (
-      pick.comp &&
-      !sections.some(function (s) {
-        return s.id === pick.comp;
-      })
-    )
-      pick.comp = '';
+    if (pick.comp && !_hasId(sections, pick.comp)) pick.comp = '';
     // A category list only when the work spans two or more.
     var cats =
       typeof getCategories === 'function'
@@ -781,13 +785,7 @@ export const WorkWall = (function () {
           })
         : [];
     if (cats.length < 2) cats = [];
-    if (
-      pick.cat &&
-      !cats.some(function (c) {
-        return c.id === pick.cat;
-      })
-    )
-      pick.cat = '';
+    if (pick.cat && !_hasId(cats, pick.cat)) pick.cat = '';
     var inView = pieces.filter(function (p) {
       return (!pick.comp || p.secs.indexOf(pick.comp) >= 0) && (!pick.cat || p.cat === pick.cat);
     });
@@ -944,9 +942,7 @@ export const WorkWall = (function () {
 
   function tabHtml(/** @type {string} */ cid, /** @type {string} */ sid) {
     var m = _tabModel(cid, sid);
-    var st = /** @type {FvStudent[]} */ (getStudents(cid) || []).find(function (s) {
-      return s.id === sid;
-    });
+    var st = /** @type {FvStudent[]} */ (getStudents(cid) || []).find(s => s.id === sid);
     if (!m.pieces.length) {
       return (
         '<div class="sw-tab"><p class="ww-empty">' +
@@ -1368,6 +1364,8 @@ export const WorkWall = (function () {
       var sub = getStudentSubmission(cid, sid, /** @type {string} */ (img.getAttribute('data-aid')));
       return _pages(sub)[Number(img.getAttribute('data-page')) || 0] || null;
     });
+    // The page is on another tab than Work: that tab's first pictures are fetched in idle time, while it still is.
+    if (!_tab && tabOn(cid)) WorkThumbs.warmLater(cid, () => (_tab || _row !== r ? [] : _firstFiles(cid, sid)));
   }
   function unmountPiece() {
     if (!_row) return;

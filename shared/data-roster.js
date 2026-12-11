@@ -75,8 +75,8 @@ function _persistStudentsToCanonical(cid, prev, arr) {
       if (target) ops.push(_canonicalWithdrawEnrollment(sb, target));
     });
     // Updates (in both, with field changes). A row whose enrol is still
-    // queued gets its patch queued behind it; identity edits need the
-    // person id, which only the enrol returns. Each patch holds only the
+    // queued gets its patch queued behind it, and its identity edits too
+    // (_personIdOf: the enrol names the person). Each patch holds only the
     // fields that differ from the server baseline, so a stale copy can't
     // revert another device's edits; without a baseline, the whole row.
     var hasBase = _hasServerState('students', cid);
@@ -87,8 +87,8 @@ function _persistStudentsToCanonical(cid, prev, arr) {
       if (moved || Object.keys(_changedPatch(_enrollmentPatchOf(s, idx), _enrollmentPatchOf(p, idx))).length) {
         ops.push(_canonicalUpdateEnrollment(sb, s.id, s, idx, hasBase ? p : null, moved));
       }
-      if (_isUuid(s.personId) && Object.keys(_changedPatch(_studentPatchOf(s), _studentPatchOf(p))).length) {
-        ops.push(_canonicalUpdateStudent(sb, s.personId, s, hasBase ? p : null));
+      if (_personIdOf(s) && Object.keys(_changedPatch(_studentPatchOf(s), _studentPatchOf(p))).length) {
+        ops.push(_canonicalUpdateStudent(sb, _personIdOf(s), s, hasBase ? p : null));
       }
     });
 
@@ -125,6 +125,8 @@ function _canonicalEnrollStudent(sb, cid, s, idx) {
   var localId = s.id;
   var existingStudentId = _isUuid(s.personId) ? s.personId : null;
   var rec = _registerPendingCreate(cid, 'student', localId, 'create_student_and_enroll', { rosterPosition: idx });
+  // The same entry makes the person: an identity edit made before it lands waits on this (_personIdOf).
+  if (rec && !existingStudentId) _registerPendingCreate(cid, 'person', localId, rec.endpoint, { entryId: rec.entryId });
   return _writeRpc(
     'create_student_and_enroll',
     {
@@ -206,6 +208,18 @@ function _enrollmentPatchOf(s, idx) {
   };
   if (typeof s.isFlagged === 'boolean') patch.is_flagged = s.isFlagged;
   return patch;
+}
+
+/* Who update_student names: the person's id. For a student whose enrol still
+   waits in the outbox there is none yet, and the row's local id stands in:
+   the write is held behind the enrol (blocked on that id, kind 'person') and
+   takes the person's id from the enrol's answer (shared/data.js
+   _onCreateLanded). Before this the edit was not sent at all: a name fixed
+   before the enrol landed stayed on this device only. Null when neither. */
+/** @param {{ id: string, personId?: string | null }} s @returns {string | null} */
+function _personIdOf(s) {
+  if (s.personId && _isUuid(s.personId)) return s.personId;
+  return _pendingCreateFor('person', s.id) ? s.id : null;
 }
 
 /* v2 update_student(p_id, p_patch jsonb).

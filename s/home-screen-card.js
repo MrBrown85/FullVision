@@ -7,7 +7,7 @@
    never once the page is open from the Home Screen, and "Not Now" hides it
    on this device for good. The key holds no student data, so signing out
    leaves it alone. The teacher's Preview as Student does not load this file. */
-/** @type {any} */ (window).HomeScreenCard = (function () {
+export const HomeScreenCard = (function () {
   'use strict';
 
   var KEY = 'sp-a2hs-dismissed';
@@ -134,3 +134,5 @@
 
   return { shouldShow: shouldShow, html: html, KEY: KEY };
 })();
+
+window.HomeScreenCard = HomeScreenCard; // bridge until the classic files that read it import it

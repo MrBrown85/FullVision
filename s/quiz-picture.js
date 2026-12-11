@@ -11,7 +11,9 @@
    View Full Size opens the picture alone over the page, a dialog with Close; Escape, Close or a press outside the
    picture closes it and the focus goes back to the button that opened it. It fades in (Reduce Motion keeps the fade).
    Text reaches the HTML only through esc. */
-window.StudentQuizPicture = (function () {
+import { esc, icon16 } from '../shared/html.js';
+
+export const StudentQuizPicture = (function () {
   'use strict';
 
   // The board's 16 px line icons, hidden from screen readers (shared/html.js icon16).
@@ -386,3 +388,5 @@ window.StudentQuizPicture = (function () {
     fromRoute,
   };
 })();
+
+window.StudentQuizPicture = StudentQuizPicture; // bridge until the classic files that read it import it

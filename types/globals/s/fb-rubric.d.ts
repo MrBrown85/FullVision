@@ -1,3 +1,3 @@
-// What s/fb-rubric.js sets for other files to use, as the type check sees it.
-// Set on window by s/fb-rubric.js; read by name in files not type-checked yet.
-declare var FbRubric: any;
+// What s/fb-rubric.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var FbRubric: typeof import('../../../s/fb-rubric.js').FbRubric;
