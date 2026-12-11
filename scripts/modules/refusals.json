@@ -1,22 +1,34 @@
 {
   "about": "Written by node scripts/modules/convert.mjs --survey: why the converter refuses each classic app file, by code (CODES in convert.mjs). READY files convert as they are. Each round teaches the converter the code that blocks the most files (rules.mjs) and converts the files it frees.",
-  "dirs": ["shared"],
+  "dirs": ["shared", "teacher-mobile"],
   "counts": {
     "LATER_SLICE": {
-      "files": 69,
-      "alone": 69
+      "files": 70,
+      "alone": 70
+    },
+    "READY": {
+      "files": 34,
+      "alone": 34
     },
     "ON_DEMAND": {
       "files": 26,
       "alone": 8
     },
     "GLOBAL_SET_IN_FUNCTION": {
-      "files": 17,
-      "alone": 5
+      "files": 21,
+      "alone": 9
     },
     "NO_TAG": {
       "files": 14,
       "alone": 0
+    },
+    "LOAD_ORDER": {
+      "files": 9,
+      "alone": 9
+    },
+    "CALLER_TYPES": {
+      "files": 7,
+      "alone": 7
     },
     "WINDOW_SET_SHAPE": {
       "files": 5,
@@ -26,17 +38,79 @@
       "files": 4,
       "alone": 2
     },
-    "LOAD_ORDER": {
-      "files": 3,
-      "alone": 3
-    },
-    "CALLER_TYPES": {
-      "files": 2,
-      "alone": 2
-    },
     "NAME_REASSIGNED_ELSEWHERE": {
       "files": 1,
       "alone": 0
+    },
+    "NOT_STRICT": {
+      "files": 1,
+      "alone": 0
+    }
+  },
+  "byDir": {
+    "shared": {
+      "LATER_SLICE": {
+        "files": 69,
+        "alone": 69
+      },
+      "ON_DEMAND": {
+        "files": 26,
+        "alone": 8
+      },
+      "GLOBAL_SET_IN_FUNCTION": {
+        "files": 17,
+        "alone": 5
+      },
+      "NO_TAG": {
+        "files": 14,
+        "alone": 0
+      },
+      "WINDOW_SET_SHAPE": {
+        "files": 5,
+        "alone": 3
+      },
+      "TAG_NOT_DEFER": {
+        "files": 4,
+        "alone": 2
+      },
+      "LOAD_ORDER": {
+        "files": 3,
+        "alone": 3
+      },
+      "CALLER_TYPES": {
+        "files": 2,
+        "alone": 2
+      },
+      "NAME_REASSIGNED_ELSEWHERE": {
+        "files": 1,
+        "alone": 0
+      },
+      "NOT_STRICT": {
+        "files": 1,
+        "alone": 0
+      }
+    },
+    "teacher-mobile": {
+      "READY": {
+        "files": 34,
+        "alone": 34
+      },
+      "LOAD_ORDER": {
+        "files": 6,
+        "alone": 6
+      },
+      "CALLER_TYPES": {
+        "files": 5,
+        "alone": 5
+      },
+      "GLOBAL_SET_IN_FUNCTION": {
+        "files": 4,
+        "alone": 4
+      },
+      "LATER_SLICE": {
+        "files": 1,
+        "alone": 1
+      }
     }
   },
   "files": {
@@ -441,8 +515,8 @@
       "detail": "no page loads it by a tag"
     },
     "shared/sentry-init.js": {
-      "codes": ["TAG_NOT_DEFER", "GLOBAL_SET_IN_FUNCTION"],
-      "detail": "health.html loads it with src, not plain defer"
+      "codes": ["NOT_STRICT", "TAG_NOT_DEFER", "GLOBAL_SET_IN_FUNCTION"],
+      "detail": "uses arguments in code that is not strict; a module is"
     },
     "shared/student-view.js": {
       "codes": ["ON_DEMAND"],
@@ -487,6 +561,172 @@
     "shared/writing-paste.js": {
       "codes": ["ON_DEMAND"],
       "detail": "shared/add-work-files.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "teacher-mobile/add-work.js": {
+      "codes": ["LOAD_ORDER"],
+      "detail": "reads MGrade from teacher-mobile/tab-grade.js, which teacher-mobile/index.html does not load before it"
+    },
+    "teacher-mobile/bulletins-bubbles.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/bulletins-edit.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/bulletins-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/bulletins-pin-done.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/bulletins-seen.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/bulletins-write.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/card-stack.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/components.js": {
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher-mobile/grade-photos.js (+1), teacher-mobile/shell.js (+1), teacher-mobile/sweep.js (+1), teacher-mobile/tab-grade.js (+2), teacher-mobile/grade-photos.js (+1 strict), teacher-mobile/shell.js (+1 strict), teach…"
+    },
+    "teacher-mobile/crit-own.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-audio-comment.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-audio-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-audio-moments.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-audio-player.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-audio-wave.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-audio.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-group-moves.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-group-row-back.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-group-rows.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-kept.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-look.js": {
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher-mobile/tab-grade.js (+2), teacher-mobile/tab-grade.js (+2 strict)"
+    },
+    "teacher-mobile/grade-photos.js": {
+      "codes": ["LOAD_ORDER"],
+      "detail": "reads AppBadgeTeacher from shared/app-badge-teacher.js, which teacher-mobile/index.html does not load before it"
+    },
+    "teacher-mobile/grade-quiz.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-reader-bar.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-reader.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-writing-comments.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/grade-writing.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/level-sheet.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/markup.js": {
+      "codes": ["LOAD_ORDER"],
+      "detail": "reads MGrade from teacher-mobile/tab-grade.js, which teacher-mobile/index.html does not load before it"
+    },
+    "teacher-mobile/pin-page.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher-mobile/pull-refresh.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/revision-sheet.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher-mobile/screen-keep.js": {
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher-mobile/shell.js (+3), teacher-mobile/shell.js (+3 strict)"
+    },
+    "teacher-mobile/settings-sheet.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher-mobile/shell.js": {
+      "codes": ["LATER_SLICE"],
+      "detail": "slice 10 of the plan, the entry points: it boots the phone's page"
+    },
+    "teacher-mobile/split-scan-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/split-scan.js": {
+      "codes": ["LOAD_ORDER"],
+      "detail": "reads MGrade from teacher-mobile/tab-grade.js, which teacher-mobile/index.html does not load before it"
+    },
+    "teacher-mobile/student-card.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/student-detail.js": {
+      "codes": ["LOAD_ORDER"],
+      "detail": "reads MObserve from teacher-mobile/tab-observe.js, which teacher-mobile/index.html does not load before it"
+    },
+    "teacher-mobile/students-list.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/sweep.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/tab-bar.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/tab-bulletins.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/tab-grade.js": {
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher-mobile/shell.js (+27), teacher-mobile/shell.js (+27 strict)"
+    },
+    "teacher-mobile/tab-observe.js": {
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher-mobile/shell.js (+11), teacher-mobile/student-detail.js (+1), teacher-mobile/sweep.js (+1), teacher-mobile/shell.js (+11 strict), teacher-mobile/student-detail.js (+1 strict), teacher-mobile/sweep.js (+1 stric…"
+    },
+    "teacher-mobile/tab-room.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher-mobile/tab-slide.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/tab-students.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/team-phone-change.js": {
+      "codes": ["READY"]
+    },
+    "teacher-mobile/team-phone.js": {
+      "codes": ["LOAD_ORDER"],
+      "detail": "reads TeamPhoneChange from teacher-mobile/team-phone-change.js, which teacher-mobile/index.html does not load before it"
     }
   }
 }
