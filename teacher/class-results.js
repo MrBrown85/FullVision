@@ -14,7 +14,10 @@
    proficiency level and nothing else. No statistic compares a group of
    students (ELL or any designation) with the class: a designation is only a
    tag beside a name (Colin, 2026-11-05). */
-window.ClassResults = (function () {
+import { ClassResultsQuiz } from './class-results-quiz.js';
+import { esc } from '../shared/html.js';
+
+export const ClassResults = (function () {
   'use strict';
 
   /** @typedef {Record<string, { tone: string, label: string }>} CrLevelTable */
@@ -2137,3 +2140,5 @@ window.ClassResults = (function () {
     assessmentObservations: assessmentObservations,
   };
 })();
+
+window.ClassResults = ClassResults; // bridge until the classic files that read it import it

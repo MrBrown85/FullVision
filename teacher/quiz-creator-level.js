@@ -8,7 +8,12 @@
    (docs/decisions/2026-12-05-quiz-type-storage.md 8): body { long: false } when Long Answer is off, { levels } By
    Level, none otherwise. Behind the quizTypes build switch. Its clicks come through teacher/quiz-creator-keys.js and
    its typing through the builder. Typed words reach the HTML only through esc. */
-window.QuizCreatorLevel = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { QuizCreator } from './quiz-creator.js';
+import { QuizCreatorEdit } from './quiz-creator-edit.js';
+import { esc } from '../shared/html.js';
+
+export const QuizCreatorLevel = (function () {
   'use strict';
 
   /** @type {any} */
@@ -216,3 +221,5 @@ window.QuizCreatorLevel = (function () {
     preview: preview,
   };
 })();
+
+window.QuizCreatorLevel = QuizCreatorLevel; // bridge until the classic files that read it import it

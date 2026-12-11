@@ -8,7 +8,7 @@
    grade-group-row-back.js, G4), and the question names the row and the piece (docs/design.md, "Ask first and offer
    Undo"). Undo takes the member apart again and puts back what they held, writing their comment and Went Beyond
    explicitly ('' when they had none): a level's save sends those as null, which keeps the server's. */
-/** @type {any} */ (window).GraderRowBack = (function () {
+export const GraderRowBack = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -183,3 +183,5 @@
 
   return { back: back, backWords: backWords, sentence: sentence, title: title };
 })();
+
+window.GraderRowBack = GraderRowBack; // bridge until the classic files that read it import it

@@ -528,7 +528,8 @@ export const WorkWall = (function () {
     if (what === 'open') {
       var sid = btn.getAttribute('data-sid');
       // With no grader at all, the pages open full size.
-      if (w.onGrade || (window.PageAssignments && PageAssignments.openGrader)) return _gradeInOrder(w, sid);
+      if (w.onGrade || /** @type {any} */ (window.PageAssignments && /** @type {any} */ (PageAssignments).openGrader))
+        return _gradeInOrder(w, sid);
       var withPages = w.shown.filter(function (id) {
         return _pages(getStudentSubmission(w.cid, id, w.aid)).length > 0;
       });

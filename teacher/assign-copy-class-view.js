@@ -2,7 +2,12 @@
 /* assign-copy-class-view.js — Assignments: scored-work asks, the Competency Rubric, and the competency picker's hooks. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCopyClassView = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+import { CompetencyWording } from '../shared/competency-wording.js';
+import { RubricDraft } from '../shared/rubric-draft.js';
+import { esc } from '../shared/html.js';
+
+export const AssignCopyClassView = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -397,3 +402,5 @@
     useCompetencyRubric: useCompetencyRubric,
   };
 })();
+
+window.AssignCopyClassView = AssignCopyClassView; // bridge until the classic files that read it import it

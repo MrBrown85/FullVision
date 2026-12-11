@@ -3,12 +3,16 @@
   "dirs": ["shared", "teacher", "teacher-mobile"],
   "counts": {
     "READY": {
-      "files": 288,
-      "alone": 288
+      "files": 214,
+      "alone": 214
     },
     "LATER_SLICE": {
       "files": 72,
       "alone": 72
+    },
+    "CALLER_TYPES": {
+      "files": 61,
+      "alone": 61
     },
     "NO_TAG": {
       "files": 58,
@@ -21,10 +25,6 @@
     "GLOBAL_SET_IN_FUNCTION": {
       "files": 30,
       "alone": 17
-    },
-    "CALLER_TYPES": {
-      "files": 11,
-      "alone": 11
     },
     "WINDOW_SET_SHAPE": {
       "files": 5,
@@ -96,8 +96,12 @@
     },
     "teacher": {
       "READY": {
-        "files": 287,
-        "alone": 287
+        "files": 213,
+        "alone": 213
+      },
+      "CALLER_TYPES": {
+        "files": 50,
+        "alone": 50
       },
       "NO_TAG": {
         "files": 44,
@@ -667,100 +671,33 @@
       "codes": ["READY"]
     },
     "teacher/add-work-stage.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher-mobile/split-scan-model.js (+1), teacher-mobile/split-scan.js (+1), teacher/add-work-targets.js (+1), teacher-mobile/split-scan-model.js (+1 strict), teacher-mobile/split-scan.js (+2 strict)"
     },
     "teacher/add-work-targets.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/add-work-class.js (+1), teacher/add-work-class.js (+1 strict)"
     },
     "teacher/add-work-tray.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/add-work-class.js (+2), teacher/add-work-class.js (+2 strict)"
     },
     "teacher/add-work-two-classes.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/add-work-class.js (+1), teacher/add-work-class.js (+1 strict)"
     },
     "teacher/assessment-copy.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/assign-past.js (+1), teacher/grading-setup-copy-dialog.js (+2), teacher/page-assignments.js (+2), teacher/assign-past.js (+1 strict), teacher/page-assignments.js (+2 strict)"
     },
     "teacher/assessment-type-field.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-audio-bar.js": {
       "codes": ["READY"]
     },
     "teacher/assign-audio-events.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
-    "teacher/assign-audio-inbox.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-audio-model.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-audio-play.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-audio-wave.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-audio.js": {
-      "codes": ["READY"]
-    },
     "teacher/assign-blank-rubric.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-act.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-actions.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-bars.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-days.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-drag.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-draw.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-edit.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-events.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-form.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-keep.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-layout.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-menu-events.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-menu.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-new.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-rules.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-save.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar-selbar.js": {
-      "codes": ["READY"]
-    },
-    "teacher/assign-calendar.js": {
       "codes": ["READY"]
     },
     "teacher/assign-card-list.js": {
@@ -773,7 +710,8 @@
       "codes": ["READY"]
     },
     "teacher/assign-collab.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+2), teacher/page-assignments.js (+2 strict)"
     },
     "teacher/assign-comment-popover.js": {
       "codes": ["READY"]
@@ -791,7 +729,8 @@
       "codes": ["READY"]
     },
     "teacher/assign-dibels.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+3), teacher/page-assignments.js (+3 strict)"
     },
     "teacher/assign-draft.js": {
       "codes": ["READY"]
@@ -837,7 +776,8 @@
       "codes": ["READY"]
     },
     "teacher/assign-form-work.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+4), teacher/page-assignments.js (+4 strict)"
     },
     "teacher/assign-form.js": {
       "codes": ["READY"]
@@ -849,28 +789,35 @@
       "codes": ["READY"]
     },
     "teacher/assign-grader-notes.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+2), teacher/page-assignments.js (+2 strict)"
     },
     "teacher/assign-grader-parts.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+2), teacher/page-assignments.js (+2 strict)"
     },
     "teacher/assign-grader-queue.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+1), teacher/page-assignments.js (+1 strict)"
     },
     "teacher/assign-grader-work.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+1), teacher/page-assignments.js (+1 strict)"
     },
     "teacher/assign-group-lines.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/assign-levels.js (+2 strict)"
     },
     "teacher/assign-inputs.js": {
       "codes": ["READY"]
     },
     "teacher/assign-ledger.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+4), teacher/page-assignments.js (+4 strict)"
     },
     "teacher/assign-levels.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+1), teacher/page-assignments.js (+1 strict)"
     },
     "teacher/assign-list-bulk.js": {
       "codes": ["READY"]
@@ -879,16 +826,19 @@
       "codes": ["READY"]
     },
     "teacher/assign-list.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/assign-form-tips.js (+1), teacher/assign-form-tips.js (+1 strict)"
     },
     "teacher/assign-modules.js": {
       "codes": ["READY"]
     },
     "teacher/assign-past.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+3), teacher/page-assignments.js (+3 strict)"
     },
     "teacher/assign-returns.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+1), teacher/page-assignments.js (+1 strict)"
     },
     "teacher/assign-revisions.js": {
       "codes": ["READY"]
@@ -900,10 +850,12 @@
       "codes": ["READY"]
     },
     "teacher/assign-rubric-grading.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+2), teacher/page-assignments.js (+2 strict)"
     },
     "teacher/assign-show.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+1), teacher/page-assignments.js (+1 strict)"
     },
     "teacher/assign-toolbar.js": {
       "codes": ["READY"]
@@ -912,7 +864,8 @@
       "codes": ["READY"]
     },
     "teacher/bulletin-edit-files.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-bulletins.js (+1 strict)"
     },
     "teacher/bulletin-seen.js": {
       "codes": ["READY"]
@@ -961,7 +914,8 @@
       "codes": ["READY"]
     },
     "teacher/cm-edit-actions.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/dash-class-manager.js (+3), teacher/dash-class-manager.js (+3 strict)"
     },
     "teacher/cm-grading-bars.js": {
       "codes": ["READY"]
@@ -970,13 +924,15 @@
       "codes": ["READY"]
     },
     "teacher/cm-guardians.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/dash-class-manager.js (+1 strict)"
     },
     "teacher/cm-import-pronouns.js": {
       "codes": ["READY"]
     },
     "teacher/cm-keep-draw.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/cm-other-classes.js (+1), teacher/cm-other-classes.js (+1 strict)"
     },
     "teacher/cm-keep-menu.js": {
       "codes": ["READY"]
@@ -994,7 +950,8 @@
       "codes": ["READY"]
     },
     "teacher/cm-pts-model.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/cm-grading.js (+1 strict), teacher/cm-pts-edit.js (+10 strict), teacher/cm-pts-ruler.js (+15 strict), teacher/grading-setup-copy-dialog.js (+1 strict)"
     },
     "teacher/cm-pts-pointer.js": {
       "codes": ["READY"]
@@ -1039,7 +996,8 @@
       "codes": ["READY"]
     },
     "teacher/cm-terms.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/dash-class-manager.js (+2), teacher/dash-class-manager.js (+2 strict)"
     },
     "teacher/cm-withdrawn.js": {
       "codes": ["READY"]
@@ -1051,19 +1009,23 @@
       "codes": ["READY"]
     },
     "teacher/comment-bank.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in shared/student-view.js (+2), teacher/assign-grader-notes.js (+2), teacher/report-blocks.js (+1), teacher/report-questionnaire.js (+128), teacher/report-wc-class.js (+1), teacher/report-wc-host.js (+1), shared/student-…"
     },
     "teacher/comment-lint.js": {
       "codes": ["READY"]
     },
     "teacher/comment-personal.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/report-questionnaire.js (+2), teacher/report-questionnaire.js (+2 strict)"
     },
     "teacher/comment-realiser.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/report-questionnaire.js (+1), teacher/comment-bank.js (+3 strict), teacher/report-questionnaire.js (+2 strict)"
     },
     "teacher/competency-evidence.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-student.js (+1), teacher/page-student.js (+1 strict)"
     },
     "teacher/crit-bank.js": {
       "codes": ["READY"]
@@ -1075,7 +1037,8 @@
       "codes": ["READY"]
     },
     "teacher/dash-class-manager.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/cm-edit-actions.js (+1), teacher/cm-edit-actions.js (+1 strict)"
     },
     "teacher/dash-coming-up.js": {
       "codes": ["READY"]
@@ -1111,7 +1074,8 @@
       "codes": ["READY"]
     },
     "teacher/dash-insights.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/dash-competencies.js (+1), teacher/dash-overview.js (+1), teacher/dash-competencies.js (+1 strict), teacher/dash-overview.js (+1 strict)"
     },
     "teacher/dash-next-report.js": {
       "codes": ["READY"]
@@ -1123,7 +1087,8 @@
       "codes": ["READY"]
     },
     "teacher/dash-overview.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-dashboard.js (+1), teacher/page-dashboard.js (+1 strict)"
     },
     "teacher/dash-recent.js": {
       "codes": ["READY"]
@@ -1135,7 +1100,8 @@
       "codes": ["READY"]
     },
     "teacher/dash-student-cards.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-dashboard.js (+1), teacher/page-dashboard.js (+1 strict)"
     },
     "teacher/dash-tile-redraw.js": {
       "codes": ["READY"]
@@ -1163,7 +1129,8 @@
       "detail": "no page loads it by a tag"
     },
     "teacher/gradebook-chrome.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-gradebook.js (+9), teacher/page-gradebook.js (+9 strict)"
     },
     "teacher/gradebook-csv.js": {
       "codes": ["READY"]
@@ -1175,7 +1142,8 @@
       "codes": ["READY"]
     },
     "teacher/gradebook-toolbar.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-gradebook.js (+4), teacher/page-gradebook.js (+4 strict)"
     },
     "teacher/grader-audio-again.js": {
       "codes": ["READY"]
@@ -1262,7 +1230,8 @@
       "codes": ["READY"]
     },
     "teacher/grader-view.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/assign-grader-parts.js (+1), teacher/assign-grader-work.js (+10), teacher/assign-grader-parts.js (+1 strict), teacher/assign-grader-work.js (+10 strict)"
     },
     "teacher/grades-print.js": {
       "codes": ["NO_TAG", "ON_DEMAND"],
@@ -1292,7 +1261,8 @@
       "codes": ["READY"]
     },
     "teacher/obs-toolbar.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-observations.js (+1), teacher/page-observations.js (+1 strict)"
     },
     "teacher/page-assignments.js": {
       "codes": ["READY"]
@@ -1307,7 +1277,8 @@
       "codes": ["READY"]
     },
     "teacher/page-observations.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/student-evidence.js (+1 strict)"
     },
     "teacher/page-reports.js": {
       "codes": ["NO_TAG", "ON_DEMAND"],
@@ -1317,21 +1288,24 @@
       "codes": ["READY"]
     },
     "teacher/page-student.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/router.js (+1 strict)"
     },
     "teacher/preview-send.js": {
       "codes": ["NAME_DECLARED_ELSEWHERE"],
       "detail": "StudentPage is also declared by s/student.js"
     },
     "teacher/preview-student.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/cm-student-page.js (+1), teacher/student-page-students.js (+1), teacher/cm-student-page.js (+1 strict), teacher/student-page-students.js (+1 strict)"
     },
     "teacher/print-box-bind.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
     "teacher/print-box.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/grades-print.js (+1 strict), teacher/page-reports.js (+1 strict), teacher/print-box-bind.js (+2 strict), teacher/rubric-print.js (+1 strict), teacher/scan-labels.js (+1 strict)"
     },
     "teacher/print-legal.js": {
       "codes": ["READY"]
@@ -1456,7 +1430,8 @@
       "codes": ["READY"]
     },
     "teacher/report-blocks.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/report-questionnaire.js (+3), teacher/report-one.js (+1 strict), teacher/report-questionnaire.js (+3 strict)"
     },
     "teacher/report-feedback-cards.js": {
       "codes": ["NO_TAG", "GLOBAL_SET_IN_FUNCTION"],
@@ -1553,7 +1528,8 @@
       "codes": ["READY"]
     },
     "teacher/report-scores.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/comment-bank.js (+4), teacher/grade-report.js (+1), teacher/grades-print.js (+1), teacher/page-reports.js (+6), teacher/report-blocks.js (+1), teacher/report-one.js (+5), teacher/report-questionnaire.js (+3), …"
     },
     "teacher/report-sheets.js": {
       "codes": ["NO_TAG", "ON_DEMAND"],
@@ -1630,10 +1606,12 @@
       "detail": "no page loads it by a tag"
     },
     "teacher/rubric-comment-lines.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+1), teacher/assign-blank-rubric.js (+1 strict), teacher/page-assignments.js (+1 strict)"
     },
     "teacher/rubric-guard.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/rubric-library.js (+1 strict)"
     },
     "teacher/rubric-library.js": {
       "codes": ["NO_TAG", "ON_DEMAND"],
@@ -1643,7 +1621,8 @@
       "codes": ["READY"]
     },
     "teacher/rubric-print.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-assignments.js (+1), teacher/report-feedback.js (+2), teacher/rubric-bank.js (+1), teacher/page-assignments.js (+1 strict), teacher/rubric-bank.js (+1 strict)"
     },
     "teacher/rubric-words.js": {
       "codes": ["READY"]
@@ -1664,7 +1643,8 @@
       "codes": ["READY"]
     },
     "teacher/student-evidence.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-student.js (+1), teacher/page-student.js (+1 strict)"
     },
     "teacher/student-groups.js": {
       "codes": ["READY"]
@@ -1673,7 +1653,8 @@
       "codes": ["READY"]
     },
     "teacher/student-outlook.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/page-student.js (+7), teacher/page-student.js (+7 strict)"
     },
     "teacher/student-overrides.js": {
       "codes": ["READY"]
@@ -1722,7 +1703,8 @@
       "codes": ["READY"]
     },
     "teacher/writing-marks.js": {
-      "codes": ["READY"]
+      "codes": ["CALLER_TYPES"],
+      "detail": "raises type errors in teacher/writing-comments.js (+2), teacher/writing-comments.js (+2 strict)"
     }
   }
 }

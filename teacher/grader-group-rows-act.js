@@ -7,7 +7,7 @@
    ↓ and ↑ across every row and line; Escape closes a menu (← and → stay the grader's: the next student).
    Listeners are bound once to the grader's dialog; each answers only for its own controls ([data-gr]) and leaves
    every other click and key to the grader as before. */
-/** @type {any} */ (window).GraderRowActs = (function () {
+export const GraderRowActs = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
   /** The Assignments page's state, handed over by each draw. @type {any} */
@@ -299,3 +299,5 @@
     setMod: setMod,
   };
 })();
+
+window.GraderRowActs = GraderRowActs; // bridge until the classic files that read it import it

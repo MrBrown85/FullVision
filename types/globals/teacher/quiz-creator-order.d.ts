@@ -1,5 +1,3 @@
-// What teacher/quiz-creator-order.js sets for other files to use, as the type check sees it.
-interface Window {
-  QuizCreatorOrder: any;
-}
-declare var QuizCreatorOrder: any; // teacher/quiz-creator-order.js
+// What teacher/quiz-creator-order.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var QuizCreatorOrder: typeof import('../../../teacher/quiz-creator-order.js').QuizCreatorOrder;

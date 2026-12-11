@@ -13,7 +13,9 @@
  * and Send Work; signed in, the marks are on the server (save_markup through the outbox).
  * window.MarkUp: sync(dialog, ctx), toggle(), open(), close(), isOpen(), onKey(e), drawSurface(…).
  */
-/** @type {any} */ (window).MarkUp = (function () {
+import { esc } from '../shared/html.js';
+
+export const MarkUp = (function () {
   'use strict';
 
   var D = /** @type {any} */ (window).MarkupDraw;
@@ -654,3 +656,5 @@
     refit: _drawTray, // the pane resized: the tools' names fit again, or drop to icons
   };
 })();
+
+window.MarkUp = MarkUp; // bridge until the classic files that read it import it

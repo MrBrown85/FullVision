@@ -7,7 +7,11 @@
    they are reworded; with Matches Can Repeat, pairs whose matches read the same share one. Part of the open question
    (teacher/quiz-creator-edit.js); its clicks come through teacher/quiz-creator-keys.js and its typing through the
    builder. Typed words reach the HTML only through esc. */
-window.QuizCreatorMatch = (function () {
+import { QuizCreatorEdit } from './quiz-creator-edit.js';
+import { esc, icon16 } from '../shared/html.js';
+import { quizMatchItems } from '../shared/quiz-match.js';
+
+export const QuizCreatorMatch = (function () {
   'use strict';
 
   /** @type {{ api: any, I: any, P: any }} */
@@ -294,3 +298,5 @@ window.QuizCreatorMatch = (function () {
     written: written,
   };
 })();
+
+window.QuizCreatorMatch = QuizCreatorMatch; // bridge until the classic files that read it import it

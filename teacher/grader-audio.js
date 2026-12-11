@@ -10,7 +10,10 @@
 
    Kept on this device: the speed, Skip Silence and Voice Boost; where this teacher stopped, per submission
    ("Resumed at 5:06"); which parts they have seen (a part added later gets the banner). */
-window.GraderAudio = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { esc } from '../shared/html.js';
+
+export const GraderAudio = (function () {
   'use strict';
   var H = window.GraderAudioHtml;
   var M = window.GraderAudioModel;
@@ -272,3 +275,5 @@ window.GraderAudio = (function () {
     },
   };
 })();
+
+window.GraderAudio = GraderAudio; // bridge until the classic files that read it import it

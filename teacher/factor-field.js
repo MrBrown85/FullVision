@@ -9,7 +9,9 @@
    The share bar is this assessment's part of its category, as the course %
    counts it (assessmentCategoryShare in shared/calc.js): this one in blue,
    the others grey, each naming itself and its share on hover. */
-window.FactorField = (function () {
+import { esc } from '../shared/html.js';
+
+export const FactorField = (function () {
   'use strict';
 
   var MIN = 0.1;
@@ -279,3 +281,5 @@ window.FactorField = (function () {
     refreshChip: refreshChip,
   };
 })();
+
+window.FactorField = FactorField; // bridge until the classic files that read it import it

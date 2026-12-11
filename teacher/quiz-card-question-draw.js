@@ -4,7 +4,9 @@
    (teacher/quiz-card-groups.js), each with its points, its bar and the count of students who gave it, and the
    question's own buttons. It builds markup from what teacher/quiz-card-question.js reads and writes nothing. Every
    name, answer, prompt and comment goes through esc; the rest is numbers, fixed words and this file's own icons. */
-window.QuizCardQuestionDraw = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardQuestionDraw = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -319,3 +321,5 @@ window.QuizCardQuestionDraw = (function () {
 
   return { panel: panel, kit: { pts: _pts, attrs: _attrs, btn: _btn } };
 })();
+
+window.QuizCardQuestionDraw = QuizCardQuestionDraw; // bridge until the classic files that read it import it

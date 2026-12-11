@@ -16,7 +16,7 @@
 
    PageAssignments draws what this returns; clicks on [data-draft-act] come
    here through listen(). */
-/** @type {any} */ (window).AssignDraft = (function () {
+export const AssignDraft = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -243,3 +243,5 @@
     },
   };
 })();
+
+window.AssignDraft = AssignDraft; // bridge until the classic files that read it import it

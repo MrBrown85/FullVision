@@ -49,7 +49,9 @@
    AddWorkSplitStickers.click(s, what, btn, ctx)  Use Sticker.
    AddWorkSplitStickers.line(s)         the line's words.
    AddWorkSplitStickers.configure({ list, read, lanes })  seams for tests. */
-/** @type {any} */ (window).AddWorkSplitStickers = (function () {
+import { esc } from '../shared/html.js';
+
+export const AddWorkSplitStickers = (function () {
   'use strict';
 
   var W = /** @type {any} */ (window);
@@ -390,3 +392,5 @@
     configure: configure,
   };
 })();
+
+window.AddWorkSplitStickers = AddWorkSplitStickers; // bridge until the classic files that read it import it

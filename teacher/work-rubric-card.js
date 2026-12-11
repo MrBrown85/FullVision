@@ -3,7 +3,9 @@
    Moved out of shared/work-wall.js, which calls wire() when the Work tab
    or the Work Wall opens and hide() when either is drawn again or goes.
    Teacher desktop only: it reads the printed handout (rubric-print.js). */
-/** @type {any} */ (window).WorkRubricCard = (function () {
+import { esc } from '../shared/html.js';
+
+export const WorkRubricCard = (function () {
   'use strict';
 
   // The other modules this reads, loaded before it in app.html.
@@ -314,3 +316,5 @@
 
   return { wire: wire, hide: hide };
 })();
+
+window.WorkRubricCard = WorkRubricCard; // bridge until the classic files that read it import it

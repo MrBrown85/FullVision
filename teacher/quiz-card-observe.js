@@ -4,7 +4,9 @@
    to keep or change; Record for N Students writes one observation on each, linked to the quiz and the question's
    competency, through the app's addQuickOb. It is a private note: no report or comment offers it. Focus goes to the
    words, stays in the dialog, and returns to the link on close. Text reaches the HTML only through esc. */
-window.QuizCardObserve = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardObserve = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -80,3 +82,5 @@ window.QuizCardObserve = (function () {
 
   return { open: open, record: record };
 })();
+
+window.QuizCardObserve = QuizCardObserve; // bridge until the classic files that read it import it
