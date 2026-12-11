@@ -88,6 +88,9 @@ export function readAppFile(rel, src) {
   /* Each `window.X = …`, where it stands: a whole top-level statement, a line of a guarded bridge at the top level
      (rule 4, rules.mjs GUARDED_BRIDGE), or anywhere else. */
   const reads = new Set(bare);
+  /* A global the file asks about before it uses it (`window.X`, `typeof X`): one it can do without. An import
+     would make the file fail whenever X's file fails to load (convert.mjs importPlan keeps it a global). */
+  const optional = new Set();
   const windowSets = [];
   const top = new Set(ast.body);
   const guarded = new Set(
@@ -104,7 +107,14 @@ export function readAppFile(rel, src) {
     MemberExpression(n, _s, anc) {
       const name = windowName(n);
       const parent = anc[anc.length - 2];
-      if (name && !(parent && parent.type === 'AssignmentExpression' && parent.left === n)) reads.add(name);
+      if (name && !(parent && parent.type === 'AssignmentExpression' && parent.left === n)) {
+        reads.add(name);
+        optional.add(name);
+      }
+    },
+    /* `typeof X`: the file checks that X is there before it uses it. */
+    UnaryExpression(n) {
+      if (n.operator === 'typeof' && n.argument.type === 'Identifier') optional.add(n.argument.name);
     },
   });
   /* A top-level name the file itself sets again after its declaration (no stand-in on window can follow it). */
@@ -124,6 +134,7 @@ export function readAppFile(rel, src) {
     windowSets,
     bare,
     reads,
+    optional,
     writes,
     reassigned,
   };
