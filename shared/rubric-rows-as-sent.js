@@ -124,8 +124,9 @@ const readingBack = {};
 /**
  * Read back the new criteria and checkboxes one upsert_rubric made (`recs`, their pending-create records, each
  * with its rubric's server id), and re-key each to the row it became. A row the teacher removed before the read
- * is not looked for: the writes waiting on it (a score, a tick) are dropped with it, as its scores would be. One
- * the read cannot match for certain puts its waiting writes on the failed list, where the sync dot shows them.
+ * takes its own writes (a score, a tick) with it, as its scores would go, and nothing else: a later save of the
+ * rubric that waited on it goes on (releaseRubricSaves). A row the read cannot match for certain puts its waiting
+ * writes on the failed list, where the sync dot shows them.
  * One read for each save: a second caller (the save's own .then) has no payload, and gets the first read.
  * @param {string} entryId
  * @param {Array<Record<string, any>>} recs
@@ -139,6 +140,26 @@ export function _resolveRubricCriteria(entryId, recs, sent) {
     });
   }
   return readingBack[entryId];
+}
+
+/**
+ * A row the teacher removed: the rubric saves waiting on its id go on. A save made between the row's own save and
+ * its removal names the row, and may make criteria added since, with scores waiting on them in turn: dropped with
+ * the row, it would take them all. It goes out naming the row by the server's id, or as a new row when which one
+ * it became is not certain; the save that removed the row comes after it and takes the row off again.
+ * @param {Record<string, any>} rec
+ * @param {string | null} serverId
+ */
+function releaseRubricSaves(rec, serverId) {
+  const q = window.v2Queue;
+  if (!q || typeof q.rewrite !== 'function') return;
+  q.rewrite((/** @type {Record<string, any>} */ entry) => {
+    if (entry.endpoint !== 'upsert_rubric' || (entry.blocked_on || []).indexOf(rec.localId) < 0) return null;
+    const visit = (/** @type {string} */ kind, /** @type {string} */ id) =>
+      kind === rec.kind && id === rec.localId ? serverId : id;
+    const payload = _mapIdParams(entry.endpoint, entry.payload, visit).payload;
+    return { payload: payload, blockedOn: _blockedLocalIds(entry.endpoint, payload) };
+  });
 }
 
 /**
@@ -163,9 +184,14 @@ function readBack(recs, sent) {
       const onDevice = [getRubrics(cid), _safeParseLS('gb-rubrics-' + cid, [])];
       recs.forEach(rec => {
         const row = newRowAsSent(sentRows, pairs, /** @type {NewRowRecord} */ (rec));
-        if (!rubricRowStillThere(onDevice, rec.kind, rec.localId))
-          drop(rec); // removed: its writes go with it
-        else if (row && _isUuid(row.id)) {
+        // On the device under its local id, or already under the server's (a class read from the server since).
+        const there = [rec.localId, row && row.id].some(id => !!id && rubricRowStillThere(onDevice, rec.kind, id));
+        if (!there) {
+          _unregisterPendingCreate(rec);
+          releaseRubricSaves(rec, row ? row.id : null);
+          drop(rec); // what still waits on it is its own (a score, a tick): they go with it
+          if (row) _rekey(cid, rec.kind, rec.localId, row.id);
+        } else if (row && _isUuid(row.id)) {
           _unregisterPendingCreate(rec);
           _rekey(cid, rec.kind, rec.localId, row.id);
         } else

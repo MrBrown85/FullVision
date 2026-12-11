@@ -668,6 +668,27 @@ describe('a saved rubric changed elsewhere between its save and the read of its 
   });
 });
 
+describe('the class read from the server between a save and the read of its new criteria', () => {
+  // The device then holds Plan under its server id: not there by its local id, and not removed.
+  it('lands the score on Plan', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 3);
+    await settle();
+    server.changeBeforeRead(() => {
+      var list = getRubrics(CID);
+      list[0].criteria[1].id = server.rubrics[LAB].criteria[1].id;
+      localStorage.setItem('gb-rubrics-' + CID, JSON.stringify(list));
+    });
+    await reconnect(window.v2Queue);
+
+    expect(serverScores()).toEqual({ Method: 2, Plan: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+});
+
 /* ── A rubric made in the same offline spell ────────────────────────────── */
 
 describe('a new rubric made offline, scored, then changed after a reload', () => {
