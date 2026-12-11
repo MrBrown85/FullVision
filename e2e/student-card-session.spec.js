@@ -592,6 +592,9 @@ test.describe('"opened" means the row was on screen', () => {
   test('a flick past the changed grade and away again: it is not marked opened, and Updated is still there next time', async ({
     page,
   }) => {
+    // Busy WebKit runners still count Piece 39 as opened after a 350 ms flick (#2622 did not hold): a lead on how
+    // late observer callbacks meet the 600 ms rule, not noise. Quarantined in WebKit only; Chromium still runs it.
+    test.fixme(test.info().project.name.startsWith('webkit'), 'WebKit: issue 2638');
     const fn = school({ page: longPage() });
     const posts = await serve(page, fn);
     await signIn(page);

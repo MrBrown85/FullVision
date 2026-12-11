@@ -255,7 +255,7 @@ export function openStudentPage(opts = {}) {
     setTimeout(() => {
       pending -= 1;
       if (net.fail(src)) return el.onerror && el.onerror();
-      vm.runInContext(readFileSync(resolve(ROOT, 's', src), 'utf8'), ctx, { filename: src });
+      vm.runInContext(appSource(resolve(ROOT, 's', src)), ctx, { filename: src }); // a module's text as a script
       return el.onload && el.onload();
     }, 0);
     return append(el);
