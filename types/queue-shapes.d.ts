@@ -60,7 +60,7 @@ interface QueueEntry {
   held?: string;
 }
 
-/** What fv-sync-queue-v1 holds. */
+/** What fv-sync-queue-v1 holds, and what the outbox's copy reads from any store. */
 interface QueueFile {
   entries: QueueEntry[];
   last_flush_at: string | null;
@@ -77,6 +77,10 @@ type QueueStats = {
   online: boolean;
   flushing: boolean;
   owner: boolean;
+  /** The store has loaded (ready() has resolved). */
+  loaded: boolean;
+  /** On IndexedDB: a save the device had no room for waits in this tab (shared/outbox-mirror-idb.js). */
+  storageFull: boolean;
 };
 
 /** What flush() gives. */

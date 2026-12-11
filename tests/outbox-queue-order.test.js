@@ -84,9 +84,9 @@ describe('the outbox through its store', () => {
         const copy = realMirror(store, onLost);
         return {
           ...copy,
-          save(list, after, flushedAt) {
+          save(list, after, flushedAt, done) {
             const want = JSON.stringify(list === 'q' ? { entries: after, last_flush_at: flushedAt } : after);
-            const answer = copy.save(list, after, flushedAt);
+            const answer = copy.save(list, after, flushedAt, done);
             const got = localStorage.getItem(KEYS[list]);
             if (!answer.error && got !== want) problems.push({ seed, step, list, want, got });
             return answer;

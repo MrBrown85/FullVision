@@ -6,11 +6,21 @@
  * the server accepts it, so a write that fails on a network blip, while
  * offline, or while cloud sync is paused is sent later instead of lost.
  *
- * Storage (the first two through shared/outbox-store.js: this file changes a
- * copy in memory and hands the store each change as small writes):
+ * Storage, through shared/outbox-store.js: this file changes a copy in memory
+ * (shared/outbox-mirror.js) and hands the store each change as small writes.
+ *   IndexedDB fv-outbox       — the queue and the entries the server rejected
+ *                               (shared/outbox-idb.js), with a note per new
+ *                               entry in localStorage until it commits
+ *                               (fv-oq-j:<id>, shared/outbox-notes.js)
+ *   or, with the outboxIdb switch off, no IndexedDB, or a page cached before
+ *   the store (_plainMirror), localStorage:
  *   fv-sync-queue-v1          — { entries:[...], last_flush_at:iso }
  *   fv-sync-dead-letter-v1    — entries the server rejected
- *   fv-sync-owner-v1          — { tab, at }: which tab sends (fallback only, see Tabs)
+ *   fv-sync-owner-v1          — { tab, at }: which tab sends (fallback only, see Tabs;
+ *                               fv-outbox-v2-owner on IndexedDB)
+ * Start-up: nothing is sent, and the read functions answer from what has
+ *   loaded (maybe nothing), until the store has loaded (ready(), which the
+ *   data layer awaits before it reads the outbox). enqueue works before then.
  *
  * Entry shape:
  *   { id, created_at, owner, key, endpoint, payload, attempts, last_error, last_code, next_at, blocked_on, sent_at,
@@ -30,12 +40,13 @@
  *   server, or an archived one at the next page load.
  *
  * Tabs: every tab shares the queue, but only one tab — the owner — sends.
- *   The owner holds the Web Lock fv-sync-queue-v1 for as long as it is open;
+ *   The owner holds the Web Lock fv-outbox-v2 (fv-sync-queue-v1 on localStorage,
+ *   as every tab of an older build does) for as long as it is open;
  *   the browser hands the lock to the next tab when the owner closes, reloads
  *   or is discarded. Where Web Locks are missing, the owner keeps a lease in
  *   fv-sync-owner-v1 alive with a heartbeat and another tab takes a stale one.
  *   The other tabs only queue; they ask the owner to send over the BroadcastChannel
- *   fv-sync-queue-v1 and hear back through its events, posted to every tab, so
+ *   of the lock's name and hear back through its events, posted to every tab, so
  *   push() callers, listeners (the sync dot, shared/data.js's re-keys) and stats()
  *   see the same in every tab. sent_at marks an entry the owner has started, so
  *   another tab never replaces or edits it; a new owner clears the marks it inherits.
@@ -82,8 +93,10 @@
  *   failed, named another user, or the page left first) removes the entries
  *   unsent. Entries queued before the hold are untouched. A mark left by a
  *   tab that crashed is dropped after HOLD_STALE_MS.
- * Cap: 500 entries or ~5 MB serialized, whichever first. An over-cap write
- *   is refused: push() resolves { error: { refused } } and sends nothing.
+ * Cap: 500 entries (and on localStorage ~5 MB serialized), whichever first. An
+ *   over-cap write is refused: push() resolves { error: { refused } } and sends
+ *   nothing. On IndexedDB a full device keeps the save in this tab and sends it
+ *   (shared/outbox-mirror-idb.js); stats().storageFull says so.
  * Coalescing: a cell write (COALESCE_ENDPOINTS) replaces a queued, unsent
  *   write to the same target when nothing else on its key is behind it, so a
  *   cell edited three times offline holds one entry.
@@ -93,19 +106,20 @@
 (function () {
   'use strict';
 
+  let _loaded = false; // the store has loaded (_onLoaded); nothing is sent before
   // The queue and the failed list, through this tab's copy (shared/outbox-mirror.js) of the store (outbox-store.js). A
-  // write another tab got to first is not applied: the copy takes the store's entry and the pump looks again.
-  const _mirror = OutboxMirror.open(OutboxStore.open(), function () {
-    setTimeout(function () {
-      _pump(false);
-    }, 0);
-  });
+  // write another tab got to first is not applied: the copy takes the store's entry and the pump looks again. A page
+  // cached before those two files has neither, and keeps the old outbox by hand (_plainMirror).
+  const _mirror =
+    window.OutboxMirror && window.OutboxStore
+      ? OutboxMirror.open(OutboxStore.open(), _onLost, _onStoreChange)
+      : _plainMirror();
   var MAX_ENTRIES = 500;
   var SLOW_AFTER = 5; // attempts before an entry counts as slow
   var BACKOFF_MS = [1000, 5000, 30000, 60000];
   var MAX_PARALLEL = 6;
   var AUTO_FLUSH_MS = 60000; // periodic retry while online
-  var LOCK_NAME = 'fv-sync-queue-v1'; // Web Lock and BroadcastChannel name
+  var LOCK_NAME = 'fv-sync-queue-v1'; // Web Lock and BroadcastChannel name; fv-outbox-v2 on IndexedDB (_onLoaded)
   var LEASE_KEY = 'fv-sync-owner-v1';
   var LEASE_STALE_MS = 15000; // a lease this old belongs to a tab that is gone
   var HEARTBEAT_MS = 5000;
@@ -667,6 +681,79 @@
     return dropped;
   }
 
+  /* The store did not apply a write (_mirror). Another tab got to its entry first: the copy holds the store's entry
+     now, and the pump looks again, unless the store held just what this tab expected (looking again would only be
+     refused again). Or a new entry's id is stored already, by another tab (IndexedDB): the same write asked again joins
+     it, as enqueue joins one; another is refused, as enqueue refuses one, and never stored. */
+  /**
+   * @param {OutboxLost[]} lost
+   * @param {boolean} changed
+   */
+  function _onLost(lost, changed) {
+    lost.forEach(function (l) {
+      const mine = l.entry;
+      if ((l.op !== 'add' && l.op !== 'take') || !mine || !_waiters[l.id]) return;
+      const same = l.stored && l.stored.endpoint === mine.endpoint;
+      if (same && JSON.stringify(/** @type {QueueEntry} */ (l.stored).payload) === JSON.stringify(mine.payload)) return;
+      _resolveWaiters(l.id, { data: null, error: { message: 'id_taken', refused: 'id_taken' } });
+      _notify('remove', { id: l.id });
+    });
+    if (changed)
+      setTimeout(function () {
+        _pump(false);
+      }, 0);
+  }
+
+  /* Another tab's change came in (IndexedDB): the sync dot and the other listeners hear of it, and the owner sends. */
+  function _onStoreChange() {
+    if (!_loaded) return;
+    _notifyLocal('update');
+    if (_owner) _pump(false);
+  }
+
+  /* A page cached before shared/outbox-store.js and outbox-mirror.js (sw.js can hand one over for a moment after a
+     release) has no tags for them. It still gets the queue: the old outbox, read and written whole in localStorage,
+     as before the store, under the old lock. Without it this file stopped here, v2Queue was never set, and the page's
+     saves went to the server once, with no retry. */
+  /** @returns {OutboxMirror} */
+  function _plainMirror() {
+    const keys = { q: 'fv-sync-queue-v1', dead: 'fv-sync-dead-letter-v1' };
+    /** @param {'q' | 'dead'} name */
+    const read = function (name) {
+      try {
+        const v = JSON.parse(localStorage.getItem(keys[name]) || 'null');
+        if (name === 'dead') return Array.isArray(v) ? v : [];
+        return v && Array.isArray(v.entries) ? v : { entries: [], last_flush_at: null };
+      } catch (e) {
+        return name === 'dead' ? [] : { entries: [], last_flush_at: null };
+      }
+    };
+    return {
+      queue: () => read('q'),
+      failed: () => read('dead'),
+      save: function (name, after, flushedAt, done) {
+        /** @type {OutboxAnswer} */
+        const answer = { lost: [], error: null };
+        try {
+          const value = name === 'q' ? { entries: after, last_flush_at: flushedAt } : after;
+          localStorage.setItem(keys[name], JSON.stringify(value));
+        } catch (e) {
+          answer.error = e;
+        }
+        if (done && !answer.error) done(answer);
+        return answer;
+      },
+      clear: function () {
+        localStorage.removeItem(keys.q);
+        localStorage.removeItem(keys.dead);
+      },
+      kind: () => 'local',
+      ready: cb => cb(),
+      adopt: cb => cb && cb(false),
+      storageFull: () => false,
+    };
+  }
+
   /* A copy of the queue, to change and hand to _writeQueue. */
   /**
    * @returns {QueueFile}
@@ -678,13 +765,14 @@
   }
 
   /* Throws when the store could not save it (storage full, or over its ~5 MB cap). Returns the writes another tab got
-     to first, which the store did not apply. */
+     to first, which the store did not apply; on IndexedDB that is known later, and `done` gets it then. */
   /**
    * @param {QueueFile} q
+   * @param {(lost: OutboxLost[]) => void} [done]
    * @returns {OutboxLost[]}
    */
-  function _writeQueue(q) {
-    const answer = _mirror.save('q', q.entries, q.last_flush_at);
+  function _writeQueue(q, done) {
+    const answer = _mirror.save('q', q.entries, q.last_flush_at, done && (a => done(a.lost)));
     if (answer.error) throw answer.error;
     _unsaved = {}; // q came from _readQueue, which applied them
     return answer.lost;
@@ -835,7 +923,7 @@
      at load and on pageshow; tests call it to hand the queue back. */
   function claim() {
     _released = false;
-    if (_owner) return;
+    if (_owner || !_loaded) return; // _onLoaded claims
     if (!_usingLocks) {
       _startHeartbeat();
       _claimLease();
@@ -890,6 +978,7 @@
   function _becomeOwner() {
     _owner = true;
     _clearSentMarks();
+    _mirror.adopt(); // the old outbox, if no older tab holds its lock now (Old tabs beside new ones)
     // A flush() this tab asked the old owner for is now its own to run.
     var asked = _flushReplies;
     _flushReplies = {};
@@ -1085,6 +1174,8 @@
       if (!entry.held) _unapproveQueued(q.entries, entry); // a held one does it when let go (unhold)
       q.entries.push(entry);
     }
+    // Never lost to another tab's change: a replacement whose old entry changed meanwhile goes to the end (a take, in
+    // shared/outbox-store.js). One whose id another tab stored first is answered in _onLost.
     try {
       _writeQueue(q);
     } catch (e) {
@@ -1264,21 +1355,21 @@
   /* An entry's new state into the stored queue, or null to take it out. A
      full storage must not throw here: _settle's callers would never hear back
      and the writes behind it would stall, or a sent write would go again.
-     False when another tab changed or removed the entry first. */
+     done(false) when another tab changed or removed the entry first. */
   /**
    * @param {string} id
    * @param {QueueEntry | null} state
    * @param {boolean} [flushed]
-   * @returns {boolean}
+   * @param {(kept: boolean) => void} [done]
    */
-  function _storeEntry(id, state, flushed) {
+  function _storeEntry(id, state, flushed, done) {
     _unsaved[id] = state;
     var q = _readQueue();
     if (flushed) q.last_flush_at = new Date().toISOString();
     try {
-      return !_writeQueue(q).some(lost => lost.id === id);
+      _writeQueue(q, done && (lost => done(!lost.some(l => l.id === id))));
     } catch (e) {
-      return true; // kept in _unsaved until a save fits
+      if (done) done(true); // kept in _unsaved until a save fits
     }
   }
 
@@ -1416,22 +1507,31 @@
    */
   function _start(entry) {
     // Marked in storage so the other tabs leave it alone while it is out, and sent only once the store has the mark:
-    // one another tab replaced or removed first stays here, and the pump looks again.
+    // one another tab replaced or removed first stays here, and the pump looks again (_onLost). On IndexedDB the mark
+    // is known to be kept when it commits; the entry counts as in flight from now.
     entry.sent_at = new Date().toISOString();
-    if (!_storeEntry(entry.id, entry)) return;
-    // Before it goes, so the data layer knows before realtime can report it
-    // whether the change was made in this tab.
-    if (_onSend) {
-      try {
-        _onSend({ endpoint: entry.endpoint, fromThisTab: entry.tab === _tabId });
-      } catch (e) {
-        console.warn('[v2Queue] onSend failed:', e);
+    /** @type {() => void} */
+    let finished = function () {};
+    _inFlight[entry.id] = new Promise(resolve => (finished = resolve));
+    _storeEntry(entry.id, entry, false, function (kept) {
+      if (!kept) {
+        delete _inFlight[entry.id];
+        return finished();
       }
-    }
-    var p = _runEntry(entry).then(function (res) {
-      _settle(entry, res);
+      // Before it goes, so the data layer knows before realtime can report it
+      // whether the change was made in this tab.
+      if (_onSend) {
+        try {
+          _onSend({ endpoint: entry.endpoint, fromThisTab: entry.tab === _tabId });
+        } catch (e) {
+          console.warn('[v2Queue] onSend failed:', e);
+        }
+      }
+      _runEntry(entry).then(function (res) {
+        _settle(entry, res);
+        finished();
+      });
     });
-    _inFlight[entry.id] = p;
   }
 
   /**
@@ -1573,6 +1673,7 @@
    * @returns {Promise<QueueFlushResult>}
    */
   async function flush() {
+    if (!_loaded) await _ready;
     if (_owner && !_usingLocks && !_leaseIsMine()) _owner = false;
     if (_holding) return { processed: 0, succeeded: 0, deadLettered: 0, note: 'paused' };
     if (!_owner) return _delegateFlush();
@@ -1626,6 +1727,8 @@
       online: !!navigator.onLine,
       flushing: _flushing,
       owner: _owner,
+      loaded: _loaded,
+      storageFull: _mirror.storageFull(),
     };
   }
 
@@ -1997,16 +2100,31 @@
     if (_holding) dropHeld();
   });
   window.addEventListener('pageshow', claim);
-  _retryDeadOnLoad();
-  _readDead().forEach(function (e) {
-    if (e && e.until_reload) _discardedBefore[e.id] = true;
-  });
-  _openChannel();
+  /** @type {(value?: any) => void} */
+  let _readyResolve = function () {};
+  const _ready = new Promise(resolve => (_readyResolve = resolve));
+  /* The store has loaded: on localStorage at once, on IndexedDB when its first read (with the notes put back and the
+     old outbox taken in) commits. Only now does this tab send, or say it may. */
+  function _onLoaded() {
+    _loaded = true;
+    if (_mirror.kind() === 'idb') {
+      LOCK_NAME = 'fv-outbox-v2';
+      LEASE_KEY = 'fv-outbox-v2-owner';
+    }
+    _retryDeadOnLoad();
+    _readDead().forEach(function (e) {
+      if (e && e.until_reload) _discardedBefore[e.id] = true;
+    });
+    _openChannel();
+    _notifyLocal('update');
+    // Try to become the owner; the owner flushes once the page has booted.
+    claim();
+    _readyResolve();
+  }
   // A page loads this file once. A test loading it again stands for a
   // reload: the old copy's page is gone, so it lets go of the queue.
   if (window.v2Queue && typeof window.v2Queue.release === 'function') window.v2Queue.release();
-  // Try to become the owner; the owner flushes once the page has booted.
-  claim();
+  _mirror.ready(_onLoaded);
 
   window.v2Queue = {
     configure: configure,
@@ -2032,9 +2150,9 @@
     claim: claim,
     release: release,
     subscribe: subscribe,
-    // Resolves once the outbox is loaded: at once from localStorage.
+    // Resolves once the outbox is loaded (_onLoaded): at once from localStorage.
     ready: function () {
-      return Promise.resolve();
+      return _ready;
     },
     MAX_ENTRIES: MAX_ENTRIES,
     SLOW_AFTER: SLOW_AFTER,

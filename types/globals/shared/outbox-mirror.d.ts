@@ -6,6 +6,17 @@ declare var OutboxMirror: typeof import('../../../shared/outbox-mirror.js').Outb
 interface OutboxMirror {
   queue(): QueueFile;
   failed(): QueueEntry[];
-  save(list: 'q' | 'dead', after: QueueEntry[], flushedAt?: string | null): OutboxAnswer;
+  /** Answers at once on localStorage; on IndexedDB with nothing lost yet, and `done` gets the store's answer. */
+  save(
+    list: 'q' | 'dead',
+    after: QueueEntry[],
+    flushedAt?: string | null,
+    done?: (answer: OutboxAnswer) => void,
+  ): OutboxAnswer;
   clear(): void;
+  kind(): 'local' | 'idb';
+  ready(cb: () => void): void;
+  adopt(cb?: (taken: boolean) => void): void;
+  /** A save the store could not keep (a full device) waits in this tab. */
+  storageFull(): boolean;
 }

@@ -2,32 +2,47 @@
 /* shared/outbox-store.js — where the outbox keeps its entries (window.OutboxStore)
  *
  * shared/offline-queue.js keeps the queue and its failed list in memory (the
- * mirror, below) and hands every change to a store as small writes
- * (docs/plans/outbox-indexeddb-plan.md, "The shape"; this is slice 1: the
- * seam, and the store that keeps today's localStorage values).
+ * mirror, shared/outbox-mirror.js) and hands every change to a store as small
+ * writes (docs/plans/outbox-indexeddb-plan.md, "The shape").
+ *
+ * open() picks the store: IndexedDB (shared/outbox-idb-store.js) when the
+ * build switch outboxIdb is on and the browser has it, else localStorage. A
+ * device can turn the switch off ('fv-build-outboxIdb' is '0'); its pages
+ * then use localStorage, after moving back anything an earlier page left in
+ * IndexedDB.
  *
  * A store, from open():
- *   load(cb, list)    cb(part), at once: { entries, last_flush_at } (list 'q'),
+ *   load(cb, list)    cb(part): { entries, last_flush_at } (list 'q'),
  *                     { dead } (list 'dead') or all three. The lists are the
- *                     caller's own; `text` is the value as stored, for the mirror.
+ *                     caller's own; `text` is the value as stored, for the
+ *                     mirror (localStorage only; it reads one list again).
  *   apply(writes, cb) one transaction. cb({ lost, error }): `lost` names each
  *                     write not applied, with what the store holds in its place.
- *   onChange(fn)      writes another tab applied.
+ *   onChange(fn)      writes another tab applied (IndexedDB).
+ *   whenReady(cb)     loaded, with the old outbox taken in or moved back.
+ *   adopt(cb)         takes the old outbox in, when it may (IndexedDB).
  *   clear()
+ *   kind, sync        'local' answers at once (sync); 'idb' after its commit.
  *
  * Writes. `store` is 'q' (the queue), 'dead' (the failed list) or 'meta'.
  * `name` points at an entry of the list as this tab last saw it: its id, or
  * for a later entry with the same id, the id, NUL and which one (1, 2...).
- * Ids repeat: a second save of a record whose create has not landed reuses
- * the create's id, and a failed write queued again keeps its own.
+ * Only an outbox a build before Dec 10 wrote can hold one id twice; the
+ * IndexedDB store never does (the old outbox is taken in without the later
+ * one, which went as one with the first).
  *   { store, op: 'put', name, entry, expect }  that place now holds `entry`
+ *   { store, op: 'take', name, entry, expect } a new entry at that place, if it
+ *                     still holds `expect`; else at the end. Never lost for
+ *                     that: a new entry is never refused because another
+ *                     entry changed (the second review of slice 1)
  *   { store, op: 'del', name, expect }
  *   { store, op: 'add', entry }                 at the end of the list
  *   { store, op: 'save' }                       saved even if nothing changed
  *   { store: 'meta', last_flush_at }
  *   Compare-and-set: a put or delete is applied only if its place still holds
  *   `expect` (the entry as this tab last saw it). Otherwise it is lost:
- *   nothing is overwritten, and the answer says what is there.
+ *   nothing is overwritten, and the answer says what is there. An add or take
+ *   is lost only when its id is stored already (IndexedDB).
  *
  * localStorage: fv-sync-queue-v1 ({ entries, last_flush_at }) and
  *   fv-sync-dead-letter-v1 (the failed list), in today's format. Each list a
@@ -35,11 +50,13 @@
  *   as every save did before the store. Tabs share the two values and are not
  *   told of each other's writes, so this store compares with the values as
  *   this tab last read them, and the mirror reads them again before every
- *   read, as each read did before. Two tabs behave exactly as they did, the
- *   fault in tests/outbox-no-lost-writes.test.js included: localStorage has no
- *   transaction across tabs. IndexedDB's (slice 2) removes it, and its
- *   onChange tells each tab, so its mirror needs no reread.
+ *   read, as each read did before. localStorage has no transaction across
+ *   tabs, so two tabs on it can still lose a write between one's read and its
+ *   write (tests/outbox-no-lost-writes.test.js runs both faults on each store).
  */
+import { BuildFlags } from './build-flags.js';
+import { idbStore, moveBack } from './outbox-idb-store.js';
+
 export const OutboxStore = (function () {
   'use strict';
 
@@ -91,7 +108,8 @@ export const OutboxStore = (function () {
   /**
    * The writes that turn `before` (the list as this tab last saw it) into exactly `after`, in its order. An entry keeps
    * its place; a new one takes a free place between the entries around it (a coalesced write, its old one's); once one
-   * has none, it and every entry after it go to the end, so the stored order is always the one asked for.
+   * has none, it and every entry after it go to the end, so the stored order is always the one asked for. A new entry
+   * in a free place is a take, not a put: the entry that left it is not the new one's to compare with.
    * @param {'q' | 'dead'} store
    * @param {QueueEntry[]} before
    * @param {QueueEntry[]} after
@@ -117,7 +135,10 @@ export const OutboxStore = (function () {
       if (at < 0) return void writes.push({ store: store, op: 'add', entry: JSON.parse(json) });
       used.add(at);
       last = at;
-      if (json !== JSON.stringify(before[at]))
+      // A new entry in a place another left is a take: if that place changed meanwhile, it goes to the end instead.
+      if (kept[i] < 0)
+        writes.push({ store: store, op: 'take', name: was[at], entry: JSON.parse(json), expect: before[at] });
+      else if (json !== JSON.stringify(before[at]))
         writes.push({ store: store, op: 'put', name: was[at], entry: JSON.parse(json), expect: before[at] });
     });
     before.forEach(function (entry, i) {
@@ -149,10 +170,16 @@ export const OutboxStore = (function () {
     writes.forEach(function (w) {
       if (w.store !== store) return;
       if (w.op === 'add') return void added.push(/** @type {QueueEntry} */ (w.entry));
-      if (w.op !== 'put' && w.op !== 'del') return;
-      const name = /** @type {string} */ (w.name); // a put or delete always names its place
+      if (w.op !== 'put' && w.op !== 'del' && w.op !== 'take') return;
+      const name = /** @type {string} */ (w.name); // a put, take or delete always names its place
       const i = at.get(name);
       const stored = i === undefined ? null : list[i];
+      // A take is never lost on localStorage: in its place if that place still holds what it expects, else at the end.
+      if (w.op === 'take') {
+        if (i !== undefined && JSON.stringify(stored) === JSON.stringify(w.expect)) out[i] = w.entry || null;
+        else added.push(/** @type {QueueEntry} */ (w.entry));
+        return;
+      }
       let next = w.op === 'put' ? /** @type {QueueEntry} */ (w.entry) : null;
       if (told ? held.has(name) : JSON.stringify(stored) !== JSON.stringify(w.expect)) {
         const id = String(/** @type {QueueEntry} */ (w.entry || w.expect).id);
@@ -243,12 +270,30 @@ export const OutboxStore = (function () {
   }
 
   /* The store on localStorage (see the header). It keeps each value's text as this tab last read or wrote it, and
-     parses it only when a write needs it, so a read costs one parse, as before. */
-  /** @returns {OutboxBackend} */
-  function localStore() {
+     parses it only when a write needs it, so a read costs one parse, as before. `first`: what must happen before it is
+     ready (the switch is off: moving back what IndexedDB holds). */
+  /**
+   * @param {(cb: () => void) => void} [first]
+   * @returns {OutboxBackend}
+   */
+  function localStore(first) {
     /** @type {{ q: string | null, dead: string | null }} */
     const held = { q: null, dead: null };
+    let ready = !first;
+    /** @type {Array<() => void>} */
+    let waiting = [];
+    if (first)
+      first(function () {
+        ready = true;
+        const run = waiting;
+        waiting = [];
+        run.forEach(fn => fn());
+      });
     return {
+      kind: 'local',
+      sync: true,
+      whenReady: cb => (ready ? cb() : void waiting.push(cb)),
+      adopt: cb => cb && cb(false), // this store is the old outbox
       load: function (cb, list) {
         /** @type {OutboxContents} */
         const part = {};
@@ -292,9 +337,19 @@ export const OutboxStore = (function () {
     };
   }
 
+  /**
+   * The store for one tab (each loaded copy of the queue: a unit test's "tab" gets its own). IndexedDB when the switch
+   * is on and the browser has it; localStorage otherwise, after moving back anything left in IndexedDB.
+   * @returns {OutboxBackend}
+   */
+  function open() {
+    const idb = typeof indexedDB !== 'undefined' && !!indexedDB;
+    if (idb && BuildFlags.on('outboxIdb')) return idbStore(() => localStore());
+    return localStore(idb ? done => moveBack(() => done()) : undefined);
+  }
+
   return {
-    // The localStorage store. IndexedDB comes in slice 2 of docs/plans/outbox-indexeddb-plan.md.
-    open: localStore,
+    open: open,
     diff: diff,
     applied: applied,
     queueOf: queueOf,

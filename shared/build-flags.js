@@ -66,11 +66,17 @@
    quizCreator2, a device can still turn it OFF ('fv-build-quizBlocks' is
    '0'): Stage 3's escape hatch.
 
+   outboxIdb (the outbox of unsent saves in IndexedDB,
+   docs/plans/outbox-indexeddb-plan.md slice 2) is on since that slice. Like
+   quizCreator2, a device can turn it OFF ('fv-build-outboxIdb' is '0'): its
+   pages keep the outbox in localStorage again, after moving back what
+   IndexedDB holds (shared/outbox-store.js).
+
    A device can turn a flag on from the address: ?fv-build=recordings
    (several with commas) sets 'fv-build-recordings' to '1' on that browser, so
    a phone with no developer tools can try unfinished work. ?fv-build-off=
    turns it off again. For a flag that is off by default that clears the
-   key; for those seven it sets the key to '0', and '0' wins over their
+   key; for those eight it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
 export const BuildFlags = (function () {
@@ -92,6 +98,7 @@ export const BuildFlags = (function () {
     quizCreator2: true,
     quizTypes: true,
     quizBlocks: true,
+    outboxIdb: true,
   };
 
   /** The flags a device can still turn off ('fv-build-<name>' is '0'). */
@@ -104,6 +111,7 @@ export const BuildFlags = (function () {
     quizCreator2: true,
     quizTypes: true,
     quizBlocks: true,
+    outboxIdb: true,
   };
 
   /** Flags named in the address are kept on this browser. @param {string} key @param {string | null} value */
