@@ -134,6 +134,17 @@ A test that fails twice under load is a lead before it is noise. Run it alone, t
 - A green pull request whose checks ran before `main` moved can still be broken by what merged since. Update the branch (`gh pr update-branch`) and let the checks run again.
 - `e2e/work-wall.spec.js` fails on a Mac on a clean `main` and passes on GitHub; don't chase it locally. Layout-heavy specs need more time on GitHub's slower runners.
 
+## Live checks
+
+Two runs look at the real thing, never at a pull request, and neither gates a merge. Both use the one shared live test account (`TEST_USER_*`, `e2e-real/README.md`), so **only one runs at a time**: they share the concurrency group `live-student`, and before you start `e2e-real` or `e2e-live` on a Mac, run `pgrep -fl "playwright.*real\|playwright.*live"` and wait if anything answers. Do not start one at 10:00 UTC.
+
+| What                                                              | When                                      | Looks at                                                                                                                                                                                         | Red means                                                                                  |
+| ----------------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `live-site.yml` (`e2e-live/`)                                     | after a push to `production`, and by hand | fullvision.ca itself: the sign-in page's policy, a teacher signing in, a mark saving and surviving a reload with its audit row, the phone app, the student card screen against the live function | the release is broken for teachers or students; issue labelled `live-site-failing`         |
+| `live-student.yml` (`e2e-real/student/`, `e2e-real/persistence/`) | nightly at 10:00 UTC, and by hand         | main's code against the live database: the student page handing in work, then every teacher save                                                                                                 | the live function or database refuses what main's code sends; issue `live-student-failing` |
+
+After a push, `live-site.yml` first waits (up to 10 minutes) for fullvision.ca to serve that commit: `scripts/build.sh` names the service worker's cache after Netlify's `COMMIT_REF`, so `/sw.js` carries the commit's first 12 characters. "The release did not appear" means the deploy failed or is late: look at Netlify. A red run after a release is the first thing to read before anything else; open the run's report (traces and screenshots, 14 days). Run the site check by hand from a Mac with `npx playwright test --config=playwright.live.config.js` (`LIVE_URL` points it at another deploy). Both workflows report through `scripts/live-report.mjs`.
+
 ## A pull request with a migration
 
 Rehearse it locally first (`docs/migrations.md`) and push it once, with the live schema snapshot. The order for applying it is in "More than one pull request".
