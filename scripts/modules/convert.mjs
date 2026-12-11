@@ -240,6 +240,13 @@ function importPlan(S, info, pages, from) {
     /* Rule 3, LATE_READS_STAY_GLOBAL (rules.mjs): a module some page loads after this file, or not at all, is not
        imported (an import would run it first); the name stays a global read, which that module's bridge sets at
        the moment the classic file set it before. */
+    /* A name the file checks for before it uses it (window.X, typeof X) stays a global: an import would stop the
+       whole file, and every page part that needs it, when the optional file fails to load (#2648: a failed
+       teacher/assign-audio.js kept the Assignments page from drawing). */
+    if (info.optional.has(name)) {
+      late.push({ name, mod, optional: true });
+      continue;
+    }
     if (lateOn(pages, info.rel, mod).length) {
       late.push({ name, mod });
       continue;
@@ -464,11 +471,13 @@ function report(r) {
     out.push(`  on the bridge (${p.bridge.length}): ${p.bridge.join(', ') || 'nothing'}`);
     for (const [mod, names] of p.imports) out.push(`  imports from ${mod}: ${names.join(', ')}`);
     if (p.shared.length) out.push(`  getter and setter on window (${p.shared.length}): ${p.shared.join(', ')}`);
-    for (const { name, mod, shared } of p.late)
+    for (const { name, mod, shared, optional } of p.late)
       out.push(
         shared
           ? `  reads and sets ${name} as a global: ${mod} shares it (SHARED_VARIABLES)`
-          : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
+          : optional
+            ? `  reads ${name} as a global: it checks for it first, so ${mod} failing to load cannot stop this file`
+            : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
       );
     for (const n of p.notes) out.push(`  note: ${n}`);
     out.push(`  tags swapped on: ${p.pages.map(pg => pg.rel).join(', ')}`);
