@@ -15,6 +15,7 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 import { runInThisContext } from 'vm';
@@ -52,6 +53,9 @@ function seed() {
 }
 
 describe('the student page draws each figure once', () => {
+  // calc.js as a script here: its tests count calc.js's calls by wrapping its functions, which a module's own calls would not reach.
+  calcAsScript();
+
   let stubDocument;
   let doc;
   let real;

@@ -322,7 +322,7 @@ await loadModule('shared/outbox-mirror.js');
 await loadModule('shared/overwrite-count.js');
 // One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
 await loadModule('shared/quiz-try-rules.js');
-load('shared/calc.js');
+await loadModule('shared/calc.js');
 await loadModule('teacher/calc-scale.js');
 await loadModule('shared/grade-state.js');
 await loadModule('shared/grader.js');

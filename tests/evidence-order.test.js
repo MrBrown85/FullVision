@@ -33,6 +33,7 @@
  * byte, in all work and in returned-only grades.
  */
 import './setup.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
 import { readFileSync } from 'fs';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, GOLDEN, canonical, loadDemoClass, loadEvalClass, recordClass } from './helpers/golden-grades.js';
@@ -572,6 +573,9 @@ describe('ties the list cannot settle are still fixed', () => {
 });
 
 describe('the one place the order of same-date pieces is decided', () => {
+  // calc.js as a script here: its tests stand their own _sameDatePieceOrder in for calc.js's, which a module's own calls would not reach.
+  calcAsScript();
+
   afterEach(drop);
 
   it('_pieceOrderFacts names what is known about each piece: its id, when it was made, whether here, and its place', () => {

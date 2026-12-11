@@ -6,6 +6,7 @@
  * docs/DECISIONS.md "Report forms" 13.
  */
 import './setup.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 
@@ -254,6 +255,9 @@ describe('rendering with options', () => {
 });
 
 describe('stage 3 blocks', () => {
+  // calc.js as a script here: its tests stand their own readers in for calc.js's, which a module's own calls would not reach.
+  calcAsScript();
+
   const CID = 'course-s3';
   const CECE = { id: 's1', firstName: 'Cece', lastName: 'Adeyemi', pronouns: 'she/her' };
   const keep = {};

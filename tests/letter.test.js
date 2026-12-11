@@ -4,6 +4,7 @@
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
 import './setup.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('letter-bands', () => {
@@ -112,6 +113,9 @@ describe('letter-class-grade-words', () => {
   const PROF_WORDS = /Extending|Proficient|Developing|Emerging/i;
 
   describe('class grade distribution', () => {
+    // calc.js as a script here: its tests stand their own getOverallProficiency and getCourseLetterData in for calc.js's, which a module's own calls would not reach.
+    calcAsScript();
+
     const CID = 'course-distribution';
     const STUDENTS = [
       { id: 's1', firstName: 'Ava', lastName: 'Chan' },

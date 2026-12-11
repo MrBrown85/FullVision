@@ -4,6 +4,7 @@
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
 import './setup.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('class-check-note', () => {
@@ -150,6 +151,9 @@ describe('class-insights', () => {
   const IDS = STUDENTS.map(s => s.id);
 
   describe('competencyDistribution', () => {
+    // calc.js as a script here: its tests stand their own getSectionProficiency and getSectionEvidenceCount in for calc.js's, which a module's own calls would not reach.
+    calcAsScript();
+
     it('bands each scored student by their rounded proficiency, Emerging first', () => {
       const d = competencyDistribution(CID, IDS, { sectionId: 'p' });
       expect(d.bands.map(b => b.label)).toEqual(['Emerging', 'Developing', 'Proficient', 'Extending']);

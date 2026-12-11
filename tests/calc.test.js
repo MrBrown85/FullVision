@@ -4,6 +4,7 @@
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
 import './setup.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
 import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { clearClass, seedClass } from './helpers/pin-save-paths.js';
 
@@ -695,6 +696,9 @@ describe('calc-level-boundary', () => {
   });
 
   describe('the figures read from a level set aside: stubbed to a noisy 1.15', () => {
+    // calc.js as a script here: its tests stand a noisy level in for calc.js's own readers, which a module's own calls would not reach.
+    calcAsScript();
+
     // Each reads a level from a calc.js function; the stub hands it 1.15 a
     // hair under, which the old ×10 rounding printed as 1.1.
     function withStub(name, fn, run) {

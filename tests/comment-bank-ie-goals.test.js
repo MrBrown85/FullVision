@@ -14,6 +14,7 @@
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
 import { runInThisContext } from 'vm';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -290,6 +291,9 @@ describe('Letter Grade | IE: the teacher’s choice', () => {
 });
 
 describe('Automatic IE: under 50% before the course ends', () => {
+  // calc.js as a script here: its tests stand their own courseHasEnded in for calc.js's, which a module's own calls would not reach.
+  calcAsScript();
+
   it('takes the IE path with no switch, the low mark as the problem', () => {
     seed({ noor: [1, 1, 2, 1, 1, 1, 2, 1] });
     const f = factsNow();

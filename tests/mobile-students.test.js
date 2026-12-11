@@ -6,6 +6,11 @@
  */
 
 import './setup-mobile.js';
+import { calcAsScript } from './helpers/calc-as-script.js';
+
+// calc.js as a script for the whole file: mockDataLayer stands its own functions in for calc.js's in every test,
+// which a module's own calls would not reach.
+calcAsScript();
 
 const CID = 'test';
 const originals = {};
