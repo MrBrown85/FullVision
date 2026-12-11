@@ -591,14 +591,20 @@ jobs:
           # which stopped Playwright's --with-deps from installing the browsers' Linux libraries. Nothing here needs it.
           sudo rm -f /etc/apt/sources.list.d/microsoft*
           # GitHub's Ubuntu mirror drops packages on a bad night (Dec 11 2026): apt retries each fetch 3 times.
-          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          # A stalled download gives up after 20 s instead of hanging the whole try.
+          printf 'Acquire::Retries "3";\nAcquire::http::Timeout "20";\n' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
           # No fallback to WebKit alone: without its Linux libraries it cannot start, and every test then
           # fails (166 of 166 on Dec 11 2026). One red install step says what is wrong.
           ok=''
           for try in 1 2 3; do
             if timeout 300 npx playwright install --with-deps webkit; then ok=1; break; fi
-            echo "::warning::WebKit install, try $try of 3, failed; trying again in 20 s."
-            sleep 20
+            echo "::warning::WebKit install, try $try of 3, failed."
+            # `timeout` stops npx but not the apt-get it started through sudo, which keeps the package lock, so the
+            # next try failed at once (Dec 11 2026). Stop it, repair what it left, and use Ubuntu's own server.
+            sudo timeout 20 killall -q -w apt-get || sudo killall -q -9 apt-get || true
+            sudo dpkg --configure -a || true
+            sudo sed -i 's/azure\.archive\.ubuntu\.com/archive.ubuntu.com/g' /etc/apt/apt-mirrors.txt /etc/apt/sources.list /etc/apt/sources.list.d/*.sources 2>/dev/null || true
+            sleep 5
           done
           if [ -z "$ok" ]; then
             echo "::error::Could not install WebKit's Linux packages after 3 tries; see the apt output above."
