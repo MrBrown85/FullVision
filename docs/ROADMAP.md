@@ -72,6 +72,7 @@ Six calculation methods, the per-assessment weight, the decay slider, and severa
 2. **Before the next reporting round:** reporting periods (done), plus drafted comments from evidence (done) with the MyEd-shaped export.
 3. **Over the next few months:** student self-assessment link (done), the evidence trail (partly done), phone capture, IEP reporting.
 4. **When a school asks:** co-teachers, the principal view and templates.
+5. **Under the hood:** after the move to modules (`plans/es-modules-plan.md`), Vite builds the site: fewer, smaller files on a first visit (`plans/vite-plan.md`).
 
 ## How to know it's worth the money
 
