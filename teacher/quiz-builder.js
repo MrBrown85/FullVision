@@ -21,7 +21,6 @@
    Nothing here computes a grade or writes a score. Text reaches the HTML only
    through esc. Dark until the quizzes build switch is on. */
 import { BuildFlags } from '../shared/build-flags.js';
-import { QuestionCards } from './question-cards.js';
 import { QuizCreator } from './quiz-creator.js';
 import { QuizCreatorBlanks } from './quiz-creator-blanks.js';
 import { QuizCreatorDraw } from './quiz-creator-draw.js';

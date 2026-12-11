@@ -9,7 +9,6 @@
 
    TeamChangeDialog.open(cid, aid, { focusTeam?, then? })   false when the piece is not there. `focusTeam` is a
    group students made, shown first; `then(result)` runs once the dialog is closed, saved or not. */
-import { TeamChangeMove } from './team-change-move.js';
 import { TeamDialog } from './team-dialog.js';
 import { TeamTeacherModel } from './team-teacher-model.js';
 import { esc } from '../shared/html.js';

@@ -12,7 +12,6 @@
    reads when it opens, after each of its own writes, and every 15 seconds
    while the document is visible and this is the page showing. */
 import { BulletinSeen } from './bulletin-seen.js';
-import { BulletinShare } from './bulletin-share.js';
 import { SidebarKeep } from './sidebar-keep.js';
 import { ViewAsStudent } from './view-as-student.js';
 import { esc } from '../shared/html.js';

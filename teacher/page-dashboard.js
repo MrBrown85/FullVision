@@ -1,6 +1,5 @@
 // @ts-check
 /* ── page-dashboard.js — Dashboard page module ───────────── */
-import { DashBulletins } from './dash-bulletins.js';
 import { DashCompetencies } from './dash-competencies.js';
 import { DashInbox } from './dash-inbox.js';
 import { DashTileRedraw } from './dash-tile-redraw.js';

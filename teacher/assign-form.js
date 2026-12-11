@@ -5,7 +5,6 @@
 import { AssessmentTypeField } from './assessment-type-field.js';
 import { AssignDraft } from './assign-draft.js';
 import { FactorField } from './factor-field.js';
-import { QuizBuilder } from './quiz-builder.js';
 import { esc } from '../shared/html.js';
 
 export const AssignForm = (function () {

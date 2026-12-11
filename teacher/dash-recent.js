@@ -7,7 +7,6 @@
    "Assessed" is the Assignments page's own test: a student with a score or
    feedback on the piece (hasScoreOrFeedback). Nothing here works out a
    grade. Drafts are left out (getAssignedAssessments). */
-import { DashComingUp } from './dash-coming-up.js';
 import { esc } from '../shared/html.js';
 
 export const DashRecent = (function () {
