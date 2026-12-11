@@ -2,7 +2,13 @@
 /* assign-form-tips.js — Assignments: card tips and the form's hover-overs. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignFormTips = (function () {
+import { AssignCalendar } from './assign-calendar.js';
+import { AssignViews } from './assign-views.js';
+import { CritComment } from './crit-comment.js';
+import { FactorField } from './factor-field.js';
+import { esc } from '../shared/html.js';
+
+export const AssignFormTips = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -663,7 +669,7 @@
       if (keptFocus && keptFocus.isConnected) /** @type {any} */ (keptFocus).focus({ preventScroll: true });
     }
     _afterCardsDrawn(/** @type {HTMLElement} */ (document.getElementById('main')));
-    AssignList.afterDraw(document.getElementById('main'));
+    AssignList.afterDraw(/** @type {HTMLElement} */ (document.getElementById('main')));
   }
 
   /* After a draw of the list or of cards: the ledgers' counts, the Class
@@ -706,3 +712,5 @@
     render: render,
   };
 })();
+
+window.AssignFormTips = AssignFormTips; // bridge until the classic files that read it import it

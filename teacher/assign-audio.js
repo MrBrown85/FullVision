@@ -11,7 +11,9 @@
                                 student head; assign-grader-parts.js, one student's grader)
    Playing is assign-audio-play.js; the Inbox's sheet is assign-audio-inbox.js; the sums are
    assign-audio-model.js. Text goes in through esc. */
-window.AssignAudio = (function () {
+import { esc } from '../shared/html.js';
+
+export const AssignAudio = (function () {
   'use strict';
   var M = /** @type {any} */ (window).AssignAudioModel;
 
@@ -202,3 +204,5 @@ window.AssignAudio = (function () {
     rowHtml: rowHtml,
   };
 })();
+
+window.AssignAudio = AssignAudio; // bridge until the classic files that read it import it

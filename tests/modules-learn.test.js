@@ -72,12 +72,19 @@ describe('rule 1, CLOSURE_RETURNS: a closure that sets its one global last', () 
   });
 });
 
-describe('rule 1 still refuses what it cannot prove safe, saying why', () => {
+/* Until rule OFFERS_NOTHING these were refused, GLOBAL_SET_IN_FUNCTION. Rule 1 still declines each, saying why, so no
+   `export const` is written; OFFERS_NOTHING makes the file a module that still sets window.Flags from inside, and proves. */
+describe('rule 1 still declines what it cannot prove safe, saying why', () => {
   const refused = text => {
-    const r = convert(flagsRepo(text), ['shared/flags.js']);
-    expect(r.ok).toBe(false);
-    expect(codes(r)).toEqual(['GLOBAL_SET_IN_FUNCTION']);
-    return r.plans[0].blockers[0];
+    const repo = flagsRepo(text);
+    const r = convert(repo, ['shared/flags.js']);
+    expect(r.ok).toBe(true);
+    expect(r.plans[0].closures).toEqual([]);
+    const made = r.edits.get('shared/flags.js');
+    expect(made).not.toMatch(/export const/);
+    expect(made).toMatch(/\nexport \{\};\n$/);
+    expect(proveFiles(repo, overlay(repo, r.edits), ['shared/flags.js']).ok).toBe(true);
+    return r.plans[0].notes.join('\n');
   };
 
   it('a closure that can return before it sets the global', () =>
@@ -219,6 +226,38 @@ const lateRepo = (more = {}) =>
   });
 const LATE = ['teacher-mobile/add.js', 'teacher-mobile/tab.js'];
 
+/* teacher/assign-grader-queue.js's shape: it uses AssignAudio only when window.AssignAudio is there. An import made the
+   whole file fail when teacher/assign-audio.js could not load (#2648), so the Assignments page never drew. */
+describe('a name the file checks for (window.X, typeof X) stays a global, never an import', () => {
+  const optionalRepo = (body = 'window.AssignAudio ? AssignAudio.gradeHtml(b) : b') =>
+    memRepo({
+      'teacher/app.html': page(['teacher/audio.js', 'teacher/queue.js']),
+      'teacher/audio.js': 'export const AssignAudio = { gradeHtml: b => b };\nwindow.AssignAudio = AssignAudio;\n',
+      'teacher/queue.js': `(function () {\n  function grade(b) {\n    return ${body};\n  }\n  window.Queue = { grade: grade };\n})();\n`,
+    });
+
+  it('reads it as a global, with no import that a failed load would stop the file with', () => {
+    for (const body of [
+      'window.AssignAudio ? AssignAudio.gradeHtml(b) : b',
+      "typeof AssignAudio !== 'undefined' ? AssignAudio.gradeHtml(b) : b",
+    ]) {
+      const repo = optionalRepo(body);
+      const r = convert(repo, ['teacher/queue.js']);
+      expect(r.ok, body).toBe(true);
+      expect(r.edits.get('teacher/queue.js')).not.toMatch(/^import /m);
+      expect(r.plans[0].late).toEqual([{ name: 'AssignAudio', mod: 'teacher/audio.js', optional: true }]);
+      expect(proveFiles(repo, overlay(repo, r.edits), ['teacher/queue.js']).ok).toBe(true);
+    }
+  });
+
+  it('imports it as before when the file uses it without checking', () => {
+    const repo = optionalRepo('AssignAudio.gradeHtml(b)');
+    expect(convert(repo, ['teacher/queue.js']).edits.get('teacher/queue.js')).toMatch(
+      /^import \{ AssignAudio \} from '\.\/audio\.js';/,
+    );
+  });
+});
+
 describe('rule 3, LATE_READS_STAY_GLOBAL: a global from a module the page loads after the file', () => {
   const repo = lateRepo();
   const r = convert(repo, LATE);
@@ -282,6 +321,160 @@ describe('the proof catches a rule 3 rewrite that goes wrong', () => {
     ));
 });
 
+/* The desktop's shape: teacher/qr-slips.js declares its global and puts it on window behind a guard. */
+const SLIPS =
+  '// @ts-check\nvar Slips = (function () {\n  return { print: () => 1 };\n})();\n\n' +
+  "if (typeof window !== 'undefined') window.Slips = Slips;\n";
+const slipsRepo = (slips = SLIPS) =>
+  memRepo({
+    'teacher/app.html': page(['teacher/slips.js', 'teacher/page.js']),
+    'teacher/slips.js': slips,
+    'teacher/page.js': 'window.Page = () => Slips.print();\n',
+    'types/globals/teacher/slips.d.ts': 'declare var Slips: any;\n',
+  });
+
+describe('rule 4, GUARDED_BRIDGE: a top-level name put on window behind typeof window', () => {
+  const repo = slipsRepo();
+  const r = convert(repo, ['teacher/slips.js']);
+
+  it('exports the declaration and keeps the guarded line as the bridge, with no bridge line of its own', () => {
+    expect(r.ok).toBe(true);
+    expect(r.plans[0].bridge).toEqual([]);
+    expect(r.plans[0].declared).toEqual(['Slips']);
+    expect(r.edits.get('teacher/slips.js')).toBe(SLIPS.replace('var Slips', 'export var Slips'));
+    expect(r.edits.get('types/globals/teacher/slips.d.ts')).toContain(
+      "declare var Slips: typeof import('../../../teacher/slips.js').Slips;",
+    );
+    expect(proveFiles(repo, overlay(repo, r.edits), ['teacher/slips.js']).lines[0]).toBe(
+      'PROVED teacher/slips.js: exports 1 (Slips); bridge 1; imports 0',
+    );
+  });
+
+  it('takes a cast on window, the guard either way round, and a block of guarded lines', () => {
+    for (const text of [
+      SLIPS.replace('window.Slips = Slips', '/** @type {any} */ (window).Slips = Slips'),
+      SLIPS.replace("typeof window !== 'undefined'", "'undefined' != typeof window"),
+      SLIPS.replace('var Slips', 'function more() {}\nvar Slips').replace(
+        'window.Slips = Slips;',
+        '{\n  window.Slips = Slips;\n  window.more = more;\n}',
+      ),
+    ]) {
+      const rr = convert(slipsRepo(text), ['teacher/slips.js']);
+      expect(rr.ok, text).toBe(true);
+      expect(proveFiles(slipsRepo(text), overlay(slipsRepo(text), rr.edits), ['teacher/slips.js']).ok).toBe(true);
+    }
+  });
+
+  it('a module importing the name reads it from the guarded bridge', () => {
+    const both = memRepo({
+      ...Object.fromEntries(['teacher/slips.js', 'teacher/page.js'].map(f => [f, slipsRepo().read(f)])),
+      'teacher/app.html': page(['teacher/slips.js', 'teacher/page.js']),
+      'teacher/page.js': 'const Page = () => Slips.print();\n',
+    });
+    const rr = convert(both, ['teacher/slips.js', 'teacher/page.js']);
+    expect(rr.edits.get('teacher/page.js')).toMatch(/^import \{ Slips \} from '\.\/slips\.js';/);
+    expect(proveFiles(both, overlay(both, rr.edits), ['teacher/slips.js', 'teacher/page.js']).ok).toBe(true);
+  });
+
+  it('still refuses a guard of another shape, an else, or a name set on window twice', () => {
+    for (const text of [
+      SLIPS.replace("typeof window !== 'undefined'", 'window'),
+      SLIPS.replace("typeof window !== 'undefined'", "typeof window === 'object'"),
+      SLIPS.replace('window.Slips = Slips;', 'window.Slips = Slips;\nelse globalThis.Slips = Slips;'),
+      SLIPS.replace('window.Slips = Slips;', '{\n  window.Slips = Slips;\n  Slips.print();\n}'),
+      SLIPS + 'window.Slips = Slips;\n',
+    ]) {
+      const rr = convert(slipsRepo(text), ['teacher/slips.js']);
+      expect(rr.ok, text).toBe(false);
+      expect(codes(rr), text).toContain('WINDOW_SET_SHAPE');
+    }
+  });
+
+  it('the proof fails when the guarded line is changed or dropped', () => {
+    const prove = f => {
+      const edits = new Map(r.edits);
+      edits.set('teacher/slips.js', f(r.edits.get('teacher/slips.js')));
+      const p = proveFiles(repo, overlay(repo, edits), ['teacher/slips.js']);
+      return p.ok ? 'PROVED' : p.lines.find(l => l.startsWith('NOT PROVED'));
+    };
+    expect(prove(t => t)).toBe('PROVED');
+    expect(prove(t => t.replace("typeof window !== 'undefined'", 'window.document'))).toMatch(
+      /NOT PROVED teacher\/slips.js: line 6 is neither the old statement at line 6 nor an import or bridge/,
+    );
+    expect(prove(t => t.replace("if (typeof window !== 'undefined') window.Slips = Slips;\n", ''))).toMatch(
+      /NOT PROVED teacher\/slips.js: the old statement at line 6 is gone/,
+    );
+  });
+});
+
+/* The student page's shape: a file that hands its screens to another (s/app.js and StudentPage.addScreens), and the
+   phone's: a closure that sets its global through a name for window (teacher-mobile/revision-sheet.js). */
+const SCREENS = "(function () {\n  'use strict';\n  StudentPage.addScreens({ home: function () {} });\n})();\n";
+const ALIAS =
+  "(function () {\n  'use strict';\n  /** @type {any} */\n  var w = window;\n  w.MSheet = { html: function () {} };\n})();\n";
+const nothingRepo = (more = {}) =>
+  memRepo({
+    's/index.html': page(['s/student.js', 's/app.js', 's/sheet.js', 's/later.js']),
+    's/student.js': 'window.StudentPage = { addScreens: function () {} };\n',
+    's/app.js': SCREENS,
+    's/sheet.js': ALIAS,
+    's/later.js': 'window.Later = function () { return MSheet; };\n',
+    'types/globals/s/sheet.d.ts': '// What s/sheet.js sets.\ninterface Window {\n  MSheet: any;\n}\n',
+    ...more,
+  });
+const NOTHING = ['s/app.js', 's/sheet.js'];
+
+describe('rule OFFERS_NOTHING: a file that only runs, and exports nothing', () => {
+  const repo = nothingRepo();
+  const r = convert(repo, NOTHING);
+
+  it('becomes a module by one line at its end, every statement as it was, its declaration file untouched', () => {
+    expect(r.ok).toBe(true);
+    expect(r.edits.get('s/app.js')).toBe(
+      SCREENS +
+        '\n// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).\nexport {};\n',
+    );
+    expect(r.edits.get('s/sheet.js')).toMatch(
+      /^\(function \(\) \{[\s\S]*w\.MSheet = [\s\S]*\}\)\(\);\n\n\/\/ .*\nexport \{\};\n$/,
+    );
+    expect(r.edits.has('types/globals/s/sheet.d.ts')).toBe(false);
+    expect(r.edits.get('s/index.html')).toContain('<script type="module" src="/s/app.js">');
+    expect(proveFiles(repo, overlay(repo, r.edits), NOTHING).ok).toBe(true);
+  });
+
+  it('still refuses what a module would change: `this` at the top level', () => {
+    const rr = convert(nothingRepo({ 's/app.js': SCREENS.replace('})();', '}).call(this);') }), ['s/app.js']);
+    expect(rr.plans[0].refusals.map(x => x.code)).toEqual(['NOT_STRICT']);
+  });
+});
+
+describe('the proof catches an OFFERS_NOTHING rewrite that goes wrong', () => {
+  const repo = nothingRepo();
+  const made = convert(repo, NOTHING).edits;
+  const prove = (change, rels = NOTHING, base = repo, edits = new Map(made)) => {
+    for (const [rel, f] of Object.entries(change)) edits.set(rel, f(edits.get(rel) ?? base.read(rel)));
+    const r = proveFiles(base, overlay(base, edits), rels);
+    return r.ok ? 'PROVED' : r.lines.find(l => l.startsWith('NOT PROVED'));
+  };
+
+  it('passes as made', () => expect(prove({})).toBe('PROVED'));
+  it('the global it set from inside no longer set', () =>
+    expect(prove({ 's/sheet.js': t => t.replace('  w.MSheet = { html: function () {} };\n', '') })).toBe(
+      'NOT PROVED s/sheet.js: line 1 changes the closure at line 1 other than rule 1 (rules.mjs, CLOSURE_RETURNS) allows: only its last statement, window.X = e, may become return e, and only when it never returns early, sets window.X nowhere else and never reads X bare',
+    ));
+  it('an export list that names something', () =>
+    expect(prove({ 's/app.js': t => t.replace('export {};', "export { StudentPage } from './student.js';") })).toMatch(
+      /^NOT PROVED s\/app.js: line \d+: an export list; only declarations are exported/,
+    ));
+  it('`export {};` in a file that exports something else', () => {
+    const flags = flagsRepo();
+    const done = convert(flags, ['shared/flags.js']).edits;
+    expect(prove({ 'shared/flags.js': t => t + '\nexport {};\n' }, ['shared/flags.js'], flags, new Map(done))).toBe(
+      'NOT PROVED shared/flags.js: has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
+    );
+  });
+});
+
 describe('refusal codes', () => {
   it('every code the converter refuses with is listed in CODES', () => {
     const src = ['convert.mjs', 'survey.mjs']
@@ -322,15 +515,8 @@ describe('--survey, the ledger', () => {
   it('gives each classic file its codes and the first refusal in words', () => {
     expect(files).toEqual({
       'shared/bump.js': { codes: ['READY'] },
-      'shared/clock.js': {
-        codes: ['NAME_REASSIGNED_HERE'],
-        detail:
-          'now is set again by this file and read by teacher/page.js: a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
-      },
-      'shared/counter.js': {
-        codes: ['NAME_REASSIGNED_ELSEWHERE'],
-        detail: 'COUNT is set again by shared/bump.js: it needs a setter (plan, The Bridge, rule 2)',
-      },
+      'shared/clock.js': { codes: ['READY'] },
+      'shared/counter.js': { codes: ['READY'] },
       'shared/leaf.js': { codes: ['READY'] },
       'shared/sentry-init.js': {
         codes: ['TAG_NOT_DEFER'],
@@ -394,6 +580,14 @@ describe('--survey, the ledger', () => {
     expect(survey(repo, ['teacher-mobile'])['teacher-mobile/shell.js']).toEqual({
       codes: ['LATER_SLICE'],
       detail: "slice 10 of the plan, the entry points: it boots the phone's page",
+    });
+    const desk = memRepo({
+      'teacher/app.html': page(['teacher/router.js']),
+      'teacher/router.js': 'var Router = { boot() {} };\nRouter.boot();\n',
+    });
+    expect(survey(desk, ['teacher'])['teacher/router.js']).toEqual({
+      codes: ['LATER_SLICE'],
+      detail: "slice 10 of the plan, the entry points: it boots the desktop's page",
     });
   });
 });

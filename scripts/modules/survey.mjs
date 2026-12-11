@@ -1,7 +1,9 @@
 // scripts/modules/survey.mjs: convert.mjs --survey, the converter's ledger. It plans every classic app file in the
 // folders named as one batch (what a batch pull request would convert), and writes each file's refusal codes to
 // scripts/modules/refusals.json, with how many files each code blocks. The code that blocks the most is the next
-// rule to teach the converter (rules.mjs); a file with no refusal is READY.
+// rule to teach the converter (rules.mjs); a file with no refusal is READY. The ledger is written on the Mac that
+// runs the survey and is not committed (.gitignore): every batch rewrote it, and two batches always conflicted on
+// it. A survey keeps the folders it was not asked for from the copy already on disk, if there is one.
 //
 //   node scripts/modules/convert.mjs --survey [dir…] [--types]
 //
@@ -20,13 +22,16 @@ export const LEDGER = 'scripts/modules/refusals.json';
 const DETAIL = 240;
 
 /* The files docs/plans/es-modules-plan.md converts in a later slice than the one surveyed: grade math (slice 5), the
-   data layer (slice 6), and the phone's entry, teacher-mobile/shell.js, which boots the app (slice 10). The survey
-   leaves them classic, so no batch imports from them. Naming one on the command line (convert.mjs FILE) still
-   converts it. The ledger keeps each folder's entries when another is surveyed, and counts each folder (byDir). */
+   data layer (slice 6), and the two entries that boot a page, teacher-mobile/shell.js and teacher/router.js (slice
+   10). The survey leaves them classic, so no batch imports from them. Naming one on the command line (convert.mjs
+   FILE) still converts it. The ledger keeps each folder's entries when another is surveyed, and counts each folder (byDir). */
 export const LATER_SLICES = [
-  [/^shared\/calc\.js$|^teacher\/calc-scale\.js$/, 'slice 5 of the plan, grade math (Colin reviews it)'],
+  /* teacher/calc-scale.js became a module on its own; shared/calc.js waits for the student page to load a module on
+     demand (s/app.js GRADE_FILES, slice 8) and for a getter and setter bridge (The Bridge, rule 2). */
+  [/^shared\/calc\.js$/, 'slice 5 of the plan, grade math (Colin reviews it)'],
   [/^shared\/(?:data[^/]*|offline-queue|supabase)\.js$/, 'slice 6 of the plan, the data layer'],
   [/^teacher-mobile\/shell\.js$/, "slice 10 of the plan, the entry points: it boots the phone's page"],
+  [/^teacher\/router\.js$/, "slice 10 of the plan, the entry points: it boots the desktop's page"],
 ];
 const laterSlice = rel => (LATER_SLICES.find(([re]) => re.test(rel)) || [])[1];
 

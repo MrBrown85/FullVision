@@ -13,7 +13,9 @@
    - The width and the choice are kept on this device. An iPad held on its
      side opens Over; held upright the work stays above the scoring
      (teacher/tablet.css), where neither applies. */
-/** @type {any} */ (window).GraderDivider = (function () {
+import { GraderTools } from './grader-tools.js';
+
+export const GraderDivider = (function () {
   'use strict';
 
   var WIDTH_KEY = 'fv-grader-rubric-w-'; // + beside or over: a width for each
@@ -288,3 +290,5 @@
     MIN: MIN,
   };
 })();
+
+window.GraderDivider = GraderDivider; // bridge until the classic files that read it import it

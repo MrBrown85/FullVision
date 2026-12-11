@@ -17,7 +17,9 @@
    other dialogs built on it keep theirs. Every behaviour the dialog had
    stays: same-course classes first, Import, the greyed Categories row when
    the source has none. */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const GradingSetupCopyDialog = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window).GradingSetupCopy;
@@ -332,5 +334,7 @@
 
   G.openDialog = openDialog;
   // Named, so the router can tell this file ran as well as grading-setup-copy.js (Router `needs`).
-  /** @type {any} */ (window).GradingSetupCopyDialog = { openDialog: openDialog, mini: mini };
+  return { openDialog: openDialog, mini: mini };
 })();
+
+window.GradingSetupCopyDialog = GradingSetupCopyDialog; // bridge until the classic files that read it import it

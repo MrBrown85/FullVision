@@ -7,8 +7,8 @@
  * Question and Class Results. A passage scores nothing. The Quiz Creator: tests/quiz-creator.test.js. The edge
  * function: tests/student-submit-quiz-routes.test.js.
  */
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -206,7 +206,7 @@ describe('a passage on the student’s page', () => {
     ['s/question-kinds.js', 'StudentQuestionKinds'],
     ['s/quiz-view.js', 'StudentQuizView'],
   ])
-    runInThisContext(readFileSync(file, 'utf8') + `\nglobalThis.${name} = ${name};`);
+    runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;
   const PS = { id: P1, title: 'The Backpack <Search>', text: 'Police stopped a car.\n\nThe judge left it out.' };
   const tf = (id, n, passage) => ({
@@ -333,7 +333,7 @@ describe('Demo Mode’s sample quiz with a Passage', () => {
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
     for (const f of ['teacher/quiz-card-grade.js', 'teacher/quiz-card-question.js'])
-      runInThisContext(readFileSync(f, 'utf-8'), { filename: f });
+      runInThisContext(appScript(f), { filename: f });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);

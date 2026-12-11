@@ -2,7 +2,12 @@
 /* assign-copy-class-view.js — Assignments: scored-work asks, the Competency Rubric, and the competency picker's hooks. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCopyClassView = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+import { CompetencyWording } from '../shared/competency-wording.js';
+import { RubricDraft } from '../shared/rubric-draft.js';
+import { esc } from '../shared/html.js';
+
+export const AssignCopyClassView = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -216,7 +221,7 @@
       '<button type="button" class="btn btn-ghost" data-action="editMyWording">Edit My Wording</button>' +
       '<button type="button" class="btn btn-primary" data-action="useCompetencyRubric">Use This Rubric</button></div>' +
       // html-safe: RubricBank.gridHtml escapes every name and descriptor
-      RubricBank.gridHtml(cid, { criteria: criteria }, AssignFormEach.gridOpts(pageState, 'tags')) +
+      RubricBank.gridHtml(cid, /**@type{any}*/ ({ criteria: criteria }), AssignFormEach.gridOpts(pageState, 'tags')) +
       '<div class="af-tag-rubric-note">Your wording is used wherever these competencies appear, in every class. Use This Rubric makes it a rubric you can rename, reword just for this work, and reuse.</div>' +
       '</div>';
     if (!ready) {
@@ -397,3 +402,5 @@
     useCompetencyRubric: useCompetencyRubric,
   };
 })();
+
+window.AssignCopyClassView = AssignCopyClassView; // bridge until the classic files that read it import it

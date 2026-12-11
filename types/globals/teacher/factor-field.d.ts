@@ -1,4 +1,3 @@
-// What teacher/factor-field.js sets for other files to use, as the type check sees it.
-// The Assignments page's pieces (teacher/assign-*.js, cut from page-assignments.js)
-// and the modules they call, which are not typed.
-declare var FactorField: any;
+// What teacher/factor-field.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var FactorField: typeof import('../../../teacher/factor-field.js').FactorField;

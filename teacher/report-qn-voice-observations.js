@@ -5,7 +5,9 @@
    is docs/plans/questionnaire-file-map.md). It keeps no state of its own and
    reads no marks. It needs one thing from the main file, the comment box,
    which main hands over through configure. */
-window.ReportQnVoiceObservations = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportQnVoiceObservations = (function () {
   'use strict';
 
   /* What the main file hands in (see configure). */
@@ -188,3 +190,5 @@ window.ReportQnVoiceObservations = (function () {
     _parts: _parts,
   };
 })();
+
+window.ReportQnVoiceObservations = ReportQnVoiceObservations; // bridge until the classic files that read it import it

@@ -100,7 +100,7 @@ Netlify serves `teacher/app.html` at each of them and `teacher/router.js` draws 
 the list is repeated in `netlify.toml`, `sw.js`, `serve.json` and the local servers, and `tests/app-routes.test.js` keeps them in step.
 Old `/teacher/app.html#/…` links are rewritten to the clean address at boot.
 Page modules render into shared mount points for the dock, sidebar, page toolbar, and main content area.
-The Reports page's scripts (`report-sheets.js` to `page-reports.js`) are not in `teacher/app.html`: `teacher/router.js` loads them on demand, in order, the first time the Reports route opens (`_onDemand`), and `sw.js` precaches them so Reports still opens offline.
+The Reports page's scripts (`report-sheets.js` to `page-reports.js`) are not in `teacher/app.html`: `teacher/router.js` loads them on demand, in order, the first time the Reports route opens (`_onDemand`), and `sw.js` precaches them so Reports still opens offline. A file in such a list that is a module is loaded with its own `import()`, written in `teacher/router-imports.js`; the rest by a script tag.
 Assignments' rubric scripts (`rubric-library.js`, `rubric-bank.js`) load the same way before Assignments first draws.
 Scripts one button uses load the first time it is pressed, through `Router.withScripts`: `grades-print.js` (Print Grades), `grading-setup-copy.js` with `grading-setup-copy-dialog.js` (Copy Grading Setup) and `vendor/qrcode.js` (any sheet of QR slips or student cards, in `QrSlips.printSheet`);
 a file that cannot be fetched brings up a Try Again question.
@@ -191,7 +191,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-server-rows.js` (the server's rows: reading and keeping each student's returned grade, and the Return and unreturn writes)
 - `shared/data-quiz-copy.js` (a quiz in a grade's copy: each student's confirmed try, marking and For the Student notes, and the Draft and Returned rule run on Confirm and a note; migration 2026120505)
 - `shared/data-resources.js` (handouts and links on an assignment: adding and removing them, reading the server's list, and a handout's upload)
-- `shared/data-map-helpers.js` (learning-map helpers: id mapping for a payload, rows registered after a create, the server's map in the cache, Demo Mode's built-in map, curriculum tags sent up)
+- `shared/data-map-helpers.js` (learning-map helpers: id mapping for a payload, whether a record's create still waits in the outbox and the id a later save names it by, a rubric's rows registered before a save, rows registered after a create, the server's map in the cache, Demo Mode's built-in map, curriculum tags sent up)
 - `shared/data-dibels.js` (DIBELS benchmark scores: reading, saving and loading a class's raw scores; the period and field lists stay in data.js)
 - `shared/data-write-scores.js` (saving one score cell and score statuses to the server: the score's type, the cache update, the score and status RPCs)
 - `shared/data-landing.js` (landing: the first load of the class list from the server or this device, degraded mode and its recovery, `initAllCourses`)

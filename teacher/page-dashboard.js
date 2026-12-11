@@ -1,6 +1,14 @@
 // @ts-check
 /* ── page-dashboard.js — Dashboard page module ───────────── */
-window.PageDashboard = (function () {
+import { DashBulletins } from './dash-bulletins.js';
+import { DashCompetencies } from './dash-competencies.js';
+import { DashInbox } from './dash-inbox.js';
+import { DashTileRedraw } from './dash-tile-redraw.js';
+import { ObsCapture } from '../shared/obs-capture.js';
+import { PhotoExpiry } from '../shared/photo-expiry.js';
+import { SidebarKeep } from './sidebar-keep.js';
+
+export const PageDashboard = (function () {
   'use strict';
 
   /* ── Listener tracking for cleanup ──────────────────────── */
@@ -275,9 +283,9 @@ window.PageDashboard = (function () {
    * @param {{ students: FvStudent[], shownSort: string }} list
    * @param {FvStudent[]} allStudents
    * @param {Record<string, boolean>} flags
-   * @param {unknown} sections
-   * @param {unknown} assessments
-   * @param {unknown} allScores
+   * @param {any} sections
+   * @param {any} assessments
+   * @param {any} allScores
    */
   function _studentsHtml(cid, list, allStudents, flags, sections, assessments, allScores) {
     var html = '';
@@ -660,3 +668,5 @@ window.PageDashboard = (function () {
     render: render,
   };
 })();
+
+window.PageDashboard = PageDashboard; // bridge until the classic files that read it import it

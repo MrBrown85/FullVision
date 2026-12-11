@@ -2,7 +2,11 @@
 /* assign-rubric-criteria.js — Assignments: a rubric's level checkboxes and criteria from competencies. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignRubricCriteria = (function () {
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricDraft } from '../shared/rubric-draft.js';
+import { esc } from '../shared/html.js';
+
+export const AssignRubricCriteria = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -218,3 +222,5 @@
     saveRubricEdit: saveRubricEdit,
   };
 })();
+
+window.AssignRubricCriteria = AssignRubricCriteria; // bridge until the classic files that read it import it

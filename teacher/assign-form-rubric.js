@@ -2,7 +2,10 @@
 /* assign-form-rubric.js — Assignments: the rubric in the form. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignFormRubric = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+import { esc } from '../shared/html.js';
+
+export const AssignFormRubric = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -433,7 +436,7 @@
     if (!t || t.id !== 'af-start-search') return;
     pageState._choose.query = t.value;
     var g = _chooseGroups(pageState._choose.query);
-    var all = g.suggested.concat(g.recent, g.rest);
+    var all = /** @type {any[]} */ (g.suggested).concat(g.recent, g.rest);
     if (
       !all.some(function (r) {
         return r.id === pageState._choose.selected;
@@ -548,3 +551,5 @@
     openStart: openStart,
   };
 })();
+
+window.AssignFormRubric = AssignFormRubric; // bridge until the classic files that read it import it

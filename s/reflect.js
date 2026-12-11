@@ -22,6 +22,8 @@
    same student (StudentPage.whileCurrent drops it after Done, a new card
    or another class). A reply of the wrong kind says it couldn't reach
    FullVision; nothing is left stuck. */
+import { esc } from '../shared/html.js';
+
 (function () {
   'use strict';
 

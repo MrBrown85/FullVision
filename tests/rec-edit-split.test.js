@@ -6,13 +6,13 @@
  * same sequence against the real functions on PostgreSQL 17 is split_part.py's `retry` scenario), and in Demo Mode.
  */
 import { beforeAll, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { tokensAtTheDatabase } from './helpers/session-hash.js';
 import { fakeRecWorld } from './helpers/fake-rec-database.js';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 const makeHandler = tokensAtTheDatabase(makeRealHandler);
 const URL_ = 'https://x.supabase.co/functions/v1/student-submit?forceFunctionRegion=ca-central-1';
 const PHONE = 's'.repeat(64);

@@ -1,8 +1,3 @@
-// What teacher/assign-form-groups.js sets for other files to use: the Students row's group switches.
-declare var AssignFormGroups: {
-  html(w: any): string;
-  refresh(w: any, focusSel?: string): void;
-  press(field: string, value: string, w: any): boolean;
-  forSave(w: any): void;
-  offered(w: any): boolean;
-};
+// What teacher/assign-form-groups.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var AssignFormGroups: typeof import('../../../teacher/assign-form-groups.js').AssignFormGroups;

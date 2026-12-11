@@ -21,7 +21,13 @@
 
    page-dashboard.js calls beforeRender, afterRender, click, leave and
    configure; DashOverview's To Grade cell calls jump through click. */
-window.DashInbox = (function () {
+import { DashInboxModel } from './dash-inbox-model.js';
+import { DashInboxQuestions } from './dash-inbox-questions.js';
+import { DashRowSize } from './dash-row-size.js';
+import { WorkThumbs } from '../shared/work-thumbs.js';
+import { esc } from '../shared/html.js';
+
+export const DashInbox = (function () {
   'use strict';
 
   var VIEW_KEY = 'fv-dash-inbox-view:';
@@ -585,3 +591,5 @@ window.DashInbox = (function () {
   };
   return api;
 })();
+
+window.DashInbox = DashInbox; // bridge until the classic files that read it import it

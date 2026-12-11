@@ -6,7 +6,7 @@
    or the data; every function takes a Recording (shared/recording-model.js)
    and gives plain values. Colour is RecordingModel.colour: eight colours, a
    ninth person repeats one, and the student is always blue. */
-window.RecGroupModel = (function () {
+export const RecGroupModel = (function () {
   'use strict';
 
   /** More than two people: a pair keeps the screens it has. @param {any} rec */
@@ -144,3 +144,5 @@ window.RecGroupModel = (function () {
     changeWords: changeWords,
   };
 })();
+
+window.RecGroupModel = RecGroupModel; // bridge until the classic files that read it import it

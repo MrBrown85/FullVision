@@ -16,25 +16,29 @@
    only. Every write carries an idempotency key made on this device and goes
    through the outbox. */
 
-var _QT_QUIET = { suppressSessionExpiredModal: true };
+import { _quizGradeWrite } from './data-quiz-copy.js';
+import { _quizOnDevice, quizTrim } from './data-quizzes.js';
+import { _quizStoreRead } from './data-quiz-read.js';
+
+export var _QT_QUIET = { suppressSessionExpiredModal: true };
 /** @type {Record<string, any>} */
-var _qtHeld = {}; // aid → list_quiz_tries' answer as last read (signed in)
+export var _qtHeld = {}; // aid → list_quiz_tries' answer as last read (signed in)
 
 /** @param {string} cid */
-function _qtOnDevice(cid) {
+export function _qtOnDevice(cid) {
   return typeof _quizOnDevice === 'function' && _quizOnDevice(cid);
 }
 /** @param {string} cid */
-function _qtKey(cid) {
+export function _qtKey(cid) {
   return 'gb-quiz-tries-' + cid;
 }
 /** @param {string} cid @returns {Record<string, Record<string, any>>} */
-function _qtLoad(cid) {
+export function _qtLoad(cid) {
   var kept = _safeParseLS(_qtKey(cid), null);
   return _plainObject(kept) ? kept : {};
 }
 /** @param {string} cid @param {any} all */
-function _qtSave(cid, all) {
+export function _qtSave(cid, all) {
   _safeLSSet(_qtKey(cid), JSON.stringify(all));
 }
 
@@ -42,7 +46,7 @@ function _qtSave(cid, all) {
    class-list order with their sent tries; an unsent try is only its two
    flags. */
 /** @param {string} cid @param {string} aid */
-function _qtDemoReply(cid, aid) {
+export function _qtDemoReply(cid, aid) {
   var one = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
   return {
     students: (getStudents(cid) || []).map(function (/** @type {any} */ st) {
@@ -65,7 +69,7 @@ function _qtDemoReply(cid, aid) {
 /* Demo Mode: whether a student's try (sent or not) holds an answer to a
    question, as list_quiz's answered says on the server. */
 /** @param {string} cid @param {string} aid @param {string} qid */
-function quizDemoAnswered(cid, aid, qid) {
+export function quizDemoAnswered(cid, aid, qid) {
   const one = _quizStoreRead(_qtKey(cid), () => _qtLoad(cid))[aid] || {}; // read, never changed
   return Object.keys(one).some(function (sid) {
     const mine = one[sid] || {};
@@ -80,7 +84,7 @@ function quizDemoAnswered(cid, aid, qid) {
  * not read on this page. Demo Mode answers from its store at once.
  * @param {string} cid @param {string} aid
  */
-function getQuizTries(cid, aid) {
+export function getQuizTries(cid, aid) {
   if (!cid || !aid) return null;
   if (_qtOnDevice(cid)) return _qtDemoReply(cid, aid);
   var held = _qtHeld[aid];
@@ -92,7 +96,7 @@ function getQuizTries(cid, aid) {
  * null when it could not be read.
  * @param {string} cid @param {string} aid @returns {Promise<any>}
  */
-function loadQuizTries(cid, aid) {
+export function loadQuizTries(cid, aid) {
   if (!cid || !aid) return Promise.resolve(null);
   if (_qtOnDevice(cid)) return Promise.resolve(_qtDemoReply(cid, aid));
   if (typeof quizzesOffered !== 'function' || !quizzesOffered(cid)) return Promise.resolve(null);
@@ -121,7 +125,7 @@ function loadQuizTries(cid, aid) {
 /* A signed-in write through the outbox, keyed to the piece so it goes after
    the piece's own saves. A Promise of { ok, data, error }. */
 /** @param {string} name @param {Record<string, any>} params @param {string} aid */
-function _qtWrite(name, params, aid) {
+export function _qtWrite(name, params, aid) {
   var key = _newEntryId();
   var done = Promise.resolve()
     .then(function () {
@@ -144,7 +148,7 @@ function _qtWrite(name, params, aid) {
 
 /* The held copy's try, for a change made here before the server answers. */
 /** @param {any} reply @param {string} attemptId */
-function _qtFindTry(reply, attemptId) {
+export function _qtFindTry(reply, attemptId) {
   /** @type {any} */
   var hit = null;
   ((reply && reply.students) || []).forEach(function (/** @type {any} */ s) {
@@ -157,7 +161,7 @@ function _qtFindTry(reply, attemptId) {
 
 /* Demo Mode's store, changed as the server changes its rows. */
 /** @param {string} cid @param {string} aid @param {(one: Record<string, any>) => any} change */
-function _qtDemoChange(cid, aid, change) {
+export function _qtDemoChange(cid, aid, change) {
   var all = _qtLoad(cid);
   var one = all[aid] || (all[aid] = {});
   var out = change(one);
@@ -169,7 +173,7 @@ function _qtDemoChange(cid, aid, change) {
    server through the outbox (rpc with params). A Promise of { ok }. */
 /** @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
    @param {(ans: any) => void} change @param {string} rpc @param {Record<string, any>} params */
-function _qtAnswerWrite(cid, aid, attemptId, questionId, change, rpc, params) {
+export function _qtAnswerWrite(cid, aid, attemptId, questionId, change, rpc, params) {
   /** @param {any} reply */
   const apply = reply => {
     const hit = _qtFindTry(reply, attemptId);
@@ -194,7 +198,7 @@ function _qtAnswerWrite(cid, aid, attemptId, questionId, change, rpc, params) {
  * @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
  * @param {number | null} points @param {string | null} note
  */
-function markQuizAnswer(cid, aid, attemptId, questionId, points, note) {
+export function markQuizAnswer(cid, aid, attemptId, questionId, points, note) {
   const text = typeof quizTrim === 'function' ? quizTrim(note || '') : String(note || '').trim();
   const given = points == null ? null : Number(points);
   const change = (/** @type {any} */ ans) => Object.assign(ans, { given_points: given, note: text || null });
@@ -210,7 +214,7 @@ function markQuizAnswer(cid, aid, attemptId, questionId, points, note) {
  * @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
  * @param {number | null} level
  */
-function levelQuizAnswer(cid, aid, attemptId, questionId, level) {
+export function levelQuizAnswer(cid, aid, attemptId, questionId, level) {
   const given = level == null ? null : Number(level);
   const params = { p_attempt_id: attemptId, p_question_id: questionId, p_level: given };
   return _qtAnswerWrite(cid, aid, attemptId, questionId, ans => (ans.given_level = given), 'level_quiz_answer', params);
@@ -221,7 +225,7 @@ function levelQuizAnswer(cid, aid, attemptId, questionId, level) {
  * the quiz closes, open until the student sends it. A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} sid
  */
-function reopenQuiz(cid, aid, sid) {
+export function reopenQuiz(cid, aid, sid) {
   if (_qtOnDevice(cid)) {
     _qtDemoChange(cid, aid, function (one) {
       var mine = one[sid] || (one[sid] = { tries: [] });
@@ -248,7 +252,7 @@ function reopenQuiz(cid, aid, sid) {
  * { ok }.
  * @param {string} cid @param {string} aid @param {{ attempt_id: string, marked: any }[]} marks
  */
-function confirmQuizMarks(cid, aid, marks) {
+export function confirmQuizMarks(cid, aid, marks) {
   if (!marks || !marks.length) return Promise.resolve({ ok: true });
   var at = new Date().toISOString();
   /** @param {any[]} students */
@@ -293,17 +297,17 @@ function confirmQuizMarks(cid, aid, marks) {
    teacher's, so the worst it does is keep one. Signed in and in Demo Mode
    alike; it holds no answer and no key. */
 /** @param {string} cid */
-function _qwKey(cid) {
+export function _qwKey(cid) {
   return 'gb-quiz-written-' + cid;
 }
 /** @param {string} cid @param {string} aid @returns {Record<string, { score: number, mod: number }>} */
-function quizWritten(cid, aid) {
+export function quizWritten(cid, aid) {
   var all = _safeParseLS(_qwKey(cid), null);
   var one = _plainObject(all) ? all[aid] : null;
   return _plainObject(one) ? JSON.parse(JSON.stringify(one)) : {};
 }
 /** @param {string} cid @param {string} aid @param {Record<string, any>} cells */
-function setQuizWritten(cid, aid, cells) {
+export function setQuizWritten(cid, aid, cells) {
   var all = _safeParseLS(_qwKey(cid), null);
   var next = _plainObject(all) ? all : {};
   var some = !!cells && Object.keys(cells).length > 0;
@@ -319,7 +323,7 @@ function setQuizWritten(cid, aid, cells) {
  * tries already kept. tries: { sid: { tries: [...], open } }.
  * @param {string} cid @param {string} aid @param {Record<string, any>} tries
  */
-function saveDemoQuizTriesSeed(cid, aid, tries) {
+export function saveDemoQuizTriesSeed(cid, aid, tries) {
   if (!cid || !aid || !_isDemoSession()) return false;
   var all = _qtLoad(cid);
   if (all[aid]) return false;
@@ -327,6 +331,39 @@ function saveDemoQuizTriesSeed(cid, aid, tries) {
   _qtSave(cid, all);
   return true;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _QT_QUIET,
+  _qtOnDevice,
+  _qtKey,
+  _qtLoad,
+  _qtSave,
+  _qtDemoReply,
+  quizDemoAnswered,
+  _qtWrite,
+  _qtFindTry,
+  _qtDemoChange,
+  _qtAnswerWrite,
+  markQuizAnswer,
+  levelQuizAnswer,
+  reopenQuiz,
+  confirmQuizMarks,
+  _qwKey,
+  quizWritten,
+  setQuizWritten,
+  saveDemoQuizTriesSeed,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _qtHeld: { get: () => _qtHeld, set: value => (_qtHeld = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getQuizTries: { get: () => getQuizTries, set: value => (getQuizTries = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  loadQuizTries: { get: () => loadQuizTries, set: value => (loadQuizTries = value), configurable: true },
+});
 
 if (typeof window !== 'undefined') {
   /** @type {any} */ (window).QuizTries = {

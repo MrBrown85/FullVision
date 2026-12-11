@@ -38,6 +38,9 @@
    WorkKept.forget()     lets go of every picture no screen shows; one still
                          shown goes when its screen drops it.
    WorkKept.stats()      { pictures, idle, bytes } (tests, and a look at memory).
+   WorkKept.room()       how many more thumbnails of the usual size fit, counting
+                         those on their way, before any kept one is let go: a
+                         fetch ahead (WorkThumbs.warm) asks for no more.
 
    Nothing here calls the server or touches the page. */
 
@@ -242,6 +245,12 @@ export const WorkKept = (function () {
     return s;
   }
 
+  function room() {
+    const s = stats();
+    const byBytes = Math.floor((LIMITS.bytes - s.bytes) / GUESS);
+    return Math.max(0, Math.min(LIMITS.pictures - s.pictures, byBytes) - asking.size);
+  }
+
   // Leaving the page, as signing out does (shared/supabase.js signOut ends at the sign-in page).
   window.addEventListener('pagehide', forget);
 
@@ -263,5 +272,6 @@ export const WorkKept = (function () {
     drop: drop,
     forget: forget,
     stats: stats,
+    room: room,
   };
 })();

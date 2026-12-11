@@ -13,7 +13,9 @@
 
    The page (page-observations.js) owns the students and the picked
    students; this file owns the switch. */
-/** @type {any} */ (window).ObsRoster = (function () {
+import { esc } from '../shared/html.js';
+
+export const ObsRoster = (function () {
   'use strict';
 
   var W = /** @type {any} */ (window);
@@ -138,3 +140,5 @@
     stop: stop,
   };
 })();
+
+window.ObsRoster = ObsRoster; // bridge until the classic files that read it import it

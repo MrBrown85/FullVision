@@ -7,8 +7,12 @@
    reflection) keep their words off the screen until the teacher shows
    them, since the student may be looking (redesign R3,
    docs/plans/teacher-student-page-redesign-plan.md). */
+import { ObsCapture } from '../shared/obs-capture.js';
+import { ObsFollowUps } from '../shared/obs-follow-ups.js';
+import { esc } from '../shared/html.js';
+
 /** @typedef {{ mount(el: Element): void, destroy(): void }} StudentEvidenceCapture */
-window.StudentEvidence = (function () {
+export const StudentEvidence = (function () {
   'use strict';
 
   var GAP_DAYS = 14;
@@ -1142,3 +1146,5 @@ window.StudentEvidence = (function () {
     },
   };
 })();
+
+window.StudentEvidence = StudentEvidence; // bridge until the classic files that read it import it

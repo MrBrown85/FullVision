@@ -5,7 +5,9 @@
    chips with initials, Show It Again under the ones who have not seen it,
    and each reaction (Got It, Done, Have a Question) with the names who gave
    it. Notes about paused pages and missing cards close it. */
-window.BulletinSeen = (function () {
+import { esc } from '../shared/html.js';
+
+export const BulletinSeen = (function () {
   'use strict';
 
   /** @param {string} name */
@@ -175,3 +177,5 @@ window.BulletinSeen = (function () {
 
   return { bodyHtml: bodyHtml };
 })();
+
+window.BulletinSeen = BulletinSeen; // bridge until the classic files that read it import it

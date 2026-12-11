@@ -42,6 +42,34 @@ function _moduleChanged(before, after, beforeIdx, afterOrder) {
   );
 }
 
+/* Deletes: every unit in `prev` that is missing from the saved list. A unit
+   whose create still waits in the outbox is not created (the create is
+   cancelled, with the writes that waited on it); one whose create is on its
+   way is deleted by its local id, once the create lands. `prev` may still
+   name by its local id a unit that has since landed and is in the list under
+   its server id: that one stays. */
+/**
+ * @param {string} cid
+ * @param {({ id?: string } | null)[]} prev
+ * @param {Record<string, unknown>} arrById
+ * @returns {Promise<void>[]}
+ */
+function _deleteRemovedModules(cid, prev, arrById) {
+  /** @type {Promise<void>[]} */
+  const ops = [];
+  prev.forEach(function (m) {
+    /** @type {string | null} */
+    const gone = m && m.id && !arrById[m.id] ? _cancelPendingCreateOrResolve(cid, 'module', m.id) : null;
+    if (!gone || arrById[gone] || !window.v2.deleteModule) return;
+    ops.push(
+      window.v2.deleteModule(gone).then(function (/** @type {Record<string, any>} */ res) {
+        if (res && res.error && !res.error.cancelled) console.warn('delete_module failed:', res.error, gone);
+      }),
+    );
+  });
+  return ops;
+}
+
 function _persistModulesToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb || !window.v2 || !window.v2.upsertModule) return;
@@ -65,13 +93,14 @@ function _persistModulesToCanonical(cid, prev, arr) {
       var p = prevById[m.id];
       var displayOrder = m.sortOrder != null ? Number(m.sortOrder) : idx;
       // Against a confirmed baseline, an unchanged module needs no write.
-      if (hasBaseline && p && _isUuid(m.id) && !_moduleChanged(p, m, prev.indexOf(p), displayOrder)) return;
-      var rec = _isUuid(m.id) ? null : _registerPendingCreate(cid, 'module', m.id, 'upsert_module');
+      const held = _isUuid(m.id) || _createQueued('module', m.id);
+      if (hasBaseline && p && held && !_moduleChanged(p, m, prev.indexOf(p), displayOrder)) return;
+      var rec = _createRecFor(cid, 'module', m.id, 'upsert_module'); // none while its create waits (_createQueued)
       ops.push(
         window.v2
           .upsertModule(
             {
-              id: _isUuid(m.id) ? m.id : null,
+              id: m.id,
               courseId: cid,
               name: m.name || '',
               color: m.color || null,
@@ -90,16 +119,7 @@ function _persistModulesToCanonical(cid, prev, arr) {
           }),
       );
     });
-    // Deletes — anything in prev with a canonical id that's missing from arr
-    prev.forEach(function (m) {
-      if (m && m.id && !arrById[m.id] && _isUuid(m.id) && window.v2.deleteModule) {
-        ops.push(
-          window.v2.deleteModule(m.id).then(function (res) {
-            if (res && res.error) console.warn('delete_module failed:', res.error, m.id);
-          }),
-        );
-      }
-    });
+    ops = ops.concat(_deleteRemovedModules(cid, prev, arrById));
     _rememberServerState('modules', cid, arr);
     return Promise.all(ops).catch(function (err) {
       console.warn('Module sync to canonical RPCs failed for one or more rows:', err);

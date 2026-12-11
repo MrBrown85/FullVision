@@ -17,7 +17,7 @@
    changed: title, dates, category, module, competencies, rubric, Core
    Competencies, scoring, Factor and description, matched by name in this
    class. A Draft's copy is a Draft. Scores are never copied. */
-/** @type {any} */ (window).AddFromClass = (function () {
+export const AddFromClass = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -651,3 +651,5 @@
     scoringLabel: scoringLabel,
   };
 })();
+
+window.AddFromClass = AddFromClass; // bridge until the classic files that read it import it

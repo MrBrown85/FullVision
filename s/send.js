@@ -45,6 +45,8 @@
    draws only if the same send is still on screen for the same student:
    StudentPage.whileCurrent drops it after Done, a new card or another
    class, and the send it belongs to must still be the one showing. */
+import { esc } from '../shared/html.js';
+
 (function () {
   'use strict';
 
@@ -2222,7 +2224,7 @@
 
   function onInput(/** @type {HTMLInputElement | null | undefined} */ el) {
     if (!el || el.id !== 'sp-send-note' || !pageState.S || !pageState.S.send) return;
-    pageState.S.send.note = window.SendNote.input(el, NOTE_MAX);
+    pageState.S.send.note = window.SendNote.input(/** @type {any} */ (el), NOTE_MAX);
   }
 
   function onChange(/** @type {HTMLInputElement | null | undefined} */ el) {

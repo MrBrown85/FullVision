@@ -12,7 +12,9 @@
      on it, or absent (_leadApart);
    - rows whose keys cannot be read (the rubric is not loaded): a sentence saying so, and the rows set aside.
    A piece with neither key is left exactly as drawn. */
-/** @type {any} */ (window).GraderRowDraw = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderRowDraw = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -304,3 +306,5 @@
 
   return { draw: draw };
 })();
+
+window.GraderRowDraw = GraderRowDraw; // bridge until the classic files that read it import it

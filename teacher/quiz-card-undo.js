@@ -2,7 +2,7 @@
 /* The Undo on a quiz's card after Confirm or an Update (Quiz Answers Board, slice G5): what Grader.confirmQuiz did,
    kept with the drafts it left. A return can't be taken back (docs/decisions/2026-12-05-quiz-no-linked-blocks.md),
    so the Undo goes once one of those drafts is returned. Writes nothing. Dark until the quizCard build switch is on. */
-window.QuizCardUndo = (function () {
+export const QuizCardUndo = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -35,3 +35,5 @@ window.QuizCardUndo = (function () {
 
   return { keep: keep, of: of, text: text };
 })();
+
+window.QuizCardUndo = QuizCardUndo; // bridge until the classic files that read it import it

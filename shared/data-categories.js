@@ -81,11 +81,10 @@ function _persistCategoriesToCanonical(cid, prev, arr, copy) {
     if (!changed) return;
     var before = _cloneValue(prev);
     _rememberServerState('categories', cid, arr);
-    // One save creates every new row; the server answers with the ids in
-    // list order, so each new row's record remembers its position.
+    // One save creates every new row (ids come back in list order); a row whose create waits keeps its local id.
     var entryId = null;
     arr.forEach(function (category, idx) {
-      if (_isUuid(category.id) || _resolveKnownId('category', category.id) !== category.id) return;
+      if (_savedId('category', category.id) || _resolveKnownId('category', category.id) !== category.id) return;
       var rec = _registerPendingCreate(cid, 'category', category.id, 'save_categories', {
         entryId: entryId,
         index: idx,
@@ -370,6 +369,7 @@ async function _categoryWriteNow(cid, name, params, opened, tried) {
         }
         // Not this page's own echo: the class is read when realtime says so.
         _echoNeedsReload = true;
+        _applyKnownRekeys(name, params); // a row named while its create waited takes the id it was given
         var res = await _withTimeout(
           _callRpcWithAuthGuard(name, params, { suppressSessionExpiredModal: true }),
           CATEGORY_WRITE_ASK_MS,

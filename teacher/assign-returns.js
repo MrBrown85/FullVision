@@ -2,7 +2,12 @@
 /* assign-returns.js — Draft and Returned, and what is waiting to return. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignReturns = (function () {
+import { AssignShow } from './assign-show.js';
+import { GraderTop } from './grader-top.js';
+import { QuizCardGrade } from './quiz-card-grade.js';
+import { esc } from '../shared/html.js';
+
+export const AssignReturns = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -928,3 +933,5 @@
     _studentPageOn: _studentPageOn,
   };
 })();
+
+window.AssignReturns = AssignReturns; // bridge until the classic files that read it import it

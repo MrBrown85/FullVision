@@ -24,7 +24,9 @@
    AddWorkSplitTurn.busy(s)              true while pages are turning.
    AddWorkSplitTurn.click(s, what, btn, ctx)
    AddWorkSplitTurn.half(page)           a page turned half a turn. */
-/** @type {any} */ (window).AddWorkSplitTurn = (function () {
+import { esc } from '../shared/html.js';
+
+export const AddWorkSplitTurn = (function () {
   'use strict';
 
   /** @type {Array<(page: any) => Promise<boolean | null>>} */
@@ -228,3 +230,5 @@
   };
   return api;
 })();
+
+window.AddWorkSplitTurn = AddWorkSplitTurn; // bridge until the classic files that read it import it

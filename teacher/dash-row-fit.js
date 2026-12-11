@@ -8,7 +8,7 @@
 
    Every length is a multiple of 4 where it can be (the 4 px grid); widths
    that share a row are fractions of it. */
-window.DashRowFit = (function () {
+export const DashRowFit = (function () {
   'use strict';
 
   var K = {
@@ -273,3 +273,5 @@ window.DashRowFit = (function () {
     moreQuestionsText: moreQuestionsText,
   };
 })();
+
+window.DashRowFit = DashRowFit; // bridge until the classic files that read it import it

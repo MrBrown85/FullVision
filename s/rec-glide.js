@@ -22,7 +22,7 @@
    RecGlide.moved(R, id, before)   the move, drawn now in its new order
    RecGlide.drawn(root)            after every draw of the student page
    RecGlide.order(parts, id, before)  the parts with one moved before another (null: the end) */
-window.RecGlide = (function () {
+export const RecGlide = (function () {
   'use strict';
 
   var MS = 220;
@@ -172,3 +172,5 @@ window.RecGlide = (function () {
 
   return { moved: moved, drawn: drawn, order: order };
 })();
+
+window.RecGlide = RecGlide; // bridge until the classic files that read it import it

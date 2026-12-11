@@ -3,6 +3,7 @@
 // `<script defer src=…>`. convert.mjs lists every one it finds rather than guess at a rewrite.
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
+import { analyze as scopes } from 'eslint-scope';
 import { listsFile } from '../split/plain.mjs';
 import { isAppFile, readPages } from './repo.mjs';
 
@@ -16,6 +17,74 @@ export function testWords(repo) {
   for (const rel of repo.list().filter(f => /^(tests|e2e|e2e-real)\//.test(f) && CODE.test(f)))
     for (const w of repo.read(rel).match(/[A-Za-z_$][\w$]*/g) || []) words.add(w);
   return words;
+}
+
+/* The global object, as a test names it. */
+const GLOBAL = new Set(['window', 'globalThis', 'global', 'self']);
+const isGlobal = n => !!n && n.type === 'Identifier' && GLOBAL.has(n.name);
+const IDENT = /^[A-Za-z_$][\w$]*$/;
+const keyOf = p => (p.type === 'Property' && !p.computed ? p.key.name || String(p.key.value) : null);
+
+/**
+ * Rule TEST_SEAMS (rules.mjs): the names a test sets on the global object, to stub an app function or reset its
+ * state, as Map(name → the tests that set it). A test sets a name by:
+ *   - a bare `X = …` (or `X++`, `X += …`) to a name none of its own scopes declares;
+ *   - `window.X = …`, `globalThis.X = …`, `global['X'] = …` (`self` too);
+ *   - `vi.spyOn(globalThis, 'X')`, `Object.defineProperty(window, 'X', …)`;
+ *   - `Object.assign(globalThis, { X, … })`, `Object.defineProperties(window, { X: … })`.
+ * A test that sets globals by a name it works out (`globalThis[fn] = mocks[fn]`, `Object.assign(window, mocks)`)
+ * cannot be read exactly, so every key of every object in it, and every string in it that is a name, counts as set:
+ * more names than it sets, never fewer. A name counted that the test does not set costs only a getter and setter
+ * that behave as the global did. Browser specs count too: their page scripts stub the page's globals.
+ */
+export function testSets(repo) {
+  const out = new Map();
+  const note = (name, rel) => {
+    const had = out.get(name) || [];
+    if (!had.includes(rel)) out.set(name, [...had, rel]);
+  };
+  for (const rel of repo.list().filter(f => /^(tests|e2e|e2e-real)\//.test(f) && CODE.test(f) && !SKIP.test(f))) {
+    let ast;
+    try {
+      ast = acorn.parse(repo.read(rel), {
+        ecmaVersion: 'latest',
+        sourceType: 'module',
+        allowHashBang: true,
+        ranges: true,
+      });
+    } catch {
+      continue;
+    }
+    for (const r of scopes(ast, { ecmaVersion: 2026, sourceType: 'module', range: true }).globalScope.through)
+      if (r.isWrite()) note(r.identifier.name, rel);
+    let worksOut = false;
+    const named = new Set();
+    walk.full(ast, n => {
+      if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && isGlobal(n.left.object)) {
+        const k = n.left.property;
+        if (!n.left.computed) note(k.name, rel);
+        else if (k.type === 'Literal' && typeof k.value === 'string') note(k.value, rel);
+        else worksOut = true;
+      }
+      if (n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && !n.callee.computed) {
+        const method = n.callee.property.name;
+        const [on, what] = n.arguments;
+        if (isGlobal(on) && (method === 'spyOn' || method === 'defineProperty')) {
+          if (what && what.type === 'Literal' && typeof what.value === 'string') note(what.value, rel);
+          else worksOut = true;
+        }
+        if (isGlobal(on) && n.callee.object.name === 'Object' && /^(assign|defineProperties)$/.test(method))
+          for (const o of n.arguments.slice(1))
+            if (o.type === 'ObjectExpression' && o.properties.every(keyOf))
+              o.properties.forEach(p => note(keyOf(p), rel));
+            else worksOut = true;
+      }
+      if (n.type === 'Property' && keyOf(n)) named.add(keyOf(n));
+      if (n.type === 'Literal' && typeof n.value === 'string' && IDENT.test(n.value)) named.add(n.value);
+    });
+    if (worksOut) for (const k of named) note(k, rel);
+  }
+  return out;
 }
 
 /** One line per place a test or tool reads a converted file's text itself (readFileSync, not appSource()), and per
@@ -123,7 +192,7 @@ export function textReads(name, text, rel) {
 /** Each converted file's tag as a page has it now, and as it will be. */
 function moduleTags(repo, rels) {
   const out = [];
-  for (const page of readPages(repo))
+  for (const page of readPages(repo).filter(p => !p.onDemand))
     for (const t of page.tags.filter(t => rels.includes(t.path))) {
       const before = page.html.slice(t.start, t.end);
       out.push({ rel: t.path, before, after: before.replace(/\sdefer(?=[\s>])/i, ' type="module"') });

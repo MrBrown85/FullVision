@@ -47,7 +47,17 @@ jobs:
       - name: Install Chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
         run: |
-          if ! timeout 120 npx playwright install --with-deps chromium; then
+          # The runner image's Microsoft package source has failed apt-get update (403, unsigned, Dec 11 2026),
+          # which stopped Playwright's --with-deps from installing the browsers' Linux libraries. Nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          # GitHub's Ubuntu mirror drops packages on a bad night (Dec 11 2026): apt retries each fetch 3 times.
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          ok=''
+          for try in 1 2 3; do
+            if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
             npx playwright install chromium
           fi
 

@@ -2,7 +2,10 @@
 /* assign-cards.js — Assignments: card filters, icons, the toolbar and the single-point rubric. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCards = (function () {
+import { AssignToolbar } from './assign-toolbar.js';
+import { esc } from '../shared/html.js';
+
+export const AssignCards = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -256,3 +259,5 @@
     toggleCategoryFilter: toggleCategoryFilter,
   };
 })();
+
+window.AssignCards = AssignCards; // bridge until the classic files that read it import it

@@ -14,7 +14,7 @@
    AssignCalendarSave, and puts a line under the top bar naming it, with
    Undo. Undo steps back through every change made here, one at a time, and
    the line always names the change it will undo. */
-/** @type {any} */ (window).AssignCalendarEdit = (function () {
+export const AssignCalendarEdit = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -275,3 +275,5 @@
     },
   };
 })();
+
+window.AssignCalendarEdit = AssignCalendarEdit; // bridge until the classic files that read it import it

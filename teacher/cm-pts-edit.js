@@ -18,7 +18,9 @@
 
    The same Edit opens Course Percentage (DECISIONS, "Course Percentage locks
    with Points and Proficiency"): its share of the draft is CmPctEdit's. */
-window.CmPtsEdit = (function () {
+import { CmPtsRuler } from './cm-pts-ruler.js';
+
+export const CmPtsEdit = (function () {
   'use strict';
 
   var M = CmPtsModel;
@@ -395,3 +397,5 @@ window.CmPtsEdit = (function () {
     },
   };
 })();
+
+window.CmPtsEdit = CmPtsEdit; // bridge until the classic files that read it import it

@@ -1,5 +1,3 @@
-// What teacher/help-video.js sets for other files to use, as the type check sees it.
-interface Window {
-  HelpVideo: { open(article: { title: string; video: string }, trigger: HTMLElement | null): void };
-}
-declare var HelpVideo: Window['HelpVideo'];
+// What teacher/help-video.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var HelpVideo: typeof import('../../../teacher/help-video.js').HelpVideo;

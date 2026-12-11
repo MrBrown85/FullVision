@@ -21,7 +21,7 @@
    elsewhere), placed against the window here because the table scrolls
    sideways. AssignList draws these cells and calls listen(); a change draws
    the page again through AssignList.redraw, focus kept by data-alv-f. */
-/** @type {any} */ (window).AssignListWork = (function () {
+export const AssignListWork = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -385,3 +385,5 @@
     listen: listen,
   };
 })();
+
+window.AssignListWork = AssignListWork; // bridge until the classic files that read it import it

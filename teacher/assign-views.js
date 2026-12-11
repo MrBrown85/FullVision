@@ -31,7 +31,7 @@
    (assign-toolbar.js) asks html() and newHtml(); AssignShow.syncReturn,
    which adds or takes away To Return without a draw, tells returned();
    AssignList.listen adds listen()'s listeners. */
-/** @type {any} */ (window).AssignViews = (function () {
+export const AssignViews = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -392,3 +392,5 @@
     listen: listen,
   };
 })();
+
+window.AssignViews = AssignViews; // bridge until the classic files that read it import it
