@@ -133,8 +133,63 @@ export function bridgeOf(info) {
     const name = e.type === 'AssignmentExpression' ? windowName(e.left) : null;
     if (name && e.right.type === 'Identifier' && e.right.name === name) names.add(name);
     if (isAssignBridge(e)) for (const p of e.arguments[1].properties) names.add(p.key.name);
+    for (const n of sharedBridgeNames(e) || []) names.add(n);
   }
   return names;
+}
+
+/** The names a module shares through rule 5's getter and setter (rules.mjs, SHARED_VARIABLES). */
+export function sharedOf(info) {
+  const names = new Set();
+  for (const st of info.ast.body)
+    if (st.type === 'ExpressionStatement') for (const n of sharedBridgeNames(st.expression) || []) names.add(n);
+  return names;
+}
+
+/**
+ * `Object.defineProperties(window, { X: { get: () => X, set: value => (X = value) }, … })`, rule 5's bridge: its
+ * names, else null. Every property must have exactly that shape, so the getter reads X and the setter sets X.
+ */
+export function sharedBridgeNames(e) {
+  if (
+    !e ||
+    e.type !== 'CallExpression' ||
+    e.callee.type !== 'MemberExpression' ||
+    e.callee.computed ||
+    e.callee.object.name !== 'Object' ||
+    e.callee.property.name !== 'defineProperties' ||
+    e.arguments.length !== 2 ||
+    e.arguments[0].type !== 'Identifier' ||
+    !WINDOW.has(e.arguments[0].name) ||
+    e.arguments[1].type !== 'ObjectExpression'
+  )
+    return null;
+  const names = [];
+  for (const p of e.arguments[1].properties) {
+    const name = p.type === 'Property' && !p.computed && p.key.type === 'Identifier' ? p.key.name : null;
+    if (!name || p.value.type !== 'ObjectExpression' || p.value.properties.length !== 2) return null;
+    const [get, set] = p.value.properties.map(q => (q.type === 'Property' && !q.computed ? q : null));
+    if (!get || !set || get.key.name !== 'get' || set.key.name !== 'set') return null;
+    const g = get.value;
+    const s = set.value;
+    const getsName =
+      g.type === 'ArrowFunctionExpression' && !g.params.length && g.body.type === 'Identifier' && g.body.name === name;
+    const param = s.type === 'ArrowFunctionExpression' && s.params.length === 1 ? s.params[0] : null;
+    const a = param && s.body.type === 'AssignmentExpression' ? s.body : null;
+    const setsName =
+      param &&
+      param.type === 'Identifier' &&
+      param.name !== name &&
+      a &&
+      a.operator === '=' &&
+      a.left.type === 'Identifier' &&
+      a.left.name === name &&
+      a.right.type === 'Identifier' &&
+      a.right.name === param.name;
+    if (!getsName || !setsName || g.async || s.async) return null;
+    names.push(name);
+  }
+  return names.length ? names : null;
 }
 
 /** `Object.assign(window, { a, b })`: the bridge for a file of plain names. */

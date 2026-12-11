@@ -30,6 +30,10 @@
       "files": 4,
       "alone": 2
     },
+    "READY": {
+      "files": 3,
+      "alone": 3
+    },
     "NAME_REASSIGNED_ELSEWHERE": {
       "files": 1,
       "alone": 0
@@ -37,10 +41,6 @@
     "NOT_STRICT": {
       "files": 1,
       "alone": 0
-    },
-    "READY": {
-      "files": 1,
-      "alone": 1
     }
   },
   "byDir": {
@@ -73,6 +73,10 @@
         "files": 4,
         "alone": 2
       },
+      "READY": {
+        "files": 3,
+        "alone": 3
+      },
       "NAME_REASSIGNED_ELSEWHERE": {
         "files": 1,
         "alone": 0
@@ -80,10 +84,6 @@
       "NOT_STRICT": {
         "files": 1,
         "alone": 0
-      },
-      "READY": {
-        "files": 1,
-        "alone": 1
       }
     },
     "teacher-mobile": {
@@ -144,7 +144,7 @@
     },
     "shared/bank-sets.js": {
       "codes": ["NAME_REASSIGNED_ELSEWHERE", "NO_TAG", "ON_DEMAND"],
-      "detail": "BANK_SETS is set again by teacher/comment-bank.js: it needs a setter (plan, The Bridge, rule 2)"
+      "detail": "BANK_SETS is set again by teacher/comment-bank.js: it needs a setter, and rule 5 cannot give one (BANK_SETS is not a top-level var or let, which a getter and setter read)"
     },
     "shared/calc.js": {
       "codes": ["LATER_SLICE"],
@@ -461,6 +461,12 @@
     "shared/offline-queue.js": {
       "codes": ["LATER_SLICE"],
       "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/outbox-mirror.js": {
+      "codes": ["READY"]
+    },
+    "shared/outbox-store.js": {
+      "codes": ["READY"]
     },
     "shared/photo-queue.js": {
       "codes": ["ON_DEMAND"],
