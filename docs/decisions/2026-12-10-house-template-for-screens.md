@@ -1,5 +1,7 @@
 # A House Template for Screens (2026-12-10)
 
+Superseded by `2026-12-11-stack-for-one-owner-and-agents.md` ("no new dependency" only: lit-html becomes the template's engine; the way a screen is written does not change).
+
 Colin approved a "house template" on Dec 10 2026 for how screens are built, so FullVision gets most of what a framework gives without React. How it works is `docs/screens.md`.
 
 1. **A screen piece is a function from data to HTML**, with no side effects. Clicks are wired in one place, by one listener reading `data-action`. A screen keeps its state in one object, and a change draws the piece again.
