@@ -101,7 +101,6 @@
     }, 0);
   });
   var MAX_ENTRIES = 500;
-  var MAX_BYTES = 5 * 1024 * 1024;
   var SLOW_AFTER = 5; // attempts before an entry counts as slow
   var BACKOFF_MS = [1000, 5000, 30000, 60000];
   var MAX_PARALLEL = 6;
@@ -668,18 +667,18 @@
     return dropped;
   }
 
+  /* A copy of the queue, to change and hand to _writeQueue. */
   /**
    * @returns {QueueFile}
    */
-  /* A copy of the queue, to change and hand to _writeQueue. */
   function _readQueue() {
     const q = _mirror.queue();
     q.entries = q.entries.filter(e => _unsaved[e.id] !== null).map(e => _unsaved[e.id] || e);
     return q;
   }
 
-  /* Throws when the store could not save it (storage full, or over MAX_BYTES). Returns the writes another tab got to
-     first, which the store did not apply. */
+  /* Throws when the store could not save it (storage full, or over its ~5 MB cap). Returns the writes another tab got
+     to first, which the store did not apply. */
   /**
    * @param {QueueFile} q
    * @returns {OutboxLost[]}
