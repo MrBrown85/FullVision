@@ -4,7 +4,9 @@
    Student Page is off) and the two ways in (board "Dashboard Row, Revised
    After Review", Nov 28 2026). DashBulletins draws it for its 'empty' and
    'pageoff' modes; the Inbox or Recent Assessments takes the rest of the column. */
-window.DashBulletinsStrip = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashBulletinsStrip = (function () {
   'use strict';
 
   /** The strip.
@@ -37,3 +39,5 @@ window.DashBulletinsStrip = (function () {
 
   return { html: html };
 })();
+
+window.DashBulletinsStrip = DashBulletinsStrip; // bridge until dash-bulletins.js imports it

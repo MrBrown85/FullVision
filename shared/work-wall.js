@@ -30,7 +30,12 @@
    WorkWall.tabHtml(cid, sid)     the tab's panel.
    WorkWall.mountTab(panel, cid, sid, { onChange })  pictures and clicks.
    WorkWall.unmountTab()          lets the tab's pictures go. */
-window.WorkWall = (function () {
+import { WorkGlance } from './work-glance.js';
+import { WorkThumbs } from './work-thumbs.js';
+import { WritingWork } from './writing-work.js';
+import { esc } from './html.js';
+
+export const WorkWall = (function () {
   'use strict';
   /* In work-glance.js (moved 2026-11-30). */
   var _glanceWire = WorkGlance._glanceWire;
@@ -44,23 +49,16 @@ window.WorkWall = (function () {
   ];
 
   /* ── Shared reads ─────────────────────────────────────────── */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (a) {
-        return a && a.id === aid;
-      }) || null
-    );
-  }
-
-  function _focus(el) {
+  function _focus(/** @type {HTMLElement | null | undefined} */ el) {
     if (el && typeof el.focus === 'function') el.focus();
   }
 
-  function _roster(cid) {
+  /** @returns {FvStudent[]} */
+  function _roster(/** @type {string} */ cid) {
     return sortStudents(getStudents(cid) || [], 'lastName');
   }
 
-  function _day(iso) {
+  function _day(/** @type {string | null | undefined} */ iso) {
     if (!iso) return '';
     var d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
     return isNaN(/** @type {number} */ (/** @type {unknown} */ (d)))
@@ -68,7 +66,7 @@ window.WorkWall = (function () {
       : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
-  function _pages(sub) {
+  function _pages(/** @type {FvWorkSubmission | null | undefined} */ sub) {
     return ((sub && sub.files) || []).slice().sort(function (x, y) {
       return (x.page || 0) - (y.page || 0);
     });
@@ -78,7 +76,12 @@ window.WorkWall = (function () {
      `by` is null for the whole piece, or { kind: 'criterion' | 'competency',
      id, obj }. level is the 1–4 band (0 for none), value the 0–4 level to
      sort by. */
-  function _mark(cid, sid, a, by) {
+  function _mark(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {FvAssessment} */ a,
+    /** @type {WorkWallBy | null} */ by,
+  ) {
     var cell = assessmentCellValue(cid, sid, a);
     var draft = typeof GradeState !== 'undefined' && GradeState.stateOf(cid, sid, a.id) === GradeState.DRAFT;
     var out = { text: '', level: 0, value: 0, draft: draft, toGrade: false };
@@ -94,7 +97,7 @@ window.WorkWall = (function () {
     }
     if (by) {
       var v = /** @type {number | null} */ (null);
-      if (by.kind === 'criterion') v = rubricCriterionLevel(cid, sid, a, by.obj);
+      if (by.kind === 'criterion') v = rubricCriterionLevel(cid, sid, a, /** @type {FvCriterion} */ (by.obj));
       else {
         var m = (tagMarksByAssessment(cid, sid, by.id) || []).find(function (e) {
           return e.assessmentId === a.id;
@@ -120,7 +123,7 @@ window.WorkWall = (function () {
     return out;
   }
 
-  function _chipHtml(mark) {
+  function _chipHtml(/** @type {WorkWallMark} */ mark) {
     if (!mark.text) return '';
     var cls = 'ww-chip' + (mark.toGrade ? ' is-tograde' : ' ww-lv-' + mark.level) + (mark.draft ? ' is-draft' : '');
     return (
@@ -136,29 +139,30 @@ window.WorkWall = (function () {
   }
 
   /* The criteria (rubric work) or competencies a piece can be looked at by. */
-  function _views(cid, a) {
+  /** @returns {WorkWallViews} */
+  function _views(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
     if (a.rubricId && !isPointsScored(a)) {
       var rubric = getRubricById(cid, a.rubricId);
       var crits = (rubric && rubric.criteria) || [];
       return {
         label: 'Criterion',
-        list: crits.map(function (c) {
+        list: crits.map(function (/** @type {FvCriterion} */ c) {
           return { kind: 'criterion', id: c.id, name: c.name || c.label || 'Criterion', obj: c };
         }),
       };
     }
     if (isPointsScored(a) || isCompletionScored(a)) return { label: '', list: [] };
-    var tags = scoreTagIds(a, cid).filter(function (t) {
+    var tags = scoreTagIds(a, cid).filter(function (/** @type {string} */ t) {
       return !isUnlinkedTag(t);
     });
     if (tags.length < 2) return { label: '', list: [] };
     return {
       label: 'Competency',
-      list: tags.map(function (t) {
+      list: tags.map(function (/** @type {string} */ t) {
         var sec = getSectionForTag(cid, t);
         var tag =
           sec &&
-          (sec.tags || []).find(function (x) {
+          (sec.tags || []).find(function (/** @type {FvTag} */ x) {
             return x.id === t;
           });
         return { kind: 'competency', id: t, name: (tag && tag.label) || (sec && sec.name) || t };
@@ -169,22 +173,23 @@ window.WorkWall = (function () {
   /* ── The Work Wall ────────────────────────────────────────── */
   /**
    * @typedef {object} WorkWallState
-   * @property {any} cid
-   * @property {any} aid
+   * @property {string} cid
+   * @property {string} aid
    * @property {string} sort
    * @property {string} filter
    * @property {string} by
    * @property {HTMLElement} overlay
-   * @property {any} pics
+   * @property {ReturnType<typeof WorkThumbs.holder>} pics
    * @property {string[]} shown
-   * @property {any} onClose
-   * @property {any} onGrade
+   * @property {(() => void) | null} onClose
+   * @property {((sid: string, studentIds: string[]) => void) | null} onGrade
    * @property {Element | null} opener
    */
   /** @type {WorkWallState | null} */
   var _wall = null;
 
-  function _wallModel(w) {
+  /** @returns {WorkWallModel} */
+  function _wallModel(/** @type {WorkWallState} */ w) {
     var cid = w.cid;
     var a = _piece(cid, w.aid);
     var roster = _roster(cid);
@@ -199,9 +204,10 @@ window.WorkWall = (function () {
       }) || null;
     // A pair or group still graded together is one piece of work to grade
     // (GraderWork counts it once): its members share a unit key.
+    /** @type {Record<string, string>} */
     var unitOf = {};
     (groupGradingUnits(cid, a, ids) || []).forEach(function (u, n) {
-      (u.linked || []).forEach(function (sid) {
+      (u.linked || []).forEach(function (/** @type {string} */ sid) {
         unitOf[sid] = 'u' + n;
       });
     });
@@ -217,6 +223,7 @@ window.WorkWall = (function () {
         unit: unitOf[st.id] || null,
       };
     });
+    /** @type {Record<number, number>} */
     var byLevel = {};
     LEVELS.forEach(function (n) {
       byLevel[n] = rows.filter(function (r) {
@@ -232,7 +239,7 @@ window.WorkWall = (function () {
     };
   }
 
-  function _shownRows(w, m) {
+  function _shownRows(/** @type {WorkWallState} */ w, /** @type {WorkWallModel} */ m) {
     var f = w.filter;
     var rows = m.rows.filter(function (r) {
       if (f === 'all') return true;
@@ -244,7 +251,7 @@ window.WorkWall = (function () {
     // pair or group, the member whose work is in (or the first) standing
     // for it.
     if (f === 'tograde') rows = _onePerUnit(rows);
-    var rank = function (r) {
+    var rank = function (/** @type {WorkWallRow} */ r) {
       if (w.sort === 'tograde') return r.state === 'tograde' ? 0 : r.state === 'notin' ? 2 : 1;
       if (w.sort === 'level') return r.state === 'notin' ? 2 : r.mark.level ? 0 : 1;
       return 0;
@@ -257,7 +264,8 @@ window.WorkWall = (function () {
     });
   }
 
-  function _onePerUnit(rows) {
+  function _onePerUnit(/** @type {WorkWallRow[]} */ rows) {
+    /** @type {Record<string, WorkWallRow>} */
     var pick = {};
     rows.forEach(function (r) {
       if (!r.unit) return;
@@ -271,9 +279,11 @@ window.WorkWall = (function () {
 
   /* Cards in groups: one per level when sorted by Level or filtered to a
      level, else one group with no heading. */
-  function _groups(w, rows) {
+  /** @returns {WorkWallGroup[]} */
+  function _groups(/** @type {WorkWallState} */ w, /** @type {WorkWallRow[]} */ rows) {
     var byLevel = w.sort === 'level' || LEVELS.indexOf(Number(w.filter)) >= 0;
     if (!byLevel) return [{ key: 'all', rows: rows }];
+    /** @type {WorkWallGroup[]} */
     var out = [];
     LEVELS.forEach(function (n) {
       var list = rows.filter(function (r) {
@@ -292,7 +302,7 @@ window.WorkWall = (function () {
     return out;
   }
 
-  function _cardHtml(w, r) {
+  function _cardHtml(/** @type {WorkWallState} */ w, /** @type {WorkWallRow} */ r) {
     var name = displayName(r.st);
     var first = r.pages[0];
     // Writing shows its first lines on a sheet (shared/writing-work.js); else the first page, or why there is none.
@@ -327,6 +337,13 @@ window.WorkWall = (function () {
     );
   }
 
+  /**
+   * @param {WorkWallState} w
+   * @param {string | number} id
+   * @param {string} label
+   * @param {number} n
+   * @param {boolean} [dot]
+   */
   function _pill(w, id, label, n, dot) {
     var on = String(w.filter) === String(id);
     return (
@@ -345,7 +362,7 @@ window.WorkWall = (function () {
     );
   }
 
-  function _byHtml(m) {
+  function _byHtml(/** @type {WorkWallModel} */ m) {
     if (!m.views.list.length) return '';
     var phone = document.body.classList.contains('mobile-mode'); // a form row there
     return (
@@ -366,7 +383,7 @@ window.WorkWall = (function () {
     );
   }
 
-  function _wallHtml(w, m, canGrade) {
+  function _wallHtml(/** @type {WorkWallState} */ w, /** @type {WorkWallModel} */ m, /** @type {boolean} */ canGrade) {
     var rows = _shownRows(w, m);
     var course = (typeof COURSES !== 'undefined' && COURSES[w.cid]) || {};
     var html =
@@ -469,9 +486,9 @@ window.WorkWall = (function () {
     if (nowScroll) nowScroll.scrollTop = top;
     var cid = w.cid;
     var aid = w.aid;
-    w.pics.fill(w.overlay, cid, function (img) {
+    w.pics.fill(w.overlay, cid, function (/** @type {HTMLElement} */ img) {
       if (_wall !== w) return null;
-      return _pages(getStudentSubmission(cid, img.getAttribute('data-sid'), aid))[0] || null;
+      return _pages(getStudentSubmission(cid, /** @type {string} */ (img.getAttribute('data-sid')), aid))[0] || null;
     });
     // Each address is kept until the wall closes, so a sort or a filter
     // asks for nothing again.
@@ -484,18 +501,20 @@ window.WorkWall = (function () {
     }
   }
 
-  function _wallClick(e) {
+  function _wallClick(/** @type {MouseEvent} */ e) {
     var w = /** @type {WorkWallState} */ (_wall);
-    var btn = e.target.closest && e.target.closest('[data-ww]');
+    var btn = /** @type {HTMLButtonElement | null} */ (
+      /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('[data-ww]')
+    );
     if (!w || !btn || btn.disabled || btn.tagName === 'SELECT') return;
     var what = btn.getAttribute('data-ww');
     if (what === 'close') return close();
     if (what === 'sort') {
-      w.sort = btn.getAttribute('data-sort');
+      w.sort = /** @type {string} */ (btn.getAttribute('data-sort'));
       return _drawWall();
     }
     if (what === 'filter') {
-      var f = btn.getAttribute('data-filter');
+      var f = /** @type {string} */ (btn.getAttribute('data-filter'));
       w.filter = String(w.filter) === f && f !== 'all' ? 'all' : f;
       return _drawWall();
     }
@@ -513,7 +532,7 @@ window.WorkWall = (function () {
       var withPages = w.shown.filter(function (id) {
         return _pages(getStudentSubmission(w.cid, id, w.aid)).length > 0;
       });
-      var at = withPages.indexOf(sid);
+      var at = withPages.indexOf(/** @type {string} */ (sid));
       if (at < 0) return;
       var items = withPages.map(function (id) {
         return { cid: w.cid, sid: id, aid: w.aid };
@@ -522,16 +541,16 @@ window.WorkWall = (function () {
     }
   }
 
-  function _wallChange(e) {
+  function _wallChange(/** @type {Event} */ e) {
     var w = _wall;
-    if (!w || !e.target || e.target.getAttribute('data-ww') !== 'by') return;
-    w.by = e.target.value || '';
+    if (!w || !e.target || /** @type {HTMLSelectElement} */ (e.target).getAttribute('data-ww') !== 'by') return;
+    w.by = /** @type {HTMLSelectElement} */ (e.target).value || '';
     _drawWall();
   }
 
   /* The grader (unchanged) on the students shown, in the order shown,
      starting at `sid`. The wall draws again when it closes. */
-  function _gradeInOrder(w, sid) {
+  function _gradeInOrder(/** @type {WorkWallState} */ w, /** @type {string | null} */ sid) {
     if (!sid) return;
     var ids = w.shown.slice();
     if (ids.indexOf(sid) < 0) ids.unshift(sid);
@@ -546,13 +565,13 @@ window.WorkWall = (function () {
         if (_wall !== w) return;
         if (typeof clearProfCache === 'function') clearProfCache();
         _drawWall();
-        var back = w.overlay.querySelector('.ww-grade');
+        var back = /** @type {HTMLElement | null} */ (w.overlay.querySelector('.ww-grade'));
         _focus(back);
       },
     });
   }
 
-  function _keydown(e) {
+  function _keydown(/** @type {KeyboardEvent} */ e) {
     if (e.key !== 'Escape' || e.defaultPrevented) return;
     // The page view over the wall takes its own keys (shared/work-viewer.js).
     if (WorkViewer.isOpen()) return;
@@ -564,13 +583,18 @@ window.WorkWall = (function () {
     }
   }
   var _keysOn = false;
-  function _keys(on) {
+  function _keys(/** @type {boolean} */ on) {
     if (on === _keysOn) return;
     _keysOn = on;
     if (on) document.addEventListener('keydown', _keydown);
     else document.removeEventListener('keydown', _keydown);
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {WorkWallOpenOpts} [opts]
+   */
   function open(cid, aid, opts) {
     var a = _piece(cid, aid);
     if (!a || !GraderWork.workShown(cid, a)) return false;
@@ -600,18 +624,23 @@ window.WorkWall = (function () {
     _keys(true);
     if (window.WorkRubricCard) WorkRubricCard.wire();
     _drawWall();
-    var back = overlay.querySelector('.ww-back');
+    var back = /** @type {HTMLElement | null} */ (overlay.querySelector('.ww-back'));
     _focus(back);
     // A signed-in class's work, read again: the wall is drawn again if it changed (S6-W1).
     var mine = _wall;
     if (typeof refreshStudentWork === 'function') {
-      refreshStudentWork(cid, { force: true }).then(function (res) {
-        if (_wall === mine && res && res.changed) _drawWall();
-      });
+      refreshStudentWork(cid, { force: true }).then(
+        function (/** @type {{ changed?: boolean } | null | undefined} */ res) {
+          if (_wall === mine && res && res.changed) _drawWall();
+        },
+      );
     }
     return true;
   }
 
+  /**
+   * @param {boolean} [quiet]
+   */
   function close(quiet) {
     WorkViewer.close(true);
     var w = _wall;
@@ -621,26 +650,27 @@ window.WorkWall = (function () {
     w.pics.releaseAll();
     w.overlay.remove();
     if (!_tab) _keys(false);
-    if (!quiet && w.opener && w.opener.isConnected) _focus(w.opener);
+    if (!quiet && w.opener && w.opener.isConnected) _focus(/** @type {HTMLElement} */ (w.opener));
     if (!quiet && w.onClose) w.onClose();
   }
 
   /* ── The Work tab on the teacher's student page ──────────────── */
   /**
    * @typedef {object} WorkTabState
-   * @property {any} cid
-   * @property {any} sid
-   * @property {any} panel
-   * @property {any} pics
+   * @property {string} cid
+   * @property {string} sid
+   * @property {HTMLElement} panel
+   * @property {ReturnType<typeof WorkThumbs.holder>} pics
    * @property {number} gen
-   * @property {any} onChange
-   * @property {(img: any) => any} lookup
+   * @property {(() => void) | null} onChange
+   * @property {(img: HTMLElement) => FvWorkFile | null} lookup
    */
   /** @type {WorkTabState | null} */
   var _tab = null;
   // What the teacher picked, kept while the same student is shown: the
   // competency, where the work stands, the category and the order.
-  var _tabPick = { key: '' };
+  // Only `key` is set until the first draw, which fills the rest.
+  var _tabPick = /** @type {WorkTabPick} */ ({ key: '' });
   // Where a piece stands, as the Assignments page's Show names it.
   var TAB_STATES = [
     { id: 'all', label: 'All' },
@@ -654,19 +684,24 @@ window.WorkWall = (function () {
   ];
   var SLIDE_MS = 250; // the class dashboard's cards slide this long (dashboard.css .is-sliding)
 
-  function tabOn(cid) {
+  function tabOn(/** @type {string} */ cid) {
     return !!cid && GraderWork.workShownInClass(cid);
   }
 
   /* The pieces this student has work in for, newest first. */
-  function _tabPieces(cid, sid) {
-    return (getAssessments(cid) || [])
+  function _tabPieces(/** @type {string} */ cid, /** @type {string} */ sid) {
+    return /** @type {FvAssessment[]} */ (getAssessments(cid) || [])
       .filter(function (a) {
         return a && GraderWork.workShown(cid, a) && !!getStudentSubmission(cid, sid, a.id);
       })
       .map(function (a) {
         var sub = getStudentSubmission(cid, sid, a.id);
-        return { a: a, sub: sub, pages: _pages(sub), at: sub.sent_at || sub.created_at || a.date || '' };
+        return /** @type {WorkTabPiece} */ ({
+          a: a,
+          sub: sub,
+          pages: _pages(sub),
+          at: sub.sent_at || sub.created_at || a.date || '',
+        });
       })
       .sort(function (x, y) {
         return String(y.at).localeCompare(String(x.at));
@@ -674,10 +709,11 @@ window.WorkWall = (function () {
   }
 
   /* The competencies a piece measures, as the class's sections. */
-  function _pieceSections(cid, a) {
+  function _pieceSections(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
     var tags = a.rubricId && !isPointsScored(a) ? rubricCompetencyIds(cid, a) : scoreTagIds(a, cid);
+    /** @type {string[]} */
     var out = [];
-    (tags || []).forEach(function (t) {
+    (tags || []).forEach(function (/** @type {string} */ t) {
       if (isUnlinkedTag(t)) return;
       var sec = getSectionForTag(cid, t);
       if (sec && out.indexOf(sec.id) < 0) out.push(sec.id);
@@ -687,13 +723,13 @@ window.WorkWall = (function () {
 
   /* To Grade, To Return or Returned. Work that takes nothing new (Send Work
      off) and has no grade yet is still to grade. */
-  function _tabState(cid, sid, a) {
+  function _tabState(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvAssessment} */ a) {
     var s = GraderWork.workStateOf(cid, a.id, sid);
     if (s === 'tograde' || s === 'toreturn' || s === 'returned') return s;
     return assessmentCellValue(cid, sid, a).kind === 'none' ? 'tograde' : 'returned';
   }
 
-  function tabSummary(cid, sid) {
+  function tabSummary(/** @type {string} */ cid, /** @type {string} */ sid) {
     var list = _tabPieces(cid, sid);
     var waiting = list.filter(function (p) {
       return GraderWork.workStateOf(cid, p.a.id, sid) === 'tograde';
@@ -703,16 +739,19 @@ window.WorkWall = (function () {
     return { stat: _piecesText(list.length) };
   }
 
-  function _piecesText(n) {
+  function _piecesText(/** @type {number} */ n) {
     return n + (n === 1 ? ' Piece' : ' Pieces');
   }
 
-  function _tabModel(cid, sid) {
+  /** @returns {WorkTabModel} */
+  function _tabModel(/** @type {string} */ cid, /** @type {string} */ sid) {
     var key = cid + '|' + sid;
     if (_tabPick.key !== key) _tabPick = { key: key, comp: '', state: 'all', cat: '', sort: 'new' };
     var pick = _tabPick;
     var pieces = _tabPieces(cid, sid);
+    /** @type {string[]} */
     var secIds = [];
+    /** @type {string[]} */
     var catIds = [];
     pieces.forEach(function (p) {
       p.secs = _pieceSections(cid, p.a);
@@ -723,7 +762,7 @@ window.WorkWall = (function () {
       p.cat = p.a.categoryId || p.a.category_id || '';
       if (p.cat && catIds.indexOf(p.cat) < 0) catIds.push(p.cat);
     });
-    var sections = (getSections(cid) || []).filter(function (s) {
+    var sections = /** @type {FvSection[]} */ (getSections(cid) || []).filter(function (s) {
       return secIds.indexOf(s.id) >= 0;
     });
     if (
@@ -736,7 +775,7 @@ window.WorkWall = (function () {
     // A category list only when the work spans two or more.
     var cats =
       typeof getCategories === 'function'
-        ? (getCategories(cid) || []).filter(function (c) {
+        ? /** @type {{ id: string, name?: string }[]} */ (getCategories(cid) || []).filter(function (c) {
             return c && catIds.indexOf(c.id) >= 0;
           })
         : [];
@@ -751,6 +790,7 @@ window.WorkWall = (function () {
     var inView = pieces.filter(function (p) {
       return (!pick.comp || p.secs.indexOf(pick.comp) >= 0) && (!pick.cat || p.cat === pick.cat);
     });
+    /** @type {Record<string, number>} */
     var counts = { all: inView.length, tograde: 0, toreturn: 0, returned: 0 };
     inView.forEach(function (p) {
       counts[p.state]++;
@@ -762,20 +802,20 @@ window.WorkWall = (function () {
     return { pieces: pieces, sections: sections, cats: cats, counts: counts, shown: shown, pick: pick };
   }
 
-  function _secName(sec) {
+  function _secName(/** @type {FvSection} */ sec) {
     var tag = (sec.tags || [])[0];
     return (tag && tag.label) || sec.name || '';
   }
 
-  function _tabCountText(m) {
+  function _tabCountText(/** @type {WorkTabModel} */ m) {
     var all = _piecesText(m.pieces.length);
     return m.shown.length === m.pieces.length ? all : m.shown.length + ' of ' + all;
   }
 
   // html-safe: ids are ours or through esc; labels through esc
-  function _tabControlsHtml(m) {
+  function _tabControlsHtml(/** @type {WorkTabModel} */ m) {
     var pick = m.pick;
-    var chip = function (id, label) {
+    var chip = function (/** @type {string} */ id, /** @type {string} */ label) {
       var on = pick.comp === id;
       return (
         '<button type="button" class="sw-chip' +
@@ -789,7 +829,13 @@ window.WorkWall = (function () {
         '</button>'
       );
     };
-    var seg = function (what, list, now, labelId, counts) {
+    var seg = function (
+      /** @type {string} */ what,
+      /** @type {{ id: string, label: string }[]} */ list,
+      /** @type {string} */ now,
+      /** @type {string} */ labelId,
+      /** @type {Record<string, number> | null} */ counts,
+    ) {
       return (
         '<div class="ww-seg sw-seg" role="group" aria-labelledby="' +
         labelId +
@@ -865,7 +911,7 @@ window.WorkWall = (function () {
   }
 
   // html-safe: ids are ours, the title and words through esc
-  function _tabCardHtml(cid, sid, p) {
+  function _tabCardHtml(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {WorkTabPiece} */ p) {
     var first = p.pages[0];
     var title = p.a.title || '';
     return (
@@ -895,9 +941,9 @@ window.WorkWall = (function () {
     );
   }
 
-  function tabHtml(cid, sid) {
+  function tabHtml(/** @type {string} */ cid, /** @type {string} */ sid) {
     var m = _tabModel(cid, sid);
-    var st = (getStudents(cid) || []).find(function (s) {
+    var st = /** @type {FvStudent[]} */ (getStudents(cid) || []).find(function (s) {
       return s.id === sid;
     });
     if (!m.pieces.length) {
@@ -925,7 +971,7 @@ window.WorkWall = (function () {
     );
   }
 
-  function _tabMoves(el) {
+  function _tabMoves(/** @type {Element | null} */ el) {
     if (!el || typeof el.getBoundingClientRect !== 'function') return false;
     if (typeof document !== 'undefined' && document.hidden) return false;
     // Nothing laid out (a hidden panel, or no layout at all): nothing to slide.
@@ -941,29 +987,30 @@ window.WorkWall = (function () {
     else el.style.transform = dx || dy ? 'translate(' + dx + 'px, ' + dy + 'px)' : '';
   }
 
-  function _swKey(el) {
+  function _swKey(/** @type {Element} */ el) {
     return el.getAttribute('data-comp') != null ? el.getAttribute('data-comp') : el.getAttribute('data-key') || '';
   }
 
   /* A filter or the order changed: the controls and the count are drawn
      again, and the cards rearrange, not the page. */
-  function _tabRedraw(t) {
+  function _tabRedraw(/** @type {WorkTabState} */ t) {
     var root = t.panel.querySelector('.sw-tab');
     var controls = root && root.querySelector('.sw-controls');
-    var grid = root && root.querySelector('.sw-grid');
+    var grid = /** @type {HTMLElement | null} */ (root && root.querySelector('.sw-grid'));
     if (!controls || !grid) {
       if (t.onChange) t.onChange();
       return;
     }
     var move = _tabMoves(grid);
     // Where each card is now, before anything above it changes height.
+    /** @type {Record<string, DOMRect>} */
     var before = {};
     Array.prototype.forEach.call(grid.querySelectorAll('.sw-card.is-leaving'), function (el) {
       el.remove();
     });
     if (move) {
       Array.prototype.forEach.call(grid.querySelectorAll('.sw-card[data-aid]'), function (el) {
-        before[el.getAttribute('data-aid')] = el.getBoundingClientRect();
+        before[/** @type {string} */ (el.getAttribute('data-aid'))] = el.getBoundingClientRect();
       });
     }
     var m = _tabModel(t.cid, t.sid);
@@ -984,9 +1031,9 @@ window.WorkWall = (function () {
         }),
       );
     }
-    var count = root.querySelector('.sw-count');
+    var count = /** @type {Element} */ (root).querySelector('.sw-count');
     if (count) count.textContent = _tabCountText(m);
-    var none = root.querySelector('.sw-none');
+    var none = /** @type {Element} */ (root).querySelector('.sw-none');
     if (none) {
       if (m.shown.length) none.setAttribute('hidden', '');
       else none.removeAttribute('hidden');
@@ -1000,12 +1047,19 @@ window.WorkWall = (function () {
      out where it was. Cards that stay are moved, not drawn again, so their
      pictures stay. With Reduce Motion on, a card that stays is in its new
      place at once and fades up; one that comes in or goes still fades. */
-  function _tabRearrange(t, grid, m, before) {
+  function _tabRearrange(
+    /** @type {WorkTabState} */ t,
+    /** @type {HTMLElement} */ grid,
+    /** @type {WorkTabModel} */ m,
+    /** @type {Record<string, DOMRect> | null} */ before,
+  ) {
+    /** @type {Record<string, HTMLElement>} */
     var old = {};
     Array.prototype.forEach.call(grid.querySelectorAll('.sw-card[data-aid]'), function (el) {
       old[el.getAttribute('data-aid')] = el;
     });
     var made = document.createElement('div');
+    /** @type {HTMLElement[]} */
     var fresh = [];
     var cards = m.shown.map(function (p) {
       var el = old[p.a.id];
@@ -1015,7 +1069,7 @@ window.WorkWall = (function () {
       }
       // html-safe: _tabCardHtml escapes the title; ids are ours
       made.innerHTML = _tabCardHtml(t.cid, t.sid, p);
-      el = made.firstElementChild;
+      el = /** @type {HTMLElement} */ (made.firstElementChild);
       fresh.push(el);
       return el;
     });
@@ -1023,8 +1077,8 @@ window.WorkWall = (function () {
       return old[k];
     });
     leaving.forEach(function (el) {
-      if (!before || !before[el.getAttribute('data-aid')]) return el.remove();
-      var r = before[el.getAttribute('data-aid')];
+      if (!before || !before[/** @type {string} */ (el.getAttribute('data-aid'))]) return el.remove();
+      var r = before[/** @type {string} */ (el.getAttribute('data-aid'))];
       // Out of the grid's flow, the size it was, until it has faded.
       el.classList.add('is-leaving', 'is-placing');
       el.removeAttribute('data-sw');
@@ -1046,13 +1100,13 @@ window.WorkWall = (function () {
       return el.getBoundingClientRect();
     });
     leaving.forEach(function (el) {
-      var r = before[el.getAttribute('data-aid')];
+      var r = before[/** @type {string} */ (el.getAttribute('data-aid'))];
       el.style.left = r.left - box.left + 'px';
       el.style.top = r.top - box.top + 'px';
       el.style.transform = '';
     });
     cards.forEach(function (el, n) {
-      var a = before[el.getAttribute('data-aid')];
+      var a = before[/** @type {string} */ (el.getAttribute('data-aid'))];
       el.classList.remove('is-sliding');
       el.classList.add('is-placing');
       if (fresh.indexOf(el) >= 0 || !a) {
@@ -1083,9 +1137,11 @@ window.WorkWall = (function () {
     }, SLIDE_MS + 20);
   }
 
-  function _tabClick(e) {
+  function _tabClick(/** @type {MouseEvent} */ e) {
     var t = /** @type {WorkTabState} */ (_tab);
-    var btn = e.target.closest && e.target.closest('[data-sw]');
+    var btn = /** @type {HTMLButtonElement | null} */ (
+      /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('[data-sw]')
+    );
     if (!t || !btn || btn.disabled) return;
     var what = btn.getAttribute('data-sw');
     if (what === 'comp' || what === 'state' || what === 'sort') {
@@ -1102,7 +1158,7 @@ window.WorkWall = (function () {
       .map(function (p) {
         return { cid: t.cid, sid: t.sid, aid: p.a.id };
       });
-    var grade = function (it) {
+    var grade = function (/** @type {{ cid?: string, sid?: string, aid: string | null }} */ it) {
       if (_tab !== t || !window.PageAssignments || !PageAssignments.openGrader) return;
       PageAssignments.openGrader(t.cid, it.aid, t.sid, {
         studentIds: [t.sid],
@@ -1124,13 +1180,19 @@ window.WorkWall = (function () {
     }
   }
 
-  function _tabChange(e) {
+  function _tabChange(/** @type {Event} */ e) {
     var t = _tab;
-    if (!t || !e.target || e.target.getAttribute('data-sw') !== 'cat') return;
-    _tabPick.cat = e.target.value || '';
+    if (!t || !e.target || /** @type {HTMLSelectElement} */ (e.target).getAttribute('data-sw') !== 'cat') return;
+    _tabPick.cat = /** @type {HTMLSelectElement} */ (e.target).value || '';
     _tabRedraw(t);
   }
 
+  /**
+   * @param {HTMLElement | null} panel
+   * @param {string} cid
+   * @param {string} sid
+   * @param {{ onChange?: () => void }} [opts]
+   */
   function mountTab(panel, cid, sid, opts) {
     if (!panel) return unmountTab();
     var same = _tab && _tab.cid === cid && _tab.sid === sid;
@@ -1149,7 +1211,7 @@ window.WorkWall = (function () {
       onChange: (opts && opts.onChange) || null,
       lookup: function (img) {
         if (_tab !== t) return null;
-        return _pages(getStudentSubmission(cid, sid, img.getAttribute('data-aid')))[0] || null;
+        return _pages(getStudentSubmission(cid, sid, /** @type {string} */ (img.getAttribute('data-aid'))))[0] || null;
       },
     };
     var t = _tab;
@@ -1175,6 +1237,13 @@ window.WorkWall = (function () {
   // Work; it then answers null, not '', when the piece shows work but none is in, so the row can offer its +
   // without asking again. known: true or false when the caller has already looked for the student's work, so it
   // is not looked up again.
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string} [icon]
+   * @param {boolean} [known]
+   */
   function seeWorkHtml(cid, aid, sid, icon, known) {
     var a = _piece(cid, aid);
     if (!a || !GraderWork.workShown(cid, a)) return '';
@@ -1202,8 +1271,8 @@ window.WorkWall = (function () {
 
   // The web links a teacher attached as the student's work (Demo Mode; the
   // Assignments page's +), only http and https.
-  function _links(sub) {
-    return ((sub && sub.links) || []).filter(function (l) {
+  function _links(/** @type {FvWorkSubmission | null | undefined} */ sub) {
+    return ((sub && sub.links) || []).filter(function (/** @type {{ url?: string, title?: string }} */ l) {
       return l && /^https?:\/\//i.test(String(l.url || ''));
     });
   }
@@ -1211,7 +1280,7 @@ window.WorkWall = (function () {
   // html-safe: the title goes through esc; ids are ours; fixed words
   /* The student's pages beside the feedback on the teacher's student page, each opening the grader:
      thumbnails where the file has one, so a list of many pieces stays light. */
-  function pieceHtml(cid, sid, aid) {
+  function pieceHtml(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     var a = _piece(cid, aid);
     if (!a || !GraderWork.workShown(cid, a)) return '';
     var sub = getStudentSubmission(cid, sid, aid);
@@ -1219,7 +1288,7 @@ window.WorkWall = (function () {
     var pages = _pages(sub);
     var head = '<div class="stu-ov-work" data-aid="' + esc(aid) + '"><div class="stu-ov-label">Your Work</div>';
     var links = _links(sub)
-      .map(function (l) {
+      .map(function (/** @type {{ url?: string, title?: string }} */ l) {
         return (
           '<a class="stu-ov-link" href="' +
           esc(l.url) +
@@ -1262,16 +1331,18 @@ window.WorkWall = (function () {
   /**
    * The open rows' pictures on the student page.
    * @typedef {object} WorkRowState
-   * @property {any} cid
-   * @property {any} sid
-   * @property {any} root
-   * @property {any} pics
+   * @property {string} cid
+   * @property {string} sid
+   * @property {HTMLElement} root
+   * @property {ReturnType<typeof WorkThumbs.holder>} pics
    */
   /** @type {WorkRowState | null} */
   var _row = null;
-  function _rowClick(e) {
+  function _rowClick(/** @type {MouseEvent} */ e) {
     var r = _row;
-    var btn = e.target.closest && e.target.closest('[data-ovw]');
+    var btn = /** @type {HTMLButtonElement | null} */ (
+      /** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('[data-ovw]')
+    );
     var box = btn && btn.closest('.stu-ov-work');
     if (!r || !box) return;
     var aid = box.getAttribute('data-aid');
@@ -1279,10 +1350,10 @@ window.WorkWall = (function () {
     if (pa && pa.openGrader) return pa.openGrader(r.cid, aid, r.sid, { studentIds: [r.sid] });
     WorkViewer.open([{ cid: r.cid, sid: r.sid, aid: aid }], 0, {
       step: 'Piece',
-      page: Number(btn.getAttribute('data-ovw')) || 0,
+      page: Number(/** @type {HTMLElement} */ (btn).getAttribute('data-ovw')) || 0,
     });
   }
-  function mountPiece(root, cid, sid) {
+  function mountPiece(/** @type {HTMLElement | null} */ root, /** @type {string} */ cid, /** @type {string} */ sid) {
     if (_row && (_row.root !== root || _row.cid !== cid || _row.sid !== sid)) unmountPiece();
     if (!root) return;
     if (!_row) {
@@ -1291,9 +1362,9 @@ window.WorkWall = (function () {
     }
     var r = _row;
     r.pics.sweep();
-    r.pics.fill(root, cid, function (img) {
+    r.pics.fill(root, cid, function (/** @type {HTMLElement} */ img) {
       if (_row !== r || !img.closest('.stu-ov-work')) return null;
-      var sub = getStudentSubmission(cid, sid, img.getAttribute('data-aid'));
+      var sub = getStudentSubmission(cid, sid, /** @type {string} */ (img.getAttribute('data-aid')));
       return _pages(sub)[Number(img.getAttribute('data-page')) || 0] || null;
     });
   }
@@ -1306,6 +1377,9 @@ window.WorkWall = (function () {
     if (!_wall && !_tab) _keys(false);
   }
 
+  /**
+   * @param {boolean} [all]
+   */
   function unmountTab(all) {
     if (all) unmountPiece();
     var t = _tab;
@@ -1332,7 +1406,7 @@ window.WorkWall = (function () {
     unmountTab: unmountTab,
     seeWorkHtml: seeWorkHtml,
     // A piece's mark and chip as its card shows them: the rubric card's overall (teacher/work-rubric-card.js).
-    cardMark: function (cid, sid, aid) {
+    cardMark: function (/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
       var a = _piece(cid, aid);
       if (!a) return null;
       var mark = _mark(cid, sid, a, null);
@@ -1342,3 +1416,5 @@ window.WorkWall = (function () {
     mountPiece: mountPiece,
   };
 })();
+
+window.WorkWall = WorkWall; // bridge until the classic files that read it import it

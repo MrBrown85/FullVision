@@ -253,11 +253,11 @@
     <script src="/shared/sentry-init.js"></script>
     <script src="/shared/motion-safety.js"></script>
     <script src="/shared/device.js"></script>
-    <script src="/shared/html.js"></script>
-    <script src="/shared/seg-glide.js"></script>
-    <script src="/shared/open-glide.js"></script>
-    <script src="/shared/build-flags.js"></script>
-    <script src="/shared/link-nav.js"></script>
+    <script type="module" src="/shared/html.js"></script>
+    <script type="module" src="/shared/seg-glide.js"></script>
+    <script type="module" src="/shared/open-glide.js"></script>
+    <script type="module" src="/shared/build-flags.js"></script>
+    <script defer src="/shared/link-nav.js"></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to main content</a>
@@ -284,7 +284,7 @@
       <div class="app-loading-title" aria-hidden="true">FullVision</div>
       <div class="app-loading-text" aria-hidden="true"></div>
     </div>
-    <script src="/shared/loading-screen.js"></script>
+    <script defer src="/shared/loading-screen.js"></script>
     <div id="gb-tooltip" class="u-hidden"></div>
     <div id="dock-mount"></div>
     <div class="page-layout" id="page-layout">
@@ -312,520 +312,523 @@
       };
     </script>
     <script src="/vendor/supabase.min.js"></script>
-    <script src="/shared/supabase.js"></script>
-    <script src="/shared/constants.js"></script>
-    <script src="/shared/line-icons-more.js"></script>
-    <script src="/shared/reporting-term-presets.js"></script>
-    <script src="/shared/data-utilities.js"></script>
-    <script src="/shared/data-report-notes.js"></script>
-    <script src="/shared/data-scoring.js"></script>
-    <script src="/shared/score-own-total.js"></script>
-    <script src="/shared/data-shape-upgrades.js"></script>
-    <script src="/shared/data-draft-returned.js"></script>
-    <script src="/shared/data-server-rows.js"></script>
-    <script src="/shared/data-quiz-copy.js"></script>
-    <script src="/shared/data-resources.js"></script>
-    <script src="/shared/data-map-helpers.js"></script>
-    <script src="/shared/data-dibels.js"></script>
-    <script src="/shared/data-write-scores.js"></script>
-    <script src="/shared/data-landing.js"></script>
-    <script src="/shared/data-class-bundle.js"></script>
-    <script src="/shared/data.js"></script>
-    <script src="/shared/data-rpc-wrappers.js"></script>
-    <script src="/shared/data-learning-map.js"></script>
-    <script src="/shared/data-categories.js"></script>
-    <script src="/shared/data-rubrics.js"></script>
-    <script src="/shared/data-assessments.js"></script>
-    <script src="/shared/data-group-rows.js"></script>
-    <script src="/shared/data-group-rows-set.js"></script>
-    <script src="/shared/data-config-settings.js"></script>
-    <script src="/shared/data-observations.js"></script>
-    <script src="/shared/data-term-ratings.js"></script>
-    <script src="/shared/data-student-records.js"></script>
-    <script src="/shared/data-student-cards.js"></script>
-    <script src="/shared/data-work-until.js"></script>
-    <script src="/shared/data-work-kinds.js"></script>
-    <script src="/shared/data-student-work.js"></script>
-    <script src="/shared/data-assessment-dates.js"></script>
-    <script src="/shared/late-work.js"></script>
-    <script src="/shared/data-teacher-writing.js"></script>
-    <script src="/shared/data-handout-files.js"></script>
-    <script src="/shared/data-feedback-live.js"></script>
-    <script src="/shared/data-markup.js"></script>
-    <script src="/shared/data-markup-student.js"></script>
-    <script src="/shared/data-writing-comments.js"></script>
-    <script src="/shared/data-reflect.js"></script>
-    <script src="/shared/data-bulletins.js"></script>
-    <script src="/shared/bulletins-refusals.js"></script>
-    <script src="/shared/data-bulletins-demo.js"></script>
-    <script src="/shared/data-bulletin-files.js"></script>
-    <script src="/shared/data-revisions.js"></script>
-    <script src="/shared/data-roster.js"></script>
-    <script src="/shared/data-withdrawn.js"></script>
-    <script src="/shared/data-overrides.js"></script>
-    <script src="/shared/data-profile-summaries.js"></script>
-    <script src="/shared/data-courses-terms.js"></script>
-    <script src="/shared/photo-expiry.js"></script>
-    <script src="/shared/data-demo.js"></script>
-    <script src="/shared/data-curriculum-index.js"></script>
-    <script src="/shared/offline-queue.js"></script>
-    <script src="/shared/overwrite-count.js"></script>
-    <script src="/shared/auto-update.js"></script>
-    <script src="/shared/quiz-try-rules.js"></script>
-    <script src="/shared/calc.js"></script>
-    <script src="/teacher/calc-scale.js"></script>
-    <script src="/shared/grade-state.js"></script>
-    <script src="/shared/grader.js"></script>
-    <script src="/shared/grader-quiz.js"></script>
-    <script src="/shared/quiz-piece.js"></script>
-    <script src="/shared/rubric-draft.js"></script>
-    <script src="/shared/rubric-checks.js"></script>
-    <script src="/shared/rubric-comments.js"></script>
-    <script src="/shared/recording-model.js"></script>
-    <script src="/shared/data-recordings.js"></script>
-    <script src="/shared/data-recordings-shape.js"></script>
-    <script src="/shared/data-recordings-live.js"></script>
-    <script src="/shared/recording-over.js"></script>
-    <script src="/shared/seed-recordings.js"></script>
-    <script src="/shared/seed-kept-file.js"></script>
-    <script src="/shared/rubric-scale.js"></script>
-    <script src="/shared/core-self.js"></script>
-    <script src="/shared/student-view.js"></script>
+    <script defer src="/shared/supabase.js"></script>
+    <script defer src="/shared/constants.js"></script>
+    <script defer src="/shared/line-icons-more.js"></script>
+    <script defer src="/shared/reporting-term-presets.js"></script>
+    <script defer src="/shared/data-utilities.js"></script>
+    <script defer src="/shared/data-report-notes.js"></script>
+    <script defer src="/shared/data-scoring.js"></script>
+    <script type="module" src="/shared/score-own-total.js"></script>
+    <script defer src="/shared/data-shape-upgrades.js"></script>
+    <script defer src="/shared/data-draft-returned.js"></script>
+    <script defer src="/shared/data-server-rows.js"></script>
+    <script defer src="/shared/data-quiz-copy.js"></script>
+    <script defer src="/shared/data-resources.js"></script>
+    <script defer src="/shared/data-map-helpers.js"></script>
+    <script defer src="/shared/data-dibels.js"></script>
+    <script defer src="/shared/data-write-scores.js"></script>
+    <script defer src="/shared/data-landing.js"></script>
+    <script defer src="/shared/data-class-bundle.js"></script>
+    <script defer src="/shared/data.js"></script>
+    <script defer src="/shared/data-rpc-wrappers.js"></script>
+    <script defer src="/shared/data-learning-map.js"></script>
+    <script defer src="/shared/data-categories.js"></script>
+    <script defer src="/shared/data-rubrics.js"></script>
+    <script defer src="/shared/data-assessments.js"></script>
+    <script defer src="/shared/data-group-rows.js"></script>
+    <script defer src="/shared/data-group-rows-set.js"></script>
+    <script defer src="/shared/data-config-settings.js"></script>
+    <script defer src="/shared/data-observations.js"></script>
+    <script defer src="/shared/data-term-ratings.js"></script>
+    <script defer src="/shared/data-student-records.js"></script>
+    <script defer src="/shared/data-student-cards.js"></script>
+    <script defer src="/shared/data-work-until.js"></script>
+    <script defer src="/shared/data-work-kinds.js"></script>
+    <script defer src="/shared/data-student-work.js"></script>
+    <script defer src="/shared/data-assessment-dates.js"></script>
+    <script type="module" src="/shared/late-work.js"></script>
+    <script defer src="/shared/data-teacher-writing.js"></script>
+    <script defer src="/shared/data-handout-files.js"></script>
+    <script defer src="/shared/data-feedback-live.js"></script>
+    <script defer src="/shared/data-markup.js"></script>
+    <script defer src="/shared/data-markup-student.js"></script>
+    <script defer src="/shared/data-writing-comments.js"></script>
+    <script defer src="/shared/data-reflect.js"></script>
+    <script defer src="/shared/data-bulletins.js"></script>
+    <script type="module" src="/shared/bulletins-refusals.js"></script>
+    <script defer src="/shared/data-bulletins-demo.js"></script>
+    <script defer src="/shared/data-bulletin-files.js"></script>
+    <script defer src="/shared/data-revisions.js"></script>
+    <script defer src="/shared/data-roster.js"></script>
+    <script defer src="/shared/data-withdrawn.js"></script>
+    <script defer src="/shared/data-overrides.js"></script>
+    <script defer src="/shared/data-profile-summaries.js"></script>
+    <script defer src="/shared/data-courses-terms.js"></script>
+    <script type="module" src="/shared/photo-expiry.js"></script>
+    <script defer src="/shared/data-demo.js"></script>
+    <script defer src="/shared/data-curriculum-index.js"></script>
+    <script defer src="/shared/offline-queue.js"></script>
+    <script type="module" src="/shared/overwrite-count.js"></script>
+    <script type="module" src="/shared/auto-update.js"></script>
+    <script type="module" src="/shared/quiz-try-rules.js"></script>
+    <script defer src="/shared/calc.js"></script>
+    <script defer src="/teacher/calc-scale.js"></script>
+    <script defer src="/shared/grade-state.js"></script>
+    <script defer src="/shared/grader.js"></script>
+    <script type="module" src="/shared/grader-quiz.js"></script>
+    <script defer src="/shared/quiz-piece.js"></script>
+    <script type="module" src="/shared/rubric-draft.js"></script>
+    <script type="module" src="/shared/rubric-checks.js"></script>
+    <script type="module" src="/shared/rubric-comments.js"></script>
+    <script type="module" src="/shared/recording-model.js"></script>
+    <script defer src="/shared/data-recordings.js"></script>
+    <script defer src="/shared/data-recordings-shape.js"></script>
+    <script defer src="/shared/data-recordings-live.js"></script>
+    <script type="module" src="/shared/recording-over.js"></script>
+    <script type="module" src="/shared/seed-recordings.js"></script>
+    <script type="module" src="/shared/seed-kept-file.js"></script>
+    <script type="module" src="/shared/rubric-scale.js"></script>
+    <script type="module" src="/shared/core-self.js"></script>
+    <script defer src="/shared/student-view.js"></script>
     <!-- Recordings: the audio engine (docs/plans/audio-submissions-plan.md) -->
-    <script src="/shared/audio-timeline.js"></script>
-    <script src="/shared/audio-peaks.js"></script>
-    <script src="/shared/audio-output.js"></script>
-    <script src="/shared/audio-squeeze.js"></script>
-    <script src="/shared/audio-player.js"></script>
-    <script src="/shared/audio-rec-store.js"></script>
-    <script src="/shared/audio-rec-session.js"></script>
-    <script src="/shared/audio-recorder.js"></script>
-    <script src="/shared/audio-wave.js"></script>
+    <script type="module" src="/shared/audio-timeline.js"></script>
+    <script type="module" src="/shared/audio-peaks.js"></script>
+    <script type="module" src="/shared/audio-output.js"></script>
+    <script type="module" src="/shared/audio-squeeze.js"></script>
+    <script type="module" src="/shared/audio-player.js"></script>
+    <script type="module" src="/shared/audio-rec-store.js"></script>
+    <script type="module" src="/shared/audio-rec-session.js"></script>
+    <script type="module" src="/shared/audio-recorder.js"></script>
+    <script type="module" src="/shared/audio-wave.js"></script>
     <!-- Work Together: groups students make (docs/plans/audio-submissions-plan.md, "The teams seam") -->
-    <script src="/shared/team-groups.js"></script>
-    <script src="/shared/data-teams.js"></script>
-    <script src="/shared/data-teams-demo.js"></script>
-    <script src="/teacher/team-teacher-model.js"></script>
-    <script src="/teacher/team-dialog.js"></script>
-    <script src="/teacher/team-asking.js"></script>
-    <script src="/teacher/team-change-move.js"></script>
-    <script src="/teacher/team-change.js"></script>
-    <script src="/teacher/team-hooks.js"></script>
-    <script src="/shared/data-teams-live.js"></script>
+    <script defer src="/shared/team-groups.js"></script>
+    <script defer src="/shared/data-teams.js"></script>
+    <script defer src="/shared/data-teams-demo.js"></script>
+    <script defer src="/teacher/team-teacher-model.js"></script>
+    <script defer src="/teacher/team-dialog.js"></script>
+    <script defer src="/teacher/team-asking.js"></script>
+    <script defer src="/teacher/team-change-move.js"></script>
+    <script defer src="/teacher/team-change.js"></script>
+    <script defer src="/teacher/team-hooks.js"></script>
+    <script defer src="/shared/data-teams-live.js"></script>
     <!-- Photos: shrinking and the queue that keeps them (Add Work in the grader) -->
-    <script src="/shared/photo-shrink.js"></script>
-    <script src="/shared/quiz-picture-shrink.js"></script>
-    <script src="/shared/photo-queue.js"></script>
+    <script defer src="/shared/photo-shrink.js"></script>
+    <script type="module" src="/shared/quiz-picture-shrink.js"></script>
+    <script defer src="/shared/photo-queue.js"></script>
     <!-- The PDF reader: pdf.js itself is fetched only when a PDF is chosen -->
-    <script src="/shared/photo-readers.js"></script>
+    <script defer src="/shared/photo-readers.js"></script>
     <!-- A teacher's files made into pages of work (Add Work, the row's +, Add Work for the Class) -->
-    <script src="/shared/add-work-files.js"></script>
+    <script type="module" src="/shared/add-work-files.js"></script>
     <!-- Handout files: a web page, a text file or an EPUB, made ready to attach, and opened as students see it -->
-    <script src="/shared/handout-files.js"></script>
-    <script src="/shared/website-ask.js"></script>
-    <script src="/shared/handout-viewer.js"></script>
-    <script src="/shared/handout-pdf.js"></script>
-    <script src="/shared/handout-out.js"></script>
-    <script src="/shared/name-match.js"></script>
+    <script type="module" src="/shared/handout-files.js"></script>
+    <script type="module" src="/shared/website-ask.js"></script>
+    <script type="module" src="/shared/handout-viewer.js"></script>
+    <script type="module" src="/shared/handout-pdf.js"></script>
+    <script type="module" src="/shared/handout-out.js"></script>
+    <script type="module" src="/shared/name-match.js"></script>
     <!-- Pictures of student work on the Work Wall and the Work tab -->
-    <script src="/shared/work-thumbs.js"></script>
+    <script type="module" src="/shared/work-thumbs.js"></script>
     <!-- Mark Up: drawing over a page of student work (S9) -->
-    <script src="/shared/markup-draw.js"></script>
-    <script src="/shared/markup-paint.js"></script>
-    <script src="/s/rubric-whole.js"></script>
-    <script src="/s/work-marks.js"></script>
-    <script src="/s/page-work.js"></script>
-    <script src="/s/fb-rubric-grid.js"></script>
-    <script src="/s/fb-rubric.js"></script>
-    <script src="/s/page-reflections.js"></script>
-    <script src="/s/page-view.js"></script>
-    <script src="/s/page-carousel.js"></script>
-    <script src="/s/bulletins-tabs.js"></script>
-    <script src="/s/bulletins-view.js"></script>
+    <script type="module" src="/shared/markup-draw.js"></script>
+    <script type="module" src="/shared/markup-paint.js"></script>
+    <script defer src="/s/rubric-whole.js"></script>
+    <script defer src="/s/work-marks.js"></script>
+    <script defer src="/s/page-work.js"></script>
+    <script defer src="/s/fb-rubric-grid.js"></script>
+    <script defer src="/s/fb-rubric.js"></script>
+    <script defer src="/s/page-reflections.js"></script>
+    <script defer src="/s/page-view.js"></script>
+    <script defer src="/s/page-carousel.js"></script>
+    <script defer src="/s/bulletins-tabs.js"></script>
+    <script defer src="/s/bulletins-view.js"></script>
     <!-- A quiz drawn in Preview as Student (docs/plans/quizzes-plan.md Q3b) -->
-    <script src="/s/question-kinds.js"></script>
-    <script src="/shared/quiz-blanks.js"></script>
-    <script src="/s/quiz-blanks.js"></script>
-    <script src="/shared/quiz-match.js"></script>
-    <script src="/s/quiz-match.js"></script>
-    <script src="/shared/quiz-order.js"></script>
-    <script src="/s/quiz-order.js"></script>
-    <script src="/shared/quiz-number.js"></script>
-    <script src="/s/quiz-number.js"></script>
-    <script src="/s/quiz-picture.js"></script>
-    <script src="/s/quiz-passage.js"></script>
-    <script src="/s/quiz-level.js"></script>
-    <script src="/s/quiz-model.js"></script>
-    <script src="/s/quiz-changed.js"></script>
-    <script src="/s/quiz-view.js"></script>
-    <script src="/s/quiz-later.js"></script>
-    <script src="/s/quiz-fix.js"></script>
-    <script src="/s/quiz-fix-demo.js"></script>
-    <script src="/teacher/focus-back.js"></script>
-    <script src="/teacher/keep-dom.js"></script>
-    <script src="/teacher/sidebar-keep.js"></script>
+    <script defer src="/s/question-kinds.js"></script>
+    <script type="module" src="/shared/quiz-blanks.js"></script>
+    <script defer src="/s/quiz-blanks.js"></script>
+    <script type="module" src="/shared/quiz-match.js"></script>
+    <script defer src="/s/quiz-match.js"></script>
+    <script type="module" src="/shared/quiz-order.js"></script>
+    <script defer src="/s/quiz-order.js"></script>
+    <script type="module" src="/shared/quiz-number.js"></script>
+    <script defer src="/s/quiz-number.js"></script>
+    <script defer src="/s/quiz-picture.js"></script>
+    <script defer src="/s/quiz-passage.js"></script>
+    <script defer src="/s/quiz-level.js"></script>
+    <script defer src="/s/quiz-model.js"></script>
+    <script defer src="/s/quiz-changed.js"></script>
+    <script defer src="/s/quiz-view.js"></script>
+    <script defer src="/s/quiz-later.js"></script>
+    <script defer src="/s/quiz-fix.js"></script>
+    <script defer src="/s/quiz-fix-demo.js"></script>
+    <script defer src="/teacher/focus-back.js"></script>
+    <script defer src="/teacher/keep-dom.js"></script>
+    <script defer src="/teacher/sidebar-keep.js"></script>
     <!-- The App Icon Count: To Grade on the home-screen icon, and its switch in the account menu -->
-    <script src="/shared/app-badge.js"></script>
-    <script src="/shared/app-badge-teacher.js"></script>
-    <script src="/teacher/ui.js"></script>
-    <script src="/teacher/help-video.js"></script>
+    <script type="module" src="/shared/app-badge.js"></script>
+    <script type="module" src="/shared/app-badge-teacher.js"></script>
+    <script defer src="/teacher/ui.js"></script>
+    <script defer src="/teacher/help-video.js"></script>
     <!-- seed-data.js (113KB) lazy-loaded by loadSeedIfNeeded() — only fetched for new accounts -->
     <!-- Submodules (loaded before their parent page modules) -->
-    <script src="/teacher/report-scores.js"></script>
-    <script src="/teacher/drafts-before-print.js"></script>
-    <script src="/teacher/print-legal.js"></script>
-    <script src="/teacher/print-box.js"></script>
-    <script src="/teacher/print-box-bind.js"></script>
-    <script src="/teacher/report-blocks.js"></script>
-    <script src="/teacher/report-response.js"></script>
-    <script src="/teacher/report-legend.js"></script>
-    <script src="/teacher/report-student-page.js"></script>
-    <script src="/teacher/comment-realiser.js"></script>
-    <script src="/teacher/comment-lint.js"></script>
-    <script src="/shared/bank-comment.js"></script>
-    <script src="/teacher/comment-bank-habits.js"></script>
-    <script src="/teacher/comment-bank.js"></script>
-    <script src="/teacher/comment-personal.js"></script>
+    <script defer src="/teacher/report-scores.js"></script>
+    <script defer src="/teacher/drafts-before-print.js"></script>
+    <script defer src="/teacher/print-legal.js"></script>
+    <script defer src="/teacher/print-box.js"></script>
+    <script defer src="/teacher/print-box-bind.js"></script>
+    <script defer src="/teacher/report-blocks.js"></script>
+    <script defer src="/teacher/report-response.js"></script>
+    <script defer src="/teacher/report-legend.js"></script>
+    <script defer src="/teacher/report-student-page.js"></script>
+    <script defer src="/teacher/comment-realiser.js"></script>
+    <script defer src="/teacher/comment-lint.js"></script>
+    <script defer src="/shared/bank-comment.js"></script>
+    <script defer src="/teacher/comment-bank-habits.js"></script>
+    <script defer src="/teacher/comment-bank.js"></script>
+    <script defer src="/teacher/comment-personal.js"></script>
     <!-- vendor/qrcode.js loads the first time slips or cards are printed:
          QrSlips.printSheet waits for it (withScripts in router.js). -->
-    <script src="/shared/questionnaire-templates.js"></script>
-    <script src="/shared/questionnaires.js"></script>
-    <script src="/teacher/qr-slips.js"></script>
-    <script src="/teacher/question-cards.js"></script>
-    <script src="/teacher/cm-reflect-builder.js"></script>
-    <script src="/teacher/cm-reflect-answers.js"></script>
+    <script defer src="/shared/questionnaire-templates.js"></script>
+    <script defer src="/shared/questionnaires.js"></script>
+    <script defer src="/teacher/qr-slips.js"></script>
+    <script defer src="/teacher/question-cards.js"></script>
+    <script defer src="/teacher/cm-reflect-builder.js"></script>
+    <script defer src="/teacher/cm-reflect-answers.js"></script>
     <!-- Quizzes (Q2b): the Quiz card on the assessment form, behind the quizzes build switch -->
-    <script src="/shared/data-quiz-kinds.js"></script>
-    <script src="/shared/data-quiz-passages.js"></script>
-    <script src="/shared/data-quiz-read.js"></script>
-    <script src="/shared/data-quizzes.js"></script>
-    <script src="/shared/data-quiz-pictures.js"></script>
-    <script src="/shared/data-quiz-pictures-send.js"></script>
-    <script src="/teacher/quiz-card-draw.js"></script>
+    <script defer src="/shared/data-quiz-kinds.js"></script>
+    <script defer src="/shared/data-quiz-passages.js"></script>
+    <script defer src="/shared/data-quiz-read.js"></script>
+    <script defer src="/shared/data-quizzes.js"></script>
+    <script defer src="/shared/data-quiz-pictures.js"></script>
+    <script defer src="/shared/data-quiz-pictures-send.js"></script>
+    <script defer src="/teacher/quiz-card-draw.js"></script>
     <!-- The Quiz Creator redrawn (quiz board, Stage 2), behind the quizCreator2 build switch -->
-    <script src="/teacher/quiz-creator.js"></script>
-    <script src="/teacher/quiz-creator-keys.js"></script>
-    <script src="/teacher/quiz-creator-edit.js"></script>
-    <script src="/teacher/quiz-creator-short.js"></script>
-    <script src="/teacher/quiz-creator-blanks.js"></script>
-    <script src="/teacher/quiz-creator-match.js"></script>
-    <script src="/teacher/quiz-creator-order.js"></script>
-    <script src="/teacher/quiz-creator-number.js"></script>
-    <script src="/teacher/quiz-creator-level.js"></script>
-    <script src="/teacher/quiz-creator-passage.js"></script>
-    <script src="/teacher/quiz-creator-passage-draw.js"></script>
-    <script src="/teacher/quiz-creator-picture.js"></script>
-    <script src="/teacher/quiz-creator-side.js"></script>
-    <script src="/teacher/quiz-creator-draw.js"></script>
-    <script src="/teacher/quiz-glide.js"></script>
-    <script src="/teacher/quiz-builder.js"></script>
+    <script defer src="/teacher/quiz-creator.js"></script>
+    <script defer src="/teacher/quiz-creator-keys.js"></script>
+    <script defer src="/teacher/quiz-creator-edit.js"></script>
+    <script defer src="/teacher/quiz-creator-short.js"></script>
+    <script defer src="/teacher/quiz-creator-blanks.js"></script>
+    <script defer src="/teacher/quiz-creator-match.js"></script>
+    <script defer src="/teacher/quiz-creator-order.js"></script>
+    <script defer src="/teacher/quiz-creator-number.js"></script>
+    <script defer src="/teacher/quiz-creator-level.js"></script>
+    <script defer src="/teacher/quiz-creator-passage.js"></script>
+    <script defer src="/teacher/quiz-creator-passage-draw.js"></script>
+    <script defer src="/teacher/quiz-creator-picture.js"></script>
+    <script defer src="/teacher/quiz-creator-side.js"></script>
+    <script defer src="/teacher/quiz-creator-draw.js"></script>
+    <script defer src="/teacher/quiz-glide.js"></script>
+    <script defer src="/teacher/quiz-builder.js"></script>
     <!-- Quizzes (Q4): a quiz's results and Confirm, behind the quizzes build switch -->
-    <script src="/shared/data-quiz-tries.js"></script>
-    <script src="/shared/data-quiz-overrides.js"></script>
-    <script src="/shared/data-quiz-later.js"></script>
-    <script src="/shared/data-quiz-fix.js"></script>
-    <script src="/teacher/quiz-results-same.js"></script>
-    <script src="/teacher/quiz-results.js"></script>
-    <script src="/teacher/quiz-card-line.js"></script>
+    <script defer src="/shared/data-quiz-tries.js"></script>
+    <script defer src="/shared/data-quiz-overrides.js"></script>
+    <script defer src="/shared/data-quiz-later.js"></script>
+    <script defer src="/shared/data-quiz-fix.js"></script>
+    <script defer src="/teacher/quiz-results-same.js"></script>
+    <script defer src="/teacher/quiz-results.js"></script>
+    <script defer src="/teacher/quiz-card-line.js"></script>
     <!-- A quiz graded in its own card, By Student (quiz board G3), behind the quizCard switch -->
-    <script src="/teacher/quiz-card-grade-draw.js"></script>
-    <script src="/teacher/quiz-card-kit.js"></script>
-    <script src="/teacher/quiz-card-level.js"></script>
-    <script src="/teacher/quiz-card-grade-answers.js"></script>
-    <script src="/teacher/quiz-card-grade.js"></script>
-    <script src="/teacher/quiz-card-later.js"></script>
-    <script src="/teacher/quiz-card-fix.js"></script>
+    <script defer src="/teacher/quiz-card-grade-draw.js"></script>
+    <script defer src="/teacher/quiz-card-kit.js"></script>
+    <script defer src="/teacher/quiz-card-level.js"></script>
+    <script defer src="/teacher/quiz-card-grade-answers.js"></script>
+    <script defer src="/teacher/quiz-card-grade.js"></script>
+    <script defer src="/teacher/quiz-card-later.js"></script>
+    <script defer src="/teacher/quiz-card-fix.js"></script>
     <!-- By Question and the overrides (quiz board G4) -->
-    <script src="/teacher/quiz-card-groups.js"></script>
-    <script src="/teacher/quiz-card-override.js"></script>
-    <script src="/teacher/quiz-card-question-draw.js"></script>
-    <script src="/teacher/quiz-card-question-open.js"></script>
-    <script src="/teacher/quiz-card-question.js"></script>
-    <script src="/teacher/quiz-card-question-pointer.js"></script>
-    <script src="/teacher/quiz-card-update.js"></script>
-    <script src="/teacher/quiz-card-undo.js"></script>
-    <script src="/teacher/quiz-card-competency.js"></script>
-    <script src="/teacher/quiz-card-observe.js"></script>
-    <script src="/teacher/cm-questionnaires.js"></script>
-    <script src="/teacher/card-show.js"></script>
-    <script src="/teacher/student-cards.js"></script>
-    <script src="/teacher/student-page-students.js"></script>
+    <script defer src="/teacher/quiz-card-groups.js"></script>
+    <script defer src="/teacher/quiz-card-override.js"></script>
+    <script defer src="/teacher/quiz-card-question-draw.js"></script>
+    <script defer src="/teacher/quiz-card-question-open.js"></script>
+    <script defer src="/teacher/quiz-card-question.js"></script>
+    <script defer src="/teacher/quiz-card-question-pointer.js"></script>
+    <script defer src="/teacher/quiz-card-update.js"></script>
+    <script defer src="/teacher/quiz-card-undo.js"></script>
+    <script defer src="/teacher/quiz-card-competency.js"></script>
+    <script defer src="/teacher/quiz-card-observe.js"></script>
+    <script defer src="/teacher/cm-questionnaires.js"></script>
+    <script defer src="/teacher/card-show.js"></script>
+    <script defer src="/teacher/student-cards.js"></script>
+    <script defer src="/teacher/student-page-students.js"></script>
     <!-- Sticker Sheets for Scanning (B4); jsQR (vendor/jsqr) loads only when a scan is read -->
-    <script src="/shared/data-scan-labels.js"></script>
-    <script src="/shared/scan-label-look.js"></script>
-    <script src="/shared/scan-label-pool.js"></script>
-    <script src="/shared/scan-label-read.js"></script>
-    <script src="/teacher/scan-labels.js"></script>
+    <script defer src="/shared/data-scan-labels.js"></script>
+    <script defer src="/shared/scan-label-look.js"></script>
+    <script type="module" src="/shared/scan-label-pool.js"></script>
+    <script type="module" src="/shared/scan-label-read.js"></script>
+    <script defer src="/teacher/scan-labels.js"></script>
     <!-- Hand In My Work inside Preview as Student: the student page's own send screens, held in memory -->
-    <script src="/teacher/preview-send.js"></script>
-    <script src="/s/send-note.js"></script>
-    <script src="/s/send-writing.js"></script>
-    <script src="/s/send-word-from.js"></script>
-    <script src="/s/send-word-view.js"></script>
-    <script src="/s/send-word-keep.js"></script>
-    <script src="/s/send-word.js"></script>
-    <script src="/s/send-ways.js"></script>
-    <script src="/s/send-ways-held.js"></script>
-    <script src="/s/send.js"></script>
-    <script src="/teacher/preview-student.js"></script>
-    <script src="/teacher/view-as-student.js"></script>
-    <script src="/teacher/cm-student-page.js"></script>
-    <script src="/shared/student-voice.js"></script>
-    <script src="/teacher/learner-profile.js"></script>
-    <script src="/shared/backup-restore.js"></script>
-    <script src="/teacher/cm-roster-dates.js"></script>
-    <script src="/teacher/cm-roster-file.js"></script>
-    <script src="/teacher/cm-block-picker.js"></script>
-    <script src="/teacher/cm-std-help.js"></script>
-    <script src="/teacher/cm-keep-draw.js"></script>
-    <script src="/teacher/cm-keep-menu.js"></script>
-    <script src="/teacher/cm-terms-start.js"></script>
-    <script src="/teacher/cm-terms.js"></script>
-    <script src="/teacher/cm-grading-bars.js"></script>
-    <script src="/teacher/cm-pts-model.js"></script>
-    <script src="/teacher/cm-pts-ruler.js"></script>
-    <script src="/teacher/cm-pts-edit.js"></script>
-    <script src="/teacher/cm-pct-view.js"></script>
-    <script src="/teacher/cm-pct-edit.js"></script>
-    <script src="/teacher/cm-pts-save.js"></script>
-    <script src="/teacher/cm-pts-pointer.js"></script>
-    <script src="/teacher/cm-students.js"></script>
-    <script src="/teacher/cm-roster-import.js"></script>
-    <script src="/teacher/cm-import-pronouns.js"></script>
-    <script src="/teacher/cm-guardians.js"></script>
-    <script src="/teacher/cm-other-classes.js"></script>
-    <script src="/teacher/cm-grading.js"></script>
-    <script src="/teacher/cm-wizard.js"></script>
-    <script src="/teacher/cm-edit-actions.js"></script>
-    <script src="/teacher/cm-class-actions.js"></script>
-    <script src="/teacher/cm-curriculum.js"></script>
-    <script src="/teacher/cm-dispatch.js"></script>
-    <script src="/teacher/cm-competency-edit.js"></script>
-    <script src="/teacher/cm-relink.js"></script>
-    <script src="/teacher/cm-competency-import.js"></script>
-    <script src="/teacher/cm-withdrawn.js"></script>
-    <script src="/teacher/cm-competency-cards.js"></script>
-    <script src="/teacher/dash-class-manager.js"></script>
-    <script src="/teacher/dash-inbox-questions.js"></script>
+    <script defer src="/teacher/preview-send.js"></script>
+    <script defer src="/s/send-note.js"></script>
+    <script defer src="/s/send-writing.js"></script>
+    <script defer src="/s/send-word-from.js"></script>
+    <script defer src="/s/send-word-view.js"></script>
+    <script defer src="/s/send-word-keep.js"></script>
+    <script defer src="/s/send-word.js"></script>
+    <script defer src="/s/send-ways.js"></script>
+    <script defer src="/s/send-ways-held.js"></script>
+    <script defer src="/s/send.js"></script>
+    <script defer src="/teacher/preview-student.js"></script>
+    <script defer src="/teacher/view-as-student.js"></script>
+    <script defer src="/teacher/cm-student-page.js"></script>
+    <script defer src="/shared/student-voice.js"></script>
+    <script defer src="/teacher/learner-profile.js"></script>
+    <script type="module" src="/shared/backup-restore.js"></script>
+    <script defer src="/teacher/cm-roster-dates.js"></script>
+    <script defer src="/teacher/cm-roster-file.js"></script>
+    <script defer src="/teacher/cm-block-picker.js"></script>
+    <script defer src="/teacher/cm-std-help.js"></script>
+    <script defer src="/teacher/cm-keep-draw.js"></script>
+    <script defer src="/teacher/cm-keep-menu.js"></script>
+    <script defer src="/teacher/cm-terms-start.js"></script>
+    <script defer src="/teacher/cm-terms.js"></script>
+    <script defer src="/teacher/cm-grading-bars.js"></script>
+    <script defer src="/teacher/cm-pts-model.js"></script>
+    <script defer src="/teacher/cm-pts-ruler.js"></script>
+    <script defer src="/teacher/cm-pts-edit.js"></script>
+    <script defer src="/teacher/cm-pct-view.js"></script>
+    <script defer src="/teacher/cm-pct-edit.js"></script>
+    <script defer src="/teacher/cm-pts-save.js"></script>
+    <script defer src="/teacher/cm-pts-pointer.js"></script>
+    <script defer src="/teacher/cm-students.js"></script>
+    <script defer src="/teacher/cm-roster-import.js"></script>
+    <script defer src="/teacher/cm-import-pronouns.js"></script>
+    <script defer src="/teacher/cm-guardians.js"></script>
+    <script defer src="/teacher/cm-other-classes.js"></script>
+    <script defer src="/teacher/cm-grading.js"></script>
+    <script defer src="/teacher/cm-wizard.js"></script>
+    <script defer src="/teacher/cm-edit-actions.js"></script>
+    <script defer src="/teacher/cm-class-actions.js"></script>
+    <script defer src="/teacher/cm-curriculum.js"></script>
+    <script defer src="/teacher/cm-dispatch.js"></script>
+    <script defer src="/teacher/cm-competency-edit.js"></script>
+    <script defer src="/teacher/cm-relink.js"></script>
+    <script defer src="/teacher/cm-competency-import.js"></script>
+    <script defer src="/teacher/cm-withdrawn.js"></script>
+    <script defer src="/teacher/cm-competency-cards.js"></script>
+    <script defer src="/teacher/dash-class-manager.js"></script>
+    <script defer src="/teacher/dash-inbox-questions.js"></script>
     <!-- The middle row fits the screen: the arithmetic, the page it is written to, Coming Up -->
-    <script src="/teacher/dash-row-fit.js"></script>
-    <script src="/teacher/dash-notes-need.js"></script>
-    <script src="/teacher/dash-row-size.js"></script>
-    <script src="/teacher/dash-coming-up.js"></script>
-    <script src="/teacher/dash-overview.js"></script>
-    <script src="/teacher/dash-competencies.js"></script>
-    <script src="/teacher/dash-recent.js"></script>
-    <script src="/teacher/bulletins-format.js"></script>
-    <script src="/teacher/dash-bulletins-strip.js"></script>
-    <script src="/teacher/dash-bulletins.js"></script>
-    <script src="/teacher/dash-inbox-model.js"></script>
-    <script src="/teacher/dash-inbox.js"></script>
+    <script defer src="/teacher/dash-row-fit.js"></script>
+    <script defer src="/teacher/dash-notes-need.js"></script>
+    <script defer src="/teacher/dash-row-size.js"></script>
+    <script defer src="/teacher/dash-coming-up.js"></script>
+    <script defer src="/teacher/dash-overview.js"></script>
+    <script defer src="/teacher/dash-competencies.js"></script>
+    <script defer src="/teacher/dash-recent.js"></script>
+    <script defer src="/teacher/bulletins-format.js"></script>
+    <script type="module" src="/teacher/dash-bulletins-strip.js"></script>
+    <script defer src="/teacher/dash-bulletins.js"></script>
+    <script defer src="/teacher/dash-inbox-model.js"></script>
+    <script defer src="/teacher/dash-inbox.js"></script>
     <!-- The Inbox's All Caught Up and file drop (D5); calls AddWorkClass at click and drop time -->
-    <script src="/teacher/dash-inbox-drop.js"></script>
+    <script defer src="/teacher/dash-inbox-drop.js"></script>
     <!-- The redrawn Inbox: the queue and the To Grade stacks -->
     <!-- A quiz's stack in the Inbox (Quiz Answers Board, G6) -->
-    <script src="/teacher/dash-inbox-quiz.js"></script>
-    <script src="/teacher/dash-inbox-queue.js"></script>
-    <script src="/teacher/dash-inbox-stacks.js"></script>
+    <script defer src="/teacher/dash-inbox-quiz.js"></script>
+    <script defer src="/teacher/dash-inbox-queue.js"></script>
+    <script defer src="/teacher/dash-inbox-stacks.js"></script>
     <!-- Nothing waiting, and a scan held over the tile -->
-    <script src="/teacher/dash-inbox-targets.js"></script>
-    <script src="/teacher/dash-inbox-rollcall.js"></script>
-    <script src="/teacher/dash-observations.js"></script>
-    <script src="/teacher/dash-student-cards.js"></script>
-    <script src="/teacher/dash-tile-redraw.js"></script>
-    <script src="/teacher/dash-next-report.js"></script>
-    <script src="/teacher/dash-insights.js"></script>
-    <script src="/teacher/assign-collab.js"></script>
-    <script src="/teacher/assessment-copy.js"></script>
-    <script src="/teacher/add-from-class.js"></script>
-    <script src="/teacher/factor-field.js"></script>
-    <script src="/teacher/class-results-quiz.js"></script>
-    <script src="/teacher/class-results.js"></script>
-    <script src="/teacher/export-all.js"></script>
-    <script src="/teacher/rubric-guard.js"></script>
-    <script src="/shared/obs-capture.js"></script>
-    <script src="/shared/obs-card.js"></script>
-    <script src="/shared/obs-follow-ups.js"></script>
-    <script src="/teacher/student-evidence.js"></script>
-    <script src="/teacher/competency-evidence.js"></script>
-    <script src="/shared/work-viewer.js"></script>
-    <script src="/shared/writing-model.js"></script>
-    <script src="/shared/writing-marks-rule.js"></script>
-    <script src="/shared/writing-rule.js"></script>
-    <script src="/shared/writing-html.js"></script>
-    <script src="/shared/writing-work.js"></script>
-    <script src="/shared/kept-file.js"></script>
-    <script src="/shared/work-glance.js"></script>
-    <script src="/shared/work-wall.js"></script>
-    <script src="/teacher/student-overrides.js"></script>
-    <script src="/teacher/rubric-print-controls.js"></script>
-    <script src="/teacher/rubric-print.js"></script>
-    <script src="/teacher/work-rubric-card.js"></script>
+    <script defer src="/teacher/dash-inbox-targets.js"></script>
+    <script defer src="/teacher/dash-inbox-rollcall.js"></script>
+    <script defer src="/teacher/dash-observations.js"></script>
+    <script defer src="/teacher/dash-student-cards.js"></script>
+    <script defer src="/teacher/dash-tile-redraw.js"></script>
+    <script defer src="/teacher/dash-next-report.js"></script>
+    <script defer src="/teacher/dash-insights.js"></script>
+    <script defer src="/teacher/assign-collab.js"></script>
+    <script defer src="/teacher/assessment-copy.js"></script>
+    <script defer src="/teacher/add-from-class.js"></script>
+    <script defer src="/teacher/factor-field.js"></script>
+    <script defer src="/teacher/class-results-quiz.js"></script>
+    <script defer src="/teacher/class-results.js"></script>
+    <script defer src="/teacher/export-all.js"></script>
+    <script defer src="/teacher/rubric-guard.js"></script>
+    <script type="module" src="/shared/obs-capture.js"></script>
+    <script defer src="/shared/obs-card.js"></script>
+    <script type="module" src="/shared/obs-follow-ups.js"></script>
+    <script defer src="/teacher/student-evidence.js"></script>
+    <script defer src="/teacher/competency-evidence.js"></script>
+    <script defer src="/shared/work-viewer.js"></script>
+    <script type="module" src="/shared/writing-model.js"></script>
+    <script type="module" src="/shared/writing-marks-rule.js"></script>
+    <script type="module" src="/shared/writing-rule.js"></script>
+    <script type="module" src="/shared/writing-html.js"></script>
+    <script type="module" src="/shared/writing-work.js"></script>
+    <script type="module" src="/shared/kept-file.js"></script>
+    <script type="module" src="/shared/work-glance.js"></script>
+    <script type="module" src="/shared/work-wall.js"></script>
+    <script defer src="/teacher/student-overrides.js"></script>
+    <script defer src="/teacher/rubric-print-controls.js"></script>
+    <script defer src="/teacher/rubric-print.js"></script>
+    <script defer src="/teacher/work-rubric-card.js"></script>
     <!-- Add Work for the Class: paper work for every student of one piece (after add-work-files.js) -->
-    <script src="/teacher/add-work-stage.js"></script>
-    <script src="/teacher/add-work-targets.js"></script>
-    <script src="/teacher/add-work-split-model.js"></script>
-    <script src="/teacher/add-work-split.js"></script>
-    <script src="/teacher/add-work-page-view.js"></script>
-    <script src="/teacher/add-work-split-setup.js"></script>
-    <script src="/teacher/add-work-split-move.js"></script>
-    <script src="/teacher/add-work-split-turn.js"></script>
-    <script src="/teacher/add-work-split-stickers.js"></script>
-    <script src="/teacher/add-work-class.js"></script>
-    <script src="/teacher/add-work-tray.js"></script>
-    <script src="/teacher/add-work-two-classes.js"></script>
-    <script src="/shared/competency-wording.js"></script>
+    <script defer src="/teacher/add-work-stage.js"></script>
+    <script defer src="/teacher/add-work-targets.js"></script>
+    <script defer src="/teacher/add-work-split-model.js"></script>
+    <script defer src="/teacher/add-work-split.js"></script>
+    <script defer src="/teacher/add-work-page-view.js"></script>
+    <script defer src="/teacher/add-work-split-setup.js"></script>
+    <script defer src="/teacher/add-work-split-move.js"></script>
+    <script defer src="/teacher/add-work-split-turn.js"></script>
+    <script defer src="/teacher/add-work-split-stickers.js"></script>
+    <script defer src="/teacher/add-work-class.js"></script>
+    <script defer src="/teacher/add-work-tray.js"></script>
+    <script defer src="/teacher/add-work-two-classes.js"></script>
+    <script type="module" src="/shared/competency-wording.js"></script>
     <!-- grades-print.js and grading-setup-copy.js load the first time Print Grades
          or Copy Grading Setup is pressed, rubric-library.js and rubric-bank.js
          when Assignments is first opened: _onDemand in router.js. -->
     <!-- Page modules -->
-    <script src="/teacher/page-dashboard.js"></script>
-    <script src="/teacher/markup.js"></script>
-    <script src="/teacher/expand-motion.js"></script>
-    <script src="/teacher/assign-show.js"></script>
-    <script src="/teacher/assign-toolbar.js"></script>
-    <script src="/teacher/assign-views.js"></script>
-    <script src="/teacher/grade-change.js"></script>
-    <script src="/teacher/assign-list-work.js"></script>
-    <script src="/teacher/student-list-keep.js"></script>
-    <script src="/teacher/assign-list-bulk.js"></script>
-    <script src="/teacher/assign-list.js"></script>
-    <script src="/teacher/assign-calendar-layout.js"></script>
-    <script src="/teacher/assign-calendar-draw.js"></script>
-    <script src="/teacher/assign-calendar-form.js"></script>
-    <script src="/teacher/assign-calendar-rules.js"></script>
-    <script src="/teacher/assign-calendar-bars.js"></script>
-    <script src="/teacher/assign-calendar-save.js"></script>
-    <script src="/teacher/assign-calendar-edit.js"></script>
-    <script src="/teacher/assign-calendar-selbar.js"></script>
-    <script src="/teacher/assign-calendar-drag.js"></script>
-    <script src="/teacher/assign-calendar-events.js"></script>
-    <script src="/teacher/assign-calendar-keep.js"></script>
-    <script src="/teacher/assign-calendar-menu.js"></script>
-    <script src="/teacher/assign-calendar-actions.js"></script>
-    <script src="/teacher/assign-calendar-act.js"></script>
-    <script src="/teacher/assign-calendar-days.js"></script>
-    <script src="/teacher/assign-calendar-new.js"></script>
-    <script src="/teacher/assign-calendar-menu-events.js"></script>
-    <script src="/teacher/assign-calendar.js"></script>
-    <script src="/teacher/rubric-words.js"></script>
-    <script src="/teacher/assign-draft.js"></script>
-    <script src="/teacher/assessment-type-field.js"></script>
-    <script src="/teacher/crit-bank.js"></script>
-    <script src="/teacher/crit-comment.js"></script>
-    <script src="/teacher/rubric-comment-lines.js"></script>
-    <script src="/teacher/assign-form-tips.js"></script>
-    <script src="/teacher/assign-form.js"></script>
-    <script src="/teacher/assign-form-rec.js"></script>
-    <script src="/teacher/assign-form-card.js"></script>
-    <script src="/teacher/assign-form-peek.js"></script>
-    <script src="/teacher/assign-form-groups.js"></script>
-    <script src="/teacher/assign-form-each.js"></script>
-    <script src="/teacher/assign-form-each-save.js"></script>
-    <script src="/teacher/assign-form-work.js"></script>
-    <script src="/teacher/assign-form-helpers.js"></script>
-    <script src="/teacher/assign-form-checks.js"></script>
-    <script src="/teacher/assign-form-rubric.js"></script>
-    <script src="/teacher/assign-blank-rubric.js"></script>
-    <script src="/teacher/assign-copy-class.js"></script>
-    <script src="/teacher/assign-copy-class-view.js"></script>
-    <script src="/teacher/assign-crud.js"></script>
-    <script src="/teacher/assign-past.js"></script>
-    <script src="/teacher/assign-rubric-criteria.js"></script>
-    <script src="/teacher/assign-rubric-editor.js"></script>
-    <script src="/teacher/assign-modules.js"></script>
-    <script src="/teacher/assign-focus.js"></script>
-    <script src="/teacher/assign-card-list.js"></script>
-    <script src="/teacher/assign-cards.js"></script>
-    <script src="/teacher/assign-card-open.js"></script>
-    <script src="/teacher/assign-drag-events.js"></script>
-    <script src="/teacher/assign-inputs.js"></script>
-    <script src="/teacher/assign-dibels.js"></script>
-    <script src="/teacher/assign-ledger.js"></script>
-    <script src="/teacher/assign-levels.js"></script>
-    <script src="/teacher/assign-rubric-grading.js"></script>
-    <script src="/teacher/assign-group-lines.js"></script>
-    <script src="/teacher/assign-comment-popover.js"></script>
-    <script src="/teacher/grader-top.js"></script>
-    <script src="/teacher/grader-view.js"></script>
-    <script src="/teacher/writing-marks.js"></script>
-    <script src="/teacher/writing-comments-view.js"></script>
-    <script src="/teacher/writing-comments.js"></script>
-    <script src="/teacher/grader-tools.js"></script>
-    <script src="/teacher/grader-foot.js"></script>
-    <script src="/teacher/grader-divider.js"></script>
-    <script src="/teacher/grader-audio-keys.js"></script>
-    <script src="/teacher/grader-pan.js"></script>
-    <script src="/teacher/grader-audio-model.js"></script>
-    <script src="/teacher/grader-audio-group-model.js"></script>
-    <script src="/teacher/grader-audio-keymap.js"></script>
-    <script src="/teacher/grader-audio-html.js"></script>
-    <script src="/teacher/grader-audio.js"></script>
-    <script src="/teacher/grader-audio-comments.js"></script>
-    <script src="/teacher/grader-audio-play.js"></script>
-    <script src="/teacher/grader-audio-link.js"></script>
-    <script src="/teacher/grader-audio-again.js"></script>
-    <script src="/teacher/grader-audio-group.js"></script>
-    <script src="/teacher/grader-audio-events.js"></script>
-    <script src="/shared/transcribe.js"></script>
-    <script src="/teacher/grader-transcript-model.js"></script>
-    <script src="/teacher/grader-transcript-html.js"></script>
-    <script src="/teacher/grader-transcript-run.js"></script>
-    <script src="/teacher/grader-transcript-events.js"></script>
-    <script src="/teacher/grader-transcript.js"></script>
-    <script src="/teacher/grader-group-rows-kinds.js"></script>
-    <script src="/teacher/grader-group-rows-notes.js"></script>
-    <script src="/teacher/grader-group-rows.js"></script>
-    <script src="/teacher/grader-group-rows-draw.js"></script>
-    <script src="/teacher/grader-group-rows-act.js"></script>
-    <script src="/teacher/grader-group-rows-back.js"></script>
-    <script src="/teacher/assign-grader-keys.js"></script>
-    <script src="/teacher/assign-grader-dialog.js"></script>
-    <script src="/teacher/assign-grader-parts.js"></script>
-    <script src="/teacher/assign-audio-model.js"></script>
-    <script src="/teacher/assign-audio-wave.js"></script>
-    <script src="/teacher/assign-audio.js"></script>
-    <script src="/teacher/assign-audio-play.js"></script>
-    <script src="/teacher/assign-audio-bar.js"></script>
-    <script src="/teacher/assign-audio-inbox.js"></script>
-    <script src="/teacher/assign-audio-events.js"></script>
-    <script src="/teacher/assign-grader-queue.js"></script>
-    <script src="/teacher/assign-grader-notes.js"></script>
-    <script src="/teacher/assign-returns.js"></script>
-    <script src="/teacher/assign-grader-work.js"></script>
-    <script src="/teacher/assign-revisions.js"></script>
-    <script src="/teacher/page-assignments.js"></script>
-    <script src="/teacher/card-menu.js"></script>
-    <script src="/teacher/assign-competency-picker.js"></script>
-    <script src="/teacher/student-outlook.js"></script>
-    <script src="/teacher/student-comps.js"></script>
-    <script src="/teacher/student-overview.js"></script>
-    <script src="/teacher/page-student.js"></script>
-    <script src="/teacher/student-edit-dialog.js"></script>
-    <script src="/teacher/student-groups.js"></script>
-    <script src="/teacher/gradebook-toolbar.js"></script>
-    <script src="/teacher/page-gradebook.js"></script>
-    <script src="/teacher/gradebook-chrome.js"></script>
-    <script src="/teacher/gradebook-name-width.js"></script>
-    <script src="/teacher/gradebook-student-menu.js"></script>
-    <script src="/teacher/gradebook-csv.js"></script>
-    <script src="/teacher/obs-roster.js"></script>
-    <script src="/teacher/obs-toolbar.js"></script>
-    <script src="/teacher/page-observations.js"></script>
-    <script src="/teacher/page-starters.js"></script>
-    <script src="/teacher/bulletin-share.js"></script>
-    <script src="/teacher/bulletin-edit-files.js"></script>
-    <script src="/teacher/bulletin-seen.js"></script>
-    <script src="/teacher/page-bulletins.js"></script>
+    <script defer src="/teacher/page-dashboard.js"></script>
+    <script defer src="/teacher/markup.js"></script>
+    <script defer src="/teacher/expand-motion.js"></script>
+    <script defer src="/teacher/assign-show.js"></script>
+    <script defer src="/teacher/assign-toolbar.js"></script>
+    <script defer src="/teacher/assign-views.js"></script>
+    <script defer src="/teacher/grade-change.js"></script>
+    <script defer src="/teacher/assign-list-work.js"></script>
+    <script defer src="/teacher/student-list-keep.js"></script>
+    <script defer src="/teacher/assign-list-bulk.js"></script>
+    <script defer src="/teacher/assign-list.js"></script>
+    <script defer src="/teacher/assign-calendar-layout.js"></script>
+    <script defer src="/teacher/assign-calendar-draw.js"></script>
+    <script defer src="/teacher/assign-calendar-form.js"></script>
+    <script defer src="/teacher/assign-calendar-rules.js"></script>
+    <script defer src="/teacher/assign-calendar-bars.js"></script>
+    <script defer src="/teacher/assign-calendar-save.js"></script>
+    <script defer src="/teacher/assign-calendar-edit.js"></script>
+    <script defer src="/teacher/assign-calendar-selbar.js"></script>
+    <script defer src="/teacher/assign-calendar-drag.js"></script>
+    <script defer src="/teacher/assign-calendar-events.js"></script>
+    <script defer src="/teacher/assign-calendar-keep.js"></script>
+    <script defer src="/teacher/assign-calendar-menu.js"></script>
+    <script defer src="/teacher/assign-calendar-actions.js"></script>
+    <script defer src="/teacher/assign-calendar-act.js"></script>
+    <script defer src="/teacher/assign-calendar-days.js"></script>
+    <script defer src="/teacher/assign-calendar-new.js"></script>
+    <script defer src="/teacher/assign-calendar-menu-events.js"></script>
+    <script defer src="/teacher/assign-calendar.js"></script>
+    <script defer src="/teacher/rubric-words.js"></script>
+    <script defer src="/teacher/assign-draft.js"></script>
+    <script defer src="/teacher/assessment-type-field.js"></script>
+    <script defer src="/teacher/crit-bank.js"></script>
+    <script defer src="/teacher/crit-comment.js"></script>
+    <script defer src="/teacher/rubric-comment-lines.js"></script>
+    <script defer src="/teacher/assign-form-tips.js"></script>
+    <script defer src="/teacher/assign-form.js"></script>
+    <script defer src="/teacher/assign-form-rec.js"></script>
+    <script defer src="/teacher/assign-form-card.js"></script>
+    <script defer src="/teacher/assign-form-peek.js"></script>
+    <script defer src="/teacher/assign-form-groups.js"></script>
+    <script defer src="/teacher/assign-form-each.js"></script>
+    <script defer src="/teacher/assign-form-each-save.js"></script>
+    <script defer src="/teacher/assign-form-work.js"></script>
+    <script defer src="/teacher/assign-form-helpers.js"></script>
+    <script defer src="/teacher/assign-form-checks.js"></script>
+    <script defer src="/teacher/assign-form-rubric.js"></script>
+    <script defer src="/teacher/assign-blank-rubric.js"></script>
+    <script defer src="/teacher/assign-copy-class.js"></script>
+    <script defer src="/teacher/assign-copy-class-view.js"></script>
+    <script defer src="/teacher/assign-crud.js"></script>
+    <script defer src="/teacher/assign-past.js"></script>
+    <script defer src="/teacher/assign-rubric-criteria.js"></script>
+    <script defer src="/teacher/assign-rubric-editor.js"></script>
+    <script defer src="/teacher/assign-modules.js"></script>
+    <script defer src="/teacher/assign-focus.js"></script>
+    <script defer src="/teacher/assign-card-list.js"></script>
+    <script defer src="/teacher/assign-cards.js"></script>
+    <script defer src="/teacher/assign-card-open.js"></script>
+    <script defer src="/teacher/assign-drag-events.js"></script>
+    <script defer src="/teacher/assign-inputs.js"></script>
+    <script defer src="/teacher/assign-dibels.js"></script>
+    <script defer src="/teacher/assign-ledger.js"></script>
+    <script defer src="/teacher/assign-levels.js"></script>
+    <script defer src="/teacher/assign-rubric-grading.js"></script>
+    <script defer src="/teacher/assign-group-lines.js"></script>
+    <script defer src="/teacher/assign-comment-popover.js"></script>
+    <script defer src="/teacher/grader-top.js"></script>
+    <script defer src="/teacher/grader-view.js"></script>
+    <script defer src="/teacher/writing-marks.js"></script>
+    <script defer src="/teacher/writing-comments-view.js"></script>
+    <script defer src="/teacher/writing-comments.js"></script>
+    <script defer src="/teacher/grader-tools.js"></script>
+    <script defer src="/teacher/grader-foot.js"></script>
+    <script defer src="/teacher/grader-divider.js"></script>
+    <script defer src="/teacher/grader-audio-keys.js"></script>
+    <script defer src="/teacher/grader-pan.js"></script>
+    <script defer src="/teacher/grader-audio-model.js"></script>
+    <script defer src="/teacher/grader-audio-group-model.js"></script>
+    <script defer src="/teacher/grader-audio-keymap.js"></script>
+    <script defer src="/teacher/grader-audio-html.js"></script>
+    <script defer src="/teacher/grader-audio.js"></script>
+    <script defer src="/teacher/grader-audio-comments.js"></script>
+    <script defer src="/teacher/grader-audio-play.js"></script>
+    <script defer src="/teacher/grader-audio-link.js"></script>
+    <script defer src="/teacher/grader-audio-again.js"></script>
+    <script defer src="/teacher/grader-audio-group.js"></script>
+    <script defer src="/teacher/grader-audio-events.js"></script>
+    <script defer src="/shared/transcribe.js"></script>
+    <script defer src="/teacher/grader-transcript-model.js"></script>
+    <script defer src="/teacher/grader-transcript-html.js"></script>
+    <script defer src="/teacher/grader-transcript-run.js"></script>
+    <script defer src="/teacher/grader-transcript-events.js"></script>
+    <script defer src="/teacher/grader-transcript.js"></script>
+    <script defer src="/teacher/grader-group-rows-kinds.js"></script>
+    <script defer src="/teacher/grader-group-rows-notes.js"></script>
+    <script defer src="/teacher/grader-group-rows.js"></script>
+    <script defer src="/teacher/grader-group-rows-draw.js"></script>
+    <script defer src="/teacher/grader-group-rows-act.js"></script>
+    <script defer src="/teacher/grader-group-rows-back.js"></script>
+    <script defer src="/teacher/assign-grader-keys.js"></script>
+    <script defer src="/teacher/assign-grader-dialog.js"></script>
+    <script defer src="/teacher/assign-grader-parts.js"></script>
+    <script defer src="/teacher/assign-audio-model.js"></script>
+    <script defer src="/teacher/assign-audio-wave.js"></script>
+    <script defer src="/teacher/assign-audio.js"></script>
+    <script defer src="/teacher/assign-audio-play.js"></script>
+    <script defer src="/teacher/assign-audio-bar.js"></script>
+    <script defer src="/teacher/assign-audio-inbox.js"></script>
+    <script defer src="/teacher/assign-audio-events.js"></script>
+    <script defer src="/teacher/assign-grader-queue.js"></script>
+    <script defer src="/teacher/assign-grader-notes.js"></script>
+    <script defer src="/teacher/assign-returns.js"></script>
+    <script defer src="/teacher/assign-grader-work.js"></script>
+    <script defer src="/teacher/assign-revisions.js"></script>
+    <script defer src="/teacher/page-assignments.js"></script>
+    <script defer src="/teacher/card-menu.js"></script>
+    <script defer src="/teacher/assign-competency-picker.js"></script>
+    <script defer src="/teacher/student-outlook.js"></script>
+    <script defer src="/teacher/student-comps.js"></script>
+    <script defer src="/teacher/student-overview.js"></script>
+    <script defer src="/teacher/page-student.js"></script>
+    <script defer src="/teacher/student-edit-dialog.js"></script>
+    <script defer src="/teacher/student-groups.js"></script>
+    <script defer src="/teacher/gradebook-toolbar.js"></script>
+    <script defer src="/teacher/page-gradebook.js"></script>
+    <script defer src="/teacher/gradebook-chrome.js"></script>
+    <script defer src="/teacher/gradebook-name-width.js"></script>
+    <script defer src="/teacher/gradebook-student-menu.js"></script>
+    <script defer src="/teacher/gradebook-csv.js"></script>
+    <script defer src="/teacher/obs-roster.js"></script>
+    <script defer src="/teacher/obs-toolbar.js"></script>
+    <script defer src="/teacher/page-observations.js"></script>
+    <script defer src="/teacher/page-starters.js"></script>
+    <script defer src="/teacher/bulletin-share.js"></script>
+    <script defer src="/teacher/bulletin-edit-files.js"></script>
+    <script defer src="/teacher/bulletin-seen.js"></script>
+    <script defer src="/teacher/page-bulletins.js"></script>
     <!-- Reports and its own scripts (report-sheets.js to page-reports.js) load when
          Reports is first opened: _onDemand in router.js. -->
-    <script src="/teacher/top-bar.js"></script>
-    <script src="/teacher/router-held-press.js"></script>
-    <script src="/teacher/router.js"></script>
+    <script defer src="/teacher/top-bar.js"></script>
+    <script defer src="/teacher/router-held-press.js"></script>
+    <script defer src="/teacher/router.js"></script>
     <script>
-      if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch(function () {});
-      }
+      // After the deferred scripts, as it was when it came last: the install fetches every file, and would compete with them.
+      window.addEventListener('DOMContentLoaded', function () {
+        if ('serviceWorker' in navigator) {
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
+        }
+      });
     </script>
   </body>
 </html>

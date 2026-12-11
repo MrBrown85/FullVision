@@ -44,15 +44,15 @@
   var DOWN_ICON =
     '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg>';
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
+  /** @param {File | null | undefined} file
+   * @returns {string} */
   function _fileName(file) {
     return String((file && file.name) || '');
   }
 
   // A hidden file or one inside a hidden folder (.DS_Store, __MACOSX).
+  /** @param {File | null | undefined} file
+   * @returns {boolean} */
   function _hidden(file) {
     var path = String((file && (file.webkitRelativePath || file.name)) || '');
     return path.split('/').some(function (part) {
@@ -60,15 +60,21 @@
     });
   }
 
+  /** @param {File | null | undefined} file
+   * @returns {boolean} */
   function _readable(file) {
     var type = String((file && file.type) || '');
     return type.indexOf('image/') === 0 || type === 'application/pdf' || READS.test(_fileName(file));
   }
 
+  /** @param {File | null | undefined} file
+   * @returns {boolean} */
   function _isPdf(file) {
     return String((file && file.type) || '') === 'application/pdf' || /\.pdf$/i.test(_fileName(file));
   }
 
+  /** @param {AwtPage | undefined} page
+   * @returns {string} */
   function _thumbUrl(page) {
     if (!page || !page.thumb || typeof URL === 'undefined' || !URL.createObjectURL) return '';
     try {
@@ -77,16 +83,12 @@
       return '';
     }
   }
-  function _revoke(url) {
-    if (!url) return;
-    try {
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      /* nothing held */
-    }
-  }
 
   // Each page a copy with no file name in it; the stage renames them again.
+  /**
+   * @param {AwtPage[] | undefined} pages
+   * @returns {AwtPage[]}
+   */
   function _nameless(pages) {
     return (pages || []).map(function (p, i) {
       var copy = Object.assign({}, p);
@@ -99,12 +101,20 @@
      left out, until MAX_FILES + 1 photos and PDFs are found (so the page
      knows there were more).
      → Promise of File[]. */
+  /**
+   * @param {AwtEntry[]} entries
+   * @returns {Promise<File[]>}
+   */
   function _walk(entries) {
-    var out = [];
+    /** @type {File[]} */ var out = [];
     var used = 0;
     function full() {
       return used > MAX_FILES;
     }
+    /**
+     * @param {AwtEntry | null | undefined} e
+     * @returns {Promise<void>}
+     */
     function entry(e) {
       if (!e || full() || String(e.name || '').charAt(0) === '.' || e.name === '__MACOSX') return Promise.resolve();
       if (e.isFile) {
@@ -126,6 +136,7 @@
       if (!e.isDirectory || !e.createReader) return Promise.resolve();
       var reader = e.createReader();
       // readEntries hands back a batch at a time, then an empty one.
+      /** @returns {Promise<void>} */
       function batch() {
         return new Promise(function (done) {
           reader.readEntries(
@@ -138,7 +149,7 @@
           );
         }).then(function (list) {
           if (!list.length || full()) return;
-          return list
+          return /** @type {AwtEntry[]} */ (list)
             .reduce(function (p, x) {
               return p.then(function () {
                 return entry(x);
@@ -160,16 +171,17 @@
       });
   }
 
+  /** @param {AwtHost} host */
   function create(host) {
     var _seq = 0;
-    /** @type {any[]} */
+    /** @type {AwtItem[]} */
     var items = []; // { id, from, pages, url, match, why, said, refused, picking, query, say, note }
-    var queue = [];
+    /** @type {File[]} */ var queue = [];
     /** @type {Promise<void> | null} */
     var working = null;
     var done = 0;
     var total = 0;
-    var lines = { passed: 0, more: false };
+    /** @type {AwtLines} */ var lines = { passed: 0, more: false };
 
     function _students() {
       return host.rows().map(function (sid) {
@@ -177,6 +189,8 @@
       });
     }
 
+    /** @param {string} sid
+     * @returns {boolean} */
     function _listed(sid) {
       return host.rows().indexOf(sid) >= 0;
     }
@@ -184,17 +198,24 @@
     /* The name read against the whole class, so a student graded with a
        group on this assessment (not listed here) is never mistaken for a
        classmate of the same name. */
+    /**
+     * @param {string} name
+     * @returns {AwtMatch}
+     */
     function _match(name) {
       var m = NameMatch.match(name, host.roster() || []);
-      if ((m.kind === 'one' || m.kind === 'close') && !_listed(m.sid)) return { kind: 'none', why: 'not_listed' };
+      if ((m.kind === 'one' || m.kind === 'close') && !_listed(m.sid))
+        return /** @type {AwtMatch} */ ({ kind: 'none', why: 'not_listed' });
       if (m.kind === 'many') {
         var sids = m.sids.filter(_listed);
-        if (!sids.length) return { kind: 'none', why: 'not_listed' };
-        return Object.assign({}, m, { sids: sids, count: m.sids.length });
+        if (!sids.length) return /** @type {AwtMatch} */ ({ kind: 'none', why: 'not_listed' });
+        return /** @type {AwtMatch} */ (Object.assign({}, m, { sids: sids, count: m.sids.length }));
       }
-      return m;
+      return /** @type {AwtMatch} */ (/** @type {unknown} */ (m));
     }
 
+    /** @param {AwtMatch | null} m
+     * @returns {string} */
     function _why(m) {
       if (!m) return '';
       // Certain, but it couldn't be placed (the note says why when there is one).
@@ -219,20 +240,30 @@
       return 'No name in the file name.';
     }
 
+    /** @param {string | null} id
+     * @returns {AwtItem | null} */
     function _waitingItem(id) {
       for (var i = 0; i < items.length; i++) if (items[i].id === id) return items[i];
       return null;
     }
 
     // A file's pages, held here until the teacher places them.
+    /**
+     * @param {string | undefined} from
+     * @param {AwtPage[]} pages
+     * @param {AwtMatch | undefined} m
+     * @param {string} [note]
+     * @returns {AwtItem}
+     */
     function hold(from, pages, m, note) {
       var kept = _nameless(pages);
+      /** @type {AwtItem} */
       var item = {
         id: 'w' + ++_seq,
         from: String(from || ''),
         pages: kept,
         url: _thumbUrl(kept[0]),
-        match: m || { kind: 'none', why: 'no_name' },
+        match: m || /** @type {AwtMatch} */ ({ kind: 'none', why: 'no_name' }),
         note: note || '',
         picking: false,
         query: '',
@@ -243,6 +274,10 @@
       return item;
     }
 
+    /**
+     * @param {string | undefined} from
+     * @param {string} [said]
+     */
     function _refused(from, said) {
       items.push({
         id: 'w' + ++_seq,
@@ -255,6 +290,7 @@
       });
     }
 
+    /** @param {AwtItem} item */
     function _drop(item) {
       items = items.filter(function (x) {
         return x !== item;
@@ -270,10 +306,14 @@
       return working && total ? 'Reading ' + Math.min(done + 1, total) + ' of ' + total + '…' : '';
     }
 
+    /**
+     * @param {File} file
+     * @returns {Promise<unknown>}
+     */
     function _one(file) {
       var name = _fileName(file);
       return AddWorkFiles.prepare([file]).then(
-        function (got) {
+        function (/** @type {any} */ got) {
           if (!host.alive()) return;
           done++;
           if (got.said || !got.pages.length) return _refused(name, got.said);
@@ -335,8 +375,10 @@
       return working;
     }
 
+    /** @param {File} file
+     * @returns {boolean} */
     function _splits(file) {
-      var split = /** @type {any} */ (window).AddWorkSplit;
+      var split = window.AddWorkSplit;
       if (!split || typeof split.takes !== 'function' || typeof split.open !== 'function') return false;
       if (!_isPdf(file) || !split.takes([file])) return false;
       return _match(_fileName(file)).kind !== 'one';
@@ -345,6 +387,10 @@
     /* Files dropped off a student or chosen here: the ones that can be read
        go on in the natural order of their names. → Promise, settled when
        every file has been read. */
+    /**
+     * @param {ArrayLike<File> | null | undefined} files
+     * @returns {Promise<unknown>}
+     */
     function take(files) {
       if (!host.alive() || host.busy()) return Promise.resolve();
       var list = Array.prototype.slice.call(files || []).filter(function (f) {
@@ -372,6 +418,8 @@
 
     /* A drop that may hold folders: their files are found first (the
        entries must be asked for during the drop itself). → Promise. */
+    /** @param {AwtDrop | null | undefined} dt
+     * @returns {Promise<unknown>} */
     function takeDrop(dt) {
       var items = dt && dt.items ? Array.prototype.slice.call(dt.items) : [];
       var entries = items
@@ -387,6 +435,8 @@
     }
 
     // Whether a drop holds a folder (it is matched by name wherever it lands).
+    /** @param {AwtDrop | null | undefined} dt
+     * @returns {boolean} */
     function hasFolder(dt) {
       var list = dt && dt.items ? Array.prototype.slice.call(dt.items) : [];
       return list.some(function (it) {
@@ -396,8 +446,10 @@
     }
 
     /* ── Split the Scan (B2) ── */
+    /** @param {File} file
+     * @returns {boolean} */
     function split(file) {
-      var s = /** @type {any} */ (window).AddWorkSplit;
+      var s = window.AddWorkSplit;
       if (!s || !host.alive()) return false;
       // Two classes on (B6): both lists, each name with its class.
       var more = (host.split && host.split()) || {};
@@ -407,6 +459,7 @@
         had: more.had,
         noListOrder: more.noListOrder,
         cids: more.cids,
+        /** @param {AwtGiven[] | undefined} pieces */
         onPieces: function (pieces) {
           // Marked as off the scan, for Grade in Scan Order (B5).
           if (host.alive())
@@ -426,6 +479,10 @@
     /* Pieces placed on their students; any that can't be (no such student
        here, too many pages) wait in the tray, so no page is lost.
        → { placed, waiting }. */
+    /**
+     * @param {AwtGiven[] | null | undefined} pieces
+     * @returns {{ placed: number, waiting: number }}
+     */
     function placeOrHold(pieces) {
       var list = Array.prototype.slice.call(pieces || []);
       var res = host.place(list);
@@ -441,7 +498,7 @@
         hold(
           piece.from,
           piece.pages,
-          { kind: 'none', why: piece.sid ? 'unknown' : 'no_name' },
+          /** @type {AwtMatch} */ ({ kind: 'none', why: piece.sid ? 'unknown' : 'no_name' }),
           r.reason === 'too_many_pages' ? 'A piece of work can have 30 pages at most.' : '',
         );
       });
@@ -455,6 +512,8 @@
        unless it went back from a student (noAuto); the rest wait, saying
        why. Without (the second class left), nothing is placed.
        → how many were placed. */
+    /** @param {boolean} [place]
+     * @returns {number} */
     function again(place) {
       var went = 0;
       items.slice().forEach(function (item) {
@@ -475,12 +534,16 @@
     }
 
     /* ── Placing from the tray ── */
+    /** @param {string} id
+     * @returns {DOMRect | null} */
     function _rect(id) {
       var el = document.querySelector('.awt-item[data-awt-item="' + id + '"]');
       return el && el.getBoundingClientRect ? el.getBoundingClientRect() : null;
     }
 
     // The next waiting file's first button, else the tray's Choose Files….
+    /** @param {string} id
+     * @returns {string} */
     function _nextKey(id) {
       var at = items.findIndex(function (x) {
         return x.id === id;
@@ -489,6 +552,11 @@
       return next && next.id !== id ? 'awt-lead:' + next.id : 'awt-files';
     }
 
+    /**
+     * @param {string} id
+     * @param {string} sid
+     * @returns {boolean}
+     */
     function placeItem(id, sid) {
       var item = _waitingItem(id);
       if (!item || item.refused || host.busy()) return false;
@@ -505,12 +573,13 @@
         return false;
       }
       _drop(item);
-      var glide = {};
+      /** @type {Record<string, DOMRect>} */ var glide = {};
       if (before) glide[res.piece.id] = before;
       host.draw({ focus: focus, glideFrom: glide });
       return true;
     }
 
+    /** @param {string} id */
     function remove(id) {
       var item = _waitingItem(id);
       if (!item) return;
@@ -536,6 +605,7 @@
     }
 
     /* ── Drawing ── */
+    /** @param {AwtItem} item */
     function _optionHits(item) {
       var q = NameMatch.plain(item.query || '')
         .toLowerCase()
@@ -552,6 +622,8 @@
       });
     }
 
+    /** @param {AwtItem} item
+     * @returns {string} */
     // html-safe: names go through esc; ids are ours (esc too)
     function _optionsHtml(item) {
       var hits = _optionHits(item);
@@ -571,6 +643,8 @@
         .join('');
     }
 
+    /** @param {AwtItem} item
+     * @returns {string} */
     // html-safe: names go through esc; ids are ours (esc too)
     function _pickerHtml(item) {
       return (
@@ -599,6 +673,8 @@
     /* Return in Choose a Student found more than one student (the same
        name, the same name in each class, or a surname they share): nothing
        is placed and the list stays open (rule 9). → the plain sentence. */
+    /** @param {{ id: string, name: string, first: string }[]} hits
+     * @returns {string} */
     function _sayMany(hits) {
       var name = host.name(hits[0].id);
       var same = hits.every(function (st) {
@@ -608,6 +684,15 @@
       return (hits.length === 2 ? 'Two students' : hits.length + ' students') + ' are named ' + name + '. Choose one.';
     }
 
+    /**
+     * @param {string} cls
+     * @param {string} what
+     * @param {AwtItem} item
+     * @param {string} label
+     * @param {string} [extra]
+     * @param {boolean} [lead]
+     * @returns {string}
+     */
     function _btn(cls, what, item, label, extra, lead) {
       return (
         '<button type="button" class="' +
@@ -628,9 +713,11 @@
       );
     }
 
+    /** @param {AwtItem} item
+     * @returns {string} */
     // html-safe: names and file names go through esc; ids are ours (esc too); icons are fixed
     function _actionsHtml(item) {
-      var m = item.match || {};
+      var m = /** @type {AwtMatch} */ (item.match || {});
       if (item.refused) return _btn('awt-act', 'off', item, 'Dismiss', '', true);
       var html = '';
       if (m.kind === 'many' && !item.picking) {
@@ -670,6 +757,8 @@
       );
     }
 
+    /** @param {AwtItem} item
+     * @returns {string} */
     // html-safe: names and file names go through esc; ids are ours (esc too); icons are fixed
     function _itemHtml(item) {
       var off = host.busy() ? ' disabled' : '';
@@ -684,7 +773,7 @@
         '">' +
         (item.refused
           ? ''
-          : /** @type {any} */ (window).AddWorkPageView
+          : window.AddWorkPageView
             ? // B5: the picture shows the file's pages full size.
               '<button type="button" class="awt-pic" data-awt="view" data-item="' +
               esc(item.id) +
@@ -737,6 +826,11 @@
       );
     }
 
+    /**
+     * @param {string} what
+     * @param {string} label
+     * @returns {string}
+     */
     function _chooseBtn(what, label) {
       return (
         '<button type="button" class="awt-pick-btn" data-awt="' +
@@ -769,7 +863,7 @@
     // html-safe: every name, file name and word goes through esc; icons are fixed
     function html() {
       var grid = host.layout() === 'grid';
-      var split = /** @type {any} */ (window).AddWorkSplit;
+      var split = window.AddWorkSplit;
       var n = count();
       var buttons =
         _chooseBtn('files', 'Choose Files…') +
@@ -817,6 +911,7 @@
     }
 
     /* ── Events, handed on by the class page ── */
+    /** @param {AwtItem} item */
     function _openPicker(item) {
       items.forEach(function (x) {
         if (x !== item) x.picking = false;
@@ -827,6 +922,7 @@
       host.draw({ focus: 'awt-find:' + item.id });
     }
 
+    /** @param {AwtItem} item */
     function _closePicker(item) {
       item.picking = false;
       item.query = '';
@@ -835,6 +931,8 @@
     }
 
     // A click on a [data-awt] button. → true when the tray took it.
+    /** @param {Element} btn
+     * @returns {boolean} */
     function click(btn) {
       var what = btn && btn.getAttribute('data-awt');
       if (!what) return false;
@@ -849,20 +947,22 @@
       var item = _waitingItem(btn.getAttribute('data-item'));
       if (!item) return true;
       if (what === 'view') _view(item, 'awt-view:' + item.id);
-      else if (what === 'to') placeItem(item.id, btn.getAttribute('data-sid'));
+      else if (what === 'to') placeItem(item.id, /** @type {string} */ (btn.getAttribute('data-sid')));
       else if (what === 'off') remove(item.id);
       else if (what === 'else' || what === 'pick') _openPicker(item);
       return true;
     }
 
     // A chooser's files. → true when the input was the tray's.
+    /** @param {HTMLInputElement} input
+     * @returns {boolean} */
     function change(input) {
       var kind = input && input.getAttribute && input.getAttribute('data-awt-input');
       if (!kind) return false;
       var files = Array.prototype.slice.call(input.files || []);
       input.value = '';
       if (!files.length) return true;
-      if (kind === 'scan' && files.length === 1 && _isPdf(files[0]) && /** @type {any} */ (window).AddWorkSplit) {
+      if (kind === 'scan' && files.length === 1 && _isPdf(files[0]) && window.AddWorkSplit) {
         split(files[0]);
         return true;
       }
@@ -871,6 +971,8 @@
     }
 
     // Typing in Choose a Student: only the list is drawn again.
+    /** @param {HTMLInputElement} el
+     * @returns {boolean} */
     function input(el) {
       var id = el && el.getAttribute && el.getAttribute('data-awt-find');
       var item = id && _waitingItem(id);
@@ -886,8 +988,13 @@
     }
 
     // A waiting file's pages full size; the focus comes back to `key`.
+    /**
+     * @param {AwtItem} item
+     * @param {string} key
+     * @returns {boolean}
+     */
     function _view(item, key) {
-      var view = /** @type {any} */ (window).AddWorkPageView;
+      var view = window.AddWorkPageView;
       if (!view) return false;
       return view.open({
         title: item.from || 'File',
@@ -895,7 +1002,7 @@
           return { blob: pg && pg.blob, label: 'Page ' + (i + 1) };
         }),
         onClose: function () {
-          var el = /** @type {any} */ (document.querySelector('[data-key="' + key + '"]'));
+          var el = /** @type {HTMLElement | null} */ (document.querySelector('[data-key="' + key + '"]'));
           if (el) el.focus();
         },
       });
@@ -904,9 +1011,11 @@
     /* Keys inside an open Choose a Student: arrows move through the list,
        Return takes the student found when only one is, Escape closes it. → true when
        the tray took the key. */
+    /** @param {KeyboardEvent} e
+     * @returns {boolean} */
     function keydown(e) {
-      var el = /** @type {any} */ (document.activeElement);
-      var picker = el && el.closest ? el.closest('.awt-picker') : null;
+      var el = /** @type {HTMLInputElement} */ (document.activeElement);
+      var picker = /** @type {AwtPicker | null} */ (el && el.closest ? el.closest('.awt-picker') : null);
       if (!picker) return false;
       var host_ = picker.closest('.awt-item');
       var item = host_ && _waitingItem(host_.getAttribute('data-awt-item'));
@@ -960,6 +1069,12 @@
       // Two classes (B6): a name matched as a drop is; a placed file held again.
       match: _match,
       // more: { byName, noAuto, forCid, forAid } (a For choice the teacher made).
+      /**
+       * @param {string} from
+       * @param {AwtPage[]} pages
+       * @param {AwtMatch} m
+       * @param {Partial<AwtItem>} [more]
+       */
       hold: function (from, pages, m, more) {
         Object.assign(hold(from, pages, m), more || {});
       },

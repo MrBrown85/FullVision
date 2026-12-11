@@ -817,7 +817,7 @@ export async function mockAuth(page) {
       },
     });
 
-    window.__ENV = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_KEY: 'fake-key' };
+    window.__ENV = { SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'fake-key' };
   }, TEACHER);
 
   // The fake client above stands in for the real library.
@@ -1015,7 +1015,7 @@ export async function mockPersistentAuthFlow(
       localStorage.removeItem(TOKEN_KEY);
     }
 
-    window.__ENV = { SUPABASE_URL: 'https://fake.supabase.co', SUPABASE_KEY: 'fake-key' };
+    window.__ENV = { SUPABASE_URL: 'https://e2e-test.supabase.co', SUPABASE_KEY: 'fake-key' };
     window.__e2eAuthListeners = window.__e2eAuthListeners || [];
 
     const noopPromise = value => Promise.resolve(value);

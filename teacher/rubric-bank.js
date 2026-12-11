@@ -52,24 +52,20 @@ window.RubricBank = (function () {
 
   /* ── Data ───────────────────────────────────────────────── */
 
-  function _norm(s) {
-    return String(s == null ? '' : s)
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
+  /** @param {string} cid @returns {FvRubric[]} */
   function _rubrics(cid) {
     return (typeof getRubrics === 'function' && getRubrics(cid)) || [];
   }
 
+  /** @param {string} cid */
   function _className(cid) {
     return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'This Class';
   }
 
   /* The assessments that use a rubric, newest first. */
+  /** @param {string} cid @param {string} rid @returns {FvAssessment[]} */
   function usesOf(cid, rid) {
-    return ((typeof getAssessments === 'function' && getAssessments(cid)) || [])
+    return /** @type {FvAssessment[]} */ ((typeof getAssessments === 'function' && getAssessments(cid)) || [])
       .filter(function (a) {
         return a && a.rubricId === rid;
       })
@@ -78,16 +74,19 @@ window.RubricBank = (function () {
       });
   }
 
+  /** @param {string} cid @param {string} tagId */
   function _tagLabel(cid, tagId) {
     var tag = typeof getTagById === 'function' ? getTagById(cid, tagId) : null;
     return tag ? tag.label || tag.text || tag.code || '' : '';
   }
 
+  /** @param {string} cid @returns {number[]} */
   function _levels(cid) {
     return typeof levelOrderFor === 'function' ? levelOrderFor(cid) : [4, 3, 2, 1];
   }
 
   /* A rubric matches when its name or a linked competency contains the query. */
+  /** @param {string} cid @param {FvRubric} rubric @param {string} query @param {boolean} [picking] */
   function matches(cid, rubric, query, picking) {
     var q = _norm(query);
     if (!q) return true;
@@ -113,9 +112,10 @@ window.RubricBank = (function () {
   }
 
   /* Used rubrics first, then the rest, each in the class's own order. */
+  /** @param {string} cid @param {string} query */
   function groups(cid, query) {
-    var used = [];
-    var unused = [];
+    /** @type {FvRubric[]} */ var used = [];
+    /** @type {FvRubric[]} */ var unused = [];
     _rubrics(cid).forEach(function (r) {
       if (!matches(cid, r, query)) return;
       (usesOf(cid, r.id).length ? used : unused).push(r);
@@ -124,16 +124,14 @@ window.RubricBank = (function () {
   }
 
   /* The teacher's other live classes, same course first, as Copy lists them. */
+  /** @param {string} cid @returns {{ id: string, name: string }[]} */
   function otherClasses(cid) {
     if (!window.AssessmentCopy) return [];
     var t = AssessmentCopy.copyTargets(cid);
     return t.sameCourse.concat(t.other);
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
+  /** @param {string} cid @param {FvRubric} rubric */
   function rowMeta(cid, rubric) {
     var n = usesOf(cid, rubric.id).length;
     return (
@@ -144,6 +142,7 @@ window.RubricBank = (function () {
   }
 
   /* "Linked With Science 8 Block D", or the count when there are several. */
+  /** @param {string} cid @param {FvRubric} rubric */
   function linkedLabel(cid, rubric) {
     if (!window.RubricLibrary || !rubric.copyGroup) return '';
     var copies = RubricLibrary.localCopies(cid, rubric);
@@ -154,8 +153,9 @@ window.RubricBank = (function () {
 
   /* How a rubric's competencies land in another class, matched by name the
      way Copy matches them: { total, matched, byTag: { tagId: true|false } }. */
+  /** @param {string} srcCid @param {string} dstCid @param {FvRubric} rubric */
   function matchInfo(srcCid, dstCid, rubric) {
-    var out = { total: 0, matched: 0, byTag: {} };
+    /** @type {RbMatch} */ var out = { total: 0, matched: 0, byTag: {} };
     if (!window.AssessmentCopy) return out;
     (rubric.criteria || []).forEach(function (c) {
       (c.tagIds || []).forEach(function (tid) {
@@ -168,11 +168,13 @@ window.RubricBank = (function () {
     return out;
   }
 
+  /** @param {string} cid */
   function _canCopy(cid) {
     return !!window.RubricLibrary && otherClasses(cid).length > 0;
   }
 
   /* A copy in the same class: new ids, numbered name, not linked. */
+  /** @param {string} cid @param {string} rid */
   function duplicate(cid, rid) {
     var list = _rubrics(cid);
     var src = list.find(function (r) {
@@ -202,6 +204,7 @@ window.RubricBank = (function () {
   }
 
   /* Rename in place. Empty names and names another rubric has are refused. */
+  /** @param {string} cid @param {string} rid @param {unknown} name */
   function rename(cid, rid, name) {
     var next = String(name || '').trim();
     if (!next) return false;
@@ -221,21 +224,26 @@ window.RubricBank = (function () {
 
   /* ── Advanced Rubrics (plan §5, PR 9; mockup C9) ────────── */
 
+  /** @param {FvRubric} rubric */
   function isAdvanced(rubric) {
     return typeof rubricStyle === 'function' && rubricStyle(rubric) === 'advanced';
   }
+  /** @param {FvRubric} rubric */
   function isSinglePoint(rubric) {
     return typeof rubricStyle === 'function' && rubricStyle(rubric) === 'single_point';
   }
   // A rubric with level columns of its own (shared/rubric-scale.js).
+  /** @param {FvRubric} rubric */
   function hasScale(rubric) {
     return !!window.RubricScale && RubricScale.has(rubric);
   }
+  /** @param {FvRubric} rubric */
   function hasCheckboxes(rubric) {
     return isAdvanced(rubric);
   }
 
   /* "3 Criteria", plus "· 24 Checkboxes" on an Advanced Rubric. */
+  /** @param {FvRubric} rubric */
   function _sizeText(rubric) {
     var text = _plural((rubric.criteria || []).length, 'Criterion', 'Criteria');
     if (hasCheckboxes(rubric) && window.RubricChecks)
@@ -243,15 +251,17 @@ window.RubricBank = (function () {
     return text;
   }
 
+  /** @param {FvRubric} rubric */
   function _advTagHtml(rubric) {
     if (isAdvanced(rubric)) return '<span class="rb-adv-tag">Advanced</span>';
     return isSinglePoint(rubric) ? '<span class="rb-adv-tag">Single-Point</span>' : '';
   }
 
   /* An Advanced Rubric's checkboxes for one level, under its descriptor. */
+  /** @param {FvCriterion} criterion @param {number} level */
   function _cellChecksHtml(criterion, level) {
     if (!window.RubricChecks) return '';
-    var boxes = RubricChecks.checksAt(criterion, level);
+    var boxes = /** @type {FvRubricCheck[]} */ (RubricChecks.checksAt(criterion, level));
     if (!boxes.length) return '';
     return (
       '<span class="rb-cell-checks">' +
@@ -273,6 +283,7 @@ window.RubricBank = (function () {
 
   /* A custom-criteria rubric has no criterion linked to a competency, so
      its result only reaches the overall grade. */
+  /** @param {FvRubric} rubric */
   function isCustomCriteria(rubric) {
     var crit = rubric.criteria || [];
     return (
@@ -290,17 +301,25 @@ window.RubricBank = (function () {
      level; excused and unscored students are left out. A custom-criteria
      rubric also counts each student's overall level, rounded as the sheet's
      Overall rounds it. */
+  /** @param {string} cid @param {FvRubric} rubric @param {string} [aid] @returns {RbStats} */
   function classStats(cid, rubric, aid) {
     var uses = usesOf(cid, rubric.id).filter(function (a) {
       return !aid || a.id === aid;
     });
-    var students = (typeof getStudents === 'function' && getStudents(cid)) || [];
+    var students = /** @type {FvStudent[]} */ ((typeof getStudents === 'function' && getStudents(cid)) || []);
     var scores = (typeof getScores === 'function' && getScores(cid)) || {};
     var custom = isCustomCriteria(rubric);
     var empty = function () {
       return { 4: 0, 3: 0, 2: 0, 1: 0 };
     };
-    var out = { assessments: uses.length, scores: 0, byCrit: {}, custom: custom, overall: empty(), overallCount: 0 };
+    /** @type {RbStats} */ var out = {
+      assessments: uses.length,
+      scores: 0,
+      byCrit: {},
+      custom: custom,
+      overall: empty(),
+      overallCount: 0,
+    };
     (rubric.criteria || []).forEach(function (c) {
       out.byCrit[c.id] = empty();
     });
@@ -329,21 +348,23 @@ window.RubricBank = (function () {
   }
 
   /* "Extending 14, Proficient 38, Developing 16, Emerging 4", in the class's order. */
+  /** @param {string} cid @param {Record<number, number>} counts */
   function countsText(cid, counts) {
     return _levels(cid)
       .map(function (lv) {
-        return PROF_LABELS[lv] + ' ' + counts[lv];
+        return /** @type {Record<number, string>} */ (PROF_LABELS)[lv] + ' ' + counts[lv];
       })
       .join(', ');
   }
 
   /* A pie as a conic-gradient, clockwise from the top in the class's order.
      Levels with no scores get no slice. */
+  /** @param {string} cid @param {Record<number, number>} counts */
   function pieBackground(cid, counts) {
     var total = counts[1] + counts[2] + counts[3] + counts[4];
     if (!total) return '';
     var at = 0;
-    var stops = [];
+    /** @type {string[]} */ var stops = [];
     _levels(cid).forEach(function (lv) {
       if (!counts[lv]) return;
       var from = at;
@@ -361,6 +382,7 @@ window.RubricBank = (function () {
     }
   }
 
+  /** @param {boolean} on */
   function _setStatsOn(on) {
     try {
       localStorage.setItem(STATS_KEY, on ? 'on' : 'off');
@@ -372,8 +394,9 @@ window.RubricBank = (function () {
   /* What deleting a rubric takes with it: each assessment that uses it and
      how many students have rubric scores there. The database deletes those
      scores with the rubric (rubric_score cascades from criterion). */
+  /** @param {string} cid @param {string} rid */
   function deleteImpact(cid, rid) {
-    var students = (typeof getStudents === 'function' && getStudents(cid)) || [];
+    var students = /** @type {FvStudent[]} */ ((typeof getStudents === 'function' && getStudents(cid)) || []);
     var scored = window.RubricPrint && RubricPrint.isStudentScored;
     var rows = usesOf(cid, rid).map(function (a) {
       var n = scored
@@ -392,6 +415,7 @@ window.RubricBank = (function () {
   /* The delete confirmation (mockup C4): the assessments that use the rubric,
      how many students have scores in each, what happens to them, and the
      linked copy that stays. Cancel has focus; Escape cancels. */
+  /** @param {string} cid @param {string} rid @param {() => void} onConfirm */
   function confirmDelete(cid, rid, onConfirm) {
     var rubric = getRubricById(cid, rid);
     if (!rubric) return;
@@ -430,7 +454,7 @@ window.RubricBank = (function () {
       html += '<div class="confirm-message">No assessment uses this rubric. This cannot be undone.</div>';
     }
     if (copies.length) {
-      var names = copies.map(function (c) {
+      var names = copies.map(function (/** @type {{ className: string }} */ c) {
         return c.className;
       });
       var list = names.length === 1 ? names[0] : names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
@@ -452,6 +476,7 @@ window.RubricBank = (function () {
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'rb-del-title');
     overlay.innerHTML = html;
+    /** @param {boolean} ok */
     function done(ok) {
       overlay.remove();
       document.removeEventListener('keydown', onKey);
@@ -462,6 +487,7 @@ window.RubricBank = (function () {
       }
       if (ok) onConfirm();
     }
+    /** @param {KeyboardEvent} e */
     function onKey(e) {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -494,6 +520,7 @@ window.RubricBank = (function () {
 
   /* ── Remembered selection ───────────────────────────────── */
 
+  /** @param {string} cid */
   function _loadSelected(cid) {
     try {
       var map = JSON.parse(localStorage.getItem(SELECTED_KEY) || '{}');
@@ -503,6 +530,7 @@ window.RubricBank = (function () {
     }
   }
 
+  /** @param {string} cid @param {string} rid */
   function _saveSelected(cid, rid) {
     try {
       var map = JSON.parse(localStorage.getItem(SELECTED_KEY) || '{}') || {};
@@ -535,6 +563,7 @@ window.RubricBank = (function () {
 
   /* ── Rendering ──────────────────────────────────────────── */
 
+  /** @param {string} cid @param {FvRubric} r */
   function _rowHtml(cid, r) {
     if (!_s) return '';
     var selected = r.id === _s.selected && cid === _s.selCid;
@@ -557,6 +586,7 @@ window.RubricBank = (function () {
     );
   }
 
+  /** @param {string} [iso] */
   function _fmtDay(iso) {
     if (!iso) return '';
     var d = new Date(String(iso).slice(0, 10) + 'T12:00:00');
@@ -564,6 +594,7 @@ window.RubricBank = (function () {
   }
 
   /* Pick mode's rows: the last assessment a rubric was on, and when. */
+  /** @param {string} cid @param {FvRubric} r */
   function _pickRowHtml(cid, r) {
     if (!_s) return '';
     var selected = r.id === _s.selected && cid === _s.selCid;
@@ -595,13 +626,14 @@ window.RubricBank = (function () {
 
   /* Suggested: rubrics sharing the assessment's competencies, most in
      common first. Recently Used: the four last used. Everything Else. */
+  /** @param {string} cid @param {string} query @param {string[]} [tagIds] */
   function pickGroups(cid, query, tagIds) {
     var want = tagIds || [];
     var list = _rubrics(cid).filter(function (r) {
       return matches(cid, r, query, true);
     });
-    var shared = function (r) {
-      var codes = {};
+    var shared = /** @param {FvRubric} r */ function (r) {
+      /** @type {Record<string, boolean>} */ var codes = {};
       (r.criteria || []).forEach(function (c) {
         (c.tagIds || []).forEach(function (t) {
           codes[t] = true;
@@ -619,7 +651,7 @@ window.RubricBank = (function () {
         return shared(b) - shared(a);
       })
       .slice(0, 3);
-    var lastDate = function (r) {
+    var lastDate = /** @param {FvRubric} r */ function (r) {
       var u = usesOf(cid, r.id)[0];
       return u ? String(u.dateAssigned || u.date || '') : '';
     };
@@ -645,11 +677,11 @@ window.RubricBank = (function () {
     if (!g.suggested.length && !g.recent.length && !g.rest.length)
       return '<div class="rb-empty-list">No rubrics match.</div>';
     var html = '';
-    [
+    /** @type {[string, FvRubric[]][]} */ ([
       ['Suggested', g.suggested],
       ['Recently Used', g.recent],
       ['Everything Else', g.rest],
-    ].forEach(function (part) {
+    ]).forEach(function (part) {
       if (!part[1].length) return;
       html += '<div class="rb-group">' + esc(part[0]) + ' · ' + part[1].length + '</div>';
       part[1].forEach(function (r) {
@@ -734,6 +766,7 @@ window.RubricBank = (function () {
 
   /* The header shows each level's value when every criterion uses the
      defaults; otherwise each cell shows its own. */
+  /** @param {FvRubric} rubric */
   function _defaultValues(rubric) {
     return (rubric.criteria || []).every(function (c) {
       return !c.levelValues;
@@ -744,6 +777,7 @@ window.RubricBank = (function () {
      is where the rubric's competencies live (another class when browsing);
      `opts.match` marks the chips with no match in this class; `opts.rowExtra`
      adds HTML under a criterion's name (the form's Grade Individually). */
+  /** @param {string} cid @param {FvRubric} rubric @param {RbGridOpts} [opts] */
   function gridHtml(cid, rubric, opts) {
     opts = opts || {};
     var srcCid = opts.srcCid || cid;
@@ -757,12 +791,16 @@ window.RubricBank = (function () {
       '<table class="rb-grid' +
       (single ? ' is-single-point' : '') +
       '"><thead><tr><th class="rb-crit-head" scope="col">Criterion</th>';
-    levels.forEach(function (lv) {
+    levels.forEach(function (/** @type {number} */ lv) {
       html +=
         '<th scope="col" class="rb-level-head l' +
         (six ? RubricScale.tone(six, lv) : lv) +
         '"><span>' +
-        (single ? 'Proficient Standard' : six ? esc(RubricScale.name(six, lv)) : PROF_LABELS[lv]) +
+        (single
+          ? 'Proficient Standard'
+          : six
+            ? esc(RubricScale.name(six, lv))
+            : /** @type {Record<number, string>} */ (PROF_LABELS)[lv]) +
         '</span>' +
         (plainValues && !single ? '<span class="rb-level-value">' + lv + '</span>' : '') +
         '</th>';
@@ -798,7 +836,7 @@ window.RubricBank = (function () {
         '</div>' +
         _pieHtml(cid, opts.stats && opts.stats.byCrit[c.id]) +
         '</div></th>';
-      levels.forEach(function (lv) {
+      levels.forEach(function (/** @type {number} */ lv) {
         var value = c.levelValues && c.levelValues[lv] != null ? c.levelValues[lv] : lv;
         html +=
           '<td class="rb-cell">' +
@@ -814,10 +852,11 @@ window.RubricBank = (function () {
   }
 
   /* A criterion's pie: no numbers, the counts on hover and for screen readers. */
+  /** @param {string} cid @param {Record<number, number> | null | undefined} counts */
   function _pieHtml(cid, counts) {
     var bg = counts ? pieBackground(cid, counts) : '';
     if (!bg) return '';
-    var label = countsText(cid, counts);
+    var label = countsText(cid, /** @type {Record<number, number>} */ (counts));
     return (
       '<span class="rb-pie" role="img" aria-label="' +
       esc(label) +
@@ -831,6 +870,7 @@ window.RubricBank = (function () {
 
   /* "Class So Far" above the grid: the count, the assessment to look at,
      the note that only the teacher sees it, and the switch. */
+  /** @param {string} cid @param {FvRubric} rubric @param {RbStats} stats @param {FvAssessment[]} uses */
   function _statsLineHtml(cid, rubric, stats, uses) {
     if (!_s) return '';
     var s = _s;
@@ -875,6 +915,7 @@ window.RubricBank = (function () {
 
   /* A custom-criteria rubric's overall levels, in the dashboard's Class
      Distribution style, pinned under the grid. */
+  /** @param {string} cid @param {RbStats} stats */
   function _overallHtml(cid, stats) {
     if (!stats.custom || !stats.overallCount) return '';
     var label = countsText(cid, stats.overall);
@@ -940,7 +981,7 @@ window.RubricBank = (function () {
       '<div class="rb-menu-sep"></div>' +
       '<button type="button" role="menuitem" data-rb="new" data-style="six_point"><span class="rb-menu-title">Six-Point Rubric</span><span class="rb-menu-help">The BC six-point scale, 6 Superior to 1 Unacceptable, with checkboxes in each score.</span></button>' +
       RubricScale.templates()
-        .map(function (t) {
+        .map(function (/** @type {{ key: string, name: string, help: string }} */ t) {
           return (
             '<button type="button" role="menuitem" data-rb="new" data-style="six_point" data-template="' +
             esc(t.key) +
@@ -955,6 +996,7 @@ window.RubricBank = (function () {
     );
   }
 
+  /** @param {boolean} focusFirst */
   function _renderNew(focusFirst) {
     var el = document.getElementById('rb-new');
     if (!el) return;
@@ -979,6 +1021,7 @@ window.RubricBank = (function () {
 
   /* A rubric from another class: where it is from, how its competencies
      match this class, and Copy. */
+  /** @param {FvRubric} r */
   function _foreignPaneHtml(r) {
     if (!_s) return '';
     var cid = _s.cid;
@@ -1096,7 +1139,7 @@ window.RubricBank = (function () {
     if (hasCheckboxes(r)) html += '<div class="rb-rule">' + esc(LEVEL_RULE) + '</div>';
     if (stats) html += _statsLineHtml(cid, r, stats, uses);
     html += '<div class="rb-grid-wrap">' + gridHtml(cid, r, { stats: showStats ? stats : null }) + '</div>';
-    if (showStats) html += _overallHtml(cid, stats);
+    if (showStats) html += _overallHtml(cid, /** @type {RbStats} */ (stats));
     html += '<div class="rb-foot"><div class="rb-used">';
     if (uses.length) {
       html += '<span class="rb-used-label">Used In</span>';
@@ -1122,6 +1165,7 @@ window.RubricBank = (function () {
   }
 
   /* Pick mode's pane: the rubric read only, and Use This Rubric. */
+  /** @param {string} cid @param {FvRubric} r @param {string} head @param {FvAssessment[]} uses */
   function _pickPaneHtml(cid, r, head, uses) {
     if (!_s) return '';
     var html = head;
@@ -1231,6 +1275,7 @@ window.RubricBank = (function () {
 
   /* ── Actions ───────────────────────────────────────────── */
 
+  /** @param {string | null | undefined} rid @param {string} [cid] */
   function _select(rid, cid) {
     if (!rid) return;
     if (!_s) return;
@@ -1247,6 +1292,7 @@ window.RubricBank = (function () {
   }
 
   /* Up and Down walk the rows as drawn, across open class groups too. */
+  /** @param {number} dir */
   function _step(dir) {
     if (!_s) return;
     var s = _s;
@@ -1277,6 +1323,7 @@ window.RubricBank = (function () {
     });
   }
 
+  /** @param {string | undefined} scope */
   function _setScope(scope) {
     if (!_s) return;
     _s.scope = scope === 'all' ? 'all' : 'class';
@@ -1297,7 +1344,7 @@ window.RubricBank = (function () {
     var src = _s.selCid;
     var rubric = getRubricById(src, _s.selected);
     if (!rubric || !window.RubricLibrary) return;
-    RubricLibrary.copyTo(src, rubric, [cid]).then(function (done) {
+    RubricLibrary.copyTo(src, rubric, [cid]).then(function (/** @type {{ rubric: FvRubric }[]} */ done) {
       if (_s && _s.hooks.changed) _s.hooks.changed();
       if (!_s || _s.cid !== cid || !done[0]) return;
       _s.scope = 'class';
@@ -1305,6 +1352,7 @@ window.RubricBank = (function () {
     });
   }
 
+  /** @param {boolean} save */
   function _finishRename(save) {
     if (!_s) return;
     var input = document.getElementById('rb-rename');
@@ -1312,7 +1360,11 @@ window.RubricBank = (function () {
     var hooks = _s.hooks;
     var current = save ? getRubricById(cid, _s.selected) : null;
     var before = current ? structuredClone(current) : null;
-    if (save && input && !rename(cid, _s.selected, /** @type {HTMLInputElement} */ (input).value)) {
+    if (
+      save &&
+      input &&
+      !rename(cid, /** @type {string} */ (_s.selected), /** @type {HTMLInputElement} */ (input).value)
+    ) {
       input.classList.add('is-invalid');
       input.setAttribute('aria-invalid', 'true');
       return;
@@ -1326,7 +1378,7 @@ window.RubricBank = (function () {
     // an edit does ("Update the other classes too?").
     var after = before ? getRubricById(cid, before.id) : null;
     if (after && after.copyGroup && before.name !== after.name && window.RubricLibrary) {
-      RubricLibrary.offerLinkedEdit(cid, before, after).then(function (names) {
+      RubricLibrary.offerLinkedEdit(cid, before, after).then(function (/** @type {string[] | null} */ names) {
         if (!names || !names.length) return;
         if (hooks.changed) hooks.changed();
         if (_s && _s.cid === cid) refresh();
@@ -1334,25 +1386,27 @@ window.RubricBank = (function () {
     }
   }
 
+  /** @param {string | undefined} action @param {HTMLElement} [el] */
   function _act(action, el) {
     if (!_s) return;
     var cid = _s.cid;
     var hooks = _s.hooks;
-    var rid = _s.selected;
+    var rid = /** @type {string} */ (_s.selected);
     if (action !== 'more') _s.menuOpen = false;
     switch (action) {
       case 'close':
         close();
         break;
       case 'scope':
-        _setScope(el.dataset.scope);
+        _setScope(/** @type {HTMLElement} */ (el).dataset.scope);
         break;
       case 'group':
-        _s.openClasses[el.dataset.cid] = !_s.openClasses[el.dataset.cid];
+        _s.openClasses[/** @type {string} */ (/** @type {HTMLElement} */ (el).dataset.cid)] =
+          !_s.openClasses[/** @type {string} */ (/** @type {HTMLElement} */ (el).dataset.cid)];
         _renderList();
         break;
       case 'select':
-        _select(el.dataset.rid, el.dataset.cid);
+        _select(/** @type {HTMLElement} */ (el).dataset.rid, /** @type {HTMLElement} */ (el).dataset.cid);
         break;
       case 'new-menu':
         _s.newMenuOpen = !_s.newMenuOpen;
@@ -1415,7 +1469,7 @@ window.RubricBank = (function () {
         break;
       case 'goto':
         close();
-        if (hooks.goToAssessment) hooks.goToAssessment(el.dataset.aid);
+        if (hooks.goToAssessment) hooks.goToAssessment(/** @type {HTMLElement} */ (el).dataset.aid);
         break;
       case 'use':
         close();
@@ -1436,12 +1490,13 @@ window.RubricBank = (function () {
     }
   }
 
+  /** @param {KeyboardEvent} e */
   function _onKey(e) {
     if (!_s) return;
     // A dialog opened from here (Copy, Delete) handles its own keys.
     var top = document.querySelector('.confirm-overlay');
     if (top) return;
-    var target = e.target;
+    var target = /** @type {HTMLElement | null} */ (e.target);
     if (target && target.id === 'rb-rename') {
       if (e.key === 'Enter') {
         e.preventDefault();
@@ -1474,7 +1529,11 @@ window.RubricBank = (function () {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
       e.preventDefault();
       _step(e.key === 'ArrowDown' ? 1 : -1);
-    } else if (e.key === 'Enter' && _s.selected && !(target.dataset && target.dataset.rb === 'group')) {
+    } else if (
+      e.key === 'Enter' &&
+      _s.selected &&
+      !(/** @type {HTMLElement} */ (target).dataset && /** @type {HTMLElement} */ (target).dataset.rb === 'group')
+    ) {
       e.preventDefault();
       _act(_s.pick && !_isForeign() ? 'pick-use' : 'edit');
     }
@@ -1482,6 +1541,7 @@ window.RubricBank = (function () {
 
   /* ── Open and close ────────────────────────────────────── */
 
+  /** @param {string} cid @param {RubricBankHooks} [hooks] */
   function open(cid, hooks) {
     close();
     if (!cid) return;

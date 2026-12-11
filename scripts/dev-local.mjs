@@ -77,6 +77,8 @@ function resolvePath(urlPath) {
   if (urlPath === '/' || urlPath === '') return '/login.html';
   if (urlPath === '/app.html') return '/teacher/app.html';
   if (APP_ROUTES.includes(urlPath.replace(/\/$/, ''))) return '/teacher/app.html';
+  // A folder's own page, as Netlify serves it: /s/ is the student page (its manifest's start_url).
+  if (urlPath.endsWith('/')) return urlPath + 'index.html';
   return urlPath;
 }
 
@@ -89,6 +91,18 @@ function processHtml(html) {
   return { html: processed, nonce };
 }
 
+// connect-src as inject-env.js builds it: this Supabase project's host only, none without SUPABASE_URL.
+function supabaseSources(url) {
+  try {
+    const { protocol, host } = new URL(url);
+    // Only a plain host name (letters, digits, dots, hyphens, optional port): a
+    // wildcard or a ";" in the value would otherwise widen or cut off the policy.
+    return protocol === 'https:' && /^[a-z0-9.-]+(:\d+)?$/.test(host) ? ` https://${host} wss://${host}` : '';
+  } catch {
+    return '';
+  }
+}
+
 function cspHeader(nonce) {
   return [
     "default-src 'self'",
@@ -96,7 +110,7 @@ function cspHeader(nonce) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.nsvcs.net",
+    `connect-src 'self'${supabaseSources(SUPABASE_URL)} https://ingesteer.services-prod.nsvcs.net https://o4511109636685824.ingest.de.sentry.io`,
     "worker-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",

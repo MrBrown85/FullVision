@@ -27,14 +27,12 @@
    editor is a small window on a computer and the edit sheet's second page
    on the phone (the way its pickers open). Motion: the timeline glides open
    and shut in about 200 ms; nothing fades. */
-/** @type {any} */ (window).ObsFollowUps = (function () {
+import { esc } from './html.js';
+
+export const ObsFollowUps = (function () {
   'use strict';
 
   var W = /** @type {any} */ (window);
-  /** @param {string} id @returns {any} */
-  function _el(id) {
-    return document.getElementById(id);
-  }
   /** @param {string} sel @returns {any} */
   function _q(sel) {
     return document.querySelector(sel);
@@ -592,3 +590,5 @@
     },
   };
 })();
+
+window.ObsFollowUps = ObsFollowUps; // bridge until the classic files that read it import it

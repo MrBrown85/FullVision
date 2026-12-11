@@ -12,7 +12,7 @@
    quizzes rules) over the quiz and tries this page has already loaded (QuizData.get,
    QuizTries.get). Nothing here is a rule of its own and nothing writes a score. Behind the quizCard
    build switch: with it off, work() answers null and every count is as it was. */
-window.GraderQuiz = (function () {
+export const GraderQuiz = (function () {
   'use strict';
 
   /** Whether quizzes count in To Grade on this device (QuizPiece.on: the quizCard and quizzes switches). */
@@ -274,3 +274,5 @@ window.GraderQuiz = (function () {
     forget: _forget,
   };
 })();
+
+window.GraderQuiz = GraderQuiz; // bridge until the classic files that read it import it

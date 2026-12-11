@@ -3,9 +3,9 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { parseHTML } from 'linkedom';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
@@ -25,7 +25,7 @@ describe('edit-copy-duplicate-checks', () => {
 
   /* _scoreMoveMaps as written in assign-crud.js (moved from page-assignments.js). */
   function scoreMoveMaps() {
-    const src = readFileSync('teacher/assign-crud.js', 'utf-8');
+    const src = appSource('teacher/assign-crud.js');
     const fn = src.match(/ {2}function _scoreMoveMaps\([^)]*\) \{[\s\S]*?\n {2}\}\n/);
     expect(fn, '_scoreMoveMaps in assign-crud.js').toBeTruthy();
     // eslint-disable-next-line no-new-func
@@ -128,7 +128,7 @@ describe('edit-student-keys', () => {
         active = this;
       };
       doc.defaultView.HTMLInputElement.prototype.checkValidity = () => true;
-      runInThisContext(readFileSync(resolve(root, 'teacher/page-student.js'), 'utf-8'), {
+      runInThisContext(appSource(resolve(root, 'teacher/page-student.js')), {
         filename: 'teacher/page-student.js',
       });
       DashClassManager.resetState();
@@ -227,7 +227,7 @@ describe('edit-student-parent-emails', () => {
       globalThis.document = doc;
       // linkedom has no form validation; every email here is well formed.
       doc.defaultView.HTMLInputElement.prototype.checkValidity = () => true;
-      runInThisContext(readFileSync(resolve(root, 'teacher/page-student.js'), 'utf-8'), {
+      runInThisContext(appSource(resolve(root, 'teacher/page-student.js')), {
         filename: 'teacher/page-student.js',
       });
       DashClassManager.resetState();

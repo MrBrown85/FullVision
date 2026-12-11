@@ -23,6 +23,51 @@
 window.PageStudent = (function () {
   'use strict';
 
+  /** @typedef {{ badge?: string, tone?: string, stat?: string }} PageStudentTabSum */
+  /** @typedef {{ S?: string, R?: number | null }} PageStudentLetter */
+  /** @typedef {{ name: string, list: FvAssessment[] }} PageStudentMonth */
+  /** @typedef {{ sec: CalcSection, v: number, n: number, enough: boolean, text: string }} PageStudentCompItem */
+  /** @typedef {{ key: string, name: string, assessments: FvAssessment[], category?: FvCategory, rubric?: FvRubric }} PageStudentGroup */
+  /** @typedef {{ text?: string, confidence?: number, date?: string }} PageStudentRefl */
+  /** @typedef {{ id: string, name?: string, [field: string]: unknown }} PageStudentCoreComp */
+  /** @typedef {{ top: number, action: string, data: DOMStringMap | null }} PageStudentPlace */
+  /** @typedef {{ cid: string, model: ReturnType<typeof _voiceModel>, first: string, initials: string, classLabel: string, grade: string | number, pronouns: string, courseName: string, compRefl: LpCompRefl, aboutOn: boolean, goalCount: number, feedback: ReturnType<typeof _feedbackOf> }} PageStudentLearner */
+  /** @typedef {{ level?: number, text?: string, goal?: string, at?: string, fromStudent?: boolean }} PageStudentCoreSelf */
+  /** @typedef {LpModel & { last: unknown }} PageStudentVoiceModel */
+  /** @typedef {{ sec: CalcSection, self: number, teach: number, v: number, note: string, [field: string]: unknown }} PageStudentCalibRow */
+  /** @typedef {{
+   *   cid: string,
+   *   course: FvCourse | {},
+   *   now: { hasPct: boolean, lg: PageStudentLetter, level: number, showLevel: boolean, text: string },
+   *   proj: { lg: PageStudentLetter, text: string, cost: number } | null,
+   *   thin: boolean,
+   *   gains: Record<string, number>,
+   *   missing: FvAssessment[],
+   *   assigned: FvAssessment[],
+   *   marked: FvAssessment[],
+   *   handedIn: FvAssessment[],
+   *   cellOf: Record<string, ReturnType<typeof assessmentCellValue>>,
+   *   statusOf: (a: FvAssessment) => string,
+   *   dueOf: (a: FvAssessment) => string,
+   * }} PageStudentOverview */
+  /** @typedef {{
+   *   cid: string,
+   *   student: FvStudent,
+   *   classStudents: FvStudent[],
+   *   classIds: string[],
+   *   sections: CalcSection[],
+   *   assessments: FvAssessment[],
+   *   assessMap: Record<string, FvAssessment>,
+   *   allScores: FvScoreEntry[],
+   *   statuses: Record<string, string>,
+   *   term: ReturnType<typeof getActiveTerm> | null,
+   *   obs: FvObservation[],
+   *   cells: { a: FvAssessment, cell: ReturnType<typeof assessmentCellValue> }[],
+   *   voice: ReturnType<typeof _voiceModel>,
+   *   ov?: PageStudentOverview,
+   *   fb?: ReturnType<typeof LearnerProfile.feedbackOf>,
+   * }} PageStudentCtx */
+
   /* What this file holds while its page is open: every variable that is
      assigned again as the teacher works. One object, so a part of this
      file that moves to its own file can be handed it once. */
@@ -31,6 +76,11 @@ window.PageStudent = (function () {
 
   /* ── Listener tracking for cleanup ──────────────────────── */
   state._listeners = [];
+  /**
+   * @param {string} type
+   * @param {(e: any) => void} handler
+   * @param {boolean | AddEventListenerOptions} [options]
+   */
   function _addDocListener(type, handler, options) {
     document.addEventListener(type, handler, options);
     state._listeners.push({ type: type, handler: handler, options: options });
@@ -54,31 +104,31 @@ window.PageStudent = (function () {
   var Evidence = StudentEvidence;
   var Overrides = StudentOverrides;
 
-  function _assessmentCategoryLabel(cid, assessment) {
+  function _assessmentCategoryLabel(/** @type {string} */ cid, /** @type {FvAssessment} */ assessment) {
     return getAssessmentCategoryName(cid, assessment);
   }
 
   /* ── switchCourse ───────────────────────────────────────── */
-  async function switchCourse(cid) {
+  async function switchCourse(/** @type {string} */ cid) {
     if (!(await switchActiveCourse(cid))) return;
     Router.navigate('/dashboard');
   }
 
   /* Another student keeps the open tab, so a teacher can go down the class
      on one tab. */
-  function switchStudent(sid) {
+  function switchStudent(/** @type {string} */ sid) {
     state.studentId = sid;
     _shareWithEditStudent();
     Router.navigate('/student?id=' + sid + '&course=' + state.activeCourse + '&tab=' + state._tab);
   }
 
   /* ── Override UI ─────────────────────────────────────────── */
-  function toggleOverridePanel(secId) {
+  function toggleOverridePanel(/** @type {string} */ secId) {
     Overrides.toggleOverridePanel({
       activeCourse: state.activeCourse,
       studentId: state.studentId,
       secId: secId,
-      setSelectedLevel: function (level) {
+      setSelectedLevel: function (/** @type {number} */ level) {
         state._overrideSelectedLevel = level;
       },
       getSelectedLevel: function () {
@@ -87,11 +137,11 @@ window.PageStudent = (function () {
     });
   }
 
-  function selectOverrideLevel(level) {
+  function selectOverrideLevel(/** @type {number} */ level) {
     Overrides.selectOverrideLevel(
       level,
       state._overrideSelectedLevel,
-      function (levelValue) {
+      function (/** @type {number} */ levelValue) {
         state._overrideSelectedLevel = levelValue;
       },
       function () {
@@ -100,20 +150,20 @@ window.PageStudent = (function () {
     );
   }
 
-  function saveOverride(secId) {
+  function saveOverride(/** @type {string} */ secId) {
     Overrides.saveOverride(state.activeCourse, state.studentId, secId, state._overrideSelectedLevel, render);
   }
 
-  function clearOverride(secId) {
+  function clearOverride(/** @type {string} */ secId) {
     Overrides.clearOverride(state.activeCourse, state.studentId, secId, render);
   }
 
-  function closeOverridePanel(secId) {
+  function closeOverridePanel(/** @type {string} */ secId) {
     Overrides.closeOverridePanel(secId);
   }
 
   /* ── Tag detail toggle ──────────────────────────────────── */
-  function toggleTag(row) {
+  function toggleTag(/** @type {HTMLElement} */ row) {
     var open = row.classList.toggle('open');
     row.setAttribute('aria-expanded', String(open));
     // The Competencies tab lays an open row out in two columns.
@@ -129,7 +179,7 @@ window.PageStudent = (function () {
   /* ── Goal editing ───────────────────────────────────────── */
   /* An open editor in a No Goal Yet row takes the row's whole width, so a
      one-sentence goal fits without scrolling. */
-  function _markEditing(editId, on) {
+  function _markEditing(/** @type {string} */ editId, /** @type {boolean} */ on) {
     var area = document.getElementById(editId);
     if (!area) return;
     var part = area.closest('.stu-goal-part');
@@ -137,26 +187,26 @@ window.PageStudent = (function () {
     if (part) part.classList.toggle('is-editing', on);
     if (row) row.classList.toggle('gl-editing', on || !!row.querySelector('.stu-goal-part.is-editing'));
   }
-  function editGoal(secId) {
+  function editGoal(/** @type {string} */ secId) {
     /** @type {HTMLElement} */ (document.getElementById('goal-edit-' + secId)).style.display = '';
     /** @type {HTMLElement} */ (document.getElementById('goal-text-' + secId)).style.display = 'none';
     _markEditing('goal-edit-' + secId, true);
     /** @type {HTMLElement} */ (document.getElementById('goal-input-' + secId)).focus();
   }
-  function cancelGoalEdit(secId) {
+  function cancelGoalEdit(/** @type {string} */ secId) {
     /** @type {HTMLElement} */ (document.getElementById('goal-edit-' + secId)).style.display = 'none';
     /** @type {HTMLElement} */ (document.getElementById('goal-text-' + secId)).style.display = '';
     _markEditing('goal-edit-' + secId, false);
     _focusEditButton('editGoal', secId);
   }
   // Back on the + Goal / Edit button the editor came from.
-  function _focusEditButton(action, secId) {
+  function _focusEditButton(/** @type {string} */ action, /** @type {string} */ secId) {
     var btn = /** @type {HTMLElement | null} */ (
       document.querySelector('[data-action="' + action + '"][data-secid="' + secId + '"]')
     );
     if (btn) btn.focus();
   }
-  async function saveGoalField(secId) {
+  async function saveGoalField(/** @type {string} */ secId) {
     // prettier-ignore
     var text = ((/** @type {HTMLInputElement} */ (document.getElementById('goal-input-' + secId))).value || '').trim();
     var cid = state.activeCourse;
@@ -174,7 +224,13 @@ window.PageStudent = (function () {
     }
     await saving;
   }
-  function _writeGoal(cid, sid, secId, text, date) {
+  function _writeGoal(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ secId,
+    /** @type {string} */ text,
+    /** @type {string | null} */ date,
+  ) {
     var goals = getGoals(cid);
     if (!goals[sid]) goals[sid] = {};
     goals[sid][secId] = text;
@@ -188,27 +244,27 @@ window.PageStudent = (function () {
       );
     return Promise.resolve();
   }
-  function removeGoal(secId) {
+  function removeGoal(/** @type {string} */ secId) {
     var box = /** @type {HTMLInputElement | null} */ (document.getElementById('goal-input-' + secId));
     if (box) box.value = '';
     return saveGoalField(secId);
   }
 
   /* ── Reflection editing ─────────────────────────────────── */
-  function editReflection(secId) {
+  function editReflection(/** @type {string} */ secId) {
     /** @type {HTMLElement} */ (document.getElementById('refl-edit-' + secId)).style.display = '';
     /** @type {HTMLElement} */ (document.getElementById('refl-text-' + secId)).style.display = 'none';
     _markEditing('refl-edit-' + secId, true);
     // Typing goes straight into the box, as it does for + Goal.
     /** @type {HTMLElement} */ (document.getElementById('refl-input-' + secId)).focus();
   }
-  function cancelReflEdit(secId) {
+  function cancelReflEdit(/** @type {string} */ secId) {
     /** @type {HTMLElement} */ (document.getElementById('refl-edit-' + secId)).style.display = 'none';
     /** @type {HTMLElement} */ (document.getElementById('refl-text-' + secId)).style.display = '';
     _markEditing('refl-edit-' + secId, false);
     _focusEditButton('editReflection', secId);
   }
-  async function saveReflField(secId) {
+  async function saveReflField(/** @type {string} */ secId) {
     // prettier-ignore
     var text = ((/** @type {HTMLInputElement} */ (document.getElementById('refl-input-' + secId))).value || '').trim();
     var conf = parseInt(/** @type {HTMLInputElement} */ (document.getElementById('refl-conf-' + secId)).value, 10) || 0;
@@ -226,7 +282,11 @@ window.PageStudent = (function () {
   }
 
   /* ── Edit Student: the dialog is teacher/student-edit-dialog.js ── */
-  function openEditStudent(cidArg, sidArg, onSaved) {
+  function openEditStudent(
+    /** @type {string} */ cidArg,
+    /** @type {string} */ sidArg,
+    /** @type {(() => void) | undefined} */ onSaved,
+  ) {
     return StudentEditDialog.openEditStudent(cidArg, sidArg, onSaved);
   }
   function closeEditStudent() {
@@ -249,7 +309,7 @@ window.PageStudent = (function () {
   ];
 
   /* The tabs Grades replaced (R5): old links and a saved tab open Grades. */
-  function _tabAlias(id) {
+  function _tabAlias(/** @type {string} */ id) {
     if (id === 'goals') return 'profile';
     if (id === 'assess' || id === 'breakdown') return 'grades';
     return id;
@@ -263,11 +323,7 @@ window.PageStudent = (function () {
     });
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
-  function _shortDay(dateStr) {
+  function _shortDay(/** @type {string | null | undefined} */ dateStr) {
     if (!dateStr) return '';
     var d = new Date(String(dateStr).slice(0, 10) + 'T00:00:00');
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
@@ -275,7 +331,7 @@ window.PageStudent = (function () {
 
   /* A level as the class shows it, with its proficiency word unless the
      class is Letter, tinted by its level. */
-  function _levelPill(cid, v) {
+  function _levelPill(/** @type {string} */ cid, /** @type {number} */ v) {
     var lvl = v > 0 ? roundLevel(v) : 0;
     var word = typeof levelWord === 'function' ? levelWord(cid, v) : '';
     return (
@@ -289,7 +345,7 @@ window.PageStudent = (function () {
   }
 
   /* A score entry from getTagScores as teachers write it: 3+, or 8/10. */
-  function _entryText(entry, assess) {
+  function _entryText(/** @type {FvScoreEntry} */ entry, /** @type {FvAssessment | undefined} */ assess) {
     if (assess && isPointsScored(assess) && !isCompletionScored(assess) && entry.rawPoints != null) {
       return formatPoints(entry.rawPoints) + '/' + formatPoints(entry.outOf || pieceTotal(assess) || 100);
     }
@@ -298,20 +354,24 @@ window.PageStudent = (function () {
   }
 
   /* A competency's scored entries in the current term, oldest first. */
-  function _compEntries(cid, sec) {
+  function _compEntries(/** @type {string} */ cid, /** @type {CalcSection} */ sec) {
     var tag = sec.tags[0];
     if (!tag) return [];
     return getTagScores(cid, state.studentId, tag.id)
-      .filter(function (s) {
-        return s.score > 0;
+      .filter(function (/** @type {FvScoreEntry} */ s) {
+        return /** @type {number} */ (s.score) > 0;
       })
       .slice()
-      .sort(function (a, b) {
+      .sort(function (/** @type {FvScoreEntry} */ a, /** @type {FvScoreEntry} */ b) {
         return (a.date || '').localeCompare(b.date || '');
       });
   }
 
-  function _latestLine(cid, sec, assessMap) {
+  function _latestLine(
+    /** @type {string} */ cid,
+    /** @type {CalcSection} */ sec,
+    /** @type {Record<string, FvAssessment>} */ assessMap,
+  ) {
     var entries = _compEntries(cid, sec);
     var last = entries[entries.length - 1];
     if (!last) return 'No scores yet';
@@ -321,7 +381,7 @@ window.PageStudent = (function () {
 
   /* The Observations tab's figure: the observations shown, less any deleted
      one still waiting on its Undo. */
-  function _evidenceSummary(obs) {
+  function _evidenceSummary(/** @type {FvObservation[]} */ obs) {
     var shown = obs.filter(function (o) {
       return !Evidence.isPending(o.id);
     });
@@ -335,7 +395,7 @@ window.PageStudent = (function () {
     if (!tile) return;
     var cid = state.activeCourse;
     var term = typeof getActiveTerm === 'function' ? getActiveTerm(cid) : null;
-    var obs = getStudentQuickObs(cid, state.studentId).filter(function (o) {
+    var obs = getStudentQuickObs(cid, state.studentId).filter(function (/** @type {FvObservation} */ o) {
       return CompetencyEvidence._helpers.obsInTerm(o, term);
     });
     var stat = tile.querySelector('.stu-tab-stat');
@@ -346,7 +406,7 @@ window.PageStudent = (function () {
      2, Colin 2026-11-11). A badge takes the figure's place only when
      something needs the teacher: work missing (orange), work to grade or a
      question to answer (blue). The grade itself is in the header's pill. */
-  function _tabSummaries(ctx) {
+  function _tabSummaries(/** @type {PageStudentCtx} */ ctx) {
     var cid = ctx.cid;
     var out = {};
     // The Missing count only (the Overview's own list, without its grades).
@@ -390,7 +450,7 @@ window.PageStudent = (function () {
     return out;
   }
 
-  function _tabBarHtml(sums) {
+  function _tabBarHtml(/** @type {Record<string, PageStudentTabSum>} */ sums) {
     return (
       '<div class="stu-tabs" role="tablist" aria-label="Student details">' +
       TABS.map(function (t) {
@@ -431,25 +491,30 @@ window.PageStudent = (function () {
      (withMissingLeftOut), so it carries the category weights. It is shown
      only for a class with a % and only when at least a third of the work
      is marked: a guess from two scores misleads. */
-  function _ovPctText(lg) {
+  function _ovPctText(/** @type {PageStudentLetter} */ lg) {
     return (lg.S ? lg.S + ' ' : '') + lg.R + '%';
   }
 
   // Worked out once a draw (the Overview and Grades tabs both read it), and only on those tabs.
   // What is missing and where it leads is StudentOutlook.model, which the Gradebook's card reads too.
-  function _overviewModel(ctx) {
+  function _overviewModel(/** @type {PageStudentCtx} */ ctx) {
     if (ctx.ov) return ctx.ov;
     var cid = ctx.cid;
     var letterOnly = courseGradeMode(cid) === 'letter';
     var overall = getOverallProficiency(cid, state.studentId);
-    var cellOf = {};
+    var cellOf = /** @type {Record<string, ReturnType<typeof assessmentCellValue>>} */ ({});
     ctx.cells.forEach(function (c) {
       cellOf[c.a.id] = c.cell;
     });
     var o = StudentOutlook.model(cid, state.studentId, ctx.assessments, cellOf);
     var lg = o.lg;
     var hasPct = !!(lg && lg.R != null);
-    var now = { hasPct: hasPct, lg: lg, level: overall, showLevel: !letterOnly && overall > 0 };
+    var now = /** @type {PageStudentOverview['now']} */ ({
+      hasPct: hasPct,
+      lg: lg,
+      level: overall,
+      showLevel: !letterOnly && overall > 0,
+    });
     now.text = hasPct ? _ovPctText(lg) : overall > 0 ? formatLevel(cid, overall) : 'No Grade Yet';
 
     return (ctx.ov = {
@@ -469,7 +534,7 @@ window.PageStudent = (function () {
     });
   }
 
-  function _ovGradeHtml(ov, chart) {
+  function _ovGradeHtml(/** @type {PageStudentOverview} */ ov, /** @type {string} */ chart) {
     var cid = ov.cid;
     var now = ov.now;
     var big = now.hasPct
@@ -523,7 +588,7 @@ window.PageStudent = (function () {
     return html + '</div>';
   }
 
-  function _ovMissingTileHtml(ov) {
+  function _ovMissingTileHtml(/** @type {PageStudentOverview} */ ov) {
     var n = ov.missing.length;
     // With work missing, the tile shows it in All Your Work.
     return (
@@ -551,28 +616,28 @@ window.PageStudent = (function () {
   }
 
   // The feedback on one piece, to read at a glance (teacher/student-overview.js).
-  function _ovFbHtml(ov, a) {
+  function _ovFbHtml(/** @type {PageStudentOverview} */ ov, /** @type {FvAssessment} */ a) {
     return window.StudentOverview ? StudentOverview.feedbackHtml(ov.cid, state.studentId, a, ov.statusOf(a)) : '';
   }
 
   /* The model for the picture of the grade (teacher/student-overview.js):
      the grade on each day work was assessed (calc.js gradeOverYear), each
      competency's level in its folder, and the work behind both. */
-  function _ovPicture(ov, ctx) {
+  function _ovPicture(/** @type {PageStudentOverview} */ ov, /** @type {PageStudentCtx} */ ctx) {
     var cid = ov.cid;
     var mode = courseGradeMode(cid);
     var today = courseToday(cid);
-    var secsOf = {}; // assessment id -> the competencies it was scored on
-    var counts = {};
+    var secsOf = /** @type {Record<string, string[]>} */ ({}); // assessment id -> the competencies it was scored on
+    var counts = /** @type {Record<number, number>} */ ({});
     var scored = 0;
     var total = 0;
-    var items = function (sections) {
+    var items = function (/** @type {CalcSection[]} */ sections) {
       return sections.map(function (sec) {
         var tag = sec.tags[0];
         var v = getSectionProficiency(cid, state.studentId, sec.id);
         var es = _compEntries(cid, sec);
-        var aids = [];
-        es.forEach(function (e) {
+        var aids = /** @type {string[]} */ ([]);
+        es.forEach(function (/** @type {FvScoreEntry & { assessmentId: string }} */ e) {
           if (aids.indexOf(e.assessmentId) >= 0) return;
           aids.push(e.assessmentId);
           (secsOf[e.assessmentId] = secsOf[e.assessmentId] || []).push(sec.id);
@@ -611,7 +676,7 @@ window.PageStudent = (function () {
     if (split.length && total > scored) split.push({ lv: 0, n: total - scored, name: 'Not Yet' });
 
     // Each day work counted toward the grade (missing work too), then today.
-    var byDay = {};
+    var byDay = /** @type {Record<string, FvAssessment[]>} */ ({});
     ctx.assessments.forEach(function (a) {
       var st = ov.statusOf(a);
       var c = ov.cellOf[a.id];
@@ -653,7 +718,7 @@ window.PageStudent = (function () {
     };
   }
 
-  function _ovPill(st) {
+  function _ovPill(/** @type {string} */ st) {
     return st === 'NS'
       ? '<span class="stu-ov-pill miss">Missing</span>'
       : st === 'LATE'
@@ -667,7 +732,7 @@ window.PageStudent = (function () {
      the rubric/comments/assessment ... not needing more clicks"): the
      student's pages, and beside them the comment and the rubric. Work with
      nothing to read (missing, excused, not assessed) is one line. */
-  function _ovItemHtml(ov, a) {
+  function _ovItemHtml(/** @type {PageStudentOverview} */ ov, /** @type {FvAssessment} */ a) {
     var cid = ov.cid;
     var st = ov.statusOf(a);
     var sc = _ovScore(ov, a);
@@ -725,7 +790,7 @@ window.PageStudent = (function () {
   }
 
   /* One piece's score as the row shows it: { main, sub }. */
-  function _ovScore(ov, a) {
+  function _ovScore(/** @type {PageStudentOverview} */ ov, /** @type {FvAssessment} */ a) {
     var st = ov.statusOf(a);
     var cell = ov.cellOf[a.id];
     if (st === 'NS') return { main: ov.now.hasPct ? '0%' : 'Missing', sub: 'Not in yet', cls: 'miss' };
@@ -744,7 +809,11 @@ window.PageStudent = (function () {
     return { main: cell.text, sub: '', lv: lv };
   }
 
-  function _ovOpenHtml(ov, ctx, a) {
+  function _ovOpenHtml(
+    /** @type {PageStudentOverview} */ ov,
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {FvAssessment} */ a,
+  ) {
     var cid = ov.cid;
     var st = ov.statusOf(a);
     var left = _ovFbHtml(ov, a);
@@ -803,7 +872,11 @@ window.PageStudent = (function () {
 
   /* One piece of work as a row that opens in place (design rule 7): the
      Overview's All Your Work and the Grades tab share it. */
-  function _ovRowHtml(ov, ctx, a) {
+  function _ovRowHtml(
+    /** @type {PageStudentOverview} */ ov,
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {FvAssessment} */ a,
+  ) {
     var st = ov.statusOf(a);
     var open = state._ovOpen === a.id;
     var sc = _ovScore(ov, a);
@@ -836,7 +909,11 @@ window.PageStudent = (function () {
     );
   }
 
-  function _ovAllHtml(ov, ctx, pic) {
+  function _ovAllHtml(
+    /** @type {PageStudentOverview} */ ov,
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {ReturnType<typeof _ovPicture>} */ pic,
+  ) {
     // A competency picked on Your Competencies narrows the list to its work.
     var comp = /** @type {{ id: string, name: string, aids: string[] } | null} */ (null);
     pic.comps.items.forEach(function (it) {
@@ -896,7 +973,7 @@ window.PageStudent = (function () {
     return html + '</div></div>';
   }
 
-  function _overviewTabHtml(ctx) {
+  function _overviewTabHtml(/** @type {PageStudentCtx} */ ctx) {
     var ov = _overviewModel(ctx);
     var pic = _ovPicture(ov, ctx);
     var first = displayNameFirst(ctx.student);
@@ -924,7 +1001,7 @@ window.PageStudent = (function () {
      caret over the track and a tick through it. --at is the place on the
      scale (0 to 1) and --k the gaps before it, so the mark sits where the
      fill would end at that level (student.css .stu-cp-mark). */
-  function _cpScaleHtml(v, start) {
+  function _cpScaleHtml(/** @type {number} */ v, /** @type {number} */ start) {
     var lvl = v > 0 ? Math.max(1, Math.min(4, roundLevel(v))) : 0;
     var html = '<span class="stu-cp-scale" aria-hidden="true">';
     for (var n = 1; n <= 4; n++) {
@@ -933,7 +1010,7 @@ window.PageStudent = (function () {
         '<span class="stu-cp-cell"><span style="width:' +
         share * 100 +
         '%;background:' +
-        (PROF_COLORS[lvl] || PROF_COLORS[0]) +
+        (PROF_COLORS[/** @type {ProfLevel} */ (lvl)] || PROF_COLORS[0]) +
         '"></span></span>';
     }
     if (start > 0) {
@@ -946,10 +1023,13 @@ window.PageStudent = (function () {
 
   /* Since the start: where a run of scores started and where it is now
      (startAndNow), as the class shows levels. */
-  function _cpTrend(cid, entries) {
+  function _cpTrend(/** @type {string} */ cid, /** @type {FvScoreEntry[]} */ entries) {
     var sn = startAndNow(
       entries.map(function (e) {
-        return { t: _dayNum(e.date), v: e.score };
+        return {
+          t: /** @type {number} */ (_dayNum(/** @type {string} */ (e.date))),
+          v: /** @type {number} */ (e.score),
+        };
       }),
     );
     if (!sn) return { dir: 'none', text: 'Too few to tell', start: 0, title: '' };
@@ -968,7 +1048,14 @@ window.PageStudent = (function () {
 
   /* The open row's facts (design rule 7): the level and how it is worked
      out, the latest score, since the start, and any override. */
-  function _cpFactsHtml(ctx, sec, sp, entries, tr, override) {
+  function _cpFactsHtml(
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {CalcSection} */ sec,
+    /** @type {number} */ sp,
+    /** @type {FvScoreEntry[]} */ entries,
+    /** @type {ReturnType<typeof _cpTrend>} */ tr,
+    /** @type {unknown} */ override,
+  ) {
     var cid = ctx.cid;
     var word = sp > 0 ? levelWord(cid, sp) : '';
     var rows = [
@@ -1012,7 +1099,7 @@ window.PageStudent = (function () {
     );
   }
 
-  function _compRowHtml(ctx, sec) {
+  function _compRowHtml(/** @type {PageStudentCtx} */ ctx, /** @type {CalcSection} */ sec) {
     var cid = ctx.cid;
     var tag = sec.tags[0];
     var sp = getSectionProficiency(cid, state.studentId, sec.id);
@@ -1095,7 +1182,7 @@ window.PageStudent = (function () {
 
   /* Where a run of scores started and where it is now (startAndNow), as
      the class shows levels; a dash when the run is too short to say. */
-  function _startNowHtml(cid, points) {
+  function _startNowHtml(/** @type {string} */ cid, /** @type {{ t: number, v: number }[]} */ points) {
     var sn = startAndNow(points);
     if (!sn) return '<span class="stu-rt-change"><span class="stu-rt-none">—</span></span>';
     var a = formatLevel(cid, sn.start);
@@ -1124,13 +1211,13 @@ window.PageStudent = (function () {
      (levelWord: none in a Letter class). A bank competency's wording loads
      the first time, and the page draws again once it is here. */
   state._bankAsked = false;
-  function _compNowHtml(cid, tag, sp) {
+  function _compNowHtml(/** @type {string} */ cid, /** @type {CalcSection} */ tag, /** @type {number} */ sp) {
     if (!(sp > 0) || !window.CompetencyWording) return '';
     var l = CompetencyWording.lines(tag, Math.max(1, Math.min(4, roundLevel(sp))));
     if (!l || (!l.descriptor && !l.next)) return '';
     if (!l.ready && !state._bankAsked && window.RubricPrint && RubricPrint.loadBankLevels) {
       state._bankAsked = true;
-      RubricPrint.loadBankLevels().then(function (ok) {
+      RubricPrint.loadBankLevels().then(function (/** @type {boolean} */ ok) {
         // Offline: ask again on the next draw.
         if (!ok) state._bankAsked = false;
         else if (state.activeCourse === cid) _refreshNowHeaders(cid);
@@ -1149,7 +1236,7 @@ window.PageStudent = (function () {
 
   /* The headers drawn again in place once the bank's wording is here, so
      the page keeps its scroll and focus. */
-  function _refreshNowHeaders(cid) {
+  function _refreshNowHeaders(/** @type {string} */ cid) {
     document.querySelectorAll('.stu-comp-row[data-tagid]').forEach(function (row) {
       var tag = getTagById(cid, /** @type {HTMLElement} */ (row).dataset.tagid);
       var sec = tag && getSectionForTag(cid, tag.id);
@@ -1165,11 +1252,11 @@ window.PageStudent = (function () {
     });
   }
 
-  function _compWhereHtml(ctx, entries) {
+  function _compWhereHtml(/** @type {PageStudentCtx} */ ctx, /** @type {FvScoreEntry[]} */ entries) {
     var cid = ctx.cid;
-    var byType = {};
+    var byType = /** @type {Record<string, FvScoreEntry[]>} */ ({});
     entries.forEach(function (e) {
-      var a = ctx.assessMap[e.assessmentId];
+      var a = ctx.assessMap[/** @type {string} */ (e.assessmentId)];
       var t = assessmentTypeOf(a);
       (byType[t] = byType[t] || []).push(e);
     });
@@ -1197,7 +1284,7 @@ window.PageStudent = (function () {
         '"><span style="width:' +
         Math.round(levelBarPercent(cid, r.v)) +
         '%;background:' +
-        (PROF_COLORS[lvl] || PROF_COLORS[0]) +
+        (PROF_COLORS[/** @type {ProfLevel} */ (lvl)] || PROF_COLORS[0]) +
         '"></span></span><strong class="stu-comp-where-v">' +
         esc(formatLevel(cid, r.v)) +
         '</strong></div>';
@@ -1212,14 +1299,14 @@ window.PageStudent = (function () {
      Competencies shows on the Overview (StudentComps.rank), so the two
      never disagree. A missing pick is left out of the line.
        items  [{ v: level, n: scores, enough: true|false, ... }] */
-  function _cpPick(items) {
+  function _cpPick(/** @type {PageStudentCompItem[]} */ items) {
     var r = StudentComps.rank(items);
     return { hi: r.hi[0] || null, lo: r.lo[0] || null };
   }
 
-  function _cpSummaryHtml(ctx) {
+  function _cpSummaryHtml(/** @type {PageStudentCtx} */ ctx) {
     var cid = ctx.cid;
-    var scored = [];
+    var scored = /** @type {PageStudentCompItem[]} */ ([]);
     ctx.sections.forEach(function (sec) {
       var v = getSectionProficiency(cid, state.studentId, sec.id);
       if (!(v > 0)) return;
@@ -1269,7 +1356,7 @@ window.PageStudent = (function () {
   var CP_FOOT =
     '<p class="stu-cp-foot">Levels compare the student to the competency, not to classmates. Private observations show only to you.</p>';
 
-  function _compsTabHtml(ctx) {
+  function _compsTabHtml(/** @type {PageStudentCtx} */ ctx) {
     var cid = ctx.cid;
     var sorts = [
       ['map', 'Curriculum Order'],
@@ -1318,7 +1405,10 @@ window.PageStudent = (function () {
         });
       return html + '</div>' + CP_FOOT + '</div>';
     }
-    var grouped = getGroupedSections(cid);
+    var grouped =
+      /** @type {{ groups: { group: CalcSection, sections: CalcSection[] }[], ungrouped: CalcSection[] }} */ (
+        getGroupedSections(cid)
+      );
     var hasGroups = grouped.groups.some(function (g) {
       return g.sections.length > 0;
     });
@@ -1352,22 +1442,26 @@ window.PageStudent = (function () {
   }
 
   /* ── Groups of assessments: teacher/student-groups.js ── */
-  function _typeLabel(t) {
+  function _typeLabel(/** @type {string} */ t) {
     return StudentGroups.typeLabel(t);
   }
-  function _groupCalcMode(g) {
+  function _groupCalcMode(/** @type {PageStudentGroup} */ g) {
     return StudentGroups.groupCalcMode(g);
   }
-  function _assessGroups(cid, assessments, by) {
-    return StudentGroups.assessGroups(cid, assessments, by);
+  function _assessGroups(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment[]} */ assessments,
+    /** @type {string} */ by,
+  ) {
+    return /** @type {PageStudentGroup[]} */ (StudentGroups.assessGroups(cid, assessments, by));
   }
-  function _gradePill(g) {
+  function _gradePill(/** @type {{ level: number, text: string } | null} */ g) {
     return StudentGroups.gradePill(g);
   }
 
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-  function _dayNum(date) {
+  function _dayNum(/** @type {string | undefined} */ date) {
     var d = new Date(String(date || '').slice(0, 10) + 'T00:00:00');
     return isNaN(d.getTime()) ? null : Math.round(d.getTime() / 864e5);
   }
@@ -1387,7 +1481,7 @@ window.PageStudent = (function () {
     { id: 'date', label: 'Date' },
   ];
 
-  function _grFiltered(ov, list) {
+  function _grFiltered(/** @type {PageStudentOverview} */ ov, /** @type {FvAssessment[]} */ list) {
     return list.filter(function (a) {
       var st = ov.statusOf(a);
       if (state._grFilter === 'missing') return st === 'NS';
@@ -1399,13 +1493,13 @@ window.PageStudent = (function () {
     });
   }
 
-  function _grNewestFirst(list) {
+  function _grNewestFirst(/** @type {FvAssessment[]} */ list) {
     return list.slice().sort(function (x, y) {
       return (y.date || '').localeCompare(x.date || '');
     });
   }
 
-  function _grCourseHtml(ctx) {
+  function _grCourseHtml(/** @type {PageStudentCtx} */ ctx) {
     var cid = ctx.cid;
     var summary = studentGradeSummary(cid, state.studentId);
     var cats = _assessGroups(cid, ctx.assessments, 'category').filter(function (g) {
@@ -1419,11 +1513,11 @@ window.PageStudent = (function () {
         : _levelPill(cid, getOverallProficiency(cid, state.studentId))) +
       '</div></div>';
     if (!cats.length) return html + '</div>';
-    var label = [];
+    var label = /** @type {string[]} */ ([]);
     html += '<div class="stu-gr-bar">';
     cats.forEach(function (g) {
       var mine = assessmentGroupGrade(cid, state.studentId, g.assessments, _groupCalcMode(g));
-      var w = Number(g.category.weight || 0);
+      var w = Number(/** @type {FvCategory} */ (g.category).weight || 0);
       var fill = mine ? (mine.pct != null ? mine.pct : mine.prof != null ? (mine.prof / 4) * 100 : 0) : 0;
       label.push(g.name + ' ' + (mine ? mine.text : 'not yet graded') + ', ' + w + '% of the grade');
       html +=
@@ -1433,7 +1527,7 @@ window.PageStudent = (function () {
         '<div class="stu-gr-track"><div class="stu-gr-fill" style="width:' +
         Math.max(0, Math.min(100, fill)) +
         '%;background:' +
-        (PROF_COLORS[mine ? mine.level : 0] || PROF_COLORS[0]) +
+        (PROF_COLORS[/** @type {ProfLevel} */ (mine ? mine.level : 0)] || PROF_COLORS[0]) +
         '"></div></div>' +
         '<div class="stu-gr-seg-head"><span class="stu-gr-seg-name">' +
         esc(g.name) +
@@ -1452,7 +1546,7 @@ window.PageStudent = (function () {
     );
   }
 
-  function _grControlsHtml(ov, ctx) {
+  function _grControlsHtml(/** @type {PageStudentOverview} */ ov, /** @type {PageStudentCtx} */ ctx) {
     var counts = {
       all: ctx.assessments.length,
       marked: 0,
@@ -1497,7 +1591,7 @@ window.PageStudent = (function () {
             '">' +
             f[1] +
             ' <span class="stu-gr-count">' +
-            counts[f[0]] +
+            counts[/** @type {'all' | 'marked' | 'missing'} */ (f[0])] +
             '</span></button>'
           );
         })
@@ -1509,7 +1603,11 @@ window.PageStudent = (function () {
     );
   }
 
-  function _grRowsHtml(ov, ctx, list) {
+  function _grRowsHtml(
+    /** @type {PageStudentOverview} */ ov,
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {FvAssessment[]} */ list,
+  ) {
     var rows = _grNewestFirst(_grFiltered(ov, list));
     if (!rows.length) return '<div class="stu-gr-none">Nothing here with this filter.</div>';
     return (
@@ -1523,11 +1621,11 @@ window.PageStudent = (function () {
     );
   }
 
-  function _grGroupsHtml(ov, ctx) {
+  function _grGroupsHtml(/** @type {PageStudentOverview} */ ov, /** @type {PageStudentCtx} */ ctx) {
     var cid = ctx.cid;
     if (state._grGroup === 'date') {
-      var months = [];
-      var byKey = {};
+      var months = /** @type {PageStudentMonth[]} */ ([]);
+      var byKey = /** @type {Record<string, PageStudentMonth>} */ ({});
       _grNewestFirst(_grFiltered(ov, ctx.assessments)).forEach(function (a) {
         var key = String(a.date || '').slice(0, 7);
         if (!byKey[key]) {
@@ -1571,7 +1669,7 @@ window.PageStudent = (function () {
             '<section class="stu-gr-group stu-gr-rubric-group"><div class="stu-gr-group-head"><h3 class="stu-gr-group-name">' +
             esc(g.name) +
             '</h3></div><div class="stu-gr-rubric">' +
-            _rubricTableHtml(ctx, g) +
+            _rubricTableHtml(ctx, /** @type {PageStudentGroup & { rubric: FvRubric }} */ (g)) +
             '</div></section>'
           );
         })
@@ -1604,15 +1702,15 @@ window.PageStudent = (function () {
 
   /* A group's class average, only while Show Class Average is on: a grade
      compares a student to the criteria, not to classmates. */
-  function _grClassHtml(cid, g) {
-    var ids = (getStudents(cid) || []).map(function (st) {
+  function _grClassHtml(/** @type {string} */ cid, /** @type {PageStudentGroup} */ g) {
+    var ids = (getStudents(cid) || []).map(function (/** @type {FvStudent} */ st) {
       return st.id;
     });
     var cls = classAssessmentGroupGrade(cid, ids, g.assessments, _groupCalcMode(g));
     return '<span class="stu-gr-class">Class ' + esc(cls ? cls.text : '—') + '</span>';
   }
 
-  function _gradesTabHtml(ctx) {
+  function _gradesTabHtml(/** @type {PageStudentCtx} */ ctx) {
     var ov = _overviewModel(ctx);
     return (
       '<div class="stu-gr">' +
@@ -1632,16 +1730,19 @@ window.PageStudent = (function () {
   /* A shared rubric as a table: a criterion per row, an assessment per
      column (oldest first), each cell the level as scored, then Start to
      Now and the average. */
-  function _rubricTableHtml(ctx, g) {
+  function _rubricTableHtml(
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {PageStudentGroup & { rubric: FvRubric }} */ g,
+  ) {
     var cid = ctx.cid;
-    var list = g.assessments.slice().sort(function (x, y) {
+    var list = g.assessments.slice().sort(function (/** @type {FvAssessment} */ x, /** @type {FvAssessment} */ y) {
       return (x.date || '').localeCompare(y.date || '');
     });
     var cols = 'grid-template-columns:minmax(150px,1.2fr) repeat(' + list.length + ',minmax(72px,1fr)) 110px 90px';
     // A criterion's average over the scored assessments, each counted its
     // Factor times, as every level average is (DECISIONS "Assessment Factor").
     var factors = list.map(getAssessmentWeight);
-    var mean = function (vals) {
+    var mean = function (/** @type {(number | null)[]} */ vals) {
       var sum = 0;
       var total = 0;
       vals.forEach(function (v, i) {
@@ -1651,7 +1752,7 @@ window.PageStudent = (function () {
       });
       return total > 0 ? sum / total : null;
     };
-    var chip = function (v) {
+    var chip = function (/** @type {number | null} */ v) {
       if (v == null) return '<span class="stu-rt-none">\u2014</span>';
       var near = nearestScoreLevel(v);
       return '<span class="stu-rt-score stu-level-' + near.level + '">' + esc(near.text) + '</span>';
@@ -1678,7 +1779,7 @@ window.PageStudent = (function () {
       var vals = list.map(function (a) {
         return rubricCriterionLevel(cid, state.studentId, a, crit);
       });
-      var points = [];
+      var points = /** @type {{ t: number, v: number }[]} */ ([]);
       vals.forEach(function (v, i) {
         var t = _dayNum(list[i].date);
         if (v != null && t != null) points.push({ t: t, v: v });
@@ -1705,7 +1806,13 @@ window.PageStudent = (function () {
 
   /* A competency's goal: what it is, when it was set, and its editor (ids are
      what editGoal / saveGoalField use). `compact` leaves only the button. */
-  function _goalBlockHtml(ctx, sec, goalText, setOn, compact) {
+  function _goalBlockHtml(
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {CalcSection} */ sec,
+    /** @type {string} */ goalText,
+    /** @type {string | null} */ setOn,
+    /** @type {boolean} */ compact,
+  ) {
     var first = displayNameFirst(ctx.student);
     return (
       '<div class="section-goal stu-goal-part' +
@@ -1751,10 +1858,19 @@ window.PageStudent = (function () {
   }
 
   /* The student's own words on a competency, and their editor. */
-  function _reflBlockHtml(ctx, sec, refl, compact) {
+  function _reflBlockHtml(
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {CalcSection} */ sec,
+    /** @type {PageStudentRefl} */ refl,
+    /** @type {boolean} */ compact,
+  ) {
     var first = displayNameFirst(ctx.student);
-    var confLabel = refl.confidence ? CONFIDENCE_LABELS[refl.confidence] || '' : '';
-    var confColor = refl.confidence ? CONFIDENCE_COLORS[refl.confidence] || '#bbb' : '';
+    var confLabel = refl.confidence
+      ? /** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[refl.confidence] || ''
+      : '';
+    var confColor = refl.confidence
+      ? /** @type {Record<string, string>} */ (CONFIDENCE_COLORS)[refl.confidence] || '#bbb'
+      : '';
     var hasRefl = !!(refl.text || refl.confidence);
     return (
       '<div class="section-reflection stu-goal-part' +
@@ -1800,7 +1916,7 @@ window.PageStudent = (function () {
             '"' +
             (refl.confidence === n ? ' selected' : '') +
             '>' +
-            CONFIDENCE_LABELS[n] +
+            /** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[n] +
             '</option>'
           );
         })
@@ -1828,11 +1944,12 @@ window.PageStudent = (function () {
 
   /* The student's answers as the Learner Profile reads them, once the class's
      questionnaires and responses are in (a redraw follows when they arrive). */
-  var _EMPTY_VOICE = { about: null, checkin: null, reflections: [], last: null };
+  var _EMPTY_VOICE = /** @type {PageStudentVoiceModel} */ ({ about: null, checkin: null, reflections: [], last: null });
   var VOICE_FRESH_MS = 15000;
-  function _voiceModel(cid) {
+  /** @returns {PageStudentVoiceModel} */
+  function _voiceModel(/** @type {string} */ cid) {
     if (typeof StudentVoice === 'undefined') return _EMPTY_VOICE;
-    var redraw = function (loadedCid) {
+    var redraw = function (/** @type {string} */ loadedCid) {
       if (loadedCid === state.activeCourse) render();
     };
     if (!StudentVoice.loaded(cid)) {
@@ -1851,24 +1968,30 @@ window.PageStudent = (function () {
           .join('|');
       };
       var was = sig();
-      StudentVoice.refreshIfStale(cid, VOICE_FRESH_MS, function (loadedCid) {
+      StudentVoice.refreshIfStale(cid, VOICE_FRESH_MS, function (/** @type {string} */ loadedCid) {
         if (loadedCid !== state.activeCourse || sid !== state.studentId || sig() === was) return;
         var a = document.activeElement;
         if (a && /^(TEXTAREA|INPUT|SELECT)$/.test(a.tagName)) return;
         render();
       });
     }
-    return StudentVoice.profile(StudentVoice.entries(cid, state.studentId));
+    return /** @type {PageStudentVoiceModel} */ (
+      /** @type {unknown} */ (StudentVoice.profile(StudentVoice.entries(cid, state.studentId)))
+    );
   }
 
   // Reflect on Feedback as the Learner Profile shows it, once a draw (null while it is off).
-  function _feedbackOf(ctx) {
+  function _feedbackOf(/** @type {PageStudentCtx} */ ctx) {
     if (!('fb' in ctx)) ctx.fb = LearnerProfile.feedbackOf(ctx.cid, state.studentId);
     return ctx.fb;
   }
 
   /* A competency goal's editor (ids are what editGoal / saveGoalField use). */
-  function _goalEditorHtml(ctx, sec, goalText) {
+  function _goalEditorHtml(
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {CalcSection} */ sec,
+    /** @type {string} */ goalText,
+  ) {
     return (
       '<div class="inline-edit-area" id="goal-edit-' +
       sec.id +
@@ -1894,7 +2017,11 @@ window.PageStudent = (function () {
     );
   }
 
-  function _reflEditorHtml(ctx, sec, refl) {
+  function _reflEditorHtml(
+    /** @type {PageStudentCtx} */ ctx,
+    /** @type {CalcSection} */ sec,
+    /** @type {PageStudentRefl} */ refl,
+  ) {
     var first = displayNameFirst(ctx.student);
     return (
       '<div class="inline-edit-area" id="refl-edit-' +
@@ -1910,7 +2037,7 @@ window.PageStudent = (function () {
             '"' +
             (refl.confidence === n ? ' selected' : '') +
             '>' +
-            CONFIDENCE_LABELS[n] +
+            /** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[n] +
             '</option>'
           );
         })
@@ -1933,14 +2060,14 @@ window.PageStudent = (function () {
 
   /* Competency goals (canvas 9d): a card for each competency with your goal
      or the student's words side by side; the rest in one No Goal Yet list. */
-  function _compGoalsHtml(ctx, showEmpty) {
+  function _compGoalsHtml(/** @type {PageStudentCtx} */ ctx, /** @type {boolean} */ showEmpty) {
     var cid = ctx.cid;
     var first = displayNameFirst(ctx.student);
     var goals = getGoals(cid)[state.studentId] || {};
     var reflections = getReflections(cid)[state.studentId] || {};
     var dates = (typeof getGoalDates === 'function' ? getGoalDates(cid)[state.studentId] : null) || {};
-    var full = [];
-    var rest = [];
+    var full = /** @type {CalcSection[]} */ ([]);
+    var rest = /** @type {CalcSection[]} */ ([]);
     ctx.sections.forEach(function (sec) {
       var refl = reflections[sec.id] || {};
       (goals[sec.id] || refl.text || refl.confidence ? full : rest).push(sec);
@@ -1950,7 +2077,9 @@ window.PageStudent = (function () {
       var goalText = goals[sec.id] || '';
       var refl = reflections[sec.id] || {};
       var setOn = goalText ? dates[sec.id] : null;
-      var conf = refl.confidence ? CONFIDENCE_LABELS[refl.confidence] || '' : '';
+      var conf = refl.confidence
+        ? /** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[refl.confidence] || ''
+        : '';
       html +=
         '<div class="gl-card lp2-goal lp2-compgoal"><div class="gl-top"><div class="gl-title">' +
         esc(sec.name) +
@@ -2029,7 +2158,7 @@ window.PageStudent = (function () {
      with it (it opens the observation); the ones not seen yet in one row. */
   /* One 1–4 scale (design rule 5): the teacher's level filled in its
      colour, or the student's own rating as the outline variant. */
-  function _lpScaleHtml(level, own, label) {
+  function _lpScaleHtml(/** @type {number} */ level, /** @type {boolean} */ own, /** @type {string | number} */ label) {
     var lvl = Math.max(0, Math.min(4, level || 0));
     var html = '<span class="lp-scale' + (own ? ' own' : '') + '" role="img" aria-label="' + esc(label) + '">';
     for (var n = 1; n <= 4; n++) {
@@ -2038,7 +2167,9 @@ window.PageStudent = (function () {
         '<span class="lp-scale-cell' +
         (on ? ' on' : '') +
         '"' +
-        (on && !own ? ' style="background:' + (PROF_COLORS[lvl] || PROF_COLORS[0]) + '"' : '') +
+        (on && !own
+          ? ' style="background:' + (PROF_COLORS[/** @type {ProfLevel} */ (lvl)] || PROF_COLORS[0]) + '"'
+          : '') +
         '></span>';
     }
     return html + '</span>';
@@ -2047,11 +2178,11 @@ window.PageStudent = (function () {
   /* How the student sees their learning (redesign R6): each competency the
      student rated in a reflection, their rating beside the teacher's level.
      A step apart is something to talk about. */
-  function _calibrationHtml(ctx) {
+  function _calibrationHtml(/** @type {PageStudentCtx} */ ctx) {
     var cid = ctx.cid;
     var first = displayNameFirst(ctx.student);
     var mine = getReflections(cid)[state.studentId] || {};
-    var rows = [];
+    var rows = /** @type {PageStudentCalibRow[]} */ ([]);
     ctx.sections.forEach(function (sec) {
       var r = mine[sec.id];
       var self = r && Number(r.confidence);
@@ -2083,7 +2214,7 @@ window.PageStudent = (function () {
       '’s own rating beside your level. A gap is something to talk about.</p>';
     // Not rated yet: every other competency, with your level, so the table
     // shows in any class; folded away when there are many.
-    var unrated = [];
+    var unrated = /** @type {{ sec: CalcSection, v: number }[]} */ ([]);
     ctx.sections.forEach(function (sec) {
       var r = mine[sec.id];
       var self = r && Number(r.confidence);
@@ -2101,9 +2232,13 @@ window.PageStudent = (function () {
         '<div class="lp-calib-row" role="row"><span class="lp-calib-name" role="cell">' +
         esc(x.sec.name) +
         '</span><span role="cell">' +
-        _lpScaleHtml(x.self, true, first + ' says ' + (CONFIDENCE_LABELS[x.self] || x.self)) +
+        _lpScaleHtml(
+          x.self,
+          true,
+          first + ' says ' + (CONFIDENCE_LABELS[/** @type {ConfLevel} */ (x.self)] || x.self),
+        ) +
         '<span class="lp-calib-word">' +
-        esc(CONFIDENCE_LABELS[x.self] || '') +
+        esc(/** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[x.self] || '') +
         '</span></span><span role="cell">' +
         (x.teach
           ? _lpScaleHtml(x.teach, false, 'Your level ' + formatLevel(cid, x.v)) +
@@ -2158,7 +2293,7 @@ window.PageStudent = (function () {
      their goals. How they see their learning. The Core Competencies, term
      by term. How they learn. Then their reflections. */
 
-  function _lpWhoHtml(ctx, o) {
+  function _lpWhoHtml(/** @type {PageStudentCtx} */ ctx, /** @type {PageStudentLearner} */ o) {
     var a = o.model.about;
     var say = a && LearnerProfile.text(a.say && a.say.v);
     var meta = [o.pronouns, o.grade ? 'Grade ' + o.grade : '', o.classLabel].filter(Boolean);
@@ -2188,11 +2323,11 @@ window.PageStudent = (function () {
     );
   }
 
-  function _lpFirst(ctx) {
+  function _lpFirst(/** @type {PageStudentCtx} */ ctx) {
     return displayNameFirst(ctx.student);
   }
 
-  function _lpWordsHtml(o) {
+  function _lpWordsHtml(/** @type {PageStudentLearner} */ o) {
     var a = o.model.about;
     var items = LearnerProfile.wordsItems(o);
     var html =
@@ -2225,7 +2360,7 @@ window.PageStudent = (function () {
     return html + '</div></section>';
   }
 
-  function _lpGoalsHtml(ctx, o) {
+  function _lpGoalsHtml(/** @type {PageStudentCtx} */ ctx, /** @type {PageStudentLearner} */ o) {
     var own = LearnerProfile.studentGoals(o);
     var html =
       '<section class="qw-sec lp2-sec" id="lp-goals" aria-labelledby="lp-goals-h"><div class="lp2-head"><h3 class="lp2-h3" id="lp-goals-h">Goals</h3>' +
@@ -2250,7 +2385,7 @@ window.PageStudent = (function () {
 
   /* How they learn: each disposition seen in observations, with how often;
      the ones not seen yet in orange. */
-  function _lpLearnsHtml(ctx) {
+  function _lpLearnsHtml(/** @type {PageStudentCtx} */ ctx) {
     var name = _lpFirst(ctx);
     var groups = [
       { name: 'Learning Dispositions', dims: LEARNING_DIMS },
@@ -2274,7 +2409,7 @@ window.PageStudent = (function () {
           '<span class="lp2-chip' +
           (n ? '' : ' none') +
           '">' +
-          esc(OBS_LABELS[d] || d) +
+          esc(/** @type {Record<string, string>} */ (OBS_LABELS)[d] || d) +
           ' <strong>' +
           (n ? esc(_plural(n, 'time', 'times')) : 'Not seen yet') +
           '</strong></span>';
@@ -2284,7 +2419,7 @@ window.PageStudent = (function () {
     return html + '</div></section>';
   }
 
-  function _profileTabHtml(ctx) {
+  function _profileTabHtml(/** @type {PageStudentCtx} */ ctx) {
     var cid = ctx.cid;
     var course = COURSES[cid] || {};
     var first = displayNameFirst(ctx.student);
@@ -2303,7 +2438,7 @@ window.PageStudent = (function () {
       compRefl: LearnerProfile.compReflections(cid, state.studentId, ctx.sections),
       aboutOn:
         typeof Questionnaires !== 'undefined' &&
-        Questionnaires.list(cid).some(function (q) {
+        Questionnaires.list(cid).some(function (/** @type {{ kind?: string, is_on?: boolean }} */ q) {
           return q.kind === 'about_me' && q.is_on;
         }),
       goalCount:
@@ -2342,7 +2477,7 @@ window.PageStudent = (function () {
   /* Answer in the Grader: the grader on this student's piece, this student
      only. Closing it draws the profile again, so an answered question
      clears here, if this student's Learner Profile is still the page shown. */
-  function _answerInGrader(aid) {
+  function _answerInGrader(/** @type {string} */ aid) {
     var cid = state.activeCourse;
     var sid = state.studentId;
     if (!aid || !window.PageAssignments || !PageAssignments.openGrader) return;
@@ -2360,7 +2495,7 @@ window.PageStudent = (function () {
     });
   }
 
-  function _saveCoreSelf(coreId, clear) {
+  function _saveCoreSelf(/** @type {string} */ coreId, /** @type {boolean} */ clear) {
     var picked = /** @type {HTMLInputElement | null} */ (
       document.querySelector('input[name="core-level-' + coreId + '"]:checked')
     );
@@ -2390,28 +2525,31 @@ window.PageStudent = (function () {
      Core Competencies). The work tagged with each is evidence to point to. */
   var CORE_STEPS = [1, 2, 3, 4];
 
-  function _coreSelfHtml(ctx, inSection) {
+  function _coreSelfHtml(/** @type {PageStudentCtx} */ ctx, /** @type {boolean} */ inSection) {
     var cid = ctx.cid;
     var first = displayNameFirst(ctx.student);
     // The term picked here, else the term in view, else today's
     // (shared/core-self.js; the dashboard's Core Competencies card reads the same).
     var tk = coreSelfTerm(cid, state._coreTerm, ctx.term);
-    var mine = ((typeof getCoreSelf === 'function' ? getCoreSelf(cid)[state.studentId] : null) || {})[tk.key] || {};
+    var mine = /** @type {Record<string, PageStudentCoreSelf>} */ (
+      ((typeof getCoreSelf === 'function' ? getCoreSelf(cid)[state.studentId] : null) || {})[tk.key] || {}
+    );
     // What the student gave in that term's questionnaire, where you haven't
     // entered anything yourself.
-    var theirs =
+    var theirs = /** @type {Record<string, PageStudentCoreSelf>} */ (
       tk.pick &&
       typeof StudentVoice !== 'undefined' &&
       typeof StudentVoice.coreSelf === 'function' &&
       StudentVoice.loaded(cid)
         ? StudentVoice.coreSelf(StudentVoice.entries(cid, state.studentId), tk.pick.ordinal)
-        : {};
+        : {}
+    );
     // Scored work tagged with each Core Competency: evidence to point to.
-    var tally = {};
+    var tally = /** @type {Record<string, number>} */ ({});
     ctx.assessments.forEach(function (a) {
       if (!(a.coreCompetencyIds && a.coreCompetencyIds.length)) return;
       var hasScore = ctx.allScores.some(function (s) {
-        return s.assessmentId === a.id && s.score > 0;
+        return s.assessmentId === a.id && /** @type {number} */ (s.score) > 0;
       });
       if (!hasScore) return;
       a.coreCompetencyIds.forEach(function (id) {
@@ -2446,7 +2584,7 @@ window.PageStudent = (function () {
         : '<h3>Core Competencies · In ' + esc(first) + '’s Words</h3>');
     if (tk.terms.length) {
       html += '<div class="seg seg-sm" role="radiogroup" aria-label="Term">';
-      tk.terms.forEach(function (t) {
+      tk.terms.forEach(function (/** @type {{ ordinal: number, label?: string }} */ t) {
         var on = t === tk.pick;
         html +=
           '<button type="button" class="seg-btn' +
@@ -2465,7 +2603,11 @@ window.PageStudent = (function () {
       html +=
         '</div><div class="stu-core-table lp2-core"><div class="lp2-core-row lp2-core-thead" aria-hidden="true"><span>Core Competency</span>' +
         CORE_STEPS.map(function (lv) {
-          return '<span class="lp2-core-col">' + esc(CONFIDENCE_LABELS[lv]) + '</span>';
+          return (
+            '<span class="lp2-core-col">' +
+            esc(/** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[lv]) +
+            '</span>'
+          );
         }).join('') +
         '<span>Work to Point To</span></div>';
       CORE_COMPETENCIES.forEach(function (cc) {
@@ -2484,9 +2626,9 @@ window.PageStudent = (function () {
             '<span class="lp2-core-col">' +
             (on
               ? '<span class="stu-core-step on lp2-core-chip" data-step="' +
-                esc(CONFIDENCE_LABELS[lv]) +
+                esc(/** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[lv]) +
                 '" aria-label="' +
-                esc(first + ' chose ' + CONFIDENCE_LABELS[lv]) +
+                esc(first + ' chose ' + /** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[lv]) +
                 '">' +
                 esc(first) +
                 '</span>'
@@ -2543,14 +2685,14 @@ window.PageStudent = (function () {
       if (e && !editing) {
         html +=
           '<span class="stu-core-self"><span class="stu-core-steps" role="img" aria-label="' +
-          esc(first + ' chose ' + (CONFIDENCE_LABELS[e.level] || 'no step')) +
+          esc(first + ' chose ' + (CONFIDENCE_LABELS[/** @type {ConfLevel} */ (e.level)] || 'no step')) +
           '">';
         CORE_STEPS.forEach(function (lv) {
           html +=
             '<span class="stu-core-step' +
             (e.level === lv ? ' on lv-' + lv : '') +
             '">' +
-            esc(CONFIDENCE_LABELS[lv]) +
+            esc(/** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[lv]) +
             '</span>';
         });
         html +=
@@ -2588,7 +2730,11 @@ window.PageStudent = (function () {
     return html + '</div>';
   }
 
-  function _coreEditHtml(first, cc, e) {
+  function _coreEditHtml(
+    /** @type {string} */ first,
+    /** @type {PageStudentCoreComp} */ cc,
+    /** @type {PageStudentCoreSelf} */ e,
+  ) {
     var html =
       '<div class="stu-core-edit" data-core="' +
       cc.id +
@@ -2606,7 +2752,7 @@ window.PageStudent = (function () {
         '"' +
         (e.level === lv ? ' checked' : '') +
         '><span>' +
-        esc(CONFIDENCE_LABELS[lv]) +
+        esc(/** @type {Record<string, string>} */ (CONFIDENCE_LABELS)[lv]) +
         '</span></label>';
     });
     return (
@@ -2637,7 +2783,7 @@ window.PageStudent = (function () {
     );
   }
 
-  function _isTab(id) {
+  function _isTab(/** @type {string} */ id) {
     return _shownTabs().some(function (t) {
       return t.id === id;
     });
@@ -2647,7 +2793,7 @@ window.PageStudent = (function () {
   var TAB_KEY = 'gb-student-tab';
   function _savedTab() {
     try {
-      var t = _tabAlias(localStorage.getItem(TAB_KEY));
+      var t = _tabAlias(/** @type {string} */ (localStorage.getItem(TAB_KEY)));
       return _isTab(t) ? t : null;
     } catch (e) {
       return null;
@@ -2669,14 +2815,14 @@ window.PageStudent = (function () {
 
   /* The students in the sidebar's order (sorted once a draw), and this one's neighbours as ‹ and ›. */
   function _stepButtonsHtml() {
-    var list = sortStudents(getStudents(state.activeCourse), 'lastName');
+    var list = /** @type {FvStudent[]} */ (sortStudents(getStudents(state.activeCourse), 'lastName'));
     var i = list.findIndex(function (s) {
       return s.id === state.studentId;
     });
     return _stepButtonHtml('prev', i > 0 ? list[i - 1] : null) + _stepButtonHtml('next', i >= 0 ? list[i + 1] : null);
   }
 
-  function _stepButtonHtml(dir, st) {
+  function _stepButtonHtml(/** @type {string} */ dir, /** @type {FvStudent | null} */ st) {
     var label = dir === 'prev' ? 'Previous student' : 'Next student';
     return (
       '<button type="button" class="stu-step-btn" data-action="stuStep" data-sid="' +
@@ -2691,7 +2837,7 @@ window.PageStudent = (function () {
     );
   }
 
-  function setTab(id) {
+  function setTab(/** @type {string} */ id) {
     if (!_isTab(id)) return;
     state._tab = id;
     try {
@@ -2710,7 +2856,7 @@ window.PageStudent = (function () {
     var cid = state.activeCourse;
     var course = COURSES[cid];
     if (typeof refreshStudentWork === 'function') refreshStudentWork(cid); // read now and then, as Assignments does
-    var students = getStudents(cid);
+    var students = /** @type {FvStudent[]} */ (getStudents(cid));
     var student = students.find(function (s) {
       return s.id === state.studentId;
     });
@@ -2729,8 +2875,8 @@ window.PageStudent = (function () {
     // Every grade on this page is the year so far (Colin, 2026-11-03).
     if (typeof setActiveTerm === 'function') setActiveTerm(cid, null);
     var sections = getSections(cid);
-    var assessments = getAssignedAssessments(cid);
-    var assessMap = {};
+    var assessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid));
+    var assessMap = /** @type {Record<string, FvAssessment>} */ ({});
     assessments.forEach(function (a) {
       assessMap[a.id] = a;
     });
@@ -2763,7 +2909,7 @@ window.PageStudent = (function () {
     var termAssessments = assessments.filter(function (a) {
       return assessmentInYearToDate(cid, a);
     });
-    var classStudents = getStudents(cid);
+    var classStudents = /** @type {FvStudent[]} */ (getStudents(cid));
     var ctx = {
       cid: cid,
       student: student,
@@ -2777,7 +2923,7 @@ window.PageStudent = (function () {
       allScores: allScores,
       statuses: statuses,
       term: term,
-      obs: getStudentQuickObs(cid, state.studentId).filter(function (o) {
+      obs: getStudentQuickObs(cid, state.studentId).filter(function (/** @type {FvObservation} */ o) {
         return CompetencyEvidence._helpers.obsInTerm(o, term);
       }),
       cells: termAssessments.map(function (a) {
@@ -2826,7 +2972,7 @@ window.PageStudent = (function () {
 
   state._drawnFor = ''; // student and tab the page was last drawn for
 
-  function _placeBefore(main) {
+  function _placeBefore(/** @type {HTMLElement} */ main) {
     var key = state.studentId + '|' + state._tab;
     var same = key === state._drawnFor;
     state._drawnFor = key;
@@ -2844,33 +2990,33 @@ window.PageStudent = (function () {
     };
   }
 
-  function _placeAfter(main, place) {
+  function _placeAfter(/** @type {HTMLElement} */ main, /** @type {PageStudentPlace | null} */ place) {
     if (!place) return;
     var scroller = main.querySelector('.student-scroll');
     if (scroller) scroller.scrollTop = place.top;
     if (!place.action) return;
     var match = Array.prototype.find.call(main.querySelectorAll('[data-action="' + place.action + '"]'), function (n) {
-      return Object.keys(place.data).every(function (k) {
-        return n.dataset[k] === place.data[k];
+      return Object.keys(/** @type {DOMStringMap} */ (place.data)).every(function (k) {
+        return n.dataset[k] === /** @type {DOMStringMap} */ (place.data)[k];
       });
     });
     if (match) match.focus({ preventScroll: true });
   }
 
   // Bring a part of the page into view only when it is off the screen.
-  function _ovReveal(node, block) {
+  function _ovReveal(/** @type {HTMLElement | null} */ node, /** @type {ScrollLogicalPosition} */ block) {
     if (!node || !node.scrollIntoView) return;
     var r = node.getBoundingClientRect();
     if (r.top < 60 || r.top > window.innerHeight - 120) node.scrollIntoView({ block: block });
   }
 
   /* ── Delegated click handler ──────────────────────────────── */
-  function _handleClick(e) {
-    var el = e.target.closest('[data-action]');
+  function _handleClick(/** @type {FvDomEvent<MouseEvent>} */ e) {
+    var el = /** @type {FvActionEl} */ (e.target.closest('[data-action]'));
     if (!el) return;
     var action = el.dataset.action;
     if (el.dataset.stopProp === 'true') e.stopPropagation();
-    var handlers = {
+    var handlers = /** @type {Record<string, (...args: never[]) => void>} */ ({
       openEditStudent: openEditStudent,
       stuTab: function () {
         setTab(el.dataset.tab);
@@ -3042,7 +3188,7 @@ window.PageStudent = (function () {
       saveOverride: function () {
         saveOverride(el.dataset.secid);
       },
-    };
+    });
     if (handlers[action]) {
       if (el.tagName !== 'SELECT') e.preventDefault();
       handlers[action]();
@@ -3051,8 +3197,8 @@ window.PageStudent = (function () {
 
   /* In a goal or reflection box, Enter saves and Shift+Enter adds a line;
      Escape leaves it as it was, as in the observation box. */
-  function _editorKeys(e) {
-    var box = e.target;
+  function _editorKeys(/** @type {FvDomEvent<KeyboardEvent>} */ e) {
+    var box = /** @type {HTMLTextAreaElement} */ (e.target);
     var m = box && box.tagName === 'TEXTAREA' && /^(goal|refl)-input-(.+)$/.exec(box.id || '');
     if (!m || e.isComposing) return false;
     if (e.key === 'Enter' && !e.shiftKey) {
@@ -3072,9 +3218,9 @@ window.PageStudent = (function () {
   }
 
   /* Arrow keys, Home and End move between the tabs. */
-  function _handleKeydown(e) {
+  function _handleKeydown(/** @type {FvDomEvent<KeyboardEvent>} */ e) {
     if (_editorKeys(e)) return;
-    var tab = e.target && e.target.closest && e.target.closest('.stu-tab');
+    var tab = /** @type {FvActionEl | null} */ (e.target && e.target.closest && e.target.closest('.stu-tab'));
     if (!tab) return;
     var ids = _shownTabs().map(function (t) {
       return t.id;
@@ -3096,7 +3242,7 @@ window.PageStudent = (function () {
   }
 
   /* A drawer's observation link opens it in the Observations tab. */
-  function _handleJump(e) {
+  function _handleJump(/** @type {FvDomEvent} */ e) {
     var el = e.target && e.target.closest && e.target.closest('[data-ced="jump"]');
     if (!el) return;
     var obId = el.getAttribute('data-obid');
@@ -3106,7 +3252,7 @@ window.PageStudent = (function () {
   }
 
   /* ── init / destroy ─────────────────────────────────────── */
-  function init(params) {
+  function init(/** @type {{ id: string, course?: string, tab?: string, ob?: string }} */ params) {
     state.activeCourse = params.course || getActiveCourse();
     setActiveCourse(state.activeCourse);
     state.studentId = params.id;
@@ -3118,7 +3264,7 @@ window.PageStudent = (function () {
     // The tab the link names; a link to one observation opens Observations;
     // otherwise the tab last opened on this device.
     // Goals and Reflections is part of the Learner Profile now; old links open it.
-    var asked = _tabAlias(params.tab);
+    var asked = _tabAlias(/** @type {string} */ (params.tab));
     state._tab = _isTab(asked) ? asked : params.ob ? 'evidence' : _savedTab() || 'overview';
     state._ovOpen = '';
     state._ovFilter = 'all';

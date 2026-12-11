@@ -83,15 +83,16 @@ For the stable system view, read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ### Prerequisites
 
-- Node.js
-- npm
+- Node.js 24. The repo pins it in `.nvmrc`, the same version CI uses. With nvm, run `nvm install` and then `nvm use` in the repo folder.
+- npm (it comes with Node)
 
 ### Install
 
 ```bash
 git clone https://github.com/MrBrown85/FullVision.git
 cd FullVision
-npm install
+nvm install   # reads .nvmrc (Node 24)
+npm ci        # installs exactly what package-lock.json pins
 ```
 
 ### Run locally in demo mode
@@ -100,7 +101,23 @@ npm install
 npm run dev
 ```
 
-This serves the app at `http://localhost:8347`. Demo Mode can be launched from `login.html` and is the fastest way to inspect the UI without live credentials.
+This serves the app at `http://localhost:8347`. Open `http://localhost:8347/login.html?demo=1` (or `login.html` and choose Try Demo Mode). Demo Mode runs in the browser with no Supabase credentials and is the fastest way to inspect the UI.
+
+### Run the checks
+
+Run these before you open a pull request. Each one is also in [docs/testing.md](docs/testing.md).
+
+```bash
+npm test                  # unit tests (Vitest)
+npx playwright install    # once per machine: the browsers the browser tests need
+npm run test:e2e          # browser tests (Playwright) against the static build
+npm run format:check      # Prettier; CI fails on unformatted files
+```
+
+Two developer tools (neither is a check):
+
+- `node scripts/hotspots.mjs` ranks app files by recent commits × size, with strict-error and copied-helper counts, so you fix debt where it costs time. Options: `--days`, `--top`, `--json`.
+- `node scripts/tidy-local.mjs` lists the merged worktrees and local branches in your clone that are safe to remove (dry run); add `--apply` to remove them.
 
 ### Run locally with Supabase credentials
 

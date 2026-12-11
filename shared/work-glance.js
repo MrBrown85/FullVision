@@ -2,7 +2,7 @@
 /* work-glance.js — See the Work's glance: the student's first pages by the button. Moved from shared/work-wall.js
    on 2026-11-30 with scripts/split/cut.mjs, as text, unchanged. WorkWall hands
    over what this file uses through configure(). It loads before work-wall.js. */
-/** @type {any} */ (window).WorkGlance = (function () {
+export const WorkGlance = (function () {
   'use strict';
 
   /* Handed over by WorkWall (configure). */
@@ -276,3 +276,5 @@
     _glanceWire: _glanceWire,
   };
 })();
+
+window.WorkGlance = WorkGlance; // bridge until the classic files that read it import it

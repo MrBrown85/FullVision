@@ -3,9 +3,10 @@
 window.DashOverview = (function () {
   'use strict';
 
+  /** @param {{ activeCourse: string }} opts */
   function renderDashToolbar(opts) {
     var activeCourse = opts.activeCourse;
-    var courseOptions = getPickerCourses(activeCourse)
+    var courseOptions = /** @type {FvCourse[]} */ (getPickerCourses(activeCourse))
       .map(function (c) {
         return (
           '<option value="' + c.id + '"' + (c.id === activeCourse ? ' selected' : '') + '>' + esc(c.name) + '</option>'
@@ -26,11 +27,13 @@ window.DashOverview = (function () {
      Cards | Grid: the Assignments bar's grey search field and Show control
      (Colin, Nov 25). Flagged carries its count in a blue badge while any
      student is flagged; the sort menu is pushed to the right end. */
+  /** @param {DashStudentControlsOpts} opts */
   function studentControlsHtml(opts) {
     var sortMode = opts.sortMode;
     var searchQuery = opts.searchQuery;
     var showFlaggedOnly = opts.showFlaggedOnly;
     var flagCount = opts.flagCount;
+    /** @param {string} show @param {string} label @param {boolean} pressed @param {string} extra @param {string} badge */
     function option(show, label, pressed, extra, badge) {
       return (
         '<button type="button" class="seg-btn"' +
@@ -97,6 +100,7 @@ window.DashOverview = (function () {
   /* The top bar: Class Average with its proficiency (or letter) mix, To
      Grade, Missing and Late, and Next Report (DashNextReport; it replaced
      Upcoming Birthdays, Nov 26 2026). Every card opens its page. */
+  /** @param {DashOverviewOpts} opts */
   function glanceHtml(opts) {
     var cid = opts.cid;
     var allStudents = opts.allStudents;
@@ -138,11 +142,11 @@ window.DashOverview = (function () {
 
     // By letter grade in a Letter class, by proficiency otherwise. Each part
     // lists its students on hover.
-    var nameById = {};
+    /** @type {Record<string, string>} */ var nameById = {};
     allStudents.forEach(function (s) {
       nameById[s.id] = displayName(s);
     });
-    var distribData = classGradeDistribution(cid, studentIds).filter(function (d) {
+    var distribData = /** @type {DashDistribution[]} */ (classGradeDistribution(cid, studentIds)).filter(function (d) {
       return d.ids.length > 0;
     });
     if (distribData.length) {
@@ -201,13 +205,17 @@ window.DashOverview = (function () {
      - "0 / 3 Not Returned" when graded but not returned;
      - "4 / 4 Groups · 1 Not Returned" when what waits is group work.
      Counts only, never grades, so every grading style looks the same. */
+  /**
+   * @param {string} cid
+   * @param {string[]} studentIds
+   */
   // html-safe: numbers and fixed words; the link is our path and id
   function toGradeGlanceHtml(cid, studentIds) {
     if (!window.GraderWork || !GraderWork.workOnInClass(cid)) return '';
     var c = classWorkCounts(cid, studentIds);
     // A question waiting (S10-F4) rides in the same cell: "· 1 Question".
     var asked = DashInboxQuestions.questionsIn(cid).length;
-    var parts = [];
+    /** @type {string[]} */ var parts = [];
     if (!c.tograde && !c.toreturn && !asked) {
       parts.push('All Caught Up');
       parts.push('<b>' + GraderWork.returnedThisWeek(cid) + '</b> Returned This Week');
@@ -263,22 +271,23 @@ window.DashOverview = (function () {
      as theirs, exactly. '' (no card) when none is waiting, and in every
      class whose student page or Reflect on Feedback is off. */
   // The classes to look in: the one shown first, then the others not archived.
+  /** @param {string} [activeCid] */
   function questionsCardHtml(activeCid) {
     var cids = Object.keys(typeof COURSES === 'object' && COURSES ? COURSES : {}).filter(function (c) {
       return c !== activeCid && !(typeof isCourseArchived === 'function' && isCourseArchived(c));
     });
     if (activeCid) cids.unshift(activeCid);
-    var rows = [];
+    /** @type {DashQuestionRow[]} */ var rows = [];
     cids.forEach(function (cid) {
-      var students = {};
-      (getStudents(cid) || []).forEach(function (s) {
+      /** @type {Record<string, FvStudent>} */ var students = {};
+      /** @type {FvStudent[]} */ (getStudents(cid) || []).forEach(function (s) {
         students[s.id] = s;
       });
-      var pieces = {};
-      (getAssignedAssessments(cid) || []).forEach(function (a) {
+      /** @type {Record<string, FvAssessment>} */ var pieces = {};
+      /** @type {FvAssessment[]} */ (getAssignedAssessments(cid) || []).forEach(function (a) {
         if (a && a.id) pieces[a.id] = a;
       });
-      DashInboxQuestions.questionsIn(cid).forEach(function (r) {
+      /** @type {DashInboxQuestion[]} */ (DashInboxQuestions.questionsIn(cid)).forEach(function (r) {
         var st = students[r.enrollment_id];
         var a = pieces[r.assessment_id];
         var w = DashInboxQuestions.waitingWords(r);
@@ -299,7 +308,7 @@ window.DashOverview = (function () {
       '<p class="dash-questions-hint">From Reflect on Feedback, across your classes. You answer in the grader, the same as from the Learner Profile.</p>' +
       '<ul class="dash-questions-list">';
     rows.forEach(function (row) {
-      var course = COURSES[row.cid] || {};
+      var course = /** @type {FvCourse} */ (COURSES[row.cid] || {});
       var day = row.at ? formatShortDate(row.at.slice(0, 10)) : '';
       var name = displayNameWithLast(row.st);
       html +=
@@ -339,10 +348,16 @@ window.DashOverview = (function () {
      every piece, and a busy class has dozens. Outside a draw, a plain call.
      The answer is kept by the student list it was asked about: another list
      in the same draw is counted on its own, never given the first's answer. */
-  /** @type {{ cid: string, counts: Record<string, unknown> } | null} */ var _draw = null;
+  /** @type {{ cid: string, counts: Record<string, DashWorkCounts> } | null} */ var _draw = null;
+  /** @param {string[] | string} studentIds */
   function _idsKey(studentIds) {
     return Array.isArray(studentIds) ? studentIds.map(String).join('\u0001') : String(studentIds);
   }
+  /**
+   * @param {string} cid
+   * @param {string[] | string} studentIds
+   * @returns {DashWorkCounts}
+   */
   function classWorkCounts(cid, studentIds) {
     if (!_draw || _draw.cid !== cid) return GraderWork.classWorkCounts(cid, studentIds);
     var key = _idsKey(studentIds);
@@ -351,6 +366,7 @@ window.DashOverview = (function () {
     return _draw.counts[key];
   }
 
+  /** @param {DashOverviewOpts} opts */
   function renderOverviewPanel(opts) {
     _draw = { cid: opts.cid, counts: Object.create(null) };
     try {
@@ -363,6 +379,7 @@ window.DashOverview = (function () {
   /* The dashboard under the toolbar: the top bar, then the middle row
      (docs/plans/dashboard-inbox-plan.md, on since D9). The students follow
      (page-dashboard.js). */
+  /** @param {DashOverviewOpts} opts */
   function _renderOverviewPanel(opts) {
     var cid = opts.cid;
     var allStudents = opts.allStudents;
@@ -393,6 +410,7 @@ window.DashOverview = (function () {
   /* The left column: the Inbox slot (the Inbox where the class takes work,
      else Recent Assessments), and under it Bulletins when that is on and
      built (docs/plans/bulletins-plan.md, not built yet). */
+  /** @param {DashOverviewOpts} opts */
   function leftColumnHtml(opts) {
     var cid = opts.cid;
     var bulletins =
@@ -415,6 +433,7 @@ window.DashOverview = (function () {
     );
   }
 
+  /** @param {DashOverviewOpts} opts */
   function rowHtml(opts) {
     var h = DashRowSize.last();
     return (
@@ -434,17 +453,11 @@ window.DashOverview = (function () {
      The student cards and the Observations page's roster use these. They
      are pure and take today's date as 'YYYY-MM-DD' so tests can pin it. */
   var OBS_OVERDUE_DAYS = 21;
-  var DAY_MS = 86400000;
 
-  function _dayNum(dateStr) {
-    return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / DAY_MS);
-  }
-
-  function _isDateStr(d) {
-    return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) && !isNaN(Date.parse(d.slice(0, 10)));
-  }
-
-  /** The latest observation date in a list, or '' when there is none. */
+  /**
+   * The latest observation date in a list, or '' when there is none.
+   * @param {{ date: string }[] | null} [obs]
+   */
   function obsLastDate(obs) {
     return (obs || []).reduce(function (latest, o) {
       var d = o && _isDateStr(o.date) ? o.date.slice(0, 10) : '';
@@ -452,7 +465,11 @@ window.DashOverview = (function () {
     }, '');
   }
 
-  /** True when a student has no observation in the last 3 weeks (or none at all). */
+  /**
+   * True when a student has no observation in the last 3 weeks (or none at all).
+   * @param {{ date: string }[] | null} obs
+   * @param {string} todayStr
+   */
   function obsIsOverdue(obs, todayStr) {
     var last = obsLastDate(obs);
     if (!last) return true;

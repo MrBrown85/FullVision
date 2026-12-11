@@ -1,0 +1,215 @@
+// scripts/modules/prove.mjs: convert.mjs --prove. Each file was classic at the old commit and is a module now, and
+// the conversion changed nothing but what the bridge allows (docs/plans/es-modules-plan.md, "The Bridge"):
+//   - the statements are the old ones, in order, the same program text, each one either as it was, with `export`
+//     before it, `window.X = e` become `export const X = e`, or a closure rewritten by a rule in rules.mjs and
+//     checked by that rule's own proof (rule 1: `(function () { …; window.X = e; })()` become
+//     `export const X = (function () { …; return e; })()`); the only new statements are imports and bridges;
+//   - its exports are its old globals: none lost, none added. A name it sets on window inside a function is not
+//     exported and must still be set there;
+//   - the bridge puts every exported name a classic app file or a test reads back on window;
+//   - each import names something a module puts on its bridge, which the file read as a global before;
+//   - each page's script tags are the same, but the file's `defer` is `type="module"`;
+//   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
+//     points each bridged name at the module's type, and no other declaration file declares one (rule 2).
+import { sameNode } from '../split/plain.mjs';
+import { definedIn } from '../lint-globals.mjs';
+import path from 'node:path';
+import {
+  SETUPS,
+  bridgeOf,
+  dtsOf,
+  importPath,
+  isAppFile,
+  isAssignBridge,
+  readAppFile,
+  readPages,
+  windowName,
+} from './repo.mjs';
+import { testWords } from './readers.mjs';
+import { closureExported, closureOf } from './rules.mjs';
+import { declaredNames } from './declarations.mjs';
+
+const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
+
+/** Matches the new statements against the old: what each became, and the imports and bridges added. */
+function matchStatements(old, now) {
+  const imports = [];
+  const bridges = [];
+  const exported = new Set();
+  let i = 0;
+  for (const st of now.ast.body) {
+    if (st.type === 'ImportDeclaration') {
+      imports.push(st);
+      continue;
+    }
+    const was = old.ast.body[i];
+    const inner = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+    if (st.type === 'ExportNamedDeclaration' && (!inner || st.source))
+      throw new Error(`line ${lineOf(now.src, st)}: an export list; only declarations are exported`);
+    const names = inner === st ? [] : declared(inner);
+    if (was && (sameNode(was, inner) || asWindowConst(was, inner))) {
+      names.forEach(n => exported.add(n));
+      i++;
+    } else if (was && inner !== st && closureExported(old, was, inner)) {
+      exported.add(closureExported(old, was, inner));
+      i++;
+    } else if (inner === st && isBridge(st)) bridges.push(st);
+    else if (was && closureOf(was))
+      throw new Error(
+        `line ${lineOf(now.src, st)} changes the closure at line ${lineOf(old.src, was)} other than rule 1 ` +
+          '(rules.mjs, CLOSURE_RETURNS) allows: only its last statement, window.X = e, may become return e, ' +
+          'and only when it never returns early, sets window.X nowhere else and never reads X bare',
+      );
+    else
+      throw new Error(
+        `line ${lineOf(now.src, st)} is neither the old statement at line ${was ? lineOf(old.src, was) : 'end'} nor an import or bridge`,
+      );
+  }
+  if (i < old.ast.body.length) throw new Error(`the old statement at line ${lineOf(old.src, old.ast.body[i])} is gone`);
+  return { imports, bridges, exported };
+}
+
+function declared(d) {
+  if (d.type === 'VariableDeclaration') return d.declarations.map(x => x.id.name);
+  return [d.id.name];
+}
+
+/* `window.X = e;` become `export const X = e;`. */
+function asWindowConst(was, d) {
+  const e = was.type === 'ExpressionStatement' && was.expression;
+  const name = e && e.type === 'AssignmentExpression' && e.operator === '=' ? windowName(e.left) : null;
+  return (
+    name &&
+    d.type === 'VariableDeclaration' &&
+    d.kind === 'const' &&
+    d.declarations.length === 1 &&
+    d.declarations[0].id.name === name &&
+    sameNode(e.right, d.declarations[0].init)
+  );
+}
+
+function isBridge(st) {
+  const e = st.type === 'ExpressionStatement' && st.expression;
+  if (!e) return false;
+  if (isAssignBridge(e)) return true;
+  const name = e.type === 'AssignmentExpression' && e.operator === '=' ? windowName(e.left) : null;
+  return !!name && e.right.type === 'Identifier' && e.right.name === name;
+}
+
+const loads = text =>
+  [...(text || '').matchAll(/^(?:await )?(load|loadModule)\('([^']+)'\);$/gm)].map(m => [m[1], m[2]]);
+
+function proveOne(rel, oldRepo, newRepo, rest) {
+  const oldSrc = oldRepo.read(rel);
+  const newSrc = newRepo.read(rel);
+  if (oldSrc === null || newSrc === null) throw new Error('is missing at one end');
+  const old = readAppFile(rel, oldSrc);
+  const now = readAppFile(rel, newSrc);
+  if (old.module) throw new Error('was a module already');
+  if (!now.module) throw new Error('is not a module');
+  const { imports, exported } = matchStatements(old, now);
+
+  const was = new Set(definedIn(old.ast));
+  const onWindow = new Set(definedIn(now.ast));
+  const bridge = bridgeOf(now);
+  const set = s => [...s].sort().join(', ');
+  const lost = [...was].filter(n => !exported.has(n) && !onWindow.has(n));
+  const added = [...exported, ...onWindow].filter(n => !was.has(n));
+  if (lost.length) throw new Error(`no longer offers ${lost.join(', ')}`);
+  if (added.length) throw new Error(`offers ${added.join(', ')}, which it did not`);
+  for (const n of onWindow)
+    if (!bridge.has(n) && exported.has(n)) throw new Error(`exports ${n} and sets it on window outside the bridge`);
+  for (const n of exported) {
+    if (bridge.has(n) || !rest.reads(n)) continue;
+    throw new Error(`${n} is read by ${rest.reads(n)} but is not on the bridge`);
+  }
+
+  for (const imp of imports) {
+    const mod = importTarget(rel, imp.source.value);
+    const modSrc = newRepo.read(mod);
+    const provided = modSrc === null ? new Set() : bridgeOf(readAppFile(mod, modSrc));
+    for (const s of imp.specifiers) {
+      const n = s.local.name;
+      if (s.type !== 'ImportSpecifier' || s.imported.name !== n) throw new Error(`imports ${n} under another name`);
+      if (!provided.has(n)) throw new Error(`imports ${n} from ${mod}, which does not put it on its bridge`);
+      if (!old.bare.has(n)) throw new Error(`imports ${n}, which it did not read as a global`);
+      if (now.writes.has(n)) throw new Error(`sets ${n}, which it imports`);
+    }
+  }
+
+  const dts = newRepo.read(dtsOf(rel)) || '';
+  const from = importPath(dtsOf(rel), rel);
+  for (const n of bridge)
+    if (!dts.includes(`declare var ${n}: typeof import('${from}').${n};`))
+      throw new Error(`${dtsOf(rel)} does not point ${n} at the module's type`);
+  /* Rule 2 (rules.mjs, DECLARATION_MOVES): no other declaration file still declares a bridged name. */
+  for (const file of newRepo.list().filter(f => /^types\/.*\.d\.ts$/.test(f) && f !== dtsOf(rel))) {
+    const names = declaredNames(newRepo.read(file) || '');
+    for (const n of bridge)
+      if (names.has(n)) throw new Error(`${file} still declares ${n}, which the module types now`);
+  }
+
+  for (const s of SETUPS) {
+    const ran = loads(oldRepo.read(s)).some(([how, f]) => how === 'load' && f === rel);
+    const now = loads(newRepo.read(s)).filter(([, f]) => f === rel);
+    if (ran && (now.length !== 1 || now[0][0] !== 'loadModule'))
+      throw new Error(`${s} does not load it with loadModule() where it ran it with load()`);
+  }
+  return `PROVED ${rel}: exports ${exported.size} (${set(exported)}); bridge ${bridge.size}; imports ${imports.length}`;
+}
+
+const importTarget = (rel, spec) => path.posix.normalize(path.posix.join(path.posix.dirname(rel), spec));
+
+/** Each page loads the same files in the same order; only the converted files' tags changed, defer to module. */
+function provePages(oldRepo, newRepo, rels) {
+  const before = new Map(readPages(oldRepo).map(p => [p.rel, p]));
+  for (const page of readPages(newRepo)) {
+    const was = before.get(page.rel);
+    const touches = page.tags.some(t => rels.includes(t.path));
+    if (!was) {
+      if (touches) throw new Error(`${page.rel} is new and loads a converted file`);
+      continue;
+    }
+    if (was.tags.length !== page.tags.length) throw new Error(`${page.rel} has another number of script tags`);
+    page.tags.forEach((t, k) => {
+      const o = was.tags[k];
+      const attrs = rels.includes(t.path) ? { ...o.attrs, type: 'module' } : o.attrs;
+      if (rels.includes(t.path)) delete attrs.defer;
+      if (t.path !== o.path || JSON.stringify(sorted(t.attrs)) !== JSON.stringify(sorted(attrs)))
+        throw new Error(`${page.rel}: the tag for ${t.path || 'an inline script'} changed other than defer to module`);
+    });
+  }
+}
+const sorted = o => Object.entries(o).sort();
+
+/** The proof for a set of files: `lines` says what was proved or why not. */
+export function proveFiles(oldRepo, newRepo, rels) {
+  const lines = [];
+  let ok = true;
+  const words = testWords(newRepo);
+  const classic = newRepo
+    .list()
+    .filter(f => isAppFile(f) && !rels.includes(f))
+    .map(f => readAppFile(f, newRepo.read(f)))
+    .filter(f => !f.module);
+  const reads = n => {
+    const by = classic.filter(f => f.reads.has(n) && !f.top.has(n)).map(f => f.rel);
+    return by.length ? by.join(', ') : words.has(n) ? 'a test' : '';
+  };
+  for (const rel of rels) {
+    try {
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads }));
+    } catch (e) {
+      ok = false;
+      lines.push(`NOT PROVED ${rel}: ${e.message}`);
+    }
+  }
+  try {
+    provePages(oldRepo, newRepo, rels);
+    lines.push('PROVED: every page loads the same files in the same order; only these tags became modules');
+  } catch (e) {
+    ok = false;
+    lines.push(`NOT PROVED: ${e.message}`);
+  }
+  return { ok, lines };
+}

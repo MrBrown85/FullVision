@@ -19,6 +19,7 @@ import { fileURLToPath } from 'node:url';
 import * as espree from 'espree';
 import * as eslintScope from 'eslint-scope';
 import { DIRS, EXEMPT } from './typecheck-ratchet.mjs';
+import { sourceTypeOf } from './source-type.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,10 +39,11 @@ export const COUNTS = [
   { key: 'varDeclarations', card: 'cq-modern-syntax', label: 'var declarations' },
 ];
 
-const PARSE = { ecmaVersion: 'latest', sourceType: 'script', range: true, tokens: true, comment: false };
+const PARSE = { ecmaVersion: 'latest', range: true, tokens: true, comment: false };
 
 export function parse(source) {
-  return espree.parse(source.replace(/^#!.*/, ''), PARSE);
+  const text = source.replace(/^#!.*/, '');
+  return espree.parse(text, { ...PARSE, sourceType: sourceTypeOf(text) });
 }
 
 // Every node in the tree, depth first.
@@ -146,7 +148,7 @@ export function countCacheClears(ast) {
 // `typeof name` where nothing in the file declares the name: a check that
 // another script has loaded.
 export function countLoadChecks(ast) {
-  const manager = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: 'script', ignoreEval: true });
+  const manager = eslintScope.analyze(ast, { ecmaVersion: 2022, sourceType: ast.sourceType, ignoreEval: true });
   const global = manager.globalScope;
   const declaredTop = new Set(global.variables.filter(v => v.defs.length).map(v => v.name));
   let n = 0;

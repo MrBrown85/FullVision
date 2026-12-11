@@ -2,12 +2,12 @@
  * Grading a recording, A5: the pure parts (teacher/grader-audio-model.js, grader-audio-keymap.js) —
  * comments at a moment, the mark a level click leaves, the part strip's shares, a typed time and the keys.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 for (const f of ['grader-audio-model', 'grader-audio-keymap']) {
-  runInThisContext(readFileSync(new URL(`../teacher/${f}.js`, import.meta.url), 'utf-8'), {
+  runInThisContext(appSource(new URL(`../teacher/${f}.js`, import.meta.url)), {
     filename: `teacher/${f}.js`,
   });
 }

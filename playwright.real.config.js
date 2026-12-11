@@ -37,12 +37,13 @@ if (existsSync(envPath)) {
 const PORT = Number(process.env.PORT) || 8347;
 
 export default defineConfig({
-  // testDir points at the per-entity persistence specs.
+  // testDir points at the per-entity persistence specs and the student page's
+  // browser specs (student/: the real /s/ page against the live function).
   // The legacy e2e-real/persistence.spec.js has been retired; keeping the
   // glob explicit prevents it from re-running if someone restores the file
   // by accident.
   testDir: './e2e-real',
-  testMatch: ['persistence/**/*.spec.js'],
+  testMatch: ['persistence/**/*.spec.js', 'student/**/*.spec.js'],
   // Real network round-trips are slower than mocked ones. 90s per test —
   // multi-step persistence tests (e.g. setup-student-then-score-then-cycle)
   // can run a 4-RPC chain plus two sign-in/out cycles.
@@ -55,7 +56,9 @@ export default defineConfig({
     baseURL: 'http://localhost:' + PORT,
     headless: true,
     screenshot: 'only-on-failure',
-    trace: 'retain-on-failure',
+    // No trace in CI: this repository is public and a trace records the sign-in form's typed password, the
+    // session and refresh tokens, and every page's contents. A developer's own Mac keeps it.
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
   webServer: {

@@ -2,13 +2,14 @@
  * s/home-screen-card.js: the Add to Home Screen card shows on an iPhone or
  * iPad in Safari that is not opened from the Home Screen, and nowhere else.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 const win = { window: null };
 win.window = win;
-vm.runInNewContext(readFileSync('s/home-screen-card.js', 'utf8'), win);
+vm.runInNewContext(appSource('s/home-screen-card.js'), win);
 const { shouldShow, html, KEY } = win.HomeScreenCard;
 
 const IPHONE =

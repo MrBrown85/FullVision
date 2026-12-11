@@ -49,18 +49,7 @@ var QuizResults = (function () {
   function _on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('quizzes');
   }
-  /** @param {number} n @param {string} one @param {string} many */
-  function _n(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-  /** @param {string} cid @param {string} aid */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (/** @type {any} */ a) {
-        return a && a.id === aid;
-      }) || null
-    );
-  }
+  var _n = _plural;
   /** @param {any} st */
   function _name(st) {
     return typeof displayNameWithLast === 'function'
@@ -118,6 +107,7 @@ var QuizResults = (function () {
       back: quiz.quiz.corrections || null, // Corrections' Points Back (calc.js _quizFixed)
     };
     var scale = typeof getGradingScale === 'function' ? getGradingScale(cid) : undefined;
+    /** @type {Record<string, any>} */
     var rows = {};
     (tries.students || []).forEach(function (/** @type {any} */ s) {
       rows[s.enrollment_id] = s;
@@ -652,10 +642,12 @@ var QuizResults = (function () {
           })
           .join('') +
         '</span></div>';
+    /** @type {Record<string, any>} */
     var answers = {};
     ((raw && raw.answers) || []).forEach(function (/** @type {any} */ a) {
       answers[a.question_id] = a;
     });
+    /** @type {Record<string, string>} */
     var codes = {};
     m.tags.forEach(function (/** @type {any} */ x) {
       codes[x.id] = x.code || x.name;
@@ -714,6 +706,7 @@ var QuizResults = (function () {
           var of = 0;
           /** @type {Record<string, number>} */
           var picks = {};
+          /** @type {{ s: any, raw: any, a: any, many: boolean }[]} */
           var texts = [];
           m.students.forEach(function (/** @type {any} */ s) {
             var t = s.sug.counted || s.sug.tries[s.sug.tries.length - 1];
@@ -905,6 +898,7 @@ var QuizResults = (function () {
         ? 'Suggested totals from the answers. Nothing counts until you confirm. Each competency on this piece reads the level the total reaches.'
         : 'Suggested levels from the answers, using this class’s Points to Proficiency table. Nothing counts until you confirm. A dot marks a level you changed. A competency needs 3 questions for a suggestion.';
     // The frame first, then each part in its own place.
+    /** @type {Record<string, string>} */
     var frame = {
       question: '<div class="quiz-top"></div><div class="quiz-panel" data-quiz-part="main"></div>',
       student:

@@ -41,9 +41,6 @@ window.PersonalBank = (function () {
   function _R() {
     return window.CommentRealiser;
   }
-  function _demo() {
-    return typeof isDemoMode === 'function' && isDemoMode();
-  }
   function _storeKey() {
     return 'gb-comment-templates' + (_demo() ? '-demo' : '');
   }
@@ -52,9 +49,19 @@ window.PersonalBank = (function () {
   function _removedKey() {
     return 'gb-comment-templates-removed' + (_demo() ? '-demo' : '');
   }
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @returns {string}
+   */
   function _suggestKey(cid, termId) {
     return 'gb-bank-suggest' + (_demo() ? '-demo' : '') + ':' + cid + ':' + termId;
   }
+  /**
+   * @param {string} key
+   * @param {unknown} fallback
+   * @returns {any}
+   */
   function _read(key, fallback) {
     try {
       var v = JSON.parse(localStorage.getItem(key) || 'null');
@@ -63,6 +70,11 @@ window.PersonalBank = (function () {
       return fallback;
     }
   }
+  /**
+   * @param {string} key
+   * @param {unknown} v
+   * @returns {void}
+   */
   function _write(key, v) {
     try {
       localStorage.setItem(key, JSON.stringify(v));
@@ -70,12 +82,24 @@ window.PersonalBank = (function () {
       /* the device copy is a convenience; the server row is the record */
     }
   }
+  /**
+   * @param {unknown} id
+   * @returns {boolean}
+   */
   function _isUuid(id) {
     return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(id || ''));
   }
+  /**
+   * @param {string} name
+   * @returns {CpV2Fn | null}
+   */
   function _v2(name) {
-    return window.v2 && typeof window.v2[name] === 'function' ? window.v2[name] : null;
+    return window.v2 && typeof window.v2[name] === 'function' ? /** @type {CpV2Fn} */ (window.v2[name]) : null;
   }
+  /**
+   * @param {unknown} s
+   * @returns {string}
+   */
   function _reEsc(s) {
     return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
@@ -173,6 +197,10 @@ window.PersonalBank = (function () {
     return out;
   }
   // Codes and short forms match as written (ADHD, ELL); words in any case.
+  /**
+   * @param {string} text
+   * @returns {string}
+   */
   function _privateHit(text) {
     var words = _privateWords();
     for (var i = 0; i < words.length; i++) {
@@ -204,11 +232,19 @@ window.PersonalBank = (function () {
     /\b\d{4}-\d{1,2}-\d{1,2}\b/,
     /\b(?:19|20)\d{2}\b/,
   ];
+  /**
+   * @param {string} text
+   * @returns {boolean}
+   */
   function _oneTime(text) {
     return ONE_TIME.some(function (re) {
       return re.test(text);
     });
   }
+  /**
+   * @param {string} text
+   * @returns {boolean}
+   */
   function _date(text) {
     return DATES.some(function (re) {
       return re.test(text);
@@ -218,6 +254,11 @@ window.PersonalBank = (function () {
   /* The first of a set of names the text holds as a whole word, as written
      (with its capital). One-letter entries are left to _initialIn: from a
      flat list there is no telling a first name "J" from a last initial. */
+  /**
+   * @param {string} text
+   * @param {unknown[]} names
+   * @returns {string}
+   */
   function _nameIn(text, names) {
     for (var i = 0; i < names.length; i++) {
       var n = String(names[i] || '').trim();
@@ -235,7 +276,14 @@ window.PersonalBank = (function () {
      ("Sam B."). A last initial alone never counts, so "Part B", "an A" and a
      sentence that starts with "A" are not blocked. own: the student's own
      names. */
+  /**
+   * @param {string} text
+   * @param {CpStudent[]} classmates
+   * @param {string[]} own
+   * @returns {string}
+   */
   function _initialIn(text, classmates, own) {
+    /** @param {string} n */
     var letter = function (n) {
       return n.length === 1 && /^[A-ZÀ-Þ]$/.test(n) && own.indexOf(n) < 0;
     };
@@ -262,17 +310,31 @@ window.PersonalBank = (function () {
 
   /* The student's classmates on the roster: opts.classmates, else the
      class's students other than this one. */
+  /**
+   * @param {CpFacts | null | undefined} f
+   * @param {CpStudent | null | undefined} student
+   * @param {CpOpts} opts
+   * @returns {CpStudent[]}
+   */
   function _classmates(f, student, opts) {
     if (Array.isArray(opts.classmates)) return opts.classmates;
     var cid = f && f.cid;
     if (!cid || typeof getStudents !== 'function') return [];
     var sid = student && student.id;
-    return (getStudents(cid) || []).filter(function (s) {
+    return /** @type {CpStudent[]} */ (getStudents(cid) || []).filter(function (s) {
       return s && s.id !== sid;
     });
   }
 
   /* The classmate a sentence names, or ''. */
+  /**
+   * @param {string} text
+   * @param {string[]} own
+   * @param {CpFacts | null | undefined} f
+   * @param {CpStudent | null | undefined} student
+   * @param {CpOpts} opts
+   * @returns {string}
+   */
   function _classmateIn(text, own, f, student, opts) {
     var others = (opts.others || []).filter(function (n) {
       return own.indexOf(n) < 0;
@@ -283,6 +345,7 @@ window.PersonalBank = (function () {
   /* ── The student's details as slots ────────────────────────────────── */
 
   // What each slot becomes for another student, on the chips.
+  /** @type {Record<string, string>} */
   var SLOT_LABEL = {
     assignment: 'best piece',
     assignment2: 'lower-marked piece',
@@ -300,14 +363,17 @@ window.PersonalBank = (function () {
     missingCount: 'how many',
     absentCount: 'how many',
   };
+  /** @type {Record<string, string>} */
   var ROLE_LABEL = {
     subj: 'he, she or they',
     obj: 'him, her or them',
     poss: 'his, her or their',
     refl: 'himself, herself or themselves',
   };
+  /** @type {Record<string, string>} */
   var ROLE_SLOT = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
   // What each slot claims, for verify() (shared/comment-bank.js `claims`).
+  /** @type {Record<string, string>} */
   var SLOT_CLAIMS = {
     assignment: 'bestPiece',
     assignment2: 'weakPiece',
@@ -353,6 +419,7 @@ window.PersonalBank = (function () {
     'nineteen',
     'twenty',
   ];
+  /** @type {Record<string, string>} */
   var COUNT_NOUNS = {
     missingCount: 'assignments?|pieces? of work|pieces?|tasks?|projects?',
     absentCount: 'class(?:es)?|days?',
@@ -504,7 +571,9 @@ window.PersonalBank = (function () {
     'as',
     'so',
   ];
+  /** @type {Record<string, string>} */
   var ONE_TO_MANY = { is: 'are', was: 'were', has: 'have', does: 'do', goes: 'go' };
+  /** @type {Record<string, string>} */
   var MANY_TO_ONE = { are: 'is', were: 'was', have: 'has', do: 'does', go: 'goes' };
   var PAST = [
     'made',
@@ -543,6 +612,11 @@ window.PersonalBank = (function () {
   /* The verb after a subject in the form for one person and for they:
      [explains|explain]. null when the word is not a verb that changes
      (a modal, the past, or not a verb at all). */
+  /**
+   * @param {string | null | undefined} word
+   * @param {boolean} they
+   * @returns {[string, string] | null}
+   */
   function verbPair(word, they) {
     var w = String(word || '');
     var lw = w.toLowerCase();
@@ -624,6 +698,12 @@ window.PersonalBank = (function () {
      the same subject in both forms: "and shares" → "and [shares|share]".
      Stops at the end of the sentence, at the next subject or at a clause
      of its own. */
+  /**
+   * @param {string} rest
+   * @param {boolean} they
+   * @param {{ id: number }[] | undefined} subjects
+   * @returns {string}
+   */
   function _moreVerbs(rest, they, subjects) {
     var end = rest.search(/[.;:!?]/);
     if (end < 0) end = rest.length;
@@ -654,10 +734,22 @@ window.PersonalBank = (function () {
      counts, the class name) }. Returns { text, slots, chips, counts }:
      the template, the slots it uses, the chips ("Gabriel → student’s
      name") and, per count slot, 'one' or 'many'. */
+  /**
+   * @param {string} text
+   * @param {CpEnt} e
+   * @returns {CpSlotified}
+   */
   function slotify(text, e) {
+    /** @type {CpMark[]} */
     var marks = [];
+    /** @type {CpChip[]} */
     var chips = [];
+    /** @type {Record<string, string>} */
     var counts = {};
+    /**
+     * @param {string} from
+     * @param {string} to
+     */
     var chip = function (from, to) {
       if (
         !chips.some(function (c) {
@@ -666,6 +758,10 @@ window.PersonalBank = (function () {
       )
         chips.push({ from: from, to: to });
     };
+    /**
+     * @param {CpMark} out
+     * @returns {string}
+     */
     var mark = function (out) {
       marks.push(out);
       return '\u0001' + (marks.length - 1) + '\u0002';
@@ -741,7 +837,13 @@ window.PersonalBank = (function () {
     });
 
     // The student: the name, then the pronouns.
+    /** @type {{ id: number, they: boolean }[]} */
     var subjects = [];
+    /**
+     * @param {number} at
+     * @param {boolean} possessive
+     * @returns {string}
+     */
     var role = function (at, possessive) {
       if (possessive) return 'poss';
       var before = s
@@ -752,6 +854,11 @@ window.PersonalBank = (function () {
       var prev = (before.match(/([A-Za-z’']+)$/) || ['', ''])[1].toLowerCase();
       return SUBJ_BEFORE.indexOf(prev) >= 0 ? 'subj' : 'obj';
     };
+    /**
+     * @param {string} str
+     * @param {number} at
+     * @returns {boolean}
+     */
     var startsAt = function (str, at) {
       return !/[A-Za-z0-9\u0001]/.test(str.slice(0, at));
     };
@@ -773,11 +880,12 @@ window.PersonalBank = (function () {
         return lead + mk;
       });
     });
-    var p = e.p;
+    var p = /** @type {CpPronouns} */ (e.p);
     if (p && p.subj) {
       var they = p.subj === 'they';
+      /** @type {{ w: string, r: string }[]} */
       var forms = [];
-      ['subj', 'obj', 'poss', 'refl'].forEach(function (r) {
+      /** @type {Array<keyof CpPronouns>} */ (['subj', 'obj', 'poss', 'refl']).forEach(function (r) {
         if (p[r] && !forms.some(f => f.w === p[r])) forms.push({ w: p[r], r: r });
       });
       // "her" is both him and his: decided by the words around it.
@@ -813,9 +921,11 @@ window.PersonalBank = (function () {
                 ? 'obj'
                 : 'poss';
           } else {
-            r = forms.find(function (f) {
-              return f.w === lw;
-            }).r;
+            r = /** @type {{ w: string, r: string }} */ (
+              forms.find(function (f) {
+                return f.w === lw;
+              })
+            ).r;
           }
           var cap = startsAt(str, at + lead.length);
           var slot = ROLE_SLOT[r];
@@ -843,6 +953,7 @@ window.PersonalBank = (function () {
       s = head + _moreVerbs(rest.slice(m[0].length), sub.they, subjects);
     });
 
+    /** @type {string[]} */
     var slots = [];
     var out = s.replace(/\u0001(\d+)\u0002/g, function (m, i) {
       var x = marks[Number(i)];
@@ -855,6 +966,10 @@ window.PersonalBank = (function () {
   /* What is left in a template that only fits one student: a quotation,
      a capitalised word FullVision does not know, or a number. '' when
      nothing. */
+  /**
+   * @param {string} template
+   * @returns {string}
+   */
   function _leftover(template) {
     var t = String(template)
       .replace(/\{\w+\}/g, ' ')
@@ -879,6 +994,10 @@ window.PersonalBank = (function () {
   }
 
   /* The lint's finding in a few plain words. */
+  /**
+   * @param {string} finding
+   * @returns {string}
+   */
   function _lintReason(finding) {
     if (/^idiom/.test(finding)) return 'an idiom';
     if (/^comparison/.test(finding)) return 'a comparison with classmates';
@@ -887,10 +1006,14 @@ window.PersonalBank = (function () {
 
   /* ── One sentence ──────────────────────────────────────────────────── */
 
+  /**
+   * @param {string | null | undefined} step
+   * @returns {CbStepDef | null}
+   */
   function _stepDef(step) {
     return (
       (window.CommentBank &&
-        CommentBank.DRAFT_STEPS.find(function (x) {
+        /** @type {CbStepDef[]} */ (CommentBank.DRAFT_STEPS).find(function (x) {
           return x.key === step;
         })) ||
       null
@@ -899,11 +1022,20 @@ window.PersonalBank = (function () {
   /* The steps a sentence of the teacher's own can stand in: not the grade,
      not a class line (support, closing, late work), not the IE comment's
      Required parts. */
+  /**
+   * @param {string | null | undefined} step
+   * @returns {boolean}
+   */
   function stepAllowed(step) {
     var def = _stepDef(step);
     return !!def && !def.line && !def.ie && def.key !== 'grade';
   }
 
+  /**
+   * @param {string[] | undefined} a
+   * @param {string[] | undefined} b
+   * @returns {string[]}
+   */
   function _union(a, b) {
     var out = (a || []).slice();
     (b || []).forEach(function (x) {
@@ -915,8 +1047,17 @@ window.PersonalBank = (function () {
   /* The student's details the slots can take: their names, pronouns when
      on file (else the set the sentence uses, when it uses only one), and
      the context's values. */
+  /**
+   * @param {CbCtx | null | undefined} ctx
+   * @param {CpFacts | null | undefined} f
+   * @param {CpStudent | null | undefined} student
+   * @param {string} text
+   * @returns {CpEnt}
+   */
   function entities(ctx, f, student, text) {
+    /** @type {string[]} */
     var names = [];
+    /** @param {string | null | undefined} n */
     var add = function (n) {
       n = String(n || '').trim();
       if (n && names.indexOf(n) < 0) names.push(n);
@@ -932,7 +1073,7 @@ window.PersonalBank = (function () {
     names.sort(function (a, b) {
       return b.length - a.length;
     });
-    var p = /** @type {{ subj: string, obj: string, poss: string, refl: string } | null} */ (null);
+    var p = /** @type {CpPronouns | null} */ (null);
     if (f && f.pronounsOnFile && f.pronouns) p = f.pronouns;
     else {
       var t = String(text || '');
@@ -941,6 +1082,7 @@ window.PersonalBank = (function () {
       if (he && !she) p = { subj: 'he', obj: 'him', poss: 'his', refl: 'himself' };
       else if (she && !he) p = { subj: 'she', obj: 'her', poss: 'her', refl: 'herself' };
     }
+    /** @type {Record<string, string>} */
     var values = {};
     TITLE_SLOTS.concat(COMP_SLOTS, ['course', 'standingWord', 'missingCount', 'absentCount']).forEach(function (k) {
       if (ctx && ctx[k]) values[k] = ctx[k];
@@ -948,6 +1090,7 @@ window.PersonalBank = (function () {
     // {strengths} fills with the strongest competencies' skills (the plan's
     // part 3), but the teacher may have named the competency itself; its
     // label is slotted the same way, from the facts behind the slot.
+    /** @type {Record<string, string[]>} */
     var labels = { strengths: /** @type {string[]} */ ([]) };
     ((ctx && ctx._facts && ctx._facts.strengths) || []).forEach(function (key) {
       var c = ((f && f.comps) || []).find(function (x) {
@@ -963,6 +1106,15 @@ window.PersonalBank = (function () {
      replaced, prov }); opts: { others: classmates' names, classmates: roster rows (default: the class's), family }.
      Returns { text, template: { text, slots, condition }, chips, offered }
      or { text, reason }. */
+  /**
+   * @param {string | null | undefined} text
+   * @param {CpRow | null | undefined} row
+   * @param {CbCtx | null | undefined} ctx
+   * @param {CpFacts | null | undefined} f
+   * @param {CpStudent | null | undefined} student
+   * @param {CpOpts=} opts
+   * @returns {CpSuggestion}
+   */
   function suggest(text, row, ctx, f, student, opts) {
     opts = opts || {};
     var R = _R();
@@ -1001,14 +1153,23 @@ window.PersonalBank = (function () {
      case. A part with no case is `general`: it claims nothing, so
      Generate picks it only when nothing more specific fits. Always the
      kind of class. */
+  /**
+   * @param {CpSlotified} sl
+   * @param {CpBind} bind
+   * @param {CbCtx | null | undefined} ctx
+   * @param {CpFacts | null | undefined} f
+   * @param {CpOpts=} opts
+   * @returns {CpCondition}
+   */
   function _condition(sl, bind, ctx, f, opts) {
     opts = opts || {};
     var row = bind.row || null;
-    var def = _stepDef(row ? row.step : bind.step);
+    var def = /** @type {Required<CbStepDef>} */ (_stepDef(row ? row.step : bind.step));
     var base = row ? row.s || null : null;
     var dataSlots = sl.slots.filter(function (k) {
       return !/^(he|He|him|his|His|himself)$/.test(k);
     });
+    /** @type {Record<string, string[]>} */
     var comps = {};
     if (row) {
       var was = (row.prov && row.prov.values) || {};
@@ -1029,6 +1190,7 @@ window.PersonalBank = (function () {
       if (SLOT_CLAIMS[k]) claims = _union(claims, [SLOT_CLAIMS[k]]);
     });
     var when = Object.assign({}, (row ? base && base.when : bind.when) || {});
+    /** @type {CpCondition} */
     var condition = {
       step: def.key,
       part: def.part,
@@ -1055,6 +1217,7 @@ window.PersonalBank = (function () {
      save, since the sentence would be used for other students. */
 
   // A plain one-word verb for a few phrasal verbs the lint flags.
+  /** @type {Record<string, string>} */
   var TRY = {
     'keep up': 'continue',
     'find out': 'learn',
@@ -1068,9 +1231,17 @@ window.PersonalBank = (function () {
     'build on': 'extend',
     'back up': 'support',
   };
+  /**
+   * @param {string} w
+   * @returns {string}
+   */
   function _q(w) {
     return '“' + w + '”';
   }
+  /**
+   * @param {unknown} str
+   * @returns {RegExp | null}
+   */
   function _reOf(str) {
     var m = /^\/([\s\S]*)\/([a-z]*)$/.exec(String(str || ''));
     try {
@@ -1079,12 +1250,22 @@ window.PersonalBank = (function () {
       return null;
     }
   }
+  /**
+   * @param {unknown} reStr
+   * @param {string} text
+   * @returns {string}
+   */
   function _matchOf(reStr, text) {
     var re = _reOf(reStr);
     var m = re && String(text).match(re);
     return m ? m[0].trim() : '';
   }
   /* One lint finding as advice. */
+  /**
+   * @param {string} finding
+   * @param {string} text
+   * @returns {string}
+   */
   function _adviceFor(finding, text) {
     var m = /^([a-z ]+): ([\s\S]*)$/.exec(finding);
     var kind = m ? m[1] : finding;
@@ -1113,6 +1294,10 @@ window.PersonalBank = (function () {
         return finding;
     }
   }
+  /**
+   * @param {string} left
+   * @returns {string}
+   */
   function _leftoverAdvice(left) {
     if (left === 'a quotation') return 'A quotation fits this student only; leave it out of a bank sentence.';
     if (left === 'a number') return 'A number fits this student only, so every student’s comment would say it.';
@@ -1124,6 +1309,7 @@ window.PersonalBank = (function () {
      [Name] uses feedback on one piece before the final version."): a
      name or pronoun slot in brackets, a data slot by its label, a verb in
      its one-person form. No slot syntax is shown. */
+  /** @type {Record<string, string>} */
   var PLAIN = {
     He: '[Name]',
     His: '[Name]’s',
@@ -1133,6 +1319,10 @@ window.PersonalBank = (function () {
     himself: '[himself/herself/themselves]',
     name: '[Name]',
   };
+  /**
+   * @param {string | null | undefined} template
+   * @returns {string}
+   */
   function plainWords(template) {
     return String(template || '')
       .replace(/\[([^\]|]*)\|([^\]]*)\]/g, '$1')
@@ -1146,6 +1336,15 @@ window.PersonalBank = (function () {
      { text, template, chips, preview, offered, advice: [plain sentences],
        blocked: '' or why it cannot be saved }; no template for an empty
      line. */
+  /**
+   * @param {string | null | undefined} text
+   * @param {CpBind | null | undefined} bind
+   * @param {CbCtx | null | undefined} ctx
+   * @param {CpFacts | null | undefined} f
+   * @param {CpStudent | null | undefined} student
+   * @param {CpOpts=} opts
+   * @returns {CpCompose}
+   */
   function compose(text, bind, ctx, f, student, opts) {
     opts = opts || {};
     var R = _R();
@@ -1154,8 +1353,8 @@ window.PersonalBank = (function () {
       .trim();
     var out = {
       text: text,
-      template: /** @type {{ text: string, slots: any[], condition: any } | null} */ (null),
-      chips: /** @type {any[]} */ ([]),
+      template: /** @type {CpTemplate | null} */ (null),
+      chips: /** @type {CpChip[]} */ ([]),
       preview: '',
       offered: '',
       advice: /** @type {string[]} */ ([]),
@@ -1177,7 +1376,7 @@ window.PersonalBank = (function () {
     var left = _leftover(sl.text);
     // A weekday or month is already the one-day or date advice.
     if (left && !((oneDay || date) && /^unknown word/.test(left))) out.advice.push(_leftoverAdvice(left));
-    (window.CommentLint ? CommentLint.findings(sl.text) : []).forEach(function (fd) {
+    /** @type {string[]} */ (window.CommentLint ? CommentLint.findings(sl.text) : []).forEach(function (fd) {
       if (/^over 20 words/.test(fd)) return;
       out.advice.push(_adviceFor(fd, text));
     });
@@ -1192,7 +1391,16 @@ window.PersonalBank = (function () {
 
   /* An approved comment's sentences that the teacher wrote or changed,
      each checked (suggest()). rows: the Sentences card's rows. */
+  /**
+   * @param {CpRow[] | null | undefined} rows
+   * @param {CbCtx | null | undefined} ctx
+   * @param {CpFacts | null | undefined} f
+   * @param {CpStudent | null | undefined} student
+   * @param {CpOpts=} opts
+   * @returns {CpSuggestion[]}
+   */
   function fromRows(rows, ctx, f, student, opts) {
+    /** @type {CpSuggestion[]} */
     var out = [];
     (rows || []).forEach(function (row) {
       if (!row || !row.edited || row.classLine || !stepAllowed(row.step)) return;
@@ -1200,7 +1408,7 @@ window.PersonalBank = (function () {
         window.ReportQuestionnaire && ReportQuestionnaire.sentencesOf
           ? ReportQuestionnaire.sentencesOf(row.text)
           : [row.text];
-      parts.forEach(function (t) {
+      /** @type {string[]} */ (parts).forEach(function (t) {
         out.push(suggest(t, row, ctx, f, student, opts));
       });
     });
@@ -1209,6 +1417,7 @@ window.PersonalBank = (function () {
 
   /* ── "Offered when …" ──────────────────────────────────────────────── */
 
+  /** @type {Record<string, string>} */
   var FAMILY_LABEL = {
     adst: 'ADST',
     arts: 'Arts',
@@ -1220,6 +1429,7 @@ window.PersonalBank = (function () {
     science: 'Science',
     socials: 'Socials',
   };
+  /** @type {Record<string, string[]>} */
   var COMP_SAYS = {
     strengths: ['is a strength'],
     growthAreas: ['is an area to grow'],
@@ -1229,18 +1439,31 @@ window.PersonalBank = (function () {
     focus: ['the next step is'],
     nextSkill: ['the next step is'],
   };
+  /**
+   * @param {string[] | undefined} xs
+   * @returns {string}
+   */
   function _or(xs) {
     xs = xs || [];
     return xs.length < 2 ? xs.join('') : xs.slice(0, -1).join(', ') + ' or ' + xs[xs.length - 1];
   }
+  /**
+   * @param {string} k
+   * @returns {string}
+   */
   function _habitName(k) {
     var h = window.CommentBank && CommentBank.HABITS.find(x => x.key === k);
     return h ? h.name : k;
   }
   /* When a template is offered, in plain words: "Offered when Evidence is
      a strength, in Socials classes". */
+  /**
+   * @param {Partial<CpCondition> | null | undefined} c
+   * @returns {string}
+   */
   function offeredWhen(c) {
     c = c || {};
+    /** @type {string[]} */
     var bits = [];
     var comps = c.comps || {};
     Object.keys(comps).forEach(function (k) {
@@ -1264,10 +1487,10 @@ window.PersonalBank = (function () {
     Object.keys(when).forEach(function (k) {
       if (k === 'picture') bits.push('the term’s picture is ' + when[k]);
       else if (k === 'standing') bits.push('overall is ' + when[k]);
-      else if (['grade', 'path', 'ieProblem'].indexOf(k) < 0 && scale[when[k] - 1])
-        bits.push(_habitName(k) + ' is rated ' + scale[when[k] - 1]);
+      else if (['grade', 'path', 'ieProblem'].indexOf(k) < 0 && scale[/** @type {number} */ (when[k]) - 1])
+        bits.push(_habitName(k) + ' is rated ' + scale[/** @type {number} */ (when[k]) - 1]);
     });
-    var fam = FAMILY_LABEL[c.family] || '';
+    var fam = FAMILY_LABEL[/** @type {string} */ (c.family)] || '';
     var list = _R().list(bits);
     if (list) return 'Offered when ' + list + (fam ? ', in ' + fam + ' classes' : '');
     // A part with no case: Generate puts it in a draft whenever nothing
@@ -1281,8 +1504,15 @@ window.PersonalBank = (function () {
 
   /* ── Near-duplicates ───────────────────────────────────────────────── */
 
+  /**
+   * @param {string} text
+   * @returns {Record<string, boolean>}
+   */
   function _wordSet(text) {
-    var ws = window.CommentLint ? CommentLint.words(text) : String(text).toLowerCase().split(/\W+/);
+    var ws = /** @type {string[]} */ (
+      window.CommentLint ? CommentLint.words(text) : String(text).toLowerCase().split(/\W+/)
+    );
+    /** @type {Record<string, boolean>} */
     var out = {};
     ws.forEach(function (w) {
       if (w) out[w] = true;
@@ -1292,6 +1522,11 @@ window.PersonalBank = (function () {
   /* Two templates are near-duplicates when most of their words are the same
      (a slot counts as one word): shared words over the longer one's, 0.8 or
      more. */
+  /**
+   * @param {string} a
+   * @param {string} b
+   * @returns {boolean}
+   */
   function near(a, b) {
     var x = _wordSet(a);
     var y = _wordSet(b);
@@ -1306,8 +1541,9 @@ window.PersonalBank = (function () {
 
   /* ── The bank: device copy, server, COMMENT_BANK ───────────────────── */
 
-  /** @type {any[] | null} */
+  /** @type {CpKept[] | null} */
   var _list = null;
+  /** @returns {CpKept[]} */
   function list() {
     if (!_list) {
       var x = _read(_storeKey(), []);
@@ -1315,11 +1551,20 @@ window.PersonalBank = (function () {
     }
     return _list;
   }
+  /**
+   * @param {CpKept[]} xs
+   * @returns {void}
+   */
   function _save(xs) {
     _list = xs;
     _write(_storeKey(), xs);
     install();
   }
+  /**
+   * @param {unknown} a
+   * @param {unknown} b
+   * @returns {boolean}
+   */
   function _same(a, b) {
     return (
       String(a || '')
@@ -1336,13 +1581,18 @@ window.PersonalBank = (function () {
      for the bank themselves (`own`) is theirs: the lint was advice when
      they saved it, so it stays. One bound to a part with no case is
      `general`. */
+  /**
+   * @param {CpKept | null | undefined} row
+   * @returns {CbSentence | null}
+   */
   function toSentence(row) {
     if (!row || !row.text) return null;
     var c = row.condition || {};
+    /** @type {CbSentence} */
     var s = {
       id: 'mine:' + row.id,
       part: c.part,
-      group: c.group,
+      group: /** @type {string} */ (c.group),
       text: String(row.text),
       needs: (c.needs || []).slice(),
       when: Object.assign({}, c.when || {}),
@@ -1371,6 +1621,10 @@ window.PersonalBank = (function () {
 
   /* The kept sentences in COMMENT_BANK, marked `mine`, in place of any put
      there before. */
+  /**
+   * @param {{ sentences: CbSentence[] } | null=} bank
+   * @returns {void}
+   */
   function install(bank) {
     bank = bank || (typeof COMMENT_BANK !== 'undefined' ? COMMENT_BANK : null);
     if (!bank || !Array.isArray(bank.sentences)) return;
@@ -1385,6 +1639,10 @@ window.PersonalBank = (function () {
      failed read keeps the device copy. Resolves true when the bank
      changed. */
   var _loaded = /** @type {Promise<boolean> | null} */ (null);
+  /**
+   * @param {boolean=} force
+   * @returns {Promise<boolean>}
+   */
   function load(force) {
     install();
     if (_loaded && !force) return _loaded;
@@ -1425,8 +1683,14 @@ window.PersonalBank = (function () {
   /* A sentence's bank id after its save landed: the server's id in place
      of the one it was kept under, so a row drawn before then (Browse
      Sentences' Use) still finds it (Nov 3 sweep). */
+  /** @type {Record<string, string>} */
   var _alias = {};
+  /**
+   * @param {string} id
+   * @returns {string}
+   */
   function currentId(id) {
+    /** @type {Record<string, boolean>} */
     var seen = {};
     while (_alias[id] && !seen[id]) {
       seen[id] = true;
@@ -1435,6 +1699,10 @@ window.PersonalBank = (function () {
     return id;
   }
 
+  /**
+   * @param {{ text?: string, slots?: string[], condition?: Partial<CpCondition> } | null | undefined} t
+   * @returns {CpKept | null}
+   */
   function keep(t) {
     if (!t || !t.text) return null;
     _unmarkRemoved(t.text);
@@ -1463,13 +1731,14 @@ window.PersonalBank = (function () {
       var localId = entry.id;
       save({ text: entry.text, slots: entry.slots, condition: entry.condition }).then(
         function (res) {
-          var row = res && res.data && res.data.id ? res.data : null;
+          var row =
+            res && res.data && /** @type {CpServerRow} */ (res.data).id ? /** @type {CpServerRow} */ (res.data) : null;
           if (!row || _isUuid(localId)) return;
           if (_deleteIfRemoved({ id: row.id, text: entry.text })) return;
           _alias['mine:' + localId] = 'mine:' + row.id;
           _save(
             list().map(function (x) {
-              return x.id === localId ? Object.assign({}, x, { id: row.id }) : x;
+              return x.id === localId ? Object.assign({}, x, { id: /** @type {CpServerRow} */ (row).id }) : x;
             }),
           );
         },
@@ -1484,6 +1753,10 @@ window.PersonalBank = (function () {
   /* Take a kept template out of the bank on this device, for an undo
      toast: the entry comes back, and the server is told only when the
      toast closes without Undo (purge). */
+  /**
+   * @param {unknown} id
+   * @returns {CpKept | null}
+   */
   function forget(id) {
     var key = String(id || '').replace(/^mine:/, '');
     var t = list().find(function (x) {
@@ -1498,6 +1771,10 @@ window.PersonalBank = (function () {
     return t;
   }
   /* Put a forgotten entry back, in front. */
+  /**
+   * @param {CpKept | null | undefined} entry
+   * @returns {boolean}
+   */
   function restore(entry) {
     if (!entry || !entry.text) return false;
     _save(
@@ -1511,13 +1788,21 @@ window.PersonalBank = (function () {
   }
   /* Delete a forgotten entry on the server (through the outbox). One whose
      save has not reached the server yet is deleted when it does. */
+  /**
+   * @param {CpKept | null | undefined} entry
+   * @returns {void}
+   */
   function purge(entry) {
     var del = _v2('deleteCommentTemplate');
     if (entry && del && _isUuid(entry.id)) del(entry.id);
     else if (entry && entry.text) _write(_removedKey(), _read(_removedKey(), []).concat([String(entry.text).trim()]));
   }
+  /**
+   * @param {string} text
+   * @returns {void}
+   */
   function _unmarkRemoved(text) {
-    var removed = _read(_removedKey(), []);
+    var removed = /** @type {string[]} */ (_read(_removedKey(), []));
     var keepTexts = removed.filter(function (x) {
       return !_same(x, text);
     });
@@ -1525,10 +1810,14 @@ window.PersonalBank = (function () {
   }
   /* A server row the teacher removed before it was saved: delete it.
      Returns true when it was one. */
+  /**
+   * @param {{ id: string, text: string } | null | undefined} row
+   * @returns {boolean}
+   */
   function _deleteIfRemoved(row) {
     var del = _v2('deleteCommentTemplate');
     if (!del || !row || !_isUuid(row.id)) return false;
-    var removed = _read(_removedKey(), []);
+    var removed = /** @type {string[]} */ (_read(_removedKey(), []));
     if (
       !removed.some(function (x) {
         return _same(x, row.text);
@@ -1540,6 +1829,10 @@ window.PersonalBank = (function () {
     return true;
   }
   /* Remove a kept template, here and on the server. */
+  /**
+   * @param {unknown} id
+   * @returns {boolean}
+   */
   function remove(id) {
     var t = forget(id);
     if (!t) return false;
@@ -1549,6 +1842,11 @@ window.PersonalBank = (function () {
 
   /* ── Suggestions per class and report ──────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @returns {CpState}
+   */
   function _state(cid, termId) {
     var st = _read(_suggestKey(cid, termId), null);
     if (!st || typeof st !== 'object') st = {};
@@ -1556,6 +1854,12 @@ window.PersonalBank = (function () {
     st.decided = st.decided || {};
     return st;
   }
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @param {CpState} st
+   * @returns {void}
+   */
   function _saveState(cid, termId, st) {
     _write(_suggestKey(cid, termId), st);
   }
@@ -1563,11 +1867,25 @@ window.PersonalBank = (function () {
   /* After a comment is approved: its sentences as suggestions, kept on this
      device until the class's last comment is approved. name: the
      student's name for "From Gabriel Wong’s comment". */
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @param {string | number} sid
+   * @param {string | null | undefined} name
+   * @param {CpSuggestion[] | undefined} items
+   * @returns {void}
+   */
   function noteApproved(cid, termId, sid, name, items) {
     var st = _state(cid, termId);
     st.by[String(sid)] = { name: String(name || ''), items: items || [] };
     _saveState(cid, termId, st);
   }
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @param {string | number} sid
+   * @returns {boolean}
+   */
   function hasNote(cid, termId, sid) {
     return !!_state(cid, termId).by[String(sid)];
   }
@@ -1576,6 +1894,12 @@ window.PersonalBank = (function () {
      roster order (order: student ids), each near-duplicate of the shared
      bank, the teacher's bank or an earlier suggestion left out; and every
      sentence left out, with why. */
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @param {Array<string | number> | undefined} order
+   * @returns {CpReview}
+   */
   function review(cid, termId, order) {
     var st = _state(cid, termId);
     var sids = (order || []).map(String).filter(function (sid) {
@@ -1588,14 +1912,16 @@ window.PersonalBank = (function () {
       return !s.mine;
     });
     var mine = sentences();
+    /** @type {CpPending[]} */
     var pending = [];
+    /** @type {{ text: string, reason: string }[]} */
     var left = [];
     sids.forEach(function (sid) {
       var by = st.by[sid];
       (by.items || []).forEach(function (it, i) {
         var key = sid + ':' + i;
         if (!it.template) {
-          left.push({ text: it.text, reason: it.reason });
+          left.push({ text: it.text, reason: /** @type {string} */ (it.reason) });
           return;
         }
         if (st.decided[key]) return;
@@ -1622,17 +1948,30 @@ window.PersonalBank = (function () {
           })
         )
           return;
-        pending.push(Object.assign({ key: key, sid: sid, name: by.name }, it));
+        pending.push(/** @type {CpPending} */ (Object.assign({ key: key, sid: sid, name: by.name }, it)));
       });
     });
     return { pending: pending, left: left, done: !!st.done, status: st.status || '' };
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @param {string} key
+   * @param {string} what
+   * @returns {void}
+   */
   function decide(cid, termId, key, what) {
     var st = _state(cid, termId);
     st.decided[key] = what;
     _saveState(cid, termId, st);
   }
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @param {string} status
+   * @returns {void}
+   */
   function setStatus(cid, termId, status) {
     var st = _state(cid, termId);
     st.status = status;
@@ -1643,19 +1982,21 @@ window.PersonalBank = (function () {
   /* ── The sheet ─────────────────────────────────────────────────────── */
 
   var SHEET_ID = 'tq-bank-overlay';
-  var _sheet = /** @type {{ cid: string, termId: string, order: any[], course: string, total: number } | null} */ (
-    null
-  );
+  var _sheet =
+    /** @type {{ cid: string, termId: string, order: Array<string | number>, course: string, total: number } | null} */ (
+      null
+    );
+  /** @type {Record<string, boolean>} */
   var _shownNow = {};
 
   function isOpen() {
     return !!_sheet && !!document.getElementById(SHEET_ID);
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
+  /**
+   * @param {CpPending} it
+   * @returns {string}
+   */
   // html-safe: sentence, student name, chips, offer line and key all esc()'d
   function _cardHtml(it) {
     var chips = (it.chips || [])
@@ -1706,6 +2047,10 @@ window.PersonalBank = (function () {
   }
 
   /* The sheet's HTML for a class's report, as open() draws it. */
+  /**
+   * @param {CpSheetIn} o
+   * @returns {string}
+   */
   function sheetHtml(o) {
     var prev = _sheet;
     _sheet = { cid: o.cid, termId: o.termId, order: o.order || [], course: o.course || '', total: o.total || 0 };
@@ -1714,17 +2059,26 @@ window.PersonalBank = (function () {
     return h;
   }
 
+  /**
+   * @param {string=} focusKey
+   * @returns {void}
+   */
   function _redraw(focusKey) {
     var o = document.getElementById(SHEET_ID);
     if (!o || !_sheet) return;
     o.innerHTML = _sheetHtml();
-    var btn =
+    var btn = /** @type {HTMLElement | null} */ (
       (focusKey && o.querySelector('[data-bank="keep"][data-key="' + focusKey + '"]')) ||
-      o.querySelector('[data-bank="keep"]') ||
-      o.querySelector('[data-bank="done"]');
+        o.querySelector('[data-bank="keep"]') ||
+        o.querySelector('[data-bank="done"]')
+    );
     if (btn) btn.focus();
   }
 
+  /**
+   * @param {string=} status
+   * @returns {void}
+   */
   function close(status) {
     var o = document.getElementById(SHEET_ID);
     if (_sheet && status) setStatus(_sheet.cid, _sheet.termId, status);
@@ -1732,6 +2086,11 @@ window.PersonalBank = (function () {
     if (o) o.remove();
   }
 
+  /**
+   * @param {string | undefined} what
+   * @param {string} key
+   * @returns {void}
+   */
   function _act(what, key) {
     var b = _sheet;
     if (!b) return;
@@ -1752,6 +2111,10 @@ window.PersonalBank = (function () {
   /* Open the sheet for a class's report: { cid, termId, order (student ids
      in roster order), course, total }. Nothing opens when there is nothing
      to keep. Returns whether it opened. */
+  /**
+   * @param {CpSheetIn | null | undefined} o
+   * @returns {boolean}
+   */
   function open(o) {
     if (!o || o.cid == null || o.termId == null) return false;
     if (!review(o.cid, o.termId, o.order).pending.length) return false;
@@ -1770,7 +2133,7 @@ window.PersonalBank = (function () {
           /** @type {Element} */ (e.target).closest &&
           /** @type {Element} */ (e.target).closest('[data-bank]')
       );
-      if (btn) _act(btn.dataset.bank, btn.dataset.key);
+      if (btn) _act(btn.dataset.bank, /** @type {string} */ (btn.dataset.key));
     });
     overlay.addEventListener('keydown', function (e) {
       if (e.key === 'Escape') {
@@ -1788,6 +2151,12 @@ window.PersonalBank = (function () {
      class's last comment was just approved (it opens unless the teacher
      chose Done); otherwise only when the teacher chose Later before, once
      a page. */
+  /**
+   * @param {string} cid
+   * @param {string} termId
+   * @param {boolean=} after
+   * @returns {boolean}
+   */
   function shouldOffer(cid, termId, after) {
     var st = _state(cid, termId);
     if (st.done) return false;

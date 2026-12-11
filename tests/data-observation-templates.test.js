@@ -9,16 +9,16 @@
  * offline wait in the outbox; Demo Mode stays local; the lists classes kept
  * before fold into one; the menus sort by Times Used.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

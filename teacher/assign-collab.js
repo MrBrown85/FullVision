@@ -4,10 +4,14 @@ window.AssignCollab = (function () {
   'use strict';
 
   /* ── State ──────────────────────────────────────────────── */
+  /** @type {string | null} */
   var _activeCourse = null;
   var newCollaboration = 'individual';
+  /** @type {Set<string>} */
   var collabExcluded = new Set();
+  /** @type {string[][]} */
   var collabPairs = [];
+  /** @type {string[][]} */
   var collabGroups = [];
   var collabGroupCount = 4;
   var collabPairMode = 'random';
@@ -23,6 +27,7 @@ window.AssignCollab = (function () {
   // What the panel showed last, so it slides in only when it first opens.
   var _shownKind = '';
 
+  /** @param {string} cid */
   function configure(cid) {
     _activeCourse = cid;
   }
@@ -44,7 +49,7 @@ window.AssignCollab = (function () {
   }
 
   function getCollabStudents() {
-    return sortStudents(getStudents(_activeCourse), 'lastName');
+    return /** @type {FvStudent[]} */ (sortStudents(getStudents(_activeCourse), 'lastName'));
   }
   // The students it's for: pairs and groups are made from these only.
   function _includedStudents() {
@@ -54,6 +59,7 @@ window.AssignCollab = (function () {
   }
   // A student left out after the pairs or groups were made leaves them.
   function _pruneExcluded() {
+    /** @param {string[][]} arr */
     var drop = function (arr) {
       arr.forEach(function (g, i) {
         arr[i] = g.filter(function (sid) {
@@ -65,6 +71,7 @@ window.AssignCollab = (function () {
     drop(collabGroups);
   }
 
+  /** @param {string} mode */
   function setCollaboration(mode) {
     newCollaboration = mode;
     _lastMove = null;
@@ -87,6 +94,7 @@ window.AssignCollab = (function () {
     });
     return snap;
   }
+  /** @param {Object<string, { x: number, y: number }> | null} snap */
   function _glide(snap) {
     if (!snap) return;
     const calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -127,13 +135,10 @@ window.AssignCollab = (function () {
     _glide(snap);
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /* The Students card's line: who it's assigned to, and Choose Students to
      open the list (individual work only; pairs and groups show their
      builder). */
+  /** @param {FvStudent[]} students */
   function _renderStudentsSummary(students) {
     var line = document.getElementById('af-students-summary');
     var chosen = students.filter(function (s) {
@@ -292,11 +297,13 @@ window.AssignCollab = (function () {
     }
   }
 
+  /** @param {FvStudent[]} students @returns {string} */
   function _chosenCountText(students) {
     return students.length - collabExcluded.size + ' of ' + students.length + ' chosen';
   }
 
   // One student in Choose Students: a chip like the group cards' members (Colin, Nov 11).
+  /** @param {FvStudent} st @returns {string} */
   function _chooseChipHtml(st) {
     var on = !collabExcluded.has(st.id);
     return (
@@ -319,6 +326,7 @@ window.AssignCollab = (function () {
   }
 
   // "Leo Martineau moved to Group 3. Undo", after a drag between pairs or groups.
+  /** @param {FvStudent[]} students @param {string} noun @returns {string} */
   function _movedHtml(students, noun) {
     if (!_lastMove) return '';
     var st = students.find(function (s) {
@@ -335,6 +343,7 @@ window.AssignCollab = (function () {
 
   /* One card per pair or group, then an Unassigned card for anyone not in
      one (everyone, right after Manual). The Unassigned card is drop target -1. */
+  /** @param {string[][]} arr @param {string} noun @param {FvStudent[]} students @returns {string} */
   function _cardsHtml(arr, noun, students) {
     var placed = new Set();
     arr.forEach(function (g) {
@@ -357,6 +366,7 @@ window.AssignCollab = (function () {
     return html + '</div>';
   }
 
+  /** @param {string} title @param {number} gi @param {string[]} sids @param {FvStudent[]} students @returns {string} */
   function _cardHtml(title, gi, sids, students) {
     var html =
       '<div class="collab-group-card" data-group="' +
@@ -380,6 +390,7 @@ window.AssignCollab = (function () {
     return html + '</div>';
   }
 
+  /** @param {FvStudent} st @param {number} gi @returns {string} */
   function _memberHtml(st, gi) {
     return (
       '<div class="collab-group-member" draggable="true" data-collab-drag-sid="' +
@@ -406,12 +417,13 @@ window.AssignCollab = (function () {
     /** @type {NodeListOf<HTMLElement>} */ (
       document.querySelectorAll('#collab-panel-mount .collab-choose-chip')
     ).forEach(function (chip) {
-      chip.setAttribute('aria-pressed', String(!collabExcluded.has(chip.dataset.sid)));
+      chip.setAttribute('aria-pressed', String(!collabExcluded.has(/** @type {string} */ (chip.dataset.sid))));
     });
     var count = document.getElementById('collab-choose-count');
     if (count) count.textContent = _chosenCountText(students);
     _renderStudentsSummary(students);
   }
+  /** @param {string} sid @param {boolean} [checked] */
   function collabToggleStudent(sid, checked) {
     var on = checked === undefined ? collabExcluded.has(sid) : checked;
     if (on) collabExcluded.delete(sid);
@@ -495,6 +507,7 @@ window.AssignCollab = (function () {
     collabGroupMode = 'manual';
     renderCollabPanel();
   }
+  /** @param {number} delta */
   function collabSetGroupCount(delta) {
     var students = _includedStudents();
     var next = Math.max(2, Math.min(students.length, collabGroupCount + delta));
@@ -509,6 +522,7 @@ window.AssignCollab = (function () {
     } else if (collabGroups.length > 0) collabRandomGroups();
     else renderCollabPanel();
   }
+  /** @param {DragEvent & { target: HTMLElement; dataTransfer: DataTransfer }} e @param {string} sid @param {number} fromGroup */
   function collabDragStart(e, sid, fromGroup) {
     _dragSid = sid;
     _dragFromGroup = fromGroup;
@@ -518,7 +532,7 @@ window.AssignCollab = (function () {
     // After the browser has taken its drag picture.
     if (el)
       setTimeout(function () {
-        el.classList.add('is-dragging');
+        /** @type {HTMLElement} */ (el).classList.add('is-dragging');
       }, 0);
   }
   function collabDragEnd() {
@@ -529,9 +543,12 @@ window.AssignCollab = (function () {
       el.classList.remove('drag-over');
     });
   }
+  /** @param {DragEvent & { target: HTMLElement }} e @param {number} toGroup */
   function collabDrop(e, toGroup) {
     e.preventDefault();
-    var dropEl = (e.target.nodeType === 3 ? e.target.parentElement : e.target).closest('[data-collab-drop]');
+    var dropEl = /** @type {HTMLElement} */ (e.target.nodeType === 3 ? e.target.parentElement : e.target).closest(
+      '[data-collab-drop]',
+    );
     if (dropEl) dropEl.classList.remove('drag-over');
     if (_dragSid == null || _dragFromGroup === toGroup) return;
     var arr = newCollaboration === 'pair' ? collabPairs : collabGroups;
@@ -561,6 +578,7 @@ window.AssignCollab = (function () {
       }, 500);
     }
   }
+  /** @param {{ excludedStudents?: string[]; pairs?: string[][]; groups?: string[][]; groupCount?: number } | null | undefined} assess */
   function loadCollabData(assess) {
     _chooseOpen = false;
     _lastMove = null;

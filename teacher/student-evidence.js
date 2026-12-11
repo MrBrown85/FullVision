@@ -43,26 +43,44 @@ window.StudentEvidence = (function () {
 
   /* ── Pure helpers (exported for tests) ──────────────────── */
 
+  /**
+   * @param {string | undefined} dateStr
+   * @returns {number}
+   */
   function dayNum(dateStr) {
     return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / DAY_MS);
   }
+  /**
+   * @param {number} n
+   * @returns {string}
+   */
   function dayStr(n) {
     return new Date(n * DAY_MS).toISOString().slice(0, 10);
   }
-  function obDay(ob) {
-    return ob.date || (ob.created || '').slice(0, 10);
-  }
+  /**
+   * @param {unknown} d
+   * @returns {boolean}
+   */
   function isDay(d) {
     return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) && !isNaN(Date.parse(d.slice(0, 10)));
   }
 
   /* "Oct 3", with the year when it is not this one. */
+  /**
+   * @param {string} dateStr
+   * @param {string=} todayStr
+   * @returns {string}
+   */
   function shortDate(dateStr, todayStr) {
     var y = dateStr.slice(0, 4);
     var label = MONTHS[Number(dateStr.slice(5, 7)) - 1] + ' ' + Number(dateStr.slice(8, 10));
     return todayStr && y !== todayStr.slice(0, 4) ? label + ', ' + y : label;
   }
 
+  /**
+   * @param {FvObservation} ob
+   * @returns {boolean}
+   */
   function isAssessmentLinked(ob) {
     var ac = ob.assignmentContext;
     return !!(ac && (ac.assessmentId || ac.assessmentTitle));
@@ -76,6 +94,11 @@ window.StudentEvidence = (function () {
      first observation to today. A gap is a stretch of more than gapDays
      with nothing, counted up to today (or the term's end, if sooner).
      Null when there is nothing to draw. */
+  /**
+   * @param {FvObservation[] | null | undefined} obs
+   * @param {SeTimelineOpts=} opts
+   * @returns {SeLayout | null}
+   */
   function timelineLayout(obs, opts) {
     opts = opts || {};
     var today = opts.today;
@@ -86,7 +109,7 @@ window.StudentEvidence = (function () {
     var dated = (obs || []).filter(function (o) {
       return o && isDay(obDay(o));
     });
-    var start, end, gapFrom;
+    var /** @type {number} */ start, /** @type {number} */ end, /** @type {number} */ gapFrom;
     if (term) {
       start = dayNum(term.startsOn);
       end = dayNum(term.endsOn);
@@ -115,6 +138,10 @@ window.StudentEvidence = (function () {
       gapFrom = first;
     }
     var span = Math.max(1, end - start);
+    /**
+     * @param {number} n
+     * @returns {number}
+     */
     function x(n) {
       return Math.min(1, Math.max(0, (n - start) / span));
     }
@@ -126,7 +153,9 @@ window.StudentEvidence = (function () {
       if (da !== db) return da < db ? -1 : 1;
       return (a.created || '').localeCompare(b.created || '');
     });
+    /** @type {Record<string, number>} */
     var perDay = {};
+    /** @type {SeMark[]} */
     var marks = sorted.map(function (o) {
       var d = obDay(o).slice(0, 10);
       var n = dayNum(d);
@@ -138,12 +167,14 @@ window.StudentEvidence = (function () {
         x: x(n),
         stack: stack,
         shape: isAssessmentLinked(o) ? 'square' : 'circle',
-        type: o.sentiment && OBS_SENTIMENTS[o.sentiment] ? o.sentiment : 'none',
+        type:
+          o.sentiment && /** @type {Record<string, unknown>} */ (OBS_SENTIMENTS)[o.sentiment] ? o.sentiment : 'none',
       };
     });
 
     // Gaps, from the first point to today (or the term's end).
     var gapTo = Math.min(todayN, end);
+    /** @type {SeGap[]} */
     var gaps = [];
     if (gapTo >= gapFrom) {
       var points = [gapFrom];
@@ -170,6 +201,7 @@ window.StudentEvidence = (function () {
     }
 
     // Ticks: Mondays on a short strip, the 1st of each month on a long one.
+    /** @type {SeTick[]} */
     var ticks = [];
     var weekly = span <= WEEK_TICK_MAX_DAYS;
     for (var n = start; n <= end; n++) {
@@ -198,6 +230,11 @@ window.StudentEvidence = (function () {
   }
 
   /* The notes a type chip lists. Notes with no type show under All only. */
+  /**
+   * @param {FvObservation[]} obs
+   * @param {string=} type
+   * @returns {FvObservation[]}
+   */
   function typeFilter(obs, type) {
     if (!type || type === 'all') return obs.slice();
     return obs.filter(function (o) {
@@ -206,7 +243,12 @@ window.StudentEvidence = (function () {
   }
 
   /* The count on each type chip. */
+  /**
+   * @param {FvObservation[]} obs
+   * @returns {Record<string, number>}
+   */
   function typeCounts(obs) {
+    /** @type {Record<string, number>} */
     var out = { all: obs.length };
     TYPES.forEach(function (t) {
       if (t.key !== 'all') out[t.key] = typeFilter(obs, t.key).length;
@@ -217,12 +259,20 @@ window.StudentEvidence = (function () {
   /* Seen in Class: each competency on the learning map, in map order, with
      how many of these notes are linked to it.
        items   ObsCapture.competencyItems(cid): [{ type:'section' } | { id, label }] */
+  /**
+   * @param {FvObservation[]} obs
+   * @param {SeCoverItem[] | null | undefined} items
+   * @returns {SeCover[]}
+   */
   function coverage(obs, items) {
+    /** @type {Record<string, number>} */
     var n = {};
     obs.forEach(function (o) {
       if (o.competencyId) n[o.competencyId] = (n[o.competencyId] || 0) + 1;
     });
+    /** @type {Record<string, boolean>} */
     var seen = {};
+    /** @type {SeCover[]} */
     var out = [];
     (items || []).forEach(function (it) {
       if (it.type === 'section' || !it.id || seen[it.id]) return;
@@ -234,6 +284,11 @@ window.StudentEvidence = (function () {
 
   /* The notes by month, newest month first and newest note first within
      it. A month in another year carries the year ("June 2025"). */
+  /**
+   * @param {FvObservation[]} obs
+   * @param {string=} todayStr
+   * @returns {SeMonth[]}
+   */
   function monthGroups(obs, todayStr) {
     var sorted = obs.slice().sort(function (a, b) {
       var da = obDay(a);
@@ -241,7 +296,9 @@ window.StudentEvidence = (function () {
       if (da !== db) return da < db ? 1 : -1;
       return (b.created || '').localeCompare(a.created || '');
     });
+    /** @type {SeMonth[]} */
     var groups = [];
+    /** @type {Record<string, SeMonth>} */
     var byKey = {};
     sorted.forEach(function (o) {
       var d = obDay(o);
@@ -262,6 +319,11 @@ window.StudentEvidence = (function () {
 
   /* "No notes for 23 days, Oct 7 to Oct 30" (or "since Oct 7" when the
      stretch runs to today), for the latest gap; '' with none. */
+  /**
+   * @param {SeLayout | null | undefined} layout
+   * @param {string=} todayStr
+   * @returns {string}
+   */
   function gapSentence(layout, todayStr) {
     var g = layout && layout.gaps.length ? layout.gaps[layout.gaps.length - 1] : null;
     if (!g) return '';
@@ -277,8 +339,14 @@ window.StudentEvidence = (function () {
 
   /* "Notes on Sep 12, Sep 25 and Oct 3." for a short list of days, so the
      strip reads as words too; '' for none or too many to list. */
+  /**
+   * @param {SeLayout | null | undefined} layout
+   * @param {string=} todayStr
+   * @returns {string}
+   */
   function datesSentence(layout, todayStr) {
     if (!layout) return '';
+    /** @type {string[]} */
     var days = [];
     layout.marks.forEach(function (m) {
       if (days.indexOf(m.day) < 0) days.push(m.day);
@@ -299,8 +367,10 @@ window.StudentEvidence = (function () {
   var _comp = '';
   var _query = '';
   /* Private notes the teacher chose to show on this screen, this visit. */
+  /** @type {Record<string, boolean>} */
   var _shown = {};
   /* Deleted observations stay in the data layer until their Undo toast closes. */
+  /** @type {Record<string, boolean>} */
   var _pending = {};
   /** @type {HTMLElement | null} */
   var _root = null;
@@ -315,6 +385,10 @@ window.StudentEvidence = (function () {
     if (typeof _onChange === 'function') _onChange();
   }
 
+  /**
+   * @param {string} obId
+   * @returns {boolean}
+   */
   function isPending(obId) {
     return !!_pending[obId];
   }
@@ -322,7 +396,7 @@ window.StudentEvidence = (function () {
   /* The student's observations, newest first, each carrying its studentId
      as the Observations page's do (the card's "with …" line needs it). */
   function studentObs() {
-    return getStudentQuickObs(_cid, _sid)
+    return /** @type {FvObservation[]} */ (getStudentQuickObs(_cid, _sid))
       .filter(function (o) {
         return !_pending[o.id];
       })
@@ -331,6 +405,11 @@ window.StudentEvidence = (function () {
       });
   }
 
+  /**
+   * @param {FvObservation} ob
+   * @param {string} q
+   * @returns {boolean}
+   */
   function matchesQuery(ob, q) {
     if (!q) return true;
     if ((ob.text || '').toLowerCase().indexOf(q) >= 0) return true;
@@ -342,9 +421,9 @@ window.StudentEvidence = (function () {
       );
     });
     if (hit) return true;
-    var s = ob.sentiment && OBS_SENTIMENTS[ob.sentiment];
+    var s = ob.sentiment && /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[ob.sentiment];
     if (s && s.label.toLowerCase().indexOf(q) >= 0) return true;
-    var c = ob.context && OBS_CONTEXTS[ob.context];
+    var c = ob.context && /** @type {Record<string, { label: string }>} */ (OBS_CONTEXTS)[ob.context];
     if (c && c.label.toLowerCase().indexOf(q) >= 0) return true;
     if (ObsCard.assessmentTitle(_cid, ob).toLowerCase().indexOf(q) >= 0) return true;
     return !!ob.competencyId && ObsCapture.competencyLabel(_cid, ob.competencyId).toLowerCase().indexOf(q) >= 0;
@@ -357,6 +436,10 @@ window.StudentEvidence = (function () {
     });
   }
 
+  /**
+   * @param {FvObservation[]} list
+   * @returns {FvObservation[]}
+   */
   function inComp(list) {
     if (!_comp) return list;
     return list.filter(function (o) {
@@ -364,6 +447,10 @@ window.StudentEvidence = (function () {
     });
   }
 
+  /**
+   * @param {FvObservation} ob
+   * @returns {boolean}
+   */
   function isVeiled(ob) {
     return isPrivateObservation(ob) && !_shown[ob.id];
   }
@@ -395,6 +482,10 @@ window.StudentEvidence = (function () {
     );
   }
 
+  /**
+   * @param {Record<string, number>} counts
+   * @returns {string}
+   */
   // html-safe: TYPES keys and labels are fixed (labels escaped); counts are numbers.
   function typesHtml(counts) {
     return TYPES.map(function (t) {
@@ -413,6 +504,10 @@ window.StudentEvidence = (function () {
     }).join('');
   }
 
+  /**
+   * @param {SeCover[]} cov
+   * @returns {string}
+   */
   // html-safe: competency labels are escaped; ids are escaped; counts are numbers.
   function seenHtml(cov) {
     if (!cov.length) return '';
@@ -459,6 +554,10 @@ window.StudentEvidence = (function () {
     );
   }
 
+  /**
+   * @param {FvObservation[]} list
+   * @returns {string}
+   */
   // html-safe: the query and month labels are escaped; cards come from ObsCard.html, which escapes names, text and tags.
   function listHtml(list) {
     if (!list.length) {
@@ -494,6 +593,10 @@ window.StudentEvidence = (function () {
       .join('');
   }
 
+  /**
+   * @param {string | undefined} text
+   * @returns {string}
+   */
   function firstLine(text) {
     var line = String(text || '')
       .split('\n')[0]
@@ -501,8 +604,13 @@ window.StudentEvidence = (function () {
     return line.length > 90 ? line.slice(0, 89) + '…' : line;
   }
 
+  /**
+   * @param {FvObservation} ob
+   * @param {string} today
+   * @returns {string}
+   */
   function markLabel(ob, today) {
-    var s = ob.sentiment && OBS_SENTIMENTS[ob.sentiment];
+    var s = ob.sentiment && /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[ob.sentiment];
     var parts = [shortDate(obDay(ob), today)];
     if (s) parts.push(s.label);
     if (isPrivateObservation(ob)) parts.push('Private');
@@ -512,6 +620,10 @@ window.StudentEvidence = (function () {
     return parts.join(' · ') + ': ' + firstLine(ob.text);
   }
 
+  /**
+   * @param {number} x
+   * @returns {string}
+   */
   function pct(x) {
     return (Math.round(x * 10000) / 100).toFixed(2) + '%';
   }
@@ -532,6 +644,7 @@ window.StudentEvidence = (function () {
         '<div class="ev-tl-box"><div class="ev-tl-scroll"><div class="ev-tl-track ev-tl-empty" aria-hidden="true"><div class="ev-tl-axis"></div></div></div></div>'
       );
     }
+    /** @type {Record<string, FvObservation>} */
     var byId = {};
     obs.forEach(function (o) {
       byId[o.id] = o;
@@ -657,24 +770,40 @@ window.StudentEvidence = (function () {
   }
 
   /* Keep focus on the chip that was pressed after the list redraws. */
+  /**
+   * @param {string} sel
+   * @returns {void}
+   */
   function refocus(sel) {
     if (!_root || !sel) return;
-    var b = _root.querySelector(sel);
+    var b = /** @type {HTMLElement | null} */ (_root.querySelector(sel));
     if (b && b.focus) b.focus();
   }
 
+  /**
+   * @param {string | null} key
+   * @returns {void}
+   */
   function setType(key) {
     _type = key || 'all';
     refreshList();
     refocus('[data-ev-type="' + _type + '"]');
   }
 
+  /**
+   * @param {string | null} id
+   * @returns {void}
+   */
   function setComp(id) {
     _comp = id || '';
     refreshList();
     refocus(_comp ? '.ev-seen-chip[data-ev-comp="' + _comp + '"]' : '[data-ev-type="' + _type + '"]');
   }
 
+  /**
+   * @param {string} obId
+   * @returns {void}
+   */
   function reveal(obId) {
     _shown[obId] = true;
     refresh();
@@ -685,6 +814,10 @@ window.StudentEvidence = (function () {
   }
 
   /* A timeline mark: show its card (clearing filters that hide it) and highlight it. */
+  /**
+   * @param {string} obId
+   * @returns {void}
+   */
   function jumpTo(obId) {
     if (!_root) return;
     var q = _query.trim().toLowerCase();
@@ -712,6 +845,10 @@ window.StudentEvidence = (function () {
     }, 2000);
   }
 
+  /**
+   * @param {Element} mark
+   * @returns {void}
+   */
   function showTip(mark) {
     var tip = /** @type {HTMLElement | null} */ (_root && _root.querySelector('#ev-tl-tip'));
     var box = /** @type {HTMLElement | null} */ (_root && _root.querySelector('#ev-timeline'));
@@ -731,12 +868,16 @@ window.StudentEvidence = (function () {
     if (tip) tip.hidden = true;
   }
 
+  /**
+   * @param {Event & { target: HTMLElement }} e
+   * @returns {void}
+   */
   function onClick(e) {
     var show = e.target.closest('.obs-card-reveal');
     if (show) {
       e.preventDefault();
       e.stopPropagation();
-      reveal(show.getAttribute('data-reveal-obid'));
+      reveal(/** @type {string} */ (show.getAttribute('data-reveal-obid')));
       return;
     }
     var type = e.target.closest('[data-ev-type]');
@@ -759,7 +900,7 @@ window.StudentEvidence = (function () {
     }
     var mark = e.target.closest('.ev-tl-mark');
     if (mark) {
-      jumpTo(mark.getAttribute('data-obid'));
+      jumpTo(/** @type {string} */ (mark.getAttribute('data-obid')));
       return;
     }
     var del = e.target.closest('.obs-card-delete[data-action="deleteOb"]');
@@ -778,6 +919,10 @@ window.StudentEvidence = (function () {
   }
 
   /* A card opens the Observations page's edit window over this page. */
+  /**
+   * @param {string | null} obId
+   * @returns {void}
+   */
   function editOb(obId) {
     if (!obId || typeof PageObservations === 'undefined' || !PageObservations.openEditor) return;
     var cid = _cid;
@@ -789,12 +934,17 @@ window.StudentEvidence = (function () {
           changed();
         }
       },
+      /** @param {string} id */
       onDelete: function (id) {
         if (_cid === cid && _sid === sid) deleteOb(id);
       },
     });
   }
 
+  /**
+   * @param {KeyboardEvent & { target: HTMLElement }} e
+   * @returns {void}
+   */
   function onKeydown(e) {
     // A focused card opens with Enter or Space, like a button.
     if (
@@ -820,15 +970,27 @@ window.StudentEvidence = (function () {
     if (mark && e.key === 'Escape') hideTip();
   }
 
+  /**
+   * @param {Event & { target: HTMLElement }} e
+   * @returns {void}
+   */
   function onOver(e) {
     var mark = e.target.closest && e.target.closest('.ev-tl-mark');
     if (mark) showTip(mark);
   }
+  /**
+   * @param {Event & { target: HTMLElement }} e
+   * @returns {void}
+   */
   function onOut(e) {
     var mark = e.target.closest && e.target.closest('.ev-tl-mark');
     if (mark) hideTip();
   }
 
+  /**
+   * @param {Event & { target: HTMLInputElement }} e
+   * @returns {void}
+   */
   function onInput(e) {
     if (e.target && e.target.id === 'ev-search') {
       _query = e.target.value || '';
@@ -838,6 +1000,12 @@ window.StudentEvidence = (function () {
 
   /* Fill the panel panelHtml() wrote. Called after every page render.
      opts.onChange runs after an observation is added or deleted here. */
+  /**
+   * @param {string} cid
+   * @param {string} studentId
+   * @param {{ onChange?: () => void }=} opts
+   * @returns {void}
+   */
   function mount(cid, studentId, opts) {
     _onChange = (opts && opts.onChange) || null;
     if (_cid !== cid || _sid !== studentId) {
@@ -852,13 +1020,13 @@ window.StudentEvidence = (function () {
     if (!_root) return;
     var input = /** @type {HTMLInputElement | null} */ (_root.querySelector('#ev-search'));
     if (input) input.value = _query;
-    _root.addEventListener('click', onClick);
-    _root.addEventListener('keydown', onKeydown);
-    _root.addEventListener('mouseover', onOver);
-    _root.addEventListener('mouseout', onOut);
-    _root.addEventListener('focusin', onOver);
-    _root.addEventListener('focusout', onOut);
-    _root.addEventListener('input', onInput);
+    _root.addEventListener('click', /** @type {EventListener} */ (onClick));
+    _root.addEventListener('keydown', /** @type {EventListener} */ (onKeydown));
+    _root.addEventListener('mouseover', /** @type {EventListener} */ (onOver));
+    _root.addEventListener('mouseout', /** @type {EventListener} */ (onOut));
+    _root.addEventListener('focusin', /** @type {EventListener} */ (onOver));
+    _root.addEventListener('focusout', /** @type {EventListener} */ (onOut));
+    _root.addEventListener('input', /** @type {EventListener} */ (onInput));
     refresh();
     mountCapture(cid, studentId, _root.querySelector('#note-capture'));
   }
@@ -870,6 +1038,12 @@ window.StudentEvidence = (function () {
   var _capture = null;
   /** @type {string | null} */
   var _captureKey = null;
+  /**
+   * @param {string} cid
+   * @param {string} studentId
+   * @param {Element | null} container
+   * @returns {StudentEvidenceCapture | null}
+   */
   function mountCapture(cid, studentId, container) {
     if (!container || typeof ObsCapture === 'undefined') return null;
     var key = cid + '|' + studentId;
@@ -911,6 +1085,10 @@ window.StudentEvidence = (function () {
 
   /* One click hides the card and offers Undo for six seconds; the delete
      happens when the toast closes without Undo. */
+  /**
+   * @param {string | null} obId
+   * @returns {void}
+   */
   function deleteOb(obId) {
     if (!obId || _pending[obId]) return;
     var cid = _cid;

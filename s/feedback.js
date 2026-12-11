@@ -98,6 +98,7 @@
       marks: marks.concat([{ id: 'm7', type: 'note', x: 0.8, y: 0.09, text: 'Add the date you did the lab.' }]),
     };
   }
+  /** @type {Record<string, FbSample>} */
   var DEMO_MARKUP = {
     'demo-lab': {
       see: true,
@@ -108,7 +109,7 @@
           page: 1,
           image: 'cell-lab-cece-1.jpg',
           given: LAB_GIVEN,
-          working: /** @type {{ v: number, marks: Object<string, any>[] } | null} */ (null),
+          working: /** @type {FbMarks | null} */ (null),
         },
       ],
     },
@@ -149,6 +150,11 @@
   DEMO_MARKUP['demo-lab'].pages[0].working = labWorking();
 
   // The page's row for piece `id`, or null.
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @param {string} id
+   * @returns {SvReplyAssessment | null}
+   */
   function rowOf(state, id) {
     var list = (state && state.reply && state.reply.assessments) || [];
     for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === id) return list[i];
@@ -159,6 +165,11 @@
      the server's reader gives it: the given copy only, and nothing at all
      when the piece hides its marks, was never returned, or has Missing or
      Excused on it. */
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @param {string} id
+   * @returns {FbSamplePage[]}
+   */
   function givenPages(state, id) {
     var sample = DEMO_MARKUP[id];
     var row = rowOf(state, id);
@@ -173,17 +184,30 @@
      `sent` shape (s/send.js puts them in the reply): { id: { sent_by,
      pages, sent_at } }. Only a piece on the page that came back: the
      Poster's sample page was never handed in. */
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @returns {Record<string, StudentDemoHandedIn>}
+   */
   function demoHandedIn(state) {
+    /** @type {Record<string, StudentDemoHandedIn>} */
     var out = {};
     Object.keys(DEMO_MARKUP).forEach(function (id) {
       var sample = DEMO_MARKUP[id];
       var row = rowOf(state, id);
       if (!sample.handedIn || !row || !row.returned_at) return;
-      out[id] = { sent_by: sample.handedIn, pages: sample.pages.length, sent_at: row.date || null };
+      out[id] = /** @type {StudentDemoHandedIn} */ ({
+        sent_by: sample.handedIn,
+        pages: sample.pages.length,
+        sent_at: row.date || null,
+      });
     });
     return out;
   }
 
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @returns {state is StudentPageState}
+   */
   function demoOn(state) {
     return !!(state && state.demo && (state.demoSend || state.demoReflect) && state.reply && state.page);
   }
@@ -195,11 +219,19 @@
      on the Cell Structure Quiz Ms. Rivera wrote herself a note, which is
      hers alone and never sent. Cell Microscope Lab is hers to reflect on.
      What she sends is kept in memory until Done. */
+  /**
+   * @param {number} days
+   * @param {number} [hour]
+   */
   function at(days, hour) {
     var t = new Date(Date.now() + days * 864e5);
     t.setHours(hour || 15, 10, 0, 0);
     return t.toISOString();
   }
+  /**
+   * @param {Partial<FbReflection>} fields
+   * @returns {FbReflection}
+   */
   function blank(fields) {
     return Object.assign(
       {
@@ -220,6 +252,9 @@
       fields,
     );
   }
+  /**
+   * @returns {Record<string, FbReflection>}
+   */
   function demoReflections() {
     return {
       'demo-energy': blank({
@@ -246,6 +281,10 @@
       }),
     };
   }
+  /**
+   * @param {StudentPageState} state
+   * @returns {Record<string, FbReflection>}
+   */
   function reflections(state) {
     if (!state.demoReflections) state.demoReflections = demoReflections();
     return state.demoReflections;
@@ -254,6 +293,9 @@
   /* The student's reflection as the server sends it (`feedback`'s
      `reflection`): their own words, and the teacher's answers once sent.
      An answer the teacher kept for herself is never sent. */
+  /**
+   * @param {FbReflection} r
+   */
   function reflectionReply(r) {
     var mine = !r.only_me;
     return {
@@ -272,6 +314,11 @@
   }
 
   // A reflection the student can see: Reflect on Feedback on, and the piece on the page and returned.
+  /**
+   * @param {StudentPageState} state
+   * @param {string} id
+   * @returns {FbReflection | null}
+   */
   function reflectionSeen(state, id) {
     var row = rowOf(state, id);
     var r = state.demoReflect ? reflections(state)[id] : null;
@@ -292,12 +339,18 @@
      request, Unsend and Replace only until grading starts, Late after
      Revise By. The grade is always kept: there is no Hide in this build
      (Colin, Nov 11). */
+  /**
+   * @param {number} offset
+   */
   function isoDay(offset) {
     var t = new Date(Date.now() + offset * 864e5);
     return (
       t.getFullYear() + '-' + String(t.getMonth() + 1).padStart(2, '0') + '-' + String(t.getDate()).padStart(2, '0')
     );
   }
+  /**
+   * @returns {Record<string, FbDemoRevision>}
+   */
   function demoRevisions() {
     return {
       'demo-lab': {
@@ -341,6 +394,10 @@
       },
     };
   }
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @returns {Record<string, FbDemoRevision> | null}
+   */
   function revisions(state) {
     if (!state || !state.demo || !state.demoRevise) return null;
     if (!state.demoRevisions) state.demoRevisions = demoRevisions();
@@ -352,6 +409,12 @@
      or null: none on a piece not on the page, or with Missing or Excused on
      it. A regrade still a draft reads as sent. first_thumbs and thumbs are
      Demo Mode's own (the pages to show). */
+  /**
+   * @param {StudentPageState} state
+   * @param {string} id
+   * @param {FbDemoRevision} r
+   * @returns {FbRevisionReply | null}
+   */
   function revisionReply(state, id, r) {
     var row = rowOf(state, id);
     if (!row || row.status === 'NS' || row.status === 'EXC') return null;
@@ -389,10 +452,16 @@
      last plan (S10) with Reflect on Feedback on. null outside Demo Mode's
      #demo-card-send and #demo-card-reflect: the server does not send it
      yet. Revisions (S11-F2) at #demo-card-revise only. */
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @returns {FbReply | null}
+   */
   function feedbackOf(state) {
     if (state && !state.demo) return realFeedbackOf(state);
     if (!demoOn(state)) return null;
+    /** @type {Record<string, FbEntry>} */
     var byId = {};
+    /** @param {string} id */
     var entry = function (id) {
       return (byId[id] = byId[id] || { id: id, marks: null, revision: null, reflection: null });
     };
@@ -402,7 +471,7 @@
         if (!pages.length) return;
         var notes = 0;
         pages.forEach(function (pg) {
-          pg.given.marks.forEach(function (m) {
+          /** @type {FbMarks} */ (pg.given).marks.forEach(function (m) {
             if (m.type === 'note') notes += 1;
           });
         });
@@ -413,7 +482,7 @@
     var revs = revisions(state);
     if (revs) {
       Object.keys(revs).forEach(function (id) {
-        var r = revisionReply(state, id, revs[id]);
+        var r = revisionReply(state, id, /** @type {Record<string, FbDemoRevision>} */ (revs)[id]);
         if (r) entry(id).revision = r;
       });
     }
@@ -424,7 +493,7 @@
         var r = reflectionSeen(state, id);
         if (!r) return;
         entry(id).reflection = reflectionReply(r);
-        if (r.plan && (!lastPlan || r.sent_at > lastPlan.sent_at)) {
+        if (r.plan && (!lastPlan || /** @type {string} */ (r.sent_at) > lastPlan.sent_at)) {
           lastPlan = { assessment_id: id, plan: r.plan, sent_at: r.sent_at };
         }
       });
@@ -448,13 +517,21 @@
      place of the first); "Does It Make Sense Now?" only once answered, and
      a follow-up question once. The student's words go in as typed. */
   var LIMIT = 1000;
+  /**
+   * @param {unknown} v
+   * @returns {string | null}
+   */
   function words(v) {
     return typeof v === 'string' && v.trim() && v.length <= LIMIT ? v : null;
   }
+  /**
+   * @param {FbBody | null | undefined} body
+   * @returns {StudentRouteReply}
+   */
   function demoReflect(body) {
-    var id = body && body.assessment_id;
+    var id = /** @type {string} */ (body && body.assessment_id);
     var row = rowOf(S, id);
-    var r = body && body.reflection;
+    var r = /** @type {FbSent} */ (body && body.reflection);
     if (!S.demoReflect) return { ok: false, error: 'reflect_off' };
     if (!row) return { ok: false, error: 'not_found' };
     if (!row.returned_at) return { ok: false, error: 'not_returned' };
@@ -477,10 +554,14 @@
     });
     return { ok: true, reflection: reflectionReply(all[id]) };
   }
+  /**
+   * @param {FbBody | null | undefined} body
+   * @returns {StudentRouteReply}
+   */
   function demoReply(body) {
-    var id = body && body.assessment_id;
+    var id = /** @type {string} */ (body && body.assessment_id);
     var r = reflectionSeen(S, id);
-    var a = body && body.reply;
+    var a = /** @type {FbSent} */ (body && body.reply);
     if (!r) return { ok: false, error: 'not_found' };
     if (!r.answer || r.only_me) return { ok: false, error: 'not_answered' };
     if (r.follow_up) return { ok: false, error: 'already_asked' };
@@ -501,8 +582,13 @@
      by the contract ("send the phone links, not paths"); this is the shape
      the page reads, with url a link the page can fetch. Demo Mode's are
      the shipped sample pages. */
+  /**
+   * @param {string} route
+   * @param {FbBody | null | undefined} body
+   * @returns {StudentRouteReply}
+   */
   function demoAnswer(route, body) {
-    var id = body && body.assessment_id;
+    var id = /** @type {string} */ (body && body.assessment_id);
     var sample = DEMO_MARKUP[id];
     if (route === 'reflect') return demoReflect(body);
     if (route === 'reply') return demoReply(body);
@@ -511,7 +597,11 @@
       return {
         ok: true,
         files: givenPages(S, id).map(function (pg) {
-          return { file_id: pg.file_id, marks: pg.given, given_at: rowOf(S, id).returned_at };
+          return {
+            file_id: pg.file_id,
+            marks: pg.given,
+            given_at: /** @type {SvReplyAssessment} */ (rowOf(S, id)).returned_at,
+          };
         }),
       };
     }
@@ -542,18 +632,28 @@
     'group-work': 1,
     'group-links': 1,
   };
+  /** @type {string[]} */
   var urls = []; // blob: addresses made here for a revision's pages, let go when the session ends
 
+  /**
+   * @param {string} route
+   * @param {FbBody | null | undefined} body
+   * @returns {Promise<StudentRouteReply>}
+   */
   function realAsk(route, body) {
-    var ask = StudentPage.askClass;
+    var ask = /** @type {StudentPageFull} */ (StudentPage).askClass;
     var student = body && typeof body.enrollment_id === 'string' ? body.enrollment_id : '';
     if (typeof ask !== 'function' || !student || !Object.prototype.hasOwnProperty.call(REAL_ROUTES, route)) {
       return Promise.resolve({ ok: false, error: 'network' });
     }
     // The student the ask is made for is named: someone else's session is never used for it.
-    return ask(route, body, student);
+    return ask(route, /** @type {FbBody | undefined} */ (body), student);
   }
 
+  /**
+   * @param {StudentPageState} state
+   * @returns {FbHeld | null}
+   */
   function ownFeedback(state) {
     var f = state && state.realFeedback;
     return f && state.page && f.student === state.page.student.id ? f : null;
@@ -565,7 +665,14 @@
      does in Demo Mode: a draft is never the student's to see. first_thumbs
      and thumbs are this device's blob: addresses of the two versions'
      pages (revisionPages), empty until they are fetched. */
+  /** @type {Record<string, string>} */
   var REVISION_STATE = { open: 'open', sent: 'sent', grading: 'sent', returned: 'returned' };
+  /**
+   * @param {StudentPageState} state
+   * @param {string} id
+   * @param {FbRevisionReply | null | undefined} rv
+   * @returns {FbRevisionReply | null}
+   */
   function realRevision(state, id, rv) {
     if (!rv || typeof rv !== 'object' || !REVISION_STATE[rv.state]) return null;
     var pages = ownRevisionPages(state, id, rv);
@@ -593,10 +700,15 @@
      revisions and Your Plan From Last Time. null while there is nothing to
      show: a class with no marks, no reflections and no revision asked for
      is drawn exactly as it was. */
+  /**
+   * @param {StudentPageState} state
+   * @returns {FbReply | null}
+   */
   function realFeedbackOf(state) {
     var f = ownFeedback(state);
     if (!f) return null;
     var r = f.reply;
+    /** @type {FbEntry[]} */
     var assessments = [];
     (Array.isArray(r.assessments) ? r.assessments : []).forEach(function (a) {
       if (!a || typeof a.id !== 'string') return;
@@ -619,6 +731,9 @@
   }
 
   // Worth keeping: something to show, or Reflect on Feedback on.
+  /**
+   * @param {FbReply} r
+   */
   function worthKeeping(r) {
     return (
       r.reflect_on_feedback === true ||
@@ -632,15 +747,27 @@
      `group-work` once `feedback` has answered (both are Batch C's: a
      function without them is asked nothing more). The reply is kept on the
      page's state with the student it is for, only when it names a piece. */
+  /**
+   * @param {StudentPageState} state
+   * @returns {{ student: string, reply: FbGroups } | null}
+   */
   function ownGroups(state) {
     var g = state && state.realGroups;
     return g && state.page && g.student === state.page.student.id ? g : null;
   }
+  /**
+   * @param {StudentPageState} state
+   * @returns {FbGroups | null}
+   */
   function realGroupsOf(state) {
     var g = ownGroups(state);
     return g ? g.reply : null;
   }
   // Is piece `id` One per Group for this student? Its pages then come through `group-links`.
+  /**
+   * @param {StudentPageState} state
+   * @param {string} id
+   */
   function groupPiece(state, id) {
     var g = ownGroups(state);
     return !!(
@@ -650,6 +777,10 @@
       })
     );
   }
+  /**
+   * @param {StudentPageState} state
+   * @param {string} student
+   */
   function loadGroups(state, student) {
     return StudentPage.whileCurrent(answerOf('group-work', { enrollment_id: student })).then(function (res) {
       if (S !== state || !state.page || state.page.student.id !== student) return;
@@ -657,7 +788,7 @@
         res &&
         res.ok === true &&
         Array.isArray(res.assessments) &&
-        res.assessments.some(function (a) {
+        res.assessments.some(function (/** @type {{ id?: unknown }} */ a) {
           return a && typeof a.id === 'string';
         })
       );
@@ -675,15 +806,28 @@
      Asked once for each version of a revision, and only for a piece with a
      revision asked for: a class with none is asked nothing. Kept on the
      page's state with the student they are for. */
+  /**
+   * @param {FbRevisionReply}  rv
+   */
   function revisionKey(rv) {
     return [rv.first_version || 1, rv.revision_version || '', rv.revision_sent_at || ''].join('|');
   }
+  /**
+   * @param {StudentPageState} state
+   * @param {string} id
+   * @param {FbRevisionReply} rv
+   * @returns {FbPages | null}
+   */
   function ownRevisionPages(state, id, rv) {
-    var all = state && state.realRevisionPages;
+    var all = /** @type {FbPagesHeld | null | undefined} */ (state && state.realRevisionPages);
     if (!all || !state.page || all.student !== state.page.student.id) return null;
     var got = all.byId[id];
     return got && got.ready && got.key === revisionKey(rv) ? got : null;
   }
+  /**
+   * @param {Blob | null | undefined} blob
+   * @returns {string}
+   */
   function objectUrl(blob) {
     try {
       var u = blob && typeof URL !== 'undefined' && URL.createObjectURL ? URL.createObjectURL(blob) : '';
@@ -704,6 +848,10 @@
     urls = [];
   }
   // One page's picture from its link, or null. The link carries its own key: nothing else is sent.
+  /**
+   * @param {string} url
+   * @returns {Promise<Blob | null>}
+   */
   function picture(url) {
     if (typeof fetch !== 'function') return Promise.resolve(null);
     return fetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
@@ -715,13 +863,18 @@
       },
     );
   }
+  /**
+   * @param {StudentPageState} state
+   * @param {string} student
+   */
   function loadRevisionPages(state, student) {
     var f = ownFeedback(state);
     if (!f) return Promise.resolve();
     if (!state.realRevisionPages || state.realRevisionPages.student !== student) {
       state.realRevisionPages = { student: student, byId: {} };
     }
-    var byId = state.realRevisionPages.byId;
+    var byId = /** @type {Record<string, FbPages>} */ (state.realRevisionPages.byId);
+    /** @type {Promise<boolean | undefined>[]} */
     var asks = [];
     (Array.isArray(f.reply.assessments) ? f.reply.assessments : []).forEach(function (a) {
       var rv = a && typeof a.id === 'string' && a.revision && typeof a.revision === 'object' ? a.revision : null;
@@ -739,15 +892,18 @@
       asks.push(
         StudentPage.whileCurrent(answerOf(route, { enrollment_id: student, assessment_id: a.id })).then(function (res) {
           if (byId[a.id] !== mine) return;
-          var files = res && res.ok === true && Array.isArray(res.files) ? res.files : null;
+          var files = /** @type {FbLink[] | null} */ (
+            res && res.ok === true && Array.isArray(res.files) ? res.files : null
+          );
           if (!files) {
             delete byId[a.id]; // asked again the next time
             return;
           }
-          var first = Number(rv.first_version) || 1;
-          var again = Number(rv.revision_version) || 0;
+          var first = Number(/** @type {FbRevisionReply} */ (rv).first_version) || 1;
+          var again = Number(/** @type {FbRevisionReply} */ (rv).revision_version) || 0;
+          /** @param {number} version */
           var of = function (version) {
-            return files
+            return /** @type {FbLink[]} */ (files)
               .filter(function (x) {
                 return (
                   x &&
@@ -764,7 +920,7 @@
           return StudentPage.whileCurrent(
             Promise.all(
               pick.map(function (x) {
-                return picture(x.thumb_url);
+                return picture(/** @type {string} */ (x.thumb_url));
               }),
             ),
           ).then(function (blobs) {
@@ -796,6 +952,10 @@
      pages were added to a group's work: what the page shows of it is asked
      again. A piece that is neither is asked nothing. `change` is what the
      route answered: the page's copy of the revision follows it at once. */
+  /**
+   * @param {string} id
+   * @param {FbChange | null} change
+   */
   function workChanged(id, change) {
     var state = S;
     if (!state || state.demo || !state.page) return Promise.resolve();
@@ -808,6 +968,7 @@
           })[0]
         : null;
     var rv = a && a.revision && typeof a.revision === 'object' ? a.revision : null;
+    /** @type {Promise<unknown>[]} */
     var asks = [];
     if (rv) {
       if (change && change.sent) {
@@ -857,6 +1018,9 @@
      it was drawn. Once `feedback` has answered, the group's counts
      (`group-work`, S12-W1), then a revision's pages (S11-W1). `again`: only
      `feedback` and the pages, after a revision went in or came out. */
+  /**
+   * @param {unknown} [again]
+   */
   function loadFeedback(again) {
     var state = S;
     if (!state || state.demo || !state.page) return Promise.resolve();
@@ -881,13 +1045,16 @@
   /* An answer the page has shown: `answer-seen` once, so the teacher's
      answer stops counting as new. Quiet: a failed ask is tried again the
      next time the answer is opened. */
+  /**
+   * @param {string[]} ids
+   */
   function feedbackSeen(ids) {
     var state = S;
     var f = ownFeedback(state);
     if (!f) return Promise.resolve();
     var student = f.student;
     var fresh = (Array.isArray(ids) ? ids : []).filter(function (id) {
-      var a = (f.reply.assessments || []).filter(function (x) {
+      var a = /** @type {FbEntry[]} */ (/** @type {FbHeld} */ (f).reply.assessments || []).filter(function (x) {
         return x && x.id === id;
       })[0];
       return !!(a && a.reflection && a.reflection.answer_new === true);
@@ -896,7 +1063,7 @@
     return StudentPage.whileCurrent(answerOf('answer-seen', { enrollment_id: student, assessment_ids: fresh })).then(
       function (res) {
         if (S !== state || ownFeedback(state) !== f || !res || res.ok !== true) return;
-        f.reply.assessments.forEach(function (a) {
+        /** @type {FbHeld} */ (f).reply.assessments.forEach(function (a) {
           if (a && a.reflection && fresh.indexOf(a.id) >= 0) a.reflection.answer_new = false;
         });
       },
@@ -906,6 +1073,13 @@
   /* What `reflect` and `reply` answered, put into the page's copy so the
      screen shows it without asking again. Only while the page still
      belongs to the student the answer is for. */
+  /**
+   * @param {StudentPageState} state
+   * @param {string} student
+   * @param {string} id
+   * @param {string} route
+   * @param {StudentRouteReply} res
+   */
   function keepReflection(state, student, id, route, res) {
     var f = ownFeedback(state);
     if (!f || f.student !== student || !res || res.ok !== true || !res.reflection) return;
@@ -929,19 +1103,28 @@
       answer_new: false,
     };
     a.reflection = Object.assign(blank, a.reflection || {}, res.reflection);
-    if (route === 'reflect' && a.reflection.plan) {
-      f.reply.last_plan = { assessment_id: id, plan: a.reflection.plan, sent_at: a.reflection.sent_at };
+    if (route === 'reflect' && /** @type {FbReflection} */ (a.reflection).plan) {
+      f.reply.last_plan = {
+        assessment_id: id,
+        plan: /** @type {FbReflection} */ (a.reflection).plan,
+        sent_at: /** @type {FbReflection} */ (a.reflection).sent_at,
+      };
     }
   }
 
   // A route's answer.
+  /**
+   * @param {string} route
+   * @param {FbBody | null | undefined} body
+   * @returns {Promise<StudentRouteReply>}
+   */
   function answerOf(route, body) {
     if (answerFn) return Promise.resolve(answerFn(route, body));
     if (!S) return Promise.resolve({ ok: false, error: 'network' });
     if (S.demo) return Promise.resolve(demoAnswer(route, body));
     var state = S;
-    var student = body && body.enrollment_id;
-    var id = body && body.assessment_id;
+    var student = /** @type {string} */ (body && body.enrollment_id);
+    var id = /** @type {string} */ (body && body.assessment_id);
     return Promise.resolve(realAsk(route, body)).then(
       function (res) {
         if (route === 'reflect' || route === 'reply') keepReflection(state, student, id, route, res);
@@ -960,7 +1143,13 @@
      once sent): `file-links` lists every version, as Before and After needs.
      A group's pages (`group-links`) come in the order the server sends,
      each member's work in turn, the student's own newest version only. */
+  /**
+   * @param {FbLinksReply | null | undefined} links
+   * @param {FbMarkupReply | null | undefined} marks
+   * @returns {FbShownPage[]}
+   */
   function pagesFrom(links, marks) {
+    /** @type {Record<string, FbMarks | null>} */
     var byFile = {};
     ((marks && marks.files) || []).forEach(function (f) {
       if (f && typeof f.file_id === 'string') byFile[f.file_id] = f.marks || null;
@@ -968,6 +1157,7 @@
     var files = ((links && links.files) || []).filter(function (f) {
       return f && typeof f.file_id === 'string' && typeof f.url === 'string';
     });
+    /** @param {FbLink} f */
     var own = function (f) {
       return f.mine !== false;
     };
@@ -997,6 +1187,10 @@
      once and shown from a blob: address, as a Sent card's and a revision's
      pages are (the page shows no picture from anywhere else). A page that
      does not come is left out. Demo Mode's are the shipped sample pages. */
+  /**
+   * @param {FbShownPage[]} pages
+   * @returns {Promise<FbShownPage[]>}
+   */
   function picturesOf(pages) {
     if (S && S.demo) return Promise.resolve(pages);
     return Promise.all(
@@ -1004,6 +1198,7 @@
         return /^https:\/\//.test(pg.url) ? picture(pg.url) : Promise.resolve(null);
       }),
     ).then(function (blobs) {
+      /** @type {FbShownPage[]} */
       var out = [];
       blobs.forEach(function (b, i) {
         var u = b ? objectUrl(b) : '';
@@ -1014,6 +1209,11 @@
   }
 
   // Is See Your Work still open on piece `id`, for this student, from this ask?
+  /**
+   * @param {string} id
+   * @param {string} student
+   * @param {number} mine
+   */
   function current(id, student, mine) {
     return (
       !!S &&
@@ -1026,6 +1226,9 @@
     );
   }
 
+  /**
+   * @param {string} id
+   */
   function load(id) {
     if (!S || !S.page || !id) return;
     asked += 1;
@@ -1065,6 +1268,10 @@
     });
   }
 
+  /**
+   * @param {string} act
+   * @param {Element | null | undefined} [el]
+   */
   function onClick(act, el) {
     if (!S) return;
     if (act === 'card-done' || act === 'class-open' || act === 'card-add') {
@@ -1095,6 +1302,10 @@
      group of three on Cell Model Project, where a group-mate sent 4 photos
      yesterday; pages Cece sends are added to the group's. null otherwise.
      A real card's is what `group-work` answered (S12-W1), or null. */
+  /**
+   * @param {StudentPageState | null | undefined} state
+   * @returns {FbGroups | null}
+   */
   function groupOf(state) {
     if (state && !state.demo) return realGroupsOf(state);
     if (!state || !state.demo || !state.demoGroup || !rowOf(state, 'demo-cell-model')) return null;
@@ -1114,15 +1325,18 @@
     };
   }
 
-  StudentPage.feedbackOf = feedbackOf;
+  /** @type {StudentPageFull} */ (StudentPage).feedbackOf = feedbackOf;
   // The sample's returned pieces with pages in, for Demo Mode's `work` reply (s/send.js).
-  StudentPage.demoHandedIn = demoHandedIn;
-  StudentPage.feedbackSeen = feedbackSeen;
-  StudentPage.groupOf = groupOf;
+  /** @type {StudentPageFull} */ (StudentPage).demoHandedIn = demoHandedIn;
+  /** @type {StudentPageFull} */ (StudentPage).feedbackSeen = feedbackSeen;
+  /** @type {StudentPageFull} */ (StudentPage).groupOf = groupOf;
   // s/send.js, after a real revision or group send went in or came out (S11-W1, S12-W1).
-  StudentPage.workChanged = workChanged;
+  /** @type {StudentPageFull} */ (StudentPage).workChanged = workChanged;
   // A real card's revision pages of piece `id`, as blob: addresses: { first, revision }, or null.
-  StudentPage.revisionPages = function (state, id) {
+  /** @type {StudentPageFull} */ (StudentPage).revisionPages = function (
+    /** @type {StudentPageState} */ state,
+    /** @type {string} */ id,
+  ) {
     var f = ownFeedback(state);
     var a =
       f && Array.isArray(f.reply.assessments)
@@ -1134,21 +1348,21 @@
     return got ? { first: got.first.slice(), revision: got.revision.slice() } : null;
   };
   // A real card's page opening: what the class takes (s/send.js), and then, if it takes work, `feedback`.
-  var openedBefore = StudentPage.pageOpened;
-  StudentPage.pageOpened = function () {
+  var openedBefore = /** @type {StudentPageFull} */ (StudentPage).pageOpened;
+  /** @type {StudentPageFull} */ (StudentPage).pageOpened = function () {
     var first = typeof openedBefore === 'function' ? openedBefore() : null;
     return Promise.resolve(first).then(loadFeedback);
   };
   // The sample's revisions, by piece (s/send.js sends a revision into them), or null off #demo-card-revise.
-  StudentPage.demoRevisions = revisions;
+  /** @type {StudentPageFull} */ (StudentPage).demoRevisions = revisions;
   // The one way s/reflect.js asks `reflect` and `reply` (Demo Mode's answers until Batch C is wired).
-  StudentPage.feedbackAsk = answerOf;
+  /** @type {StudentPageFull} */ (StudentPage).feedbackAsk = answerOf;
 
   StudentPage.addScreens({
     file: 'feedback',
     render: {},
     click: onClick,
-    share: function (state) {
+    share: function (/** @type {StudentPageState} */ state) {
       // A new state is a sign-out: the last student's pictures go with it.
       if (state !== S) letGo();
       S = state;
@@ -1161,12 +1375,12 @@
       demoMarkup: function () {
         return DEMO_MARKUP;
       },
-      demoReflections: function (state) {
+      demoReflections: function (/** @type {StudentPageState} */ state) {
         return reflections(state);
       },
       demoRevisions: revisions,
       // Tests answer `markup` and `file-links` themselves (to hold one, or fail it); null puts Demo Mode back.
-      setFeedbackAnswer: function (fn) {
+      setFeedbackAnswer: function (/** @type {typeof answerFn} */ fn) {
         answerFn = fn;
       },
     },

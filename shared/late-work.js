@@ -18,7 +18,7 @@
    whose due date one of the terms holds; a piece that holds it with no such
    term any more reads, and is ticked, as Yes, Marked Late, as students get
    it, and stays stored as 'term' until the teacher chooses again. */
-/** @type {any} */ (window).LateWork = (function () {
+export const LateWork = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -210,3 +210,5 @@
     restore: restore,
   };
 })();
+
+window.LateWork = LateWork; // bridge until the classic files that read it import it

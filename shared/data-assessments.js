@@ -2,6 +2,9 @@
 /* Assessments: getAssessments and saveAssessments, the save to the server (create, update, delete, collab), window.duplicateAssessment,
    window.saveAssessmentTags, window.saveCollab and _cleanOrphanedScores. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 
+/* No @returns: a list typed FvAssessment[] makes every caller's .find() possibly undefined, which
+   adds strict errors to teacher/*.js and shared/work-wall.js. Callers in shared/data*.js cast the result to FvAssessment[]. */
+/** @param {string} cid */
 function getAssessments(cid) {
   if (_cache.assessments[cid] !== undefined) return _cache.assessments[cid];
   try {
@@ -17,6 +20,7 @@ function getAssessments(cid) {
    nothing counts it, and every other screen lists getAssignedAssessments:
    the gradebook, the phone, reports, Preview as Student. Students never get
    it (the student page's functions leave out is_draft rows). */
+/** @param {FvAssessment | null | undefined} a */
 function isDraftAssessment(a) {
   return !!(a && a.isDraft);
 }
@@ -26,6 +30,7 @@ function isDraftAssessment(a) {
    list while its Drafts stay the same. Read only: never save what this
    returns, since saveAssessments deletes what a list leaves out. */
 var _assignedLists = new WeakMap();
+/** @param {string} cid */
 function getAssignedAssessments(cid) {
   var all = getAssessments(cid) || [];
   var sig = '';
@@ -33,7 +38,7 @@ function getAssignedAssessments(cid) {
   if (!sig) return all;
   var held = _assignedLists.get(all);
   if (held && held.sig === sig && held.len === all.length) return held.out;
-  var out = all.filter(function (a) {
+  var out = /** @type {FvAssessment[]} */ (all).filter(function (a) {
     return !(a && a.isDraft);
   });
   _assignedLists.set(all, { sig: sig, len: all.length, out: out });
@@ -51,6 +56,10 @@ function getAssignedAssessments(cid) {
 var _assessmentIndexes = new WeakMap();
 // Counts up when a piece's id is changed in place (_rekeyField), which the length does not show.
 var _assessmentsRekeyed = 0;
+/**
+ * @param {string} cid
+ * @param {string} aid
+ */
 function _assessmentInClass(cid, aid) {
   var held = _cache.assessments[cid];
   var list = held === undefined ? getAssessments(cid) || [] : held || [];
@@ -80,6 +89,10 @@ function _assessmentInClass(cid, aid) {
    while the list and the fields it is made from are as they were, so an
    unchanged class builds nothing; every field it reads is checked each time. */
 var _rubricSigs = new WeakMap(); // list → { rev, sig, seen: [piece, id, rubricId, rubric_id, scoreMode, score_mode, …] }
+/**
+ * @param {string} cid
+ * @param {number} rev
+ */
 function _rubricWorkSig(cid, rev) {
   var held = _cache.assessments[cid];
   var list = held === undefined ? getAssessments(cid) : held;
@@ -123,22 +136,33 @@ function _rubricWorkSig(cid, rev) {
    a due date taken off) read as it was at the load. Each snake_case copy a
    row holds is made to agree with its camelCase field; a copy the row does
    not hold is not added, and a row that already agrees is not touched. */
+/** @param {FvAssessment[] | null | undefined} list */
 function _assessmentFieldsAgree(list) {
   (list || []).forEach(function (a) {
     if (!a || typeof a !== 'object') return;
+    /**
+     * @param {string} snake
+     * @param {unknown} value
+     * @param {(x: unknown, y: unknown) => boolean} [same]
+     */
     function agree(snake, value, same) {
       if (!(snake in a)) return;
       if (same ? same(a[snake], value) : (a[snake] == null ? null : a[snake]) === value) return;
       a[snake] = value;
     }
+    /** @param {unknown} v */
     var empty = function (v) {
       return v == null || v === '' ? null : v;
     };
     if ('scoreMode' in a) agree('score_mode', a.scoreMode || 'proficiency');
     if ('maxPoints' in a) {
-      agree('max_points', a.maxPoints == null || a.maxPoints === '' ? null : Number(a.maxPoints), function (x, y) {
-        return (x == null || x === '' ? null : Number(x)) === y;
-      });
+      agree(
+        'max_points',
+        a.maxPoints == null || /** @type {unknown} */ (a.maxPoints) === '' ? null : Number(a.maxPoints),
+        function (x, y) {
+          return (x == null || x === '' ? null : Number(x)) === y;
+        },
+      );
     }
     if (Array.isArray(a.tagIds)) {
       agree('tag_ids', a.tagIds, function (x, y) {
@@ -173,6 +197,10 @@ function _assessmentFieldsAgree(list) {
   return list;
 }
 
+/**
+ * @param {string} cid
+ * @param {FvAssessment[]} arr
+ */
 function saveAssessments(cid, arr) {
   _assessmentFieldsAgree(arr);
   _tidyGroupRows(cid, arr); // row ids and students no longer on the piece come off (shared/data-group-rows.js)
@@ -198,9 +226,16 @@ function saveAssessments(cid, arr) {
 
 /* Per-course save lock for assessments; see _studentSaveQueue for why the
    diff waits for the earlier dispatch, not the earlier answer. */
+/** @type {Record<string, Promise<unknown>>} */
 var _assessmentSaveQueue = {}; // cid → Promise of every save so far landing
+/** @type {Record<string, Promise<unknown>>} */
 var _assessmentDispatchQueue = {}; // cid → Promise of the last diff being dispatched
 
+/**
+ * @param {string} cid
+ * @param {FvAssessment[]} prev
+ * @param {FvAssessment[]} arr
+ */
 function _persistAssessmentsToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb) return;
@@ -208,17 +243,20 @@ function _persistAssessmentsToCanonical(cid, prev, arr) {
   /** @type {Promise<unknown> | null} */
   var landed = null;
   var dispatched = tail.then(function () {
-    var before = _serverStateOr('assessments', cid, prev);
-    var after = _cache.assessments[cid] || arr;
+    var before = /** @type {FvAssessment[]} */ (_serverStateOr('assessments', cid, prev));
+    var after = /** @type {FvAssessment[]} */ (_cache.assessments[cid] || arr);
+    /** @type {Record<string, FvAssessment>} */
     var prevById = {};
     before.forEach(function (a) {
       if (a && a.id) prevById[a.id] = a;
     });
+    /** @type {Record<string, FvAssessment>} */
     var arrById = {};
     after.forEach(function (a) {
       if (a && a.id) arrById[a.id] = a;
     });
 
+    /** @type {Promise<unknown>[]} */
     var ops = [];
 
     // Adds
@@ -264,6 +302,10 @@ function _persistAssessmentsToCanonical(cid, prev, arr) {
   return _assessmentSaveQueue[cid];
 }
 
+/**
+ * @param {FvAssessment} a
+ * @param {FvAssessment} b
+ */
 function _assessmentChanged(a, b) {
   return (
     (a.title || '') !== (b.title || '') ||
@@ -297,6 +339,7 @@ function _assessmentChanged(a, b) {
   );
 }
 
+/** @param {string | null | undefined} mode */
 function _localCollabModeFromCanonical(mode) {
   if (mode === 'pairs') return 'pair';
   if (mode === 'groups') return 'group';
@@ -304,6 +347,7 @@ function _localCollabModeFromCanonical(mode) {
   return mode || 'individual';
 }
 
+/** @param {B20CollabSource | null | undefined} a */
 function _canonicalCollabModeFromAssessment(a) {
   var mode = a && (a.collaboration || a.collabMode);
   if (mode === 'pair' || mode === 'pairs') return 'pairs';
@@ -311,7 +355,9 @@ function _canonicalCollabModeFromAssessment(a) {
   return 'none';
 }
 
+/** @param {B20CollabSource} a */
 function _collabConfigFromAssessment(a) {
+  /** @type {B20CollabConfig} */
   var config = {};
   if (a && Array.isArray(a.pairs) && a.pairs.length) config.pairs = a.pairs;
   if (a && Array.isArray(a.groups) && a.groups.length) config.groups = a.groups;
@@ -325,22 +371,35 @@ function _collabConfigFromAssessment(a) {
   return Object.keys(config).length ? config : null;
 }
 
+/**
+ * @param {FvSupabase | null} sb
+ * @param {string} assessmentId
+ * @param {FvAssessment} a
+ */
 function _persistAssessmentCollab(sb, assessmentId, a) {
   if (!sb || !_isSendableId(assessmentId)) return Promise.resolve();
   var mode = _canonicalCollabModeFromAssessment(a);
   var config = mode === 'none' ? null : _groupRowsSendable(_collabConfigFromAssessment(a)); // no local ids
-  return _writeRpc('save_collab', { p_id: assessmentId, p_mode: mode, p_config: config }).then(function (res) {
-    if (res.error) console.warn('save_collab failed:', res.error, assessmentId);
-    return res;
-  });
+  return _writeRpc('save_collab', { p_id: assessmentId, p_mode: mode, p_config: config }).then(
+    function (/** @type {B20WriteResult} */ res) {
+      if (res.error) console.warn('save_collab failed:', res.error, assessmentId);
+      return res;
+    },
+  );
 }
 
 /* v2 create_assessment — explicit positional params.  tagIds passed as uuid[].
    Returns the new assessment id; client patches its cached row to swap in the
    canonical uuid so subsequent saves hit update_assessment, not re-create. */
+/**
+ * @param {FvSupabase | null} sb
+ * @param {string} cid
+ * @param {FvAssessment} a
+ */
 function _canonicalCreateAssessment(sb, cid, a) {
   var localId = a.id;
   var tagIds = (a.tagIds || []).filter(_isUuid);
+  /** @type {B20CreateAssessmentParams} */
   var params = {
     p_course_id: cid,
     p_title: a.title || '',
@@ -367,16 +426,18 @@ function _canonicalCreateAssessment(sb, cid, a) {
   // Likewise only when switched on (migration 2026111808).
   if (a.studentsSeeFactored) params.p_students_see_factored = true;
   var rec = _registerPendingCreate(cid, 'assessment', localId, 'create_assessment');
-  var created = _writeRpc('create_assessment', params, { entryId: rec ? rec.entryId : undefined }).then(function (res) {
-    if (res.error) {
-      if (!res.error.cancelled) console.warn('create_assessment failed:', res.error, a);
-      return;
-    }
-    // Re-keys cache, gb-assessments, baseline, scores, statuses… and sends
-    // what waited on the local id. Already done when the outbox reported
-    // success.
-    if (rec) _onCreateLanded(rec.entryId, res.data);
-  });
+  var created = _writeRpc('create_assessment', params, { entryId: rec ? rec.entryId : undefined }).then(
+    function (/** @type {B20WriteResult} */ res) {
+      if (res.error) {
+        if (!res.error.cancelled) console.warn('create_assessment failed:', res.error, a);
+        return;
+      }
+      // Re-keys cache, gb-assessments, baseline, scores, statuses… and sends
+      // what waited on the local id. Already done when the outbox reported
+      // success.
+      if (rec) _onCreateLanded(rec.entryId, res.data);
+    },
+  );
   // Collaboration settings go right behind the create, re-keyed when it
   // lands, so they are not lost with this page. create_assessment defaults
   // to no collaboration, so only a real mode is sent.
@@ -387,7 +448,12 @@ function _canonicalCreateAssessment(sb, cid, a) {
 }
 
 /* The keys of `patch` whose value differs from `basePatch`'s. */
+/**
+ * @param {Record<string, unknown>} patch
+ * @param {Record<string, unknown>} basePatch
+ */
 function _changedPatch(patch, basePatch) {
+  /** @type {Record<string, unknown>} */
   var out = {};
   Object.keys(patch).forEach(function (k) {
     if (JSON.stringify(patch[k]) !== JSON.stringify(basePatch[k])) out[k] = patch[k];
@@ -401,6 +467,13 @@ function _changedPatch(patch, basePatch) {
    differs from it is sent: changed patch keys, the tag list if it changed,
    and save_collab if collaboration changed. Nothing changed, nothing sent.
    Without `base`, everything. */
+/**
+ * @param {FvSupabase | null} sb
+ * @param {string} cid
+ * @param {string} assessmentId
+ * @param {FvAssessment} a
+ * @param {FvAssessment | null} base
+ */
 function _canonicalUpdateAssessment(sb, cid, assessmentId, a, base) {
   var tagIds = (a.tagIds || []).filter(_isUuid);
   /** @type {Record<string, unknown>} */
@@ -416,9 +489,10 @@ function _canonicalUpdateAssessment(sb, cid, assessmentId, a, base) {
   }
   var ops = [];
   if (Object.keys(patch).length || sendTags) {
+    /** @type {B20UpdateAssessmentParams} */
     var params = { p_id: assessmentId, p_patch: patch };
     if (sendTags) params.p_tag_ids = tagIds;
-    var updated = _writeRpc('update_assessment', params).then(function (res) {
+    var updated = _writeRpc('update_assessment', params).then(function (/** @type {B20WriteResult} */ res) {
       if (res.error) console.warn('update_assessment failed:', res.error, assessmentId);
       return res;
     });
@@ -430,6 +504,7 @@ function _canonicalUpdateAssessment(sb, cid, assessmentId, a, base) {
   return Promise.all(ops);
 }
 
+/** @param {FvAssessment} a */
 function _assessmentPatchOf(a) {
   var patch = _assessmentFieldsPatchOf(a);
   // Never sent as null: a stale copy of a row from before it was linked
@@ -438,6 +513,10 @@ function _assessmentPatchOf(a) {
   return patch;
 }
 
+/**
+ * @param {FvAssessment} a
+ * @returns {B20AssessmentPatch}
+ */
 function _assessmentFieldsPatchOf(a) {
   return {
     title: a.title || '',
@@ -462,6 +541,7 @@ function _assessmentFieldsPatchOf(a) {
 
 /* An assessment's Core Competency codes in CORE_COMPETENCIES order, each
    once, unknown codes dropped. The server refuses an unknown code. */
+/** @param {string[] | null | undefined} ids */
 function _coreCompetencyIdsOf(ids) {
   if (!Array.isArray(ids) || !ids.length) return [];
   return CORE_COMPETENCIES.map(function (cc) {
@@ -474,8 +554,13 @@ function _coreCompetencyIdsOf(ids) {
 /* v2 delete_assessment(p_id).  FK cascade handles scores/rubric_scores/
    tag_scores/assessment_tag/term_rating_assessment; observation.assessment_id
    is ON DELETE SET NULL so observations survive. */
+/**
+ * @param {FvSupabase | null} sb
+ * @param {string} cid
+ * @param {string} assessmentId
+ */
 function _canonicalDeleteAssessment(sb, cid, assessmentId) {
-  return _writeRpc('delete_assessment', { p_id: assessmentId }).then(function (res) {
+  return _writeRpc('delete_assessment', { p_id: assessmentId }).then(function (/** @type {B20WriteResult} */ res) {
     if (res.error) console.warn('delete_assessment failed:', res.error, assessmentId);
   });
 }
@@ -489,7 +574,7 @@ window.duplicateAssessment = function (srcAssessmentId) {
   return _writeRpc(
     'duplicate_assessment',
     _stampIdempotencyKey('duplicate_assessment', { p_src_id: srcAssessmentId }),
-  ).then(function (res) {
+  ).then(function (/** @type {B20WriteResult} */ res) {
     if (res.error) console.warn('duplicate_assessment failed:', res.error);
     return res;
   });
@@ -500,10 +585,12 @@ window.saveAssessmentTags = function (assessmentId, tagIds) {
   if (!sb) return Promise.resolve();
   if (!_isUuid(assessmentId)) return Promise.resolve();
   var ids = (tagIds || []).filter(_isUuid);
-  return _writeRpc('save_assessment_tags', { p_id: assessmentId, p_tag_ids: ids }).then(function (res) {
-    if (res.error) console.warn('save_assessment_tags failed:', res.error);
-    return res;
-  });
+  return _writeRpc('save_assessment_tags', { p_id: assessmentId, p_tag_ids: ids }).then(
+    function (/** @type {B20WriteResult} */ res) {
+      if (res.error) console.warn('save_assessment_tags failed:', res.error);
+      return res;
+    },
+  );
 };
 
 /* Collaboration panel save (§8.5). mode ∈ {none, pairs, groups}; config is
@@ -513,12 +600,12 @@ window.saveCollab = function (assessmentId, mode, config) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   if (!_isUuid(assessmentId)) return Promise.resolve();
-  var canonicalMode = _canonicalCollabModeFromAssessment({ collaboration: mode });
+  var canonicalMode = _canonicalCollabModeFromAssessment({ collaboration: /** @type {string} */ (mode) });
   return _writeRpc('save_collab', {
     p_id: assessmentId,
     p_mode: canonicalMode,
     p_config: canonicalMode === 'none' ? null : config || null,
-  }).then(function (res) {
+  }).then(function (/** @type {B20WriteResult} */ res) {
     if (res.error) console.warn('save_collab failed:', res.error);
     return res;
   });
@@ -529,24 +616,30 @@ window.saveCollab = function (assessmentId, mode, config) {
    is sent: one clear per student would only race the delete and fail on the
    foreign key. The local copy and the baseline both lose the rows, so the
    next save sees no difference. */
+/**
+ * @param {string} cid
+ * @param {FvAssessment[]} validArr
+ */
 function _cleanOrphanedScores(cid, validArr) {
   var validIds = new Set(
     validArr.map(function (a) {
       return a.id;
     }),
   );
+  /** @param {Record<string, FvScoreEntry[]>} blob */
   function dropScores(blob) {
     var changed = false;
     Object.keys(blob || {}).forEach(function (sid) {
       if (!Array.isArray(blob[sid])) return;
       var before = blob[sid].length;
       blob[sid] = blob[sid].filter(function (e) {
-        return validIds.has(e.assessmentId);
+        return validIds.has(/** @type {string} */ (e.assessmentId));
       });
       if (blob[sid].length !== before) changed = true;
     });
     return changed;
   }
+  /** @param {Record<string, unknown>} blob */
   function dropStatuses(blob) {
     var changed = false;
     Object.keys(blob || {}).forEach(function (key) {

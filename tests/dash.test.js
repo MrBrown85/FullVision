@@ -3,10 +3,10 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -719,7 +719,7 @@ describe('dash-class-manager-duplicate-course', () => {
    */
 
   const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-  runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+  runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
     filename: 'shared/offline-queue.js',
   });
 

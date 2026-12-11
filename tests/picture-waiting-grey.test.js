@@ -4,14 +4,15 @@
  * broken-picture mark with its alt text (Colin, Nov 16). One rule in
  * teacher/styles.css, which the desktop and phone apps both load.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const root = resolve(import.meta.dirname, '..');
 const css = readFileSync(resolve(root, 'teacher/styles.css'), 'utf-8');
-const thumbs = readFileSync(resolve(root, 'shared/work-thumbs.js'), 'utf-8');
-const wall = readFileSync(resolve(root, 'shared/work-wall.js'), 'utf-8');
+const thumbs = appSource(resolve(root, 'shared/work-thumbs.js'));
+const wall = appSource(resolve(root, 'shared/work-wall.js'));
 
 describe('a work picture still on its way', () => {
   const at = css.indexOf('img[data-work-pic]:not([src]) {');

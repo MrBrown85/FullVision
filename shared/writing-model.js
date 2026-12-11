@@ -22,7 +22,7 @@
  * Plain functions over plain data, no DOM: the student page, the grader and
  * the phone load it alike. writing-paste.js turns HTML into a document.
  */
-window.WritingModel = (function () {
+export const WritingModel = (function () {
   'use strict';
 
   var LIMITS = {
@@ -168,3 +168,5 @@ window.WritingModel = (function () {
     spans: spans,
   };
 })();
+
+window.WritingModel = WritingModel; // bridge until the classic files that read it import it

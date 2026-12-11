@@ -1051,7 +1051,12 @@ function _bltUploadFiles(cid, posted, files) {
   if (!sb || !sb.storage || serverFiles.length !== files.length) return Promise.resolve(failed);
   var bucket = sb.storage.from(BULLETIN_BUCKET);
 
-  /** @param {string} path @param {Blob} blob @param {number} left */
+  /**
+   * @param {string} path
+   * @param {Blob} blob
+   * @param {number} left
+   * @returns {Promise<boolean>}
+   */
   function putPage(path, blob, left) {
     return Promise.resolve(_signInWait)
       .then(function () {

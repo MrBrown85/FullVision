@@ -5,14 +5,14 @@
  * class or student whose id is still local-shaped, they ask nothing and say
  * why. Demo Mode answers the same shapes on the device.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve as resolvePath } from 'path';
 import { runInThisContext } from 'vm';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, signIn, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
-runInThisContext(readFileSync(resolvePath(import.meta.dirname, '..', 'shared/data-scan-labels.js'), 'utf-8'), {
+runInThisContext(appSource(resolvePath(import.meta.dirname, '..', 'shared/data-scan-labels.js')), {
   filename: 'shared/data-scan-labels.js',
 });
 

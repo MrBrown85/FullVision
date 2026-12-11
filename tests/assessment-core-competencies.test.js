@@ -9,9 +9,9 @@
  *   get_class_bundle /  core_competency_ids on each assessment, read back
  *   get_gradebook       into coreCompetencyIds
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -19,7 +19,7 @@ import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 // Production loads the outbox next to shared/data.js; so do these tests.
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

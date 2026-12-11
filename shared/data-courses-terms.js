@@ -5,6 +5,7 @@
 /* Canonical create: mints a real course_offering UUID server-side and inserts a
    default course_policy row. Falls back to a local-only stub if Supabase is
    unavailable so offline-mode teachers can still scaffold a course. */
+/** @param {B20CourseInput} data */
 function createCourse(data) {
   const localId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const course = {
@@ -59,7 +60,7 @@ function createCourse(data) {
         },
         { entryId: rec ? rec.entryId : undefined },
       )
-        .then(function (res) {
+        .then(function (/** @type {B20WriteResult} */ res) {
           if (res.error) {
             if (!res.error.cancelled) console.warn('create_course RPC failed:', res.error);
             _onCreateAbandoned(rec && rec.entryId, false);
@@ -70,7 +71,7 @@ function createCourse(data) {
           _onCreateLanded(rec && rec.entryId, res.data);
           _pendingLocalCids.delete(localId);
         })
-        .catch(function (err) {
+        .catch(function (/** @type {unknown} */ err) {
           console.warn('create_course threw:', err);
           _onCreateAbandoned(rec && rec.entryId, false);
           _pendingLocalCids.delete(localId);
@@ -81,19 +82,19 @@ function createCourse(data) {
   return course;
 }
 
+/**
+ * @param {string} id
+ * @param {B20CourseUpdates} updates
+ */
 function updateCourse(id, updates) {
   if (!COURSES[id]) return;
   Object.assign(COURSES[id], updates);
-  _safeLSSet('gb-courses', JSON.stringify(COURSES));
+  saveCourses(COURSES);
   // A class load on its way must not put the older row back over this
   // (_applyBundleCourseRow). The counter only: the class list is not part
   // of the class's saved copy, so that copy is not marked as edited.
   var edits = _localWrites[id] || (_localWrites[id] = { at: 0, fields: {} });
   edits.fields[_COURSE_ROW_FIELD] = (edits.fields[_COURSE_ROW_FIELD] || 0) + 1;
-  // The grade level sets the course %'s rounding (whole for 10–12), and the
-  // method and grading style are read from the course too: no cached grade
-  // may outlive them.
-  if (typeof clearProfCache === 'function') clearProfCache();
 
   if (_useSupabase) {
     const sb = getSupabase();
@@ -116,17 +117,21 @@ function updateCourse(id, updates) {
         patch.curriculum_tags = Array.isArray(updates.curriculumTags) ? updates.curriculumTags.slice() : null;
       if (Object.keys(patch).length > 0 && _isUuid(id)) {
         _trackPendingSync(
-          _writeRpc('update_course', { p_course_id: id, p_patch: _changedOnly(patch) }).then(function (res) {
-            if (res.error) console.warn('update_course RPC failed:', res.error);
-          }),
+          _writeRpc('update_course', { p_course_id: id, p_patch: _changedOnly(patch) }).then(
+            function (/** @type {B20WriteResult} */ res) {
+              if (res.error) console.warn('update_course RPC failed:', res.error);
+            },
+          ),
         );
       }
       // archive toggle goes through archive_course (dedicated RPC).
       if (updates.archived !== undefined && _isUuid(id)) {
         _trackPendingSync(
-          _writeRpc('archive_course', { p_course_id: id, p_archived: !!updates.archived }).then(function (res) {
-            if (res.error) console.warn('archive_course RPC failed:', res.error);
-          }),
+          _writeRpc('archive_course', { p_course_id: id, p_archived: !!updates.archived }).then(
+            function (/** @type {B20WriteResult} */ res) {
+              if (res.error) console.warn('archive_course RPC failed:', res.error);
+            },
+          ),
         );
       }
     }
@@ -141,6 +146,7 @@ function _nextVisibleCourseId() {
   return firstActive || (ids.length > 0 ? ids[0] : null);
 }
 
+/** @param {string} id */
 function _clearCourseLocalState(id) {
   if (!id) return;
 
@@ -193,11 +199,11 @@ function _clearCourseLocalState(id) {
   ].forEach(k => localStorage.removeItem('gb-' + k + '-' + id));
   if (window.QuizPictures) window.QuizPictures.forget(id); // its quizzes' pictures kept on this device, and their files
   _forgetServerState(id);
-  delete _classVersion[id];
-  delete _serverStudentPage[id];
-  delete _gradeReturnsStale[id];
-  delete _studentWork[id];
-  delete _studentFeedback[id];
+  delete (/** @type {AnyMap} */ (_classVersion)[id]);
+  delete (/** @type {AnyMap} */ (_serverStudentPage)[id]);
+  delete (/** @type {AnyMap} */ (_gradeReturnsStale)[id]);
+  delete (/** @type {AnyMap} */ (_studentWork)[id]);
+  delete (/** @type {AnyMap} */ (_studentFeedback)[id]);
 
   // Clear cache
   for (const field of Object.keys(_DATA_KEYS)) {
@@ -214,6 +220,7 @@ function _clearCourseLocalState(id) {
   }
 }
 
+/** @param {string} id */
 async function deleteCourseData(id) {
   // Soft-delete in Supabase before clearing local state so a failed delete
   // never leaves the class hidden locally while still visible remotely.
@@ -229,6 +236,7 @@ async function deleteCourseData(id) {
 }
 
 /* ── Grading Scale ─────────────────────────────────────────── */
+/** @param {string} cid */
 function getGradingScale(cid) {
   const cc = getCourseConfig(cid);
   return cc.gradingScale || DEFAULT_GRADING_SCALE;
@@ -242,9 +250,16 @@ function getGradingScale(cid) {
 var REPORTING_TERMS_MAX = 6;
 var _DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
-/** The class's reporting terms, sorted by ordinal. Empty when it has none. */
+/**
+ * The class's reporting terms, sorted by ordinal. Empty when it has none.
+ * A list of FvReportingTerm, typed loosely: callers elsewhere map and index it
+ * without a guard, and their code is left alone.
+ * @param {string} cid
+ * @returns {any}
+ */
 function getReportingTerms(cid) {
   var cc = getCourseConfig(cid) || {};
+  /** @type {B20TermInput[]} */
   var terms = Array.isArray(cc.reportingTerms) ? cc.reportingTerms : [];
   return terms
     .map(function (t) {
@@ -261,13 +276,17 @@ function getReportingTerms(cid) {
 }
 
 /** Why a list of terms can't be saved, or null when it can. The server's
- * check constraint enforces the same rules except overlap. */
+ * check constraint enforces the same rules except overlap.
+ * @param {FvReportingTerm[]} terms
+ * @returns {string | null}
+ */
 function reportingTermsError(terms) {
   if (!Array.isArray(terms)) return 'Terms must be a list.';
   if (terms.length > REPORTING_TERMS_MAX) return 'A class can have up to ' + REPORTING_TERMS_MAX + ' terms.';
+  /** @type {Record<number, boolean>} */
   var seen = {};
   for (var i = 0; i < terms.length; i++) {
-    var t = terms[i] || {};
+    var t = /** @type {FvReportingTerm} */ (terms[i] || {});
     var n = Number(t.ordinal);
     if (!Number.isInteger(n) || n < 1 || n > REPORTING_TERMS_MAX) return 'Each term needs a number from 1 to 6.';
     if (seen[n]) return 'Two terms have the same number.';
@@ -290,7 +309,10 @@ function reportingTermsError(terms) {
 /** Number a list of terms in start-date order. Terms keep the numbers they
  * have when those rise with the dates, so a Semester 2 class keeps the
  * school's Terms 3 and 4 (DECISIONS, Reporting periods 9); a term without one
- * takes the next number. Numbers out of date order, or past 6, give 1..n. */
+ * takes the next number. Numbers out of date order, or past 6, give 1..n.
+ * @param {B20TermInput[] | null | undefined} terms
+ * @returns {FvReportingTerm[]}
+ */
 function normalizeTermOrdinals(terms) {
   var rows = (terms || []).map(function (t) {
     return {
@@ -337,11 +359,15 @@ var TERM_SPANS = [
 ];
 
 /** The day Semester 2 starts for a set of terms: the school's Semester 2 term
- * start when they are a school's preset terms, else Feb 1 of their school year. */
+ * start when they are a school's preset terms, else Feb 1 of their school year.
+ * @param {B20TermInput[] | null | undefined} terms
+ * @param {string} [fallbackDate]
+ * @returns {string | null}
+ */
 function semesterTwoStart(terms, fallbackDate) {
   var match = typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(terms) : null;
   if (match && match.semesterTwoStart) return match.semesterTwoStart;
-  var first = (terms || [])
+  var first = /** @type {B20TermInput[]} */ (terms || [])
     .map(function (t) {
       return t.starts_on;
     })
@@ -356,7 +382,13 @@ function semesterTwoStart(terms, fallbackDate) {
 
 /** The terms of `rows` that fall in a span: Semester 1 is every term that
  * ends before `sem2Start`, Semester 2 every term that starts on or after it.
- * A term that runs across the turnaround belongs to neither. */
+ * A term that runs across the turnaround belongs to neither.
+ * @template {{ starts_on: string, ends_on: string }} T
+ * @param {T[] | null | undefined} rows
+ * @param {string} span
+ * @param {string | null | undefined} sem2Start
+ * @returns {T[]}
+ */
 function termsInSpan(rows, span, sem2Start) {
   if (span !== 's1' && span !== 's2') return (rows || []).slice();
   if (!sem2Start) return (rows || []).slice();
@@ -365,7 +397,11 @@ function termsInSpan(rows, span, sem2Start) {
   });
 }
 
-/** 'full', 's1' or 's2' for the terms a class carries. No terms is full. */
+/** 'full', 's1' or 's2' for the terms a class carries. No terms is full.
+ * @param {{ starts_on: string, ends_on: string }[] | null | undefined} terms
+ * @param {string | null | undefined} sem2Start
+ * @returns {string}
+ */
 function termSpanOf(terms, sem2Start) {
   var list = terms || [];
   if (!list.length || !sem2Start) return 'full';
@@ -377,7 +413,11 @@ function termSpanOf(terms, sem2Start) {
 }
 
 /** Save the class's terms, numbered by normalizeTermOrdinals. Returns the
- * error text if the list is invalid; nothing is saved then. */
+ * error text if the list is invalid; nothing is saved then.
+ * @param {string} cid
+ * @param {B20TermInput[]} terms
+ * @returns {string | null}
+ */
 function saveReportingTerms(cid, terms) {
   var clean = normalizeTermOrdinals(terms);
   var err = reportingTermsError(clean);
@@ -389,16 +429,20 @@ function saveReportingTerms(cid, terms) {
   return null;
 }
 
-/** The term whose dates contain a date (default today in the class's timezone), or null. */
+/** The term whose dates contain a date (default today in the class's timezone), or null.
+ * @param {string} cid
+ * @param {string} [date]
+ */
 function reportingTermOn(cid, date) {
   var d = date || courseToday(cid);
   return (
-    getReportingTerms(cid).find(function (t) {
+    /** @type {FvReportingTerm[]} */ (getReportingTerms(cid)).find(function (t) {
       return d >= t.starts_on && d <= t.ends_on;
     }) || null
   );
 }
 
+/** @param {string | null | undefined} cid */
 function setActiveCourse(cid) {
   // Prefer the canonical uuid once the re-key has landed so the persisted
   // pointer never keeps a placeholder alive. While create_course is still in
@@ -414,6 +458,7 @@ function setActiveCourse(cid) {
    render after B's. Resolves true when this switch is still the current one
    and the page should render. */
 var _switchGeneration = 0;
+/** @param {string} cid */
 async function switchActiveCourse(cid) {
   var gen = ++_switchGeneration;
   var started = _perfNow();
@@ -447,6 +492,7 @@ async function switchActiveCourse(cid) {
    however often the teacher looked at it there. Nothing in Demo Mode, and nothing for a class
    with no server id yet: a new class counts from when it was made. */
 var _CLASS_OPENED_KEY = 'gb-class-opened';
+/** @type {B20ClassOpened} */
 var _classOpenedHere = { day: '', ids: {} }; // this visit's, kept too in case storage is blocked
 // The class load does not carry the stamp, so its echo needs no reload.
 _ECHO_SAFE_RPCS.note_course_opened = true;
@@ -467,6 +513,7 @@ function _classOpenedToday() {
 }
 
 // Sends the stamp for `cid` unless this device sent it today. True when sent.
+/** @param {string} cid */
 function noteClassOpened(cid) {
   if (!_useSupabase || _isDemoSession() || !_isUuid(cid)) return false;
   var seen = _classOpenedToday();
@@ -479,7 +526,7 @@ function noteClassOpened(cid) {
     /* storage blocked: this visit remembers it */
   }
   // _writeRpc, not the typed _rpcOrNoop: types/database.d.ts has the function once 2026111704 is applied.
-  _writeRpc('note_course_opened', { p_course_id: cid }).then(function (res) {
+  _writeRpc('note_course_opened', { p_course_id: cid }).then(function (/** @type {B20WriteResult | undefined} */ res) {
     if (res && res.error && !res.error.handledSessionExpired) console.warn('note_course_opened failed:', res.error);
   });
   return true;
@@ -489,6 +536,10 @@ function noteClassOpened(cid) {
    class on screen; `picked` is a class the teacher picked or opened in Class
    Settings (dash-class-manager.js), which may be archived and so never the
    class on screen. */
+/**
+ * @param {string} cid
+ * @param {boolean} [picked]
+ */
 function noteClassOpenedSoon(cid, picked) {
   if (!cid || (!picked && cid !== getActiveCourse())) return;
   // Opening is what keeps the photos: its warning line goes (shared/photo-expiry.js).
@@ -509,6 +560,12 @@ function noteClassOpenedSoon(cid, picked) {
 function _perfNow() {
   return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
 }
+/**
+ * @param {string} name
+ * @param {string} cid
+ * @param {number} ms
+ * @returns {B20LoadTiming}
+ */
 function recordLoadTiming(name, cid, ms) {
   var entry = { name: name, cid: cid, ms: Math.round(ms), at: new Date().toISOString() };
   var buf = (window.__fvPerf = window.__fvPerf || []);
@@ -534,7 +591,10 @@ function recordLoadTiming(name, cid, ms) {
 var COURSE_BLOCK_CHOICES = ['A', 'B', 'C', 'D', 'E', 'X'];
 var COURSE_BLOCK_MAX = 24;
 
-/** Trimmed block text, letters/digits of one or two characters upper-cased. */
+/** Trimmed block text, letters/digits of one or two characters upper-cased.
+ * @param {unknown} value
+ * @returns {string}
+ */
 function normalizeCourseBlock(value) {
   var b = String(value == null ? '' : value)
     .trim()
@@ -542,7 +602,10 @@ function normalizeCourseBlock(value) {
   return /^[a-z0-9]{1,2}$/i.test(b) ? b.toUpperCase() : b;
 }
 
-/** "Block A" for a short code, the text itself for a longer label, '' for none. */
+/** "Block A" for a short code, the text itself for a longer label, '' for none.
+ * @param {B20BlockCourse | null | undefined} course
+ * @returns {string}
+ */
 function courseBlockLabel(course) {
   var b = normalizeCourseBlock(course && course.block);
   if (!b) return '';
@@ -550,7 +613,10 @@ function courseBlockLabel(course) {
 }
 
 /** The class as menus show it: "Block A · Philosophy 12". The name alone when
- * there is no block or the name already says it. */
+ * there is no block or the name already says it.
+ * @param {B20BlockCourse | null | undefined} course
+ * @returns {string}
+ */
 function courseDisplayName(course) {
   var name = (course && course.name) || '';
   var label = courseBlockLabel(course);
@@ -560,7 +626,10 @@ function courseDisplayName(course) {
 
 /** The class as the class pickers show it: "A · Philosophy 12", the block
  * code alone since the menu is a list of blocks. A longer label, or a name
- * that already says its block, reads as courseDisplayName does. */
+ * that already says its block, reads as courseDisplayName does.
+ * @param {B20BlockCourse | null | undefined} course
+ * @returns {string}
+ */
 function coursePickerName(course) {
   var b = normalizeCourseBlock(course && course.block);
   if (!/^[A-Z0-9]{1,2}$/.test(b)) return courseDisplayName(course);
@@ -569,7 +638,10 @@ function coursePickerName(course) {
   return b + ' \u00B7 ' + name;
 }
 
-/** Sort key: lettered and numbered blocks in order, then labels, then none. */
+/** Sort key: lettered and numbered blocks in order, then labels, then none.
+ * @param {B20BlockCourse | null | undefined} course
+ * @returns {string}
+ */
 function _courseBlockRank(course) {
   var b = normalizeCourseBlock(course && course.block);
   if (!b) return '3';
@@ -577,7 +649,11 @@ function _courseBlockRank(course) {
   return '2' + b.toLowerCase();
 }
 
-/** Classes in block order; classes without a block keep their own order after. */
+/** Classes in block order; classes without a block keep their own order after.
+ * @template {B20BlockCourse} [T=any]
+ * @param {T[] | null | undefined} courses
+ * @returns {T[]}
+ */
 function sortCoursesByBlock(courses) {
   return (courses || [])
     .map(function (c, i) {
@@ -591,6 +667,7 @@ function sortCoursesByBlock(courses) {
     });
 }
 
+/** @param {string} [activeCid] */
 function getPickerCourses(activeCid) {
   var list = Object.keys(COURSES || {})
     .filter(function (cid) {

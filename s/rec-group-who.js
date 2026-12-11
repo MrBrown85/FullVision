@@ -10,9 +10,7 @@ window.RecGroupWho = (function () {
   'use strict';
   var U = window.RecUi;
   var G = window.RecGroupModel;
-  var M = function () {
-    return window.RecordingModel;
-  };
+  const M = U.M;
 
   /** One person: their circle, their name, a real checkbox over the round box. @param {any} rec @param {any} p @param {string} id */
   function personRow(rec, p, id) {

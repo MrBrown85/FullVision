@@ -29,6 +29,15 @@ window.Grader = (function () {
 
   /* Every action ends here: GradeState hears of the save, and the writer's
      answer goes back to the screen. */
+  /**
+   * @template T
+   * @param {string} cid
+   * @param {string | null} sid
+   * @param {string | null} aid
+   * @param {string} what
+   * @param {T} out
+   * @returns {T}
+   */
   function _saved(cid, sid, aid, what, out) {
     GradeState.afterSave(cid, sid, aid, what);
     return out;
@@ -36,91 +45,192 @@ window.Grader = (function () {
 
   /* A level under one score key (a competency, a rubric criterion or
      'overall'), dated and typed from the assessment. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {string} key
+   * @param {number} level
+   * @param {number} [mod]
+   */
   function _writeLevel(cid, sid, aid, key, level, mod) {
-    var assess = getAssessments(cid).find(function (a) {
+    var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
     });
-    return upsertScore(cid, sid, aid, key, level, assess ? assess.date : '', scoreTypeFor(assess), '', mod);
+    return upsertScore(
+      cid,
+      sid,
+      aid,
+      key,
+      level,
+      assess ? assess.date : '',
+      scoreTypeFor(assess),
+      '',
+      /** @type {any} */ (mod),
+    );
   }
 
   /* A level, 1 to 4, under `key`. 0 clears it. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {string} key
+   * @param {number} level
+   * @param {number} [mod]
+   */
   function setLevel(cid, sid, aid, key, level, mod) {
     return _saved(cid, sid, aid, 'level', _writeLevel(cid, sid, aid, key, level, mod));
   }
 
   /* + or − on the level `key` holds: `mod` is 1, -1, or 0 to take it off. */
-  function setPlusMinus(cid, sid, aid, key, level, mod) {
+  function setPlusMinus(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ key,
+    /** @type {number} */ level,
+    /** @type {number} */ mod,
+  ) {
     return _saved(cid, sid, aid, 'plusMinus', _writeLevel(cid, sid, aid, key, level, mod));
   }
 
   /* Points for the whole piece. null clears; 0 is a score. outOf, its own total, when given: _ownTotalPass. */
-  function setPoints(cid, sid, aid, points, outOf) {
+  function setPoints(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {number | null | undefined} */ points,
+    /** @type {number | null} */ outOf,
+  ) {
     return _saved(cid, sid, aid, 'points', /** @type {any} */ (setPointsScore).apply(null, arguments));
   }
 
   /* 'complete' or 'incomplete'. null clears. */
-  function setMark(cid, sid, aid, mark) {
+  function setMark(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string | null} */ mark,
+  ) {
     return _saved(cid, sid, aid, 'mark', setCompletionMark(cid, sid, aid, mark));
   }
 
   /* Missing ('NS'), Excused ('EXC') or Late ('LATE'). null takes it off. */
-  function setStatus(cid, sid, aid, status) {
+  function setStatus(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string | null} */ status,
+  ) {
     return _saved(cid, sid, aid, 'status', applyAssignmentStatus(cid, sid, aid, status));
   }
 
   /* One box of an Advanced Rubric's checklist. Returns the ticked ids. */
-  function setTick(cid, sid, aid, checkId, on) {
+  function setTick(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ checkId,
+    /** @type {boolean} */ on,
+  ) {
     return _saved(cid, sid, aid, 'tick', setRubricCheck(cid, sid, aid, checkId, on));
   }
 
   /* The comment under one rubric criterion (Work On, on a single-point
      rubric). */
-  function setCriterionComment(cid, sid, aid, criterionId, text) {
+  function setCriterionComment(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ criterionId,
+    /** @type {string} */ text,
+  ) {
     return _saved(cid, sid, aid, 'comment', saveRubricCriterionComment(cid, sid, aid, criterionId, text));
   }
 
   /* On pair or group work, the line under a criterion's group comment for
      one student alone (it is not copied to the group). */
-  function setCriterionOwn(cid, sid, aid, criterionId, text) {
+  function setCriterionOwn(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ criterionId,
+    /** @type {string} */ text,
+  ) {
     return _saved(cid, sid, aid, 'comment', saveRubricCriterionOwn(cid, sid, aid, criterionId, text));
   }
 
   /* A single-point rubric's Went Beyond note for one criterion. */
-  function setWentBeyond(cid, sid, aid, criterionId, text) {
+  function setWentBeyond(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ criterionId,
+    /** @type {string} */ text,
+  ) {
     return _saved(cid, sid, aid, 'comment', saveRubricCriterionBeyond(cid, sid, aid, criterionId, text));
   }
 
   /* The comment under one competency, on work with no rubric. */
-  function setCompetencyComment(cid, sid, aid, tagId, text) {
+  function setCompetencyComment(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ tagId,
+    /** @type {string} */ text,
+  ) {
     return _saved(cid, sid, aid, 'comment', saveTagComment(cid, sid, aid, tagId, text));
   }
 
-  function setOverallComment(cid, sid, aid, text) {
+  function setOverallComment(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ text,
+  ) {
     return _saved(cid, sid, aid, 'comment', saveScoreComment(cid, sid, aid, text));
   }
 
   /* One window of a DIBELS benchmark: its four numbers. */
-  function setDibels(cid, sid, aid, period, values) {
+  function setDibels(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ period,
+    /** @type {Record<string, unknown>} */ values,
+  ) {
     return _saved(cid, sid, aid, 'dibels', saveDibelsScore(cid, sid, aid, period, values));
   }
 
   /* Group work: grade `sid` on their own from here on. */
-  function gradeSeparately(cid, aid, sid) {
+  function gradeSeparately(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
     return _saved(cid, sid, aid, 'gradeSeparately', setGradedSeparately(cid, aid, sid, true));
   }
 
   /* Group work: `sid` takes the group's grade again, in place of their own. */
-  function backToGroupGrade(cid, aid, sid) {
+  function backToGroupGrade(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
     return _saved(cid, sid, aid, 'backToGroupGrade', setGradedSeparately(cid, aid, sid, false));
   }
 
   /* Group work: `sid` apart on one row (on), or back with the group on it (off; graded-for-plan.md, rule 7). */
-  function apartOnRow(cid, aid, sid, rowId, on) {
+  function apartOnRow(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {string} */ sid,
+    /** @type {string} */ rowId,
+    /** @type {boolean} */ on,
+  ) {
     return _saved(cid, sid, aid, 'apartOnRow', setApartOnRow(cid, aid, sid, rowId, on));
   }
 
   /* Group work: one rubric row or competency graded for each student (on) or as a group again (off). */
-  function gradeRowIndividually(cid, aid, rowId, on) {
+  function gradeRowIndividually(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {string} */ rowId,
+    /** @type {boolean} */ on,
+  ) {
     return _saved(cid, null, aid, 'eachStudent', setRowForEachStudent(cid, aid, rowId, on));
   }
 
@@ -138,22 +248,53 @@ window.Grader = (function () {
      note, as it did before it wrote through here. Its two views differ on
      work with no date: Edit Score in the Scores view passes today's date,
      a key in the Competencies view passes none. */
-  function typeLevel(cid, sid, aid, key, level, date, type, note) {
+  function typeLevel(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ key,
+    /** @type {number} */ level,
+    /** @type {string} */ date,
+    /** @type {string} */ type,
+    /** @type {string} */ note,
+  ) {
     return _saved(cid, sid, aid, 'level', upsertScore(cid, sid, aid, key, level, date, type, note));
   }
 
   /* + or − typed on a gradebook cell: `mod` is 1, -1, or 0 to take it
      off. `note` is the comment the cell's entry holds, which goes up
      again with the level. */
-  function typePlusMinus(cid, sid, aid, key, level, date, type, note, mod) {
-    return _saved(cid, sid, aid, 'plusMinus', upsertScore(cid, sid, aid, key, level, date, type, note, mod));
+  function typePlusMinus(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ key,
+    /** @type {number} */ level,
+    /** @type {string} */ date,
+    /** @type {string} */ type,
+    /** @type {string} */ note,
+    /** @type {number} */ mod,
+  ) {
+    return _saved(
+      cid,
+      sid,
+      aid,
+      'plusMinus',
+      upsertScore(cid, sid, aid, key, level, date, type, note, /** @type {any} */ (mod)),
+    );
   }
 
   /* Clear Score, in the gradebook's cell menu: `keys` come off `sid`'s
      entries for the assessment in `scores` (the class's score list), an
      Overall Comment or Note for the Report staying on one entry, and the
      list is saved. The ticks come off first, through setTick. */
-  function clearScore(cid, scores, sid, assessment, keys) {
+  function clearScore(
+    /** @type {string} */ cid,
+    /** @type {Record<string, FvScoreEntry[]>} */ scores,
+    /** @type {string} */ sid,
+    /** @type {FvAssessment} */ assessment,
+    /** @type {string[]} */ keys,
+  ) {
     clearScoreEntries(cid, scores, sid, assessment, keys);
     return _saved(cid, sid, assessment.id, 'clear', saveScores(cid, scores));
   }
@@ -161,7 +302,7 @@ window.Grader = (function () {
   /* Clear Score's last step: the server clears the cell as well
      (clear_score). The gradebook asks once it has redrawn, as before, so
      it is an action of its own. */
-  function clearScoreOnServer(cid, sid, aid) {
+  function clearScoreOnServer(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     return _saved(cid, sid, aid, 'clear', window.clearScore(sid, aid));
   }
 
@@ -170,7 +311,13 @@ window.Grader = (function () {
      back; it is saved, then what changed since `before` is sent: twice,
      on purpose (DECISIONS, "Undo keeps its second send"). The ticks Clear
      Score took off go back through setTick. */
-  function undoCell(cid, sid, aid, before, scores) {
+  function undoCell(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, FvScoreEntry[]>} */ before,
+    /** @type {Record<string, FvScoreEntry[]>} */ scores,
+  ) {
     var out = saveScores(cid, scores);
     persistScoreDiffToCanonical(cid, before, scores);
     return _saved(cid, sid, aid, 'undo', out);
@@ -179,38 +326,62 @@ window.Grader = (function () {
   /* Mark Blank Cells Missing or Excused, in the gradebook's column menu
      and on Class Results' Unmarked list: `statuses` is the class's whole
      status list with the blank cells of `aid` marked. */
-  function markBlankCells(cid, aid, statuses) {
+  function markBlankCells(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, string>} */ statuses,
+  ) {
     return _saved(cid, null, aid, 'status', saveAssignmentStatuses(cid, statuses));
   }
 
   /* Its undo (the toast, Cmd+Z, or Undo Marking Blank Cells): the list
      with those marks taken off. */
-  function undoMarkBlankCells(cid, aid, statuses) {
+  function undoMarkBlankCells(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, string>} */ statuses,
+  ) {
     return _saved(cid, null, aid, 'undo', saveAssignmentStatuses(cid, statuses));
   }
 
   /* Mark Missing, Excuse and Clear, in the gradebook's menu on a student's
      name: `statuses` is the class's whole status list with that student's
      cells changed. */
-  function markStudentCells(cid, sid, statuses) {
+  function markStudentCells(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {Record<string, string>} */ statuses,
+  ) {
     return _saved(cid, sid, null, 'status', saveAssignmentStatuses(cid, statuses));
   }
 
   /* Its undo (the toast, Cmd+Z, or Undo Last Marking): the list with those
      cells put back. */
-  function undoMarkStudentCells(cid, sid, statuses) {
+  function undoMarkStudentCells(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {Record<string, string>} */ statuses,
+  ) {
     return _saved(cid, sid, null, 'undo', saveAssignmentStatuses(cid, statuses));
   }
 
   /* Delete Assessment, in the gradebook's column menu: `scores` is the
      class's score list with the work's scores taken out. The gradebook
      deletes the work itself. */
-  function deleteAssessmentScores(cid, aid, scores) {
+  function deleteAssessmentScores(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, FvScoreEntry[]>} */ scores,
+  ) {
     return _saved(cid, null, aid, 'delete', saveScores(cid, scores));
   }
 
   /* And `statuses`, the class's status list with the work's taken out. */
-  function deleteAssessmentStatuses(cid, aid, statuses) {
+  function deleteAssessmentStatuses(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, string>} */ statuses,
+  ) {
     return _saved(cid, null, aid, 'delete', saveAssignmentStatuses(cid, statuses));
   }
 
@@ -226,7 +397,7 @@ window.Grader = (function () {
   /* Undo for Set Unmarked to Missing: the status comes off one student.
      setStatus with null does the same and answers false; this answers
      what saving the status list does. */
-  function undoMissing(cid, sid, aid) {
+  function undoMissing(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     return _saved(cid, sid, aid, 'undo', setAssignmentStatus(cid, sid, aid, null));
   }
 
@@ -234,7 +405,13 @@ window.Grader = (function () {
      form: `overall` is the student's Overall entry on the work. Its level,
      + or −, date and type go under `key`; its comment does not. setLevel
      would date and type the copy from the work. */
-  function carryOverall(cid, sid, aid, key, overall) {
+  function carryOverall(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ key,
+    /** @type {FvScoreEntry} */ overall,
+  ) {
     return _saved(
       cid,
       sid,
@@ -247,14 +424,23 @@ window.Grader = (function () {
   /* Edit a Copy on scored work: the work's scores and ticks follow it to
      the copy's criteria and boxes. `maps` is { rubricId, criteria, checks },
      each old id to its new one. */
-  function moveToRubric(cid, aid, maps) {
+  function moveToRubric(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, unknown>} */ maps,
+  ) {
     return _saved(cid, null, aid, 'move', moveRubricScores(cid, aid, maps));
   }
 
   /* The Note for the Report, in the grader dialog: one line about what
      the student did, for the term comment. It is no part of the grade, so
      it never makes a draft. data.js tidies the text. */
-  function setReportNote(cid, sid, aid, text) {
+  function setReportNote(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ text,
+  ) {
     return _saved(cid, sid, aid, 'reportNote', saveScoreReportNote(cid, sid, aid, text));
   }
 
@@ -271,8 +457,16 @@ window.Grader = (function () {
      with no date of its own is dated today, on every change of the level;
      _writeLevel passes no date for it, so data.js dates a first level today
      and leaves a later one's date alone. */
-  function _writeLevelOnPhone(cid, sid, aid, key, level, note, mod) {
-    var assess = getAssessments(cid).find(function (a) {
+  function _writeLevelOnPhone(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ key,
+    /** @type {number} */ level,
+    /** @type {string} */ note,
+    /** @type {number} */ mod,
+  ) {
+    var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
     });
     return upsertScore(
@@ -284,12 +478,19 @@ window.Grader = (function () {
       (assess && assess.date) || courseToday(cid),
       scoreTypeFor(assess),
       note,
-      mod,
+      /** @type {any} */ (mod),
     );
   }
 
   /* A level, 1 to 4, under `key`. 0 clears it. */
-  function setLevelOnPhone(cid, sid, aid, key, level, mod) {
+  function setLevelOnPhone(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ key,
+    /** @type {number} */ level,
+    /** @type {number} */ mod,
+  ) {
     return _saved(cid, sid, aid, 'level', _writeLevelOnPhone(cid, sid, aid, key, level, '', mod));
   }
 
@@ -297,7 +498,15 @@ window.Grader = (function () {
      phone passes with a competency's + or − ('' on a rubric criterion):
      data.js sends a comment it is given again, which setPlusMinus never
      does. */
-  function setPlusMinusOnPhone(cid, sid, aid, key, level, mod, note) {
+  function setPlusMinusOnPhone(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ key,
+    /** @type {number} */ level,
+    /** @type {number} */ mod,
+    /** @type {string} */ note,
+  ) {
     return _saved(cid, sid, aid, 'plusMinus', _writeLevelOnPhone(cid, sid, aid, key, level, note, mod));
   }
 
@@ -306,7 +515,13 @@ window.Grader = (function () {
      did) and saves that list, then sends what changed between the two.
      undo, below, hands both copies to data.js, which puts back only the
      cells that still hold what was undone. */
-  function undoOnPhone(cid, sid, aid, before, after) {
+  function undoOnPhone(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, FvScoreEntry[]>} */ before,
+    /** @type {Record<string, FvScoreEntry[]>} */ after,
+  ) {
     var out = saveScores(cid, after);
     persistScoreDiffToCanonical(cid, before, after);
     return _saved(cid, sid, aid, 'undo', out);
@@ -314,7 +529,11 @@ window.Grader = (function () {
 
   /* Undo: put back the cells that changed between `before` and `after`
      (copies of the class's scores) and still hold what `after` has. */
-  function undo(cid, before, after) {
+  function undo(
+    /** @type {string} */ cid,
+    /** @type {Record<string, FvScoreEntry[]>} */ before,
+    /** @type {Record<string, FvScoreEntry[]>} */ after,
+  ) {
     return _saved(cid, null, null, 'undo', restoreScoreCells(cid, before, after));
   }
 
@@ -341,26 +560,31 @@ window.Grader = (function () {
   var _QUIZ_POINTS_KEY = 'points';
 
   // What a cell holds now: { score, mod } (and a points score's own total), or null with no score.
-  function _quizCellNow(cid, a, sid, key) {
+  function _quizCellNow(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {string} */ sid,
+    /** @type {string} */ key,
+  ) {
     if (isPointsScored(a)) {
       var p = getPointsScore(cid, sid, a.id);
       return p == null ? null : _quizWithOwn({ score: Number(p), mod: 0 }, _ownTotalOf(cid, sid, a.id));
     }
-    var e = (getScores(cid)[sid] || []).find(function (x) {
+    var e = (getScores(cid)[sid] || []).find(function (/** @type {FvScoreEntry} */ x) {
       return x && x.assessmentId === a.id && x.tagId === key;
     });
     return isScoreEntered(a, e) ? { score: Number(e.score), mod: normalizeScoreMod(e.score, e.mod) } : null;
   }
-  function _quizSame(x, y) {
+  function _quizSame(/** @type {QuizWant | null | undefined} */ x, /** @type {QuizWant | null | undefined} */ y) {
     return !!x && !!y && Number(x.score) === Number(y.score) && _modAndOwnTotal(x) === _modAndOwnTotal(y);
   }
-  function _quizWritten(cid, aid) {
+  function _quizWritten(/** @type {string} */ cid, /** @type {string} */ aid) {
     return typeof QuizTries !== 'undefined' && QuizTries.written ? QuizTries.written(cid, aid) : {};
   }
 
-  function quizConfirmPlan(cid, aid, rows) {
+  function quizConfirmPlan(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {QuizConfirmRow[]} */ rows) {
     var a = _piece(cid, aid);
-    var plan = {
+    var plan = /** @type {QuizPlan} */ ({
       aid: aid,
       points: !!a && isPointsScored(a),
       cells: /** @type {object[]} */ ([]),
@@ -368,13 +592,13 @@ window.Grader = (function () {
       kept: 0,
       locked: 0,
       waiting: 0,
-    };
+    });
     plan.replaced = 0;
     plan.marks = [];
     if (!a) return plan;
     var keys = scoreTagIds(a, cid);
     var written = _quizWritten(cid, aid);
-    (rows || []).forEach(function (row) {
+    (rows || []).forEach(function (/** @type {QuizConfirmRow} */ row) {
       if (isScoreLocked(cid, row.sid, aid)) {
         plan.locked++;
         return;
@@ -391,10 +615,10 @@ window.Grader = (function () {
               },
             ]
         : (row.levels || [])
-            .filter(function (l) {
+            .filter(function (/** @type {QuizConfirmLevel} */ l) {
               return keys.indexOf(l.tagId) >= 0 && l.level >= 1 && l.level <= 4;
             })
-            .map(function (l) {
+            .map(function (/** @type {QuizConfirmLevel} */ l) {
               var mod = normalizeScoreMod(l.level, l.mod);
               var sugg = l.suggested == null ? l.level : l.suggested;
               return {
@@ -405,9 +629,9 @@ window.Grader = (function () {
                 want: { score: l.level, mod: mod, sugg: sugg },
               };
             });
-      var mine = [];
+      var mine = /** @type {QuizPlanCell[]} */ ([]);
       var already = cells.length > 0;
-      cells.forEach(function (c) {
+      cells.forEach(function (/** @type {QuizPlanCell} */ c) {
         var now = _quizCellNow(cid, a, c.sid, c.key);
         var rec = written[c.sid + '|' + c.key];
         var ours = _quizSame(rec, now);
@@ -448,13 +672,8 @@ window.Grader = (function () {
     return plan;
   }
 
-  // "1 level", "3 students"
-  function _n(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
   /* What Confirm asks: { title, message, button }. */
-  function _quizAsk(cid, a, plan) {
+  function _quizAsk(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {QuizPlan} */ plan) {
     var n = plan.cells.length;
     var title = a.title || 'this quiz';
     var unit = plan.points ? ['score', 'scores', 'Score', 'Scores'] : ['level', 'levels', 'Level', 'Levels'];
@@ -470,9 +689,9 @@ window.Grader = (function () {
     var held = typeof GradeState !== 'undefined' && GradeState.holds(getReturnSettings(cid));
     var parts = [
       'Confirm ' +
-        _n(n, unit[0], unit[1]) +
+        _plural(n, unit[0], unit[1]) +
         ' for ' +
-        _n(plan.students, 'student', 'students') +
+        _plural(plan.students, 'student', 'students') +
         ' on ' +
         title +
         (plan.replaced
@@ -485,7 +704,7 @@ window.Grader = (function () {
     ];
     if (plan.kept)
       parts.push(
-        (plan.points ? _n(plan.kept, 'score', 'scores') : _n(plan.kept, 'level', 'levels')) +
+        (plan.points ? _plural(plan.kept, 'score', 'scores') : _plural(plan.kept, 'level', 'levels')) +
           ' you set on this piece ' +
           (plan.kept === 1 ? 'stays as it is.' : 'stay as they are.'),
       );
@@ -496,45 +715,51 @@ window.Grader = (function () {
       );
     if (plan.waiting)
       parts.push(
-        _n(plan.waiting, 'student waits', 'students wait') +
+        _plural(plan.waiting, 'student waits', 'students wait') +
           ' for a short answer to be assessed and ' +
           (plan.waiting === 1 ? 'is' : 'are') +
           ' left out.',
       );
     return {
-      title: 'Confirm ' + _n(n, unit[2], unit[3]),
+      title: 'Confirm ' + _plural(n, unit[2], unit[3]),
       message: parts.join(' '),
-      button: 'Confirm ' + _n(n, unit[2], unit[3]),
+      button: 'Confirm ' + _plural(n, unit[2], unit[3]),
     };
   }
 
   /* Confirm: the plan's cells, each looked at again just before it is
      written (still empty, or still what the earlier Confirm wrote). Answers
      { set, replaced, before, after, record, undoMarks } for undoConfirmQuiz. */
-  function confirmQuiz(cid, aid, plan) {
+  function confirmQuiz(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {QuizPlan} */ plan) {
     var a = _piece(cid, aid);
     var record = _quizWritten(cid, aid);
-    var done = { set: 0, replaced: 0, before: structuredClone(getScores(cid)), after: null, record: record };
+    var done = /** @type {QuizDone} */ ({
+      set: 0,
+      replaced: 0,
+      before: structuredClone(getScores(cid)),
+      after: null,
+      record: record,
+    });
     done.undoMarks = [];
     if (!a) return done;
     var next = Object.assign({}, record);
-    var wrote = {};
-    (plan.cells || []).forEach(function (c) {
+    var wrote = /** @type {Record<string, boolean>} */ ({});
+    (plan.cells || []).forEach(function (/** @type {QuizPlanCell} */ c) {
       if (isScoreLocked(cid, c.sid, aid)) return;
       var now = _quizCellNow(cid, a, c.sid, c.key);
       if (c.replaces ? !_quizSame(now, c.replaces) || !_quizSame(record[c.sid + '|' + c.key], now) : now) return;
       if (plan.points) setPoints(cid, c.sid, aid, c.points, c.want.outOf || null);
-      else setLevel(cid, c.sid, aid, c.key, c.level, c.mod);
+      else setLevel(cid, c.sid, aid, c.key, /** @type {number} */ (c.level), c.mod);
       next[c.sid + '|' + c.key] = c.want;
       wrote[c.sid] = true;
       done.set++;
       if (c.replaces) done.replaced++;
     });
     done.after = structuredClone(getScores(cid));
-    var marks = (plan.marks || []).filter(function (m) {
+    var marks = (plan.marks || []).filter(function (/** @type {QuizPlanMark} */ m) {
       return m.always || wrote[m.sid];
     });
-    done.undoMarks = marks.map(function (m) {
+    done.undoMarks = marks.map(function (/** @type {QuizPlanMark} */ m) {
       return m.undo;
     });
     if (typeof QuizTries !== 'undefined') {
@@ -542,7 +767,7 @@ window.Grader = (function () {
       QuizTries.confirm(
         cid,
         aid,
-        marks.map(function (m) {
+        marks.map(function (/** @type {QuizPlanMark} */ m) {
           return m.mark;
         }),
       );
@@ -552,8 +777,8 @@ window.Grader = (function () {
 
   /* Its Undo: exactly the cells Confirm set or replaced, the record of what
      Confirm wrote, and the marking before it. */
-  function undoConfirmQuiz(cid, aid, done) {
-    var out = undo(cid, done.before, done.after);
+  function undoConfirmQuiz(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {QuizDone} */ done) {
+    var out = undo(cid, done.before, /** @type {Record<string, FvScoreEntry[]>} */ (done.after));
     if (typeof QuizTries !== 'undefined') {
       if (QuizTries.setWritten) QuizTries.setWritten(cid, aid, done.record || {});
       QuizTries.confirm(cid, aid, done.undoMarks || []);
@@ -569,7 +794,7 @@ window.Grader = (function () {
      { returned, enrollment_ids, returned_at, marks_given,
      marks_enrollment_ids }. Every screen's Return comes here, so no Return
      leaves marks behind. */
-  function returnTo(cid, aid, studentIds) {
+  function returnTo(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string | string[]} */ studentIds) {
     // A student whose work is out for revision (S11), with nothing in or the
     // revision not graded yet, is not returned: the work already went back,
     // and what waits is the revision. Outside Demo Mode with the build
@@ -599,13 +824,25 @@ window.Grader = (function () {
      revise_by, criterion_ids }; `key` is made once per press. The grade is
      always kept until the new version replaces it: Hide is not offered
      (Colin, Nov 11: "Take hide out and we'll work on it later."). */
-  function returnForRevisionAction(cid, sid, aid, request, key) {
+  function returnForRevisionAction(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {Record<string, unknown>} */ request,
+    /** @type {string} */ key,
+  ) {
     var ask = Object.assign({}, request, { keep_grade: true });
     return _saved(cid, sid, aid, 'returnForRevision', returnForRevision(cid, sid, aid, ask, key));
   }
 
   /* Take Back: the request on `sid`'s piece is withdrawn. */
-  function cancelRevisionAction(cid, sid, aid, requestId, key) {
+  function cancelRevisionAction(
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {string} */ aid,
+    /** @type {string} */ requestId,
+    /** @type {string} */ key,
+  ) {
     return _saved(cid, sid, aid, 'cancelRevision', cancelRevision(cid, requestId, key));
   }
 
@@ -614,32 +851,32 @@ window.Grader = (function () {
      is in, grading not started), 'grading' (the revision's grade is a
      draft), or null (no open request; always null outside Demo Mode or
      with the build switch or Send Work off). */
-  function revisionStateOf(cid, sid, aid) {
+  function revisionStateOf(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     return typeof revisionWorkState === 'function' ? revisionWorkState(cid, sid, aid) : null;
   }
 
   /* A piece out for revision whose revision has not been graded yet: the
      work already went back, so no Return includes it. */
-  function heldForRevision(cid, sid, aid) {
+  function heldForRevision(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     var state = revisionStateOf(cid, sid, aid);
     return state === 'revising' || state === 'revised';
   }
 
   // The class's revisions show: Demo Mode, the build switch and Send Work.
-  function revisionsOnInClass(cid) {
+  function revisionsOnInClass(/** @type {string} */ cid) {
     return typeof revisionsOn === 'function' && revisionsOn(cid);
   }
 
   /* GradeState.draftsIn and draftsReturned, less the pieces held for a revision and a quiz's students with an
      answer still to assess (QuizPiece.assessing): who a Return N Graded returns, and its N. */
-  function _returnable(cid, aid) {
+  function _returnable(/** @type {string} */ cid, /** @type {string} */ aid) {
     const waits = window.QuizPiece ? window.QuizPiece.assessing(cid, aid) : {};
     return (/** @type {string} */ sid) => !heldForRevision(cid, sid, aid) && !waits[sid];
   }
-  function draftsIn(cid, aid, studentIds) {
+  function draftsIn(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string[]} */ studentIds) {
     return GradeState.draftsIn(cid, aid, studentIds).filter(_returnable(cid, aid));
   }
-  function draftsReturned(cid, aid, studentIds) {
+  function draftsReturned(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string[]} */ studentIds) {
     return GradeState.draftsReturned(cid, aid, studentIds).filter(_returnable(cid, aid));
   }
 
@@ -666,23 +903,15 @@ window.Grader = (function () {
      group still graded together is one piece of work to grade, so it
      counts once (the Dashboard board's "A group counts once"). Its members
      are all listed in ids.tograde. */
-  function _piece(cid, aid) {
-    return (
-      (getAssessments(cid) || []).find(function (a) {
-        return a && a.id === aid;
-      }) || null
-    );
-  }
-
   /* The build switch and Send Work, both on for the class. */
-  function workOnInClass(cid) {
+  function workOnInClass(/** @type {string} */ cid) {
     if (!cid || typeof getReturnSettings !== 'function' || typeof getCourseSendWork !== 'function') return false;
     return !!getReturnSettings(cid).student_page && !!getCourseSendWork(cid).send_work;
   }
 
   /* ...and the piece takes work (Students Send is not Nothing). A DIBELS
      benchmark never does. */
-  function workOn(cid, a) {
+  function workOn(/** @type {string} */ cid, /** @type {FvAssessment | null | undefined} */ a) {
     // A Draft takes no work until it's assigned: it is in no To Grade or Not In.
     if (!a || a.isDraft || isDibelsScored(a) || !workOnInClass(cid)) return false;
     return getAssessmentStudentWork(cid, a.id).students_send !== 'nothing';
@@ -693,17 +922,17 @@ window.Grader = (function () {
      off, or the teacher's own Add Work, which needs neither switch nor the
      student page). To Grade and Not In still follow workOn alone: a piece
      that takes nothing has nobody "not in". */
-  function workShown(cid, a) {
+  function workShown(/** @type {string} */ cid, /** @type {FvAssessment | null | undefined} */ a) {
     if (!a || isDibelsScored(a)) return false;
     return workOn(cid, a) || _piecesWithWork(cid)[a.id] === true;
   }
 
   /* ...and whether any piece of the class does. */
-  function workShownInClass(cid) {
+  function workShownInClass(/** @type {string} */ cid) {
     if (!cid) return false;
     if (workOnInClass(cid)) return true;
     var withWork = _piecesWithWork(cid);
-    return (getAssessments(cid) || []).some(function (a) {
+    return (getAssessments(cid) || []).some(function (/** @type {FvAssessment} */ a) {
       return a && !isDibelsScored(a) && withWork[a.id] === true;
     });
   }
@@ -711,8 +940,9 @@ window.Grader = (function () {
   /* { assessment id: true } for the pieces with work handed in. The screens
      ask for every card and row they draw, so the answer is kept beside the
      stored work it was worked out from, and nothing is copied. */
+  /** @type {{ cid: string | null, stored: any, own: boolean, ids: Record<string, boolean> }} */
   var _withWork = { cid: null, stored: null, own: false, ids: {} };
-  function _piecesWithWork(cid) {
+  function _piecesWithWork(/** @type {string} */ cid) {
     // Demo Mode keeps the student page build behind its switch, as before:
     // its sample class holds sample work, and a visitor is not shown it.
     // Work the teacher adds there (Add Work for the Class, offered in every
@@ -721,17 +951,20 @@ window.Grader = (function () {
     var stored = typeof peekStudentWork === 'function' ? peekStudentWork(cid) : null;
     if (!stored) return {};
     if (_withWork.cid !== cid || _withWork.stored !== stored || _withWork.own !== own) {
-      var ids = {};
-      (stored.submissions || []).forEach(function (s) {
-        if (s && s.state === 'sent' && s.assessment_id && (!own || s.demo_added === true)) ids[s.assessment_id] = true;
-      });
+      var ids = /** @type {Record<string, boolean>} */ ({});
+      (stored.submissions || []).forEach(
+        function (/** @type {{ state?: string, assessment_id?: string, demo_added?: boolean }} */ s) {
+          if (s && s.state === 'sent' && s.assessment_id && (!own || s.demo_added === true))
+            ids[s.assessment_id] = true;
+        },
+      );
       _withWork = { cid: cid, stored: stored, own: own, ids: ids };
     }
     return _withWork.ids;
   }
 
   /* 'toreturn', 'returned', 'tograde', 'notin' or null, for one student. */
-  function workStateOf(cid, aid, sid) {
+  function workStateOf(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string} */ sid) {
     // A revision first (S11): one sent in is work to grade again; one being
     // graded waits to be returned; one asked for and not in yet is neither:
     // the work went back to the student, its grade kept (Returned).
@@ -759,11 +992,11 @@ window.Grader = (function () {
   }
 
   // Work is in for `sid` through their group on a One per Group piece.
-  function _groupIn(cid, sid, aid) {
+  function _groupIn(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     return typeof groupWorkIn === 'function' && groupWorkIn(cid, sid, aid);
   }
   // The submissions that make up `sid`'s work: the group's, or their own.
-  function _workOf(cid, sid, aid) {
+  function _workOf(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     if (typeof getGroupSubmissions === 'function') return getGroupSubmissions(cid, sid, aid);
     var own = getStudentSubmission(cid, sid, aid);
     return own ? [own] : [];
@@ -773,14 +1006,19 @@ window.Grader = (function () {
      last-name order, when left out):
      { tograde, toreturn, returned, notin, all, ids: { tograde, toreturn,
        returned, notin } }, each list in the order given. */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string[]} [studentIds]
+   */
   function workCounts(cid, aid, studentIds) {
     var ids = studentIds
       ? studentIds.slice()
-      : sortStudents(getStudents(cid) || [], 'lastName').map(function (s) {
+      : sortStudents(getStudents(cid) || [], 'lastName').map(function (/** @type {FvStudent} */ s) {
           return s.id;
         });
     /** @type {Record<string, string[]>} */ var lists = { tograde: [], toreturn: [], returned: [], notin: [] };
-    ids.forEach(function (sid) {
+    ids.forEach(function (/** @type {string} */ sid) {
       var k = workStateOf(cid, aid, sid);
       if (k) lists[k].push(sid);
     });
@@ -790,7 +1028,7 @@ window.Grader = (function () {
     var groups = 0;
     if (units) {
       var waiting = units.filter(function (u) {
-        return (u.linked || [u.sid]).some(function (sid) {
+        return (u.linked || [u.sid]).some(function (/** @type {string} */ sid) {
           return lists.tograde.indexOf(sid) >= 0;
         });
       });
@@ -800,7 +1038,7 @@ window.Grader = (function () {
       }).length;
     }
     // When the longest-waiting work to grade came in (an ISO time), or null.
-    var oldest = null;
+    var oldest = /** @type {string | null} */ (null);
     lists.tograde.forEach(function (sid) {
       _workOf(cid, sid, aid).forEach(function (sub) {
         var at = sub && (sub.sent_at || sub.created_at);
@@ -831,15 +1069,15 @@ window.Grader = (function () {
      leaves them. In any grade state: work graded or returned is still in.
      None on a DIBELS benchmark. The page asks for every card it draws, so
      this reads the class's index of work and copies none of it. */
-  function workInIds(cid, aid, studentIds) {
+  function workInIds(/** @type {string} */ cid, /** @type {string} */ aid, /** @type {string[]} */ studentIds) {
     var a = _piece(cid, aid);
     if (!a || isDibelsScored(a)) return [];
-    var sent = {};
-    _workSentIn(cid, 'piece', aid).forEach(function (s) {
+    var sent = /** @type {Record<string, boolean>} */ ({});
+    _workSentIn(cid, 'piece', aid).forEach(function (/** @type {{ enrollment_id: string }} */ s) {
       sent[s.enrollment_id] = true;
     });
     if (!Object.keys(sent).length) return [];
-    return studentIds.filter(function (sid) {
+    return studentIds.filter(function (/** @type {string} */ sid) {
       if (sent[sid]) return true;
       var group = getStudentWorkGroup(cid, sid, aid);
       var mateSent = group
@@ -859,6 +1097,11 @@ window.Grader = (function () {
      gradebook's bar and the dashboard's To Grade cell. groups: how many of
      the To Grade are pairs or groups; oldest: when the longest-waiting work
      came in. To Grade is 0 in a class whose work is off. */
+  /**
+   * @param {string} cid
+   * @param {string[]} [studentIds]
+   * @param {string[]} [aids]
+   */
   function classWorkCounts(cid, studentIds, aids) {
     var out = {
       tograde: 0,
@@ -866,10 +1109,10 @@ window.Grader = (function () {
       notin: 0,
       groups: 0,
       revised: 0,
-      oldest: /** @type {number | null} */ (null),
+      oldest: /** @type {string | null} */ (null),
       pieces: /** @type {object[]} */ ([]),
     };
-    (getAssessments(cid) || []).forEach(function (a) {
+    (getAssessments(cid) || []).forEach(function (/** @type {FvAssessment} */ a) {
       if (!a || !a.id || isDibelsScored(a)) return;
       if (aids && aids.indexOf(a.id) < 0) return;
       var c = workCounts(cid, a.id, studentIds);
@@ -888,19 +1131,23 @@ window.Grader = (function () {
   /* How many grades on the class's pieces were returned in the 7 days to
      `today` (the class's own date when left out): the dashboard's "27
      Returned This Week". A student's grade on a piece counts once. */
-  function _dayOf(cid, at) {
+  function _dayOf(/** @type {string} */ cid, /** @type {string} */ at) {
     if (typeof courseDayOf === 'function') return courseDayOf(cid, at);
     return String(at).slice(0, 10);
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} [today]
+   */
   function returnedThisWeek(cid, today) {
     var day = today || courseToday(cid);
     var since = new Date(Date.parse(day) - 6 * 86400000).toISOString().slice(0, 10);
     var n = 0;
     var students = getStudents(cid) || [];
-    (getAssessments(cid) || []).forEach(function (a) {
+    (getAssessments(cid) || []).forEach(function (/** @type {FvAssessment} */ a) {
       if (!a || !a.id || isDibelsScored(a)) return;
-      students.forEach(function (st) {
+      students.forEach(function (/** @type {FvStudent} */ st) {
         if (GradeState.stateOf(cid, st.id, a.id) !== GradeState.RETURNED) return;
         var row = typeof getGradeReturn === 'function' ? getGradeReturn(cid, st.id, a.id) : null;
         // The day it was returned in the class's timezone, as `day` is: a return
@@ -917,29 +1164,35 @@ window.Grader = (function () {
      "Same photo as" note. Only an exact match; a photo of the same page
      taken twice is not one. In the order given (the class's last-name
      order when left out). */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {string} sid
+   * @param {string[]} [studentIds]
+   */
   function samePhotoAs(cid, aid, sid, studentIds) {
-    var hashes = {};
+    var hashes = /** @type {Record<string, boolean>} */ ({});
     _workOf(cid, sid, aid).forEach(function (mine) {
-      ((mine && mine.files) || []).forEach(function (f) {
+      ((mine && mine.files) || []).forEach(function (/** @type {{ sha256?: string }} */ f) {
         if (f && f.sha256) hashes[f.sha256] = true;
       });
     });
     if (!Object.keys(hashes).length) return [];
     var ids = studentIds
       ? studentIds
-      : sortStudents(getStudents(cid) || [], 'lastName').map(function (s) {
+      : sortStudents(getStudents(cid) || [], 'lastName').map(function (/** @type {FvStudent} */ s) {
           return s.id;
         });
     // The group's own pages are the same photos by design (S12-F2).
-    var mates = {};
+    var mates = /** @type {Record<string, boolean>} */ ({});
     var group = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
     ((group && group.members) || []).forEach(function (m) {
       mates[m] = true;
     });
-    return ids.filter(function (other) {
+    return ids.filter(function (/** @type {string} */ other) {
       if (other === sid || mates[other]) return false;
       var sub = getStudentSubmission(cid, other, aid);
-      return ((sub && sub.files) || []).some(function (f) {
+      return ((sub && sub.files) || []).some(function (/** @type {{ sha256?: string }} */ f) {
         return f && f.sha256 && hashes[f.sha256];
       });
     });
@@ -949,12 +1202,12 @@ window.Grader = (function () {
      one student's work on `aid` and its photos go for good, and the piece
      is back to not handed in. Grades and comments stay. A Promise of
      data.js deleteStudentWork's answer. */
-  function deleteWork(cid, sid, aid) {
+  function deleteWork(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {string} */ aid) {
     return deleteStudentWork(cid, sid, aid);
   }
 
   // "she", "he", "they" from the student's pronouns, or null.
-  function _pronoun(st) {
+  function _pronoun(/** @type {{ pronouns?: string } | null | undefined} */ st) {
     var p = String((st && st.pronouns) || '')
       .toLowerCase()
       .trim();
@@ -968,7 +1221,11 @@ window.Grader = (function () {
      { title, message, danger }. Photos or links go for good, and it says
      so (ruling 102, item 9). Work handed in on paper, or with no pages
      left, loses only the handed-in mark, so it asks lightly. */
-  function unsubmitAsk(a, st, sub) {
+  function unsubmitAsk(
+    /** @type {FvAssessment | null | undefined} */ a,
+    /** @type {FvStudent} */ st,
+    /** @type {{ files?: any[], links?: any[] } | null | undefined} */ sub,
+  ) {
     var files = (sub && sub.files) || [];
     var links = ((sub && sub.links) || []).length;
     var first = displayNameFirst(st);
@@ -1000,11 +1257,11 @@ window.Grader = (function () {
           stays,
         danger: true,
       };
-    var theirs = files.filter(function (f) {
+    var theirs = files.filter(function (/** @type {{ added_by?: string }} */ f) {
       return f.added_by !== 'teacher';
     }).length;
     var yours = files.length - theirs;
-    var photos = function (n) {
+    var photos = function (/** @type {number} */ n) {
       return n + (n === 1 ? ' photo' : ' photos');
     };
     var what = theirs
@@ -1036,7 +1293,12 @@ window.Grader = (function () {
      Nothing is set on points or Complete/Incomplete work, or for a student
      marked Missing or Excused. Answers { set, paper }: how many levels were
      written, and the Promise of markStudentWorkOnPaper's answer. */
-  function setToFromPaper(cid, aid, sid, level) {
+  function setToFromPaper(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {string} */ sid,
+    /** @type {number} */ level,
+  ) {
     var a = _piece(cid, aid);
     var none = { set: 0, paper: Promise.resolve({ result: 'not_set', marked: 0, submissions: [] }) };
     if (!a || !(level >= 1 && level <= 4) || isPointsScored(a) || isCompletionScored(a) || isDibelsScored(a))
@@ -1047,25 +1309,25 @@ window.Grader = (function () {
       var rubric = getRubricById(cid, a.rubricId);
       groups = rubric ? (rubric.criteria || []).map(rubricCriterionScoreKeys) : [];
     } else {
-      groups = scoreTagIds(a, cid).map(function (tid) {
+      groups = scoreTagIds(a, cid).map(function (/** @type {string} */ tid) {
         return [tid];
       });
     }
-    var entries = (getScores(cid)[sid] || []).filter(function (e) {
+    var entries = (getScores(cid)[sid] || []).filter(function (/** @type {FvScoreEntry} */ e) {
       return e && e.assessmentId === aid;
     });
     var set = 0;
-    groups.forEach(function (keys) {
-      var scored = keys.some(function (k) {
+    groups.forEach(function (/** @type {string[]} */ keys) {
+      var scored = keys.some(function (/** @type {string} */ k) {
         return isScoreEntered(
           a,
-          entries.find(function (e) {
+          entries.find(function (/** @type {FvScoreEntry} */ e) {
             return e.tagId === k;
           }),
         );
       });
       if (scored) return;
-      keys.forEach(function (k) {
+      keys.forEach(function (/** @type {string} */ k) {
         setLevel(cid, sid, aid, k, level);
         set++;
       });
@@ -1099,6 +1361,13 @@ window.Grader = (function () {
        any kind above with `revision` while the revision's grade is a draft;
        any kind above, or { kind: 'none' } where nothing else would show,
          with `revise: true`: Return for Revision is offered. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @param {string} sid
+   * @param {string[]} ids
+   * @param {{ revisions?: boolean, marks?: boolean }} [opts]
+   */
   function returnArea(cid, a, sid, ids, opts) {
     if (!a || isDibelsScored(a) || typeof getReturnSettings !== 'function') return null;
     var own = ids.length === 1 && ids[0] === sid;
@@ -1113,11 +1382,17 @@ window.Grader = (function () {
     return Object.assign(out || { kind: 'none' }, { revise: true });
   }
 
-  function _returnAreaOf(cid, a, sid, ids, opts) {
+  function _returnAreaOf(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {string} */ sid,
+    /** @type {string[]} */ ids,
+    /** @type {{ revisions?: boolean, marks?: boolean } | undefined} */ opts,
+  ) {
     var klass = getReturnSettings(cid);
     if (!klass.student_page) return null;
     // A Missing or Excused piece is never a draft (GradeState.stateOf).
-    var waiting = GradeState.draftsIn(cid, a.id, ids).map(function (id) {
+    var waiting = GradeState.draftsIn(cid, a.id, ids).map(function (/** @type {string} */ id) {
       return getGradeReturn(cid, id, a.id);
     });
     // As Soon As I Save: nothing waits, so there is nothing to return.
@@ -1129,7 +1404,7 @@ window.Grader = (function () {
         opts.marks &&
         typeof studentMarkupWaiting === 'function' &&
         state === GradeState.RETURNED &&
-        ids.some(function (id) {
+        ids.some(function (/** @type {string} */ id) {
           return studentMarkupWaiting(cid, id, a.id);
         });
       if (marks) return { kind: 'marks' };
@@ -1141,7 +1416,7 @@ window.Grader = (function () {
       return { kind: 'returned', returnedAt: (row && row.returned_at) || null };
     }
     // The grade the student was given before this change, if there was one.
-    var given = waiting.find(function (r) {
+    var given = waiting.find(function (/** @type {{ returned_copy?: unknown, returned_at?: string } | null} */ r) {
       return r && r.returned_copy;
     });
     return { kind: 'draft', given: given ? { returnedAt: given.returned_at || null } : null };

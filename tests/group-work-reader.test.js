@@ -6,8 +6,8 @@
  * Demo Mode's class, as main answered before the group reader existed.
  * These must never change for a class with no group pieces.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
@@ -46,7 +46,7 @@ function ungrade(sid) {
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 
 afterAll(() => {

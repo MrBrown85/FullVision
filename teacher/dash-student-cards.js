@@ -4,11 +4,13 @@ window.DashStudentCards = (function () {
   'use strict';
 
   // The trend arrow beside the grade badge, with what it means.
-  var TREND = {
+  /** @type {Record<string, DscTrend>} */ var TREND = {
     up: { glyph: '&#x2191;', color: 'var(--score-3)', label: 'Rising: later work scores higher than earlier work' },
     down: { glyph: '&#x2193;', color: 'var(--score-1)', label: 'Falling: later work scores lower than earlier work' },
     flat: { glyph: '&#x2192;', color: 'var(--text-3)', label: 'Steady' },
   };
+  /** @param {string} trend
+   * @returns {string} */
   function trendHtml(trend) {
     var t = TREND[trend] || TREND.flat;
     return (
@@ -30,9 +32,11 @@ window.DashStudentCards = (function () {
   // more, thin bars.
   var CHIP_MAX = 8;
 
-  var GLYPHS = { 1: '○', 2: '◐', 3: '●', 4: '◆' };
+  /** @type {Record<number, string>} */ var GLYPHS = { 1: '○', 2: '◐', 3: '●', 4: '◆' };
 
   // A competency's full name for its segment's tooltip.
+  /** @param {FvSection | null | undefined} sec
+   * @returns {string} */
   function standardTitle(sec) {
     var tag = sec && sec.tags && sec.tags[0];
     var name = (sec && sec.name) || '';
@@ -40,10 +44,8 @@ window.DashStudentCards = (function () {
     return label ? name + ' \u2014 ' + label : name;
   }
 
-  var DAY_MS = 86400000;
-  function _dayNum(dateStr) {
-    return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / DAY_MS);
-  }
+  /** @param {FvObservation | null | undefined} o
+   * @returns {string} */
   function _obDay(o) {
     return (o && (o.date || (o.created || '').slice(0, 10))) || '';
   }
@@ -53,6 +55,12 @@ window.DashStudentCards = (function () {
      this term, or in all, when no term is active.
        obs    the student's observations, newest first
        term   getActiveTerm(cid): { startsOn, endsOn } or null */
+  /**
+   * @param {FvObservation[] | null | undefined} obs
+   * @param {string} todayStr
+   * @param {DscTerm | null} term
+   * @returns {DscObsSummary}
+   */
   function obsSummary(obs, todayStr, term) {
     obs = obs || [];
     var dated = obs.map(function (o) {
@@ -67,7 +75,9 @@ window.DashStudentCards = (function () {
         : dated;
     return {
       dots: obs.slice(0, 3).map(function (o) {
-        return o.sentiment && OBS_SENTIMENTS[o.sentiment] ? o.sentiment : 'none';
+        return o.sentiment && /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[o.sentiment]
+          ? o.sentiment
+          : 'none';
       }),
       daysSince: last ? Math.max(0, _dayNum(todayStr) - _dayNum(last)) : null,
       overdue: obs.length > 0 && DashOverview.obsIsOverdue(dated, todayStr),
@@ -76,6 +86,8 @@ window.DashStudentCards = (function () {
     };
   }
 
+  /** @param {number | null} daysSince
+   * @returns {string} */
   function obsWhenText(daysSince) {
     if (daysSince == null) return 'No observations yet';
     if (daysSince === 0) return 'Last observed today';
@@ -83,11 +95,15 @@ window.DashStudentCards = (function () {
     return 'Last observed ' + daysSince + ' days ago';
   }
 
+  /** @param {DscObsSummary} sum
+   * @returns {string} */
   function obsLineHtml(sum) {
     if (sum.daysSince == null) return '<span class="dash-obs-when">No observations yet</span>';
     var label = sum.dots
       .map(function (t) {
-        return t === 'none' ? 'no type' : OBS_SENTIMENTS[t].label.toLowerCase();
+        return t === 'none'
+          ? 'no type'
+          : /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[t].label.toLowerCase();
       })
       .join(', ');
     return (
@@ -114,18 +130,32 @@ window.DashStudentCards = (function () {
 
   /* One column's value for one student, as the Curricular Competencies card
      reads it (competencyDistribution). */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {DashCol} col
+   * @returns {number}
+   */
   function _colValue(cid, sid, col) {
     return col.which.groupId
       ? getGroupProficiency(cid, sid, col.which.groupId)
-      : getSectionProficiency(cid, sid, col.which.sectionId);
+      : getSectionProficiency(cid, sid, /** @type {string} */ (col.which.sectionId));
   }
 
   /* What a chip's pop-up says: the column's full name, the level (with its
      word in a Proficiency or Both class) or "Not assessed yet", and for a
      folder how many of its competencies have evidence and, when it isn't
      counted as one, folderAverageNote. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {DashCol} col
+   * @param {number} value
+   * @param {Record<string, FvSection>} secById
+   * @returns {string[]}
+   */
   function stripTipLines(cid, sid, col, value, secById) {
-    var sec = !col.which.groupId && secById[col.which.sectionId];
+    var sec = !col.which.groupId && secById[/** @type {string} */ (col.which.sectionId)];
     var lines = [sec ? standardTitle(sec) : col.title];
     if (value > 0) {
       var word = levelWord(cid, value);
@@ -144,6 +174,8 @@ window.DashStudentCards = (function () {
     return lines;
   }
 
+  /** @param {string[]} lines
+   * @returns {string} */
   function _tipHtml(lines) {
     return (
       '<span class="dist-tip" aria-hidden="true"><span class="dist-tip-title">' +
@@ -163,6 +195,14 @@ window.DashStudentCards = (function () {
      student's level on it. Up to CHIP_MAX columns each is a chip with its
      code; more are thin bars. data-student-tab: the student page tab a click here opens.
      `codes`: DashInsights.columnCodes for the class, worked out once a draw. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {DashCol[]} cols
+   * @param {Record<string, FvSection>} secById
+   * @param {Record<string, string>} codes
+   * @returns {string}
+   */
   function stripHtml(cid, sid, cols, secById, codes) {
     var chips = cols.length <= CHIP_MAX;
     var html = '<div class="dash-card-strip' + (chips ? ' is-chips' : '') + '" data-student-tab="comps">';
@@ -204,15 +244,27 @@ window.DashStudentCards = (function () {
 
   /* How many of the student's competencies (tags) have no scored work, as
      getCompletionPct counts them. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @returns {number}
+   */
   function unassessedCount(cid, sid) {
-    return getAllTags(cid).filter(function (t) {
-      return !getTagScores(cid, sid, t.id).some(function (sc) {
-        return sc && Number(sc.score) > 0;
-      });
+    return /** @type {FvTag[]} */ (getAllTags(cid)).filter(function (t) {
+      return !(
+        /** @type {FvScoreEntry[]} */ (getTagScores(cid, sid, t.id)).some(function (sc) {
+          return sc && Number(sc.score) > 0;
+        })
+      );
     }).length;
   }
 
   /* The footer's right side: "N not assessed" when some competency has no scored work. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @returns {string}
+   */
   function footerRightHtml(cid, sid) {
     var n = unassessedCount(cid, sid);
     if (!n) return '';
@@ -225,11 +277,21 @@ window.DashStudentCards = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvStudent[]} students
+   * @param {FvStudent[]} allStudents
+   * @param {FvSection[]} sections
+   * @param {FvAssessment[]} assessments
+   * @param {Record<string, FvScoreEntry[]>} allScores
+   * @param {DscFlags} flags
+   * @returns {string}
+   */
   function renderStudentCards(cid, students, allStudents, sections, assessments, allScores, flags) {
     var cols = DashInsights.columns(cid);
     var codes = DashInsights.columnCodes(cid, cols);
-    var secById = {};
-    getSections(cid).forEach(function (sec) {
+    /** @type {Record<string, FvSection>} */ var secById = {};
+    /** @type {FvSection[]} */ (getSections(cid)).forEach(function (sec) {
       secById[sec.id] = sec;
     });
     var html = '<div class="dash-section">';
@@ -262,10 +324,10 @@ window.DashStudentCards = (function () {
         // Every piece of competency evidence as calc.js counts it: points
         // work as its level (18/20 is 4, not 18), Excused and 0% category
         // work left out, inside the term in view.
-        var allSc = getAllTags(cid)
+        var allSc = /** @type {FvTag[]} */ (getAllTags(cid))
           .reduce(function (list, t) {
             return list.concat(getCountedTagScores(cid, st.id, t.id));
-          }, [])
+          }, /** @type {DscScore[]} */ ([]))
           .filter(function (sc) {
             return sc.score > 0;
           });
@@ -411,6 +473,7 @@ window.DashStudentCards = (function () {
     return html;
   }
 
+  /** @returns {HTMLElement[]} */
   function _cardEls() {
     return Array.prototype.slice.call(document.querySelectorAll('#main .dash-grid > .dash-card[data-sid]'));
   }
@@ -421,9 +484,9 @@ window.DashStudentCards = (function () {
   function cardsBefore() {
     var cards = _cardEls();
     if (!cards.length || typeof cards[0].getBoundingClientRect !== 'function') return null;
-    var out = { rects: {} };
+    /** @type {DscBefore} */ var out = { rects: {} };
     cards.forEach(function (el) {
-      out.rects[el.getAttribute('data-sid')] = el.getBoundingClientRect();
+      out.rects[/** @type {string} */ (el.getAttribute('data-sid'))] = el.getBoundingClientRect();
     });
     return out;
   }
@@ -432,19 +495,20 @@ window.DashStudentCards = (function () {
      its new place (dashboard.css .is-sliding). New cards just appear. With
      Reduce Motion a card that changed place is there at once and fades up
      (it starts at 45%, and .is-sliding brings it to full). */
+  /** @param {DscBefore} before */
   function slideFrom(before) {
-    var placed = [];
+    /** @type {HTMLElement[]} */ var placed = [];
     const calm = !!window.MotionSafety && window.MotionSafety.reduced();
     // Every new place is read before any card is moved: a read after a
     // write lays the page out again, once for each card.
     var cards = _cardEls().filter(function (el) {
-      return !!before.rects[el.getAttribute('data-sid')];
+      return !!before.rects[/** @type {string} */ (el.getAttribute('data-sid'))];
     });
     var rects = cards.map(function (el) {
       return el.getBoundingClientRect();
     });
     cards.forEach(function (el, n) {
-      var a = before.rects[el.getAttribute('data-sid')];
+      var a = before.rects[/** @type {string} */ (el.getAttribute('data-sid'))];
       var b = rects[n];
       var dx = a.left - b.left;
       var dy = a.top - b.top;

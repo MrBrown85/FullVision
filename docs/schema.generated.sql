@@ -1628,6 +1628,7 @@ table public.score (rls on)
   CREATE INDEX score_enrollment_idx ON public.score USING btree (enrollment_id)
   CREATE UNIQUE INDEX score_pkey ON public.score USING btree (id)
   CREATE TRIGGER course_sync_cursor_score_gradebook AFTER INSERT OR DELETE OR UPDATE ON public.score FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('gradebook', 'enrollment')
+  CREATE TRIGGER grade_audit AFTER INSERT OR UPDATE ON public.score FOR EACH ROW EXECUTE FUNCTION fv_private.score_audit_row()
   CREATE TRIGGER grade_return_delete AFTER DELETE ON public.score REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
   CREATE TRIGGER grade_return_insert AFTER INSERT ON public.score REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
   CREATE TRIGGER grade_return_update AFTER UPDATE ON public.score REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
@@ -2057,6 +2058,7 @@ table public.term_rating (rls on)
   CREATE INDEX term_rating_enrollment_idx ON public.term_rating USING btree (enrollment_id)
   CREATE UNIQUE INDEX term_rating_pkey ON public.term_rating USING btree (id)
   CREATE TRIGGER course_sync_cursor_term_rating_student_records AFTER INSERT OR DELETE OR UPDATE ON public.term_rating FOR EACH ROW EXECUTE FUNCTION public._touch_course_sync_cursor_from_trigger('student-records', 'enrollment')
+  CREATE TRIGGER grade_audit AFTER INSERT OR UPDATE ON public.term_rating FOR EACH ROW EXECUTE FUNCTION fv_private.term_rating_audit_row()
   policy term_rating_via_enrollment for all to public using (public.fv_owns_enrollment(enrollment_id)) with check (public.fv_owns_enrollment(enrollment_id))
 table public.term_rating_assessment (rls on)
   term_rating_id uuid not null
@@ -2328,7 +2330,6 @@ function public._revision_json(p_request_id uuid) returns jsonb security definer
 function public._revision_settle(p_enrollment_id uuid, p_assessment_id uuid, p_returned boolean) returns integer security definer
 function public._revision_state(p_request_id uuid) returns jsonb security definer
 function public._rubric_comment_list(p_list jsonb, p_criterion boolean) returns jsonb
-function public._score_audit_diff(p_score_id uuid, p_old_value numeric, p_new_value numeric, p_old_status text, p_new_status text) returns void security definer
 function public._score_row_class() returns trigger security definer
 function public._score_row_parent_class() returns trigger security definer
 function public._student_card_json(p_card_id uuid) returns jsonb security definer
@@ -2355,7 +2356,6 @@ function public._team_same(p_a jsonb, p_b jsonb) returns boolean
 function public._team_sync(p_assessment_id uuid) returns void security definer
 function public._team_without(p_lists jsonb, p_ids text[]) returns jsonb
 function public._term_last_day(p_terms jsonb, p_on date) returns date
-function public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text) returns void security definer
 function public._touch_course_sync_cursor(p_course_id uuid, p_bucket text) returns void security definer
 function public._touch_course_sync_cursor_from_trigger() returns trigger security definer
 function public._touch_teacher_sync_cursor_from_trigger() returns trigger security definer
@@ -2706,6 +2706,7 @@ function student_submit.group_work(p_session_token text, p_enrollment_id uuid, p
 function student_submit.handout_file(p_session_token text, p_enrollment_id uuid, p_resource_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.handout_links(p_session_token text, p_enrollment_id uuid, p_resource_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.handout_original(p_session_token text, p_enrollment_id uuid, p_resource_id uuid, p_ip_hash text) returns jsonb security definer
+function student_submit.is_teacher(p_teacher_id uuid) returns boolean security definer
 function student_submit.issue_cards(p_teacher_id uuid, p_course_id uuid, p_items jsonb, p_key_id text, p_idempotency_key uuid) returns jsonb security definer
 function student_submit.markup(p_session_token text, p_enrollment_id uuid, p_assessment_id uuid, p_ip_hash text) returns jsonb security definer
 function student_submit.original_finish(p_session_token text, p_enrollment_id uuid, p_submission_id uuid, p_bytes bigint, p_sha256 text, p_ip_hash text) returns jsonb security definer

@@ -1,10 +1,11 @@
 {
-  "lines": 1354,
+  "lines": 1454,
   "functions": {
     "_onDragEnd": 56,
-    "_onPointerDown": 94,
-    "_placeButtons": 52,
-    "_putBlank": 60,
-    "decorate": 70
+    "_onPointerDown": 111,
+    "_placeButtons": 54,
+    "_putBlank": 64,
+    "decorate": 73,
+    "_placeIns": 53
   }
 }

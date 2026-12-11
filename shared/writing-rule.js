@@ -13,7 +13,7 @@
  * The fixtures in tests/fixtures/writing-rule.json are checked against this
  * file and against the database's function, so the two cannot drift.
  */
-window.WritingRule = (function () {
+export const WritingRule = (function () {
   'use strict';
 
   var M = window.WritingModel;
@@ -269,3 +269,5 @@ window.WritingRule = (function () {
     checkComments: checkComments,
   };
 })();
+
+window.WritingRule = WritingRule; // bridge until the classic files that read it import it

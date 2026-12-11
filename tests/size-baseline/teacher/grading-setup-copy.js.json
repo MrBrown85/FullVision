@@ -1,9 +1,9 @@
 {
-  "lines": 801,
+  "lines": 901,
   "functions": {
-    "_applyCategories": 58,
-    "planCategories": 100,
-    "planSetup": 61,
-    "review": 75
+    "_applyCategories": 63,
+    "planCategories": 105,
+    "planSetup": 62,
+    "review": 84
   }
 }

@@ -27,9 +27,10 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     # A new push to a pull request cancels the unit run still going on the
-    # commit before it. Pushes to main are never cancelled.
+    # commit before it. Each push to main has its own group, keyed by commit,
+    # so it is never cancelled or replaced (see e2e).
     concurrency:
-      group: unit-${{ github.ref }}-${{ matrix.shard }}
+      group: unit-${{ github.event_name == 'push' && github.sha || github.ref }}-${{ matrix.shard }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     steps:
       - name: Check out repository
@@ -52,7 +53,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: checks-${{ github.ref }}
+      group: checks-${{ github.event_name == 'push' && github.sha || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
     steps:
@@ -170,6 +171,13 @@ jobs:
           path: schema-snapshot.live.sql
           retention-days: 7
 
+      # A pull request whose title starts with "Comments only" must change comments only: the
+      # same code before and after, read from the merge base with main
+      # (scripts/prove-comments-only.mjs).
+      - name: Prove a "Comments only" pull request
+        if: startsWith(github.event.pull_request.title, 'Comments only')
+        run: node scripts/prove-comments-only.mjs origin/${{ github.base_ref }}
+
       - name: Collect changed files for format check
         id: changed-files
         shell: bash
@@ -217,7 +225,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     concurrency:
-      group: db-rules-${{ github.ref }}
+      group: db-rules-${{ github.event_name == 'push' && github.sha || github.ref }}
       cancel-in-progress: ${{ github.event_name == 'pull_request' }}
     services:
       postgres:
@@ -354,31 +362,79 @@ jobs:
     needs: changes
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
-    # Twelve shards (Dec 1, 2026, Colin: "Yes, double them"), each held to 30
+    # Thirty-two shards (Dec 10, 2026, Colin: "Yes, 24 shards", then "split
+    # the sweep so we can go past 24"): twelve took about 13 minutes each.
+    # Dealt by measured time, 32 take about 5 minutes of tests each and a run
+    # is about 40 jobs, which is GitHub Pro's limit of jobs at once (Dec 3-10,
+    # 2026: CI sat at 40 more than at any other count, and the jobs that
+    # waited did so with about 40 running). So one run fills the limit, and
+    # when runs overlap they queue; 32 shards use about 15% more machine time
+    # than twelve, so a busy hour clears about as fast and a quiet one much
+    # faster. 40 shards would save one more minute for 48 jobs a run. The longest location is now about 450 test-seconds
+    # (assignments-views.spec.js:143), under 2 minutes at four workers. Twelve
+    # since Dec 1, 2026 (Colin: "Yes, double them"), each held to 30
     # minutes. Six since Nov 26, 2026. With four, a shard
     # averaged 13.5 minutes against a 20-minute limit: over the last 40 runs
     # 15 of 156 shard jobs took more than 17 minutes and 3 were cut off with
     # tests still to run, which held up a release. The repository is public,
     # so a shard costs no money, and setting one up takes under half a minute.
     timeout-minutes: 30
-    # On main a run that has started always finishes (2026-11-24, Colin:
-    # merges a few minutes apart kept cancelling each other's runs, and a
-    # run takes 7 to 15 minutes, so on a busy day none finished). A merge
-    # made while a run is going waits for it; GitHub keeps only the newest
-    # waiting run, so merges that arrive together are tested by one run,
-    # and a waiting run marked cancelled is covered by the newer one. On
-    # any other branch a new run still cancels the one before it. One
+    # Every merge to main gets its own full run (Dec 10, 2026, Colin: "every
+    # merge to main gets its own full result"), so a red main points at one
+    # merge. Each push to main has its own groups (keyed by commit, here and
+    # in every job), so nothing waits on or replaces another commit's run.
+    # Until then the groups were keyed by branch: a merge waited for the run
+    # before it, and GitHub keeps only the newest waiting job in a group, so
+    # 19 of main's last 40 runs ended cancelled, most with some shards run
+    # and some not, and no run tested each merge whole. Before that
+    # (2026-11-24, Colin) a new merge cancelled the run going, and on a busy
+    # day none finished; a run that has started still always finishes. On
+    # any other branch a new push still cancels the run before it. One
     # group per shard, because a matrix shares a job's concurrency group
     # and the shards would otherwise cancel each other.
     concurrency:
-      group: e2e-${{ github.ref }}-shard-${{ matrix.shard }}
+      group: e2e-${{ github.event_name == 'push' && github.sha || github.ref }}-shard-${{ matrix.shard }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     strategy:
       # A failure in one shard doesn't stop the others, so the report lists
       # every failing spec.
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+        shard:
+          [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12,
+            13,
+            14,
+            15,
+            16,
+            17,
+            18,
+            19,
+            20,
+            21,
+            22,
+            23,
+            24,
+            25,
+            26,
+            27,
+            28,
+            29,
+            30,
+            31,
+            32,
+          ]
 
     steps:
       - name: Check out repository
@@ -477,7 +533,7 @@ jobs:
     timeout-minutes: 20
     continue-on-error: true
     concurrency:
-      group: e2e-flaky-${{ github.ref }}
+      group: e2e-flaky-${{ github.event_name == 'push' && github.sha || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     steps:
       - name: Check out repository
@@ -528,15 +584,21 @@ jobs:
   # to the run's summary, and keeps one GitHub issue open while main's browser
   # tests fail: opened (or commented on) by a failing run, closed by the next
   # passing one. Skipped when the shards were cancelled by a newer commit.
+  # Main's runs now overlap (one per merge, see e2e), so an older run can
+  # finish after a newer one: the issue is left alone when a newer push to
+  # main has already finished, so it follows the newest result. Two reports
+  # finishing in the same few seconds can still cross; the next run puts the
+  # issue right.
   e2e-report:
     needs: e2e
     if: always() && (needs.e2e.result == 'success' || needs.e2e.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     concurrency:
-      group: e2e-report-${{ github.ref }}
+      group: e2e-report-${{ github.event_name == 'push' && github.sha || github.ref }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     permissions:
+      actions: read
       contents: read
       issues: write
 
@@ -630,8 +692,21 @@ jobs:
           path: playwright-report/
           retention-days: 7
 
+      - name: Has a newer push to main already finished?
+        id: newer
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          started=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --jq .created_at)
+          newer=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --branch main --event push --status completed -L 30 \
+            --json createdAt,conclusion --jq "[.[] | select(.createdAt > \"$started\" and (.conclusion == \"success\" or .conclusion == \"failure\"))] | length")
+          echo "newer=$newer" >> "$GITHUB_OUTPUT"
+          echo "Newer finished pushes to main: $newer"
+
       - name: Open or update the failing-tests issue
-        if: needs.e2e.result == 'failure' && github.ref == 'refs/heads/main'
+        if: needs.e2e.result == 'failure' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -658,7 +733,7 @@ jobs:
           fi
 
       - name: Close the failing-tests issue
-        if: needs.e2e.result == 'success' && github.ref == 'refs/heads/main'
+        if: needs.e2e.result == 'success' && github.ref == 'refs/heads/main' && steps.newer.outputs.newer == '0'
         env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

@@ -1,2 +1,3 @@
-// What shared/photo-expiry.js sets for other files to use, as the type check sees it.
-declare var PhotoExpiry: any; // shared/photo-expiry.js, for shared/data-courses-terms.js
+// What shared/photo-expiry.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var PhotoExpiry: typeof import('../../../shared/photo-expiry.js').PhotoExpiry;

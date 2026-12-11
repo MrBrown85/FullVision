@@ -1,6 +1,8 @@
 {
-  "lines": 575,
+  "lines": 668,
   "functions": {
-    "_persistAssessmentsToCanonical": 62
+    "_persistAssessmentsToCanonical": 65,
+    "_assessmentFieldsAgree": 59,
+    "_assessmentFieldsAgree > forEach callback 1": 56
   }
 }

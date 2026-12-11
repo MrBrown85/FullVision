@@ -1,8 +1,8 @@
 {
-  "lines": 474,
+  "lines": 491,
   "functions": {
     "glanceHtml": 88,
     "questionsCardHtml": 70,
-    "studentControlsHtml": 67
+    "studentControlsHtml": 68
   }
 }

@@ -176,6 +176,43 @@ describe('cut.mjs: lines to their own file', () => {
     expect(() => proveMove(MAIN, m, p)).toThrow();
   });
 
+  /* --module (docs/plans/es-modules-plan.md, slice 3): the new file is a module, bridged while the main file is
+     classic; a piece of a module is a module the main file imports. */
+  it('--module from a classic file: export const and the bridge, and the proof holds', () => {
+    const mod = cut(MAIN, {
+      file: 'teacher/page.js',
+      to: 'teacher/page-hide.js',
+      global: 'PageHide',
+      ranges: [[from, to]],
+      module: true,
+    });
+    expect(mod.piece).toContain('export const PageHide = (function () {');
+    expect(mod.piece).toMatch(/\}\)\(\);\n\nwindow\.PageHide = PageHide; \/\/ bridge until page\.js imports it\n$/);
+    expect(mod.main).toBe(made.main);
+    expect(proveMove(MAIN, mod.main, mod.piece).written).toContain('PageHide: window.PageHide = PageHide (the bridge)');
+    const other = mod.piece.replace('window.PageHide = PageHide;', 'window.Other = PageHide;');
+    expect(() => proveMove(MAIN, mod.main, other)).toThrow(/outside its closure/);
+  });
+
+  it('a piece of a module: the main file imports it, the piece has no bridge, and the proof holds', () => {
+    const MOD =
+      MAIN.replace('window.Page = (function () {', 'export const Page = (function () {') + '\nwindow.Page = Page;\n';
+    const lines = { file: 'teacher/page.js', to: 'teacher/page-hide.js', global: 'PageHide', ranges: [[from, to]] };
+    const mod = cut(MOD, lines);
+    expect(mod.piece).toContain('export const PageHide = (function () {');
+    expect(mod.piece).not.toContain('window.PageHide');
+    expect(mod.main).toMatch(/^import \{ PageHide \} from '\.\/page-hide\.js';\n\nexport const Page = /);
+    const paths = { main: 'teacher/page.js', piece: 'teacher/page-hide.js' };
+    expect(proveMove(MOD, mod.main, mod.piece, paths).written).toContain(
+      "main: import { PageHide } from './page-hide.js'",
+    );
+    const noImport = mod.main.replace(/^import .*\n\n/, '');
+    expect(() => proveMove(MOD, noImport, mod.piece, paths)).toThrow(/does not import PageHide/);
+    expect(() => proveMove(MOD, mod.main, mod.piece, { ...paths, piece: 'teacher/other.js' })).toThrow(
+      /does not import/,
+    );
+  });
+
   it('stops a cut that reads a variable the main file reassigns', () => {
     // Before the rename, `hide` assigns `open` and `label`, which the main file owns.
     const stopped = cut(BEFORE, {

@@ -4,15 +4,15 @@
  * was just shown again, nothing is waiting in the outbox, no write has failed,
  * and the teacher isn't typing, in a dialog, or holding unsaved text.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(resolve(root, 'shared/auto-update.js'), 'utf-8');
+const source = appSource(resolve(root, 'shared/auto-update.js'));
 
 describe('quiet reload after a deploy', () => {
   var originalDocument;

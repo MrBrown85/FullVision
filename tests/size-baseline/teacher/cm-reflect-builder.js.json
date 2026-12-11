@@ -1,7 +1,7 @@
 {
-  "lines": 1404,
+  "lines": 1545,
   "functions": {
-    "_onPointerMove": 52,
+    "_onPointerMove": 51,
     "_save": 52,
     "handleAction": 106,
     "render": 99

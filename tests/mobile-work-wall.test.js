@@ -4,6 +4,7 @@
  * grader in the order the wall shows (renderSwiper's `ids`). Demo Mode's
  * sample work (Science 8, Cell Microscope Lab).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
@@ -49,7 +50,7 @@ const item = action => sheet().querySelector('[data-action="' + action + '"]');
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;
@@ -132,10 +133,10 @@ describe('the grader in the wall’s order', () => {
 describe('the phone loads the Work Wall', () => {
   it('in its page; the shell opens it and grades in its order', () => {
     const html = readFileSync('teacher-mobile/index.html', 'utf-8');
-    expect(html).toContain('<script src="../shared/work-thumbs.js"></script>');
-    expect(html).toContain('<script src="../shared/work-wall.js"></script>');
+    expect(html).toContain('<script type="module" src="../shared/work-thumbs.js"></script>');
+    expect(html).toContain('<script type="module" src="../shared/work-wall.js"></script>');
     expect(html).toContain('<link rel="stylesheet" href="../teacher/work-wall.css" />');
-    const shell = readFileSync('teacher-mobile/shell.js', 'utf-8');
+    const shell = appSource('teacher-mobile/shell.js');
     expect(shell).toContain("action === 'm-work-wall'");
     expect(shell).toContain('WorkWall.open(');
     expect(shell).toContain('onGrade:');

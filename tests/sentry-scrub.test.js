@@ -6,24 +6,16 @@
  * The error's type, the page path and the stack must survive, or Sentry
  * stops being useful.
  */
+import { appSource } from './helpers/app-source.js';
+import { sentryOptions } from './helpers/sentry-init-page.js';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-const SRC = readFileSync(new URL('../shared/sentry-init.js', import.meta.url), 'utf-8');
+const SRC = appSource(new URL('../shared/sentry-init.js', import.meta.url));
 
 let opts;
 beforeAll(() => {
-  const head = { appendChild() {} };
-  const sandbox = {
-    location: { hostname: 'fullvision.ca', href: 'https://fullvision.ca/dashboard' },
-    document: { head, documentElement: head, createElement: () => ({}), querySelector: () => null },
-    console,
-  };
-  sandbox.window = sandbox;
-  sandbox.Sentry = { init: o => (opts = o) };
-  runInNewContext(SRC, sandbox);
-  sandbox.sentryOnLoad();
+  opts = sentryOptions(SRC);
 });
 
 const CID = '3f2a9c1e-7b4d-4e8a-9f10-2c3d4e5f6a7b';

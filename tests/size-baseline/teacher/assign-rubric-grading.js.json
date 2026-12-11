@@ -1,10 +1,11 @@
 {
-  "lines": 1128,
+  "lines": 1434,
   "functions": {
-    "_rubricCriterionRowHtml": 98,
-    "fillRubricScores": 58,
-    "renderRubricGradingView": 56,
-    "renderTagGrid": 62,
-    "renderTagGrid > forEach callback 1": 56
+    "_rubricCriterionRowHtml": 99,
+    "fillRubricScores": 60,
+    "renderRubricGradingView": 62,
+    "renderTagGrid": 68,
+    "renderTagGrid > forEach callback 1": 62,
+    "_setEveryonePlan": 54
   }
 }

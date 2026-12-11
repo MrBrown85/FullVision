@@ -142,12 +142,62 @@ the catalogs at that moment:
 - **The student page.** Only `service_role`, the edge functions' key, may
   run anything in `student_submit`. A teacher and a visitor are refused.
 
+- **The student routes** (`tests/db/student-routes.mjs`), below.
+
 What this proves: the row security policies, grants and functions, as last
 refreshed into `migrations/baseline/`, keep the two teachers apart. What it
-does not cover: the files in Storage, the edge functions' own code, Supabase's
-settings (sign-in, the API server, keys), or any change made to
-`gradebook-prod` since the baseline was refreshed. On this Mac, run it with
-the `PSQL` stand-in above.
+does not cover: the files in Storage, Supabase's settings (sign-in, the API
+server, keys), or any change made to `gradebook-prod` since the baseline was
+refreshed. On this Mac, run it with the `PSQL` stand-in above, or Postgres.app's
+own `psql`.
+
+### The student routes
+
+The edge functions reach the database as their own logins, `fv_student_submit`
+and `fv_teacher_cards` (`migrations/2026112402_edge_function_logins.sql`), not
+as a role the baseline knows. On Dec 10 2026 students could not hand in
+revisions or typed work because `fv_student_submit` lacked EXECUTE on four
+functions, and nothing in CI could see it. So, after the rule tests, on the
+same database:
+
+1. **The logins.** `tests/db/login-grants.mjs` makes both logins as
+   2026112402 makes them and replays, in the order they were applied, every
+   grant, revoke and drop the migrations make for them. 2026112402's loop
+   grants by name, so it is replayed against the functions that existed when
+   it ran (a later function of the same name got nothing from it on live, and
+   gets nothing here). A migration that adds a function for an edge function
+   must grant it to that login in the migration itself.
+2. **Least privilege.** Each login uses only the schema `student_submit`,
+   reads and writes no table, view or sequence, runs no function in `public`
+   or `fv_private`, and runs exactly the `student_submit` functions its edge
+   function's code names: one it cannot run fails the run, and so does one
+   it can run but never calls.
+3. **Journeys.** `tests/db/student-routes.sql` makes a class of teacher A's
+   through the app's own functions. The teacher-cards handler issues two
+   students their cards as `fv_teacher_cards`, and the student-submit
+   handler (`supabase/functions/student-submit/handler.ts`, run under Node)
+   takes the student routes as a phone sends them: sign in, the page, Send
+   Work, Unsend, Replace, a revision, Write Your Work and its Word file, a
+   .doc handed in as it is, feedback, a reflection and a reply, a quiz with
+   its picture, result and fix, a questionnaire, bulletins, handouts, a
+   group, recordings and a link, a take saved as it is recorded, and the
+   teacher's Word file and Sweep. Every statement the handler makes runs as
+   `fv_student_submit` (`SET ROLE`), as written, with the session token
+   hashed and the address keyed as the function makes them. Storage is a
+   stand-in in memory that writes each object's row in `storage.objects`.
+   Each route must answer `ok`, and the teacher's own functions must read
+   back what the student did.
+4. **Coverage.** Every `student_submit.<fn>(` in
+   `supabase/functions/student-submit/*.ts` must run in a journey, or be
+   named in `NOT_COVERED` in `student-routes.mjs` with the reason.
+
+A failure names the route, what it answered, and the database's own error,
+for example `Send My Revision: started (route revise-start) answered 500 ...;
+the database said: student_submit.revision_start: permission denied for
+function revision_start`. To run only this part against a database the rule
+tests kept (`KEEP_DB=1`):
+`DATABASE_URL=<that database> node tests/db/student-routes.mjs`. It adds
+about 3 seconds to the run.
 
 ## What is not covered
 
@@ -157,7 +207,9 @@ the `PSQL` stand-in above.
 - **Sign-in accounts** (`auth.users` rows) and the rest of Supabase's own
   `auth` schema.
 - **Secrets**: Vault entries, API keys, the edge functions' environment.
-- **Edge functions** (`supabase/functions/`). They deploy separately.
+- **Edge functions** (`supabase/functions/`). They deploy separately. The
+  student routes test runs their handlers' database calls, not the deployed
+  functions, their secrets or Storage.
 - **Scheduled jobs.** pg_cron's jobs are rows in `cron.job`. The functions
   they call are in the baseline.
 - **Default privileges** (what a new object gets). `checks.txt` lists them.

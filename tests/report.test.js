@@ -3,12 +3,14 @@
  * block per former file, named after it. Each block keeps its own setup
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync } from 'fs';
 import { dirname, resolve } from 'path';
 import { fileURLToPath } from 'url';
 import { parse } from 'acorn';
+import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { runInThisContext } from 'vm';
 
 /* The Assessments part (GradeReport.listPart) as text, measured on a stage
@@ -547,7 +549,7 @@ describe('report-calc-callers', () => {
   /* { functionName: [calc functions it calls] } for one file. A call outside
    any named function is filed under '(top level)'. */
   function callers(source) {
-    const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'script' });
+    const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
     const out = {};
     const walk = (node, owner) => {
       if (!node || typeof node.type !== 'string') return;
@@ -606,7 +608,7 @@ describe('report-calc-callers', () => {
     it('page-reports.js asks calc.js only from inside the seam', () => {
       // The Reports page itself draws through the blocks; the one function of its own that asks is a door.
       expect(PINNED['teacher/page-reports.js']).toEqual(['_draftsInPrintBare']);
-      expect(readFileSync(resolve(ROOT, 'teacher/page-reports.js'), 'utf-8')).toContain(
+      expect(appSource(resolve(ROOT, 'teacher/page-reports.js'))).toContain(
         'var _draftsInPrint = _inReportScores(_draftsInPrintBare);',
       );
     });
@@ -2225,7 +2227,7 @@ describe('report-note-glance', () => {
       saved = window.isDemoMode;
       window.isDemoMode = () => true;
       localStorage.clear();
-      runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+      runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
       seedIfNeeded();
       cid = 'sci8';
       setActiveTerm(cid, 2);
@@ -2295,7 +2297,7 @@ describe('report-note-glance', () => {
     });
 
     it('is wired to the reports page', () => {
-      const src = readFileSync('teacher/page-reports.js', 'utf-8');
+      const src = appSource('teacher/page-reports.js');
       expect(src).toContain('RQ.tqAddReportNote(el.dataset.aid)');
       expect(src).toContain('RQ.tqOpenGrader(el.dataset.aid)');
     });
@@ -2584,13 +2586,13 @@ describe('report-problem', () => {
 
     it('sends through the outbox as submit_support_report, idempotently', async () => {
       expect(FV_IDEMPOTENT_RPCS.submit_support_report).toBe(true);
-      const src = readFileSync(resolve(root, 'shared/data.js'), 'utf8');
+      const src = appSource(resolve(root, 'shared/data.js'));
       expect(src).toContain("_rpcOrNoop('submit_support_report', {");
       expect(typeof window.submitSupportReport).toBe('function');
     });
 
     it('caps each field at the database limits before sending', () => {
-      const src = readFileSync(resolve(root, 'shared/data.js'), 'utf8');
+      const src = appSource(resolve(root, 'shared/data.js'));
       const body = src.slice(src.indexOf('window.submitSupportReport = function'));
       expect(body).toContain('.slice(0, 200)');
       expect(body).toContain('.slice(0, 5000)');

@@ -3,15 +3,15 @@
  * onModuleDropZoneDrop's event.currentTarget was the document, and reading
  * its classList threw before the new order was saved.
  */
+import { appSource } from './helpers/app-source.js';
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 describe('dropping a module', () => {
-  const src = readFileSync(resolve(root, 'teacher/assign-modules.js'), 'utf-8');
+  const src = appSource(resolve(root, 'teacher/assign-modules.js'));
   const drop = src.slice(src.indexOf('function onModuleDropZoneDrop'), src.indexOf('function onAssessDragStart'));
 
   it('does not read currentTarget, which is the document', () => {
@@ -33,7 +33,7 @@ describe('dropping a module', () => {
 });
 
 describe('closed module folders', () => {
-  const src = readFileSync(resolve(root, 'teacher/page-assignments.js'), 'utf-8');
+  const src = appSource(resolve(root, 'teacher/page-assignments.js'));
   const load = src.slice(src.indexOf('function _loadClosedModules'), src.indexOf('function _saveClosedModules'));
   const save = src.slice(src.indexOf('function _saveClosedModules'), src.indexOf('async function switchCourse'));
 

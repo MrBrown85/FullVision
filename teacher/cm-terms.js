@@ -21,11 +21,11 @@
 window.CmTerms = (function () {
   'use strict';
 
-  /** @type {{ selectedCourse: () => (string | null), renderClassManager: () => void } | null} */
+  /** @type {CtHost | null} */
   var _host = null;
   /** @type {string | null} */
   var cmSelectedCourse = null;
-  /** @param {{ selectedCourse: () => (string | null), renderClassManager: () => void }} opts */
+  /** @param {CtHost} opts */
   function configure(opts) {
     _host = opts;
   }
@@ -37,15 +37,21 @@ window.CmTerms = (function () {
      its terms are kept under the draft's key until Create Class saves them.
      opening() is told before Edit Dates or Create New opens the editor, and
      restore() puts back what was shown then, on Cancel. */
-  /** @type {{ key: string, active: () => boolean, saved: () => any[], redraw: () => void, changed: () => void, opening: (isNew?: boolean) => void, restore: () => void, currentLabel: () => string } | null} */
+  /** @type {CtDraft | null} */
   var _draft = null;
+  /** @param {CtDraft | null} d */
   function useDraft(d) {
     _draft = d;
   }
+  /** @param {string | null | undefined} cid */
   function _isDraft(cid) {
     return !!_draft && cid === _draft.key;
   }
   // The terms a class has saved; for the class being made, the ones it starts with.
+  /**
+   * @param {string} cid
+   * @returns {CtTerm[]}
+   */
   function _cmSaved(cid) {
     return _draft && cid === _draft.key ? _draft.saved() : getReportingTerms(cid);
   }
@@ -54,7 +60,7 @@ window.CmTerms = (function () {
    * @returns {(...args: unknown[]) => unknown}
    */
   function _entry(fn) {
-    return function () {
+    return /** @this {unknown} */ function () {
       cmSelectedCourse = _draft && _draft.active() ? _draft.key : _host ? _host.selectedCourse() : null;
       return fn.apply(this, arguments);
     };
@@ -65,8 +71,13 @@ window.CmTerms = (function () {
      periods"). Edited like categories: rows change live, Save sends the
      whole list through saveReportingTerms, which numbers them by start
      date. */
+  /** @type {Record<string, CtTermState>} */
   var _cmTermState = {}; // cid → { rows: [{ordinal?, label, starts_on, ends_on}], span, dirty }
 
+  /**
+   * @param {string} cid
+   * @returns {CtTermState}
+   */
   function _cmTermRows(cid) {
     if (!_cmTermState[cid]) {
       var saved = _cmSaved(cid);
@@ -84,12 +95,18 @@ window.CmTerms = (function () {
   }
 
   // The generic layouts (4 Terms, 3 Terms, 2 Semesters): teacher/cm-terms-start.js.
-  var _CM_TERM_PRESETS = CmTermsStart.LAYOUTS;
+  var _CM_TERM_PRESETS = /** @type {Record<string, unknown>} */ (CmTermsStart.LAYOUTS);
+  /** @type {(cid: string | null, name: string) => CtTerm[]} */
   var _cmTermPresetRows = CmTermsStart.layoutRows;
 
   /* The whole-year terms the class's rows were cut from: a school's
      preset or a generic one, matched term by term on number and dates. Null
      for typed terms. Lets "This class runs" go back to Full year. */
+  /**
+   * @param {string} cid
+   * @param {CtTerm[]} rows
+   * @returns {CtTerm[] | null}
+   */
   function _cmTermTemplate(cid, rows) {
     if (!rows.length) return null;
     var match = typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(rows) : null;
@@ -110,10 +127,12 @@ window.CmTerms = (function () {
     return null;
   }
 
+  /** @param {string} cid */
   function _cmTermError(cid) {
     return reportingTermsError(normalizeTermOrdinals(_cmTermRows(cid).rows));
   }
 
+  /** @param {string} cid */
   function _cmTermCanSave(cid) {
     return !!_cmTermRows(cid).dirty && !_cmTermError(cid);
   }
@@ -122,6 +141,10 @@ window.CmTerms = (function () {
      field, text } for the first problem in the rows as shown, or null. An
      overlap marks the earlier term's end and names the later term's
      start. */
+  /**
+   * @param {CtTerm[]} rows
+   * @returns {CtProblem | null}
+   */
   function _cmTermRowProblem(rows) {
     for (var i = 0; i < rows.length; i++) {
       var r = rows[i];
@@ -161,11 +184,12 @@ window.CmTerms = (function () {
     return null;
   }
 
+  /** @param {string} cid */
   // html-safe: the error text is escaped; term numbers are Number()s from normalizeTermOrdinals.
   function _cmTermFooterHtml(cid) {
     var err = _cmTermError(cid);
     if (err) return '<span class="cm-cat-sum cm-cat-sum-over">' + esc(err) + '</span>';
-    var ords = normalizeTermOrdinals(_cmTermRows(cid).rows).map(function (t) {
+    var ords = /** @type {CtTermNumbered[]} */ (normalizeTermOrdinals(_cmTermRows(cid).rows)).map(function (t) {
       return t.ordinal;
     });
     if (ords.length === 0) return '<span class="cm-cat-sum">No terms: every page shows the whole year.</span>';
@@ -185,6 +209,7 @@ window.CmTerms = (function () {
   /* Typing in a date or a name redraws only what depends on it, so the
      field keeps its focus: the footer, Save, the marked row, the year strip
      and the saved-reports notice. */
+  /** @param {string} cid */
   function _cmTermRefreshFooter(cid) {
     var foot = document.getElementById('cm-term-foot-' + cid);
     if (foot) foot.innerHTML = _cmTermFooterHtml(cid);
@@ -216,13 +241,16 @@ window.CmTerms = (function () {
   /* ── The year strip ─────────────────────────────────────────
      Each term drawn across the school year (Sep to Jun, wider when a term
      runs past it), so an overlap or a gap is seen while typing. */
+  /** @param {string} iso */
   function _cmDayNum(iso) {
     return Math.round(Date.parse(iso + 'T12:00:00Z') / 86400000);
   }
   // A position on the strip as CSS percent text (CSS takes any decimals). Not a grade.
+  /** @param {number} x */
   function _cmStripPos(x) {
     return String(x);
   }
+  /** @param {CtTerm[] | null | undefined} rows */
   // html-safe: labels go through esc; positions and month names are computed numbers and fixed text.
   function _cmTermStripHtml(rows) {
     var good = (rows || []).filter(function (r) {
@@ -250,6 +278,7 @@ window.CmTerms = (function () {
       ),
     );
     var span = to - from + 1;
+    /** @param {number} d */
     var pct = function (d) {
       return ((Math.max(from, Math.min(to + 1, d)) - from) / span) * 100;
     };
@@ -303,7 +332,9 @@ window.CmTerms = (function () {
      under its report number, not its dates (term_rating.term). Changing
      dates keeps every one. A number the new terms leave out keeps its
      reports on the server, hidden until the class has that term again. */
+  /** @param {string} cid */
   function _cmTermSavedReportCounts(cid) {
+    /** @type {Record<number, number>} */
     var counts = {};
     var all = typeof getTermRatings === 'function' ? getTermRatings(cid) || {} : {};
     Object.keys(all).forEach(function (sid) {
@@ -315,11 +346,13 @@ window.CmTerms = (function () {
     return counts;
   }
 
+  /** @param {string} cid */
   // html-safe: counts and term numbers are numbers; labels go through esc.
   function _cmTermKeptHtml(cid) {
     var counts = _cmTermSavedReportCounts(cid);
-    var draft = normalizeTermOrdinals(_cmTermRows(cid).rows);
+    var draft = /** @type {CtTermNumbered[]} */ (normalizeTermOrdinals(_cmTermRows(cid).rows));
     var saved = _cmSaved(cid);
+    /** @type {string[]} */
     var lines = [];
     Object.keys(counts).forEach(function (k) {
       var n = Number(k);
@@ -379,8 +412,13 @@ window.CmTerms = (function () {
   // the school whose dates the class has, else 'own' for the class's own
   // dates, else Grandview Heights. Cancel, Save and leaving the tab drop
   // the pick.
+  /** @type {Record<string, string>} */
   var _cmTermSchool = {};
 
+  /**
+   * @param {string | null | undefined} cid
+   * @returns {string | null}
+   */
   function _cmTermSchoolId(cid) {
     if (cid && _cmTermSchool[cid]) return _cmTermSchool[cid];
     var rows = cid ? _cmTermRows(cid).rows : [];
@@ -391,8 +429,9 @@ window.CmTerms = (function () {
     return typeof REPORTING_TERM_PRESETS !== 'undefined' ? REPORTING_TERM_PRESETS.defaultSchool : null;
   }
 
+  /** @param {CtTerm[]} terms */
   function _cmTermSignature(terms) {
-    return normalizeTermOrdinals(terms)
+    return /** @type {CtTermNumbered[]} */ (normalizeTermOrdinals(terms))
       .map(function (t) {
         return t.ordinal + '|' + t.label + '|' + t.starts_on + '|' + t.ends_on;
       })
@@ -400,6 +439,10 @@ window.CmTerms = (function () {
   }
 
   // The teacher's other classes that are not archived, in class-list order.
+  /**
+   * @param {string} cid
+   * @returns {string[]}
+   */
   function _cmTermOtherClasses(cid) {
     return Object.keys(typeof COURSES !== 'undefined' && COURSES ? COURSES : {}).filter(function (c) {
       return c !== cid && !(typeof isCourseArchived === 'function' && isCourseArchived(c));
@@ -409,9 +452,15 @@ window.CmTerms = (function () {
   /* Your Classes in Dates From: each set of the teacher's own dates another
      class has (not a school's, which the school stands for), listed once
      with the classes that share it. */
+  /**
+   * @param {string} cid
+   * @returns {CtOwnSet[]}
+   */
   function _cmTermOwnSets(cid) {
     var mine = _cmTermSignature(_cmSaved(cid));
+    /** @type {Record<string, CtOwnSet>} */
     var seen = {};
+    /** @type {CtOwnSet[]} */
     var sets = [];
     _cmTermOtherClasses(cid).forEach(function (c) {
       var terms = getReportingTerms(c);
@@ -429,6 +478,7 @@ window.CmTerms = (function () {
     return sets;
   }
 
+  /** @param {string} c */
   function _cmClassName(c) {
     var course = typeof COURSES !== 'undefined' && COURSES ? COURSES[c] : null;
     if (!course) return 'Another class';
@@ -436,6 +486,10 @@ window.CmTerms = (function () {
   }
 
   // The chosen school's or class's terms for this class's span, or null.
+  /**
+   * @param {string} cid
+   * @returns {CtTerm[] | null}
+   */
   function _cmTermSchoolRows(cid) {
     var chosen = _cmTermSchoolId(cid);
     if (chosen === 'own') return null;
@@ -449,6 +503,10 @@ window.CmTerms = (function () {
     return termsInSpan(full, _cmTermRows(cid).span, semesterTwoStart(full));
   }
 
+  /**
+   * @param {string} cid
+   * @param {boolean} hasRows
+   */
   // html-safe: every name, id and date goes through esc.
   function _cmRenderSchoolPreset(cid, hasRows) {
     var schools = typeof reportingTermSchools === 'function' ? reportingTermSchools() : [];
@@ -461,6 +519,10 @@ window.CmTerms = (function () {
     var available = fromClass
       ? !!_cmTermSchoolRows(cid)
       : !!school && typeof reportingTermPreset === 'function' && !!reportingTermPreset(chosen, courseToday(cid));
+    /**
+     * @param {string} value
+     * @param {string} label
+     */
     var opt = function (value, label) {
       return (
         '<option value="' + esc(value) + '"' + (value === chosen ? ' selected' : '') + '>' + esc(label) + '</option>'
@@ -525,7 +587,7 @@ window.CmTerms = (function () {
     if (preview && preview.length && !same) {
       html +=
         '<div class="cm-hint cm-term-school-preview">' +
-        esc(fromClass ? _cmClassName(chosen.slice(6)) : school ? school.name : '') +
+        esc(fromClass ? _cmClassName(/** @type {string} */ (chosen).slice(6)) : school ? school.name : '') +
         ': ' +
         preview
           .map(function (t) {
@@ -548,13 +610,18 @@ window.CmTerms = (function () {
     return html;
   }
 
+  /** @type {Record<string, boolean>} */
   var _cmTermEditing = {}; // cid -> true while Edit Dates is open
+  /** @type {Record<string, boolean>} */
   var _cmTermOwn = {}; // cid -> true while Create New's editor is open
+  /** @type {Record<string, string>} */
   var _cmTermStart = {}; // cid -> the Start With choice: current, quarters, trimesters, semesters, blank
+  /** @type {Record<string, Record<string, boolean>>} */
   var _cmTermAlso = {}; // cid -> { otherCid: true }: Also Use In
 
   /* Saved terms as tiles: each term's name, dates and report. Edit Dates,
      a change of span or a new school's dates open the editor below. */
+  /** @param {string} iso */
   function _cmTermDay(iso) {
     if (!iso) return '';
     var d = new Date(iso + 'T12:00:00');
@@ -563,9 +630,10 @@ window.CmTerms = (function () {
       : d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
 
+  /** @param {string} cid */
   function _cmRenderTermTiles(cid) {
     var st = _cmTermRows(cid);
-    var rows = normalizeTermOrdinals(st.rows);
+    var rows = /** @type {CtTermNumbered[]} */ (normalizeTermOrdinals(st.rows));
     var match = typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(rows) : null;
     var reports = typeof reportingTermReportNames === 'function' ? reportingTermReportNames(rows) : null;
     var chosen = _cmTermSchoolId(cid);
@@ -612,6 +680,7 @@ window.CmTerms = (function () {
 
   /* The editor is in Your Own Dates when Create New opened it, or when the
      class's rows are not a school's (typed or generic terms). */
+  /** @param {string} cid */
   function _cmTermOwnMode(cid) {
     if (_cmTermOwn[cid]) return true;
     var rows = _cmTermRows(cid).rows;
@@ -629,6 +698,7 @@ window.CmTerms = (function () {
     { value: 'blank', label: 'Blank' },
   ];
 
+  /** @param {string} cid */
   // html-safe: values and labels are the fixed list above; the draft's label goes through esc.
   function _cmRenderTermStart(cid) {
     var on = _cmTermStart[cid] || 'current';
@@ -657,6 +727,7 @@ window.CmTerms = (function () {
     );
   }
 
+  /** @param {string} cid */
   // html-safe: class names go through esc; ids are the course keys, escaped.
   function _cmRenderTermAlso(cid) {
     var others = _isDraft(cid) ? [] : _cmTermOtherClasses(cid);
@@ -690,6 +761,7 @@ window.CmTerms = (function () {
     );
   }
 
+  /** @param {string} cid */
   function _cmRenderReportingTermsField(cid) {
     if (!cid) return '';
     var st = _cmTermRows(cid);
@@ -715,6 +787,7 @@ window.CmTerms = (function () {
     html += '<div class="cm-cat-list">';
     rows.forEach(function (row, idx) {
       var bad = !!problem && problem.idx === idx;
+      /** @param {string} field */
       var badOn = function (field) {
         return problem && bad && problem.field === field ? ' cm-term-input-bad' : '';
       };
@@ -786,6 +859,7 @@ window.CmTerms = (function () {
   }
 
   // Save Terms. The class being made has none: Create Class saves its terms.
+  /** @param {string} cid */
   function _cmTermSaveBtn(cid) {
     if (_isDraft(cid)) return '';
     var off = _cmTermCanSave(cid) ? '' : ' disabled';
@@ -808,6 +882,7 @@ window.CmTerms = (function () {
     renderClassManager();
   }
 
+  /** @param {string} cid */
   function _cmTermForget(cid) {
     delete _cmTermState[cid];
     delete _cmTermSchool[cid];
@@ -838,6 +913,10 @@ window.CmTerms = (function () {
     renderClassManager();
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} name
+   */
   function _cmTermUseStart(cid, name) {
     var st = _cmTermRows(cid);
     var saved = _cmSaved(cid);
@@ -859,6 +938,7 @@ window.CmTerms = (function () {
 
   /* "This class runs": Full year, Semester 1 or Semester 2. A semester class
      carries only that semester's terms and keeps their school numbers. */
+  /** @param {string} cid */
   function _cmRenderTermSpan(cid) {
     var st = _cmTermRows(cid);
     // Typed terms are the class's own; the choice is for preset terms. New
@@ -896,6 +976,7 @@ window.CmTerms = (function () {
     return html;
   }
 
+  /** @param {string} span */
   function cmTermSpan(span) {
     if (!cmSelectedCourse || ['full', 's1', 's2'].indexOf(span) < 0) return;
     var cid = cmSelectedCourse;
@@ -909,7 +990,7 @@ window.CmTerms = (function () {
     }
     var template = _cmTermTemplate(cid, st.rows);
     if (!template) return;
-    var next = termsInSpan(template, span, semesterTwoStart(template));
+    var next = /** @type {CtTerm[]} */ (termsInSpan(template, span, semesterTwoStart(template)));
     if (!next.length) return;
     st.rows = next.map(function (r) {
       return Object.assign({}, r);
@@ -921,6 +1002,7 @@ window.CmTerms = (function () {
 
   /* A generic layout fills the rows: Quarters, Trimesters, Semesters, or
      in Your Own Dates any Start With choice (which ignores the span). */
+  /** @param {string} name */
   function cmTermPreset(name) {
     if (!cmSelectedCourse) return;
     var cid = cmSelectedCourse;
@@ -939,6 +1021,7 @@ window.CmTerms = (function () {
 
   /* Make another class's data available without switching to it, as
      Copy Grading Setup does. */
+  /** @param {string} c */
   function _cmTermLoadClass(c) {
     if (typeof initData !== 'function') return Promise.resolve();
     return Promise.resolve(initData(c)).catch(function (e) {
@@ -946,6 +1029,7 @@ window.CmTerms = (function () {
     });
   }
 
+  /** @param {string} id */
   function cmTermSchool(id) {
     if (!cmSelectedCourse) return;
     var cid = cmSelectedCourse;
@@ -1007,6 +1091,7 @@ window.CmTerms = (function () {
     renderClassManager();
   }
 
+  /** @param {number} idx */
   function cmTermDelete(idx) {
     if (!cmSelectedCourse) return;
     var st = _cmTermRows(cmSelectedCourse);
@@ -1015,6 +1100,11 @@ window.CmTerms = (function () {
     renderClassManager();
   }
 
+  /**
+   * @param {number} idx
+   * @param {'label' | 'starts_on' | 'ends_on'} field
+   * @param {string} value
+   */
   function cmTermLive(idx, field, value) {
     if (!cmSelectedCourse) return;
     var st = _cmTermRows(cmSelectedCourse);
@@ -1025,6 +1115,7 @@ window.CmTerms = (function () {
     _cmTermRefreshFooter(cmSelectedCourse);
   }
 
+  /** @param {string} otherCid */
   function cmTermAlso(otherCid) {
     if (!cmSelectedCourse || !otherCid || otherCid === cmSelectedCourse) return;
     var picked = (_cmTermAlso[cmSelectedCourse] = _cmTermAlso[cmSelectedCourse] || {});
@@ -1034,6 +1125,7 @@ window.CmTerms = (function () {
     renderClassManager();
   }
 
+  /** @param {string} cid */
   function _cmTermAlsoPicked(cid) {
     var picked = _cmTermAlso[cid] || {};
     return _cmTermOtherClasses(cid).filter(function (c) {
@@ -1072,26 +1164,31 @@ window.CmTerms = (function () {
 
   /* Every cmTerm* click from DashClassManager.handleAction. True when
      handled. */
+  /**
+   * @param {string} action
+   * @param {HTMLElement | null} el
+   */
   function handleAction(action, el) {
-    var ds = (el && el.dataset) || {};
+    var ds = /** @type {DOMStringMap} */ ((el && el.dataset) || {});
+    /** @type {Record<string, () => unknown>} */
     var map = {
       cmTermSpan: function () {
-        cmTermSpan(ds.value);
+        cmTermSpan(/** @type {string} */ (ds.value));
       },
       cmTermPreset: function () {
-        cmTermPreset(ds.value);
+        cmTermPreset(/** @type {string} */ (ds.value));
       },
       cmTermSchoolPreset: cmTermSchoolPreset,
       cmTermAdd: cmTermAdd,
       cmTermDelete: function () {
-        cmTermDelete(parseInt(ds.idx, 10));
+        cmTermDelete(parseInt(/** @type {string} */ (ds.idx), 10));
       },
       cmTermEdit: cmTermEdit,
       cmTermNew: cmTermNew,
       cmTermCancel: cmTermCancel,
       cmTermSave: cmTermSave,
       cmTermAlso: function () {
-        cmTermAlso(ds.cid);
+        cmTermAlso(/** @type {string} */ (ds.cid));
       },
     };
     if (!map[action]) return false;
@@ -1100,6 +1197,7 @@ window.CmTerms = (function () {
   }
 
   /* Leaving the tab drops a school or class picked but not used. */
+  /** @param {string | null} cid */
   function forgetPick(cid) {
     if (cid) delete _cmTermSchool[cid];
   }

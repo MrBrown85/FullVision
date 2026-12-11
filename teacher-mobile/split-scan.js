@@ -49,29 +49,34 @@
   var TOO_BIG =
     'This scan is too big to split here: 150 pages or 20 MB at most. Scan the pile in two halves and split each one.';
 
-  /** @type {any} */
+  /** @type {SscConfig} */
   var _cfg = { onClass: null, onClose: null, nameFirst: null, read: null };
-  /** @type {any} */
-  var _s = null; // the open screen's state
+  var _s = /** @type {SscState | null} */ (null); // the open screen's state
 
   var TURN_ICON =
     '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>';
 
+  /** @param {Record<string, unknown> | null | undefined} opts */
   function configure(opts) {
     opts = opts || {};
     ['onClass', 'onClose', 'nameFirst', 'read'].forEach(function (k) {
-      if (k in opts) _cfg[k] = typeof opts[k] === 'function' ? opts[k] : null;
+      if (k in opts)
+        /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (_cfg))[k] =
+          typeof opts[k] === 'function' ? opts[k] : null;
     });
   }
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
+  /**
+   * @param {number} a
+   * @param {number} b
+   * @returns {string}
+   */
   function _pagesWord(a, b) {
     return a === b ? 'Page ' + a : 'Pages ' + a + '–' + b;
   }
 
+  /** @param {Blob | null | undefined} blob
+   * @returns {string} */
   function _url(blob) {
     try {
       return blob ? URL.createObjectURL(blob) : '';
@@ -79,23 +84,22 @@
       return '';
     }
   }
-  function _revoke(url) {
-    if (!url) return;
-    try {
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      /* nothing held */
-    }
-  }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @returns {FvAssessment | null}
+   */
   function _assessment(cid, aid) {
     return (
-      (getAssessments(cid) || []).find(function (a) {
+      /** @type {FvAssessment[]} */ (getAssessments(cid) || []).find(function (a) {
         return a && a.id === aid;
       }) || null
     );
   }
 
+  /** @param {string | null | undefined} iso
+   * @returns {string} */
   function _day(iso) {
     if (!iso) return '';
     var d = new Date(String(iso).length <= 10 ? iso + 'T00:00:00' : iso);
@@ -105,10 +109,17 @@
   /* ── Opening ────────────────────────────────────────────────── */
 
   // Whether the class has an assessment to split a scan into.
+  /** @param {string} cid
+   * @returns {boolean} */
   function offeredIn(cid) {
     return MSplitScanModel.assessments(cid).length > 0;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} [aid]
+   * @returns {boolean}
+   */
   function open(cid, aid) {
     close(true);
     var root = document.createElement('div');
@@ -127,7 +138,7 @@
       read: 0,
       total: 0,
       step: 'read',
-      m: null,
+      m: /** @type {AwsModel} */ (/** @type {unknown} */ (null)),
       list: [],
       byId: {},
       thumbs: {},
@@ -152,20 +163,25 @@
     document.addEventListener('keydown', _onKey);
     window.addEventListener('beforeunload', _beforeUnload);
     _draw();
-    var first = /** @type {any} */ (root).querySelector('.m-ss-cancel');
+    var first = /** @type {HTMLElement | null} */ (root.querySelector('.m-ss-cancel'));
     if (first) first.focus();
     return true;
   }
 
   // The assessment asked for, when it is offered; else the one with the most Not In.
+  /** @param {SscState} s */
   function _pickAssessment(s) {
-    var offered = MSplitScanModel.assessments(s.cid);
+    var offered = /** @type {SscOffered[]} */ (MSplitScanModel.assessments(s.cid));
     var asked = offered.some(function (r) {
       return r.a.id === s.aid;
     });
     if (!asked) s.aid = offered.length ? offered[0].a.id : '';
   }
 
+  /**
+   * @param {SscState} s
+   * @param {string[]} [nos]
+   */
   function _letGoPictures(s, nos) {
     (nos || Object.keys(s.thumbs).concat(Object.keys(s.crops))).forEach(function (no) {
       if (s.thumbs[no]) _revoke(s.thumbs[no].url);
@@ -175,12 +191,13 @@
     });
   }
 
+  /** @param {boolean} [quiet] */
   function close(quiet) {
-    var s = _s;
+    var s = /** @type {SscState} */ (_s);
     if (!s) return;
     _s = null;
     _letGoPictures(s);
-    s.m = null;
+    s.m = /** @type {AwsModel} */ (/** @type {unknown} */ (null));
     s.file = null;
     s.stage = null;
     document.removeEventListener('keydown', _onKey);
@@ -195,8 +212,12 @@
 
   /* ── Reading the scan ───────────────────────────────────────── */
 
+  /**
+   * @param {File} file
+   * @returns {boolean}
+   */
   function choose(file) {
-    var s = _s;
+    var s = /** @type {SscState} */ (_s);
     // While another class loads, the class on screen is not the one asked for.
     if (!s || s.phase !== 'pick' || !file || s.switching) return false;
     if (!AddWorkSplit.takes([file])) {
@@ -209,11 +230,15 @@
     return _start(s);
   }
 
+  /**
+   * @param {SscState} s
+   * @returns {boolean}
+   */
   function _start(s) {
     if (s.switching) return false;
     var a = _assessment(s.cid, s.aid);
     if (!a || !s.file) return false;
-    var list = AddWorkClass.students(s.cid, a) || [];
+    var list = /** @type {FvStudent[]} */ (AddWorkClass.students(s.cid, a)) || [];
     s.list = list;
     s.byId = {};
     list.forEach(function (st) {
@@ -225,7 +250,7 @@
     s.step = 'read';
     _draw();
     var file = s.file;
-    var read = _cfg.read || AddWorkSplit.read;
+    var read = /** @type {NonNullable<SscConfig['read']>} */ (_cfg.read || AddWorkSplit.read);
     read(file, {
       alive: function () {
         return _s === s;
@@ -235,9 +260,9 @@
         s.step = p.step;
         s.total = p.pages;
         if (p.step === 'read') s.read = p.page;
-        var line = /** @type {any} */ (s.root).querySelector('.m-ss-wait-line');
+        var line = /** @type {HTMLElement | null} */ (s.root.querySelector('.m-ss-wait-line'));
         if (line) line.textContent = _readingWords(s);
-        var fill = /** @type {any} */ (s.root).querySelector('.m-ss-fill');
+        var fill = /** @type {HTMLElement | null} */ (s.root.querySelector('.m-ss-fill'));
         if (fill) fill.style.transform = 'scaleX(' + (s.total ? (s.step === 'blank' ? 1 : s.read / s.total) : 0) + ')';
       },
     }).then(function (res) {
@@ -270,6 +295,8 @@
     return true;
   }
 
+  /** @param {SscState} s
+   * @returns {string} */
   function _readingWords(s) {
     if (s.step === 'blank') return 'Looking for Blank Pages…';
     return s.read ? 'Reading Page ' + s.read + ' of ' + s.total + '…' : 'Opening the Scan…';
@@ -277,6 +304,11 @@
 
   /* ── Pictures: thumbnails, the top of each piece, a turned page ── */
 
+  /**
+   * @param {SscState} s
+   * @param {number} no
+   * @returns {string}
+   */
   function _thumbOf(s, no) {
     var p = s.m && s.m.page(no);
     if (!p) return '';
@@ -290,6 +322,10 @@
 
   /* The top left of a page, where a name is written, as the desktop crops
      it (teacher/add-work-split.js keeps its own copy private). */
+  /**
+   * @param {AwsPage | null} page
+   * @returns {Promise<Blob | null>}
+   */
   function _makeCrop(page) {
     if (!page || !page.blob || typeof createImageBitmap !== 'function') return Promise.resolve(null);
     var w = page.width;
@@ -323,6 +359,7 @@
   }
 
   // Each piece's first page, one at a time; a card drawn meanwhile shows the thumbnail.
+  /** @param {SscState} s */
   function _crops(s) {
     if (_s !== s || s.cropping || !s.m) return;
     var want = s.m.pieces().find(function (p) {
@@ -344,7 +381,7 @@
         if (!now || now.page !== page) return _crops(s);
         if (s.crops[no]) _revoke(s.crops[no].url);
         s.crops[no] = blob ? { page: page, url: _url(blob) } : { page: null, failed: page, url: '' };
-        var img = /** @type {any} */ (s.root).querySelector('img[data-crop="' + no + '"]');
+        var img = /** @type {HTMLImageElement | null} */ (s.root.querySelector('img[data-crop="' + no + '"]'));
         if (img && blob) {
           img.setAttribute('src', s.crops[no].url);
           img.classList.remove('is-thumb');
@@ -355,6 +392,10 @@
 
   /* A page turned a quarter turn clockwise, redrawn and shrunk again
      through PhotoShrink, as the desktop's Turn does. */
+  /**
+   * @param {AwsPage} page
+   * @returns {Promise<AwsPage>}
+   */
   function _turned(page) {
     return createImageBitmap(page.blob)
       .then(function (bmp) {
@@ -393,8 +434,9 @@
       });
   }
 
+  /** @param {number} no */
   function _turn(no) {
-    var s = _s;
+    var s = /** @type {SscState} */ (_s);
     if (!s || s.phase !== 'split' || s.turning[no]) return;
     var p = s.m.page(no);
     if (!p) return;
@@ -420,6 +462,8 @@
 
   /* ── Drawing ────────────────────────────────────────────────── */
 
+  /** @param {SscState} s
+   * @returns {string} */
   // html-safe: every word goes through esc; icons are fixed
   function _topHtml(s) {
     var back =
@@ -439,26 +483,28 @@
   }
 
   function _draw() {
-    var s = _s;
+    var s = /** @type {SscState} */ (_s);
     if (!s) return;
     var body = '';
     if (s.phase === 'pick') body = _pickHtml(s);
     else if (s.phase === 'reading') body = _readingHtml(s);
     else if (s.phase === 'split') body = _splitHtml(s);
     else body = _checkHtml(s);
-    var scroller = /** @type {any} */ (s.root).querySelector('.m-ss-body');
+    var scroller = /** @type {HTMLElement | null} */ (s.root.querySelector('.m-ss-body'));
     var keep = scroller ? scroller.scrollTop : 0;
     // html-safe: every part escapes its own text
     s.root.innerHTML = _topHtml(s) + body + (s.asking ? _askHtml(s) : '');
-    var again = /** @type {any} */ (s.root).querySelector('.m-ss-body');
+    var again = /** @type {HTMLElement | null} */ (s.root.querySelector('.m-ss-body'));
     if (again && s.drawnPhase === s.phase) again.scrollTop = keep;
     s.drawnPhase = s.phase;
   }
 
+  /** @param {SscState} s
+   * @returns {string} */
   // html-safe: class and assessment names go through esc
   function _pickHtml(s) {
-    var classes = typeof getPickerCourses === 'function' ? getPickerCourses(s.cid) : [];
-    var offered = MSplitScanModel.assessments(s.cid);
+    var classes = /** @type {FvCourse[]} */ (typeof getPickerCourses === 'function' ? getPickerCourses(s.cid) : []);
+    var offered = /** @type {SscOffered[]} */ (MSplitScanModel.assessments(s.cid));
     var html = '<div class="m-ss-body">';
     if (s.said) html += '<p class="m-ss-said" role="alert">' + esc(s.said) + '</p>';
     if (classes.length > 1) {
@@ -522,6 +568,8 @@
     return html + foot + '</div>';
   }
 
+  /** @param {SscState} s
+   * @returns {string} */
   // html-safe: fixed words and numbers through esc
   function _readingHtml(s) {
     var at = s.total ? (s.step === 'blank' ? 1 : s.read / s.total) : 0;
@@ -536,15 +584,25 @@
     );
   }
 
+  /** @param {SscState} s
+   * @returns {boolean} */
   function _busy(s) {
     return Object.keys(s.turning).length > 0;
   }
 
+  /** @param {FvStudent | undefined} st
+   * @returns {string} */
   function _full(st) {
     return st ? AddWorkSplitModel.full(st) : '';
   }
 
   // "Avery is on pieces 5 and 9"
+  /**
+   * @param {SscState} s
+   * @param {string} sid
+   * @param {number[]} ats
+   * @returns {string}
+   */
   function _twiceLine(s, sid, ats) {
     var nums = ats.map(function (at) {
       return String(at + 1);
@@ -554,6 +612,8 @@
     return AddWorkSplitModel.first(st) + ' is on pieces ' + nums.join(', ') + ' and ' + last;
   }
 
+  /** @param {SscState} s
+   * @returns {string} */
   // html-safe: names and words go through esc; numbers and urls are ours (esc too)
   function _splitHtml(s) {
     var m = s.m;
@@ -622,6 +682,13 @@
     );
   }
 
+  /**
+   * @param {SscState} s
+   * @param {AwsPiece} p
+   * @param {Record<string, number[]>} twice
+   * @param {number} count
+   * @returns {string}
+   */
   // html-safe: names go through esc; numbers and urls are ours (esc too)
   function _cardHtml(s, p, twice, count) {
     var n = p.at + 1;
@@ -709,6 +776,11 @@
     );
   }
 
+  /**
+   * @param {SscState} s
+   * @param {number} no
+   * @returns {string}
+   */
   // html-safe: numbers and urls are ours (esc too); words are fixed
   function _tileHtml(s, no) {
     var p = s.m.page(no);
@@ -755,6 +827,8 @@
     );
   }
 
+  /** @param {FvWorkSubmission | null | undefined} sub
+   * @returns {string} */
   function _alreadyText(sub) {
     if (!sub) return 'Nothing in';
     if (sub.on_paper) return 'Handed in on paper';
@@ -764,11 +838,17 @@
     return what + (day ? ', ' + day : '');
   }
 
-  var CHOICE_WORDS = { add: 'Add as More Pages', replace: 'Replace Them', skip: 'Skip' };
+  /** @type {Record<string, string>} */ var CHOICE_WORDS = {
+    add: 'Add as More Pages',
+    replace: 'Replace Them',
+    skip: 'Skip',
+  };
 
+  /** @param {SscState} s
+   * @returns {string} */
   // html-safe: names and words go through esc; urls are ours (esc too)
   function _checkHtml(s) {
-    var stage = s.stage;
+    var stage = /** @type {SscStage} */ (s.stage);
     var rows = stage
       ? stage.rows().filter(function (r) {
           return r.pieces.length;
@@ -870,6 +950,8 @@
     return html + foot + '</div>';
   }
 
+  /** @param {SscState} s
+   * @returns {string} */
   // html-safe: counts through esc
   function _askHtml(s) {
     return (
@@ -882,6 +964,8 @@
     );
   }
 
+  /** @param {SscState} s
+   * @returns {string} */
   function _waitingLine(s) {
     if (s.phase === 'reading') return _plural(s.read, 'page has', 'pages have') + ' been read.';
     var n = s.m ? s.m.counts().pieces : 0;
@@ -890,12 +974,22 @@
 
   /* ── Names ──────────────────────────────────────────────────── */
 
+  /**
+   * @param {SscState} s
+   * @param {number} at
+   * @returns {HTMLInputElement | null}
+   */
   function _nameInput(s, at) {
-    return /** @type {any} */ (s.root).querySelector('#m-ss-name-' + at);
+    return /** @type {HTMLInputElement | null} */ (s.root.querySelector('#m-ss-name-' + at));
   }
 
+  /**
+   * @param {SscState} s
+   * @param {number} exceptAt
+   * @returns {Record<string, number>}
+   */
   function _used(s, exceptAt) {
-    var used = {};
+    /** @type {Record<string, number>} */ var used = {};
     s.m.pieces().forEach(function (p) {
       if (p.sid && p.at !== exceptAt) used[p.sid] = p.at;
     });
@@ -903,10 +997,14 @@
   }
 
   // The students who fit the letters typed, as buttons under the box.
+  /**
+   * @param {SscState} s
+   * @param {HTMLInputElement} input
+   */
   // html-safe: names go through esc; ids are ours (esc too)
   function _drawFits(s, input) {
     var at = Number(input.getAttribute('data-at'));
-    var box = /** @type {any} */ (s.root).querySelector('#m-ss-fits-' + at);
+    var box = /** @type {HTMLElement | null} */ (s.root.querySelector('#m-ss-fits-' + at));
     if (!box) return;
     var p = s.m.pieces()[at];
     var shown = p && p.sid ? _full(s.byId[p.sid]) : '';
@@ -921,7 +1019,7 @@
       return;
     }
     // html-safe: names go through esc; ids are ours (esc too)
-    box.innerHTML = fits
+    box.innerHTML = /** @type {FvStudent[]} */ (fits)
       .map(function (st) {
         var on = used[st.id];
         return (
@@ -942,19 +1040,30 @@
   }
 
   // The next piece after `at` with no name (from the top again), else the button.
+  /**
+   * @param {SscState} s
+   * @param {number} at
+   */
   function _focusNextUnnamed(s, at) {
     var ps = s.m.pieces();
     var order = ps.slice(at + 1).concat(ps.slice(0, at + 1));
     var next = order.find(function (p) {
       return !p.sid;
     });
-    var el = next ? _nameInput(s, next.at) : /** @type {any} */ (s.root).querySelector('.m-ss-primary:not(:disabled)');
+    var el = next
+      ? _nameInput(s, next.at)
+      : /** @type {HTMLElement | null} */ (s.root.querySelector('.m-ss-primary:not(:disabled)'));
     if (el) {
       el.focus({ preventScroll: true });
       if (el.scrollIntoView) el.scrollIntoView({ block: 'center' });
     }
   }
 
+  /**
+   * @param {SscState} s
+   * @param {number} at
+   * @param {string} sid
+   */
   function _commit(s, at, sid) {
     s.m.name(at, sid);
     s.note = '';
@@ -965,17 +1074,21 @@
   /* ── Steps ──────────────────────────────────────────────────── */
 
   // The pieces' cards glide to their new places when pages move between them.
+  /**
+   * @param {SscState} s
+   * @param {() => void} change
+   */
   function _glide(s, change) {
-    var before = {};
+    /** @type {Record<string, DOMRect>} */ var before = {};
     s.root.querySelectorAll('.m-ss-tile[data-no], .m-ss-tile.is-out').forEach(function (el) {
-      before[el.getAttribute('data-no')] = el.getBoundingClientRect();
+      before[/** @type {string} */ (el.getAttribute('data-no'))] = el.getBoundingClientRect();
     });
     change();
     _draw();
     // Reduce Motion: a card that moved fades up where it is.
     const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
     s.root.querySelectorAll('.m-ss-tile').forEach(function (el) {
-      var was = before[el.getAttribute('data-no')];
+      var was = before[/** @type {string} */ (el.getAttribute('data-no'))];
       if (!was || !el.animate) return;
       var now = el.getBoundingClientRect();
       var dx = was.left - now.left;
@@ -989,6 +1102,7 @@
     });
   }
 
+  /** @param {SscState} s */
   function _toCheck(s) {
     if (s.phase !== 'split' || !s.m.canMatch() || _busy(s)) return;
     var built = MSplitScanModel.stageFor(s.cid, s.aid, s.m, s.list, s.choices);
@@ -999,10 +1113,11 @@
     s.phase = 'check';
     s.note = built.refused.length ? 'A piece of work can have 30 pages at most. Some pieces were not checked.' : '';
     _draw();
-    var b = /** @type {any} */ (s.root).querySelector('.m-ss-primary');
+    var b = /** @type {HTMLElement | null} */ (s.root.querySelector('.m-ss-primary'));
     if (b) b.focus({ preventScroll: true });
   }
 
+  /** @param {SscState} s */
   function _toSplit(s) {
     if (!s.m || (s.run && s.run.busy)) return;
     s.stage = null;
@@ -1013,18 +1128,24 @@
     if (s.phase === 'split') _focusNextUnnamed(s, -1);
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function _filed(cid, aid) {
     if (window.MGrade && MGrade.refreshSwiper) MGrade.refreshSwiper(cid, aid);
     if (window.MGradePhotos && MGradePhotos.syncTabBadge) MGradePhotos.syncTabBadge(cid);
   }
 
   // Add Work for N Students: one student, one write, one after another.
+  /** @param {SscState} s */
   function _add(s) {
     if (s.phase !== 'check' || !s.stage || (s.run && s.run.busy)) return;
     if (!s.stage.counts().ready) return;
     var cid = s.cid;
     var aid = s.aid;
-    var sent = {};
+    /** @type {Record<string, boolean>} */ var sent = {};
+    /** @type {(sid: string) => (res: { result?: string } | null) => { result?: string } | null} */
     var keep = function (sid) {
       return function (res) {
         if (res && res.result === 'sent') sent[sid] = true;
@@ -1036,9 +1157,18 @@
     AddWorkStage.run(
       s.stage,
       {
+        /**
+         * @param {string} sid
+         * @param {unknown[]} pages
+         * @param {string} mode
+         */
         add: function (sid, pages, mode) {
           return addStudentWorkPages(cid, sid, aid, pages, { mode: mode }).then(keep(sid));
         },
+        /**
+         * @param {string} sid
+         * @param {unknown[]} pages
+         */
         replace: function (sid, pages) {
           return replaceStudentWorkPages(cid, sid, aid, pages).then(keep(sid));
         },
@@ -1050,11 +1180,15 @@
         alive: function () {
           return _s === s;
         },
+        /**
+         * @param {number} done
+         * @param {number} total
+         */
         progress: function (done, total) {
           if (_s !== s) return;
-          s.run.line = 'Adding ' + done + ' of ' + total + '…';
-          var line = /** @type {any} */ (s.root).querySelector('.m-ss-foot .m-ss-wait-line');
-          if (line) line.textContent = s.run.line;
+          /** @type {SscRun} */ (s.run).line = 'Adding ' + done + ' of ' + total + '…';
+          var line = /** @type {HTMLElement | null} */ (s.root.querySelector('.m-ss-foot .m-ss-wait-line'));
+          if (line) line.textContent = /** @type {string} */ (/** @type {SscRun} */ (s.run).line);
         },
       },
     ).then(function (out) {
@@ -1066,9 +1200,9 @@
       _letGoPictures(s, MSplitScanModel.settle(s.m, sent).map(String));
       // A student no longer in the class: their piece has no name again.
       s.m.pieces().forEach(function (p) {
-        if (p.sid && !s.stage.row(p.sid)) s.m.name(p.at, '');
+        if (p.sid && !(/** @type {SscStage} */ (s.stage).row(p.sid))) s.m.name(p.at, '');
       });
-      var rows = s.stage.rows().filter(function (r) {
+      var rows = /** @type {SscStage} */ (s.stage).rows().filter(function (r) {
         return r.pieces.length;
       });
       if (!rows.length && !out.stopped) s.phase = 'done';
@@ -1076,13 +1210,14 @@
     });
   }
 
+  /** @param {SscState} s */
   function _cancel(s) {
     if (s.run && s.run.busy) return;
     var waiting = (s.phase === 'reading' && s.read) || (s.m && s.m.counts().pieces);
     if (waiting && !s.asking) {
       s.asking = true;
       _draw();
-      var stay = /** @type {any} */ (s.root).querySelector('[data-ss="stay"]');
+      var stay = /** @type {HTMLElement | null} */ (s.root.querySelector('[data-ss="stay"]'));
       if (stay) stay.focus();
       return;
     }
@@ -1091,9 +1226,10 @@
 
   /* ── Events ─────────────────────────────────────────────────── */
 
+  /** @param {MouseEvent} e */
   function _onClick(e) {
-    var s = _s;
-    var btn = e.target.closest('[data-ss]');
+    var s = /** @type {SscState} */ (_s);
+    var btn = /** @type {HTMLButtonElement} */ (/** @type {Element} */ (e.target).closest('[data-ss]'));
     if (!s || !btn || btn.disabled || btn.getAttribute('aria-disabled') === 'true') return;
     var what = btn.getAttribute('data-ss');
     if (s.asking) {
@@ -1109,7 +1245,7 @@
     if (s.phase === 'pick' && s.switching) return;
     if (what === 'class' && s.phase === 'pick') return _switchClass(s, btn.getAttribute('data-cid'));
     if (what === 'piece' && s.phase === 'pick') {
-      s.aid = btn.getAttribute('data-aid');
+      s.aid = /** @type {string} */ (btn.getAttribute('data-aid'));
       return _draw();
     }
     if (s.phase === 'split') {
@@ -1140,13 +1276,13 @@
           s.m.keep(no, false);
         });
       if (what === 'turn') return _turn(no);
-      if (what === 'fit') return _commit(s, at, btn.getAttribute('data-sid'));
+      if (what === 'fit') return _commit(s, at, /** @type {string} */ (btn.getAttribute('data-sid')));
       if (what === 'check') return _toCheck(s);
     }
     if (what === 'toSplit') return _toSplit(s);
     if (what === 'choice' && s.phase === 'check' && s.stage) {
-      var sid = btn.getAttribute('data-sid');
-      var c = btn.getAttribute('data-choice');
+      var sid = /** @type {string} */ (btn.getAttribute('data-sid'));
+      var c = /** @type {string} */ (btn.getAttribute('data-choice'));
       if (s.stage.choose(sid, c)) s.choices[sid] = c;
       return _draw();
     }
@@ -1154,10 +1290,16 @@
   }
 
   // A student button under a name box keeps the box's focus, so the tap lands.
+  /** @param {PointerEvent} e */
   function _onPointerDown(e) {
-    if (e.target.closest && e.target.closest('.m-ss-fit')) e.preventDefault();
+    if (/** @type {Element} */ (e.target).closest && /** @type {Element} */ (e.target).closest('.m-ss-fit'))
+      e.preventDefault();
   }
 
+  /**
+   * @param {SscState} s
+   * @param {string | null} cid
+   */
   function _switchClass(s, cid) {
     if (!cid || cid === s.cid || s.switching) return;
     s.switching = true;
@@ -1183,25 +1325,28 @@
     );
   }
 
+  /** @param {Event} e */
   function _onChange(e) {
-    var input = e.target;
+    var input = /** @type {HTMLInputElement} */ (e.target);
     if (!_s || !input || !input.classList || !input.classList.contains('m-ss-input')) return;
     var file = (input.files || [])[0];
     input.value = '';
     if (file) choose(file);
   }
 
+  /** @param {Event} e */
   function _onInput(e) {
-    var s = _s;
-    var t = e.target;
+    var s = /** @type {SscState} */ (_s);
+    var t = /** @type {HTMLInputElement} */ (e.target);
     if (!s || s.phase !== 'split' || !t.classList.contains('m-ss-name')) return;
     _drawFits(s, t);
   }
 
   // Return in a name box: the one student the letters fit, or no one.
+  /** @param {KeyboardEvent} e */
   function _onKeyIn(e) {
-    var s = _s;
-    var t = e.target;
+    var s = /** @type {SscState} */ (_s);
+    var t = /** @type {HTMLInputElement} */ (e.target);
     if (!s || s.phase !== 'split' || e.key !== 'Enter' || !t.classList || !t.classList.contains('m-ss-name')) return;
     e.preventDefault();
     var at = Number(t.getAttribute('data-at'));
@@ -1221,16 +1366,17 @@
   }
 
   // Leaving a box half typed puts back the name it had.
+  /** @param {FocusEvent} e */
   function _onFocusOut(e) {
-    var s = _s;
-    var t = e.target;
+    var s = /** @type {SscState} */ (_s);
+    var t = /** @type {HTMLInputElement} */ (e.target);
     if (!s || s.phase !== 'split' || !t.classList || !t.classList.contains('m-ss-name')) return;
     var card = t.closest('.m-ss-card');
-    var to = e.relatedTarget;
+    var to = /** @type {Node | null} */ (e.relatedTarget);
     if (card && to && card.contains(to)) return;
     var p = s.m.pieces()[Number(t.getAttribute('data-at'))];
     t.value = p && p.sid ? _full(s.byId[p.sid]) : '';
-    var box = card && card.querySelector('.m-ss-fits');
+    var box = /** @type {HTMLElement | null} */ (card && card.querySelector('.m-ss-fits'));
     if (box) {
       box.hidden = true;
       // html-safe: empty
@@ -1238,8 +1384,9 @@
     }
   }
 
+  /** @param {KeyboardEvent} e */
   function _onKey(e) {
-    var s = _s;
+    var s = /** @type {SscState} */ (_s);
     if (!s || e.key !== 'Escape') return;
     e.preventDefault();
     if (s.asking) {
@@ -1249,8 +1396,9 @@
     _cancel(s);
   }
 
+  /** @param {BeforeUnloadEvent} e */
   function _beforeUnload(e) {
-    var s = _s;
+    var s = /** @type {SscState} */ (_s);
     if (!s || !(s.m || (s.phase === 'reading' && s.read))) return;
     e.preventDefault();
     e.returnValue = '';

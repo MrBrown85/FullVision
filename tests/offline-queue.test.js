@@ -9,16 +9,16 @@
  *   dismissDeadLetter — removes one entry
  *   clear             — wipes both stores
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 // Load the offline queue module once — it self-installs window.v2Queue
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

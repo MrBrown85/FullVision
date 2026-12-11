@@ -10,7 +10,7 @@
  * addOverallComment, keep one comment in the bank (Add to Bank in the grader).
  * Nothing here is gated by the commentBank switch; the screens are.
  */
-window.RubricComments = (function () {
+export const RubricComments = (function () {
   'use strict';
 
   var MAX_TEXT = 500;
@@ -301,3 +301,5 @@ window.RubricComments = (function () {
     MAX_COMMENTS: MAX_COMMENTS,
   };
 })();
+
+window.RubricComments = RubricComments; // bridge until the classic files that read it import it

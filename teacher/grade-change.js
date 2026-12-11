@@ -87,10 +87,6 @@
     var info = G.assessmentCategoryShare(cid, a);
     return info && info.kind === 'share' ? G.formatShare(info.share, true) : '';
   }
-  /** @param {number} n */
-  function _plural(n) {
-    return n === 1 ? '1 assessment' : n + ' assessments';
-  }
   /** @param {any} a */
   function _quoted(a) {
     return '“' + ((a && a.title) || 'Untitled') + '”';
@@ -100,7 +96,7 @@
      one, else null and `n` pieces; `after` is the piece as it will be. */
   /** @param {string} cid @param {any} one @param {number} n @param {string} field @param {any} value @param {any} [after] */
   function _sentence(cid, one, n, field, value, after) {
-    var name = one ? _quoted(one) : _plural(n);
+    var name = one ? _quoted(one) : _assessmentCount(n);
     if (field === 'factor') {
       var msg = name + ' will count ' + G.formatFactor(value) + ' as much as work at Factor 1×.';
       var next = after || (one && Object.assign({}, one, { weight: Number(value) }));

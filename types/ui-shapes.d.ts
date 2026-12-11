@@ -1,0 +1,148 @@
+// Shapes for the shared UI file (teacher/ui.js), the Reports page, the phone shell and the
+// grader, written so those files pass `tsc --strict`. Types only; no running code reads this.
+
+/** What queueSessionExpiredRetry takes (teacher/ui.js): a retry to run once the teacher signs in again. */
+interface UiSessionRetryOpts {
+  key?: string;
+  retry?: () => unknown;
+  getDraftText?: () => string;
+  email?: string;
+}
+
+/** A tab on the Reports bar (teacher/page-reports.js, TABS). Only `id`, `label`, `title`, `show` and `render` are on every tab. */
+interface ReportsTab {
+  id?: string;
+  label?: string;
+  title?: string;
+  hidden?: boolean;
+  show?: (on: boolean) => void;
+  render: (cid: string, output: HTMLElement, keep?: boolean) => void;
+  teardown?: () => void;
+  address?: () => string;
+  longForm?: () => { kind: string; getDraftText: () => string };
+  printButton?: boolean;
+  print?: () => void;
+  key?: (e: KeyboardEvent) => void;
+  resize?: () => void;
+  pickStudent?: (sid: string) => void;
+}
+
+/** The class fit the Reports page keeps (what ReportOne's layout measured): one entry per student, by id. */
+interface ReportsFitSummary {
+  perStudent: Record<string, { sheets: number; used: number; html?: string; name?: string; [field: string]: any }>;
+  [field: string]: any;
+}
+
+/** An issued copy of the progress reports (ReportIssues.load), as the page paints it. */
+interface ReportsIssueRec {
+  students: { sid: string; name?: string; html?: string }[];
+  paper?: string;
+  cid?: string;
+  [field: string]: any;
+}
+
+/** A reporting term as the Reports page reads it: calc.js ReportTerm with its two dates, which the page always has. */
+interface ReportsTermRow {
+  ordinal: number;
+  label?: string;
+  starts_on: string;
+  ends_on: string;
+}
+
+/** A screen open on a phone tab, as the shell writes it to data-restore and puts it back (teacher-mobile/shell.js). */
+interface PhoneScreenDesc {
+  kind: string;
+  sid?: string | null;
+  aid?: string | null;
+  ids?: string[];
+  [field: string]: any;
+}
+
+/** One screen pushed on a phone tab, with what screen-keep.js kept of it. */
+interface PhonePushedScreen {
+  desc: PhoneScreenDesc;
+  keep?: { grade?: { ids?: string[] } } | null;
+}
+
+/** What the phone shell remembers of a tab it left. */
+interface PhoneTabState {
+  cardIndex?: number;
+  keep?: unknown;
+  pushed: PhonePushedScreen[];
+  gradeReturnSid: string | null;
+}
+
+/** A level a quiz result suggests for one competency (shared/grader.js, the confirm plan). */
+interface QuizConfirmLevel {
+  tagId: string;
+  level: number;
+  mod?: number;
+  suggested?: number | null;
+  [field: string]: any;
+}
+
+/** One student's row of what the teacher is confirming from a quiz (shared/grader.js quizConfirmPlan). */
+interface QuizConfirmRow {
+  sid: string;
+  attemptId?: string;
+  marked?: any;
+  prior?: { attempt_id?: string; marked?: any } | null;
+  levels?: QuizConfirmLevel[];
+  points?: number | null;
+  outOf?: number;
+  waiting?: number;
+  [field: string]: any;
+}
+
+/** What a quiz cell is wanted to hold, and what the quiz suggested for it. */
+interface QuizWant {
+  score?: number;
+  mod?: number;
+  sugg?: number;
+  suggOutOf?: number;
+  outOf?: number | null;
+  [field: string]: any;
+}
+
+/** One cell a Confirm writes. */
+interface QuizPlanCell {
+  sid: string;
+  key: string;
+  level?: number;
+  mod?: number;
+  points?: number;
+  want: QuizWant;
+  replaces?: QuizWant | null;
+}
+
+/** The marking of one counted try, stored when a Confirm runs. */
+interface QuizPlanMark {
+  sid: string;
+  always: boolean;
+  mark: { attempt_id: string; marked: any };
+  undo: { attempt_id: string; marked: any };
+}
+
+/** What quizConfirmPlan works out. */
+interface QuizPlan {
+  aid: string;
+  points: boolean;
+  cells: QuizPlanCell[];
+  students: number;
+  kept: number;
+  locked: number;
+  waiting: number;
+  replaced: number;
+  marks: QuizPlanMark[];
+  ask?: { title: string; message: string; button: string; none?: boolean };
+}
+
+/** What confirmQuiz answers, for undoConfirmQuiz. */
+interface QuizDone {
+  set: number;
+  replaced: number;
+  before: Record<string, FvScoreEntry[]>;
+  after: Record<string, FvScoreEntry[]> | null;
+  record: Record<string, QuizWant>;
+  undoMarks: QuizPlanMark['undo'][];
+}

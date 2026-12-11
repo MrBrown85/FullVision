@@ -1,9 +1,9 @@
 // @ts-check
 /* ── shared/sentry-init.js — error reporting bootstrap ─────────
  *
- * Loads Sentry's CDN loader script asynchronously and initializes
- * the SDK once it arrives. Captures uncaught errors and unhandled
- * promise rejections automatically.
+ * Loads Sentry's SDK from this site (vendor/sentry/README.md) the
+ * first time there is something to report, and initializes it.
+ * Captures uncaught errors and unhandled promise rejections.
  *
  * To enable: paste your Sentry DSN into SENTRY_DSN below. The DSN
  * is a public key by design (Sentry's threat model assumes it ships
@@ -20,27 +20,74 @@
   if (!SENTRY_DSN) return;
   if (!ENABLE_ON_LOCALHOST && /^(localhost|127\.)/.test(location.hostname)) return;
 
-  var keyMatch = SENTRY_DSN.match(/^https:\/\/([^@]+)@/);
-  if (!keyMatch) {
-    console.warn('Sentry: malformed DSN, skipping init');
-    return;
+  /* As Sentry's loader script did (lazy, its setting for this key), the SDK
+     is fetched only when there is something to send: until then each error,
+     rejected promise and capture call waits here, and once the SDK has
+     started they go to it in order. The SDK adds itself to window.Sentry,
+     so code holding this object gets the real calls. */
+  /** By name: a Sentry call, or the window handler the SDK sets for an event.
+      @type {{ name: string, args: ArrayLike<unknown> }[]} */
+  const waiting = [];
+  let asked = false;
+  // The first errors are the ones that matter; a burst while the file loads
+  // must not grow the list without bound.
+  const MAX_WAITING = 20;
+  /** @param {string} name @param {ArrayLike<unknown>} args */
+  function wait(name, args) {
+    if (waiting.length < MAX_WAITING) waiting.push({ name: name, args: args });
+    if (asked) return;
+    asked = true;
+    const sdk = document.createElement('script');
+    sdk.src = '/vendor/sentry/bundle.min.js';
+    sdk.onload = start;
+    // Blocked (a content blocker) or offline: give up once, quietly. Nothing is
+    // retried, and later errors are dropped instead of piling up.
+    sdk.onerror = function () {
+      window.removeEventListener('error', onError);
+      window.removeEventListener('unhandledrejection', onRejection);
+      waiting.length = 0;
+      window.Sentry.captureMessage = window.Sentry.captureException = function () {};
+      console.warn('Error reporting is unavailable: the Sentry file did not load.');
+    };
+    (document.head || document.documentElement).appendChild(sdk);
+  }
+  /** @param {Event} e */
+  function onError(e) {
+    wait('onerror', [e]);
+  }
+  /** @param {Event} e */
+  function onRejection(e) {
+    wait('onunhandledrejection', [e]);
+  }
+  window.addEventListener('error', onError);
+  window.addEventListener('unhandledrejection', onRejection);
+  window.Sentry = {
+    captureMessage: function () {
+      wait('captureMessage', arguments);
+    },
+    captureException: function () {
+      wait('captureException', arguments);
+    },
+  };
+
+  function start() {
+    window.removeEventListener('error', onError);
+    window.removeEventListener('unhandledrejection', onRejection);
+    init();
+    // An error goes through the handler the SDK has just set, as the loader replayed it.
+    waiting.splice(0).forEach(function (item) {
+      // One that throws is skipped; the rest still go.
+      try {
+        const to = /^on/.test(item.name) ? /** @type {any} */ (window) : Sentry;
+        if (typeof to[item.name] === 'function') to[item.name].apply(to, item.args);
+      } catch (e) {}
+    });
   }
 
-  /* The loader is served from the project's own region: an EU project
-     (ingest.de.sentry.io) from js-de.sentry-cdn.com. The US address,
-     js.sentry-cdn.com, answers an EU key with a stand-in that does nothing,
-     so nothing reached Sentry until Nov 26, 2026. */
-  var eu = /\.ingest\.de\.sentry\.io\//.test(SENTRY_DSN);
-  var loader = document.createElement('script');
-  loader.src = 'https://' + (eu ? 'js-de' : 'js') + '.sentry-cdn.com/' + keyMatch[1] + '.min.js';
-  loader.crossOrigin = 'anonymous';
-  loader.async = true;
-  (document.head || document.documentElement).appendChild(loader);
-
-  // Sentry's loader fires sentryOnLoad once the full SDK is fetched.
-  window.sentryOnLoad = function () {
+  function init() {
     var releaseMeta = document.querySelector('meta[name="sentry-release"]');
     Sentry.init({
+      dsn: SENTRY_DSN,
       release:
         releaseMeta && /** @type {HTMLMetaElement} */ (releaseMeta).content
           ? /** @type {HTMLMetaElement} */ (releaseMeta).content
@@ -65,7 +112,7 @@
       beforeBreadcrumb: scrubBreadcrumb,
       beforeSend: scrubEvent,
     });
-  };
+  }
 
   /* Reports go to Sentry's EU region, and student data must stay in Canada,
      so nothing personal may ride along. tests/sentry-scrub.test.js feeds

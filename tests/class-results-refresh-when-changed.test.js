@@ -5,15 +5,15 @@
  * panel and fetched the other classes' results again, even after a score
  * on another assessment.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { mount, unmount } from './helpers/gradebook-dom.js';
 import { U, seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 // Loaded before the page starts, as teacher/app.html does.
-runInThisContext(readFileSync('teacher/class-results.js', 'utf-8'), { filename: 'teacher/class-results.js' });
+runInThisContext(appSource('teacher/class-results.js'), { filename: 'teacher/class-results.js' });
 
 const CID = U(1);
 const [AVA, BEN] = [U(11), U(12)];

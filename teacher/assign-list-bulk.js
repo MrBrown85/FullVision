@@ -61,10 +61,6 @@
     d.setUTCDate(d.getUTCDate() + n);
     return d.toISOString().slice(0, 10);
   }
-  /** @param {number} n */
-  function _plural(n) {
-    return n === 1 ? '1 assessment' : n + ' assessments';
-  }
   /** @param {string} cid @param {string[]} ids */
   function _pieces(cid, ids) {
     var list = G.getAssessments(cid) || [];
@@ -204,7 +200,7 @@
     var left = _ids.length - n;
     _done(
       'Set Late Work for ' +
-        _plural(n) +
+        _assessmentCount(n) +
         (left ? '; ' + (left === 1 ? '1 left as it was' : left + ' left as they were') : '') +
         '.',
       function () {
@@ -255,7 +251,7 @@
       to[a.id] = { dueDate: day };
     });
     _move(cid, to);
-    _done('Set Due Date for ' + _plural(pieces.length) + '.', _undoTo(cid, before), 'bulk:dates-menu');
+    _done('Set Due Date for ' + _assessmentCount(pieces.length) + '.', _undoTo(cid, before), 'bulk:dates-menu');
   }
 
   /* Every date of the ticked rows `n` days later (or earlier): date
@@ -284,7 +280,7 @@
     function go() {
       _move(cid, to);
       _done(
-        'Moved all dates ' + s.done + ' for ' + _plural(pieces.length) + '.',
+        'Moved all dates ' + s.done + ' for ' + _assessmentCount(pieces.length) + '.',
         _undoTo(cid, before),
         'bulk:dates-menu',
       );

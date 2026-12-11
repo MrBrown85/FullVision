@@ -71,7 +71,7 @@ export const STATEMENTS = {
   file_links: 'select student_submit.file_links($1::text, $2::uuid, $3::uuid, $4::text) as r',
   removal_batch: 'select student_submit.removal_batch($1::int) as r',
   removal_done: 'select student_submit.removal_done($1::bigint[]) as r',
-  is_teacher: 'select exists (select 1 from public.teacher where id = $1::uuid and deleted_at is null) as r',
+  is_teacher: 'select student_submit.is_teacher($1::uuid) as r',
 };
 const BY_SQL = Object.fromEntries(Object.entries(STATEMENTS).map(([k, v]) => [v, k]));
 

@@ -33,7 +33,7 @@
             keeps the .epub on the device, for a book app.
    A message from the frame is read only when it comes from that frame,
    and only for its page numbers. Nothing here is sent anywhere. */
-/** @type {any} */ (window).HandoutViewer = (function () {
+export const HandoutViewer = (function () {
   'use strict';
 
   /** @type {any} */
@@ -552,3 +552,5 @@
     SANDBOX: SANDBOX,
   };
 })();
+
+window.HandoutViewer = HandoutViewer; // bridge until the classic files that read it import it

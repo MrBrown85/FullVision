@@ -34,7 +34,7 @@ window.CommentBank = (function () {
      they are called, so the facts, Generate and every check made from
      them leave out what that set leaves out. Called from a printed block,
      they take the report's set. */
-  var _inReportScores = function (fn) {
+  var _inReportScores = function (/** @type {Function} */ fn) {
     return ReportScores.scoped('questionnaire', fn);
   };
   var facts = _inReportScores(factsBare);
@@ -58,7 +58,7 @@ window.CommentBank = (function () {
      form is a template: [one|many] is the verb, agreeing with the student
      before it (the realiser), and {his} the student's pronoun. Other kinds
      of class say Completes Work their own way (habitWords, habitSay). */
-  var HABITS = [
+  /** @type {CbHabit[]} */ var HABITS = [
     {
       key: 'completes',
       name: 'Completes Work',
@@ -154,7 +154,7 @@ window.CommentBank = (function () {
   /* Completes Work in PE is taking part; in Arts it is completing the work,
      never handing it in (no Arts sentence says "handing in complete
      work"). Every habit phrase a sentence uses comes through habitWords. */
-  var HABIT_FAMILY_WORDS = {
+  /** @type {Record<string, Record<string, Record<string, string>>>} */ var HABIT_FAMILY_WORDS = {
     pe: {
       completes: {
         build: 'taking a full part in every activity',
@@ -180,18 +180,23 @@ window.CommentBank = (function () {
   };
   /* A habit's phrase in one form (build, does, do) for a kind of class, with
      {his} filled from the pronouns p. */
-  function habitWords(key, form, family, p) {
+  function habitWords(
+    /** @type {string} */ key,
+    /** @type {string} */ form,
+    /** @type {string} */ family,
+    /** @type {CbPronouns | null | undefined} */ p,
+  ) {
     var h = HABITS.find(function (x) {
       return x.key === key;
     });
     var fam = (HABIT_FAMILY_WORDS[family] || {})[key];
-    var t = (fam && fam[form]) || (h && h[form]) || '';
+    var t = /** @type {string} */ ((fam && fam[form]) || (h && h[form]) || '');
     return t.replace(/\{his\}/g, (p && p.poss) || 'their');
   }
   /* A habit's family wording in one `say` form (well, usual, some, help)
      for a kind of class, as a template ([one|many] verb, {his}). */
   var SAY_FORMS = ['well', 'usual', 'some', 'help'];
-  function habitSay(key, form, family) {
+  function habitSay(/** @type {string} */ key, /** @type {string} */ form, /** @type {string} */ family) {
     var h = HABITS.find(function (x) {
       return x.key === key;
     });
@@ -205,7 +210,7 @@ window.CommentBank = (function () {
      course tag), else the class's name. Languages (lane H, Nov 1) are the
      second-language courses: French, Spanish, Punjabi, Japanese, Mandarin,
      Korean, German, Italian, ASL and the like. */
-  var FAMILIES = {
+  /** @type {Record<string, string>} */ var FAMILIES = {
     'Applied Design, Skills and Technologies': 'adst',
     'Arts Education': 'arts',
     'Career Education': 'career',
@@ -217,7 +222,7 @@ window.CommentBank = (function () {
     Science: 'science',
     'Social Studies': 'socials',
   };
-  var TAG_FAMILIES = [
+  /** @type {[RegExp, string][]} */ var TAG_FAMILIES = [
     [/^(PHE|AL|FC|ODED)\d/, 'pe'],
     [/^(SCI|ANAT|BIO|CHEM|EARTH|ENVSCI|GEO|LS\d+SCI|PHYS|SFC)/, 'science'],
     [/^(MATH|APPM|CALC|CS\d|FOM|FPC|HOM|PC\d|STAT|WPM)/, 'math'],
@@ -232,7 +237,7 @@ window.CommentBank = (function () {
       'arts',
     ],
   ];
-  var NAME_FAMILIES = [
+  /** @type {[RegExp, string][]} */ var NAME_FAMILIES = [
     [/\b(pe|p\.e\.|phys(ical)?\s*(and health )?ed|fitness|outdoor|active living|health)\b/i, 'pe'],
     [/\b(science|biology|chemistry|physics|earth|geology|environmental)\b/i, 'science'],
     [/\b(math|calculus|pre-?calc|statistics|foundations|workplace math)/i, 'math'],
@@ -254,7 +259,7 @@ window.CommentBank = (function () {
       'adst',
     ],
   ];
-  function familyOf(cid) {
+  function familyOf(/** @type {string} */ cid) {
     var map = typeof getLearningMap === 'function' ? getLearningMap(cid) : null;
     var sub = map && map.subjects && map.subjects[0];
     if (sub && sub.family && FAMILIES[sub.family]) return FAMILIES[sub.family];
@@ -273,7 +278,7 @@ window.CommentBank = (function () {
      (stage 2 of the bank rebuild) whose skill the row's own pattern
      misses. Each is matched whole, so no other label moves to a
      different skill. */
-  function withNames(pattern, names) {
+  function withNames(/** @type {RegExp} */ pattern, /** @type {string[]} */ names) {
     var whole = names.map(function (n) {
       return n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     });
@@ -285,7 +290,7 @@ window.CommentBank = (function () {
      skill in plain words. `skill` finishes "Next, {he} can …", so it starts
      with a verb and names no competency. A label nothing matches has no
      skill, and the comment never falls back to the bare label. */
-  var SKILLS = {
+  /** @type {Record<string, (CbSkillRow & { match: RegExp })[]>} */ var SKILLS = {
     socials: [
       {
         key: 'ethical',
@@ -979,7 +984,7 @@ window.CommentBank = (function () {
      skill. A wrong skill in a report is worse than none, so these route
      to no skill. Labels in use today are not listed, so none of them
      moves. */
-  var NO_SKILL = {
+  /** @type {Record<string, string[]>} */ var NO_SKILL = {
     adst: [
       'Potential Customers',
       'Design Creation',
@@ -1163,7 +1168,7 @@ window.CommentBank = (function () {
     science: ['Data Collection', 'Data Recording', 'Source Validity'],
     socials: ['Ethics in Sources', 'Geographic Evidence'],
   };
-  var NO_SKILL_SET = {};
+  /** @type {Record<string, Record<string, boolean>>} */ var NO_SKILL_SET = {};
   Object.keys(NO_SKILL).forEach(function (family) {
     NO_SKILL_SET[family] = {};
     NO_SKILL[family].forEach(function (n) {
@@ -1173,6 +1178,7 @@ window.CommentBank = (function () {
 
   /* The skill a competency stands for in this kind of class: { key, name,
      skill }, or null when the table has none for its label. */
+  /** @type {(family: string, label: string) => CbSkillRow | null} */
   function skillOf(family, label) {
     var rows = SKILLS[family] || [];
     var t = String(label || '');
@@ -1187,7 +1193,7 @@ window.CommentBank = (function () {
      (data/bc-curriculum-comment.json, shipped as shared/bank-comment.js).
      A cluster with no SKILLS key gets its own key, so no line written for a
      table skill is bound to it. null when the id is not in the bank. */
-  function bankEntry(bankId) {
+  function bankEntry(/** @type {string} */ bankId) {
     var b = typeof window !== 'undefined' ? window.BANK_COMMENT : null;
     var i = b && b.ids ? b.ids[bankId] : null;
     var row = i != null && b.clusters ? b.clusters[i] : null;
@@ -1207,6 +1213,7 @@ window.CommentBank = (function () {
      grade band. A sensitive set (abuse and exploitation) is never drafted
      from (isSensitive). null when the id has no set or the file has not
      loaded. */
+  /** @type {(bankId: string) => CbSetEntry | null} */
   function setEntry(bankId) {
     var b = typeof window !== 'undefined' ? window.BANK_SETS : null;
     var i = b && b.ids && bankId ? b.ids[bankId] : null;
@@ -1222,7 +1229,7 @@ window.CommentBank = (function () {
       sensitive: !!r[12],
     };
   }
-  function isSensitive(c) {
+  function isSensitive(/** @type {CbComp | null | undefined} */ c) {
     var e = c && c.bankId ? setEntry(c.bankId) : null;
     return !!(e && e.sensitive);
   }
@@ -1248,6 +1255,7 @@ window.CommentBank = (function () {
      cluster, by bank id), else the table's skill for its label (skillOf),
      for classes not re-linked to the bank. { key, name, skill, steps? } or
      null. */
+  /** @type {(f: CbFacts, c: CbComp | null | undefined) => CbSkillRow | null} */
   function skillFor(f, c) {
     if (!c || isSensitive(c)) return null;
     var se = c.bankId ? setEntry(c.bankId) : null;
@@ -1266,7 +1274,7 @@ window.CommentBank = (function () {
      choose. `families` limits a line to some kinds of class (none: every
      class); `fits` names the skills (SKILLS keys) and habits (HABITS keys)
      the line helps with, so each student gets the one that fits. */
-  var SUPPORT_LINES = [
+  /** @type {CbSupportDef[]} */ var SUPPORT_LINES = [
     { id: 'sl-missing', text: 'In class, I will ask about missing work each week.', fits: ['completes'] },
     {
       id: 'sl-revise',
@@ -1748,7 +1756,7 @@ window.CommentBank = (function () {
      the realiser like a bank sentence. Adapted 2026-11-01 from the
      school's ELL comment sheet (`src` "GHS <code>";
      docs/comment-bank-school-codes.md). */
-  var LANGUAGE_GOAL_LINES = [
+  /** @type {CbGoalDef[]} */ var LANGUAGE_GOAL_LINES = [
     {
       id: 'lg-discussions',
       text: '{He} can follow class discussions in English and join small-group talk; the next step is one idea in whole-class talk.',
@@ -1827,7 +1835,7 @@ window.CommentBank = (function () {
   ];
 
   /* The support lines on offer for a kind of class, in order. */
-  function supportLinesFor(family) {
+  function supportLinesFor(/** @type {string} */ family) {
     return SUPPORT_LINES.filter(function (l) {
       return !l.families || l.families.indexOf(family) >= 0;
     });
@@ -1837,13 +1845,13 @@ window.CommentBank = (function () {
      under blocks_config.commentSettings): the support lines it ticked and
      wrote, each student's own pick per report ({ termId: { sid: line id or
      'none' } }), and the closing sentence. The late-work line is the class's Late Work Policy. */
-  function classSettings(cid) {
+  function classSettings(/** @type {string} */ cid) {
     var rc = (typeof getReportConfig === 'function' && getReportConfig(cid)) || {};
     var cs = (rc && rc.commentSettings) || {};
     return {
       supportChosen: Array.isArray(cs.supportChosen) ? cs.supportChosen.map(String) : [],
       supportOwn: Array.isArray(cs.supportOwn)
-        ? cs.supportOwn.filter(function (l) {
+        ? cs.supportOwn.filter(function (/** @type {{ id: unknown, text: unknown }} */ l) {
             return l && l.id && String(l.text || '').trim();
           })
         : [],
@@ -1852,7 +1860,7 @@ window.CommentBank = (function () {
       // the class, the teacher's own, and each student's pick per report.
       languageGoalsChosen: Array.isArray(cs.languageGoalsChosen) ? cs.languageGoalsChosen.map(String) : [],
       languageGoalsOwn: Array.isArray(cs.languageGoalsOwn)
-        ? cs.languageGoalsOwn.filter(function (l) {
+        ? cs.languageGoalsOwn.filter(function (/** @type {{ id: unknown, text: unknown }} */ l) {
             return l && l.id && String(l.text || '').trim();
           })
         : [],
@@ -1863,9 +1871,9 @@ window.CommentBank = (function () {
 
   /* The class's checklist: the lines on offer for its kind of class, then
      the teacher's own, each { id, text, fits, own, on }. */
-  function supportChecklist(cid, family) {
+  function supportChecklist(/** @type {string} */ cid, /** @type {string} */ family) {
     var cs = classSettings(cid);
-    var on = function (id) {
+    var on = function (/** @type {unknown} */ id) {
       return cs.supportChosen.indexOf(String(id)) >= 0;
     };
     return supportLinesFor(family)
@@ -1873,7 +1881,7 @@ window.CommentBank = (function () {
         return { id: l.id, text: l.text, fits: l.fits.slice(), own: false, on: on(l.id) };
       })
       .concat(
-        cs.supportOwn.map(function (l) {
+        cs.supportOwn.map(function (/** @type {{ id: unknown, text: unknown }} */ l) {
           return { id: String(l.id), text: String(l.text).trim(), fits: [], own: true, on: on(l.id) };
         }),
       );
@@ -1881,15 +1889,15 @@ window.CommentBank = (function () {
 
   /* The class's Language Goals checklist: the built-in lines, then the
      teacher's own, each { id, text, own, on }. */
-  function languageGoalsChecklist(cid) {
+  function languageGoalsChecklist(/** @type {string} */ cid) {
     var cs = classSettings(cid);
-    var on = function (id) {
+    var on = function (/** @type {unknown} */ id) {
       return cs.languageGoalsChosen.indexOf(String(id)) >= 0;
     };
     return LANGUAGE_GOAL_LINES.map(function (l) {
       return { id: l.id, text: l.text, own: false, on: on(l.id) };
     }).concat(
-      cs.languageGoalsOwn.map(function (l) {
+      cs.languageGoalsOwn.map(function (/** @type {{ id: unknown, text: unknown }} */ l) {
         return { id: String(l.id), text: String(l.text).trim(), own: true, on: on(l.id) };
       }),
     );
@@ -1901,6 +1909,7 @@ window.CommentBank = (function () {
      the ticked Language Goals lines, goalPick: this student's pick among
      them (a line id or null), closing, late }. Teacher text is
      used exactly as typed. */
+  /** @type {(cid: string, sid: string, termId: string, family: string) => CbClassLines} */
   function classLines(cid, sid, termId, family) {
     var cs = classSettings(cid);
     var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
@@ -1926,7 +1935,7 @@ window.CommentBank = (function () {
      this report among the class's ticked lines, else null (no rule picks
      one; the row asks the teacher to). Only on the language-goals path.
      { line, mine: true }. */
-  function languageGoalChoice(f) {
+  function languageGoalChoice(/** @type {CbFacts} */ f) {
     var cl = (f && f.classLines) || {};
     if (reportPath(f) !== 'language_goals' || !cl.goalPick) return null;
     var line = (cl.languageGoals || []).find(function (l) {
@@ -1947,19 +1956,21 @@ window.CommentBank = (function () {
 
   /* A level rounded as it prints (3.07 and 3.1 are the same figure;
      calc.js printedLevel). */
-  function tenths(v) {
+  function tenths(/** @type {unknown} */ v) {
     return Math.round(printedLevel(Number(v)) * 10);
   }
   /* The word a level reads as, as the gradebook prints it (calc.js
      roundLevel: 2.47 prints 2.5 and is Proficient). */
-  function word(v) {
-    return v > 0 ? PROF_LABELS[Math.max(1, Math.min(4, roundLevel(v)))] || '' : '';
+  function word(/** @type {number} */ v) {
+    return v > 0
+      ? /** @type {Record<number, string>} */ (PROF_LABELS)[Math.max(1, Math.min(4, roundLevel(v)))] || ''
+      : '';
   }
 
   /* Whether the student is on the IE path with work that has no mark yet:
      that work is part of the IE problem, so no on-time claim may stand
      beside it unless the teacher rated Completes Work. */
-  function _unmarkedIe(f) {
+  function _unmarkedIe(/** @type {CbFacts} */ f) {
     if (!f || reportPath(f) !== 'ie') return false;
     var m = (f.grade && f.grade.marked) || {};
     return m.all > 0 && (m.mine || 0) < m.all;
@@ -1971,10 +1982,10 @@ window.CommentBank = (function () {
      Work slider that fell back to the record's guess when cleared looked
      stuck; blank means blank, and the comment's Not Handed In part already
      says what the record shows). */
-  function effectiveHabits(stored) {
-    var out = {};
+  function effectiveHabits(/** @type {Record<string, number> | null | undefined} */ stored) {
+    /** @type {Record<string, number>} */ var out = {};
     HABITS.forEach(function (h) {
-      var v = stored && Number(stored[h.key]);
+      var v = /** @type {number} */ (stored && Number(stored[h.key]));
       if (v >= 1 && v <= NOT_SEEN) out[h.key] = v;
     });
     return out;
@@ -1991,9 +2002,9 @@ window.CommentBank = (function () {
      - strong: the habits rated Consistently, in the grid's order;
      - seen: every habit rated Rarely to Consistently.
      With nothing rated, all are empty and there is no habits sentence. */
-  function habitSummary(habits) {
+  function habitSummary(/** @type {Record<string, number> | undefined} */ habits) {
     habits = habits || {};
-    var key = function (h) {
+    var key = function (/** @type {CbHabit} */ h) {
       return h.key;
     };
     var seen = HABITS.filter(function (h) {
@@ -2025,11 +2036,11 @@ window.CommentBank = (function () {
      to class ready to start, and joins in class discussions." They/them
      when no pronouns are on file. '' with none. As tokens for the
      realiser (strengthsTokens), the verbs agreeing with whoever starts it. */
-  function strengthsTokens(f, ks) {
+  function strengthsTokens(/** @type {CbFacts} */ f, /** @type {string[] | null} */ ks) {
     if (!ks || !ks.length) return null;
-    return [{ ref: 'subj' }, ' '].concat(habitListTokens(ks, 'well', f.family || ''), ['.']);
+    return /** @type {CbTok[]} */ ([{ ref: 'subj' }, ' ']).concat(habitListTokens(ks, 'well', f.family || ''), ['.']);
   }
-  function strengthsSentence(f, ks) {
+  function strengthsSentence(/** @type {CbFacts} */ f, /** @type {string[] | null} */ ks) {
     var toks = strengthsTokens(f, ks);
     return toks ? R.render(toks, _whoOfFacts(f), { named: true }) : '';
   }
@@ -2038,11 +2049,11 @@ window.CommentBank = (function () {
      {strongHabits}." The tokens hold both verb forms, agreeing with the
      mention before them; the string is the form for this student's
      pronouns. */
-  function strongHabitsTokens(f, ks) {
+  function strongHabitsTokens(/** @type {CbFacts} */ f, /** @type {string[] | null} */ ks) {
     var toks = strengthsTokens(f, ks);
     return toks ? toks.slice(2, -1) : null;
   }
-  function strongHabitsPhrase(f, ks) {
+  function strongHabitsPhrase(/** @type {CbFacts} */ f, /** @type {string[] | null} */ ks) {
     return _habitListText(strongHabitsTokens(f, ks), f);
   }
   /* ── The habits part for families (Colin, Nov 4) ───────────────────── */
@@ -2068,11 +2079,11 @@ window.CommentBank = (function () {
      the longest and last, goes first). Not every habit is named: the
      sentences read as sentences, never a list of six. */
   var HABIT_IE_WORDS = 16;
-  var HABIT_GETS_WORK_DONE = { completes: true, ready: true, devices: true };
+  /** @type {Record<string, boolean>} */ var HABIT_GETS_WORK_DONE = { completes: true, ready: true, devices: true };
   // The slots the habits part fills, the rating each names a habit at, and
   // its step: the first sentence (habits), the second (habitsMore) and the
   // habits that would help (habitsBuild).
-  var HABIT_SLOTS = {
+  /** @type {Record<string, { at: number[], form: string }>} */ var HABIT_SLOTS = {
     habitsStrong: { at: [CONSISTENTLY], form: 'well' },
     habitsUsually: { at: [3], form: 'usual' },
     habitsSteady: { at: [3], form: 'usual' },
@@ -2082,7 +2093,7 @@ window.CommentBank = (function () {
     habitHelpOne: { at: [1, 2], form: 'help' },
     habitsHelpTwo: { at: [1, 2], form: 'help' },
   };
-  function _plainWords(t) {
+  function _plainWords(/** @type {string} */ t) {
     return R.wordCount(
       String(t)
         .replace(/\{\w+\}/g, 'X')
@@ -2091,8 +2102,14 @@ window.CommentBank = (function () {
   }
   /* Of some habit keys (the grid's order), the ones a sentence names: at
      most `most`, within `words` words as a list ("A and B", "A, B, and C"). */
-  function _habitsThatFit(keys, form, family, most, words) {
-    var out = [];
+  function _habitsThatFit(
+    /** @type {string[]} */ keys,
+    /** @type {string} */ form,
+    /** @type {string} */ family,
+    /** @type {number} */ most,
+    /** @type {number} */ words,
+  ) {
+    /** @type {string[]} */ var out = [];
     var n = 0;
     keys.forEach(function (k) {
       if (out.length >= most) return;
@@ -2112,6 +2129,12 @@ window.CommentBank = (function () {
      grid's order); ie is the habits the IE comment names as strong.
      rated: the teacher's own ratings (effectiveHabits); with none rated
      there is no strength sentence (only the habit that would help). */
+  /**
+   * @param {Record<string, number> | undefined} habits
+   * @param {string} family
+   * @param {Record<string, number>} rated
+   * @param {unknown} [choice]
+   */
   function habitPlan(habits, family, rated, choice) {
     habits = habits || {};
     var any =
@@ -2121,7 +2144,7 @@ window.CommentBank = (function () {
       });
     family = family || '';
     var sum = habitSummary(habits);
-    var at = function (l) {
+    var at = function (/** @type {number} */ l) {
       return HABITS.filter(function (h) {
         return habits[h.key] === l;
       }).map(function (h) {
@@ -2135,7 +2158,7 @@ window.CommentBank = (function () {
     }).filter(function (k) {
       return sum.build.indexOf(k) >= 0;
     });
-    var put = function (slot, keys) {
+    var put = function (/** @type {string} */ slot, /** @type {string[]} */ keys) {
       var most = slot === 'habitsSomeDays' ? HC.SOME_MOST : 3;
       var ks = _habitsThatFit(keys, HABIT_SLOTS[slot].form, family, most, HC.LIST_WORDS);
       return ks.length ? { slot: slot, keys: ks } : null;
@@ -2183,7 +2206,7 @@ window.CommentBank = (function () {
   }
 
   /* The plan's part that fills a slot: { slot, keys } or null. */
-  function _planPart(plan, slot) {
+  function _planPart(/** @type {CbHabitPlan} */ plan, /** @type {string} */ slot) {
     if (plan.lead && plan.lead.slot === slot) return plan.lead;
     if (plan.more && plan.more.slot === slot) return plan.more;
     if (slot === 'habitHelpOne' && plan.help.length === 1) return { slot: slot, keys: plan.help };
@@ -2193,8 +2216,8 @@ window.CommentBank = (function () {
   /* Habits in one `say` form as the realiser's tokens, a list in the
      approved wording: "A and B", "A, B, and C"; the habits that would help
      "A, and B" (Colin, Nov 4). */
-  function habitListTokens(keys, form, family) {
-    var out = [];
+  function habitListTokens(/** @type {string[]} */ keys, /** @type {string} */ form, /** @type {string} */ family) {
+    /** @type {CbTok[]} */ var out = [];
     (keys || []).forEach(function (k, i) {
       if (i) out.push(i < keys.length - 1 ? ', ' : keys.length > 2 || form === 'help' ? ', and ' : ' and ');
       out.push.apply(out, R.tokens(habitSay(k, form, family)));
@@ -2204,27 +2227,29 @@ window.CommentBank = (function () {
   /* The same as text for this student: the verbs agree with their
      pronouns (they/them with none on file), as the realiser puts it after
      the student as subject. */
-  function _habitListText(toks, f) {
+  function _habitListText(/** @type {CbTok[] | null} */ toks, /** @type {CbFacts} */ f) {
     if (!toks || !toks.length) return '';
-    return R.render([{ ref: 'subj' }, ' '].concat(toks), _whoOfFacts(f), { named: true }).replace(/^\S+\s+/, '');
+    return R.render(/** @type {CbTok[]} */ ([{ ref: 'subj' }, ' ']).concat(toks), _whoOfFacts(f), {
+      named: true,
+    }).replace(/^\S+\s+/, '');
   }
 
   /* Who a comment is about, for the realiser: { name, p, onFile }. */
-  function _whoOfFacts(f) {
+  function _whoOfFacts(/** @type {CbFacts} */ f) {
     return { name: f.name, p: f.pronouns, onFile: !!f.pronounsOnFile };
   }
 
   /* Text that ends a sentence: its own . ! ? or … kept, else a period. */
-  function _ended(text) {
+  function _ended(/** @type {string | null | undefined} */ text) {
     var t = String(text || '').trim();
     if (!t) return '';
     return /[.!?…]$/.test(t) ? t : t + '.';
   }
-  function _quote(text) {
+  function _quote(/** @type {string | null | undefined} */ text) {
     var t = _ended(text);
     return t ? '“' + t + '”' : '';
   }
-  function _answer(it) {
+  function _answer(/** @type {CbAnswer | null | undefined} */ it) {
     return it && it.v && it.v.text ? String(it.v.text).trim() : '';
   }
 
@@ -2240,7 +2265,7 @@ window.CommentBank = (function () {
      does not start with a past-tense verb (CommentLint.startsPastTense:
      "clear graphs and a careful method") is left out, so the sentence
      takes its no-note form; the grader's card says why. */
-  function reportNoteText(note) {
+  function reportNoteText(/** @type {unknown} */ note) {
     var t = String(note || '')
       .replace(/\s+/g, ' ')
       .trim()
@@ -2254,7 +2279,7 @@ window.CommentBank = (function () {
 
   /* The note as the {bestNote} slot: reportNoteText, without a closing ! ?
      or …, since the frame ends the sentence itself. */
-  function noteSlot(note) {
+  function noteSlot(/** @type {unknown} */ note) {
     return reportNoteText(note).replace(/[!?…\s]+$/, '');
   }
 
@@ -2265,7 +2290,7 @@ window.CommentBank = (function () {
      quotes; the period ends inside the closing quote, any comma after it.
      As tokens for the realiser, so the name moves to it when it comes
      first. o: { title, note }. null with no title. */
-  function bestPieceTokens(o) {
+  function bestPieceTokens(/** @type {CbBestPiece} */ o) {
     o = o || {};
     var title = workTitle(o.title);
     if (!title) return null;
@@ -2286,7 +2311,7 @@ window.CommentBank = (function () {
   /* The best-piece sentence where it usually sits, after the first: the
      student's pronouns, they/them when none are on file. o: { title, note,
      name, pronouns, onFile }. '' with no title. */
-  function bestPieceSentence(o) {
+  function bestPieceSentence(/** @type {CbBestPiece} */ o) {
     o = o || {};
     var toks = bestPieceTokens(o);
     return toks ? R.render(toks, { name: o.name, p: o.pronouns, onFile: !!o.onFile }, { named: true }) : '';
@@ -2296,13 +2321,13 @@ window.CommentBank = (function () {
 
   var numberWords = R.numberWords;
   var numberIn = R.numberIn;
-  function _cap(w) {
+  function _cap(/** @type {string} */ w) {
     return w ? w.charAt(0).toUpperCase() + w.slice(1) : '';
   }
 
   /* A title in quotes as the end of a sentence: the period inside the
      closing quote, a title's own ? or ! in place of it. */
-  function _quotedEnd(title) {
+  function _quotedEnd(/** @type {string} */ title) {
     return R.finish(R.quoteTitle(title) + '.');
   }
   var _quotedMid = R.quoteTitle;
@@ -2313,14 +2338,14 @@ window.CommentBank = (function () {
      the words before a colon ("Fifteen assignments are not handed in,
      including six Current Events assignments."). Nothing else is inferred.
      nh: notHandedIn() { count, titles, groups }. '' with none. */
-  function notHandedInSentence(nh) {
+  function notHandedInSentence(/** @type {CbNotHandedIn | null | undefined} */ nh) {
     var n = (nh && nh.count) || 0;
     var titles = (nh && nh.titles) || [];
     if (!n) return '';
     if (n === 1 && titles[0]) return 'One assignment is not handed in: ' + _quotedEnd(titles[0]);
     if (n === 2 && titles[0] && titles[1])
       return 'Two assignments are not handed in: ' + _quotedMid(titles[0]) + ' and ' + _quotedEnd(titles[1]);
-    var group = nh.groups && nh.groups[0];
+    var group = /** @type {CbNotHandedIn} */ (nh).groups && /** @type {CbNotHandedIn} */ (nh).groups[0];
     return (
       _cap(numberWords(n)) +
       ' assignments are not handed in' +
@@ -2333,6 +2358,7 @@ window.CommentBank = (function () {
      no group; group ("six Current Events assignments") when there is one.
      Each is '' otherwise, so a frame fits only the case its wording
      states. The count is the missingCount slot. */
+  /** @type {(nh: CbNotHandedIn) => Record<string, string>} */
   function missingSlots(nh) {
     var n = (nh && nh.count) || 0;
     var titles = (nh && nh.titles) || [];
@@ -2346,7 +2372,7 @@ window.CommentBank = (function () {
   }
 
   /* The name and pronouns a sentence about this student uses. */
-  function studentRef(student) {
+  function studentRef(/** @type {FvStudent} */ student) {
     var p = ReportBlocks.getPronouns(student);
     return { name: displayNameFirst(student), pronouns: p, onFile: p.onFile };
   }
@@ -2356,7 +2382,7 @@ window.CommentBank = (function () {
   /* The work labelled Missing, oldest first: { count, titles, groups }.
      A group is three or more titles sharing the words before a colon
      ("Current Events: Week 3"), as { name, count }, largest first. */
-  function notHandedIn(list, dateOf) {
+  function notHandedIn(/** @type {FvAssessment[]} */ list, /** @type {(a: FvAssessment) => string} */ dateOf) {
     var sorted = list.slice().sort(function (x, y) {
       return (
         String(dateOf(x)).localeCompare(String(dateOf(y))) || String(x.title || '').localeCompare(String(y.title || ''))
@@ -2365,8 +2391,8 @@ window.CommentBank = (function () {
     var titles = sorted.map(function (a) {
       return String(a.title || '').trim();
     });
-    var byName = {};
-    var order = [];
+    /** @type {Record<string, number>} */ var byName = {};
+    /** @type {string[]} */ var order = [];
     titles.forEach(function (t) {
       var i = t.indexOf(':');
       var name = i > 0 ? t.slice(0, i).trim() : '';
@@ -2393,16 +2419,16 @@ window.CommentBank = (function () {
   /* Whether an assessment counts toward the report: the year to date as of
      the report's end (calc.js assessmentInYearToDate; Colin, 2026-11-03).
      The work, the record and each competency's scores read this rule. */
-  function _inYtd(cid, a) {
+  function _inYtd(/** @type {string} */ cid, /** @type {FvAssessment | null | undefined} */ a) {
     return !!a && assessmentInYearToDate(cid, a);
   }
   /* Whether an assessment is dated inside the report's own term: the trend
      (start and now, rises, climbs and slides) describes this term's
      movement only. */
-  function _inTerm(cid, a) {
+  function _inTerm(/** @type {string} */ cid, /** @type {FvAssessment | null | undefined} */ a) {
     return !!a && assessmentInTermWindow(cid, a);
   }
-  function _dateOf(a) {
+  function _dateOf(/** @type {FvAssessment} */ a) {
     return (typeof _assessmentDate === 'function' ? _assessmentDate(a) : a.date) || '';
   }
 
@@ -2414,20 +2440,20 @@ window.CommentBank = (function () {
      (strongestOf, nextStepOf) count the year to date's scores; its rises
      read the term's. The printed This Term at a Glance reads the same
      list, so they name the same competencies. Reads no DOM. */
-  function compsOfBare(cid, student) {
+  function compsOfBare(/** @type {string} */ cid, /** @type {FvStudent} */ student) {
     var sid = student.id;
-    var byId = {};
-    (getAssignedAssessments(cid) || []).forEach(function (a) {
+    /** @type {Record<string, FvAssessment>} */ var byId = {};
+    (getAssignedAssessments(cid) || []).forEach(function (/** @type {FvAssessment} */ a) {
       byId[a.id] = a;
     });
-    var inYtd = function (a) {
+    var inYtd = function (/** @type {FvAssessment | undefined} */ a) {
       return _inYtd(cid, a);
     };
-    var inTerm = function (a) {
+    var inTerm = function (/** @type {FvAssessment | undefined} */ a) {
       return _inTerm(cid, a);
     };
     var dateOf = _dateOf;
-    var sections = ReportBlocks.reportSections(cid);
+    var sections = /** @type {FvSection[]} */ (ReportBlocks.reportSections(cid));
     // After the first report, growth is measured from the last report: each
     // competency's year-to-date level at its end (calc.js readAsOfTerm), as
     // Growth Since Last Report and Progress in One Area print it.
@@ -2442,7 +2468,7 @@ window.CommentBank = (function () {
       : null;
     return sections
       .map(function (sec, i) {
-        var scores = [];
+        /** @type {CbScore[]} */ var scores = [];
         (sec.tags || []).forEach(function (tag) {
           // One point per piece of work, the competency's mark on it as the
           // gradebook shows it: rubric criteria that disagree give the
@@ -2464,16 +2490,16 @@ window.CommentBank = (function () {
         // Term is, so they compare like with like with level and a student
         // whose criteria disagree is not written up as growing (Nov 3
         // review).
-        var points = [];
+        /** @type {{ t: number, v: number }[]} */ var points = [];
         (sec.tags || []).forEach(function (tag) {
-          getTagScores(cid, sid, tag.id).forEach(function (sc) {
+          getTagScores(cid, sid, tag.id).forEach(function (/** @type {{ assessmentId: string, score: number }} */ sc) {
             var a = byId[sc.assessmentId];
             if (!(sc.score > 0) || !inTerm(a) || !dateOf(a)) return;
             points.push({ t: Math.round(parseLocalDate(dateOf(a)).getTime() / 86400000), v: Number(sc.score) });
           });
         });
         var sn = startAndNow(points);
-        var iCans = [];
+        /** @type {string[]} */ var iCans = [];
         (sec.tags || []).forEach(function (t) {
           (t.i_can_statements || []).forEach(function (s) {
             if (String(s || '').trim()) iCans.push(String(s).trim());
@@ -2517,20 +2543,20 @@ window.CommentBank = (function () {
   /* One student's report, from the data layer: the year to date as of the
      report's end (Colin, 2026-11-03), with the term's own movement for the
      trend. Reads no DOM. */
-  function factsBare(cid, student, termId) {
+  function factsBare(/** @type {string} */ cid, /** @type {FvStudent} */ student, /** @type {string} */ termId) {
     loadSets();
     var sid = student.id;
     var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
-    var assessments = getAssignedAssessments(cid) || [];
-    var inYtd = function (a) {
+    var assessments = /** @type {FvAssessment[]} */ (getAssignedAssessments(cid) || []);
+    var inYtd = function (/** @type {FvAssessment | undefined} */ a) {
       return _inYtd(cid, a);
     };
-    var inTerm = function (a) {
+    var inTerm = function (/** @type {FvAssessment | undefined} */ a) {
       return _inTerm(cid, a);
     };
     var dateOf = _dateOf;
 
-    var sections = ReportBlocks.reportSections(cid);
+    var sections = /** @type {FvSection[]} */ (ReportBlocks.reportSections(cid));
     var comps = compsOf(cid, student);
 
     // The assessed work in the year to date, one level per assessment.
@@ -2560,13 +2586,13 @@ window.CommentBank = (function () {
     // Handed In, Late, Missing: the Missing Work block's rule. Work is
     // missing only when it is labelled Missing, whatever its due date.
     var rec = { total: 0, handed: 0, late: 0, missing: 0 };
-    var notIn = [];
+    /** @type {FvAssessment[]} */ var notIn = [];
     // The scored pieces in the year to date with their % (calc.js), oldest
     // first, for the grade sentence's "close to" (gradeOf); termPieces, the
     // ones dated in this term, for the climb and slide stories (the term's
     // movement). Work labelled Missing is not a scored piece.
-    var pieces = [];
-    var termPieces = [];
+    /** @type {CbPiece[]} */ var pieces = [];
+    /** @type {CbPiece[]} */ var termPieces = [];
     assessments.filter(inYtd).forEach(function (a) {
       var cell = assessmentCellValue(cid, sid, a);
       var missing = cell.status === 'NS';
@@ -2615,7 +2641,9 @@ window.CommentBank = (function () {
     // Student Voice.
     var entries =
       typeof StudentVoice !== 'undefined' && StudentVoice.entries ? StudentVoice.entries(cid, sid) || [] : [];
-    var prof = entries.length && StudentVoice.profile ? StudentVoice.profile(entries) : null;
+    var prof = /** @type {CbProfile | null} */ (
+      /** @type {unknown} */ (entries.length && StudentVoice.profile ? StudentVoice.profile(entries) : null)
+    );
     var about = prof && prof.about;
     var checkin = prof && prof.checkin;
     var aboutGoal = about ? _answer(about.goal).split(/\n\s*\n/)[0] : '';
@@ -2652,7 +2680,7 @@ window.CommentBank = (function () {
     // The report's own Focus Area before any pick (the biggest change), so
     // the choices keep their order when the teacher picks one.
     var focus = ReportBlocks.focusArea(cid, student, { termId: termId }, 'change');
-    var att = getTermAttendance(cid, sid, termId) || {};
+    var att = /** @type {CbAttendance} */ (getTermAttendance(cid, sid, termId) || {});
     var rating = getStudentTermRating(cid, sid, termId) || {};
     // What the report prints for the grade (calc.js reportingBasis) and the
     // IE's deadline; the student's marks against the class's marked work,
@@ -2662,11 +2690,11 @@ window.CommentBank = (function () {
     var des = student.designations || [];
     // When the student joined the class (enrollment.enrolled_at), and the
     // class's first enrolment, for the new-to-the-class story (angle()).
-    var day = function (v) {
+    var day = function (/** @type {unknown} */ v) {
       return v ? String(v).slice(0, 10) : '';
     };
     var classStart = (getStudents(cid) || [])
-      .map(function (s) {
+      .map(function (/** @type {FvStudent} */ s) {
         return day(s.enrolledDate);
       })
       .filter(Boolean)
@@ -2718,10 +2746,14 @@ window.CommentBank = (function () {
         marked: marked,
         ell: des.indexOf('ELL') >= 0,
         iep: des.some(function (c) {
-          return typeof BC_DESIGNATIONS !== 'undefined' && !!BC_DESIGNATIONS[c] && !!BC_DESIGNATIONS[c].iep;
+          return (
+            typeof BC_DESIGNATIONS !== 'undefined' &&
+            !!(/** @type {Record<string, { iep?: boolean }>} */ (BC_DESIGNATIONS)[c]) &&
+            !!(/** @type {Record<string, { iep?: boolean }>} */ (BC_DESIGNATIONS)[c].iep)
+          );
         }),
       },
-      levelText: function (v) {
+      levelText: function (/** @type {number} */ v) {
         return mode === 'letter' ? formatLevel(cid, v) : levelWord(cid, v);
       },
       defaultFocusId: (focus && focus.sec && focus.sec.id) || null,
@@ -2751,7 +2783,7 @@ window.CommentBank = (function () {
 
   /* Whether a class can report IE: a Letter or Both class (grades 10–12);
      a class whose grade level is set and below 10 cannot. */
-  function ieAllowed(cid) {
+  function ieAllowed(/** @type {string} */ cid) {
     if (courseGradeMode(cid) === 'proficiency') return false;
     var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
     var grades = String(course.gradeLevel || '').match(/\d+/g);
@@ -2766,14 +2798,14 @@ window.CommentBank = (function () {
   /* The work the class has marks on this term (any student has a mark),
      and how much of it this student has a mark on: { mine, all }. Work the
      student is excused from is not counted for them. */
-  function markedCountsBare(cid, sid, list) {
-    var students = getStudents(cid) || [];
-    var isMark = function (cell) {
+  function markedCountsBare(/** @type {string} */ cid, /** @type {string} */ sid, /** @type {FvAssessment[]} */ list) {
+    var students = /** @type {FvStudent[]} */ (getStudents(cid) || []);
+    var isMark = function (/** @type {{ kind: string }} */ cell) {
       return ['level', 'points', 'complete'].indexOf(cell.kind) >= 0;
     };
     var out = { mine: 0, all: 0 };
     list.forEach(function (a) {
-      var any = students.some(function (s) {
+      var any = students.some(function (/** @type {FvStudent} */ s) {
         return isMark(assessmentCellValue(cid, s.id, a));
       });
       if (!any) return;
@@ -2790,7 +2822,7 @@ window.CommentBank = (function () {
      A Focus Area the teacher saved is always one of them (in the last place
      when it is no longer in the top three), so the comment and the printed
      report never disagree. */
-  function focusOptions(f, picked) {
+  function focusOptions(/** @type {CbFacts} */ f, /** @type {string | null | undefined} */ picked) {
     var withLevels = f.comps.filter(function (c) {
       return c.start > 0 && c.now > 0;
     });
@@ -2823,7 +2855,7 @@ window.CommentBank = (function () {
   /* The picture of the term that picks an opening: early with no levels to
      compare; challenge when any competency is Developing or Emerging now;
      strong when one is Extending or more rose than fell; else steady. */
-  function pictureOf(comps) {
+  function pictureOf(/** @type {CbComp[]} */ comps) {
     var withLevels = comps.filter(function (c) {
       return c.start > 0 && c.now > 0;
     });
@@ -2855,13 +2887,13 @@ window.CommentBank = (function () {
      it (levelText); in a Letter class, points work prints its own % (points
      earned out of possible, calc.js), the same number the gradebook works
      out, never its level as a %. */
-  function workMark(f, w) {
+  function workMark(/** @type {CbFacts} */ f, /** @type {CbWork | null | undefined} */ w) {
     if (!w) return '';
     if (f.grade && f.grade.mode === 'letter' && w.pct != null) return wholePercent(w.pct) + '%';
     return f.levelText(w.v);
   }
 
-  function evidenceOf(f) {
+  function evidenceOf(/** @type {CbFacts} */ f) {
     if (!f.work.length) return '';
     return roundLevel(f.overall) >= 3 ? EVIDENCE.solid : EVIDENCE.growing;
   }
@@ -2870,7 +2902,13 @@ window.CommentBank = (function () {
 
   /* The standing words of the Letter Grades Order (M192/94). IE and F have
      none, so they get no grade sentence here. */
-  var STANDING = { A: 'excellent', B: 'very good', 'C+': 'good', C: 'satisfactory', 'C-': 'minimally acceptable' };
+  /** @type {Record<string, string>} */ var STANDING = {
+    A: 'excellent',
+    B: 'very good',
+    'C+': 'good',
+    C: 'satisfactory',
+    'C-': 'minimally acceptable',
+  };
   /* "Close to" the next letter: at most this many points below its band,
      with at least this many scored pieces. */
   var CLOSE_POINTS = 2;
@@ -2881,7 +2919,7 @@ window.CommentBank = (function () {
      Extending", "a Proficient"). The realiser's rule (R.article). */
   var aOrAn = R.aOrAn;
 
-  function _median(xs) {
+  function _median(/** @type {number[]} */ xs) {
     var s = xs.slice().sort(function (a, b) {
       return a - b;
     });
@@ -2892,13 +2930,13 @@ window.CommentBank = (function () {
   /* Whether the marks are going down: the scored pieces in date order, and
      the median % of the latest third below the median of the earliest
      third. Fewer than three pieces show no trend. */
-  function trendingDown(pieces) {
+  function trendingDown(/** @type {CbPiece[] | undefined} */ pieces) {
     var xs = (pieces || []).slice().sort(function (a, b) {
       return String(a.d).localeCompare(String(b.d));
     });
     var n = Math.floor(xs.length / 3);
     if (n < 1) return false;
-    var pct = function (p) {
+    var pct = function (/** @type {CbPiece} */ p) {
       return Number(p.pct);
     };
     return _median(xs.slice(-n).map(pct)) < _median(xs.slice(0, n).map(pct));
@@ -2907,7 +2945,7 @@ window.CommentBank = (function () {
   /* The next letter up when the student is close to it: { letter, min,
      gap }, or null. Only upward, only within CLOSE_POINTS of the band, with
      CLOSE_PIECES or more scored pieces and no downward trend. */
-  function closeTo(g) {
+  function closeTo(/** @type {CbGrade} */ g) {
     var nx = g && g.next;
     if (!nx || g.pct == null) return null;
     var gap = Math.round((nx.min - Number(g.pct)) * 10) / 10;
@@ -2920,7 +2958,7 @@ window.CommentBank = (function () {
 
   /* The teacher may choose IE when the student has marks on fewer than half
      the work the class has marks on (a Letter or Both class, grades 10–12). */
-  function ieOffered(f) {
+  function ieOffered(/** @type {CbFacts} */ f) {
     var g = (f && f.grade) || {};
     var m = g.marked || {};
     return g.ieAllowed !== false && (g.mode === 'letter' || g.mode === 'both') && m.all > 0 && m.mine * 2 < m.all;
@@ -2928,7 +2966,7 @@ window.CommentBank = (function () {
   /* The goals the student can be assessed against instead of a letter: an
      ELL designation offers language goals, an IEP designation IEP goals.
      Only where there is a letter to replace (a Letter or Both class). */
-  function goalsOffered(f) {
+  function goalsOffered(/** @type {CbFacts} */ f) {
     var g = (f && f.grade) || {};
     if (g.mode !== 'letter' && g.mode !== 'both') return [];
     var out = [];
@@ -2939,7 +2977,7 @@ window.CommentBank = (function () {
   /* The path the comment takes: 'language_goals' or 'iep_goals' when the
      teacher chose goals; 'ie' when the teacher chose IE, or calc.js reports
      IE (under 50% before the course ends); '' for the grade sentence. */
-  function reportPath(f) {
+  function reportPath(/** @type {CbFacts} */ f) {
     var g = (f && f.grade) || {};
     if (g.mode !== 'letter' && g.mode !== 'both') return '';
     if (g.basis === 'language_goals' || g.basis === 'iep_goals') return g.basis;
@@ -2947,13 +2985,13 @@ window.CommentBank = (function () {
     return '';
   }
   /* Where an IE comes from: 'teacher' (the stored choice) or 'calc'. */
-  function ieSource(f) {
+  function ieSource(/** @type {CbFacts} */ f) {
     return reportPath(f) !== 'ie' ? '' : f.grade.basis === 'ie' ? 'teacher' : 'calc';
   }
   /* What an IE comment names as the problem: work labelled Missing first,
      then marks on less of the work than the class has ('noMarks' with
      none), then a mark under 50%. '' when none of these holds. */
-  function ieProblemOf(f) {
+  function ieProblemOf(/** @type {CbFacts} */ f) {
     if (reportPath(f) !== 'ie') return '';
     if (_missingCount(f) > 0) return 'missing';
     var m = (f.grade && f.grade.marked) || {};
@@ -2965,7 +3003,7 @@ window.CommentBank = (function () {
   /* The deadline as the comment says it ("December 18"), or '' until the
      teacher picks one: no Deadline sentence is drafted until then (Colin,
      Nov 2: "Withhold the deadline until a date is picked"). */
-  function deadlineText(iso) {
+  function deadlineText(/** @type {string | null | undefined} */ iso) {
     var d = String(iso || '').slice(0, 10);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) return '';
     var date = typeof parseLocalDate === 'function' ? parseLocalDate(d) : new Date(d + 'T00:00:00');
@@ -2977,16 +3015,16 @@ window.CommentBank = (function () {
   /* The school year a deadline is picked in: the class's first reporting
      term's start to its last term's end; with no terms, September 1 to June
      30 of the school year today falls in. { start, end } as YYYY-MM-DD. */
-  function schoolYear(cid, today) {
+  function schoolYear(/** @type {string} */ cid, /** @type {string} */ today) {
     var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
     var starts = terms
-      .map(function (t) {
+      .map(function (/** @type {{ starts_on?: string }} */ t) {
         return t.starts_on;
       })
       .filter(Boolean)
       .sort();
     var ends = terms
-      .map(function (t) {
+      .map(function (/** @type {{ ends_on?: string }} */ t) {
         return t.ends_on;
       })
       .filter(Boolean)
@@ -2996,11 +3034,15 @@ window.CommentBank = (function () {
     var fall = Number(String(today).slice(5, 7)) >= 8;
     return { start: (fall ? y : y - 1) + '-09-01', end: (fall ? y + 1 : y) + '-06-30' };
   }
-  function _todayFor(cid) {
+  function _todayFor(/** @type {string} */ cid) {
     return typeof courseToday === 'function' ? courseToday(cid) : new Date().toISOString().slice(0, 10);
   }
   /* The days a deadline can fall on: from today (or the year's start) to
      the end of the school year. { min, max } as YYYY-MM-DD. */
+  /**
+   * @param {string} cid
+   * @param {string} [today]
+   */
   function deadlineRange(cid, today) {
     today = today || _todayFor(cid);
     var yr = schoolYear(cid, today);
@@ -3009,6 +3051,11 @@ window.CommentBank = (function () {
   /* Whether a saved deadline can stand: a real date from today to the last
      school day. One that has passed, or falls after the school year, is
      treated as not picked: no Deadline sentence; Approve and Next goes to the deadline. */
+  /**
+   * @param {string} cid
+   * @param {string | null | undefined} iso
+   * @param {string} [today]
+   */
   function deadlineOk(cid, iso, today) {
     var d = String(iso || '').slice(0, 10);
     if (!deadlineText(d)) return false;
@@ -3017,7 +3064,7 @@ window.CommentBank = (function () {
   }
   /* The deadline the comment says, '' until a date is picked that can
      stand (deadlineOk, through the facts). */
-  function _deadlineOf(f) {
+  function _deadlineOf(/** @type {CbFacts} */ f) {
     var g = (f && f.grade) || {};
     return g.ieDeadlineOk === false ? '' : deadlineText(g.ieDeadline);
   }
@@ -3028,7 +3075,7 @@ window.CommentBank = (function () {
 
   /* Whether a sentence holds the date as a whole: "December 1" is not in
      "December 18". */
-  function _holdsDate(text, date) {
+  function _holdsDate(/** @type {string} */ text, /** @type {string} */ date) {
     if (!date) return false;
     var at = String(text || '').indexOf(date);
     while (at >= 0) {
@@ -3045,10 +3092,15 @@ window.CommentBank = (function () {
      false the saved date cannot stand (deadlineOk): it counts as not
      picked, and the Deadline sentence that says it (the date and "IE") is
      taken out too until a new date is picked. */
+  /**
+   * @param {string | null | undefined} text
+   * @param {string} iso
+   * @param {boolean} [ok]
+   */
   function withDeadline(text, iso, ok) {
     var t = String(text == null ? '' : text);
     var stale = ok === false ? deadlineText(iso) : '';
-    var staleIn = function (piece) {
+    var staleIn = function (/** @type {string} */ piece) {
       return !!stale && _holdsDate(piece, stale) && /\bIE\b/.test(piece);
     };
     if (t.indexOf(DATE_PLACEHOLDER) < 0 && !staleIn(t)) return t;
@@ -3060,7 +3112,7 @@ window.CommentBank = (function () {
     var out = '';
     var from = 0;
     var m;
-    var keep = function (piece) {
+    var keep = function (/** @type {string} */ piece) {
       if (piece.indexOf(DATE_PLACEHOLDER) < 0 && !staleIn(piece)) out += piece;
     };
     while ((m = re.exec(t))) {
@@ -3083,6 +3135,7 @@ window.CommentBank = (function () {
      null when there is no grade sentence (no marks yet, or F). kind picks
      the bank sentence: letter, letterClose, cminus, cminusClose,
      proficiency, ie, languageGoals, iepGoals. */
+  /** @type {(f: CbFacts) => CbGradeSay | null} */
   function gradeOf(f) {
     var g = (f && f.grade) || {};
     var path = reportPath(f);
@@ -3096,13 +3149,14 @@ window.CommentBank = (function () {
     var close = closeTo(g);
     return {
       kind: (g.letter === 'C-' ? 'cminus' : 'letter') + (close ? 'Close' : ''),
-      letter: g.letter,
+      letter: /** @type {string} */ (g.letter),
       standing: standing,
       next: close ? close.letter : '',
     };
   }
 
   /* The grade sentence's slot values for a gradeOf result. */
+  /** @type {(gr: CbGradeSay | null) => Record<string, string>} */
   function gradeSlots(gr) {
     return {
       gradeLetter: gr && gr.letter ? aOrAn(gr.letter) : '',
@@ -3134,35 +3188,35 @@ window.CommentBank = (function () {
   var IMPROVED_LEVEL = 0.5;
   var IMPROVED_POINTS = 5;
 
-  function _days(a, b) {
+  function _days(/** @type {string} */ a, /** @type {string} */ b) {
     var x = typeof parseLocalDate === 'function' ? parseLocalDate(a) : new Date(a);
     var y = typeof parseLocalDate === 'function' ? parseLocalDate(b) : new Date(b);
     return (y.getTime() - x.getTime()) / 86400000;
   }
-  function _byDate(points) {
+  function _byDate(/** @type {CbPoint[] | undefined} */ points) {
     return (points || []).slice().sort(function (a, b) {
       return String(a.d).localeCompare(String(b.d));
     });
   }
   /* The median of the latest third less the median of the earliest third,
      in date order (thirds of at least one point). */
-  function _thirdsChange(xs) {
+  function _thirdsChange(/** @type {CbPoint[]} */ xs) {
     var n = Math.floor(xs.length / 3);
     if (n < 1) return null;
-    var val = function (p) {
+    var val = function (/** @type {CbPoint} */ p) {
       return Number(p.v);
     };
     return _median(xs.slice(-n).map(val)) - _median(xs.slice(0, n).map(val));
   }
   // Compare in thousandths, so 3.3 - 2.8 counts as half a step.
-  function _atLeast(change, step) {
+  function _atLeast(/** @type {number | null} */ change, /** @type {number} */ step) {
     return change != null && Math.round(change * 1000) >= Math.round(step * 1000);
   }
 
   /* The change over the term, comparing the medians of the earliest and
      latest thirds by date: 4+ pieces over 4+ weeks (report D6), else null.
      points: [{ d, v }], v a proficiency or a %. */
-  function trendOf(points) {
+  function trendOf(/** @type {CbPoint[]} */ points) {
     var xs = _byDate(points);
     if (xs.length < IMPROVED_PIECES || !(_days(xs[0].d, xs[xs.length - 1].d) >= IMPROVED_DAYS)) return null;
     return _thirdsChange(xs);
@@ -3171,7 +3225,7 @@ window.CommentBank = (function () {
   /* "Improved": the trend is up by `step` or more, and still is with the
      earliest third's lowest score left out, so a gain that rests on one low
      early score (regression to the mean, report D6) is not claimed. */
-  function improvedGate(points, step) {
+  function improvedGate(/** @type {CbPoint[]} */ points, /** @type {number} */ step) {
     if (!_atLeast(trendOf(points), step)) return false;
     var xs = _byDate(points);
     var early = xs.slice(0, Math.floor(xs.length / 3));
@@ -3189,27 +3243,27 @@ window.CommentBank = (function () {
   }
 
   /* A competency's scores as points: { d, v } with v its proficiency. */
-  function improvedComp(c) {
+  function improvedComp(/** @type {CbComp | null | undefined} */ c) {
     if (!c) return false;
     // Since the last report: the year-to-date level then and now.
     if (c.since) return c.start > 0 && c.now > 0 && _atLeast(c.now - c.start, IMPROVED_LEVEL);
     return improvedGate(c.termScores || c.scores, IMPROVED_LEVEL);
   }
   /* How far a competency rose, on improvedComp's footing. */
-  function riseOf(c) {
+  function riseOf(/** @type {CbComp} */ c) {
     return c.since ? c.now - c.start : trendOf(c.termScores || c.scores);
   }
 
   /* The scored pieces' % as points, for the climb and slide stories. */
-  function _pctPoints(pieces) {
+  function _pctPoints(/** @type {CbPiece[] | undefined} */ pieces) {
     return (pieces || []).map(function (p) {
       return { d: p.d, v: Number(p.pct) };
     });
   }
-  function climbed(pieces) {
+  function climbed(/** @type {CbPiece[] | undefined} */ pieces) {
     return improvedGate(_pctPoints(pieces), IMPROVED_POINTS);
   }
-  function slid(pieces) {
+  function slid(/** @type {CbPiece[] | undefined} */ pieces) {
     var t = trendOf(_pctPoints(pieces));
     return t != null && _atLeast(-t, IMPROVED_POINTS);
   }
@@ -3218,6 +3272,7 @@ window.CommentBank = (function () {
      half a step clear of the second, resting on 3+ scored pieces each and
      half a proficiency step or more over the next competency (report D6).
      [] when none passes. */
+  /** @type {(comps: CbComp[] | undefined) => CbComp[]} */
   function strongestOf(comps) {
     var xs = (comps || [])
       .filter(function (c) {
@@ -3241,9 +3296,10 @@ window.CommentBank = (function () {
      (NEXT_STEP_PIECES; Colin, 2026-11-03), and not among the strongest; the first in report order on an exact tie. null when
      none has enough. The comment's next-step sentence and the At a Glance
      tag both read it. */
+  /** @type {(comps: CbComp[] | undefined) => CbComp | null} */
   function nextStepOf(comps) {
     var strong = strongestOf(comps);
-    var low = /** @type {Record<string, any> | null} */ (null);
+    var low = /** @type {CbComp | null} */ (null);
     (comps || []).forEach(function (c) {
       if (!(c.level > 0) || (c.scores || []).length < NEXT_STEP_PIECES || strong.indexOf(c) >= 0) return;
       // Never a sensitive set's competency (Colin, Nov 4): the next one.
@@ -3256,6 +3312,7 @@ window.CommentBank = (function () {
   /* The skill the next step names, from the table: { comp, key, name,
      skill }, or null when there is no next step or the table has no skill
      for it. */
+  /** @type {(f: CbFacts) => CbSkill | null} */
   function nextSkillOf(f) {
     var c = nextStepOf(f.comps);
     var sk = skillFor(f, c);
@@ -3275,6 +3332,7 @@ window.CommentBank = (function () {
      competency, its cluster's step toward the level above the next-step
      competency's level now; at Extending, the phrase itself. { comp, text }
      or null for a competency with no bank entry. */
+  /** @type {(f: CbFacts) => { comp: CbComp, text: string } | null} */
   function levelStepOf(f) {
     var n = nextSkillOf(f);
     if (!n || !n.steps) return null;
@@ -3286,9 +3344,13 @@ window.CommentBank = (function () {
      (levelStepOf, a bank competency) or as the table's skill (nextSkillOf),
      counted across the students. { text, count, total }, or null when no
      step is shared by two or more. opts: { termId, students }. */
+  /**
+   * @param {string} cid
+   * @param {CbOpts} opts
+   */
   function sharedNextStep(cid, opts) {
-    var counts = {};
-    var order = [];
+    /** @type {Record<string, number>} */ var counts = {};
+    /** @type {string[]} */ var order = [];
     var total = 0;
     ((opts && opts.students) || []).forEach(function (st) {
       var f = facts(cid, st, opts.termId);
@@ -3300,7 +3362,7 @@ window.CommentBank = (function () {
       if (!counts[text]) order.push(text);
       counts[text] = (counts[text] || 0) + 1;
     });
-    var best = null;
+    /** @type {string | null} */ var best = null;
     order.forEach(function (t) {
       if (!best || counts[t] > counts[best]) best = t;
     });
@@ -3312,6 +3374,7 @@ window.CommentBank = (function () {
      "strongest" gate (strongestOf), each as its skill in plain words from
      the table, [{ comp, key, skill }]. A competency the table has no skill
      for is left out; the comment never prints a bare competency label. */
+  /** @type {(f: CbFacts) => CbSkill[]} */
   function strengthSkills(f) {
     // The teacher's pick: the competency named as the strength, when it can be.
     var pick = f.strengthPickId
@@ -3320,24 +3383,29 @@ window.CommentBank = (function () {
         })
       : null;
     var picked = pick ? skillFor(f, pick) : null;
-    if (picked) return [{ comp: pick, key: picked.key, skill: picked.skill, steps: picked.steps || null }];
-    return strongestOf(f.comps)
-      .map(function (c) {
-        var sk = skillFor(f, c);
-        return sk ? { comp: c, key: sk.key, skill: sk.skill, steps: sk.steps || null } : null;
-      })
-      .filter(Boolean);
+    if (picked)
+      return [
+        { comp: /** @type {CbComp} */ (pick), key: picked.key, skill: picked.skill, steps: picked.steps || null },
+      ];
+    return /** @type {CbSkill[]} */ (
+      strongestOf(f.comps)
+        .map(function (c) {
+          var sk = skillFor(f, c);
+          return sk ? { comp: c, key: sk.key, skill: sk.skill, steps: sk.steps || null } : null;
+        })
+        .filter(Boolean)
+    );
   }
   /* The strengths as the sentences print them: "{strengths}" = one or two
      skills ("A and B"), "{strength}" = the first alone. '' with none. */
-  function strengthsText(f) {
+  function strengthsText(/** @type {CbFacts} */ f) {
     return list(
       strengthSkills(f).map(function (x) {
         return x.skill;
       }),
     );
   }
-  function strengthText(f) {
+  function strengthText(/** @type {CbFacts} */ f) {
     var xs = strengthSkills(f);
     return xs.length ? xs[0].skill : '';
   }
@@ -3356,10 +3424,11 @@ window.CommentBank = (function () {
      the class shows proficiency words (f.standing), and only while the
      phrase leaves the sentence within 20 words (9 words at most). { comp,
      key, from, to, skill } or null. */
+  /** @type {(f: CbFacts) => CbProgress | null} */
   function progressOf(f) {
     if (!f.standing) return null;
     var next = nextSkillOf(f);
-    var pick = /** @type {{ comp: any, key: any, from: any, to: any, skill: any, gain: number } | null} */ (null);
+    var pick = /** @type {CbProgress | null} */ (null);
     (f.comps || []).forEach(function (c) {
       var sk = c.bankId ? skillFor(f, c) : null;
       var e = sk ? { key: sk.key, phrase: sk.skill } : null;
@@ -3378,6 +3447,7 @@ window.CommentBank = (function () {
     return pick;
   }
 
+  /** @type {(f: CbFacts) => CbSkill | null} */
   function strengthNowOf(f) {
     var x = strengthSkills(f)[0];
     if (!x || !x.steps) return null;
@@ -3395,16 +3465,17 @@ window.CommentBank = (function () {
      or { comp, key, label }; null with a note, which says what the piece
      shows itself, or when no competency qualifies. */
   var PIECE_SKILL_WORDS = 11;
+  /** @type {(f: CbFacts, w: CbWork | null | undefined) => CbPieceSkill | null} */
   function bestPieceSkillOf(f, w) {
     if (!w || reportNoteText(w.note)) return null;
-    var taken = {};
+    /** @type {Record<string, boolean>} */ var taken = {};
     [nextSkillOf(f), tentSkillOf(f), progressOf(f)]
       .concat(strengthSkills(f), topTieSkills(f), evenSkills(f), highestSkills(f))
       .forEach(function (x) {
         if (x) taken[x.key] = true;
       });
     var strong = strengthSkills(f)[0];
-    var pick = /** @type {{ comp: any, key: any, skill?: any, label?: any } | null} */ (null);
+    var pick = /** @type {CbPieceSkill | null} */ (null);
     var pickV = 0;
     (f.comps || []).forEach(function (c) {
       var sc = (c.scores || []).find(function (x) {
@@ -3438,7 +3509,7 @@ window.CommentBank = (function () {
      a name: a sentence, or longer than six words. */
   var KEEP_CAPS =
     /^(Indigenous|First|Peoples|Canada|Canadian|Canadians|BC|British|Columbia|English|French|Spanish|Mandarin|Punjabi|Japanese|German|Latin|Aboriginal|Métis|Inuit|Earth|I)$/;
-  function plainLabel(name) {
+  function plainLabel(/** @type {string | null | undefined} */ name) {
     var t = String(name || '')
       .replace(/\s+/g, ' ')
       .trim()
@@ -3460,17 +3531,17 @@ window.CommentBank = (function () {
      a title with its own question mark, exclamation mark or quotation marks
      reads as "her work “…”". '' with no title. */
   var TEST_TITLE = /\b(quiz|quizzes|test|tests|exam|check)\b/i;
-  function pieceTitle(w) {
+  function pieceTitle(/** @type {CbWork | null | undefined} */ w) {
     var t = w ? workTitle(w.title).replace(/\.+$/, '') : '';
     if (!t) return '';
     if (/[?!“”"]/.test(t)) return 'work ' + R.quoteTitle(t);
-    return t.replace(/^(the|a|an)\s+(?=\S)/i, '').replace(/^[a-z]/, function (c) {
+    return t.replace(/^(the|a|an)\s+(?=\S)/i, '').replace(/^[a-z]/, function (/** @type {string} */ c) {
       return c.toUpperCase();
     });
   }
   /* Whether a piece is a quiz, test or check by its title: it "scored
      highest", never "is her best piece". */
-  function pieceIsTest(w) {
+  function pieceIsTest(/** @type {CbWork | null | undefined} */ w) {
     return !!w && TEST_TITLE.test(workTitle(w.title));
   }
 
@@ -3479,6 +3550,7 @@ window.CommentBank = (function () {
      (so "highest" holds), of two or more with a level, and not the next
      step's. Named by its skill phrase, else its plain label. { comp, key,
      skill } or { comp, key, label }, or null. */
+  /** @type {(f: CbFacts) => CbPieceSkill | null} */
   function highestFallbackOf(f) {
     var xs = (f.comps || [])
       .filter(function (c) {
@@ -3498,6 +3570,7 @@ window.CommentBank = (function () {
   }
   /* A competency as a strength frame names it: its skill phrase, else its
      plain label. null with neither. */
+  /** @type {(f: CbFacts, c: CbComp) => CbPieceSkill | null} */
   function _namedComp(f, c) {
     if (isSensitive(c)) return null;
     var sk = skillFor(f, c);
@@ -3507,6 +3580,7 @@ window.CommentBank = (function () {
     return label ? { comp: c, key: 'label:' + c.id, label: label } : null;
   }
   /* What the best piece's sentence names (bestPieceSkillOf), or null. */
+  /** @type {(f: CbFacts) => CbPieceSkill | null} */
   function _pieceSkill(f) {
     var top = bestPieceOf(f);
     return top ? bestPieceSkillOf(f, top) : null;
@@ -3516,11 +3590,12 @@ window.CommentBank = (function () {
      Proficient or above (rounded), not the next step's, not the one the
      best piece shows and not the one the highest-competency sentence names.
      Its skill phrase or label. null when none is at Proficient. */
+  /** @type {(f: CbFacts) => CbPieceSkill | null} */
   function altStrengthOf(f) {
     var step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
     var hi = highestFallbackOf(f);
     var piece = _pieceSkill(f);
-    var pick = /** @type {Record<string, any> | null} */ (null);
+    var pick = /** @type {CbPieceSkill | null} */ (null);
     (f.comps || []).forEach(function (c) {
       if (!(roundLevel(c.level) >= 3) || c === step || (piece && piece.comp === c) || (hi && hi.comp === c)) return;
       var named = _namedComp(f, c);
@@ -3536,6 +3611,7 @@ window.CommentBank = (function () {
      scored piece, of two or more, said tentatively. Its bank step at its
      level when it came from the bank, else the table's skill; null when
      neither names it (a generic next step stands in). { comp, key, text }. */
+  /** @type {(f: CbFacts) => CbSkill | null} */
   function tentSkillOf(f) {
     if (nextStepOf(f.comps)) return null;
     var xs = (f.comps || []).filter(function (c) {
@@ -3552,13 +3628,14 @@ window.CommentBank = (function () {
   }
   /* The skill the comment's next step is about: the settled one, else the
      tentative one. The family line follows it. */
-  function stepSkillOf(f) {
+  function stepSkillOf(/** @type {CbFacts} */ f) {
     return nextSkillOf(f) || tentSkillOf(f);
   }
 
   /* Whether the marks are spread thinly (Colin, Nov 4): three or more
      competencies with a level, most of them on one or two scored pieces.
      { all: every one is, ids } or null. */
+  /** @type {(f: CbFacts) => { ids: string[], all: boolean } | null} */
   function spreadOf(f) {
     var xs = (f.comps || []).filter(function (c) {
       return c.level > 0;
@@ -3587,18 +3664,19 @@ window.CommentBank = (function () {
      a Letter class its % (points work's own, other work its level's), so
      18/20 is below 20/20 though both are proficiency 4; else its level in
      tenths. */
-  function markRank(f, w) {
+  function markRank(/** @type {CbFacts} */ f, /** @type {CbWork} */ w) {
     if (f.grade && f.grade.mode === 'letter') {
       var pct = parseFloat(workMark(f, w));
       if (!isNaN(pct)) return pct;
     }
     return tenths(w.v);
   }
-  function _maxMark(f) {
+  function _maxMark(/** @type {CbFacts} */ f) {
     return (f.work || []).reduce(function (m, w) {
       return Math.max(m, markRank(f, w));
     }, -Infinity);
   }
+  /** @type {(f: CbFacts) => CbWork[]} */
   function bestOrderOf(f) {
     var picked = f.bestPickId
       ? (f.work || []).find(function (w) {
@@ -3614,10 +3692,10 @@ window.CommentBank = (function () {
         )
       : rest;
   }
-  function bestOrderRest(f) {
+  function bestOrderRest(/** @type {CbFacts} */ f) {
     var strongSk = strengthSkills(f)[0];
     var strongComp = strongSk ? strongSk.comp : null;
-    var onStrength = function (w) {
+    var onStrength = function (/** @type {CbWork} */ w) {
       return strongComp &&
         (strongComp.scores || []).some(function (s) {
           return s.id === w.id;
@@ -3632,6 +3710,7 @@ window.CommentBank = (function () {
     });
   }
   /* The best piece this term (bestOrderOf), or null with no scored work. */
+  /** @type {(f: CbFacts) => CbWork | null} */
   function bestPieceOf(f) {
     return bestOrderOf(f)[0] || null;
   }
@@ -3650,6 +3729,7 @@ window.CommentBank = (function () {
      otherwise stopped every tie. It is not the rest either: the tie's
      lead is measured over the first competency below the band, whatever
      its piece count (as the "strongest" gate measures). */
+  /** @type {(comps: CbComp[] | undefined) => CbComp[]} */
   function topTieOf(comps) {
     if (strongestOf(comps).length) return [];
     var xs = (comps || [])
@@ -3677,8 +3757,9 @@ window.CommentBank = (function () {
   /* The tied competencies as skills from the table (one per skill key),
      [{ comp, key, skill }], the next step's competency left out (so the
      strengths sentence and the next step never name one skill). */
+  /** @type {(f: CbFacts) => CbSkill[]} */
   function topTieSkills(f) {
-    var out = [];
+    /** @type {CbSkill[]} */ var out = [];
     var next = nextStepOf(f.comps);
     topTieOf(f.comps).forEach(function (c) {
       if (c === next) return;
@@ -3699,10 +3780,10 @@ window.CommentBank = (function () {
      tie at the top, or one of a student's even results) in each class this
      session, per student: { cid: { sid: skill key } }. Kept in memory only,
      as _told. */
-  var _topTold = {};
-  function _topUsesFor(cid, sid) {
+  /** @type {Record<string, Record<string, string>>} */ var _topTold = {};
+  function _topUsesFor(/** @type {string} */ cid, /** @type {string} */ sid) {
     var mine = (cid != null && _topTold[cid]) || {};
-    var out = {};
+    /** @type {Record<string, number>} */ var out = {};
     Object.keys(mine).forEach(function (k) {
       if (k !== String(sid)) out[mine[k]] = (out[mine[k]] || 0) + 1;
     });
@@ -3714,7 +3795,7 @@ window.CommentBank = (function () {
      skill named for the fewest classmates this session, then the shortest
      wording, then the highest competency. { comp, key, skill } or null.
      The order is strongest, then the tie, then even results. */
-  function topSkillOf(f) {
+  function topSkillOf(/** @type {CbFacts} */ f) {
     var strong = strengthSkills(f);
     if (strong.length) return strong[0];
     var uses = _topUsesFor(f.cid, f.sid);
@@ -3741,7 +3822,7 @@ window.CommentBank = (function () {
      (report order on a tie); [] when the results are not even. The
      even-results strengths frames (bank n5xx) are offered on this alone,
      so a student with level marks still gets a strengths sentence. */
-  function evenComps(comps, overall) {
+  function evenComps(/** @type {CbComp[] | undefined} */ comps, /** @type {number} */ overall) {
     if (strongestOf(comps).length) return [];
     var xs = (comps || []).filter(function (c) {
       return c.level > 0;
@@ -3777,8 +3858,9 @@ window.CommentBank = (function () {
      highest competency. Before Nov 1 the shortest always came first, so a
      class printed one clause for most of its even students. A frame too
      long with the first skill takes the next that fits (ctxFor). */
+  /** @type {(f: CbFacts) => CbSkill[]} */
   function evenSkills(f) {
-    var out = [];
+    /** @type {CbSkill[]} */ var out = [];
     var next = nextStepOf(f.comps);
     var uses = _topUsesFor(f.cid, f.sid);
     evenComps(f.comps, f.overall).forEach(function (c) {
@@ -3809,7 +3891,7 @@ window.CommentBank = (function () {
       });
   }
   /* "{evenSkill}": the first even skill alone, '' with none. */
-  function evenSkillText(f) {
+  function evenSkillText(/** @type {CbFacts} */ f) {
     var xs = evenSkills(f);
     return xs.length ? xs[0].skill : '';
   }
@@ -3823,7 +3905,7 @@ window.CommentBank = (function () {
      own work, never a ranking against anyone else and never "strongest"
      (the frames say what the work shows in that skill at its proficiency
      word, `when.highestWord`). */
-  function highestOf(comps, overall) {
+  function highestOf(/** @type {CbComp[] | undefined} */ comps, /** @type {number} */ overall) {
     if (strongestOf(comps).length || topTieOf(comps).length || evenComps(comps, overall).length) return [];
     var judged = (comps || []).filter(function (c) {
       return c.level > 0 && (c.scores || []).length >= STRONGEST_PIECES;
@@ -3850,10 +3932,11 @@ window.CommentBank = (function () {
      (topSkillOf), the skill named for the fewest classmates this session
      comes first, then the shortest wording, then report order. A frame too
      long with the first skill takes the next with the same word (ctxFor). */
+  /** @type {(f: CbFacts) => CbSkill[]} */
   function highestSkills(f) {
     var next = nextSkillOf(f);
     var uses = _topUsesFor(f.cid, f.sid);
-    var out = [];
+    /** @type {CbSkill[]} */ var out = [];
     highestOf(f.comps, f.overall).forEach(function (c) {
       var sk = skillFor(f, c);
       if (
@@ -3883,7 +3966,7 @@ window.CommentBank = (function () {
      with a level, whatever its piece count: the frames that say "where
      {his} marks are highest" need it (`highestTop`), so a competency
      marked once or twice above it never makes them untrue. */
-  function highestIsTop(f, x) {
+  function highestIsTop(/** @type {CbFacts} */ f, /** @type {CbSkill | undefined} */ x) {
     return (
       !!x &&
       !(f.comps || []).some(function (c) {
@@ -3895,7 +3978,11 @@ window.CommentBank = (function () {
   /* What a support line fits for this student: the next step's skill when
      the line names it, else a habit rated Sometimes or Rarely that it
      names; null when neither. */
-  function supportFit(line, f, habits) {
+  function supportFit(
+    /** @type {CbLine | null | undefined} */ line,
+    /** @type {CbFacts} */ f,
+    /** @type {Record<string, number>} */ habits,
+  ) {
     var fits = (line && line.fits) || [];
     var next = nextSkillOf(f);
     if (next && fits.indexOf(next.key) >= 0) return next.key;
@@ -3908,7 +3995,7 @@ window.CommentBank = (function () {
 
   /* A skill or habit key in words: the student's own competency for the
      next step's skill, else the table's name, else the habit's. */
-  function fitName(key, f) {
+  function fitName(/** @type {string} */ key, /** @type {CbFacts} */ f) {
     var next = nextSkillOf(f);
     if (next && next.key === key) return next.comp.name;
     var row = (SKILLS[f.family] || []).find(function (r) {
@@ -3925,7 +4012,7 @@ window.CommentBank = (function () {
      report, else the class's ticked line that fits them (supportFit). null
      when none is ticked, none fits, or the teacher left the sentence out
      for this student. { line, fit, mine }. */
-  function supportChoice(f, habits) {
+  function supportChoice(/** @type {CbFacts} */ f, /** @type {Record<string, number>} */ habits) {
     var cl = (f && f.classLines) || {};
     var lines = cl.support || [];
     if (cl.pick === 'none') return null;
@@ -3957,7 +4044,7 @@ window.CommentBank = (function () {
      context: a sentence claiming one below its gate is not eligible. A
      context built by hand, without facts, has nothing to gate. */
   var GATED = ['strength', 'improved', 'evenResults'];
-  function passesGates(s, ctx) {
+  function passesGates(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     var f = ctx && ctx._f;
     if (!f || !ctx._facts) return true;
     var cs = (s.claims || []).filter(function (c) {
@@ -3966,7 +4053,7 @@ window.CommentBank = (function () {
     if (!cs.length) return true;
     var pv = provenance(s, ctx);
     return cs.every(function (c) {
-      return CLAIMS[c](pv, f, ctx);
+      return CLAIMS[c](pv, /** @type {CbFacts} */ (f), ctx);
     });
   }
 
@@ -3984,12 +4071,18 @@ window.CommentBank = (function () {
      strength for the strength's competency (setStrengthCompOf), the next
      step for the settled next step's, the home line for the next step's;
      Browse Sentences offers every one under its competency's name. */
-  var SET_NEXT = { Emerging: 'Developing', Developing: 'Developing', Proficient: 'Proficient', Extending: 'Extending' };
-  function _setLevel(c) {
+  /** @type {Record<string, string>} */ var SET_NEXT = {
+    Emerging: 'Developing',
+    Developing: 'Developing',
+    Proficient: 'Proficient',
+    Extending: 'Extending',
+  };
+  function _setLevel(/** @type {CbComp} */ c) {
     return SET_NEXT[word(c.level)] || '';
   }
+  /** @type {(f: CbFacts) => CbComp | null} */
   function setStrengthCompOf(f) {
-    var ok = function (c) {
+    var ok = function (/** @type {CbComp | null | undefined} */ c) {
       return !!c && !!c.bankId && !!setEntry(c.bankId) && !isSensitive(c) && roundLevel(c.level) >= 3;
     };
     var first = strengthSkills(f)[0];
@@ -3999,15 +4092,15 @@ window.CommentBank = (function () {
     // it looks like in the work, whatever its phrase's length).
     var step = nextStepOf(f.comps) || (tentSkillOf(f) || {}).comp;
     var piece = _pieceSkill(f);
-    var pick = /** @type {Record<string, any> | null} */ (null);
+    var pick = /** @type {CbComp | null} */ (null);
     (f.comps || []).forEach(function (c) {
       if (!ok(c) || c === step || (piece && piece.comp === c)) return;
       if (!pick || tenths(c.level) > tenths(pick.level)) pick = c;
     });
     return pick;
   }
-  function setSentencesFor(f) {
-    var out = [];
+  function setSentencesFor(/** @type {CbFacts} */ f) {
+    /** @type {CbSentence[]} */ var out = [];
     var strong = setStrengthCompOf(f);
     var next = nextSkillOf(f);
     var step = stepSkillOf(f);
@@ -4070,15 +4163,20 @@ window.CommentBank = (function () {
      comment whose student no longer has it among their own: the same slot
      and claim, so verify() says what changed. null when the set file has
      not loaded or the competency has no set. */
-  function setSentenceById(f, id) {
+  function setSentenceById(/** @type {CbFacts} */ f, /** @type {string} */ id) {
     var m = String(id || '').match(/^set:(.+):(s0|s1|n|h)$/);
     if (!m) return null;
     var c = _byId((f && f.comps) || [], m[1]);
     var e = c && c.bankId ? setEntry(c.bankId) : null;
     if (!e) return null;
     var kind = m[2].charAt(0);
-    var text = kind === 's' ? e.strength[Number(m[2].charAt(1))] : kind === 'n' ? e.next[_setLevel(c)] : e.home;
-    var slot = (kind === 's' ? 'sets_' : kind === 'n' ? 'setn_' : 'seth_') + c.id;
+    var text =
+      kind === 's'
+        ? e.strength[Number(m[2].charAt(1))]
+        : kind === 'n'
+          ? e.next[_setLevel(/** @type {CbComp} */ (c))]
+          : e.home;
+    var slot = (kind === 's' ? 'sets_' : kind === 'n' ? 'setn_' : 'seth_') + /** @type {CbComp} */ (c).id;
     return {
       id: id,
       part: kind === 's' ? 'now' : kind === 'n' ? 'go' : 'how',
@@ -4090,7 +4188,7 @@ window.CommentBank = (function () {
     };
   }
 
-  function context(f, picks) {
+  function context(/** @type {CbFacts} */ f, /** @type {CbPicks} */ picks) {
     picks = picks || {};
     var p = f.pronouns;
     var habits = effectiveHabits(picks.habits || f.habits);
@@ -4191,7 +4289,7 @@ window.CommentBank = (function () {
     var spread = spreadOf(f);
     var weak = low[0] && top && tenths(low[0].v) < tenths(top.v) ? low[0] : null;
     // Titles in quotes, the lesson number dropped (the realiser's rule).
-    var the = function (w) {
+    var the = function (/** @type {CbWork} */ w) {
       return R.quoteTitle(w.title);
     };
     var weakTwo = low.filter(function (w) {
@@ -4202,10 +4300,10 @@ window.CommentBank = (function () {
     // and the lowest piece this term.
     var seeWork = '';
     var aboutWork = '';
-    var seeId = null;
-    var aboutId = null;
+    /** @type {string | null} */ var seeId = null;
+    /** @type {string | null} */ var aboutId = null;
     if (focus) {
-      var fw = {};
+      /** @type {Record<string, CbScore>} */ var fw = {};
       (focus.termScores || focus.scores).forEach(function (s) {
         if (!fw[s.title] || s.v > fw[s.title].v) fw[s.title] = s;
       });
@@ -4231,7 +4329,7 @@ window.CommentBank = (function () {
     // The habits sentence (habitSummary): the one or two to build, or all
     // excellent, or good; on the IE path, the habits rated Consistently.
     var hsum = habitSummary(habits);
-    var hword = function (k, form) {
+    var hword = function (/** @type {string} */ k, /** @type {string} */ form) {
       return habitWords(k, form, f.family || '', p);
     };
     var buildWords = hsum.build.map(function (k) {
@@ -4242,9 +4340,9 @@ window.CommentBank = (function () {
     // does not fill.
     var hplan = habitPlan(habits, f.family || '', effectiveHabits(picks.habits || f.habits), picks.habitChoice);
     var strongThree = hplan.ie;
-    var hslot = {};
-    var hslotKeys = {};
-    var hslotToks = {};
+    /** @type {Record<string, string>} */ var hslot = {};
+    /** @type {Record<string, string[]>} */ var hslotKeys = {};
+    /** @type {Record<string, CbTok[] | null>} */ var hslotToks = {};
     Object.keys(HABIT_SLOTS).forEach(function (slot) {
       var part = _planPart(hplan, slot);
       var toks = part ? habitListTokens(part.keys, HABIT_SLOTS[slot].form, f.family || '') : null;
@@ -4259,12 +4357,12 @@ window.CommentBank = (function () {
     // The facts behind each slot, for the draft's provenance and verify():
     // 'comp:<section id>', 'work:<assessment id>',
     // 'habit:<key>', 'confidence:<section id>', or a field of the facts.
-    var keys = function (kind, xs) {
+    var keys = function (/** @type {string} */ kind, /** @type {any[]} */ xs) {
       return xs.filter(Boolean).map(function (x) {
         return kind + ':' + (x.id != null ? x.id : x);
       });
     };
-    var habitKeys = function (ks) {
+    var habitKeys = function (/** @type {string[]} */ ks) {
       return keys('habit', ks);
     };
     var focusKeys = keys('comp', [focus]);
@@ -4285,7 +4383,7 @@ window.CommentBank = (function () {
     // are offered only while it holds, and verify() re-reads them.
     var af = angleFacts(f, picks);
     var hiddenNow = af.missing >= 2 && af.missing * 5 >= af.total && af.strongWork;
-    var factsOf = {
+    /** @type {Record<string, string[]>} */ var factsOf = {
       climb: ['grade.pieces'],
       split: keys('comp', f.comps),
       hidden: ['notHandedIn', 'work'],
@@ -4403,7 +4501,7 @@ window.CommentBank = (function () {
     };
     // The competency names behind each competency slot, for a teacher's own
     // sentence bound to one ("Offered when Evidence is a strength").
-    var names = function (xs) {
+    var names = function (/** @type {any[]} */ xs) {
       return xs.filter(Boolean).map(function (c) {
         return c.name;
       });
@@ -4440,7 +4538,7 @@ window.CommentBank = (function () {
     var ms = missingN > 0 ? missingSlots(f.notHandedIn) : { title: '', titles: '', many: '', group: '' };
     // The course-set sentences and their slots (setSentencesFor).
     var setExtra = setSentencesFor(f);
-    var setSlots = {};
+    /** @type {Record<string, string>} */ var setSlots = {};
     (f.comps || []).forEach(function (c) {
       var e = c.bankId ? setEntry(c.bankId) : null;
       if (!e) return;
@@ -4715,7 +4813,7 @@ window.CommentBank = (function () {
   /* What the attendance sentence says after "{He} has": "missed three
      classes and been late once"; "missed 12 classes"; "been late twice".
      '' when neither field has a count. */
-  function attendanceText(absent, late) {
+  function attendanceText(/** @type {number | null} */ absent, /** @type {number | null} */ late) {
     var a = Math.floor(Number(absent)) || 0;
     var l = Math.floor(Number(late)) || 0;
     var bits = [];
@@ -4727,6 +4825,7 @@ window.CommentBank = (function () {
      absentClasses "three classes" ("one class"), lateTimes "once" /
      "twice" / "three times", each '' at zero or empty; absentOnly and
      lateOnly 'yes' when the other count is zero or empty. */
+  /** @type {(absent: number | null, late: number | null) => Record<string, string>} */
   function attendanceSlots(absent, late) {
     var a = Math.floor(Number(absent)) || 0;
     var l = Math.floor(Number(late)) || 0;
@@ -4742,7 +4841,7 @@ window.CommentBank = (function () {
 
   /* A sentence for some kinds of class (`subjects`), or for all but some
      (`except`); without either, for every class. */
-  function forFamily(s, family) {
+  function forFamily(/** @type {CbSentence} */ s, /** @type {string} */ family) {
     if (s.subjects && s.subjects.indexOf(family) < 0) return false;
     if (s.except && family && s.except.indexOf(family) >= 0) return false;
     return true;
@@ -4750,7 +4849,7 @@ window.CommentBank = (function () {
 
   /* A sentence fits when its class, slots and conditions match and every
      gated claim it makes passes its evidence gate (passesGates). */
-  function fits(s, ctx) {
+  function fits(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     return _fitsSlots(s, ctx) && passesGates(s, ctx);
   }
   /* opts.story === false: the story slots (STORY_SLOTS) are not required.
@@ -4758,6 +4857,11 @@ window.CommentBank = (function () {
      offering it, and what the sentence asserts about the story is a claim
      (improved, split, newcomer), so an approved sentence is not flagged
      when the story changes but its words still hold. */
+  /**
+   * @param {CbSentence} s
+   * @param {CbCtx} ctx
+   * @param {CbOpts} [opts]
+   */
   function _fitsSlots(s, ctx, opts) {
     if (!forFamily(s, ctx._family || '')) return false;
     var needs = s.needs || [];
@@ -4807,7 +4911,7 @@ window.CommentBank = (function () {
      there now, as in "Offered when Evidence is a strength"), and `counts`
      whether a count was one or more, so "One assignment is" never reads
      "Three assignment is". Shared bank sentences have neither. */
-  function _fitsMine(s, ctx) {
+  function _fitsMine(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     var comps = s.comps || {};
     var ok = Object.keys(comps).every(function (k) {
       var have = ((ctx._compNames || {})[k] || []).map(function (n) {
@@ -4830,21 +4934,21 @@ window.CommentBank = (function () {
      student's answer that holds "{name}" or "[a|b]" is never read as a
      slot), a [singular|plural] verb, and the slots built whole (the best
      piece, the strong habits) as their own tokens. */
-  function _tokensRaw(s, ctx) {
+  function _tokensRaw(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     var own = Object.prototype.hasOwnProperty;
     var toks = ctx._toks || {};
-    return R.tokens(s.text, function (k) {
+    return R.tokens(s.text, function (/** @type {string} */ k) {
       if (own.call(toks, k) && toks[k] && own.call(ctx, k) && ctx[k]) return toks[k];
       return own.call(ctx, k) && ctx[k] != null ? String(ctx[k]) : '';
     });
   }
-  function sentenceTokens(s, ctx) {
+  function sentenceTokens(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     return _tokensRaw(s, ctxFor(s, ctx));
   }
   /* Whether a sentence as filled runs past its words: 20 (the realiser's
      rule), or the sentence's own `maxWords` (the two habits that would
      help, in the wording Colin approved, Nov 4). */
-  function _tooLongFor(s, text) {
+  function _tooLongFor(/** @type {CbSentence | null | undefined} */ s, /** @type {string} */ text) {
     var most = (s && s.maxWords) || 0;
     return most ? R.wordCount(text) > most : R.tooLong(text);
   }
@@ -4855,7 +4959,7 @@ window.CommentBank = (function () {
      past 20 words, the slot holds the strongest skill alone ({strength}),
      and the provenance records that value. A sentence still over 20 words
      with one skill is not offered (_compose) and fails verify(). */
-  function ctxFor(s, ctx) {
+  function ctxFor(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     if (!s || !ctx) return ctx;
     var text = String(s.text || '');
     if (/\{evenSkill\}/.test(text)) return _evenCtxFor(s, ctx);
@@ -4870,10 +4974,10 @@ window.CommentBank = (function () {
      next even skill that keeps it within 20, with the facts and
      competency name behind the slot moved with it, so the provenance and
      verify() read the competency actually named. */
-  function _evenCtxFor(s, ctx) {
+  function _evenCtxFor(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     var xs = ctx._evenSkills || [];
     if (!ctx.evenSkill || xs.length < 2) return ctx;
-    var long = function (c) {
+    var long = function (/** @type {CbCtx} */ c) {
       return R.tooLong(R.render(_tokensRaw(s, c), whoOf(c), { named: true }));
     };
     if (!long(ctx)) return ctx;
@@ -4891,10 +4995,10 @@ window.CommentBank = (function () {
      the first highest-marked skill (highestSkills) holds the next one with
      the same proficiency word that keeps it within 20, its facts, key and
      word moved with it. */
-  function _highestCtxFor(s, ctx) {
+  function _highestCtxFor(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     var xs = ctx._highestSkills || [];
     if (!ctx.highestSkill || xs.length < 2) return ctx;
-    var long = function (c) {
+    var long = function (/** @type {CbCtx} */ c) {
       return R.tooLong(R.render(_tokensRaw(s, c), whoOf(c), { named: true }));
     };
     if (!long(ctx)) return ctx;
@@ -4906,7 +5010,7 @@ window.CommentBank = (function () {
     return ctx;
   }
   /* A context with another of the highest-marked skills in the slot. */
-  function _withHighest(ctx, x) {
+  function _withHighest(/** @type {CbCtx} */ ctx, /** @type {CbSkill} */ x) {
     return Object.assign({}, ctx, {
       highestSkill: x.skill,
       _highestSkill: x.key,
@@ -4917,7 +5021,7 @@ window.CommentBank = (function () {
   }
   /* Who a context is about: { name, p, onFile }. A context built by hand
      with pronouns counts them as on file. */
-  function whoOf(ctx) {
+  function whoOf(/** @type {CbCtx} */ ctx) {
     if (ctx._who) return ctx._who;
     return { name: ctx.name || '', p: ctx._p, onFile: !!ctx._p };
   }
@@ -4927,6 +5031,11 @@ window.CommentBank = (function () {
      puts each sentence in its place with realise(), which names the
      student in the first sentence that mentions them. opts.first: fill it
      as the comment's first sentence, naming the student. */
+  /**
+   * @param {CbSentence} s
+   * @param {CbCtx} ctx
+   * @param {CbOpts} [opts]
+   */
   function fill(s, ctx, opts) {
     return R.render(sentenceTokens(s, ctx), whoOf(ctx), { named: !(opts && opts.first) });
   }
@@ -4936,16 +5045,16 @@ window.CommentBank = (function () {
      mentions them, pronouns after; teacher text as typed. order: positions
      or sentence ids; the screen calls this when the teacher moves a
      sentence. Returns { text, sentences }. */
-  function realise(sentences, order) {
+  function realise(/** @type {CbRaw[]} */ sentences, /** @type {(string | number)[] | undefined} */ order) {
     return R.realise(sentences, order);
   }
   /* A draft with its sentences realised in their order. */
-  function _realised(d) {
+  function _realised(/** @type {CbDraftParts & { replaced?: CbReplaced[] }} */ d) {
     var r = R.realise(d.sentences);
     return Object.assign({}, d, {
       text: r.text,
       sentences: r.sentences,
-      ids: r.sentences.map(function (x) {
+      ids: r.sentences.map(function (/** @type {CbRaw} */ x) {
         return x.id;
       }),
     });
@@ -4958,9 +5067,9 @@ window.CommentBank = (function () {
      wording's own pieces (_literals), which a comment must hold before the
      pattern is tried: a pattern with several wildcards is slow on a long
      comment that does not hold it. */
-  var _patterns = {};
-  var _literals = {};
-  function pattern(s) {
+  /** @type {Record<string, RegExp | null>} */ var _patterns = {};
+  /** @type {Record<string, string[]>} */ var _literals = {};
+  function pattern(/** @type {CbSentence} */ s) {
     var key = s.id + '\u0000' + s.text;
     if (key in _patterns) return _patterns[key];
     var fixed = String(s.text)
@@ -4971,7 +5080,7 @@ window.CommentBank = (function () {
         return /[a-z]{2}/i.test(w);
       });
     var re = /** @type {RegExp | null} */ (null);
-    var lits = [];
+    /** @type {string[]} */ var lits = [];
     if (fixed.length >= 4) {
       var src = String(s.text)
         .split(/(\{\w+\}|\[[^\]]*\])/)
@@ -4993,7 +5102,7 @@ window.CommentBank = (function () {
 
   /* Whether a comment holds the sentence: its pattern found in the text.
      lower: the text in lower case, for the quick check of its pieces. */
-  function _holds(s, text, lower) {
+  function _holds(/** @type {CbSentence} */ s, /** @type {string} */ text, /** @type {string} */ lower) {
     var re = pattern(s);
     if (!re) return false;
     var lits = _literals[s.id + '\u0000' + s.text];
@@ -5003,7 +5112,7 @@ window.CommentBank = (function () {
 
   /* A classmate's comment as { sid, text }: the screen passes { sid, text };
      a plain string has no sid. */
-  function _comment(c) {
+  function _comment(/** @type {CbCommentIn} */ c) {
     if (c && typeof c === 'object') return { sid: c.sid != null ? String(c.sid) : null, text: String(c.text || '') };
     return { sid: null, text: String(c == null ? '' : c) };
   }
@@ -5016,14 +5125,14 @@ window.CommentBank = (function () {
      except the Not Handed In sentence, whose wording is the app's own.
      Pronouns are not slots; a value is read as written, so a sentence whose
      values changed since fails verify(). */
-  var READ_SHAPES = {
+  /** @type {Record<string, RegExp>} */ var READ_SHAPES = {
     missingWork: /^(?:One assignment is|[A-Z][a-z]+(?:-[a-z]+)? assignments are) not handed in[:,.]/,
   };
-  function _reEsc(t) {
+  function _reEsc(/** @type {string} */ t) {
     return String(t).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
-  var _anchored = {};
-  function valuesIn(s, text) {
+  /** @type {Record<string, { re: RegExp, keys: string[] }>} */ var _anchored = {};
+  function valuesIn(/** @type {CbSentence} */ s, /** @type {string | null | undefined} */ text) {
     var t = String(text || '')
       .replace(/\s+/g, ' ')
       .trim();
@@ -5032,7 +5141,7 @@ window.CommentBank = (function () {
     if (whole) {
       var shape = READ_SHAPES[whole[1]];
       if (!shape || !shape.test(t)) return null;
-      var one = {};
+      /** @type {Record<string, string>} */ var one = {};
       one[whole[1]] = t;
       return one;
     }
@@ -5041,7 +5150,7 @@ window.CommentBank = (function () {
     var key = s.id + '\u0000' + src;
     var a = _anchored[key];
     if (!a) {
-      var keys = [];
+      /** @type {string[]} */ var keys = [];
       var re = new RegExp(
         '^' +
           src
@@ -5071,7 +5180,7 @@ window.CommentBank = (function () {
     var u = t.replace(/\.”$/, '”.').replace(/([?!])”$/, '$1”.');
     var hit = u.match(a.re) || (u !== t ? t.match(a.re) : null);
     if (!hit) return null;
-    var out = {};
+    /** @type {Record<string, string>} */ var out = {};
     a.keys.forEach(function (k, i) {
       if (PRONOUN_SLOTS[k] || k in out) return;
       out[k] = /** @type {RegExpMatchArray} */ (hit)[i + 1];
@@ -5080,7 +5189,7 @@ window.CommentBank = (function () {
   }
 
   /* How many classmates' comments this term hold the sentence. */
-  function usedBy(s, comments) {
+  function usedBy(/** @type {CbSentence} */ s, /** @type {CbCommentIn[] | undefined} */ comments) {
     var re = pattern(s);
     if (!re) return 0;
     return (comments || []).filter(function (c) {
@@ -5090,14 +5199,14 @@ window.CommentBank = (function () {
   }
 
   /* A row's note under its sentence. */
-  function rowMeta(used) {
+  function rowMeta(/** @type {number} */ used) {
     var bits = [];
     if (used >= USED_BY) bits.push('Used for ' + used + ' classmates this term');
     return bits.join(' · ');
   }
   /* Whether a sentence starts with the word the draft's last one did (Generate
      orders its own picks by it). */
-  function repeatsLast(sentence, last) {
+  function repeatsLast(/** @type {string} */ sentence, /** @type {string | null | undefined} */ last) {
     return !!last && String(sentence).split(/\s+/)[0] === last;
   }
 
@@ -5107,12 +5216,17 @@ window.CommentBank = (function () {
      classmates last in their group. opts: { more: {part: true}, comments:
      classmates' comments this term, first: the first name for the titles
      (sentences use the name the student goes by), bank }. */
+  /**
+   * @param {CbCtx} ctx
+   * @param {string} text
+   * @param {CbOpts} [opts]
+   */
   function parts(ctx, text, opts) {
     opts = opts || {};
-    var bank = opts.bank || COMMENT_BANK;
+    var bank = opts.bank || /** @type {CbBank} */ (COMMENT_BANK);
     var more = opts.more || {};
     var first = opts.first || ctx.name;
-    var titles = {
+    /** @type {Record<string, string>} */ var titles = {
       habits: 'Work Habits',
       now: 'Where ' + first + ' Is Now',
       go: 'Where ' + first + ' Needs to Go',
@@ -5128,7 +5242,7 @@ window.CommentBank = (function () {
       var rows = ok.map(function (s, at) {
         var t = fill(s, ctx);
         var used = usedBy(s, opts.comments);
-        return {
+        return /** @type {CbBankRow} */ ({
           id: s.id,
           group: s.group,
           text: t,
@@ -5136,17 +5250,22 @@ window.CommentBank = (function () {
           used: used,
           crowded: used >= USED_BY,
           at: at,
-        };
+        });
       });
       // Groups keep their bank order; inside a group, crowded sentences last.
-      var groupAt = {};
+      /** @type {Record<string, number>} */ var groupAt = {};
       rows.forEach(function (r) {
         if (!(r.group in groupAt)) groupAt[r.group] = r.at;
       });
       rows.sort(function (a, b) {
-        return groupAt[a.group] - groupAt[b.group] || a.crowded - b.crowded || a.at - b.at;
+        return (
+          groupAt[a.group] - groupAt[b.group] ||
+          /** @type {number} */ (/** @type {unknown} */ (a.crowded)) -
+            /** @type {number} */ (/** @type {unknown} */ (b.crowded)) ||
+          a.at - b.at
+        );
       });
-      var seen = {};
+      /** @type {Record<string, number>} */ var seen = {};
       var shown = more[part.id]
         ? rows
         : rows.filter(function (r) {
@@ -5179,7 +5298,7 @@ window.CommentBank = (function () {
   /* ── Generate ──────────────────────────────────────────────────────── */
 
   /* A small repeatable random: the same seed gives the same draft. */
-  function _rng(seed) {
+  function _rng(/** @type {number} */ seed) {
     var x = (Number(seed) || 1) >>> 0;
     return function () {
       x = (x + 0x6d2b79f5) >>> 0;
@@ -5189,7 +5308,7 @@ window.CommentBank = (function () {
       return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
     };
   }
-  function seedFor(text) {
+  function seedFor(/** @type {string | null | undefined} */ text) {
     var h = 2166136261;
     String(text || '')
       .split('')
@@ -5210,7 +5329,7 @@ window.CommentBank = (function () {
      (the habits part is three steps: habits, habitsMore, habitsBuild). A
      step that `says` a fact (the grade) keeps every later sentence claiming
      it out. The IE comment runs its own steps (ANGLES). */
-  var DRAFT_STEPS = [
+  /** @type {CbStepDef[]} */ var DRAFT_STEPS = [
     { key: 'grade', part: 'now', groups: ['Grade'], says: 'grade' },
     // The sample voice (Colin, Nov 4): every comment has the same parts in
     // the same order, as the six approved samples do. After the grade, a
@@ -5271,10 +5390,14 @@ window.CommentBank = (function () {
   ];
 
   /* The facts a step `says` once: no later sentence claims them again. */
-  var SAYS = { grade: true, notHandedIn: true };
+  /** @type {Record<string, boolean>} */ var SAYS = { grade: true, notHandedIn: true };
 
   /* Facts a draft states once, by topic. */
-  var NO_REPEAT = { nextStep: 'nextStep', evenResults: 'even', progressSkill: 'progress' };
+  /** @type {Record<string, string>} */ var NO_REPEAT = {
+    nextStep: 'nextStep',
+    evenResults: 'even',
+    progressSkill: 'progress',
+  };
 
   /* A sentence that gives the student a next step: a Next Step sentence
      (the group the Next Step step draws from) or one flagged `advises:
@@ -5285,15 +5408,15 @@ window.CommentBank = (function () {
      such sentence, the Next Step step's (2026-11-01, the review of #603:
      a Habit Ratings frame was printed right before the Next Step sentence
      as a second next step). */
-  function advises(s) {
+  function advises(/** @type {CbSentence | null | undefined} */ s) {
     return !!s && (s.advises === true || s.group === 'Next Step');
   }
 
   /* The data slots a sentence names, in its own order: every {slot} but the
      pronouns, then any it needs without printing ("even"). */
-  var PRONOUN_SLOTS = { He: 1, he: 1, him: 1, His: 1, his: 1, himself: 1 };
-  function slotsOf(s) {
-    var out = [];
+  /** @type {Record<string, number>} */ var PRONOUN_SLOTS = { He: 1, he: 1, him: 1, His: 1, his: 1, himself: 1 };
+  function slotsOf(/** @type {CbSentence} */ s) {
+    /** @type {string[]} */ var out = [];
     String(s.text).replace(/\{(\w+)\}/g, function (m, k) {
       if (!PRONOUN_SLOTS[k] && out.indexOf(k) < 0) out.push(k);
       return m;
@@ -5308,16 +5431,16 @@ window.CommentBank = (function () {
      facts behind it (factKeys, see context's _facts), and the values it was
      filled with ('when.<key>' for a `when` it matched). `sources` keeps the
      fact keys per slot, for verify(). */
-  var CLAIM_FACTS = { lateWork: 'record.late', notHandedIn: 'notHandedIn' };
-  function provenance(s, ctx) {
+  /** @type {Record<string, string>} */ var CLAIM_FACTS = { lateWork: 'record.late', notHandedIn: 'notHandedIn' };
+  function provenance(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     var own = Object.prototype.hasOwnProperty;
     // The values as the sentence was filled: one skill in {strengths} when
     // two would run past 20 words (ctxFor).
     ctx = ctxFor(s, ctx);
-    var values = {};
-    var sources = {};
-    var factKeys = [];
-    var add = function (k) {
+    /** @type {Record<string, any>} */ var values = {};
+    /** @type {Record<string, string[]>} */ var sources = {};
+    /** @type {string[]} */ var factKeys = [];
+    var add = function (/** @type {string} */ k) {
       if (factKeys.indexOf(k) < 0) factKeys.push(k);
     };
     slotsOf(s).forEach(function (k) {
@@ -5384,7 +5507,7 @@ window.CommentBank = (function () {
      piece after the problem (the sample for an IE). */
   var CORE_ORDER = ['spread', 'growth', 'example', 'overall', 'habits', 'attendance', 'nextStep', 'home', 'closer'];
 
-  var ANGLES = [
+  /** @type {{ id: string, tier: number, when: (a: CbAngleFacts) => boolean, order: string[] }[]} */ var ANGLES = [
     {
       // The mark is IE (calc.js, under 50% before the course ends, or the
       // teacher chose IE): the Required parts of the approved IE comment,
@@ -5498,7 +5621,7 @@ window.CommentBank = (function () {
   ];
 
   /* What the stories are told from, all read off the facts. */
-  function angleFacts(f, picks) {
+  function angleFacts(/** @type {CbFacts} */ f, /** @type {CbPicks} */ picks) {
     var g = f.grade || {};
     var pieces = g.pieces || [];
     var work = f.work || [];
@@ -5514,14 +5637,10 @@ window.CommentBank = (function () {
       (f.comps || []).some(function (c) {
         return (c.scores || []).length >= THIN && tenths(top.level) - tenths(c.level) >= 10;
       });
-    // The handed-in work on its own: its median %, else its median level.
+    // The handed-in work on its own: its median % (a B or better), else its median level.
+    var workPct = _median(pieces.map(p => Number(p.pct)));
     var strongWork = pieces.length
-      ? pieces.length >= THIN &&
-        _median(
-          pieces.map(function (p) {
-            return Number(p.pct);
-          }),
-        ) >= 73
+      ? pieces.length >= THIN && BC_LETTER_BANDS.some(b => b.level >= 3 && workPct >= b.min)
       : work.length >= THIN &&
         _median(
           work.map(function (w) {
@@ -5548,7 +5667,7 @@ window.CommentBank = (function () {
       growing: Object.keys(habits).filter(function (k) {
         return habits[k] === 1 || habits[k] === 2;
       }).length,
-      good: letterMode ? ['A', 'B', 'C+'].indexOf(g.letter) >= 0 : roundLevel(level) >= 3,
+      good: letterMode ? ['A', 'B', 'C+'].indexOf(/** @type {string} */ (g.letter)) >= 0 : roundLevel(level) >= 3,
       high: letterMode ? g.letter === 'A' || g.letter === 'B' : printedLevel(level) >= 3,
       low: letterMode ? g.letter === 'C' || g.letter === 'C-' : level > 0 && roundLevel(level) < 3,
       joinedLate: joinedLate,
@@ -5559,7 +5678,7 @@ window.CommentBank = (function () {
      after the grade sentence; lead is the first of them. opts.uses: how
      many classmates' drafts told each story ({ id: n }), for the tie. */
   /* The stories that fit, at the best tier: angle() picks one of them. */
-  function _topAngles(a) {
+  function _topAngles(/** @type {CbAngleFacts} */ a) {
     var fit = ANGLES.filter(function (x) {
       return x.when(a);
     });
@@ -5573,6 +5692,11 @@ window.CommentBank = (function () {
       return x.tier === tier;
     });
   }
+  /**
+   * @param {CbFacts} f
+   * @param {CbPicks} picks
+   * @param {CbOpts} [opts]
+   */
   function angle(f, picks, opts) {
     var a = angleFacts(f, picks);
     var uses = (opts && opts.uses) || {};
@@ -5589,9 +5713,9 @@ window.CommentBank = (function () {
   }
   /* The habits part's later sentences (habitsMore, habitsBuild) go right
      after its first wherever a story puts the habits. */
-  var HABIT_PART_STEPS = { habits: true, habitsMore: true, habitsBuild: true };
-  function _withHabitSteps(order) {
-    var out = [];
+  /** @type {Record<string, boolean>} */ var HABIT_PART_STEPS = { habits: true, habitsMore: true, habitsBuild: true };
+  function _withHabitSteps(/** @type {string[] | undefined} */ order) {
+    /** @type {string[]} */ var out = [];
     (order || []).forEach(function (k) {
       if (k === 'habitsMore' || k === 'habitsBuild') return;
       out.push(k);
@@ -5602,10 +5726,10 @@ window.CommentBank = (function () {
 
   /* The stories told in each class this session, per student, for the
      least-used tie: { cid: { sid: angle id } }. Kept in memory only. */
-  var _told = {};
-  function _usesFor(cid, sid) {
+  /** @type {Record<string, Record<string, string>>} */ var _told = {};
+  function _usesFor(/** @type {string} */ cid, /** @type {string} */ sid) {
     var mine = _told[cid] || {};
-    var out = {};
+    /** @type {Record<string, number>} */ var out = {};
     Object.keys(mine).forEach(function (k) {
       if (k !== String(sid)) out[mine[k]] = (out[mine[k]] || 0) + 1;
     });
@@ -5614,7 +5738,7 @@ window.CommentBank = (function () {
 
   /* The step a bank sentence belongs to: its part and group, first step in
      DRAFT_STEPS order. */
-  function stepOf(s) {
+  function stepOf(/** @type {CbSentence | null | undefined} */ s) {
     var st = DRAFT_STEPS.find(function (x) {
       return !!s && !x.line && x.part === s.part && /** @type {string[]} */ (x.groups).indexOf(s.group) >= 0;
     });
@@ -5625,7 +5749,11 @@ window.CommentBank = (function () {
      a kept step the angle leaves out goes back where DRAFT_STEPS has it;
      then the teacher's order (step keys) over the steps it names, the
      others keeping their places. */
-  function _sequence(order, keptSteps, teacherOrder) {
+  function _sequence(
+    /** @type {string[]} */ order,
+    /** @type {string[]} */ keptSteps,
+    /** @type {string[]} */ teacherOrder,
+  ) {
     var seq = ['grade'].concat(order);
     var all = DRAFT_STEPS.map(function (s) {
       return s.key;
@@ -5661,14 +5789,14 @@ window.CommentBank = (function () {
      plan, so it takes no late-work line; its support line comes before
      the meeting sentence (the IEPath mockup). */
   var HABIT_KEYS = ['habits', 'habitsMore', 'habitsBuild', 'strongHabits', 'attendance'];
-  function _withClassSteps(order, ie) {
+  function _withClassSteps(/** @type {string[] | undefined} */ order, /** @type {boolean} */ ie) {
     var seq = (order || []).slice();
-    var at = function (keys) {
+    var at = function (/** @type {string[]} */ keys) {
       return keys.reduce(function (m, k) {
         return Math.max(m, seq.indexOf(k));
       }, -1);
     };
-    var put = function (k, i) {
+    var put = function (/** @type {string} */ k, /** @type {number} */ i) {
       if (seq.indexOf(k) < 0) seq.splice(Math.max(0, Math.min(i, seq.length)), 0, k);
     };
     if (!ie) {
@@ -5693,12 +5821,12 @@ window.CommentBank = (function () {
   /* The teacher's kept sentences as { step: { id, text, s } }: opts.kept
      maps a step key or a sentence id (from an earlier draft) to the text
      the teacher wants kept, as written. */
-  function _isStep(k) {
+  function _isStep(/** @type {string} */ k) {
     return DRAFT_STEPS.some(function (x) {
       return x.key === k;
     });
   }
-  function _bankSentence(bank, id) {
+  function _bankSentence(/** @type {CbBank} */ bank, /** @type {string} */ id) {
     return (
       bank.sentences.find(function (x) {
         return x.id === id;
@@ -5707,7 +5835,7 @@ window.CommentBank = (function () {
   }
   /* A course-set sentence by id, as a kept sentence's step reads it: its
      part and group are fixed by its kind. */
-  function _setSentenceNamed(id) {
+  function _setSentenceNamed(/** @type {string} */ id) {
     var m = String(id || '').match(/^set:.+:(s0|s1|n|h)$/);
     if (!m) return undefined;
     var k = m[1].charAt(0);
@@ -5719,8 +5847,8 @@ window.CommentBank = (function () {
       claims: [],
     };
   }
-  function _kept(kept, bank) {
-    var out = {};
+  function _kept(/** @type {Record<string, string>} */ kept, /** @type {CbBank} */ bank) {
+    /** @type {Record<string, CbKept>} */ var out = {};
     Object.keys(kept || {}).forEach(function (k) {
       var text = String(kept[k] == null ? '' : kept[k]).trim();
       if (!text) return;
@@ -5731,12 +5859,14 @@ window.CommentBank = (function () {
     return out;
   }
   /* The teacher's order (step keys or sentence ids) as step keys. */
-  function _orderSteps(order, bank) {
-    return (order || [])
-      .map(function (k) {
-        return _isStep(k) ? k : stepOf(_bankSentence(bank, k));
-      })
-      .filter(Boolean);
+  function _orderSteps(/** @type {string[] | undefined} */ order, /** @type {CbBank} */ bank) {
+    return /** @type {string[]} */ (
+      (order || [])
+        .map(function (k) {
+          return _isStep(k) ? k : stepOf(_bankSentence(bank, k));
+        })
+        .filter(Boolean)
+    );
   }
 
   /* ── Selection: most specific wins, exhaust before repeat ──────────── */
@@ -5751,7 +5881,7 @@ window.CommentBank = (function () {
   // The stories whose sentences come first: not split, which most classes
   // hold for many students, so its frames mix with the steady ones.
   var STORY_LEADS = ['climb', 'hidden', 'newcomer'];
-  function specificity(s, ctx) {
+  function specificity(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     var needs = s.needs || [];
     var n = Object.keys(s.when || {}).length;
     if (ctx._bestNote && (needs.indexOf('bestPiece') >= 0 || needs.indexOf('bestNote') >= 0)) n++;
@@ -5795,14 +5925,14 @@ window.CommentBank = (function () {
      (specificity) and rotates with its frames, least used first. The
      summary sentence is the only pick everywhere else; Other Wording and
      Browse Sentences offer every frame whose rating matches (fits()). */
-  function habitCellFits(s, ctx) {
+  function habitCellFits(/** @type {CbSentence} */ s, /** @type {CbCtx} */ ctx) {
     return !!s.habit && !!ctx._habitAlone && ctx._habitAlone === s.habit;
   }
 
   /* Whether a sentence can fill a step for this student, before the rest of
      the draft is known: its part and group, it fits, it names the step's
      preferred slot when that has a value, and no slot the step rules out. */
-  function _stepFits(s, step, ctx) {
+  function _stepFits(/** @type {CbSentence} */ s, /** @type {CbStepDef} */ step, /** @type {CbCtx} */ ctx) {
     if (s.part !== step.part || !fits(s, ctx)) return false;
     if (step.groups && step.groups.indexOf(s.group) < 0) return false;
     // A fact the draft states once (SAYS): the grade sentence says the
@@ -5810,7 +5940,7 @@ window.CommentBank = (function () {
     // of another step that claims either cannot fill its step (_compose
     // leaves it out); the pool a step draws from (stepPool, bankStrength)
     // says the same.
-    var says = {};
+    /** @type {Record<string, boolean>} */ var says = {};
     if (ctx._grade) says.grade = true;
     if (ctx.missingWork && ctx._path !== 'ie') says.notHandedIn = true;
     if (
@@ -5824,7 +5954,7 @@ window.CommentBank = (function () {
     // Other Wording and Browse Sentences still offer it.
     if (step.key === 'habits' && s.habit && !s.mine) return false;
     // The first preferred slot the context has: a sentence must use it.
-    var pref = [].concat(step.prefer || []).find(function (k) {
+    var pref = /** @type {string[]} */ ([]).concat(step.prefer || []).find(function (k) {
       return !!ctx[k];
     });
     // A step whose preference is soft (`preferSoft`) still takes the
@@ -5841,14 +5971,14 @@ window.CommentBank = (function () {
     if (
       step.never &&
       slotsOf(s).some(function (k) {
-        return step.never.indexOf(k) >= 0;
+        return /** @type {string[]} */ (step.never).indexOf(k) >= 0;
       })
     )
       return false;
     return true;
   }
   /* Of some sentences, the ones at the top specificity. */
-  function _topTier(list, ctx) {
+  function _topTier(/** @type {CbSentence[]} */ list, /** @type {CbCtx} */ ctx) {
     if (!list.length) return [];
     var top = Math.max.apply(
       null,
@@ -5865,7 +5995,13 @@ window.CommentBank = (function () {
      ones in the step's part that assert nothing (claims []), fit, and are
      not in the draft or excluded, from the step's own groups when it has
      any there. */
-  function _standIns(step, ctx, bank, taken, exclude) {
+  function _standIns(
+    /** @type {CbStepDef} */ step,
+    /** @type {CbCtx} */ ctx,
+    /** @type {CbBank} */ bank,
+    /** @type {Record<string, boolean>} */ taken,
+    /** @type {Record<string, boolean>} */ exclude,
+  ) {
     var ok = bank.sentences.filter(function (s) {
       return (
         s.generate !== false &&
@@ -5888,7 +6024,7 @@ window.CommentBank = (function () {
      no pattern to find in a saved comment (pattern()), so its use is known
      only from this record, and only while that classmate's saved comment
      still holds the text drafted. Kept in memory only. */
-  var _drafted = {};
+  /** @type {Record<string, Record<string, { id: string, text: string }[]>>} */ var _drafted = {};
 
   /* How many classmates have each bank sentence: { sentence id: n }. Read
      off their saved comments for this report, so it survives a reload: a
@@ -5900,7 +6036,7 @@ window.CommentBank = (function () {
      comment holds is kept per text (_heldIn), so only a changed comment
      is read again. */
   var _held = new WeakMap();
-  function _heldIn(sentences) {
+  function _heldIn(/** @type {CbSentence[]} */ sentences) {
     var memo = _held.get(sentences);
     // The same sentences, with the same ids and wording, as when kept.
     var same =
@@ -5917,7 +6053,7 @@ window.CommentBank = (function () {
       });
       _held.set(sentences, memo);
     }
-    return function (text) {
+    return function (/** @type {string} */ text) {
       var at = memo.byText.get(text);
       if (at) return at;
       if (memo.byText.size > 2000) memo.byText.clear();
@@ -5930,14 +6066,20 @@ window.CommentBank = (function () {
       return at;
     };
   }
-  function classUsage(bank, comments, cid, sid, extra) {
+  function classUsage(
+    /** @type {CbBank} */ bank,
+    /** @type {CbCommentIn[] | undefined} */ comments,
+    /** @type {string} */ cid,
+    /** @type {string} */ sid,
+    /** @type {CbSentence[]} */ extra,
+  ) {
     var mine = sid == null ? null : String(sid);
     var list = (comments || []).map(_comment).filter(function (c) {
       return c.sid == null || c.sid !== mine;
     });
     var all = extra && extra.length ? bank.sentences.concat(extra) : bank.sentences;
     var hits = new Array(all.length).fill(0);
-    var count = function (held, at) {
+    var count = function (/** @type {number[]} */ held, /** @type {number} */ at) {
       held.forEach(function (i) {
         hits[at + i]++;
       });
@@ -5948,8 +6090,8 @@ window.CommentBank = (function () {
       count(inBank(c.text), 0);
       if (inExtra) count(inExtra(c.text), bank.sentences.length);
     });
-    var out = {};
-    var add = function (id, n) {
+    /** @type {Record<string, number>} */ var out = {};
+    /** @type {(id: string, n?: number) => void} */ var add = function (id, n) {
       out[id] = (out[id] || 0) + (n || 1);
     };
     all.forEach(function (s, i) {
@@ -5958,8 +6100,8 @@ window.CommentBank = (function () {
     if (all !== bank.sentences) bank = { parts: bank.parts, sentences: all };
     var record = (cid != null && _drafted[cid]) || {};
     list.forEach(function (c) {
-      var seen = {};
-      (record[c.sid] || []).forEach(function (x) {
+      /** @type {Record<string, boolean>} */ var seen = {};
+      (record[/** @type {string} */ (c.sid)] || []).forEach(function (x) {
         var s = _bankSentence(bank, x.id);
         if (!s || seen[x.id] || pattern(s) || c.text.indexOf(x.text) < 0) return;
         seen[x.id] = true;
@@ -5973,7 +6115,7 @@ window.CommentBank = (function () {
      ("most days" twice, "always" twice): such a frame comes after the
      others at equal use. */
   var HABIT_FRAME_WORDS = /\b(usually|most days|often|always|each day|this term|some days|also)\b/gi;
-  function _sameHabitWords(s, out) {
+  function _sameHabitWords(/** @type {CbSentence} */ s, /** @type {string[]} */ out) {
     var prev = String((out && out[out.length - 1]) || '').toLowerCase();
     var mine = String(s.text).toLowerCase().match(HABIT_FRAME_WORDS) || [];
     return mine.some(function (w) {
@@ -5991,7 +6133,7 @@ window.CommentBank = (function () {
      the step could take them, and on the IE path hs11 and hs13-hs15, or
      hs12 when all were Consistently. The new frames are then picked by
      their own number (seed and id), drawing nothing. */
-  var OLD_HABIT_STEPS = { habits: true, strongHabits: true };
+  /** @type {Record<string, boolean>} */ var OLD_HABIT_STEPS = { habits: true, strongHabits: true };
   var OLD_HABIT_FRAMES = {
     excellent: ['hs01', 'hs02'],
     excellentAll: ['hs17', 'hs18', 'hs20', 'hs21'],
@@ -6002,7 +6144,13 @@ window.CommentBank = (function () {
     strong: ['hs11', 'hs13', 'hs14', 'hs15'],
     strongAll: ['hs12'],
   };
-  function _oldHabitDraws(key, ctx, bank, exclude, advising) {
+  function _oldHabitDraws(
+    /** @type {string} */ key,
+    /** @type {CbCtx} */ ctx,
+    /** @type {CbBank} */ bank,
+    /** @type {Record<string, boolean>} */ exclude,
+    /** @type {boolean} */ advising,
+  ) {
     var h = ctx._habits || {};
     var sum = habitSummary(h);
     var allRated = HABITS.every(function (x) {
@@ -6011,7 +6159,7 @@ window.CommentBank = (function () {
     var excellent = allRated && sum.excellent;
     var good = allRated && sum.good;
     var allSeen = sum.seen.length === HABITS.length;
-    var ids = [];
+    /** @type {string[]} */ var ids = [];
     if (key === 'strongHabits') {
       if (excellent) ids = OLD_HABIT_FRAMES.strongAll;
       else if (sum.strong.length) ids = OLD_HABIT_FRAMES.strong;
@@ -6034,7 +6182,7 @@ window.CommentBank = (function () {
   // grade sentence's would keep attendance out of nearly every draft (Nov 26).
   var SO_FAR = /\bso far\b(?! this year)/i;
   /* The course-set sentences Generate may draft for this student. */
-  function _draftExtra(ctx) {
+  function _draftExtra(/** @type {CbCtx} */ ctx) {
     return ((ctx && ctx._extra) || []).filter(function (s) {
       return !s.browse;
     });
@@ -6043,7 +6191,15 @@ window.CommentBank = (function () {
   /* One pass of the draft over the steps in `seq`. usage: { sentence id:
      classmates } (classUsage()); exclude: { sentence id: true }. */
   state._usageNow = {};
-  function _compose(ctx, bank, seq, kept, seed, usage, exclude) {
+  function _compose(
+    /** @type {CbCtx} */ ctx,
+    /** @type {CbBank} */ bank,
+    /** @type {string[]} */ seq,
+    /** @type {Record<string, CbKept>} */ kept,
+    /** @type {number} */ seed,
+    /** @type {Record<string, number> | undefined} */ usage,
+    /** @type {Record<string, boolean>} */ exclude,
+  ) {
     state._usageNow = usage || {};
     try {
       return _composeNow(ctx, bank, seq, kept, seed, usage, exclude);
@@ -6051,19 +6207,27 @@ window.CommentBank = (function () {
       state._usageNow = {};
     }
   }
-  function _composeNow(ctx, bank, seq, kept, seed, usage, exclude) {
+  function _composeNow(
+    /** @type {CbCtx} */ ctx,
+    /** @type {CbBank} */ bank,
+    /** @type {string[]} */ seq,
+    /** @type {Record<string, CbKept>} */ kept,
+    /** @type {number} */ seed,
+    /** @type {Record<string, number> | undefined} */ usage,
+    /** @type {Record<string, boolean>} */ exclude,
+  ) {
     var rand = _rng(seed);
-    var byKey = {};
+    /** @type {Record<string, CbStepDef>} */ var byKey = {};
     DRAFT_STEPS.forEach(function (s) {
       byKey[s.key] = s;
     });
-    var taken = {};
-    var said = {};
+    /** @type {Record<string, boolean>} */ var taken = {};
+    /** @type {Record<string, boolean>} */ var said = {};
     // The steps that have a sentence, for a line that follows one (`after`).
-    var got = {};
-    var out = [];
-    var sentences = [];
-    var prov = [];
+    /** @type {Record<string, boolean>} */ var got = {};
+    /** @type {string[]} */ var out = [];
+    /** @type {CbRaw[]} */ var sentences = [];
+    /** @type {CbProv[]} */ var prov = [];
     // A kept sentence's facts count as said wherever it sits, so no other
     // sentence repeats them.
     Object.keys(kept).forEach(function (k) {
@@ -6099,14 +6263,14 @@ window.CommentBank = (function () {
         var lt = String(ctx[step.line] || '').trim();
         if (!lt || (step.after && !got[step.after])) return;
         var lid = 'class:' + key;
-        var values = {};
+        /** @type {Record<string, string>} */ var values = {};
         values[step.line] = lt;
         // A template line (the Language Goals list) is filled for the
         // student and realised with the others; typed text is as typed.
-        var ls = { id: lid, text: lt };
+        var ls = /** @type {CbSentence} */ ({ id: lid, text: lt });
         var lfilled = step.template ? fill(ls, ctx) : lt;
         out.push(lfilled);
-        var lsent = { id: lid, part: step.part, step: key, text: lfilled, classLine: true };
+        var lsent = /** @type {CbRaw} */ ({ id: lid, part: step.part, step: key, text: lfilled, classLine: true });
         if (step.template) {
           lsent.toks = sentenceTokens(ls, ctx);
           lsent.who = whoOf(ctx);
@@ -6178,7 +6342,7 @@ window.CommentBank = (function () {
       });
       // The random numbers the old habits sentence drew (_oldHabitDraws), so
       // the rest of the comment comes out as it did for the same seed.
-      var oldDraws = function (n) {
+      var oldDraws = function (/** @type {number} */ n) {
         for (var dn = 0; dn < n; dn++) rand();
       };
       var oldShared = OLD_HABIT_STEPS[key] ? _oldHabitDraws(key, ctx, bank, exclude, said.advice || nextFires) : 0;
@@ -6206,11 +6370,11 @@ window.CommentBank = (function () {
       if (!tier.length) return;
       var last = out.length ? out[out.length - 1].split(/\s+/)[0] : '';
       var sofar = out.join(' ');
-      var score = function (s) {
+      var score = function (/** @type {CbSentence} */ s) {
         var t = fill(s, ctx);
         // A quotation already in the draft (the same words twice) is out.
         var quotes = t.match(/“[^”]+”/g) || [];
-        var dup = quotes.some(function (q) {
+        var dup = quotes.some(function (/** @type {string} */ q) {
           return sofar.indexOf(q) >= 0;
         });
         // "So far" at most once a comment off the IE path (the sample
@@ -6230,7 +6394,7 @@ window.CommentBank = (function () {
           long: _tooLongFor(s, t) ? 1 : 0,
           // Exhaust before repeat: a sentence no classmate has comes before
           // any a classmate has, the least used next.
-          used: usage[s.id] || 0,
+          used: /** @type {Record<string, number>} */ (usage)[s.id] || 0,
           // At equal use, wording written for this kind of class first, then
           // a sentence that does not start like the one before it.
           general: s.subjects ? 0 : 1,
@@ -6262,7 +6426,7 @@ window.CommentBank = (function () {
       // even-results frames ran long for some students, and the per-skill
       // frames that fit them were never reached); when every tier is out,
       // a sentence that asserts nothing stands in, as for an excluded tier.
-      var fresh = function (x) {
+      var fresh = function (/** @type {{ dup: number, long: number }} */ x) {
         return !x.dup && !x.long;
       };
       if (OLD_HABIT_STEPS[key])
@@ -6299,7 +6463,7 @@ window.CommentBank = (function () {
       });
       var pick = scored[0];
       taken[pick.s.id] = true;
-      (pick.s.needs || []).forEach(function (k) {
+      (pick.s.needs || []).forEach(function (/** @type {string} */ k) {
         if (NO_REPEAT[k]) said[NO_REPEAT[k]] = true;
       });
       if (step.says) said[step.says] = true;
@@ -6392,24 +6556,32 @@ window.CommentBank = (function () {
   var MIN_SENTENCES = 6;
   // Nothing is trimmed (Colin, Nov 4: "longer is fine"; 2026-11-02: "don't
   // restrict users").
-  var DROP_FIRST = [];
+  /** @type {string[]} */ var DROP_FIRST = [];
   /* A draft's sentences as the plan counts them: the habits part's second
      sentence and the habits that would help are part of its one. */
-  function _counted(sentences) {
+  function _counted(/** @type {CbRaw[] | undefined} */ sentences) {
     return (sentences || []).filter(function (x) {
       return x.step !== 'habitsMore' && x.step !== 'habitsBuild';
     }).length;
   }
+  /**
+   * @param {CbCtx} ctx
+   * @param {CbOpts} [opts]
+   */
   function draft(ctx, opts) {
     opts = opts || {};
-    var bank = opts.bank || COMMENT_BANK;
+    var bank = opts.bank || /** @type {CbBank} */ (COMMENT_BANK);
     var f = ctx._f || null;
-    var cid = f && f.cid;
-    var sid = f && f.sid;
+    var cid = /** @type {string} */ (f && f.cid);
+    var sid = /** @type {string} */ (f && f.sid);
     // quiet: a draft for a check (staleness()), not counted in the class.
     var tally = cid != null && sid != null && !opts.quiet;
-    var story = f ? angle(f, ctx._picks, { uses: opts.angleUses || (tally ? _usesFor(cid, sid) : {}) }) : null;
-    var kept = _kept(opts.kept, bank);
+    var story = f
+      ? angle(f, ctx._picks, {
+          uses: opts.angleUses || (tally ? _usesFor(cid, sid) : {}),
+        })
+      : null;
+    var kept = _kept(/** @type {Record<string, string>} */ (opts.kept), bank);
     var seq = _sequence(
       _withClassSteps(
         story ? story.order : _withHabitSteps(ANGLES[ANGLES.length - 1].order),
@@ -6429,12 +6601,12 @@ window.CommentBank = (function () {
       sid,
       (ctx && ctx._extra) || [],
     );
-    var exclude = {};
+    /** @type {Record<string, boolean>} */ var exclude = {};
     (opts.exclude || []).forEach(function (id) {
       exclude[id] = true;
     });
     var base = Number(opts.seed) || 1;
-    var d;
+    /** @type {any} */ var d;
     var seed = base;
     for (var k = 0; k < RETRIES; k++) {
       seed = base + k * 7919;
@@ -6451,30 +6623,30 @@ window.CommentBank = (function () {
     // named ({evenSkill}), for classmates' picks (topSkillOf, evenSkills):
     // the least-named skill of their tie or even results comes first.
     if (tally) {
-      var top = d.provenance.find(function (pv) {
+      var top = d.provenance.find(function (/** @type {CbProv} */ pv) {
         return !!(pv.values || {})['when.topSkill'];
       });
       var named = top ? top.values['when.topSkill'] : '';
       if (!named) {
-        var ev = d.provenance.find(function (pv) {
+        var ev = d.provenance.find(function (/** @type {CbProv} */ pv) {
           return !!(pv.values || {}).evenSkill;
         });
         var evSk =
           ev &&
           (ctx._evenSkills || []).find(function (x) {
-            return x.skill === ev.values.evenSkill;
+            return x.skill === /** @type {CbProv} */ (ev).values.evenSkill;
           });
         named = evSk ? evSk.key : '';
       }
       // The highest-marked skill named ({highestSkill}), on the same tally.
       if (!named) {
-        var hi = d.provenance.find(function (pv) {
+        var hi = d.provenance.find(function (/** @type {CbProv} */ pv) {
           return !!(pv.values || {}).highestSkill;
         });
         var hiSk =
           hi &&
           (ctx._highestSkills || []).find(function (x) {
-            return x.skill === hi.values.highestSkill;
+            return x.skill === /** @type {CbProv} */ (hi).values.highestSkill;
           });
         named = hiSk ? hiSk.key : '';
       }
@@ -6487,10 +6659,10 @@ window.CommentBank = (function () {
     if (tally) {
       _drafted[cid] = _drafted[cid] || {};
       _drafted[cid][String(sid)] = d.sentences
-        .filter(function (x) {
+        .filter(function (/** @type {CbRaw} */ x) {
           return !x.kept && !x.classLine;
         })
-        .map(function (x) {
+        .map(function (/** @type {CbRaw} */ x) {
           return { id: x.id, text: x.text };
         });
     }
@@ -6501,7 +6673,12 @@ window.CommentBank = (function () {
   }
 
   /* A composed draft realised and verified. */
-  function _finished(c, f, ctx, bank) {
+  function _finished(
+    /** @type {CbDraftParts} */ c,
+    /** @type {CbFacts | null} */ f,
+    /** @type {CbCtx} */ ctx,
+    /** @type {CbBank} */ bank,
+  ) {
     var d = _realised(c);
     if (f) d = verify(d, f, ctx._picks, { bank: bank });
     else d.replaced = [];
@@ -6520,15 +6697,25 @@ window.CommentBank = (function () {
      (the habits sentence's by default; ATTENDANCE_STEPS after the
      Attendance card changes, which draws the attendance sentence again
      the same way). */
-  var HABIT_STEPS = { habits: true, habitsMore: true, habitsBuild: true, strongHabits: true };
-  var ATTENDANCE_STEPS = { attendance: true };
+  /** @type {Record<string, boolean>} */ var HABIT_STEPS = {
+    habits: true,
+    habitsMore: true,
+    habitsBuild: true,
+    strongHabits: true,
+  };
+  /** @type {Record<string, boolean>} */ var ATTENDANCE_STEPS = { attendance: true };
+  /**
+   * @param {CbCtx} ctx
+   * @param {CbDraft | null | undefined} prev
+   * @param {CbOpts} [opts]
+   */
   function redrawHabits(ctx, prev, opts) {
     opts = opts || {};
     var steps = opts.steps || HABIT_STEPS;
     var old = (prev && prev.sentences) || [];
     if (!prev || !old.length) return null;
-    var kept = {};
-    var order = [];
+    /** @type {Record<string, string>} */ var kept = {};
+    /** @type {string[]} */ var order = [];
     old.forEach(function (x) {
       if (!x.step) return;
       order.push(x.step);
@@ -6547,20 +6734,20 @@ window.CommentBank = (function () {
     // Only the redrawn steps' sentences are taken from the new draft (the
     // habits part is two or three of them, together), with how many of
     // the kept sentences come before the first.
-    var nu = [];
+    /** @type {{ s: CbRaw, p: CbProv }[]} */ var nu = [];
     var keptBefore = -1;
     var seenKept = 0;
-    d.sentences.forEach(function (x, i) {
-      if (steps[x.step]) {
+    d.sentences.forEach(function (/** @type {CbRaw} */ x, /** @type {number} */ i) {
+      if (steps[/** @type {string} */ (x.step)]) {
         if (keptBefore < 0) keptBefore = seenKept;
         nu.push({ s: x, p: d.provenance[i] });
       } else if (x.kept) seenKept++;
     });
     var was = old.filter(function (x) {
-      return steps[x.step];
+      return steps[/** @type {string} */ (x.step)];
     });
-    var sentences = [];
-    var prov = [];
+    /** @type {CbRaw[]} */ var sentences = [];
+    /** @type {CbProv[]} */ var prov = [];
     var count = 0;
     var placed = false;
     var put = function () {
@@ -6572,7 +6759,7 @@ window.CommentBank = (function () {
       });
     };
     old.forEach(function (x, i) {
-      if (steps[x.step]) return put();
+      if (steps[/** @type {string} */ (x.step)]) return put();
       if (nu.length && !was.length && count === keptBefore) put();
       sentences.push(x);
       prov.push((prev.provenance || [])[i]);
@@ -6635,8 +6822,12 @@ window.CommentBank = (function () {
     ],
     goals: [['grade', 'Statement']],
   };
+  /**
+   * @param {CbCtx} ctx
+   * @param {CbBank} [bank]
+   */
   function requiredParts(ctx, bank) {
-    bank = bank || COMMENT_BANK;
+    bank = bank || /** @type {CbBank} */ (COMMENT_BANK);
     var path = ctx && ctx._path;
     var list = path === 'ie' ? REQUIRED_PARTS.ie : path ? REQUIRED_PARTS.goals : [];
     var parts = list.map(function (p) {
@@ -6658,14 +6849,20 @@ window.CommentBank = (function () {
       };
     });
     // Filled in the comment's order, as the draft fills them (realise()).
-    return R.realise(parts).sentences.map(function (x) {
-      return { key: x.key, label: x.label, id: x.id, text: x.id ? x.text : '' };
-    });
+    return R.realise(parts).sentences.map(
+      function (/** @type {{ key: string, label: string, id: string, text: string }} */ x) {
+        return { key: x.key, label: x.label, id: x.id, text: x.id ? x.text : '' };
+      },
+    );
   }
 
   /* How many sentences fit, in all. */
+  /**
+   * @param {CbCtx} ctx
+   * @param {CbBank} [bank]
+   */
   function fitCount(ctx, bank) {
-    return (bank || COMMENT_BANK).sentences.filter(function (s) {
+    return (bank || /** @type {CbBank} */ (COMMENT_BANK)).sentences.filter(function (s) {
       return fits(s, ctx);
     }).length;
   }
@@ -6679,7 +6876,14 @@ window.CommentBank = (function () {
      best-piece forms, the skill-table sentence), class lines are the
      teacher's own text, and the IE path's Required parts are set. What is
      left is what a teacher can widen with sentences of their own. */
-  var FIXED_STEPS = { grade: true, spread: true, attendance: true, notHandedIn: true, example: true, nextStep: true };
+  /** @type {Record<string, boolean>} */ var FIXED_STEPS = {
+    grade: true,
+    spread: true,
+    attendance: true,
+    notHandedIn: true,
+    example: true,
+    nextStep: true,
+  };
   function _strengthSteps() {
     return DRAFT_STEPS.filter(function (s) {
       return !!s.groups && !s.line && !s.ie && !s.says && !FIXED_STEPS[s.key];
@@ -6689,6 +6893,11 @@ window.CommentBank = (function () {
   /* The sentences a step of the student's draft picks from: those that can
      fill it (_stepFits), at the top specificity, before the rest of the
      draft is chosen. */
+  /**
+   * @param {string | CbStepDef} step
+   * @param {CbCtx} ctx
+   * @param {CbBank} [bank]
+   */
   function stepPool(step, ctx, bank) {
     var def =
       typeof step === 'string'
@@ -6698,10 +6907,10 @@ window.CommentBank = (function () {
         : step;
     if (!def || !def.groups) return [];
     return _topTier(
-      (bank || COMMENT_BANK).sentences.filter(function (s) {
+      (bank || /** @type {CbBank} */ (COMMENT_BANK)).sentences.filter(function (s) {
         // A frame that follows the grade's even marks (`afterEven`) fits
         // only inside a draft that has them.
-        return s.generate !== false && !s.afterEven && _stepFits(s, def, ctx);
+        return s.generate !== false && !s.afterEven && _stepFits(s, /** @type {CbStepDef} */ (def), ctx);
       }),
       ctx,
     );
@@ -6709,9 +6918,9 @@ window.CommentBank = (function () {
 
   /* The steps the comment runs whichever story it tells: those in every
      story that fits at the best tier (the least-used tie can pick any). */
-  function _sureSteps(f, picks) {
+  function _sureSteps(/** @type {CbFacts} */ f, /** @type {CbPicks} */ picks) {
     var tops = _topAngles(angleFacts(f, picks));
-    var out = {};
+    /** @type {Record<string, boolean>} */ var out = {};
     _strengthSteps().forEach(function (s) {
       out[s.key] = tops.every(function (x) {
         return _withClassSteps(_withHabitSteps(x.order), x.id === 'ie').indexOf(s.key) >= 0;
@@ -6740,17 +6949,23 @@ window.CommentBank = (function () {
      `students` are the sentences that fit anyone and the students it fits;
      `worst` is its thin group with the most students per sentence. */
   var THIN_PER_SENTENCE = 3;
+  /**
+   * @param {string} cid
+   * @param {CbOpts} [opts]
+   */
   function bankStrength(cid, opts) {
     opts = opts || {};
-    var bank = opts.bank || COMMENT_BANK;
+    var bank = opts.bank || /** @type {CbBank} */ (COMMENT_BANK);
     var termId =
       'termId' in opts
         ? opts.termId
         : typeof ReportBlocks !== 'undefined' && ReportBlocks.getTermId
           ? ReportBlocks.getTermId()
           : null;
-    var roster = opts.students || (typeof getStudents === 'function' ? getStudents(cid) : []) || [];
-    var kids = roster.map(function (st) {
+    var roster = /** @type {FvStudent[]} */ (
+      opts.students || (typeof getStudents === 'function' ? getStudents(cid) : []) || []
+    );
+    var kids = roster.map(function (/** @type {FvStudent} */ st) {
       var f = facts(cid, st, termId);
       var rating = (typeof getStudentTermRating === 'function' && getStudentTermRating(cid, st.id, termId)) || {};
       var picks = { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId };
@@ -6760,14 +6975,15 @@ window.CommentBank = (function () {
         sure: reportPath(f) === 'ie' ? {} : _sureSteps(f, picks),
       };
     });
-    var byStudent = {};
+    /** @type {Record<string, Record<string, { sentences: number, students: number, thin: boolean }>>} */ var byStudent =
+      {};
     kids.forEach(function (k) {
       byStudent[k.sid] = {};
     });
     var parts = _strengthSteps().map(function (step) {
       var pools = kids.map(function (k) {
         if (!k.sure[step.key]) return null;
-        var set = {};
+        /** @type {Record<string, boolean>} */ var set = {};
         var n = 0;
         // The habits part's frames hold the student's own habits, so two
         // students share one only when it reads the same for both.
@@ -6777,11 +6993,14 @@ window.CommentBank = (function () {
         });
         return n ? { set: set, n: n } : null;
       });
-      var inside = function (a, b) {
+      var inside = function (
+        /** @type {{ set: Record<string, boolean> }} */ a,
+        /** @type {{ set: Record<string, boolean> }} */ b,
+      ) {
         for (var id in a.set) if (!b.set[id]) return false;
         return true;
       };
-      var all = {};
+      /** @type {Record<string, boolean>} */ var all = {};
       var students = 0;
       var worst = /** @type {{ sentences: any, students: any } | null} */ (null);
       pools.forEach(function (p, i) {
@@ -6819,6 +7038,7 @@ window.CommentBank = (function () {
 
   /* A comment's sentences, as the realiser splits them (a title such as
      Ms., e.g. or an initial never ends one). */
+  /** @type {(text: string) => string[]} */
   function _sentencesOf(text) {
     return R.sentences(text);
   }
@@ -6827,9 +7047,9 @@ window.CommentBank = (function () {
      out, the student's own name as one word so classmates' sentences
      compare. */
   var RUN = 4;
-  function _runs(sentence, names) {
+  function _runs(/** @type {string} */ sentence, /** @type {(string | null | undefined)[] | undefined} */ names) {
     var t = String(sentence).toLowerCase();
-    (names || []).forEach(function (n) {
+    (names || []).forEach(function (/** @type {string | null | undefined} */ n) {
       var name = String(n || '')
         .trim()
         .toLowerCase();
@@ -6841,11 +7061,11 @@ window.CommentBank = (function () {
       .replace(/[^a-z0-9\u0001%+\- ]+/g, ' ')
       .split(/\s+/)
       .filter(Boolean);
-    var out = {};
+    /** @type {Record<string, boolean>} */ var out = {};
     for (var i = 0; i + RUN <= words.length; i++) out[words.slice(i, i + RUN).join(' ')] = true;
     return out;
   }
-  function _sharesRun(a, b) {
+  function _sharesRun(/** @type {Record<string, boolean>} */ a, /** @type {Record<string, boolean>} */ b) {
     for (var k in a) if (b[k]) return true;
     return false;
   }
@@ -6856,7 +7076,7 @@ window.CommentBank = (function () {
      used exactly as typed (the closing sentence, the support lines, the
      late-work line). A class line is matched whole, case, quotes and
      spacing aside. */
-  function _lineKey(t) {
+  function _lineKey(/** @type {string | null | undefined} */ t) {
     return String(t || '')
       .replace(/[’‘]/g, "'")
       .replace(/[“”]/g, '"')
@@ -6865,7 +7085,7 @@ window.CommentBank = (function () {
       .replace(/[.!?…]+$/, '')
       .toLowerCase();
   }
-  function _classLineKeys(cid, lines) {
+  function _classLineKeys(/** @type {string} */ cid, /** @type {string[] | undefined} */ lines) {
     var texts = (lines || []).slice();
     if (cid != null) {
       var cs = classSettings(cid);
@@ -6879,16 +7099,16 @@ window.CommentBank = (function () {
       var course = (typeof COURSES !== 'undefined' && COURSES[cid]) || {};
       texts.push(course.lateWorkPolicy);
     }
-    var out = {};
+    /** @type {Record<string, boolean>} */ var out = {};
     texts.forEach(function (t) {
-      _sentencesOf(t).forEach(function (x) {
+      _sentencesOf(t).forEach(function (/** @type {string} */ x) {
         var k = _lineKey(x);
         if (k) out[k] = true;
       });
     });
     return out;
   }
-  function _gradeSentences(bank) {
+  function _gradeSentences(/** @type {CbBank} */ bank) {
     var step = /** @type {{ part: string, groups: string[] }} */ (DRAFT_STEPS[0]);
     // With the grade frames as worded before Nov 4 (COMMENT_BANK.retired),
     // so a saved comment that holds one still has its grade sentence set
@@ -6910,13 +7130,17 @@ window.CommentBank = (function () {
      cid: the class, whose lines are set aside; lines: more teacher text to
      set aside; bank }. */
   var NEAR_MIN = 5;
+  /**
+   * @param {CbComment[] | undefined} comments
+   * @param {CbOpts} [opts]
+   */
   function nearIdentical(comments, opts) {
     opts = opts || {};
     var min = opts.min || NEAR_MIN;
-    var bank = opts.bank || COMMENT_BANK;
+    var bank = opts.bank || /** @type {CbBank} */ (COMMENT_BANK);
     var grades = _gradeSentences(bank);
-    var lineKeys = _classLineKeys(opts.cid, opts.lines);
-    var mustGet = function (sentence) {
+    var lineKeys = _classLineKeys(/** @type {string} */ (opts.cid), opts.lines);
+    var mustGet = function (/** @type {string} */ sentence) {
       if (lineKeys[_lineKey(sentence)]) return true;
       var lower = sentence.toLowerCase();
       return grades.some(function (s) {
@@ -6925,7 +7149,7 @@ window.CommentBank = (function () {
     };
     var docs = (comments || [])
       .filter(function (c) {
-        return c && String(c.text || '').trim();
+        return c && String(/** @type {CbComment} */ (c).text || '').trim();
       })
       .map(function (c) {
         var names = (c.names || []).concat(c.name ? [c.name] : []);
@@ -6941,9 +7165,9 @@ window.CommentBank = (function () {
       for (var j = i + 1; j < docs.length; j++) {
         var a = docs[i];
         var b = docs[j];
-        var taken = {};
-        var pairs = [];
-        a.runs.forEach(function (ra, x) {
+        /** @type {Record<number, boolean>} */ var taken = {};
+        /** @type {[number, number][]} */ var pairs = [];
+        a.runs.forEach(function (/** @type {Record<string, boolean>} */ ra, /** @type {number} */ x) {
           for (var y = 0; y < b.runs.length; y++) {
             if (taken[y] || !_sharesRun(ra, b.runs[y])) continue;
             taken[y] = true;
@@ -6965,10 +7189,10 @@ window.CommentBank = (function () {
      the facts (not the context the draft was filled from). Each check reads
      the sentence's provenance: its values and the fact keys behind each
      slot. A claim with nothing to check fails. */
-  function _has(pv, k) {
+  function _has(/** @type {CbProv} */ pv, /** @type {string} */ k) {
     return Object.prototype.hasOwnProperty.call(pv.values || {}, k);
   }
-  function _ids(pv, slot, kind) {
+  function _ids(/** @type {CbProv} */ pv, /** @type {string} */ slot, /** @type {string} */ kind) {
     return ((pv.sources || {})[slot] || [])
       .filter(function (k) {
         return k.indexOf(kind + ':') === 0;
@@ -6977,11 +7201,21 @@ window.CommentBank = (function () {
         return k.slice(kind.length + 1);
       });
   }
+  /**
+   * @template {{ id: unknown }} T
+   * @param {T[] | undefined} xs
+   * @param {unknown} id
+   */
   function _byId(xs, id) {
     return (xs || []).find(function (x) {
       return String(x.id) === String(id);
     });
   }
+  /**
+   * @template T
+   * @param {T[]} xs
+   * @param {keyof T} key
+   */
   function _maxTenths(xs, key) {
     return xs.reduce(function (m, x) {
       return Math.max(m, tenths(x[key]));
@@ -6989,11 +7223,17 @@ window.CommentBank = (function () {
   }
   /* The named items are at the top: none left out is higher than the
      lowest named. */
+  /**
+   * @template T
+   * @param {(T | undefined)[]} named
+   * @param {T[]} all
+   * @param {keyof T} key
+   */
   function _atTop(named, all, key) {
     if (!named.length || !named.every(Boolean)) return false;
     var floor = Math.min.apply(
       null,
-      named.map(function (x) {
+      /** @type {T[]} */ (named).map(function (x) {
         return tenths(x[key]);
       }),
     );
@@ -7004,12 +7244,17 @@ window.CommentBank = (function () {
   var _article = R.aOrAn;
   /* Work labelled Missing up to the report's end, whatever its term
      (facts().notHandedIn; the record's count for facts built without it). */
-  function _missingCount(f) {
+  function _missingCount(/** @type {CbFacts} */ f) {
     if (f.notHandedIn && f.notHandedIn.count != null) return Number(f.notHandedIn.count) || 0;
     return (f.record && f.record.missing) || 0;
   }
 
-  function _setClaim(pv, f, prefix, want) {
+  function _setClaim(
+    /** @type {CbProv} */ pv,
+    /** @type {CbFacts} */ f,
+    /** @type {string} */ prefix,
+    /** @type {(c: CbComp, e: CbSetEntry) => string | null} */ want,
+  ) {
     var slot = Object.keys(pv.values || {}).find(function (k) {
       return k.indexOf(prefix) === 0;
     });
@@ -7017,10 +7262,10 @@ window.CommentBank = (function () {
     var c = _byId(f.comps, slot.slice(prefix.length));
     var e = c && c.bankId ? setEntry(c.bankId) : null;
     if (!e) return false;
-    var w = want(c, e);
+    var w = want(/** @type {CbComp} */ (c), e);
     return !!w && pv.values[slot] === w;
   }
-  var CLAIMS = {
+  /** @type {Record<string, (pv: CbProv, f: CbFacts, ctx: CbCtx) => boolean>} */ var CLAIMS = {
     // The overall standing: the letter, the proficiency word, or what the
     // work shows overall.
     grade: function (pv, f) {
@@ -7105,7 +7350,7 @@ window.CommentBank = (function () {
       // classmate's draft does not make the sentence stale.
       var tops = _ids(pv, 'topSkill', 'comp');
       if (_has(pv, 'when.topSkill')) {
-        var tc = tops.length ? _byId(f.comps, tops[0]) : null;
+        var tc = /** @type {CbComp} */ (tops.length ? _byId(f.comps, tops[0]) : null);
         var tsk = skillFor(f, tc);
         var tied = topTieOf(f.comps).map(function (c) {
           return String(c.id);
@@ -7144,7 +7389,7 @@ window.CommentBank = (function () {
       var labels = (f.comps || []).map(function (c) {
         return String(c.name || '');
       });
-      var wording = function (k, wants) {
+      var wording = function (/** @type {string} */ k, /** @type {string[]} */ wants) {
         return !_has(pv, k) || (!!v[k] && wants.indexOf(v[k]) >= 0 && labels.indexOf(v[k]) < 0);
       };
       return (
@@ -7171,7 +7416,7 @@ window.CommentBank = (function () {
       var ids = ev.map(function (c) {
         return String(c.id);
       });
-      var among = function (slot) {
+      var among = function (/** @type {string} */ slot) {
         var named = _ids(pv, slot, 'comp');
         return (
           named.length > 0 &&
@@ -7186,7 +7431,7 @@ window.CommentBank = (function () {
       // The skill named is a choice (evenSkills), not a fact: any even
       // competency on 3+ pieces, in the table's wording for it, holds.
       if (_has(pv, 'evenSkill')) {
-        var ec = _byId(f.comps, _ids(pv, 'evenSkill', 'comp')[0]);
+        var ec = /** @type {CbComp} */ (_byId(f.comps, _ids(pv, 'evenSkill', 'comp')[0]));
         var esk = skillFor(f, ec);
         checks.push(
           among('evenSkill') &&
@@ -7400,9 +7645,9 @@ window.CommentBank = (function () {
     // high there as the one to talk about.
     focusWork: function (pv, f) {
       var compId = _ids(pv, 'seeWork', 'comp').concat(_ids(pv, 'aboutWork', 'comp'))[0];
-      var c = _byId(f.comps, compId);
+      var c = /** @type {CbComp} */ (_byId(f.comps, compId));
       if (!c) return false;
-      var marks = function (slot) {
+      var marks = function (/** @type {string} */ slot) {
         var id = _ids(pv, slot, 'work')[0];
         return (c.termScores || c.scores)
           .filter(function (sc) {
@@ -7486,7 +7731,12 @@ window.CommentBank = (function () {
           checks.push(eff[m[1]] === pv.values[k]);
       });
       var chose = HC.chosen((ctx._picks || {}).habitChoice);
-      var named = function (slot, ok, want, loose) {
+      /** @type {(slot: string, ok: number[], want: string[], loose?: boolean) => boolean} */ var named = function (
+        slot,
+        ok,
+        want,
+        loose,
+      ) {
         return HC.ok(_ids(pv, slot, 'habit'), ok, want, eff, loose && (ctx._picks || {}).habitChoice);
       };
       if (_has(pv, 'habitsExcellent')) checks.push(sum.excellent);
@@ -7509,7 +7759,7 @@ window.CommentBank = (function () {
         if (part && !chose && HABIT_SLOTS[slot].form === 'help')
           checks.push(
             part.keys.length === sum.build.length &&
-              part.keys.every(function (k) {
+              part.keys.every(function (/** @type {string} */ k) {
                 return sum.build.indexOf(k) >= 0;
               }),
           );
@@ -7536,7 +7786,13 @@ window.CommentBank = (function () {
       // present (a frame for one title is false once there are two).
       var ms = missingSlots(f.notHandedIn);
       var slots = { missingTitle: 'title', missingTitles: 'titles', missingMany: 'many', missingGroup: 'group' };
-      for (var k in slots) if (_has(pv, k) && (!ms[slots[k]] || pv.values[k] !== ms[slots[k]])) return false;
+      for (var k in slots)
+        if (
+          _has(pv, k) &&
+          (!ms[/** @type {Record<string, string>} */ (slots)[k]] ||
+            pv.values[k] !== ms[/** @type {Record<string, string>} */ (slots)[k]])
+        )
+          return false;
       return _missingCount(f) > 0;
     },
     // Marks on fewer of the class's marked work: the counts as said.
@@ -7586,10 +7842,19 @@ window.CommentBank = (function () {
     },
     // The student's own words and self-assessment.
     studentWords: function (pv, f) {
-      var checks = [];
+      /** @type {boolean[]} */ var checks = [];
       var said = { selfGood: 'good', selfHard: 'hard', goal: 'goal', plan: 'plan' };
       Object.keys(said).forEach(function (slot) {
-        if (_has(pv, slot)) checks.push(!!pv.values[slot] && pv.values[slot] === _quote(f.voice[said[slot]]));
+        if (_has(pv, slot))
+          checks.push(
+            !!pv.values[slot] &&
+              pv.values[slot] ===
+                _quote(
+                  /** @type {Record<string, string>} */ (/** @type {unknown} */ (f.voice))[
+                    /** @type {Record<string, string>} */ (said)[slot]
+                  ],
+                ),
+          );
       });
       var conf = f.confidence || [];
       /** @type {[string, number][]} */ ([
@@ -7604,7 +7869,9 @@ window.CommentBank = (function () {
             e.name === pv.values[pair[0]] &&
             (pair[1] > 0 ? e.c >= 3 : e.c <= 2) &&
             conf.every(function (x) {
-              return pair[1] > 0 ? x.c <= e.c : x.c >= e.c;
+              return pair[1] > 0
+                ? x.c <= /** @type {{ c: number }} */ (e).c
+                : x.c >= /** @type {{ c: number }} */ (e).c;
             }),
         );
       });
@@ -7626,6 +7893,11 @@ window.CommentBank = (function () {
      highest-marked skill) is put as named when it is still one of them,
      so its sources are the competency it names, not the one the class's
      rotation would choose now. */
+  /**
+   * @param {CbSentence} s
+   * @param {CbCtx} ctx
+   * @param {Record<string, any>} [values]
+   */
   function provenanceAs(s, ctx, values) {
     var vals = Object.assign({}, values || {});
     var when = (s && s.when) || {};
@@ -7642,7 +7914,7 @@ window.CommentBank = (function () {
      one it would choose now, so for the check the context is put as the
      sentence was filled, when the skill named is still one of them. The
      claim (CLAIMS.evenResults) checks the competency behind it. */
-  function _asNamed(pv, ctx) {
+  function _asNamed(/** @type {{ values?: Record<string, any> }} */ pv, /** @type {CbCtx} */ ctx) {
     // One of a tie at the top (`when.topSkill`, topSkillOf) is a choice in
     // the same way: the context as named while that skill is still in the
     // tie (CLAIMS.strength checks the competency behind it).
@@ -7684,7 +7956,12 @@ window.CommentBank = (function () {
      filled with is no longer what the facts give or it no longer fits, and
      'length' when the sentence as realised runs past 20 words (the
      realiser's rule; {strengths} already held to one skill by ctxFor). */
-  function _failed(s, pv, f, ctx) {
+  function _failed(
+    /** @type {CbSentence} */ s,
+    /** @type {CbProv} */ pv,
+    /** @type {CbFacts} */ f,
+    /** @type {CbCtx} */ ctx,
+  ) {
     var own = Object.prototype.hasOwnProperty;
     var out = [];
     // A sentence that says "this term" was written from this term's share.
@@ -7712,7 +7989,12 @@ window.CommentBank = (function () {
   /* The no-claim sentence that stands in for a failed one: one in the same
      part that claims nothing, fits, and is not in the draft yet, its own
      group first, then bank order. None when the part has no such sentence. */
-  function _fallback(s, ctx, bank, used) {
+  function _fallback(
+    /** @type {CbSentence} */ s,
+    /** @type {CbCtx} */ ctx,
+    /** @type {CbBank} */ bank,
+    /** @type {Record<string, boolean>} */ used,
+  ) {
     var cands = bank.sentences.filter(function (x) {
       return (
         x.generate !== false &&
@@ -7744,11 +8026,11 @@ window.CommentBank = (function () {
      on Completes Work at Consistently, naming it among the strong habits,
      or calling every habit excellent with it among them. Only on the IE
      path (claim checks). */
-  function _completesClaim(pv, eff) {
+  function _completesClaim(/** @type {CbProv} */ pv, /** @type {Record<string, number> | undefined} */ eff) {
     var v = (pv && pv.values) || {};
     if (!pv || !v) return false;
     if (Number(v['when.completes']) === CONSISTENTLY) return true;
-    var names = function (slot) {
+    var names = function (/** @type {string} */ slot) {
       return _has(pv, slot) && _ids(pv, slot, 'habit').indexOf('completes') >= 0;
     };
     if (names('habitStrengths') || names('strongHabits')) return true;
@@ -7757,13 +8039,17 @@ window.CommentBank = (function () {
 
   /* Retired sentences that make a claim (Nov 26: the missing-work and attendance
      frames): found by id and checked like the rest, never offered. */
-  function _retiredClaiming(bank) {
+  function _retiredClaiming(/** @type {CbBank} */ bank) {
     return ((bank && bank.retired) || []).filter(function (s) {
       return Array.isArray(s.claims);
     });
   }
 
   /* fn() as if the course-set file had not loaded: the cluster wording. */
+  /**
+   * @template T
+   * @param {() => T} fn
+   */
   function _withoutSets(fn) {
     var saved = window.BANK_SETS;
     window.BANK_SETS = null;
@@ -7773,24 +8059,30 @@ window.CommentBank = (function () {
       window.BANK_SETS = saved;
     }
   }
+  /**
+   * @param {CbDraftParts} d
+   * @param {CbFacts} f
+   * @param {CbPicks} picks
+   * @param {CbOpts} [opts]
+   */
   function verify(d, f, picks, opts) {
     opts = opts || {};
-    var bank = opts.bank || COMMENT_BANK;
+    var bank = opts.bank || /** @type {CbBank} */ (COMMENT_BANK);
     var ctx = context(f, picks);
-    var byId = {};
+    /** @type {Record<string, CbSentence>} */ var byId = {};
     _retiredClaiming(bank)
       .concat(bank.sentences, ctx._extra || [])
       .forEach(function (s) {
         byId[s.id] = s;
       });
-    var used = {};
+    /** @type {Record<string, boolean>} */ var used = {};
     var prov = (d && d.provenance) || [];
     prov.forEach(function (pv) {
       used[pv.sentenceId] = true;
     });
-    var sentences = [];
-    var out = [];
-    var replaced = [];
+    /** @type {CbRaw[]} */ var sentences = [];
+    /** @type {CbProv[]} */ var out = [];
+    /** @type {CbReplaced[]} */ var replaced = [];
     var dated = !!_deadlineOf(f);
     prov.forEach(function (pv, i) {
       var said = String((d.sentences[i] && d.sentences[i].text) || '');
@@ -7847,13 +8139,13 @@ window.CommentBank = (function () {
       replaced.push({ sentenceId: pv.sentenceId, failed: failed, by: stand ? stand.id : null });
       if (!stand) return;
       used[stand.id] = true;
-      var x = {
+      var x = /** @type {CbRaw} */ ({
         id: stand.id,
         part: stand.part,
         text: fill(stand, ctx),
         toks: sentenceTokens(stand, ctx),
         who: whoOf(ctx),
-      };
+      });
       if (d.sentences[i] && d.sentences[i].step) x.step = d.sentences[i].step;
       sentences.push(x);
       out.push(provenance(stand, ctx));
@@ -7868,7 +8160,7 @@ window.CommentBank = (function () {
      habits", replaced by the habits part for families). A saved draft
      keeps one as written rather than having it swapped for a sentence the
      teacher didn't choose. */
-  var RETIRED = {};
+  /** @type {Record<string, boolean>} */ var RETIRED = {};
   // Nov 4, the sample voice: the frames that read the same as another once
   // their wording was fixed ("this term" → "so far", "is able to" → "can",
   // "as his marks show" dropped): gr07 and gr08 (now gv91 and gv92), n1005
@@ -7938,11 +8230,20 @@ window.CommentBank = (function () {
      compares that record with today's facts and class settings. Approved
      text is never rewritten here: it only says what changed and what is
      true now, and the teacher decides. */
-  var CLASS_SENTENCE_STEPS = { closing: 'closer', support: 'support', late_work: 'lateWork' };
-  var STEP_CLASS_SENTENCE = { closer: 'closing', support: 'support', lateWork: 'late_work' };
+  /** @type {Record<string, string>} */ var CLASS_SENTENCE_STEPS = {
+    closing: 'closer',
+    support: 'support',
+    late_work: 'lateWork',
+  };
+  /** @type {Record<string, string>} */ var STEP_CLASS_SENTENCE = {
+    closer: 'closing',
+    support: 'support',
+    lateWork: 'late_work',
+  };
 
   /* JSON with every object's keys in order, so the same facts always give
      the same text. */
+  /** @type {(v: any) => string} */
   function _stable(v) {
     if (Array.isArray(v)) return '[' + v.map(_stable).join(',') + ']';
     if (v && typeof v === 'object') {
@@ -7966,12 +8267,14 @@ window.CommentBank = (function () {
   /* Each piece's mark in the report, by piece: 'work:<id>' { t: title, m: its
      level and % }, and 'missing:<title>' for work labelled Missing. What
      names the pieces that changed ("“Lab 3” was marked …"). */
-  function marksOf(f) {
-    var out = {};
-    var titles = {};
-    ((typeof getAssignedAssessments === 'function' && f && getAssignedAssessments(f.cid)) || []).forEach(function (a) {
-      titles[a.id] = a.title || '';
-    });
+  function marksOf(/** @type {CbFacts} */ f) {
+    /** @type {CbMarks} */ var out = {};
+    /** @type {Record<string, string>} */ var titles = {};
+    ((typeof getAssignedAssessments === 'function' && f && getAssignedAssessments(f.cid)) || []).forEach(
+      function (/** @type {FvAssessment} */ a) {
+        titles[a.id] = a.title || '';
+      },
+    );
     ((f && f.work) || []).forEach(function (w) {
       out['work:' + w.id] = { t: w.title || '', m: [w.v, w.pct == null ? '' : w.pct].join('|') };
     });
@@ -7990,7 +8293,7 @@ window.CommentBank = (function () {
      mark, the Notes for the Report, the levels per competency, the record
      of work handed in, the course grade and the attendance. The student's
      answers, the habit ratings and the class settings are not in it. */
-  function factsHash(f) {
+  function factsHash(/** @type {CbFacts} */ f) {
     if (!f) return '';
     var g = f.grade || {};
     var text = _stable({
@@ -8012,8 +8315,8 @@ window.CommentBank = (function () {
 
   /* The attendance in the facts' hash: this term's share (as before the year's
      totals), and the year's totals too when they differ. */
-  function _attendanceFacts(f) {
-    var nn = function (v) {
+  function _attendanceFacts(/** @type {CbFacts} */ f) {
+    var nn = function (/** @type {unknown} */ v) {
       return v == null ? null : v;
     };
     var term = f.absentTerm === undefined ? [f.absent, f.late] : [f.absentTerm, f.lateTerm];
@@ -8023,7 +8326,7 @@ window.CommentBank = (function () {
     return out;
   }
 
-  function _clone(v) {
+  function _clone(/** @type {any} */ v) {
     return v == null ? v : JSON.parse(JSON.stringify(v));
   }
 
@@ -8033,23 +8336,28 @@ window.CommentBank = (function () {
      class sentence they kept after an edit stays seen while the comment
      still uses it (opts.prev, the record before). opts: { approvedAt, prev,
      bank }. */
+  /**
+   * @param {CbRow[] | undefined} rows
+   * @param {CbFacts} f
+   * @param {CbOpts} [opts]
+   */
   function draftMeta(rows, f, opts) {
     opts = opts || {};
-    var bank = opts.bank || COMMENT_BANK;
-    var inBank = {};
+    var bank = opts.bank || /** @type {CbBank} */ (COMMENT_BANK);
+    /** @type {Record<string, boolean>} */ var inBank = {};
     bank.sentences.concat(_retiredClaiming(bank)).forEach(function (s) {
       inBank[s.id] = true;
     });
-    var sentences = [];
-    var slots = {};
-    var used = {};
-    var keptBefore = {};
+    /** @type {CbMetaSentence[]} */ var sentences = [];
+    /** @type {Record<string, any>} */ var slots = {};
+    /** @type {Record<string, string>} */ var used = {};
+    /** @type {Record<string, boolean>} */ var keptBefore = {};
     ((opts.prev && opts.prev.sentences) || []).forEach(function (x) {
       if (x && x.kept) keptBefore[x.id + '\u0000' + x.text] = true;
     });
     (rows || []).forEach(function (r) {
       if (!r || !String(r.text || '').trim()) return;
-      var x = {
+      /** @type {CbMetaSentence} */ var x = {
         id: String(r.id),
         part: (r.raw && r.raw.part) || (r.prov && r.prov.part) || null,
         step: r.step || null,
@@ -8061,18 +8369,18 @@ window.CommentBank = (function () {
       if (r.earlier) x.earlier = true;
       if (r.classLine) {
         x.class_line = true;
-        var k = STEP_CLASS_SENTENCE[r.step];
+        var k = STEP_CLASS_SENTENCE[/** @type {string} */ (r.step)];
         if (k && !r.edited) used[k] = String(r.text);
-      } else if (!r.edited && r.prov && inBank[r.id]) {
+      } else if (!r.edited && r.prov && inBank[/** @type {string} */ (r.id)]) {
         x.values = _clone(r.prov.values || {});
         x.sources = _clone(r.prov.sources || {});
-        Object.keys(x.values).forEach(function (k) {
-          if (!/^when\./.test(k)) slots[k] = x.values[k];
+        Object.keys(/** @type {Record<string, any>} */ (x.values)).forEach(function (k) {
+          if (!/^when\./.test(k)) slots[k] = /** @type {Record<string, any>} */ (x.values)[k];
         });
       }
       sentences.push(x);
     });
-    var out = {
+    /** @type {CbMeta} */ var out = {
       v: 1,
       sentences: sentences,
       slots: slots,
@@ -8087,16 +8395,18 @@ window.CommentBank = (function () {
     if (p && p.subj) {
       out.pronouns = {};
       ['subj', 'obj', 'poss', 'refl', 'verb', 'capSubj'].forEach(function (k) {
-        if (p[k] != null) out.pronouns[k] = p[k];
+        if (/** @type {Record<string, any>} */ (p)[k] != null)
+          /** @type {Record<string, any>} */ (out.pronouns)[k] = /** @type {Record<string, any>} */ (p)[k];
       });
     }
     // The name it calls the student by, so a later change (a preferred
     // name set in Edit Student) is found the same way.
     if (f && f.name) out.name = String(f.name);
     var prev = opts.prev || {};
-    var seen = {};
+    /** @type {Record<string, string>} */ var seen = {};
     Object.keys(prev.class_seen || {}).forEach(function (k) {
-      if (used[k] != null && (prev.class_sentences || {})[k] === used[k]) seen[k] = prev.class_seen[k];
+      if (used[k] != null && (prev.class_sentences || {})[k] === used[k])
+        seen[k] = /** @type {Record<string, string>} */ (prev.class_seen)[k];
     });
     if (Object.keys(seen).length) out.class_seen = seen;
     return out;
@@ -8105,7 +8415,7 @@ window.CommentBank = (function () {
   /* The approved sentence ids a draft for the next report leaves out
      (draft()'s exclude): the bank sentences in the record, as approved,
      not the teacher's own. */
-  function approvedIds(meta) {
+  function approvedIds(/** @type {CbMeta | null | undefined} */ meta) {
     return ((meta && meta.sentences) || [])
       .filter(function (x) {
         return x && x.id && !x.edited && !x.class_line && !/^(text|class):/.test(String(x.id));
@@ -8122,17 +8432,26 @@ window.CommentBank = (function () {
      % was worked out again from the same marks (a rubric piece's % changed
      with #885), nothing was marked (step 4 batch). Points and
      Complete/Incomplete work's % is its mark. */
+  /**
+   * @param {CbMarks | null | undefined} was
+   * @param {CbMarks | null | undefined} now
+   * @param {string} [cid]
+   */
   function changedPieces(was, now, cid) {
-    var out = [];
+    /** @type {string[]} */ var out = [];
     was = was || {};
     now = now || {};
-    var byId = {};
+    /** @type {Record<string, FvAssessment>} */ var byId = {};
     if (cid != null && typeof getAssignedAssessments === 'function') {
-      (getAssignedAssessments(cid) || []).forEach(function (a) {
+      (getAssignedAssessments(cid) || []).forEach(function (/** @type {FvAssessment} */ a) {
         byId[a.id] = a;
       });
     }
-    var sameMark = function (k, a, b) {
+    var sameMark = function (
+      /** @type {string} */ k,
+      /** @type {{ m: unknown }} */ a,
+      /** @type {{ m: unknown }} */ b,
+    ) {
       if (k.indexOf('work:') !== 0) return false;
       var piece = byId[k.slice(5)];
       if (!piece || (typeof isPointsScored === 'function' && isPointsScored(piece))) return false;
@@ -8156,7 +8475,14 @@ window.CommentBank = (function () {
      gives that step today, every other sentence kept as approved; else
      none ({ text: '' }, the step no longer applies). Filled for its place
      (the realiser). Returns { text, id }. */
-  function _nowTrue(list, i, s, f, ctx, bank) {
+  function _nowTrue(
+    /** @type {CbMetaSentence[]} */ list,
+    /** @type {number} */ i,
+    /** @type {CbSentence} */ s,
+    /** @type {CbFacts} */ f,
+    /** @type {CbCtx} */ ctx,
+    /** @type {CbBank} */ bank,
+  ) {
     var x = list[i];
     if (s && fits(s, ctx) && !_failed(s, provenance(s, ctx), f, ctx).length) {
       var xs = list.map(function (y, j) {
@@ -8167,15 +8493,15 @@ window.CommentBank = (function () {
       return { text: R.realise(xs).sentences[i].text, id: s.id };
     }
     if (!x.step) return { text: '', id: null };
-    var kept = {};
-    var order = [];
+    /** @type {Record<string, string>} */ var kept = {};
+    /** @type {string[]} */ var order = [];
     list.forEach(function (y, j) {
       if (!y.step) return;
       order.push(y.step);
       if (j !== i) kept[y.step] = y.text;
     });
     var d = draft(ctx, { seed: seedFor(String(f.sid)), kept: kept, order: order, bank: bank, quiet: true });
-    var hit = d.sentences.find(function (y) {
+    var hit = d.sentences.find(function (/** @type {CbRaw} */ y) {
       return y.step === x.step && !y.kept;
     });
     return hit ? { text: hit.text, id: hit.id } : { text: '', id: null };
@@ -8194,13 +8520,19 @@ window.CommentBank = (function () {
      no sentence fits now) }], pieces: titles whose mark changed, hasGrade,
      gradeChanged, hash, moved: the facts hash differs from the record's }. opts: { text: the saved comment (a change whose
      sentence is no longer in it is dropped), bank }. */
+  /**
+   * @param {CbMeta | null | undefined} meta
+   * @param {CbFacts} f
+   * @param {CbPicks} picks
+   * @param {CbOpts} [opts]
+   */
   function staleness(meta, f, picks, opts) {
     opts = opts || {};
     if (!meta || !f || !Array.isArray(meta.sentences) || !meta.sentences.length) return null;
-    var bank = opts.bank || COMMENT_BANK;
+    var bank = opts.bank || /** @type {CbBank} */ (COMMENT_BANK);
     var list = meta.sentences;
     var ctx = context(f, picks);
-    var changes = [];
+    /** @type {CbChange[]} */ var changes = [];
 
     // A class sentence the comment used, edited since (or seen and kept).
     var seen = meta.class_seen || {};
@@ -8214,7 +8546,7 @@ window.CommentBank = (function () {
         });
       if (!def) return;
       var was = String(seen[k] != null ? seen[k] : cls[k]).trim();
-      var now = String(ctx[def.line] || '').trim();
+      var now = String(ctx[/** @type {string} */ (def.line)] || '').trim();
       if (now === was) return;
       var i = list.findIndex(function (x) {
         return x && x.class_line && x.step === step && !x.edited;
@@ -8228,28 +8560,30 @@ window.CommentBank = (function () {
     // the marks had already moved past).
     var hash = factsHash(f);
     var moved = !!meta.facts_hash && meta.facts_hash !== hash;
-    var byId = {};
+    /** @type {Record<string, CbSentence>} */ var byId = {};
     bank.sentences.concat(_retiredClaiming(bank)).forEach(function (s) {
       byId[s.id] = s;
     });
-    var at = {};
-    var d = { sentences: /** @type {any[]} */ ([]), provenance: /** @type {any[]} */ ([]) };
+    /** @type {Record<string, number>} */ var at = {};
+    var d = /** @type {CbDraftParts} */ ({ sentences: [], provenance: [] });
     list.forEach(function (x, i) {
       var s = byId[x.id];
       var check = !!s && !x.edited && !x.kept && !x.class_line && !!x.values;
       if (check && !(x.id in at)) at[x.id] = i;
       d.sentences.push({ id: x.id, part: x.part, step: x.step, text: x.text });
       d.provenance.push(
-        check
-          ? {
-              sentenceId: x.id,
-              part: s.part,
-              claims: (s.claims || []).slice(),
-              factKeys: [],
-              values: x.values,
-              sources: x.sources || {},
-            }
-          : { sentenceId: x.id, kept: true },
+        /** @type {CbProv} */ (
+          check
+            ? {
+                sentenceId: x.id,
+                part: s.part,
+                claims: (s.claims || []).slice(),
+                factKeys: [],
+                values: x.values,
+                sources: x.sources || {},
+              }
+            : { sentenceId: x.id, kept: true }
+        ),
       );
     });
     var v = verify(d, f, picks, { bank: bank });
@@ -8302,12 +8636,17 @@ window.CommentBank = (function () {
      the class sentence as seen, so only a later edit flags it again. Once
      no marks change is left, the facts as they are now become the record's
      facts. stale: staleness()'s result the change came from. */
-  function keepApproved(meta, change, stale, f) {
+  function keepApproved(
+    /** @type {CbMeta} */ meta,
+    /** @type {CbChange | null | undefined} */ change,
+    /** @type {CbStale | null | undefined} */ stale,
+    /** @type {CbFacts} */ f,
+  ) {
     var out = _clone(meta) || {};
     if (!change) return out;
     if (change.kind === 'class') {
       out.class_seen = Object.assign({}, out.class_seen || {});
-      out.class_seen[change.key] = change.after;
+      out.class_seen[/** @type {string} */ (change.key)] = change.after;
       return out;
     }
     if (out.sentences && out.sentences[change.i]) out.sentences[change.i].kept = true;

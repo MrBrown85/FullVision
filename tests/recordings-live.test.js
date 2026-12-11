@@ -9,12 +9,12 @@
  *   rejects with the server's code.
  * - The server's answers become RecData's shapes; the teacher's list becomes RecordingData's.
  */
+import { appSource } from './helpers/app-source.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { RECORDING_ROUTES } from '../supabase/functions/student-submit/recording-routes.ts';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 load('shared/recording-model.js');
 load('s/rec-data-live.js');
 load('shared/data-recordings-live.js');
@@ -64,10 +64,10 @@ beforeEach(() => {
 
 describe('RecDataLive', () => {
   it('asks only routes the page allows and the edge function serves', async () => {
-    const app = readFileSync('s/app.js', 'utf-8');
+    const app = appSource('s/app.js');
     expect(app).toContain('var CLASS_ROUTES = Object.assign({}, /** @type {any} */ (window).RecDataLive?.ROUTES, {');
     expect(Object.keys(window.RecDataLive.ROUTES).length).toBe(13); // rec-part-split (2026120203) made it 13
-    const src = readFileSync('s/rec-data-live.js', 'utf-8');
+    const src = appSource('s/rec-data-live.js');
     const routes = [...new Set([...src.matchAll(/ask\('(rec[\w-]*)'/g)].map(m => m[1]))].sort();
     expect(routes.length).toBe(13);
     for (const r of routes) {

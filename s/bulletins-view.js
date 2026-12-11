@@ -30,13 +30,12 @@
    `seen`: this student has seen it (the server's seen_at, or told since);
    `fresh`: it was not seen when this class was opened (the New line sits
    before the first one). Nothing here is a grade (plan rule 14). */
-/** @type {any} */ (window).StudentBulletinsView = (function () {
+/** @type {{ StudentBulletinsView?: unknown }} */ (window).StudentBulletinsView = (function () {
   'use strict';
   /* In bulletins-tabs.js (moved 2026-12-06). */
   var fitTabs = StudentBulletinsTabs.fitTabs;
 
-  /** @type {any} */
-  var w = window;
+  var w = /** @type {SBulletinsViewWindow} */ (/** @type {unknown} */ (window));
   var SEP = ' · ';
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -63,26 +62,31 @@
      teacher code and is not loaded here, so the rule is written again, and
      tests/bulletins-student.test.js holds the two to the same words) ── */
 
+  /** @param {number | string} n @returns {string} */
   function pad(n) {
     return String(n).padStart(2, '0');
   }
   // A time from the server, parsed: the server writes its own offset (-07:00, +00:00), so text is never compared.
+  /** @param {unknown} iso @returns {Date | null} */
   function dateOf(iso) {
     var t = Date.parse(String(iso || ''));
     return isNaN(t) ? null : new Date(t);
   }
+  /** @param {SBulletinsModel | null | undefined} model @returns {Date} */
   function nowOf(model) {
     var n = model && model.now;
     var t = n instanceof Date ? n.getTime() : Number(n);
     return isFinite(t) && t > 0 ? new Date(t) : new Date();
   }
   // Days from `now` back to the device's own day of `at`.
+  /** @param {Date} at @param {Date} now @returns {number} */
   function daysBack(at, now) {
     var a = new Date(at.getFullYear(), at.getMonth(), at.getDate()).getTime();
     var t = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     return Math.round((t - a) / 86400000);
   }
   // The heading a bulletin sits under: Today, Yesterday, a weekday for the last six days, else the date ("Fri, Dec 4").
+  /** @param {unknown} iso @param {Date} [now] @returns {string} */
   function dayHeading(iso, now) {
     var at = dateOf(iso);
     if (!at) return '';
@@ -95,6 +99,7 @@
     return DAYS[at.getDay()] + ', ' + MONTHS[at.getMonth()] + ' ' + at.getDate() + year;
   }
   // The time on a bulletin, on the device's clock: "8:42 a.m." (the day is its heading's).
+  /** @param {unknown} iso @returns {string} */
   function timeOf(iso) {
     var d = dateOf(iso);
     if (!d) return '';
@@ -102,15 +107,18 @@
     return (h % 12 || 12) + ':' + pad(d.getMinutes()) + (h < 12 ? ' a.m.' : ' p.m.');
   }
   // A day (YYYY-MM-DD, a date with no time) as the device's own day.
+  /** @param {unknown} ymd @returns {Date | null} */
   function dayOf(ymd) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(ymd || ''));
     return m ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3])) : null;
   }
   // "Thu, Nov 19", as the teacher's page says a reminder's last day.
+  /** @param {unknown} ymd @returns {string} */
   function dateLabel(ymd) {
     var d = dayOf(ymd);
     return d ? DAYS[d.getDay()] + ', ' + MONTHS[d.getMonth()] + ' ' + d.getDate() : '';
   }
+  /** @param {SBulletin} b @returns {string} */
   function kindLabel(b) {
     if (b.kind === 'reminder')
       return b.pinned_until ? 'Reminder' + SEP + 'Until ' + dateLabel(b.pinned_until) : 'Reminder';
@@ -122,6 +130,7 @@
   /* A link as the card shows it: its address and the site's name, from a real
      parse of the address (the host only). Null when it is not a web address:
      then no card is drawn that could open it. */
+  /** @param {unknown} url @returns {{ href: string, host: string } | null} */
   function linkOf(url) {
     var u;
     try {
@@ -135,10 +144,12 @@
 
   /* ── The pure half ─────────────────────────────────────────── */
 
+  /** @param {SBulletinsModel | null | undefined} model @returns {SBulletin[]} */
   function listOf(model) {
     return model && Array.isArray(model.list) ? model.list : [];
   }
   // The red count on the tab: the bulletins this student has not seen.
+  /** @param {SBulletinsModel | null | undefined} model @returns {number} */
   function count(model) {
     return listOf(model).filter(function (b) {
       return b && !b.seen;
@@ -147,6 +158,7 @@
   /* The reminder on the bar: of those pinned now and not ticked off on this device, the one due soonest
      (a reminder with no Until date after those with one), the newest of a tie. Ticked, the next one takes
      its place. */
+  /** @param {SBulletin[]} list @returns {SBulletin | null} */
   function pinnedReminder(list) {
     var on = list.filter(function (b) {
       return b.kind === 'reminder' && b.pinned && !b.pin_done;
@@ -159,11 +171,13 @@
       return String(b.posted_at || '') < String(a.posted_at || '') ? -1 : 1;
     })[0];
   }
+  /** @param {unknown} id @returns {string} */
   function cssId(id) {
     return String(id).replace(/[^A-Za-z0-9_-]/g, '');
   }
+  /** @param {SBulletinsModel | null | undefined} model @param {string | null | undefined} fid @returns {SBulletinFile | null} */
   function fileIn(model, fid) {
-    /** @type {any} */
+    /** @type {SBulletinFile | null} */
     var out = null;
     listOf(model).forEach(function (b) {
       (b.files || []).forEach(function (f) {
@@ -172,16 +186,19 @@
     });
     return out;
   }
+  /** @param {SBulletinsModel | null | undefined} model @param {string} fid @param {number} i @returns {string} */
   function pictureOf(model, fid, i) {
     var all = model && model.pictures && model.pictures[fid];
     var u = all && all[i];
     return typeof u === 'string' && PAGE_URL.test(u) ? u : '';
   }
+  /** @param {number} n @returns {string} */
   function pagesWord(n) {
     return n === 1 ? '1 page' : n + ' pages';
   }
 
   // The piece a reminder is linked to, as a small card with its band; a tap opens the card.
+  /** @param {SBulletinsView | null | undefined} view @param {SBulletin} b @returns {string} */
   function pieceHtml(view, b) {
     if (!b.assessment_id || !view || !Array.isArray(view.work)) return '';
     var p = view.work.filter(function (x) {
@@ -201,6 +218,7 @@
       : '<div class="sp-bulletin-piece">' + inner + '</div>';
   }
 
+  /** @param {SBulletin} b @returns {string} */
   function linkHtml(b) {
     var l = b.link_url ? linkOf(b.link_url) : null;
     if (!l) return '';
@@ -221,6 +239,7 @@
   }
 
   // A file's pages, one wide, to swipe through; the pictures as they are here.
+  /** @param {SBulletinsModel} model @param {SBulletinFile} f @returns {string} */
   function fileHtml(model, f) {
     var n = Math.max(1, Math.min(20, Math.floor(Number(f.page_count) || 1)));
     var title = String(f.title || '').trim() || (f.kind === 'photo' ? 'Photo' : 'File');
@@ -262,6 +281,7 @@
     );
   }
 
+  /** @param {SBulletin} b @param {boolean | undefined} preview @returns {string} */
   function reactsHtml(b, preview) {
     if (!b.reactions_on) return '';
     return (
@@ -288,6 +308,7 @@
     );
   }
 
+  /** @param {SBulletinsView | null | undefined} view @param {SBulletinsModel} model @param {SBulletin} b @returns {string} */
   function bubbleHtml(view, model, b) {
     var label = kindLabel(b);
     var words = String(b.body || '');
@@ -332,6 +353,7 @@
   /* The bar's words: the reminder's first line, cut at a space near 48
      characters with an ellipsis, so the bar stays slim and nothing is
      clipped by its box (the whole reminder is a tap away). */
+  /** @param {string} line @returns {string} */
   function shortWords(line) {
     if (line.length <= 48) return line;
     var cut = line.lastIndexOf(' ', 48);
@@ -344,6 +366,7 @@
 
   /* The bar: a press on the words brings the reminder into view; the tick hides it from the bar on this
      device (s/bulletins.js). Preview as Student shows the bar without the tick: it keeps nothing. */
+  /** @param {SBulletin | null} b @param {boolean} [preview] @returns {string} */
   function pinBarHtml(b, preview) {
     if (!b) return '';
     var d = dayOf(b.pinned_until);
@@ -377,6 +400,7 @@
   }
 
   // A page of a file, full size, with the way back and the way between its pages.
+  /** @param {SBulletinsModel | null | undefined} model @param {SBulletinsUi} ui @returns {string} */
   function viewerHtml(model, ui) {
     var f = fileIn(model, ui.bulletinFile);
     if (!f) return '';
@@ -387,7 +411,7 @@
     var dots = '';
     for (var k = 0; k < n; k++)
       dots += '<span class="sp-bulletin-viewer-dot' + (k === i ? ' sp-bulletin-viewer-dot-on' : '') + '"></span>';
-    var turn = function (to, label, extra) {
+    var turn = /** @param {number} to @param {string} label @param {string} extra */ function (to, label, extra) {
       return (
         '<button type="button" class="sp-bulletin-viewer-turn' +
         extra +
@@ -436,8 +460,9 @@
   /* The tab's body. The feed, oldest at the top; a day heading where the
      day changes; the New line before the first bulletin not seen when the
      class was opened. Empty, it says so. */
+  /** @param {SBulletinsView} view @param {SBulletinsUi | null} [ui] @returns {string} */
   function body(view, ui) {
-    var model = view && view.bulletins;
+    var model = /** @type {SBulletinsModel} */ (view && view.bulletins);
     var list = listOf(model);
     var u = ui || {};
     if (u.bulletinFile) {
@@ -485,12 +510,13 @@
      `next` is the page's ui with every other open thing closed; `was` the ui
      before the press. A link and a reaction are the student page's own
      (s/bulletins.js): nothing here sends anything. */
+  /** @param {SBulletinsUi} next @param {SBulletinsView | null | undefined} view @param {string} act @param {Element | null | undefined} el @param {SBulletinsUi | null | undefined} was */
   function press(next, view, act, el, was) {
     var model = view && view.bulletins;
-    var attr = function (name) {
+    var attr = /** @param {string} name */ function (name) {
       return (el && el.getAttribute && el.getAttribute(name)) || '';
     };
-    var whole = function (v, n) {
+    var whole = /** @param {unknown} v @param {number} n */ function (v, n) {
       var x = Number(v);
       return x >= 0 && x < n && Math.floor(x) === x;
     };
@@ -534,22 +560,19 @@
 
   /* ── The page's half: the strips ───────────────────────────── */
 
+  /** @type {Record<string, number>} */
   var at = {}; // file id → the page its strip shows, kept across a redraw
+  /** @type {WeakMap<Element, IntersectionObserver>} */
   var watching = new WeakMap(); // a page drawn → its observer
 
-  function reduceMotion() {
-    try {
-      return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-    } catch (e) {
-      return false;
-    }
-  }
+  /** @param {unknown} i @param {number} n @returns {number} */
   function clamp(i, n) {
     var x = Math.floor(Number(i) || 0);
     return n > 0 ? Math.max(0, Math.min(n - 1, x)) : 0;
   }
 
   // A page's picture into its slide (and into the full-size page, when it is that one), in place.
+  /** @param {Element | null} root @param {string} fid @param {number} i @param {string} url */
   function put(root, fid, i, url) {
     if (!url || !PAGE_URL.test(url) || !root || !root.querySelectorAll) return;
     var sel = '.sp-bulletin-file-slide[data-file="' + cssId(fid) + '"][data-page="' + i + '"]';
@@ -567,6 +590,7 @@
     });
   }
 
+  /** @param {Element} root @param {string} fid @param {number} i @param {SBulletinSource} source */
   function fetchPage(root, fid, i, source) {
     var known = source.known ? source.known(fid, i) : '';
     if (known) return put(root, fid, i, known);
@@ -580,6 +604,7 @@
     );
   }
 
+  /** @param {Element} el @param {number} i @param {number} n */
   function mark(el, i, n) {
     var dots = el.querySelectorAll('.sp-bulletin-file-dot');
     for (var k = 0; k < dots.length; k++) dots[k].classList.toggle('sp-bulletin-file-dot-on', k === i);
@@ -587,8 +612,9 @@
     if (c) c.textContent = i + 1 + ' / ' + n;
   }
 
+  /** @param {Element} root @param {Element} el @param {SBulletinSource} source @returns {(() => void) | null} */
   function wire(root, el, source) {
-    var track = el.querySelector('.sp-bulletin-file-track');
+    var track = /** @type {HTMLElement} */ (el.querySelector('.sp-bulletin-file-track'));
     if (!track) return null;
     var fid = el.getAttribute('data-bulletin-file') || '';
     var n = el.querySelectorAll('.sp-bulletin-file-slide').length;
@@ -614,7 +640,7 @@
       if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
       e.preventDefault();
       var to = clamp(cur + (e.key === 'ArrowLeft' ? -1 : 1), n);
-      track.scrollTo({ left: to * track.clientWidth, behavior: reduceMotion() ? 'auto' : 'smooth' });
+      track.scrollTo({ left: to * track.clientWidth, behavior: window.MotionSafety.reduced() ? 'auto' : 'smooth' });
     });
     return want;
   }
@@ -624,6 +650,7 @@
      page asks for its own. source: { known(fid, i) -> an address here or '',
      load(fid, i) -> Promise of an address, or '' }. opts.scrollRoot: the box
      the page scrolls in, when it is not the window (the preview's device). */
+  /** @param {HTMLElement | null} root @param {SBulletinSource | null} source @param {SBulletinsAttachOpts} [opts] */
   function attach(root, source, opts) {
     if (!root || !root.querySelectorAll || !source) return;
     var was = watching.get(root);
@@ -646,7 +673,7 @@
     }
     var near = new IntersectionObserver(
       function (entries) {
-        entries.forEach(function (/** @type {any} */ e) {
+        entries.forEach(function (/** @type {IntersectionObserverEntry} */ e) {
           var w = e.isIntersecting && wants.get(e.target);
           if (w) w();
         });
@@ -669,6 +696,7 @@
      screen's edge). So the finger is never under the question, Open Website
      included. Lengths in the screen's own pixels: the
      question is on <body>, outside the zoomed page. */
+  /** @param {HTMLElement | null} box @param {Element | null} card */
   function placeAsk(box, card) {
     if (!box || !card || !card.getBoundingClientRect || typeof window === 'undefined') return;
     var H = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
@@ -678,7 +706,7 @@
     var r = card.getBoundingClientRect();
     var top = Math.max(0, r.top);
     var bottom = Math.min(H, r.bottom);
-    var url = box.querySelector('.sp-bulletin-ask-url');
+    var url = /** @type {HTMLElement | null} */ (box.querySelector('.sp-bulletin-ask-url'));
     box.style.bottom = 'auto';
     box.style.top = EDGE + 'px';
     if (url) {
@@ -721,8 +749,11 @@
      the way between pages under it: measured, at this width, Text Size and
      font. opts.scrollRoot: the box the page scrolls in, when it is not the
      window (the preview's device). */
+  /** @param {HTMLElement} root @param {SBulletinsAttachOpts} [opts] */
   function fitViewer(root, opts) {
-    var img = root && root.querySelector ? root.querySelector('.sp-bulletin-viewer-img') : null;
+    var img = /** @type {HTMLElement | null} */ (
+      root && root.querySelector ? root.querySelector('.sp-bulletin-viewer-img') : null
+    );
     if (!img || typeof window === 'undefined') return;
     var fig = img.parentElement;
     if (!fig || !fig.getBoundingClientRect || !fig.offsetWidth) return;

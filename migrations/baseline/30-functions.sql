@@ -1331,6 +1331,21 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.score_audit_row()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    if old.value is distinct from new.value or old.status is distinct from new.status then
+        insert into score_audit (score_id, changed_by, old_value, new_value, old_status, new_status)
+        values (new.id, (select auth.uid()), old.value, new.value, old.status, new.status);
+    end if;
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.teacher_of(p_kind text, p_id uuid)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -1410,6 +1425,138 @@ begin
         raise exception 'fv_private.teacher_of: no kind %', p_kind using errcode = '22023';
     end case;
     return _t;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    if p_old is distinct from p_new then
+        insert into term_rating_audit (term_rating_id, changed_by, field_changed, old_value, new_value)
+        values (p_tr_id, (select auth.uid()), p_field, p_old, p_new);
+    end if;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.term_rating_audit_row()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    perform fv_private.term_rating_audit_field(new.id, 'narrative_html', old.narrative_html, new.narrative_html);
+    perform fv_private.term_rating_audit_field(new.id, 'work_habits_rating', old.work_habits_rating::text, new.work_habits_rating::text);
+    perform fv_private.term_rating_audit_field(new.id, 'participation_rating', old.participation_rating::text, new.participation_rating::text);
+    perform fv_private.term_rating_audit_field(new.id, 'social_traits', array_to_string(old.social_traits, ','),
+        case when tg_op = 'INSERT' then nullif(array_to_string(new.social_traits, ','), '')
+             else array_to_string(new.social_traits, ',') end);
+    perform fv_private.term_rating_audit_field(new.id, 'habits', coalesce(old.habits, '{}'::jsonb)::text, new.habits::text);
+    perform fv_private.term_rating_audit_field(new.id, 'approved_at', old.approved_at::text, new.approved_at::text);
+    perform fv_private.term_rating_audit_field(new.id, 'reporting_basis', coalesce(old.reporting_basis, 'grade'), new.reporting_basis);
+    perform fv_private.term_rating_audit_field(new.id, 'ie_deadline', old.ie_deadline::text, new.ie_deadline::text);
+    perform fv_private.term_rating_audit_field(new.id, 'draft_meta.facts_hash', old.draft_meta->>'facts_hash', new.draft_meta->>'facts_hash');
+    perform fv_private.term_rating_audit_field(new.id, 'absences', old.absences::text, new.absences::text);
+    perform fv_private.term_rating_audit_field(new.id, 'lates', old.lates::text, new.lates::text);
+    return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.term_rating_lists(p_tr_id uuid, p_payload jsonb)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _elem jsonb; _u uuid;
+    _old_dim_map jsonb; _new_dim_map jsonb := '{}';
+    _sec_id uuid; _rating int;
+    _kv record;
+begin
+    if not fv_owns_term_rating(p_tr_id) then
+        raise exception 'term rating not found' using errcode = 'P0002';
+    end if;
+
+    if p_payload ? 'dimensions' and jsonb_typeof(p_payload->'dimensions') = 'array' then
+        select jsonb_object_agg(section_id::text, rating::text)
+          into _old_dim_map
+          from term_rating_dimension where term_rating_id = p_tr_id;
+        _old_dim_map := coalesce(_old_dim_map, '{}'::jsonb);
+
+        delete from term_rating_dimension where term_rating_id = p_tr_id;
+
+        for _elem in select * from jsonb_array_elements(p_payload->'dimensions') loop
+            _sec_id := (_elem->>'section_id')::uuid;
+            _rating := (_elem->>'rating')::int;
+            if _rating < 1 or _rating > 4 then
+                raise exception 'dimension rating must be 1..4' using errcode = '22023';
+            end if;
+            insert into term_rating_dimension (term_rating_id, section_id, rating)
+            values (p_tr_id, _sec_id, _rating);
+            _new_dim_map := _new_dim_map || jsonb_build_object(_sec_id::text, _rating::text);
+        end loop;
+
+        -- Audit changes/adds/removes
+        for _kv in select key as k, value as v from jsonb_each_text(_new_dim_map) loop
+            perform fv_private.term_rating_audit_field(p_tr_id,
+                'dimension:' || _kv.k,
+                _old_dim_map->>_kv.k,
+                _kv.v);
+        end loop;
+        for _kv in select key as k, value as v from jsonb_each_text(_old_dim_map) where not (_new_dim_map ? key) loop
+            perform fv_private.term_rating_audit_field(p_tr_id,
+                'dimension:' || _kv.k,
+                _kv.v, null);
+        end loop;
+    end if;
+
+    if p_payload ? 'strength_tags' and jsonb_typeof(p_payload->'strength_tags') = 'array' then
+        perform fv_private.term_rating_audit_field(p_tr_id, 'strength_tags',
+            (select string_agg(tag_id::text, ',' order by tag_id) from term_rating_strength where term_rating_id = p_tr_id),
+            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
+               from jsonb_array_elements(p_payload->'strength_tags') v));
+        delete from term_rating_strength where term_rating_id = p_tr_id;
+        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'strength_tags') v loop
+            insert into term_rating_strength (term_rating_id, tag_id) values (p_tr_id, _u) on conflict do nothing;
+        end loop;
+    end if;
+
+    if p_payload ? 'growth_tags' and jsonb_typeof(p_payload->'growth_tags') = 'array' then
+        perform fv_private.term_rating_audit_field(p_tr_id, 'growth_tags',
+            (select string_agg(tag_id::text, ',' order by tag_id) from term_rating_growth_area where term_rating_id = p_tr_id),
+            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
+               from jsonb_array_elements(p_payload->'growth_tags') v));
+        delete from term_rating_growth_area where term_rating_id = p_tr_id;
+        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'growth_tags') v loop
+            insert into term_rating_growth_area (term_rating_id, tag_id) values (p_tr_id, _u) on conflict do nothing;
+        end loop;
+    end if;
+
+    if p_payload ? 'mention_assessments' and jsonb_typeof(p_payload->'mention_assessments') = 'array' then
+        perform fv_private.term_rating_audit_field(p_tr_id, 'mention_assessments',
+            (select string_agg(assessment_id::text, ',' order by assessment_id) from term_rating_assessment where term_rating_id = p_tr_id),
+            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
+               from jsonb_array_elements(p_payload->'mention_assessments') v));
+        delete from term_rating_assessment where term_rating_id = p_tr_id;
+        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'mention_assessments') v loop
+            insert into term_rating_assessment (term_rating_id, assessment_id) values (p_tr_id, _u) on conflict do nothing;
+        end loop;
+    end if;
+
+    if p_payload ? 'mention_observations' and jsonb_typeof(p_payload->'mention_observations') = 'array' then
+        perform fv_private.term_rating_audit_field(p_tr_id, 'mention_observations',
+            (select string_agg(observation_id::text, ',' order by observation_id) from term_rating_observation where term_rating_id = p_tr_id),
+            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
+               from jsonb_array_elements(p_payload->'mention_observations') v));
+        delete from term_rating_observation where term_rating_id = p_tr_id;
+        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'mention_observations') v loop
+            insert into term_rating_observation (term_rating_id, observation_id) values (p_tr_id, _u) on conflict do nothing;
+        end loop;
+    end if;
 end;
 $function$;
 
@@ -3689,26 +3836,6 @@ begin
 end;
 $function$;
 
-CREATE OR REPLACE FUNCTION public._score_audit_diff(p_score_id uuid, p_old_value numeric, p_new_value numeric, p_old_status text, p_new_status text)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-begin
-    if not exists (select 1 from score s
-                   where s.id = p_score_id and fv_owns_enrollment(s.enrollment_id)) then
-        return;
-    end if;
-    if p_old_value is distinct from p_new_value
-       or p_old_status is distinct from p_new_status then
-        insert into score_audit (score_id, changed_by,
-                                 old_value, new_value, old_status, new_status)
-        values (p_score_id, (select auth.uid()),
-                p_old_value, p_new_value, p_old_status, p_new_status);
-    end if;
-end; $function$;
-
 CREATE OR REPLACE FUNCTION public._score_row_class()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -4330,22 +4457,6 @@ AS $function$
      order by case when jsonb_typeof(t->'ordinal') = 'number' then (t->>'ordinal')::numeric end nulls last, e.ends, e.starts
      limit 1;
 $function$;
-
-CREATE OR REPLACE FUNCTION public._term_rating_audit_field(p_tr_id uuid, p_field text, p_old text, p_new text)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO 'public', 'pg_temp'
-AS $function$
-begin
-    if not fv_owns_term_rating(p_tr_id) then
-        return;
-    end if;
-    if p_old is distinct from p_new then
-        insert into term_rating_audit (term_rating_id, changed_by, field_changed, old_value, new_value)
-        values (p_tr_id, (select auth.uid()), p_field, p_old, p_new);
-    end if;
-end; $function$;
 
 CREATE OR REPLACE FUNCTION public._touch_course_sync_cursor(p_course_id uuid, p_bucket text)
  RETURNS void
@@ -5671,17 +5782,12 @@ CREATE OR REPLACE FUNCTION public.clear_column_scores(p_assessment_id uuid)
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _n int := 0; _s record;
+declare _n int;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
-    for _s in select id, value, status from score where assessment_id = p_assessment_id
-    loop
-        perform _score_audit_diff(_s.id, _s.value, null, _s.status, null);
-        _n := _n + 1;
-    end loop;
-
     delete from score        where assessment_id = p_assessment_id;
+    get diagnostics _n = row_count;
     delete from rubric_score where assessment_id = p_assessment_id;
     delete from tag_score    where assessment_id = p_assessment_id;
     return _n;
@@ -5715,21 +5821,14 @@ CREATE OR REPLACE FUNCTION public.clear_row_scores(p_enrollment_id uuid, p_cours
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _n int := 0; _s record;
+declare _n int;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
-
-    for _s in select s.id, s.value, s.status from score s
-              join assessment a on a.id = s.assessment_id
-              where s.enrollment_id = p_enrollment_id and a.course_id = p_course_id
-    loop
-        perform _score_audit_diff(_s.id, _s.value, null, _s.status, null);
-        _n := _n + 1;
-    end loop;
 
     delete from score
      where enrollment_id = p_enrollment_id
        and assessment_id in (select id from assessment where course_id = p_course_id);
+    get diagnostics _n = row_count;
     delete from rubric_score
      where enrollment_id = p_enrollment_id
        and assessment_id in (select id from assessment where course_id = p_course_id);
@@ -5744,20 +5843,19 @@ CREATE OR REPLACE FUNCTION public.clear_score(p_enrollment_id uuid, p_assessment
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _old_v numeric; _old_s text; _keep boolean;
+declare _id uuid; _keep boolean;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
-    select id, value, status,
+    select id,
            status is not null
            or nullif(btrim(comment), '') is not null
            or report_note is not null
-      into _id, _old_v, _old_s, _keep
+      into _id, _keep
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
        for update;
 
     if _id is not null then
-        perform _score_audit_diff(_id, _old_v, null, _old_s, _old_s);
         if _keep then
             update score set value = null, modifier = 0, updated_at = now() where id = _id;
         else
@@ -13754,7 +13852,7 @@ CREATE OR REPLACE FUNCTION public.save_term_attendance(p_enrollment_id uuid, p_t
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _tr_id uuid; _old term_rating%rowtype;
+declare _tr_id uuid;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if p_term < 1 or p_term > 6 then raise exception 'term must be 1..6' using errcode = '22023'; end if;
@@ -13762,16 +13860,12 @@ begin
         raise exception 'attendance totals cannot be negative' using errcode = '22023';
     end if;
 
-    select * into _old from term_rating where enrollment_id = p_enrollment_id and term = p_term;
-
     insert into term_rating (enrollment_id, term, absences, lates)
     values (p_enrollment_id, p_term, p_absences, p_lates)
     on conflict (enrollment_id, term) do update
        set absences = excluded.absences, lates = excluded.lates, updated_at = now()
     returning id into _tr_id;
 
-    perform _term_rating_audit_field(_tr_id, 'absences', _old.absences::text, p_absences::text);
-    perform _term_rating_audit_field(_tr_id, 'lates', _old.lates::text, p_lates::text);
     return _tr_id;
 end; $function$;
 
@@ -13785,9 +13879,6 @@ declare
     _new_nar text; _new_wh int; _new_pr int; _new_st text[];
     _new_habits jsonb; _new_approved timestamptz;
     _new_basis text; _new_deadline date; _new_meta jsonb;
-    _elem jsonb; _u uuid;
-    _old_dim_map jsonb; _new_dim_map jsonb := '{}';
-    _sec_id uuid; _rating int;
     _kv record;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
@@ -13895,95 +13986,7 @@ begin
            updated_at           = now()
     returning id into _tr_id;
 
-    perform _term_rating_audit_field(_tr_id, 'narrative_html', _old.narrative_html, _new_nar);
-    perform _term_rating_audit_field(_tr_id, 'work_habits_rating', _old.work_habits_rating::text, _new_wh::text);
-    perform _term_rating_audit_field(_tr_id, 'participation_rating', _old.participation_rating::text, _new_pr::text);
-    perform _term_rating_audit_field(_tr_id, 'social_traits',
-        array_to_string(_old.social_traits, ','),
-        array_to_string(_new_st, ','));
-    perform _term_rating_audit_field(_tr_id, 'habits', coalesce(_old.habits, '{}'::jsonb)::text, _new_habits::text);
-    perform _term_rating_audit_field(_tr_id, 'approved_at', _old.approved_at::text, _new_approved::text);
-    perform _term_rating_audit_field(_tr_id, 'reporting_basis', coalesce(_old.reporting_basis, 'grade'), _new_basis);
-    perform _term_rating_audit_field(_tr_id, 'ie_deadline', _old.ie_deadline::text, _new_deadline::text);
-    perform _term_rating_audit_field(_tr_id, 'draft_meta.facts_hash',
-        _old.draft_meta->>'facts_hash', _new_meta->>'facts_hash');
-
-    if p_payload ? 'dimensions' and jsonb_typeof(p_payload->'dimensions') = 'array' then
-        select jsonb_object_agg(section_id::text, rating::text)
-          into _old_dim_map
-          from term_rating_dimension where term_rating_id = _tr_id;
-        _old_dim_map := coalesce(_old_dim_map, '{}'::jsonb);
-
-        delete from term_rating_dimension where term_rating_id = _tr_id;
-
-        for _elem in select * from jsonb_array_elements(p_payload->'dimensions') loop
-            _sec_id := (_elem->>'section_id')::uuid;
-            _rating := (_elem->>'rating')::int;
-            if _rating < 1 or _rating > 4 then
-                raise exception 'dimension rating must be 1..4' using errcode = '22023';
-            end if;
-            insert into term_rating_dimension (term_rating_id, section_id, rating)
-            values (_tr_id, _sec_id, _rating);
-            _new_dim_map := _new_dim_map || jsonb_build_object(_sec_id::text, _rating::text);
-        end loop;
-
-        -- Audit changes/adds/removes
-        for _kv in select key as k, value as v from jsonb_each_text(_new_dim_map) loop
-            perform _term_rating_audit_field(_tr_id,
-                'dimension:' || _kv.k,
-                _old_dim_map->>_kv.k,
-                _kv.v);
-        end loop;
-        for _kv in select key as k, value as v from jsonb_each_text(_old_dim_map) where not (_new_dim_map ? key) loop
-            perform _term_rating_audit_field(_tr_id,
-                'dimension:' || _kv.k,
-                _kv.v, null);
-        end loop;
-    end if;
-
-    if p_payload ? 'strength_tags' and jsonb_typeof(p_payload->'strength_tags') = 'array' then
-        perform _term_rating_audit_field(_tr_id, 'strength_tags',
-            (select string_agg(tag_id::text, ',' order by tag_id) from term_rating_strength where term_rating_id = _tr_id),
-            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
-               from jsonb_array_elements(p_payload->'strength_tags') v));
-        delete from term_rating_strength where term_rating_id = _tr_id;
-        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'strength_tags') v loop
-            insert into term_rating_strength (term_rating_id, tag_id) values (_tr_id, _u) on conflict do nothing;
-        end loop;
-    end if;
-
-    if p_payload ? 'growth_tags' and jsonb_typeof(p_payload->'growth_tags') = 'array' then
-        perform _term_rating_audit_field(_tr_id, 'growth_tags',
-            (select string_agg(tag_id::text, ',' order by tag_id) from term_rating_growth_area where term_rating_id = _tr_id),
-            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
-               from jsonb_array_elements(p_payload->'growth_tags') v));
-        delete from term_rating_growth_area where term_rating_id = _tr_id;
-        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'growth_tags') v loop
-            insert into term_rating_growth_area (term_rating_id, tag_id) values (_tr_id, _u) on conflict do nothing;
-        end loop;
-    end if;
-
-    if p_payload ? 'mention_assessments' and jsonb_typeof(p_payload->'mention_assessments') = 'array' then
-        perform _term_rating_audit_field(_tr_id, 'mention_assessments',
-            (select string_agg(assessment_id::text, ',' order by assessment_id) from term_rating_assessment where term_rating_id = _tr_id),
-            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
-               from jsonb_array_elements(p_payload->'mention_assessments') v));
-        delete from term_rating_assessment where term_rating_id = _tr_id;
-        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'mention_assessments') v loop
-            insert into term_rating_assessment (term_rating_id, assessment_id) values (_tr_id, _u) on conflict do nothing;
-        end loop;
-    end if;
-
-    if p_payload ? 'mention_observations' and jsonb_typeof(p_payload->'mention_observations') = 'array' then
-        perform _term_rating_audit_field(_tr_id, 'mention_observations',
-            (select string_agg(observation_id::text, ',' order by observation_id) from term_rating_observation where term_rating_id = _tr_id),
-            (select string_agg((v #>> '{}')::text, ',' order by (v #>> '{}'))
-               from jsonb_array_elements(p_payload->'mention_observations') v));
-        delete from term_rating_observation where term_rating_id = _tr_id;
-        for _u in select (v #>> '{}')::uuid from jsonb_array_elements(p_payload->'mention_observations') v loop
-            insert into term_rating_observation (term_rating_id, observation_id) values (_tr_id, _u) on conflict do nothing;
-        end loop;
-    end if;
+    perform fv_private.term_rating_lists(_tr_id, p_payload);
 
     return _tr_id;
 end; $function$;
@@ -14714,24 +14717,22 @@ CREATE OR REPLACE FUNCTION public.set_score_status(p_enrollment_id uuid, p_asses
  LANGUAGE plpgsql
  SET search_path TO 'public'
 AS $function$
-declare _id uuid; _old_v numeric; _old_s text;
+declare _id uuid;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
     if p_status is not null and p_status not in ('NS','EXC','LATE') then
         raise exception 'invalid status %', p_status using errcode = '22023';
     end if;
 
-    select id, value, status into _id, _old_v, _old_s
+    select id into _id
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id;
 
     if _id is null then
         insert into score (enrollment_id, assessment_id, status)
         values (p_enrollment_id, p_assessment_id, p_status)
         returning id into _id;
-        perform _score_audit_diff(_id, null, null, null, p_status);
     else
         update score set status = p_status, updated_at = now() where id = _id;
-        perform _score_audit_diff(_id, _old_v, _old_v, _old_s, p_status);
     end if;
     return _id;
 end; $function$;
@@ -16182,7 +16183,7 @@ CREATE OR REPLACE FUNCTION public.upsert_score(p_enrollment_id uuid, p_assessmen
  SET search_path TO 'public'
 AS $function$
 declare
-    _id uuid; _old_v numeric; _old_s text; _old_m smallint; _old_o numeric;
+    _id uuid; _old_v numeric; _old_m smallint; _old_o numeric;
     _m smallint := coalesce(p_modifier, 0);
     _o numeric;
 begin
@@ -16200,11 +16201,10 @@ begin
     returning id into _id;
 
     if _id is not null then
-        perform _score_audit_diff(_id, null, p_value, null, null);
         return _id;
     end if;
 
-    select id, value, status, modifier, out_of into _id, _old_v, _old_s, _old_m, _old_o
+    select id, value, modifier, out_of into _id, _old_v, _old_m, _old_o
       from score where enrollment_id = p_enrollment_id and assessment_id = p_assessment_id
        for update;
 
@@ -16214,9 +16214,6 @@ begin
     if _old_v is distinct from p_value or _old_m is distinct from _m or _old_o is distinct from _o then
         update score set value = p_value, modifier = _m, out_of = _o, scored_at = now(), updated_at = now()
          where id = _id;
-        if _old_v is distinct from p_value then
-            perform _score_audit_diff(_id, _old_v, p_value, _old_s, _old_s);
-        end if;
     end if;
     return _id;
 end; $function$;
@@ -19222,6 +19219,13 @@ begin
         'bytes', _r.bytes, 'path', public._handout_original_path(_r.course_id, _r.id));
 end;
 $function$;
+
+CREATE OR REPLACE FUNCTION student_submit.is_teacher(p_teacher_id uuid)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$ select exists (select 1 from public.teacher where id = p_teacher_id and deleted_at is null) $function$;
 
 CREATE OR REPLACE FUNCTION student_submit.issue_cards(p_teacher_id uuid, p_course_id uuid, p_items jsonb, p_key_id text, p_idempotency_key uuid)
  RETURNS jsonb

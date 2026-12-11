@@ -23,15 +23,18 @@
      ReportScores.withReportScores so nothing else can decide it. Comments,
      notes and statuses are read through ReportScores' readers, which have
      the data layer's names. */
-  var rows = ReportScores.scoped('exportData', rowsBare);
+  var rows = /** @type {typeof rowsBare} */ (ReportScores.scoped('exportData', rowsBare));
 
   var LIB_URL = '/vendor/exceljs.min.js';
   var TEXT_WIDTH = 60;
 
   // The gradebook's soft level colours (teacher/gradebook.css .gb-grid).
+  /** @type {Record<string, string>} */
   var LEVEL_FILL = { 1: 'FEE2E2', 2: 'F3ECDA', 3: 'DDE9DE', 4: 'DAEAEE' };
+  /** @type {Record<string, string>} */
   var LEVEL_TEXT = { 1: '991B1B', 2: '7A5A1E', 3: '365C3A', 4: '2A5868' };
 
+  /** @type {Record<number, string>} */
   var HABIT_WORDS = { 1: 'Rarely', 2: 'Sometimes', 3: 'Usually', 4: 'Consistently', 5: 'Not Seen' };
   // A handout file's kind as the form names it (2026111706).
   /** @type {Record<string, string>} */
@@ -55,17 +58,20 @@
 
   /* ── Small helpers ─────────────────────────────────────────── */
 
+  /** @param {unknown} v */
   function day(v) {
     if (!v) return '';
     var s = String(v);
     return /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : '';
   }
 
+  /** @param {unknown} v */
   function text(v) {
     return v == null ? '' : String(v);
   }
 
   /* A comment saved as HTML by the old editor, as plain text. */
+  /** @param {unknown} stored */
   function plain(stored) {
     var s = text(stored);
     if (!/<[a-z][^>]*>/i.test(s)) return s;
@@ -85,6 +91,12 @@
       .trim();
   }
 
+  /**
+   * @template {{ date?: string }} T
+   * @param {T[]} list
+   * @param {'date'} key
+   * @returns {T[]}
+   */
   function sortByDate(list, key) {
     return list.slice().sort(function (a, b) {
       return (a[key] || '').localeCompare(b[key] || '');
@@ -92,6 +104,7 @@
   }
 
   /* The classes the export covers, in the order the app lists them. */
+  /** @returns {string[]} */
   function classIds() {
     var all = typeof COURSES !== 'undefined' ? COURSES : {};
     var list = Object.keys(all)
@@ -101,11 +114,12 @@
       .map(function (cid) {
         return Object.assign({}, all[cid], { id: cid });
       });
-    return sortCoursesByBlock(list).map(function (c) {
+    return sortCoursesByBlock(list).map(function (/** @type {{ id: string }} */ c) {
       return c.id;
     });
   }
 
+  /** @param {string} cid */
   function className(cid) {
     var c = COURSES[cid] || {};
     return coursePickerName(c) || c.name || 'Class';
@@ -113,6 +127,11 @@
 
   /* A quiz answer in words: a choice by its text, True or False, a number, or
      the written answer. */
+  /**
+   * @param {QuizQuestion} q
+   * @param {unknown} answer
+   * @returns {string}
+   */
   function quizAnswerWords(q, answer) {
     if (answer == null) return '';
     if (q.kind === 'choice') {
@@ -131,11 +150,16 @@
     return text(answer);
   }
 
+  /** @param {FvStudent} st */
   function studentName(st) {
     return displayName(st);
   }
 
   /* An Excel sheet name: 31 characters at most, none of []:*?/\, unique. */
+  /**
+   * @param {string} name
+   * @param {Record<string, boolean>} taken
+   */
   function sheetName(name, taken) {
     var base = String(name || 'Sheet')
       .replace(/[\[\]\*\?\/\\:]/g, ' ')
@@ -156,6 +180,7 @@
 
   /* A level from 0 to 4 as the grader names it ("Proficient +") and as a
      figure ("3+"); '' when there is none. */
+  /** @param {number} v */
   function criterionLevelText(v) {
     if (!(v > 0)) return { word: '', figure: '' };
     // calc.js's nearest step, so the word and figure agree with the app's.
@@ -166,6 +191,11 @@
      follows: Missing and Excused in full, Complete / Incomplete, points out
      of the maximum ("8/10"), levels as the class shows them, DIBELS as the
      reading level. */
+  /**
+   * @param {CalcCell} cell
+   * @param {FvAssessment} assessment
+   * @returns {string}
+   */
   function cellText(cell, assessment) {
     var t = '';
     if (cell.kind === 'status') t = cell.status === 'NS' ? 'Missing' : 'Excused';
@@ -180,6 +210,7 @@
 
   /* The level a cell's colour comes from, 0 for none. Missing is red, as
      the gradebook's M chip is. */
+  /** @param {CalcCell} cell */
   function cellLevel(cell) {
     if (cell.kind === 'status') return cell.status === 'NS' ? 1 : 0;
     if (cell.kind === 'level' || cell.kind === 'points') return cell.level || 0;
@@ -187,30 +218,44 @@
     return 0;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} tagId
+   */
   function tagLabel(cid, tagId) {
-    var tag = typeof getTagById === 'function' ? getTagById(cid, tagId) : null;
+    var tag = /** @type {FvTag | null} */ (typeof getTagById === 'function' ? getTagById(cid, tagId) : null);
     if (!tag) return text(tagId);
     return [tag.code, tag.label || tag.name].filter(Boolean).join(' ');
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} secId
+   */
   function sectionName(cid, secId) {
-    var sec = (getSections(cid) || []).find(function (s) {
+    var sec = /** @type {FvSection[]} */ (getSections(cid) || []).find(function (s) {
       return s.id === secId;
     });
     return sec ? sec.shortName || sec.name || secId : text(secId);
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} termKey
+   */
   function termLabel(cid, termKey) {
     var n = _termNumber(termKey);
-    var term = getReportingTerms(cid).find(function (t) {
+    var term = /** @type {{ ordinal: number, label?: string }[]} */ (getReportingTerms(cid)).find(function (t) {
       return t.ordinal === n;
     });
     if (term && term.label) return term.label;
     return n > 0 ? 'Term ' + n : text(termKey);
   }
 
+  /** @param {Record<string, unknown> | null | undefined} habits */
   function habitsText(habits) {
     if (!habits || typeof habits !== 'object') return '';
+    /** @type {Record<string, string>} */
     var names = {};
     var list = window.CommentBank && CommentBank.HABITS;
     (Array.isArray(list) ? list : []).forEach(function (h) {
@@ -225,8 +270,11 @@
       .join('; ');
   }
 
+  /** @param {string} id */
   function coreName(id) {
-    var list = typeof CORE_COMPETENCIES !== 'undefined' ? CORE_COMPETENCIES : [];
+    var list = /** @type {{ id: string, code?: string, name?: string, label?: string }[]} */ (
+      typeof CORE_COMPETENCIES !== 'undefined' ? CORE_COMPETENCIES : []
+    );
     var c = (list || []).find(function (x) {
       return x && (x.id === id || x.code === id);
     });
@@ -235,6 +283,7 @@
 
   /* A questionnaire answer as text: the words, a number, a picked list,
      or a self-assessment's step for each Core Competency. */
+  /** @param {ExAnswer | null | undefined} v */
   function answerText(v) {
     if (!v) return '';
     if (v.text != null && String(v.text).trim() !== '') return String(v.text).trim();
@@ -246,7 +295,8 @@
         var why = j.why && typeof j.why === 'object' ? j.why : {};
         return Object.keys(j.levels)
           .map(function (k) {
-            var line = coreName(k) + ': ' + j.levels[k];
+            var line =
+              coreName(k) + ': ' + /** @type {Record<string, unknown>} */ (/** @type {ExAnswerJson} */ (j).levels)[k];
             if (why[k]) line += ' (' + why[k] + ')';
             return line;
           })
@@ -254,7 +304,7 @@
       }
       return Object.keys(j)
         .map(function (k) {
-          return k + ': ' + text(j[k]);
+          return k + ': ' + text(/** @type {ExAnswerJson} */ (j)[k]);
         })
         .join('; ');
     }
@@ -268,9 +318,18 @@
     student: { header: 'Student', width: 24 },
     date: { header: 'Date', width: 12, date: true },
     assessment: { header: 'Assessment', width: 32 },
+    /**
+     * @param {string} header
+     * @returns {ExColumn}
+     */
     long: function (header) {
       return { header: header, width: TEXT_WIDTH, wrap: true };
     },
+    /**
+     * @param {string} header
+     * @param {number} [width]
+     * @returns {ExColumn}
+     */
     short: function (header, width) {
       return { header: header, width: width || 14 };
     },
@@ -290,6 +349,7 @@
      it was. */
   var PHOTOS_NOTE = 'Photos of student work are not in this file.';
 
+  /** @param {string[]} cids */
   function studentWorkIn(cids) {
     return cids.some(function (cid) {
       var settings = typeof getReturnSettings === 'function' ? getReturnSettings(cid) : null;
@@ -298,6 +358,10 @@
     });
   }
 
+  /**
+   * @param {ExOpts} [opts]
+   * @returns {ExSheet[]}
+   */
   function rowsBare(opts) {
     opts = opts || {};
     var cids = opts.cids || classIds();
@@ -305,27 +369,43 @@
     var bulletinSeen = typeof opts.bulletinSeen === 'function' ? opts.bulletinSeen : null;
     var quizzesOf = typeof opts.quizzes === 'function' ? opts.quizzes : null;
 
+    /** @type {ExValue[][]} */
     var summary = [];
+    /** @type {ExGrid[]} */
     var grids = [];
+    /** @type {ExValue[][]} */
     var rubric = [];
+    /** @type {ExValue[][]} */
     var feedback = [];
+    /** @type {ExValue[][]} */
     var observations = [];
+    /** @type {ExValue[][]} */
     var reports = [];
+    /** @type {ExValue[][]} */
     var questionnaires = [];
+    /** @type {ExValue[][]} */
     var goals = [];
+    /** @type {ExValue[][]} */
     var overrides = [];
+    /** @type {ExValue[][]} */
     var resources = [];
+    /** @type {ExValue[][]} */
     var bulletins = [];
+    /** @type {ExValue[][]} */
     var bulletinMarks = [];
+    /** @type {ExValue[][]} */
     var quizRows = [];
+    /** @type {ExValue[][]} */
     var quizAnswerRows = [];
+    /** @type {Record<string, boolean>} */
     var taken = { contents: true, summary: true };
 
     cids.forEach(function (cid) {
       var cname = className(cid);
-      var students = sortStudents(getStudents(cid), 'lastName');
-      var assessments = sortByDate(getAssessments(cid), 'date');
+      var students = /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName'));
+      var assessments = sortByDate(/** @type {FvAssessment[]} */ (getAssessments(cid)), 'date');
       var statuses = ReportScores.getAssignmentStatuses(cid) || {};
+      /** @type {Record<string, FvAssessment>} */
       var byId = {};
       assessments.forEach(function (a) {
         byId[a.id] = a;
@@ -336,7 +416,7 @@
       // file are kept out, like photos of student work).
       if (typeof getAssessmentResources === 'function')
         assessments.forEach(function (a) {
-          getAssessmentResources(cid, a.id, { ready: true }).forEach(function (r) {
+          /** @type {ExResource[]} */ (getAssessmentResources(cid, a.id, { ready: true })).forEach(function (r) {
             var file = RESOURCE_KIND_WORDS[r.kind];
             resources.push([
               cname,
@@ -386,9 +466,10 @@
               b.pinned ? 'Yes' : '',
               (Number(b.seen) || 0) + ' of ' + (Number(b.can_see) || 0),
             ]);
-            var who = bulletinSeen ? bulletinSeen(cid, b.id) : null;
+            var who = /** @type {ExBulletinSeen} */ (bulletinSeen ? bulletinSeen(cid, b.id) : null);
             if (!who || !who.ok) return;
             var seenIds = who.seen || [];
+            /** @type {Record<string, string>} */
             var reaction = {};
             Object.keys(BULLETIN_REACTION_NAMES).forEach(function (w) {
               ((who.reactions && who.reactions[w]) || []).forEach(function (sid) {
@@ -416,11 +497,13 @@
       // they are never in anything a student's device receives.
       if (quizzesOf && typeof quizzesOffered === 'function' && quizzesOffered(cid)) {
         assessments.forEach(function (a) {
-          var got = quizzesOf(cid, a.id);
+          var got = /** @type {ExQuizRead} */ (/** @type {NonNullable<ExOpts['quizzes']>} */ (quizzesOf)(cid, a.id));
           var reply = got && got.quiz;
           if (!reply || !reply.quiz) return;
           var all = (reply.questions || []).concat(reply.archived || []);
+          /** @type {Record<string, QuizQuestion>} */
           var names = {};
+          /** @type {Record<string, string | number>} */
           var numbers = {};
           all.forEach(function (q) {
             names[q.id] = q;
@@ -446,6 +529,7 @@
               text(key.why),
             ]);
           });
+          /** @type {Record<string, { enrollment_id: string, tries?: ExQuizTry[] }>} */
           var byEnrol = {};
           ((got.tries && got.tries.students) || []).forEach(function (t) {
             byEnrol[t.enrollment_id] = t;
@@ -492,7 +576,7 @@
         });
         summary.push([cname, studentName(st), studentGradeSummary(cid, st.id).text, missing, late, '']);
       });
-      getWithdrawnStudents(cid).forEach(function (w) {
+      /** @type {{ student?: FvStudent }[]} */ (getWithdrawnStudents(cid)).forEach(function (w) {
         if (!w || !w.student) return;
         summary.push([cname, studentName(w.student), '', '', '', 'Yes']);
       });
@@ -516,11 +600,12 @@
             return text(a.title);
           }),
         ),
-        rows: /** @type {{ cells: string[], levels: number[] }[]} */ ([]),
+        rows: /** @type {{ cells: string[], levels: (string | number)[] }[]} */ ([]),
         average: /** @type {string[]} */ ([]),
       };
       students.forEach(function (st) {
         var cells = [studentName(st), studentGradeSummary(cid, st.id).text];
+        /** @type {(string | number)[]} */
         var levels = [0, 0];
         assessments.forEach(function (a) {
           var cell = assessmentCellValue(cid, st.id, a);
@@ -543,10 +628,10 @@
       assessments.forEach(function (a) {
         var date = day(a.date);
         var rub = _assessmentRubric(cid, a);
-        var crits = ((rub && rub.criteria) || []).slice().sort(function (x, y) {
+        var crits = /** @type {FvCriterion[]} */ ((rub && rub.criteria) || []).slice().sort(function (x, y) {
           return (x.displayOrder || 0) - (y.displayOrder || 0);
         });
-        var tagIds = scoreTagIds(a, cid);
+        var tagIds = /** @type {string[]} */ (scoreTagIds(a, cid));
         students.forEach(function (st) {
           crits.forEach(function (crit) {
             if (!crit) return;
@@ -560,7 +645,7 @@
               .join(' ');
             var beyond = text(ReportScores.getRubricCriterionBeyond(cid, st.id, a.id, crit));
             if (!(lv && lv > 0) && !workOn && !beyond) return;
-            var lt = criterionLevelText(lv);
+            var lt = criterionLevelText(/** @type {number} */ (lv));
             rubric.push([
               cname,
               text(a.title),
@@ -584,6 +669,7 @@
       });
 
       // Observations
+      /** @type {Record<string, FvStudent>} */
       var byStudent = {};
       students.forEach(function (st) {
         byStudent[st.id] = st;
@@ -594,7 +680,10 @@
         .forEach(function (ob) {
           var st = byStudent[ob.studentId];
           if (!st) return;
-          var kind = (typeof OBS_SENTIMENTS !== 'undefined' && OBS_SENTIMENTS[ob.sentiment]) || null;
+          var kind =
+            (typeof OBS_SENTIMENTS !== 'undefined' &&
+              /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[ob.sentiment]) ||
+            null;
           var ctx = ob.assignmentContext || null;
           var linked = ctx ? ctx.assessmentTitle || (byId[ctx.assessmentId] || {}).title || '' : '';
           var comp = ob.competencyId ? tagLabel(cid, ob.competencyId) + (ob.level ? ' · ' + ob.level : '') : '';
@@ -644,6 +733,7 @@
             ]);
           });
         if (entries) {
+          /** @type {ExEntry[]} */
           var list = [];
           try {
             list = entries(cid, st.id) || [];
@@ -722,6 +812,7 @@
       });
     });
 
+    /** @type {(ExListSheet | ExGridSheet)[]} */
     var sheets = [];
     sheets.push({
       name: 'Summary',
@@ -947,11 +1038,12 @@
         'Deleted classes are not included.',
       ].concat(studentWorkIn(cids) ? [PHOTOS_NOTE] : []),
     };
-    return [contents].concat(sheets);
+    return /** @type {ExSheet[]} */ ([contents]).concat(sheets);
   }
 
   /* ── The workbook ──────────────────────────────────────────── */
 
+  /** @param {number} n */
   function colLetter(n) {
     var s = '';
     while (n > 0) {
@@ -962,16 +1054,22 @@
     return s;
   }
 
+  /** @param {string} s */
   function excelDate(s) {
     var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
     if (!m) return s || '';
     return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
   }
 
+  /** @param {string} hex */
   function fill(hex) {
     return { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF' + hex } };
   }
 
+  /**
+   * @param {ExWorksheet} ws
+   * @param {number} rowNumber
+   */
   function headerRow(ws, rowNumber) {
     var row = ws.getRow(rowNumber);
     row.font = { bold: true };
@@ -979,6 +1077,10 @@
     row.alignment = { vertical: 'middle' };
   }
 
+  /**
+   * @param {ExWorkbook} wb
+   * @param {ExContentsSheet} c
+   */
   function contentsSheet(wb, c) {
     var ws = wb.addWorksheet(c.name);
     ws.columns = [{ width: 24 }, { width: 90 }];
@@ -998,6 +1100,10 @@
     ws.views = [{ state: 'frozen', ySplit: 5 }];
   }
 
+  /**
+   * @param {ExWorkbook} wb
+   * @param {ExListSheet} s
+   */
   function listSheet(wb, s) {
     var ws = wb.addWorksheet(s.name, { views: [{ state: 'frozen', ySplit: 1 }] });
     ws.columns = s.columns.map(function (c) {
@@ -1007,7 +1113,7 @@
     s.rows.forEach(function (r) {
       var row = ws.addRow(
         r.map(function (v, i) {
-          return s.columns[i] && s.columns[i].date ? excelDate(v) : v;
+          return s.columns[i] && s.columns[i].date ? excelDate(/** @type {string} */ (v)) : v;
         }),
       );
       s.columns.forEach(function (c, i) {
@@ -1019,6 +1125,10 @@
     ws.autoFilter = 'A1:' + colLetter(s.columns.length) + '1';
   }
 
+  /**
+   * @param {ExWorkbook} wb
+   * @param {ExGridSheet} s
+   */
   function gridSheet(wb, s) {
     var g = s.grid;
     var n = g.header.length;
@@ -1054,6 +1164,11 @@
     ws.autoFilter = 'A3:' + colLetter(n) + '3';
   }
 
+  /**
+   * @param {ExSheet[]} sheets
+   * @param {{ Workbook: new () => ExWorkbook }} ExcelJS
+   * @returns {ExWorkbook}
+   */
   function workbook(sheets, ExcelJS) {
     var wb = new ExcelJS.Workbook();
     wb.creator = 'FullVision';
@@ -1085,6 +1200,10 @@
       .catch(fromDock);
   }
 
+  /**
+   * @param {string} name
+   * @param {string} date
+   */
   function fileName(name, date) {
     var safe = String(name)
       .replace(/[\/\\:*?"<>|]+/g, ' ')
@@ -1113,6 +1232,7 @@
   }
 
   /** @type {HTMLElement | null} */ var _status = null;
+  /** @param {string} message */
   function status(message) {
     if (!message) {
       if (_status && _status.parentNode) _status.parentNode.removeChild(_status);
@@ -1130,6 +1250,10 @@
     _status.textContent = message;
   }
 
+  /**
+   * @param {Blob} blob
+   * @param {string} name
+   */
   function download(blob, name) {
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a');
@@ -1146,7 +1270,9 @@
   /* Who has seen each posted bulletin of a class, read once for the file
      (getBulletinSeen). A class that offers no Bulletins, or a read that
      fails, leaves its students' rows out; the bulletins are still listed. */
+  /** @type {Record<string, Record<string, ExBulletinSeen>>} */
   var _seen = {};
+  /** @param {string} cid */
   function readBulletinSeen(cid) {
     _seen[cid] = {};
     if (typeof refreshBulletins !== 'function' || typeof getBulletinSeen !== 'function') return Promise.resolve();
@@ -1171,7 +1297,9 @@
   /* Each class's quizzes and their sent tries, read once for the file
      (loadQuiz, loadQuizTries), four at a time. A class that offers no quizzes,
      or a read that fails, leaves its sheets out. */
+  /** @type {Record<string, Record<string, ExQuizRead>>} */
   var _quizRead = {};
+  /** @param {string} cid */
   function readQuizzes(cid) {
     _quizRead[cid] = {};
     if (typeof quizzesOffered !== 'function' || typeof loadQuiz !== 'function') return Promise.resolve();
@@ -1179,6 +1307,7 @@
       .then(function () {
         if (!quizzesOffered(cid)) return null;
         var queue = getAssessments(cid).slice();
+        /** @returns {Promise<unknown> | null} */
         function worker() {
           var a = queue.shift();
           if (!a) return null;

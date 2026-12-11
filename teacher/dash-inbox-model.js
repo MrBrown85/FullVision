@@ -10,11 +10,6 @@ window.DashInboxModel = (function () {
   // The time of the teacher's last look, kept per class on this device.
   var SEEN_KEY = 'fv-dash-inbox-seen:';
 
-  /** @returns {any} */
-  function _gw() {
-    return /** @type {any} */ (window).GraderWork || null;
-  }
-
   /** @param {any} s */
   function _at(s) {
     return String((s && (s.sent_at || s.created_at)) || '');

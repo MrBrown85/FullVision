@@ -7,6 +7,7 @@
  * in Demo Mode and against the student-submit function's real handler over a
  * stand-in database. No test waits on real time.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -378,11 +379,11 @@ describe('Preview as Student draws what the student page draws', () => {
   });
 
   it('the preview’s drawing is s/page-view.js’s: no second copy', () => {
-    const src = readFileSync(new URL('../teacher/preview-student.js', import.meta.url), 'utf8');
+    const src = appSource(new URL('../teacher/preview-student.js', import.meta.url));
     const body = src.slice(src.indexOf('function drawPage('), src.indexOf('/* ── The two lists'));
     expect(body).toContain('StudentPageView.html(');
     expect(readFileSync(new URL('../teacher/app.html', import.meta.url), 'utf8')).toContain(
-      '<script src="/s/page-view.js"></script>',
+      '<script defer src="/s/page-view.js"></script>',
     );
   });
 });

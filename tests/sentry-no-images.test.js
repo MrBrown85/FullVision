@@ -5,27 +5,19 @@
  * Sentry, its beforeSend and beforeBreadcrumb fed a real JPEG (one of Demo
  * Mode's sample pages) everywhere an event can carry one.
  */
+import { appSource } from './helpers/app-source.js';
+import { sentryOptions } from './helpers/sentry-init-page.js';
 import { readFileSync } from 'node:fs';
-import { runInNewContext } from 'node:vm';
 import { beforeAll, describe, expect, it } from 'vitest';
 
-const SRC = readFileSync(new URL('../shared/sentry-init.js', import.meta.url), 'utf-8');
+const SRC = appSource(new URL('../shared/sentry-init.js', import.meta.url));
 const JPEG = readFileSync(new URL('../assets/sample-work/cell-lab-cece-1-thumb.jpg', import.meta.url));
 const B64 = JPEG.toString('base64');
 const DATA_URL = 'data:image/jpeg;base64,' + B64;
 
 let opts;
 beforeAll(() => {
-  const head = { appendChild() {} };
-  const sandbox = {
-    location: { hostname: 'fullvision.ca', href: 'https://fullvision.ca/assignments' },
-    document: { head, documentElement: head, createElement: () => ({}), querySelector: () => null },
-    console,
-  };
-  sandbox.window = sandbox;
-  sandbox.Sentry = { init: o => (opts = o) };
-  runInNewContext(SRC, sandbox);
-  sandbox.sentryOnLoad();
+  opts = sentryOptions(SRC, { path: '/assignments' });
 });
 
 // Any 24 characters in a row of the file's base64, anywhere in what is sent.

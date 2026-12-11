@@ -46,13 +46,21 @@ var _CARD_FIELDS = [
   'needs_new',
 ];
 
+/**
+ * @param {any} [data]
+ * @param {ScError | null} [error]
+ */
 function _cardsAnswer(data, error) {
   return Promise.resolve({ data: data == null ? null : data, error: error || null });
 }
 /* A card with only the fields above: whatever else a reply or an older
    build's copy carries (a code, a password) is left behind. */
+/**
+ * @param {Record<string, unknown> | null | undefined} c
+ * @returns {ScCard | null}
+ */
 function _cardWithoutCode(c) {
-  var out = {};
+  var out = /** @type {ScCard} */ ({});
   if (!c || typeof c !== 'object') return null;
   _CARD_FIELDS.forEach(function (k) {
     if (c[k] !== undefined) out[k] = c[k];
@@ -60,6 +68,10 @@ function _cardWithoutCode(c) {
   if (out.seq != null && !(Number(out.seq) > 0)) delete out.seq;
   return out;
 }
+/**
+ * @param {string} cid
+ * @returns {ScCard[]}
+ */
 function _demoStudentCards(cid) {
   var kept = _safeParseLS('gb-student-cards-' + cid, []);
   if (!Array.isArray(kept)) return [];
@@ -71,6 +83,10 @@ function _demoStudentCards(cid) {
   if (old) _saveDemoStudentCards(cid, kept);
   return kept;
 }
+/**
+ * @param {string} cid
+ * @param {ScCard[]} cards
+ */
 function _saveDemoStudentCards(cid, cards) {
   _safeLSSet('gb-student-cards-' + cid, JSON.stringify(cards.map(_cardWithoutCode).filter(Boolean)));
 }
@@ -115,11 +131,15 @@ _dropOldCardCodes();
    changes it and writes it back at once (_changePrintedHere), so one
    tab's notes never overwrite another's. */
 var _CARDS_PRINTED_KEY = 'gb-cards-printed-here';
+/** @type {Record<string, boolean>} */
 var _cardsPrintSending = {}; // card id → true while its mark is on its way from this page
+/** @type {Record<string, boolean>} */
 var _cardsPrintResent = {}; // card id → true once its mark has been sent again from this page
 // The stored notes, read fresh.
+/** @returns {Record<string, ScPrintedNote>} */
 function _printedHere() {
   var kept = _safeParseLS(_CARDS_PRINTED_KEY, {});
+  /** @type {Record<string, ScPrintedNote>} */
   var out = {};
   if (kept && typeof kept === 'object' && !Array.isArray(kept)) {
     Object.keys(kept).forEach(function (id) {
@@ -130,6 +150,7 @@ function _printedHere() {
   return out;
 }
 // Read the stored notes, let `change` change them (it answers true when it did), and write them back at once.
+/** @param {(here: Record<string, ScPrintedNote>) => boolean} change */
 function _changePrintedHere(change) {
   var here = _printedHere();
   if (!change(here)) return;
@@ -144,9 +165,13 @@ function _changePrintedHere(change) {
   }
 }
 // The outbox's waiting entries for one endpoint.
+/**
+ * @param {string} endpoint
+ * @returns {ScQueueEntry[]}
+ */
 function _queuedCardWrites(endpoint) {
   try {
-    var q = JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{}');
+    var q = /** @type {{ entries?: ScQueueEntry[] }} */ (JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{}'));
     return (q.entries || []).filter(function (entry) {
       return entry && entry.endpoint === endpoint && entry.payload;
     });
@@ -154,7 +179,9 @@ function _queuedCardWrites(endpoint) {
     return []; // an unreadable queue only means nothing is known to be pending
   }
 }
+/** @returns {Record<string, string>} */
 function _cardsPrintedQueued() {
+  /** @type {Record<string, string>} */
   var out = {};
   _queuedCardWrites('mark_student_cards_printed').forEach(function (entry) {
     (entry.payload.p_card_ids || []).forEach(function (id) {
@@ -181,6 +208,7 @@ function _reloadCardsPrintedHere() {
   _cardsWorkUntilHere = {};
   _cardsWorkUntilServer = {};
 }
+/** @param {string[]} ids */
 function _sendCardsPrinted(ids) {
   ids.forEach(function (id) {
     _cardsPrintSending[id] = true;
@@ -201,11 +229,19 @@ function _sendCardsPrinted(ids) {
 }
 /* `asked` is when the read began (ISO time): a note made after that is
    newer than the list, so the list not showing its card says nothing. */
+/**
+ * @param {string} cid
+ * @param {ScCard[]} cards
+ * @param {string} [asked]
+ */
 function _withPendingPrints(cid, cards, asked) {
   var here = _printedHere();
   var queued = _cardsPrintedQueued();
+  /** @type {Record<string, boolean>} */
   var listed = {};
+  /** @type {string[]} */
   var gone = [];
+  /** @type {string[]} */
   var again = [];
   var out = cards.map(function (c) {
     listed[c.id] = true;
@@ -253,9 +289,16 @@ function _withPendingPrints(cid, cards, asked) {
    heard yet. Once the server has answered, the list shows what it has:
    no comparison of this computer's clock with the server's. An unlock the
    server refuses is forgotten at once. */
+/** @type {Record<string, string>} */
 var _cardsUnlockedHere = {};
+/** @type {Record<string, string>} */
 var _cardsUnlockedAllHere = {};
+/**
+ * @param {string} cid
+ * @param {ScCard[]} cards
+ */
 function _withPendingUnlocks(cid, cards) {
+  /** @type {Record<string, boolean>} */
   var one = {};
   Object.keys(_cardsUnlockedHere).forEach(function (id) {
     one[id] = true;
@@ -280,10 +323,11 @@ function _withPendingUnlocks(cid, cards) {
 /* The class's last reporting date when that is still ahead, else the next
    June 30: the day a card made on this device works until, as the server
    works it out for its own. */
+/** @param {string} cid */
 function _demoCardsWorkUntil(cid) {
   var today = courseToday(cid);
   var last = '';
-  (getReportingTerms(cid) || []).forEach(function (t) {
+  /** @type {FvReportingTerm[]} */ (getReportingTerms(cid) || []).forEach(function (t) {
     if (t && /^\d{4}-\d{2}-\d{2}$/.test(t.ends_on) && t.ends_on > last) last = t.ends_on;
   });
   if (last && last >= today) return last;
@@ -291,6 +335,10 @@ function _demoCardsWorkUntil(cid) {
   return (today <= year + '-06-30' ? year : year + 1) + '-06-30';
 }
 // A whole number from 0 to n - 1, for n up to 256.
+/**
+ * @param {number} n
+ * @returns {number}
+ */
 function _cardRandom(n) {
   if (typeof crypto !== 'undefined' && crypto && typeof crypto.getRandomValues === 'function') {
     // Rejection sampling: every value below n equally likely.
@@ -303,6 +351,10 @@ function _cardRandom(n) {
   return Math.floor(Math.random() * n);
 }
 // Eight characters, shown K7M4-QX2P, as a card made by teacher-cards.
+/**
+ * @param {Record<string, boolean>} taken
+ * @returns {string}
+ */
 function _demoCardCode(taken) {
   var code;
   do {
@@ -314,9 +366,11 @@ function _demoCardCode(taken) {
   return code;
 }
 // The cards of students still in the class, in roster order.
+/** @param {string} cid */
 function _demoCardsListed(cid) {
+  /** @type {Record<string, number>} */
   var order = {};
-  getStudents(cid).forEach(function (st, i) {
+  /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st, i) {
     order[st.id] = i + 1;
   });
   return _demoStudentCards(cid)
@@ -329,6 +383,7 @@ function _demoCardsListed(cid) {
 }
 
 /* The class's cards: [card], one for each student who has one. */
+/** @param {string} cid */
 function listStudentCards(cid) {
   if (!cid || !_gradesKept(cid)) return _cardsAnswer(null);
   if (!_writesEnabled()) return _cardsAnswer(_demoCardsListed(cid));
@@ -359,13 +414,19 @@ function listStudentCards(cid) {
    device. The saved card keeps no code or password; the reply carries
    them once. A student whose live card is not the one named is
    `changed`, as the server answers a second tab. */
+/**
+ * @param {string} cid
+ * @param {ScMakeItem[]} items
+ */
 function _demoMakeCards(cid, items) {
   var kept = _demoStudentCards(cid);
+  /** @type {Record<string, FvStudent>} */
   var students = {};
-  getStudents(cid).forEach(function (st) {
+  /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st) {
     students[st.id] = st;
   });
   var until = getCardsWorkUntil(cid).date;
+  /** @type {Record<string, boolean>} */
   var taken = {};
   var results = items.map(function (it) {
     var st = students[it.enrollment_id];
@@ -378,6 +439,7 @@ function _demoMakeCards(cid, items) {
     if ((live ? live.id : null) !== (it.replaces || null))
       return { enrollment_id: it.enrollment_id, result: 'changed' };
     var hasPassword = !(st.dateOfBirth || st.studentNumber);
+    /** @type {ScCard} */
     var card = {
       id: uid(),
       enrollment_id: st.id,
@@ -395,11 +457,12 @@ function _demoMakeCards(cid, items) {
     };
     if (at >= 0) kept[at] = card;
     else kept.push(card);
+    /** @type {StudentCardMade} */
     var out = {
       enrollment_id: st.id,
       result: 'made',
       card_id: card.id,
-      seq: card.seq,
+      seq: /** @type {number} */ (card.seq),
       works_until: until,
       code: _demoCardCode(taken),
     };
@@ -432,6 +495,11 @@ async function _teacherToken() {
 /* One POST to teacher-cards. Answers { status, body }, or { status: 0 }
    when no reply came (the network, or a reply that is not JSON). Nothing
    about the reply is logged: it holds codes. */
+/**
+ * @param {string} url
+ * @param {string} token
+ * @param {ScAskBody} body
+ */
 async function _askTeacherCards(url, token, body) {
   try {
     var res = await fetch(url, {
@@ -461,9 +529,14 @@ async function _askTeacherCards(url, token, body) {
    came is asked once more with the same id, so the server makes nothing
    twice; a sign-in that ran out is renewed once and asked again, the same
    way. */
+/**
+ * @param {string} cid
+ * @param {ScMakeItem[]} items
+ */
 async function _teacherCardsRequest(cid, items) {
   return _teacherCardsAsk({ course_id: cid, items: items, request_id: _newEntryId() });
 }
+/** @param {ScAskBody} body */
 async function _teacherCardsAsk(body) {
   var url = _teacherCardsUrl();
   var token = await _teacherToken();
@@ -512,6 +585,10 @@ async function _teacherCardsAsk(body) {
    their fresh codes are the answer. If that fails too, the card is
    answered made with no code: it exists, unprinted, and the next Make and
    Print replaces it. */
+/**
+ * @param {string} cid
+ * @param {ScMakeItem[]} items
+ */
 function makeStudentCards(cid, items) {
   if (!cid || !_gradesKept(cid)) return _cardsAnswer(null);
   var asked = (Array.isArray(items) ? items : [])
@@ -543,6 +620,7 @@ function makeStudentCards(cid, items) {
             return { enrollment_id: r.enrollment_id, replaces: r.card_id };
           }),
         );
+        /** @type {Record<string, StudentCardMade>} */
         var fresh = {};
         ((again.data && again.data.results) || []).forEach(function (r) {
           if (r && r.result === 'made' && r.code) fresh[r.enrollment_id] = r;
@@ -559,6 +637,10 @@ function makeStudentCards(cid, items) {
 /* These cards were printed. Answers { printed, printed_at } with the time
    this device gave them; a signed-in teacher's go up through the outbox,
    so a failure shows on the sync dot and nowhere else. */
+/**
+ * @param {string} cid
+ * @param {string[]} cardIds
+ */
 function markStudentCardsPrinted(cid, cardIds) {
   var ids = (Array.isArray(cardIds) ? cardIds : []).filter(Boolean);
   if (!cid || !ids.length || !_gradesKept(cid)) return _cardsAnswer(null);
@@ -595,6 +677,12 @@ function markStudentCardsPrinted(cid, cardIds) {
 /* `sent` is the write (each RPC is named at its own call, so the database
    drift check sees it). Once the server has answered, either way, this
    page forgets the unlock: the server's list is the truth from then on. */
+/**
+ * @param {string} name
+ * @param {ScSent | Promise<ScSent>} sent
+ * @param {() => void} forget
+ * @param {((error: ScError) => void) | undefined} [onFailed]
+ */
 function _unlockSent(name, sent, forget, onFailed) {
   _trackPendingSync(
     Promise.resolve(sent).then(function (res) {
@@ -605,6 +693,11 @@ function _unlockSent(name, sent, forget, onFailed) {
     }),
   );
 }
+/**
+ * @param {string} cid
+ * @param {string} cardId
+ * @param {((error: ScError) => void) | undefined} [onFailed]
+ */
 function unlockStudentCard(cid, cardId, onFailed) {
   if (!cid || !cardId || !_gradesKept(cid)) return _cardsAnswer(null);
   var at = new Date().toISOString();
@@ -633,6 +726,10 @@ function unlockStudentCard(cid, cardId, onFailed) {
   );
   return _cardsAnswer({ unlocked: 1, unlocked_at: at });
 }
+/**
+ * @param {string} cid
+ * @param {((error: ScError) => void) | undefined} [onFailed]
+ */
 function unlockAllStudentCards(cid, onFailed) {
   if (!cid || !_gradesKept(cid)) return _cardsAnswer(null);
   var at = new Date().toISOString();
@@ -676,17 +773,28 @@ function unlockAllStudentCards(cid, onFailed) {
    refuses is forgotten and `onFailed` is called. Demo Mode keeps the
    choice on the device (gb-cards-work-until-<cid>) and writes it on the
    saved cards at once. */
+/** @type {Record<string, string | null>} */
 var _cardsWorkUntilServer = {}; // cid → 'YYYY-MM-DD' or null, as the class's course row said
+/** @type {Record<string, ScWork>} */
 var _cardsWorkUntilHere = {}; // cid → { date, at }: set from this page, not yet known to have landed
+/** @param {unknown} d */
 function _isDay(d) {
   return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T12:00:00Z'));
 }
+/**
+ * @param {string} cid
+ * @param {{ cards_work_until?: unknown } | null | undefined} courseRow
+ */
 function _noteCardsWorkUntil(cid, courseRow) {
   if (!cid || !courseRow || typeof courseRow !== 'object' || !('cards_work_until' in courseRow)) return;
   var d = courseRow.cards_work_until;
   _cardsWorkUntilServer[cid] = _isDay(String(d || '').slice(0, 10)) ? String(d).slice(0, 10) : null;
 }
 // A change to Cards Work Until on its way to the server: { date, at }, or null.
+/**
+ * @param {string} cid
+ * @returns {ScWork | null}
+ */
 function _cardsWorkUntilPending(cid) {
   var out = _cardsWorkUntilHere[cid] || null;
   _queuedCardWrites('set_cards_work_until').forEach(function (entry) {
@@ -702,14 +810,19 @@ function _cardsWorkUntilPending(cid) {
    choice has not come from the server yet (date is then the default);
    reporting is true when the default is the class's last reporting date
    (false: the next June 30). */
+/** @param {string} cid */
 function getCardsWorkUntil(cid) {
   if (!cid) return { chosen: null, date: '', known: false, reporting: false };
   var fallback = _demoCardsWorkUntil(cid);
   var reporting =
     !/-06-30$/.test(fallback) ||
-    (getReportingTerms(cid) || []).some(function (t) {
+    /** @type {FvReportingTerm[]} */ (getReportingTerms(cid) || []).some(function (t) {
       return t && t.ends_on === fallback;
     });
+  /**
+   * @param {string | null} chosen
+   * @param {boolean} known
+   */
   var out = function (chosen, known) {
     return { chosen: chosen, date: chosen || fallback, known: known, reporting: reporting };
   };
@@ -722,6 +835,10 @@ function getCardsWorkUntil(cid) {
   if (!(cid in _cardsWorkUntilServer)) return out(null, false);
   return out(_cardsWorkUntilServer[cid], true);
 }
+/**
+ * @param {string} cid
+ * @param {ScCard[]} cards
+ */
 function _withPendingWorkUntil(cid, cards) {
   var pending = _cardsWorkUntilPending(cid);
   if (!pending) return cards;
@@ -734,6 +851,11 @@ function _withPendingWorkUntil(cid, cards) {
 /* Set the class's Cards Work Until to `date` ('YYYY-MM-DD'), or back to
    the default with null. Answers at once with { works_until }, the day it
    works out to; a signed-in teacher's goes up through the outbox. */
+/**
+ * @param {string} cid
+ * @param {string | null} date
+ * @param {((error: ScError | null | undefined) => void) | undefined} [onFailed]
+ */
 function setCardsWorkUntil(cid, date, onFailed) {
   if (!cid || !_gradesKept(cid)) return _cardsAnswer(null);
   if (date !== null && !_isDay(date)) return _cardsAnswer(null);

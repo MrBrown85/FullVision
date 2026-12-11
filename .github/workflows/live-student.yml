@@ -1,0 +1,122 @@
+name: Live student page and teacher saves
+
+# The browser tests that talk to the live server, nightly: the student page (e2e-real/student/: the real /s/ page,
+# served by dev-local with the live Supabase address, signing in with a printed card and handing in work through the
+# real student-submit function and database) and teacher saves (e2e-real/persistence/: every kind of thing the app
+# saves, written through the app's own writers and read back from the live database). The browser tests on every
+# pull request use a fake server; this run is the one that notices when the live function or database stops
+# working (Dec 10 2026: students could not hand in for a morning and every fake-server test passed).
+#
+# Nightly at 10:00 UTC (3 am Pacific in summer, 2 am in winter) and by hand (Actions > Live student page and teacher
+# saves > Run workflow). The student page takes about 5 minutes and teacher saves about 16 on a fast Mac; the two
+# run one after the other, each reported even when the other fails. It never gates a merge and never touches
+# production's code. It uses the shared live test account, so it must not run while someone runs e2e-real locally;
+# one run at a time here (live-site.yml shares this concurrency group).
+#
+# Needs four repository secrets: SUPABASE_URL, SUPABASE_KEY, TEST_USER_EMAIL, TEST_USER_PASSWORD (the throwaway
+# test account of e2e-real/README.md). With any missing it says so and skips. A failure opens or updates one issue
+# labelled live-student-failing (kept from when this ran the student page alone), naming the failing tests; a run
+# where both pass closes it.
+on:
+  schedule:
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-student
+  cancel-in-progress: false
+
+jobs:
+  live-student:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+    steps:
+      - name: Check the secrets
+        id: secrets
+        run: |
+          missing=''
+          for name in SUPABASE_URL SUPABASE_KEY TEST_USER_EMAIL TEST_USER_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            msg="Skipped: the repository secrets$missing are not set (Settings › Secrets and variables › Actions). See e2e-real/README.md."
+            echo "::warning::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out repository
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Install Chromium
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          if ! timeout 120 npx playwright install --with-deps chromium; then
+            npx playwright install chromium
+          fi
+
+      - name: Run the student page against the live server
+        id: student
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results-student.json
+        run: npx playwright test --config=playwright.real.config.js e2e-real/student/ --reporter=list,json --output=test-results/student
+
+      # Always after the student page, even when it failed: a broken sign-in says nothing about whether marks save.
+      - name: Run teacher saves against the live server
+        id: persistence
+        if: ${{ !cancelled() && steps.secrets.outputs.ready == 'true' }}
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results-persistence.json
+        run: npx playwright test --config=playwright.real.config.js e2e-real/persistence/ --reporter=list,json --output=test-results/persistence
+
+      - name: Keep the report
+        if: failure() && (steps.student.outcome == 'failure' || steps.persistence.outcome == 'failure')
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-student-report
+          # Screenshots only: this repository is public, so anyone signed in to GitHub can download an artifact.
+          path: test-results/**/*.png
+          retention-days: 14
+
+      - name: Open or update the issue
+        if: failure() && (steps.student.outcome == 'failure' || steps.persistence.outcome == 'failure')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/live-report.mjs failure \
+            --label live-student-failing \
+            --title "The student page or teacher saves are failing against the live server" \
+            --what "The student page or teacher saves failed against the live server: students may not be able to hand in work, or marks may not save" \
+            --reports results-student.json results-persistence.json
+
+      - name: Close the issue
+        if: steps.student.outcome == 'success' && steps.persistence.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/live-report.mjs success --label live-student-failing

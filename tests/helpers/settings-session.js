@@ -22,7 +22,7 @@
  * stops that one on purpose (it cannot check the server's list), which is a
  * fourth difference with its own tests in stale-settings-revert.test.js.
  */
-import { readFileSync } from 'fs';
+import { appSource } from './app-source.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -30,7 +30,7 @@ import { settle } from './fake-supabase.js';
 import { CID, applyUpdateCourse, classSettingsServer } from './class-settings-server.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
-const QUEUE_SOURCE = readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8');
+const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
 const clone = v => JSON.parse(JSON.stringify(v));
 const SRC = 'e0000000-0000-4000-8000-0000000000b2';
 

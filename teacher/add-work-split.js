@@ -48,9 +48,11 @@
      another piece (add-work-split-move.js), Turn Every Page
      (add-work-split-turn.js), a page full size (add-work-page-view.js).
      B4's stickers name pieces (add-work-split-stickers.js). */
+  /** @param {string} name */
   function _t(name) {
     return /** @type {any} */ (window)[name] || null;
   }
+  /** @param {AwsState} s */
   function _turningAll(s) {
     return !!(_t('AddWorkSplitTurn') && AddWorkSplitTurn.busy(s));
   }
@@ -59,6 +61,7 @@
   var TOO_BIG =
     'This scan is too big to split here: 150 pages or 20 MB at most. Scan the pile in two halves and split each one.';
 
+  /** @param {ArrayLike<AwsFileLike> | null} [files] */
   function takes(files) {
     var list = files && typeof files.length === 'number' ? files : [];
     if (list.length !== 1 || !list[0]) return false;
@@ -67,6 +70,7 @@
     return type === 'application/pdf' || type === 'application/x-pdf' || /\.pdf$/i.test(String(f.name || ''));
   }
 
+  /** @param {{ reason?: string } | null} [res] */
   function refusal(res) {
     var R = (window.PhotoShrink && PhotoShrink.REASONS) || {};
     if (res && (res.reason === R.TOO_MANY_PAGES || res.reason === R.PDF_TOO_LARGE)) return TOO_BIG;
@@ -75,6 +79,10 @@
 
   /* How much a page's picture changes, from its thumbnail: PhotoShrink's
      sharpness figure. A PDF's pages come from PhotoShrink without it. */
+  /**
+   * @param {AwsPage | null} page
+   * @returns {Promise<number | null>}
+   */
   function _measure(page) {
     if (!page || !page.thumb || typeof createImageBitmap !== 'function') return Promise.resolve(null);
     return createImageBitmap(page.thumb).then(function (bmp) {
@@ -102,6 +110,11 @@
      pages, step: 'read' | 'blank' }), alive() (false once the page has
      closed: the reading stops), and seams for tests: shrink (PhotoShrink.
      prepare), openPdf (PhotoReaders.openPdf), measure(page). */
+  /**
+   * @param {unknown} file
+   * @param {AwsReadOpts} [opts]
+   * @returns {Promise<AwsReadReply>}
+   */
   function read(file, opts) {
     opts = opts || {};
     var alive =
@@ -110,24 +123,28 @@
         return true;
       };
     var progress = opts.onProgress || function () {};
-    var openPdf = opts.openPdf || (window.PhotoReaders && PhotoReaders.openPdf) || null;
+    var openPdf = /** @type {((blob: Blob, o?: unknown) => Promise<AwsPdfDoc>) | null} */ (
+      opts.openPdf || (window.PhotoReaders && PhotoReaders.openPdf) || null
+    );
     var shrink = opts.shrink || PhotoShrink.prepare;
     var measure = opts.measure || _measure;
     // A page closed mid-read stops asking pdf.js for pages.
     var guarded =
       typeof openPdf === 'function'
-        ? function (blob, o) {
-            return openPdf(blob, o).then(function (doc) {
-              return {
-                pages: doc.pages,
-                page: function (n) {
-                  return alive() ? doc.page(n) : Promise.reject(new Error('The page closed'));
-                },
-                close: function () {
-                  if (doc.close) doc.close();
-                },
-              };
-            });
+        ? function (/** @type {Blob} */ blob, /** @type {unknown} */ o) {
+            return /** @type {(blob: Blob, o?: unknown) => Promise<AwsPdfDoc>} */ (openPdf)(blob, o).then(
+              function (doc) {
+                return {
+                  pages: doc.pages,
+                  page: function (/** @type {number} */ n) {
+                    return alive() ? doc.page(n) : Promise.reject(new Error('The page closed'));
+                  },
+                  close: function () {
+                    if (doc.close) doc.close();
+                  },
+                };
+              },
+            );
           }
         : null;
     return Promise.resolve()
@@ -135,7 +152,7 @@
         return shrink(file, {
           openPdf: guarded,
           maxPages: MAX_SCAN_PAGES,
-          onProgress: function (p) {
+          onProgress: function (/** @type {{ page: number, pages: number }} */ p) {
             progress({ page: p.page, pages: p.pages, step: 'read' });
           },
         });
@@ -145,10 +162,12 @@
       })
       .then(function (res) {
         if (!res || !res.ok || !res.pages || !res.pages.length) return { ok: false, said: refusal(res) };
-        var pages = res.pages.map(function (p, i) {
+        /** @type {AwsPage[]} */
+        var pages = res.pages.map(function (/** @type {AwsPage} */ p, /** @type {number} */ i) {
           p.name = 'page-' + (i + 1) + '.jpg';
           return p;
         });
+        /** @type {AwsRead[]} */
         var out = [];
         return pages
           .reduce(function (chain, p, i) {
@@ -179,6 +198,7 @@
   var CROP_WIDTH = 640;
   var CROP_ASPECT = 1.8;
 
+  /** @param {Blob | null | undefined} blob */
   function _url(blob) {
     if (!blob || typeof URL === 'undefined' || !URL.createObjectURL) return '';
     try {
@@ -187,15 +207,11 @@
       return '';
     }
   }
-  function _revoke(url) {
-    if (!url) return;
-    try {
-      URL.revokeObjectURL(url);
-    } catch (e) {
-      /* nothing held */
-    }
-  }
 
+  /**
+   * @param {AwsPage | null} page
+   * @returns {Promise<Blob | null>}
+   */
   function _makeCrop(page) {
     if (!page || !page.blob || typeof createImageBitmap !== 'function') return Promise.resolve(null);
     var w = page.width;
@@ -230,6 +246,10 @@
 
   /* A page turned a quarter turn clockwise, redrawn on a canvas and shrunk
      again through PhotoShrink, so it keeps every guarantee a page has. */
+  /**
+   * @param {AwsPage} page
+   * @returns {Promise<AwsPage>}
+   */
   function _turned(page) {
     return createImageBitmap(page.blob)
       .then(function (bmp) {
@@ -271,7 +291,7 @@
 
   /* ── The screen ─────────────────────────────────────────────── */
   var GLIDE_MS = 200;
-  /** @type {any} */
+  /** @type {AwsState | null} */
   var _s = null; // the open page's state
 
   var BACK_ICON =
@@ -283,18 +303,26 @@
   var TURN_ICON =
     '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>';
 
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
-
+  /**
+   * @param {AwsState} s
+   * @param {string} sid
+   */
   function _student(s, sid) {
     return s.byId[sid] || null;
   }
+  /**
+   * @param {AwsState} s
+   * @param {string} sid
+   */
   function _fullOf(s, sid) {
     var st = _student(s, sid);
     return st ? _full(st) : '';
   }
   // A first name, or the full name when two listed students share it.
+  /**
+   * @param {AwsState} s
+   * @param {string} sid
+   */
   function _callOf(s, sid) {
     var st = _student(s, sid);
     if (!st) return '';
@@ -306,6 +334,11 @@
   }
 
   // "Avery is on pieces 5 and 9"
+  /**
+   * @param {AwsState} s
+   * @param {string} sid
+   * @param {number[]} ats
+   */
   function _twiceLine(s, sid, ats) {
     var nums = ats.map(function (at) {
       return String(at + 1);
@@ -314,6 +347,10 @@
     return _callOf(s, sid) + ' is on pieces ' + nums.join(', ') + ' and ' + last;
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {number} no
+   */
   function _thumbOf(s, no) {
     var p = s.m.page(no);
     if (!p) return '';
@@ -325,6 +362,7 @@
     return url;
   }
 
+  /** @param {AwsState} s */
   // html-safe: every name and word goes through esc; numbers and ids are ours (esc too); icons are fixed
   function _pageHtml(s) {
     var split = s.phase === 'split';
@@ -364,11 +402,13 @@
     return html + '</div>';
   }
 
+  /** @param {AwsState} s */
   function _readingWords(s) {
     if (s.step === 'blank') return 'Looking for Blank Pages…';
     return s.read ? 'Reading Page ' + s.read + ' of ' + s.total + '…' : 'Opening the Scan…';
   }
 
+  /** @param {AwsState} s */
   // html-safe: words are fixed or numbers, through esc
   function _readingHtml(s) {
     return (
@@ -382,6 +422,7 @@
     );
   }
 
+  /** @param {AwsState} s */
   // html-safe: the refusal's words go through esc
   function _refusedHtml(s) {
     return (
@@ -394,6 +435,7 @@
     );
   }
 
+  /** @param {AwsState} s */
   // html-safe: counts and fixed words, through esc
   function _sideHtml(s) {
     var m = s.m;
@@ -408,7 +450,7 @@
           ' left out. Click one to keep it.' +
           (c.blank > c.left ? ' ' + (c.blank - c.left) + ' kept.' : '')
         : _plural(c.blank, 'page looks', 'pages look') + ' blank. All are kept.';
-    var orderBtn = function (id, label) {
+    var orderBtn = function (/** @type {string} */ id, /** @type {string} */ label) {
       var pressed = order === id;
       return (
         '<button type="button" class="aws-order-btn' +
@@ -503,6 +545,10 @@
   }
 
   // The words under The Pile Is in.
+  /**
+   * @param {AwsModel} m
+   * @param {AwsCounts} c
+   */
   function _orderHint(m, c) {
     if (m.order() !== 'list')
       return 'Each piece shows the top of its first page. Type two or three letters and press Return; the next piece is ready.';
@@ -517,6 +563,7 @@
     return 'Each piece gets the next student on the class list. Type a name on a piece to change it.';
   }
 
+  /** @param {AwsState} s */
   // html-safe: names go through esc; numbers and urls are ours (esc too)
   function _gridHtml(s) {
     var ps = s.m.pieces();
@@ -539,6 +586,11 @@
     return html + '</div></div>';
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {AwsPiece} p
+   * @param {Record<string, number[]>} twice
+   */
   // html-safe: names go through esc; numbers and urls are ours (esc too); icons are fixed
   function _cardHtml(s, p, twice) {
     var n = p.at + 1;
@@ -650,6 +702,10 @@
     );
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {number} no
+   */
   // html-safe: numbers and urls are ours (esc too); words are fixed; icons are fixed
   function _tileHtml(s, no) {
     var p = s.m.page(no);
@@ -711,7 +767,7 @@
   }
 
   function _footHtml() {
-    var key = function (k, what) {
+    var key = function (/** @type {string} */ k, /** @type {string} */ what) {
       return '<span class="aws-key"><kbd>' + k + '</kbd>' + what + '</span>';
     };
     return (
@@ -729,8 +785,9 @@
 
   /* Draw the page again: scroll, focus (by data-key), a name being typed,
      and a glide for each page that moved to another piece. */
+  /** @param {AwsDrawOpts} [opts] */
   function _draw(opts) {
-    var s = _s;
+    var s = /** @type {AwsState} */ (_s); // null when closed: checked next
     if (!s) return;
     opts = opts || {};
     if (s.m && _t('AddWorkSplitStickers')) AddWorkSplitStickers.sync(s, _ctx);
@@ -745,10 +802,11 @@
       !opts.focus && active && active.classList && active.classList.contains('aws-name') && s.combo
         ? { value: active.value, a: active.selectionStart, b: active.selectionEnd }
         : null;
+    /** @type {Record<string, DOMRect>} */
     var before = {};
     if (opts.glide)
       s.overlay.querySelectorAll('.aws-tile[data-no]').forEach(function (el) {
-        before[el.getAttribute('data-no')] = el.getBoundingClientRect();
+        before[/** @type {string} */ (el.getAttribute('data-no'))] = el.getBoundingClientRect();
       });
     // html-safe: _pageHtml escapes every name and word; the rest is fixed markup
     s.overlay.innerHTML = _pageHtml(s);
@@ -773,6 +831,7 @@
     _crops(s);
   }
 
+  /** @param {AwsState} s */
   function _fill(s) {
     var fill = /** @type {HTMLElement | null} */ (s.overlay.querySelector('.aws-fill'));
     if (!fill) return;
@@ -789,6 +848,10 @@
   }
 
   // FLIP: a page that moved to another piece starts where it was and glides.
+  /**
+   * @param {AwsState} s
+   * @param {Record<string, DOMRect>} before
+   */
   function _glide(s, before) {
     const calm = _reducedMotion(); // Reduce Motion: a page that moved fades up where it is
     Object.keys(before).forEach(function (no) {
@@ -807,10 +870,10 @@
   }
 
   /* The sharp tops of first pages, one at a time, in the pieces' order. */
+  /** @param {AwsState} s */
   function _crops(s) {
     if (s.phase !== 'split' || s.cropping) return;
-    /** @type {any} */
-    var next = null;
+    var next = /** @type {{ no: number, page: AwsPage } | null} */ (null);
     s.m.pieces().some(function (p) {
       var page = s.m.page(p.first).page;
       var held = s.crops[p.first];
@@ -837,7 +900,7 @@
         var old = s.crops[want.no];
         if (old) _revoke(old.url);
         s.crops[want.no] = { page: want.page, url: _url(blob) };
-        var img = s.overlay.querySelector('img[data-crop="' + want.no + '"]');
+        var img = /** @type {HTMLImageElement | null} */ (s.overlay.querySelector('img[data-crop="' + want.no + '"]'));
         if (img) {
           img.src = s.crops[want.no].url;
           img.classList.remove('is-thumb');
@@ -847,7 +910,12 @@
   }
 
   /* ── Names: the box on each piece ── */
+  /**
+   * @param {AwsState} s
+   * @param {number} exceptAt
+   */
   function _used(s, exceptAt) {
+    /** @type {Record<string, number>} */
     var used = {};
     s.m.pieces().forEach(function (p) {
       if (p.sid && p.at !== exceptAt) used[p.sid] = p.at;
@@ -855,19 +923,29 @@
     return used;
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {number} at
+   * @param {string} text
+   * @returns {AwsOption[]}
+   */
   function _options(s, at, text) {
     var used = _used(s, at);
     return matches(s.list, text, used)
       .slice(0, 6)
-      .map(function (st) {
+      .map(function (/** @type {FvStudent} */ st) {
         return { sid: st.id, on: used[st.id] };
       });
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {HTMLInputElement} input
+   */
   // html-safe: names go through esc; ids are ours (esc too)
   function _drawCombo(s, input) {
     var at = Number(input.getAttribute('data-at'));
-    var listEl = s.overlay.querySelector('#aws-list-' + at);
+    var listEl = /** @type {HTMLElement | null} */ (s.overlay.querySelector('#aws-list-' + at));
     if (!listEl) return;
     var text = input.value;
     var p = s.m.pieces()[at];
@@ -887,7 +965,7 @@
     // html-safe: names go through esc; ids are ours (esc too)
     listEl.innerHTML = opts
       .map(function (o, i) {
-        var on = i === s.combo.active;
+        var on = i === /** @type {AwsCombo} */ (s.combo).active;
         return (
           '<div class="aws-option' +
           (on ? ' is-on' : '') +
@@ -915,6 +993,11 @@
   }
 
   // Whether another option has the same full name as option `i`.
+  /**
+   * @param {AwsState} s
+   * @param {AwsOption[]} opts
+   * @param {number} i
+   */
   function _sameName(s, opts, i) {
     var name = fold(_fullOf(s, opts[i].sid));
     return opts.some(function (o, j) {
@@ -922,11 +1005,16 @@
     });
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {HTMLInputElement | null} input
+   * @param {boolean} [revert]
+   */
   function _closeCombo(s, input, revert) {
     s.combo = null;
     if (!input) return;
     var at = Number(input.getAttribute('data-at'));
-    var listEl = s.overlay.querySelector('#aws-list-' + at);
+    var listEl = /** @type {HTMLElement | null} */ (s.overlay.querySelector('#aws-list-' + at));
     if (listEl) {
       listEl.hidden = true;
       // html-safe: empty
@@ -940,18 +1028,28 @@
     }
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {number} at
+   */
   function _nameInput(s, at) {
-    return /** @type {any} */ (s.overlay.querySelector('#aws-name-' + at));
+    return /** @type {HTMLInputElement | null} */ (s.overlay.querySelector('#aws-name-' + at));
   }
 
   // The next piece after `at` with no name (from the top again), else Match.
+  /**
+   * @param {AwsState} s
+   * @param {number} at
+   */
   function _focusNextUnnamed(s, at) {
     var ps = s.m.pieces();
     var order = ps.slice(at + 1).concat(ps.slice(0, at + 1));
     var next = order.find(function (p) {
       return !p.sid;
     });
-    var el = next ? _nameInput(s, next.at) : s.overlay.querySelector('.aws-primary:not(:disabled)');
+    var el = /** @type {HTMLElement | null} */ (
+      next ? _nameInput(s, next.at) : s.overlay.querySelector('.aws-primary:not(:disabled)')
+    );
     if (!el) el = _nameInput(s, at);
     if (el) {
       el.focus();
@@ -959,6 +1057,12 @@
     }
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {number} at
+   * @param {string | null} sid
+   * @param {string | number} then
+   */
   function _commit(s, at, sid, then) {
     s.m.name(at, sid);
     s.combo = null;
@@ -972,8 +1076,9 @@
   }
 
   /* ── Actions ── */
+  /** @param {number} no */
   function _turn(no) {
-    var s = _s;
+    var s = /** @type {AwsState} */ (_s); // null when closed: checked next
     if (!s || s.phase !== 'split' || s.turning[no] || _turningAll(s)) return;
     var p = s.m.page(no);
     if (!p) return;
@@ -999,10 +1104,11 @@
   }
 
   function _match() {
-    var s = _s;
+    var s = /** @type {AwsState} */ (_s); // null when closed: checked next
     if (!s || s.phase !== 'split' || !s.m.canMatch() || _turningAll(s)) return;
     // The choices used, for Set Up Like Last Time: no student data.
     if (_t('AddWorkSplitSetup')) AddWorkSplitSetup.save(s.cid, s.aid, s.m);
+    /** @type {Record<number, boolean>} */
     var before = {};
     s.m.pages().forEach(function (p) {
       before[p.no] = true;
@@ -1039,6 +1145,7 @@
   }
 
   /* ── Leaving ── */
+  /** @param {AwsState} s */
   function _waitingLine(s) {
     if (s.phase === 'reading') return _plural(s.read, 'page has', 'pages have') + ' been read.';
     var n = s.m.counts().pieces;
@@ -1063,10 +1170,13 @@
   }
 
   /* ── Events ── */
+  /** @param {FvDomEvent<MouseEvent>} e */
   function _click(e) {
     var s = _s;
     if (!s) return;
-    var btn = e.target && e.target.closest ? e.target.closest('[data-aws]') : null;
+    var btn = /** @type {HTMLButtonElement | null} */ (
+      e.target && e.target.closest ? e.target.closest('[data-aws]') : null
+    );
     if (!btn || btn.disabled) return;
     var what = btn.getAttribute('data-aws');
     var at = Number(btn.getAttribute('data-at'));
@@ -1108,28 +1218,32 @@
   }
 
   // A click on a name in the list keeps the box's focus.
+  /** @param {FvDomEvent<MouseEvent>} e */
   function _mouseDown(e) {
     var opt = e.target && e.target.closest ? e.target.closest('.aws-option') : null;
     if (opt) e.preventDefault();
   }
 
+  /** @param {Event} e */
   function _input(e) {
     var s = _s;
-    var input = e.target;
+    var input = /** @type {HTMLInputElement} */ (e.target);
     if (!s || !input || !input.classList || !input.classList.contains('aws-name')) return;
     _drawCombo(s, input);
   }
 
+  /** @param {Event} e */
   function _focusIn(e) {
     var s = _s;
-    var input = e.target;
+    var input = /** @type {HTMLInputElement} */ (e.target);
     if (!s || !input || !input.classList || !input.classList.contains('aws-name')) return;
     if (input.select) input.select();
   }
 
+  /** @param {Event} e */
   function _focusOut(e) {
     var s = _s;
-    var input = e.target;
+    var input = /** @type {HTMLInputElement} */ (e.target);
     if (!s || !input || !input.classList || !input.classList.contains('aws-name')) return;
     if (!input.isConnected) return;
     // Letters typed and never taken: the box shows its name again.
@@ -1137,6 +1251,10 @@
   }
 
   // The buttons of the piece holding `el`, in order.
+  /**
+   * @param {Element} el
+   * @returns {HTMLButtonElement[]}
+   */
   function _cardButtons(el) {
     var card = el.closest ? el.closest('.aws-card') : null;
     if (!card) return [];
@@ -1145,9 +1263,15 @@
     });
   }
 
+  /**
+   * @param {AwsState} s
+   * @param {KeyboardEvent} e
+   * @param {HTMLInputElement} input
+   */
   function _nameKey(s, e, input) {
     var at = Number(input.getAttribute('data-at'));
-    var combo = s.combo && s.combo.at === at ? s.combo : null;
+    // null with no list open; every use below is behind opts.length, which is 0 then
+    var combo = /** @type {AwsCombo} */ (s.combo && s.combo.at === at ? s.combo : null);
     var opts = (combo && combo.opts) || [];
     var key = e.key;
     if (key === 'ArrowDown' || key === 'ArrowUp') {
@@ -1223,6 +1347,11 @@
   }
 
   // Inside a piece: the arrows move among its buttons; up from the first is its name.
+  /**
+   * @param {AwsState} s
+   * @param {KeyboardEvent} e
+   * @param {HTMLButtonElement} btn
+   */
   function _cardKey(s, e, btn) {
     var key = e.key;
     var back = key === 'ArrowLeft' || key === 'ArrowUp';
@@ -1235,15 +1364,16 @@
     if (next) return next.focus();
     if (back) {
       var card = btn.closest('.aws-card');
-      var input = card && card.querySelector('.aws-name');
+      var input = /** @type {HTMLElement | null} */ (card && card.querySelector('.aws-name'));
       if (input) input.focus();
     }
   }
 
+  /** @param {KeyboardEvent} e */
   function _keyIn(e) {
     var s = _s;
     if (!s || e.defaultPrevented || s.phase !== 'split') return;
-    var t = e.target;
+    var t = /** @type {HTMLInputElement & HTMLButtonElement} */ (e.target);
     if (t && t.classList && t.classList.contains('aws-name')) return _nameKey(s, e, t);
     if (_t('AddWorkSplitMove') && AddWorkSplitMove.key(s, e)) return;
     if (t && t.closest && t.closest('.aws-card') && t.tagName === 'BUTTON') return _cardKey(s, e, t);
@@ -1251,6 +1381,7 @@
 
   // Escape: the open list of names first, then the page (asking when read).
   // The class page underneath stands aside while this page is open.
+  /** @param {KeyboardEvent} e */
   function _keydown(e) {
     var s = _s;
     if (!s || e.key !== 'Escape' || e.defaultPrevented) return;
@@ -1272,11 +1403,13 @@
   }
 
   // A file dropped here is not taken, and never opens in the browser.
+  /** @param {DragEvent} e */
   function _noDrop(e) {
     e.preventDefault();
     if (e.dataTransfer) e.dataTransfer.dropEffect = 'none';
   }
 
+  /** @param {BeforeUnloadEvent} e */
   function _beforeUnload(e) {
     var s = _s;
     if (!s || !(s.phase === 'split' || (s.phase === 'reading' && s.read))) return;
@@ -1284,14 +1417,24 @@
     e.returnValue = '';
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   */
   function _assessment(cid, aid) {
     return (
-      ((typeof getAssessments === 'function' && getAssessments(cid)) || []).find(function (a) {
-        return a && a.id === aid;
-      }) || null
+      ((typeof getAssessments === 'function' && getAssessments(cid)) || []).find(
+        function (/** @type {FvAssessment} */ a) {
+          return a && a.id === aid;
+        },
+      ) || null
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   */
   function _students(cid, a) {
     var awc = /** @type {any} */ (window).AddWorkClass;
     if (awc && typeof awc.students === 'function') return awc.students(cid, a);
@@ -1299,6 +1442,7 @@
   }
 
   // What the touches' files may use of this page.
+  /** @type {AwsCtx} */
   var _ctx = {
     state: function () {
       return _s;
@@ -1313,6 +1457,12 @@
     call: _callOf,
   };
 
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {AwsFileLike} file
+   * @param {AwsOpenOpts} [opts]
+   */
   function open(cid, aid, file, opts) {
     var a = _assessment(cid, aid);
     if (!a || !takes([file]) || !window.PhotoShrink) return false;
@@ -1320,8 +1470,11 @@
     opts = opts || {};
     // opts.list (two classes, B6): both classes' students; opts.had(sid)
     // says who has work in their own class; opts.label(sid) their class.
+    /** @type {FvStudent[]} */
     var list = (Array.isArray(opts.list) && opts.list) || _students(cid, a) || [];
+    /** @type {Record<string, FvStudent>} */
     var byId = {};
+    /** @type {Record<string, boolean>} */
     var subs = {};
     list.forEach(function (st) {
       byId[st.id] = st;
@@ -1335,38 +1488,39 @@
     overlay.id = 'add-work-split-overlay';
     overlay.className = 'aws-overlay';
     document.body.appendChild(overlay);
-    /** @type {any} */
-    var s = {
-      cid: cid,
-      aid: aid,
-      a: a,
-      list: list,
-      byId: byId,
-      subs: subs,
-      phase: 'reading',
-      step: 'read',
-      read: 0,
-      total: 0,
-      said: '',
-      m: null,
-      thumbs: {},
-      crops: {},
-      cropFailed: {},
-      cropping: false,
-      turning: {},
-      combo: null,
-      headNote: '',
-      overlay: overlay,
-      opener: document.activeElement,
-      onPieces: typeof opts.onPieces === 'function' ? opts.onPieces : null,
-      onClose: typeof opts.onClose === 'function' ? opts.onClose : null,
-      label: typeof opts.label === 'function' ? opts.label : null,
-      noListOrder: !!opts.noListOrder,
-      cids: Array.isArray(opts.cids) ? opts.cids : null, // two classes (B6): both, for their sticker codes
-    };
+    var s = /** @type {AwsState} */ (
+      /** @type {unknown} */ ({
+        cid: cid,
+        aid: aid,
+        a: a,
+        list: list,
+        byId: byId,
+        subs: subs,
+        phase: 'reading',
+        step: 'read',
+        read: 0,
+        total: 0,
+        said: '',
+        m: null,
+        thumbs: {},
+        crops: {},
+        cropFailed: {},
+        cropping: false,
+        turning: {},
+        combo: null,
+        headNote: '',
+        overlay: overlay,
+        opener: document.activeElement,
+        onPieces: typeof opts.onPieces === 'function' ? opts.onPieces : null,
+        onClose: typeof opts.onClose === 'function' ? opts.onClose : null,
+        label: typeof opts.label === 'function' ? opts.label : null,
+        noListOrder: !!opts.noListOrder,
+        cids: Array.isArray(opts.cids) ? opts.cids : null, // two classes (B6): both, for their sticker codes
+      })
+    );
     _s = s;
-    overlay.addEventListener('click', _click);
-    overlay.addEventListener('mousedown', _mouseDown);
+    overlay.addEventListener('click', /** @type {EventListener} */ (_click));
+    overlay.addEventListener('mousedown', /** @type {EventListener} */ (_mouseDown));
     overlay.addEventListener('input', _input);
     overlay.addEventListener('focusin', _focusIn);
     overlay.addEventListener('focusout', _focusOut);
@@ -1418,8 +1572,9 @@
     return true;
   }
 
+  /** @param {boolean} [quiet] */
   function close(quiet) {
-    var s = _s;
+    var s = /** @type {AwsState} */ (_s); // null when closed: checked next
     if (!s) return;
     _s = null;
     document.removeEventListener('keydown', _keydown, true);
@@ -1435,7 +1590,7 @@
     });
     s.thumbs = {};
     s.crops = {};
-    s.m = null;
+    /** @type {{ m: AwsModel | null }} */ (s).m = null;
     s.overlay.remove();
     if (quiet) return;
     if (s.opener && s.opener.isConnected && typeof s.opener.focus === 'function') s.opener.focus();

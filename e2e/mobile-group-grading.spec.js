@@ -102,3 +102,29 @@ test('Missing stays per student', async ({ page }) => {
   );
   expect(cleared).toBe(false);
 });
+
+test('a group graded in points names the group in its points box', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/login.html');
+  await page.locator('#demo-mode-btn').click();
+  await page.waitForURL(/teacher-mobile\//);
+  await page.waitForFunction(() => getAssessments('sci8').length > 0);
+  await page.evaluate(() => {
+    const cid = Object.keys(COURSES)[0];
+    const list = getAssessments(cid);
+    const a = list.find(x => x.title === 'Mid-Year Comprehensive Exam');
+    const ids = sortStudents(getStudents(cid), 'alpha').map(s => s.id);
+    a.collaboration = 'group';
+    a.groups = [ids.slice(0, 4), ids.slice(4, 8)];
+    saveAssessments(cid, list);
+  });
+  await page.locator('.m-tab-item[data-tab="grade"]').click();
+  await page.locator('.m-seg-btn[data-action="m-grade-seg"][data-val="all"]').click();
+  await page.locator('#m-grade-list .m-tg-row', { hasText: 'Mid-Year Comprehensive Exam' }).click();
+  await expect(page.locator('#m-nav-bar-grade-swiper .m-nav-title-text')).toHaveText('Group 1');
+  // The screen reader hears the group's name, not "undefined".
+  await expect(page.locator('.m-swiper-card').first().locator('.m-pts-input')).toHaveAttribute(
+    'aria-label',
+    'Points for Group 1, out of 80',
+  );
+});

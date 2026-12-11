@@ -14,13 +14,6 @@ window.AssessmentCopy = (function () {
   'use strict';
 
   /* ── Small helpers ─────────────────────────────────────────── */
-  function _norm(s) {
-    return String(s == null ? '' : s)
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, ' ');
-  }
-
   function newCopyGroup() {
     if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID();
     // RFC 4122 v4 from Math.random, for old browsers and the test runner.
@@ -30,10 +23,7 @@ window.AssessmentCopy = (function () {
     });
   }
 
-  function _className(cid) {
-    return (COURSES[cid] && courseDisplayName(COURSES[cid])) || 'another class';
-  }
-
+  /** @param {string} cid */
   function _isLive(cid) {
     return !!COURSES[cid] && !(typeof isCourseArchived === 'function' && isCourseArchived(cid));
   }
@@ -42,6 +32,7 @@ window.AssessmentCopy = (function () {
      "English 9 B" are the same course. Brackets and a section word with its
      label are dropped, then a trailing single letter (never a number: the
      9 in "English 9" is the grade). */
+  /** @param {string | null | undefined} name */
   function _courseKey(name) {
     var s = _norm(name)
       .replace(/\(.*?\)/g, ' ')
@@ -52,13 +43,17 @@ window.AssessmentCopy = (function () {
     return s.replace(/\s+[a-z]$/, '').trim();
   }
 
+  /**
+   * @param {string} a
+   * @param {string} b
+   */
   function _sameCourse(a, b) {
     var ca = COURSES[a] || {};
     var cb = COURSES[b] || {};
     var ta = ca.curriculumTags || [];
     var tb = cb.curriculumTags || [];
     if (ta.length && tb.length) {
-      return ta.some(function (t) {
+      return ta.some(function (/** @type {string} */ t) {
         return tb.indexOf(t) >= 0;
       });
     }
@@ -69,32 +64,41 @@ window.AssessmentCopy = (function () {
   /* Whether dstCid can take work scored like `a`: DIBELS only goes to a
      class linked to an ELA course or Social Studies 8 (constants.js
      courseOffersDibels). */
+  /**
+   * @param {string} dstCid
+   * @param {FvAssessment} a
+   */
   function offersScoreMode(dstCid, a) {
     return !isDibelsScored(a) || courseOffersDibels(COURSES[dstCid]);
   }
+  /** @param {string[]} names */
   function _dibelsRefusedText(names) {
     return 'Not added to ' + _listNames(names) + ': DIBELS is only for ELA and Social Studies 8 classes.';
   }
 
   /* The teacher's other live classes, same course first. */
+  /** @param {string} cid */
   function copyTargets(cid) {
+    /** @type {AcRow[]} */
     var sameCourse = [];
+    /** @type {AcRow[]} */
     var other = [];
     Object.keys(COURSES || {}).forEach(function (id) {
       if (id === cid || !_isLive(id)) return;
       var row = { id: id, name: _className(id) };
       (_sameCourse(cid, id) ? sameCourse : other).push(row);
     });
-    var byName = function (a, b) {
+    var byName = function (/** @type {AcRow} */ a, /** @type {AcRow} */ b) {
       return a.name.localeCompare(b.name);
     };
     return { sameCourse: sameCourse.sort(byName), other: other.sort(byName) };
   }
 
   /* Make another class's data available without switching to it. */
+  /** @param {string} cid */
   function loadClass(cid) {
     if (typeof initData !== 'function') return Promise.resolve();
-    return Promise.resolve(initData(cid)).catch(function (e) {
+    return Promise.resolve(initData(cid)).catch(function (/** @type {unknown} */ e) {
       console.warn('Could not load class for copying:', cid, e);
     });
   }
@@ -102,10 +106,16 @@ window.AssessmentCopy = (function () {
   /* ── Matching ──────────────────────────────────────────────── */
   /* Each competency (one tag per section in the flat learning map), keyed by
      its short label, then its full text. */
+  /**
+   * @param {string} cid
+   * @returns {AcTagIndex}
+   */
   function _tagIndex(cid) {
+    /** @type {Record<string, AcTagInfo>} */
     var byId = {};
+    /** @type {Record<string, AcTagInfo[]>} */
     var byKey = {};
-    (getSections(cid) || []).forEach(function (sec) {
+    /** @type {FvSection[]} */ (getSections(cid) || []).forEach(function (sec) {
       (sec.tags || []).forEach(function (tag) {
         var info = {
           id: tag.id,
@@ -123,6 +133,11 @@ window.AssessmentCopy = (function () {
     return { byId: byId, byKey: byKey };
   }
 
+  /**
+   * @param {AcTagInfo} info
+   * @param {AcTagIndex} dstIndex
+   * @returns {AcTagInfo | null}
+   */
   function _matchTag(info, dstIndex) {
     var candidates = dstIndex.byKey[_norm(info.label)] || dstIndex.byKey[_norm(info.text)] || [];
     if (candidates.length <= 1) return candidates[0] || null;
@@ -133,10 +148,17 @@ window.AssessmentCopy = (function () {
   }
 
   /* Source tag ids → { ids: target ids, dropped: labels with no match }. */
+  /**
+   * @param {string} srcCid
+   * @param {string} dstCid
+   * @param {string[] | undefined} [tagIds]
+   */
   function mapTags(srcCid, dstCid, tagIds) {
     var src = _tagIndex(srcCid);
     var dst = _tagIndex(dstCid);
+    /** @type {string[]} */
     var ids = [];
+    /** @type {string[]} */
     var dropped = [];
     (tagIds || []).forEach(function (id) {
       var info = src.byId[id];
@@ -149,6 +171,12 @@ window.AssessmentCopy = (function () {
     return { ids: ids, dropped: dropped };
   }
 
+  /**
+   * @template {{ name?: string }} T
+   * @param {T[] | null | undefined} list
+   * @param {string | undefined} name
+   * @returns {T | null}
+   */
   function _byName(list, name) {
     var n = _norm(name);
     if (!n) return null;
@@ -159,29 +187,44 @@ window.AssessmentCopy = (function () {
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @returns {FvCategory | null}
+   */
   function _categoryOf(cid, a) {
     var id = a && (a.categoryId || a.category_id);
     if (!id) return null;
     return (
-      (getCategories(cid) || []).find(function (c) {
+      /** @type {FvCategory[]} */ (getCategories(cid) || []).find(function (c) {
         return c.id === id;
       }) || null
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @returns {FvRubric | null}
+   */
   function _rubricOf(cid, a) {
     if (!a || !a.rubricId) return null;
     return (
-      (getRubrics(cid) || []).find(function (r) {
+      /** @type {FvRubric[]} */ (getRubrics(cid) || []).find(function (r) {
         return r.id === a.rubricId;
       }) || null
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @returns {AcModule | null}
+   */
   function _moduleOf(cid, a) {
     if (!a || !a.moduleId) return null;
     return (
-      (getModules(cid) || []).find(function (m) {
+      /** @type {AcModule[]} */ (getModules(cid) || []).find(function (m) {
         return m.id === a.moduleId;
       }) || null
     );
@@ -189,19 +232,26 @@ window.AssessmentCopy = (function () {
 
   /* What copying `a` from srcCid into dstCid would do. Both classes must be
      loaded. Nothing is saved. */
+  /**
+   * @param {string} srcCid
+   * @param {FvAssessment} a
+   * @param {string} dstCid
+   * @returns {AcPlan}
+   */
   function planCopy(srcCid, a, dstCid) {
-    var plan = {
+    // The rest of the plan is filled in below.
+    var plan = /** @type {AcPlan} */ ({
       srcCid: srcCid,
       dstCid: dstCid,
       dstName: _className(dstCid),
       notes: /** @type {string[]} */ ([]),
       needsReview: false,
-    };
+    });
 
     // Category: same name, or the teacher picks one; nothing is picked for
     // them. A class with categories needs one on every scored assessment
     // (data.js categoryRequired); DIBELS work may go in with none.
-    var dstCats = (getCategories(dstCid) || []).slice().sort(function (x, y) {
+    var dstCats = /** @type {FvCategory[]} */ (getCategories(dstCid) || []).slice().sort(function (x, y) {
       return (x.displayOrder || 0) - (y.displayOrder || 0);
     });
     var srcCat = _categoryOf(srcCid, a);
@@ -234,7 +284,7 @@ window.AssessmentCopy = (function () {
 
     var srcRubric = _rubricOf(srcCid, a);
     if (srcRubric) {
-      var rubHit = _byName(getRubrics(dstCid), srcRubric.name);
+      var rubHit = _byName(/** @type {FvRubric[]} */ (getRubrics(dstCid)), srcRubric.name);
       plan.rubric = rubHit
         ? { mode: 'match', id: rubHit.id, name: rubHit.name }
         : { mode: 'copy', source: srcRubric, name: srcRubric.name };
@@ -245,7 +295,7 @@ window.AssessmentCopy = (function () {
     } else plan.rubric = { mode: 'none' };
 
     var srcModule = _moduleOf(srcCid, a);
-    var modHit = srcModule ? _byName(getModules(dstCid), srcModule.name) : null;
+    var modHit = srcModule ? _byName(/** @type {AcModule[]} */ (getModules(dstCid)), srcModule.name) : null;
     plan.moduleId = modHit ? modHit.id : null;
     if (srcModule && !modHit) {
       plan.notes.push(plan.dstName + ' has no module named “' + srcModule.name + '”, so it goes in No Module.');
@@ -257,15 +307,23 @@ window.AssessmentCopy = (function () {
     return plan;
   }
 
+  /** @param {FvAssessment} a */
   function _dateOf(a) {
     return a.dateAssigned || a.date || a.assigned_at || '';
   }
+  /** @param {FvAssessment} a */
   function _dueOf(a) {
     return a.dueDate || a.due_date || '';
   }
 
   /* The new assessment for the target class, plus a rubric to add when the
      plan copies one. `dates` = { dateAssigned, dueDate } for this class. */
+  /**
+   * @param {FvAssessment} a
+   * @param {AcPlan} plan
+   * @param {AcDates | null | undefined} dates
+   * @param {string | null | undefined} copyGroup
+   */
   function buildCopy(a, plan, dates, copyGroup) {
     var rubricToAdd = /** @type {Rubric | null} */ (null);
     var rubricId = '';
@@ -276,6 +334,7 @@ window.AssessmentCopy = (function () {
     }
     var assigned = (dates && dates.dateAssigned) || _dateOf(a);
     var due = dates && dates.dueDate !== undefined ? dates.dueDate : _dueOf(a);
+    /** @type {FvAssessment} */
     var copy = {
       id: uid(),
       title: a.title,
@@ -306,11 +365,23 @@ window.AssessmentCopy = (function () {
     return { assessment: copy, rubric: rubricToAdd };
   }
 
+  /**
+   * @param {string} srcCid
+   * @param {string} dstCid
+   * @param {FvRubric} rubric
+   * @returns {Rubric}
+   */
   function _cloneRubric(srcCid, dstCid, rubric) {
     return RubricLibrary.cloneRubric(srcCid, dstCid, rubric);
   }
 
   /* Save one planned copy into its class. */
+  /**
+   * @param {FvAssessment} a
+   * @param {AcPlan} plan
+   * @param {AcDates | null | undefined} dates
+   * @param {string | null | undefined} copyGroup
+   */
   function applyCopy(a, plan, dates, copyGroup) {
     var built = buildCopy(a, plan, dates, copyGroup);
     if (built.rubric) saveRubrics(plan.dstCid, (getRubrics(plan.dstCid) || []).concat([built.rubric]));
@@ -328,16 +399,24 @@ window.AssessmentCopy = (function () {
      question's competency is matched by name as the assessment's own are
      (mapTags); none found counts toward no competency. A Promise, or null
      when the quizzes switch is off (nothing is read or sent then). */
+  /**
+   * @param {string} srcCid
+   * @param {FvAssessment | null | undefined} a
+   * @param {string} dstCid
+   * @param {FvAssessment | null | undefined} copy
+   * @returns {Promise<AcQuizReply | null> | null}
+   */
   function carryQuiz(srcCid, a, dstCid, copy) {
     if (!window.QuizData || !a || !copy) return null;
     var same = srcCid === dstCid;
+    /** @type {Record<string, string | null>} */
     var seen = {};
     return QuizData.copy(
       srcCid,
       a.id,
       dstCid,
       copy.id,
-      function (id) {
+      function (/** @type {string} */ id) {
         if (same) return id;
         if (!(id in seen)) seen[id] = mapTags(srcCid, dstCid, [id]).ids[0] || null;
         return seen[id];
@@ -348,6 +427,7 @@ window.AssessmentCopy = (function () {
 
   /* Says, once the quizzes are saved, what did not come across: a competency
      the other class does not have, or a class that takes no quizzes. */
+  /** @param {AcPlan[]} plans */
   function _quizNote(plans) {
     var runs = plans.filter(function (p) {
       return p.quiz;
@@ -358,6 +438,7 @@ window.AssessmentCopy = (function () {
         return p.quiz;
       }),
     ).then(function (results) {
+      /** @type {string[]} */
       var said = [];
       results.forEach(function (r, i) {
         var name = runs[i].dstName;
@@ -383,6 +464,11 @@ window.AssessmentCopy = (function () {
 
   /* ── Linked copies ─────────────────────────────────────────── */
   /* The other classes holding a copy of `a`: [{ cid, assessmentId, className }]. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @returns {Promise<AcCopyRef[]>}
+   */
   function findCopies(cid, a) {
     if (!a || !a.copyGroup) return Promise.resolve([]);
     var useServer =
@@ -410,9 +496,10 @@ window.AssessmentCopy = (function () {
       return id !== cid && _isLive(id);
     });
     return Promise.all(others.map(loadClass)).then(function () {
+      /** @type {AcCopyRef[]} */
       var out = [];
       others.forEach(function (id) {
-        (getAssessments(id) || []).forEach(function (x) {
+        /** @type {FvAssessment[]} */ (getAssessments(id) || []).forEach(function (x) {
           if (x.copyGroup === a.copyGroup) out.push({ cid: id, assessmentId: x.id, className: _className(id) });
         });
       });
@@ -421,6 +508,11 @@ window.AssessmentCopy = (function () {
   }
 
   /* An assessment's fields as words that mean the same thing in any class. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @returns {AcView}
+   */
   function _view(cid, a) {
     var cat = _categoryOf(cid, a);
     var rub = _rubricOf(cid, a);
@@ -440,7 +532,7 @@ window.AssessmentCopy = (function () {
       rubric: rub ? _norm(rub.name) : '',
       module: mod ? _norm(mod.name) : '',
       tags: (a.tagIds || [])
-        .map(function (id) {
+        .map(function (/** @type {string} */ id) {
           return tags.byId[id] ? _norm(tags.byId[id].label) : '';
         })
         .filter(Boolean)
@@ -449,6 +541,7 @@ window.AssessmentCopy = (function () {
     };
   }
 
+  /** @type {Record<keyof AcView, string>} */
   var FIELD_LABELS = {
     title: 'title',
     description: 'description',
@@ -471,18 +564,27 @@ window.AssessmentCopy = (function () {
      dstCid only where the copy still matched `before`. A field the other
      class had already changed on its own (its own due date, say) is left
      alone and reported as skipped. */
+  /**
+   * @param {string} srcCid
+   * @param {FvAssessment} before
+   * @param {FvAssessment} after
+   * @param {string} dstCid
+   * @param {FvAssessment} copy
+   * @returns {AcLinkedPlan}
+   */
   function planLinkedEdit(srcCid, before, after, dstCid, copy) {
     var b = _view(srcCid, before);
     var n = _view(srcCid, after);
     var c = _view(dstCid, copy);
     // Competencies the other class doesn't have were left off its copy, so
     // compare only the ones it has.
+    /** @type {Record<string, boolean>} */
     var dstLabels = {};
     var dstTags = _tagIndex(dstCid).byId;
     Object.keys(dstTags).forEach(function (id) {
       dstLabels[_norm(dstTags[id].label)] = true;
     });
-    var only = function (joined) {
+    var only = function (/** @type {string} */ joined) {
       return joined
         .split('|')
         .filter(function (l) {
@@ -492,9 +594,11 @@ window.AssessmentCopy = (function () {
     };
     b.tags = only(b.tags);
     n.tags = only(n.tags);
+    /** @type {Partial<Record<keyof AcView, boolean>>} */
     var changes = {};
+    /** @type {string[]} */
     var skipped = [];
-    Object.keys(FIELD_LABELS).forEach(function (f) {
+    /** @type {(keyof AcView)[]} */ (Object.keys(FIELD_LABELS)).forEach(function (f) {
       if (b[f] === n[f]) return;
       if (c[f] !== b[f]) {
         skipped.push(FIELD_LABELS[f]);
@@ -502,6 +606,7 @@ window.AssessmentCopy = (function () {
       }
       changes[f] = true;
     });
+    /** @type {Partial<FvAssessment>} */
     var patch = {};
     if (changes.title) patch.title = after.title;
     if (changes.description) patch.description = after.description || '';
@@ -523,7 +628,7 @@ window.AssessmentCopy = (function () {
     if (changes.evidenceType) patch.evidenceType = after.evidenceType;
     if (changes.category) {
       var cat = _categoryOf(srcCid, after);
-      var hit = cat ? _byName(getCategories(dstCid), cat.name) : null;
+      var hit = cat ? _byName(/** @type {FvCategory[]} */ (getCategories(dstCid)), cat.name) : null;
       if (hit) {
         patch.categoryId = hit.id;
         patch.category_id = hit.id;
@@ -533,22 +638,27 @@ window.AssessmentCopy = (function () {
       var rub = _rubricOf(srcCid, after);
       if (!rub) patch.rubricId = undefined;
       else {
-        var rhit = _byName(getRubrics(dstCid), rub.name);
+        var rhit = _byName(/** @type {FvRubric[]} */ (getRubrics(dstCid)), rub.name);
         if (rhit) patch.rubricId = rhit.id;
         else skipped.push('rubric');
       }
     }
     if (changes.module) {
       var mod = _moduleOf(srcCid, after);
-      var mhit = mod ? _byName(getModules(dstCid), mod.name) : null;
+      var mhit = mod ? _byName(/** @type {AcModule[]} */ (getModules(dstCid)), mod.name) : null;
       patch.moduleId = mhit ? mhit.id : undefined;
     }
     if (changes.tags) patch.tagIds = mapTags(srcCid, dstCid, after.tagIds).ids;
     return { patch: patch, skipped: skipped, changed: Object.keys(patch).length > 0 };
   }
 
+  /**
+   * @param {string} dstCid
+   * @param {string} assessmentId
+   * @param {Partial<FvAssessment>} patch
+   */
   function applyLinkedEdit(dstCid, assessmentId, patch) {
-    var list = (getAssessments(dstCid) || []).map(function (x) {
+    var list = /** @type {FvAssessment[]} */ (getAssessments(dstCid) || []).map(function (x) {
       if (x.id !== assessmentId) return x;
       var next = Object.assign({}, x, patch);
       Object.keys(patch).forEach(function (k) {
@@ -560,6 +670,10 @@ window.AssessmentCopy = (function () {
   }
 
   /* ── Dialogs ───────────────────────────────────────────────── */
+  /**
+   * @param {AcDialogOpts} opts
+   * @returns {HTMLElement}
+   */
   function _dialog(opts) {
     var focusBack = FocusBack.from(document.activeElement);
     var overlay = document.createElement('div');
@@ -590,6 +704,7 @@ window.AssessmentCopy = (function () {
       document.removeEventListener('keydown', keyHandler);
       focusBack();
     }
+    /** @param {KeyboardEvent} e */
     function keyHandler(e) {
       if (e.key === 'Escape') {
         close();
@@ -639,6 +754,11 @@ window.AssessmentCopy = (function () {
 
   /* Show the plans that need the teacher, if any. Resolves with the plans
      (category choices applied) or null when the teacher cancels. */
+  /**
+   * @param {AcPlan[]} plans
+   * @param {string} [okLabel]
+   * @returns {Promise<AcPlan[] | null>}
+   */
   function reviewPlans(plans, okLabel) {
     var needs = plans.filter(function (p) {
       return p.needsReview;
@@ -691,22 +811,28 @@ window.AssessmentCopy = (function () {
         onOpen: function (root) {
           // A choice clears the outline a stopped OK left, and the hint.
           root.addEventListener('change', function (e) {
-            var sel = e.target.closest('[data-copy-cat]');
+            var sel = /** @type {HTMLSelectElement | null} */ (
+              /** @type {HTMLElement} */ (e.target).closest('[data-copy-cat]')
+            );
             if (!sel) return;
             sel.style.border = '';
             sel.removeAttribute('aria-invalid');
-            var hint = root.querySelector('#' + sel.getAttribute('aria-describedby'));
+            var hint = /** @type {HTMLElement | null} */ (
+              root.querySelector('#' + sel.getAttribute('aria-describedby'))
+            );
             if (hint) hint.hidden = !!sel.value;
           });
         },
         onOk: function (root) {
           // Scored work can't go into a class with categories without one.
-          var missing = needs
-            .map(function (p, i) {
-              var sel = root.querySelector('[data-copy-cat="' + i + '"]');
-              return sel && !sel.value && p.category.required ? sel : null;
-            })
-            .filter(Boolean);
+          var missing = /** @type {HTMLSelectElement[]} */ (
+            needs
+              .map(function (p, i) {
+                var sel = /** @type {HTMLSelectElement | null} */ (root.querySelector('[data-copy-cat="' + i + '"]'));
+                return sel && !sel.value && p.category.required ? sel : null;
+              })
+              .filter(Boolean)
+          );
           if (missing.length) {
             missing.forEach(function (sel) {
               sel.style.border = '2px solid var(--score-1)';
@@ -716,7 +842,7 @@ window.AssessmentCopy = (function () {
             return false;
           }
           needs.forEach(function (p, i) {
-            var sel = root.querySelector('[data-copy-cat="' + i + '"]');
+            var sel = /** @type {HTMLSelectElement | null} */ (root.querySelector('[data-copy-cat="' + i + '"]'));
             if (sel) p.category.id = sel.value || null;
           });
           resolve(plans);
@@ -728,15 +854,7 @@ window.AssessmentCopy = (function () {
     });
   }
 
-  function _toast(message) {
-    if (typeof showSyncToast !== 'function') return;
-    try {
-      showSyncToast(message, 'info');
-    } catch (e) {
-      /* a toast is only a courtesy */
-    }
-  }
-
+  /** @param {string[]} names */
   function _listNames(names) {
     if (names.length <= 1) return names[0] || '';
     return names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1];
@@ -744,8 +862,15 @@ window.AssessmentCopy = (function () {
 
   /* Copy `a` (already saved in srcCid with a copyGroup) into each target:
      [{ cid, dateAssigned?, dueDate? }]. */
+  /**
+   * @param {string} srcCid
+   * @param {FvAssessment} a
+   * @param {AcTarget[]} targets
+   * @returns {Promise<AcPlan[]>}
+   */
   function copyToClasses(srcCid, a, targets) {
     if (!targets || !targets.length || !a.copyGroup) return Promise.resolve([]);
+    /** @type {string[]} */
     var refused = [];
     return Promise.all(
       targets.map(function (t) {
@@ -792,6 +917,11 @@ window.AssessmentCopy = (function () {
 
   /* After an edit to a linked assessment, offer to make the same change in
      the other classes' copies. */
+  /**
+   * @param {string} srcCid
+   * @param {FvAssessment} before
+   * @param {FvAssessment | null | undefined} after
+   */
   function offerLinkedEdit(srcCid, before, after) {
     if (!after || !after.copyGroup) return Promise.resolve();
     return findCopies(srcCid, after).then(function (copies) {
@@ -804,7 +934,7 @@ window.AssessmentCopy = (function () {
         var rows = /** @type {AssessmentCopyRow[]} */ (
           copies
             .map(function (c) {
-              var copy = (getAssessments(c.cid) || []).find(function (x) {
+              var copy = /** @type {FvAssessment[]} */ (getAssessments(c.cid) || []).find(function (x) {
                 return x.id === c.assessmentId;
               });
               if (!copy) return null;
@@ -863,6 +993,7 @@ window.AssessmentCopy = (function () {
               okLabel: 'Update',
               cancelLabel: 'Only this class',
               onOk: function (root) {
+                /** @type {string[]} */
                 var names = [];
                 actionable.forEach(function (r, i) {
                   var cb = /** @type {HTMLInputElement | null} */ (root.querySelector('[data-copy-row="' + i + '"]'));
@@ -884,6 +1015,7 @@ window.AssessmentCopy = (function () {
   }
 
   /* ── Describing a linked edit ─────────────────────────────── */
+  /** @param {string | null | undefined} d */
   function _fmtDate(d) {
     if (!d) return 'none';
     return typeof formatDate === 'function' ? formatDate(d) : d;
@@ -891,17 +1023,24 @@ window.AssessmentCopy = (function () {
 
   /* "Title → Density lab report", one line per field the patch changes,
      in the words of the class it lands in. */
+  /**
+   * @param {string} dstCid
+   * @param {Partial<FvAssessment>} patch
+   * @returns {string[]}
+   */
   function describePatch(dstCid, patch) {
+    /** @type {string[]} */
     var out = [];
     if ('title' in patch) out.push('Title → ' + patch.title);
     if ('description' in patch) out.push(patch.description ? 'Description updated' : 'Description cleared');
     if ('dateAssigned' in patch) out.push('Date assigned → ' + _fmtDate(patch.dateAssigned));
     if ('dueDate' in patch) out.push('Due date → ' + _fmtDate(patch.dueDate));
     if ('scoreMode' in patch) {
+      /** @type {Record<string, string>} */
       var modeWords = { points: 'Points', complete: 'Complete/Incomplete', proficiency: 'Rubric' };
       out.push(
         'Scoring → ' +
-          (modeWords[patch.scoreMode] || patch.scoreMode || 'Rubric') +
+          (modeWords[/** @type {string} */ (patch.scoreMode)] || patch.scoreMode || 'Rubric') +
           (patch.scoreMode === 'points' && patch.maxPoints != null ? ' out of ' + patch.maxPoints : ''),
       );
     }
@@ -910,14 +1049,14 @@ window.AssessmentCopy = (function () {
       out.push(patch.studentsSeeFactored ? 'Students see the factored score' : 'Students see the score as entered');
     if ('evidenceType' in patch) out.push('Type → ' + assessmentTypeLabel(patch.evidenceType));
     if ('categoryId' in patch) {
-      var cat = (getCategories(dstCid) || []).find(function (c) {
+      var cat = /** @type {FvCategory[]} */ (getCategories(dstCid) || []).find(function (c) {
         return c.id === patch.categoryId;
       });
       out.push('Category → ' + (cat ? cat.name : 'none'));
     }
     if ('rubricId' in patch) {
       var rub = patch.rubricId
-        ? (getRubrics(dstCid) || []).find(function (r) {
+        ? /** @type {FvRubric[]} */ (getRubrics(dstCid) || []).find(function (r) {
             return r.id === patch.rubricId;
           })
         : null;
@@ -925,7 +1064,7 @@ window.AssessmentCopy = (function () {
     }
     if ('moduleId' in patch) {
       var mod = patch.moduleId
-        ? (getModules(dstCid) || []).find(function (m) {
+        ? /** @type {AcModule[]} */ (getModules(dstCid) || []).find(function (m) {
             return m.id === patch.moduleId;
           })
         : null;
@@ -934,7 +1073,7 @@ window.AssessmentCopy = (function () {
     if ('tagIds' in patch) {
       var idx = _tagIndex(dstCid);
       var names = (patch.tagIds || [])
-        .map(function (id) {
+        .map(function (/** @type {string} */ id) {
           return idx.byId[id] ? idx.byId[id].label : '';
         })
         .filter(Boolean);
@@ -944,18 +1083,20 @@ window.AssessmentCopy = (function () {
   }
 
   /* ── Remembering the classes a teacher adds to ─────────────── */
+  /** @param {string} cid */
   function _rememberKey(cid) {
     return 'gb-copy-targets-' + cid;
   }
 
   /* The classes the teacher ticked last time they made an assessment in
      this class, on this device. Only live classes count. */
+  /** @param {string} cid */
   function rememberedTargets(cid) {
     try {
       var raw = localStorage.getItem(_rememberKey(cid));
       var ids = raw ? JSON.parse(raw) : [];
       return Array.isArray(ids)
-        ? ids.filter(function (id) {
+        ? ids.filter(function (/** @type {string} */ id) {
             return id !== cid && _isLive(id);
           })
         : [];
@@ -964,6 +1105,10 @@ window.AssessmentCopy = (function () {
     }
   }
 
+  /**
+   * @param {string} cid
+   * @param {(string | undefined)[] | null | undefined} ids
+   */
   function rememberTargets(cid, ids) {
     try {
       if (!ids || !ids.length) localStorage.removeItem(_rememberKey(cid));
@@ -975,6 +1120,7 @@ window.AssessmentCopy = (function () {
 
   /* "Block A" from "English 9 - Block A"; the whole name when nothing is
      left over, so two sections always get distinct labels. */
+  /** @param {string | null | undefined} name */
   function sectionLabel(name) {
     var n = String(name || '').trim();
     // A class with a block reads "Block A · English 9" (courseDisplayName).
@@ -994,6 +1140,11 @@ window.AssessmentCopy = (function () {
   }
 
   /* ── The form's Classes field ──────────────────────────────── */
+  /**
+   * @param {AcRow} t
+   * @param {boolean} active
+   * @param {boolean} disabled
+   */
   function _chip(t, active, disabled) {
     return (
       '<button type="button" class="af-copy-chip' +
@@ -1014,6 +1165,10 @@ window.AssessmentCopy = (function () {
      then every other class, all as even chips in one row (no "Other
      classes" drop-down, Colin, Nov 4). A new assessment starts with the
      classes ticked last time; an edit starts with none. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} [assess]
+   */
   function renderClassesField(cid, assess) {
     var targets = copyTargets(cid);
     if (!targets.sameCourse.length && !targets.other.length) return '';
@@ -1055,6 +1210,7 @@ window.AssessmentCopy = (function () {
     );
   }
 
+  /** @param {HTMLButtonElement | null | undefined} el */
   function toggleTarget(el) {
     if (!el || el.disabled) return;
     var on = !el.classList.contains('active');
@@ -1063,6 +1219,7 @@ window.AssessmentCopy = (function () {
     onTargetsChanged();
   }
 
+  /** @param {Element} el */
   function setDatesMode(el) {
     var bar = document.getElementById('af-copy-dates-bar');
     if (!bar) return;
@@ -1081,9 +1238,14 @@ window.AssessmentCopy = (function () {
   }
 
   /* Mark classes that already hold a copy of the assessment being edited. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} assess
+   */
   function markExistingCopies(cid, assess) {
     if (!assess || !assess.copyGroup) return Promise.resolve();
     return findCopies(cid, assess).then(function (copies) {
+      /** @type {string[]} */
       var names = [];
       copies.forEach(function (c) {
         var chip = /** @type {HTMLButtonElement | null} */ (
@@ -1149,6 +1311,7 @@ window.AssessmentCopy = (function () {
 
   /* The ticked classes with their dates: [{ cid, dateAssigned, dueDate }].
      Also remembers the choice for the next assessment in this class. */
+  /** @param {string} [cid] */
   function readTargets(cid) {
     var perClass = _perClassDates();
     var targets = _activeChips().map(function (chip) {
@@ -1179,11 +1342,18 @@ window.AssessmentCopy = (function () {
   /* The other classes on this device that hold a copy of `a`:
      [{ cid, assessmentId, className }]. Reads only what is already loaded
      or saved locally, so it is synchronous. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @returns {AcCopyRef[]}
+   */
   function localCopies(cid, a) {
     if (!a || !a.copyGroup) return [];
+    /** @type {AcCopyRef[]} */
     var out = [];
     Object.keys(COURSES || {}).forEach(function (id) {
       if (id === cid || !_isLive(id)) return;
+      /** @type {FvAssessment[]} */
       var list;
       try {
         list = getAssessments(id) || [];
@@ -1198,6 +1368,10 @@ window.AssessmentCopy = (function () {
   }
 
   /* "Also in Block B" chips for an assessment card; each opens that copy. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   */
   function renderCardCopies(cid, a) {
     return localCopies(cid, a)
       .map(function (c) {
@@ -1218,6 +1392,7 @@ window.AssessmentCopy = (function () {
 
   /* One-click switching between sections of the same course. Returns ''
      unless the class has one to three siblings. */
+  /** @param {string} cid */
   function renderSiblingToggle(cid) {
     var sibs = copyTargets(cid).sameCourse;
     if (!sibs.length || sibs.length > 3) return '';
@@ -1247,6 +1422,10 @@ window.AssessmentCopy = (function () {
   }
 
   /* A line for the delete confirmation when copies exist elsewhere. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   */
   function deleteNote(cid, a) {
     var copies = localCopies(cid, a);
     if (!copies.length) return '';
@@ -1267,10 +1446,17 @@ window.AssessmentCopy = (function () {
      linked to its copy, getting a copyGroup if it has none. Resolves true
      when they were added, false when the teacher backed out of Check
      Before Adding. */
+  /**
+   * @param {string} srcCid
+   * @param {string[]} ids
+   * @param {string} dstCid
+   * @returns {Promise<boolean>}
+   */
   function _addFrom(srcCid, ids, dstCid) {
     return Promise.all([loadClass(srcCid), loadClass(dstCid)]).then(function () {
-      var srcList = (getAssessments(srcCid) || []).slice();
+      var srcList = /** @type {FvAssessment[]} */ (getAssessments(srcCid) || []).slice();
       var sourceChanged = false;
+      /** @type {FvAssessment[]} */
       var picked = [];
       srcList = srcList.map(function (x) {
         if (ids.indexOf(x.id) < 0) return x;
@@ -1290,7 +1476,8 @@ window.AssessmentCopy = (function () {
         if (!ok) return false;
         if (sourceChanged) saveAssessments(srcCid, srcList);
         ok.forEach(function (p) {
-          applyCopy(p.source, p, null, p.source.copyGroup);
+          // p.source is set on every plan here
+          applyCopy(/** @type {FvAssessment} */ (p.source), p, null, /** @type {FvAssessment} */ (p.source).copyGroup);
         });
         _toast(
           'Added ' +

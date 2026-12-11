@@ -4,6 +4,7 @@
  * marks, Noor sent two pages). The data functions are
  * tests/markup-data.test.js's.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { readFileSync } from 'fs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
@@ -78,7 +79,7 @@ let jordan;
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;
@@ -463,13 +464,13 @@ describe('the pen on a slow phone (speed assessment)', () => {
 describe('the phone loads Mark Up', () => {
   it('in its page, its offline copy and its tests; the shell opens it', () => {
     expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(
-      '<script src="../teacher-mobile/markup.js"></script>',
+      '<script defer src="../teacher-mobile/markup.js"></script>',
     );
     // The offline copy as the build makes it (scripts/sw-precache.mjs).
     expect(fullUrls(readFileSync('sw.js', 'utf-8'), page => readFileSync(page, 'utf-8'))).toContain(
       '/teacher-mobile/markup.js',
     );
     expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain("load('teacher-mobile/markup.js')");
-    expect(readFileSync('teacher-mobile/shell.js', 'utf-8')).toContain("action === 'm-markup-open'");
+    expect(appSource('teacher-mobile/shell.js')).toContain("action === 'm-markup-open'");
   });
 });

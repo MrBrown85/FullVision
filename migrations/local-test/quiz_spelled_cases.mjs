@@ -1,10 +1,12 @@
 // Builds test strings and calc.js's quizSpelled for each rules combination.
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { appSource } from '../../tests/helpers/app-source.js';
 const root = process.argv[2];
 const ctx = {};
+ctx.window = ctx; // the modules' bridge lines write to window
 vm.createContext(ctx);
-vm.runInContext(readFileSync(root + '/shared/quiz-try-rules.js', 'utf8'), ctx);
+vm.runInContext(appSource(root + '/shared/quiz-try-rules.js'), ctx);
 const calc = readFileSync(root + '/shared/calc.js', 'utf8');
 const m = calc.match(/function quizSpelled[\s\S]*?\n}\n/);
 vm.runInContext(m[0] + ';globalThis.quizSpelled = quizSpelled;', ctx);

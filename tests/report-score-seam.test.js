@@ -30,6 +30,7 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { parse } from 'acorn';
+import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { freshGenerate, surfaceOf, surfaces } from './helpers/report-surfaces.js';
@@ -136,7 +137,7 @@ function aroundTheSeam(source) {
   const found = {};
   const add = what => (found[what] = (found[what] || 0) + 1);
   const sortCalls = new Set();
-  const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'script' });
+  const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
   eachNode(ast, node => {
     if (node.type === 'CallExpression') {
       const callee = node.callee;
@@ -176,7 +177,7 @@ const LEFT_OUTSIDE = {};
    `late` names any that is wrapped anywhere else: further down, or inside a
    function that might not have run yet. */
 function doorsOf(source) {
-  const ast = parse(source, { ecmaVersion: 'latest', sourceType: 'script' });
+  const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
   const out = { surface: null, names: [], late: [] };
   let surfaceOfHelper = null;
   // The file's module: the first function called where it is written.

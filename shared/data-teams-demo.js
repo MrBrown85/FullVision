@@ -311,11 +311,7 @@
       });
   }
 
-  function refuse(code) {
-    var err = /** @type {Error & { code: string }} */ (new Error(code));
-    err.code = code;
-    return Promise.reject(err);
-  }
+  const refuse = /** @type {any} */ (window).TeamRequests.refuse;
 
   /* ── Change Groups ─────────────────────────────────────────── */
 

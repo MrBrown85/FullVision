@@ -80,6 +80,7 @@ window.PhotoShrink = (function () {
     FAILED: 'failed', // the browser failed (out of memory, no canvas)
   };
 
+  /** @type {Record<string, string>} */
   var TYPE_KINDS = {
     'image/jpeg': 'jpeg',
     'image/jpg': 'jpeg',
@@ -93,7 +94,9 @@ window.PhotoShrink = (function () {
     'application/pdf': 'pdf',
     'application/x-pdf': 'pdf',
   };
+  /** @type {Record<string, string>} */
   var EXT_KINDS = { jpg: 'jpeg', jpeg: 'jpeg', png: 'png', webp: 'webp', heic: 'heic', heif: 'heic', pdf: 'pdf' };
+  /** @type {Record<string, string>} */
   var OFFICE_EXT = {
     doc: 'word',
     docx: 'word',
@@ -108,35 +111,60 @@ window.PhotoShrink = (function () {
     pot: 'powerpoint',
     potx: 'powerpoint',
   };
+  /** @type {Record<string, number>} */
   var HEIC_BRANDS = { heic: 1, heix: 1, hevc: 1, hevx: 1, heim: 1, heis: 1, hevm: 1, hevs: 1, mif1: 1, msf1: 1 };
 
+  /** @type {Record<string, unknown>} */
   var _defaults = { surface: null, decodeHeic: null, openPdf: null };
 
   /* Set the decoders (and, in tests, the surface) once for every prepare(). */
+  /**
+   * @param {PsOpts | null} [opts]
+   * @returns {void}
+   */
   function configure(opts) {
     opts = opts || {};
     ['surface', 'decodeHeic', 'openPdf'].forEach(function (k) {
-      if (k in opts) _defaults[k] = opts[k] || null;
+      if (k in opts) _defaults[k] = /** @type {Record<string, unknown>} */ (opts)[k] || null;
     });
   }
 
+  /**
+   * @param {string} reason
+   * @param {Record<string, unknown>} [extra]
+   * @returns {PsRefusal}
+   */
   function _refuse(reason, extra) {
+    /** @type {PsRefusal} */
     var out = { ok: false, reason: reason };
     if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) out[k] = extra[k];
     return out;
   }
 
+  /**
+   * @param {string} reason
+   * @param {string} [message]
+   * @returns {PsFail}
+   */
   function _fail(reason, message) {
-    var err = /** @type {Error & { reason?: string, extra?: object }} */ (new Error(message || reason));
+    var err = /** @type {PsFail} */ (new Error(message || reason));
     err.reason = reason;
     return err;
   }
 
+  /**
+   * @param {unknown} name
+   * @returns {string}
+   */
   function _ext(name) {
     var m = /\.([A-Za-z0-9]{1,5})$/.exec(String(name || ''));
     return m ? m[1].toLowerCase() : '';
   }
 
+  /**
+   * @param {{ type?: string, name?: string } | null | undefined} file
+   * @returns {string | null}
+   */
   function _officeKind(file) {
     var type = String((file && file.type) || '').toLowerCase();
     if (/msword|wordprocessingml|ms-word/.test(type)) return 'word';
@@ -146,6 +174,10 @@ window.PhotoShrink = (function () {
 
   /* What a file is, from its type and its name alone. Sync, so a file input
      can answer at once; prepare() also looks at the file's first bytes. */
+  /**
+   * @param {{ type?: string, name?: string, size?: number } | null | undefined} file
+   * @returns {PsRefusal | PsKind}
+   */
   function classify(file) {
     if (!file) return _refuse(REASONS.UNSUPPORTED);
     var office = _officeKind(file);
@@ -163,6 +195,12 @@ window.PhotoShrink = (function () {
     return { ok: true, kind: kind };
   }
 
+  /**
+   * @param {ArrayLike<number>} bytes
+   * @param {number} from
+   * @param {number} to
+   * @returns {string}
+   */
   function _ascii(bytes, from, to) {
     var s = '';
     for (var i = from; i < to && i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
@@ -171,6 +209,10 @@ window.PhotoShrink = (function () {
 
   /* What a file's first bytes say it is: one of the kinds taken, 'zip' (a
      .docx or .pptx inside), 'ole' (an old .doc or .ppt), or null. */
+  /**
+   * @param {Uint8Array | null | undefined} bytes
+   * @returns {string | null}
+   */
   function sniff(bytes) {
     if (!bytes || bytes.length < 4) return null;
     if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) return 'jpeg';
@@ -183,6 +225,10 @@ window.PhotoShrink = (function () {
     return null;
   }
 
+  /**
+   * @param {Blob} blob
+   * @returns {Promise<Uint8Array>}
+   */
   function _bytes(blob) {
     if (blob && typeof blob.arrayBuffer === 'function') {
       return blob.arrayBuffer().then(function (buf) {
@@ -205,8 +251,13 @@ window.PhotoShrink = (function () {
 
   /* The header segments of a JPEG, up to the picture data: [{ marker, start,
      end }], start at the FF, end past the segment. null when not a JPEG. */
+  /**
+   * @param {Uint8Array | null | undefined} bytes
+   * @returns {PsSegment[] | null}
+   */
   function _segments(bytes) {
     if (!bytes || bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+    /** @type {PsSegment[]} */
     var out = [];
     var at = 2;
     while (at + 4 <= bytes.length) {
@@ -227,13 +278,22 @@ window.PhotoShrink = (function () {
 
   // Segments that can say who took a photo, where and with what:
   // APP1 (EXIF, XMP), APP13 (IPTC) and comments.
+  /**
+   * @param {number} marker
+   * @returns {boolean}
+   */
   function _isPersonal(marker) {
     return marker === 0xe1 || marker === 0xed || marker === 0xfe;
   }
 
   /* What a JPEG's header says about the photo: { exif, orientation (1–8),
      gps, metadata }. metadata is true for any segment stripMetadata removes. */
+  /**
+   * @param {Uint8Array} bytes
+   * @returns {PsExif}
+   */
   function readExif(bytes) {
+    /** @type {PsExif} */
     var out = { exif: false, orientation: 1, gps: false, metadata: false };
     var segs = _segments(bytes);
     if (!segs) return out;
@@ -247,10 +307,12 @@ window.PhotoShrink = (function () {
       var order = _ascii(bytes, tiff, tiff + 2);
       if (order !== 'II' && order !== 'MM') return;
       var little = order === 'II';
+      /** @param {number} p */
       function u16(p) {
         if (p + 2 > seg.end) return 0;
         return little ? bytes[p] | (bytes[p + 1] << 8) : (bytes[p] << 8) | bytes[p + 1];
       }
+      /** @param {number} p */
       function u32(p) {
         if (p + 4 > seg.end) return 0;
         return little
@@ -277,9 +339,14 @@ window.PhotoShrink = (function () {
   /* A picture's stored width and height from its first bytes: a JPEG's
      frame header or a PNG's IHDR. null for anything else (it is decoded
      whole, as before). */
+  /**
+   * @param {Uint8Array} bytes
+   * @returns {{ width: number, height: number } | null}
+   */
   function storedSize(bytes) {
     var kind = sniff(bytes);
     if (kind === 'png' && bytes.length >= 24) {
+      /** @param {number} p */
       var u32 = function (p) {
         return ((bytes[p] << 24) | (bytes[p + 1] << 16) | (bytes[p + 2] << 8) | bytes[p + 3]) >>> 0;
       };
@@ -300,6 +367,10 @@ window.PhotoShrink = (function () {
 
   /* A JPEG without its EXIF, XMP, IPTC and comment segments. Returns the
      same array when there was nothing to cut. */
+  /**
+   * @param {Uint8Array} bytes
+   * @returns {Uint8Array}
+   */
   function stripMetadata(bytes) {
     var segs = _segments(bytes);
     if (!segs) return bytes;
@@ -323,6 +394,10 @@ window.PhotoShrink = (function () {
   }
 
   /* An EXIF segment holding only an orientation, for the probe below. */
+  /**
+   * @param {number} orientation
+   * @returns {Uint8Array}
+   */
   function _orientationSegment(orientation) {
     return new Uint8Array(
       [0xff, 0xe1, 0x00, 0x22, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08]
@@ -336,6 +411,12 @@ window.PhotoShrink = (function () {
   /* The canvas transform [a, b, c, d, e, f] that turns a picture stored with
      an EXIF orientation upright, when it is drawn w × h at the origin. For
      5 to 8 the upright picture is h wide and w tall. */
+  /**
+   * @param {number} orientation
+   * @param {number} w
+   * @param {number} h
+   * @returns {number[]}
+   */
   function turnMatrix(orientation, w, h) {
     switch (orientation) {
       case 2:
@@ -360,6 +441,10 @@ window.PhotoShrink = (function () {
   /* Does this surface turn a photo upright by itself when it decodes one?
      Current browsers do; an old one may not. Asked once per surface: a tiny
      JPEG marked "quarter turn" is decoded, and its shape tells. */
+  /**
+   * @param {PsSurface} surface
+   * @returns {Promise<boolean>}
+   */
   function _rotatesItself(surface) {
     if (!surface._fvRotates) {
       surface._fvRotates = Promise.resolve()
@@ -397,7 +482,12 @@ window.PhotoShrink = (function () {
        canvas(w, h)       → { width, height, source, draw(source, matrix, w, h),
                               pixels(), toJpeg(quality), release() }
        fromPixels(pixels) → { width, height, source, close() } */
+  /** @returns {PsSurface} */
   function browserSurface() {
+    /**
+     * @param {number} w
+     * @param {number} h
+     */
     function makeCanvas(w, h) {
       var el = document.createElement('canvas');
       el.width = w;
@@ -406,6 +496,10 @@ window.PhotoShrink = (function () {
       if (!ctx) throw _fail(REASONS.FAILED, 'The browser could not open a canvas');
       return { el: el, ctx: ctx };
     }
+    /**
+     * @param {Blob} blob
+     * @returns {Promise<PsPicture>}
+     */
     function decodeWithImg(blob) {
       return new Promise(function (resolve, reject) {
         var url = URL.createObjectURL(blob);
@@ -427,6 +521,10 @@ window.PhotoShrink = (function () {
         img.src = url;
       });
     }
+    /**
+     * @param {ImageBitmap} bitmap
+     * @returns {PsPicture}
+     */
     function picture(bitmap) {
       return {
         width: bitmap.width,
@@ -446,8 +544,11 @@ window.PhotoShrink = (function () {
           return createImageBitmap(blob).then(picture);
         };
         if (!hint) return whole();
-        var want = hint.resizeWidth || hint.resizeHeight;
-        return createImageBitmap(blob, Object.assign({ resizeQuality: 'high' }, hint)).then(function (bitmap) {
+        var want = /** @type {number} */ (hint.resizeWidth || hint.resizeHeight);
+        return createImageBitmap(
+          blob,
+          /** @type {ImageBitmapOptions} */ (Object.assign({ resizeQuality: 'high' }, hint)),
+        ).then(function (bitmap) {
           if (Math.max(bitmap.width, bitmap.height) >= want) return picture(bitmap);
           if (typeof bitmap.close === 'function') bitmap.close();
           return whole();
@@ -495,7 +596,7 @@ window.PhotoShrink = (function () {
       fromPixels: function (px) {
         var c = makeCanvas(px.width, px.height);
         var data = px.data instanceof Uint8ClampedArray ? px.data : new Uint8ClampedArray(px.data);
-        c.ctx.putImageData(new ImageData(data, px.width, px.height), 0, 0);
+        c.ctx.putImageData(new ImageData(/** @type {ImageDataArray} */ (data), px.width, px.height), 0, 0);
         return {
           width: px.width,
           height: px.height,
@@ -510,6 +611,10 @@ window.PhotoShrink = (function () {
   }
 
   /** @type {ReturnType<typeof browserSurface> | null} */ var _browser = null;
+  /**
+   * @param {PsOpts} o
+   * @returns {PsSurface}
+   */
   function _surface(o) {
     if (o.surface) return o.surface;
     if (!_browser) _browser = browserSurface();
@@ -520,6 +625,12 @@ window.PhotoShrink = (function () {
 
   /* A file's name as a page's: "IMG_2041.HEIC" → "IMG_2041.jpg", and page 2
      of a three-page "Essay.pdf" → "Essay-page-2.jpg". */
+  /**
+   * @param {unknown} name
+   * @param {number} page
+   * @param {number} pages
+   * @returns {string}
+   */
   function outputName(name, page, pages) {
     var base =
       String(name || '')
@@ -533,6 +644,12 @@ window.PhotoShrink = (function () {
      (each pixel against its four neighbours), and that Laplacian's variance
      in each tile. The answer is the mean of the sharpest quarter of the
      tiles, so a page that is mostly blank paper is judged by its writing. */
+  /**
+   * @param {ArrayLike<number> | null | undefined} px
+   * @param {number} w
+   * @param {number} h
+   * @returns {number}
+   */
   function sharpness(px, w, h) {
     if (!px || w < 3 || h < 3) return 0;
     var grey = new Float32Array(w * h);
@@ -570,14 +687,22 @@ window.PhotoShrink = (function () {
     return Math.round((total / top) * 10) / 10;
   }
 
+  /**
+   * @param {unknown} score
+   * @returns {boolean}
+   */
   function isBlurry(score) {
     return typeof score === 'number' && score < BLURRY_BELOW;
   }
 
+  /**
+   * @param {Uint8Array} bytes
+   * @returns {Promise<string>}
+   */
   function sha256Hex(bytes) {
     var subtle = typeof crypto !== 'undefined' && crypto && crypto.subtle;
     if (!subtle) return Promise.reject(_fail(REASONS.FAILED, 'This page cannot hash a photo'));
-    return subtle.digest('SHA-256', bytes).then(function (digest) {
+    return subtle.digest('SHA-256', /** @type {BufferSource} */ (bytes)).then(function (digest) {
       return Array.prototype.map
         .call(new Uint8Array(digest), function (b) {
           return (b < 16 ? '0' : '') + b.toString(16);
@@ -586,18 +711,28 @@ window.PhotoShrink = (function () {
     });
   }
 
+  /**
+   * @param {number} w
+   * @param {number} h
+   * @param {number} longSide
+   * @returns {{ w: number, h: number }}
+   */
   function _fit(w, h, longSide) {
     var scale = Math.min(1, longSide / Math.max(w, h));
     return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
   }
 
   /* A JPEG's bytes with nothing personal in them, as a Blob typed JPEG. */
+  /**
+   * @param {Blob} blob
+   * @returns {Promise<{ blob: Blob, bytes: Uint8Array }>}
+   */
   function _clean(blob) {
     return _bytes(blob).then(function (bytes) {
       if (sniff(bytes) !== 'jpeg') throw _fail(REASONS.FAILED, 'The browser did not make a JPEG');
       var clean = stripMetadata(bytes);
       if (clean === bytes && blob.type === 'image/jpeg') return { blob: blob, bytes: bytes };
-      return { blob: new Blob([clean], { type: 'image/jpeg' }), bytes: clean };
+      return { blob: new Blob([/** @type {BlobPart} */ (clean)], { type: 'image/jpeg' }), bytes: clean };
     });
   }
 
@@ -606,6 +741,12 @@ window.PhotoShrink = (function () {
      step `from` (where the last page's ended: pages from one camera end
      alike) and walks up while a step fits, or down until one does.
      → { blob, at } */
+  /**
+   * @param {PsCanvas} canvas
+   * @param {number[]} steps
+   * @param {number} from
+   * @returns {Promise<{ blob: Blob, at: number }>}
+   */
   async function _quality(canvas, steps, from) {
     var at = Math.min(from, steps.length - 1);
     var blob = await canvas.toJpeg(steps[at]);
@@ -625,6 +766,13 @@ window.PhotoShrink = (function () {
   /* Redraw one decoded picture as a page: the JPEG, its thumbnail, its hash
      and its sharpness. turn is the EXIF orientation still to apply (1 when
      the picture is already upright). */
+  /**
+   * @param {PsPicture} img
+   * @param {number} turn
+   * @param {PsSurface} surface
+   * @param {boolean} checkBlur
+   * @returns {Promise<PsPage>}
+   */
   async function _page(img, turn, surface, checkBlur) {
     var sideways = turn >= 5;
     var upW = sideways ? img.height : img.width;
@@ -686,6 +834,11 @@ window.PhotoShrink = (function () {
      picture whose stored size is known and over LONG_SIDE is decoded at
      LONG_SIDE on its long side (as the browser will hand it over, turned
      or not), not whole. */
+  /**
+   * @param {Blob} blob
+   * @param {PsSurface} surface
+   * @returns {Promise<PsLoaded>}
+   */
   async function _decode(blob, surface) {
     var turn = 1;
     var orientation = 1;
@@ -706,17 +859,22 @@ window.PhotoShrink = (function () {
 
   /* A decoder's picture, in any of the shapes the seams allow, as something
      to draw. */
+  /**
+   * @param {PsRaw | null | undefined} raw
+   * @param {PsSurface} surface
+   * @returns {Promise<PsLoaded>}
+   */
   async function _picture(raw, surface) {
     if (!raw) throw _fail(REASONS.UNREADABLE, 'The decoder gave nothing back');
     if (typeof Blob !== 'undefined' && raw instanceof Blob) return _decode(raw, surface);
-    if (raw.data && raw.width && raw.height) return { img: surface.fromPixels(raw), turn: 1 };
-    if (raw.source && raw.width && raw.height) return { img: raw, turn: 1 };
+    if (raw.data && raw.width && raw.height) return { img: surface.fromPixels(/** @type {PsPixels} */ (raw)), turn: 1 };
+    if (raw.source && raw.width && raw.height) return { img: /** @type {PsPicture} */ (raw), turn: 1 };
     if (raw.width && raw.height) {
       return {
         img: {
           width: raw.width,
           height: raw.height,
-          source: raw,
+          source: /** @type {CanvasImageSource} */ (/** @type {unknown} */ (raw)),
           close: function () {
             if (typeof raw.close === 'function') raw.close();
           },
@@ -727,6 +885,12 @@ window.PhotoShrink = (function () {
     throw _fail(REASONS.UNREADABLE, 'The decoder gave back something that is not a picture');
   }
 
+  /**
+   * @param {PsLoaded} picture
+   * @param {PsSurface} surface
+   * @param {boolean} checkBlur
+   * @returns {Promise<PsPage>}
+   */
   async function _pageOf(picture, surface, checkBlur) {
     try {
       return await _page(picture.img, picture.turn, surface, checkBlur);
@@ -737,35 +901,54 @@ window.PhotoShrink = (function () {
 
   // A decode that fails means the file is damaged or not what it says; any
   // other failure keeps the reason it was thrown with.
+  /**
+   * @param {PsFail | undefined | null} err
+   * @returns {PsFail}
+   */
   function _unreadable(err) {
     if (err && err.reason) return err;
     return _fail(REASONS.UNREADABLE, err && err.message ? err.message : String(err));
   }
 
+  /**
+   * @param {Blob} file
+   * @param {string} kind
+   * @param {PsSurface} surface
+   * @param {PsOpts} o
+   * @returns {Promise<PsPage[]>}
+   */
   async function _photoPages(file, kind, surface, o) {
+    /** @type {PsLoaded} */
     var picture;
     try {
       picture = await _decode(file, surface);
     } catch (err) {
-      if (kind !== 'heic') throw _unreadable(err);
+      if (kind !== 'heic') throw _unreadable(/** @type {PsFail} */ (err));
       // Chrome and Firefox cannot read HEIC; Safari can and never gets here.
       if (typeof o.decodeHeic !== 'function') throw _fail(REASONS.NO_DECODER, 'Nothing here can read a HEIC photo');
       try {
         picture = await _picture(await o.decodeHeic(file), surface);
       } catch (err2) {
-        throw _unreadable(err2);
+        throw _unreadable(/** @type {PsFail} */ (err2));
       }
     }
     return [await _pageOf(picture, surface, true)];
   }
 
+  /**
+   * @param {Blob} file
+   * @param {PsSurface} surface
+   * @param {PsOpts} o
+   * @returns {Promise<PsPage[]>}
+   */
   async function _pdfPages(file, surface, o) {
     if (typeof o.openPdf !== 'function') throw _fail(REASONS.NO_DECODER, 'Nothing here can read a PDF');
+    /** @type {PsPdfDoc} */
     var doc;
     try {
       doc = await o.openPdf(file, { longSide: LONG_SIDE });
     } catch (err) {
-      throw _unreadable(err);
+      throw _unreadable(/** @type {PsFail} */ (err));
     }
     try {
       var count = Number(doc && doc.pages) || 0;
@@ -776,14 +959,16 @@ window.PhotoShrink = (function () {
         over.extra = { pageCount: count, limit: maxPages };
         throw over;
       }
+      /** @type {PsPage[]} */
       var pages = [];
       // One page at a time: a Chromebook cannot hold a whole PDF as pictures.
       for (var n = 1; n <= count; n++) {
+        /** @type {PsLoaded} */
         var picture;
         try {
           picture = await _picture(await doc.page(n), surface);
         } catch (err) {
-          var bad = _unreadable(err);
+          var bad = _unreadable(/** @type {PsFail} */ (err));
           bad.extra = { page: n };
           throw bad;
         }
@@ -804,23 +989,29 @@ window.PhotoShrink = (function () {
      opts: surface, decodeHeic, openPdf (see the top of this file),
      maxPages (refuse a longer PDF; MAX_PDF_PAGES when not given),
      onProgress({ page, pages }) per PDF page. */
+  /**
+   * @param {File | null | undefined} file
+   * @param {PsOpts | null} [opts]
+   * @returns {Promise<PsDone | PsRefusal>}
+   */
   async function prepare(file, opts) {
-    var o = {};
-    [_defaults, opts || {}].forEach(function (src) {
-      for (var k in src) if (src[k] != null) o[k] = src[k];
+    var o = /** @type {PsOpts} */ ({});
+    /** @type {Record<string, unknown>[]} */ ([_defaults, opts || {}]).forEach(function (src) {
+      for (var k in src) if (src[k] != null) /** @type {Record<string, unknown>} */ (o)[k] = src[k];
     });
     if (!file) return _refuse(REASONS.UNSUPPORTED);
     var office = _officeKind(file);
     if (office) return _refuse(REASONS.OFFICE, { office: office });
     if (!file.size) return _refuse(REASONS.EMPTY);
 
+    /** @type {string | null} */
     var kind = null;
     try {
       var seen = sniff(await _bytes(file.slice(0, 32)));
       var named = classify(file);
       if (seen === 'zip' || seen === 'ole') return _refuse(REASONS.UNSUPPORTED);
       kind = seen || (named.ok ? named.kind : null);
-      if (!kind) return named;
+      if (!kind) return /** @type {PsRefusal} */ (named);
       if (kind === 'pdf' && file.size > MAX_PDF_BYTES) {
         return _refuse(REASONS.PDF_TOO_LARGE, { kind: kind, limit: MAX_PDF_BYTES });
       }
@@ -833,10 +1024,15 @@ window.PhotoShrink = (function () {
       });
       return { ok: true, kind: kind, pages: pages };
     } catch (err) {
-      var extra = { error: err && err.message ? err.message : String(err) };
+      /** @type {Record<string, unknown>} */
+      var extra = {
+        error: err && /** @type {Error} */ (err).message ? /** @type {Error} */ (err).message : String(err),
+      };
       if (kind) extra.kind = kind;
-      if (err && err.extra) for (var k in err.extra) extra[k] = err.extra[k];
-      return _refuse((err && err.reason) || REASONS.FAILED, extra);
+      if (err && /** @type {PsFail} */ (err).extra)
+        for (var k in /** @type {Record<string, unknown>} */ (/** @type {PsFail} */ (err).extra))
+          extra[k] = /** @type {Record<string, unknown>} */ (/** @type {PsFail} */ (err).extra)[k];
+      return _refuse(/** @type {string} */ ((err && /** @type {PsFail} */ (err).reason) || REASONS.FAILED), extra);
     }
   }
 

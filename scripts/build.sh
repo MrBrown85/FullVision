@@ -51,8 +51,14 @@ sed -i.bak "s/const CACHE_NAME = '[^']*';/const CACHE_NAME = 'fullvision-${CACHE
 rm -f dist/sw.js.bak
 grep -q "const CACHE_NAME = 'fullvision-${CACHE_ID:0:12}';" dist/sw.js
 
-# The precache list gets every file the pages load by a tag (scripts/sw-precache.mjs),
-# so sw.js names only what no page does.
+# Each page that runs a module gets a <link rel="modulepreload"> for it and for every
+# file it imports, at any depth (scripts/modulepreload.mjs), so the browser fetches
+# the whole module graph at once. Written here only: no list is kept in the source.
+node scripts/modulepreload.mjs dist
+grep -q '<link rel="modulepreload" href="/shared/html.js" />' dist/teacher/app.html
+
+# The precache list gets every file the pages load by a tag, and every file a module
+# among them imports (scripts/sw-precache.mjs), so sw.js names only what no page does.
 node scripts/sw-precache.mjs dist
 grep -q '"/shared/data.js"' dist/sw.js
 

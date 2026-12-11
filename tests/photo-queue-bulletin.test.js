@@ -17,8 +17,8 @@
  * (migrations/local-test/bulletins-contract.md), reloading the app (the
  * outbox, the photo queue and the data layer's memory) between the steps.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -26,8 +26,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, clearClass, seedClass, settle, signIn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const queueSource = readFileSync(resolve(root, 'shared/photo-queue.js'), 'utf-8');
-const outboxSource = readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8');
+const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
+const outboxSource = appSource(resolve(root, 'shared/offline-queue.js'));
 runInThisContext(outboxSource, { filename: 'shared/offline-queue.js' });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -415,7 +415,7 @@ describe('the photo queue keeps a bulletin’s pages as a third kind of record',
     expect(store.count()).toBe(0);
     expect(Q.stats().queued).toBe(0);
     // shared/supabase.js signs out through PhotoQueue.wipe(), and its own wipe takes every gb- key (the waiting bulletins).
-    const supa = readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8');
+    const supa = appSource(resolve(root, 'shared/supabase.js'));
     expect(supa).toMatch(/q\.wipe\(\)/);
     expect(supa).toContain("key.startsWith('gb-')");
   });

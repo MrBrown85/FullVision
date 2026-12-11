@@ -31,6 +31,8 @@ A migration that deletes or rewrites existing rows, or changes a grade, also nee
 
 ## Edge functions
 
+A new or changed-signature `student_submit` function the edge function calls must be granted to `fv_student_submit` in its migration (and one `teacher-cards` calls to `fv_teacher_cards`), inside `if exists (select 1 from pg_roles where rolname = ...)`; granting `service_role` alone refuses every student (Dec 10 2026). `tests/edge-function-grants.test.js` checks it.
+
 `student-submit` and `teacher-cards` are deployed with Supabase's CLI from a checkout at the commit, never by sending the text through the Supabase tool (which rewrites `\uXXXX`, and some released files rely on those escapes):
 
 ```bash
@@ -38,3 +40,5 @@ npx --yes supabase@latest functions deploy student-submit --project-ref novsfeqj
 ```
 
 After every deploy, download the live function (`functions download`) into a scratch folder and compare each file with the commit (`cmp`).
+
+Both functions send their own failures to Sentry (`supabase/functions/_shared/error-report.ts`) when the secret `SENTRY_DSN_EDGE` holds a Sentry DSN; without it they send nothing. A failure is a request that ends in a database or code error, a missing secret (`no_ip_key`, `no_card_key`, or `server` for no Storage key), Supabase Auth unreachable, or the wrong region; a student's ordinary refusal is not one. One event holds the function's name, the route, the outcome, the error's class, and for a database error its SQLSTATE and the first line of its message with every quoted value, id, email, date, number and token masked (for example `permission denied for function revision_start`), plus `environment: production` and the release when `SENTRY_RELEASE` is a commit sha. It never holds the request, a code, a password, a session token, an id, a name, an address or its hash, or a header. Each copy of a function sends at most one event per route a minute and ten a minute in all, and the send never delays or changes the answer. `tests/edge-error-report.test.js` checks it.

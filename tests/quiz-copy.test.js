@@ -15,6 +15,7 @@
  *    the same calls, the same saved objects, the same localStorage.
  * 5. A piece with no quiz is copied as it always was.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync, writeFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -34,7 +35,7 @@ import {
 } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 

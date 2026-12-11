@@ -16,6 +16,7 @@ import { readFileSync } from 'fs';
 import { dirname, relative, resolve, isAbsolute } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
+import { appSource } from '../../tests/helpers/app-source.js';
 
 export const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
@@ -196,7 +197,8 @@ export function loadApp() {
   const realSetTimeout = g.setTimeout;
   g.setTimeout = () => 0;
   try {
-    FILES.forEach(file => runInThisContext(readFileSync(resolve(ROOT, file), 'utf-8'), { filename: file }));
+    // A module (shared/html.js) runs as its text with the export words out; its bridge sets its globals.
+    FILES.forEach(file => runInThisContext(appSource(resolve(ROOT, file)), { filename: file }));
   } finally {
     g.setTimeout = realSetTimeout;
   }

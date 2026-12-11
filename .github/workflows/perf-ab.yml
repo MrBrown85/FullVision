@@ -1,0 +1,170 @@
+name: Speed, same machine
+
+# The speed check for a pull request that changes how pages load: module
+# conversions, script tags, the build's preload and precache lists
+# (docs/testing.md, "Speed for loading changes"). The pull request's merge
+# commit and its base are each built and timed by e2e-perf/speed.spec.js on
+# ONE runner, alternating base and branch for six rounds, because two runners
+# differ by more than such a change does. It comments a table of ready ms on
+# the pull request and fails only when the branch is slower than the base by
+# more than 10% on every page (medians of all rounds). It is not a required
+# check: it reports. Speed (perf.yml) still records main's trend after merges.
+on:
+  pull_request:
+    paths:
+      - 'teacher/*.html'
+      - 'teacher-mobile/index.html'
+      - 's/index.html'
+      - 'login.html'
+      - 'sw.js'
+      - 'scripts/build.sh'
+      - 'scripts/build-e2e.sh'
+      - 'scripts/sw-precache.mjs'
+      - 'scripts/modulepreload.mjs'
+      - 'scripts/modules/**'
+      - 'scripts/perf-ab.mjs'
+      - 'e2e-perf/**'
+      - 'playwright.perf.config.js'
+      - '.github/workflows/perf-ab.yml'
+      # Any app file: the first step times it only if an import or export line changed.
+      - 'shared/**/*.js'
+      - 'teacher/**/*.js'
+      - 'teacher-mobile/**/*.js'
+      - 's/**/*.js'
+  workflow_dispatch:
+    inputs:
+      base:
+        description: 'Base commit (default: where this branch left main)'
+        required: false
+      head:
+        description: 'Branch commit (default: the branch run on)'
+        required: false
+      rounds:
+        description: 'Rounds'
+        default: '6'
+
+permissions:
+  contents: read
+  pull-requests: write
+  issues: write
+
+concurrency:
+  group: perf-ab-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Which commits, and whether to time them
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            # The merge commit's first parent is the base as it is now.
+            base=$(git rev-parse HEAD^1); head=$(git rev-parse HEAD)
+          else
+            head=$(git rev-parse "${{ inputs.head || 'HEAD' }}")
+            base=$(git rev-parse "${{ inputs.base }}" 2>/dev/null || git merge-base origin/main "$head")
+          fi
+          echo "base=$base" >> "$GITHUB_OUTPUT"
+          echo "head=$head" >> "$GITHUB_OUTPUT"
+          echo "rounds=${{ inputs.rounds || '6' }}" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            node scripts/perf-ab.mjs wanted "$base" "$head" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Node.js
+        if: steps.pick.outputs.run == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.pick.outputs.run == 'true'
+        run: npm ci
+
+      - name: Cache Playwright's browser
+        if: steps.pick.outputs.run == 'true'
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Chromium
+        if: steps.pick.outputs.run == 'true'
+        run: |
+          if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
+            npx playwright install-deps chromium
+          elif ! timeout 120 npx playwright install --with-deps chromium; then
+            npx playwright install chromium
+          fi
+
+      - name: Two checkouts
+        if: steps.pick.outputs.run == 'true'
+        run: |
+          git worktree add --detach ../a "${{ steps.pick.outputs.base }}"
+          git worktree add --detach ../b "${{ steps.pick.outputs.head }}"
+          ln -s "$GITHUB_WORKSPACE/node_modules" ../a/node_modules
+          ln -s "$GITHUB_WORKSPACE/node_modules" ../b/node_modules
+
+      # PERF_CPU=4: a quarter-speed CPU, near a school Chromebook. Each side
+      # runs its own build and its own copy of the speed spec.
+      - name: Time base and branch in turn
+        if: steps.pick.outputs.run == 'true'
+        env:
+          PERF_CPU: 4
+        run: |
+          mkdir -p "$RUNNER_TEMP/ab"
+          for i in $(seq 1 "${{ steps.pick.outputs.rounds }}"); do
+            for side in a b; do
+              (cd "../$side" && rm -rf test-results/perf && PORT=8349 npx playwright test --config=playwright.perf.config.js --reporter=line > "$RUNNER_TEMP/$side-$i.log" 2>&1) || echo "::warning::$side round $i had a failure (log in the artifact)"
+              mkdir -p "$RUNNER_TEMP/ab/$side-$i"
+              cp ../$side/test-results/perf/*.json "$RUNNER_TEMP/ab/$side-$i/" 2>/dev/null || true
+            done
+          done
+          cp "$RUNNER_TEMP"/*.log "$RUNNER_TEMP/ab/" || true
+
+      - name: Report
+        if: steps.pick.outputs.run == 'true'
+        id: report
+        run: |
+          node scripts/perf-ab.mjs report "$RUNNER_TEMP/ab" "${{ steps.pick.outputs.base }}" "${{ steps.pick.outputs.head }}" "$RUNNER_TEMP/comment.md" | tee -a "$GITHUB_OUTPUT"
+          cat "$RUNNER_TEMP/comment.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Comment on the pull request
+        if: steps.pick.outputs.run == 'true' && github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            -q '.[] | select(.body | startswith("<!-- perf-ab:")) | .id' | tail -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          else
+            gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$RUNNER_TEMP/comment.md" > /dev/null
+          fi
+
+      - name: Keep the numbers
+        if: ${{ !cancelled() && steps.pick.outputs.run == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: perf-ab-${{ github.run_id }}
+          path: ${{ runner.temp }}/ab/
+          retention-days: 30
+
+      - name: Fail when slower on every page
+        if: steps.report.outputs.slower == 'true'
+        run: |
+          echo "::error::Slower than the base by more than 10% on every page (see the comment)."
+          exit 1

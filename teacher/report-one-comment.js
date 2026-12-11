@@ -12,40 +12,43 @@ window.ReportOneComment = (function () {
   var TARGET = 'one-com-target';
   var ED_W = 560; // the editor is never narrower than this
 
-  var _apiFn = /** @type {(() => any) | null} */ (null);
+  var _apiFn = /** @type {(() => ROApi) | null} */ (null);
   var _preview = /** @type {HTMLElement | null} */ (null);
   // Unsaved edits, kept in memory: 'cid|termId|sid' -> plain text.
-  var _drafts = {};
-  var _ed =
-    /** @type {{ el: HTMLElement, ta: HTMLTextAreaElement, cid: any, termId: any, sid: any, key: string, base: string, before: any, fromWrite: boolean, then: any } | null} */ (
-      null
-    ); // the open editor
-  var _ask = /** @type {{ el: HTMLElement, sid: any, key: string, then: any } | null} */ (null); // the open save question
-  var _pending = /** @type {{ sid: any, open?: any, why?: any, then?: any } | null} */ (null); // what to open once a student is drawn: { sid, open, why, then }
+  var _drafts = /** @type {Record<string, string>} */ ({});
+  var _ed = /** @type {RCEdit | null} */ (null); // the open editor
+  var _ask = /** @type {RCAsk | null} */ (null); // the open save question
+  var _pending = /** @type {RCPending | null} */ (null); // what to open once a student is drawn: { sid, open, why, then }
 
   /* ── Text ─────────────────────────────────────────────── */
 
+  /** @param {string} cid @param {string | undefined} termId @param {string} sid */
   function _key(cid, termId, sid) {
     return cid + '|' + (termId || '') + '|' + sid;
   }
+  /** @param {unknown} t */
   function _trimEnd(t) {
     return String(t == null ? '' : t).replace(/\s+$/, '');
   }
   /* The saved comment as the Term Questionnaire's box shows it: plain text,
      a paragraph per line (an old HTML comment read as text). */
+  /** @param {unknown} narrative */
   function _plain(narrative) {
     var RQ = window.ReportQuestionnaire;
     var s = String(narrative == null ? '' : narrative);
     return _trimEnd(RQ && RQ.plainComment ? RQ.plainComment(s) : s);
   }
+  /** @param {string} cid @param {string} sid @param {string | undefined} termId @returns {QnRating | null} */
   function _rating(cid, sid, termId) {
     return (typeof getStudentTermRating === 'function' && getStudentTermRating(cid, sid, termId)) || null;
   }
+  /** @param {string} cid @param {string} sid @param {string | undefined} termId */
   function _saved(cid, sid, termId) {
     var r = _rating(cid, sid, termId);
     return _plain(r && r.narrative);
   }
 
+  /** @param {unknown} t @returns {string[]} */
   function tokens(t) {
     return String(t || '')
       .split(/(\s+)/)
@@ -55,13 +58,14 @@ window.ReportOneComment = (function () {
   }
   /* The word diff from a to b: [['=', text] | ['+', text] | ['-', text]],
      runs joined. A longest common subsequence over words and spaces. */
+  /** @param {unknown} a @param {unknown} b */
   function diffOps(a, b) {
     var A = tokens(a);
     var B = tokens(b);
     var n = A.length;
     var m = B.length;
-    var ops = [];
-    var push = function (op, t) {
+    /** @type {[string, string][]} */ var ops = [];
+    var push = /** @param {string} op @param {string} t */ function (op, t) {
       var last = ops[ops.length - 1];
       if (last && last[0] === op) last[1] += t;
       else ops.push([op, t]);
@@ -72,7 +76,7 @@ window.ReportOneComment = (function () {
       if (m) push('+', B.join(''));
       return ops;
     }
-    var L = [];
+    /** @type {number[][]} */ var L = [];
     var i, j;
     for (i = 0; i <= n; i++) L.push(new Array(m + 1).fill(0));
     for (i = n - 1; i >= 0; i--)
@@ -92,6 +96,7 @@ window.ReportOneComment = (function () {
     return ops;
   }
   /* Added words underlined, removed words struck through. */
+  /** @param {unknown} a @param {unknown} b */
   function diffHtml(a, b) {
     return diffOps(a, b)
       .map(function (o) {
@@ -100,10 +105,12 @@ window.ReportOneComment = (function () {
       })
       .join('');
   }
+  /** @param {string | null | undefined} t */
   function _words(t) {
     t = String(t || '').trim();
     return t ? t.split(/\s+/).length : 0;
   }
+  /** @param {unknown} a @param {unknown} b */
   function diffCount(a, b) {
     var add = 0;
     var del = 0;
@@ -113,18 +120,20 @@ window.ReportOneComment = (function () {
     });
     return { add: add, del: del };
   }
+  /** @param {number} n @param {string} one */
   function _n(n, one) {
     return n + ' ' + (n === 1 ? one : one + 's');
   }
   /* "6 words added, 1 word removed"; "No changes"; for a new comment
      "42 words". */
+  /** @param {string} before @param {string} after */
   function countText(before, after) {
     before = _trimEnd(before);
     after = _trimEnd(after);
     if (before === after) return 'No changes';
     if (!before.trim()) return _n(_words(after), 'word');
     var c = diffCount(before, after);
-    var parts = [];
+    /** @type {string[]} */ var parts = [];
     if (c.add) parts.push(_n(c.add, 'word') + ' added');
     if (c.del) parts.push(_n(c.del, 'word') + ' removed');
     return parts.join(', ') || 'Spacing changed';
@@ -138,14 +147,15 @@ window.ReportOneComment = (function () {
      and the record the questionnaire keeps with a typed comment
      (draft_meta.name, the name it was written with, and teacher_text, the
      sentences the teacher wrote), so Generate keeps what was typed here. */
+  /** @param {string} cid @param {string} sid @param {string | undefined} termId @param {string} text */
   function _write(cid, sid, termId, text) {
     var RQ = window.ReportQuestionnaire;
-    var r = _rating(cid, sid, termId) || {};
-    var data = { narrative: text };
-    var meta = r.draftMeta ? Object.assign({}, r.draftMeta) : { v: 1, sentences: [] };
+    var r = /** @type {QnRating} */ (_rating(cid, sid, termId) || {});
+    /** @type {{ narrative: string, draftMeta?: QnDraftMeta }} */ var data = { narrative: text };
+    /** @type {QnDraftMeta} */ var meta = r.draftMeta ? Object.assign({}, r.draftMeta) : { v: 1, sentences: [] };
     var changed = false;
     if (!meta.name && String(text).trim()) {
-      var st = (getStudents(cid) || []).find(function (s) {
+      var st = /** @type {FvStudent[]} */ (getStudents(cid) || []).find(function (s) {
         return String(s.id) === String(sid);
       });
       if (st && displayNameFirst(st)) {
@@ -156,14 +166,14 @@ window.ReportOneComment = (function () {
     // The sentences that were not in the saved comment are the teacher's.
     var split = RQ && RQ.sentencesOf ? RQ.sentencesOf : null;
     if (split) {
-      var had = {};
-      split(_plain(r.narrative)).forEach(function (s) {
+      /** @type {Record<string, boolean>} */ var had = {};
+      /** @type {string[]} */ (split(_plain(r.narrative))).forEach(function (s) {
         had[s] = true;
       });
       // The teacher's sentences are the ones still in the comment, and the
       // new ones: a sentence deleted here is no longer kept as theirs (the
       // questionnaire rebuilds the list on every save too).
-      var now = split(text);
+      var now = /** @type {string[]} */ (split(text));
       var mine = (Array.isArray(meta.teacher_text) ? meta.teacher_text : []).filter(function (s) {
         return now.indexOf(s) >= 0;
       });
@@ -181,20 +191,25 @@ window.ReportOneComment = (function () {
 
   /* ── The page ─────────────────────────────────────────── */
 
+  /** @returns {ROApi | null} */
   function _api() {
     return _apiFn ? _apiFn() : null;
   }
+  /** @param {ROApi | null} api */
   function _ctx(api) {
-    var c = (api && api.ctx && api.ctx()) || {};
+    var c = /** @type {Partial<ReportBlockCtx>} */ ((api && api.ctx && api.ctx()) || {});
     return { termId: c.termId };
   }
+  /** @param {FvStudent | null | undefined} st */
   function _first(st) {
     return st ? displayNameFirst(st) : '';
   }
+  /** @param {FvStudent | null | undefined} st */
   function _full(st) {
     if (!st) return '';
     return typeof displayNameWithLast === 'function' ? displayNameWithLast(st) : _first(st);
   }
+  /** @param {ROApi} api @param {string} sid */
   function _studentById(api, sid) {
     return (
       (api.students() || []).find(function (s) {
@@ -206,6 +221,7 @@ window.ReportOneComment = (function () {
     return /** @type {HTMLElement | null} */ (_preview ? _preview.querySelector(CELL + ' .' + TARGET) : null);
   }
   /* Where an element sits in the preview's scrolled content. */
+  /** @param {HTMLElement} el @param {HTMLElement} preview */
   function _place(el, preview) {
     var pv = preview.getBoundingClientRect();
     var r = el.getBoundingClientRect();
@@ -216,6 +232,7 @@ window.ReportOneComment = (function () {
       height: r.height,
     };
   }
+  /** @param {HTMLElement} el */
   function _attach(el) {
     if (_preview && el.parentNode !== _preview) _preview.appendChild(el);
   }
@@ -223,6 +240,7 @@ window.ReportOneComment = (function () {
   /* The comment's marks: a tracked-changes layer over the printed comment
      and a note on its heading. Both are no-print; the comment underneath
      is what prints. */
+  /** @param {ROApi | null} api */
   function _paint(api) {
     var cell = _preview && _preview.querySelector(CELL);
     if (!cell || !api || api.view() !== 'one') return;
@@ -234,9 +252,12 @@ window.ReportOneComment = (function () {
     box.setAttribute('role', 'button');
     box.setAttribute('aria-label', 'Edit ' + _first(st) + '’s comment');
     box.dataset.sid = String(st.id);
-    Array.prototype.forEach.call(box.querySelectorAll('.one-com-diff, .one-com-unsaved'), function (x) {
-      x.remove();
-    });
+    Array.prototype.forEach.call(
+      box.querySelectorAll('.one-com-diff, .one-com-unsaved'),
+      /** @param {HTMLElement} x */ function (x) {
+        x.remove();
+      },
+    );
     var termId = _ctx(api).termId;
     var draft = _drafts[_key(api.cid, termId, st.id)];
     box.classList.toggle('one-com-changed', draft != null);
@@ -270,6 +291,7 @@ window.ReportOneComment = (function () {
 
   /* ── The editor ───────────────────────────────────────── */
 
+  /** @param {ROApi} api @param {RCOpts} [opts] */
   function openEditor(api, opts) {
     opts = opts || {};
     closeAsk();
@@ -350,14 +372,16 @@ window.ReportOneComment = (function () {
     _ed.el.style.left = left + 'px';
     _ed.el.style.top = Math.max(0, a.top - 30) + 'px';
   }
+  /** @param {Event} e */
   function _outside(e) {
     if (!_ed) return;
-    if (_ed.el.contains(e.target)) return;
+    if (_ed.el.contains(/** @type {Node} */ (e.target))) return;
     finish(false, null, true);
   }
   /* After a click off, the question waits for that click to land, so
      whatever it clicked (a part, another control) does not take its
      focus; a question that click opened itself (Print Reports) stands. */
+  /** @param {() => void} fn */
   function _afterClick(fn) {
     var done = false;
     var run = function () {
@@ -382,6 +406,7 @@ window.ReportOneComment = (function () {
      an earlier edit too). Otherwise a change is kept as a draft, shown as
      tracked changes, and the save question asked; `then` runs once it is
      answered (or now, when nothing changed). */
+  /** @param {boolean} [cancel] @param {(() => void) | null} [then] @param {boolean} [clickedOff] */
   function finish(cancel, then, clickedOff) {
     if (!_ed) return;
     var ed = _ed;
@@ -402,7 +427,7 @@ window.ReportOneComment = (function () {
         var now = _api();
         var st = now && now.view() === 'one' ? now.student() : null;
         if (_ed || _ask || !st || String(st.id) !== String(ed.sid)) return;
-        if (_drafts[ed.key] != null) askToSave(now, null, then);
+        if (_drafts[ed.key] != null) askToSave(/** @type {ROApi} */ (now), null, then);
       });
     }
     _focusComment();
@@ -419,6 +444,7 @@ window.ReportOneComment = (function () {
     if (_ask && _ask.el.parentNode) _ask.el.remove();
     _ask = null;
   }
+  /** @param {ROApi} api @param {string | null | undefined} why @param {(() => void) | null | undefined} then */
   function askToSave(api, why, then) {
     closeAsk();
     var target = _target();
@@ -480,6 +506,7 @@ window.ReportOneComment = (function () {
     _ask.el.style.top = Math.max(0, a.top - _ask.el.offsetHeight - 12) + 'px';
   }
 
+  /** @param {ROApi} api @param {string} sid */
   function save(api, sid) {
     var termId = _ctx(api).termId;
     var key = _key(api.cid, termId, sid);
@@ -488,7 +515,7 @@ window.ReportOneComment = (function () {
     closeAsk();
     if (draft == null) return;
     var cid = api.cid;
-    var before = _rating(cid, sid, termId) || {};
+    var before = /** @type {QnRating} */ (_rating(cid, sid, termId) || {});
     var prev = {
       narrative: before.narrative || '',
       draftMeta: before.draftMeta || null,
@@ -516,6 +543,7 @@ window.ReportOneComment = (function () {
     }
     if (then) then();
   }
+  /** @param {ROApi} api @param {string} sid */
   function discard(api, sid) {
     var termId = _ctx(api).termId;
     var then = _ask && String(_ask.sid) === String(sid) ? _ask.then : null;
@@ -529,6 +557,7 @@ window.ReportOneComment = (function () {
 
   /* ── Write Them ───────────────────────────────────────── */
 
+  /** @param {ROApi} api @param {string} sid */
   function _noComment(api, sid) {
     if (_saved(api.cid, sid, _ctx(api).termId).trim()) return false;
     var fit = api.fit && api.fit();
@@ -536,6 +565,7 @@ window.ReportOneComment = (function () {
     return per ? !!per.noComment : true;
   }
   /* The next student with no comment after `sid`, round to the top. */
+  /** @param {ROApi} api @param {string} sid */
   function _nextWithout(api, sid) {
     var list = api.students() || [];
     var at = list.findIndex(function (s) {
@@ -547,6 +577,7 @@ window.ReportOneComment = (function () {
     }
     return null;
   }
+  /** @param {ROApi} api @param {string} sid @param {RCOpts} opts */
   function _openFor(api, sid, opts) {
     var cur = api.student();
     if (api.view() === 'one' && cur && String(cur.id) === String(sid)) {
@@ -557,6 +588,7 @@ window.ReportOneComment = (function () {
     _pending = Object.assign({ sid: sid }, opts);
     api.goStudent(sid);
   }
+  /** @param {ROApi} api */
   function writeThem(api) {
     var list = api.students() || [];
     var s = list.find(function (x) {
@@ -568,19 +600,21 @@ window.ReportOneComment = (function () {
     }
     _openFor(api, s.id, { open: true, fromWrite: true });
   }
+  /** @param {ROApi} api */
   function _goNext(api) {
     if (!_ed) return;
     var sid = _ed.sid;
     finish(false, function () {
       var now = _api();
       var nx = now && _nextWithout(now, sid);
-      if (nx) _openFor(now, nx.id, { open: true, fromWrite: true });
+      if (nx) _openFor(/** @type {ROApi} */ (now), nx.id, { open: true, fromWrite: true });
     });
   }
 
   /* ── The interface page-reports.js calls ──────────────── */
 
   var _unloadBound = false;
+  /** @param {HTMLElement | null} previewEl @param {() => ROApi} apiFn */
   function mount(previewEl, apiFn) {
     _apiFn = apiFn;
     _preview = previewEl;
@@ -596,17 +630,21 @@ window.ReportOneComment = (function () {
     if (!previewEl || previewEl._oneComment) return;
     previewEl._oneComment = true;
     previewEl.addEventListener('click', function (e) {
-      if (_ed || !e.target.closest) return;
-      var t = e.target.closest('.' + TARGET);
+      if (_ed || !(/** @type {HTMLElement} */ (e.target).closest)) return;
+      var t = /** @type {HTMLElement} */ (e.target).closest('.' + TARGET);
       if (!t) return;
-      var ctl = e.target.closest('button, a, [data-action]');
+      var ctl = /** @type {HTMLElement} */ (e.target).closest('button, a, [data-action]');
       if (ctl && t.contains(ctl)) return;
       var api = _api();
       if (api && api.view() === 'one') openEditor(api);
     });
     previewEl.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter' && e.key !== ' ') return;
-      if (!e.target.classList || !e.target.classList.contains(TARGET)) return;
+      if (
+        !(/** @type {HTMLElement} */ (e.target).classList) ||
+        !(/** @type {HTMLElement} */ (e.target).classList.contains(TARGET))
+      )
+        return;
       e.preventDefault();
       e.stopPropagation();
       var api = _api();
@@ -616,6 +654,7 @@ window.ReportOneComment = (function () {
 
   /* After each draw: the comment is made editable, a draft's marks are put
      back, and an open editor or question is kept over the comment. */
+  /** @param {HTMLElement | null} previewEl @param {ROApi | null} api */
   function decorate(previewEl, api) {
     _preview = previewEl;
     if (!api) return;
@@ -656,6 +695,7 @@ window.ReportOneComment = (function () {
     }
   }
 
+  /** @param {string} action @param {HTMLElement | null} el @param {ROApi} api */
   function handle(action, el, api) {
     switch (action) {
       case 'oneWriteThem':
@@ -663,7 +703,10 @@ window.ReportOneComment = (function () {
         return true;
       case 'oneComSave':
       case 'oneComDiscard': {
-        var sid = (el && el.dataset && el.dataset.sid) || (_ask && _ask.sid) || (api.student() && api.student().id);
+        var sid =
+          (el && el.dataset && el.dataset.sid) ||
+          (_ask && _ask.sid) ||
+          (api.student() && /** @type {FvStudent} */ (api.student()).id);
         if (sid == null) return true;
         if (action === 'oneComSave') save(api, sid);
         else discard(api, sid);
@@ -687,14 +730,17 @@ window.ReportOneComment = (function () {
      saved, for the student shown is asked about first, and `then` runs once
      it is saved or discarded; Keep Editing or Escape leaves everything where
      it was. With nothing to ask, `then` runs at once. */
+  /** @param {ROApi | null} api @param {() => void} then */
   function beforeLeave(api, then) {
     if (_ed) return finish(false, then);
     var st = api && api.view() === 'one' ? api.student() : null;
-    if (st && _drafts[_key(api.cid, _ctx(api).termId, st.id)] != null) return askToSave(api, null, then);
+    if (st && _drafts[_key(/** @type {ROApi} */ (api).cid, _ctx(api).termId, st.id)] != null)
+      return askToSave(/** @type {ROApi} */ (api), null, then);
     then();
   }
 
   /* False stops Print Reports until a changed comment is saved or discarded. */
+  /** @param {ROApi | null} api */
   function beforePrint(api) {
     if (!api) return true;
     if (_ed) finish(false);
@@ -723,10 +769,16 @@ window.ReportOneComment = (function () {
       drafts: function () {
         return _drafts;
       },
-      setDraft: function (cid, termId, sid, text) {
-        if (text == null) delete _drafts[_key(cid, termId, sid)];
-        else _drafts[_key(cid, termId, sid)] = text;
-      },
+      setDraft:
+        /** @param {string} cid @param {string | undefined} termId @param {string} sid @param {string | null | undefined} text */ function (
+          cid,
+          termId,
+          sid,
+          text,
+        ) {
+          if (text == null) delete _drafts[_key(cid, termId, sid)];
+          else _drafts[_key(cid, termId, sid)] = text;
+        },
       save: save,
       discard: discard,
       reset: function () {

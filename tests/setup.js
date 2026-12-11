@@ -3,8 +3,9 @@
  * Reads source files as text and evaluates them so all top-level
  * functions become available as globals, just like in the browser.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'fs';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 import { dirname, resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { beforeEach } from 'vitest';
@@ -222,10 +223,14 @@ function load(file) {
   runInThisContext(code, { filename: file });
 }
 
-load('shared/html.js');
-load('shared/build-flags.js');
+// A file that is a module (it has `import` or `export`, docs/plans/es-modules-plan.md) is imported, not run as text:
+// its own imports resolve, and its bridge lines (`window.X = X`) set the globals load() would. Resolves to its exports.
+globalThis.loadModule = file => import(/* @vite-ignore */ pathToFileURL(resolve(root, file)).href);
+
+await loadModule('shared/html.js');
+await loadModule('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
-load('shared/website-ask.js');
+await loadModule('shared/website-ask.js');
 load('shared/constants.js');
 load('shared/line-icons-more.js');
 // Demo Mode's class (DEFAULT_COURSES, LEARNING_MAP) lives in seed-data.js.
@@ -236,7 +241,7 @@ Object.assign(
   globalThis,
   runInThisContext(
     '(function () {\n' +
-      readFileSync(resolve(root, 'shared/seed-data.js'), 'utf-8') +
+      appSource(resolve(root, 'shared/seed-data.js')) +
       '\nreturn { DEFAULT_COURSES: DEFAULT_COURSES, LEARNING_MAP: LEARNING_MAP };\n})()',
     { filename: 'shared/seed-data.js' },
   ),
@@ -245,7 +250,7 @@ load('shared/reporting-term-presets.js');
 load('shared/data-utilities.js');
 load('shared/data-report-notes.js');
 load('shared/data-scoring.js');
-load('shared/score-own-total.js');
+await loadModule('shared/score-own-total.js');
 load('shared/data-shape-upgrades.js');
 load('shared/data-draft-returned.js');
 load('shared/data-server-rows.js');
@@ -273,12 +278,12 @@ load('shared/data-work-until.js');
 load('shared/data-work-kinds.js');
 load('shared/data-student-work.js');
 load('shared/data-assessment-dates.js');
-load('shared/late-work.js');
+await loadModule('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
-load('shared/recording-model.js');
+await loadModule('shared/recording-model.js');
 load('shared/data-recordings.js');
 load('shared/data-recordings-shape.js');
-load('shared/recording-over.js');
+await loadModule('shared/recording-over.js');
 load('shared/data-teacher-writing.js');
 load('shared/data-handout-files.js');
 load('shared/data-feedback-live.js');
@@ -297,7 +302,7 @@ load('teacher/team-hooks.js');
 load('shared/data-teams-live.js');
 load('shared/data-reflect.js');
 load('shared/data-bulletins.js');
-load('shared/bulletins-refusals.js');
+await loadModule('shared/bulletins-refusals.js');
 load('shared/data-bulletins-demo.js');
 load('shared/data-bulletin-files.js');
 load('shared/data-bulletins-queue.js');
@@ -307,39 +312,39 @@ load('shared/data-withdrawn.js');
 load('shared/data-overrides.js');
 load('shared/data-profile-summaries.js');
 load('shared/data-courses-terms.js');
-load('shared/photo-expiry.js');
+await loadModule('shared/photo-expiry.js');
 load('shared/data-demo.js');
 load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
-load('shared/overwrite-count.js');
+await loadModule('shared/overwrite-count.js');
 // One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
-load('shared/quiz-try-rules.js');
+await loadModule('shared/quiz-try-rules.js');
 load('shared/calc.js');
 load('teacher/calc-scale.js');
 load('shared/grade-state.js');
 load('shared/grader.js');
-load('shared/grader-quiz.js');
+await loadModule('shared/grader-quiz.js');
 load('shared/quiz-piece.js');
-load('shared/rubric-draft.js');
-load('shared/rubric-checks.js');
-load('shared/rubric-comments.js');
-load('shared/rubric-scale.js');
-load('shared/core-self.js');
+await loadModule('shared/rubric-draft.js');
+await loadModule('shared/rubric-checks.js');
+await loadModule('shared/rubric-comments.js');
+await loadModule('shared/rubric-scale.js');
+await loadModule('shared/core-self.js');
 load('shared/student-view.js');
 // Photos: shrinking and the queue that keeps them (Add Work in the grader).
 load('shared/photo-shrink.js');
-load('shared/quiz-picture-shrink.js');
+await loadModule('shared/quiz-picture-shrink.js');
 load('shared/photo-queue.js');
 // The PDF reader (pdf.js is fetched only when a PDF is opened).
 load('shared/photo-readers.js');
 // A teacher's files made into pages of work (Add Work, the row's +).
-load('shared/add-work-files.js');
-load('shared/name-match.js');
+await loadModule('shared/add-work-files.js');
+await loadModule('shared/name-match.js');
 // Pictures of student work through one helper (S14-T1).
-load('shared/work-thumbs.js');
+await loadModule('shared/work-thumbs.js');
 // Mark Up: drawing over a page of student work (S9).
-load('shared/markup-draw.js');
-load('shared/markup-paint.js');
+await loadModule('shared/markup-draw.js');
+await loadModule('shared/markup-paint.js');
 load('s/rubric-whole.js');
 load('s/work-marks.js');
 load('s/page-work.js');
@@ -357,8 +362,8 @@ load('s/rec-card-model.js');
 load('teacher/focus-back.js');
 load('teacher/keep-dom.js');
 load('teacher/sidebar-keep.js');
-load('shared/app-badge.js');
-load('shared/app-badge-teacher.js');
+await loadModule('shared/app-badge.js');
+await loadModule('shared/app-badge-teacher.js');
 load('teacher/ui.js');
 load('teacher/markup.js');
 load('teacher/report-scores.js');
@@ -410,13 +415,13 @@ load('shared/questionnaires.js');
 load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
 // Fill in the Blanks: its answer read one way (shared), and the student page's blanks.
-load('shared/quiz-blanks.js');
+await loadModule('shared/quiz-blanks.js');
 load('s/quiz-blanks.js');
-load('shared/quiz-match.js');
+await loadModule('shared/quiz-match.js');
 load('s/quiz-match.js');
-load('shared/quiz-order.js');
+await loadModule('shared/quiz-order.js');
 load('s/quiz-order.js');
-load('shared/quiz-number.js');
+await loadModule('shared/quiz-number.js');
 load('s/quiz-number.js');
 load('s/quiz-picture.js');
 load('s/quiz-passage.js');
@@ -484,7 +489,7 @@ load('teacher/cm-student-page.js');
 load('shared/student-voice.js');
 load('teacher/learner-profile.js');
 load('shared/loading-screen.js');
-load('shared/backup-restore.js');
+await loadModule('shared/backup-restore.js');
 load('teacher/cm-roster-dates.js');
 load('teacher/cm-roster-file.js');
 load('teacher/cm-block-picker.js');
@@ -527,7 +532,7 @@ load('teacher/dash-overview.js');
 load('teacher/dash-competencies.js');
 load('teacher/dash-recent.js');
 load('teacher/bulletins-format.js');
-load('teacher/dash-bulletins-strip.js');
+await loadModule('teacher/dash-bulletins-strip.js');
 load('teacher/dash-bulletins.js');
 load('teacher/dash-inbox-model.js');
 load('teacher/dash-inbox.js');
@@ -546,20 +551,20 @@ load('teacher/assessment-copy.js');
 load('teacher/factor-field.js');
 load('teacher/rubric-words.js');
 load('teacher/rubric-guard.js');
-load('shared/obs-capture.js');
+await loadModule('shared/obs-capture.js');
 load('shared/obs-card.js');
-load('shared/obs-follow-ups.js');
+await loadModule('shared/obs-follow-ups.js');
 load('teacher/student-evidence.js');
 load('teacher/competency-evidence.js');
 load('shared/work-viewer.js');
-load('shared/writing-model.js');
-load('shared/writing-marks-rule.js');
-load('shared/writing-rule.js');
-load('shared/writing-html.js');
-load('shared/writing-work.js');
-load('shared/kept-file.js');
-load('shared/work-glance.js');
-load('shared/work-wall.js');
+await loadModule('shared/writing-model.js');
+await loadModule('shared/writing-marks-rule.js');
+await loadModule('shared/writing-rule.js');
+await loadModule('shared/writing-html.js');
+await loadModule('shared/writing-work.js');
+await loadModule('shared/kept-file.js');
+await loadModule('shared/work-glance.js');
+await loadModule('shared/work-wall.js');
 load('teacher/student-overrides.js');
 load('teacher/print-box.js');
 load('teacher/print-box-bind.js');
@@ -577,7 +582,7 @@ load('teacher/add-work-split-turn.js');
 load('teacher/add-work-class.js');
 load('teacher/add-work-tray.js');
 load('teacher/add-work-two-classes.js');
-load('shared/competency-wording.js');
+await loadModule('shared/competency-wording.js');
 load('teacher/report-feedback.js');
 load('teacher/report-feedback-cards.js');
 load('teacher/report-feedback-recording.js');

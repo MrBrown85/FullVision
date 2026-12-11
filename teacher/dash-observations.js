@@ -13,15 +13,6 @@
 window.DashObservations = (function () {
   'use strict';
 
-  var DAY_MS = 86400000;
-
-  function _dayNum(dateStr) {
-    return Math.floor(Date.parse(String(dateStr).slice(0, 10) + 'T00:00:00Z') / DAY_MS);
-  }
-  function _isDateStr(d) {
-    return typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d) && !isNaN(Date.parse(d.slice(0, 10)));
-  }
-
   /** The day an observation belongs to: its date, else the day it was created. */
   function obDay(o) {
     var d = (o && (o.date || (o.created || '').slice(0, 10))) || '';

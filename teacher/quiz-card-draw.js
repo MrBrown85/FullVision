@@ -6,10 +6,6 @@
 var QuizCardDraw = (function () {
   'use strict';
 
-  /** @param {number} n @param {string} one @param {string} many */
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
   /* The typed numbers as whole numbers of their smallest place, so the range
      line adds them exactly (12.5 and 0.1 give 12.4 to 12.6, never 12.399…).
      Not a grade: the right answer's own range, in the teacher's figures. */

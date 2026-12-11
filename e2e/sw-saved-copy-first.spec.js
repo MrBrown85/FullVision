@@ -196,6 +196,33 @@ async function update(page, release) {
   });
 }
 
+/* Look for sw.js now, without a page load, and wait until any new worker it
+   finds has finished installing and taken over (or failed). A page load must
+   not start while Chromium swaps one worker for the next: a load that
+   arrives as it stops the old worker is lost and never finishes (it hung
+   until the test's time ran out, at page.goto). And a swap can stall: when a
+   page's own request starts the old worker again as it is being stopped, the
+   new worker waits, installed, until the next page load sets the swap off,
+   and that load hangs. Asking the waiting worker to skip waiting again
+   (sw.js's own SKIP_WAITING message) sets it off while no page is loading. */
+async function settles(page) {
+  await page.evaluate(async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    await reg.update().catch(() => {});
+  });
+  await expect
+    .poll(
+      () =>
+        page.evaluate(async () => {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
+          return !!(reg.installing || reg.waiting);
+        }),
+      INSTALL,
+    )
+    .toBe(false);
+}
+
 /* Look for the new release and wait until its worker is in charge. */
 async function installs(page, name) {
   await update(page);
@@ -766,7 +793,8 @@ test('a file that arrives stale during an install is not saved: the install fail
 
   // Three loads: each runs one release, whichever worker answers it. The
   // first is the old worker sending a newer page's files to the network; the
-  // look for sw.js behind it installs b, now that every file matches.
+  // look for sw.js behind it installs b, now that every file matches. Each
+  // next load waits until that install has taken over (settles).
   for (const load of [1, 2, 3]) {
     await page.goto(server.origin + '/gradebook?course=sci8');
     await appDrawn(page);
@@ -785,6 +813,7 @@ test('a file that arrives stale during an install is not saved: the install fail
     for (const [name, text] of Object.entries(held)) {
       expect(text, name).toBe(filesOf(name.replace('fullvision-', ''))[STAMPED.constants]);
     }
+    await settles(page);
   }
   await installs(page, 'b');
   expect(await missingFromInstall(page, 'b')).toEqual([]);

@@ -63,6 +63,8 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { parse } from 'acorn';
 import { simple } from 'acorn-walk';
+import { sourceTypeOf } from '../../scripts/source-type.mjs';
+import { appSource } from './app-source.js';
 import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -70,12 +72,15 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /** The scripts s/index.html loads, as paths from the repo root. */
 export function studentPageScripts() {
   const html = readFileSync(resolve(ROOT, 's/index.html'), 'utf8');
-  return [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map(m => 's/' + m[1]).map(p => p.replace('s/../', ''));
+  return [...html.matchAll(/<script (?:defer |type="module" )?src="([^"]+)"><\/script>/g)]
+    .map(m => 's/' + m[1])
+    .map(p => p.replace('s/../', ''));
 }
 
 /** Every name a script reads that it does not declare itself, at any depth. */
 export function freeNames(file) {
-  const ast = parse(readFileSync(resolve(ROOT, file), 'utf8'), { ecmaVersion: 'latest', sourceType: 'script' });
+  const source = readFileSync(resolve(ROOT, file), 'utf8');
+  const ast = parse(source, { ecmaVersion: 'latest', sourceType: sourceTypeOf(source) });
   const read = new Set();
   const declared = new Set();
   const named = node => node.id && declared.add(node.id.name);
@@ -255,7 +260,7 @@ export function openStudentPage(opts = {}) {
     }, 0);
     return append(el);
   };
-  studentPageScripts().forEach(f => vm.runInContext(readFileSync(resolve(ROOT, f), 'utf8'), ctx, { filename: f }));
+  studentPageScripts().forEach(f => vm.runInContext(appSource(resolve(ROOT, f)), ctx, { filename: f }));
 
   const app = document.createElement('div');
   app.id = 'app';

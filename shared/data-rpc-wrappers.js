@@ -20,6 +20,7 @@ window.v2.upsertSubject = function (params, options) {
 window.v2.deleteSubject = function (id) {
   return _rpcOrNoop('delete_subject', { p_id: id });
 };
+/** @param {string[] | null} [ids] */
 window.v2.reorderSubjects = function (ids) {
   return _rpcOrNoop('reorder_subjects', { p_ids: (ids || []).filter(_isUuid) });
 };
@@ -44,6 +45,7 @@ window.v2.upsertCompetencyGroup = function (params, options) {
 window.v2.deleteCompetencyGroup = function (id) {
   return _rpcOrNoop('delete_competency_group', { p_id: id });
 };
+/** @param {string[] | null} [ids] */
 window.v2.reorderCompetencyGroups = function (ids) {
   return _rpcOrNoop('reorder_competency_groups', { p_ids: (ids || []).filter(_isUuid) });
 };
@@ -75,10 +77,12 @@ window.v2.removeSection = function (id) {
 window.v2.restoreSection = function (id) {
   return _rpcOrNoop('restore_section', { p_id: id });
 };
+/** @param {string} courseId */
 window.v2.listRemovedSections = function (courseId) {
   if (!_isUuid(courseId)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('list_removed_sections', { p_course_id: courseId });
 };
+/** @param {string[] | null} [ids] */
 window.v2.reorderSections = function (ids) {
   return _rpcOrNoop('reorder_sections', { p_ids: (ids || []).filter(_isUuid) });
 };
@@ -105,6 +109,7 @@ window.v2.upsertTag = function (params, options) {
 window.v2.deleteTag = function (id) {
   return _rpcOrNoop('delete_tag', { p_id: id });
 };
+/** @param {string[] | null} [ids] */
 window.v2.reorderTags = function (ids) {
   return _rpcOrNoop('reorder_tags', { p_ids: (ids || []).filter(_isUuid) });
 };
@@ -127,6 +132,7 @@ window.v2.upsertModule = function (params, options) {
 window.v2.deleteModule = function (id) {
   return _rpcOrNoop('delete_module', { p_id: id });
 };
+/** @param {string[] | null} [ids] */
 window.v2.reorderModules = function (ids) {
   return _rpcOrNoop('reorder_modules', { p_ids: (ids || []).filter(_isUuid) });
 };
@@ -134,6 +140,7 @@ window.v2.reorderModules = function (ids) {
 /* Category — assessment weighting bucket. Weights must total 100; the
    server checks at commit, so save the whole list with saveCategories.
    upsertCategory is kept for renames that leave weights alone. */
+/** @param {B20CategoryParams} [params] */
 window.v2.upsertCategory = function (params) {
   params = params || {};
   return _rpcOrNoop('upsert_category', {
@@ -144,6 +151,7 @@ window.v2.upsertCategory = function (params) {
     p_display_order: params.displayOrder != null ? Number(params.displayOrder) : null,
   });
 };
+/** @param {string} id */
 window.v2.deleteCategory = function (id) {
   return _rpcOrNoop('delete_category', { p_id: id });
 };
@@ -162,13 +170,23 @@ window.v2.reorderCategories = function (ids) {
 /* rows: [{ id?, name, weight }] in display order. Rows without a uuid are
    created; the class's other categories are deleted. Resolves with the ids
    in the same order. */
+/**
+ * @param {string} courseId
+ * @param {B20CategoryRow[] | null} [rows]
+ * @param {unknown} [options]
+ */
 window.v2.saveCategories = function (courseId, rows, options) {
   return _rpcOrNoop('save_categories', _saveCategoriesParams(courseId, rows), options);
 };
+/**
+ * @param {string} courseId
+ * @param {B20CategoryRow[] | null} [rows]
+ */
 function _saveCategoriesParams(courseId, rows) {
   return {
     p_course_id: courseId,
     p_categories: (rows || []).map(function (r) {
+      /** @type {B20CategoryWire} */
       var row = {
         name: (r.name || '').trim(),
         weight: r.weight != null ? Number(r.weight) : 0,
@@ -188,9 +206,14 @@ function _saveCategoriesParams(courseId, rows) {
    Criteria present in the array are upserted; criteria absent are deleted
    (cascades criterion_tag, criterion_check + rubric_score). A criterion's
    checks are replaced the same way (migrations/20261022_advanced_rubric_checks.sql). */
+/**
+ * @param {B20RubricParams} [params]
+ * @param {unknown} [options]
+ */
 window.v2.upsertRubric = function (params, options) {
   params = params || {};
   var criteria = (params.criteria || []).map(function (c) {
+    /** @type {B20CriterionWire} */
     var payload = {
       name: c.name || '',
       level_4_descriptor: c.level4Descriptor || null,
@@ -204,6 +227,7 @@ window.v2.upsertRubric = function (params, options) {
       display_order: c.displayOrder != null ? Number(c.displayOrder) : 0,
       linked_tag_ids: (c.linkedTagIds || []).filter(_isUuid),
       checks: (c.checks || []).map(function (check) {
+        /** @type {B20CheckWire} */
         var row = {
           level: Number(check.level),
           label: check.label == null ? '' : String(check.label),
@@ -222,6 +246,7 @@ window.v2.upsertRubric = function (params, options) {
     if (typeof c.gradeIndividually === 'boolean') payload.grade_individually = c.gradeIndividually; // 2026120207
     return payload;
   });
+  /** @type {B20RubricArgs} */
   var args = {
     p_id: _isUuid(params.id) ? params.id : null,
     p_course_id: params.courseId,
@@ -238,6 +263,7 @@ window.v2.upsertRubric = function (params, options) {
   if (Array.isArray(params.overallComments)) args.p_overall_comments = params.overallComments;
   return _rpcOrNoop('upsert_rubric', args, options);
 };
+/** @param {string} copyGroup */
 window.v2.listRubricCopies = function (copyGroup) {
   if (!_isUuid(copyGroup)) return Promise.resolve({ data: [], error: null });
   return _rpcOrNoop('list_rubric_copies', { p_copy_group: copyGroup });
@@ -263,6 +289,10 @@ window.v2.listCourseStudentProfiles = function (courseId) {
 
 /* Notes: immutable add + delete (per ERD). Note body cannot be edited;
    corrections mean delete + add. */
+/**
+ * @param {string} enrollmentId
+ * @param {string} [body]
+ */
 window.v2.addNote = function (enrollmentId, body) {
   return _rpcOrNoop('upsert_note', {
     p_enrollment_id: enrollmentId,
@@ -274,6 +304,11 @@ window.v2.deleteNote = function (noteId) {
 };
 
 /* Goal: one per (enrollment, section). Upsert replaces body. */
+/**
+ * @param {string} enrollmentId
+ * @param {string} sectionId
+ * @param {string} [body]
+ */
 window.v2.saveGoal = function (enrollmentId, sectionId, body) {
   return _rpcOrNoop('upsert_goal', {
     p_enrollment_id: enrollmentId,
@@ -316,6 +351,12 @@ window.v2.saveCoreSelfAssessment = function (enrollmentId, coreId, termKey, leve
 };
 
 /* Reflection: one per (enrollment, section). confidence ∈ 1..5 or null. */
+/**
+ * @param {string} enrollmentId
+ * @param {string} sectionId
+ * @param {string} [body]
+ * @param {number | string | null} [confidence]
+ */
 window.v2.saveReflection = function (enrollmentId, sectionId, body, confidence) {
   return _rpcOrNoop('upsert_reflection', {
     p_enrollment_id: enrollmentId,
@@ -344,6 +385,11 @@ window.v2.clearSectionOverride = function (enrollmentId, sectionId) {
 
 /* Bulk attendance: apply one status to many students on one date. Status is
    free text (matches client "Present"/"Absent"/"Late" convention). */
+/**
+ * @param {string[] | null} enrollmentIds
+ * @param {string} date
+ * @param {string} [status]
+ */
 window.v2.bulkAttendance = function (enrollmentIds, date, status) {
   return _rpcOrNoop('bulk_attendance', {
     p_enrollment_ids: (enrollmentIds || []).filter(_isUuid),
@@ -371,6 +417,10 @@ window.v2.bulkAttendance = function (enrollmentIds, date, status) {
      mentionObservationIds→ mention_observations[] */
 /* ── v2 ReportConfig + TeacherPreference (Phase 4.8 + 1.11 wire-up) ──── */
 
+/**
+ * @param {string} courseId
+ * @param {string} preset
+ */
 window.v2.applyReportPreset = function (courseId, preset) {
   return _rpcOrNoop('apply_report_preset', {
     p_course_id: courseId,
@@ -380,6 +430,11 @@ window.v2.applyReportPreset = function (courseId, preset) {
 
 /* Full replace. If blocks_config diverges from a named preset's defaults,
    pass p_preset='custom' (or leave preset null — RPC defaults to 'custom'). */
+/**
+ * @param {string} courseId
+ * @param {Record<string, any> | null} [blocksConfig]
+ * @param {string | null} [preset]
+ */
 window.v2.saveReportConfig = function (courseId, blocksConfig, preset) {
   return _rpcOrNoop('save_report_config', {
     p_course_id: courseId,
@@ -389,6 +444,11 @@ window.v2.saveReportConfig = function (courseId, blocksConfig, preset) {
 };
 
 /* Flip a single block; server auto-sets preset='custom'. */
+/**
+ * @param {string} courseId
+ * @param {string} blockKey
+ * @param {unknown} enabled
+ */
 window.v2.toggleReportBlock = function (courseId, blockKey, enabled) {
   return _rpcOrNoop('toggle_report_block', {
     p_course_id: courseId,
@@ -416,6 +476,10 @@ function _listResult(res) {
 
 /* A saved form: { id?, name, form }. Same name (case-insensitive) updates
    that row; an id renames. Resolves with the row as the server has it. */
+/**
+ * @param {B20ReportTemplateParams} [params]
+ * @param {unknown} [options]
+ */
 window.v2.saveReportTemplate = function (params, options) {
   params = params || {};
   return _rpcOrNoop(
@@ -430,6 +494,7 @@ window.v2.saveReportTemplate = function (params, options) {
 };
 /* A withdrawn student's scores and observations from the server, for the
    copy offered before a permanent delete. Read-only; null in Demo Mode. */
+/** @param {string} enrollmentId */
 window.v2.getWithdrawnStudentRecords = function (enrollmentId) {
   if (!_isUuid(enrollmentId)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('get_withdrawn_student_records', { p_enrollment_id: enrollmentId });
@@ -437,6 +502,7 @@ window.v2.getWithdrawnStudentRecords = function (enrollmentId) {
 window.v2.listReportTemplates = function () {
   return _rpcOrNoop('list_report_templates', {}).then(_listResult);
 };
+/** @param {string} id */
 window.v2.deleteReportTemplate = function (id) {
   if (!_isUuid(id)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('delete_report_template', { p_id: id });
@@ -448,6 +514,10 @@ window.v2.deleteReportTemplate = function (id) {
    the outbox with an idempotency key; the list is one small read on the
    Term Questionnaire. In Demo Mode, signed out, offline or before the
    table exists, the list comes back null and the device copy stands. */
+/**
+ * @param {B20CommentTemplateParams} [params]
+ * @param {unknown} [options]
+ */
 window.v2.saveCommentTemplate = function (params, options) {
   params = params || {};
   return _rpcOrNoop(
@@ -465,6 +535,7 @@ window.v2.saveCommentTemplate = function (params, options) {
 window.v2.listCommentTemplates = function () {
   return _rpcOrNoop('list_comment_templates', {}).then(_listResult);
 };
+/** @param {string} id */
 window.v2.deleteCommentTemplate = function (id) {
   if (!_isUuid(id)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('delete_comment_template', { p_id: id });
@@ -475,9 +546,10 @@ window.v2.deleteCommentTemplate = function (id) {
    class can run past the outbox's 5 MB cap, so this goes straight to the
    server rather than through the queue; the Issue dialog reports a failure
    and keeps its own copy. Only students with a server id are sent. */
+/** @param {B20ReportIssueParams} [params] */
 window.v2.createReportIssue = function (params) {
   params = params || {};
-  var students = (params.students || [])
+  var students = /** @type {B20ReportIssueStudent[]} */ (params.students || [])
     .filter(function (s) {
       return s && _isUuid(s.enrollmentId);
     })
@@ -505,28 +577,39 @@ window.v2.createReportIssue = function (params) {
   _stampIdempotencyKey('create_report_issue', rpcParams);
   return _trackWriteSync(
     'create_report_issue',
-    _callRpcWithAuthGuard('create_report_issue', rpcParams).then(function (res) {
-      if (res && res.error && !res.error.handledSessionExpired) {
-        if (_isMissingRpcError(res.error)) _reportMissingRpc('create_report_issue', res.error);
-        else console.warn('create_report_issue failed:', res.error);
-      }
-      return { data: _rpcObject(res && res.data), error: (res && res.error) || null };
-    }),
+    _callRpcWithAuthGuard('create_report_issue', rpcParams).then(
+      function (/** @type {B20WriteResult | undefined} */ res) {
+        if (res && res.error && !res.error.handledSessionExpired) {
+          if (_isMissingRpcError(res.error)) _reportMissingRpc('create_report_issue', res.error);
+          else console.warn('create_report_issue failed:', res.error);
+        }
+        return { data: _rpcObject(res && res.data), error: (res && res.error) || null };
+      },
+    ),
   );
 };
 /* Issues for a class (one term, or every term when term is null), newest
    first, each with hashes { enrollmentId: hash } and no HTML. */
+/**
+ * @param {string} courseId
+ * @param {number | string | null} [term]
+ */
 window.v2.listReportIssues = function (courseId, term) {
+  /** @type {{ p_course_id: string, p_term?: number }} */
   var params = { p_course_id: courseId };
   if (term != null) params.p_term = Number(term);
   return _rpcOrNoop('list_report_issues', params).then(_listResult);
 };
 /* One issue with every student's HTML, in roster order. */
+/** @param {string} issueId */
 window.v2.getReportIssue = function (issueId) {
-  return _rpcOrNoop('get_report_issue', { p_issue_id: issueId }).then(function (res) {
-    return { data: _rpcObject(res && res.data), error: (res && res.error) || null };
-  });
+  return _rpcOrNoop('get_report_issue', { p_issue_id: issueId }).then(
+    function (/** @type {B20WriteResult | undefined} */ res) {
+      return { data: _rpcObject(res && res.data), error: (res && res.error) || null };
+    },
+  );
 };
+/** @param {string} issueId */
 window.v2.deleteReportIssue = function (issueId) {
   if (!_isUuid(issueId)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('delete_report_issue', { p_issue_id: issueId });
@@ -537,6 +620,10 @@ window.v2.deleteReportIssue = function (issueId) {
    consentSource are given; the server refuses one without the other.
    The Students tab stores parent emails here; nothing sends to them until
    the district's position on teacher-to-family email is known. */
+/**
+ * @param {B20GuardianParams} [params]
+ * @param {unknown} [options]
+ */
 window.v2.upsertGuardian = function (params, options) {
   params = params || {};
   var consent = params.consentAt && params.consentSource;
@@ -556,11 +643,13 @@ window.v2.upsertGuardian = function (params, options) {
     options,
   );
 };
+/** @param {string} id */
 window.v2.deleteGuardian = function (id) {
   if (!_isUuid(id)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('delete_guardian', { p_id: id });
 };
 /* Every guardian of every enrolled student, each row carrying enrollment_id. */
+/** @param {string} courseId */
 window.v2.listCourseGuardians = function (courseId) {
   return _rpcOrNoop('list_course_guardians', { p_course_id: courseId }).then(_listResult);
 };
@@ -572,22 +661,30 @@ window.v2.listCourseGuardians = function (courseId) {
 window.v2.listQuestionnaireTemplates = function () {
   return _rpcOrNoop('list_questionnaire_templates', {}).then(_listResult);
 };
+/** @param {string} courseId */
 window.v2.listCourseQuestionnaires = function (courseId) {
   if (!_isUuid(courseId)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('list_course_questionnaires', { p_course_id: courseId }).then(_listResult);
 };
 /* { questionnaire_id: { enrollment_id: [{ id, submitted_at, via, answers }] } } */
+/** @param {string} courseId */
 window.v2.listCourseResponses = function (courseId) {
   if (!_isUuid(courseId)) return Promise.resolve({ data: null, error: null });
-  return _rpcOrNoop('list_course_responses', { p_course_id: courseId }).then(function (res) {
-    var error = (res && res.error) || null;
-    return { data: res && res.data && !error ? res.data : null, error: error };
-  });
+  return _rpcOrNoop('list_course_responses', { p_course_id: courseId }).then(
+    function (/** @type {B20WriteResult | undefined} */ res) {
+      var error = (res && res.error) || null;
+      return { data: res && res.data && !error ? res.data : null, error: error };
+    },
+  );
 };
 /* A questionnaire: { id?, courseId, kind, title, templateId, theme,
    reportPeriod, parentId, opensOn, closesOn, isOn, myedComment, questions }.
    questions is the whole list in order, or null to keep them (or, for a new
    one from a template, to copy the template's). */
+/**
+ * @param {B20QuestionnaireParams} [params]
+ * @param {unknown} [options]
+ */
 window.v2.upsertQuestionnaire = function (params, options) {
   params = params || {};
   return _rpcOrNoop(
@@ -610,10 +707,15 @@ window.v2.upsertQuestionnaire = function (params, options) {
     options,
   );
 };
+/**
+ * @param {string} id
+ * @param {unknown} isOn
+ */
 window.v2.setQuestionnaireOn = function (id, isOn) {
   if (!_isUuid(id)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('set_questionnaire_on', { p_id: id, p_is_on: !!isOn });
 };
+/** @param {string} id */
 window.v2.deleteQuestionnaire = function (id) {
   if (!_isUuid(id)) return Promise.resolve({ data: null, error: null });
   return _rpcOrNoop('delete_questionnaire', { p_id: id });
@@ -642,6 +744,10 @@ window.v2.restoreTeacher = function () {
    Three flows share this surface; each returns per-section row counts. */
 
 /* CSV roster — alias the Phase 4.1 helper under v2 for naming consistency. */
+/**
+ * @param {string} courseId
+ * @param {unknown[] | null} [rows]
+ */
 window.v2.importRosterCsv = function (courseId, rows) {
   return _rpcOrNoop('import_roster_csv', {
     p_course_id: courseId,
@@ -657,6 +763,7 @@ window.v2.importRosterCsv = function (courseId, rows) {
      assessments, assessment_tags, scores, rubric_scores, tag_scores,
      notes, goals, reflections.
    Returns per-section row counts. */
+/** @param {Record<string, unknown>} [payload] */
 window.v2.importJsonRestore = function (payload) {
   return _rpcOrNoop('import_json_restore', { p_payload: payload || {} });
 };
@@ -667,6 +774,10 @@ window.v2.getLearningMap = function (courseId) {
   return _rpcOrNoop('get_learning_map', { p_course_id: courseId });
 };
 
+/**
+ * @param {string} courseId
+ * @param {B20ObservationOpts} [opts]
+ */
 window.v2.getObservations = function (courseId, opts) {
   opts = opts || {};
   return _rpcOrNoop('get_observations', {

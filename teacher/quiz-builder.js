@@ -89,10 +89,6 @@ var QuizBuilder = (function () {
     let all = /** @type {string[]} */ (q.answers.map(_trim));
     return all.filter((a, i) => a && all.indexOf(a) === i);
   }
-  /** @param {number} n @param {string} one @param {string} many */
-  function _plural(n, one, many) {
-    return n + ' ' + (n === 1 ? one : many);
-  }
 
   /* ── The model ─────────────────────────────────────────────────────────── */
 
@@ -299,6 +295,7 @@ var QuizBuilder = (function () {
     return (on && /** @type {HTMLElement} */ (on).dataset.collab) || 'individual';
   }
   /* The piece's competencies as ticked on the form, in the form's order. */
+  /** @returns {{ id: string, code: string, name: string }[]} */
   function _tags() {
     var cid = S ? S.cid : '';
     // While the form is still a string, the piece's own competencies.

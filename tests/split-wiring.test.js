@@ -21,6 +21,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as acorn from 'acorn';
+import { sourceTypeOf } from '../scripts/source-type.mjs';
 import { analyze } from 'eslint-scope';
 import { describe, expect, it } from 'vitest';
 
@@ -98,11 +99,11 @@ function check(sources) {
   const parsed = Object.keys(sources).map(file => {
     const ast = acorn.parse(sources[file], {
       ecmaVersion: 'latest',
-      sourceType: 'script',
+      sourceType: sourceTypeOf(sources[file]),
       ranges: true,
       locations: true,
     });
-    const manager = analyze(ast, { ecmaVersion: 2026, sourceType: 'script', range: true });
+    const manager = analyze(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
     return { file, ast, manager, closures: closuresOf(ast) };
   });
   /* Every piece: its global name, the names it takes, and its own breaches. */

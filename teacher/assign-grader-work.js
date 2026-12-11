@@ -6,22 +6,23 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _formWorkDemo,
-    _graderGroupView,
-    _graderPanelHtml,
-    _graderToTop,
-    _graderUnits,
-    _rowFillOptionsHtml,
-    _setEveryonePlan,
-    _showFillUndo,
-    _unitIds,
-    pageState,
-    render,
-    _graderRevisionOf,
-    _revisionFirstDay,
-    _revisionFirstSub,
-    _revisionIn,
-    _revisionWhen;
+  var /** @type {GraderWorkHandover['_formWorkDemo']} */ _formWorkDemo,
+    /** @type {GraderWorkHandover['_graderGroupView']} */ _graderGroupView,
+    /** @type {GraderWorkHandover['_graderPanelHtml']} */ _graderPanelHtml,
+    /** @type {GraderWorkHandover['_graderToTop']} */ _graderToTop,
+    /** @type {GraderWorkHandover['_graderUnits']} */ _graderUnits,
+    /** @type {GraderWorkHandover['_rowFillOptionsHtml']} */ _rowFillOptionsHtml,
+    /** @type {GraderWorkHandover['_setEveryonePlan']} */ _setEveryonePlan,
+    /** @type {GraderWorkHandover['_showFillUndo']} */ _showFillUndo,
+    /** @type {GraderWorkHandover['_unitIds']} */ _unitIds,
+    /** @type {GraderWorkHandover['pageState']} */ pageState,
+    /** @type {GraderWorkHandover['render']} */ render,
+    /** @type {GraderWorkHandover['_graderRevisionOf']} */ _graderRevisionOf,
+    /** @type {GraderWorkHandover['_revisionFirstDay']} */ _revisionFirstDay,
+    /** @type {GraderWorkHandover['_revisionFirstSub']} */ _revisionFirstSub,
+    /** @type {GraderWorkHandover['_revisionIn']} */ _revisionIn,
+    /** @type {GraderWorkHandover['_revisionWhen']} */ _revisionWhen;
+  /** @param {GraderWorkHandover} h */
   function configure(h) {
     if ('_formWorkDemo' in h) _formWorkDemo = h._formWorkDemo;
     if ('_graderGroupView' in h) _graderGroupView = h._graderGroupView;
@@ -86,6 +87,7 @@
   }
 
   // A photo's address holds its bytes until it is let go (openStudentWorkPage).
+  /** @param {GraderState | null} g */
   function _graderReleasePage(g) {
     if (!g || !g.work) return;
     var pics = g.work.pics || {};
@@ -95,15 +97,17 @@
     });
   }
 
+  /** @param {string} cid @param {string | null | undefined} sid @returns {FvStudent | null} */
   function _workStudent(cid, sid) {
     return (
-      getStudents(cid).find(function (x) {
+      /** @type {FvStudent[]} */ (getStudents(cid)).find(function (x) {
         return x.id === sid;
       }) || null
     );
   }
 
   // "Oct 30, 8:41 pm"
+  /** @param {string | null | undefined} ts @returns {string} */
   function _workWhen(ts) {
     if (!ts) return '';
     var d = new Date(ts);
@@ -113,10 +117,12 @@
     return day + ', ' + time;
   }
 
+  /** @param {number} n */
   function _workPhotos(n) {
     return n + (n === 1 ? ' photo' : ' photos');
   }
   // "2 photos", "1 link", "2 photos · 1 link": a submission's pages and the links added to it (Demo Mode).
+  /** @param {GraderWorkSub | null | undefined} sub */
   function _workPhotosAndLinks(sub) {
     // "Writing · 2 photos", "3 photos · 1 link" (shared/writing-work.js).
     return WritingWork.words(sub, _workPhotos(((sub && sub.files) || []).length), ((sub && sub.links) || []).length);
@@ -126,6 +132,7 @@
      piece the group's, whoever sent it (getGroupWorkFiles), as one
      submission-like answer { group: true, sender, sent_at, note, noteBy,
      files, own }; otherwise the student's own submission, as before. */
+  /** @param {string} cid @param {string} sid @param {string} aid @returns {GraderWorkSub | null} */
   function _workSubOf(cid, sid, aid) {
     var own = getStudentSubmission(cid, sid, aid);
     var group = typeof getStudentWorkGroup === 'function' ? getStudentWorkGroup(cid, sid, aid) : null;
@@ -155,6 +162,7 @@
   }
 
   /* The line under the name: what came in, or that nothing has. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderWorkSub | null} sub @returns {string} */
   function _workLineText(cid, a, sid, sub) {
     if (!sub && window.GraderAudio && GraderAudio.has(cid, a, sid)) return GraderAudio.line(cid, a, sid);
     if (sub && sub.group && !sub.on_paper) {
@@ -193,6 +201,7 @@
   }
 
   // "Mia K."
+  /** @param {FvStudent | null | undefined} st @returns {string} */
   function _workShortName(st) {
     if (!st) return '';
     var last = String(st.lastName || '').trim();
@@ -202,6 +211,7 @@
   /* The top bar's chip for what came in ("Handed In Jun 12", "Not In"),
      and a second for lateness: Late (the status, or sent after the due
      day) or "7 Days Late" while nothing is in. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {GraderWorkSub | null} sub @returns {GraderWorkChip} */
   function _workChip(cid, a, sid, sub) {
     if (!sub && window.GraderAudio && GraderAudio.has(cid, a, sid)) return GraderAudio.chip(cid, a, sid);
     var due = String(a.dueDate || a.due_date || '').slice(0, 10);
@@ -228,6 +238,7 @@
 
   /* The chips: what came in (its whole line on hover), Late, and Same
      photo as. Redrawn only when they change. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {string} */
   // html-safe: names and words go through esc; ids are ours
   function _workLineHtml(cid, a, sid) {
     var sub = GraderGroupRows.ownSub(cid, sid, a.id, _workSubOf(cid, sid, a.id));
@@ -235,21 +246,24 @@
     var html =
       GraderTools.chipHtml(chip.text, _workLineText(cid, a, sid, sub)) +
       (chip.late ? '<span class="grader-chip is-late">' + esc(chip.late) + '</span>' : '');
-    GraderWork.samePhotoAs(cid, a.id, sid, pageState._grader.studentIds).forEach(function (other) {
-      var st = _workStudent(cid, other);
-      if (!st) return;
-      html +=
-        '<button type="button" class="grader-chip grader-work-same" data-grader="work-open" data-sid="' +
-        other +
-        '" title="' +
-        esc('A page of this work is the same photo, byte for byte, as one of ' + displayNameWithLast(st) + '’s.') +
-        '">' +
-        esc('Same Photo as ' + _workShortName(st)) +
-        '</button>';
-    });
+    /** @type {string[]} */ (GraderWork.samePhotoAs(cid, a.id, sid, pageState._grader.studentIds)).forEach(
+      function (other) {
+        var st = _workStudent(cid, other);
+        if (!st) return;
+        html +=
+          '<button type="button" class="grader-chip grader-work-same" data-grader="work-open" data-sid="' +
+          other +
+          '" title="' +
+          esc('A page of this work is the same photo, byte for byte, as one of ' + displayNameWithLast(st) + '’s.') +
+          '">' +
+          esc('Same Photo as ' + _workShortName(st)) +
+          '</button>';
+      },
+    );
     return html;
   }
 
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {string} sid */
   function _refreshGraderWorkLine(dialog, cid, a, sid) {
     var line = dialog.querySelector('.grader-work-line');
     if (!line) return;
@@ -262,6 +276,7 @@
 
   /* The work the pane shows: _workSubOf's, or, while a revision is in and
      First is chosen (S11-F3), the first version. */
+  /** @param {string} cid @param {string} sid @param {string} aid @returns {GraderWorkSub | null} */
   function _workPaneSubOf(cid, sid, aid) {
     var sub = GraderGroupRows.ownSub(cid, sid, aid, _workSubOf(cid, sid, aid));
     var w = pageState._grader && pageState._grader.work;
@@ -274,6 +289,7 @@
 
   /* New and First, while a revision is in (S11-F3): which version's pages
      the pane shows. '' otherwise. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {string} */
   // html-safe: dates from formatShortDate through esc; labels are fixed words
   function _workVersionsHtml(cid, a, sid) {
     var r = _graderRevisionOf(cid, a, sid);
@@ -299,6 +315,7 @@
   }
 
   // Mark Up is kept for the student to read: only where the student page's rows are kept.
+  /** @param {string} cid */
   function _markUpHere(cid) {
     return _formWorkDemo() || (typeof studentWorkLive === 'function' && studentWorkLive(cid));
   }
@@ -308,6 +325,7 @@
      drawn over it (Mark Up), turned together inside it. Its size, turn and
      fit are GraderView's, set on the elements, so a zoom moves nothing in
      the markup and the pages glide. */
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {GraderWorkFor | null | undefined} view @param {GraderWorkSub | null} sub @param {string} versions @returns {string} */
   // html-safe: names and the note go through esc; ids are ours; labels are fixed words
   function _workPaneHtml(cid, a, st, view, sub, versions) {
     var w = pageState._grader.work;
@@ -354,6 +372,7 @@
   }
 
   /* Nothing in: Add Work, and Grade From Paper's Set Logan To. */
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {string} first @param {boolean} noPaper @returns {string} */
   // html-safe: the name goes through esc; labels are fixed words; levels are numbers
   function _addWorkHtml(cid, a, st, first, noPaper) {
     var w = pageState._grader.work;
@@ -395,8 +414,9 @@
 
   /* The floating tool bar, drawn only when it changes (it hides with no
      pages to show). */
+  /** @param {HTMLElement} dialog @param {string} cid @param {GraderWorkSub | null} sub @param {string} versions @param {boolean} recording @param {FvAssessment} a @param {FvStudent} st @returns {boolean} */
   function _drawWorkTools(dialog, cid, sub, versions, recording, a, st) {
-    var tools = dialog.querySelector('.grader-work-bar');
+    var tools = /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-work-bar'));
     var w = pageState._grader.work;
     var onFirst = !!versions && w.version === 'first';
     var n = ((sub && sub.files) || []).length;
@@ -416,8 +436,9 @@
      once, and let go when its page is no longer shown. Where the pages had
      been scrolled to is kept when the pane is drawn again for the same
      student; another student opens at the top. */
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {GraderWorkFor | null | undefined} view */
   function _drawGraderWork(dialog, cid, a, st, view) {
-    var pane = dialog.querySelector('.grader-work-scroll');
+    var pane = /** @type {HTMLElement | null} */ (dialog.querySelector('.grader-work-scroll'));
     if (!pane) return;
     var g = pageState._grader;
     // The submission and its versions, read once for the whole draw.
@@ -443,6 +464,7 @@
     _fetchPages(pane, cid, a, st, sub);
   }
 
+  /** @param {HTMLElement} pane @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {GraderWorkSub | null} sub */
   function _fetchPages(pane, cid, a, st, sub) {
     if (window.GraderAudio && GraderAudio.mount(pane, cid, a, st)) return;
     var files = (sub && sub.files) || [];
@@ -452,8 +474,8 @@
     var w = pageState._grader.work;
     if (!w.pics) w.pics = {};
     var g = pageState._grader;
-    var keep = {};
-    Array.prototype.forEach.call(surfaces, function (surface) {
+    /** @type {Record<string, boolean>} */ var keep = {};
+    Array.prototype.forEach.call(surfaces, function (/** @type {HTMLElement} */ surface) {
       var file = files.find(function (f) {
         return f && String(f.id) === surface.dataset.fileId;
       });
@@ -478,10 +500,15 @@
         if (!res) return;
         pic.url = res.url;
         pic.release = res.release;
-        Array.prototype.forEach.call(g.overlay.querySelectorAll('.grader-work-surface'), function (el) {
-          var shown = el.dataset.fileId === String(file.id) && el.querySelector('.grader-work-img');
-          if (shown) GraderView.showPage(el, shown, res.url, false, pic);
-        });
+        Array.prototype.forEach.call(
+          g.overlay.querySelectorAll('.grader-work-surface'),
+          function (/** @type {HTMLElement} */ el) {
+            var shown =
+              el.dataset.fileId === String(/** @type {GraderWorkFile} */ (file).id) &&
+              el.querySelector('.grader-work-img');
+            if (shown) GraderView.showPage(el, shown, res.url, false, pic);
+          },
+        );
       });
     });
     // Pictures of pages no longer shown are let go.
@@ -497,20 +524,24 @@
      no page shows. `el` is the surface: the picture fills it, it turns and
      fits with the picture, and a child placed over it with position:
      absolute and inset: 0 lies exactly on the page. */
+  /** @returns {GraderSurface | null} */
   function workSurface() {
     if (!pageState._grader || !pageState._grader.workShell) return null;
     // The page last acted on (Rotate or Mark Up on its bar), else the first.
-    var el =
+    var el = /** @type {HTMLElement | null} */ (
       pageState._grader.overlay.querySelector(
         '.grader-work-surface[data-page="' + (pageState._grader.work.page + 1) + '"]',
-      ) || pageState._grader.overlay.querySelector('.grader-work-surface');
+      ) || pageState._grader.overlay.querySelector('.grader-work-surface')
+    );
     if (!el) return null;
     var a = _assessmentById(pageState.activeCourse, pageState._grader.aid);
-    var sub = a && _workPaneSubOf(pageState.activeCourse, GraderGroupRows.workSid(pageState), a.id);
+    var sub = /** @type {GraderWorkSub | null} */ (
+      a && _workPaneSubOf(pageState.activeCourse, GraderGroupRows.workSid(pageState), a.id)
+    );
     var file =
       sub &&
       (sub.files || []).find(function (f) {
-        return f && String(f.id) === el.dataset.fileId;
+        return f && String(f.id) === /** @type {HTMLElement} */ (el).dataset.fileId;
       });
     if (!file) return null;
     return {
@@ -520,16 +551,18 @@
       aid: a.id,
       sid: GraderGroupRows.workSid(pageState),
       fileId: file.id,
-      page: parseInt(el.dataset.page, 10),
+      page: parseInt(/** @type {string} */ (el.dataset.page), 10),
       turn: pageState._grader.work.turns[file.id] || 0,
     };
   }
 
   // EMG, DEV, PRF and EXT on the level buttons (GraderFoot.shortLevels).
+  /** @param {HTMLElement} dialog */
   function _graderShortLevels(dialog) {
     GraderFoot.shortLevels(dialog);
   }
 
+  /** @param {string} what @param {HTMLElement} btn */
   function _graderWorkAction(what, btn) {
     if (!pageState._grader) return;
     var cid = pageState.activeCourse;
@@ -537,7 +570,7 @@
     var sid = GraderGroupRows.workSid(pageState);
     if (!a || !sid) return;
     var w = pageState._grader.work;
-    var dialog = pageState._grader.overlay.querySelector('.grader-dialog');
+    var dialog = /** @type {HTMLElement} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
     /** @type {any} */ var again = null;
     if (what === 'work-fit' || what === 'work-zoom') {
       if (what === 'work-fit') GraderView.chooseFit(w, btn.dataset.fit);
@@ -569,7 +602,13 @@
       again = '[data-grader="work-setto-menu"]';
     } else if (what === 'work-setto') {
       w.setTo = null;
-      _graderSetTo(cid, a, sid, parseInt(btn.dataset.score, 10), btn.textContent.replace(/^\s*\d\s*/, '').trim());
+      _graderSetTo(
+        cid,
+        a,
+        sid,
+        parseInt(/** @type {string} */ (btn.dataset.score), 10),
+        btn.textContent.replace(/^\s*\d\s*/, '').trim(),
+      );
     } else if (what === 'work-unsubmit') {
       return _graderAskUnsubmit(cid, a, sid, btn);
     } else if (what === 'work-markup') {
@@ -581,6 +620,7 @@
   }
 
   /* Rotate, the view only: a page's own (Side by Side) turns it, the bar's the page at the pane's centre. */
+  /** @param {HTMLElement} dialog @param {string} cid @param {FvAssessment} a @param {string} sid @param {HTMLElement} btn */
   function _graderTurn(dialog, cid, a, sid, btn) {
     var w = pageState._grader.work;
     w.page = btn.dataset.at ? parseInt(btn.dataset.at, 10) : GraderView.pageAtCentre(dialog);
@@ -593,22 +633,29 @@
 
   /* A fit, zoom or turn: the pages are resized where they are, gliding,
      with the point at the pane's centre held; then the bar is drawn again. */
+  /** @param {HTMLElement} dialog @param {string} again */
   function _graderViewChanged(dialog, again) {
     GraderView.layout(dialog, pageState._grader.work, { glide: true });
     render();
-    var to = pageState._grader && pageState._grader.overlay.querySelector(again);
+    var to = /** @type {HTMLButtonElement | null} */ (
+      pageState._grader && pageState._grader.overlay.querySelector(again)
+    );
     if (to && !to.disabled) to.focus({ preventScroll: true });
   }
 
   // A page clicked in Side by Side: every page full width, this one at the top. Not kept as the choice.
+  /** @param {HTMLElement} tile */
   function _graderWorkEnlarge(tile) {
-    var surface = tile.querySelector('.grader-work-surface');
-    var at = surface ? parseInt(surface.dataset.page, 10) - 1 : 0;
+    var surface = /** @type {HTMLElement | null} */ (tile.querySelector('.grader-work-surface'));
+    var at = surface ? parseInt(/** @type {string} */ (surface.dataset.page), 10) - 1 : 0;
     pageState._grader.work.fit = 'width';
     pageState._grader.work.zoom = 100;
     pageState._grader.work.page = Math.max(0, at);
     render();
-    var scroll = pageState._grader && pageState._grader.overlay.querySelector('.grader-work-scroll');
+    // Read only when `sheet` is set, which needs the pane.
+    var scroll = /** @type {HTMLElement} */ (
+      pageState._grader && pageState._grader.overlay.querySelector('.grader-work-scroll')
+    );
     var sheet = scroll && scroll.querySelectorAll('.grader-work-sheet:not(.is-writing)')[pageState._grader.work.page];
     if (sheet)
       scroll.scrollTop = sheet.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop - 64;
@@ -628,6 +675,7 @@
 
   /* Grade From Paper: Set Logan To (GraderWork.setToFromPaper, which the
      phone's not-in card can call too). Undo puts the levels back. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {number} level @param {string} label */
   function _graderSetTo(cid, a, sid, level, label) {
     var before = structuredClone(getScores(cid));
     var done = GraderWork.setToFromPaper(cid, a.id, sid, level);
@@ -649,6 +697,7 @@
   /* Add Work's Choose Files: the files are shrunk and their pages kept in
      order by AddWorkFiles (shared/add-work-files.js), then recorded as the
      teacher's work (addStudentWorkPages). */
+  /** @param {HTMLInputElement} input */
   function _graderAddWorkFiles(input) {
     if (!pageState._grader || pageState._grader.work.busy) return;
     var files = Array.prototype.slice.call(input.files || []);
@@ -666,7 +715,7 @@
     render();
     var said = '';
     AddWorkFiles.prepare(files, { word: true })
-      .then(function (got) {
+      .then(function (/** @type {any} */ got) {
         said = got.said;
         if (said || (!got.pages.length && !got.writing)) return { result: 'refused' };
         return AddWorkFiles.hand(cid, sid, aid, got);
@@ -674,7 +723,7 @@
       .then(null, function () {
         return { result: 'store_failed' };
       })
-      .then(function (res) {
+      .then(function (/** @type {any} */ res) {
         g.work.busy = false;
         if (pageState._grader !== g) return;
         // A line about this student's files is said only on their screen.
@@ -688,6 +737,7 @@
 
   /* Unsubmit (was Delete Work, ruling 87; Nov 17 2026): the work goes, the piece is back to not handed
      in, the grade and comments stay. The words are GraderWork.unsubmitAsk's, the phone's too. */
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @param {HTMLElement} button */
   function _graderAskUnsubmit(cid, a, sid, button) {
     var st = _workStudent(cid, sid);
     var sub = getStudentSubmission(cid, sid, a.id);

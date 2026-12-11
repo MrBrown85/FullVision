@@ -3,6 +3,7 @@
  * feed's model (kind, time, the Seen line, newest first), and the fourth tab,
  * on since B1g whatever an old `fv-build-bulletins` key on the device says.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -11,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 
 const root = resolve(__dirname, '..');
-runInThisContext(readFileSync(resolve(root, 'teacher-mobile/tab-bar.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.js')), {
   filename: 'teacher-mobile/tab-bar.js',
 });
 const MB = globalThis.MBulletins;
@@ -164,7 +165,7 @@ describe('the fourth tab', () => {
   });
 
   it('the shell draws it through one call, and the phone loads the Bulletins files before the shell', () => {
-    const shell = readFileSync(resolve(root, 'teacher-mobile/shell.js'), 'utf-8');
+    const shell = appSource(resolve(root, 'teacher-mobile/shell.js'));
     expect(shell).toContain('if (window.MBulletins) html = MBulletins.tab(tab, _cid, html);');
     const html = readFileSync(resolve(root, 'teacher-mobile/index.html'), 'utf-8');
     for (const f of ['data-bulletins.js', 'bulletins-refusals.js', 'data-bulletins-demo.js', 'data-bulletins-queue.js'])

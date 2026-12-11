@@ -48,8 +48,7 @@
   var demoFile = StudentBulletinsDemo.demoFile;
   StudentBulletinsDemo.configure({ has: has });
 
-  /** @type {any} */
-  var w = window;
+  var w = /** @type {SBulletinsWindow} */ (/** @type {unknown} */ (window));
   var SP = w.StudentPage;
   if (!SP || !SP.addScreens) return;
 
@@ -63,38 +62,37 @@
   var WORD_IDS = { got_it: 1, done: 1, question: 1 };
   var UUIDISH = /^[A-Za-z0-9-]{1,64}$/;
 
-  /** @type {any} */
-  var S = null; // the page's state (student.js)
-  /** @type {any} */
-  var B = null; // what is held for the class open; see blank()
+  /** @type {SBulletinsPageState} */
+  var S = /** @type {SBulletinsPageState} */ (/** @type {unknown} */ (null)); // the page's state (student.js)
+  /** @type {SBulletinHeld} */
+  var B = /** @type {SBulletinHeld} */ (/** @type {unknown} */ (null)); // what is held for the class open; see blank()
   var asked = 0; // each `bulletins` ask, so an older answer never replaces a newer one
   /* An answer that came after its class was drawn (the one-second wait was over): the bar is not
      changed while the class is open (the tab would move under the student's finger), and the answer
      is kept here, by student, so the next open of that class draws Bulletins at once.
      { student: { res, told } } */
-  /** @type {Record<string, { res: any, told: Record<string, boolean> }>} */
+  /** @type {Record<string, SBulletinKept>} */
   var kept = {};
   var ticking = 0;
-  /** @type {any} */
+  /** @type {((route: string, body: object) => unknown) | null} */
   var answerFn = null; // tests answer the routes themselves
-  /** @type {any} */
+  /** @type {SBulletinSeenWatcher | null} */
   var watcher = null; // StudentSeenWatch's, on the Bulletins tab
-  /** @type {{ seen: Record<string, string>, reactions: Record<string, any> }} */
+  /** @type {{ seen: Record<string, string>, reactions: Record<string, string | null> }} */
   var demoMemory = { seen: {}, reactions: {} }; // Demo Mode's Seen and reactions: this tab's memory only
   StudentBulletinsDemo.configure({ demoMemory: demoMemory, w: w });
   /* Reminders the student ticked off the bar: hidden from the bar on this device, still in the feed. Nothing
      is sent (Colin, Dec 5 2026: "use a checkbox or an x"). Demo Mode keeps them in this tab only. */
   var PINS_KEY = 'fv-s-pins-done';
+  /** @type {Record<string, number>} */
   var demoPins = {};
 
   function on() {
     return typeof BuildFlags !== 'undefined' && BuildFlags.on('bulletins');
   }
+  /** @param {object} map @param {unknown} key @returns {key is string} */
   function has(map, key) {
     return typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
-  }
-  function tabHidden() {
-    return typeof document !== 'undefined' && document.visibilityState === 'hidden';
   }
 
   /* What is held for one student's class: state '' (asking), 'ok' or
@@ -104,6 +102,7 @@
      and not yet landed; news, "2 new" by class; pictures and links, a file's
      pages on this device; drawn, the ids drawn on the tab (a new one glides
      in). */
+  /** @param {string} student @returns {SBulletinHeld} */
   function blank(student) {
     return {
       student: student,
@@ -124,6 +123,7 @@
     };
   }
 
+  /** @param {SBulletinHeld | null} b */
   function letGo(b) {
     if (!b) return;
     b.urls.forEach(function (u) {
@@ -139,7 +139,7 @@
     if (watcher) watcher.stop();
     watcher = null;
     letGo(B);
-    B = null;
+    B = /** @type {SBulletinHeld} */ (/** @type {unknown} */ (null));
     if (w.WebsiteAsk) w.WebsiteAsk.close();
   }
   /* Sign Out, or a new state (a sign-out): nothing of this student stays in this tab, Demo Mode's
@@ -159,26 +159,32 @@
 
   /* ── Asking ────────────────────────────────────────────────── */
 
+  /** @param {string} route @param {object} body @param {string} student @returns {Promise<SBulletinAnswer>} */
   function askRoute(route, body, student) {
     if (answerFn) return Promise.resolve(answerFn(route, body)).then(null, network);
     if (!S || S.demo)
       return Promise.resolve(S && S.demo ? demoAnswer(route, body, student) : { ok: false, error: 'signed_out' });
     return Promise.resolve(SP.askClass(route, body, student)).then(null, network);
   }
+  /** @returns {SBulletinAnswer} */
   function network() {
     return { ok: false, error: 'network' };
   }
+  /** @param {SBulletinAnswer | null | undefined} res @returns {string} */
   function errorOf(res) {
     return res && res.ok === false && typeof res.error === 'string' ? res.error : 'network';
   }
 
+  /** @param {unknown} v @param {number} max @returns {string} */
   function text(v, max) {
     return typeof v === 'string' ? v.slice(0, max) : '';
   }
+  /** @param {unknown} v @returns {v is string} */
   function timeOk(v) {
     return typeof v === 'string' && v.length <= 40 && !isNaN(Date.parse(v));
   }
   // One file, from the keys the contract names.
+  /** @param {Record<string, unknown> | null | undefined} f @returns {SBulletinFile | null} */
   function readFile(f) {
     if (!f || typeof f !== 'object' || typeof f.id !== 'string' || !UUIDISH.test(f.id)) return null;
     var n = Number(f.page_count);
@@ -194,6 +200,7 @@
   }
   /* One bulletin, from the keys the contract names and no others. A kind this
      page does not draw yet (a poll, a whiteboard: later stages) is left out. */
+  /** @param {Record<string, unknown> | null | undefined} x @returns {SBulletin | null} */
   function readBulletin(x) {
     if (!x || typeof x !== 'object' || typeof x.id !== 'string' || !UUIDISH.test(x.id)) return null;
     if (x.kind !== 'announcement' && x.kind !== 'reminder') return null;
@@ -205,14 +212,14 @@
       link_url: text(x.link_url, 2000) || null,
       link_title: text(x.link_title, 200) || null,
       pinned: x.pinned === true,
-      pinned_until: /^\d{4}-\d{2}-\d{2}$/.test(String(x.pinned_until || '')) ? x.pinned_until : null,
+      pinned_until: /^\d{4}-\d{2}-\d{2}$/.test(String(x.pinned_until || ''))
+        ? /** @type {string} */ (x.pinned_until)
+        : null,
       assessment_id: typeof x.assessment_id === 'string' && UUIDISH.test(x.assessment_id) ? x.assessment_id : null,
       reactions_on: x.reactions_on === true,
       posted_at: x.posted_at,
       edited_at: timeOk(x.edited_at) ? x.edited_at : null,
-      files: (Array.isArray(x.files) ? x.files : [])
-        .map(readFile)
-        .filter(Boolean)
+      files: /** @type {SBulletinFile[]} */ ((Array.isArray(x.files) ? x.files : []).map(readFile).filter(Boolean))
         .sort(function (a, b) {
           return a.position - b.position;
         })
@@ -223,12 +230,14 @@
   }
 
   // Where the student is: the class open, for the student `student`.
+  /** @param {string} student @returns {boolean} */
   function forThis(student) {
     return !!S && !!B && B.student === student && (!S.page || S.page.student.id === student);
   }
 
   /* An answer to `bulletins` for `student`, kept. The list as the server
      orders it (oldest first; one shown again and not seen sits at the end). */
+  /** @param {string} student @param {SBulletinAnswer | null | undefined} res */
   function apply(student, res) {
     if (!forThis(student)) return;
     if (!(res && res.ok === true && Array.isArray(res.bulletins))) {
@@ -250,8 +259,8 @@
       return;
     }
     kept[student] = { res: res, told: B.told };
-    var list = res.bulletins.slice(0, 100).map(readBulletin).filter(Boolean);
-    var wanted = {};
+    var list = /** @type {SBulletin[]} */ (res.bulletins.slice(0, 100).map(readBulletin).filter(Boolean));
+    var wanted = /** @type {Record<string, SBulletin>} */ ({});
     list.forEach(function (b) {
       if (!b.seen_at) B.fresh[b.id] = true;
       b.seen = !!b.seen_at || has(B.told, b.id);
@@ -267,7 +276,7 @@
     Object.keys(B.want).forEach(function (id) {
       if (!wanted[id] || !wanted[id].reactions_on) delete B.want[id];
     });
-    var news = {};
+    var news = /** @type {Record<string, number>} */ ({});
     (Array.isArray(res.new) ? res.new : []).forEach(function (n) {
       var c = n && Number(n.count);
       if (n && typeof n.enrollment_id === 'string' && c >= 0 && Math.floor(c) === c) news[n.enrollment_id] = c;
@@ -307,6 +316,7 @@
   }
 
   // Ask `bulletins` for `student`; resolves once it is answered and kept.
+  /** @param {string} student @returns {Promise<void>} */
   function read(student) {
     var mine = ++asked;
     if (B && B.student === student) B.at = Date.now();
@@ -320,7 +330,7 @@
   function startTicking() {
     if (ticking || (S && S.demo) || typeof setInterval !== 'function') return;
     ticking = setInterval(function () {
-      if (showing() && !tabHidden() && !S.demo) read(S.page.student.id);
+      if (showing() && !(w.StudentSeenWatch && w.StudentSeenWatch.tabHidden()) && !S.demo) read(S.page.student.id);
     }, EVERY_MS);
   }
 
@@ -335,22 +345,22 @@
   function redraw() {
     var shut = !S || S.screen !== 'assignments' || S.sendAsk || S.settings || S.logout;
     if (shut || typeof document === 'undefined' || SP.later(redraw)) return;
-    /** @type {any} */
+    /** @type {Element | null} */
     var el = document.activeElement;
     var sel = '';
     if (el && el.getAttribute && el.getAttribute('data-act')) {
       var keys = ['data-act', 'data-tab', 'data-bulletin', 'data-word', 'data-file', 'data-page', 'data-piece'];
       sel = keys
         .filter(function (k) {
-          return el.getAttribute(k) != null;
+          return /** @type {Element} */ (el).getAttribute(k) != null;
         })
         .map(function (k) {
-          return '[' + k + '="' + String(el.getAttribute(k)).replace(/["\\]/g, '') + '"]';
+          return '[' + k + '="' + String(/** @type {Element} */ (el).getAttribute(k)).replace(/["\\]/g, '') + '"]';
         })
         .join('');
     }
     SP.paint();
-    /** @type {any} */
+    /** @type {HTMLElement | null} */
     var back = sel ? document.querySelector('#app ' + sel) : null;
     if (back && back.focus) back.focus({ preventScroll: true });
   }
@@ -426,6 +436,7 @@
 
   /* Tells the server which bulletins were seen, with any that did not land
      before. Never an empty call: each one spends one of the student's writes. */
+  /** @param {string[]} ids @returns {Promise<void>} */
   function sendSeen(ids) {
     var held = B;
     if (!held || held.state !== 'ok') return Promise.resolve();
@@ -459,6 +470,7 @@
 
   /* ── The reminder's tick ───────────────────────────────────── */
 
+  /** @returns {Record<string, number>} */
   function pinsDone() {
     if (S && S.demo) return demoPins;
     try {
@@ -469,6 +481,7 @@
     }
   }
 
+  /** @param {string} id */
   function keepPinDone(id) {
     if (S && S.demo) {
       demoPins[id] = 1;
@@ -484,7 +497,7 @@
         JSON.stringify(
           ids.reduce(function (o, k) {
             return ((o[k] = 1), o);
-          }, {}),
+          }, /** @type {Record<string, number>} */ ({})),
         ),
       );
     } catch (e) {
@@ -494,6 +507,7 @@
 
   /* Ticked: the circle fills, the bar fades away, and the next reminder (or none) is drawn in its place. The
      feed under it stays where it is on screen. With Reduce Motion it only fades. */
+  /** @param {Element} el */
   function pinDone(el) {
     if (!showing()) return;
     var id = (el && el.getAttribute('data-bulletin')) || '';
@@ -546,6 +560,7 @@
   /* ── Reactions ─────────────────────────────────────────────── */
 
   // The group's buttons put right in place, as the student chose.
+  /** @param {SBulletin} b */
   function showReaction(b) {
     if (typeof document === 'undefined') return;
     var sel = '#app .sp-bulletin-react[data-bulletin="' + String(b.id).replace(/["\\]/g, '') + '"]';
@@ -556,6 +571,7 @@
     });
   }
 
+  /** @param {Element} el */
   function react(el) {
     if (!showing()) return;
     var id = (el && el.getAttribute('data-bulletin')) || '';
@@ -571,6 +587,7 @@
     sendReaction(id);
   }
 
+  /** @param {string} id */
   function sendReaction(id) {
     var held = B;
     if (!held || !has(held.want, id) || held.sending['r:' + id]) return;
@@ -613,8 +630,9 @@
 
   /* ── A file's pages ────────────────────────────────────────── */
 
+  /** @param {string} fid @returns {SBulletinFile | null} */
   function fileOf(fid) {
-    /** @type {any} */
+    /** @type {SBulletinFile | null} */
     var f = null;
     (B ? B.list : []).forEach(function (b) {
       (b.files || []).forEach(function (x) {
@@ -625,6 +643,7 @@
   }
 
   // A file's links, by page: the ones here while fresh, or asked again.
+  /** @param {string} fid @param {boolean} again @returns {Promise<string[] | null>} */
   function linksOf(fid, again) {
     var held = B;
     var k = held.links[fid] || (held.links[fid] = { urls: null, at: 0, asking: null });
@@ -633,7 +652,7 @@
     k.asking = askRoute('bulletin-files', { bulletin_file_id: fid }, held.student).then(function (res) {
       k.asking = null;
       if (!(res && res.ok === true && Array.isArray(res.pages))) return null;
-      var urls = [];
+      var urls = /** @type {string[]} */ ([]);
       res.pages.forEach(function (pg) {
         var n = pg && Number(pg.page);
         if (n >= 1 && n <= 20 && typeof pg.url === 'string' && /^https:\/\//.test(pg.url)) urls[n - 1] = pg.url;
@@ -646,6 +665,7 @@
   }
 
   // A page's picture from its link, or null. The link carries its own key: nothing else is sent.
+  /** @param {string | undefined} url @returns {Promise<Blob | null>} */
   function picture(url) {
     if (typeof fetch !== 'function' || !url) return Promise.resolve(null);
     return fetch(url, { method: 'GET', credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store' }).then(
@@ -658,6 +678,7 @@
     );
   }
 
+  /** @param {SBulletinHeld} held @param {string} fid @param {number} i @param {string} url @returns {string} */
   function keep(held, fid, i, url) {
     (held.pictures[fid] || (held.pictures[fid] = []))[i] = url;
     return url;
@@ -666,6 +687,7 @@
   /* Page i (from 0) of file `fid`: its address on this device, or '' when it
      did not come. Demo Mode's are the site's own pictures. A link that has
      run out is asked for again, once. */
+  /** @param {string} fid @param {number} i @returns {Promise<string>} */
   function load(fid, i) {
     var held = B;
     if (!held || held.state !== 'ok') return Promise.resolve('');
@@ -696,6 +718,7 @@
       });
   }
 
+  /** @type {SBulletinSource} */
   var source = {
     known: function (fid, i) {
       var p = B && B.pictures[fid];
@@ -723,6 +746,7 @@
      page, wholly above or wholly below the card that was tapped (where there
      is room; the larger side when neither has), so Open Website is never
      under the finger that opened the question (StudentBulletinsView.placeAsk). */
+  /** @param {Element} el */
   function askLink(el) {
     if (!showing() || !w.WebsiteAsk || !w.StudentBulletinsView) return;
     var id = (el && el.getAttribute('data-bulletin')) || '';
@@ -819,6 +843,7 @@
     return out;
   };
 
+  /** @param {string} act @param {Element} el */
   function onClick(act, el) {
     if (!S) return;
     /* Sign Out: the student's bulletins go. Another class (Switch Class, a card added) opens through
@@ -874,11 +899,11 @@
       }
       if (!B.drawn) B.drawn = {};
       B.list.forEach(function (b) {
-        B.drawn[b.id] = true;
+        /** @type {Record<string, boolean>} */ (B.drawn)[b.id] = true;
       });
       // The reminder's bar sticks just under the header, however tall the header is at this Text Size.
-      var head = root.querySelector('.sp-head');
-      var view = root.querySelector('.sp-view');
+      var head = /** @type {HTMLElement | null} */ (root.querySelector('.sp-head'));
+      var view = /** @type {HTMLElement | null} */ (root.querySelector('.sp-view'));
       if (head && view && head.offsetHeight) view.style.setProperty('--sp-bulletin-under', head.offsetHeight + 'px');
       // And how tall the bar is, so a bulletin brought into view stops below it, never under it.
       var pinbar = /** @type {HTMLElement | null} */ (root.querySelector('.sp-bulletin-pinbar'));

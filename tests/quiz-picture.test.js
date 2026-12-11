@@ -19,9 +19,9 @@
  * - s/quiz-picture.js and the student's model and view: the picture from a reply, under the question's words, its
  *   Description as alt text through esc, and Demo Mode's sample.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { parseHTML } from 'linkedom';
-import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -29,13 +29,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
-const queueSource = readFileSync(resolve(root, 'shared/photo-queue.js'), 'utf-8');
-runInThisContext(
-  readFileSync(resolve(root, 's/quiz-model.js'), 'utf8') + '\nglobalThis.StudentQuizModel = StudentQuizModel;',
-);
+const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
+runInThisContext(appSource(resolve(root, 's/quiz-model.js')) + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
 const V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
 const CID = U(1);

@@ -304,11 +304,6 @@ window.DashInboxStacks = (function () {
   }
 
   /* ── Mounted: sizes, pictures, motion, keys ────────────── */
-  /** @returns {boolean} */
-  function _reduced() {
-    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
-  }
-
   /** Opened: as tall as the tile allows, shrinking to fit across. Closed, the size is the row's (DashRowSize).
    * @param {HTMLElement} el */
   function _size(el) {

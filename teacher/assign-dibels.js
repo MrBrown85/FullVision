@@ -6,33 +6,34 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _CHEVRON_ICON,
-    _MODULE_CHEVRON,
-    _MODULE_TRASH,
-    _NOT_SCORED_ICON,
-    _RUBRIC_ICON,
-    _WARNING_ICON,
-    _cardHas,
-    _cardScoringBadges,
-    _categoryChipTip,
-    _chipTipAttrs,
-    _getAssessmentCategoryId,
-    _getCategoryName,
-    _graderHtml,
-    _newQuizBtn,
-    _scoreTagObjs,
-    pageState,
-    render,
-    renderAssessForm,
-    _cardMoreMenuHtml,
-    _drawnReturn,
-    _gradeSubmissionsHtml,
-    _graderStatusButtons,
-    _groupRowStudents,
-    _holdsGrades,
-    _inlineGraderHtml,
-    _returnChipsHtml,
-    _returnDraftsButtonHtml;
+  var /** @type {DibelsHandover['_CHEVRON_ICON']} */ _CHEVRON_ICON,
+    /** @type {DibelsHandover['_MODULE_CHEVRON']} */ _MODULE_CHEVRON,
+    /** @type {DibelsHandover['_MODULE_TRASH']} */ _MODULE_TRASH,
+    /** @type {DibelsHandover['_NOT_SCORED_ICON']} */ _NOT_SCORED_ICON,
+    /** @type {DibelsHandover['_RUBRIC_ICON']} */ _RUBRIC_ICON,
+    /** @type {DibelsHandover['_WARNING_ICON']} */ _WARNING_ICON,
+    /** @type {DibelsHandover['_cardHas']} */ _cardHas,
+    /** @type {DibelsHandover['_cardScoringBadges']} */ _cardScoringBadges,
+    /** @type {DibelsHandover['_categoryChipTip']} */ _categoryChipTip,
+    /** @type {DibelsHandover['_chipTipAttrs']} */ _chipTipAttrs,
+    /** @type {DibelsHandover['_getAssessmentCategoryId']} */ _getAssessmentCategoryId,
+    /** @type {DibelsHandover['_getCategoryName']} */ _getCategoryName,
+    /** @type {DibelsHandover['_graderHtml']} */ _graderHtml,
+    /** @type {DibelsHandover['_newQuizBtn']} */ _newQuizBtn,
+    /** @type {DibelsHandover['_scoreTagObjs']} */ _scoreTagObjs,
+    /** @type {DibelsHandover['pageState']} */ pageState,
+    /** @type {DibelsHandover['render']} */ render,
+    /** @type {DibelsHandover['renderAssessForm']} */ renderAssessForm,
+    /** @type {DibelsHandover['_cardMoreMenuHtml']} */ _cardMoreMenuHtml,
+    /** @type {DibelsHandover['_drawnReturn']} */ _drawnReturn,
+    /** @type {DibelsHandover['_gradeSubmissionsHtml']} */ _gradeSubmissionsHtml,
+    /** @type {DibelsHandover['_graderStatusButtons']} */ _graderStatusButtons,
+    /** @type {DibelsHandover['_groupRowStudents']} */ _groupRowStudents,
+    /** @type {DibelsHandover['_holdsGrades']} */ _holdsGrades,
+    /** @type {DibelsHandover['_inlineGraderHtml']} */ _inlineGraderHtml,
+    /** @type {DibelsHandover['_returnChipsHtml']} */ _returnChipsHtml,
+    /** @type {DibelsHandover['_returnDraftsButtonHtml']} */ _returnDraftsButtonHtml;
+  /** @param {DibelsHandover} h */
   function configure(h) {
     if ('_CHEVRON_ICON' in h) _CHEVRON_ICON = h._CHEVRON_ICON;
     if ('_MODULE_CHEVRON' in h) _MODULE_CHEVRON = h._MODULE_CHEVRON;
@@ -69,23 +70,28 @@
      Grade 8 levels are worked out (shared/constants.js); none of it counts
      toward a grade. One student gets two cards; the class gets one row each
      with the level counts above. Fields save when they lose focus. */
+  /** @type {Record<string, DibelsPeriod>} */
   var _dibelsPeriods = {};
+  /** @type {Record<string, boolean>} */
   var _dibelsLoaded = {};
+  /** @param {FvAssessment} a @returns {DibelsPeriod} */
   function _dibelsPeriodOf(a) {
-    return _dibelsPeriods[a.id] || dibelsPeriodFor(courseToday(pageState.activeCourse));
+    return _dibelsPeriods[a.id] || /** @type {DibelsPeriod} */ (dibelsPeriodFor(courseToday(pageState.activeCourse)));
   }
+  /** @param {string | null} level @param {string} [text] @returns {string} */
   // html-safe: tone and label come from DIBELS_LEVELS for a computed level; text through esc
   function _dibelsChip(level, text) {
     if (!level) return '<span class="dbl-chip is-empty">—</span>';
     return (
       '<span class="dbl-chip ' +
-      DIBELS_LEVELS[level].tone +
+      /** @type {DibelsLevelTable} */ (DIBELS_LEVELS)[level].tone +
       '"><span class="dbl-dot" aria-hidden="true"></span>' +
-      esc(text || DIBELS_LEVELS[level].label) +
+      esc(text || /** @type {DibelsLevelTable} */ (DIBELS_LEVELS)[level].label) +
       '</span>'
     );
   }
   // One student's numbers and what they work out to in one window.
+  /** @param {string} cid @param {string} sid @param {string} aid @param {DibelsPeriod} period @returns {DibelsFigures} */
   function _dibelsFigures(cid, sid, aid, period) {
     var row = getDibelsScore(cid, sid, aid, period) || {};
     var adjusted = dibelsMazeAdjusted(row.mazeCorrect, row.mazeIncorrect);
@@ -97,9 +103,11 @@
       mazeLevel: dibelsLevel('maze', period, adjusted),
     };
   }
+  /** @param {number | null | undefined} n @returns {string} */
   function _fmtDibels(n) {
     return n == null ? '' : String(Math.round(n * 10) / 10);
   }
+  /** @param {FvAssessment} a @returns {string} */
   function _dibelsPeriodSegHtml(a) {
     var on = _dibelsPeriodOf(a);
     return (
@@ -115,13 +123,14 @@
           '" data-period="' +
           p +
           '">' +
-          DIBELS_PERIOD_NAMES[p] +
+          /** @type {DibelsPeriodNames} */ (DIBELS_PERIOD_NAMES)[p] +
           '</button>'
         );
       }).join('<span class="grader-status-sep" aria-hidden="true"></span>') +
       '</div>'
     );
   }
+  /** @param {DibelsPeriod} period @returns {string} */
   function _dibelsCutsText(period) {
     var o = DIBELS_CUTS.orf[period];
     var m = DIBELS_CUTS.maze[period];
@@ -143,6 +152,7 @@
       '.'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {string} */
   // html-safe: fixed labels and _dibelsChip for computed levels
   function _dibelsLevelPillsHtml(cid, a, sid) {
     var f = _dibelsFigures(cid, sid, a.id, _dibelsPeriodOf(a));
@@ -153,6 +163,7 @@
       _dibelsChip(f.mazeLevel)
     );
   }
+  /** @param {string} sid @param {string} aid @param {string} field @param {number | null | undefined} value @param {string} label @param {boolean} [big] @returns {string} */
   function _dibelsInput(sid, aid, field, value, label, big) {
     return (
       '<input type="text" inputmode="numeric" class="dbl-input' +
@@ -170,11 +181,13 @@
       '">'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @returns {string} */
   function _dibelsCardHtml(cid, a, st) {
     var period = _dibelsPeriodOf(a);
     var f = _dibelsFigures(cid, st.id, a.id, period);
     var o = DIBELS_CUTS.orf[period];
     var m = DIBELS_CUTS.maze[period];
+    /** @param {string} label @param {string} value @param {string} out @returns {string} */
     function stat(label, value, out) {
       return (
         '<div class="dbl-stat"><span class="dbl-stat-label">' +
@@ -186,6 +199,7 @@
         '</span></div>'
       );
     }
+    /** @param {string} label @param {string} inner @returns {string} */
     function field(label, inner) {
       return '<label class="dbl-field"><span class="dbl-stat-label">' + label + '</span>' + inner + '</label>';
     }
@@ -224,9 +238,10 @@
       '</div></section></div>'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent[]} students @param {DibelsPeriod} period @returns {string} */
   // html-safe: counts are numbers; row names, cut points and window names are constants; ids are ours
   function _dibelsCountsHtml(cid, a, students, period) {
-    var counts = { orf: {}, maze: {} };
+    /** @type {DibelsCounts} */ var counts = { orf: {}, maze: {} };
     var tested = 0;
     students.forEach(function (st) {
       var status = getAssignmentStatus(cid, st.id, a.id);
@@ -236,6 +251,7 @@
       if (f.orfLevel) counts.orf[f.orfLevel] = (counts.orf[f.orfLevel] || 0) + 1;
       if (f.mazeLevel) counts.maze[f.mazeLevel] = (counts.maze[f.mazeLevel] || 0) + 1;
     });
+    /** @param {string} name @param {'orf' | 'maze'} key @returns {string} */
     function line(name, key) {
       return (
         '<div class="dbl-count-row"><span class="dbl-count-name">' +
@@ -265,6 +281,7 @@
       '</span></div>'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @param {DibelsPeriod} period @returns {string} */
   function _dibelsRowHtml(cid, a, st, period) {
     var f = _dibelsFigures(cid, st.id, a.id, period);
     var status = getAssignmentStatus(cid, st.id, a.id);
@@ -305,6 +322,7 @@
       '</div>'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent[]} students @returns {string} */
   function _dibelsGridHtml(cid, a, students) {
     var period = _dibelsPeriodOf(a);
     return (
@@ -324,39 +342,55 @@
   }
   // A field left: save the window's four numbers, then redraw what they
   // work out to without redrawing the inputs, so Tab keeps moving on.
+  /** @param {DibelsFieldInput} el */
   function _commitDibelsField(el) {
     var cid = pageState.activeCourse;
     var sid = el.dataset.sid;
     var aid = el.dataset.aid;
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === aid;
     });
     if (!a) return;
     var period = _dibelsPeriodOf(a);
-    var values = Object.assign({}, getDibelsScore(cid, sid, aid, period) || {});
+    var values = /** @type {Record<string, number | null>} */ (
+      Object.assign({}, getDibelsScore(cid, sid, aid, period) || {})
+    );
     var raw = el.value.trim();
-    var n = /** @type {any} */ (raw === '' ? null : Math.floor(Number(raw)));
+    var n = /** @type {number} */ (raw === '' ? null : Math.floor(Number(raw)));
     values[el.dataset.field] = raw === '' || !isFinite(n) || n < 0 ? null : n;
-    el.value = values[el.dataset.field] == null ? '' : values[el.dataset.field];
+    el.value = /** @type {string} */ (
+      /** @type {unknown} */ (values[el.dataset.field] == null ? '' : values[el.dataset.field])
+    );
     Grader.setDibels(cid, sid, aid, period, values);
     var f = _dibelsFigures(cid, sid, aid, period);
-    var scope = el.closest('.dbl-row') || el.closest('.dbl-card-wrap');
+    var scope = /** @type {HTMLElement | null} */ (el.closest('.dbl-row') || el.closest('.dbl-card-wrap'));
     if (!scope) return;
     // A grid row leaves an empty figure blank; the card shows a dash.
     var none = scope.classList.contains('dbl-row') ? '' : '—';
-    scope.querySelector('[data-out="accuracy"]').textContent = f.accuracy == null ? none : f.accuracy + '%';
-    scope.querySelector('[data-out="adjusted"]').textContent = f.adjusted == null ? none : _fmtDibels(f.adjusted);
-    scope.querySelector('[data-out="orfLevel"]').innerHTML = f.orfLevel || none ? _dibelsChip(f.orfLevel) : '';
-    scope.querySelector('[data-out="mazeLevel"]').innerHTML = f.mazeLevel || none ? _dibelsChip(f.mazeLevel) : '';
+    /** @type {HTMLElement} */ (scope.querySelector('[data-out="accuracy"]')).textContent =
+      f.accuracy == null ? none : f.accuracy + '%';
+    /** @type {HTMLElement} */ (scope.querySelector('[data-out="adjusted"]')).textContent =
+      f.adjusted == null ? none : _fmtDibels(f.adjusted);
+    /** @type {HTMLElement} */ (scope.querySelector('[data-out="orfLevel"]')).innerHTML =
+      f.orfLevel || none ? _dibelsChip(f.orfLevel) : '';
+    /** @type {HTMLElement} */ (scope.querySelector('[data-out="mazeLevel"]')).innerHTML =
+      f.mazeLevel || none ? _dibelsChip(f.mazeLevel) : '';
     if (scope.classList.contains('dbl-row')) {
       var grid = scope.closest('.dbl-grid');
-      var summary = grid && grid.querySelector('.dbl-summary');
+      var summary = /** @type {HTMLElement | null} */ (grid && grid.querySelector('.dbl-summary'));
       if (summary) {
         // Only the counts: the window buttons stay, so a click that ended
         // this field's edit still lands on them.
         var fresh = document.createElement('div');
-        fresh.innerHTML = _dibelsCountsHtml(cid, a, sortStudents(getStudents(cid), 'lastName'), period);
-        summary.querySelector('.dbl-tested').replaceWith(fresh.querySelector('.dbl-tested'));
+        fresh.innerHTML = _dibelsCountsHtml(
+          cid,
+          a,
+          /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName')),
+          period,
+        );
+        /** @type {HTMLElement} */ (summary.querySelector('.dbl-tested')).replaceWith(
+          /** @type {HTMLElement} */ (fresh.querySelector('.dbl-tested')),
+        );
         var rows = summary.querySelectorAll('.dbl-count-row');
         fresh.querySelectorAll('.dbl-count-row').forEach(function (row, i) {
           rows[i].replaceWith(row);
@@ -365,17 +399,19 @@
     } else {
       // One student: the footer's levels, in the dialog or the inline head.
       var holder = scope.closest('#grader-overlay, .assess-card');
-      var levels = holder && holder.querySelector('.grader-dibels-levels');
+      var levels = /** @type {HTMLElement | null} */ (holder && holder.querySelector('.grader-dibels-levels'));
       if (levels) levels.innerHTML = _dibelsLevelPillsHtml(cid, a, sid);
     }
     refreshSidebarGrades(sid);
   }
+  /** @param {string} aid @param {DibelsPeriod} period */
   function setDibelsPeriod(aid, period) {
     if (DIBELS_PERIODS.indexOf(period) < 0) return;
     _dibelsPeriods[aid] = period;
     render();
   }
   // The class's DIBELS scores come from the server once per class.
+  /** @param {string} cid */
   function _loadDibelsOnce(cid) {
     if (_dibelsLoaded[cid] || typeof loadDibelsScores !== 'function') return;
     var any = getAssessments(cid).some(isDibelsScored);
@@ -387,19 +423,21 @@
   }
   /* A plain black-and-white sheet of the class's scores in the shown
      window, printed from a hidden frame. */
+  /** @param {string} aid */
   function printDibels(aid) {
     var cid = pageState.activeCourse;
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === aid;
     });
     if (!a) return;
     var period = _dibelsPeriodOf(a);
-    var students = sortStudents(getStudents(cid), 'lastName');
+    var students = /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName'));
     var rows = students
       .map(function (st) {
         var f = _dibelsFigures(cid, st.id, aid, period);
         var status = getAssignmentStatus(cid, st.id, aid);
         var r = f.row;
+        /** @param {unknown} x @returns {string} */
         function v(x) {
           return x == null ? '' : esc(String(x));
         }
@@ -413,7 +451,7 @@
           '</td><td>' +
           (f.accuracy == null ? '' : f.accuracy + '%') +
           '</td><td>' +
-          (f.orfLevel ? DIBELS_LEVELS[f.orfLevel].label : '') +
+          (f.orfLevel ? /** @type {DibelsLevelTable} */ (DIBELS_LEVELS)[f.orfLevel].label : '') +
           '</td><td>' +
           v(r.mazeCorrect) +
           '</td><td>' +
@@ -421,7 +459,7 @@
           '</td><td>' +
           _fmtDibels(f.adjusted) +
           '</td><td>' +
-          (f.mazeLevel ? DIBELS_LEVELS[f.mazeLevel].label : '') +
+          (f.mazeLevel ? /** @type {DibelsLevelTable} */ (DIBELS_LEVELS)[f.mazeLevel].label : '') +
           '</td><td>' +
           (status === 'NS' ? 'Missing' : status === 'EXC' ? 'Excused' : '') +
           '</td></tr>'
@@ -458,14 +496,14 @@
     frame.setAttribute('aria-hidden', 'true');
     frame.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0';
     document.body.appendChild(frame);
-    /** @type {any} */ (frame.contentDocument).open();
-    /** @type {any} */ (frame.contentDocument).write(html);
-    /** @type {any} */ (frame.contentDocument).close();
+    /** @type {Document} */ (frame.contentDocument).open();
+    /** @type {Document} */ (frame.contentDocument).write(html);
+    /** @type {Document} */ (frame.contentDocument).close();
     setTimeout(function () {
       // The frame's title names the file; the page's too, for a browser that names it from the page.
       var restoreTitle = setPrintTitle([fileName]);
-      /** @type {any} */ (frame.contentWindow).focus();
-      /** @type {any} */ (frame.contentWindow).print();
+      /** @type {Window} */ (frame.contentWindow).focus();
+      /** @type {Window} */ (frame.contentWindow).print();
       setTimeout(function () {
         restoreTitle();
         frame.remove();
@@ -478,41 +516,53 @@
   // it: it shows their level (one level, or the lowest marked mixed, with
   // no ±), and a level set on it goes to each of them. Any other key is
   // scored on its own.
+  /** @param {string} cid @param {string} aid @param {string} tagId @returns {FvCriterion[]} */
   function _tagCriteria(cid, aid, tagId) {
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === aid;
     });
     return a ? rubricCriteriaForTag(cid, a, tagId) : [];
   }
   // A whole-rubric competency has no keys of its own: its criteria are
   // scored one by one.
+  /** @param {string} cid @param {string} aid @param {string} tagId @returns {string[]} */
   function _tagScoreKeys(cid, aid, tagId) {
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === aid;
     });
     return a ? rubricRowScoreKeys(cid, a, tagId) : [tagId];
   }
+  /** @param {string} cid @param {string} sid @param {string} aid @param {string} tagId @param {CalcNumberish} value @param {CalcNumberish} mod */
   function _setTagScore(cid, sid, aid, tagId, value, mod) {
     _tagScoreKeys(cid, aid, tagId).forEach(function (key) {
       Grader.setLevel(cid, sid, aid, key, value, mod);
     });
   }
+  /** @param {string} cid @param {string} sid @param {string} aid @param {string} tagId @returns {GraderTagState} */
   function _tagState(cid, sid, aid, tagId) {
     var crits = _tagCriteria(cid, aid, tagId);
     if (crits.length) {
-      var a = getAssessments(cid).find(function (x) {
+      var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
         return x.id === aid;
       });
-      var lv = competencyLevelFromCriteria(cid, sid, a, tagId, crits);
+      var lv = competencyLevelFromCriteria(cid, sid, /** @type {FvAssessment} */ (a), tagId, crits);
       if (!lv) return { level: 0, mod: 0, mixed: false };
       return { level: lv.score, mod: lv.mixed ? 0 : lv.mod, mixed: lv.mixed };
     }
-    var e = (getScores(cid)[sid] || []).find(function (x) {
+    var e = /** @type {GraderScoreEntry[]} */ (getScores(cid)[sid] || []).find(function (x) {
       return x.assessmentId === aid && x.tagId === tagId;
     });
     var v = e ? Number(e.score) || 0 : 0;
-    return { level: v, mod: v && e.mod ? e.mod : 0, mixed: false };
+    return {
+      level: v,
+      mod:
+        v && /** @type {GraderScoreEntry} */ (e).mod
+          ? /** @type {number} */ (/** @type {GraderScoreEntry} */ (e).mod)
+          : 0,
+      mixed: false,
+    };
   }
+  /** @param {number} level @param {number} mod @param {string} attrs @returns {string} */
   function _graderStepperHtml(level, mod, attrs) {
     var name = PROF_LABELS[level] || '';
     var off = !level;
@@ -544,6 +594,7 @@
   }
   // The chosen level holds its − | +, as a chosen rubric tile does, so the
   // fine-tune sits on the level it changes and picking moves nothing else.
+  /** @param {string} levelBtn @param {number} colour @param {number} level @param {number} mod @param {string} attrs @param {boolean} mixed @returns {string} */
   function _graderPickHtml(levelBtn, colour, level, mod, attrs, mixed) {
     return (
       '<span class="grdl-pick l' +
@@ -555,6 +606,7 @@
       '</span>'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {GraderTagObj[]} tagObjs @param {FvStudent} st @returns {string} */
   function _levelCardsHtml(cid, a, tagObjs, st) {
     var order = levelOrderFor(cid);
     // Feedback per competency lives on tag_score, which rubric work doesn't use.
@@ -621,6 +673,7 @@
   }
   // The competency's Comment (Optional) box, one line until it has focus
   // or text, as under a rubric criterion.
+  /** @param {string} cid @param {string} aid @param {string} sid @param {string} tagId @returns {string} */
   function _tagNoteHtml(cid, aid, sid, tagId) {
     var note = getTagComment(cid, sid, aid, tagId);
     var id = 'grdl-note-' + esc(aid) + '-' + esc(tagId);
@@ -639,6 +692,7 @@
       '</textarea>'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @returns {string} */
   function _pointsCardHtml(cid, a, st) {
     var max = pointsPossibleFor(cid, st.id, a) || 100;
     var raw = getPointsScore(cid, st.id, a.id);
@@ -666,10 +720,12 @@
       '</div></section>'
     );
   }
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent} st @returns {string} */
   function _completeCardHtml(cid, a, st) {
     var mark = getCompletionMark(cid, st.id, a.id);
     var status = getAssignmentStatus(cid, st.id, a.id);
     var locked = status === 'NS' || status === 'EXC';
+    /** @param {string} value @param {string} label @param {string} icon @returns {string} */
     function btn(value, label, icon) {
       var on = mark === value;
       return (
@@ -708,6 +764,7 @@
 
   // Whether a card is drawn open: one student's view opens every card but
   // the ones closed (Expand), or the ones opened.
+  /** @param {string} aid @returns {boolean} */
   function _cardOpen(aid) {
     return pageState.focusStudentId && pageState._allExpanded
       ? !pageState._collapsedIds.has(aid)
@@ -715,6 +772,7 @@
   }
 
   // An open card's body: its description and its grading controls.
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent | null | undefined} focusSt @param {FvStudent[]} students @param {Record<string, FvScoreEntry[]>} scores @returns {string} */
   // html-safe: the description goes through esc; the grading builders are reviewed
   function _cardBodyHtml(cid, a, focusSt, students, scores) {
     const graded = window.QuizCardGrade && QuizCardGrade.bodyHtml(cid, a);
@@ -737,6 +795,7 @@
      were drawn: Missing, To Grade and Grade Submissions. Opening or closing
      a card brings them up to date (_refreshCardCounts), as the whole
      redraw it replaced did. */
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent[]} students @param {string[]} shownIds @param {number | undefined} tograde @returns {AssignCardCounts} */
   // html-safe: numbers, fixed words and icons; the builders are reviewed
   function _cardCounts(cid, a, students, shownIds, tograde) {
     // Students whose work is labelled Missing, whatever the due date.
@@ -758,6 +817,7 @@
     return out;
   }
   // One word of a card's data-has, in the order a redraw writes them.
+  /** @param {HTMLElement} card @param {string} word @param {boolean} on */
   function _setHas(card, word, on) {
     var has = (card.dataset.has || '').split(' ');
     var words = ['submitted', 'tograde', 'toreturn', 'notin']
@@ -768,12 +828,13 @@
     if (words) card.dataset.has = words;
     else card.removeAttribute('data-has');
   }
+  /** @param {string} cid @param {Record<string, FvAssessment>} byId @param {FvStudent[]} students @param {string[]} shownIds */
   function _refreshCardCounts(cid, byId, students, shownIds) {
     var classOn = GraderWork.workOnInClass(cid);
     var total = 0;
-    document.querySelectorAll('#main .assess-card').forEach(function (card) {
+    /** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('#main .assess-card')).forEach(function (card) {
       var a = byId[card.id.slice(3)];
-      var head = /** @type {any} */ (card.querySelector('.assess-header'));
+      var head = /** @type {AssignCardHead | null} */ (card.querySelector('.assess-header'));
       if (!a || !head) return;
       var wc = classOn ? GraderWork.workCounts(cid, a.id, shownIds) : null;
       var tograde = wc ? wc.tograde : undefined;
@@ -789,14 +850,18 @@
         el.remove();
       });
       // html-safe: built by _cardCounts
-      head.querySelector('.assess-date').insertAdjacentHTML('afterend', c.meta);
+      /** @type {HTMLElement} */ (head.querySelector('.assess-date')).insertAdjacentHTML('afterend', c.meta);
       // html-safe: built by _gradeSubmissionsHtml
-      head.querySelector('.assess-header-actions').insertAdjacentHTML('afterbegin', c.button);
+      /** @type {HTMLElement} */ (head.querySelector('.assess-header-actions')).insertAdjacentHTML(
+        'afterbegin',
+        c.button,
+      );
     });
     if (classOn) AssignShow.toGradeTotal(total);
   }
 
   // The new or edit form's place, above the cards or the List.
+  /** @param {string} cid @returns {string} */
   // html-safe: the form escapes its own text
   function _newFormHtml(cid) {
     return (
@@ -810,7 +875,7 @@
         ? renderAssessForm(
             cid,
             pageState._editingAssessId
-              ? getAssessments(cid).find(function (a) {
+              ? /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
                   return a.id === pageState._editingAssessId;
                 })
               : null,
@@ -820,6 +885,7 @@
     );
   }
 
+  /** @param {string} cid @param {FvAssessment[]} assessments @param {FvAssessment[]} allAssessments @param {FvStudent[]} students @param {Record<string, FvScoreEntry[]>} scores @param {FvSubject[]} modules @param {Record<string, AssignCardNums>} nums @param {string[]} shownIds @returns {string} */
   // html-safe: titles, descriptions, category/rubric/module names through esc; colours through cssColor or fixed palettes; grading builders reviewed
   function renderAssessmentList(cid, assessments, allAssessments, students, scores, modules, nums, shownIds) {
     var html =
@@ -836,6 +902,7 @@
       : null;
     // What is waiting to return (S1-F2), in a class that holds grades.
     var holds = _holdsGrades(cid);
+    /** @param {FvAssessment} a @param {boolean} [isUncategorized] @returns {string} */
     function renderAssessCard(a, isUncategorized) {
       var isOpen = _cardOpen(a.id);
       var n = nums[a.id] || {};
@@ -876,7 +943,7 @@
               '</span>'
             );
           var idx = categoryId
-            ? (getCategories(cid) || []).findIndex(function (c) {
+            ? /** @type {{ id: string }[]} */ (getCategories(cid) || []).findIndex(function (c) {
                 return c.id === categoryId;
               })
             : -1;
@@ -988,7 +1055,7 @@
     }
 
     // Group assessments by module
-    var grouped = {};
+    /** @type {Record<string, FvAssessment[]>} */ var grouped = {};
     modules.forEach(function (u) {
       grouped[u.id] = [];
     });

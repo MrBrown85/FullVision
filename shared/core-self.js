@@ -12,7 +12,7 @@
    (activeTerm), else the term today falls in, else the last one.
    → { terms, pick, key } with key 'T' + the term's ordinal; a class without
    terms gives { terms: [], key: '' } and no pick. */
-function coreSelfTerm(cid, chosenOrdinal, activeTerm) {
+export function coreSelfTerm(cid, chosenOrdinal, activeTerm) {
   var terms = typeof getReportingTerms === 'function' ? getReportingTerms(cid) : [];
   if (!terms.length) return { terms: [], key: '' };
   var pick = terms.find(function (t) {
@@ -37,7 +37,7 @@ function coreSelfTerm(cid, chosenOrdinal, activeTerm) {
    gave in that term's questionnaire (once StudentVoice has the answers).
    → { key, pick, any, byCore: { coreId: { sid: level 1–4 } } }; a student
    with no step is left out. */
-function coreSelfRatings(cid, studentIds) {
+export function coreSelfRatings(cid, studentIds) {
   var tk = coreSelfTerm(cid);
   var all = typeof getCoreSelf === 'function' ? getCoreSelf(cid) || {} : {};
   var voice =
@@ -66,3 +66,6 @@ function coreSelfRatings(cid, studentIds) {
   });
   return { key: tk.key, pick: tk.pick || null, any: any, byCore: byCore };
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { coreSelfTerm, coreSelfRatings });

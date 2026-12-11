@@ -3,11 +3,13 @@
 //   node quiz_number_cases.mjs <repo root>   prints [[answer, body, key, waits], ...] as JSON
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
+import { appSource } from '../../tests/helpers/app-source.js';
 const root = process.argv[2];
 const ctx = {};
+ctx.window = ctx; // the modules' bridge lines write to window
 vm.createContext(ctx);
-vm.runInContext(readFileSync(root + '/shared/quiz-try-rules.js', 'utf8'), ctx);
-vm.runInContext(readFileSync(root + '/shared/quiz-number.js', 'utf8'), ctx);
+vm.runInContext(appSource(root + '/shared/quiz-try-rules.js'), ctx);
+vm.runInContext(appSource(root + '/shared/quiz-number.js'), ctx);
 const calc = readFileSync(root + '/shared/calc.js', 'utf8');
 const fn = name => calc.match(new RegExp('function ' + name + '\\([\\s\\S]*?\\n}\\n'))[0];
 vm.runInContext(fn('_onPaper') + fn('quizNumberResult') + ';globalThis.result = quizNumberResult;', ctx);

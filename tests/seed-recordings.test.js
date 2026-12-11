@@ -3,8 +3,8 @@
  * Plate Tectonics Presentation, Liam's pasted link, two comments at a moment, and the piece
  * taking a recording. Nothing else about the sample class changes.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { newBankIndex } from './helpers/bc-bank-fixture.js';
 
@@ -14,8 +14,8 @@ let wasDemo;
 
 beforeAll(() => {
   wasDemo = window.isDemoMode;
-  runInThisContext(readFileSync('shared/seed-data.js', 'utf-8'), { filename: 'shared/seed-data.js' });
-  runInThisContext(readFileSync('shared/seed-recordings.js', 'utf-8'), { filename: 'shared/seed-recordings.js' });
+  runInThisContext(appSource('shared/seed-data.js'), { filename: 'shared/seed-data.js' });
+  runInThisContext(appSource('shared/seed-recordings.js'), { filename: 'shared/seed-recordings.js' });
 });
 afterAll(() => {
   window.isDemoMode = wasDemo;

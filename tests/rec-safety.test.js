@@ -7,10 +7,10 @@
  * MediaRecorder. The whole thing in a browser, through the Demo half: e2e/student-recording-safety.spec.js.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 ['s/rec-safety.js', 's/rec-recover.js', 'shared/audio-rec-session.js'].forEach(load);
 
 const Safe = () => window.RecSafety;

@@ -10,7 +10,7 @@
  * URLs, refusals by the seam's names).
  */
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { makeHandler as makeRealHandler } from '../supabase/functions/student-submit/handler.ts';
 import { SQL } from '../supabase/functions/student-submit/recording-routes.ts';
@@ -23,7 +23,7 @@ import {
   checkTeacherRecording,
 } from './helpers/rec-contract.js';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 // The player's file registry (AudioPlayer.remember / AudioOutput.blobOf), so the fallback for a device that cannot
 // play Opus can decode what the live halves hand over.
 ['shared/audio-timeline.js', 'shared/audio-output.js', 'shared/audio-player.js'].forEach(load);
@@ -157,6 +157,7 @@ function studentWorld() {
 describe('RecData over the live half and the real edge function', () => {
   let fetched;
   beforeAll(() => {
+    load('s/rec-data-split.js');
     load('s/rec-data.js'); // a fresh copy: not in Demo Mode
     load('s/rec-shape.js');
     load('s/rec-words.js');

@@ -3,7 +3,9 @@
 // files listed in scripts/lint-ratchet.mjs, where an undefined name is an error.
 // Page globals come from the <script src> tags of the four pages, computed at
 // load time by scripts/lint-globals.mjs (so nothing generated is committed).
+import fs from 'node:fs';
 import globals from 'globals';
+import { sourceTypeOf } from './scripts/source-type.mjs';
 import { pageGlobals } from './scripts/lint-globals.mjs';
 import { NO_UNDEF_FILES, strictGlobals, guardedWhere } from './scripts/lint-ratchet.mjs';
 import { guardedGlobals } from './scripts/lint-guarded-globals.mjs';
@@ -40,6 +42,17 @@ const perFile = Object.entries(byFile).map(([file, pageNames]) =>
       },
 );
 
+// Browser files with an import or an export are modules; every other one is a classic script
+// (docs/plans/es-modules-plan.md). None is a module yet.
+const moduleFiles = ['shared', 'teacher', 'teacher-mobile', 's']
+  .flatMap(dir =>
+    fs
+      .readdirSync(import.meta.dirname + '/' + dir, { recursive: true })
+      .filter(f => f.endsWith('.js'))
+      .map(f => dir + '/' + f),
+  )
+  .filter(f => sourceTypeOf(fs.readFileSync(import.meta.dirname + '/' + f, 'utf8')) === 'module');
+
 export default [
   {
     ignores: [
@@ -70,6 +83,7 @@ export default [
     rules: RULES,
   },
   ...perFile,
+  ...(moduleFiles.length ? [{ files: moduleFiles, languageOptions: { sourceType: 'module' } }] : []),
   // The service worker.
   {
     files: ['sw.js'],
@@ -97,13 +111,14 @@ export default [
         ...globals.vitest,
         ...pages.desktop.globals,
         ...pages.phone.globals,
+        loadModule: 'readonly', // tests/setup.js
       },
     },
     rules: RULES,
   },
   // Playwright specs: Node modules; code inside page.evaluate runs in the page.
   {
-    files: ['e2e/**/*.js', 'e2e-real/**/*.js', 'e2e-perf/**/*.js', 'e2e-visual/**/*.js'],
+    files: ['e2e/**/*.js', 'e2e-real/**/*.js', 'e2e-live/**/*.js', 'e2e-perf/**/*.js', 'e2e-visual/**/*.js'],
     languageOptions: {
       sourceType: 'module',
       globals: { ...globals.node, ...globals.browser, ...pages.desktop.globals, ...pages.phone.globals },

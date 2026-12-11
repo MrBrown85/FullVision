@@ -66,6 +66,7 @@
   }
 
   /** @type {any} */ (window).TeamRequests = {
+    refuse: refuse,
     asking: function (/** @type {string} */ cid) {
       return ask('asking', [cid], []);
     },

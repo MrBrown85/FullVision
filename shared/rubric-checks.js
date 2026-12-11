@@ -18,7 +18,7 @@
  * written here. shared/data.js keeps the ticks (getRubricCheckIds,
  * setRubricCheck); the scoring UI writes the level it gets back.
  */
-window.RubricChecks = (function () {
+export const RubricChecks = (function () {
   'use strict';
 
   // Six-Point rubrics (shared/rubric-scale.js) use levels 5 and 6 as well; a
@@ -103,3 +103,5 @@ window.RubricChecks = (function () {
     countChecks: countChecks,
   };
 })();
+
+window.RubricChecks = RubricChecks; // bridge until the classic files that read it import it

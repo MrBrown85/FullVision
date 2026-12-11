@@ -6,6 +6,7 @@
  * manifest's start_url was /teacher-mobile/. An iPad should open the desktop
  * app; a phone, the phone app.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterEach, describe, expect, it } from 'vitest';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
@@ -13,7 +14,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const source = readFileSync(resolve(root, 'shared/device.js'), 'utf-8');
+const source = appSource(resolve(root, 'shared/device.js'));
 const saved = { window: globalThis.window, localStorage: globalThis.localStorage };
 
 function load(width, height, store = {}) {

@@ -10,12 +10,12 @@
  * the class is not known.
  * @param {string} [cid]
  */
-function _bltToday(cid) {
+export function _bltToday(cid) {
   return cid && typeof courseToday === 'function' ? courseToday(cid) : getTodayStr();
 }
 
-var BULLETIN_GENERAL = 'Bulletins could not be saved. Try again in a moment.';
-var BULLETIN_NOT_ACCEPTED = 'This bulletin was not accepted. Check it and try again.';
+export var BULLETIN_GENERAL = 'Bulletins could not be saved. Try again in a moment.';
+export var BULLETIN_NOT_ACCEPTED = 'This bulletin was not accepted. Check it and try again.';
 
 /**
  * The server's refusals, each with its own plain sentence. The keys are the
@@ -26,7 +26,7 @@ var BULLETIN_NOT_ACCEPTED = 'This bulletin was not accepted. Check it and try ag
  * here gets BULLETIN_GENERAL, never a neighbour's sentence.
  * @type {[RegExp, string][]}
  */
-var _BLT_REFUSALS = [
+export var _BLT_REFUSALS = [
   // The shape of what was sent: nothing the page's own box can make.
   [/^a bulletin is an object$/, BULLETIN_NOT_ACCEPTED],
   [/^a bulletin has no [a-z_]+ that can be set$/, BULLETIN_NOT_ACCEPTED],
@@ -81,7 +81,7 @@ var _BLT_REFUSALS = [
  * in _BLT_REFUSALS by its whole message.
  * @param {any} error @param {string} [rpc] the call that was refused
  */
-function _bltMessage(error, rpc) {
+export function _bltMessage(error, rpc) {
   var code = error && error.code ? String(error.code) : '';
   var text = error && error.message ? String(error.message).trim() : '';
   if (code === 'PT401') return 'You are signed out. Sign in again, then try again.';
@@ -95,4 +95,14 @@ function _bltMessage(error, rpc) {
   return BULLETIN_GENERAL;
 }
 
-var BULLETIN_LOST = ''; // a lost post has no reason to give: the page says it was not posted
+export var BULLETIN_LOST = ''; // a lost post has no reason to give: the page says it was not posted
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _bltToday,
+  BULLETIN_GENERAL,
+  BULLETIN_NOT_ACCEPTED,
+  _BLT_REFUSALS,
+  _bltMessage,
+  BULLETIN_LOST,
+});

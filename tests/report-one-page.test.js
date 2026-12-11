@@ -4,14 +4,14 @@
  * Everyone view, and its controls change the model through ReportOne.
  * docs/plans/one-report-build-plan.md.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-runInThisContext(readFileSync(resolve(__dirname, '../teacher/report-one-page.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(__dirname, '../teacher/report-one-page.js')), {
   filename: 'teacher/report-one-page.js',
 });
 

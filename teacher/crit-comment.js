@@ -21,6 +21,7 @@
     criterion: function () {
       return null;
     },
+    /** @param {HTMLElement | null} el @param {ScrollIntoViewOptions} opts */
     scrollIntoView: function (el, opts) {
       if (el && el.scrollIntoView) el.scrollIntoView(opts);
     },
@@ -33,9 +34,10 @@
       return false;
     },
   };
+  /** @param {Record<string, unknown> | null | undefined} deps */
   function configure(deps) {
     Object.keys(deps || {}).forEach(function (k) {
-      _deps[k] = deps[k];
+      _deps[k] = /** @type {Record<string, unknown>} */ (deps)[k];
     });
     if (_CB()) _CB().configure(deps);
   }
@@ -44,18 +46,20 @@
   function _CB() {
     return /** @type {any} */ (window).CritBank;
   }
-  /** @type {any} */
+  /** @type {CritCommentState | null} */
   var _critCommentState = null; // { cid, sid, aid, critId, draft, reuse, own } while a field is open
 
   /* ── Criterion comment ──────────────────────────────────── */
   /* What `sid` holds in a row's box (the criterion's comment), or (`under`) in a line under it (critOwn). On a
      member's own line on a row Graded Individually (`mine`) they swap, as the graders write there (GraderRowNotes):
      the box is their line of their own, and a criterion comment they hold shows under it as Earlier Comment. */
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @param {boolean} [under] @returns {string} */
   function _note(cid, aid, sid, crit, under) {
     var own = !!_deps.mine(aid, sid, crit.id) !== !!under;
     return (own ? getRubricCriterionOwn : getRubricCriterionComment)(cid, sid, aid, crit) || '';
   }
   // Saves `text` there through the Grader when it changed. True when it was written.
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @param {boolean} under @param {string} text @returns {boolean} */
   function _saveNote(cid, aid, sid, crit, under, text) {
     if (text === _note(cid, aid, sid, crit, under)) return false;
     var own = !!_deps.mine(aid, sid, crit.id) !== !!under;
@@ -66,6 +70,7 @@
   // handout. Its labelled button sits under the criterion's name, beside the
   // checklist button, solid once the criterion has a comment; the comment's
   // text shows under the levels.
+  /** @param {string} aid @param {string} sid @param {FvCriterion} crit @returns {string} */
   function criterionCommentButtonHtml(aid, sid, crit) {
     var note = _note(_deps.course(), aid, sid, crit);
     var has = !!note || _critOwnLines(_deps.course(), aid, sid, crit).length > 0;
@@ -102,29 +107,33 @@
   // handout. Sheets clip anything taller, so the count turns amber past it.
   var CRIT_COMMENT_QUARTER_FIT = 140;
   var CRIT_COMMENT_MAX = 500;
-  /** @type {any} */
+  /** @type {ReturnType<typeof setTimeout> | null} */
   var _critCommentTimer = null;
   // An overall comment reached by Tab from a criterion comment: its own Tab
   // goes on to the next student's or group's first criterion comment.
-  /** @type {any} */
+  /** @type {HTMLElement | null} */
   var _critCommentFlowEl = null;
 
+  /** @param {string} aid @param {string} sid @param {string} critId @returns {boolean} */
   function _critCommentOpenFor(aid, sid, critId) {
     var st = _critCommentState;
     return !!st && st.aid === aid && st.sid === sid && st.critId === critId;
   }
-  /** @returns {any} */
+  /** @param {string} aid @param {string} sid @param {string} critId @returns {HTMLElement | null} */
   function _critRowEl(aid, sid, critId) {
-    return document.querySelector(
-      '.rsg-criterion-row[data-assess="' + aid + '"][data-student="' + sid + '"][data-criterion="' + critId + '"]',
+    return /** @type {HTMLElement | null} */ (
+      document.querySelector(
+        '.rsg-criterion-row[data-assess="' + aid + '"][data-student="' + sid + '"][data-criterion="' + critId + '"]',
+      )
     );
   }
-  /** @returns {any} */
+  /** @param {string} aid @param {string} sid @param {string} critId @returns {HTMLElement | null} */
   function _critCommentButton(aid, sid, critId) {
     var row = _critRowEl(aid, sid, critId);
-    return row && row.querySelector('.rsg-crit-comment');
+    return /** @type {HTMLElement | null} */ (row && row.querySelector('.rsg-crit-comment'));
   }
   // Who the row is: a pair or group's name, or the student's first name.
+  /** @param {string} cid @param {string} aid @param {string} sid @param {string} critId @returns {string} */
   function _critCommentWho(cid, aid, sid, critId) {
     var row = _deps.groupRow(aid, sid, critId);
     if (row && row.view) return row.view.label;
@@ -133,9 +142,10 @@
   }
   // Comments on the same criterion for other students or groups, nearest
   // first (those above this row, then below), three at most, no repeats.
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @returns {CritReuse[]} */
   function _critCommentReuse(cid, aid, sid, crit) {
     var a = _assessmentById(cid, aid);
-    var ids = sortStudents(getStudents(cid), 'lastName').map(function (s) {
+    var ids = /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName')).map(function (s) {
       return s.id;
     });
     var at = ids.indexOf(sid);
@@ -143,7 +153,9 @@
       .slice(0, Math.max(at, 0))
       .reverse()
       .concat(ids.slice(at + 1));
+    /** @type {Record<string, boolean>} */
     var seen = {};
+    /** @type {CritReuse[]} */
     var out = [];
     order.forEach(function (id) {
       if (out.length >= 3) return;
@@ -157,9 +169,10 @@
     });
     return out;
   }
+  /** @param {string} cid @param {string} sid @returns {FvStudent | null} */
   function _studentOf(cid, sid) {
     return (
-      getStudents(cid).find(function (s) {
+      /** @type {FvStudent[]} */ (getStudents(cid)).find(function (s) {
         return s.id === sid;
       }) || null
     );
@@ -167,14 +180,16 @@
   // Who may have a line of their own on this row: on a group's row, the
   // members who take its grade (not graded separately, not Missing or
   // Excused); on a student's own row, that student once they have one.
+  /** @param {string} cid @param {string} aid @param {string} sid @param {string} critId @returns {string[]} */
   function _critOwnMembers(cid, aid, sid, critId) {
     var row = _deps.groupRow(aid, sid, critId);
     if (!row || !row.view) return [sid];
     var a = _assessmentById(cid, aid);
-    return (row.view.members || []).filter(function (m) {
+    return /** @type {string[]} */ (row.view.members || []).filter(function (m) {
       return !isGradedSeparately(a, m) && !isGroupWithheld(cid, m, aid);
     });
   }
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @returns {CritOwnLine[]} */
   function _critOwnLines(cid, aid, sid, crit) {
     return _critOwnMembers(cid, aid, sid, crit.id)
       .map(function (m) {
@@ -184,6 +199,7 @@
         return !!o.text;
       });
   }
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @returns {string} */
   // html-safe: names and lines through esc; ids are ours
   function _critOwnNotesHtml(cid, aid, sid, crit) {
     return _critOwnLines(cid, aid, sid, crit)
@@ -201,9 +217,10 @@
       })
       .join('');
   }
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @returns {string} */
   // html-safe: names and lines through esc; ids are ours; limits are numbers
   function _critOwnFieldsHtml(cid, aid, sid, crit) {
-    var st = _critCommentState;
+    var st = /** @type {CritCommentState} */ (_critCommentState);
     var group = _deps.groupRow(aid, sid, crit.id);
     var members = _critOwnMembers(cid, aid, sid, crit.id);
     var html = '';
@@ -257,9 +274,11 @@
   }
   /* The Comment Bank (teacher/crit-bank.js), behind the commentBank switch:
      Last Time above the box, the Bank row under Same As. */
+  /** @returns {boolean} */
   function _bankOn() {
     return !!_CB() && _CB().enabled();
   }
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit */
   function _bankCtx(cid, aid, sid, crit) {
     var group = _deps.groupRow(aid, sid, crit.id);
     var isGroup = !!(group && group.view);
@@ -275,6 +294,7 @@
     };
   }
   // A comment picked from the Bank is written as a Same As pick is: at once.
+  /** @param {string} text */
   function _critBankSet(text) {
     /** @type {any} */
     var inp = document.getElementById('crit-comment-input');
@@ -285,7 +305,7 @@
     _focusCritCommentInput();
   }
   function _bankWire() {
-    var st = _critCommentState;
+    var st = /** @type {CritCommentState} */ (_critCommentState);
     var inp = document.getElementById('crit-comment-input');
     var edit = st && inp && inp.closest('.rsg-crit-edit');
     var crit = st && _deps.criterion(st.aid, st.critId);
@@ -296,9 +316,10 @@
       focus: _focusCritCommentInput,
     });
   }
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @returns {string} */
   // html-safe: criterion, student and group names and comments through esc; ids are ours; limits are numbers
   function _critCommentEditorHtml(cid, aid, sid, crit) {
-    var st = _critCommentState;
+    var st = /** @type {CritCommentState} */ (_critCommentState);
     var text = st.draft != null ? st.draft : _note(cid, aid, sid, crit);
     var who = _critCommentWho(cid, aid, sid, crit.id);
     var label = 'Comment on ' + (crit.name || 'this criterion') + (who ? ' for ' + who : '');
@@ -357,15 +378,18 @@
   // What sits under a criterion's levels: the open field, or the saved
   // comment and lines for one student (the same HTML as before the field,
   // when it isn't open and there are none).
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @param {string} note @returns {string} */
   function _critNoteHtml(cid, aid, sid, crit, note) {
     if (_deps.mine(aid, sid, crit.id)) note = _note(cid, aid, sid, crit);
     if (_critCommentOpenFor(aid, sid, crit.id)) return _critCommentEditorHtml(cid, aid, sid, crit);
     return (note ? '<div class="rsg-crit-note">' + esc(note) + '</div>' : '') + _critOwnNotesHtml(cid, aid, sid, crit);
   }
+  /** @param {HTMLTextAreaElement} inp */
   function _growCritCommentInput(inp) {
     inp.style.height = 'auto';
     if (inp.scrollHeight) inp.style.height = Math.min(inp.scrollHeight + 2, 220) + 'px';
   }
+  /** @param {CritCommentState} st */
   function _syncCritCommentChip(st) {
     var btn = _critCommentButton(st.aid, st.sid, st.critId);
     if (!btn) return;
@@ -377,14 +401,18 @@
     btn.setAttribute('aria-expanded', String(_critCommentState === st));
     btn.title = note || 'Comment on this criterion (C)';
   }
+  /** @param {string} [who] */
   function _focusCritCommentInput(who) {
-    var inp = (who && document.getElementById('crit-own-' + who)) || document.getElementById('crit-comment-input');
+    var inp = /** @type {HTMLTextAreaElement | null} */ (
+      (who && document.getElementById('crit-own-' + who)) || document.getElementById('crit-comment-input')
+    );
     if (!inp) return;
     _growCritCommentInput(inp);
     inp.focus({ preventScroll: true });
     if (inp.setSelectionRange) inp.setSelectionRange(inp.value.length, inp.value.length);
     _deps.scrollIntoView(inp.closest('.rsg-crit-edit') || inp, { block: 'nearest' });
   }
+  /** @param {string} aid @param {string} sid @param {string} critId @param {string} [who] */
   function openCriterionComment(aid, sid, critId, who) {
     var cid = _deps.course();
     if (_critCommentOpenFor(aid, sid, critId)) {
@@ -399,6 +427,7 @@
     if (!crit || !student || !main || main.closest('.gfl-line.is-away')) return;
     _critCommentFlowEl = null;
     // own: each line for one student shown in the field, as typed.
+    /** @type {CritCommentState} */
     var st = { cid: cid, sid: sid, aid: aid, critId: critId, draft: null, own: {} };
     _critOwnLines(cid, aid, sid, crit).forEach(function (o) {
       st.own[o.sid] = o.text;
@@ -411,6 +440,7 @@
       el.remove();
     });
     var note = main.querySelector('.rsg-crit-note');
+    /** @type {Element | null} */
     var checklist = null;
     Array.prototype.forEach.call(main.children, function (c) {
       if (!checklist && c.classList.contains('rsg-checklist')) checklist = c;
@@ -425,8 +455,9 @@
     _focusCritCommentInput(who);
   }
   // Line for One Student: a member's own field opens under the group's.
+  /** @param {string} who */
   function _critOwnAdd(who) {
-    var st = _critCommentState;
+    var st = /** @type {CritCommentState} */ (_critCommentState);
     var row = st && _critRowEl(st.aid, st.sid, st.critId);
     var edit = row && row.querySelector('.rsg-crit-edit');
     var crit = st && _deps.criterion(st.aid, st.critId);
@@ -441,14 +472,16 @@
     while (box.firstChild) edit.appendChild(box.firstChild);
     _focusCritCommentInput(who);
   }
+  /** @param {AssignDataTextarea} inp */
   function _critOwnInput(inp) {
     var st = _critCommentState;
     if (!st) return;
     st.own[inp.dataset.own] = inp.value;
     _growCritCommentInput(inp);
-    clearTimeout(_critCommentTimer);
+    clearTimeout(/** @type {number | undefined} */ (_critCommentTimer));
     _critCommentTimer = setTimeout(_saveCriterionCommentDraft, 800);
   }
+  /** @param {HTMLTextAreaElement} inp */
   function _critCommentInput(inp) {
     var st = _critCommentState;
     if (!st) return;
@@ -460,17 +493,19 @@
       count.textContent = len + ' / ' + CRIT_COMMENT_MAX;
       count.classList.toggle('is-long', len > CRIT_COMMENT_QUARTER_FIT);
     }
-    var reuse = inp.closest('.rsg-crit-edit').querySelector('.rsg-crit-reuse');
+    var reuse = /** @type {HTMLElement | null} */ (
+      /** @type {HTMLElement} */ (inp.closest('.rsg-crit-edit')).querySelector('.rsg-crit-reuse')
+    );
     if (reuse) reuse.hidden = !!len;
     if (_CB()) _CB().typed();
-    clearTimeout(_critCommentTimer);
+    clearTimeout(/** @type {number | undefined} */ (_critCommentTimer));
     _critCommentTimer = setTimeout(_saveCriterionCommentDraft, 800);
   }
   // Writes what has been typed, if it differs from the saved comment.
   function _saveCriterionCommentDraft() {
-    clearTimeout(_critCommentTimer);
+    clearTimeout(/** @type {number | undefined} */ (_critCommentTimer));
     _critCommentTimer = null;
-    var st = _critCommentState;
+    var st = /** @type {CritCommentState} */ (_critCommentState);
     var crit = st && _deps.criterion(st.aid, st.critId);
     if (!crit) return;
     var changed = st.draft != null && _saveNote(st.cid, st.aid, st.sid, crit, false, st.draft.trim());
@@ -522,6 +557,7 @@
     var active = document.activeElement;
     if (!active || active === document.body) _focusCritCommentInput();
   }
+  /** @param {number} i */
   function _critCommentReuseChoose(i) {
     var st = _critCommentState;
     var pick = st && st.reuse && st.reuse[i];
@@ -529,6 +565,7 @@
   }
   // Each criterion's Comment, then the overall comment, student by student
   // (group by group), skipping Missing and Excused work.
+  /** @param {string} aid @returns {HTMLElement[]} */
   function _critCommentStops(aid) {
     var all = document.querySelectorAll(
       '.rsg-crit-comment[data-aid="' + aid + '"], .rsg-overall-comment[data-aid="' + aid + '"]',
@@ -541,9 +578,10 @@
   }
   // Tab, Shift+Tab or Enter from a criterion comment (from), or Tab from an
   // overall comment the comments led to.
+  /** @param {HTMLElement | null} from @param {string} aid @param {number} dir */
   function _critCommentMove(from, aid, dir) {
     var stops = _critCommentStops(aid);
-    var next = stops[stops.indexOf(from) + dir];
+    var next = stops[stops.indexOf(/** @type {HTMLElement} */ (from)) + dir];
     if (_critCommentState) closeCriterionComment();
     if (!next) {
       if (from && from.isConnected) from.focus({ preventScroll: true });
@@ -555,13 +593,18 @@
       _deps.scrollIntoView(next, { block: 'nearest' });
       return;
     }
-    openCriterionComment(next.dataset.aid, next.dataset.sid, next.dataset.critid);
+    openCriterionComment(
+      /** @type {string} */ (next.dataset.aid),
+      /** @type {string} */ (next.dataset.sid),
+      /** @type {string} */ (next.dataset.critid),
+    );
   }
   // Keys in the field. True when the key was the field's.
   // Tab walks the open fields (the group's, then each line for one
   // student) before moving on; Enter moves on to the next criterion.
+  /** @param {KeyboardEvent} e @returns {boolean} */
   function _critCommentKey(e) {
-    var st = _critCommentState;
+    var st = /** @type {CritCommentState} */ (_critCommentState);
     /** @type {any} */
     var active = document.activeElement;
     var edit = st && active && active.closest && active.closest('.rsg-crit-edit');
@@ -596,6 +639,7 @@
   // it). On the click, not the press: the rows under it move up as it
   // closes, and a press would leave the click on another row. Selecting
   // text that ends outside it doesn't count.
+  /** @param {FvDomEvent} e */
   function _critCommentClickOutside(e) {
     var st = _critCommentState;
     if (!st || !e.target || !e.target.closest) return;
@@ -609,16 +653,19 @@
   }
 
   // Tab from an overall comment the criterion comments led to.
+  /** @param {KeyboardEvent} e @returns {boolean} */
   function flowKey(e) {
     if (e.key !== 'Tab' || !_critCommentFlowEl || document.activeElement !== _critCommentFlowEl) return false;
     e.preventDefault();
     var from = _critCommentFlowEl;
-    _critCommentMove(from, from.dataset.aid, e.shiftKey ? -1 : 1);
+    _critCommentMove(from, /** @type {string} */ (from.dataset.aid), e.shiftKey ? -1 : 1);
     return true;
   }
+  /** @param {HTMLElement} el */
   function flowBlur(el) {
     if (el === _critCommentFlowEl) _critCommentFlowEl = null;
   }
+  /** @param {AssignDataTextarea} el */
   function input(el) {
     if (el.dataset.actionInput === 'critOwnInput') _critOwnInput(el);
     else _critCommentInput(el);

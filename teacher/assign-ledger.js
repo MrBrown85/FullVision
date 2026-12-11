@@ -6,19 +6,20 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _groupRows,
-    pageState,
-    render,
-    _assignmentCommentCount,
-    _groupRowFor,
-    _ledgerMembersHtml,
-    _ledgerStatusOrNoteHtml,
-    _overallCommentFieldHtml,
-    _returnMarkHtml,
-    _showFillUndo,
-    _statusLockAttrs,
-    _workIconHtml,
-    syncModRow;
+  var /** @type {AssignLedgerHandover['_groupRows']} */ _groupRows,
+    /** @type {AssignLedgerHandover['pageState']} */ pageState,
+    /** @type {AssignLedgerHandover['render']} */ render,
+    /** @type {AssignLedgerHandover['_assignmentCommentCount']} */ _assignmentCommentCount,
+    /** @type {AssignLedgerHandover['_groupRowFor']} */ _groupRowFor,
+    /** @type {AssignLedgerHandover['_ledgerMembersHtml']} */ _ledgerMembersHtml,
+    /** @type {AssignLedgerHandover['_ledgerStatusOrNoteHtml']} */ _ledgerStatusOrNoteHtml,
+    /** @type {AssignLedgerHandover['_overallCommentFieldHtml']} */ _overallCommentFieldHtml,
+    /** @type {AssignLedgerHandover['_returnMarkHtml']} */ _returnMarkHtml,
+    /** @type {AssignLedgerHandover['_showFillUndo']} */ _showFillUndo,
+    /** @type {AssignLedgerHandover['_statusLockAttrs']} */ _statusLockAttrs,
+    /** @type {AssignLedgerHandover['_workIconHtml']} */ _workIconHtml,
+    /** @type {AssignLedgerHandover['syncModRow']} */ syncModRow;
+  /** @param {AssignLedgerHandover} h */
   function configure(h) {
     if ('_groupRows' in h) _groupRows = h._groupRows;
     if ('pageState' in h) pageState = h.pageState;
@@ -36,6 +37,7 @@
   }
 
   /* ── Scoring Functions ──────────────────────────────────── */
+  /** @param {string} aid @param {string} sid @param {string | null} mark @returns {string} */
   // html-safe: marks and labels are constants; aid and sid are our ids
   function completionButtonsHtml(aid, sid, mark) {
     return (
@@ -80,6 +82,7 @@
   ];
 
   // Missing | Excused | Late as one segmented control, like the grader's.
+  /** @param {string} aid @param {string} sid @param {string | null} current @returns {string} */
   function ledgerStatusHtml(aid, sid, current) {
     return (
       '<div class="ldg-status grader-status" role="group" aria-label="Status">' +
@@ -109,6 +112,7 @@
 
   /* The row's Overall Comment: the grid's field, in the row after the
      status (rsgOverallComment saves it). */
+  /** @param {string} cid @param {string} aid @param {FvStudent} st @returns {string} */
   function ledgerOverallCommentHtml(cid, aid, st) {
     return (
       '<div class="ldg-overall">' +
@@ -117,6 +121,7 @@
     );
   }
 
+  /** @param {string} kind @param {string} aid @param {FvStudent} st @param {string | null} stStatus @returns {string} */
   function ledgerRowOpen(kind, aid, st, stStatus) {
     var disableRow = stStatus && stStatus !== 'LATE';
     // Draft or Returned beside the name (S1-F2); '' in a class that holds
@@ -156,11 +161,13 @@
      data-action="classResults". */
   var _CLASS_RESULTS_ICON =
     '<svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 16v-3"/><path d="M8 16v-6"/><path d="M12 16v-9"/><path d="M16 16V4"/></svg>';
+  /** @param {string} cid @param {string} aid @returns {string} */
   function _classResultsAttrs(cid, aid) {
     return (
       ' data-action="classResults" data-cid="' + esc(cid) + '" data-aid="' + esc(aid) + '" title="View Class Results"'
     );
   }
+  /** @param {string} cid @param {string} aid @returns {string} */
   function _classResultsLinkHtml(cid, aid) {
     return (
       '<button type="button" class="ldg-name cr-ldg-link"' + _classResultsAttrs(cid, aid) + '>Class Results</button>'
@@ -177,6 +184,7 @@
   }
 
   // Counts read from the rows on screen, so they follow every click without a re-render.
+  /** @param {AssignDataEl | null} grid */
   function refreshLedgerSummary(grid) {
     if (!grid) return;
     var rows = grid.querySelectorAll('.ldg-row');
@@ -204,6 +212,7 @@
       return;
     }
     var max = parseFloat(grid.dataset.max) || 100;
+    /** @type {number[]} */
     var vals = [];
     var left = 0;
     // Missing counts as 0 in the Average, as in the course % and the
@@ -214,7 +223,7 @@
         if (r.querySelector('[data-status="NS"][aria-pressed="true"]')) missing++;
         return;
       }
-      var inp = r.querySelector('.gb-pts-input');
+      var inp = /** @type {HTMLInputElement | null} */ (r.querySelector('.gb-pts-input'));
       var v = inp ? parsePointsInput(inp.value, max) : null;
       if (v == null) left++;
       else vals.push(v);
@@ -259,6 +268,7 @@
     _refreshClassResultsSoon();
   }
 
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent[]} students @returns {string} */
   function renderCompletionGrid(cid, a, students) {
     var statuses = getAssignmentStatuses(cid);
     var html =
@@ -291,11 +301,13 @@
 
   /* Complete/Incomplete rows answer single keys while the row has focus:
      C and I mark and move down, L toggles Late, M opens comments, arrows move. */
+  /** @param {KeyboardEvent} e @param {HTMLElement} row @returns {boolean} */
   function handleLedgerKey(e, row) {
     if (e.metaKey || e.ctrlKey || e.altKey) return false;
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+    /** @param {number} dir */
     var step = function (dir) {
-      var n = dir > 0 ? row.nextElementSibling : row.previousElementSibling;
+      var n = /** @type {HTMLElement | null} */ (dir > 0 ? row.nextElementSibling : row.previousElementSibling);
       if (n && n.classList.contains('ldg-row')) n.focus();
     };
     if (k === 'ArrowDown' || k === 'ArrowUp') {
@@ -317,6 +329,7 @@
   }
 
   // Clicking the active mark again clears it.
+  /** @param {AssignDataEl} el */
   function setCompletion(el) {
     var cid = pageState.activeCourse;
     var aid = el.dataset.aid;
@@ -328,10 +341,11 @@
     var cell = el.closest('.cmp-cell');
     var grid = el.closest('.ldg-grid');
     if (cell) cell.innerHTML = completionButtonsHtml(aid, sid, next);
-    refreshLedgerSummary(grid);
+    refreshLedgerSummary(/** @type {AssignDataEl | null} */ (grid));
     refreshSidebarGrades(sid);
   }
 
+  /** @param {string} aid */
   function confirmFillCompletion(aid) {
     showConfirm(
       'Set Unmarked to Complete',
@@ -342,7 +356,7 @@
         var cid = pageState.activeCourse;
         var prevScores = structuredClone(getScores(cid));
         var statuses = getAssignmentStatuses(cid);
-        getStudents(cid).forEach(function (st) {
+        /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st) {
           if (statuses[st.id + ':' + aid] || getCompletionMark(cid, st.id, aid)) return;
           Grader.setMark(cid, st.id, aid, 'complete');
         });
@@ -358,6 +372,7 @@
     );
   }
 
+  /** @param {string} cid @param {FvAssessment} a @param {FvStudent[]} students @param {Record<string, FvScoreEntry[]>} scores @returns {string} */
   function renderPointsGrid(cid, a, students, scores) {
     var max = pieceTotal(a) || 100;
     var statuses = getAssignmentStatuses(cid);
@@ -417,6 +432,7 @@
   }
 
   // Every student with no score and no status becomes Missing, with undo.
+  /** @param {string} aid */
   function confirmFillNotSubmitted(aid) {
     showConfirm(
       'Set Unmarked to Missing',
@@ -426,8 +442,9 @@
       function () {
         var cid = pageState.activeCourse;
         var statuses = getAssignmentStatuses(cid);
+        /** @type {string[]} */
         var marked = [];
-        getStudents(cid).forEach(function (st) {
+        /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st) {
           if (statuses[st.id + ':' + aid] || getPointsScore(cid, st.id, aid) != null) return;
           if (!canFillBlank(cid, st.id, aid, 'NS')) return;
           Grader.setStatus(cid, st.id, aid, 'NS');
@@ -447,9 +464,10 @@
     );
   }
 
+  /** @param {string} aid */
   function confirmFillPoints(aid) {
     var cid = pageState.activeCourse;
-    var a = getAssessments(cid).find(function (x) {
+    var a = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (x) {
       return x.id === aid;
     });
     if (!a) return;
@@ -463,7 +481,7 @@
       function () {
         var prevScores = structuredClone(getScores(cid));
         var statuses = getAssignmentStatuses(cid);
-        getStudents(cid).forEach(function (st) {
+        /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (st) {
           // Same rule as Set Unmarked to Complete: any status, Late included, is left alone.
           if (statuses[st.id + ':' + aid] || getPointsScore(cid, st.id, aid) != null) return;
           Grader.setPoints(cid, st.id, aid, max);
@@ -480,12 +498,14 @@
     );
   }
 
+  /** @param {AssignDataInput} inp */
   function livePointsUpdate(inp) {
     var max = parseFloat(inp.dataset.max) || 100;
-    var pctSpan = inp.closest('.score-row').querySelector('.gb-pts-live-pct');
+    var pctSpan = /** @type {HTMLElement} */ (inp.closest('.score-row')).querySelector('.gb-pts-live-pct');
     if (pctSpan) pctSpan.innerHTML = pointsPctHtml(parsePointsInput(inp.value, max), max, 0);
     FactorField.refreshChip(inp.closest('.score-row'), parsePointsInput(inp.value, max), max);
   }
+  /** @param {AssignDataInput} inp */
   function commitPointsScore(inp) {
     var cid = pageState.activeCourse;
     var sid = inp.dataset.sid;
@@ -512,6 +532,7 @@
      that is saved at the limit. That used to happen without a word, so a
      typo such as 45 for 4.5 became a perfect double score (Nov 3 sweep).
      The toast says what was saved, and Undo puts back the score before. */
+  /** @param {string} text @param {number} max @returns {number | null} */
   function _pointsOverLimit(text, max) {
     var n = parseFloat(
       String(text == null ? '' : text)
@@ -520,6 +541,7 @@
     );
     return max > 0 && isFinite(n) && n > max * POINTS_EXTRA_CREDIT_FACTOR ? n : null;
   }
+  /** @param {string} cid @param {string} sid @param {string} aid @param {number} typed @param {number | null} saved @param {number} max @param {number | null} prev */
   function _sayPointsCapped(cid, sid, aid, typed, saved, max, prev) {
     _showFillUndo(
       formatPoints(typed) +
@@ -536,10 +558,11 @@
     );
   }
   // The next (or previous) score box that is open for typing.
+  /** @param {Element | null} row @param {number} dir */
   function focusPointsBox(row, dir) {
-    var r = row;
-    while ((r = dir > 0 ? r.nextElementSibling : r.previousElementSibling)) {
-      var box = r.querySelector && r.querySelector('.gb-pts-input');
+    var r = /** @type {Element} */ (row);
+    while ((r = /** @type {Element} */ (dir > 0 ? r.nextElementSibling : r.previousElementSibling))) {
+      var box = /** @type {HTMLInputElement | null} */ (r.querySelector && r.querySelector('.gb-pts-input'));
       if (box && !box.disabled) {
         box.focus();
         box.select();
@@ -548,15 +571,19 @@
     }
   }
   var POINTS_STATUS_KEYS = { l: 'LATE', e: 'EXC', n: 'NS' };
+  /** @param {KeyboardEvent} e @param {AssignDataInput} inp */
   function handlePointsKey(e, inp) {
-    var statusKey = !e.metaKey && !e.ctrlKey && !e.altKey && POINTS_STATUS_KEYS[e.key.toLowerCase()];
+    var statusKey =
+      !e.metaKey && !e.ctrlKey && !e.altKey && POINTS_STATUS_KEYS[/** @type {'l' | 'e' | 'n'} */ (e.key.toLowerCase())];
     if (statusKey) {
       // L, E or N in a score box: keep any number typed, then set Late,
       // Excused or Not Submitted. Excused and Not Submitted lock the box,
       // so focus moves on to the next open one.
       e.preventDefault();
       var srow = inp.closest('.score-row');
-      var chip = srow && srow.querySelector('.ldg-chip[data-status="' + statusKey + '"]');
+      var chip = /** @type {HTMLElement | null} */ (
+        srow && srow.querySelector('.ldg-chip[data-status="' + statusKey + '"]')
+      );
       if (!chip) return;
       commitPointsScore(inp);
       chip.click();
@@ -573,9 +600,9 @@
       inp.blur();
     } else if (e.key === 'ArrowDown') {
       e.preventDefault();
-      var next = inp.closest('.score-row').nextElementSibling;
+      var next = /** @type {HTMLElement} */ (inp.closest('.score-row')).nextElementSibling;
       if (next) {
-        var ni = next.querySelector('.gb-pts-input');
+        var ni = /** @type {HTMLInputElement | null} */ (next.querySelector('.gb-pts-input'));
         if (ni) {
           ni.focus();
           ni.select();
@@ -583,9 +610,9 @@
       }
     } else if (e.key === 'ArrowUp') {
       e.preventDefault();
-      var prev = inp.closest('.score-row').previousElementSibling;
+      var prev = /** @type {HTMLElement} */ (inp.closest('.score-row')).previousElementSibling;
       if (prev) {
-        var pi = prev.querySelector('.gb-pts-input');
+        var pi = /** @type {HTMLInputElement | null} */ (prev.querySelector('.gb-pts-input'));
         if (pi) {
           pi.focus();
           pi.select();
@@ -594,6 +621,7 @@
     }
   }
 
+  /** @param {string} aid @param {string} sid @param {string | null} currentStatus @returns {string} */
   function renderStatusToggles(aid, sid, currentStatus) {
     var cid = pageState.activeCourse;
     var commentCount = _assignmentCommentCount(cid, sid, aid);
@@ -635,10 +663,11 @@
     );
   }
 
+  /** @param {string} aid @param {string} sid @param {string} status */
   function toggleStudentStatus(aid, sid, status) {
     var debounceKey = sid + ':' + aid + ':' + status;
     if (pageState._statusDebounce[debounceKey]) return;
-    pageState._statusDebounce[debounceKey] = true;
+    /** @type {any} */ (pageState._statusDebounce)[debounceKey] = true;
     setTimeout(function () {
       delete pageState._statusDebounce[debounceKey];
     }, 300);
@@ -651,16 +680,18 @@
       document.querySelector('.score-row[data-status-student="' + sid + '"][data-status-assess="' + aid + '"]') ||
       document.querySelector('.rsg-student[data-status-student="' + sid + '"][data-status-assess="' + aid + '"]');
     if (row) {
-      row.querySelectorAll('.student-status-btn, .ldg-chip').forEach(function (btn) {
-        btn.classList.remove('active-excused', 'active-ns', 'active-late');
-        if (btn.classList.contains('ldg-chip'))
-          btn.setAttribute('aria-pressed', String(/** @type {any} */ (btn).dataset.status === newStatus));
-      });
+      /** @type {NodeListOf<HTMLElement>} */ (row.querySelectorAll('.student-status-btn, .ldg-chip')).forEach(
+        function (btn) {
+          btn.classList.remove('active-excused', 'active-ns', 'active-late');
+          if (btn.classList.contains('ldg-chip'))
+            btn.setAttribute('aria-pressed', String(/** @type {any} */ (btn).dataset.status === newStatus));
+        },
+      );
       // The grid's Missing | Excused | Late control.
-      row.querySelectorAll('.grader-status-btn').forEach(function (btn) {
+      /** @type {NodeListOf<HTMLElement>} */ (row.querySelectorAll('.grader-status-btn')).forEach(function (btn) {
         var on = /** @type {any} */ (btn).dataset.status === newStatus;
         btn.classList.remove('is-on', 'is-ns', 'is-exc', 'is-late');
-        if (on) btn.classList.add('is-on', 'is-' + newStatus.toLowerCase());
+        if (on) btn.classList.add('is-on', 'is-' + /** @type {string} */ (newStatus).toLowerCase());
         btn.setAttribute('aria-pressed', String(on));
       });
       if (newStatus === 'EXC') row.querySelector('[data-status="EXC"]').classList.add('active-excused');
@@ -675,9 +706,11 @@
       var ptsInput = /** @type {any} */ (row.querySelector('.gb-pts-input'));
       if (ptsInput) ptsInput.disabled = disableScoring;
       if (clearedScores) {
-        row.querySelectorAll('.score-opt, .rsg-level, .cmp-btn').forEach(function (el) {
-          el.classList.remove('active', 'mixed');
-        });
+        /** @type {NodeListOf<HTMLElement>} */ (row.querySelectorAll('.score-opt, .rsg-level, .cmp-btn')).forEach(
+          function (el) {
+            el.classList.remove('active', 'mixed');
+          },
+        );
         row.querySelectorAll('.rsg-criterion-row').forEach(syncModRow);
       }
       refreshLedgerSummary(row.closest('.ldg-grid'));

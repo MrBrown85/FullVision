@@ -4,6 +4,7 @@
  * time, or when what is saved is not one of the three tabs, or when
  * storage is off. The key starts with td-, which sign-out wipes.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
@@ -12,7 +13,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
 
 const root = resolve(__dirname, '..');
-runInThisContext(readFileSync(resolve(root, 'teacher-mobile/tab-bar.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'teacher-mobile/tab-bar.js')), {
   filename: 'teacher-mobile/tab-bar.js',
 });
 const MTabBar = globalThis.MTabBar;
@@ -79,8 +80,8 @@ describe('MTabBar', () => {
 
   it('is wiped at sign-out with the other td- keys, and the shell opens on it', () => {
     expect(MTabBar.KEY.startsWith('td-')).toBe(true);
-    expect(readFileSync(resolve(root, 'shared/supabase.js'), 'utf-8')).toContain("key.startsWith('td-')");
-    const shell = readFileSync(resolve(root, 'teacher-mobile/shell.js'), 'utf-8');
+    expect(appSource(resolve(root, 'shared/supabase.js'))).toContain("key.startsWith('td-')");
+    const shell = appSource(resolve(root, 'teacher-mobile/shell.js'));
     expect(shell).toContain('_activeTab = MTabBar.saved();');
     expect(shell).toContain('MTabBar.remember(tab);');
     const html = readFileSync(resolve(root, 'teacher-mobile/index.html'), 'utf-8');

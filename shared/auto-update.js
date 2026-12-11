@@ -18,11 +18,11 @@
  * report narrative. Otherwise it waits and tries again.
  */
 
-var AUTO_UPDATE_CHECK_EVERY_MS = 30 * 60 * 1000;
-var AUTO_UPDATE_SHOWN_GRACE_MS = 10 * 1000;
-var AUTO_UPDATE_RETRY_MS = 30 * 1000;
+export var AUTO_UPDATE_CHECK_EVERY_MS = 30 * 60 * 1000;
+export var AUTO_UPDATE_SHOWN_GRACE_MS = 10 * 1000;
+export var AUTO_UPDATE_RETRY_MS = 30 * 1000;
 
-var _autoUpdate = {
+export var _autoUpdate = {
   pending: false, // a new version has taken over this tab
   reloading: false,
   shownAt: 0, // when the tab last became visible
@@ -32,7 +32,7 @@ var _autoUpdate = {
 };
 
 /* Writes not yet sent, or sent and refused. */
-function _autoUpdateOutboxBusy() {
+export function _autoUpdateOutboxBusy() {
   if (typeof _hasUnsentWrites === 'function' && _hasUnsentWrites()) return true;
   var q = window.v2Queue;
   if (!q || typeof q.stats !== 'function') return false;
@@ -44,7 +44,7 @@ function _autoUpdateOutboxBusy() {
   }
 }
 
-function _autoUpdateIsField(el) {
+export function _autoUpdateIsField(el) {
   if (!el) return false;
   if (el.isContentEditable) return true;
   var tag = String(el.tagName || '').toUpperCase();
@@ -53,7 +53,7 @@ function _autoUpdateIsField(el) {
 
 /* A text box whose contents differ from what the page drew: typed, not yet
    saved and drawn again. Search boxes don't count. */
-function _autoUpdateIsDirtyField(el) {
+export function _autoUpdateIsDirtyField(el) {
   var tag = String(el.tagName || '').toUpperCase();
   var type = String(el.type || 'text').toLowerCase();
   if (tag === 'INPUT') {
@@ -66,7 +66,7 @@ function _autoUpdateIsDirtyField(el) {
 }
 
 /* The teacher is in the middle of something a reload would lose. */
-function _autoUpdateEditing() {
+export function _autoUpdateEditing() {
   var doc = document;
   if (_autoUpdateIsField(doc.activeElement)) return true;
   if (doc.querySelector('[aria-modal="true"], .m-sheet.m-sheet-visible')) return true;
@@ -79,7 +79,7 @@ function _autoUpdateEditing() {
   return false;
 }
 
-function _autoUpdateSafeNow(now) {
+export function _autoUpdateSafeNow(now) {
   if (!_autoUpdate.pending || _autoUpdate.reloading) return false;
   if (document.visibilityState !== 'hidden') {
     var justShown = now - _autoUpdate.shownAt < AUTO_UPDATE_SHOWN_GRACE_MS;
@@ -89,12 +89,12 @@ function _autoUpdateSafeNow(now) {
   return !_autoUpdateEditing();
 }
 
-function _autoUpdateReload() {
+export function _autoUpdateReload() {
   _autoUpdate.reloading = true;
   location.reload();
 }
 
-function _autoUpdateTry() {
+export function _autoUpdateTry() {
   if (!_autoUpdateSafeNow(Date.now())) return false;
   if (_autoUpdate.retryTimer) clearInterval(_autoUpdate.retryTimer);
   _autoUpdate.retryTimer = null;
@@ -102,7 +102,7 @@ function _autoUpdateTry() {
   return true;
 }
 
-function _autoUpdateMarkPending() {
+export function _autoUpdateMarkPending() {
   _autoUpdate.pending = true;
   if (_autoUpdateTry() || _autoUpdate.retryTimer) return;
   // The outbox may empty while the tab sits hidden; look again now and then.
@@ -110,7 +110,7 @@ function _autoUpdateMarkPending() {
 }
 
 /* Ask the browser to fetch sw.js and install it if it changed. */
-function _autoUpdateCheck() {
+export function _autoUpdateCheck() {
   var sw = navigator.serviceWorker;
   if (!sw || _autoUpdate.pending) return;
   _autoUpdate.checkedAt = Date.now();
@@ -121,7 +121,7 @@ function _autoUpdateCheck() {
     .catch(function () {});
 }
 
-function _autoUpdateInit() {
+export function _autoUpdateInit() {
   var sw = typeof navigator !== 'undefined' && navigator.serviceWorker;
   if (!sw || typeof sw.addEventListener !== 'function') return;
 
@@ -152,5 +152,23 @@ function _autoUpdateInit() {
 
   setInterval(_autoUpdateCheck, AUTO_UPDATE_CHECK_EVERY_MS);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  AUTO_UPDATE_CHECK_EVERY_MS,
+  AUTO_UPDATE_SHOWN_GRACE_MS,
+  AUTO_UPDATE_RETRY_MS,
+  _autoUpdate,
+  _autoUpdateOutboxBusy,
+  _autoUpdateIsField,
+  _autoUpdateIsDirtyField,
+  _autoUpdateEditing,
+  _autoUpdateSafeNow,
+  _autoUpdateReload,
+  _autoUpdateTry,
+  _autoUpdateMarkPending,
+  _autoUpdateCheck,
+  _autoUpdateInit,
+});
 
 _autoUpdateInit();

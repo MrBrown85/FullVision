@@ -5,6 +5,7 @@
  * the worker's work and the pages after it go to a fresh worker, in order. That the real worker answers
  * exactly as before is e2e/scan-label-worker.spec.js.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'fs';
@@ -15,7 +16,7 @@ import { runInThisContext } from 'vm';
 const root = resolvePath(import.meta.dirname, '..');
 const require = createRequire(import.meta.url);
 for (const f of ['shared/scan-label-look.js', 'shared/scan-label-pool.js', 'shared/scan-label-read.js'])
-  runInThisContext(readFileSync(resolvePath(root, f), 'utf-8'), { filename: f });
+  runInThisContext(appSource(resolvePath(root, f)), { filename: f });
 const R = window.ScanLabelRead;
 
 /* A page with a sticker, as raw pixels (the unit tests' way of drawing one). */

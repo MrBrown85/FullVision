@@ -22,7 +22,7 @@ window.MKeptFile = (function () {
     var K = window.KeptFile;
     var k = has(sub) ? K.kindOf(sub) : '';
     if (!k) return '';
-    var says = K.KINDS[k];
+    var says = K.KINDS[/** @type {'doc' | 'pages'} */ (k)];
     return (
       '<section class="m-kept" aria-label="' +
       esc(says.what) +

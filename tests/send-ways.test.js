@@ -5,7 +5,7 @@
  * piece read again. That a piece with the defaults draws every screen as released is e2e/student-send-kinds.spec.js
  * (against e2e/fixtures/send-released/).
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
@@ -43,8 +43,8 @@ function load(piece, opts = {}) {
     RecFile: opts.rec ? { accept: () => ',audio/*' } : undefined,
   };
   const ctx = { window, esc, String, Promise, JSON, Object };
-  runInNewContext(readFileSync('s/send-ways.js', 'utf8'), ctx);
-  runInNewContext(readFileSync('s/send-ways-held.js', 'utf8'), ctx);
+  runInNewContext(appSource('s/send-ways.js'), ctx);
+  runInNewContext(appSource('s/send-ways-held.js'), ctx);
   const S = { screen: 'send', preview: !!opts.preview };
   window.screen.share(S);
   return { W: window.SendWays, H: window.SendWaysHeld, asked, painted, S, screen: window.screen };
@@ -268,9 +268,9 @@ describe('the Word flow', () => {
     const window = {
       WritingHtml: { esc, toHTML: () => '<p>Words</p>' },
       SendWriting: { labelHtml: () => 'Hand It In' },
-      SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '' },
+      SendWordFrom: { touch: () => true, copySteps: () => 'Copy it.', html: () => '', icon: () => '' },
     };
-    runInNewContext(readFileSync('s/send-word-view.js', 'utf8'), { window, Date, isNaN, String });
+    runInNewContext(appSource('s/send-word-view.js'), { window, esc, Date, isNaN, String });
     const V = window.SendWordView;
     const pickIn = label => '<label>' + label + '<input accept="x"></label>';
     const word = { name: 'Essay.docx', words: 9, pages: [], doc: {}, saved: true, left: 2, equations: 0 };

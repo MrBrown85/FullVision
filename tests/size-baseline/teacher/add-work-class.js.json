@@ -1,11 +1,12 @@
 {
-  "lines": 1459,
+  "lines": 1540,
   "functions": {
-    "_click": 67,
+    "_click": 70,
     "_doneHtml": 51,
     "_pageHtml": 84,
     "_run": 74,
     "_workHtml": 96,
-    "open": 118
+    "open": 120,
+    "addFiles": 51
   }
 }

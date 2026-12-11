@@ -17,9 +17,9 @@
  * a change to the reader (`STICKER_COMPARE=all npx playwright test e2e/scan-label-worker.spec.js --timeout 0`).
  */
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { installStickerPages } from './sticker-pages.js';
+import { appSource } from '../tests/helpers/app-source.js';
 
 const root = resolve(__dirname, '..');
 const ALL = process.env.STICKER_COMPARE === 'all';
@@ -41,7 +41,7 @@ async function open(page) {
     r.fulfill({ contentType: 'text/html', body: '<!doctype html><html><body></body></html>' }),
   );
   await page.goto('/__sticker-compare');
-  for (const f of FILES) await page.addScriptTag({ content: readFileSync(resolve(root, f), 'utf-8') });
+  for (const f of FILES) await page.addScriptTag({ content: appSource(resolve(root, f)) });
   await page.evaluate(() => {
     const real = window.jsQR;
     window.__pageLooks = 0;

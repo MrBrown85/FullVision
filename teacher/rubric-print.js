@@ -51,6 +51,11 @@
      records (markPrinted), and the Printed and Changed Since Printed marks
      beside a name (_markState), which compare what the handout would print
      now with what was printed. */
+  /**
+   * @template {(...args: never[]) => unknown} F
+   * @param {F} fn
+   * @returns {F}
+   */
   var _inReportScores = function (fn) {
     return ReportScores.scoped('handout', fn);
   };
@@ -74,6 +79,7 @@
   // into equal parts. Margins are a quarter inch, inside what most printers
   // can reach, so the rubric prints as large as the paper allows (Colin,
   // 2026-10-22).
+  /** @type {Record<string, RubricLayout>} */
   var LAYOUTS = {
     full: {
       key: 'full',
@@ -123,9 +129,11 @@
   };
   var LAYOUT_ORDER = ['full', 'half', 'quarter'];
   var LEVELS = [4, 3, 2, 1];
+  /** @type {Record<number, string>} */
   var LEVEL_NAMES = PROF_LABELS;
   var LINE_ROWS = 36; // write-on lines: a full page's height at the line pitch
   // The BC proficiency scale's general descriptors.
+  /** @type {Record<string, string>} */
   var GENERAL_LEVELS = {
     1: 'The student demonstrates an initial understanding of the concepts and competencies relevant to the expected learning.',
     2: 'The student demonstrates a partial understanding of the concepts and competencies relevant to the expected learning.',
@@ -135,6 +143,7 @@
 
   var MAX_COPIES = 40;
 
+  /** @type {RubricPrintOpts} */
   var DEFAULT_OPTIONS = {
     mode: 'completed', // completed | blank
     copies: 1, // blank copies
@@ -169,9 +178,9 @@
   /**
    * @typedef {Object} RubricPrintState
    * @property {string} cid
-   * @property {string} aid
+   * @property {string | null} aid
    * @property {string | null} rubricId
-   * @property {Assessment[]} uses
+   * @property {FvAssessment[]} uses
    * @property {boolean} scoreOnly
    * @property {RubricPrintOpts} opts
    * @property {string} userLayout
@@ -179,13 +188,17 @@
    * @property {string | null} sid
    * @property {number} at
    * @property {(() => void) | undefined} [unbind]
-   * @property {unknown[]} [whoItems]
+   * @property {PrintMenuItem[]} [whoItems]
    */
   // Null while the dialog is closed; the functions that draw it run only while it is open.
   var _state = /** @type {RubricPrintState | null} */ (null);
 
   /* ── Data ───────────────────────────────────────────────── */
 
+  /**
+   * @param {string} cid
+   * @returns {string}
+   */
   function _courseName(cid) {
     var course = typeof COURSES !== 'undefined' && COURSES ? COURSES[cid] : null;
     if (!course && typeof loadCourses === 'function') course = (loadCourses() || {})[cid];
@@ -193,20 +206,34 @@
     return typeof courseDisplayName === 'function' ? courseDisplayName(course) : course.name || '';
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @returns {FvAssessment | null}
+   */
   function _assessment(cid, aid) {
     return (
-      getAssessments(cid).find(function (a) {
+      /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
         return a && a.id === aid;
       }) || null
     );
   }
 
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null} assessment
+   * @returns {FvRubric | null}
+   */
   function _customRubric(cid, assessment) {
     if (!assessment || !assessment.rubricId) return null;
-    return getRubricById(cid, assessment.rubricId) || null;
+    return /** @type {FvRubric | null} */ (getRubricById(cid, assessment.rubricId)) || null;
   }
 
   // A competency's own level wording, where the teacher saved it.
+  /**
+   * @param {FvTag | null | undefined} tag
+   * @returns {Record<string, string> | null}
+   */
   function _ownLevels(tag) {
     if (!tag || typeof getCompetencyDescriptor !== 'function' || typeof RubricDraft === 'undefined') return null;
     return getCompetencyDescriptor(RubricDraft.competencyKey(tag));
@@ -216,6 +243,10 @@
      (tag.bank_id), keyed 1 (Emerging) to 4 (Extending), from
      shared/bank-proficiency.js. Null until that file has loaded, and for
      competencies with no bank id. */
+  /**
+   * @param {FvTag | null | undefined} tag
+   * @returns {Record<number, string> | null}
+   */
   function _bankLevels(tag) {
     var bank = window.BANK_PROFICIENCY;
     var id = tag && tag.bank_id;
@@ -228,6 +259,12 @@
      rule: the teacher's own, else the bank's, else the BC scale's general
      wording. { text, ready }: ready is false while a bank competency's
      wording hasn't loaded (loadBankLevels), so a caller can ask again. */
+  /**
+   * @param {FvTag | null | undefined} tag
+   * @param {number} level
+   * @param {boolean} [skipOwn]
+   * @returns {{ text: string, ready: boolean }}
+   */
   function levelWording(tag, level, skipOwn) {
     // skipOwn: the wording the teacher's own replaces (Class Settings' Write Your Own).
     // The one rule lives in CompetencyWording, which the hovers and the phone read too.
@@ -268,9 +305,13 @@
 
   // Whether a class has competencies from the bank and their wording hasn't
   // loaded yet (Reports' Feedback Pages print its Tag Rubrics too).
+  /**
+   * @param {string} cid
+   * @returns {boolean}
+   */
   function classUsesBankLevels(cid) {
     if (window.BANK_PROFICIENCY || typeof getLearningMap !== 'function') return false;
-    var map = getLearningMap(cid) || {};
+    var map = /** @type {FvLearningMap} */ (getLearningMap(cid) || {});
     return (map.sections || []).some(function (sec) {
       return (sec.tags || []).some(function (t) {
         return !!(t && t.bank_id);
@@ -279,9 +320,14 @@
   }
 
   // Whether an assessment's Tag Rubric would use the bank's wording.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null} assessment
+   * @returns {boolean}
+   */
   function _needsBankLevels(cid, assessment) {
     if (window.BANK_PROFICIENCY || !assessment || assessment.rubricId || isPointsScored(assessment)) return false;
-    return scoreTagIds(assessment, cid).some(function (tid) {
+    return /** @type {string[]} */ (scoreTagIds(assessment, cid)).some(function (tid) {
       var tag = getTagById(cid, tid);
       return !!(tag && tag.bank_id);
     });
@@ -290,9 +336,14 @@
   /* The rubric a proficiency assessment without one prints: a Tag Rubric
      (a row per competency it is scored on) or a General Rubric (one Overall
      row). Null for points and Complete/Incomplete work. */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null} assessment
+   * @returns {FvRubric | null}
+   */
   function defaultRubric(cid, assessment) {
     if (!assessment || isPointsScored(assessment)) return null;
-    var ids = scoreTagIds(assessment, cid);
+    var ids = /** @type {string[]} */ (scoreTagIds(assessment, cid));
     if (!ids.length || (ids.length === 1 && isUnlinkedTag(ids[0]))) {
       return {
         id: 'general',
@@ -309,6 +360,7 @@
         // else the BC scale's general wording, level by level.
         var own = _ownLevels(tag) || {};
         var bank = _bankLevels(tag) || {};
+        /** @type {Record<string, string>} */
         var levels = {};
         LEVELS.forEach(function (lv) {
           levels[lv] = (own[lv] && String(own[lv]).trim()) || bank[lv] || GENERAL_LEVELS[lv];
@@ -316,10 +368,17 @@
         return { id: tid, name: tag.label || tag.name || tag.code || '', tagIds: [tid], levels: levels };
       })
       .filter(Boolean);
-    return criteria.length ? { id: 'tags', name: 'Competency Rubric', kind: 'tags', criteria: criteria } : null;
+    return criteria.length
+      ? { id: 'tags', name: 'Competency Rubric', kind: 'tags', criteria: /** @type {FvCriterion[]} */ (criteria) }
+      : null;
   }
 
   // The assessment's own rubric, else its Tag or General Rubric.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null} assessment
+   * @returns {FvRubric | null}
+   */
   function _rubric(cid, assessment) {
     return _customRubric(cid, assessment) || defaultRubric(cid, assessment);
   }
@@ -327,7 +386,14 @@
   /* The level shown for one criterion: the grid's rule. All of the
      criterion's competencies at one level give that level and its ±;
      disagreeing competencies give the lowest, marked mixed, with no ±. */
+  /**
+   * @param {FvScoreEntry[]} entries
+   * @param {string | null} aid
+   * @param {FvCriterion} criterion
+   * @returns {{ level: number, mod: number, mixed: boolean }}
+   */
   function criterionLevel(entries, aid, criterion) {
+    /** @type {number[]} */
     var mods = [];
     var levels = rubricCriterionScoreKeys(criterion)
       .map(function (tid) {
@@ -335,7 +401,7 @@
           return e && e.assessmentId === aid && e.tagId === tid;
         });
         var score = entry ? Number(entry.score) || 0 : 0;
-        if (score > 0) mods.push(normalizeScoreMod(score, entry.mod));
+        if (score > 0) mods.push(normalizeScoreMod(score, /** @type {FvScoreEntry} */ (entry).mod));
         return score;
       })
       .filter(function (s) {
@@ -354,6 +420,12 @@
 
   /* The codes under a criterion. A Tag Rubric's row is named for its
      competency, so only a real code shows there, never the name again. */
+  /**
+   * @param {string} cid
+   * @param {FvCriterion} criterion
+   * @param {boolean} tagRubric
+   * @returns {string[]}
+   */
   function _criterionCodes(cid, criterion, tagRubric) {
     return (criterion.tagIds || [])
       .map(function (tid) {
@@ -371,9 +443,16 @@
      feedback"), one item per paragraph, with no day of its own. Observations
      linked to the work are a separate record and never print here.
      [{ text, date: '' }]. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string | null} aid
+   * @param {FvScoreEntry[]} [entries]
+   * @returns {Array<{ text: string, date: string }>}
+   */
   function feedbackItems(cid, sid, aid, entries) {
     var note = '';
-    (entries || ReportScores.entries(cid, sid)).forEach(function (e) {
+    (entries || /** @type {FvScoreEntry[]} */ (ReportScores.entries(cid, sid))).forEach(function (e) {
       if (e && e.assessmentId === aid && e.note && !note) note = String(e.note).trim();
     });
     return note
@@ -387,6 +466,13 @@
       });
   }
 
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string | null} aid
+   * @param {FvScoreEntry[]} [entries]
+   * @returns {string}
+   */
   function _feedbackText(cid, sid, aid, entries) {
     return feedbackItems(cid, sid, aid, entries)
       .map(function (i) {
@@ -397,38 +483,64 @@
 
   /* The assessment's Description, as the student page shows it: the
      teacher's plain text, its line breaks kept. '' when there is none. */
+  /**
+   * @param {FvAssessment | null | undefined} assessment
+   * @returns {string}
+   */
   function _description(assessment) {
     return assessment && assessment.description ? String(assessment.description).trim() : '';
   }
   // Printed under the name, above the rubric, when Include has it on.
+  /**
+   * @param {RubricSheetData} data
+   * @param {Record<string, boolean>} include
+   * @returns {string}
+   */
   function _descriptionHtml(data, include) {
     return include.description && data.description
       ? '<div class="rubric-desc">' + esc(data.description) + '</div>'
       : '';
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} sid
+   * @returns {FvStudent | null}
+   */
   function _student(cid, sid) {
     return (
-      getStudents(cid).find(function (s) {
+      /** @type {FvStudent[]} */ (getStudents(cid)).find(function (s) {
         return s && s.id === sid;
       }) || null
     );
   }
 
   /* The name at the top of a sheet (printedStudentName in shared/data.js). */
+  /**
+   * @param {FvStudent} student
+   * @param {string} [nameStyle]
+   * @returns {string}
+   */
   function printName(student, nameStyle) {
     return printedStudentName(student, nameStyle);
   }
 
   /* Everything one sheet shows. `scored` is false for a blank rubric.
      `nameStyle` picks the name at the top (printName). */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @param {string} [nameStyle]
+   * @returns {RubricSheetData | null}
+   */
   function sheetData(cid, aid, sid, nameStyle) {
     var assessment = _assessment(cid, aid);
     if (assessment && isPointsScored(assessment)) return scoreSheetData(cid, aid, sid, nameStyle);
     var rubric = _rubric(cid, assessment);
     var student = _student(cid, sid);
     if (!assessment || !rubric || !student) return null;
-    var entries = ReportScores.entries(cid, sid).filter(function (e) {
+    var entries = /** @type {FvScoreEntry[]} */ (ReportScores.entries(cid, sid)).filter(function (e) {
       return e && e.assessmentId === aid;
     });
     var status = ReportScores.getAssignmentStatus(cid, sid, aid);
@@ -443,19 +555,21 @@
         // or a Tag Rubric (on a competency); a General Rubric has none.
         // On pair or group work, the line for this student alone follows the
         // group's comment: their sheet is theirs.
-        comment: !rubric.kind
+        comment: !(/** @type {FvRubric} */ (rubric).kind)
           ? [
               ReportScores.getRubricCriterionComment(cid, sid, aid, criterion),
               ReportScores.getRubricCriterionOwn(cid, sid, aid, criterion),
             ]
               .filter(Boolean)
               .join(' ')
-          : rubric.kind === 'tags'
+          : /** @type {FvRubric} */ (rubric).kind === 'tags'
             ? ReportScores.getTagComment(cid, sid, aid, criterion.id)
             : '',
         // A single-point rubric's Went Beyond; its Work On is the comment.
-        beyond: !rubric.kind ? ReportScores.getRubricCriterionBeyond(cid, sid, aid, criterion) : '',
-        codes: _criterionCodes(cid, criterion, rubric.kind === 'tags'),
+        beyond: !(/** @type {FvRubric} */ (rubric).kind)
+          ? ReportScores.getRubricCriterionBeyond(cid, sid, aid, criterion)
+          : '',
+        codes: _criterionCodes(cid, criterion, /** @type {FvRubric} */ (rubric).kind === 'tags'),
       };
     });
     var scored = rows.some(function (r) {
@@ -467,7 +581,7 @@
     var sixKey =
       rows.length === 1 && _isSixPoint(rubric) ? RubricScale.fromStored(rubric, rows[0].level, rows[0].mod) : 0;
     if (scored && typeof getAssessmentOverallScore === 'function') {
-      var value = getAssessmentOverallScore(cid, sid, aid);
+      var value = getAssessmentOverallScore(cid, sid, /** @type {string} */ (aid));
       if (value > 0) {
         // As the gradebook cell shows it: in a Letter or Both class, the %
         // the piece counts as in its category (Colin, 2026-11-03).
@@ -513,6 +627,12 @@
 
   /* The score a points or Complete/Incomplete sheet shows: "18 / 20" and
      "90%", or "Complete" / "Incomplete". Null when there is no score. */
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {FvAssessment} assessment
+   * @returns {RubricOverall | null}
+   */
   function _scoreOverall(cid, sid, assessment) {
     if (isCompletionScored(assessment)) {
       var mark = ReportScores.getCompletionMark(cid, sid, assessment.id);
@@ -530,11 +650,18 @@
   }
 
   /* One student's score sheet on points or Complete/Incomplete work. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @param {string} [nameStyle]
+   * @returns {RubricScoreSheet | null}
+   */
   function scoreSheetData(cid, aid, sid, nameStyle) {
     var assessment = _assessment(cid, aid);
     var student = _student(cid, sid);
     if (!assessment || !student) return null;
-    var entries = ReportScores.entries(cid, sid).filter(function (e) {
+    var entries = /** @type {FvScoreEntry[]} */ (ReportScores.entries(cid, sid)).filter(function (e) {
       return e && e.assessmentId === aid;
     });
     var status = ReportScores.getAssignmentStatus(cid, sid, aid);
@@ -560,6 +687,12 @@
 
   /* A blank sheet: the rubric with no student, no levels marked and a Name
      line to write on. `assessment` is optional; it adds the title and date. */
+  /**
+   * @param {string} cid
+   * @param {FvRubric | null} rubric
+   * @param {FvAssessment | null} [assessment]
+   * @returns {RubricGradedSheet | null}
+   */
   function blankSheetData(cid, rubric, assessment) {
     if (!rubric) return null;
     return {
@@ -592,8 +725,13 @@
   }
 
   /* The assessments that use a rubric of the teacher's own, newest first. */
+  /**
+   * @param {string} cid
+   * @param {string | null} rubricId
+   * @returns {FvAssessment[]}
+   */
   function usesOf(cid, rubricId) {
-    return (getAssessments(cid) || [])
+    return /** @type {FvAssessment[]} */ (getAssessments(cid) || [])
       .filter(function (a) {
         return a && a.rubricId === rubricId;
       })
@@ -603,11 +741,21 @@
   }
 
   /* The rubric a print job draws: the assessment's, else the one named. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @returns {FvRubric | null}
+   */
   function _jobRubric(cid, aid, opts) {
     if (aid) return _rubric(cid, _assessment(cid, aid));
-    return opts && opts.rubricId ? getRubricById(cid, opts.rubricId) || null : null;
+    return opts && opts.rubricId ? /** @type {FvRubric | null} */ (getRubricById(cid, opts.rubricId)) || null : null;
   }
 
+  /**
+   * @param {number | string} n
+   * @returns {number}
+   */
   function _copies(n) {
     n = Math.round(Number(n));
     if (!(n >= 1)) return 1;
@@ -615,11 +763,21 @@
   }
 
   /* The class by last name, as the roster and gradebook list it. */
+  /**
+   * @param {string} cid
+   * @returns {FvStudent[]}
+   */
   function _rosterOrder(cid) {
-    return sortStudents(getStudents(cid), 'lastName');
+    return /** @type {FvStudent[]} */ (sortStudents(getStudents(cid), 'lastName'));
   }
 
   /* The students to print, by last name. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @returns {FvStudent[]}
+   */
   function selectStudentsBare(cid, aid, opts) {
     var students = _rosterOrder(cid);
     if (opts.students === 'all') return students;
@@ -640,10 +798,16 @@
     });
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @returns {boolean}
+   */
   function isStudentScored(cid, aid, sid) {
     var assessment = _assessment(cid, aid);
     if (assessment && isPointsScored(assessment)) {
-      return ReportScores.entries(cid, sid).some(function (e) {
+      return /** @type {FvScoreEntry[]} */ (ReportScores.entries(cid, sid)).some(function (e) {
         return e && e.assessmentId === aid && isScoreEntered(assessment, e);
       });
     }
@@ -663,6 +827,10 @@
 
   // A 53-bit string hash (cyrb53), as 14 hex digits. Not for security: it
   // only tells one sheet's content from another's.
+  /**
+   * @param {string} str
+   * @returns {string}
+   */
   function _hash(str) {
     var h1 = 0xdeadbeef,
       h2 = 0x41c6ce57;
@@ -681,6 +849,12 @@
      criterion's level, ± and comments, the overall level, the feedback, the
      ticked checkboxes and the status. Not the name or what is included,
      which the dialog sets each time. '' when there is nothing scored. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @returns {string}
+   */
   function fingerprint(cid, aid, sid) {
     var assessment = _assessment(cid, aid);
     if (!assessment || isPointsScored(assessment)) return '';
@@ -704,8 +878,14 @@
        { kind: 'printed', at }         printed, and the same now
        { kind: 'changed', at }         printed, and different now
      `at` is the ISO time of the last print. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @returns {RubricPrintMark}
+   */
   function printState(cid, aid, sid) {
-    var print = typeof getRubricPrint === 'function' ? getRubricPrint(cid, sid, aid) : null;
+    var print = typeof getRubricPrint === 'function' ? getRubricPrint(cid, sid, /** @type {string} */ (aid)) : null;
     var now = fingerprint(cid, aid, sid);
     if (!now) return { kind: 'unscored', at: print ? print.at : null };
     if (!print) return { kind: 'unprinted', at: null };
@@ -713,6 +893,11 @@
   }
 
   /* Whether any student's rubric for this assessment has been printed. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @returns {boolean}
+   */
   function hasPrints(cid, aid) {
     if (!aid || typeof getRubricPrints !== 'function') return false;
     var prints = getRubricPrints(cid);
@@ -723,8 +908,12 @@
   }
 
   // "Oct 30", in the teacher's own time zone.
+  /**
+   * @param {string | null} iso
+   * @returns {string}
+   */
   function _printDate(iso) {
-    var d = new Date(iso);
+    var d = new Date(/** @type {string} */ (iso));
     if (isNaN(d.getTime())) return '';
     return d.toLocaleDateString('en-CA', { month: 'short', day: 'numeric' });
   }
@@ -735,18 +924,32 @@
   /* The small Printed / Changed Since Printed marker beside a student's name
      on the Assignments page and in the grader. Empty and hidden when the
      rubric has not been printed. refreshMarks keeps it current. */
+  /**
+   * @param {RubricPrintMark} state
+   * @returns {string}
+   */
   function _markInner(state) {
     if (state.kind === 'printed') return _PRINTER_ICON + 'Printed ' + esc(_printDate(state.at));
     if (state.kind === 'changed') return _PRINTER_ICON + 'Changed Since Printed';
     return '';
   }
+  /**
+   * @param {RubricPrintMark} state
+   * @returns {string}
+   */
   function _markClass(state) {
     return 'rp-mark' + (state.kind === 'changed' ? ' is-changed' : '');
   }
   // Only a printed rubric needs its fingerprint worked out: the marker is
   // drawn for every student row on the page.
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @returns {RubricPrintMark}
+   */
   function _markStateBare(cid, aid, sid) {
-    var printed = typeof getRubricPrint === 'function' && getRubricPrint(cid, sid, aid);
+    var printed = typeof getRubricPrint === 'function' && getRubricPrint(cid, sid, /** @type {string} */ (aid));
     return printed ? printState(cid, aid, sid) : { kind: 'unprinted', at: null };
   }
   /* The mark's state, or null while it cannot be worked out: in a class
@@ -757,11 +960,17 @@
      marks with it. Any other fault in working it out is reported (the
      console and Sentry, once for the page) and leaves no mark. A mark
      never stops a page drawing. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @returns {RubricPrintMark | null}
+   */
   function _markStateOrNone(cid, aid, sid) {
     try {
       return ReportScores.ready(cid) ? _markState(cid, aid, sid) : null;
     } catch (e) {
-      _reportFault('The Printed marks could not be worked out', e);
+      _reportFault('The Printed marks could not be worked out', /** @type {Error} */ (e));
       return null;
     }
   }
@@ -769,7 +978,12 @@
   /* A fault on the handout's side, reported without taking down the page
      that asked: to the console and to Sentry, once for each kind of fault
      until the page is drawn again. */
+  /** @type {Record<string, boolean>} */
   var _faultsReported = {};
+  /**
+   * @param {string} what
+   * @param {Error | null | undefined} e
+   */
   function _reportFault(what, e) {
     var key = what + ': ' + (e && e.message);
     if (_faultsReported[key]) return;
@@ -780,6 +994,12 @@
     console.error(what + ':', e);
     if (window.Sentry && typeof window.Sentry.captureException === 'function') window.Sentry.captureException(e);
   }
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   * @returns {string}
+   */
   function markHtml(cid, aid, sid) {
     var state = _markStateOrNone(cid, aid, sid) || { kind: 'unprinted', at: null };
     var on = state.kind === 'printed' || state.kind === 'changed';
@@ -797,19 +1017,36 @@
       '</span>'
     );
   }
+  /**
+   * @param {string} cid
+   * @param {ParentNode | null} [root]
+   */
   function refreshMarks(cid, root) {
-    (root || document).querySelectorAll('[data-rp-mark-sid]').forEach(function (el) {
-      var state = _markStateOrNone(cid, el.dataset.rpMarkAid, el.dataset.rpMarkSid) || { kind: 'unprinted', at: null };
-      var on = state.kind === 'printed' || state.kind === 'changed';
-      var html = on ? _markInner(state) : '';
-      var cls = _markClass(state);
-      if (el.className !== cls) el.className = cls;
-      el.hidden = !on;
-      // html-safe: _markInner is a constant icon plus esc()'d date text
-      if (el.innerHTML !== html) el.innerHTML = html;
-    });
+    /** @type {NodeListOf<HTMLElement>} */ ((root || document).querySelectorAll('[data-rp-mark-sid]')).forEach(
+      function (el) {
+        var state = _markStateOrNone(
+          cid,
+          /** @type {string} */ (el.dataset.rpMarkAid),
+          /** @type {string} */ (el.dataset.rpMarkSid),
+        ) || {
+          kind: 'unprinted',
+          at: null,
+        };
+        var on = state.kind === 'printed' || state.kind === 'changed';
+        var html = on ? _markInner(state) : '';
+        var cls = _markClass(state);
+        if (el.className !== cls) el.className = cls;
+        el.hidden = !on;
+        // html-safe: _markInner is a constant icon plus esc()'d date text
+        if (el.innerHTML !== html) el.innerHTML = html;
+      },
+    );
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   */
   function _notifyPrintsChanged(cid, aid) {
     try {
       document.dispatchEvent(new CustomEvent('fv:rubric-prints-changed', { detail: { cid: cid, aid: aid } }));
@@ -820,35 +1057,57 @@
 
   /* Record the completed rubrics a print job holds: every scored student in
      it. Returns what Undo puts back: each student's print before this one. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string[]} sids
+   * @returns {RubricPrintRecord[]}
+   */
   function markPrintedBare(cid, aid, sids) {
     var at = new Date().toISOString();
+    /** @type {RubricPrintRecord[]} */
     var marks = [];
+    /** @type {RubricPrintRecord[]} */
     var before = [];
     sids.forEach(function (sid) {
       var hash = fingerprint(cid, aid, sid);
       if (!hash) return;
-      var prev = getRubricPrint(cid, sid, aid);
+      var prev = getRubricPrint(cid, sid, /** @type {string} */ (aid));
       before.push(prev ? { sid: sid, hash: prev.hash, at: prev.at } : { sid: sid, hash: null });
       marks.push({ sid: sid, hash: hash, at: at });
     });
     if (marks.length) {
-      setRubricPrints(cid, aid, marks);
+      setRubricPrints(cid, /** @type {string} */ (aid), marks);
       _notifyPrintsChanged(cid, aid);
     }
     return before;
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {string} sid
+   */
   function unmarkPrinted(cid, aid, sid) {
-    setRubricPrints(cid, aid, [{ sid: sid, hash: null }]);
+    setRubricPrints(cid, /** @type {string} */ (aid), [{ sid: sid, hash: null }]);
     _notifyPrintsChanged(cid, aid);
   }
 
   /* The layout for a number of picked students: one on a full page, two
      two to a page, three or more four to a page. */
+  /**
+   * @param {number} n
+   * @returns {string}
+   */
   function layoutForCount(n) {
     return n >= 3 ? 'quarter' : n === 2 ? 'half' : 'full';
   }
 
+  /**
+   * @param {number} sheets
+   * @param {string} layoutKey
+   * @returns {number}
+   */
   function pageCount(sheets, layoutKey) {
     var layout = LAYOUTS[layoutKey] || LAYOUTS.full;
     var perPage = layout.cols * layout.rows;
@@ -858,6 +1117,12 @@
   /* ── Rendering ──────────────────────────────────────────── */
 
   // A Six-Point score (sixKey, shared/rubric-scale.js) has no ± mark.
+  /**
+   * @param {RubricSheetRow} row
+   * @param {number} sixKey
+   * @param {FvRubric} rubric
+   * @returns {string}
+   */
   function _markHtml(row, sixKey, rubric) {
     var mark = '✓' + (sixKey ? '' : row.mod > 0 ? '+' : row.mod < 0 ? '−' : '');
     var name = sixKey ? RubricScale.label(rubric, sixKey) : LEVEL_NAMES[row.level];
@@ -866,9 +1131,15 @@
 
   /* An Advanced Rubric's checkboxes for one level: an empty square, or a
      black one with a white tick when ticked. Black and white only. */
+  /**
+   * @param {FvCriterion} criterion
+   * @param {number} level
+   * @param {string[]} [ticked]
+   * @returns {string}
+   */
   function _checksHtml(criterion, level, ticked) {
     if (typeof RubricChecks === 'undefined') return '';
-    var boxes = RubricChecks.checksAt(criterion, level);
+    var boxes = /** @type {FvRubricCheck[]} */ (RubricChecks.checksAt(criterion, level));
     if (!boxes.length) return '';
     var on = ticked || [];
     return (
@@ -894,15 +1165,27 @@
   }
 
   // A Six-Point rubric has the Advanced Rubric's checkboxes.
+  /**
+   * @param {FvRubric | null | undefined} rubric
+   * @returns {boolean}
+   */
   function _isAdvancedRubric(rubric) {
     var style = !!rubric && !rubric.kind && typeof rubricStyle === 'function' && rubricStyle(rubric);
     return style === 'advanced';
   }
 
+  /**
+   * @param {FvRubric | null | undefined} rubric
+   * @returns {boolean}
+   */
   function _isSixPoint(rubric) {
     return !!window.RubricScale && RubricScale.has(rubric);
   }
 
+  /**
+   * @param {FvRubric | null | undefined} rubric
+   * @returns {boolean}
+   */
   function _isSinglePoint(rubric) {
     return !!rubric && !rubric.kind && typeof rubricStyle === 'function' && rubricStyle(rubric) === 'single_point';
   }
@@ -911,6 +1194,11 @@
      Beyond. The standard's cell names the student's level. On a graded
      sheet the two note columns print only when some criterion has one; a
      blank copy keeps them empty to write in. */
+  /**
+   * @param {RubricGradedSheet} data
+   * @param {Record<string, boolean>} include
+   * @returns {string}
+   */
   function _singlePointTableHtml(data, include) {
     var notes = include.criterionComments !== false;
     var showWork =
@@ -962,12 +1250,19 @@
     return html + '</tbody></table>';
   }
 
+  /**
+   * @param {RubricSheetData} data
+   * @param {{ include?: Record<string, boolean> }} opts
+   * @returns {string}
+   */
   function renderSheet(data, opts) {
     var include = opts.include || DEFAULT_OPTIONS.include;
     // The level columns run in the class's Rubric Levels order; a Six-Point
     // rubric's six scores take the four levels' place.
     var six = _isSixPoint(data.rubric);
-    var levels = six ? RubricScale.keys(data.rubric, levelOrderFor(data.cid)) : levelOrderFor(data.cid);
+    var levels = /** @type {number[]} */ (
+      six ? RubricScale.keys(data.rubric, levelOrderFor(data.cid)) : levelOrderFor(data.cid)
+    );
     var html = '<div class="rubric-sheet"><div class="rubric-sheet-inner">';
     html += '<div class="rubric-head"><div class="rubric-head-main">';
     html += data.blank
@@ -1059,6 +1354,10 @@
      rubric, with ruled lines to answer on. Like the feedback lines, it
      takes the rest of the sheet (sharing it with them), never fewer than
      its minimum lines. */
+  /**
+   * @param {Record<string, boolean>} include
+   * @returns {string}
+   */
   function _nextStepsHtml(include) {
     if (!include.nextSteps) return '';
     return (
@@ -1071,6 +1370,11 @@
     );
   }
 
+  /**
+   * @param {RubricSheetData} data
+   * @param {Record<string, boolean>} include
+   * @returns {string}
+   */
   function _feedbackHtml(data, include) {
     if (!include.feedback) return '';
     // Written feedback prints in a box; with none, ruled lines fill the rest
@@ -1086,6 +1390,12 @@
           '</div></div>';
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @returns {RubricPages}
+   */
   function renderPagesBare(cid, aid, opts) {
     var layout = LAYOUTS[opts.layout] || LAYOUTS.full;
     var perPage = layout.cols * layout.rows;
@@ -1109,6 +1419,14 @@
 
   /* Blank copies of the rubric. Only competency codes can be added: there is
      no student, level, comment or feedback to print. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @param {RubricLayout} layout
+   * @param {number} perPage
+   * @returns {RubricPages}
+   */
   function _renderBlankPages(cid, aid, opts, layout, perPage) {
     var data = blankSheetData(cid, _jobRubric(cid, aid, opts), aid ? _assessment(cid, aid) : null);
     var count = data ? _copies(opts.copies) : 0;
@@ -1147,14 +1465,23 @@
      overflowing: down to the layout's minPt, the smallest that still reads
      on paper. A long rubric on a half or quarter sheet goes smaller than a
      short one so its cells and writing lines fit (Colin, Oct 29). */
+  /**
+   * @param {RubricLayout} layout
+   * @returns {number[]}
+   */
   function shrinkSteps(layout) {
     var floor = (layout.minPt || layout.fontPt) / layout.fontPt;
+    /** @type {number[]} */
     var steps = [];
     for (var f = 1; f > floor + 1e-9; f = Math.round((f - 0.05) * 100) / 100) steps.push(f);
     steps.push(Math.round(floor * 1000) / 1000);
     return steps;
   }
 
+  /**
+   * @param {ArrayLike<HTMLElement>} sheets
+   * @returns {number}
+   */
   function _countOverflowing(sheets) {
     var n = 0;
     for (var i = 0; i < sheets.length; i++) {
@@ -1169,16 +1496,24 @@
   /* Render into the off-screen root and measure. Every page's text shrinks
      by the same step until all sheets fit, down to the layout's minPt; the
      sheets still too tall are counted so the dialog can warn. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @returns {RubricStaged}
+   */
   function stage(cid, aid, opts) {
     var root = _root();
-    var out = renderPages(cid, aid, opts);
+    var out = /** @type {RubricStaged} */ (renderPages(cid, aid, opts));
     // html-safe: out.html is built by renderPages and renderSheet; student, course, rubric, criterion and assessment text and comments through esc; layouts and levels are constants
     root.innerHTML = out.html;
     root.dataset.layout = opts.layout;
     root.setAttribute('lang', 'en');
     var layout = LAYOUTS[opts.layout] || LAYOUTS.full;
     var pages = root.querySelectorAll ? root.querySelectorAll('.rubric-page') : [];
-    var sheets = root.querySelectorAll ? root.querySelectorAll('.rubric-sheet:not(.is-blank)') : [];
+    var sheets = /** @type {ArrayLike<HTMLElement>} */ (
+      root.querySelectorAll ? root.querySelectorAll('.rubric-sheet:not(.is-blank)') : []
+    );
     var overflowing = 0;
     var scale = 1;
     var steps = shrinkSteps(layout);
@@ -1195,6 +1530,9 @@
   }
 
   // Sheets are cut apart, so every page gets the same margin (ui.js setPrintMode).
+  /**
+   * @param {string} layoutKey
+   */
   function _activatePrintMode(layoutKey) {
     var layout = LAYOUTS[layoutKey] || LAYOUTS.full;
     setPrintMode(STYLE_ID, 'rubric-print-active', 'letter ' + layout.orientation, layout.margin + 'in');
@@ -1208,6 +1546,12 @@
      Graded handouts: "Rubrics – Lab Report – Science 8", or one student's
      "Rubric – Cece Ahn – Lab Report – Science 8"; a points assessment
      prints Score Sheets. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @returns {Array<string | null | undefined>}
+   */
   function printTitle(cid, aid, opts) {
     var assessment = aid ? _assessment(cid, aid) : null;
     var course = typeof COURSES !== 'undefined' ? COURSES[cid] : null;
@@ -1227,6 +1571,12 @@
     ];
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @returns {RubricStaged}
+   */
   function print(cid, aid, opts) {
     var out = stage(cid, aid, opts);
     if (!out.sheets) return out;
@@ -1277,6 +1627,10 @@
 
   // The layout saved is the one the teacher last chose, not one picked for
   // them by how many students are ticked.
+  /**
+   * @param {RubricPrintOpts} opts
+   * @param {string} [layout]
+   */
   function _saveOptions(opts, layout) {
     try {
       localStorage.setItem(
@@ -1290,6 +1644,11 @@
 
   /* A criterion with a competency code, so Competency Codes has something
      to print. */
+  /**
+   * @param {string} cid
+   * @param {FvRubric | null} rubric
+   * @returns {boolean}
+   */
   function _hasCodes(cid, rubric) {
     if (!rubric || rubric.kind === 'general') return false;
     return (rubric.criteria || []).some(function (c) {
@@ -1374,13 +1733,28 @@
     );
   }
 
+  /**
+   * @param {FvAssessment | null} a
+   * @returns {string}
+   */
   function _useLabel(a) {
     return ((a && a.title) || 'Untitled') + (a && a.date ? ' · ' + formatDate(a.date) : '');
   }
 
   /* Include: a switch for each part the sheet can carry. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @param {boolean} blank
+   * @returns {string}
+   */
   function _includeRows(cid, aid, opts, blank) {
     if (!_state) return '';
+    /**
+     * @param {string} key
+     * @param {string} label
+     */
     var inc = function (key, label) {
       return PrintBox.switchRow('inc-' + key, label, !!opts.include[key]);
     };
@@ -1404,6 +1778,10 @@
   }
 
   /* Opened on one student (the grader), This Student is the pick of them. */
+  /**
+   * @param {RubricPrintOpts} opts
+   * @returns {string}
+   */
   function _whoValue(opts) {
     if (!_state) return opts.students;
     var one = _state.sid && opts.students === 'pick' && opts.picked.length === 1 && opts.picked[0] === _state.sid;
@@ -1412,20 +1790,31 @@
 
   /* Which Students, its list under Pick Students, and Name. The choices
      and their counts are kept for the menu (_state.whoItems). */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @param {FvStudent[]} students
+   * @returns {string}
+   */
   function _studentsGroupHtmlBare(cid, aid, opts, students) {
     if (!_state) return '';
     // Once any of this work's rubrics are printed, the menu offers what is
     // left to print and what has changed since.
     var printed = hasPrints(cid, aid);
+    /** @type {Record<string, RubricPrintMark | null>} */
     var states = {};
+    /** @type {Record<string, number>} */
     var counts = { unprinted: 0, changed: 0 };
     students.forEach(function (s) {
       states[s.id] = printed ? printState(cid, aid, s.id) : null;
-      if (states[s.id] && counts[states[s.id].kind] !== undefined) counts[states[s.id].kind]++;
+      if (states[s.id] && counts[/** @type {RubricPrintMark} */ (states[s.id]).kind] !== undefined)
+        counts[/** @type {RubricPrintMark} */ (states[s.id]).kind]++;
     });
     var scored = students.filter(function (s) {
       return isStudentScored(cid, aid, s.id);
     }).length;
+    /** @type {PrintMenuItem[]} */
     var items = [];
     var one = _state.sid && _student(cid, _state.sid);
     if (one) items.push({ value: 'one', label: 'This Student · ' + displayNameWithLast(one) });
@@ -1463,16 +1852,24 @@
 
   /* The Already Printed box under the status: how many of this work's
      rubrics were printed and when, and who has changed since. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @returns {{ first: string, second: string } | null}
+   */
   function _printedSummaryTextBare(cid, aid) {
     if (!hasPrints(cid, aid)) return null;
+    /** @type {string[]} */
     var printed = [];
+    /** @type {string[]} */
     var changed = [];
     _rosterOrder(cid).forEach(function (s) {
       var state = printState(cid, aid, s.id);
-      if (state.kind === 'printed' || state.kind === 'changed') printed.push(state.at);
+      if (state.kind === 'printed' || state.kind === 'changed') printed.push(/** @type {string} */ (state.at));
       if (state.kind === 'changed') changed.push(displayNameWithLast(s));
     });
     if (!printed.length) return null;
+    /** @type {Record<string, boolean>} */
     var days = {};
     printed.forEach(function (at) {
       days[_printDate(at)] = true;
@@ -1481,7 +1878,9 @@
     var n = printed.length;
     var first =
       (n === 1 ? '1 rubric printed' : n + ' rubrics printed') +
-      (Object.keys(days).length === 1 ? ' ' + _printDate(latest) : ', most recently ' + _printDate(latest)) +
+      (Object.keys(days).length === 1
+        ? ' ' + _printDate(/** @type {string} */ (latest))
+        : ', most recently ' + _printDate(/** @type {string} */ (latest))) +
       '.';
     var second = '';
     if (changed.length) {
@@ -1496,6 +1895,12 @@
 
   /* The foot's line: how many sheets, the text's size, and a warning
      when a sheet will not fit. */
+  /**
+   * @param {RubricStaged} out
+   * @param {boolean} blank
+   * @param {boolean} scoreOnly
+   * @returns {string}
+   */
   function _statusText(out, blank, scoreOnly) {
     if (!out.sheets) return blank ? 'Nothing to print.' : 'No students selected.';
     var noun = scoreOnly ? 'score sheet' : 'rubric';
@@ -1517,6 +1922,9 @@
 
   /* The page shown of the staged job, scaled into the preview, with
      Previous and Next Page under it. */
+  /**
+   * @param {RubricStaged} out
+   */
   function _drawPreview(out) {
     if (!_state) return;
     var box = document.getElementById('pb-preview');
@@ -1575,6 +1983,9 @@
   }
 
   /* Redraws the settings after a choice, keeping the scroll and the focus. */
+  /**
+   * @param {string | null} [focusId]
+   */
   function _redraw(focusId) {
     if (!_state) return;
     var pane = document.getElementById('pb-settings');
@@ -1592,6 +2003,7 @@
 
   /* A change in the box: a menu item, a switch, a pick, the copies. */
   var _handlers = {
+    /** @param {string} key */
     menu: function (key) {
       if (!_state) return { items: [], value: '' };
       if (key === 'assessment') {
@@ -1604,6 +2016,10 @@
       }
       return { items: _state.whoItems || [], value: _whoValue(_state.opts) };
     },
+    /**
+     * @param {string} key
+     * @param {string} value
+     */
     pick: function (key, value) {
       if (!_state) return;
       var o = _state.opts;
@@ -1628,6 +2044,10 @@
       }
       _redraw('pb-' + key);
     },
+    /**
+     * @param {string} key
+     * @param {string} value
+     */
     seg: function (key, value) {
       if (!_state) return;
       var o = _state.opts;
@@ -1636,12 +2056,17 @@
       else if (key === 'nameStyle') o.nameStyle = value;
       _redraw('pb-' + key);
     },
+    /**
+     * @param {string} key
+     * @param {boolean} checked
+     */
     toggle: function (key, checked) {
       if (!_state) return;
       _state.opts.include[key.replace(/^inc-/, '')] = checked;
       _saveOptions(_state.opts, _state.userLayout);
       _refreshStatus();
     },
+    /** @param {Event} e */
     change: function (e) {
       if (!_state) return;
       var t = /** @type {HTMLElement} */ (e.target);
@@ -1668,12 +2093,14 @@
       );
       if (again) again.focus();
     },
+    /** @param {{ target: HTMLElement }} e */
     click: function (e) {
       var b = /** @type {HTMLElement | null} */ (e.target.closest ? e.target.closest('[data-rp="unmark"]') : null);
       if (!b) return false;
       _unmarkFromDialog(/** @type {string} */ (b.dataset.sid));
       return true;
     },
+    /** @param {number} dir */
     page: function (dir) {
       if (!_state) return;
       _state.at += dir;
@@ -1698,6 +2125,11 @@
      newest assessment that uses the rubric, or on a blank rubric when none
      does or `mode` is 'blank'. `blankOnly` offers nothing else (another
      class's rubric). */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricOpenOpts} [openOpts]
+   */
   function open(cid, aid, openOpts) {
     // A Tag Rubric with bank competencies waits for the bank's wording (a
     // moment on the first print only); everything else opens at once.
@@ -1718,16 +2150,26 @@
      (the console and Sentry), the dialog is closed, and the page it was
      opened from (Assignments, the gradebook, Class Results, the Rubric
      Bank) goes on. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricOpenOpts} [openOpts]
+   */
   function _openSafely(cid, aid, openOpts) {
     try {
       if (!ReportScores.ready(cid)) return;
       _openNow(cid, aid, openOpts);
     } catch (e) {
       close();
-      _reportFault('Print Rubrics could not open', e);
+      _reportFault('Print Rubrics could not open', /** @type {Error} */ (e));
     }
   }
 
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricOpenOpts} [openOpts]
+   */
   function _openNow(cid, aid, openOpts) {
     openOpts = openOpts || {};
     close();
@@ -1748,12 +2190,12 @@
     var sid = openOpts.studentId;
     var hasStudent =
       sid &&
-      getStudents(cid).some(function (s) {
+      /** @type {FvStudent[]} */ (getStudents(cid)).some(function (s) {
         return s.id === sid;
       });
     if (hasStudent && opts.mode === 'completed') {
       opts.students = 'pick';
-      opts.picked = [sid];
+      opts.picked = [/** @type {string} */ (sid)];
       opts.layout = layoutForCount(1);
     } else if (opts.mode === 'completed' && !scoreOnly && hasPrints(cid, aid)) {
       // Some are printed already: start on the ones that are not.
@@ -1770,7 +2212,7 @@
       opts: opts,
       userLayout: userLayout,
       trigger: /** @type {HTMLElement | null} */ (document.activeElement),
-      sid: hasStudent ? sid : null,
+      sid: hasStudent ? /** @type {string} */ (sid) : null,
       at: 0,
     };
     var overlay = document.createElement('div');
@@ -1781,7 +2223,7 @@
     overlay.setAttribute('aria-labelledby', 'rp-title');
     // html-safe: this file's _dialogHtml is escaped (PrintBox esc()s its words)
     overlay.innerHTML = _dialogHtml();
-    _state.unbind = PrintBox.bind(overlay, _handlers);
+    /** @type {RubricPrintState} */ (_state).unbind = PrintBox.bind(overlay, _handlers);
     overlay.addEventListener('input', function (e) {
       if (!_state) return;
       if (e.target && /** @type {HTMLInputElement} */ (e.target).id === 'rp-copies') {
@@ -1802,6 +2244,9 @@
 
   /* Mark Not Printed on a name in the list (a student who was away when
      the sheets went back): their rubric counts as not printed again. */
+  /**
+   * @param {string} sid
+   */
   function _unmarkFromDialog(sid) {
     if (!_state || !sid) return;
     unmarkPrinted(_state.cid, _state.aid, sid);
@@ -1820,6 +2265,12 @@
      (a student whose only grade is a draft has nothing printed); with
      Changed Since Printed, everyone printed before. Their drafts on the
      piece are what Print asks about. */
+  /**
+   * @param {string} cid
+   * @param {string | null} aid
+   * @param {RubricPrintOpts} opts
+   * @returns {string[]}
+   */
   function _mayPrintBare(cid, aid, opts) {
     var students = _rosterOrder(cid);
     if (opts.students === 'pick') {
@@ -1864,7 +2315,7 @@
     DraftsBeforePrint.ask(
       found,
       'handout',
-      function (choice) {
+      function (/** @type {string} */ choice) {
         if (choice === 'cancel') return;
         // Every draft it named is returned, or nothing prints and nothing is marked printed.
         if (choice === 'return' && !DraftsBeforePrint.returnAll(found).all) {
@@ -1895,7 +2346,7 @@
     showUndoToast(
       'Marked ' + (n === 1 ? '1 rubric' : n + ' rubrics') + ' as printed.',
       function () {
-        setRubricPrints(cid, aid, before);
+        setRubricPrints(cid, /** @type {string} */ (aid), before);
         _notifyPrintsChanged(cid, aid);
       },
       null,
@@ -1933,6 +2384,11 @@
      and competency-level work (a graded rubric), Print Scores on points and
      Complete/Incomplete work with no rubric, '' on DIBELS (its class sheet
      prints from the Assignments page). */
+  /**
+   * @param {string} cid
+   * @param {FvAssessment | null | undefined} a
+   * @returns {string}
+   */
   function printLabel(cid, a) {
     if (!a || isDibelsScored(a)) return '';
     var hasRubric = a.rubricId && getRubricById(cid, a.rubricId);

@@ -6,6 +6,7 @@
  * covers), --m-vvh (the height left) and html.m-kb-up, which styles.css lifts
  * and fits .m-sheet by, and brings the field being typed in into sight.
  */
+import { appSource } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it } from 'vitest';
@@ -47,7 +48,7 @@ function phone() {
     requestAnimationFrame: fn => (fn(), 0),
   };
   win.window = win;
-  vm.runInNewContext(readFileSync('teacher-mobile/pin-page.js', 'utf8'), win);
+  vm.runInNewContext(appSource('teacher-mobile/pin-page.js'), win);
   return { vv, vvOn, doc, docOn, props, classes, field, seen };
 }
 

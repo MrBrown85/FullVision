@@ -7,6 +7,7 @@
 // "module" is the closure's body; in plain code it is the whole program.
 import fs from 'node:fs';
 import * as acorn from 'acorn';
+import { sourceTypeOf } from '../source-type.mjs';
 import { analyze as scopes } from 'eslint-scope';
 
 const MUTATORS = new Set([
@@ -29,7 +30,7 @@ export function parse(src) {
   const comments = [];
   const ast = acorn.parse(src, {
     ecmaVersion: 'latest',
-    sourceType: 'script',
+    sourceType: sourceTypeOf(src),
     ranges: true,
     locations: true,
     onComment: comments,
@@ -38,27 +39,48 @@ export function parse(src) {
 }
 
 /* The closure a file is made of, if it is one: the function in
-   `window.Name = (function () { … })();` when that statement is most of the
-   file. */
+   `window.Name = (function () { … })();`, or a module's
+   `export const Name = (function () { … })();`, when that statement is most
+   of the file. */
 export function closureOf(ast) {
   for (const st of ast.body) {
-    if (st.type !== 'ExpressionStatement') continue;
-    let e = st.expression;
+    let e;
     let name = null;
-    if (e.type === 'AssignmentExpression') {
-      if (e.left.type === 'MemberExpression' && !e.left.computed) name = e.left.property.name;
-      e = e.right;
-    }
+    const d = st.type === 'ExportNamedDeclaration' ? st.declaration : null;
+    if (d && d.type === 'VariableDeclaration' && d.declarations.length === 1 && d.declarations[0].init) {
+      name = d.declarations[0].id.name;
+      e = d.declarations[0].init;
+    } else if (st.type === 'ExpressionStatement') {
+      e = st.expression;
+      if (e.type === 'AssignmentExpression') {
+        if (e.left.type === 'MemberExpression' && !e.left.computed) name = e.left.property.name;
+        e = e.right;
+      }
+    } else continue;
     if (e.type !== 'CallExpression') continue;
     const fn = e.callee;
     if (fn.type !== 'FunctionExpression' && fn.type !== 'ArrowFunctionExpression') continue;
     if (fn.body.type !== 'BlockStatement') continue;
-    // Most of the file's code, comments above and below it aside.
-    const code = ast.body[ast.body.length - 1].end - ast.body[0].start;
+    // Most of the file's code, comments above and below it aside, and a module's imports and bridge lines too.
+    const rest = ast.body.filter(s => s.type !== 'ImportDeclaration' && !isBridgeLine(s));
+    const code = rest[rest.length - 1].end - rest[0].start;
     if (st.end - st.start < code * 0.8) continue;
     return { fn, name, statement: st };
   }
   return null;
+}
+
+/* `window.X = X;`: a module's bridge line (docs/plans/es-modules-plan.md, "The Bridge"). */
+function isBridgeLine(st) {
+  const e = st.type === 'ExpressionStatement' ? st.expression : null;
+  return !!(
+    e &&
+    e.type === 'AssignmentExpression' &&
+    e.left.type === 'MemberExpression' &&
+    !e.left.computed &&
+    e.right.type === 'Identifier' &&
+    e.left.property.name === e.right.name
+  );
 }
 
 export function setParents(node, parent) {
@@ -112,11 +134,12 @@ export function analyzeFile(file) {
 export function analyzeSource(src, file = '') {
   const { ast, comments } = parse(src);
   setParents(ast, null);
-  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: 'script', range: true });
+  const manager = scopes(ast, { ecmaVersion: 2026, sourceType: ast.sourceType, range: true });
   const closure = closureOf(ast, src);
   const moduleNode = closure ? closure.fn : ast;
   const body = closure ? closure.fn.body.body : ast.body;
-  const scope = manager.acquire(moduleNode);
+  // A module file's own names live in the scope inside the global one.
+  const scope = !closure && ast.sourceType === 'module' ? manager.acquire(ast, true) : manager.acquire(moduleNode);
   const lineOf = pos => acorn.getLineInfo(src, pos).line;
 
   /* Each statement owns the lines after the one before it, so its comment
@@ -237,7 +260,8 @@ export function analyzeSource(src, file = '') {
     file,
     src,
     lines: src.split('\n').length - 1,
-    closure: closure ? { name: closure.name } : null,
+    closure: closure ? { name: closure.name, line: lineOf(closure.statement.start) } : null,
+    module: ast.sourceType === 'module',
     body,
     statements,
     names,

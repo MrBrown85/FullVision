@@ -17,42 +17,50 @@
 window.ClassResults = (function () {
   'use strict';
 
-  /** @typedef {{ cid: string, aid: string, opts: any, from: HTMLElement | null, sel: any, view: string | null, chart: string | null, showAll: string | null, showWithout: boolean, showDone: boolean, drawn?: string }} ClassResultsState */
+  /** @typedef {Record<string, { tone: string, label: string }>} CrLevelTable */
+  /** @typedef {ReturnType<typeof classColumnAverage>} CrAvg */
+  /** @typedef {ReturnType<typeof classColumnStatusCounts>} CrStatus */
+  /** @typedef {ReturnType<typeof completionCounts>} CrComplete */
+  /** @typedef {NonNullable<ReturnType<typeof classRubricGrid>>['rows'][number] | NonNullable<ReturnType<typeof classCompetencyGrid>>['rows'][number]} CrGridRow */
+  /** @typedef {NonNullable<ReturnType<typeof pointsBands>>['bands'][number]} CrBand */
   /** @type {ClassResultsState | null} */
   var _state = null; // { cid, aid, opts, from, sel, view, chart, showAll, showWithout, showDone }
-  /** @type {((cid: string, aid: string) => any) | null} */
+  /** @type {((cid: string, aid: string) => ClassResultsOpts | null) | null} */
   var _page = null; // the page's options: function (cid, aid) → { grade, onChange, markBlank, beforeOpen }
   var _otherToken = 0;
   var SHOWN = 6; // rows a list shows before Show All
 
   // A drawing coordinate to a tenth of a pixel (SVG and CSS positions, never a grade).
-  function _n(x) {
+  function _n(/** @type {number} */ x) {
     return String(Math.round(Number(x) * 10) / 10);
   }
 
   /* ── Lookups ─────────────────────────────────────────────── */
-  function _assessment(cid, aid) {
-    return (getAssignedAssessments(cid) || []).find(function (a) {
+  function _assessment(/** @type {string} */ cid, /** @type {string} */ aid) {
+    return /** @type {FvAssessment[]} */ (getAssignedAssessments(cid) || []).find(function (a) {
       return a.id === aid;
     });
   }
-  function _roster(cid) {
+  /** @returns {FvStudent[]} */
+  function _roster(/** @type {string} */ cid) {
     return sortStudents(getStudents(cid), 'lastName');
   }
-  function _byId(cid) {
+  function _byId(/** @type {string} */ cid) {
+    /** @type {Record<string, FvStudent>} */
     var out = {};
-    getStudents(cid).forEach(function (s) {
+    /** @type {FvStudent[]} */ (getStudents(cid)).forEach(function (s) {
       out[s.id] = s;
     });
     return out;
   }
-  function _mode(a) {
+  function _mode(/** @type {FvAssessment} */ a) {
     if (isDibelsScored(a)) return 'dibels';
     if (isCompletionScored(a)) return 'complete';
     if (isPointsScored(a)) return 'points';
     return 'level';
   }
-  function _bandLabels(cid) {
+  function _bandLabels(/** @type {string} */ cid) {
+    /** @type {Record<number, string>} */
     var out = {};
     levelBands(cid).forEach(function (b) {
       out[b.level] = b.label;
@@ -64,7 +72,10 @@ window.ClassResults = (function () {
      [{ id, studentId, text, sentiment, date }]. Here, not in calc.js:
      observations never count toward a grade, and calc.js doesn't read
      them. */
-  function assessmentObservations(cid, assessment) {
+  function assessmentObservations(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment | null | undefined} */ assessment,
+  ) {
     if (!assessment || typeof getAllQuickObs !== 'function') return [];
     return getAllQuickObs(cid)
       .filter(function (o) {
@@ -85,10 +96,11 @@ window.ClassResults = (function () {
      (copy_group, AssessmentCopy.findCopies), each class loaded and its Class
      Average worked out as that class reads it. [{ cid, className, text,
      pct }] in the classes' order; [] for work that was never copied. */
-  function otherClassesResults(cid, assessment) {
+  /** @returns {Promise<ClassResultsOther[]>} */
+  function otherClassesResults(/** @type {string} */ cid, /** @type {FvAssessment | null | undefined} */ assessment) {
     if (!assessment || !assessment.copyGroup || !window.AssessmentCopy) return Promise.resolve([]);
     return AssessmentCopy.findCopies(cid, assessment)
-      .then(function (copies) {
+      .then(function (/** @type {{ cid: string, assessmentId: string, className?: string }[] | null} */ copies) {
         return Promise.all(
           (copies || []).map(function (copy) {
             return Promise.resolve(typeof loadClass === 'function' ? loadClass(copy.cid) : null).then(function () {
@@ -106,9 +118,9 @@ window.ClassResults = (function () {
           }),
         );
       })
-      .then(function (rows) {
+      .then(function (/** @type {(ClassResultsOther | null)[]} */ rows) {
         var order = Object.keys(COURSES || {});
-        return rows.filter(Boolean).sort(function (x, y) {
+        return /** @type {ClassResultsOther[]} */ (rows.filter(Boolean)).sort(function (x, y) {
           var dx = Number((COURSES[x.cid] || {}).displayOrder);
           var dy = Number((COURSES[y.cid] || {}).displayOrder);
           if (isFinite(dx) && isFinite(dy) && dx !== dy) return dx - dy;
@@ -121,19 +133,24 @@ window.ClassResults = (function () {
   }
 
   // How full a neutral bar for a Class Average is, 0–100.
-  function _avgPercent(cid, a, avg) {
+  function _avgPercent(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {CrAvg} */ avg) {
     if (!avg) return 0;
     if (avg.pct != null) return Math.max(0, Math.min(100, avg.pct));
     return levelBarPercent(cid, avg.avg);
   }
 
   /* ── Small pieces of markup ──────────────────────────────── */
-  function _statusChip(kind) {
+  function _statusChip(/** @type {string | null} */ kind) {
     if (kind === 'NS') return '<span class="gb-status gb-status-ns">M</span>';
     if (kind === 'EXC') return '<span class="gb-status gb-status-exc">EXC</span>';
     return '<span class="gb-late cr-late">L</span>';
   }
+  /**
+   * @param {CrStatus} st
+   * @param {boolean} [lower]
+   */
   function _statusChips(st, lower) {
+    /** @type {[string, number, string][]} */
     var parts = [];
     if (st.missing.length) parts.push([_statusChip('NS'), st.missing.length, 'Missing']);
     if (st.excused.length) parts.push([_statusChip('EXC'), st.excused.length, 'Excused']);
@@ -142,7 +159,7 @@ window.ClassResults = (function () {
       return '<span class="cr-chip">' + p[0] + p[1] + ' ' + (lower ? p[2].toLowerCase() : p[2]) + '</span>';
     });
   }
-  function _desTags(s) {
+  function _desTags(/** @type {FvStudent} */ s) {
     return (s.designations || [])
       .map(function (code) {
         var d = typeof designationInfo === 'function' ? designationInfo(code) : null;
@@ -151,6 +168,11 @@ window.ClassResults = (function () {
       })
       .join('');
   }
+  /**
+   * @param {string} cid
+   * @param {FvStudent} s
+   * @param {string} [cls]
+   */
   function _studentLink(cid, s, cls) {
     return (
       '<a class="cr-stu' +
@@ -164,9 +186,15 @@ window.ClassResults = (function () {
       '</a>'
     );
   }
-  function _levelDot(level) {
+  function _levelDot(/** @type {number} */ level) {
     return '<span class="cr-dot" style="background:var(--score-' + level + ')"></span>';
   }
+  /**
+   * @param {string} title
+   * @param {number | string | null} n
+   * @param {string} body
+   * @param {string} [extra]
+   */
   function _section(title, n, body, extra) {
     return (
       '<section class="cr-sec">' +
@@ -180,6 +208,10 @@ window.ClassResults = (function () {
       '</section>'
     );
   }
+  /**
+   * @param {string[]} ids
+   * @param {string} [label]
+   */
   function _obsButton(ids, label) {
     if (!ids.length) return '';
     return (
@@ -190,7 +222,11 @@ window.ClassResults = (function () {
       '</button>'
     );
   }
-  function _nameChips(cid, ids, byId) {
+  function _nameChips(
+    /** @type {string} */ cid,
+    /** @type {string[]} */ ids,
+    /** @type {Record<string, FvStudent>} */ byId,
+  ) {
     return (
       '<div class="cr-names">' +
       ids
@@ -202,12 +238,17 @@ window.ClassResults = (function () {
     );
   }
   // A track bar with no level colour: for comparisons that are not a level.
-  function _track(pct) {
+  function _track(/** @type {number} */ pct) {
     return (
       '<span class="cr-track"><span style="width:' + Math.max(0, Math.min(100, Math.round(pct))) + '%"></span></span>'
     );
   }
   // The level bar: one segment per level, in the class's order.
+  /**
+   * @param {string} cid
+   * @param {Record<number, number>} counts
+   * @param {string} [cls]
+   */
   function _levelBar(cid, counts, cls) {
     var total = 0;
     var bands = levelBands(cid);
@@ -237,6 +278,11 @@ window.ClassResults = (function () {
       '</div>'
     );
   }
+  /**
+   * @param {string} cid
+   * @param {Record<number, number>} counts
+   * @param {string} [cls]
+   */
   function _levelCounts(cid, counts, cls) {
     return (
       '<div class="' +
@@ -265,7 +311,11 @@ window.ClassResults = (function () {
      and range (points: median, lowest, highest), the Missing, Excused and
      Late counts, and "View Class Results". '' for DIBELS work, whose cell
      has no average. Every string is escaped; figures come from calc.js. */
-  function cardHtml(cid, students, a) {
+  function cardHtml(
+    /** @type {string} */ cid,
+    /** @type {FvStudent[]} */ students,
+    /** @type {FvAssessment | null | undefined} */ a,
+  ) {
     if (!a || isDibelsScored(a)) return '';
     var mode = _mode(a);
     var col = { assessment: a };
@@ -280,7 +330,10 @@ window.ClassResults = (function () {
     var word = mode === 'level' && avg && courseGradeMode(cid) === 'proficiency' ? levelWord(cid, avg.avg) : '';
     html +=
       '<div class="gb-tip-avg-line"><span class="gb-tip-grade" style="color:' +
-      (avg ? PROF_COLORS[level] || PROF_COLORS[0] : 'var(--text-3)') +
+      (avg
+        ? /** @type {Record<number, string>} */ (PROF_COLORS)[level] ||
+          /** @type {Record<number, string>} */ (PROF_COLORS)[0]
+        : 'var(--text-3)') +
       '">' +
       esc(classColumnAverageText(cid, a, avg)) +
       (word ? ' <small>' + esc(word) + '</small>' : '') +
@@ -342,7 +395,7 @@ window.ClassResults = (function () {
   }
 
   /* ── The panel ───────────────────────────────────────────── */
-  function _subtitle(cid, a) {
+  function _subtitle(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
     var parts = [];
     var cat = getCategoryById(cid, a.categoryId || a.category_id);
     if (cat && cat.name) parts.push(cat.name);
@@ -351,7 +404,7 @@ window.ClassResults = (function () {
     if (mode === 'complete') parts.push('Complete/Incomplete');
     if (mode === 'dibels') {
       var res = dibelsClassResults(cid, _roster(cid), a);
-      if (res.latest) parts.push(DIBELS_PERIOD_NAMES[res.latest] + ' window');
+      if (res.latest) parts.push(/** @type {Record<string, string>} */ (DIBELS_PERIOD_NAMES)[res.latest] + ' window');
     }
     var share = assessmentCourseShare(cid, a);
     if (share != null) parts.push(share + '% of the course grade');
@@ -360,7 +413,7 @@ window.ClassResults = (function () {
     return parts.join(' · ');
   }
 
-  function _header(cid, a) {
+  function _header(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
     return (
       '<div class="cr-head">' +
       '<div class="cr-head-row"><div class="cr-head-text">' +
@@ -382,11 +435,16 @@ window.ClassResults = (function () {
 
   // The same print the grader offers (RubricPrint): none on DIBELS.
   // html-safe: printLabel is a fixed label
-  function _printButton(cid, a) {
+  function _printButton(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
     var label = window.RubricPrint ? RubricPrint.printLabel(cid, a) : '';
     return label ? '<button type="button" class="cr-btn" data-cr="print">' + label + '</button>' : '';
   }
 
+  /**
+   * @param {string} label
+   * @param {string} value
+   * @param {string} [color]
+   */
   function _stat(label, value, color) {
     return (
       '<div class="cr-stat"><span>' +
@@ -400,14 +458,15 @@ window.ClassResults = (function () {
   }
 
   // Other Classes (filled in when the copies load) and Earlier in <Category>.
-  function _compareRow(cid, a, avg) {
+  function _compareRow(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {CrAvg} */ avg) {
     var earlier = earlierInCategory(cid, a);
     var html = '<div class="cr-compare">';
     html += '<div class="cr-others" id="cr-others" hidden></div>';
     if (earlier) {
       var cat = getCategoryById(cid, a.categoryId || a.category_id);
       var label = cat && cat.name ? 'Earlier in ' + cat.name : 'Earlier Work';
-      var points = earlier
+      /** @type {ClassResultsTrendPoint[]} */
+      var points = /** @type {{ assessment: FvAssessment, average: CrAvg }[]} */ (earlier)
         .slice()
         .reverse()
         .map(function (e) {
@@ -499,14 +558,19 @@ window.ClassResults = (function () {
     return html + '</div>';
   }
   // A Class Average short enough for the Earlier row: points work as its %.
-  function _shortAvgText(cid, a, avg) {
+  function _shortAvgText(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {CrAvg} */ avg) {
     return classColumnAverageShortText(cid, a, avg);
   }
-  function _dateOf(a) {
+  function _dateOf(/** @type {FvAssessment | null | undefined} */ a) {
     return (a && (a.date || a.dateAssigned || a.date_assigned)) || '';
   }
 
-  function _otherClassesHtml(cid, a, avg, rows) {
+  function _otherClassesHtml(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {CrAvg} */ avg,
+    /** @type {ClassResultsOther[]} */ rows,
+  ) {
     return (
       '<span class="cr-cl">Other Classes</span>' +
       '<div class="cr-cmpr"><span class="cr-this">This Class</span>' +
@@ -532,7 +596,7 @@ window.ClassResults = (function () {
     );
   }
 
-  function _fillOtherClasses(cid, a) {
+  function _fillOtherClasses(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
     var token = ++_otherToken;
     otherClassesResults(cid, a).then(function (rows) {
       if (token !== _otherToken || !_state || _state.cid !== cid || _state.aid !== a.id) return;
@@ -546,7 +610,13 @@ window.ClassResults = (function () {
   }
 
   /* ── Summary bands ──────────────────────────────────────── */
-  function _summaryLevel(cid, a, students, avg, st) {
+  function _summaryLevel(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {CrAvg} */ avg,
+    /** @type {CrStatus} */ st,
+  ) {
     var col = { assessment: a };
     var spread = classColumnSpread(cid, students, col);
     var counts = classColumnLevelCounts(cid, students, col);
@@ -554,7 +624,11 @@ window.ClassResults = (function () {
     return (
       '<div class="cr-band">' +
       '<div class="cr-stats cr-stats-4">' +
-      _stat('Class Average', esc(classColumnAverageText(cid, a, avg)), avg ? PROF_COLORS[lvl] : '') +
+      _stat(
+        'Class Average',
+        esc(classColumnAverageText(cid, a, avg)),
+        avg ? /** @type {Record<number, string>} */ (PROF_COLORS)[lvl] : '',
+      ) +
       _stat('Median', esc(spread ? classSpreadText(cid, a, spread.median) : '—')) +
       _stat('Range', esc(classSpreadRangeText(cid, a, spread))) +
       _stat('Scored', esc(st.scored + ' of ' + st.total)) +
@@ -567,12 +641,22 @@ window.ClassResults = (function () {
       '</div>'
     );
   }
+  /**
+   * @param {CrStatus} st
+   * @param {string} [lead]
+   */
   function _chipsRow(st, lead) {
     var chips = _statusChips(st);
     if (!chips.length && !lead) return '';
     return '<div class="cr-chips">' + (lead || '') + chips.join('') + '</div>';
   }
-  function _summaryPoints(cid, a, students, avg, st) {
+  function _summaryPoints(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {CrAvg} */ avg,
+    /** @type {CrStatus} */ st,
+  ) {
     var spread = classColumnSpread(cid, students, { assessment: a });
     var lvl = avg ? pointsToProf(avg.pct, 100, getGradingScale(cid)) : 0;
     var avgText = avg
@@ -582,7 +666,7 @@ window.ClassResults = (function () {
     return (
       '<div class="cr-band">' +
       '<div class="cr-stats cr-stats-pts">' +
-      _stat('Class Average', avgText, avg ? PROF_COLORS[lvl] : '') +
+      _stat('Class Average', avgText, avg ? /** @type {Record<number, string>} */ (PROF_COLORS)[lvl] : '') +
       _stat('Median', esc(spread ? classSpreadFigureText(cid, a, spread, 'median') : '—')) +
       _stat('Lowest', esc(spread ? classSpreadFigureText(cid, a, spread, 'low') : '—')) +
       _stat('Highest', esc(spread ? classSpreadFigureText(cid, a, spread, 'high') : '—')) +
@@ -595,8 +679,15 @@ window.ClassResults = (function () {
       '</div>'
     );
   }
-  function _summaryComplete(cid, a, students, avg, cc) {
+  function _summaryComplete(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {CrAvg} */ avg,
+    /** @type {CrComplete} */ cc,
+  ) {
     var total = students.length || 1;
+    /** @type {[number, string][]} */
     var parts = [
       [cc.complete.length, 'var(--score-3)'],
       [cc.incomplete.length, 'var(--score-1)'],
@@ -637,7 +728,7 @@ window.ClassResults = (function () {
       cc.excused.length +
       ' Excused';
     var lvl = cc.pct != null ? pointsToProf(cc.pct, 100, getGradingScale(cid)) : 0;
-    function row(mark, label, n) {
+    function row(/** @type {string} */ mark, /** @type {string} */ label, /** @type {number} */ n) {
       return '<div class="cr-crow">' + mark + '<span>' + label + '</span><b>' + n + '</b></div>';
     }
     return (
@@ -648,7 +739,7 @@ window.ClassResults = (function () {
       '"><circle cx="66" cy="66" r="52" fill="none" stroke="var(--divider-medium)" stroke-width="16"></circle>' +
       arcs +
       '</svg><div class="cr-ring-mid"><b style="color:' +
-      (cc.pct != null ? PROF_COLORS[lvl] : 'var(--text-3)') +
+      (cc.pct != null ? /** @type {Record<number, string>} */ (PROF_COLORS)[lvl] : 'var(--text-3)') +
       '">' +
       esc(classColumnAverageText(cid, a, avg)) +
       '</b><span>Class Average</span></div></div>' +
@@ -666,12 +757,20 @@ window.ClassResults = (function () {
 
   /* ── Student lists ──────────────────────────────────────── */
   // The list on the left: the cell, band or slice picked, else Below Proficient.
+  /**
+   * @param {string} cid
+   * @param {FvAssessment} a
+   * @param {FvStudent[]} students
+   * @param {Record<string, FvStudent>} byId
+   * @param {(sid: string) => string} [rowsFor]
+   */
   function _studentList(cid, a, students, byId, rowsFor) {
     if (!_state) return '';
     var labels = _bandLabels(cid);
     var sel = _state.sel;
     var title;
     var ids;
+    /** @type {(sid: string) => string} */
     var rowHtml;
     if (sel) {
       title = sel.title;
@@ -686,13 +785,14 @@ window.ClassResults = (function () {
       var below = counts.ids[1].concat(counts.ids[2]);
       // Weakest first, in the spread's order.
       ids = ((spread && spread.values) || [])
-        .map(function (v) {
+        .map(function (/** @type {{ sid: string }} */ v) {
           return v.sid;
         })
-        .filter(function (sid) {
+        .filter(function (/** @type {string} */ sid) {
           return below.indexOf(sid) >= 0;
         });
       title = 'Below Proficient';
+      /** @type {Record<string, number>} */
       var bandOf = {};
       [1, 2].forEach(function (l) {
         counts.ids[l].forEach(function (sid) {
@@ -720,7 +820,7 @@ window.ClassResults = (function () {
       };
     }
     if (rowsFor) rowHtml = rowsFor;
-    ids = ids.filter(function (sid) {
+    ids = ids.filter(function (/** @type {string} */ sid) {
       return byId[sid];
     });
     if (!ids.length && !sel) return '';
@@ -745,9 +845,15 @@ window.ClassResults = (function () {
       sel ? '<button type="button" class="cr-link" data-cr="clear">Clear</button>' : '',
     );
   }
-  function _nameCell(cid, s) {
+  function _nameCell(/** @type {string} */ cid, /** @type {FvStudent} */ s) {
     return '<span class="cr-name">' + _studentLink(cid, s) + _desTags(s) + '</span>';
   }
+  /**
+   * @param {string} cid
+   * @param {CrStatus} st
+   * @param {Record<string, FvStudent>} byId
+   * @param {string} [title]
+   */
   function _missingList(cid, st, byId, title) {
     var ids = st.missing.concat(title ? st.excused : []);
     if (!ids.length) return '';
@@ -768,7 +874,12 @@ window.ClassResults = (function () {
         '</div>',
     );
   }
-  function _feedbackSection(cid, a, students, byId) {
+  function _feedbackSection(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {Record<string, FvStudent>} */ byId,
+  ) {
     if (!_state) return '';
     var fb = classFeedbackCounts(cid, students, a);
     var n = fb.withComment.length + fb.without.length;
@@ -786,12 +897,17 @@ window.ClassResults = (function () {
     }
     return _section('Feedback Written', fb.withComment.length + ' of ' + n, body);
   }
+  /** @type {Record<string, string[]>} */
   var OBS_ICONS = {
     strength: ['+', 'Strength'],
     growth: ['↗', 'Growth'],
     concern: ['!', 'Concern'],
   };
-  function _obsSection(cid, a, byId) {
+  function _obsSection(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {Record<string, FvStudent>} */ byId,
+  ) {
     var list = assessmentObservations(cid, a).filter(function (o) {
       return byId[o.studentId];
     });
@@ -807,7 +923,7 @@ window.ClassResults = (function () {
       list
         .slice(0, 3)
         .map(function (o) {
-          var ic = OBS_ICONS[o.sentiment] || ['·', 'Note'];
+          var ic = OBS_ICONS[/** @type {string} */ (o.sentiment)] || ['·', 'Note'];
           return (
             '<div class="cr-obs"><span class="cr-ico" role="img" aria-label="' +
             ic[1] +
@@ -824,7 +940,7 @@ window.ClassResults = (function () {
       link,
     );
   }
-  function _columns(left, right) {
+  function _columns(/** @type {string[]} */ left, /** @type {string[]} */ right) {
     left = left.filter(Boolean);
     right = right.filter(Boolean);
     if (!left.length && !right.length) return '';
@@ -838,7 +954,7 @@ window.ClassResults = (function () {
   }
 
   /* ── Results grid (rubric and competency work) ───────────── */
-  function _gridRowName(cid, row) {
+  function _gridRowName(/** @type {string} */ cid, /** @type {CrGridRow} */ row) {
     if (row.kind === 'criterion') return row.name || 'Criterion';
     var tag = getTagById(cid, row.id);
     if (!tag) return row.id;
@@ -846,7 +962,7 @@ window.ClassResults = (function () {
     var name = tag.shortName || tag.label || tag.text || '';
     return code && name && code !== name ? code + ' ' + name : code || name;
   }
-  function _resultsGrid(cid, a, students) {
+  function _resultsGrid(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {FvStudent[]} */ students) {
     if (!_state) return '';
     var rubricGrid = classRubricGrid(cid, students, a);
     var compGrid = classCompetencyGrid(cid, students, a);
@@ -856,7 +972,7 @@ window.ClassResults = (function () {
     if (!grid || !grid.rows.length) return '';
     var bands = levelBands(cid);
     var max = 1;
-    grid.rows.forEach(function (r) {
+    grid.rows.forEach(function (/** @type {CrGridRow} */ r) {
       bands.forEach(function (b) {
         if (r.counts[b.level] > max) max = r.counts[b.level];
       });
@@ -891,7 +1007,7 @@ window.ClassResults = (function () {
         })
         .join('') +
       '<span class="cr-gh cr-gh-avg" role="columnheader">Average</span>';
-    grid.rows.forEach(function (r) {
+    grid.rows.forEach(function (/** @type {CrGridRow} */ r) {
       var name = _gridRowName(cid, r);
       html += '<span class="cr-gl" role="rowheader" title="' + esc(name) + '">' + esc(name) + '</span>';
       bands.forEach(function (b) {
@@ -935,12 +1051,17 @@ window.ClassResults = (function () {
     return html + '</div></section>';
   }
   // What a picked grid cell holds: { key, title, ids }, or null.
-  function _gridPick(cid, a, students, key) {
+  function _gridPick(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {string} */ key,
+  ) {
     var parts = String(key).split('|');
     var view = parts[0];
     var grid = view === 'rubric' ? classRubricGrid(cid, students, a) : classCompetencyGrid(cid, students, a);
     if (!grid) return null;
-    var row = grid.rows.find(function (r) {
+    var row = grid.rows.find(function (/** @type {CrGridRow} */ r) {
       return r.id === parts[1];
     });
     var level = Number(parts[2]);
@@ -954,7 +1075,7 @@ window.ClassResults = (function () {
     ['donut', 'as a Donut'],
     ['dots', 'as Dots'],
   ];
-  function _scoreSpread(cid, a, students) {
+  function _scoreSpread(/** @type {string} */ cid, /** @type {FvAssessment} */ a, /** @type {FvStudent[]} */ students) {
     if (!_state) return '';
     const pb = pointsBands(cid, students, a);
     var spread = classColumnSpread(cid, students, { assessment: a });
@@ -1101,15 +1222,16 @@ window.ClassResults = (function () {
         legend +
         '</div></div>';
     } else {
+      /** @type {Record<string, number>} */
       var seen = {};
       var dots = spread.values
-        .map(function (v) {
+        .map(function (/** @type {{ sid: string, value: number, possible: number }} */ v) {
           var x = (Math.min(max, v.value) / max) * 100;
           if (desc) x = 100 - x;
           var k = String(Math.round(v.value * 10));
           var stack = seen[k] || 0;
           seen[k] = stack + 1;
-          var s = getStudents(cid).find(function (st) {
+          var s = /** @type {FvStudent[]} */ (getStudents(cid)).find(function (st) {
             return st.id === v.sid;
           });
           var lvl = pointsToProf(v.value, v.possible, getGradingScale(cid)) || 1;
@@ -1156,10 +1278,15 @@ window.ClassResults = (function () {
     return html + '</section>';
   }
   // A band's points, "25–29", or "8" for a one-point band.
-  function _bandRange(b) {
+  function _bandRange(/** @type {CrBand} */ b) {
     return b.lo === b.hi ? formatPoints(b.lo) : formatPoints(b.lo) + '\u2013' + formatPoints(b.hi);
   }
-  function _pointsPick(cid, a, students, key) {
+  function _pointsPick(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {string} */ key,
+  ) {
     var parts = String(key).split('|');
     if (parts[0] === 'band') {
       var pb = pointsBands(cid, students, a);
@@ -1186,15 +1313,20 @@ window.ClassResults = (function () {
 
   /* ── DIBELS ─────────────────────────────────────────────── */
   var DIBELS_ORDER = ['intensive', 'strategic', 'core', 'above'];
-  function _dibelsLevels(cid) {
+  function _dibelsLevels(/** @type {string} */ cid) {
     // The four reading levels in the class's level order: Intensive is
     // drawn where Emerging is.
     var asc = levelOrderFor(cid)[0] === 1;
     return asc ? DIBELS_ORDER.slice() : DIBELS_ORDER.slice().reverse();
   }
-  function _dibelsTone(level) {
-    return String(DIBELS_LEVELS[level].tone).replace('l', '');
+  function _dibelsTone(/** @type {string} */ level) {
+    return String(/** @type {CrLevelTable} */ (DIBELS_LEVELS)[level].tone).replace('l', '');
   }
+  /**
+   * @param {string} cid
+   * @param {Record<string, number>} counts
+   * @param {string} [cls]
+   */
   function _dibelsBar(cid, counts, cls) {
     var total = 0;
     DIBELS_ORDER.forEach(function (l) {
@@ -1209,7 +1341,7 @@ window.ClassResults = (function () {
       esc(
         order
           .map(function (l) {
-            return counts[l] + ' ' + DIBELS_LEVELS[l].label;
+            return counts[l] + ' ' + /** @type {CrLevelTable} */ (DIBELS_LEVELS)[l].label;
           })
           .join(', '),
       ) +
@@ -1231,7 +1363,7 @@ window.ClassResults = (function () {
             '-text)">' +
             counts[l] +
             '</b><span>' +
-            esc(DIBELS_LEVELS[l].label) +
+            esc(/** @type {CrLevelTable} */ (DIBELS_LEVELS)[l].label) +
             '</span></div>'
           );
         })
@@ -1239,7 +1371,12 @@ window.ClassResults = (function () {
       '</div>'
     );
   }
-  function _dibelsBody(cid, a, students, byId) {
+  function _dibelsBody(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {Record<string, FvStudent>} */ byId,
+  ) {
     if (!_state) return '';
     var res = dibelsClassResults(cid, students, a);
     var latest = res.latest ? res.periods[res.latest] : null;
@@ -1287,7 +1424,13 @@ window.ClassResults = (function () {
                 '-bg);color:var(--score-' +
                 tone +
                 '-text)" aria-label="' +
-                esc(per.counts[l] + ' ' + DIBELS_LEVELS[l].label + ' at ' + DIBELS_PERIOD_NAMES[p]) +
+                esc(
+                  per.counts[l] +
+                    ' ' +
+                    /** @type {CrLevelTable} */ (DIBELS_LEVELS)[l].label +
+                    ' at ' +
+                    /** @type {Record<string, string>} */ (DIBELS_PERIOD_NAMES)[p],
+                ) +
                 '">' +
                 per.counts[l] +
                 '</button>'
@@ -1295,7 +1438,13 @@ window.ClassResults = (function () {
             })
             .join('') +
           '</div>';
-      return '<div class="cr-win"><span>' + esc(DIBELS_PERIOD_NAMES[p]) + '</span>' + body + '</div>';
+      return (
+        '<div class="cr-win"><span>' +
+        esc(/** @type {Record<string, string>} */ (DIBELS_PERIOD_NAMES)[p]) +
+        '</span>' +
+        body +
+        '</div>'
+      );
     }).join('');
     if (res.previous)
       win +=
@@ -1307,8 +1456,12 @@ window.ClassResults = (function () {
         res.moved.down.length +
         '</b>Moved Down</span></div>';
     html += _section('By Window', null, win);
+    /**
+     * @param {string} sid
+     * @param {string} [period]
+     */
     function wordsFor(sid, period) {
-      var r = res.rows[sid] && res.rows[sid][period || res.latest];
+      var r = res.rows[sid] && res.rows[sid][/** @type {string} */ (period || res.latest)];
       if (!r) return '';
       return formatPoints(r.wrc) + ' words' + (r.accuracy != null ? ' · ' + formatPoints(r.accuracy) + '%' : '');
     }
@@ -1329,7 +1482,7 @@ window.ClassResults = (function () {
       });
     } else {
       const latestPeriod = res.latest;
-      var intensive = latest.ids.intensive.slice().sort(function (x, y) {
+      var intensive = latest.ids.intensive.slice().sort(function (/** @type {string} */ x, /** @type {string} */ y) {
         return res.rows[x][latestPeriod].wrc - res.rows[y][latestPeriod].wrc;
       });
       left = intensive.length
@@ -1338,7 +1491,7 @@ window.ClassResults = (function () {
             intensive.length,
             '<div class="cr-list">' +
               intensive
-                .map(function (sid) {
+                .map(function (/** @type {string} */ sid) {
                   return (
                     '<div class="cr-li">' +
                     _nameCell(cid, byId[sid]) +
@@ -1369,11 +1522,11 @@ window.ClassResults = (function () {
                   '<span class="cr-move"><span style="color:var(--score-' +
                   _dibelsTone(m.from) +
                   '-text)">' +
-                  esc(DIBELS_LEVELS[m.from].label) +
+                  esc(/** @type {CrLevelTable} */ (DIBELS_LEVELS)[m.from].label) +
                   '</span>→<span style="color:var(--score-' +
                   _dibelsTone(m.to) +
                   '-text)">' +
-                  esc(DIBELS_LEVELS[m.to].label) +
+                  esc(/** @type {CrLevelTable} */ (DIBELS_LEVELS)[m.to].label) +
                   '</span></span></div>'
                 );
               })
@@ -1388,7 +1541,12 @@ window.ClassResults = (function () {
       : '';
     return html + _columns([left], [right, _obsSection(cid, a, byId)]);
   }
-  function _dibelsPick(cid, a, students, key) {
+  function _dibelsPick(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {string} */ key,
+  ) {
     var parts = String(key).split('|');
     var res = dibelsClassResults(cid, students, a);
     var per = res.periods[parts[1]];
@@ -1396,14 +1554,27 @@ window.ClassResults = (function () {
     if (!ids || !ids.length) return null;
     return {
       key: key,
-      title: DIBELS_LEVELS[parts[2]].label + ' at ' + DIBELS_PERIOD_NAMES[parts[1]],
+      title:
+        /** @type {CrLevelTable} */ (DIBELS_LEVELS)[parts[2]].label +
+        ' at ' +
+        /** @type {Record<string, string>} */ (DIBELS_PERIOD_NAMES)[parts[1]],
       ids: ids.slice(),
     };
   }
 
   /* ── Complete/Incomplete lists ──────────────────────────── */
-  function _completeBody(cid, a, students, byId, cc) {
+  function _completeBody(
+    /** @type {string} */ cid,
+    /** @type {FvAssessment} */ a,
+    /** @type {FvStudent[]} */ students,
+    /** @type {Record<string, FvStudent>} */ byId,
+    /** @type {CrComplete} */ cc,
+  ) {
     if (!_state) return '';
+    /**
+     * @param {string[]} ids
+     * @param {(sid: string) => string} [chip]
+     */
     function names(ids, chip) {
       return (
         '<div class="cr-list">' +
@@ -1477,7 +1648,7 @@ window.ClassResults = (function () {
   }
 
   /* ── Drawing ────────────────────────────────────────────── */
-  function _bodyHtml(cid, a) {
+  function _bodyHtml(/** @type {string} */ cid, /** @type {FvAssessment} */ a) {
     var students = _roster(cid);
     var byId = _byId(cid);
     var mode = _mode(a);
@@ -1507,6 +1678,10 @@ window.ClassResults = (function () {
     return document.getElementById('class-results');
   }
 
+  /**
+   * @param {boolean} keepScroll
+   * @param {boolean} [onlyChanged]
+   */
   function _draw(keepScroll, onlyChanged) {
     var panel = _panel();
     if (!panel || !_state) return;
@@ -1532,7 +1707,7 @@ window.ClassResults = (function () {
     _markOpener();
     _fillOtherClasses(_state.cid, a);
   }
-  function _focusKey(el) {
+  function _focusKey(/** @type {Element} */ el) {
     var cr = el.getAttribute && el.getAttribute('data-cr');
     if (!cr) return null;
     var key = el.getAttribute('data-key');
@@ -1545,7 +1720,7 @@ window.ClassResults = (function () {
       (status ? '[data-status="' + status + '"]' : '')
     );
   }
-  function _pick(key) {
+  function _pick(/** @type {string | null} */ key) {
     if (!_state || !key) return null;
     var a = _assessment(_state.cid, _state.aid);
     if (!a) return null;
@@ -1569,6 +1744,11 @@ window.ClassResults = (function () {
   }
 
   /* ── Opening and closing ────────────────────────────────── */
+  /**
+   * @param {string} cid
+   * @param {string} aid
+   * @param {ClassResultsOpts} [opts]
+   */
   function open(cid, aid, opts) {
     opts = opts || {};
     var a = _assessment(cid, aid);
@@ -1659,7 +1839,7 @@ window.ClassResults = (function () {
      fn(cid, aid) → { grade(aid), onChange(), markBlank(aid, status, sids),
      beforeOpen() }. A page that leaves calls setPage(null), which closes
      the panel. */
-  function setPage(fn) {
+  function setPage(/** @type {((cid: string, aid: string) => ClassResultsOpts | null) | null} */ fn) {
     _page = typeof fn === 'function' ? fn : null;
     if (!_page) close();
   }
@@ -1677,13 +1857,19 @@ window.ClassResults = (function () {
   /* Mark Missing / Mark Excused on the Unmarked list, where the page has no
      shared version of its own: the same rule as the gradebook's Mark Blank
      Cells (only cells with nothing in them), with an Undo toast. */
-  function _markBlankHere(cid, aid, status, sids) {
+  function _markBlankHere(
+    /** @type {string} */ cid,
+    /** @type {string} */ aid,
+    /** @type {string} */ status,
+    /** @type {string[]} */ sids,
+  ) {
     var a = _assessment(cid, aid);
     if (!a) return;
     var statuses = getAssignmentStatuses(cid);
+    /** @type {string[]} */
     var marked = [];
     sids.forEach(function (sid) {
-      var cell = assessmentCellValue(cid, sid, a);
+      var cell = assessmentCellValue(cid, sid, /** @type {FvAssessment} */ (a));
       if (cell.kind === 'none' && !cell.status && canFillBlank(cid, sid, aid, status)) {
         statuses[sid + ':' + aid] = status;
         marked.push(sid);
@@ -1713,6 +1899,9 @@ window.ClassResults = (function () {
   /* ── The view menus (Results by…, Score Spread as…) ──────── */
   /** @type {{ el: HTMLElement, btn: HTMLElement } | null} */
   var _menu = null;
+  /**
+   * @param {boolean} [focusBack]
+   */
   function _dismissMenu(focusBack) {
     if (!_menu) return;
     var m = _menu;
@@ -1724,11 +1913,20 @@ window.ClassResults = (function () {
       if (focusBack) m.btn.focus();
     }
   }
-  function _menuAway(e) {
-    if (_menu && !_menu.el.contains(e.target) && e.target !== _menu.btn && !_menu.btn.contains(e.target))
+  function _menuAway(/** @type {MouseEvent} */ e) {
+    if (
+      _menu &&
+      !_menu.el.contains(/** @type {Node} */ (e.target)) &&
+      e.target !== _menu.btn &&
+      !_menu.btn.contains(/** @type {Node} */ (e.target))
+    )
       _dismissMenu();
   }
-  function _openMenu(btn, items, onPick) {
+  function _openMenu(
+    /** @type {HTMLElement} */ btn,
+    /** @type {ClassResultsMenuItem[]} */ items,
+    /** @type {(v: string | null) => void} */ onPick,
+  ) {
     _dismissMenu();
     var el = document.createElement('div');
     el.className = 'cr-menu';
@@ -1749,7 +1947,7 @@ window.ClassResults = (function () {
         );
       })
       .join('');
-    btn.parentNode.appendChild(el);
+    /** @type {Node} */ (btn.parentNode).appendChild(el);
     btn.setAttribute('aria-expanded', 'true');
     _menu = { el: el, btn: btn };
     el.addEventListener('click', function (e) {
@@ -1782,8 +1980,8 @@ window.ClassResults = (function () {
   }
 
   /* ── Clicks in the panel ────────────────────────────────── */
-  function _onPanelClick(e) {
-    var el = e.target.closest('[data-cr]');
+  function _onPanelClick(/** @type {MouseEvent} */ e) {
+    var el = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-cr]'));
     if (!el || !_state) return;
     var what = el.getAttribute('data-cr');
     var cid = _state.cid;
@@ -1880,8 +2078,12 @@ window.ClassResults = (function () {
   }
 
   /* ── Anywhere in the app: data-action="classResults" ─────── */
-  function _opener(e) {
-    var el = e.target && e.target.closest && e.target.closest('[data-action="classResults"][data-aid]');
+  function _opener(/** @type {Event} */ e) {
+    var el = /** @type {HTMLElement | null} */ (
+      e.target &&
+        /** @type {Element} */ (e.target).closest &&
+        /** @type {Element} */ (e.target).closest('[data-action="classResults"][data-aid]')
+    );
     if (!el) return null;
     var cid = el.getAttribute('data-cid');
     var aid = el.getAttribute('data-aid');

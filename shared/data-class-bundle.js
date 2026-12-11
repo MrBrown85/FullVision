@@ -9,6 +9,7 @@
    through the same converter. window.__FV_CLASS_BUNDLE = false switches back
    to the separate reads. */
 var _classBundleMissing = false;
+/** @type {Record<string, any>} */
 var _classVersion = {}; // cid → version of the data in the cache
 
 function _classBundleEnabled() {
@@ -18,12 +19,19 @@ function _classBundleEnabled() {
 /* Scores arrive as compact rows that point into the roster, assessment, tag
    and criterion lists by position. Rebuild get_gradebook's cells from them,
    sorted so the same data always produces the same cache. */
+/** @param {B20BundleGradebook} gb */
 function _bundleCells(gb) {
   var students = gb.students || [];
   var assessments = gb.assessments || [];
   var tags = gb.tag_index || [];
   var criteria = gb.criterion_index || [];
+  /** @type {Record<string, Record<string, B20BundleCell>>} */
   var cells = {};
+  /**
+   * @param {number} si
+   * @param {number} ai
+   * @returns {B20BundleCell | null}
+   */
   function cellFor(si, ai) {
     var sid = students[si] && students[si].enrollment_id;
     var aid = assessments[ai] && assessments[ai].id;
@@ -31,6 +39,7 @@ function _bundleCells(gb) {
     var row = cells[sid] || (cells[sid] = {});
     return row[aid] || (row[aid] = { score: null, tag_scores: [], rubric_scores: [] });
   }
+  /** @param {any[][] | null | undefined} rows */
   function sorted(rows) {
     return (rows || []).slice().sort(function (a, b) {
       return a[0] - b[0] || a[1] - b[1] || (a[2] || 0) - (b[2] || 0);
@@ -76,10 +85,12 @@ function _bundleCells(gb) {
 
 /* check_rows → { 'sid:aid': [checkId, …] }, each list in index order so the
    same data always produces the same cache. */
+/** @param {B20BundleGradebook} gb */
 function _bundleRubricChecks(gb) {
   var students = gb.students || [];
   var assessments = gb.assessments || [];
   var checks = gb.check_index || [];
+  /** @type {Record<string, string[]>} */
   var out = {};
   (gb.check_rows || [])
     .slice()
@@ -101,9 +112,11 @@ function _bundleRubricChecks(gb) {
 /* print_rows → { 'sid:aid': { at, hash } }: the completed rubrics printed
    (migrations/20261102_rubric_print.sql). Keys are written in row order so
    the same data always produces the same cache. */
+/** @param {B20BundleGradebook} gb */
 function _bundleRubricPrints(gb) {
   var students = gb.students || [];
   var assessments = gb.assessments || [];
+  /** @type {Record<string, { at: string, hash: string }>} */
   var out = {};
   (gb.print_rows || [])
     .slice()
@@ -119,6 +132,10 @@ function _bundleRubricPrints(gb) {
   return out;
 }
 
+/**
+ * @param {string} cid
+ * @param {B20Bundle} bundle
+ */
 function _bundleToCache(cid, bundle) {
   var gb = bundle.gradebook || {};
 
@@ -146,6 +163,7 @@ function _bundleToCache(cid, bundle) {
   // Before observations and term ratings, which name withdrawn students too.
   _applyBundleWithdrawn(cid, bundle.withdrawn_students);
   // The fields get_assessment_detail used to add (due date, collaboration), and a quiz piece's (QuizPiece.fromBundle).
+  /** @type {Record<string, B20BundleAssessment>} */
   var rawById = {};
   (gb.assessments || []).forEach(function (a) {
     if (a && a.id) rawById[a.id] = a;
@@ -153,7 +171,7 @@ function _bundleToCache(cid, bundle) {
   _persistLoadedField(
     cid,
     'assessments',
-    (_cache.assessments[cid] || []).map(function (assessment) {
+    /** @type {FvAssessment[]} */ (_cache.assessments[cid] || []).map(function (assessment) {
       var raw = rawById[assessment.id];
       if (!raw) return assessment;
       var tagIds = raw.tag_ids || [];
@@ -191,8 +209,12 @@ function _bundleToCache(cid, bundle) {
       _observationTemplatesFromServer(bundle.observation_templates),
     );
   }
-  _applyBundleCourseConfig(cid, bundle.course_config, bundle.gradebook && bundle.gradebook.course);
-  _applyBundleCourseRow(cid, bundle.gradebook && bundle.gradebook.course);
+  _applyBundleCourseConfig(
+    cid,
+    bundle.course_config,
+    /** @type {B20ServerRow} */ (bundle.gradebook && bundle.gradebook.course),
+  );
+  _applyBundleCourseRow(cid, /** @type {B20ServerRow} */ (bundle.gradebook && bundle.gradebook.course));
   _applyBundleCurriculumTags(cid, bundle.gradebook && bundle.gradebook.course);
   // After the class settings: it works out and caches levels, and on a first
   // load this device has none of the settings yet.
@@ -246,7 +268,9 @@ var _BUNDLE_SCHEMA = 6;
    as the server's: the class is downloaded in full once (_loadSavedCopy). */
 var _SAVED_SETTINGS = 1;
 var _SAVED_COPY_MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+/** @type {Record<string, any>} */
 var _classFresh = {}; // cid → the server confirmed or replaced this copy since it was shown
+/** @type {Record<string, boolean>} */
 var _dirtyMarked = {}; // cid → the saved copy has been flagged as holding local edits
 
 function _cacheFirstEnabled() {
@@ -254,6 +278,7 @@ function _cacheFirstEnabled() {
   return typeof FV_CACHE_FIRST === 'undefined' || !!FV_CACHE_FIRST;
 }
 
+/** @param {string} cid */
 function _classMeta(cid) {
   return _safeParseLS('gb-bundle-meta-' + cid, null);
 }
@@ -266,24 +291,29 @@ function _classMeta(cid) {
    student read IE 0%, and the server answered "not modified" to the copy's
    version, so it stayed that way. Its record (gb-bundle-meta) is removed
    instead, and the class is downloaded in full the next time it opens. */
+/** @type {Record<string, Set<string>>} */
 var _copyKeysUnsaved = {};
+/** @param {unknown} key */
 function _classOfCopyKey(key) {
   if (typeof key !== 'string' || key.indexOf('gb-') !== 0 || key.indexOf('gb-bundle-meta-') === 0) return null;
   var m = key.match(/-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
   return m ? m[1] : null;
 }
+/** @param {string} key */
 function _copyKeyUnsaved(key) {
   var cid = _classOfCopyKey(key);
   if (!cid) return;
   (_copyKeysUnsaved[cid] || (_copyKeysUnsaved[cid] = new Set())).add(key);
   _dropClassMeta(cid);
 }
+/** @param {string} key */
 function _copyKeySaved(key) {
   var cid = _classOfCopyKey(key);
   if (!cid || !_copyKeysUnsaved[cid]) return;
   _copyKeysUnsaved[cid].delete(key);
   if (!_copyKeysUnsaved[cid].size) delete _copyKeysUnsaved[cid];
 }
+/** @param {string} cid */
 function _dropClassMeta(cid) {
   try {
     localStorage.removeItem('gb-bundle-meta-' + cid);
@@ -292,6 +322,10 @@ function _dropClassMeta(cid) {
   }
 }
 
+/**
+ * @param {string} cid
+ * @param {Record<string, unknown>} patch
+ */
 function _saveClassMeta(cid, patch) {
   var meta = Object.assign({}, _classMeta(cid) || {}, patch);
   // An incomplete copy keeps no record, so it is never opened from.
@@ -305,6 +339,7 @@ function _saveClassMeta(cid, patch) {
 
 /* A saved copy is used only for the teacher who saved it, in the shape this
    code reads, and within 14 days of last being opened. */
+/** @param {string} cid */
 function _savedCopyUsable(cid) {
   var meta = _classMeta(cid);
   if (!meta || !meta.owner || meta.owner !== _teacherId) return false;
@@ -320,6 +355,7 @@ function _savedCopyUsable(cid) {
    with edits it isn't what the server has, and diffing against it would
    hide them. Without a baseline (or a version) the check downloads the
    class again instead of answering "not modified". */
+/** @param {string} cid */
 function _loadSavedCopy(cid) {
   var meta = _classMeta(cid) || {};
   _loadCourseFromLS(cid);
@@ -331,6 +367,7 @@ function _loadSavedCopy(cid) {
   if (meta.version != null) _classVersion[cid] = Number(meta.version);
 }
 
+/** @param {string} cid */
 function _markSavedCopyDirty(cid) {
   if (_dirtyMarked[cid]) return;
   _dirtyMarked[cid] = true;
@@ -346,6 +383,7 @@ function _markSavedCopyDirty(cid) {
    phone as blank for several more seconds, then changed with no word. It
    goes after 30 seconds at most, so a check stuck behind unsent changes
    (offline) doesn't leave it up. */
+/** @param {string} cid */
 function _startClassCheck(cid) {
   _classFresh[cid] = false;
   // Only the class on screen holds the page while it is checked; another
@@ -380,6 +418,7 @@ function _startClassCheck(cid) {
 
 /* Print and export use the server's current data: wait for the check, and
    report whether the class is known to be current. */
+/** @param {string} cid */
 function ensureClassFresh(cid) {
   if (!cid || !_useSupabase || !_classBundleEnabled() || _classFresh[cid]) return Promise.resolve(true);
   return _handleExternalCourseUpdate(cid, 'gradebook').then(function () {
@@ -391,7 +430,12 @@ function ensureClassFresh(cid) {
    (the old class stays on screen); "checking" covers a saved copy waiting
    for the server's answer. While either holds, #main is inert, which blocks
    the keyboard as well as the mouse. */
+/** @type {Record<string, number>} */
 var _pageLocks = { switching: 0, checking: 0 };
+/**
+ * @param {string} kind
+ * @param {unknown} on
+ */
 function setPageLock(kind, on) {
   _pageLocks[kind] = Math.max(0, (_pageLocks[kind] || 0) + (on ? 1 : -1));
   var body = typeof document !== 'undefined' ? document.body : null;
@@ -410,6 +454,7 @@ function setPageLock(kind, on) {
 
 /* Saved copies not opened for 14 days are removed at sign-in; an unsaved category draft stays. */
 function _purgeStaleSavedCopies() {
+  /** @type {Record<string, boolean>} */
   var stale = {};
   try {
     for (var i = 0; i < localStorage.length; i++) {
@@ -422,7 +467,7 @@ function _purgeStaleSavedCopies() {
   } catch (e) {
     return;
   }
-  _removeLocalKeys(function (key) {
+  _removeLocalKeys(function (/** @type {string} */ key) {
     var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
     return !!m && !!stale[m[1]] && key.indexOf('gb-category-draft-') !== 0;
   });
@@ -430,6 +475,7 @@ function _purgeStaleSavedCopies() {
 
 /* Storage is full: remove the saved copy opened longest ago (one never opened first), never the open class and never
    while writes wait in the outbox (it shares the storage). Its category draft stays. True when something went. */
+/** @param {string | null} keepCid */
 function _evictOldestSavedCopy(keepCid) {
   if (_hasUnsentWrites()) return false;
   /** @type {string | null} */
@@ -450,7 +496,7 @@ function _evictOldestSavedCopy(keepCid) {
     return false;
   }
   if (!oldest) return false;
-  _removeLocalKeys(function (key) {
+  _removeLocalKeys(function (/** @type {string} */ key) {
     return key.startsWith('gb-') && key.endsWith('-' + oldest) && key.indexOf('gb-category-draft-') !== 0;
   });
   delete _classVersion[oldest];
@@ -467,10 +513,15 @@ function _evictOldestSavedCopy(keepCid) {
    rating this device has and the server doesn't was written while saves
    never reached the server (term ids read as NaN until Oct 2026): it is sent
    now, once. */
+/**
+ * @param {string} cid
+ * @param {B20BundleTermRating[]} rows
+ */
 function _applyBundleTermRatings(cid, rows) {
   var local = _cloneValue(getTermRatings(cid) || {}) || {};
+  /** @type {Record<string, boolean>} */
   var onServer = {};
-  var withdrawn = _withdrawnIds(cid);
+  var withdrawn = /** @type {Record<string, boolean>} */ (_withdrawnIds(cid));
   Object.keys(withdrawn).forEach(function (sid) {
     delete local[sid];
   });
@@ -532,6 +583,7 @@ function _applyBundleTermRatings(cid, rows) {
    weights; the reporting terms come on the course row (gradebook.course),
    so each field is read from course_config, else the course row. Reading
    course_config alone lost a class's terms on every fresh sign-in. */
+/** @type {Record<string, string>} */
 var _COURSE_CONFIG_COLUMNS = {
   gradingScale: 'grading_scale',
   categoryWeights: 'category_weights',
@@ -545,14 +597,20 @@ var _COURSE_CONFIG_COLUMNS = {
    writes that say they carry what the teacher changed and nothing else
    (FV_SETTINGS_CHANGED_ONLY): not a whole copy an earlier build queued, and
    not the student page's two settings, which have their own rules. */
+/**
+ * @param {string} cid
+ * @returns {B20ServerRow}
+ */
 function _unsentCourseChanges(cid) {
   return (cid && _unsentCourseChangesByClass()[cid]) || {};
 }
 // The same for every class at once: cid → patch.
 function _unsentCourseChangesByClass() {
+  /** @type {Record<string, B20ServerRow>} */
   var byClass = {};
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.queued !== 'function') return byClass;
+  /** @type {B20QueuedEntry[]} */
   var entries;
   try {
     entries = q.queued('update_course') || [];
@@ -574,6 +632,7 @@ function _unsentCourseChangesByClass() {
 
 /* Has this class's row never been updated since it was made? True only
    when the server says so itself: both times there, and the same. */
+/** @param {B20ServerRow} row */
 function _courseRowNeverUpdated(row) {
   return (
     _plainObject(row) &&
@@ -585,11 +644,12 @@ function _courseRowNeverUpdated(row) {
 }
 
 // Does a settings save from an older build still wait in the outbox for this class?
+/** @param {string} cid */
 function _oldSettingsSaveWaits(cid) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!cid || !q || typeof q.queued !== 'function') return false;
   try {
-    return (q.queued('update_course') || []).some(function (entry) {
+    return (q.queued('update_course') || []).some(function (/** @type {B20QueuedEntry | null} */ entry) {
       var p = (entry && entry.payload) || {};
       return p.p_course_id === cid && _isOldSettingsPatch(p.p_patch);
     });
@@ -605,6 +665,10 @@ var _COURSE_ROW_FIELD = 'courseRow';
    to leave these as they were, so a grading style, late work policy, name
    or method changed on another device showed only after the app was closed
    and opened again. */
+/**
+ * @param {string} cid
+ * @param {B20ServerRow} courseRow
+ */
 function _applyBundleCourseRow(cid, courseRow) {
   if (!_plainObject(courseRow) || !COURSES || !COURSES[cid]) return;
   // Changed here while this load was on its way (updateCourse): the row is
@@ -623,9 +687,7 @@ function _applyBundleCourseRow(cid, courseRow) {
   if ('timezone' in row) course.timezone = row.timezone || null;
   if ('late_work_policy' in row) course.lateWorkPolicy = row.late_work_policy || null;
   if ('block' in row) course.block = row.block || '';
-  if (JSON.stringify(course) === before) return;
-  _safeLSSet('gb-courses', JSON.stringify(COURSES));
-  if (typeof clearProfCache === 'function') clearProfCache();
+  if (JSON.stringify(course) !== before) saveCourses(COURSES);
 }
 
 /* The class's settings from the server replace this device's copy: the
@@ -637,6 +699,11 @@ function _applyBundleCourseRow(cid, courseRow) {
    A change this device has queued and not yet sent is laid over the row
    first (_unsentCourseChanges); one made while the load runs is kept by
    _persistLoadedField, and the load runs again. */
+/**
+ * @param {string} cid
+ * @param {B20ServerRow | null | undefined} row
+ * @param {B20ServerRow} courseRow
+ */
 function _applyBundleCourseConfig(cid, row, courseRow) {
   // Cards Work Until is the student cards' own (getCardsWorkUntil), never a setting this device sends up.
   _noteCardsWorkUntil(cid, courseRow);
@@ -646,6 +713,7 @@ function _applyBundleCourseConfig(cid, row, courseRow) {
   _noteCourseFeedbackOptions(cid, courseRow);
   if (!row || typeof row !== 'object') return;
   var config = Object.assign({}, getCourseConfig(cid) || {});
+  /** @type {B20ServerRow} */
   var missing = {};
   var hasCourseRow = !!courseRow && typeof courseRow === 'object';
   var unsent = _unsentCourseChanges(cid);
@@ -763,8 +831,10 @@ function _applyBundleCourseConfig(cid, row, courseRow) {
   if (!Object.keys(missing).length || !_writesEnabled() || !_isUuid(cid)) return;
   missing[FV_SETTINGS_CHANGED_ONLY] = true;
   _trackPendingSync(
-    _writeRpc('update_course', { p_course_id: cid, p_patch: missing }).then(function (res) {
-      if (res.error) console.warn('update_course (course config upload) failed:', res.error);
-    }),
+    _writeRpc('update_course', { p_course_id: cid, p_patch: missing }).then(
+      function (/** @type {B20WriteResult} */ res) {
+        if (res.error) console.warn('update_course (course config upload) failed:', res.error);
+      },
+    ),
   );
 }

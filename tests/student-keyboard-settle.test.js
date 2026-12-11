@@ -4,7 +4,7 @@
  * measures the screen again and the tab bar returns to the bottom. Not when
  * the focus went to another field, and not for a button.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -23,7 +23,7 @@ function page(scrollY) {
   };
   win.window = win;
   win.document = doc;
-  vm.runInNewContext(readFileSync('s/keyboard-settle.js', 'utf8'), win);
+  vm.runInNewContext(appSource('s/keyboard-settle.js'), win);
   return { win, doc, calls, blur: el => listeners.focusout({ target: el }) };
 }
 

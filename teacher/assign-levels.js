@@ -6,20 +6,21 @@
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
-  var _criterionState,
-    _setTagScore,
-    _tagScoreKeys,
-    _tagState,
-    pageState,
-    render,
-    _checksButtonHtml,
-    _isAdvancedRubric,
-    _isChecklistOpen,
-    _refreshChecklistRow,
-    _setEveryoneCount,
-    _setEveryonePlan,
-    getRubricCriterion,
-    updateRubricRowUI;
+  var /** @type {AssignLevelsHandover['_criterionState']} */ _criterionState,
+    /** @type {AssignLevelsHandover['_setTagScore']} */ _setTagScore,
+    /** @type {AssignLevelsHandover['_tagScoreKeys']} */ _tagScoreKeys,
+    /** @type {AssignLevelsHandover['_tagState']} */ _tagState,
+    /** @type {AssignLevelsHandover['pageState']} */ pageState,
+    /** @type {AssignLevelsHandover['render']} */ render,
+    /** @type {AssignLevelsHandover['_checksButtonHtml']} */ _checksButtonHtml,
+    /** @type {AssignLevelsHandover['_isAdvancedRubric']} */ _isAdvancedRubric,
+    /** @type {AssignLevelsHandover['_isChecklistOpen']} */ _isChecklistOpen,
+    /** @type {AssignLevelsHandover['_refreshChecklistRow']} */ _refreshChecklistRow,
+    /** @type {AssignLevelsHandover['_setEveryoneCount']} */ _setEveryoneCount,
+    /** @type {AssignLevelsHandover['_setEveryonePlan']} */ _setEveryonePlan,
+    /** @type {AssignLevelsHandover['getRubricCriterion']} */ getRubricCriterion,
+    /** @type {AssignLevelsHandover['updateRubricRowUI']} */ updateRubricRowUI;
+  /** @param {AssignLevelsHandover} h */
   function configure(h) {
     if ('_criterionState' in h) _criterionState = h._criterionState;
     if ('_setTagScore' in h) _setTagScore = h._setTagScore;
@@ -40,15 +41,18 @@
   /* ── + / − on a proficiency level ───────────────────────── */
   // The level and modifier a grading row's entries share. A rubric criterion
   // whose tags disagree is mixed and takes no +/−.
+  /** @param {AssignDataEl} row @returns {AssignRowScore} */
   function rowScoreState(row) {
     var aid = row.dataset.assess;
+    /** @type {string[]} */
     var tagIds = [];
     if (row.dataset.tag) tagIds = _tagScoreKeys(pageState.activeCourse, aid, row.dataset.tag);
     else {
       var crit = getRubricCriterion(aid, row.dataset.criterion);
       if (crit) tagIds = rubricCriterionScoreKeys(crit);
     }
-    var entries = getScores(pageState.activeCourse)[row.dataset.student] || [];
+    var entries = /** @type {FvLevelEntry[]} */ (getScores(pageState.activeCourse)[row.dataset.student] || []);
+    /** @type {{ level: number; mod: number }[]} */
     var states = [];
     tagIds.forEach(function (tid) {
       var e = entries.find(function (s) {
@@ -63,6 +67,7 @@
     return { level: shared.level, mod: shared.mod, mixed: mixed, tagIds: tagIds };
   }
 
+  /** @param {number} level @param {number} mod @returns {string} */
   function scoreModButtonsHtml(level, mod) {
     return [-1, 1]
       .map(function (m) {
@@ -92,6 +97,7 @@
   /* A level button's contents. The chosen level carries its − | + inside it, as an Advanced
      rubric's chosen tile does; a click on the level around them still clears it. It reads the
      level alone, the − or + shown pressed (Colin, Nov 30 2026: "leave it just as the proficiency"). */
+  /** @param {number} l @param {number} modLevel @param {number} mod @returns {string} */
   // html-safe: level names and +/- buttons are constants for numeric levels
   function _levelInnerHtml(l, modLevel, mod) {
     if (!modLevel || l !== modLevel) return PROF_LABELS[l];
@@ -107,11 +113,12 @@
     );
   }
 
+  /** @param {AssignDataEl | null} row */
   function syncModRow(row) {
     if (!row) return;
     var st = rowScoreState(row);
     var modLevel = st.mixed ? 0 : st.level;
-    row.querySelectorAll('.rsg-level').forEach(function (el) {
+    /** @type {NodeListOf<AssignDataEl>} */ (row.querySelectorAll('.rsg-level')).forEach(function (el) {
       var l = Number(el.dataset.level);
       var on = modLevel > 0 && l === modLevel && el.classList.contains('active');
       el.innerHTML = _levelInnerHtml(l, on ? modLevel : 0, st.mod);
@@ -119,10 +126,12 @@
     });
   }
 
+  /** @param {string} selector */
   function syncModRows(selector) {
-    document.querySelectorAll(selector).forEach(syncModRow);
+    document.querySelectorAll(selector).forEach(/** @type {(el: Element) => void} */ (syncModRow));
   }
 
+  /** @param {HTMLElement} el @param {number} mod */
   function setScoreMod(el, mod) {
     var row = /** @type {any} */ (el.closest('.rsg-criterion-row'));
     if (!row) return;
@@ -138,6 +147,7 @@
     refreshSidebarGrades(row.dataset.student);
   }
 
+  /** @param {HTMLElement} el @param {number} value @param {string} aid @param {string} sid @param {string} tagId */
   function selectTagLevel(el, value, aid, sid, tagId) {
     // A mixed level is the lowest of disagreeing criteria: a click sets
     // them all to it rather than clearing.
@@ -154,6 +164,7 @@
      toast (or Cmd+Z while it is up): Undo puts back the level and its + or
      −, unless it was scored again since (Nov 3 sweep). The phone clears
      with no toast (Nov 5). */
+  /** @param {string} cid @param {Record<string, FvScoreEntry[]>} before */
   function _offerClearUndo(cid, before) {
     var after = structuredClone(getScores(cid));
     _showFillUndo('Score cleared', function () {
@@ -165,6 +176,7 @@
 
   // A criterion can feed several competencies, so a level set on one
   // competency's row can change the student's other rows: redraw them all.
+  /** @param {string} aid @param {string} sid */
   function _syncTagRows(aid, sid) {
     var selector = '.rsg-criterion-row.is-tag[data-assess="' + aid + '"][data-student="' + sid + '"]';
     /** @type {NodeListOf<any>} */ (document.querySelectorAll(selector)).forEach(function (row) {
@@ -186,6 +198,7 @@
      to open upward over the row above, so one student's menu (with Clear)
      looked like the student's above (Nov 3 sweep): the page scrolls up to
      make room first, and only a window too short for it opens it above. */
+  /** @param {HTMLElement} trigger @param {HTMLElement} menu */
   function positionMenu(trigger, menu) {
     menu.style.visibility = 'hidden';
     menu.classList.add('open');
@@ -215,6 +228,7 @@
     if (left < 8) left = 8;
     menu.style.left = left + 'px';
   }
+  /** @param {HTMLElement} el @returns {Element | null} */
   function _scrollParent(el) {
     for (var p = el.parentElement; p && p !== document.body; p = p.parentElement) {
       var oy = getComputedStyle(p).overflowY;
@@ -222,8 +236,9 @@
     }
     return document.scrollingElement;
   }
+  /** @param {HTMLElement} trigger */
   function toggleScoreMenu(trigger) {
-    var menu = trigger.querySelector('.col-fill-menu');
+    var menu = /** @type {HTMLElement} */ (trigger.querySelector('.col-fill-menu'));
     var wasOpen = menu.classList.contains('open');
     closeMenus();
     if (!wasOpen) {
@@ -232,6 +247,7 @@
     }
   }
 
+  /** @param {string} message @param {() => void} undo */
   function _showFillUndo(message, undo) {
     showUndoToast(
       message,
@@ -246,11 +262,12 @@
     pageState._fillUndoOpen = true;
   }
   // label: the level's name, for Set Everyone To's toast (scope 'all').
+  /** @param {string} aid @param {string} tagId @param {CalcNumberish} value @param {string} scope @param {string} [label] */
   function fillScores(aid, tagId, value, scope, label) {
     var cid = pageState.activeCourse;
     var prevScores = structuredClone(getScores(cid));
-    var students = getStudents(cid);
-    var assess = getAssessments(cid).find(function (a) {
+    var students = /** @type {FvStudent[]} */ (getStudents(cid));
+    var assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
       return a.id === aid;
     });
     var statuses = getAssignmentStatuses(cid);
@@ -265,7 +282,7 @@
     } else if (scope === 'row') {
       if (!assess || AssignGroupLines.fillRefused(cid, assess, tagId)) return;
       // On group work whose rows split, every line the group's block shows (teacher/assign-group-lines.js).
-      var rows = scoreTagIds(assess, cid).map(function (tid) {
+      var rows = /** @type {string[]} */ (scoreTagIds(assess, cid)).map(function (tid) {
         return { id: tid, keys: [tid] };
       });
       selector = AssignGroupLines.fillRow(cid, assess, tagId, value, rows, '.rsg-criterion-row.is-tag');
@@ -306,21 +323,24 @@
      stored pair. No ± of its own: the six scores are the grain. */
   /* The assessment's rubric when it has level columns of its own
      (shared/rubric-scale.js), else null. */
+  /** @param {string} cid @param {string} aid @returns {FvRubric | null} */
   function _sixRubricOf(cid, aid) {
     if (!window.RubricScale) return null;
-    var assess = getAssessments(cid).find(function (a) {
+    var assess = /** @type {FvAssessment[]} */ (getAssessments(cid)).find(function (a) {
       return a.id === aid;
     });
     var rubric = assess && assess.rubricId ? getRubricById(cid, assess.rubricId) : null;
     return RubricScale.has(rubric) ? rubric : null;
   }
   // The criterion's six-point score for one student, 0 for none.
+  /** @param {string} cid @param {string} sid @param {string} aid @param {FvCriterion} crit @returns {number} */
   function _sixScoreNow(cid, sid, aid, crit) {
     var state = _criterionState(cid, sid, aid, crit);
     var rubric = _sixRubricOf(cid, aid);
     return state.level && rubric ? RubricScale.fromStored(rubric, state.level, state.mod) : 0;
   }
   // Writes a six-point score (0 clears) under every key the criterion uses.
+  /** @param {string} cid @param {string} sid @param {string} aid @param {FvCriterion} crit @param {number} key */
   function _writeSixScore(cid, sid, aid, crit, key) {
     var stored = key ? RubricScale.toStored(_sixRubricOf(cid, aid), key) : null;
     rubricCriterionScoreKeys(crit).forEach(function (tid) {
@@ -328,6 +348,7 @@
     });
   }
   /* What the ticks say on a Six-Point criterion, in its scores' words. */
+  /** @param {FvRubric | null} rubric @param {FvCriterion} crit @param {string[]} ticked @param {number} current */
   function _sixChecklistAdvice(rubric, crit, ticked, current) {
     var suggested = RubricChecks.suggestedLevel(crit, ticked);
     return {
@@ -341,9 +362,10 @@
           : '',
     };
   }
+  /** @param {string} cid @param {FvRubric | null} rubric @param {FvCriterion} crit @param {string[]} ticked @param {number} current @param {string} inputAttrs @returns {string} */
   // html-safe: check labels through esc; ids are ours; scores are numbers
   function _sixChecklistColsHtml(cid, rubric, crit, ticked, current, inputAttrs) {
-    return RubricScale.keys(rubric, levelOrderFor(cid))
+    return /** @type {number[]} */ (RubricScale.keys(rubric, levelOrderFor(cid)))
       .map(function (k) {
         return (
           '<div class="rsg-checklist-col l' +
@@ -354,7 +376,7 @@
           '" data-level-name="' +
           esc(RubricScale.label(rubric, k)) +
           '">' +
-          RubricChecks.checksAt(crit, k)
+          /** @type {FvRubricCheck[]} */ (RubricChecks.checksAt(crit, k))
             .map(function (check) {
               return (
                 '<label class="rsg-check grdt-check"><input type="checkbox" ' +
@@ -376,13 +398,14 @@
       })
       .join('');
   }
+  /** @param {string} cid @param {FvRubric | null} rubric @param {FvCriterion} crit @param {number} current @param {string} cls @param {(k: number) => string} attrs @returns {string} */
   // The six score buttons. `attrs(k)` gives each its action.
   // html-safe: score names are fixed words; attrs are ids and numbers
   function _sixButtonsHtml(cid, rubric, crit, current, cls, attrs) {
-    return RubricScale.keys(rubric, levelOrderFor(cid))
+    return /** @type {number[]} */ (RubricScale.keys(rubric, levelOrderFor(cid)))
       .map(function (k) {
         var on = current === k;
-        var stored = RubricScale.toStored(rubric, k);
+        var stored = /** @type {RsStored} */ (RubricScale.toStored(rubric, k));
         var words = (crit.levels && (crit.levels[k] || crit.levels[String(k)])) || '';
         return (
           '<button type="button" class="' +
@@ -415,6 +438,7 @@
   }
 
   /* One Six-Point criterion for one student in the whole-class grid. */
+  /** @param {string} cid @param {string} aid @param {string} sid @param {FvCriterion} crit @returns {string} */
   // html-safe: names, labels and comments through esc; ids are ours
   function _sixCriterionRowHtml(cid, aid, sid, crit) {
     var rubric = _sixRubricOf(cid, aid);
@@ -482,6 +506,7 @@
     );
   }
   /* Picking a score sets it; picking the chosen one again clears it. */
+  /** @param {string} aid @param {string} sid @param {string} critId @param {number} key */
   function selectSixScore(aid, sid, critId, key) {
     var cid = pageState.activeCourse;
     var crit = getRubricCriterion(aid, critId);

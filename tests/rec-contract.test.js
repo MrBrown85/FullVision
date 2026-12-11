@@ -6,6 +6,7 @@
  * of its own, a part made on the page ('<id>~2') never reaches the server, and a comment save that fails is held
  * and tried again.
  */
+import { appSource } from './helpers/app-source.js';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
@@ -22,7 +23,7 @@ import {
   checkTeamState,
 } from './helpers/rec-contract.js';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 load('s/rec-data-files.js');
 load('s/rec-data-split.js');
 load('s/rec-data.js');

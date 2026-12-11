@@ -7,9 +7,9 @@
  * same copy as before: a Draft stays a Draft, the dates come along, and no
  * score moves.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { parseHTML } from 'linkedom';
 
 const A = 'cls-eng9-a';
@@ -253,7 +253,7 @@ describe('Add From Another Class', () => {
       expect(addBtn().disabled).toBe(true);
       expect(addBtn().textContent).toBe('Add');
       // The toolbar's ▾ menu item has the dialog's name.
-      const src = readFileSync(new URL('../teacher/assign-toolbar.js', import.meta.url), 'utf-8');
+      const src = appSource(new URL('../teacher/assign-toolbar.js', import.meta.url));
       expect(src).toContain("_item('addFromClass', LINE_ICONS.bringIn, 'Add From Another Class')");
     });
 

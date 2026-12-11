@@ -12,7 +12,7 @@
    outbox (shared/offline-queue.js), so _writeRpc hands each write straight
    to the client as it is made: `sent()` is the order the screen asked for
    the writes, before the outbox merges writes to one cell. */
-import { readFileSync } from 'fs';
+import { appSource } from './app-source.js';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './fake-supabase.js';
 import { mount, unmount, click, fire, key } from './gradebook-dom.js';
@@ -166,12 +166,12 @@ let realPage = null;
 
 function loadAssignmentsPage() {
   realPage = window.PageAssignments;
-  runInThisContext(readFileSync('teacher/crit-bank.js', 'utf-8'), { filename: 'teacher/crit-bank.js' });
-  runInThisContext(readFileSync('teacher/crit-comment.js', 'utf-8'), { filename: 'teacher/crit-comment.js' });
-  runInThisContext(readFileSync('teacher/rubric-comment-lines.js', 'utf-8'), {
+  runInThisContext(appSource('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+  runInThisContext(appSource('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
+  runInThisContext(appSource('teacher/rubric-comment-lines.js'), {
     filename: 'teacher/rubric-comment-lines.js',
   });
-  runInThisContext(readFileSync('teacher/page-assignments.js', 'utf-8'), { filename: 'teacher/page-assignments.js' });
+  runInThisContext(appSource('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
 }
 
 /* The grader dialog over the gradebook, open on one student. */

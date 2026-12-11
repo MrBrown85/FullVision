@@ -9,17 +9,6 @@ window.ReportOneCopy = (function () {
   'use strict';
 
   /**
-   * @param {string} tag @param {string} [cls] @param {string} [text]
-   * @returns {any}
-   */
-  function _el(tag, cls, text) {
-    var e = document.createElement(tag);
-    if (cls) e.className = cls;
-    if (text != null) e.textContent = text;
-    return e;
-  }
-
-  /**
    * The teacher's other classes, not archived, each saying whether it has
    * its own wording for key.
    * @param {string} cid @param {string} key
@@ -70,36 +59,36 @@ window.ReportOneCopy = (function () {
   function dialog(api, key) {
     var list = classes(api.cid, key);
     var opener = /** @type {HTMLElement | null} */ (document.activeElement);
-    var overlay = _el('div', 'one-pg no-print one-dlg-overlay one-w-copy');
-    var card = _el('div', 'one-dlg');
+    var overlay = _make('div', 'one-pg no-print one-dlg-overlay one-w-copy');
+    var card = _make('div', 'one-dlg');
     card.setAttribute('role', 'dialog');
     card.setAttribute('aria-modal', 'true');
     card.setAttribute('aria-labelledby', 'one-w-copy-title');
-    var head = _el('div', 'one-dlg-head');
-    var hd = _el('div');
-    var h2 = _el('h2', '', 'Use This Wording in My Other Classes');
+    var head = _make('div', 'one-dlg-head');
+    var hd = _make('div');
+    var h2 = _make('h2', '', 'Use This Wording in My Other Classes');
     h2.id = 'one-w-copy-title';
     hd.appendChild(h2);
-    hd.appendChild(_el('p', '', ReportOne.label(key, api.cid) + ', as it is in this class now.'));
+    hd.appendChild(_make('p', '', ReportOne.label(key, api.cid) + ', as it is in this class now.'));
     head.appendChild(hd);
     card.appendChild(head);
-    var box = _el('div', 'one-w-copy-list');
+    var box = _make('div', 'one-w-copy-list');
     list.forEach(function (c) {
-      var row = _el('label', 'one-w-copy-row');
-      var cb = _el('input');
+      var row = _make('label', 'one-w-copy-row');
+      var cb = _make('input');
       cb.type = 'checkbox';
       cb.value = c.cid;
       row.appendChild(cb);
-      var t = _el('span', '', c.name);
-      if (c.own) t.appendChild(_el('small', '', 'Has its own wording. This replaces it.'));
+      var t = _make('span', '', c.name);
+      if (c.own) t.appendChild(_make('small', '', 'Has its own wording. This replaces it.'));
       row.appendChild(t);
       box.appendChild(row);
     });
     card.appendChild(box);
-    var foot = _el('div', 'one-w-copy-foot');
-    var cancel = _el('button', 'one-w-copy-cancel', 'Cancel');
+    var foot = _make('div', 'one-w-copy-foot');
+    var cancel = _make('button', 'one-w-copy-cancel', 'Cancel');
     cancel.type = 'button';
-    var go = _el('button', 'one-dlg-done', 'Use in 0 Classes');
+    var go = _make('button', 'one-dlg-done', 'Use in 0 Classes');
     go.type = 'button';
     go.disabled = true;
     foot.appendChild(cancel);

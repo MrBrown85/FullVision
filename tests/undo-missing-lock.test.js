@@ -4,8 +4,8 @@
  * Missing, undo: the level stays off, so the cell's M has nothing hidden
  * under it for getTagScores to count. Desktop gradebook and phone.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
-import { readFileSync } from 'fs';
 
 const CID = 'course-undo';
 
@@ -43,7 +43,7 @@ describe('the phone undo on Missing work', () => {
 
 describe('the gradebook Cmd+Z on Missing work', () => {
   it('skips an entry with a score when the cell is locked', () => {
-    const src = readFileSync('teacher/page-gradebook.js', 'utf-8');
+    const src = appSource('teacher/page-gradebook.js');
     expect(src).toContain('var undoLocked = isScoreLocked(undo.cid, undo.sid, undo.aid);');
     expect(src).toContain('if (prevEntry && undoLocked && isScoreEntered(undoAssess, prevEntry)) prevEntry = null;');
   });

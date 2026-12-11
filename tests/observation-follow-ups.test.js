@@ -12,6 +12,7 @@
  *   sees one, and only the files below name them.
  * - The pieces on screen and the delete question.
  */
+import { appSource } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync, readdirSync, statSync } from 'fs';
@@ -21,7 +22,7 @@ import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-runInThisContext(readFileSync(resolve(root, 'shared/offline-queue.js'), 'utf-8'), {
+runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
   filename: 'shared/offline-queue.js',
 });
 
@@ -460,7 +461,7 @@ describe('the pieces on screen', () => {
 
 describe("Demo Mode's sample class", () => {
   it('has a concern with two follow-ups, still open', () => {
-    var src = readFileSync(resolve(root, 'shared/seed-data.js'), 'utf-8');
+    var src = appSource(resolve(root, 'shared/seed-data.js'));
     var at = src.indexOf("text: 'Needed a few reminders to stay on task during independent work time.'");
     expect(at).toBeGreaterThan(0);
     var fu = src.indexOf('followUps: [', at);
