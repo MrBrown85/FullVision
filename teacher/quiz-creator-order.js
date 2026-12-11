@@ -7,7 +7,11 @@
    their words. Once answered, an item may be moved or reworded but not added or removed (the type is locked, as a
    choice question's choices are). Part of the open question (teacher/quiz-creator-edit.js); its clicks come through
    teacher/quiz-creator-keys.js and its typing through the builder. Typed words reach the HTML only through esc. */
-window.QuizCreatorOrder = (function () {
+import { ICON16_GRIP, esc } from '../shared/html.js';
+import { QuizCreatorEdit } from './quiz-creator-edit.js';
+import { quizTryChoices } from '../shared/quiz-try-rules.js';
+
+export const QuizCreatorOrder = (function () {
   'use strict';
 
   /** @type {{ api: any, I: any, P: any }} */
@@ -195,3 +199,5 @@ window.QuizCreatorOrder = (function () {
     written: written,
   };
 })();
+
+window.QuizCreatorOrder = QuizCreatorOrder; // bridge until the classic files that read it import it

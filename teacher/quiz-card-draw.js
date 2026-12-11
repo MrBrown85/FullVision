@@ -3,7 +3,10 @@
    the card's model, read through the readers the builder hands make(). No
    state of its own, no data layer, no events. Text reaches the HTML only
    through esc; the shared pieces (teacher/question-cards.js) escape their own. */
-var QuizCardDraw = (function () {
+import { QuestionCards } from './question-cards.js';
+import { esc } from '../shared/html.js';
+
+export var QuizCardDraw = (function () {
   'use strict';
 
   /* The typed numbers as whole numbers of their smallest place, so the range

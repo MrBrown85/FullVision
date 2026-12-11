@@ -2,7 +2,7 @@
 /* assign-audio-bar.js — the small bar Listen to All plays in (slice A6, artboard 49): whose recording it is,
    "2 of 4", the time, pause and next, and a close. It sits at the bottom of the page, over nothing a teacher
    is working in. AssignAudioPlay (assign-audio-play.js) paints it. */
-window.AssignAudioBar = (function () {
+export const AssignAudioBar = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
   var ID = 'aa-bar';
@@ -65,3 +65,5 @@ window.AssignAudioBar = (function () {
 
   return { open: open, close: close, paint: paint };
 })();
+
+window.AssignAudioBar = AssignAudioBar; // bridge until the classic files that read it import it

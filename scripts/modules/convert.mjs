@@ -44,13 +44,14 @@ import {
 import { readerReport, testWords } from './readers.mjs';
 import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
-import { closureEdits, closureExports, lateOn, sharedProblem, sharedText } from './rules.mjs';
+import { closureEdits, closureExports, lateOn, offersNothing, sharedProblem, sharedText } from './rules.mjs';
 
 /* ── Refusal codes ──────────────────────────────────────────── */
 
 /** Every refusal has a stable code, so --survey can count them and the loop can see which blocks the most files. */
 export const CODES = {
-  GLOBAL_SET_IN_FUNCTION: 'sets its globals inside a function, in a shape no rule (rules.mjs) can rewrite yet',
+  GLOBAL_SET_IN_FUNCTION:
+    'sets its globals inside a function and exports nothing (rule OFFERS_NOTHING now makes it a module)',
   WINDOW_SET_SHAPE: 'sets a window name twice, in a chain, or over a name it declares',
   NAME_REASSIGNED_ELSEWHERE: 'another file sets one of its names again: it needs a setter',
   NAME_DECLARED_ELSEWHERE: 'another classic file declares one of its names too',
@@ -103,13 +104,13 @@ function offerPlan(S, info, words) {
     const readers = others.filter(f => f.reads.has(name) && !f.top.has(name));
     const stale = info.reassigned.has(name) && (readers.length > 0 || words.has(name));
     if (setters.length || stale) {
-      /* Rule 5, SHARED_VARIABLES (rules.mjs): a getter and setter on window, so every file has the one variable. */
+      /* SHARED_VARIABLES (rules.mjs): a getter and setter on window, so every file has the one variable. */
       const problem = sharedProblem(info, name);
       if (!problem) {
         shared.push(name);
         notes.push(
           `${name} is set again by ${setters.length ? list(setters) : 'this file and read by ' + (list(readers) || 'a test')}: ` +
-            'a getter and setter on window (rule 5, SHARED_VARIABLES)',
+            'a getter and setter on window (SHARED_VARIABLES)',
         );
         continue;
       }
@@ -117,7 +118,7 @@ function offerPlan(S, info, words) {
         refusals.push(
           refuse(
             'NAME_REASSIGNED_ELSEWHERE',
-            `${name} is set again by ${list(setters)}: it needs a setter, and rule 5 cannot give one (${problem})`,
+            `${name} is set again by ${list(setters)}: it needs a setter, and SHARED_VARIABLES cannot give one (${problem})`,
           ),
         );
       if (stale)
@@ -125,7 +126,7 @@ function offerPlan(S, info, words) {
           refuse(
             'NAME_REASSIGNED_HERE',
             `${name} is set again by this file and read by ${list(readers) || 'a test'}: ` +
-              `a copy on window would go stale; it needs a getter, and rule 5 cannot give one (${problem})`,
+              `a copy on window would go stale; it needs a getter, and SHARED_VARIABLES cannot give one (${problem})`,
           ),
         );
       continue;
@@ -208,7 +209,7 @@ function tagPlan(S, rel) {
 /* ── Imports ─────────────────────────────────────────────────── */
 
 /** name → the module that bridges it: the modules already in the repo, and the files this run converts. `shared`
-    holds the names a module shares through rule 5's getter and setter, which are read and set as globals. */
+    holds the names a module shares through SHARED_VARIABLES's getter and setter, which are read and set as globals. */
 function providers(S, converting) {
   const out = new Map();
   out.shared = new Set();
@@ -229,7 +230,7 @@ function importPlan(S, info, pages, from) {
   for (const name of [...info.bare].sort()) {
     const mod = from.get(name);
     if (!mod || mod === info.rel || info.top.has(name)) continue;
-    /* Rule 5, SHARED_VARIABLES: a name shared through a getter and setter is read and set as a global. */
+    /* SHARED_VARIABLES: a name shared through a getter and setter is read and set as a global. */
     if (from.shared.has(name)) {
       late.push({ name, mod, shared: true });
       continue;
@@ -304,6 +305,7 @@ export function moduleText(info, plan) {
     );
     edits.push({ at: importAt(info), text: lines.join('\n') + '\n\n', rank: 0 });
   }
+  if (plan.empty && !plan.imports.size) edits.push(offersNothing(info));
   const shared = plan.shared || [];
   const after = new Set([...plan.bridge, ...shared]);
   const lastOf = ast.body.filter(st => declaredBy(st, plan).some(n => after.has(n))).pop();
@@ -358,17 +360,17 @@ export function planFiles(S, words, rels) {
     const offer = offerPlan(S, info, words);
     const tags = tagPlan(S, rel);
     const refusals = [...offer.refusals, ...strictProblems(info), ...tags.blockers];
-    if (!offer.exported.length)
-      refusals.push(
-        refuse(
-          'GLOBAL_SET_IN_FUNCTION',
-          'exports nothing: it sets its globals from inside a function, so it would stay a classic script' +
-            (offer.closuresWhy.length ? ` (${offer.closuresWhy.join('; ')})` : ''),
-        ),
+    /* Rule OFFERS_NOTHING (rules.mjs): a file with nothing to export becomes a module by `export {};`, and sets
+       on window from inside its functions whatever it set before, at the same moment. */
+    const empty = !offer.exported.length;
+    if (empty)
+      offer.notes.push(
+        'exports nothing: `export {};` makes it a module (rule OFFERS_NOTHING)' +
+          (offer.closuresWhy.length ? `; it still sets from inside: ${offer.closuresWhy.join('; ')}` : ''),
       );
     const moved = declarationMoves(S, rel, offer.declared);
     refusals.push(...moved.refusals);
-    return { rel, info, ...offer, moves: moved.moves, pages: tags.pages, refusals };
+    return { rel, info, ...offer, empty, moves: moved.moves, pages: tags.pages, refusals };
   });
   /* Imports last. A file refused stays classic, so the files that would import from it read the global: go round
      until no more are refused. */
@@ -428,7 +430,7 @@ export function editsFor(repo, S, plans, rels) {
   const edits = new Map();
   for (const p of plans) {
     edits.set(p.rel, moduleText(p.info, p));
-    edits.set(dtsOf(p.rel), declarationText(p.rel, repo.read(dtsOf(p.rel)), p.declared));
+    if (!p.empty) edits.set(dtsOf(p.rel), declarationText(p.rel, repo.read(dtsOf(p.rel)), p.declared));
   }
   for (const p of plans)
     for (const [file, names] of p.moves)
@@ -465,7 +467,7 @@ function report(r) {
     for (const { name, mod, shared } of p.late)
       out.push(
         shared
-          ? `  reads and sets ${name} as a global: ${mod} shares it (rule 5, SHARED_VARIABLES)`
+          ? `  reads and sets ${name} as a global: ${mod} shares it (SHARED_VARIABLES)`
           : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
       );
     for (const n of p.notes) out.push(`  note: ${n}`);

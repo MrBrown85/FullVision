@@ -394,6 +394,7 @@ try {
 } catch (e) {
   _helpOpen = false;
 }
+const helpIsOpen = () => _helpOpen; // for other files: a module cannot share the let itself
 /** @type {{ slug: string, title: string, video?: string, summary?: string, section?: string, pages?: string[] }[] | null} */
 let _helpIndex = null; // the article list, once loaded
 let _helpIndexState = 'idle'; // idle | loading | ready | error

@@ -8,10 +8,6 @@ interface TeamRow {
   canRemove: boolean;
 }
 interface Window {
-  /** s/team-model.js: the pure parts (code boxes, messages, rows). */
-  TeamModel: any;
-  /** s/team-view.js: the HTML. */
-  TeamView: any;
   /** s/team.js: the hooks s/send.js and s/app.js call. */
   TeamSend: { blockHtml(send: any, p: any): string; demoHash(hash: string): string };
 }

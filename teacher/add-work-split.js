@@ -29,7 +29,11 @@
        Named Pieces; opts.onClose() once the page has closed.
    AddWorkSplit.close()                   closes at once (no asking).
    AddWorkSplit.isOpen() */
-/** @type {any} */ (window).AddWorkSplit = (function () {
+import { AddWorkFiles } from '../shared/add-work-files.js';
+import { AddWorkSplitModel } from './add-work-split-model.js';
+import { esc } from '../shared/html.js';
+
+export const AddWorkSplit = (function () {
   'use strict';
 
   // The model and the name box's matching (teacher/add-work-split-model.js).
@@ -1611,3 +1615,5 @@
     refusal: refusal,
   };
 })();
+
+window.AddWorkSplit = AddWorkSplit; // bridge until the classic files that read it import it

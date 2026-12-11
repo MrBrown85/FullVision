@@ -6,7 +6,7 @@
  * Student and By Question, saved at once, the suggestion following) and in Class Results. The edge function:
  * tests/student-submit-quiz-routes.test.js. The migration: migrations/local-test/quiz_level.py.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
@@ -260,7 +260,7 @@ describe('Demo Mode’s sample quiz Explaining Plant Growth', () => {
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
     for (const f of ['teacher/quiz-card-grade.js', 'teacher/quiz-card-level.js'])
-      runInThisContext(appSource(f), { filename: f });
+      runInThisContext(appScript(f), { filename: f });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);

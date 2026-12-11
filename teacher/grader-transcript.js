@@ -11,7 +11,7 @@
    as it plays; the panel scrolls inside itself, never the page. Clicking a line plays from it; Comment on
    These Words moves the playhead to the line and opens A5's own comment. The language follows what the
    class records (nothing yet, so English) and the teacher's choice per class, kept on this device. */
-window.GraderTranscript = (function () {
+export const GraderTranscript = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderTranscriptModel;
@@ -351,3 +351,5 @@ window.GraderTranscript = (function () {
     baseKey: baseKey,
   };
 })();
+
+window.GraderTranscript = GraderTranscript; // bridge until the classic files that read it import it

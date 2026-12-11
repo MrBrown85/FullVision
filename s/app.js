@@ -46,6 +46,9 @@
    student.js holds the code box, the identity fields and check, and the
    lock messages, and loads first. This file adds its screens with
    StudentPage.addScreens. */
+import { StudentDemoLearning } from './demo-learning.js';
+import { esc } from '../shared/html.js';
+
 (function () {
   'use strict';
 

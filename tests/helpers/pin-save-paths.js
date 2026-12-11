@@ -12,7 +12,7 @@
    outbox (shared/offline-queue.js), so _writeRpc hands each write straight
    to the client as it is made: `sent()` is the order the screen asked for
    the writes, before the outbox merges writes to one cell. */
-import { appSource } from './app-source.js';
+import { appScript } from './app-source.js';
 import { runInThisContext } from 'vm';
 import { makeFakeSupabase, settle } from './fake-supabase.js';
 import { mount, unmount, click, fire, key } from './gradebook-dom.js';
@@ -166,12 +166,15 @@ let realPage = null;
 
 function loadAssignmentsPage() {
   realPage = window.PageAssignments;
-  runInThisContext(appSource('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
-  runInThisContext(appSource('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
-  runInThisContext(appSource('teacher/rubric-comment-lines.js'), {
+  runInThisContext(appScript('teacher/crit-bank.js'), { filename: 'teacher/crit-bank.js' });
+  /* crit-comment.js is a module the grader's own modules import (tests/setup.js loads them): running its text again
+     would make a second CritComment beside theirs, so the page uses the one they share, as the app does. */
+  if (!window.CritComment)
+    runInThisContext(appScript('teacher/crit-comment.js'), { filename: 'teacher/crit-comment.js' });
+  runInThisContext(appScript('teacher/rubric-comment-lines.js'), {
     filename: 'teacher/rubric-comment-lines.js',
   });
-  runInThisContext(appSource('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
+  runInThisContext(appScript('teacher/page-assignments.js'), { filename: 'teacher/page-assignments.js' });
 }
 
 /* The grader dialog over the gradebook, open on one student. */

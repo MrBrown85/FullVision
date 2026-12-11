@@ -12,7 +12,9 @@
    last selection is put back before the change and the focus returns to the button after it, so a student
    can type several symbols in a row. Escape closes the row or the panel. What changed is said aloud in a
    polite line (Highlighted Yellow, Superscript On, × Typed). */
-window.WritingSymbols = (function () {
+import { esc } from '../shared/html.js';
+
+export const WritingSymbols = (function () {
   'use strict';
   var MR = window.WritingMarkRule;
   var RECENT_KEY = 'fv-writing-recent-symbols';
@@ -312,3 +314,5 @@ window.WritingSymbols = (function () {
     },
   };
 })();
+
+window.WritingSymbols = WritingSymbols; // bridge until the classic files that read it import it

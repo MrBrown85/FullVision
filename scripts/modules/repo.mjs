@@ -162,7 +162,7 @@ export function bridgeOf(info) {
   return names;
 }
 
-/** The names a module shares through rule 5's getter and setter (rules.mjs, SHARED_VARIABLES). */
+/** The names a module shares through SHARED_VARIABLES's getter and setter (rules.mjs, SHARED_VARIABLES). */
 export function sharedOf(info) {
   const names = new Set();
   for (const st of info.ast.body)
@@ -171,7 +171,7 @@ export function sharedOf(info) {
 }
 
 /**
- * `Object.defineProperties(window, { X: { get: () => X, set: value => (X = value) }, … })`, rule 5's bridge: its
+ * `Object.defineProperties(window, { X: { get: () => X, set: value => (X = value) }, … })`, SHARED_VARIABLES's bridge: its
  * names, else null. Every property must have exactly that shape, so the getter reads X and the setter sets X.
  */
 export function sharedBridgeNames(e) {

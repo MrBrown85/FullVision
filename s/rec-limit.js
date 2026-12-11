@@ -10,7 +10,9 @@
 
    RecLimit.of(R) → { limit, before } in ms, or null with no limit; RecLimit.words(limit, before, ms) → { kind, text,
    say } (pure); RecLimit.html(R) for the screen; RecLimit.tick(R, ms) each tick. */
-window.RecLimit = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecLimit = (function () {
   'use strict';
   var SOON = 20000;
   var M = () => window.RecordingModel;
@@ -113,3 +115,5 @@ window.RecLimit = (function () {
 
   return { of: of, words: words, html: html, tick: tick };
 })();
+
+window.RecLimit = RecLimit; // bridge until the classic files that read it import it

@@ -14,7 +14,7 @@
 
    Dates here are the calendar's days (assign-calendar-layout.js):
    { a, d, late, until }; a is null for a piece with no date assigned. */
-/** @type {any} */ (window).AssignCalendarSave = (function () {
+export const AssignCalendarSave = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -86,3 +86,5 @@
 
   return { stored: stored, diff: diff, matches: matches, write: write, after: after };
 })();
+
+window.AssignCalendarSave = AssignCalendarSave; // bridge until the classic files that read it import it

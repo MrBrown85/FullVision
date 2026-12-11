@@ -84,10 +84,10 @@ describe('a one-closure file (shared/widget.js)', () => {
 });
 
 describe('what it refuses, writing nothing', () => {
-  /* A name set from two places is shared through a getter and setter now (rule 5, SHARED_VARIABLES,
+  /* A name set from two places is shared through a getter and setter now (SHARED_VARIABLES,
      tests/modules-shared-variables.test.js); one that is not a top-level var or let is still refused, writing
      nothing. */
-  it('a name another file sets again that rule 5 cannot share: it needs a setter', () => {
+  it('a name another file sets again that SHARED_VARIABLES cannot share: it needs a setter', () => {
     const repo = overlay(
       fixture,
       new Map([['shared/bump.js', fixture.read('shared/bump.js').replace('COUNT = COUNT + 1;', 'reset = null;')]]),
@@ -100,7 +100,7 @@ describe('what it refuses, writing nothing', () => {
     expect(r.ok).toBe(false);
     expect(r.edits.size).toBe(0);
     expect(r.plans[1].blockers).toEqual([
-      'reset is set again by shared/bump.js: it needs a setter, and rule 5 cannot give one (reset is not a top-level var or let, which a getter and setter read)',
+      'reset is set again by shared/bump.js: it needs a setter, and SHARED_VARIABLES cannot give one (reset is not a top-level var or let, which a getter and setter read)',
     ]);
   });
 

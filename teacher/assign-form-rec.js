@@ -144,7 +144,7 @@
     else saveAssessmentStudentWork(cid, aid, out);
   }
 
-  win.AssignFormRec = {
+  /** @type {any} */ (window).AssignFormRec = {
     save: save,
     seed: seed,
     togOn: togOn,

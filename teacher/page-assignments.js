@@ -1,6 +1,43 @@
 // @ts-check
 /* ── page-assignments.js — Assignments page module ─────────── */
-window.PageAssignments = (function () {
+import { AddFromClass } from './add-from-class.js';
+import { AddWorkClass } from './add-work-class.js';
+import { AssignBlankRubric } from './assign-blank-rubric.js';
+import { AssignCalendar } from './assign-calendar.js';
+import { AssignCardList } from './assign-card-list.js';
+import { AssignCardOpen } from './assign-card-open.js';
+import { AssignCards } from './assign-cards.js';
+import { AssignCommentPopover } from './assign-comment-popover.js';
+import { AssignCopyClass } from './assign-copy-class.js';
+import { AssignCopyClassView } from './assign-copy-class-view.js';
+import { AssignCrud } from './assign-crud.js';
+import { AssignDraft } from './assign-draft.js';
+import { AssignDragEvents } from './assign-drag-events.js';
+import { AssignFocus } from './assign-focus.js';
+import { AssignForm } from './assign-form.js';
+import { AssignFormChecks } from './assign-form-checks.js';
+import { AssignFormEach } from './assign-form-each.js';
+import { AssignFormEachSave } from './assign-form-each-save.js';
+import { AssignFormHelpers } from './assign-form-helpers.js';
+import { AssignFormRubric } from './assign-form-rubric.js';
+import { AssignFormTips } from './assign-form-tips.js';
+import { AssignGraderDialog } from './assign-grader-dialog.js';
+import { AssignGraderKeys } from './assign-grader-keys.js';
+import { AssignInputs } from './assign-inputs.js';
+import { AssignModules } from './assign-modules.js';
+import { AssignRevisions } from './assign-revisions.js';
+import { AssignRubricCriteria } from './assign-rubric-criteria.js';
+import { AssignRubricEditor } from './assign-rubric-editor.js';
+import { AssignToolbar } from './assign-toolbar.js';
+import { ClassResults } from './class-results.js';
+import { CritComment } from './crit-comment.js';
+import { FactorField } from './factor-field.js';
+import { QuizBuilder } from './quiz-builder.js';
+import { QuizCardGrade } from './quiz-card-grade.js';
+import { QuizResults } from './quiz-results.js';
+import { WorkWall } from '../shared/work-wall.js';
+
+export const PageAssignments = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -2687,3 +2724,5 @@ window.PageAssignments = (function () {
     toggleFocusStudent: toggleFocusStudent,
   };
 })();
+
+window.PageAssignments = PageAssignments; // bridge until the classic files that read it import it

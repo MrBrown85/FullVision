@@ -11,7 +11,7 @@
 //     module every page that loads the file loads first (rule 3, LATE_READS_STAY_GLOBAL);
 //   - each global it still reads that a module exports is on that module's bridge (rule 3);
 //   - each name another file sets, or that the file sets again while another file or a test reads it, is on the
-//     getter-and-setter bridge (rule 5, SHARED_VARIABLES), whose every property gets and sets that name, a
+//     getter-and-setter bridge (SHARED_VARIABLES), whose every property gets and sets that name, a
 //     top-level var or let; and no module imports such a name;
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
 //   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
@@ -33,7 +33,7 @@ import {
   windowName,
 } from './repo.mjs';
 import { testWords } from './readers.mjs';
-import { closureExported, closureOf, lateOn, topVariable } from './rules.mjs';
+import { closureExported, closureOf, isEmptyExport, lateOn, topVariable } from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -43,10 +43,15 @@ function matchStatements(old, now) {
   const imports = [];
   const bridges = [];
   const exported = new Set();
+  let empty = 0;
   let i = 0;
   for (const st of now.ast.body) {
     if (st.type === 'ImportDeclaration') {
       imports.push(st);
+      continue;
+    }
+    if (isEmptyExport(st)) {
+      empty++;
       continue;
     }
     const was = old.ast.body[i];
@@ -73,6 +78,10 @@ function matchStatements(old, now) {
       );
   }
   if (i < old.ast.body.length) throw new Error(`the old statement at line ${lineOf(old.src, old.ast.body[i])} is gone`);
+  if (empty && (exported.size || empty > 1))
+    throw new Error(
+      'has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
+    );
   return { imports, bridges, exported };
 }
 
@@ -130,11 +139,12 @@ function proveOne(rel, oldRepo, newRepo, rest) {
     if (bridge.has(n) || !rest.reads(n)) continue;
     throw new Error(`${n} is read by ${rest.reads(n)} but is not on the bridge`);
   }
-  /* Rule 5, SHARED_VARIABLES: a name set from two places is one variable behind a getter and setter, never a copy. */
+  /* SHARED_VARIABLES: a name set from two places is one variable behind a getter and setter, never a copy. */
   const shared = sharedOf(now);
   for (const n of shared) {
     if (!exported.has(n)) throw new Error(`shares ${n} through a getter and setter, which it does not export`);
-    if (!topVariable(now.ast, n)) throw new Error(`shares ${n}, which is not a top-level var or let (rule 5)`);
+    if (!topVariable(now.ast, n))
+      throw new Error(`shares ${n}, which is not a top-level var or let (SHARED_VARIABLES)`);
   }
   for (const n of exported) {
     const setBy = rest.sets(n, rel);
@@ -142,7 +152,7 @@ function proveOne(rel, oldRepo, newRepo, rest) {
     if ((setBy || readBy) && !shared.has(n))
       throw new Error(
         `${n} is set ${setBy ? 'again by ' + setBy : 'again by this file and read by ' + readBy}: ` +
-          'a copy on window would go stale; it must be on the getter-and-setter bridge (rule 5, SHARED_VARIABLES)',
+          'a copy on window would go stale; it must be on the getter-and-setter bridge (SHARED_VARIABLES)',
       );
   }
 
@@ -157,7 +167,9 @@ function proveOne(rel, oldRepo, newRepo, rest) {
       if (s.type !== 'ImportSpecifier' || s.imported.name !== n) throw new Error(`imports ${n} under another name`);
       if (!provided.has(n)) throw new Error(`imports ${n} from ${mod}, which does not put it on its bridge`);
       if (sharedThere.has(n))
-        throw new Error(`imports ${n}, which ${mod} shares through a getter and setter: read it as a global (rule 5)`);
+        throw new Error(
+          `imports ${n}, which ${mod} shares through a getter and setter: read it as a global (SHARED_VARIABLES)`,
+        );
       if (!old.bare.has(n)) throw new Error(`imports ${n}, which it did not read as a global`);
       if (now.writes.has(n)) throw new Error(`sets ${n}, which it imports`);
     }
@@ -242,7 +254,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
     const by = classic.filter(f => f.reads.has(n) && !f.top.has(n)).map(f => f.rel);
     return by.length ? by.join(', ') : words.has(n) ? 'a test' : '';
   };
-  /* Rule 5: the other app files, classic or module, that set a name, and those that read it, with the tests. */
+  /* SHARED_VARIABLES: the other app files, classic or module, that set a name, and those that read it, with the tests. */
   const others = (rel, has) =>
     parsed
       .filter(f => f.rel !== rel && has(f))

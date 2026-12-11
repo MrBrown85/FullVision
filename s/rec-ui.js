@@ -3,7 +3,9 @@
    draws with: line icons, the nav bar, buttons, who-and-when words
    (docs/plans/audio-submissions-plan.md, slice A2; artboards 15 and 16).
    Text reaches the page only through esc. Nothing here keeps state. */
-window.RecUi = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecUi = (function () {
   'use strict';
 
   var P = {
@@ -210,3 +212,5 @@ window.RecUi = (function () {
     HANDLE: HANDLE,
   };
 })();
+
+window.RecUi = RecUi; // bridge until the classic files that read it import it

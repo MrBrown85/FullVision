@@ -2,7 +2,9 @@
 /* assign-copy-class.js — Assignments: Copy From Another Class and choosing a rubric. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCopyClass = (function () {
+import { esc } from '../shared/html.js';
+
+export const AssignCopyClass = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -341,3 +343,5 @@
     rubricsListCount: rubricsListCount,
   };
 })();
+
+window.AssignCopyClass = AssignCopyClass; // bridge until the classic files that read it import it

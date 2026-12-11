@@ -2,7 +2,13 @@
 /* assign-blank-rubric.js — Assignments: the Blank Rubric editor in the form. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignBlankRubric = (function () {
+import { AssignFormEach } from './assign-form-each.js';
+import { CompetencyWording } from '../shared/competency-wording.js';
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricScale } from '../shared/rubric-scale.js';
+import { esc } from '../shared/html.js';
+
+export const AssignBlankRubric = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -921,3 +927,5 @@
     _rubricNameFrom: _rubricNameFrom,
   };
 })();
+
+window.AssignBlankRubric = AssignBlankRubric; // bridge until the classic files that read it import it

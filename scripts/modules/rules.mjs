@@ -53,7 +53,19 @@
 // any other shape is no bridge, so an exported name set there fails the proof ("sets it on window outside the
 // bridge").
 //
-// Rule 5, SHARED_VARIABLES (codes NAME_REASSIGNED_ELSEWHERE and NAME_REASSIGNED_HERE, round 5, grade math): a
+// Rule OFFERS_NOTHING (code GLOBAL_SET_IN_FUNCTION, the student page): a file that declares nothing at
+// the top level and sets nothing on window there, only runs: it hands its screens to another file
+// (`StudentPage.addScreens({ … })`, s/app.js and eight more), listens for events (teacher-mobile/pin-page.js), or sets
+// window.X from inside its closure (teacher-mobile/revision-sheet.js's `w.MRevisionSheet = …`). It has nothing to
+// export, so the converter refused it: with no import or export it would still parse as a classic script. Now it gets
+// one line at its end, `export {};`, and nothing else changes: every statement is the old one, so it sets what it set
+// on window, from the same functions, at the same moment in the page's queue. Safe only when the file declares
+// nothing at the top level (in a module a top-level name would stop being a global); the other checks (strict code,
+// `this`, the tag, on-demand loading) stand. Its declaration file is left as it is, since it still describes globals
+// the file sets. The proof allows `export {};` only in a file that exports nothing else, and still requires every
+// name the old file put on window to be put there by the new one.
+//
+// Rule SHARED_VARIABLES (codes NAME_REASSIGNED_ELSEWHERE and NAME_REASSIGNED_HERE, grade math): a
 // top-level variable that another file sets (teacher/calc-scale.js swaps shared/calc.js's caches in and out), or
 // that the file sets again while another file or a test reads it (shared/calc.js's _scoreSet). A plain bridge
 // (`window.X = X`) is a copy taken once: a later `X = {}` in the module would leave the copy behind, and another
@@ -77,7 +89,8 @@
 // the statement out of the text a test runs as a classic script, where the `var` is the global already.
 //
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
-// 1's shape, rule 3's test of a page's order, GUARDED_BRIDGE's guard and SHARED_VARIABLES's conditions and text.
+// 1's shape, rule 3's test of a page's order, GUARDED_BRIDGE's guard, OFFERS_NOTHING's line and SHARED_VARIABLES's
+// conditions and text.
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
 import { windowName } from './repo.mjs';
@@ -230,9 +243,23 @@ export function guardedBridgeOf(st) {
   return names;
 }
 
-/* ── Rule 5, SHARED_VARIABLES ───────────────────────────────── */
+/** OFFERS_NOTHING: the text edit that makes a file that offers nothing a module, `export {};` after its last statement. */
+export function offersNothing(info) {
+  const last = info.ast.body[info.ast.body.length - 1];
+  const end = info.src.indexOf('\n', last.end);
+  return {
+    at: end < 0 ? info.src.length : end,
+    text: '\n\n// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).\nexport {};',
+  };
+}
 
-/** The setter's parameter in rule 5's bridge. */
+/** OFFERS_NOTHING, for prove.mjs: `export {};`, an export of nothing. */
+export const isEmptyExport = st =>
+  st.type === 'ExportNamedDeclaration' && !st.declaration && !st.source && st.specifiers.length === 0;
+
+/* ── SHARED_VARIABLES ───────────────────────────────── */
+
+/** The setter's parameter in SHARED_VARIABLES's bridge. */
 export const SETTER_PARAM = 'value';
 
 /** The top-level `var` or `let` declaration of `name` in a parsed file (export or not), else null. */
@@ -245,19 +272,19 @@ export function topVariable(ast, name) {
   return null;
 }
 
-/** Why `name` cannot take rule 5's getter and setter, or '' when it can. `info` is the file (repo.mjs readAppFile). */
+/** Why `name` cannot take SHARED_VARIABLES's getter and setter, or '' when it can. `info` is the file (repo.mjs readAppFile). */
 export function sharedProblem(info, name) {
   if (name === SETTER_PARAM) return `${name} is the setter's own parameter name`;
   if (!topVariable(info.ast, name)) return `${name} is not a top-level var or let, which a getter and setter read`;
   return '';
 }
 
-/** Rule 5's bridge statement for `names`, with the comment above it. */
+/** SHARED_VARIABLES's bridge statement for `names`, with the comment above it. */
 export function sharedText(names) {
   const lines = names.map(n => `  ${n}: { get: () => ${n}, set: ${SETTER_PARAM} => (${n} = ${SETTER_PARAM}) },`);
   return (
     '\n\n// The bridge for names another file sets, or reads while this file sets them again: a getter and setter on\n' +
-    "// window, so every file reads and writes this module's one variable (rules.mjs, rule 5, SHARED_VARIABLES).\n" +
+    "// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES).\n" +
     `Object.defineProperties(window, {\n${lines.join('\n')}\n});`
   );
 }

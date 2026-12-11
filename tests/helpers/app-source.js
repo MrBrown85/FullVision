@@ -2,7 +2,7 @@
    (docs/plans/es-modules-plan.md, "The Bridge", rule 4). A classic script comes back as it is. A module comes back
    with its import statements and export words taken out, one blank line left for each line removed so line numbers
    hold. That is safe while every import is also a global, which the bridge keeps true. The getter-and-setter bridge
-   (scripts/modules/rules.mjs, rule 5, SHARED_VARIABLES: `Object.defineProperties(window, { X: { get, set } })`) is
+   (scripts/modules/rules.mjs, SHARED_VARIABLES: `Object.defineProperties(window, { X: { get, set } })`) is
    blanked too: run as a classic script, the file's `var X` is the global already, which is what the getter and
    setter stand in for, and defining them over that var would throw. */
 import { readFileSync } from 'node:fs';
@@ -44,4 +44,13 @@ export function appSource(file) {
     .replace(/^import\s+['"][^'"]+['"];?[ \t]*$/gm, blank)
     .replace(/^export\s*\{[^}]*\}(?:\s*from\s*['"][^'"]+['"])?;?[ \t]*$/gm, blank)
     .replace(/^export\s+(?:default\s+)?/gm, '');
+}
+
+/* An app file's text to run again in the global scope (runInThisContext), for a test that starts a page fresh.
+   A classic script comes back as it is. A module's text (appSource) is wrapped in a block on its own first and last
+   lines, so its top-level const and let belong to the block: a second run does not clash with the first, and its
+   bridge lines put the fresh objects on window, as running the classic script again did. */
+export function appScript(file) {
+  const text = appSource(file);
+  return sourceTypeOf(readFileSync(file, 'utf-8')) === 'script' ? text : '{' + text + '\n}';
 }

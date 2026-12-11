@@ -153,5 +153,11 @@
     win.AssignFormWork._setFormWork('own_step', dir, '[data-own-step="' + dir + '"]');
   });
 
-  win.AssignFormGroups = { html: html, refresh: refresh, press: press, forSave: forSave, offered: offered };
+  /** @type {any} */ (window).AssignFormGroups = {
+    html: html,
+    refresh: refresh,
+    press: press,
+    forSave: forSave,
+    offered: offered,
+  };
 })();

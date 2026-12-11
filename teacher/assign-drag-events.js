@@ -2,7 +2,7 @@
 /* assign-drag-events.js — Assignments: drag and hover handlers. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignDragEvents = (function () {
+export const AssignDragEvents = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -304,3 +304,5 @@
     _selectDefaultName: _selectDefaultName,
   };
 })();
+
+window.AssignDragEvents = AssignDragEvents; // bridge until the classic files that read it import it

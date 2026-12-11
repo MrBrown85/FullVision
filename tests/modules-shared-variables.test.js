@@ -1,5 +1,5 @@
 /**
- * Rule 5, SHARED_VARIABLES (scripts/modules/rules.mjs): a top-level variable another file sets, or that its own file
+ * SHARED_VARIABLES (scripts/modules/rules.mjs): a top-level variable another file sets, or that its own file
  * sets again while another file reads it, becomes a getter and setter on window when the file becomes a module. The
  * shape is shared/calc.js's caches, which clearProfCache empties and teacher/calc-scale.js swaps out and back.
  *
@@ -51,7 +51,7 @@ const proof = (repo, edits, rels) => {
   return r.ok ? 'PROVED' : r.lines.find(l => l.startsWith('NOT PROVED'));
 };
 
-describe('rule 5, SHARED_VARIABLES: a variable another file sets', () => {
+describe('SHARED_VARIABLES: a variable another file sets', () => {
   const repo = fixture('_a');
   const r = convert(repo, ['shared/cache.js']);
   const text = r.edits.get('shared/cache.js');
@@ -111,11 +111,13 @@ describe('rule 5, SHARED_VARIABLES: a variable another file sets', () => {
     const rr = convert(fnSet, ['shared/cache.js']);
     expect(rr.ok).toBe(false);
     expect(rr.plans[0].refusals.map(x => x.code)).toEqual(['NAME_REASSIGNED_ELSEWHERE']);
-    expect(rr.plans[0].blockers[0]).toContain('rule 5 cannot give one (_cClear is not a top-level var or let');
+    expect(rr.plans[0].blockers[0]).toContain(
+      'SHARED_VARIABLES cannot give one (_cClear is not a top-level var or let',
+    );
   });
 });
 
-describe('the proof catches a rule 5 bridge that goes wrong', () => {
+describe('the proof catches a SHARED_VARIABLES bridge that goes wrong', () => {
   const repo = fixture('_d');
   const made = convert(repo, ['shared/cache.js', 'teacher/swap.js']).edits;
   const prove = (file, f) => {
@@ -221,7 +223,7 @@ describe('a cache swap through the getter and setter leaves the same state as th
     expect(await runConverted('_f', ['shared/cache.js', 'teacher/swap.js'])).toEqual(before);
   });
 
-  it('and a plain copy on window, the shape rule 5 replaces, would not', async () => {
+  it('and a plain copy on window, the shape SHARED_VARIABLES replaces, would not', async () => {
     const p = '_g';
     const r = convert(fixture(p), ['shared/cache.js']);
     const copy = r.edits
