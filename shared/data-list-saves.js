@@ -18,22 +18,30 @@
    everything handed over has landed, so the next save sends only what
    changed since.
 
-   If a save fails, the baseline goes back to what the earliest save that
-   failed was made over (forgotten, when that was not known), so the next
+   The baseline at any moment takes some saves as landed: the ones handed
+   over and not yet settled (`assumes`). Each save remembers which ones the
+   baseline before it took. If a save the baseline takes as landed fails, the
+   baseline goes back to the one that save was made over (forgotten, when
+   that was not known), and takes as landed what that one did. So the next
    save sends again what did not land: what it did when saves waited for one
-   another. That copy can name a row by a local id the server has since
-   answered, so a save never deletes a row its own list still holds.
+   another. A save that fails after the baseline has gone back past it
+   changes nothing. That copy can name a row by a local id the server has
+   since answered, so a save never deletes a row its own list still holds.
 
    With no outbox a save still waits for the one before it: a write that
    names a local id cannot be held then. */
 
-/** @type {Record<string, { out: number, failed: number, turn: number }>} */
-const _listSaves = {}; // 'field:cid' → saves not yet settled, the earliest turn that failed, the latest turn
+/**
+ * One list's saves: how many are not yet settled, the latest turn, the turns the baseline takes as landed,
+ * by turn the ones the baseline before that save took, and whether one has failed since nothing was out.
+ * @type {Record<string, { out: number, turn: number, assumes: number[], saves: Record<number, number[]>, failed: boolean }>}
+ */
+const _listSaves = {}; // by 'field:cid'
 
 /** @param {string} field @param {string} cid */
 function _listSaveState(field, cid) {
   const key = field + ':' + cid;
-  return _listSaves[key] || (_listSaves[key] = { out: 0, failed: 0, turn: 0 });
+  return _listSaves[key] || (_listSaves[key] = { out: 0, turn: 0, assumes: [], saves: {}, failed: false });
 }
 
 /**
@@ -56,6 +64,8 @@ function _runListSave(queues, cid, save) {
   } catch (err) {
     next = Promise.reject(err);
   }
+  // Read below, once the saves before it have settled. Until then a failure would count as unhandled.
+  next.catch(function () {});
   const mine = () => next;
   return earlier.then(mine, mine);
 }
@@ -72,6 +82,8 @@ function _listSaveHandedOver(field, cid, value) {
   const st = _listSaveState(field, cid);
   st.out += 1;
   st.turn += 1;
+  st.saves[st.turn] = st.assumes;
+  st.assumes = st.assumes.concat(st.turn);
   _rememberServerState(field, cid, value);
   return st.turn;
 }
@@ -89,13 +101,18 @@ function _listSaveHandedOver(field, cid, value) {
  */
 function _listSaveSettled(field, cid, turn, ok, before, own) {
   const st = _listSaveState(field, cid);
-  if (!ok && (!st.failed || turn < st.failed)) {
-    st.failed = turn;
+  const mine = st.saves[turn];
+  if (!ok) st.failed = true;
+  if (!ok && mine && st.assumes.indexOf(turn) >= 0) {
     if (before !== undefined) _rememberServerState(field, cid, before);
     else if (_serverState[field]) delete _serverState[field][cid];
-  } else if (ok && st.failed && own !== undefined) _rememberServerState(field, cid, own); // the server holds this list
+    st.assumes = mine; // none of these has failed: one that had would have taken the baseline back past this save
+  } else if (ok && st.failed && own !== undefined) {
+    _rememberServerState(field, cid, own); // the server holds this list
+    st.assumes = [];
+  }
   st.out = Math.max(0, st.out - 1);
-  if (!st.out) st.failed = 0;
+  if (!st.out) Object.assign(st, { assumes: [], saves: {}, failed: false });
 }
 
 /**
