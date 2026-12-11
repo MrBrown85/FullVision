@@ -4,7 +4,7 @@
    draw: before() as a tab turns, glide() after. A tap or a swipe both turn the tab, so it is played here and
    not by shared/seg-glide.js's watcher, which leaves this bar alone. With Reduce Motion the lit tab just
    changes (SegGlide.run plays nothing then). It loads before motion.js. */
-/** @type {any} */ (window).StudentMotionPill = (function () {
+export const StudentMotionPill = (function () {
   'use strict';
 
   /** The lit pill before a tab's draw, from the bar's left edge. @type {{ x: number, width: number } | null} */
@@ -41,3 +41,5 @@
 
   return { before: before, glide: glide };
 })();
+
+window.StudentMotionPill = StudentMotionPill; // bridge until the classic files that read it import it

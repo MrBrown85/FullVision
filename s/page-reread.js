@@ -14,7 +14,7 @@
    page has moved on (another screen, another class, a sign-out). A failed read changes nothing and says nothing;
    a read that says the session or the card is over signs out the way the page itself does (sessionRefused).
    Demo Mode asks nothing: there is no teacher to change anything. */
-/** @type {any} */ (window).StudentPageReread = (function () {
+export const StudentPageReread = (function () {
   'use strict';
   const w = /** @type {any} */ (window);
   const SP = w.StudentPage;
@@ -151,3 +151,5 @@
 
   return api;
 })();
+
+window.StudentPageReread = StudentPageReread; // bridge until the classic files that read it import it
