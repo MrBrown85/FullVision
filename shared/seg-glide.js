@@ -132,11 +132,13 @@ export const SegGlide = (function () {
   }
 
   /** Where the copy of the pill goes, in the track's own pixels. The rects are the window's, which are bigger than
-   * the track's when the page is zoomed (the student page's Text Size, s/student.css) or scaled: at Large the copy
-   * slid 15 percent too far and ran past a 320 px phone's edge (issue 2587).
+   * the track's when the page is zoomed (the student page's Text Size, s/student.css): at Large the copy slid 15
+   * percent too far and ran past a 320 px phone's edge (issue 2587). The zoom is the browser's own where it says
+   * (currentCSSZoom; offsetWidth is rounded to a whole pixel), else the rect's width over the track's.
    * @param {HTMLElement} track @param {DOMRect} box @param {{ left: number, width: number }} from @param {DOMRect} to */
   function _place(track, box, from, to) {
-    const z = (track.offsetWidth && box.width / track.offsetWidth) || 1;
+    const own = /** @type {any} */ (track).currentCSSZoom;
+    const z = typeof own === 'number' && own > 0 ? own : (track.offsetWidth && box.width / track.offsetWidth) || 1;
     const x = (/** @type {number} */ left) => (left - box.left) / z - track.clientLeft + track.scrollLeft;
     return {
       top: (to.top - box.top) / z - track.clientTop + track.scrollTop,
