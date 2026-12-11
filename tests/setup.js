@@ -623,6 +623,7 @@ await loadModule('teacher/assign-calendar.js');
 await loadModule('teacher/assign-revisions.js');
 await loadModule('teacher/grader-top.js');
 load('teacher/grader-view.js');
+await loadModule('teacher/grader-pages.js');
 load('teacher/writing-marks.js');
 await loadModule('teacher/writing-comments-view.js');
 await loadModule('teacher/writing-comments.js');
