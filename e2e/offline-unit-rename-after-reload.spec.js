@@ -199,7 +199,7 @@ test('a unit added offline and named before the tab closes reaches the server wi
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
 
-  await context.setOffline(true);
+  await goOffline(page, context);
   await page.locator('[data-action="addModuleInline"]').first().click();
   await expect(unitNames(page)).toHaveValue('Module 1');
   await unitNames(page).fill('Unit 1: Cells');
@@ -214,7 +214,7 @@ test('a unit added offline and named before the tab closes reaches the server wi
   await expect(unitNames(page)).toHaveValue('Unit 1: Cells');
   expect(await waiting(page)).toBe(2);
 
-  await context.setOffline(false);
+  await goOnline(page, context);
   await expect.poll(() => waiting(page), { timeout: 60_000 }).toBe(0);
 
   const after = await server(page);
