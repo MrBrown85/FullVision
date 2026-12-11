@@ -287,6 +287,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       browser: ${{ steps.decide.outputs.browser }}
+      webkit: ${{ steps.decide.outputs.webkit }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -310,9 +311,26 @@ jobs:
               prove=true
             fi
           fi
+          # The student page in WebKit (e2e-webkit) runs on a pull request only when
+          # the pull request touches what that page loads or tests: s/, the shared/
+          # files s/index.html loads, the service worker, the build, the module
+          # scripts, the WebKit spec lists and the specs they name, the e2e helpers,
+          # the Playwright config and this workflow. Main and manual runs always run it.
+          webkit=true
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            webkit=false
+            shared=$(grep -o '\.\./shared/[^"]*' s/index.html | sed 's|^\.\./||' | sed 's|\.|\\.|g' | paste -sd'|' -)
+            specs=$(cat e2e/webkit/student/*.txt | grep -v '^#' | grep . | tr -d ' ' | paste -sd'|' -)
+            if grep -q -E "^(s/|($shared)\$|sw\.js\$|scripts/build\.sh\$|scripts/modules/|e2e/webkit/|e2e/($specs)\.spec\.js\$|playwright\.config\.js\$|\.github/)" changed.txt; then
+              webkit=true
+            elif grep -E '^e2e/[^/]+\.js$' changed.txt | grep -q -v '\.spec\.js$'; then
+              webkit=true
+            fi
+          fi
+          echo "webkit=$webkit" >> "$GITHUB_OUTPUT"
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "prove=$prove" >> "$GITHUB_OUTPUT"
-          echo "Docs only: $([ "$browser" = false ] && echo yes || echo no). Try the proof: $prove"
+          echo "Docs only: $([ "$browser" = false ] && echo yes || echo no). Try the proof: $prove. WebKit: $webkit"
 
       - name: Set up Node.js
         if: steps.diff.outputs.prove == 'true'
@@ -343,7 +361,10 @@ jobs:
         id: decide
         run: |
           browser="${{ steps.diff.outputs.browser }}"
+          webkit="${{ steps.diff.outputs.webkit }}"
           if [ "${{ steps.prove.outputs.proven }}" = true ]; then browser=false; fi
+          if [ "$browser" = false ]; then webkit=false; fi
+          echo "webkit=$webkit" >> "$GITHUB_OUTPUT"
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "Browser tests needed: $browser"
 
@@ -461,44 +482,25 @@ jobs:
 
   # The student page in WebKit (Safari's engine, shaped like an iPhone), the
   # `webkit-student` project in playwright.config.js: most students open the
-  # page on an iPhone. It used to run only on Colin's Mac. Same gate as the
-  # Chromium shards: skipped when `changes` says no browser test is needed.
-  # Playwright's WebKit is not iOS Safari; a real iPhone is the only proof of
-  # address-bar, safe-area and text-size behaviour (docs/testing.md).
+  # page on an iPhone. It used to run only on Colin's Mac. Four shards, a
+  # pull request runs it only when `changes` says the pull request touches what
+  # the student page loads or tests (the webkit output), and main always runs it.
+  # The text-size sweep, most of the time here, is left out and runs nightly
+  # (webkit-sweep.yml): Linux WebKit draws in software, so a sweep test takes 25
+  # to 50 seconds. Playwright's WebKit is not iOS Safari; a real iPhone is the only
+  # proof of address-bar, safe-area and text-size behaviour (docs/testing.md).
   e2e-webkit:
     needs: changes
-    if: needs.changes.outputs.browser == 'true'
+    if: needs.changes.outputs.webkit == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: e2e-webkit-${{ github.ref }}-${{ matrix.name }}
+      group: e2e-webkit-${{ github.ref }}-shard-${{ matrix.shard }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     strategy:
       fail-fast: false
-      # Linux WebKit draws in software, so a test takes several times as long as
-      # in Chromium, and one spec is most of it: the text-size sweep (152 tests,
-      # 25 to 50 seconds each with one worker on the runner). The sweep is cut by
-      # width and Text Size, nine shards, and every other test goes to six shards
-      # that Playwright cuts by test count (750 tests). `args` is what each shard
-      # passes to `playwright test`; the sweep's tests are named "<width> px at
-      # <size>". Together they hold all 902 tests, once each.
       matrix:
-        include:
-          - { name: rest-1, workers: 2, args: '--shard=1/6 --grep-invert student-text-size-sweep' }
-          - { name: rest-2, workers: 2, args: '--shard=2/6 --grep-invert student-text-size-sweep' }
-          - { name: rest-3, workers: 2, args: '--shard=3/6 --grep-invert student-text-size-sweep' }
-          - { name: rest-4, workers: 2, args: '--shard=4/6 --grep-invert student-text-size-sweep' }
-          - { name: rest-5, workers: 2, args: '--shard=5/6 --grep-invert student-text-size-sweep' }
-          - { name: rest-6, workers: 2, args: '--shard=6/6 --grep-invert student-text-size-sweep' }
-          - { name: sweep-320-normal, workers: 1, args: 'student-text-size-sweep -g "320 px at normal"' }
-          - { name: sweep-320-large, workers: 1, args: 'student-text-size-sweep -g "320 px at large[ ,]"' }
-          - { name: sweep-320-larger, workers: 1, args: 'student-text-size-sweep -g "320 px at larger"' }
-          - { name: sweep-360-normal, workers: 1, args: 'student-text-size-sweep -g "360 px at normal"' }
-          - { name: sweep-360-large, workers: 1, args: 'student-text-size-sweep -g "360 px at large[ ,]"' }
-          - { name: sweep-360-larger, workers: 1, args: 'student-text-size-sweep -g "360 px at larger"' }
-          - { name: sweep-375-normal, workers: 1, args: 'student-text-size-sweep -g "375 px at normal"' }
-          - { name: sweep-375-large, workers: 1, args: 'student-text-size-sweep -g "375 px at large[ ,]"' }
-          - { name: sweep-375-larger, workers: 1, args: 'student-text-size-sweep -g "375 px at larger"' }
+        shard: [1, 2, 3, 4]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -531,18 +533,21 @@ jobs:
             npx playwright install webkit
           fi
 
-      - name: Run the student page in WebKit (${{ matrix.name }})
+      # Playwright cuts the 750 tests that are not the sweep into four blocks. Three
+      # workers: four made the page's timing-sensitive tests miss their windows on
+      # the runner's four cores (Dec 10 2026).
+      - name: Run the student page in WebKit (shard ${{ matrix.shard }} of 4)
         env:
           FV_WEBKIT: '1'
-          PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.name }}.zip
-        run: npx playwright test --project=webkit-student --workers=${{ matrix.workers }} --reporter=list,blob ${{ matrix.args }}
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.shard }}.zip
+        run: npx playwright test --project=webkit-student --workers=3 --reporter=list,blob --shard=${{ matrix.shard }}/4 --grep-invert student-text-size-sweep
 
       # A failure's screenshot and trace are in the blob report.
       - name: Upload this shard's results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: webkit-blob-report-${{ matrix.name }}
+          name: webkit-blob-report-${{ matrix.shard }}
           path: blob-report/
           retention-days: 1
 
