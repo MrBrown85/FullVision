@@ -21,7 +21,7 @@
    MSplitScanModel.stageFor(cid, aid, m, list, choices)  the named pieces staged.
    MSplitScanModel.settle(m, sent)           the added students' pieces leave the scan. */
 
-/** @type {any} */ (window).MSplitScanModel = (function () {
+export const MSplitScanModel = (function () {
   'use strict';
 
   function _offered(cid, a) {
@@ -153,3 +153,5 @@
 
   return { assessments: assessments, typed: typed, stageFor: stageFor, settle: settle };
 })();
+
+window.MSplitScanModel = MSplitScanModel; // bridge until the classic files that read it import it

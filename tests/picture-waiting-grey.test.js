@@ -29,6 +29,6 @@ describe('a work picture still on its way', () => {
   it('matches how the pictures are drawn: no source until the file arrives', () => {
     expect(wall).toMatch(/<img class="ww-img" data-work-pic data-aid="/);
     expect(wall).not.toMatch(/data-work-pic[^>]*\bsrc=/);
-    expect(thumbs).toContain("img.setAttribute('src', entry.page.url);");
+    expect(thumbs).toContain("img.setAttribute('src', slot.pic.page.url);");
   });
 });

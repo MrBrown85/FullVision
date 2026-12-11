@@ -52,11 +52,4 @@ declare var TeamHooks: {
   inboxCards(cid: string): string;
   changed(cid: string, result?: any): void;
 };
-declare var TeamPhone: {
-  pill(cid: string, a: any): string;
-  open(cid: string, aid: string): Promise<boolean>;
-  changed(cid: string): void;
-  redraw(cid: string, aid: string, markId?: string): Promise<unknown>;
-};
-declare var TeamPhoneChange: { open(cid: string, aid: string, teamId: string): void };
 declare var TeamRequests: TeamRequestsApi;

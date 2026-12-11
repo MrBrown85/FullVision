@@ -20,7 +20,7 @@
    (Reduce Motion: fades). The feed opens at its newest, at the bottom, with
    Post a Photo and Write a Bulletin under it; a feed already scrolled is left
    where it is. A page of a file opens full size in a sheet. */
-/** @type {any} */ (window).MBulletinBubbles = (function () {
+export const MBulletinBubbles = (function () {
   'use strict';
 
   /** @type {any} */
@@ -384,3 +384,5 @@
 
   return { viewList: viewList, underHtml: underHtml, draw: draw, press: press, release: release, source: source };
 })();
+
+window.MBulletinBubbles = MBulletinBubbles; // bridge until the classic files that read it import it

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 import { fits, named } from './student-card-fake.js';
@@ -20,7 +21,7 @@ const WIDE =
   '*, *::before, *::after { font-family: Verdana, "DejaVu Sans", sans-serif !important; letter-spacing: 0.04em !important; }';
 
 test.use({
-  launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+  launchOptions: { args: chromiumArgs(['--autoplay-policy=no-user-gesture-required']) },
   viewport: { width: 390, height: 844 },
   hasTouch: true,
 });

@@ -7,7 +7,9 @@
 //   - its exports are its old globals: none lost, none added. A name it sets on window inside a function is not
 //     exported and must still be set there;
 //   - the bridge puts every exported name a classic app file or a test reads back on window;
-//   - each import names something a module puts on its bridge, which the file read as a global before;
+//   - each import names something a module puts on its bridge, which the file read as a global before, from a
+//     module every page that loads the file loads first (rule 3, LATE_READS_STAY_GLOBAL);
+//   - each global it still reads that a module exports is on that module's bridge (rule 3);
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
 //   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
 //     points each bridged name at the module's type, and no other declaration file declares one (rule 2).
@@ -26,7 +28,7 @@ import {
   windowName,
 } from './repo.mjs';
 import { testWords } from './readers.mjs';
-import { closureExported, closureOf } from './rules.mjs';
+import { closureExported, closureOf, lateOn } from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -135,7 +137,17 @@ function proveOne(rel, oldRepo, newRepo, rest) {
       if (!old.bare.has(n)) throw new Error(`imports ${n}, which it did not read as a global`);
       if (now.writes.has(n)) throw new Error(`sets ${n}, which it imports`);
     }
+    const after = lateOn(rest.pages, rel, mod);
+    if (after.length)
+      throw new Error(
+        `imports from ${mod}, which ${after.join(', ')} loads after it: an import runs it first; ` +
+          'read its names as globals (rule 3, LATE_READS_STAY_GLOBAL)',
+      );
   }
+  /* Rule 3: a global it still reads that another module exports is put back on window by that module. */
+  for (const n of now.bare)
+    for (const m of rest.modules.filter(m => m.rel !== rel && m.exports.has(n) && !m.bridge.has(n)))
+      throw new Error(`reads ${n} as a global, which ${m.rel} exports but does not put on its bridge`);
 
   const dts = newRepo.read(dtsOf(rel)) || '';
   const from = importPath(dtsOf(rel), rel);
@@ -182,23 +194,33 @@ function provePages(oldRepo, newRepo, rels) {
 }
 const sorted = o => Object.entries(o).sort();
 
+/** The names a module exports by declaration. */
+function exportsOf(info) {
+  const out = new Set();
+  for (const st of info.ast.body)
+    if (st.type === 'ExportNamedDeclaration' && st.declaration) declared(st.declaration).forEach(n => out.add(n));
+  return out;
+}
+
 /** The proof for a set of files: `lines` says what was proved or why not. */
 export function proveFiles(oldRepo, newRepo, rels) {
   const lines = [];
   let ok = true;
   const words = testWords(newRepo);
-  const classic = newRepo
+  const parsed = newRepo
     .list()
-    .filter(f => isAppFile(f) && !rels.includes(f))
-    .map(f => readAppFile(f, newRepo.read(f)))
-    .filter(f => !f.module);
+    .filter(isAppFile)
+    .map(f => readAppFile(f, newRepo.read(f)));
+  const classic = parsed.filter(f => !rels.includes(f.rel) && !f.module);
+  const modules = parsed.filter(f => f.module).map(f => ({ rel: f.rel, exports: exportsOf(f), bridge: bridgeOf(f) }));
+  const pages = readPages(newRepo);
   const reads = n => {
     const by = classic.filter(f => f.reads.has(n) && !f.top.has(n)).map(f => f.rel);
     return by.length ? by.join(', ') : words.has(n) ? 'a test' : '';
   };
   for (const rel of rels) {
     try {
-      lines.push(proveOne(rel, oldRepo, newRepo, { reads }));
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads, modules, pages }));
     } catch (e) {
       ok = false;
       lines.push(`NOT PROVED ${rel}: ${e.message}`);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 
 /* The safety copy of a take as it is recorded, the device side (docs/plans/audio-submissions-plan.md, "A take is
    saved to the server as it is recorded"; docs/decisions/2026-12-01-unsent-pieces-kept-24-hours.md): s/rec-safety.js
@@ -8,11 +9,11 @@ import { test, expect } from '@playwright/test';
 
 test.use({
   launchOptions: {
-    args: [
+    args: chromiumArgs([
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
-    ],
+    ]),
   },
   permissions: ['microphone'],
   viewport: { width: 390, height: 844 },

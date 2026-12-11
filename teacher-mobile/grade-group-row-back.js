@@ -7,7 +7,9 @@
    (docs/design.md, "Ask first and offer Undo"). Undo takes the member apart again and puts back what they held, telling the server to clear a
    comment or Went Beyond note they did not have: a level's save sends those as null, which keeps the server's.
    grade-group-moves.js opens the menu and the question. */
-/** @type {any} */ (window).MGroupRowBack = (function () {
+import { RubricScale } from '../shared/rubric-scale.js';
+
+export const MGroupRowBack = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
   var R = W.MGroupRows;
@@ -154,3 +156,5 @@
 
   return { held: held, source: source, title: title, sentence: sentence, restore: restore };
 })();
+
+window.MGroupRowBack = MGroupRowBack; // bridge until the classic files that read it import it

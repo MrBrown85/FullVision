@@ -1004,9 +1004,24 @@ function deleteStudentWork(cid, sid, aid) {
   });
 }
 
+/** @param {Blob} blob */
+function _workBlobAddress(blob) {
+  var url = URL.createObjectURL(blob);
+  var released = false;
+  return {
+    url: url,
+    bytes: blob.size,
+    release: function () {
+      if (released) return;
+      released = true;
+      URL.revokeObjectURL(url);
+    },
+  };
+}
 /* An address an <img> can show for one page ('page') or its thumbnail
    ('thumb'), whether it is a shipped sample file or a photo still in the
-   photo queue: a Promise of { url, release } or null. Call release() when
+   photo queue: a Promise of { url, release } or null (with bytes, the
+   picture's size, when the address holds its bytes). Call release() when
    the picture leaves the screen (a queued photo's address holds its bytes
    in memory until then); calling it twice is harmless. A caller whose
    screen changed before the answer came should release it unused. */
@@ -1038,17 +1053,7 @@ function openStudentWorkPage(cid, file, which) {
       function (found) {
         // prettier-ignore
         var blob = found && (/** @type {RegExpExecArray} */ (m)[2] ? found.thumb : found.photo);
-        if (!blob) return null;
-        var url = URL.createObjectURL(blob);
-        var released = false;
-        return {
-          url: url,
-          release: function () {
-            if (released) return;
-            released = true;
-            URL.revokeObjectURL(url);
-          },
-        };
+        return blob ? _workBlobAddress(blob) : null;
       },
       function () {
         return null;
@@ -1708,16 +1713,7 @@ function _openServerWorkPage(cid, name) {
     .then(function (blob) {
       if (!blob) return null;
       // Always a picture: what storage hands back is shown in an <img> and nothing else.
-      var url = URL.createObjectURL(new Blob([blob], { type: 'image/jpeg' }));
-      var released = false;
-      return {
-        url: url,
-        release: function () {
-          if (released) return;
-          released = true;
-          URL.revokeObjectURL(url);
-        },
-      };
+      return _workBlobAddress(new Blob([blob], { type: 'image/jpeg' }));
     })
     .then(null, function () {
       return null;
