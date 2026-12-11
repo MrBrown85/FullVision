@@ -164,14 +164,14 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 ### Script and module model
 
-The app uses vanilla JavaScript with browser-global IIFE modules rather than a bundler-driven framework runtime.
+The app uses vanilla JavaScript with browser-global IIFE modules rather than a bundler-driven framework runtime. How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
 
 Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (`teacher/app.html`; `tests/docs-sync.test.js` checks it):
 
 - `shared/sentry-init.js`
 - `shared/motion-safety.js` (a stalled animation clock cannot leave a dialog, sheet, menu or toast invisible: an animation still unfinished soon after its own end is finished; the phone and the student page load it too)
 - `shared/device.js` (phone or desktop; on an iPad it sets `html.fv-tablet`, which `teacher/tablet.css` styles while the iPad is upright)
-- `shared/html.js` (`esc`, the one escape helper)
+- `shared/html.js` (`esc`, the one escape helper, and `` html`…` ``, `raw` and `setHtml`, which new screens build their HTML with: [`screens.md`](screens.md))
 - `shared/seg-glide.js` (every slider's lit pill glides to its new place; the phone loads it too)
 - `shared/open-glide.js` (a dialog grows out of what was pressed to open it: the grader)
 - `shared/build-flags.js` (`BuildFlags.on`: unfinished work stays behind a flag, off until a test or reviewer sets its localStorage key; the phone and the student page load it too)

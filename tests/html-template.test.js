@@ -1,9 +1,11 @@
 /**
  * html`…`, raw() and setHtml() in shared/html.js (docs/screens.md): every value escaped for the place it sits,
  * trusted markup only when marked, and a refusal wherever escaping cannot make a value safe.
+ * Prettier leaves the markup in html`…` as written (.prettierrc), so each case here is the template as it reads.
  */
 import { describe, expect, it } from 'vitest';
 import { parseHTML } from 'linkedom';
+import { readFileSync } from 'node:fs';
 import { html, raw, setHtml, SafeHtml, esc } from '../shared/html.js';
 
 // Strings that have broken out of a place in a page before: tags, quotes of both kinds, entities, a closing tag.
@@ -47,21 +49,11 @@ describe('html`…`: text', () => {
 
   it('joins an array with nothing between, escaping text and keeping html`…` as it is', () => {
     const names = ['Ann', '<Bo>'];
-    expect(
-      String(
-        html`<ul>
-          ${names.map(n => html`<li>${n}</li>`)}
-        </ul>`,
-      ),
-    ).toBe('<ul><li>Ann</li><li>&lt;Bo&gt;</li></ul>');
+    expect(String(html`<ul>${names.map(n => html`<li>${n}</li>`)}</ul>`)).toBe(
+      '<ul><li>Ann</li><li>&lt;Bo&gt;</li></ul>',
+    );
     expect(String(html`${['a', ['<b>', html`<i>c</i>`], null]}`)).toBe('a&lt;b&gt;<i>c</i>');
-    expect(
-      String(
-        html`<ul>
-          ${[]}
-        </ul>`,
-      ),
-    ).toBe('<ul></ul>');
+    expect(String(html`<ul>${[]}</ul>`)).toBe('<ul></ul>');
   });
 
   it('nests html`…` and raw() as they are, and a condition reads as nothing when false', () => {
@@ -98,7 +90,7 @@ describe('html`…`: text', () => {
 describe('html`…`: attributes', () => {
   it('keeps a value inside double or single quotes, whatever it holds', () => {
     for (const s of NASTY) {
-      for (const view of [html`<a title="${s}">x</a>`, html`<a title="${s}">x</a>`, html`<a title="Hi ${s}!">x</a>`]) {
+      for (const view of [html`<a title="${s}">x</a>`, html`<a title='${s}'>x</a>`, html`<a title="Hi ${s}!">x</a>`]) {
         const b = body(view);
         const a = b.querySelector('a');
         expect(b.querySelectorAll('*').length).toBe(1);
@@ -109,19 +101,19 @@ describe('html`…`: attributes', () => {
   });
 
   it('reads a > inside a quoted value as text, not the end of the tag', () => {
-    expect(() => html`<a title="a>b" href=${'x'}></a>`).toThrow(/without quotes/);
-    expect(String(html`<a title="a>b" href="${'x'}"></a>`)).toBe('<a title="a>b" href="x">');
+    expect(() => html`<a title="a>b" href=${'x'}>`).toThrow(/without quotes/);
+    expect(String(html`<a title="a>b" href="${'x'}">`)).toBe('<a title="a>b" href="x">');
   });
 
   it('refuses a value in an attribute without quotes', () => {
-    expect(() => html`<a href=${'x onclick=alert(1)'}></a>`).toThrow(/without quotes/);
-    expect(() => html`<a class="big-${'x'}"></a>`).toThrow(/without quotes/);
-    expect(() => html`<a class=${'x'}></a>`).toThrow(/without quotes/);
+    expect(() => html`<a href=${'x onclick=alert(1)'}>`).toThrow(/without quotes/);
+    expect(() => html`<a class=big-${'x'}>`).toThrow(/without quotes/);
+    expect(() => html`<a class = ${'x'}>`).toThrow(/without quotes/);
   });
 
   it('refuses a value in an on… attribute or srcdoc, where escaped text still runs', () => {
-    expect(() => html`<b onclick="${'alert(1)'}"></b>`).toThrow(/onclick/);
-    expect(() => html`<b ONMouseOver="go(${'1'})"></b>`).toThrow(/onmouseover/);
+    expect(() => html`<b onclick="${'alert(1)'}">`).toThrow(/onclick/);
+    expect(() => html`<b ONMouseOver="go(${'1'})">`).toThrow(/onmouseover/);
     expect(() => html`<iframe srcdoc="${'<script>x</script>'}"></iframe>`).toThrow(/srcdoc/);
   });
 
@@ -129,7 +121,7 @@ describe('html`…`: attributes', () => {
     const bad = ['javascript:alert(1)', ' JaVa\tScRipt:alert(1)', 'vbscript:x', 'data:text/html,<script>x</script>'];
     for (const url of bad) {
       expect(String(html`<a href="${url}">x</a>`)).toBe('<a href="about:invalid">x</a>');
-      expect(String(html`<img src="${url}" />`)).toBe("<img src='about:invalid'>");
+      expect(String(html`<img src='${url}'>`)).toBe("<img src='about:invalid'>");
       expect(String(html`<form action="${url}"></form>`)).toBe('<form action="about:invalid"></form>');
     }
     const good = ['https://fullvision.ca/help', '/s/?c=1&d=2', '#top', 'mailto:a@b.ca', 'data:image/png;base64,AAAA'];
@@ -141,48 +133,28 @@ describe('html`…`: attributes', () => {
   it('between attributes takes attribute names, raw() and html`…`, and refuses anything else', () => {
     expect(String(html`<button ${'disabled'}>x</button>`)).toBe('<button disabled>x</button>');
     expect(String(html`<button ${false} ${null}>x</button>`)).toBe('<button  >x</button>');
-    expect(String(html`<b ${raw('data-x="1"')}></b>`)).toBe('<b data-x="1">');
-    expect(() => html`<b ${'x onclick=alert(1)'}></b>`).toThrow(/between attributes/);
-    expect(() => html`<b ${'"'}></b>`).toThrow(/between attributes/);
-    expect(() => html`<b class="a" ${'>'}></b>`).toThrow(/between attributes/);
+    expect(String(html`<b ${raw('data-x="1"')}>`)).toBe('<b data-x="1">');
+    expect(() => html`<b ${'x onclick=alert(1)'}>`).toThrow(/between attributes/);
+    expect(() => html`<b ${'"'}>`).toThrow(/between attributes/);
+    expect(() => html`<b class="a" ${'>'}>`).toThrow(/between attributes/);
   });
 
   it("refuses a value in an attribute whose name was built from a value, but a data- name's is fine", () => {
-    expect(() => html`<b ${'on'}click="${'alert(1)'}"></b>`).toThrow(/name is a value/);
-    expect(String(html`<b data-${'sid'}="${'s1'}"></b>`)).toBe('<b data-sid="s1">');
+    expect(() => html`<b ${'on'}click="${'alert(1)'}">`).toThrow(/name is a value/);
+    expect(String(html`<b data-${'sid'}="${'s1'}">`)).toBe('<b data-sid="s1">');
   });
 });
 
 describe('html`…`: places a value can never go', () => {
   it("refuses a tag's name", () => {
-    expect(() => html`<${'script'}></${'script'}>`).toThrow(/tag's name/);
+    expect(() => html`<${'script'}>`).toThrow(/tag's name/);
     expect(() => html`</${'div'}>`).toThrow(/tag's name/);
   });
 
   it('refuses the inside of <script> and <style>, and allows text again after them', () => {
-    expect(
-      () =>
-        html`<script>
-          var x = ${'1'};
-        </script>`,
-    ).toThrow(/<script>/);
-    expect(
-      () =>
-        html`<style>
-          .a {
-            color: ${'red'};
-          }
-        </style>`,
-    ).toThrow(/<style>/);
-    expect(
-      String(
-        html`<style>
-            .a {
-            }
-          </style>
-          <p>${'<b>'}</p>`,
-      ),
-    ).toBe('<style>.a{}</style><p>&lt;b&gt;</p>');
+    expect(() => html`<script>var x = ${'1'};</script>`).toThrow(/<script>/);
+    expect(() => html`<style>.a { color: ${'red'} }</style>`).toThrow(/<style>/);
+    expect(String(html`<style>.a{}</style><p>${'<b>'}</p>`)).toBe('<style>.a{}</style><p>&lt;b&gt;</p>');
   });
 });
 
@@ -208,5 +180,37 @@ describe('raw() and setHtml()', () => {
     expect(window.html).toBe(html);
     expect(window.raw).toBe(raw);
     expect(window.setHtml).toBe(setHtml);
+  });
+});
+
+describe("docs/screens.md's example", () => {
+  // The example in the doc runs as written: its view escapes, and its buttons change the state and draw again.
+  const doc = readFileSync('docs/screens.md', 'utf-8');
+  const code = doc.match(/```js\n([\s\S]*?)```/)[1];
+  const make = new Function(
+    'html',
+    'setHtml',
+    code.replace(/^import .*$/m, '').replace(/^export /gm, '') + '\nreturn { view, mount };',
+  );
+  const { view, mount } = make(html, setHtml);
+
+  it('draws from the state, hides a row on Hide and brings it back on Show All', () => {
+    const { document } = parseHTML('<!DOCTYPE html><html><body><div id="list"></div></body></html>');
+    const el = document.querySelector('#list');
+    const press = sel =>
+      el.querySelector(sel).dispatchEvent(new document.defaultView.Event('click', { bubbles: true }));
+    mount(el, [
+      { id: 's1', name: '<Ann>' },
+      { id: 's2', name: 'Bo' },
+    ]);
+    expect(el.querySelectorAll('li').length).toBe(2);
+    expect(el.querySelector('li span').textContent).toBe('<Ann>');
+    press('[data-sid="s1"] [data-action="hide"]');
+    expect([...el.querySelectorAll('li')].map(li => li.getAttribute('data-sid'))).toEqual(['s2']);
+    expect(el.querySelector('[data-action="showAll"]').textContent).toBe('Show All 1');
+    press('[data-action="showAll"]');
+    expect(el.querySelectorAll('li').length).toBe(2);
+    expect(el.querySelector('[data-action="showAll"]')).toBeNull();
+    expect(String(view({ students: [{ id: 's1', name: '<Ann>' }], hidden: new Set() }))).toContain('&lt;Ann&gt;');
   });
 });
