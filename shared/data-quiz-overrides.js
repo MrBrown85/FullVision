@@ -17,17 +17,25 @@
    score: calc.js reads what these keep, and only Confirm writes a score. */
 
 /* The reasons review_quiz_answer takes. */
-const QUIZ_REVIEW_REASONS = ['changed', 'answer', 'right', 'out'];
-const QUIZ_NOTE_MAX = 1000;
-const QUIZ_ACCEPTED_MAX = 50;
+import { QUIZ_SHORT_MAX } from './data-quiz-kinds.js';
+import { _quizGradeWrite } from './data-quiz-copy.js';
+import { quizAnswerText } from './quiz-try-rules.js';
+import { quizBlanksForm } from './quiz-blanks.js';
+import { quizMatchForm } from './quiz-match.js';
+import { quizNumberRead } from './quiz-number.js';
+import { quizOrderForm } from './quiz-order.js';
+
+export const QUIZ_REVIEW_REASONS = ['changed', 'answer', 'right', 'out'];
+export const QUIZ_NOTE_MAX = 1000;
+export const QUIZ_ACCEPTED_MAX = 50;
 
 /** @param {string} message */
-const _qoRefused = message => Promise.resolve({ ok: false, error: { code: '22023', message: message } });
+export const _qoRefused = message => Promise.resolve({ ok: false, error: { code: '22023', message: message } });
 
 /* One try's review of one question, changed as the server changes its quiz_review row: a row left with neither a
    reason nor a note goes. Reviews stay in question id order, as list_quiz_tries sends them. */
 /** @param {any} attempt @param {string} questionId @param {(row: any) => void} change */
-function _qoReview(attempt, questionId, change) {
+export function _qoReview(attempt, questionId, change) {
   const list = Array.isArray(attempt.reviews) ? attempt.reviews : (attempt.reviews = []);
   const at = list.findIndex((/** @type {any} */ v) => v.question_id === questionId);
   const row =
@@ -45,7 +53,7 @@ function _qoReview(attempt, questionId, change) {
    to the held copy, then the server. */
 /** @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
     @param {(row: any) => void} change @param {string} name @param {Record<string, any>} params */
-function _qoWriteReview(cid, aid, attemptId, questionId, change, name, params) {
+export function _qoWriteReview(cid, aid, attemptId, questionId, change, name, params) {
   /** @param {any} reply */
   const apply = reply => {
     const hit = _qtFindTry(reply, attemptId);
@@ -74,7 +82,7 @@ function _qoWriteReview(cid, aid, attemptId, questionId, change, name, params) {
  * @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
  * @param {string | null} reason @param {number | null} [points]
  */
-function reviewQuizAnswer(cid, aid, attemptId, questionId, reason, points) {
+export function reviewQuizAnswer(cid, aid, attemptId, questionId, reason, points) {
   const why = reason || null;
   const pts = why === 'changed' || why === 'answer' ? Number(points) : null;
   if (why && QUIZ_REVIEW_REASONS.indexOf(why) < 0) return _qoRefused('bad_reason');
@@ -98,7 +106,7 @@ function reviewQuizAnswer(cid, aid, attemptId, questionId, reason, points) {
  * @param {string} cid @param {string} aid @param {string} attemptId @param {string} questionId
  * @param {string | null} note @param {boolean} [onlyMe]
  */
-function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
+export function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
   const text = quizTrim(note || '');
   if ([...text].length > QUIZ_NOTE_MAX) return _qoRefused('bad_note');
   const mine = onlyMe === true;
@@ -122,7 +130,7 @@ function noteQuizAnswer(cid, aid, attemptId, questionId, note, onlyMe) {
    shared/quiz-blanks.js, shared/quiz-match.js, shared/quiz-order.js, shared/quiz-number.js); null when it is not one
    for this question (a Text question has none). */
 /** @param {any} q @param {any} answer */
-function _qoAcceptedForm(q, answer) {
+export function _qoAcceptedForm(q, answer) {
   if (q.kind === 'true_false') return answer === true || answer === false ? answer : null;
   if (q.kind === 'blanks') return quizBlanksForm(q.body, answer);
   if (q.kind === 'match') return quizMatchForm(q, answer);
@@ -149,7 +157,7 @@ function _qoAcceptedForm(q, answer) {
    kept apart from the questions so a save of the quiz keeps them, as save_quiz does). change gets the question and
    its key and returns false to refuse. */
 /** @param {string} cid @param {string} aid @param {string} questionId @param {(q: any, key: any) => boolean} change */
-function _qoChangeQuestion(cid, aid, questionId, change) {
+export function _qoChangeQuestion(cid, aid, questionId, change) {
   const find = (/** @type {any} */ quiz) =>
     ((quiz && quiz.questions) || []).find((/** @type {any} */ x) => x.id === questionId) || null;
   if (!_quizOnDevice(cid)) {
@@ -169,7 +177,7 @@ function _qoChangeQuestion(cid, aid, questionId, change) {
 /* Demo Mode's questions as list_quiz sends them since 2026120501: each with its for_everyone, and its key's accepted
    answers when it has any, from gb-quiz-extras-<cid>. Called by shared/data-quizzes.js's Demo reply. */
 /** @param {string} cid @param {any[]} questions */
-function _qoExtras(cid, questions) {
+export function _qoExtras(cid, questions) {
   const kept = _safeParseLS('gb-quiz-extras-' + cid, null);
   questions.forEach(q => {
     const x = (_plainObject(kept) && kept[q.id]) || {};
@@ -184,7 +192,7 @@ function _qoExtras(cid, questions) {
  * or null for Back to the Key (set_quiz_question_for_everyone). A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} questionId @param {string | null} value
  */
-function setQuizForEveryone(cid, aid, questionId, value) {
+export function setQuizForEveryone(cid, aid, questionId, value) {
   const v = value || null;
   if (v !== null && v !== 'full_points' && v !== 'dropped') return _qoRefused('bad_value');
   const ok = _qoChangeQuestion(cid, aid, questionId, q => {
@@ -201,7 +209,7 @@ function setQuizForEveryone(cid, aid, questionId, value) {
  * student before the return; at most 50 a question. A Promise of { ok }.
  * @param {string} cid @param {string} aid @param {string} questionId @param {any} answer @param {boolean} accept
  */
-function setQuizAccepted(cid, aid, questionId, answer, accept) {
+export function setQuizAccepted(cid, aid, questionId, answer, accept) {
   const ok = _qoChangeQuestion(cid, aid, questionId, (q, key) => {
     const form = _qoAcceptedForm(q, answer);
     if (form === null) return false;
@@ -217,9 +225,27 @@ function setQuizAccepted(cid, aid, questionId, answer, accept) {
   return _qtWrite('set_quiz_accepted', { p_question_id: questionId, p_answer: answer, p_accept: accept === true }, aid);
 }
 
-/** @type {any} */ (window).QuizOverrides = {
+export const QuizOverrides = {
   review: reviewQuizAnswer,
   note: noteQuizAnswer,
   forEveryone: setQuizForEveryone,
   accept: setQuizAccepted,
 };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  QUIZ_REVIEW_REASONS,
+  QUIZ_NOTE_MAX,
+  QUIZ_ACCEPTED_MAX,
+  _qoRefused,
+  _qoReview,
+  _qoWriteReview,
+  reviewQuizAnswer,
+  noteQuizAnswer,
+  _qoAcceptedForm,
+  _qoChangeQuestion,
+  _qoExtras,
+  setQuizForEveryone,
+  setQuizAccepted,
+  QuizOverrides,
+});

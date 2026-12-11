@@ -40,7 +40,7 @@
  *   transaction across tabs. IndexedDB's (slice 2) removes it, and its
  *   onChange tells each tab, so its mirror needs no reread.
  */
-(function () {
+export const OutboxStore = (function () {
   'use strict';
 
   const KEYS = { q: 'fv-sync-queue-v1', dead: 'fv-sync-dead-letter-v1' };
@@ -292,7 +292,7 @@
     };
   }
 
-  window.OutboxStore = {
+  return {
     // The localStorage store. IndexedDB comes in slice 2 of docs/plans/outbox-indexeddb-plan.md.
     open: localStore,
     diff: diff,
@@ -301,3 +301,5 @@
     deadOf: deadOf,
   };
 })();
+
+window.OutboxStore = OutboxStore; // bridge until the classic files that read it import it
