@@ -11,10 +11,66 @@
  * Toolbars scroll sideways instead of wrapping into each other, the grader
  * fills the screen with the work above the scoring, and fixed-width
  * columns stack. e2e/ipad-portrait.spec.js checks each screen for text
- * that overlaps, runs off the side or is cut off. */
+ * that overlaps, runs off the side or is cut off.
+ *
+ * The one exception to "upright only" is the first block: the top and bottom
+ * edges iOS 26 paints, which are the same on its side. */
+
+/* ── The edges iOS paints, any way up ────────────────────────────────
+   The phone app's fix (docs/decisions/2026-12-07-top-edge-strip.md), now on
+   the iPad (Colin, Dec 11 2026: the same 'frosting' at the top there).
+   iOS 26 frosts the top of a Home Screen web app unless WebKit finds a fixed
+   box across the top edge to take a solid colour from, and on an iPad the
+   colour can't change once the page has scrolled. #app-dock is such a box,
+   but ui.js draws it after the scripts run; #fv-top-edge (app.html) is in
+   the page from the first frame, the dock's colour, under the dock and the
+   loading screen, and hidden while the offline banner holds the top. The
+   strips iOS paints from the colour alone (behind the clock when no box is
+   found, below the page by the Home bar) take the page's background colour:
+   white, the dock's, as on the phone; the page itself still shows its grey.
+   docs/decisions/2026-12-11-ipad-top-edge.md; e2e/ipad-top-edge.spec.js. */
+#fv-top-edge {
+  display: none;
+}
+html.fv-tablet #fv-top-edge {
+  display: block;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 11px;
+  background-color: var(--surface);
+  z-index: calc(var(--z-popover) - 1);
+}
+html.fv-tablet body.offline-active #fv-top-edge {
+  display: none;
+}
+html.fv-tablet body {
+  background: linear-gradient(var(--bg), var(--bg)) var(--surface);
+}
 
 @media (max-width: 1099px) {
   /* ── The top bar ────────────────────────────────────────────────── */
+
+  /* The tabs in the middle of the bar. Under 880 points styles.css lets them
+     sit between the two ends instead of over the middle, and they started at
+     the left end, 26 to 66 points left of centre on an iPad mini or Air
+     (Colin, Dec 11 2026: "it defaults to the left and i don't like that").
+     The two ends share the room left over equally, so the tabs sit in the
+     middle of the screen; an end only pushes them off centre when its own
+     buttons need more than its half, and they still scroll when crowded. */
+  @media (max-width: 880px) {
+    html.fv-tablet .tb-group.tb-left,
+    html.fv-tablet .tb-group.tb-right {
+      flex: 1 1 0;
+    }
+    html.fv-tablet .tb-group.tb-right {
+      justify-content: flex-end;
+    }
+    html.fv-tablet .tb-group.tb-center {
+      flex: 0 1 auto;
+    }
+  }
 
   /* Dashboard to Reporting all in view: tighter tabs, nothing cut off.
      Six tabs since Bulletins (B1g): a size smaller, with 6 px sides, they
