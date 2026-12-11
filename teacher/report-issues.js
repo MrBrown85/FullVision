@@ -10,7 +10,7 @@
    works, and an issue made offline is kept until it can be sent. Each index
    entry carries serverId once the server has the issue.
    docs/DECISIONS.md "Report forms" 9; docs/report-forms-plan.md Phase 2. */
-window.ReportIssues = (function () {
+export const ReportIssues = (function () {
   'use strict';
 
   var DB_NAME = 'fv-report-issues';
@@ -388,3 +388,5 @@ window.ReportIssues = (function () {
     label: label,
   };
 })();
+
+window.ReportIssues = ReportIssues; // bridge until the classic files that read it import it

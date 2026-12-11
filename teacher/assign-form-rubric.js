@@ -436,7 +436,7 @@ export const AssignFormRubric = (function () {
     if (!t || t.id !== 'af-start-search') return;
     pageState._choose.query = t.value;
     var g = _chooseGroups(pageState._choose.query);
-    var all = g.suggested.concat(g.recent, g.rest);
+    var all = /** @type {any[]} */ (g.suggested).concat(g.recent, g.rest);
     if (
       !all.some(function (r) {
         return r.id === pageState._choose.selected;
