@@ -191,7 +191,9 @@ function readBack(recs) {
       const onDevice = [getRubrics(cid), _safeParseLS('gb-rubrics-' + cid, [])];
       recs.forEach(rec => {
         const row = newRowAsSent(sentRows, pairs, /** @type {NewRowRecord} */ (rec));
-        if (!rubricRowStillThere(onDevice, rec.kind, rec.localId))
+        // On the device under its local id, or already under the server's (a class read from the server since).
+        const there = [rec.localId, row && row.id].some(id => !!id && rubricRowStillThere(onDevice, rec.kind, id));
+        if (!there)
           drop(rec); // removed: its writes go with it
         else if (row && _isUuid(row.id)) {
           _unregisterPendingCreate(rec);

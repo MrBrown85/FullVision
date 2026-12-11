@@ -12,4 +12,6 @@ A rubric score made offline on a new criterion could be written onto a different
 
 **Tests.** `tests/rubric-score-lands-on-its-criterion.test.js` (the teacher's steps, on the reload path: replaced, removed from above, inserted mid-list, the rest reordered; a duplicated criterion; a checkbox replaced; a rubric made in the same offline spell; a rubric changed elsewhere before the read), `tests/rubric-rows-as-sent.test.js` (the matching rules).
 
-**Not fixed.** A read-back that fails (a dropped connection) still puts the waiting writes on the failed list, where a later page load drops them; PR #2634 handles it.
+**A read that fails** (a dropped connection) is tried again when the outbox next sends; `docs/status/list-saves-handed-over.md` has it. A criterion the device already holds under its server id, because the class was read from the server in between, counts as still there, not as removed.
+
+**Not fixed.** A write on the failed list because the rubric changed elsewhere is dropped at the next page load and reported to Sentry, as every failed write that names a local id is.
