@@ -42,10 +42,11 @@ copies with 2026121004 applied (sections/2026-12-10-mark-audit.md):
   mark_restore  import_json_restore writes one row per restored mark that has a level and differs, and per new tick;
                 the same restore again none.
   mark_clears   A criterion removed from a rubric logs every student's level and tick on it, and its history outlives
-                it; a deleted competency logs its levels; a deleted piece, a student deleted for good and a purged class
-                write none and their history goes; the 2-year purge deletes only old rows and reports how many.
-  mark_cost     A restore of 4,111 marks, a rubric copy's move of a 30-student piece and clear_column_scores on it,
-                timed before and after.
+                it; a deleted competency logs its levels; a piece deleted for good logs each mark removed and its
+                history is kept, readable by its teacher only; a student deleted for good and a purged class write none
+                and their history goes; the 2-year purge deletes only old rows and reports how many.
+  mark_cost     A restore of 4,111 marks, a rubric copy's move of a 30-student piece, clear_column_scores on it, and
+                a second such piece deleted, timed before and after.
   mark_race     Two sessions on one cell, in both orders, the first committing or rolling back: no deadlock, and the
                 cell's history is one chain ending at its level.
   mark_lock     A save waiting behind the file's locks goes ahead when it commits and writes its row; a save open on a
@@ -610,13 +611,20 @@ def scenario_mark_clears():
     # A competency removed (delete_tag): every student's level on it.
     got = d.delta(lambda: d.T(f"public.delete_tag('{tg}')"))
     ok('clears: a competency deleted logs every student\'s level on it (2 rows)', got == 2, got)
-    # An assessment deleted: its marks go with it, and so does their history; nothing is written.
+    # A piece deleted for good: its marks go with it, and each is logged as removed; the history is kept (Colin, Dec 10:
+    # recently-deleted-plan.md, "Colin's Answers", 5). A teacher still reads it, through the student.
     crit3 = d.one(f"select id::text from criterion where rubric_id = '{i['rubric']}'")
     a2 = d.T(f"public.create_assessment('{c}', 'Alpha Lab 2', '{i['category']}', p_rubric_id => '{i['rubric']}')")
     for e in (e1, e2): d.T(f"public.upsert_rubric_score('{e}', '{a2}', '{crit3}', 3)")
     ok('clears: two levels on a second piece, two rows', d.one(f"select count(*) from mark_audit where assessment_id = '{a2}'") == 2)
     got = d.delta(lambda: d.T(f"public.delete_assessment('{a2}')"))
-    ok('clears: deleting the piece writes none and its history goes (-2)', got == -2 and d.one(f"select count(*) from mark_audit where assessment_id = '{a2}'") == 0, got)
+    ok('clears: deleting the piece logs each of its marks removed (2 rows, 3 -> null) and keeps its history (4 rows)',
+       got == 2 and d.one(f"select count(*) from mark_audit where assessment_id = '{a2}'") == 4
+       and d.one(f"select count(*) from mark_audit where assessment_id = '{a2}' and old_value = 3 and new_value is null") == 2
+       and d.one(f"select count(*) from assessment where id = '{a2}'") == 0, got)
+    ok("clears: A still reads the deleted piece's history, B does not",
+       len(d.role('authenticated', f"select 1 from mark_audit where assessment_id = '{a2}'", A)) == 4
+       and len(d.role('authenticated', f"select 1 from mark_audit where assessment_id = '{a2}'", B)) == 0)
     # A student permanently deleted: their marks and history go; the classmate's stay.
     d.T(f"public.upsert_rubric_score('{e2}', '{rub}', '{crit3}', 4)")
     e2_rows = d.one(f"select count(*) from mark_audit where enrollment_id = '{e2}'"); e1_rows = d.one(f"select count(*) from mark_audit where enrollment_id = '{e1}'")
@@ -689,6 +697,11 @@ def scenario_mark_cost():
         runs['move'] = (timed(lambda: d.T(f"public.move_rubric_scores('{p}', '{copy}', {q(cmap)}::jsonb, {q(kmap)}::jsonb)")), mcount(d) - n0)
         n0 = mcount(d); runs['clear_column_scores'] = (timed(lambda: d.T(f"public.clear_column_scores('{p}')")), mcount(d) - n0)
         runs['marks on the piece'] = marks
+        # A second such piece, with a tick on every criterion too, deleted for good: one row per level and tick.
+        p2 = big['pieces'][1]
+        ticks = json.dumps({'rubric_check_scores': [{'enrollment_id': e, 'assessment_id': p2, 'check_id': k} for e in big['enrollments'] for k in big['checks']]})
+        d.T(f"public.import_json_restore({q(ticks)}::jsonb, gen_random_uuid())")
+        n0 = mcount(d); runs['delete_assessment'] = (timed(lambda: d.T(f"public.delete_assessment('{p2}')")), mcount(d) - n0)
         if applied: runs['bytes per row'] = d.one("select pg_total_relation_size('public.mark_audit') / count(*) from mark_audit")
         res[when] = runs
         d.close()
@@ -698,7 +711,8 @@ def scenario_mark_cost():
     ok('cost: clear_column_scores on a 30-student piece writes one row per level it clears (ticks stay)',
        a['clear_column_scores'][1] == a['marks on the piece'] == 300, a)
     ok('cost: a rubric copy for a 30-student piece moves 300 levels and 300 ticks: 1,200 rows', a['move'][1] == 1200 and b['move'][1] == 0, a)
-    for k in ('new', 'same', 'changed', 'move', 'clear_column_scores'):
+    ok('cost: deleting a 30-student piece of 10 criteria with a tick on each logs 600 rows', a['delete_assessment'][1] == 600, a)
+    for k in ('new', 'same', 'changed', 'move', 'clear_column_scores', 'delete_assessment'):
         print(f'COST {k}: {b[k][0]:.0f} ms before, {a[k][0]:.0f} ms after ({a[k][1]} history rows)')
     print(f"COST size: {a['bytes per row']} bytes per history row with its indexes")
 
@@ -789,7 +803,7 @@ def scenario_mark_apply():
     ok('mark apply: the pre-check, no row NOT OK', d.file(MA_PRE) == 'ok' and d.rows and not [r for r in d.rows if 'NOT OK' in str(r)], d.rows)
     breaks = [
         ('fv_retention_cleanup changed', "create or replace function public.fv_retention_cleanup() returns jsonb language sql security definer set search_path = public, pg_temp as 'select null::jsonb'"),
-        ('a relied-on function changed', "create or replace function public.fv_owns_score_cell(eid uuid, aid uuid) returns boolean language sql stable security definer set search_path = public, pg_temp as 'select true'"),
+        ('a relied-on function changed', "create or replace function public.fv_owns_enrollment(eid uuid) returns boolean language sql stable security definer set search_path = public, pg_temp as 'select true'"),
         ('a mark table without a column it reads', 'alter table public.rubric_check_score rename column check_id to check_ref'),
         ('a mark table with a column of another type', 'alter table public.tag_score alter column modifier type integer'),
         ('mark_audit already there, different', 'create table public.mark_audit (id uuid)'),
@@ -813,11 +827,9 @@ def scenario_mark_apply():
     ok('mark apply: the file runs', d.file(MA) == 'ok')
     cat1 = catalog(d.c)
     gone, new = differences(cat0, cat1)
-    # Besides: pg_depend's shape, and the internal triggers changed_by's key puts on teacher (none on enrollment or
-    # assessment: mark_audit has no key to them).
-    other = [l for l in gone + new if not ('mark_audit' in l or 'fv_retention_cleanup' in l or l.startswith('depends ')
-                                           or l.startswith('internal triggers teacher |'))]
-    ok('mark apply: only mark_audit (table, indexes, key, policy, grants, triggers), its two functions and fv_retention_cleanup change', not other, other)
+    # Besides: pg_depend's shape. No internal trigger appears on another table: mark_audit has no foreign key.
+    other = [l for l in gone + new if not ('mark_audit' in l or 'fv_retention_cleanup' in l or l.startswith('depends '))]
+    ok('mark apply: only mark_audit (table, indexes, policy, grants, triggers), its two functions and fv_retention_cleanup change', not other, other)
     ok('mark apply: no row changes, and mark_audit is empty', row_checksums(d.c, cols0) == rows0 and mcount(d) == 0)
     ok('mark apply: a second run changes nothing', d.file(MA) == 'ok' and catalog(d.c) == cat1)
     ok('mark apply: the post-check, every row ok', d.file(MA_POST) == 'ok' and d.rows and all(r[-1] == 'ok' for r in d.rows), d.rows)
@@ -1005,19 +1017,31 @@ def lock_matrix(d):
     return found, len(ops) * len(ops) * len(bars)
 
 def scenario_mark_locks():
+    """Three states: before 2026121004, as live is now (2026121004 applied), and with this file too. All three are
+    copies of one seeded database (the first taken back by 2026121004's undo), so every id is the same: a statement
+    that locks many rows locks them in an order its ids decide, and two seedings would not compare."""
+    def pre():
+        d = MCopy('ma_locks_pre')
+        assert d.file(UNDO) == 'ok', 'could not take the copy back to before 2026121004'
+        return d
     res = {}
-    for when, applied in (('before', False), ('after', True)):
-        d = MCopy('ma_locks_' + when, applied=applied)
+    for when, make in (('before 2026121004', pre), ('live', lambda: MCopy('ma_locks_live')),
+                       ('with 2026121005', lambda: MCopy('ma_locks_after', applied=True))):
+        d = make()
         lock_setup(d)
         before = row_checksums(d.c)
         res[when], n = lock_matrix(d)
-        ok(f'locks: {when} the file, every run rolled back, rows unchanged', row_checksums(d.c) == before)
+        ok(f'locks: {when}, every run rolled back, rows unchanged', row_checksums(d.c) == before)
         d.close()
-    new = [f for f in res['after'] if f not in res['before']]
-    print(f'LOCKS {n} runs each way. Deadlocks before the file: {len(res["before"])}; after: {len(res["after"])}.')
-    for f in res['before']: print('LOCKS before:', ' / '.join(f))
-    for f in new: print('LOCKS new with the file:', ' / '.join(f))
-    ok('locks: the file adds no deadlock (every pair, both orders, paused before each shared resource)', not new, new)
+    pre, live, after = res['before 2026121004'], res['live'], res['with 2026121005']
+    by_1004 = [f for f in live if f not in pre]; by_1005 = [f for f in after if f not in live]
+    gone = [f for f in live if f not in after]
+    print(f'LOCKS {n} runs in each state. Deadlocks: before 2026121004 {len(pre)}, live {len(live)}, with 2026121005 {len(after)}.')
+    for f in live: print('LOCKS live:', ' / '.join(f))
+    for f in by_1004: print('LOCKS added by 2026121004:', ' / '.join(f))
+    for f in gone: print('LOCKS live, not seen with 2026121005:', ' / '.join(f))
+    for f in by_1005: print('LOCKS added by 2026121005:', ' / '.join(f))
+    ok('locks: 2026121005 adds no deadlock (every pair, both orders, paused before each shared resource)', not by_1005, by_1005)
 
 def scenario_stop_locks():
     """Both fast stops and both undos (2026121005's and 2026121004's) under an open transaction: a reader holding

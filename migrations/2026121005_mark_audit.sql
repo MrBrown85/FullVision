@@ -15,20 +15,25 @@
 --   1. public.mark_audit, one row per change of a cell: kind ('rubric', 'tag' or 'check'), the cell (enrollment_id,
 --      assessment_id, target_id: the criterion, tag or checkbox), course_id, the old and new level and modifier,
 --      changed_by and changed_at. A tick is level 1, no tick null; a tick has no modifier.
---      - No foreign key to the enrollment or the assessment (see Locks: a key would lock them from inside every save,
---        after the class's lock, and deadlock). Its rows go with them all the same: a trigger, mark_audit_gone, AFTER
---        DELETE on enrollment and on assessment deletes the history of the rows deleted, in the same statement, so the
---        history goes when the student is permanently removed from the class, when the assessment is deleted, and with
---        the class (which deletes both).
+--      - No foreign key to the enrollment (see Locks: a key would lock it from inside every save, after the class's
+--        lock, and deadlock). Its rows go with it all the same: a trigger, mark_audit_gone, AFTER DELETE on enrollment
+--        deletes the history of the enrollments deleted, in the same statement, so the history goes when the student
+--        is permanently removed from the class, and with the class (which deletes its enrollments).
+--      - assessment_id is a plain value, no key, as target_id is: the history of a piece deleted for good is kept, for
+--        the 2 years (Colin, Dec 10: docs/plans/recently-deleted-plan.md, "Colin's Answers", 5). Ownership is read
+--        through the enrollment, so it is decided when the piece is gone.
 --      - target_id has no foreign key either, so a mark's history outlives its criterion, tag or checkbox (a criterion
 --        removed from a rubric takes every student's level on it, and this history is the only record left).
 --      - It does not reference the mark's own row, unlike score_audit (whose rows go with their score): a cleared
 --        mark keeps its history.
---      - changed_by names the teacher (ON DELETE SET NULL, indexed, as score_audit), null when no one is signed in.
---      - Row security on; one read policy, the owning teacher's cells (fv_owns_score_cell, as the mark tables);
+--      - changed_by is the signed-in teacher, null when no one is signed in. No key to teacher either (unlike
+--        score_audit's): a key's check would lock the teacher's row from inside every save, and same_teacher already
+--        holds it to the class's own teacher, whose purge takes the class and so this history with it.
+--      - Row security on; one read policy, the owning teacher's students (fv_owns_enrollment: the piece may be gone);
 --        no write policy; authenticated may SELECT only, and no other role anything. Only the trigger writes it. The
 --        app reads none of it yet.
---      - same_teacher on enrollment_id, assessment_id and changed_by, as score_audit has it.
+--      - same_teacher on enrollment_id, assessment_id and changed_by, as score_audit has it (a piece already deleted
+--        names no teacher, and same_teacher passes over it: the enrollment still holds the row to its class).
 --   2. A trigger, mark_audit, AFTER INSERT OR UPDATE OR DELETE FOR EACH ROW on the three tables, one function for
 --      all three (fv_private.mark_audit_row, SECURITY DEFINER, fixed search path, no role may run it):
 --        rubric_score, tag_score: a row when the level or its modifier changes. A modifier without a level means
@@ -39,8 +44,9 @@
 --          checkbox changes, as move_rubric_scores does) writes two rows with the same changed_at: the old cell
 --          old -> null and the new cell null -> new (each only if it has a level or a tick).
 --        A delete writes old -> null, except when it is the cascade from deleting the student's enrollment or the
---          assessment (the class with them): the parent is checked inside the trigger, and the history goes with it
---          anyway. A delete through a removed criterion, tag or checkbox is logged.
+--          class: the two are checked inside the trigger, and the history goes with them anyway. A delete through a
+--          removed criterion, tag or checkbox, or through the piece deleted for good, is logged: that history is
+--          kept, so it ends by saying the mark was removed.
 --   3. fv_retention_cleanup also deletes mark_audit rows older than 2 years, as it does score_audit's, and reports
 --      the count as mark_audit_purged. Nothing else in it changes but one comment's arrow, written here in ASCII.
 --
@@ -50,14 +56,15 @@
 --
 -- == What applying it accepts ==
 --   History starts at the apply. A cleared mark's history is kept for 2 years (or until its student leaves the class
---   for good, its assessment is deleted, or its class is). A restore (import_json_restore) writes one row per restored
+--   for good, or its class is deleted), and so is the history of a piece deleted for good: deleting a piece writes one
+--   row per level and tick it had (a 30-student piece of 10 criteria with a tick on each: 600 rows). A restore (import_json_restore) writes one row per restored
 --   mark that has a level and differs, and per new tick (a whole class restored into a new class: one row per mark;
 --   the biggest class on live, about 4,111). A rubric move writes two rows per level and per tick it moves. Every save
 --   of a level costs one more row insert.
 --
 -- == The checks it makes first ==
 -- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the three mark tables,
--- enrollment, assessment and teacher (it puts triggers on five and a key to the last), and none forces row security;
+-- and enrollment (it puts triggers on all four), and none forces row security;
 -- the three mark tables have the columns the trigger reads; each function it relies on is live's; fv_retention_cleanup
 -- is live's (or as this file leaves it, a second run); the two new functions are absent or as this file leaves them;
 -- mark_audit is absent or has exactly the columns this file gives it; no other table has a trigger named mark_audit or
@@ -80,22 +87,23 @@
 -- the enrollment FOR UPDATE, save_push_subscription the teacher FOR UPDATE, each before the class lock.
 -- A mark write cannot take its parents first: a level, clear or move takes the class lock in its first row's
 -- course_sync_cursor trigger, and clear_score, clear_row_scores and clear_column_scores in the score statement before
--- they reach the marks. So the history takes no lock on a parent at all. Its insert locks no row but its own new one:
--- no key to the enrollment or the assessment (a key's check would take KEY SHARE on both, after the class lock, which
--- deadlocked against the Student Work settings save in review), and the existence check for a delete is a plain read.
--- Its one key, changed_by, takes KEY SHARE on the signed-in teacher's own row; only save_push_subscription (which
--- takes nothing after it but its own push_subscription rows) and fv_retention_cleanup (on a teacher deleted 30 days
--- before, who cannot be saving) lock a teacher row against it, so no cycle can form through it. Firing order among the
--- row triggers therefore does not matter. mark_audit_gone runs inside a delete of the enrollment or assessment, which
--- already holds that row, and locks only the history rows it deletes. local-test/grade_audit.py's mark_locks proves
--- it: every writer and parent locker above, against each other in both orders, paused before each shared resource.
--- Applying: SHARE ROW EXCLUSIVE on rubric_score, tag_score, rubric_check_score, enrollment and assessment (the five
--- CREATE TRIGGERs) and on teacher (changed_by's key): writes to those six wait, reads do not. A 5 s lock timeout stops
+-- they reach the marks. So the history takes no lock on any other row at all: its insert locks only its own new row.
+-- mark_audit has no foreign key (a key's check takes KEY SHARE on the row it names: on the enrollment and assessment
+-- after the class lock, which deadlocked against the Student Work settings save in review; on the teacher, a pause
+-- inside the save that let the cycles below meet more often), and the existence check for a delete is a plain read.
+-- It joins no cycle and adds no wait, whichever order the row triggers fire in. mark_audit_gone runs inside a delete
+-- of the enrollment, which already holds that row, and locks only the history rows it deletes.
+-- local-test/grade_audit.py's mark_locks proves it: every writer and parent locker above, against each other in both
+-- orders, paused before each shared resource, before and after the file: the same deadlocks, none new. (The ones
+-- there are before it, between a save that locks its level row and then the class, and a clear, move, restore or
+-- delete that locks the class and then the rows, are the database's as it is on live; the pull request reports them.)
+-- Applying: SHARE ROW EXCLUSIVE on rubric_score, tag_score, rubric_check_score and enrollment (the four CREATE
+-- TRIGGERs): writes to those four wait, reads do not. A 5 s lock timeout stops
 -- it instead of queueing behind a long transaction. A save waiting behind it goes ahead when it commits and writes its
 -- history row.
 -- Fast stop (local-test/mark-audit-fast-stop.sql): ALTER TABLE ... DISABLE TRIGGER mark_audit on the three tables,
 -- SHARE ROW EXCLUSIVE, so reads go on while it waits; writes wait at most its 2 s lock timeout. Full removal
--- (local-test/mark-audit-undo.sql): DROP TRIGGER and DROP TABLE take ACCESS EXCLUSIVE on the five tables and on
+-- (local-test/mark-audit-undo.sql): DROP TRIGGER and DROP TABLE take ACCESS EXCLUSIVE on the four tables and on
 -- mark_audit, so while it waits, reads of those tables queue too: at most its 2 s lock timeout, then it stops with
 -- nothing changed.
 --
@@ -125,10 +133,10 @@ begin
         raise exception 'This file was tested on PostgreSQL 17 only (this is %). Nothing was changed.', current_setting('server_version');
     end if;
     if exists (select 1 from unnest(array['public.rubric_score', 'public.tag_score', 'public.rubric_check_score',
-                                          'public.enrollment', 'public.assessment', 'public.teacher']) t
+                                          'public.enrollment']) t
                 left join pg_class c on c.oid = to_regclass(t)
                 where c.relowner is distinct from _me or c.relforcerowsecurity) then
-        raise exception 'Run this as the owner of the three mark tables, enrollment, assessment and teacher, none forcing row security (% is not). Nothing was changed.', current_user;
+        raise exception 'Run this as the owner of the three mark tables and enrollment, none forcing row security (% is not). Nothing was changed.', current_user;
     end if;
     -- The columns the trigger reads, with their types.
     for _f in
@@ -157,7 +165,7 @@ begin
     -- Relied on, as live has it.
     for _f in
         select * from (values
-            ('public.fv_owns_score_cell(uuid,uuid)', 'af9e8c17c46771a9d5b8e1fd52c9e8d2'),
+            ('public.fv_owns_enrollment(uuid)', '728526648388367393162be706f7f9ea'),
             ('fv_private.same_teacher()', '81cd77e2e122e6b12562a3ff412871f0'),
             ('fv_private.same_teacher_problem(jsonb,text[])', 'c79c97b49b7d5d31b1e9e72c9f4145a1'),
             ('fv_private.teacher_of(text,uuid)', 'a722b3c4140ec5c9b5439a3551ff3d4b')
@@ -173,8 +181,8 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN replaces
             ('public.fv_retention_cleanup()', 'a8da46d6664ba5956f4215ba3b2ada39', '3c196d813950a92e1838e4de40f87887'),
-            ('fv_private.mark_audit_row()', 'absent', 'b93b65c30f8817f74ade3f166164dbb2'),
-            ('fv_private.mark_audit_gone()', 'absent', '81729d83da2f75d5d38238a19f05449b')
+            ('fv_private.mark_audit_row()', 'absent', '0a7ae6efd8df67ddc1fafaa05e1d3e93'),
+            ('fv_private.mark_audit_gone()', 'absent', 'e80eb0d226991013dfbc969b5a94c5b5')
             -- FINGERPRINTS-END
         ) as v(fn, before, becomes)
     loop
@@ -186,15 +194,16 @@ begin
     if exists (select 1 from pg_trigger where tgname = 'mark_audit' and not tgisinternal
                 and tgrelid not in ('public.rubric_score'::regclass, 'public.tag_score'::regclass, 'public.rubric_check_score'::regclass))
        or exists (select 1 from pg_trigger where tgname = 'mark_audit_gone' and not tgisinternal
-                   and tgrelid not in ('public.enrollment'::regclass, 'public.assessment'::regclass)) then
+                   and tgrelid <> 'public.enrollment'::regclass) then
         raise exception 'a trigger named mark_audit or mark_audit_gone is on another table. Nothing was changed.';
     end if;
 end
 $guard$;
 
 -- == 1. The table ==
--- No key to the enrollment or the assessment: a key's check locks both (KEY SHARE) from inside a save that already
--- holds the class's lock (Locks, above). mark_audit_gone (section 2) deletes the history with them instead.
+-- No foreign key: a key's check locks the row it names (KEY SHARE) from inside a save that already holds the class's
+-- lock (Locks, above). mark_audit_gone (section 2) deletes the history with its enrollment instead; a piece's history
+-- outlives the piece.
 create table if not exists public.mark_audit (
     id            uuid primary key default gen_random_uuid(),
     kind          text not null check (kind in ('rubric', 'tag', 'check')),
@@ -206,23 +215,19 @@ create table if not exists public.mark_audit (
     new_value     integer,
     old_modifier  smallint,
     new_modifier  smallint,
-    changed_by    uuid references public.teacher (id) on delete set null,
+    changed_by    uuid,
     changed_at    timestamptz not null default now()
 );
 
--- One cell's history, newest first; it also serves mark_audit_gone for an enrollment.
+-- One cell's history, newest first; it also serves mark_audit_gone. (Nothing deletes by assessment: no index on it.)
 create index if not exists mark_audit_cell_idx on public.mark_audit (enrollment_id, assessment_id, target_id, changed_at desc);
--- mark_audit_gone for an assessment (an assessment deleted, a class deleted).
-create index if not exists mark_audit_assessment_idx on public.mark_audit (assessment_id);
 -- fv_retention_cleanup's 2-year purge.
 create index if not exists mark_audit_changed_at_idx on public.mark_audit (changed_at);
--- changed_by's key: a teacher's delete sets it null without reading the whole table.
-create index if not exists mark_audit_changed_by_idx on public.mark_audit (changed_by);
 
 alter table public.mark_audit enable row level security;
 drop policy if exists mark_audit_read on public.mark_audit;
 create policy mark_audit_read on public.mark_audit for select to authenticated
-    using (fv_owns_score_cell(enrollment_id, assessment_id));
+    using (fv_owns_enrollment(enrollment_id));
 
 create or replace trigger same_teacher before insert or update of enrollment_id, assessment_id, changed_by on public.mark_audit
     for each row execute function fv_private.same_teacher('enrollment_id:enrollment', 'assessment_id:assessment', 'changed_by:teacher');
@@ -280,10 +285,10 @@ begin
     if _old is not distinct from _new and _old_m is not distinct from _new_m then
         return null;
     end if;
-    -- The cascade from deleting the enrollment or the assessment (or the class): the history goes with them. Plain
-    -- reads: they lock nothing.
+    -- The cascade from deleting the enrollment or the class: the history goes with them. (A piece deleted for good
+    -- is logged: its history is kept.) Plain reads: they lock nothing.
     if tg_op = 'DELETE' and not (exists (select 1 from enrollment where id = old.enrollment_id)
-                                 and exists (select 1 from assessment where id = old.assessment_id)) then
+                                 and exists (select 1 from course where id = old.course_id)) then
         return null;
     end if;
     insert into mark_audit (kind, enrollment_id, assessment_id, course_id, target_id,
@@ -294,17 +299,13 @@ begin
 end;
 $$;
 
--- The history of the enrollments or assessments a statement deleted, in that statement: what a key ON DELETE CASCADE
--- would do. It runs after the statement's row triggers, the mark tables' own cascades among them.
+-- The history of the enrollments a statement deleted, in that statement: what a key ON DELETE CASCADE would do. It
+-- runs after the statement's row triggers, the mark tables' own cascades among them.
 create or replace function fv_private.mark_audit_gone() returns trigger
     language plpgsql security definer set search_path = public, pg_temp
 as $$
 begin
-    if tg_table_name = 'enrollment' then
-        delete from mark_audit m using old_rows o where m.enrollment_id = o.id;
-    else
-        delete from mark_audit m using old_rows o where m.assessment_id = o.id;
-    end if;
+    delete from mark_audit m using old_rows o where m.enrollment_id = o.id;
     return null;
 end;
 $$;
@@ -316,8 +317,6 @@ create or replace trigger mark_audit after insert or update or delete on public.
 create or replace trigger mark_audit after insert or update or delete on public.rubric_check_score
     for each row execute function fv_private.mark_audit_row('check');
 create or replace trigger mark_audit_gone after delete on public.enrollment
-    referencing old table as old_rows for each statement execute function fv_private.mark_audit_gone();
-create or replace trigger mark_audit_gone after delete on public.assessment
     referencing old table as old_rows for each statement execute function fv_private.mark_audit_gone();
 
 -- == Who may do what ==
@@ -419,8 +418,8 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN check
             ('public.fv_retention_cleanup()', '3c196d813950a92e1838e4de40f87887'),
-            ('fv_private.mark_audit_row()', 'b93b65c30f8817f74ade3f166164dbb2'),
-            ('fv_private.mark_audit_gone()', '81729d83da2f75d5d38238a19f05449b')
+            ('fv_private.mark_audit_row()', '0a7ae6efd8df67ddc1fafaa05e1d3e93'),
+            ('fv_private.mark_audit_gone()', 'e80eb0d226991013dfbc969b5a94c5b5')
             -- FINGERPRINTS-END
         ) as v(fn, becomes)
     loop
@@ -437,7 +436,7 @@ begin
        or (select count(*) from pg_trigger t
             where t.tgname = 'mark_audit_gone' and not t.tgisinternal and t.tgenabled = 'O' and t.tgtype = 8
               and t.tgoldtable = 'old_rows' and t.tgfoid = 'fv_private.mark_audit_gone()'::regprocedure
-              and t.tgrelid in ('public.enrollment'::regclass, 'public.assessment'::regclass)) <> 2 then
+              and t.tgrelid = 'public.enrollment'::regclass) <> 1 then
         raise exception 'the mark_audit and mark_audit_gone triggers are not as written. Nothing was changed.';
     end if;
     if not exists (select 1 from pg_trigger t where t.tgrelid = 'public.mark_audit'::regclass and t.tgname = 'same_teacher'

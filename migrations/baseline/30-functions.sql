@@ -527,11 +527,7 @@ CREATE OR REPLACE FUNCTION fv_private.mark_audit_gone()
  SET search_path TO 'public', 'pg_temp'
 AS $function$
 begin
-    if tg_table_name = 'enrollment' then
-        delete from mark_audit m using old_rows o where m.enrollment_id = o.id;
-    else
-        delete from mark_audit m using old_rows o where m.assessment_id = o.id;
-    end if;
+    delete from mark_audit m using old_rows o where m.enrollment_id = o.id;
     return null;
 end;
 $function$;
@@ -589,10 +585,10 @@ begin
     if _old is not distinct from _new and _old_m is not distinct from _new_m then
         return null;
     end if;
-    -- The cascade from deleting the enrollment or the assessment (or the class): the history goes with them. Plain
-    -- reads: they lock nothing.
+    -- The cascade from deleting the enrollment or the class: the history goes with them. (A piece deleted for good
+    -- is logged: its history is kept.) Plain reads: they lock nothing.
     if tg_op = 'DELETE' and not (exists (select 1 from enrollment where id = old.enrollment_id)
-                                 and exists (select 1 from assessment where id = old.assessment_id)) then
+                                 and exists (select 1 from course where id = old.course_id)) then
         return null;
     end if;
     insert into mark_audit (kind, enrollment_id, assessment_id, course_id, target_id,

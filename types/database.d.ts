@@ -1629,14 +1629,7 @@ export type Database = {
           old_value?: number | null
           target_id?: string
         }
-        Relationships: [
-          {
-            foreignKeyName: "mark_audit_changed_by_fkey"
-            columns: ["changed_by"]
-            referencedRelation: "teacher"
-            referencedColumns: ["id"]
-          },
-        ]
+        Relationships: []
       }
       markup: {
         Row: {

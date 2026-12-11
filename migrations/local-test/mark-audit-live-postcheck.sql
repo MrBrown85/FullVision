@@ -3,8 +3,8 @@
 with want(sig, md5) as (values
     -- FINGERPRINTS-BEGIN post
     ('public.fv_retention_cleanup()', '3c196d813950a92e1838e4de40f87887'),
-    ('fv_private.mark_audit_row()', 'b93b65c30f8817f74ade3f166164dbb2'),
-    ('fv_private.mark_audit_gone()', '81729d83da2f75d5d38238a19f05449b')
+    ('fv_private.mark_audit_row()', '0a7ae6efd8df67ddc1fafaa05e1d3e93'),
+    ('fv_private.mark_audit_gone()', 'e80eb0d226991013dfbc969b5a94c5b5')
     -- FINGERPRINTS-END
 ), checks(n, name, result) as (
     select 1, 'function ' || w.sig,
@@ -21,7 +21,7 @@ with want(sig, md5) as (values
                select 1 from pg_trigger t where t.tgrelid = to_regclass(r) and t.tgname = 'mark_audit_gone' and not t.tgisinternal
                   and t.tgenabled = 'O' and t.tgtype = 8 and t.tgoldtable = 'old_rows'
                   and t.tgfoid = to_regprocedure('fv_private.mark_audit_gone()')) then 'ok' else 'NOT OK' end
-      from (values ('public.enrollment'), ('public.assessment')) v(r)
+      from (values ('public.enrollment')) v(r)
     union all
     -- Every role, from the ACLs (PUBLIC is grantee 0), the edge functions' logins among them.
     select 4, 'no role but the owner may run the two history functions',

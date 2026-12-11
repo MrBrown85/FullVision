@@ -97,7 +97,6 @@ table public.assessment (rls on)
   CREATE TRIGGER grade_return_gone AFTER DELETE ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._grade_return_gone()
   CREATE TRIGGER grade_return_mode AFTER UPDATE OF score_mode ON public.assessment FOR EACH ROW WHEN (((old.score_mode = 'dibels'::text) AND (new.score_mode IS DISTINCT FROM 'dibels'::text))) EXECUTE FUNCTION public._grade_return_mode_changed()
   CREATE TRIGGER grade_return_truncate AFTER TRUNCATE ON public.assessment FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_truncated()
-  CREATE TRIGGER mark_audit_gone AFTER DELETE ON public.assessment REFERENCING OLD TABLE AS old_rows FOR EACH STATEMENT EXECUTE FUNCTION fv_private.mark_audit_gone()
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF course_id, rubric_id, category_id, copy_group, module_id ON public.assessment FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('course_id:course', 'rubric_id:rubric', 'category_id:category', 'copy_group:assessment_copy_group', 'module_id:module')
   CREATE TRIGGER submission_gone AFTER DELETE ON public.assessment FOR EACH ROW EXECUTE FUNCTION public._submission_gone()
   CREATE TRIGGER submission_truncate AFTER TRUNCATE ON public.assessment FOR EACH STATEMENT EXECUTE FUNCTION public._submission_truncated()
@@ -751,16 +750,13 @@ table public.mark_audit (rls on)
   new_modifier smallint
   changed_by uuid
   changed_at timestamp with time zone not null default now()
-  constraint mark_audit_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.teacher(id) ON DELETE SET NULL
   constraint mark_audit_kind_check CHECK ((kind = ANY (ARRAY['rubric'::text, 'tag'::text, 'check'::text])))
   constraint mark_audit_pkey PRIMARY KEY (id)
-  CREATE INDEX mark_audit_assessment_idx ON public.mark_audit USING btree (assessment_id)
   CREATE INDEX mark_audit_cell_idx ON public.mark_audit USING btree (enrollment_id, assessment_id, target_id, changed_at DESC)
   CREATE INDEX mark_audit_changed_at_idx ON public.mark_audit USING btree (changed_at)
-  CREATE INDEX mark_audit_changed_by_idx ON public.mark_audit USING btree (changed_by)
   CREATE UNIQUE INDEX mark_audit_pkey ON public.mark_audit USING btree (id)
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF enrollment_id, assessment_id, changed_by ON public.mark_audit FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('enrollment_id:enrollment', 'assessment_id:assessment', 'changed_by:teacher')
-  policy mark_audit_read for select to authenticated using (public.fv_owns_score_cell(enrollment_id, assessment_id))
+  policy mark_audit_read for select to authenticated using (public.fv_owns_enrollment(enrollment_id))
 table public.markup (rls on)
   file_id uuid not null
   course_id uuid not null

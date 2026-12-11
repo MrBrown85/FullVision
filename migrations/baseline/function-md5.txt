@@ -24,8 +24,8 @@ fv_private.handout_original_parts(p_name text) b8f2d9237ed76faf5db4463818088f6e 
 fv_private.handout_path_parts(p_name text) 9dd1528f2d0d1f49014b4b425b60492b 491
 fv_private.handout_read_allowed(p_name text) c49416c21dea4d9ebdae95e1ca881b8c 564
 fv_private.handout_upload_allowed(p_name text) b7a01941ecc710558b161f247c6cb413 678
-fv_private.mark_audit_gone() 81729d83da2f75d5d38238a19f05449b 424
-fv_private.mark_audit_row() b93b65c30f8817f74ade3f166164dbb2 3127
+fv_private.mark_audit_gone() e80eb0d226991013dfbc969b5a94c5b5 278
+fv_private.mark_audit_row() 0a7ae6efd8df67ddc1fafaa05e1d3e93 3158
 fv_private.observation_follow_up_rule() 20e37bafa4e23be32d1943735c0ee277 1760
 fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) 4adcd313f4839af851fc514729ff7e96 2794
 fv_private.quiz_json(p_assessment_id uuid) dba6b553b4da4593c86be7f712101ea2 1382
