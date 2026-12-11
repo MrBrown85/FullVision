@@ -1,6 +1,3 @@
-// What s/writing-edit.js sets for other files to use, as the type check sees it.
-interface Window {
-  // Write Your Work on the student's page (W4): s/writing-edit.js, writing-keys.js, writing-view.js,
-  // writing-drafts.js and send-writing.js.
-  WritingEdit: any;
-}
+// What s/writing-edit.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var WritingEdit: typeof import('../../../s/writing-edit.js').WritingEdit;

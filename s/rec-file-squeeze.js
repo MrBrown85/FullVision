@@ -58,7 +58,7 @@ export const RecFileSqueeze = (function () {
     if (num) num.textContent = pct + '%';
   }
 
-  /** Squeezes `blob`; null when the original should go up instead. @param {any} up @param {Blob} blob @param {boolean} always */
+  /** Squeezes `blob`; null when the original should go up instead. @param {any} up @param {Blob} blob @param {boolean} always @returns {Promise<any>} */
   function sqRun(up, blob, always) {
     var ctl = new AbortController();
     sqMark(up, 'squeeze', ctl);
@@ -102,7 +102,7 @@ export const RecFileSqueeze = (function () {
   /**
    * The file as it is, with flat bars: never decoded whole. Its length from its WAV header, or else its media
    * element. Over 100 MB it cannot go up: a compressed file on a phone or iPad says to send it from a computer.
-   * @param {File} file @param {string} kind @param {any} h
+   * @param {File} file @param {string} kind @param {any} h @returns {Promise<any>}
    */
   function sqAsIs(file, kind, h) {
     var K = window.RecFileKind;

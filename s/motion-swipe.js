@@ -101,7 +101,7 @@
     // page-view.js's own page, every name through esc, read into a document of its own (nothing in it runs) and
     // drawn only into the ghost, which nothing can tap.
     let sv = new DOMParser().parseFromString(PV.html(view, ui), 'text/html').querySelector('.sp-view');
-    let main = sv && sv.querySelector(':scope > main');
+    let main = /** @type {HTMLElement | null} */ (sv && sv.querySelector(':scope > main'));
     let root = /** @type {HTMLElement} */ (M.root());
     let realView = root.querySelector('.sp-view');
     let realMain = realView && realView.querySelector(':scope > main');
