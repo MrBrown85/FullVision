@@ -93,9 +93,9 @@
 (function () {
   'use strict';
 
-  // The queue and the failed list, in memory and in the store behind (shared/outbox-store.js). A write another tab got
-  // to first is not applied: the mirror takes the store's entry and the pump looks again.
-  const _mirror = OutboxStore.mirror(OutboxStore.open(), function () {
+  // The queue and the failed list, through this tab's copy (shared/outbox-mirror.js) of the store (outbox-store.js). A
+  // write another tab got to first is not applied: the copy takes the store's entry and the pump looks again.
+  const _mirror = OutboxMirror.open(OutboxStore.open(), function () {
     setTimeout(function () {
       _pump(false);
     }, 0);

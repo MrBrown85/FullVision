@@ -1,6 +1,8 @@
 /**
- * The outbox's store on localStorage (shared/outbox-store.js, loaded by tests/setup.js): today's two values in today's
- * format, small compare-and-set writes, and answers given at once (docs/plans/outbox-indexeddb-plan.md, slice 1).
+ * The outbox's store on localStorage (shared/outbox-store.js) and the tab's copy of it (shared/outbox-mirror.js), both
+ * loaded by tests/setup.js: today's two values in today's format, small compare-and-set writes, answers given at once,
+ * and the list stored always the one the queue asked for, in its order, ids repeated or not
+ * (docs/plans/outbox-indexeddb-plan.md, slice 1).
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -22,7 +24,20 @@ function apply(store, writes) {
   store.apply(writes, a => (answer = a));
   return answer; // answered before apply returns
 }
+const stored = () => JSON.parse(localStorage.getItem(QUEUE)).entries;
 const ids = list => list.map(e => e.id);
+
+// A seeded generator, so a failing sequence can be run again.
+function prng(seed) {
+  let s = seed >>> 0;
+  return () => {
+    s = (s + 0x6d2b79f5) >>> 0;
+    let t = s;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
 
 describe('the outbox store on localStorage', () => {
   let realSet;
@@ -34,21 +49,25 @@ describe('the outbox store on localStorage', () => {
     localStorage.setItem = realSet;
   });
 
-  it('a put is saved in fv-sync-queue-v1 as before, and load gives it back', () => {
+  it('an add is saved in fv-sync-queue-v1 as before, and load gives it back', () => {
     const store = open();
     load(store);
-    const answer = apply(store, [{ store: 'q', op: 'put', id: 'a', entry: entry('a'), expect: null }]);
+    const answer = apply(store, [{ store: 'q', op: 'add', entry: entry('a') }]);
     expect(answer).toEqual({ lost: [], error: null });
     expect(localStorage.getItem(QUEUE)).toBe(JSON.stringify({ entries: [entry('a')], last_flush_at: null }));
     expect(ids(load(open(), 'q').entries)).toEqual(['a']);
   });
 
-  it('a delete takes the entry out', () => {
+  it('a put changes its place and a delete takes the entry out', () => {
     localStorage.setItem(QUEUE, JSON.stringify({ entries: [entry('a'), entry('b')], last_flush_at: null }));
     const store = open();
     load(store);
-    expect(apply(store, [{ store: 'q', op: 'del', id: 'a', expect: entry('a') }]).lost).toEqual([]);
-    expect(ids(JSON.parse(localStorage.getItem(QUEUE)).entries)).toEqual(['b']);
+    const answer = apply(store, [
+      { store: 'q', op: 'del', name: 'a', expect: entry('a') },
+      { store: 'q', op: 'put', name: 'b', entry: entry('b', { attempts: 1 }), expect: entry('b') },
+    ]);
+    expect(answer.lost).toEqual([]);
+    expect(stored()).toEqual([entry('b', { attempts: 1 })]);
   });
 
   it('a write whose entry changed since it was read is not applied, and the answer says what is there', () => {
@@ -56,64 +75,41 @@ describe('the outbox store on localStorage', () => {
     const store = open();
     load(store);
     const answer = apply(store, [
-      { store: 'q', op: 'put', id: 'a', entry: entry('a', { attempts: 1 }), expect: entry('a') },
+      { store: 'q', op: 'put', name: 'a', entry: entry('a', { attempts: 1 }), expect: entry('a') },
     ]);
-    expect(answer.lost).toEqual([{ id: 'a', stored: entry('a', { sent_at: 'x' }) }]);
-    expect(JSON.parse(localStorage.getItem(QUEUE)).entries).toEqual([entry('a', { sent_at: 'x' })]);
+    expect(answer.lost).toEqual([{ name: 'a', id: 'a', stored: entry('a', { sent_at: 'x' }) }]);
+    expect(stored()).toEqual([entry('a', { sent_at: 'x' })]);
   });
 
-  it('a write whose entry is gone is not applied, and neither is a new one whose id is already there', () => {
+  it('a write whose entry is gone is not applied', () => {
     localStorage.setItem(QUEUE, JSON.stringify({ entries: [entry('b')], last_flush_at: null }));
     const store = open();
     load(store);
     const answer = apply(store, [
-      { store: 'q', op: 'del', id: 'a', expect: entry('a') },
-      { store: 'q', op: 'put', id: 'a', entry: entry('a', { attempts: 2 }), expect: entry('a') },
-      { store: 'q', op: 'put', id: 'b', entry: entry('b', { attempts: 3 }), expect: null },
-      { store: 'q', op: 'put', id: 'c', entry: entry('c'), expect: null },
+      { store: 'q', op: 'del', name: 'a', expect: entry('a') },
+      { store: 'q', op: 'put', name: 'a', entry: entry('a', { attempts: 2 }), expect: entry('a') },
     ]);
     expect(answer.lost).toEqual([
-      { id: 'a', stored: null },
-      { id: 'a', stored: null },
-      { id: 'b', stored: entry('b') },
+      { name: 'a', id: 'a', stored: null },
+      { name: 'a', id: 'a', stored: null },
     ]);
-    expect(JSON.parse(localStorage.getItem(QUEUE)).entries).toEqual([entry('b'), entry('c')]);
+    expect(stored()).toEqual([entry('b')]);
   });
 
-  it('keeps the order: a replacement takes the place of the entry it replaces, a new one goes last', () => {
-    const before = [entry('a'), entry('b'), entry('c')];
+  it('a second entry with the same id is named by which one it is', () => {
+    const before = [entry('a'), entry('b'), entry('a', { payload: { p_value: 'second' } })];
     localStorage.setItem(QUEUE, JSON.stringify({ entries: before, last_flush_at: null }));
-    const store = open();
-    const loaded = load(store).entries;
-    const after = [entry('a'), entry('b2'), entry('c', { attempts: 1 }), entry('d')];
-    expect(apply(store, window.OutboxStore.diff('q', loaded, after)).lost).toEqual([]);
-    expect(JSON.parse(localStorage.getItem(QUEUE)).entries).toEqual(after);
-  });
-
-  it('a replacement is not applied when the entry it replaces changed first', () => {
-    localStorage.setItem(QUEUE, JSON.stringify({ entries: [entry('a', { sent_at: 'x' })], last_flush_at: null }));
     const store = open();
     load(store);
     const answer = apply(store, [
-      { store: 'q', op: 'put', id: 'a2', entry: entry('a2'), expect: entry('a'), replaces: 'a' },
+      { store: 'q', op: 'put', name: 'a\u00001', entry: entry('a', { sent_at: 'x' }), expect: entry('a') },
     ]);
-    expect(answer.lost).toEqual([{ id: 'a2', stored: entry('a', { sent_at: 'x' }) }]);
-    expect(ids(JSON.parse(localStorage.getItem(QUEUE)).entries)).toEqual(['a']);
-  });
-
-  it('two entries with one id stay two, in order', () => {
-    const before = [entry('a'), entry('a', { payload: { p_value: 'second' } })];
-    localStorage.setItem(QUEUE, JSON.stringify({ entries: before, last_flush_at: null }));
-    const store = open();
-    const loaded = load(store).entries;
-    const after = [entry('a', { sent_at: 'x' }), entry('a', { payload: { p_value: 'second' } }), entry('b')];
-    apply(store, window.OutboxStore.diff('q', loaded, after));
-    expect(JSON.parse(localStorage.getItem(QUEUE)).entries).toEqual(after);
+    expect(answer.lost).toEqual([{ name: 'a\u00001', id: 'a', stored: before[2] }]);
   });
 
   it('the failed list is fv-sync-dead-letter-v1, and an unchanged list is still saved', () => {
     const store = open();
-    expect(load(store, 'dead')).toEqual({ dead: [] });
+    expect(load(store, 'dead').dead).toEqual([]);
     apply(store, window.OutboxStore.diff('dead', [], []));
     expect(localStorage.getItem(DEAD)).toBe('[]');
     expect(localStorage.getItem(QUEUE)).toBe(null);
@@ -128,14 +124,12 @@ describe('the outbox store on localStorage', () => {
     localStorage.setItem = () => {
       throw Object.assign(new Error('quota'), { name: 'QuotaExceededError' });
     };
-    const full = apply(store, [{ store: 'q', op: 'put', id: 'b', entry: entry('b'), expect: null }]);
-    expect(full.error.name).toBe('QuotaExceededError');
+    expect(apply(store, [{ store: 'q', op: 'add', entry: entry('b') }]).error.name).toBe('QuotaExceededError');
     expect(apply(store, [{ store: 'dead', op: 'save' }]).error.name).toBe('QuotaExceededError');
     localStorage.setItem = realSet;
-    expect(ids(JSON.parse(localStorage.getItem(QUEUE)).entries)).toEqual(['a']);
-    // Not taken as stored: a put of 'b' again is a new entry, not one that is already there.
-    expect(apply(store, [{ store: 'q', op: 'put', id: 'b', entry: entry('b'), expect: null }]).lost).toEqual([]);
-    expect(ids(JSON.parse(localStorage.getItem(QUEUE)).entries)).toEqual(['a', 'b']);
+    expect(ids(stored())).toEqual(['a']);
+    expect(apply(store, [{ store: 'q', op: 'add', entry: entry('b') }]).lost).toEqual([]);
+    expect(ids(stored())).toEqual(['a', 'b']);
   });
 
   it('clear removes both values', () => {
@@ -144,5 +138,50 @@ describe('the outbox store on localStorage', () => {
     open().clear();
     expect(localStorage.getItem(QUEUE)).toBe(null);
     expect(localStorage.getItem(DEAD)).toBe(null);
+  });
+
+  describe('the list stored is the list asked for, in its order', () => {
+    function check(beforeList, afterList, list = 'q') {
+      localStorage.setItem(
+        list === 'q' ? QUEUE : DEAD,
+        JSON.stringify(list === 'q' ? { entries: beforeList, last_flush_at: null } : beforeList),
+      );
+      const copy = window.OutboxMirror.open(open(), () => {});
+      list === 'q' ? copy.queue() : copy.failed();
+      const answer = copy.save(list, afterList, null);
+      expect(answer.lost).toEqual([]);
+      const want =
+        list === 'q' ? JSON.stringify({ entries: afterList, last_flush_at: null }) : JSON.stringify(afterList);
+      expect(localStorage.getItem(list === 'q' ? QUEUE : DEAD)).toBe(want);
+    }
+
+    it('a held entry dropped ahead of a later one with its id', () => {
+      check([entry('x', { held: 't' }), entry('s'), entry('x')], [entry('s'), entry('x')]);
+    });
+
+    it('a failed write rejected again goes to the end of the failed list', () => {
+      check([entry('x'), entry('y')], [entry('y'), entry('x', { attempts: 2 })], 'dead');
+    });
+
+    it('a coalesced write keeps the place of the one it replaced', () => {
+      check([entry('a'), entry('b'), entry('c')], [entry('a'), entry('b2'), entry('c', { attempts: 1 })]);
+    });
+
+    it('any list, from any list: seeded runs with repeated ids', () => {
+      for (let seed = 1; seed <= 300; seed++) {
+        const rand = prng(seed);
+        const pick = n => Math.floor(rand() * n);
+        const pool = ['a', 'b', 'c', 'd'];
+        const make = () => entry(pool[pick(pool.length)], { attempts: pick(3) });
+        const before = Array.from({ length: pick(7) }, make);
+        const after = before
+          .filter(() => rand() < 0.7)
+          .map(e => (rand() < 0.3 ? { ...e, attempts: e.attempts + 1 } : e));
+        for (let n = pick(4); n > 0; n--) after.splice(pick(after.length + 1), 0, make());
+        if (rand() < 0.3) after.reverse();
+        localStorage.clear();
+        check(before, after, rand() < 0.5 ? 'q' : 'dead');
+      }
+    });
   });
 });

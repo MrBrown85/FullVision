@@ -235,6 +235,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
 - `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
 - `shared/outbox-store.js` (where the outbox keeps its entries: today the two localStorage values, behind one interface; docs/plans/outbox-indexeddb-plan.md)
+- `shared/outbox-mirror.js` (the tab's copy of the outbox: reads hand out lists of their own, and a save sends the store the difference)
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`

@@ -3,19 +3,18 @@
 /** One small write to the outbox's store (see Writes at the top of shared/outbox-store.js). */
 interface OutboxWrite {
   store: 'q' | 'dead' | 'meta';
-  op?: 'put' | 'del' | 'save';
-  /** The entry's name: its id, or for a second entry with that id, the id, NUL and 1. */
-  id?: string;
+  op?: 'put' | 'del' | 'add' | 'save';
+  /** The place written: an entry's id, or for a later entry with the same id, the id, NUL and which one. */
+  name?: string;
   entry?: QueueEntry;
-  /** The entry as this tab last saw it; null for a new one. */
+  /** The entry at that place as this tab last saw it. */
   expect?: QueueEntry | null;
-  /** The name of the entry a new one takes the place of. */
-  replaces?: string;
   last_flush_at?: string | null;
 }
 
-/** A write the store did not apply, and what it holds in its place. */
+/** A write the store did not apply: its place, its entry's id, and what the store holds there. */
 interface OutboxLost {
+  name: string;
   id: string;
   stored: QueueEntry | null;
 }
@@ -26,11 +25,12 @@ interface OutboxAnswer {
   error: unknown;
 }
 
-/** What load() answers: the parts asked for. */
+/** What load() answers: the parts asked for, the caller's own; `text`, each value as stored. */
 interface OutboxContents {
   entries?: QueueEntry[];
   last_flush_at?: string | null;
   dead?: QueueEntry[];
+  text?: { q?: string | null; dead?: string | null };
 }
 
 /** A store (OutboxStore.open()). */
@@ -41,27 +41,19 @@ interface OutboxBackend {
   clear(): void;
 }
 
-/** What the mirror holds: the store's lists as this tab last read or wrote them. */
-interface OutboxCopy {
-  entries: QueueEntry[];
-  lastFlushAt: string | null | undefined;
-  dead: QueueEntry[];
-}
-
-/** The tab's copy of a store's lists (OutboxStore.mirror()). */
-interface OutboxMirror {
-  queue(): QueueFile;
-  failed(): QueueEntry[];
-  save(list: 'q' | 'dead', after: QueueEntry[], flushedAt?: string | null): OutboxAnswer;
-  clear(): void;
-}
-
 interface Window {
   OutboxStore: {
     open(): OutboxBackend;
-    mirror(store: OutboxBackend, onLost: () => void): OutboxMirror;
     diff(store: 'q' | 'dead', before: QueueEntry[], after: QueueEntry[]): OutboxWrite[];
+    applied(
+      list: QueueEntry[],
+      writes: OutboxWrite[],
+      store: 'q' | 'dead',
+      told?: OutboxLost[],
+    ): { list: QueueEntry[]; lost: OutboxLost[] };
+    queueOf(text: string | null): QueueFile;
+    deadOf(text: string | null): QueueEntry[];
   };
 }
-// Set on window by shared/outbox-store.js; shared/offline-queue.js reads it by name.
+// Set on window by shared/outbox-store.js; shared/outbox-mirror.js and the data files read it by name.
 declare var OutboxStore: Window['OutboxStore'];
