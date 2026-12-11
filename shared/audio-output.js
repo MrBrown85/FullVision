@@ -22,7 +22,7 @@
    - createMediaElementSource takes an element once and for good, so the
      Boost graph is made on the first boost(true) and kept; with Boost off
      the graph passes the sound straight through. */
-(function () {
+export const AudioOutput = (function () {
   /** @type {Map<string, Blob>} object URL → the Blob it stands for */
   var kept = new Map();
 
@@ -238,7 +238,7 @@
     }
   }
 
-  window.AudioOutput = {
+  return {
     canPlay: canPlay,
     playable: playable,
     setRate: setRate,
@@ -251,3 +251,5 @@
     blobOf: url => kept.get(url) || null,
   };
 })();
+
+window.AudioOutput = AudioOutput; // bridge until the classic files that read it import it

@@ -12,7 +12,7 @@
    Times that name a place in a file (cut, trim, split) are in the file's time.
    `locate` answers both: `within` is ms into the part's kept length, `at` is
    the same place in the file. */
-(function () {
+export const RecordingModel = (function () {
   /** One colour per person: solid, soft (a row's wash), text (on the soft). None is a level colour. */
   var PALETTE = [
     { solid: '#0066cc', soft: '#e8f1ff', text: '#0058d0' },
@@ -260,7 +260,7 @@
     return out;
   }
 
-  /** @type {any} */ (window).RecordingModel = {
+  return {
     PALETTE: PALETTE,
     partMs: partMs,
     total: total,
@@ -281,3 +281,5 @@
     samplePeaks: samplePeaks,
   };
 })();
+
+window.RecordingModel = RecordingModel; // bridge until the classic files that read it import it

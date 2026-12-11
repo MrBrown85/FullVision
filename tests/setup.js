@@ -280,7 +280,7 @@ load('shared/data-student-work.js');
 load('shared/data-assessment-dates.js');
 await loadModule('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
-load('shared/recording-model.js');
+await loadModule('shared/recording-model.js');
 load('shared/data-recordings.js');
 load('shared/data-recordings-shape.js');
 await loadModule('shared/recording-over.js');
@@ -333,7 +333,7 @@ await loadModule('shared/core-self.js');
 load('shared/student-view.js');
 // Photos: shrinking and the queue that keeps them (Add Work in the grader).
 load('shared/photo-shrink.js');
-load('shared/quiz-picture-shrink.js');
+await loadModule('shared/quiz-picture-shrink.js');
 load('shared/photo-queue.js');
 // The PDF reader (pdf.js is fetched only when a PDF is opened).
 load('shared/photo-readers.js');

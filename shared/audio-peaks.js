@@ -17,7 +17,7 @@
      and callers show the recording without bars instead of failing.
    - Old Safari has only the callback form of decodeAudioData, and
      webkitAudioContext; decode() handles both. */
-(function () {
+export const AudioPeaks = (function () {
   var SILENCE_MS = 1500; // a silence is a quiet stretch longer than this
   var WINDOW_MS = 50; // loudness is measured over windows this long
   var QUIET = 0.01; // RMS under this (about -40 dBFS) is quiet
@@ -201,7 +201,7 @@
     return new Blob([bytes], { type: 'audio/wav' });
   }
 
-  window.AudioPeaks = {
+  return {
     SILENCE_MS: SILENCE_MS,
     fromBlob: fromBlob,
     fromBuffer: fromBuffer,
@@ -209,3 +209,5 @@
     wav: wav,
   };
 })();
+
+window.AudioPeaks = AudioPeaks; // bridge until the classic files that read it import it
