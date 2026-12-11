@@ -1,6 +1,6 @@
 # Recently Deleted Assessments, and Score History That Outlives a Delete: Plan
 
-**Proposed, Dec 10 2026: not approved, nothing built.** Colin decides whether it starts and answers "What Colin Decides" first. Merging this file approves nothing. The decision it comes from is `docs/decisions/2026-12-10-deleted-scores-keep-history.md`.
+**Approved by Colin on Dec 10 2026, with his answers at the end ("Colin's Answers"). Nothing is built yet.** Answer 5 differs from this plan's recommendation, so section 5 and migration M1 are reworked before slice 1.
 
 **In one line:** a deleted assessment is hidden, not destroyed. It waits in a Recently Deleted list for 30 days and comes back whole with Restore, Undo or Ctrl/Cmd+Z; after 30 days the nightly cleanup deletes it for good. A cleared score keeps its change history.
 
@@ -200,3 +200,16 @@ Recently Deleted for anything else: rubrics, categories, competencies, observati
 4. **A cleared score keeps its history for 2 years.** Recommended: the history table stands on its own (A2), which the teacher never sees. The other way: keep an empty score row (A1), which touches every screen that reads scores.
 5. **History of a piece deleted for good goes with it** (after the 30 days, or Delete Forever). Recommended: yes (B1). The other way: keep it 2 years after the piece is gone (B2).
 6. **A Delete Forever button in the list.** Recommended: yes, asking first, for a piece deleted on purpose. The other way: no button; everything waits the 30 days, which is one less way to lose work.
+
+## Colin's Answers (2026-12-10)
+
+Colin, Dec 10: "go with your recommendations for all six questions". The recommendations put to him were this plan's, except number 5, where he was offered and took the other way.
+
+1. Recently Deleted lives in the Assignments page's ⋯ menu.
+2. Delete still asks first.
+3. Photos and files students sent are kept the 30 days and come back with a restore. The privacy page changes, and teachers are emailed first.
+4. A cleared score keeps its history for 2 years, in a table of its own that teachers never see (A2).
+5. **The history of a piece deleted for good is kept for 2 years (B2), not removed with the piece (B1).** His words earlier the same day: "Deleted scores should keep their history." The privacy page already says change history is kept for 2 years, or until its class is deleted; that stays true. History still goes with a deleted class, a permanently deleted student, and at 2 years.
+6. The list has a Delete Forever button, which asks first.
+
+What answer 5 changes here: the history tables must not lose their rows when an assessment is purged. `score_audit` (migration M1) and `mark_audit` (draft migration `2026121005`) keep the assessment's id as a plain value and are removed through the student's enrollment and the class, and by the 2-year purge. Rework section 5's table, M1 and the retention step to say so before slice 1 starts; nothing else in the plan moves.
