@@ -11,7 +11,9 @@
      or highlighting left out, in an amber row above, with Send a PDF); everything else folds into one line, always
      "All 612 words came across. What Changed".
    - refusal: the sentence for a photo or PDF PhotoShrink refused (moved from send.js, unchanged). */
-window.SendWordView = (function () {
+import { esc } from '../shared/html.js';
+
+export const SendWordView = (function () {
   'use strict';
   var EDIT_ICON = '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>';
   var TICK = '<path d="M5 12l5 5L20 7"/>';
@@ -305,3 +307,5 @@ window.SendWordView = (function () {
     refusal: refusal,
   };
 })();
+
+window.SendWordView = SendWordView; // bridge until the classic files that read it import it

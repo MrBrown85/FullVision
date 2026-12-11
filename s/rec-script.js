@@ -8,7 +8,9 @@
 
    The script's words are the student's, so they go in through esc; the
    scrolling and the band are changed in place, never by drawing again. */
-window.RecScript = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecScript = (function () {
   'use strict';
   var U = window.RecUi;
   var SIZES = [16, 18, 20, 24, 28, 32];
@@ -186,3 +188,5 @@ window.RecScript = (function () {
     SIZES: SIZES,
   };
 })();
+
+window.RecScript = RecScript; // bridge until the classic files that read it import it

@@ -6,7 +6,7 @@
    file asks for a draft, saves one against the revision it last had, and keeps, in memory only, what Check and
    Send's card shows of the writing on this device: the last draft seen, and whether a save of it is still going
    in. Nothing here is put in the device's storage; s/writing.js empties it at every sign-out (clear). */
-window.WritingDrafts = (function () {
+export const WritingDrafts = (function () {
   'use strict';
   var M = window.WritingModel;
   var StudentPage = /** @type {any} */ (window).StudentPage;
@@ -131,3 +131,5 @@ window.WritingDrafts = (function () {
     clear: clear,
   };
 })();
+
+window.WritingDrafts = WritingDrafts; // bridge until the classic files that read it import it

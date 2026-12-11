@@ -17,7 +17,9 @@
    Demo Mode: #demo-card-rec, -rec-draft, -rec-partner, -rec-sent (and the other
    presets of RecData.presets) open the sample class with one more piece, "The
    Conscription Crisis", whose recording is the preset. */
-window.RecStudent = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecStudent = (function () {
   'use strict';
   /** @type {any} */ var S = null; // the page's state (s/student.js)
   /** @type {any[] | null} */ var cache = null; // RecData.list(): which pieces take a recording
@@ -398,3 +400,5 @@ window.RecStudent = (function () {
     takesPiece: takesPiece,
   };
 })();
+
+window.RecStudent = RecStudent; // bridge until the classic files that read it import it

@@ -29,6 +29,10 @@
    book only in its sealed frame. A file fetched is kept for the session,
    like a handout's pages, and let go on Sign Out, another class or another
    card. */
+import { HandoutOut } from '../shared/handout-out.js';
+import { HandoutViewer } from '../shared/handout-viewer.js';
+import { StudentPageCarousel } from './page-carousel.js';
+
 (function () {
   'use strict';
 

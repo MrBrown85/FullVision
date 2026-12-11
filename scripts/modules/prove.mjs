@@ -28,7 +28,7 @@ import {
   windowName,
 } from './repo.mjs';
 import { testWords } from './readers.mjs';
-import { closureExported, closureOf, lateOn } from './rules.mjs';
+import { closureExported, closureOf, isEmptyExport, lateOn } from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -38,10 +38,15 @@ function matchStatements(old, now) {
   const imports = [];
   const bridges = [];
   const exported = new Set();
+  let empty = 0;
   let i = 0;
   for (const st of now.ast.body) {
     if (st.type === 'ImportDeclaration') {
       imports.push(st);
+      continue;
+    }
+    if (isEmptyExport(st)) {
+      empty++;
       continue;
     }
     const was = old.ast.body[i];
@@ -68,6 +73,10 @@ function matchStatements(old, now) {
       );
   }
   if (i < old.ast.body.length) throw new Error(`the old statement at line ${lineOf(old.src, old.ast.body[i])} is gone`);
+  if (empty && (exported.size || empty > 1))
+    throw new Error(
+      'has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
+    );
   return { imports, bridges, exported };
 }
 

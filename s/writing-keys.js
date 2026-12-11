@@ -6,7 +6,7 @@
      browser, before it lands (WritingEdit.pasted); one that would pass 60,000 is refused with a plain sentence.
    - ⌘/Ctrl B, I and U, as in every editor. Tab and Shift-Tab indent a list item or move between table cells;
      elsewhere Tab moves on, as everywhere. Enter in a table cell does nothing (a cell is one line). */
-window.WritingKeys = (function () {
+export const WritingKeys = (function () {
   'use strict';
   var M = window.WritingModel;
   var E = window.WritingEdit;
@@ -64,3 +64,5 @@ window.WritingKeys = (function () {
 
   return { listen: listen };
 })();
+
+window.WritingKeys = WritingKeys; // bridge until the classic files that read it import it

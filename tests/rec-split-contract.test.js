@@ -3,11 +3,11 @@
  * s/rec-data-split.js): a recorded part's file is an object URL, let go only when no part plays it any more.
  */
 import { afterEach, beforeAll, describe, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { describeSplitContract } from './helpers/rec-split-contract.js';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 
 describe('Split Here, Demo Mode', () => {
   let revoked;

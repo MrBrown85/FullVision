@@ -18,7 +18,7 @@
 
    send.js calls these at its own steps (this file and send-word-view.js load before it), handing in what it
    owns as `host`: { state(), prepare(), whenReady, pageOf, current, go, pieceOf, pick, addFiles }. */
-window.SendWord = (function () {
+export const SendWord = (function () {
   'use strict';
   var SW = window.SendWriting;
   var V = window.SendWordView;
@@ -292,3 +292,5 @@ window.SendWord = (function () {
     refusal: V.refusal,
   };
 })();
+
+window.SendWord = SendWord; // bridge until the classic files that read it import it

@@ -6,7 +6,7 @@
    is a slider for the playhead, and Start Here, End Here and the ⋯ menu do
    the same by buttons. Pointer capture keeps a drag with the element when the
    finger leaves it. Nothing is drawn again; s/rec-edit.js's sync moves it. */
-window.RecEditWave = (function () {
+export const RecEditWave = (function () {
   'use strict';
   var TAP = 6; // px a pointer may move and still be a tap
   var KEY_MS = 1000;
@@ -123,3 +123,5 @@ window.RecEditWave = (function () {
 
   return { wire: wire };
 })();
+
+window.RecEditWave = RecEditWave; // bridge until the classic files that read it import it

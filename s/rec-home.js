@@ -6,7 +6,9 @@
 
    Pure drawing: it takes the screen's state (`R`, from s/rec.js) and gives
    markup. Everything typed or sent from the server goes through esc. */
-window.RecHome = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecHome = (function () {
   'use strict';
   var U = window.RecUi;
   const M = U.M;
@@ -381,3 +383,5 @@ window.RecHome = (function () {
 
   return { html: screenHtml, open: isOpen, playBtn: playBtn, list: partList, foot: footHtml, lengthCard: lengthCard };
 })();
+
+window.RecHome = RecHome; // bridge until the classic files that read it import it

@@ -10,7 +10,7 @@
    playing playhead never redraws the waveform. The pointers and keys are
    s/rec-edit-wave.js, playing is s/rec-edit-play.js, a split is saved by
    s/rec-edit-split.js. */
-window.RecEdit = (function () {
+export const RecEdit = (function () {
   'use strict';
   /** @type {any} */ var S = null;
   /** @type {Element | null} */ var root = null;
@@ -270,3 +270,5 @@ window.RecEdit = (function () {
 
   return { open: open, html: html };
 })();
+
+window.RecEdit = RecEdit; // bridge until the classic files that read it import it

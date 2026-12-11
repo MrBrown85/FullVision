@@ -22,7 +22,7 @@
    - urls: each part's file is fetched once through its 60-second link and played from an object URL (the page's
      media policy takes only its own and blob: addresses), with the file remembered for the player's fallback
      (AudioPlayer.remember); a link that has run out is asked for again once. */
-(function () {
+export const RecDataLive = (function () {
   var TYPES = ['audio/webm', 'audio/ogg', 'audio/mp4', 'audio/x-m4a', 'audio/mpeg', 'audio/wav', 'audio/x-wav'];
   TYPES.push('audio/wave', 'audio/aac', 'audio/flac', 'audio/x-flac');
   // What a browser may call a type the bucket takes by another name.
@@ -379,5 +379,7 @@
     },
   };
 
-  /** @type {any} */ (window).RecDataLive = api;
+  return api;
 })();
+
+window.RecDataLive = RecDataLive; // bridge until the classic files that read it import it

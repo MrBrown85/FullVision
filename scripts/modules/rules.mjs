@@ -53,8 +53,20 @@
 // any other shape is no bridge, so an exported name set there fails the proof ("sets it on window outside the
 // bridge").
 //
+// Rule OFFERS_NOTHING (code GLOBAL_SET_IN_FUNCTION, the student page): a file that declares nothing at
+// the top level and sets nothing on window there, only runs: it hands its screens to another file
+// (`StudentPage.addScreens({ … })`, s/app.js and eight more), listens for events (teacher-mobile/pin-page.js), or sets
+// window.X from inside its closure (teacher-mobile/revision-sheet.js's `w.MRevisionSheet = …`). It has nothing to
+// export, so the converter refused it: with no import or export it would still parse as a classic script. Now it gets
+// one line at its end, `export {};`, and nothing else changes: every statement is the old one, so it sets what it set
+// on window, from the same functions, at the same moment in the page's queue. Safe only when the file declares
+// nothing at the top level (in a module a top-level name would stop being a global); the other checks (strict code,
+// `this`, the tag, on-demand loading) stand. Its declaration file is left as it is, since it still describes globals
+// the file sets. The proof allows `export {};` only in a file that exports nothing else, and still requires every
+// name the old file put on window to be put there by the new one.
+//
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
-// 1's shape, rule 3's test of a page's order and rule 4's guard.
+// 1's shape, rule 3's test of a page's order, rule 4's guard and OFFERS_NOTHING's line.
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
 import { windowName } from './repo.mjs';
@@ -206,3 +218,17 @@ export function guardedBridgeOf(st) {
   }
   return names;
 }
+
+/** OFFERS_NOTHING: the text edit that makes a file that offers nothing a module, `export {};` after its last statement. */
+export function offersNothing(info) {
+  const last = info.ast.body[info.ast.body.length - 1];
+  const end = info.src.indexOf('\n', last.end);
+  return {
+    at: end < 0 ? info.src.length : end,
+    text: '\n\n// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).\nexport {};',
+  };
+}
+
+/** OFFERS_NOTHING, for prove.mjs: `export {};`, an export of nothing. */
+export const isEmptyExport = st =>
+  st.type === 'ExportNamedDeclaration' && !st.declaration && !st.source && st.specifiers.length === 0;
