@@ -303,5 +303,22 @@ describe('--survey, the ledger', () => {
     expect(next.dirs).toEqual(['s', 'shared']);
     expect(next.files).toEqual({ 's/a.js': { codes: ['NO_TAG'] }, 'shared/c.js': { codes: ['READY'] } });
     expect(next.counts).toEqual({ NO_TAG: { files: 1, alone: 1 }, READY: { files: 1, alone: 1 } });
+    expect(next.byDir).toEqual({ s: { NO_TAG: { files: 1, alone: 1 } }, shared: { READY: { files: 1, alone: 1 } } });
+  });
+
+  it("keeps shared/'s entries when teacher-mobile/ is surveyed, and leaves the phone's entry to slice 10", () => {
+    const old = { dirs: ['shared'], files: { 'shared/b.js': { codes: ['ON_DEMAND'] } } };
+    const next = JSON.parse(ledgerText(old, ['teacher-mobile'], { 'teacher-mobile/a.js': { codes: ['READY'] } }));
+    expect(next.dirs).toEqual(['shared', 'teacher-mobile']);
+    expect(Object.keys(next.files)).toEqual(['shared/b.js', 'teacher-mobile/a.js']);
+    expect(next.byDir['teacher-mobile']).toEqual({ READY: { files: 1, alone: 1 } });
+    const repo = memRepo({
+      'teacher-mobile/index.html': page(['teacher-mobile/shell.js']),
+      'teacher-mobile/shell.js': '(function () {\n  boot();\n})();\n',
+    });
+    expect(survey(repo, ['teacher-mobile'])['teacher-mobile/shell.js']).toEqual({
+      codes: ['LATER_SLICE'],
+      detail: "slice 10 of the plan, the entry points: it boots the phone's page",
+    });
   });
 });

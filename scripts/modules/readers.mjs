@@ -27,7 +27,7 @@ export function readerReport(repo, rels, handled) {
     .filter(f => (CODE.test(f) || NAMES_ONLY.test(f)) && !isAppFile(f) && !SKIP.test(f) && !handled.includes(f));
   for (const name of tooling) {
     const text = repo.read(name);
-    for (const rel of rels.filter(rel => listsFile(name, text, rel)))
+    for (const rel of rels.filter(rel => namesFile(name, text, rel)))
       out.push(...(CODE.test(name) ? textReads(name, text, rel) : [`${name} names ${rel}`]));
   }
   const tags = moduleTags(repo, rels);
@@ -35,7 +35,60 @@ export function readerReport(repo, rels, handled) {
   return out;
 }
 
-/** Each readFileSync() or readFile() in a file that names `rel`: one whose strings name it, or that names no file. */
+/** listsFile (a string names the file), and one more shape: a test that names it without `.js` and adds `.js` back
+    in a template or a sum, as tests/grader-audio-group-model.test.js did before #2589 fixed it by hand:
+        for (const f of ['shared/recording-model', …]) readFileSync(new URL(`../${f}.js`, import.meta.url))
+    The stem may be the whole path less `.js`, or its last part beside a string that ends in its folder
+    (`['recording-model']` with `../shared/${f}.js`). */
+export function namesFile(name, text, rel) {
+  if (listsFile(name, text, rel)) return true;
+  if (!CODE.test(name) || !rel.endsWith('.js')) return false;
+  let strings;
+  try {
+    strings = [...acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true })]
+      .filter(t => t.type.label === 'string' || t.type.label === 'template')
+      .map(t => String(t.value));
+  } catch {
+    return false;
+  }
+  const stem = rel.slice(0, -3);
+  const base = stem.split('/').pop();
+  const dir = stem.slice(0, -base.length);
+  const named =
+    strings.some(s => s === stem || s.endsWith('/' + stem)) ||
+    (strings.includes(base) && strings.some(s => s === dir || s.endsWith('/' + dir)));
+  return named && strings.some(s => s.startsWith('.js'));
+}
+
+/** The name a readFile() argument builds from a template or a sum with a variable in it, as a RegExp a file's path
+    can be tested against (`../${f}.js` → /(?:^|\/).*\.js$/), or null when the name is not built. */
+export function builtName(arg) {
+  let outer = null;
+  const take = n => {
+    if (!outer || n.end - n.start > outer.end - outer.start) outer = n;
+  };
+  walk.simple(arg, {
+    TemplateLiteral: n => n.expressions.length && take(n),
+    BinaryExpression: n => n.operator === '+' && take(n),
+  });
+  if (!outer) return null;
+  const parts = [];
+  const flat = n => {
+    if (n.type === 'BinaryExpression' && n.operator === '+') [n.left, n.right].forEach(flat);
+    else if (n.type === 'Literal' && typeof n.value === 'string') parts.push(n.value);
+    else if (n.type === 'TemplateLiteral')
+      n.quasis.forEach((q, i) => parts.push(q.value.cooked, ...(i < n.expressions.length ? [null] : [])));
+    else parts.push(null);
+  };
+  flat(outer);
+  if (!parts.includes(null)) return null;
+  if (typeof parts[0] === 'string') parts[0] = parts[0].replace(/^(?:\.{0,2}\/)+/, '');
+  const re = parts.map(p => (p === null ? '.*' : p.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))).join('');
+  return new RegExp('(?:^|/)' + re + '$');
+}
+
+/** Each readFileSync() or readFile() in a file that names `rel`: one whose strings name it, one that builds a name
+    that could be it, or one that names no file. */
 export function textReads(name, text, rel) {
   let ast;
   try {
@@ -54,8 +107,12 @@ export function textReads(name, text, rel) {
         TemplateElement: q => strings.push(q.value.cooked),
       });
       const line = n.loc.start.line;
+      const built = builtName(n.arguments[0]);
       if (strings.some(s => s.includes(rel))) out.push(`${name}:${line} reads ${rel} as text, not through appSource()`);
-      else if (!strings.some(s => /\.\w+$/.test(s)))
+      else if (built) {
+        if (built.test(rel))
+          out.push(`${name}:${line} reads a file whose name it builds, perhaps ${rel}, not through appSource()`);
+      } else if (!strings.some(s => /\.\w+$/.test(s)))
         out.push(`${name}:${line} reads a file it names by a variable, perhaps ${rel}, not through appSource()`);
     },
   });
