@@ -73,7 +73,7 @@ describe('the tools on a small module', () => {
 
   it('globals lint: a bridge of plain functions, Object.assign(window, { … }), offers each name', () => {
     pageGlobals(process.cwd());
-    expect(definedBy('shared/html.js').sort()).toEqual(['ICON16_GRIP', 'esc', 'icon16']);
+    expect(definedBy('shared/html.js').sort()).toEqual(['ICON16_GRIP', 'esc', 'html', 'icon16', 'raw', 'setHtml']);
     expect(definedBy('teacher/dash-bulletins-strip.js')).toEqual(['DashBulletinsStrip']);
   });
 });
