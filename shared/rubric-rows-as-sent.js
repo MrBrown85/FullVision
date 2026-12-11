@@ -206,7 +206,8 @@ function readBack(recs) {
     .catch(err => {
       console.warn('Could not read back rubric criteria; trying again when the outbox next sends:', err);
       recs.forEach(rec => {
-        drop(rec, { deadLetter: true, error: 'rubric criteria could not be read back' });
+        if (!q || !_readBackOwed(q, rec))
+          drop(rec, { deadLetter: true, error: 'rubric criteria could not be read back' });
       });
     });
 }
