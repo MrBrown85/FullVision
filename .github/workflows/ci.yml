@@ -495,7 +495,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: e2e-webkit-${{ github.ref }}-shard-${{ matrix.shard }}
+      group: e2e-webkit-${{ github.event_name == 'push' && github.sha || github.ref }}-shard-${{ matrix.shard }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     strategy:
       fail-fast: false
