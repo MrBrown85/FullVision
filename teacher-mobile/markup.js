@@ -26,7 +26,9 @@
    when the screen opens (_readPiece). The screen is one overlay over the
    app; it is not on the nav stack. */
 
-window.MMarkUp = (function () {
+import { MarkupDraw } from '../shared/markup-draw.js';
+
+export const MMarkUp = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -1044,3 +1046,5 @@ window.MMarkUp = (function () {
     },
   };
 })();
+
+window.MMarkUp = MMarkUp; // bridge until the classic files that read it import it

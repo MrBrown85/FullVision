@@ -142,16 +142,18 @@ describe('what it refuses, writing nothing', () => {
     ]);
   });
 
-  it('an import from a module a page loads after the file', () => {
+  it('an import from a module a page loads after the file: none, the name stays a global (rule 3)', () => {
+    /* Refused as LOAD_ORDER until rule 3 (rules.mjs); tests/modules-learn.test.js holds the rule's proof. */
     const repo = memRepo({
       'teacher/app.html':
         '<script defer src="/shared/a.js"></script>\n<script type="module" src="/shared/m.js"></script>\n',
       'shared/a.js': 'function A() {\n  return m();\n}\n',
       'shared/m.js': 'export function m() {}\nObject.assign(window, { m });\n',
     });
-    expect(convert(repo, ['shared/a.js']).plans[0].blockers).toEqual([
-      'reads m from shared/m.js, which teacher/app.html does not load before it',
-    ]);
+    const r = convert(repo, ['shared/a.js']);
+    expect(r.plans[0].blockers).toEqual([]);
+    expect(r.plans[0].late).toEqual([{ name: 'm', mod: 'shared/m.js' }]);
+    expect(r.edits.get('shared/a.js')).not.toMatch(/^import /m);
   });
 });
 

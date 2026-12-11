@@ -31,7 +31,8 @@ export function readerReport(repo, rels, handled) {
       out.push(...(CODE.test(name) ? textReads(name, text, rel) : [`${name} names ${rel}`]));
   }
   const tags = moduleTags(repo, rels);
-  for (const name of tooling.filter(f => CODE.test(f))) out.push(...tagRegexes(name, repo.read(name), tags));
+  for (const name of tooling.filter(f => CODE.test(f)))
+    out.push(...tagRegexes(name, repo.read(name), tags), ...tagTexts(name, repo.read(name), tags));
   return out;
 }
 
@@ -125,9 +126,32 @@ function moduleTags(repo, rels) {
   for (const page of readPages(repo))
     for (const t of page.tags.filter(t => rels.includes(t.path))) {
       const before = page.html.slice(t.start, t.end);
-      out.push({ before, after: before.replace(/\sdefer(?=[\s>])/i, ' type="module"') });
+      out.push({ rel: t.path, before, after: before.replace(/\sdefer(?=[\s>])/i, ' type="module"') });
     }
   return out;
+}
+
+/** A string that holds a file's defer tag, or its `load('…')` line in tests/setup*.js, as text: a test that checks
+    the page or the setup by `toContain` (tests/mobile-markup.test.js did, and failed once markup.js was a module). */
+export function tagTexts(name, text, tags) {
+  const out = [];
+  let tokens;
+  try {
+    tokens = [...acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', locations: true })];
+  } catch {
+    return [];
+  }
+  for (const t of tokens) {
+    if (t.type.label !== 'string' && t.type.label !== 'template') continue;
+    const value = String(t.value);
+    const line = t.loc.start.line;
+    const tag = tags.find(tag => value.includes(tag.before.slice(0, tag.before.indexOf('>') + 1)));
+    if (tag) out.push(`${name}:${line} holds ${tag.rel}'s defer tag as text, which becomes a module tag`);
+    const load = tags.find(tag => value.includes(`load('${tag.rel}')`) && !value.includes(`loadModule('${tag.rel}')`));
+    if (load)
+      out.push(`${name}:${line} holds load('${load.rel}') as text, which tests/setup*.js changes to loadModule()`);
+  }
+  return [...new Set(out)];
 }
 
 /** A regex literal that matches a file's defer tag but not its module tag. */

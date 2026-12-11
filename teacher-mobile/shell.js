@@ -1022,7 +1022,7 @@
 
       if (action === 'm-split-scan') {
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
-        MSplitScan.open(_cid, target.getAttribute('data-aid'));
+        MSplitScan.open(_cid, /** @type {string} */ (target.getAttribute('data-aid')));
         return;
       }
 
@@ -1410,8 +1410,8 @@
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
         MMarkUp.open(
           _cid,
-          target.getAttribute('data-aid'),
-          target.getAttribute('data-sid'),
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
           parseInt(/** @type {string} */ (target.getAttribute('data-page')), 10) || 0,
         );
         return;

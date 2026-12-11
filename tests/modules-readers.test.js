@@ -63,3 +63,34 @@ describe('what stays quiet', () => {
     expect(namesFile('tests/n.test.js', noJs, 'shared/recording-model.js')).toBe(false);
   });
 });
+
+describe('a test that checks the page or the setup by its text', () => {
+  /* tests/mobile-markup.test.js before markup.js became a module, its two checks word for word. */
+  const TEXT =
+    "it('in its page', () => {\n" +
+    "  expect(readFileSync('teacher-mobile/index.html', 'utf-8')).toContain(\n" +
+    '    \'<script defer src="../teacher-mobile/markup.js"></script>\',\n' +
+    '  );\n' +
+    "  expect(readFileSync('tests/setup-mobile.js', 'utf-8')).toContain(\"load('teacher-mobile/markup.js')\");\n" +
+    '});\n';
+  const repo = text =>
+    memRepo({
+      'teacher-mobile/index.html': '<script defer src="../teacher-mobile/markup.js"></script>\n',
+      'teacher-mobile/markup.js': 'var MMarkUp = {};\n',
+      'tests/m.test.js': text,
+    });
+
+  it('is listed for the defer tag and the load() line it holds', () =>
+    expect(readerReport(repo(TEXT), ['teacher-mobile/markup.js'], [])).toEqual([
+      "tests/m.test.js:3 holds teacher-mobile/markup.js's defer tag as text, which becomes a module tag",
+      "tests/m.test.js:5 holds load('teacher-mobile/markup.js') as text, which tests/setup*.js changes to loadModule()",
+    ]));
+
+  it('is quiet once it checks the module tag and loadModule()', () => {
+    const after = TEXT.replace('<script defer src', '<script type="module" src').replace(
+      "load('teacher-mobile/markup.js')",
+      "await loadModule('teacher-mobile/markup.js')",
+    );
+    expect(readerReport(repo(after), ['teacher-mobile/markup.js'], [])).toEqual([]);
+  });
+});
