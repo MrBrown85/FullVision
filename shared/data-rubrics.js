@@ -455,7 +455,7 @@ function _persistRubricsToCanonical(cid, prev, arr) {
     // one, every rubric is sent as before.
     var hasBaseline = _hasServerState('rubrics', cid);
     var previous = _serverStateOr('rubrics', cid, Array.isArray(prev) ? prev : []) || [];
-    var before = hasBaseline ? _cloneValue(previous) : undefined;
+    const before = hasBaseline ? _cloneValue(previous) : undefined;
     /** @type {Record<string, string>} */
     var sentById = {};
     previous.forEach(function (/** @type {FvRubric} */ r) {
@@ -555,8 +555,8 @@ function _persistRubricsToCanonical(cid, prev, arr) {
       );
     });
     // Handed over: the baseline is this list as sent, so the next save sends only what changed since.
-    var writes = Promise.all(ops).then(() => Promise.all(landed));
-    var turn = await _listSaveSent('rubrics', cid, _rubricsAsSent(target), before, writes);
+    const writes = Promise.all(ops).then(() => Promise.all(landed));
+    const turn = await _listSaveSent('rubrics', cid, _rubricsAsSent(target), before, writes);
 
     // Nothing new was created, so every id the cache holds is already the
     // server's: no reload needed.
@@ -567,7 +567,7 @@ function _persistRubricsToCanonical(cid, prev, arr) {
     // The server's copy becomes the baseline, unless another save of the list came after or is still on its
     // way: the copy would be behind it. This page takes it too if nothing was edited while this ran (_rekey
     // already put the new ids in the live copy, so compare with those applied).
-    var last = _listSaveIsLast('rubrics', cid, turn);
+    const last = _listSaveIsLast('rubrics', cid, turn);
     if (last) _rememberServerState('rubrics', cid, _rubricsAsSent(reconciled));
     var live = _cache.rubrics[cid];
     if (last && live === target && _rubricsContentSignature(live) === startedWith) {

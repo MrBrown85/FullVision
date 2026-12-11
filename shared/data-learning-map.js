@@ -602,7 +602,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
     var hasBaseline = _hasServerState('learningMaps', cid);
     /** @type {FvLearningMap | null | undefined} */
     var baseline = _serverStateOr('learningMaps', cid, prevMap);
-    var before = hasBaseline ? _cloneValue(baseline) : undefined;
+    const before = hasBaseline ? _cloneValue(baseline) : undefined;
     var sent = hasBaseline ? _learningMapSignatures(baseline) : null;
     var current = hasBaseline ? _learningMapSignatures(map) : null;
     /**

@@ -1743,10 +1743,13 @@ describe('a second save of a list made in the same page while the first still wa
       });
       saveLearningMap(CID, map);
     }
-    // Back online; the rubrics are sent again a moment after the competency lands.
+    // Back online. The rubrics are sent again on a 0 ms timer set when the
+    // competency lands (_resendRubricLinks). A timer of this test's own, set
+    // after it, fires after it: waiting by turns of the event loop instead
+    // passed on a slow machine and failed on a fast one.
     async function landEverything() {
       await reconnect(window.v2Queue);
-      await settle(3);
+      await new Promise(resolve => setTimeout(resolve, 0));
       await reconnect(window.v2Queue);
       var planId = Object.keys(server.rows.tag).find(id => server.rows.tag[id].name === 'Plan');
       expect(_isUuid(planId)).toBe(true);

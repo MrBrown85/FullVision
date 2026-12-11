@@ -80,7 +80,7 @@ function _persistCategoriesToCanonical(cid, prev, arr, copy) {
       });
     if (!changed) return;
     var before = _cloneValue(prev);
-    var turn = _listSaveHandedOver('categories', cid, arr);
+    const turn = _listSaveHandedOver('categories', cid, arr);
     // One save creates every new row (ids come back in list order); a row whose create waits keeps its local id.
     var entryId = null;
     arr.forEach(function (category, idx) {
@@ -102,7 +102,7 @@ function _persistCategoriesToCanonical(cid, prev, arr, copy) {
     };
     return window.v2.saveCategories(cid, arr, options).then(function (res) {
       // Rejected or refused: the server still has the old list; the next save sends it whole (_listSaveSettled).
-      var failed = !!(res && res.error && !res.error.cancelled);
+      const failed = !!(res && res.error && !res.error.cancelled);
       _listSaveSettled('categories', cid, turn, !failed, before, res && res.error ? undefined : arr);
       if (res && res.error) throw res.error;
       // Re-keys the rows and the assessments that point at them (already
