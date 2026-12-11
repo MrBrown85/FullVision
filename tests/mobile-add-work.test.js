@@ -140,6 +140,7 @@ beforeEach(() => {
 });
 afterEach(() => {
   MAddWork.close();
+  WorkThumbs.forget(); // the pages' thumbnails are kept for the page (shared/work-kept.js)
   globalThis.document = stubDocument;
   vi.restoreAllMocks();
 });
@@ -380,6 +381,40 @@ describe('with the student page and Send Work on', () => {
       await vi.waitFor(() => expect(getStudentSubmission(CID, sid, LAB).files).toHaveLength(3));
       expect(getStudentSubmission(CID, sid, LAB)).toMatchObject({ id: 'meanwhile', sent_by: 'student' });
       expect(getStudentSubmission(CID, sid, LAB).files[2].added_by).toBe('teacher');
+    });
+
+    it('the pages already in show from the thumbnails in memory, with no request, and are let go on close', async () => {
+      const sid = MGradePhotos.notIn(CID, lab())[0];
+      const sent = getStudentSubmission(CID, 'st2', LAB).files.map(f => Object.assign({}, f, { id: 'm-' + f.id }));
+      const shown = document.createElement('div');
+      shown.innerHTML = sent.map(() => '<img data-work-pic>').join('');
+      document.body.appendChild(shown);
+      const other = WorkThumbs.holder();
+      other.fill(shown, CID, img => sent[[...shown.children].indexOf(img)]);
+      await vi.waitFor(() => expect(WorkThumbs.kept().pictures).toBe(2));
+      shown.remove();
+      other.sweep();
+      const asked = vi.spyOn(globalThis, 'openStudentWorkPage');
+      await conflictFor(sid);
+      const imgs = [...screen().querySelectorAll('.m-addwork-conflict-page img')];
+      expect(imgs.map(img => img.getAttribute('src'))).toEqual(sent.map(f => '/assets/sample-work/' + f.thumb_path));
+      expect(asked).not.toHaveBeenCalled();
+      MAddWork.close();
+      expect(WorkThumbs.kept()).toMatchObject({ pictures: 2, idle: 2 });
+    });
+
+    it('a thumbnail answered after it closed is drawn nowhere', async () => {
+      const answers = [];
+      vi.spyOn(globalThis, 'openStudentWorkPage').mockImplementation(
+        (cid, file) => new Promise(r => answers.push(() => r({ url: 'blob:' + file.id, release() {} }))),
+      );
+      await conflictFor(MGradePhotos.notIn(CID, lab())[0]);
+      const img = screen().querySelector('.m-addwork-conflict-page img');
+      MAddWork.close();
+      answers.forEach(go => go());
+      await flush();
+      expect(img.getAttribute('src')).toBeNull();
+      expect(WorkThumbs.kept().idle).toBe(WorkThumbs.kept().pictures);
     });
 
     it('Replace Them files only the new pages, as the teacher’s', async () => {

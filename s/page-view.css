@@ -2599,6 +2599,10 @@ html.sp-size-larger .sp-view .sp-head-class {
   flex-direction: column;
   gap: 10px;
   padding: 10px 16px calc(24px + env(safe-area-inset-bottom));
+  /* Anything brought into view in it (a focus, a scroll to it, Sign Out last) comes up whole, over its bottom padding.
+     Without this a browser that brings a row in only just far enough left Sign Out under the edge by a fraction of a
+     pixel: WebKit at Large on a 657 px Chromebook (issue 2587). */
+  scroll-padding-bottom: calc(24px + env(safe-area-inset-bottom));
   border: 0;
   border-radius: 22px 22px 0 0;
   background: var(--surface);
@@ -2789,8 +2793,6 @@ html.sp-size-larger .sp-view .sp-head-class {
   width: 100%;
   min-height: 48px;
   margin: 14px 0 0;
-  /* Brought into view (a focus, a scroll to it), it comes up whole, over the sheet's bottom padding. */
-  scroll-margin-bottom: calc(24px + env(safe-area-inset-bottom));
   padding: 0 14px;
   border: 0;
   border-radius: 14px;
@@ -2942,6 +2944,7 @@ html.sp-size-larger .sp-view .sp-head-class {
     max-height: calc(var(--sp-screen-h, 100vh) - 74px);
     margin: 0;
     padding: 12px 14px 16px;
+    scroll-padding-bottom: 16px;
     border: 1px solid var(--border);
     border-radius: 16px;
     box-shadow: 0 10px 40px rgba(0, 0, 0, 0.18);

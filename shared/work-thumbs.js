@@ -36,6 +36,18 @@
    whole page is let go. A file two holders want is fetched once.
    WorkThumbs.forget() lets go of everything kept that no screen shows.
 
+   Fetching ahead, for a screen the teacher is likely to open next:
+   WorkThumbs.warm(cid, files)
+     asks WorkKept for the thumbnail of each file that is neither kept nor
+     on its way, and leaves it there for the next draw. Only what fits in
+     the keep with nothing let go (WorkKept.room), never a whole page, and
+     nothing in Demo Mode (its sample files are on the site already) or on a
+     connection that asks to save data or is slow. Answers how many it asked.
+   WorkThumbs.warmLater(cid, files)
+     warm(cid, files()) in the browser's idle time (a short timeout where it
+     has none). A second call before it runs takes its place, so only the
+     latest screen's pictures are fetched ahead.
+
    The phone grader (teacher-mobile/grade-photos.js) uses it too. Other
    screens that show work today load their pictures their own way (the
    grader's work pane in teacher/page-assignments.js,
@@ -299,6 +311,64 @@ export const WorkThumbs = (function () {
     h.out = 0;
   }
 
+  // Nothing to fetch ahead: Demo Mode, or a connection that should be spared.
+  /** @param {string} cid */
+  function _noAhead(cid) {
+    if (!cid || (typeof window.isDemoMode === 'function' && window.isDemoMode())) return true;
+    const c = /** @type {{ saveData?: boolean, effectiveType?: string } | undefined} */ (
+      /** @type {{ connection?: object }} */ (navigator).connection
+    );
+    return !!c && (!!c.saveData || /(^|-)2g$/.test(c.effectiveType || ''));
+  }
+
+  /**
+   * @param {string} cid
+   * @param {WorkFile[]} files
+   */
+  function warm(cid, files) {
+    if (_noAhead(cid)) return 0;
+    const room = WorkKept.room();
+    let asked = 0;
+    (files || []).forEach(function (file) {
+      if (asked >= room || !_address(file, 'thumb')) return;
+      const key = _key(cid, file, 'thumb');
+      if (WorkKept.have(key) || WorkKept.asked(key)) return;
+      asked++;
+      const open = function () {
+        return openStudentWorkPage(cid, file, 'thumb');
+      };
+      WorkKept.ask(key, cid, true, open, function () {});
+    });
+    return asked;
+  }
+
+  /** @type {(() => void) | null} */
+  let ahead = null; // calls off the fetch ahead not run yet
+  /**
+   * @param {string} cid
+   * @param {() => WorkFile[]} files
+   */
+  function warmLater(cid, files) {
+    if (ahead) ahead();
+    ahead = null;
+    if (_noAhead(cid)) return;
+    const run = function () {
+      ahead = null;
+      warm(cid, files());
+    };
+    if (typeof window.requestIdleCallback === 'function') {
+      const idle = window.requestIdleCallback(run, { timeout: 3000 });
+      ahead = function () {
+        window.cancelIdleCallback(idle);
+      };
+    } else {
+      const t = setTimeout(run, 300);
+      ahead = function () {
+        clearTimeout(t);
+      };
+    }
+  }
+
   function holder() {
     /** @type {WorkHolder} */
     const h = { mine: {}, waiting: {}, early: {}, standing: new WeakSet(), later: [], out: 0, gen: 0 };
@@ -314,7 +384,7 @@ export const WorkThumbs = (function () {
     };
   }
 
-  return { holder: holder, forget: WorkKept.forget, kept: WorkKept.stats };
+  return { holder: holder, warm: warm, warmLater: warmLater, forget: WorkKept.forget, kept: WorkKept.stats };
 })();
 
 window.WorkThumbs = WorkThumbs; // bridge until the classic files that read it import it

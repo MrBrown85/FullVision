@@ -2108,8 +2108,8 @@
      they come down while the student types, and nothing runs them until
      the student is in (the <script> added then finds them here).
      student-data.js comes with the page; it is fetched here only for a copy
-     of index.html from before student cards. */
-  /** @type {Array<[string, () => boolean]>} */
+     of index.html from before student cards. A third field, true, marks a module (docs/plans/es-modules-plan.md). */
+  /** @type {Array<[string, () => boolean, boolean?]>} */
   var GRADE_FILES = [
     [
       'student-data.js',
@@ -2164,6 +2164,7 @@
         var s = document.createElement('script');
         s.src = f[0] + (tries ? '?retry=' + tries : '');
         s.async = false; // run in this order
+        if (f[2]) s.type = 'module'; // a module runs as one, in the same order
         s.onload = s.onerror = function () {
           left -= 1;
           if (left) return;
@@ -2176,10 +2177,10 @@
     return pageState.fetching;
   }
 
-  function preload(/** @type {[string, () => boolean]} */ f) {
-    if (document.querySelector('link[rel="preload"][href="' + f[0] + '"]')) return;
+  function preload(/** @type {[string, () => boolean, boolean?]} */ f) {
+    if (document.querySelector('link[rel$="preload"][href="' + f[0] + '"]')) return;
     var link = document.createElement('link');
-    link.setAttribute('rel', 'preload');
+    link.setAttribute('rel', f[2] ? 'modulepreload' : 'preload');
     link.setAttribute('as', 'script');
     link.setAttribute('href', f[0]);
     document.head.appendChild(link);
@@ -2714,6 +2715,7 @@
       demoBirthday: demoBirthday,
       returnedGrade: returnedGrade,
       whenGradesAreIn: whenGradesAreIn,
+      gradeFiles: GRADE_FILES,
       openCard: openCard,
       checkCard: checkCard,
       checkSession: checkSession,

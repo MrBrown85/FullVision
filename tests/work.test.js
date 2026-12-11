@@ -533,6 +533,157 @@ describe('work-thumbs', () => {
       expect(asks.filter(a => a.which === 'page').length).toBe(6);
     });
   });
+
+  describe('fetched ahead (WorkThumbs.warm)', () => {
+    // The Work tab's first screen, fetched while the student's page is on another tab (Dec 10 2026).
+    const files = n => Array.from({ length: n }, (_, i) => file('w' + i, 'q-' + i));
+    let realDemo;
+    beforeEach(() => {
+      realDemo = globalThis.isDemoMode;
+      globalThis.isDemoMode = () => false;
+    });
+    afterEach(() => {
+      globalThis.isDemoMode = realDemo;
+      delete globalThis.navigator.connection;
+    });
+
+    it('asks once for each thumbnail and keeps it, so the next draw asks for nothing', async () => {
+      const list = files(3);
+      expect(WorkThumbs.warm('c1', list.concat([list[0]]))).toBe(3);
+      expect(asks.map(a => [a.id, a.which])).toEqual([
+        ['w0', 'thumb'],
+        ['w1', 'thumb'],
+        ['w2', 'thumb'],
+      ]);
+      asks.forEach(a => a.answer(1000));
+      await settle();
+      expect(WorkThumbs.kept()).toEqual({ pictures: 3, idle: 3, bytes: 3000 });
+      const root = draw(list);
+      WorkThumbs.holder().fill(root, 'c1', img => list[Number(img.dataset.i)]);
+      expect(srcs(root)).toEqual(['/x/q-0-thumb.jpg', '/x/q-1-thumb.jpg', '/x/q-2-thumb.jpg']);
+      expect(asks.length).toBe(3);
+    });
+
+    it('asks nothing for a file kept, on its way, or with no thumbnail', async () => {
+      const list = files(3);
+      const pics = WorkThumbs.holder();
+      pics.fill(draw(list.slice(0, 1)), 'c1', () => list[0]); // on its way
+      WorkThumbs.warm('c1', [list[1]]);
+      asks[1].answer(1000);
+      await settle(); // kept
+      const noThumb = { id: 'w9', page: 1, path: 'q-9.jpg' };
+      expect(WorkThumbs.warm('c1', [list[0], list[1], noThumb, null])).toBe(0);
+      expect(asks.length).toBe(2);
+      expect(WorkThumbs.warm('c1', list)).toBe(1);
+      expect(asks.map(a => a.id)).toEqual(['w0', 'w1', 'w2']);
+    });
+
+    it('asks only for what fits in the keep, and lets nothing kept go', async () => {
+      const max = WorkKept.LIMITS.pictures;
+      const shownNow = WorkThumbs.holder();
+      const many = Array.from({ length: max - 2 }, (_, i) => file('k' + i, 'k-' + i));
+      shownNow.fill(draw(many), 'c1', img => many[Number(img.dataset.i)]);
+      asks.forEach(a => a.answer(1000));
+      await settle();
+      shownNow.releaseAll(); // idle, kept
+      expect(WorkKept.room()).toBe(2);
+      expect(WorkThumbs.warm('c1', files(5))).toBe(2);
+      expect(WorkKept.room()).toBe(0);
+      asks.slice(max - 2).forEach(a => a.answer(1000));
+      await settle();
+      expect(released).toEqual([]);
+      expect(WorkThumbs.kept().pictures).toBe(max);
+      expect(WorkThumbs.warm('c1', files(8))).toBe(0);
+    });
+
+    it('asks nothing when the keep is full by bytes', async () => {
+      const big = Math.floor(WorkKept.LIMITS.bytes / 4);
+      const pics = WorkThumbs.holder();
+      const four = files(4);
+      pics.fill(draw(four), 'c1', img => four[Number(img.dataset.i)]);
+      asks.forEach(a => a.answer(big));
+      await settle();
+      expect(WorkKept.room()).toBe(0);
+      expect(WorkThumbs.warm('c1', [file('x', 'q-x')])).toBe(0);
+    });
+
+    it('asks nothing in Demo Mode: its sample files are on the site already', () => {
+      globalThis.isDemoMode = () => true;
+      expect(WorkThumbs.warm('c1', files(3))).toBe(0);
+      expect(asks).toEqual([]);
+    });
+
+    it('asks nothing on a connection set to save data, or a slow one', () => {
+      Object.defineProperty(globalThis.navigator, 'connection', { value: { saveData: true }, configurable: true });
+      expect(WorkThumbs.warm('c1', files(3))).toBe(0);
+      Object.defineProperty(globalThis.navigator, 'connection', {
+        value: { saveData: false, effectiveType: 'slow-2g' },
+        configurable: true,
+      });
+      expect(WorkThumbs.warm('c1', files(3))).toBe(0);
+      Object.defineProperty(globalThis.navigator, 'connection', {
+        value: { saveData: false, effectiveType: '4g' },
+        configurable: true,
+      });
+      expect(WorkThumbs.warm('c1', files(3))).toBe(3);
+    });
+
+    describe('warmLater', () => {
+      let idle;
+      let realIdle;
+      let realCancel;
+      beforeEach(() => {
+        idle = [];
+        realIdle = globalThis.requestIdleCallback;
+        realCancel = globalThis.cancelIdleCallback;
+        globalThis.requestIdleCallback = (fn, opts) => idle.push({ fn, opts, gone: false }) - 1;
+        globalThis.cancelIdleCallback = n => (idle[n].gone = true);
+      });
+      afterEach(() => {
+        globalThis.requestIdleCallback = realIdle;
+        globalThis.cancelIdleCallback = realCancel;
+      });
+      const runIdle = () => idle.filter(i => !i.gone).forEach(i => ((i.gone = true), i.fn()));
+
+      it('waits for idle time, and reads the files only then', () => {
+        let read = 0;
+        WorkThumbs.warmLater('c1', () => (read++, files(2)));
+        expect(asks).toEqual([]);
+        expect(read).toBe(0);
+        expect(idle[0].opts.timeout).toBeGreaterThan(0);
+        runIdle();
+        expect(read).toBe(1);
+        expect(asks.map(a => a.id)).toEqual(['w0', 'w1']);
+      });
+
+      it('never more than one student ahead: a second call takes the place of the first', () => {
+        const bob = [file('b0', 'bob-0')];
+        WorkThumbs.warmLater('c1', () => files(2));
+        WorkThumbs.warmLater('c1', () => bob);
+        runIdle();
+        expect(asks.map(a => a.id)).toEqual(['b0']);
+      });
+
+      it('a short timeout where the browser has no idle callback', async () => {
+        delete globalThis.requestIdleCallback;
+        vi.useFakeTimers();
+        try {
+          WorkThumbs.warmLater('c1', () => files(1));
+          expect(asks).toEqual([]);
+          await vi.advanceTimersByTimeAsync(400);
+          expect(asks.map(a => a.id)).toEqual(['w0']);
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
+      it('schedules nothing in Demo Mode', () => {
+        globalThis.isDemoMode = () => true;
+        WorkThumbs.warmLater('c1', () => files(1));
+        expect(idle).toEqual([]);
+      });
+    });
+  });
 });
 
 describe('work-wall-groups', () => {

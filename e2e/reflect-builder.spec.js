@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { cancelledSwLoad } from './webkit-sw-cancel.js';
 
 /* New Reflection on Class Settings' Reflect tab (docs/plans/reflect-plan.md,
    boards 1 and 2), in Demo Mode: a teacher builds a reflection with one
@@ -8,7 +9,7 @@ test.use({ serviceWorkers: 'block' });
 
 test('builds a reflection with every question type, saves it On and sees its card', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('#app-loading')).toHaveCount(0);
@@ -109,7 +110,7 @@ test('builds a reflection with every question type, saves it On and sees its car
 
 test('moves a card from its ⋯ menu and by dragging its ⠿, a heading with its questions', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('#app-loading')).toHaveCount(0);
@@ -155,7 +156,7 @@ test('moves a card from its ⋯ menu and by dragging its ⠿, a heading with its
 
 test('adds a card between two others: the + on the line between them, and ⋯', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('#app-loading')).toHaveCount(0);
@@ -209,7 +210,7 @@ test('adds a card between two others: the + on the line between them, and ⋯', 
 
 test('removes a question from ⋯ with an Undo toast; ⌘Z outside a text box steps back', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('#app-loading')).toHaveCount(0);
@@ -250,7 +251,7 @@ test('Enter goes down the card, then makes the next one: a whole reflection type
   page,
 }) => {
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('#app-loading')).toHaveCount(0);
@@ -309,7 +310,7 @@ test('Enter goes down the card, then makes the next one: a whole reflection type
 
 test('Enter in a heading, a Likert and a Rating', async ({ page }) => {
   const errors = [];
-  page.on('pageerror', e => errors.push(e.message));
+  page.on('pageerror', e => cancelledSwLoad(e) || errors.push(e.message));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await expect(page.locator('#app-loading')).toHaveCount(0);
