@@ -59,7 +59,7 @@ function _rubricCriteriaPayload(rubric) {
       payload.level2Value = Number(levelValues[2] != null ? levelValues[2] : levelValues['2']);
     if (levelValues[1] != null || levelValues['1'] != null)
       payload.level1Value = Number(levelValues[1] != null ? levelValues[1] : levelValues['1']);
-    if (crit && _isUuid(crit.id)) payload.id = crit.id;
+    if (crit && _savedId('criterion', crit.id)) payload.id = crit.id;
     if (_commentBankOn()) payload.comments = _criterionCommentsOf(crit); // the comment bank (comment-bank-plan.md)
     payload.gradeIndividually = !!(crit && crit.gradeIndividually); // the rubric's default (2026120207)
     // Advanced Rubrics: the checkboxes in each level cell, ordered within
@@ -77,7 +77,7 @@ function _rubricCriteriaPayload(rubric) {
         perLevel[level] = at + 1;
         /** @type {Record<string, any>} */
         var row = { level: level, label: String(check.label == null ? '' : check.label), displayOrder: at };
-        if (_isUuid(check.id)) row.id = check.id;
+        if (_savedId('check', check.id)) row.id = check.id;
         return row;
       });
     return payload;
@@ -476,7 +476,7 @@ function _persistRubricsToCanonical(cid, prev, arr) {
 
       target.forEach(function (rubric) {
         if (!rubric) return;
-        if (_isUuid(rubric.id)) keptCanonicalIds[rubric.id] = true;
+        if (rubric.id) keptCanonicalIds[rubric.id] = true; // still in the list, whatever its id: never cancelled below
         if (hasBaseline && _isUuid(rubric.id) && sentById[rubric.id] === _rubricSignature(rubric)) return;
         if (
           !_isUuid(rubric.id) ||
@@ -491,16 +491,16 @@ function _persistRubricsToCanonical(cid, prev, arr) {
         ) {
           insertedRows = true;
         }
-        // The rubric's own record, or a new criterion's or checkbox's inside
-        // an existing rubric: any of them names the entry this upsert is.
-        var rec = _isUuid(rubric.id) ? null : _pendingCreateFor('rubric', /** @type {string} */ (rubric.id));
+        // The rubric's own record, or a new criterion's or checkbox's: the first whose create
+        // is not already in the outbox names the entry this upsert is (_createQueued).
+        var rec = _savedId('rubric', rubric.id) ? null : _pendingCreateFor('rubric', /** @type {string} */ (rubric.id));
         if (!rec) {
           (rubric.criteria || []).some(function (c) {
             if (!c) return false;
-            rec = !_isUuid(c.id) ? _pendingCreateFor('criterion', c.id) : null;
+            rec = !_savedId('criterion', c.id) ? _pendingCreateFor('criterion', c.id) : null;
             if (!rec) {
               (c.checks || []).some(function (check) {
-                rec = check && !_isUuid(check.id) ? _pendingCreateFor('check', check.id) : null;
+                rec = check && !_savedId('check', check.id) ? _pendingCreateFor('check', check.id) : null;
                 return !!rec;
               });
             }
@@ -547,7 +547,7 @@ function _persistRubricsToCanonical(cid, prev, arr) {
       previous.forEach(function (/** @type {FvRubric} */ oldRubric) {
         if (!oldRubric || !oldRubric.id || keptCanonicalIds[oldRubric.id]) return;
         var gone = _cancelPendingCreateOrResolve(cid, 'rubric', oldRubric.id);
-        if (!gone) return;
+        if (!gone || keptCanonicalIds[gone]) return; // the list holds it under its server id
         ops.push(
           window.v2.deleteRubric(gone).then(function (/** @type {Record<string, any>} */ res) {
             if (res && res.error) throw res.error;

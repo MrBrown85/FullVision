@@ -27,7 +27,9 @@
    screen holds: a screen not seen since the list is opened over it, one
    already passed on the way is gone back to (`stack`). s/motion-swipe.js
    moves the page with the finger and hands its place over (`fromDrag`). */
-window.StudentMotion = (function () {
+import { FbRubric } from './fb-rubric.js';
+
+export const StudentMotion = (function () {
   'use strict';
 
   let TAB_MS = 280;
@@ -397,3 +399,5 @@ window.StudentMotion = (function () {
     TAB_MS: TAB_MS,
   };
 })();
+
+window.StudentMotion = StudentMotion; // bridge until the classic files that read it import it

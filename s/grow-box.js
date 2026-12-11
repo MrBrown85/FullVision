@@ -6,7 +6,7 @@
    anchoring), so pressing a rating or typing near the bottom of a reflection
    moved the page up under the student (Colin, Dec 4 2026). The page goes
    back to where it was. */
-(function () {
+export const StudentGrowBox = (function () {
   'use strict';
 
   function scrollTop() {
@@ -46,5 +46,7 @@
     keepPlace(y);
   }
 
-  /** @type {any} */ (window).StudentGrowBox = { at: scrollTop, grow: grow, growAll: growAll };
+  return { at: scrollTop, grow: grow, growAll: growAll };
 })();
+
+window.StudentGrowBox = StudentGrowBox; // bridge until the classic files that read it import it

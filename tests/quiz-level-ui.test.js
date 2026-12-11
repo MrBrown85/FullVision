@@ -6,9 +6,8 @@
  * Student and By Question, saved at once, the suggestion following) and in Class Results. The edge function:
  * tests/student-submit-quiz-routes.test.js. The migration: migrations/local-test/quiz_level.py.
  */
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup.js';
-import { appScript } from './helpers/app-source.js';
-import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
@@ -200,7 +199,7 @@ describe('the student’s Text question', () => {
     ['s/question-kinds.js', 'StudentQuestionKinds'],
     ['s/quiz-view.js', 'StudentQuizView'],
   ])
-    runInThisContext(readFileSync(file, 'utf8') + `\nglobalThis.${name} = ${name};`);
+    runInThisContext(appSource(file) + `\nglobalThis.${name} = ${name};`);
   const M = globalThis.StudentQuizModel;
   const raw = { id: 'q1', number: 1, kind: 'text', prompt: 'Explain the pattern.', points: 0, multiple: false };
   const reply = body => M.fromReply({ ok: true, questions: [{ ...raw, body }], answers: {} });

@@ -11,8 +11,8 @@
  * 4. The student's page: a card dated by the student's day and "Opens <day>", and a quiz given back while the answers
  *    wait (s/quiz-later.js, StudentQuizModel.resultFrom, StudentQuizView), and the same in Preview as Student.
  */
-import './setup.js';
 import { appScript } from './helpers/app-source.js';
+import './setup.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';

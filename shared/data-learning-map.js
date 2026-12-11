@@ -642,7 +642,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
      * @param {(options: { entryId: string | undefined }) => Promise<Record<string, any>>} send
      */
     function upsert(kind, localId, send) {
-      var rec = _isUuid(localId) ? null : _pendingCreateFor(kind, localId);
+      var rec = _isUuid(localId) || _createQueued(kind, localId) ? null : _pendingCreateFor(kind, localId);
       ops.push(
         send({ entryId: rec ? rec.entryId : undefined }).then(function (res) {
           if (res && res.error) {
@@ -661,7 +661,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         upsert('group', group.id, function (options) {
           return window.v2.upsertCompetencyGroup(
             {
-              id: _isUuid(group.id) ? group.id : null,
+              id: group.id,
               courseId: cid,
               name: group.name || '',
               color: group.color || null,
@@ -679,7 +679,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
       upsert('subject', subject.id, function (options) {
         return window.v2.upsertSubject(
           {
-            id: _isUuid(subject.id) ? subject.id : null,
+            id: subject.id,
             courseId: cid,
             name: subject.name || '',
             color: subject.color || null,
@@ -696,7 +696,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         upsert('section', section.id, function (options) {
           return window.v2.upsertSection(
             {
-              id: _isUuid(section.id) ? section.id : null,
+              id: section.id,
               subjectId: section.subject,
               name: section.name || section.shortName || '',
               color: section.color || null,
@@ -714,7 +714,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         upsert('tag', tag.id, function (options) {
           return window.v2.upsertTag(
             {
-              id: _isUuid(tag.id) ? tag.id : null,
+              id: tag.id,
               sectionId: section.id,
               label: tag.label || tag.name || section.name || '',
               code: tag.code || tag.shortName || '',
