@@ -18,11 +18,107 @@ function _mapIdParams(endpoint, params, visit) {
     var kind = _paramKind(endpoint, name);
     if (kind && Array.isArray(value)) value = value.map(v => one(kind, v));
     else if (kind) value = one(kind, value);
-    // The students named inside save_collab's and change_groups' jsonb (shared/data-group-rows-set.js).
-    else value = _collabParamIds(endpoint, name, value, one);
+    // The students named inside save_collab's and change_groups' jsonb (shared/data-group-rows-set.js),
+    // and the rows named inside save_categories' and upsert_rubric's lists (_rowParamIds, below).
+    else value = _collabParamIds(endpoint, name, _rowParamIds(endpoint, name, value, one), one);
     next[name] = value;
   });
   return { payload: next, changed: changed };
+}
+
+/* ── A record saved again while its create still waits in the outbox ─────────
+
+   A new row's create is one outbox entry, and the entry's id is its
+   idempotency key. While that entry waits (queued, out, or in backoff) it is
+   never written to again and nothing else is queued under its id: the key may
+   already have landed with the first version (an answer lost, a page closed
+   mid-send, and nothing on the entry says so), and a key cannot carry a new
+   value. Two entries under one id are worse: the outbox sends the first and
+   drops both.
+
+   So a later save of the record is its own entry, with its own key. It names
+   the record by its local id, waits on that id (blocked_on, shared/data.js
+   _blockedLocalIds) and is re-keyed when the create lands (_rewriteQueuedIds):
+   the latest version is sent after the create, in order, once. Within one
+   page load the saves of a list are chained, so this is reached after a
+   reload, or in a tab opened later: the create's record (fv-idmap-v1) and its
+   entry are in storage, the chain is not. */
+
+/**
+ * Is this record's create still in the outbox?
+ * @param {string} kind
+ * @param {unknown} localId
+ * @returns {boolean}
+ */
+function _createQueued(kind, localId) {
+  if (typeof localId !== 'string' || !localId || _isUuid(localId)) return false;
+  const rec = _pendingCreateFor(kind, localId);
+  const q = window.v2Queue;
+  return !!(rec && rec.queued && q && q.has && q.has(rec.entryId));
+}
+
+/**
+ * The id a save names its record by: the server's; the local id of a record
+ * whose create waits in the outbox (the save goes behind it); null for the
+ * create itself.
+ * @template T
+ * @param {string} kind
+ * @param {T} id
+ * @returns {T | null}
+ */
+function _savedId(kind, id) {
+  return _isUuid(id) || _createQueued(kind, id) ? id : null;
+}
+
+/**
+ * The pending-create record that names a save's own outbox entry: none for a
+ * row the server has, and none for a row whose create already waits there.
+ * @param {string} cid
+ * @param {string} kind
+ * @param {string} id
+ * @param {string} endpoint
+ * @returns {Record<string, any> | null}
+ */
+function _createRecFor(cid, kind, id, endpoint) {
+  return _isUuid(id) || _createQueued(kind, id) ? null : _registerPendingCreate(cid, kind, id, endpoint);
+}
+
+/**
+ * The ids inside a list of rows: a category in save_categories' list; a
+ * criterion, and its checkboxes, in upsert_rubric's. Gives back the same list
+ * when no id changed.
+ * @param {string} endpoint
+ * @param {string} name
+ * @param {any} rows
+ * @param {(kind: string, id: any) => any} one
+ * @returns {any}
+ */
+function _rowParamIds(endpoint, name, rows, one) {
+  const kind =
+    endpoint === 'save_categories' && name === 'p_categories'
+      ? 'category'
+      : endpoint === 'upsert_rubric' && name === 'p_criteria'
+        ? 'criterion'
+        : null;
+  if (!kind || !Array.isArray(rows)) return rows;
+  let changed = false;
+  /** @param {string} k @param {any} row @returns {any} */
+  const withId = (k, row) => {
+    if (!row || typeof row !== 'object') return row;
+    let next = row;
+    const id = one(k, row.id);
+    if (id !== row.id) next = Object.assign({}, next, { id: id });
+    if (k === 'criterion' && Array.isArray(row.checks)) {
+      const checks = row.checks.map((/** @type {any} */ check) => withId('check', check));
+      if (checks.some((/** @type {any} */ check, /** @type {number} */ i) => check !== row.checks[i])) {
+        next = Object.assign({}, next, { checks: checks });
+      }
+    }
+    if (next !== row) changed = true;
+    return next;
+  };
+  const next = rows.map(row => withId(kind, row));
+  return changed ? next : rows;
 }
 
 function _registerLearningMapRows(cid, map) {
@@ -38,6 +134,48 @@ function _registerLearningMapRows(cid, map) {
     }),
     'upsert_tag',
   );
+}
+
+/* Rows of a saved rubric list that still have local ids get their
+   pending-create record now, before the save's chain runs. A criterion is
+   created inside its rubric's upsert, new rubric or not, and so are an
+   Advanced Rubric's checkboxes (read back by position within their level:
+   critIndex, level, index). The new rows of one rubric share the entry of the
+   upsert that creates them: the rubric's own create while that has not been
+   queued, else one of their own. A row whose create already waits in the
+   outbox keeps the record it has: the next upsert names it by its local id
+   and goes behind that create (_createQueued, above). */
+/**
+ * @param {string} cid
+ * @param {FvRubric[] | null | undefined} rubrics
+ */
+function _registerRubricRows(cid, rubrics) {
+  if (!_isUuid(cid)) return;
+  (rubrics || []).forEach(function (rubric) {
+    if (!rubric || !rubric.id) return;
+    /** @type {string | null} */
+    let entryId = null;
+    /** @param {string} kind @param {string} id @param {Record<string, any> | null} extra */
+    const register = (kind, id, extra) => {
+      if (_savedId(kind, id) || _resolveKnownId(kind, id) !== id) return;
+      const rec = _registerPendingCreate(cid, kind, id, 'upsert_rubric', Object.assign({ entryId: entryId }, extra));
+      if (!entryId && rec) entryId = rec.entryId;
+    };
+    register('rubric', rubric.id, null);
+    (rubric.criteria || []).forEach(function (crit, idx) {
+      if (!crit || !crit.id) return;
+      register('criterion', crit.id, { parent: rubric.id, index: idx });
+      /** @type {Record<number, number>} */
+      const perLevel = {};
+      (crit.checks || []).forEach(function (/** @type {any} */ check) {
+        if (!check || !check.id) return;
+        const level = Number(check.level);
+        const at = perLevel[level] || 0;
+        perLevel[level] = at + 1;
+        register('check', check.id, { parent: rubric.id, critIndex: idx, level: level, index: at });
+      });
+    });
+  });
 }
 
 function _canonicalLearningMapToCache(cid, payload) {
