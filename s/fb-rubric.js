@@ -9,7 +9,6 @@
    Your Work and Your Rubric are the two halves of one switch, drawn here too. Nothing here works out a grade:
    every level and word is the view's (shared/student-view.js, calc.js). */
 import { FbRubricGrid } from './fb-rubric-grid.js';
-import { StudentPageWork } from './page-work.js';
 import { esc } from '../shared/html.js';
 
 export const FbRubric = (function () {

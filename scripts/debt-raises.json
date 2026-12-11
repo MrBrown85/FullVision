@@ -1,0 +1,10 @@
+[
+  {
+    "key": "loadChecks",
+    "from": 1384,
+    "to": 1390,
+    "approved": "Colin, 2026-12-11 (\"anything waiting for my review can either be fixed if it needs fixing or merging and approving\")",
+    "pr": 2654,
+    "why": "Six optional reads go back to guarded globals, so a file that fails to download costs its feature, not the whole page."
+  }
+]

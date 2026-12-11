@@ -29,7 +29,6 @@
        Named Pieces; opts.onClose() once the page has closed.
    AddWorkSplit.close()                   closes at once (no asking).
    AddWorkSplit.isOpen() */
-import { AddWorkFiles } from '../shared/add-work-files.js';
 import { AddWorkSplitModel } from './add-work-split-model.js';
 import { esc } from '../shared/html.js';
 

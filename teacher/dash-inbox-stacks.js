@@ -16,7 +16,6 @@
    (the open stack, the scroll) is kept here. Motion: opening, closing and
    the stacks moving along glide in 200 ms (none under reduced motion);
    nothing fades in. */
-import { DashComingUp } from './dash-coming-up.js';
 import { DashInbox } from './dash-inbox.js';
 import { DashInboxQueue } from './dash-inbox-queue.js';
 import { DashInboxQuiz } from './dash-inbox-quiz.js';
