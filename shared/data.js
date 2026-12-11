@@ -1877,8 +1877,9 @@ function _onWriteRefused(name, params, undo, reason, entryId) {
   _writeRefusals++;
   _warnWriteRefused(name, reason);
   // A refused create is forgotten, and its row leaves the baseline, so the
-  // next save of the field creates it again.
-  var creates = _pendingCreatesByEntry(entryId);
+  // next save of the field creates it again. Not one refused because a write
+  // already waits under its id ('id_taken'): that write is the create.
+  var creates = reason === 'id_taken' ? [] : _pendingCreatesByEntry(entryId);
   if (creates.length) _onCreateAbandoned(entryId, false);
   // After the save that dispatched it has advanced the baseline.
   Promise.resolve().then(function () {
@@ -2183,6 +2184,8 @@ var _P_ID_KINDS = {
   save_collab: 'assessment',
   save_assessment_tags: 'assessment',
   update_enrollment: 'student',
+  // The person a student is. One whose enrol still waits is named by the row's local id (data-roster.js _personIdOf).
+  update_student: 'person',
   upsert_subject: 'subject',
   delete_subject: 'subject',
   upsert_competency_group: 'group',
@@ -2239,6 +2242,7 @@ function _blockedLocalIds(endpoint, params) {
  */
 function _resolveKnownId(kind, id) {
   if (!id || _isUuid(id)) return id;
+  if (kind === 'person') return id; // named by its student's local id, whose own swap is to the enrolment
   var cids, i;
   if (_LEARNING_MAP_KINDS[kind]) {
     cids = Object.keys(_learningMapIdRemap);
@@ -2791,6 +2795,12 @@ function _onCreateLanded(entryId, data) {
   var rubricIds = {};
   recs.forEach(function (rec) {
     if (rec.kind === 'criterion' || rec.kind === 'check') return; // resolved once its rubric is known
+    if (rec.kind === 'person') {
+      // The enrol answers with the person beside the enrolment: the identity edits that waited take that id.
+      _unregisterPendingCreate(rec);
+      if (data && _isUuid(data.student_id)) _rewriteQueuedIds('person', rec.localId, data.student_id);
+      return;
+    }
     var serverId = _serverIdFrom(rec, data);
     if (!serverId || serverId === rec.localId) {
       _unregisterPendingCreate(rec);
@@ -2810,6 +2820,8 @@ function _onCreateLanded(entryId, data) {
   recs.forEach(function (rec) {
     if (rec.kind !== 'criterion' && rec.kind !== 'check') return;
     var serverRubricId = rubricIds[rec.parent] || _resolveKnownId('rubric', rec.parent);
+    // A row added to a rubric whose own create landed in an earlier page: upsert_rubric answers with the rubric's id.
+    if (!_isUuid(serverRubricId) && rec.endpoint === 'upsert_rubric' && _isUuid(data)) serverRubricId = data;
     if (!_isUuid(serverRubricId)) {
       _unregisterPendingCreate(rec);
       return;
@@ -3070,54 +3082,7 @@ function _registerLocalRows(cid, kind, rows, endpoint) {
 
 // learning-map helpers (part) is in shared/data-map-helpers.js.
 
-/**
- * @param {string} cid
- * @param {any} [rubrics]
- */
-function _registerRubricRows(cid, rubrics) {
-  if (!_isUuid(cid)) return;
-  (rubrics || []).forEach(function (/** @type {FvRubric} */ rubric) {
-    if (!rubric || !rubric.id) return;
-    /** @type {ReturnType<typeof _registerPendingCreate> | null} */
-    var rec = null;
-    if (!_isUuid(rubric.id) && _resolveKnownId('rubric', rubric.id) === rubric.id) {
-      rec = _registerPendingCreate(cid, 'rubric', rubric.id, 'upsert_rubric');
-    }
-    // A criterion is created inside its rubric's upsert, new rubric or not;
-    // a new rubric's criteria share its entry, an existing rubric's get one.
-    var entryId = rec ? rec.entryId : null;
-    (rubric.criteria || []).forEach(function (crit, /** @type {number} */ idx) {
-      if (!crit || !crit.id) return;
-      if (!_isUuid(crit.id) && _resolveKnownId('criterion', crit.id) === crit.id) {
-        var critRec = _registerPendingCreate(cid, 'criterion', crit.id, 'upsert_rubric', {
-          entryId: entryId,
-          parent: rubric.id,
-          index: idx,
-        });
-        if (!entryId && critRec) entryId = critRec.entryId;
-      }
-      // An Advanced Rubric's checkboxes are created with their criterion and
-      // read back by position within their level (critIndex, level, index).
-      /** @type {Record<string, any>} */
-      var perLevel = {};
-      (crit.checks || []).forEach(function (/** @type {any} */ check) {
-        if (!check || !check.id) return;
-        var level = Number(check.level);
-        var at = perLevel[level] || 0;
-        perLevel[level] = at + 1;
-        if (_isUuid(check.id) || _resolveKnownId('check', check.id) !== check.id) return;
-        var checkRec = _registerPendingCreate(cid, 'check', check.id, 'upsert_rubric', {
-          entryId: entryId,
-          parent: rubric.id,
-          critIndex: idx,
-          level: level,
-          index: at,
-        });
-        if (!entryId && checkRec) entryId = checkRec.entryId;
-      });
-    });
-  });
-}
+// _registerRubricRows is in shared/data-map-helpers.js, beside _registerLearningMapRows.
 
 /* Categories (getCategories, saveCategories, getCategoryById, _persistCategoriesToCanonical, _guardCategorySave, getCategoryDraft)
    are in shared/data-categories.js, which loads just after this file. */

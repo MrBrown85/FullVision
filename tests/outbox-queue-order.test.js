@@ -143,6 +143,16 @@ describe('the outbox through its store', () => {
         },
       };
     };
+    // Two entries with one id, on two records, so both may go at once: the second is named x, NUL, 1 in writes.
+    // The queue no longer stores a second entry under a taken id (the next test), so these are put in storage as
+    // a build before that left them.
+    const older = openTab();
+    older.enqueue('upsert_rubric', { p_id: 'rub-1' }, { id: 'x', noFlush: true });
+    older.enqueue('upsert_rubric', { p_id: 'rub-2' }, { id: 'x2', noFlush: true });
+    older.release();
+    const left = JSON.parse(localStorage.getItem(KEYS.q));
+    left.entries[1].id = 'x';
+    localStorage.setItem(KEYS.q, JSON.stringify(left));
     const tab = openTab({ store: refusing });
     await turn();
     globalThis.getSupabase = () => ({
@@ -151,9 +161,6 @@ describe('the outbox through its store', () => {
         return Promise.resolve({ data: 'ok', error: null });
       },
     });
-    // Two entries with one id, on two records, so both may go at once: the second is named x, NUL, 1 in writes.
-    tab.enqueue('upsert_rubric', { p_id: 'rub-1' }, { id: 'x', noFlush: true });
-    tab.enqueue('upsert_rubric', { p_id: 'rub-2' }, { id: 'x', noFlush: true });
     setOnline(true);
     await tab.flush();
     for (let i = 0; i < 5; i++) await turn(); // the pump looks again, and is refused again
@@ -166,5 +173,38 @@ describe('the outbox through its store', () => {
     await tab.flush();
     expect(calls).toEqual(['rub-1']);
     expect(JSON.parse(localStorage.getItem(KEYS.q)).entries).toEqual([]);
+  });
+
+  // Changed on purpose (Dec 10, 2026): before, a second write under a taken id was stored beside the first, and
+  // the two went as one, so the second was never sent and nothing said so. An id is one write's idempotency key.
+  it('keeps one entry for an id: the same write asked again joins it, another write is refused', async () => {
+    const tab = openTab();
+    await turn();
+    const calls = [];
+    globalThis.getSupabase = () => ({
+      rpc(name, payload) {
+        calls.push(payload.p_name);
+        return Promise.resolve({ data: 'ok', error: null });
+      },
+    });
+    const first = tab.push('upsert_rubric', { p_id: 'rub-1', p_name: 'Lab Report' }, { id: 'x' });
+    const again = tab.push('upsert_rubric', { p_id: 'rub-1', p_name: 'Lab Report' }, { id: 'x' });
+    const other = tab.push('upsert_rubric', { p_id: 'rub-1', p_name: 'Lab Report (Revised)' }, { id: 'x' });
+
+    // Refused at once, where the caller can see it; never stored, so never dropped unsent.
+    expect(other.refused).toBe('id_taken');
+    expect((await other).error.refused).toBe('id_taken');
+    expect(JSON.parse(localStorage.getItem(KEYS.q)).entries.map(e => [e.id, e.payload.p_name])).toEqual([
+      ['x', 'Lab Report'],
+    ]);
+
+    setOnline(true);
+    await tab.flush();
+    expect(calls).toEqual(['Lab Report']);
+    expect((await first).data).toBe('ok');
+    expect((await again).data).toBe('ok');
+    expect(JSON.parse(localStorage.getItem(KEYS.q)).entries).toEqual([]);
+    // Once it has landed the id is free: a failed write queued again keeps its id.
+    expect(tab.enqueue('upsert_rubric', { p_id: 'rub-1', p_name: 'Again' }, { id: 'x', noFlush: true }).ok).toBe(true);
   });
 });

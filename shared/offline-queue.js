@@ -1040,7 +1040,7 @@
   /* Enqueue a write. endpoint = RPC name, payload = RPC params object.
      If opts.id is provided it is used as the entry id (and therefore the
      idempotency key); otherwise a fresh UUID is generated.
-     Returns { ok, id, reason?, replaced? }. Caller should update its
+     Returns { ok, id, reason?, replaced?, joined? }. Caller should update its
      optimistic cache AFTER receiving ok:true. `replaced` names the entry a
      cell write took the place of (see _coalesceIndex). */
   /**
@@ -1050,9 +1050,7 @@
    * @returns {QueueEnqueued}
    */
   function enqueue(endpoint, payload, opts) {
-    if (!endpoint || typeof endpoint !== 'string') {
-      return { ok: false, reason: 'invalid_endpoint' };
-    }
+    if (!endpoint || typeof endpoint !== 'string') return { ok: false, reason: 'invalid_endpoint' };
     var q = _readQueue();
     /** @type {QueueEntry} */
     var entry = {
@@ -1069,12 +1067,14 @@
     if (opts && Array.isArray(opts.blockedOn) && opts.blockedOn.length) entry.blocked_on = opts.blockedOn.slice();
     if (opts && opts.guard && typeof opts.guard === 'object') entry.guard = opts.guard;
     if (_holding) entry.held = _tabId;
+    // An id is one write's idempotency key. The same write asked again joins the one waiting; another is refused.
+    var taken = opts && opts.id ? q.entries.filter(e => e.id === entry.id)[0] : null;
+    var same = taken && taken.endpoint === endpoint && JSON.stringify(taken.payload) === JSON.stringify(entry.payload);
+    if (taken) return same ? { ok: true, id: entry.id, joined: true } : { ok: false, reason: 'id_taken' };
     // A replacement doesn't grow the queue, so a full queue still takes it.
     var at = _coalesceIndex(q.entries, entry);
     var replaced = at >= 0 ? q.entries[at] : null;
-    if (!replaced && q.entries.length >= MAX_ENTRIES) {
-      return { ok: false, reason: 'queue_full' };
-    }
+    if (!replaced && q.entries.length >= MAX_ENTRIES) return { ok: false, reason: 'queue_full' };
     if (replaced) {
       // The replacement keeps its own id: the old one may already have
       // reached the server on an attempt whose answer was lost, and an

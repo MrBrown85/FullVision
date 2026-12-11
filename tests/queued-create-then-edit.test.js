@@ -11,7 +11,7 @@
  * edit cancelled the queued create, and the writes waiting on the rubric
  * went with it.
  *
- * The rule (shared/data.js, _createQueued): while a record's create waits in
+ * The rule (shared/data-map-helpers.js, _createQueued): while a record's create waits in
  * the outbox, its entry is never written to again. A later save of the
  * record is its own entry, with its own idempotency key, naming the record
  * by its local id; it waits on that id and is re-keyed when the create lands.
@@ -495,7 +495,9 @@ describe('a unit edited after a reload, before its create has landed', () => {
     expectAllLanded(tabB);
   });
 
-  it('sends nothing more for a unit that was not changed', async () => {
+  // With no baseline after a reload every unit is sent again, as before; the
+  // one whose create waits goes as an update behind it, not under its id.
+  it('sends a unit that was not changed as it stands, after its create', async () => {
     addUnit();
     await settle();
     var queue = reloadPage();
@@ -508,7 +510,44 @@ describe('a unit edited after a reload, before its create has landed', () => {
     await reconnect(queue);
 
     expect(server.names('module')).toEqual(['Unit 1', 'Unit 2']);
-    expect(server.count('upsert_module')).toBe(2);
+    expect(server.count('upsert_module', p => !p.p_id)).toBe(2);
+    expect(server.replays).toBe(0);
+    expectAllLanded(queue);
+  });
+});
+
+describe('a unit edited in the same page, before its create has landed', () => {
+  it('sends the rename after the create, and deletes nothing', async () => {
+    seed('modules', []);
+    setOnline(false);
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1: Cells', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+
+    await reconnect(window.v2Queue);
+
+    expect(server.names('module')).toEqual(['Unit 1: Cells']);
+    expect(server.count('delete_module')).toBe(0);
+    expectAllLanded(window.v2Queue);
+  });
+
+  // The page closes and its saves in memory go with it; what the first page
+  // left behind still runs here, as it would in a tab left open. A unit the
+  // list still holds under its server id is not deleted by its old local id.
+  it('keeps the unit when a save made before the create landed runs after it', async () => {
+    seed('modules', []);
+    setOnline(false);
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1: Cells', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+    var queue = reloadPage();
+
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual(['Unit 1: Cells']);
+    expect(server.count('delete_module')).toBe(0);
     expectAllLanded(queue);
   });
 });
@@ -581,6 +620,30 @@ describe('a category edited after a reload, before its create has landed', () =>
     expect(lists.length).toBe(2);
     expect(lists[1].params.p_categories[0].id).toBe(server.categories[0].id);
     expect(getCategories(CID).map(c => c.id)).toEqual(server.categories.map(c => c.id));
+  });
+
+  // Class Settings saves its list straight to the server, once the outbox is
+  // empty. A list built while the row's create still waited names the row by
+  // its local id; it goes with the id the create was given, not as a new row.
+  it('saves a list made while the create waited over the row, not beside it', async () => {
+    seed('categories', []);
+    setOnline(false);
+    var first = [{ id: 'catLOCAL1', name: 'Tests', weight: 100, displayOrder: 0 }];
+    saveCategories(CID, first);
+    await settle();
+
+    setOnline(true);
+    var saved = saveCategoriesNow(
+      CID,
+      [{ id: 'catLOCAL1', name: 'Tests and Quizzes', weight: 100, displayOrder: 0 }],
+      structuredClone(first),
+    );
+    await window.v2Queue.flush();
+    var res = await saved;
+
+    expect(res.ok).toBe(true);
+    expect(server.categories.map(c => c.name)).toEqual(['Tests and Quizzes']);
+    expectAllLanded(window.v2Queue);
   });
 });
 
@@ -856,5 +919,70 @@ describe('a student edited before the enrol has landed', () => {
     expect(server.calls).toEqual([]);
     expectAllLanded(queue);
     expect(localStorage.getItem('fv-idmap-v1')).toBeNull();
+  });
+});
+
+// The outbox's own guard, for a caller that breaks the rule: it keeps one
+// entry for an id. Before, the second was stored, never sent, and dropped
+// with the first.
+describe('another write pushed under the id of a create that still waits', () => {
+  it('is refused where the sync dot shows it; the create and its record stay', async () => {
+    seed('modules', []);
+    setOnline(false);
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+    var entryId = queuedIds()[0];
+
+    var res = await _writeRpc(
+      'upsert_module',
+      { p_id: null, p_course_id: CID, p_name: 'Unit 1: Cells', p_color: '#3b82f6', p_display_order: 0 },
+      { entryId: entryId },
+    );
+
+    expect(res.error.refused).toBe('id_taken');
+    expect(getSyncDotState().status).toBe('error');
+    expect(queuedIds()).toEqual([entryId]);
+    expect(_pendingCreateFor('module', 'mLOCAL1')).toBeTruthy();
+
+    await reconnect(window.v2Queue);
+    expect(server.names('module')).toEqual(['Unit 1']);
+    expect(_isUuid(getModules(CID)[0].id)).toBe(true);
+  });
+});
+
+// Found and not fixed here: the saves of a list (units, categories, rubrics,
+// the learning map) wait for one another in memory, each for the one before
+// it to land. A second save made while the first waits is in the outbox only
+// once the first has landed, so a page closed before then takes it along,
+// whatever the record's id: offline, Add Module, type its name, close the tab.
+// Marked it.fails as the pin. The follow-up (a second branch on this one:
+// every save of a list is in the outbox before the call returns, for all four
+// kinds) flips these to it().
+describe('a second save made in the same page while the first still waits', () => {
+  const MOD1 = '44444444-4444-4444-8444-444444444444';
+  function queuedNames() {
+    return JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}').entries.map(e => e.payload.p_name);
+  }
+
+  it.fails('is in the outbox before the page can close: a unit the server has, renamed twice', async () => {
+    seed('modules', [{ id: MOD1, name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+    setOnline(false);
+    saveModules(CID, [{ id: MOD1, name: 'Unit 1: Cells', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+    saveModules(CID, [{ id: MOD1, name: 'Unit 1: Cells and Systems', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+
+    expect(queuedNames()).toContain('Unit 1: Cells and Systems');
+  });
+
+  it.fails('is in the outbox before the page can close: a new unit, then its rename', async () => {
+    seed('modules', []);
+    setOnline(false);
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1: Cells', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+
+    expect(queuedNames()).toContain('Unit 1: Cells');
   });
 });

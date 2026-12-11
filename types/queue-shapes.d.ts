@@ -130,7 +130,7 @@ type QueueOpts = {
 };
 
 /** What enqueue() gives. */
-type QueueEnqueued = { ok: boolean; id?: string; reason?: string; replaced?: string };
+type QueueEnqueued = { ok: boolean; id?: string; reason?: string; replaced?: string; joined?: boolean };
 
 /** What a rewrite() callback gives for an entry it wants changed. */
 type QueueRewrite = { payload?: QueuePayload; blockedOn?: string[]; key?: string };
