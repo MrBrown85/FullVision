@@ -9,7 +9,9 @@
    the comment's record and what the card shares with it (the stale
    sentences, the basis switch, the class warning); they come through
    configure(). */
-window.ReportWcComment = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportWcComment = (function () {
   'use strict';
 
   var H = /** @type {any} */ (null);
@@ -248,3 +250,5 @@ window.ReportWcComment = (function () {
     keepNote: keepNote,
   };
 })();
+
+window.ReportWcComment = ReportWcComment; // bridge until the classic files that read it import it

@@ -244,9 +244,10 @@ export function isAssignBridge(e) {
   );
 }
 
-/** Every page and its script tags, each tag with the repo path it loads. */
+/** Every page and its script tags, each tag with the repo path it loads; then the router's on-demand lists, each as
+    a page of its own (onDemandPages). */
 export function readPages(repo) {
-  return repo
+  const pages = repo
     .list()
     .filter(isPage)
     .map(rel => {
@@ -254,6 +255,72 @@ export function readPages(repo) {
       return { rel, html, tags: scriptTags(html).map(t => ({ ...t, path: srcPath(rel, t.attrs.src) })) };
     })
     .filter(p => p.tags.some(t => t.path && isAppFile(t.path)));
+  return [...pages, ...onDemandPages(repo, pages)];
+}
+
+/* ── Files the router loads on demand ───────────────────────── */
+
+export const ROUTER = 'teacher/router.js';
+export const ROUTER_IMPORTS = 'teacher/router-imports.js';
+
+/** The router's _onDemand lists (Reports' scripts, Assignments' rubric scripts, the scripts one button uses): key →
+    the app files it runs, in order. Read by running the table's own text, as tests/reports-on-demand.test.js does. */
+export function onDemandLists(repo) {
+  const src = repo.read(ROUTER);
+  const m = src && /var _onDemand = (\{[\s\S]*?\n {2}\});/.exec(src);
+  if (!m) return new Map();
+  const table = new Function('return ' + m[1])();
+  return new Map(
+    Object.entries(table).map(([key, spec]) => [
+      key,
+      (spec.scripts || []).map(s => s.replace(/^\//, '')).filter(isAppFile),
+    ]),
+  );
+}
+
+/** The files teacher/router-imports.js has the router load with import(). Each entry must be
+    `'/teacher/x.js': () => import('./x.js')`, its key the very file its literal path names; anything else throws. */
+export function routerImports(repo) {
+  const src = repo.read(ROUTER_IMPORTS);
+  const out = new Set();
+  if (src === null) return out;
+  walk.simple(parse(src).ast, {
+    Property(p) {
+      const key = p.key.type === 'Literal' && typeof p.key.value === 'string' ? p.key.value : null;
+      if (!key || !key.startsWith('/')) return;
+      const body = p.value.type === 'ArrowFunctionExpression' && !p.value.params.length ? p.value.body : null;
+      if (!body || body.type !== 'ImportExpression' || body.source.type !== 'Literal')
+        throw new Error(`${ROUTER_IMPORTS}: ${key} is not () => import('…') with a literal path`);
+      const file = path.posix.normalize(path.posix.join(path.posix.dirname(ROUTER_IMPORTS), body.source.value));
+      if ('/' + file !== key) throw new Error(`${ROUTER_IMPORTS}: ${key} imports ${file}`);
+      out.add(file);
+    },
+  });
+  return out;
+}
+
+/** Each on-demand list as a page: the tags of the page that loads the router (all of which run first), then the
+    list's files in the router's order, as module tags when router-imports.js loads them with import() and as defer
+    tags when the router adds a classic script tag. The converter treats such a file as one a page loads, and its
+    "tag swap" is the file's line in router-imports.js. */
+export function onDemandPages(repo, pages) {
+  const host = pages.find(p => p.tags.some(t => t.path === ROUTER));
+  if (!host) return [];
+  const imported = routerImports(repo);
+  return [...onDemandLists(repo)].map(([key, files]) => ({
+    rel: `${ROUTER}#${key}`,
+    html: '',
+    onDemand: key,
+    tags: [
+      ...host.tags,
+      ...files.map(file => ({
+        path: file,
+        attrs: imported.has(file) ? { type: 'module', src: '/' + file } : { defer: '', src: '/' + file },
+        content: '',
+        onDemand: true,
+      })),
+    ],
+  }));
 }
 
 /** The repository as the converter needs it. */

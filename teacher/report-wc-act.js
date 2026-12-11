@@ -5,7 +5,10 @@
    another way, a click edits a sentence in place, the handle moves one,
    and a click in the comment makes it a box to type in. The rows are the
    main file's; it saves them (through the host). */
-window.ReportWcAct = (function () {
+import { ReportWcBoxes } from './report-wc-boxes.js';
+import { ReportWcEnv } from './report-wc-env.js';
+
+export const ReportWcAct = (function () {
   'use strict';
 
   var P = ReportWcParts;
@@ -397,3 +400,5 @@ window.ReportWcAct = (function () {
     cancelTyping: cancelTyping,
   };
 })();
+
+window.ReportWcAct = ReportWcAct; // bridge until the classic files that read it import it
