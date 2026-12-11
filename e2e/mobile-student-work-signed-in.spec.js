@@ -335,7 +335,10 @@ async function server(page, opts) {
           },
           createSignedUrl: (p, seconds) => {
             log('storage.sign', { bucket, path: p, seconds });
-            return Promise.resolve({ data: { signedUrl: 'https://fake.supabase.co/storage/sign/' + p }, error: null });
+            return Promise.resolve({
+              data: { signedUrl: 'https://e2e-test.supabase.co/storage/sign/' + p },
+              error: null,
+            });
           },
         }),
       };
@@ -343,10 +346,10 @@ async function server(page, opts) {
     { seed: SEED, group: !!(opts && opts.group) },
   );
   // The signed links serve a real photo; the sweep route answers ok.
-  await page.route('https://fake.supabase.co/storage/sign/**', route =>
+  await page.route('https://e2e-test.supabase.co/storage/sign/**', route =>
     route.fulfill({ status: 200, contentType: 'image/jpeg', path: PHOTO }),
   );
-  await page.route('https://fake.supabase.co/functions/v1/**', route =>
+  await page.route('https://e2e-test.supabase.co/functions/v1/**', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }),
   );
 }
