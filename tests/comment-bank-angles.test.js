@@ -123,6 +123,14 @@ describe('angle', () => {
     expect(CommentBank.angle(at([76, 74, 72, 72], 10), {}).id).toBe('steady');
   });
 
+  it('hidden needs the handed-in work at a B or better, by the BC letter bands', () => {
+    const b = BC_LETTER_BANDS.find(x => x.label === 'B').min;
+    const at = pct =>
+      CommentBank.angle({ ...FIXTURES.hidden, grade: { ...FIXTURES.hidden.grade, pieces: flat(6, pct) } }, {});
+    expect(at(b).id).toBe('hidden');
+    expect(at(b - 0.5).id).not.toBe('hidden');
+  });
+
   it('a split needs a skill past the "strongest" gate', () => {
     const at = comps => CommentBank.angle(facts({ comps }), {}).id;
     expect(at([comp('c1', 3.8, 3), comp('c2', 2.0, 3)])).toBe('split');

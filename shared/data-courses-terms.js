@@ -89,16 +89,12 @@ function createCourse(data) {
 function updateCourse(id, updates) {
   if (!COURSES[id]) return;
   Object.assign(COURSES[id], updates);
-  _safeLSSet('gb-courses', JSON.stringify(COURSES));
+  saveCourses(COURSES);
   // A class load on its way must not put the older row back over this
   // (_applyBundleCourseRow). The counter only: the class list is not part
   // of the class's saved copy, so that copy is not marked as edited.
   var edits = _localWrites[id] || (_localWrites[id] = { at: 0, fields: {} });
   edits.fields[_COURSE_ROW_FIELD] = (edits.fields[_COURSE_ROW_FIELD] || 0) + 1;
-  // The grade level sets the course %'s rounding (whole for 10–12), and the
-  // method and grading style are read from the course too: no cached grade
-  // may outlive them.
-  if (typeof clearProfCache === 'function') clearProfCache();
 
   if (_useSupabase) {
     const sb = getSupabase();
