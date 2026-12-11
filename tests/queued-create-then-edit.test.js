@@ -235,6 +235,10 @@ function makeServer() {
     dropOnce(name, where) {
       dropping.push({ name: name, where: where });
     },
+    // Every call from here on is answered.
+    answerAll() {
+      Object.keys(stuck).forEach(name => (stuck[name] = 0));
+    },
     // The page that was waiting is gone: end its calls, so no queue is left busy for the next test.
     hangUp() {
       hanging.splice(0).forEach(resolve => resolve({ data: null, error: { message: 'network: failed to fetch' } }));
@@ -763,24 +767,102 @@ describe('a record removed after its create was tried', () => {
     expect(queue.deadLetter()).toEqual([]);
   });
 
-  // Not fixed here: the page closed while the create was on its way for the
-  // first time. It landed, but the entry has no attempts and the next owner of
-  // the outbox clears the mark that it was sent, so nothing says it was tried,
-  // and removing the unit cancels it. Follow-up: a mark that outlasts the
-  // reload. Then this becomes a plain `it`.
-  it.fails('a unit whose create was on its way when the page closed: deleted', async () => {
-    seed('modules', []);
-    server.neverAnswer('upsert_module');
-    saveModules(CID, [unit('mLOCAL1', 'Unit 1')]);
-    await settle();
-    expect(server.names('module')).toEqual(['Unit 1']);
+  /* The page closed while the create was on its way for the first time. It
+     landed, but the entry had no attempts, and the next owner of the outbox
+     clears the mark that it was sent, so nothing said it was tried. The new
+     owner now counts an inherited mark as an attempt. */
+  describe('when the page closed while the create was on its way', () => {
+    // The create lands; the page that sent it is gone before the answer; a new page owns the outbox.
+    async function closeMidSend(name, save) {
+      server.neverAnswer(name);
+      save();
+      await settle();
+      var queue = reloadPage();
+      await settle();
+      expect(stored().map(e => [e.endpoint, e.attempts, !!e.sent_at])).toEqual([[name, 1, false]]);
+      return queue;
+    }
 
-    var queue = reloadPage();
-    await settle(); // the new page owns the outbox, and has cleared the mark
-    saveModules(CID, []);
-    await reconnect(queue);
+    it('a unit: deleted, once', async () => {
+      seed('modules', []);
+      var queue = await closeMidSend('upsert_module', () => saveModules(CID, [unit('mLOCAL1', 'Unit 1')]));
+      expect(server.names('module')).toEqual(['Unit 1']);
 
-    expect(server.names('module')).toEqual([]);
+      saveModules(CID, []);
+      await reconnect(queue);
+
+      expect(server.names('module')).toEqual([]);
+      expect(server.count('delete_module')).toBe(1);
+      expectAllLanded(queue);
+    });
+
+    it('a rubric: deleted, once', async () => {
+      seed('rubrics', []);
+      var criterion = { id: 'critLOCAL1', name: 'Method', tagIds: [], levels: {}, weight: 1 };
+      var queue = await closeMidSend('upsert_rubric', () =>
+        saveRubrics(CID, [{ id: 'rubLOCAL1', name: 'Lab Report', criteria: [criterion] }]),
+      );
+      expect(Object.keys(server.rubrics).length).toBe(1);
+
+      saveRubrics(CID, []);
+      await reconnect(queue);
+
+      expect(Object.keys(server.rubrics)).toEqual([]);
+      expect(server.count('delete_rubric')).toBe(1);
+      expectAllLanded(queue);
+    });
+
+    it('a folder on the learning map: deleted, once', async () => {
+      seed('learningMaps', { subjects: [], sections: [], _customized: true, _version: 1, _flatVersion: 2 });
+      var queue = await closeMidSend('upsert_competency_group', () => {
+        var made = structuredClone(getLearningMap(CID));
+        made.competencyGroups = [{ id: 'grpL', name: 'Thinking' }];
+        saveLearningMap(CID, made);
+      });
+      expect(server.names('group')).toEqual(['Thinking']);
+
+      var map = structuredClone(getLearningMap(CID));
+      map.competencyGroups = [];
+      saveLearningMap(CID, map);
+      await reconnect(queue);
+
+      expect(server.names('group')).toEqual([]);
+      expect(server.count('delete_competency_group')).toBe(1);
+      expectAllLanded(queue);
+    });
+
+    it('a student: withdrawn, once', async () => {
+      seed('students', []);
+      var queue = await closeMidSend('create_student_and_enroll', () =>
+        saveStudents(CID, [{ id: 'sLOCAL1', firstName: 'Ann', lastName: 'Lee', designations: [] }]),
+      );
+      expect(Object.keys(server.students).length).toBe(1);
+
+      saveStudents(CID, []);
+      await settle(1);
+      await reconnect(queue);
+
+      expect(Object.keys(server.students).map(id => server.students[id].withdrawn)).toEqual([true]);
+      expect(server.count('withdraw_student')).toBe(1);
+      expectAllLanded(queue);
+    });
+
+    it('an assessment: deleted, once', async () => {
+      seed('students', [{ id: ENR_Y, personId: STU_Y, firstName: 'Yara', lastName: 'Young', designations: [] }]);
+      seed('assessments', []);
+      var queue = await closeMidSend('create_assessment', () =>
+        saveAssessments(CID, [{ id: 'aLOCAL1', title: 'Lab', type: 'summative', tagIds: [TAG1] }]),
+      );
+      expect(Object.keys(server.assessments).length).toBe(1);
+
+      saveAssessments(CID, []);
+      await settle(1);
+      await reconnect(queue);
+
+      expect(Object.keys(server.assessments)).toEqual([]);
+      expect(server.count('delete_assessment')).toBe(1);
+      expectAllLanded(queue);
+    });
   });
 
   it('a rubric: deleted, once', async () => {
@@ -1204,12 +1286,16 @@ describe('a student edited before the enrol has landed', () => {
 // entry for an id. Before, the second was stored, never sent, and dropped
 // with the first.
 describe('another write pushed under the id of a create that still waits', () => {
-  it('is refused where the sync dot shows it; the create and its record stay', async () => {
+  it('is refused where the sync dot shows it, in its own sentence; the create and its record stay', async () => {
+    var sentence = 'A recent change was not saved, so make it again';
     seed('modules', []);
     setOnline(false);
     saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
     await settle();
     var entryId = queuedIds()[0];
+    // Offline with a write waiting, the dot is already red: its sentence is what tells the two apart.
+    expect(getSaveProblem()).toBeNull();
+    expect(getSyncDotState().title).not.toBe(sentence);
 
     var res = await _writeRpc(
       'upsert_module',
@@ -1218,7 +1304,8 @@ describe('another write pushed under the id of a create that still waits', () =>
     );
 
     expect(res.error.refused).toBe('id_taken');
-    expect(getSyncDotState().status).toBe('error');
+    expect(getSaveProblem()).toBe(sentence);
+    expect(getSyncDotState()).toEqual({ status: 'error', title: sentence });
     expect(queuedIds()).toEqual([entryId]);
     expect(_pendingCreateFor('module', 'mLOCAL1')).toBeTruthy();
 
@@ -1854,5 +1941,243 @@ describe('a second save of a list made in the same page while the first still wa
       'Unit 1: Cells and Systems',
     ]);
     expectAllLanded(window.v2Queue);
+  });
+});
+
+/* Seeded runs (from the independent review of the duplicate-id fix): one edit
+   per page, the page or a second tab opened before each, sometimes online,
+   and when online sometimes with trouble on the record's create:
+   - 'lost': the create lands and its answer is lost;
+   - 'closed': the create lands and the page closes before the answer.
+   At the end the device and the server hold the same list, with nothing
+   waiting, nothing failed, nothing refused, no local id left and no
+   idempotency key ever sent with two payloads. The order of the draws from
+   the generator is the review's, so a seed here is the same run there. */
+describe('seeded runs: one edit per page', () => {
+  function rng(seedN) {
+    var a = seedN >>> 0;
+    return function () {
+      a |= 0;
+      a = (a + 0x6d2b79f5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  // A key that arrives with two different payloads.
+  function watchKeys(problems) {
+    var seen = {};
+    var rpc = server.rpc;
+    server.rpc = function (name, params) {
+      var key = params && params.p_idempotency_key;
+      var text = JSON.stringify([name, params]);
+      if (key && seen[key] && seen[key] !== text) problems.push('key reused with another payload: ' + name);
+      if (key) seen[key] = text;
+      return rpc.call(server, name, params);
+    };
+  }
+  var crit = (id, name) => ({ id: id, name: name, tagIds: [], levels: {}, weight: 1 });
+  var at = (r, list) => Math.floor(r() * list.length);
+  var KINDS = {
+    units: {
+      field: 'modules',
+      create: 'upsert_module',
+      steps: 9,
+      flushes: 1,
+      get: () => getModules(CID),
+      save: list => saveModules(CID, list),
+      edit(list, pick, r, id) {
+        if (pick < 0.35 || !list.length) {
+          return list.push({ id: 'mL' + id, name: 'U' + id, color: '#3b82f6', sortOrder: list.length });
+        }
+        var i = at(r, list);
+        if (pick < 0.75) return (list[i].name += 'x');
+        list.splice(i, 1);
+        list.forEach((m, k) => (m.sortOrder = k));
+      },
+      show: m => m.name,
+      held: () => Object.keys(server.rows.module).map(id => server.rows.module[id]),
+      sorted: true,
+      local: m => !_isUuid(m.id),
+    },
+    students: {
+      field: 'students',
+      create: 'create_student_and_enroll',
+      steps: 9,
+      flushes: 1,
+      get: () => getStudents(CID),
+      save: list => saveStudents(CID, list),
+      edit(list, pick, r, id, step) {
+        if (pick < 0.35 || !list.length) {
+          return list.push({ id: 'sL' + id, firstName: 'S' + id, lastName: 'Lee', designations: [] });
+        }
+        var i = at(r, list);
+        if (pick < 0.65) return (list[i].firstName += 'x');
+        if (pick < 0.8) return (list[i].designations = (list[i].designations || []).concat(['IEP' + step]));
+        list.splice(i, 1);
+      },
+      show: s => s.firstName + '|' + (s.designations || []).join('+'),
+      held: () =>
+        Object.keys(server.students)
+          .map(id => server.students[id])
+          .filter(s => !s.withdrawn),
+      sorted: true,
+      local: s => !_isUuid(s.id) || !_isUuid(s.personId),
+    },
+    rubrics: {
+      field: 'rubrics',
+      create: 'upsert_rubric',
+      steps: 8,
+      flushes: 3,
+      get: () => getRubrics(CID),
+      save: list => saveRubrics(CID, list),
+      edit(list, pick, r, id) {
+        if (pick < 0.3 || !list.length) {
+          return list.push({ id: 'rL' + id, name: 'R' + id, criteria: [crit('cL' + id, 'C' + id)] });
+        }
+        var i = at(r, list);
+        if (pick < 0.5) return (list[i].name += 'x');
+        if (pick < 0.7) return list[i].criteria.push(crit('cL' + id, 'C' + id));
+        if (pick < 0.85) return list[i].criteria.length && (list[i].criteria[0].name += 'y');
+        list.splice(i, 1);
+      },
+      show: x => x.name + '[' + (x.criteria || []).map(k => k.name).join(',') + ']',
+      held: () => Object.keys(server.rubrics).map(id => server.rubrics[id]),
+      sorted: true,
+      local: x => !_isUuid(x.id) || (x.criteria || []).some(k => !_isUuid(k.id)),
+    },
+    categories: {
+      field: 'categories',
+      create: 'save_categories',
+      steps: 8,
+      flushes: 3,
+      get: () => getCategories(CID),
+      save: list => saveCategories(CID, list),
+      edit(list, pick, r, id) {
+        if (pick < 0.4 || !list.length) {
+          return list.push({ id: 'catL' + id, name: 'K' + id, weight: 10 + id, displayOrder: list.length });
+        }
+        var i = at(r, list);
+        if (pick < 0.75) {
+          list[i].name += 'x';
+          return (list[i].weight = Number(list[i].weight) + 1);
+        }
+        list.splice(i, 1);
+        list.forEach((m, k) => (m.displayOrder = k));
+      },
+      show: x => x.name + ':' + Number(x.weight),
+      held: () => server.categories,
+      sorted: false,
+      local: x => !_isUuid(x.id),
+    },
+  };
+
+  function run(kind, seedN, trouble) {
+    return async function () {
+      var k = KINDS[kind];
+      var problems = [];
+      watchKeys(problems);
+      var r = rng(seedN);
+      seed(k.field, []);
+      var queue = reloadPage();
+      var tabs = 0;
+      var log = [];
+      for (var step = 0; step < k.steps; step++) {
+        // A page boundary before every edit. A page that closed mid-send is always a reload.
+        if (r() < 0.2 && tabs < 2 && trouble !== 'closed') {
+          tabs++;
+          var older = window.v2Queue;
+          resetSession();
+          queue = openTab();
+          _outbox();
+          older.configure({ send: (name, params) => server.rpc(name, params) });
+          log.push('tab');
+        } else {
+          queue = reloadPage();
+          log.push('reload');
+        }
+        var online = r() < 0.3;
+        setOnline(online);
+        var hit = online && !!trouble && r() < 0.5;
+        if (hit) {
+          server[trouble === 'closed' ? 'neverAnswer' : 'loseAnswer'](k.create);
+          log.push(trouble);
+        }
+        var list = structuredClone(k.get());
+        var before = list.map(k.show).join();
+        var pick = r();
+        k.edit(list, pick, r, step + 1, step); // a row made in this step is named for it
+        log.push(before + ' -> ' + list.map(k.show).join());
+        k.save(list);
+        await settle();
+        for (var f = 0; online && f < k.flushes; f++) {
+          // A call that is never answered would hold the flush open: the page closes on it instead.
+          if (trouble === 'closed') queue.flush();
+          else await queue.flush();
+          await settle();
+        }
+        var ids = queuedIds();
+        if (new Set(ids).size !== ids.length) problems.push('two entries share an id');
+      }
+      queue = reloadPage();
+      server.answerAll();
+      setOnline(true);
+      for (var i = 0; i < 12 && (i === 0 || queue.stats().queued); i++) {
+        await queue.flush();
+        await settle();
+      }
+      var device = k.get().map(k.show);
+      var held = k.held().map(k.show);
+      var out = {
+        seed: seedN,
+        log: log,
+        device: k.sorted ? device.sort() : device,
+        server: k.sorted ? held.sort() : held,
+        localIds: k.get().filter(k.local).length,
+        queued: queue.stats().queued,
+        dead: queue.deadLetter().map(e => e.endpoint + ':' + e.last_error),
+        refused: server.refused.map(x => x.name + ':' + x.error.message),
+        problems: problems,
+        idmap: localStorage.getItem('fv-idmap-v1'),
+      };
+      var bad =
+        JSON.stringify(out.device) !== JSON.stringify(out.server) ||
+        out.localIds ||
+        out.queued ||
+        out.dead.length ||
+        out.refused.length ||
+        out.problems.length ||
+        out.idmap;
+      expect(bad ? out : null).toBeNull();
+    };
+  }
+
+  /* [kind, first seed, how many, trouble]. The review's ranges were 1-60,
+     101-160, 201-250, 301-340, 401-450, 501-540, 601-650 and 701-740, and
+     801-840, 901-940 and 1001-1040 were added for the page closed mid-send:
+     510 runs, all passing. Kept here are the ones that catch a rule being
+     taken out, with their neighbours, and a few of each kind without trouble.
+     Each run loads about ten copies of the outbox, which stay listening, so
+     the time grows with the square of the count.
+     - With a tried create cancelled again: 116, 120, 123, 124, 318, 327 fail.
+     - With a create that was on its way when the page closed not counted as
+       tried: 801, 807, 811, 828, 832, 837, 840, 920, 924, 1008 fail. */
+  [
+    ['units', 1, 5, ''],
+    ['units', 113, 13, 'lost'],
+    ['units', 801, 11, 'closed'],
+    ['units', 828, 13, 'closed'],
+    ['students', 201, 5, ''],
+    ['students', 316, 13, 'lost'],
+    ['students', 918, 8, 'closed'],
+    ['rubrics', 401, 5, ''],
+    ['rubrics', 501, 5, 'lost'],
+    ['rubrics', 1004, 7, 'closed'],
+    ['categories', 601, 5, ''],
+    ['categories', 701, 5, 'lost'],
+  ].forEach(function (set) {
+    describe(set[0] + (set[3] ? ', ' + set[3] : '') + ', from seed ' + set[1], () => {
+      for (var s = set[1]; s < set[1] + set[2]; s++) it('seed ' + s, run(set[0], s, set[3]));
+    });
   });
 });
