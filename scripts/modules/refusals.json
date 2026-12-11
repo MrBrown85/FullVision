@@ -7,8 +7,8 @@
       "alone": 79
     },
     "LATER_SLICE": {
-      "files": 70,
-      "alone": 70
+      "files": 71,
+      "alone": 71
     },
     "GLOBAL_SET_IN_FUNCTION": {
       "files": 39,
@@ -72,8 +72,8 @@
     },
     "shared": {
       "LATER_SLICE": {
-        "files": 69,
-        "alone": 69
+        "files": 70,
+        "alone": 70
       },
       "ON_DEMAND": {
         "files": 26,
@@ -615,6 +615,10 @@
       "detail": "slice 6 of the plan, the data layer"
     },
     "shared/data-learning-map.js": {
+      "codes": ["LATER_SLICE"],
+      "detail": "slice 6 of the plan, the data layer"
+    },
+    "shared/data-list-saves.js": {
       "codes": ["LATER_SLICE"],
       "detail": "slice 6 of the plan, the data layer"
     },
