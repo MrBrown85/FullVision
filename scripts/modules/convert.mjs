@@ -71,7 +71,7 @@ function offerPlan(S, info, words) {
   const asWindow = info.windowSets.filter(s => s.statement && !isOldBridge(info, s));
   const closures = closureExports(info);
   const closed = closures.taken;
-  for (const s of info.windowSets.filter(s => !s.statement)) {
+  for (const s of info.windowSets.filter(s => !s.statement && !isGuardedBridge(info, s))) {
     if (info.top.has(s.name) || asWindow.some(w => w.name === s.name))
       refusals.push(refuse('WINDOW_SET_SHAPE', `sets window.${s.name} inside a function as well as at the top level`));
   }
@@ -123,6 +123,10 @@ const list = files => files.map(f => f.rel).join(', ');
 const isOldBridge = (info, s) =>
   info.top.has(s.name) && s.node.right.type === 'Identifier' && s.node.right.name === s.name;
 const isOldBridgeName = (info, name) => info.windowSets.some(s => s.name === name && isOldBridge(info, s));
+/* Rule 4, GUARDED_BRIDGE (rules.mjs): `if (typeof window !== 'undefined') window.X = X;` for its own top-level X, the
+   only place the file sets window.X. Kept as it is: in the module it is the bridge. */
+export const isGuardedBridge = (info, s) =>
+  s.guarded && isOldBridge(info, s) && info.windowSets.filter(o => o.name === s.name).length === 1;
 
 /* ── What would break in a module ───────────────────────────── */
 
@@ -181,7 +185,7 @@ function tagPlan(S, rel) {
 function providers(S, converting) {
   const out = new Map();
   for (const f of S.files.values()) if (f.module) for (const n of bridgeOf(f)) out.set(n, f.rel);
-  for (const p of converting) for (const n of p.bridge) out.set(n, p.rel);
+  for (const p of converting) for (const n of p.declared) out.set(n, p.rel); // its bridge, old and new
   return out;
 }
 
