@@ -2,7 +2,7 @@
 
 **Status: proposed, not approved.** Written overnight on Dec 9 2026 from a tech-debt audit. Nothing here is built. Colin decides whether it starts; merging this file approves nothing.
 
-**In one line:** stop sharing code through global names and tag order, and let each file say what it uses (`import`) and what it offers (`export`), the way every current browser already supports. Still no bundler (CLAUDE.md, Stack).
+**In one line:** stop sharing code through global names and tag order, and let each file say what it uses (`import`) and what it offers (`export`), the way every current browser already supports. This plan adds no bundler. Since 2026-12-10 that is no longer a rule: whether to add one is decided when this move is finished (`docs/decisions/2026-12-10-no-bundler-rule-removed.md`).
 
 A **module** is a file loaded with `<script type="module">`. It sees only the names it imports, and other files see only what it exports. A **classic script** is what every app file is today: its top-level names, and anything it puts on `window`, are visible to every later file on the page.
 
