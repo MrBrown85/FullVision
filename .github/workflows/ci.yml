@@ -471,12 +471,34 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:
-      group: e2e-webkit-${{ github.ref }}-shard-${{ matrix.shard }}
+      group: e2e-webkit-${{ github.ref }}-${{ matrix.name }}
       cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
     strategy:
       fail-fast: false
+      # Linux WebKit draws in software, so a test takes several times as long as
+      # in Chromium, and one spec is most of it: the text-size sweep (152 tests,
+      # 25 to 50 seconds each with one worker on the runner). The sweep is cut by
+      # width and Text Size, nine shards, and every other test goes to six shards
+      # that Playwright cuts by test count (750 tests). `args` is what each shard
+      # passes to `playwright test`; the sweep's tests are named "<width> px at
+      # <size>". Together they hold all 902 tests, once each.
       matrix:
-        shard: [1, 2]
+        include:
+          - { name: rest-1, workers: 2, args: '--shard=1/6 --grep-invert student-text-size-sweep' }
+          - { name: rest-2, workers: 2, args: '--shard=2/6 --grep-invert student-text-size-sweep' }
+          - { name: rest-3, workers: 2, args: '--shard=3/6 --grep-invert student-text-size-sweep' }
+          - { name: rest-4, workers: 2, args: '--shard=4/6 --grep-invert student-text-size-sweep' }
+          - { name: rest-5, workers: 2, args: '--shard=5/6 --grep-invert student-text-size-sweep' }
+          - { name: rest-6, workers: 2, args: '--shard=6/6 --grep-invert student-text-size-sweep' }
+          - { name: sweep-320-normal, workers: 1, args: 'student-text-size-sweep -g "320 px at normal"' }
+          - { name: sweep-320-large, workers: 1, args: 'student-text-size-sweep -g "320 px at large[ ,]"' }
+          - { name: sweep-320-larger, workers: 1, args: 'student-text-size-sweep -g "320 px at larger"' }
+          - { name: sweep-360-normal, workers: 1, args: 'student-text-size-sweep -g "360 px at normal"' }
+          - { name: sweep-360-large, workers: 1, args: 'student-text-size-sweep -g "360 px at large[ ,]"' }
+          - { name: sweep-360-larger, workers: 1, args: 'student-text-size-sweep -g "360 px at larger"' }
+          - { name: sweep-375-normal, workers: 1, args: 'student-text-size-sweep -g "375 px at normal"' }
+          - { name: sweep-375-large, workers: 1, args: 'student-text-size-sweep -g "375 px at large[ ,]"' }
+          - { name: sweep-375-larger, workers: 1, args: 'student-text-size-sweep -g "375 px at larger"' }
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -509,17 +531,18 @@ jobs:
             npx playwright install webkit
           fi
 
-      - name: Run the student page in WebKit (shard ${{ matrix.shard }} of 4)
+      - name: Run the student page in WebKit (${{ matrix.name }})
         env:
           FV_WEBKIT: '1'
-          PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.shard }}.zip
-        run: npx playwright test --project=webkit-student --workers=${{ matrix.shard }} --retries=0 --reporter=list,blob student-text-size-sweep quiz-order student-handout-original -g "(320 px at large|Move Up|Getting the PDF)"
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.name }}.zip
+        run: npx playwright test --project=webkit-student --workers=${{ matrix.workers }} --reporter=list,blob ${{ matrix.args }}
 
+      # A failure's screenshot and trace are in the blob report.
       - name: Upload this shard's results
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@v4
         with:
-          name: webkit-blob-report-${{ matrix.shard }}
+          name: webkit-blob-report-${{ matrix.name }}
           path: blob-report/
           retention-days: 1
 

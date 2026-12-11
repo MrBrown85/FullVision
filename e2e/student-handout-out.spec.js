@@ -196,7 +196,10 @@ test('with no share sheet, Save to Phone downloads the PDF', async ({ page }) =>
     page.waitForEvent('download'),
     sheet.getByRole('button', { name: 'Save to Phone' }).click(),
   ]);
-  expect(download.suggestedFilename()).toBe('Study Guide.pdf');
+  // WebKit on Linux (GTK) turns the spaces in a download's name into underscores itself, before the page sees
+  // it; Safari on a Mac and iPhone keep them. The page's own name is the same: "Study Guide.pdf".
+  const gtk = test.info().project.name.startsWith('webkit') && process.platform === 'linux';
+  expect(download.suggestedFilename()).toBe(gtk ? 'Study_Guide.pdf' : 'Study Guide.pdf');
   const s = pdfText(readFileSync(await download.path()));
   expect(s.slice(0, 8)).toBe('%PDF-1.4');
   expect(s).toContain('/Count 2');
