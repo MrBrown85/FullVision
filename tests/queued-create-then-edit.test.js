@@ -2158,11 +2158,11 @@ describe('seeded runs: one edit per page', () => {
      510 runs, all passing. Kept here are the ones that catch a rule being
      taken out, with their neighbours, and a few of each kind without trouble.
      Each run loads about ten copies of the outbox, which stay listening, so
-     the time grows with the square of the count.
+     the time grows with the square of the count (all 510: about 7 minutes).
      - With a tried create cancelled again: 116, 120, 123, 124, 318, 327 fail.
      - With a create that was on its way when the page closed not counted as
        tried: 801, 807, 811, 828, 832, 837, 840, 920, 924, 1008 fail. */
-  [
+  var KEPT = [
     ['units', 1, 5, ''],
     ['units', 113, 13, 'lost'],
     ['units', 801, 11, 'closed'],
@@ -2175,7 +2175,22 @@ describe('seeded runs: one edit per page', () => {
     ['rubrics', 1004, 7, 'closed'],
     ['categories', 601, 5, ''],
     ['categories', 701, 5, 'lost'],
-  ].forEach(function (set) {
+  ];
+  // Every run: SEEDED_ALL=1 npx vitest run tests/queued-create-then-edit.test.js -t "seeded runs"
+  var ALL = [
+    ['units', 1, 60, ''],
+    ['units', 101, 60, 'lost'],
+    ['units', 801, 40, 'closed'],
+    ['students', 201, 50, ''],
+    ['students', 301, 40, 'lost'],
+    ['students', 901, 40, 'closed'],
+    ['rubrics', 401, 50, ''],
+    ['rubrics', 501, 40, 'lost'],
+    ['rubrics', 1001, 40, 'closed'],
+    ['categories', 601, 50, ''],
+    ['categories', 701, 40, 'lost'],
+  ];
+  (process.env.SEEDED_ALL ? ALL : KEPT).forEach(function (set) {
     describe(set[0] + (set[3] ? ', ' + set[3] : '') + ', from seed ' + set[1], () => {
       for (var s = set[1]; s < set[1] + set[2]; s++) it('seed ' + s, run(set[0], s, set[3]));
     });
