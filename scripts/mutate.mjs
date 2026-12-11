@@ -1,0 +1,359 @@
+// scripts/mutate.mjs: mutation testing for the grade math. Reports; never gates (docs/testing.md, "Mutation testing").
+//
+//   npm run mutate                       # shared/calc.js against the tests in TESTS, report in mutation-report/
+//   node scripts/mutate.mjs --lines 1860-1880 --workers 4
+//   node scripts/mutate.mjs --list       # print the mutants and stop
+//   node scripts/mutate.mjs --recheck mutation-report/report.json --tests tests/a.test.js,tests/b.test.js
+//                                        # run an earlier report's survivors against other test files
+//   node scripts/mutate.mjs --ids 12,345 --tests @all-tests.txt
+//                                        # chosen mutants (ids from --list) against any test files
+//
+// It plants one small bug at a time in shared/calc.js (scripts/mutate/mutants.mjs has the fixed list: a boundary
+// moved, an operator swapped, a condition negated, a constant moved by one, a return emptied) and runs the tests on
+// the changed text. A mutant some test fails on is killed; one every test passes on survived, and marks a rule no
+// test protects.
+//
+// How the tests get the changed text: tests/setup.js reads app files with readFileSync, so scripts/mutate/setup.mjs,
+// run first, hands back the mutant's text for shared/calc.js. Neither the app nor the ordinary test run changes.
+//
+// Speed: a coverage pass first runs each test file once on calc.js with a probe in every function, and records which
+// functions it reached. A mutant then runs only the files that reached its function, fastest first, and stops at the
+// first failure. Workers are child processes, each with one vitest kept open; a mutant that runs past its time limit
+// (an endless loop) has its worker stopped and counts as caught (timeout), as Stryker counts it.
+//
+// Why not Stryker (tried first, @stryker-mutator/core 10.1.1 with the vitest runner, Dec 10 2026): it ran once
+// TypeScript 7's missing JS API (ts.parseConfigFileTextToJson) was sidestepped and vitest.related turned off, but
+// calc.js is loaded by the setup file for every test file, not imported, so Stryker marked 89% of its mutants
+// "static" and planned each against every test in one single-threaded runner: about 58 s a mutant, some 16 hours
+// for the file's 6,887. With ignoreStatic it would have skipped those 89%.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fork, execFileSync } from 'node:child_process';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { listMutants, applyMutant, instrument } from './mutate/mutants.mjs';
+import { renderReport, renderSummary, score, context } from './mutate/report.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SELF = fileURLToPath(import.meta.url);
+const TARGET = 'shared/calc.js';
+
+/*
+ * The test files a mutant is run against: the ones written to check the grade math, read through calc.js's own
+ * functions (course %, letters, levels, Missing and Excused, points, year to date, returned-only, overrides, the
+ * golden classes). Every other test file loads calc.js too but tests screens built on it; they add run time, not
+ * a fairer answer (docs/status/mutation-testing.md has the comparison).
+ */
+export const TESTS = [
+  'tests/calc.test.js',
+  'tests/calc-advanced.test.js',
+  'tests/calc-integration.test.js',
+  'tests/calc-score-reader.test.js',
+  'tests/golden-grades.test.js',
+  'tests/score-out-of-golden.test.js',
+  'tests/quiz-corrections-golden.test.js',
+  'tests/quiz-overrides-golden.test.js',
+  'tests/letter.test.js',
+  'tests/level.test.js',
+  'tests/level-readings-outside-calc.test.js',
+  'tests/grade.test.js',
+  'tests/math.test.js',
+  'tests/math-audit.test.js',
+  'tests/points.test.js',
+  'tests/points-own-total-reading.test.js',
+  'tests/points-scale-draft.test.js',
+  'tests/points-total-reads.test.js',
+  'tests/round-whole-percent.test.js',
+  'tests/rubric-scale.test.js',
+  'tests/category.test.js',
+  'tests/zero-weight-category-proficiency.test.js',
+  'tests/folders-count-as-one.test.js',
+  'tests/missing-counts-no-level.test.js',
+  'tests/missing-labelled.test.js',
+  'tests/missing-level-average.test.js',
+  'tests/missing-points-proficiency.test.js',
+  'tests/recent-score-limit.test.js',
+  'tests/year-to-date-reports.test.js',
+  'tests/section-override-without-evidence.test.js',
+  'tests/only-what-a-piece-measures.test.js',
+  'tests/removed-competency-grades.test.js',
+  'tests/evidence-order.test.js',
+  'tests/evidence-order-made.test.js',
+  'tests/left-over-scores-pins.test.js',
+  'tests/with-returned-only.test.js',
+  'tests/returned-only-fail-closed.test.js',
+  'tests/returned-only-overrides.test.js',
+  'tests/returned-only-previews.test.js',
+  'tests/report-score-seam.test.js',
+  'tests/class-results-calc.test.js',
+  'tests/student-facing-proficiency.test.js',
+];
+
+function parseArgs(argv) {
+  const args = {
+    workers: Math.max(1, Math.min(6, os.availableParallelism() - 1)),
+    out: path.join(ROOT, 'mutation-report'),
+    lines: null,
+    list: false,
+    tests: TESTS,
+    recycle: 150,
+    recheck: null,
+    ids: null,
+  };
+  for (let i = 0; i < argv.length; i++) {
+    const a = argv[i];
+    if (a === '--workers') args.workers = Number(argv[++i]);
+    else if (a === '--out') args.out = path.resolve(argv[++i]);
+    else if (a === '--lines') args.lines = /** @type {[number, number]} */ (argv[++i].split('-').map(Number));
+    else if (a === '--tests') {
+      const v = argv[++i];
+      // A list, or @file with one test file a line.
+      args.tests = (v.startsWith('@') ? fs.readFileSync(v.slice(1), 'utf8').split('\n') : v.split(',')).filter(Boolean);
+    } else if (a === '--list') args.list = true;
+    else if (a === '--ids') args.ids = new Set(argv[++i].split(',').map(Number));
+    else if (a === '--recheck') args.recheck = path.resolve(argv[++i]);
+    else throw new Error('Unknown option ' + a);
+  }
+  return args;
+}
+
+/* ---------------------------------------------------------------- worker: one vitest, one file at a time */
+
+async function worker() {
+  const { createVitest } = await import('vitest/node');
+  const vitest = await createVitest({ config: path.join(ROOT, 'scripts/mutate/vitest.config.mjs'), watch: false });
+  const project = vitest.getRootProject();
+  const textFile = /** @type {string} */ (process.env.FV_MUTATE_TEXT);
+  const runFile = async file => {
+    const spec = project.createSpecification(path.join(ROOT, file));
+    const started = Date.now();
+    const result = await vitest.runTestSpecifications([spec]);
+    const ok = !result.unhandledErrors.length && result.testModules.length > 0 && result.testModules.every(m => m.ok());
+    return { ok, ms: Date.now() - started };
+  };
+  // The parent gone (finished, stopped or failed): stop too, never run on alone.
+  process.on('disconnect', () => process.exit(0));
+  process.on('message', async msg => {
+    if (msg.type === 'stop') {
+      await vitest.close();
+      process.exit(0);
+    }
+    fs.writeFileSync(textFile, msg.text);
+    if (msg.type === 'cover') {
+      const hitsFile = /** @type {string} */ (process.env.FV_MUTATE_HITS);
+      fs.rmSync(hitsFile, { force: true });
+      const r = await runFile(msg.file);
+      const hits = fs.existsSync(hitsFile) ? JSON.parse(fs.readFileSync(hitsFile, 'utf8')) : null;
+      process.send?.({ type: 'covered', file: msg.file, ok: r.ok, ms: r.ms, hits });
+      return;
+    }
+    // A mutant: its files in order, stopping at the first that fails.
+    for (const file of msg.files) {
+      const r = await runFile(file);
+      if (!r.ok) {
+        process.send?.({ type: 'result', id: msg.id, status: 'killed', by: file });
+        return;
+      }
+    }
+    process.send?.({ type: 'result', id: msg.id, status: 'survived', by: null });
+  });
+  process.send?.({ type: 'ready' });
+}
+
+/* ---------------------------------------------------------------- parent: hand out work, watch the clock */
+
+class Pool {
+  constructor(size, scratch) {
+    this.size = size;
+    this.scratch = scratch;
+    this.slots = [];
+  }
+
+  spawn(i) {
+    const env = {
+      ...process.env,
+      TZ: 'America/Vancouver',
+      FV_MUTATE_TARGET: path.join(ROOT, TARGET),
+      FV_MUTATE_TEXT: path.join(this.scratch, `w${i}.js`),
+      FV_MUTATE_HITS: path.join(this.scratch, `w${i}-hits.json`),
+    };
+    fs.writeFileSync(env.FV_MUTATE_TEXT, fs.readFileSync(path.join(ROOT, TARGET), 'utf8'));
+    const child = fork(SELF, ['--worker'], { env, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    const slot = { i, child, ready: null, done: 0 };
+    slot.ready = new Promise((resolve, reject) => {
+      child.once('message', m => (m.type === 'ready' ? resolve(undefined) : reject(new Error('worker'))));
+      child.once('exit', code => reject(new Error('worker exited ' + code)));
+    });
+    this.slots[i] = slot;
+    return slot;
+  }
+
+  async start() {
+    for (let i = 0; i < this.size; i++) this.spawn(i);
+    await Promise.all(this.slots.map(s => s.ready));
+  }
+
+  /** Send one job to a slot; resolve with its answer, or { timeout: true } after ms, the worker then replaced. */
+  ask(slot, msg, ms) {
+    return new Promise(resolve => {
+      const child = slot.child;
+      const onMessage = m => {
+        if (m.type === 'result' || m.type === 'covered') finish(m);
+      };
+      const onExit = () => finish({ crashed: true });
+      const timer = setTimeout(() => finish({ timeout: true }), ms);
+      const finish = answer => {
+        clearTimeout(timer);
+        child.off('message', onMessage);
+        child.off('exit', onExit);
+        resolve(answer);
+      };
+      child.on('message', onMessage);
+      child.on('exit', onExit);
+      child.send(msg);
+    });
+  }
+
+  async replace(slot) {
+    const old = slot.child;
+    if (old.exitCode === null) {
+      old.kill('SIGKILL');
+      await new Promise(r => old.once('exit', r));
+    }
+    const fresh = this.spawn(slot.i);
+    await fresh.ready;
+    return fresh;
+  }
+
+  /** Run every job through the pool; `job(slot)` is called with a free slot and resolves when done. */
+  async each(items, job) {
+    let next = 0;
+    const lanes = this.slots.map(async (_s, i) => {
+      while (next < items.length) {
+        const item = items[next++];
+        await job(this.slots[i], item);
+      }
+    });
+    await Promise.all(lanes);
+  }
+
+  async stop() {
+    for (const s of this.slots) if (s.child.exitCode === null) s.child.send({ type: 'stop' });
+    await Promise.all(
+      this.slots.map(s => (s.child.exitCode === null ? new Promise(r => s.child.once('exit', r)) : null)),
+    );
+  }
+}
+
+const gitCommit = () => {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT, encoding: 'utf8' }).trim();
+  } catch {
+    return 'unknown';
+  }
+};
+
+async function main() {
+  const args = parseArgs(process.argv.slice(2));
+  const text = fs.readFileSync(path.join(ROOT, TARGET), 'utf8');
+  let mutants = listMutants(text, args.lines ? { lines: args.lines } : {});
+  if (args.ids) mutants = mutants.filter(m => args.ids.has(m.id));
+  if (args.recheck) {
+    // Only the survivors of an earlier report, matched by place and change (ids hold only for the same text).
+    const key = m => `${m.line}:${m.column}:${m.operator}:${m.contextAfter}`;
+    const earlier = JSON.parse(fs.readFileSync(args.recheck, 'utf8')).results;
+    const missed = new Set(earlier.filter(r => r.status === 'survived' || r.status === 'no-coverage').map(key));
+    mutants = mutants.filter(m => missed.has(key({ ...m, ...context(text, m) })));
+  }
+  if (args.list) {
+    for (const m of mutants)
+      console.log(`${m.id}\t${m.line}:${m.column}\t${m.operator}\t${m.fn}\t${m.original} → ${m.replacement}`);
+    console.log(`${mutants.length} mutants`);
+    return;
+  }
+  const started = Date.now();
+  const scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'fv-mutate-'));
+  const log = s => process.stderr.write(`[mutate ${((Date.now() - started) / 60000).toFixed(1)}m] ${s}\n`);
+  log(`${mutants.length} mutants in ${TARGET}, ${args.tests.length} test files, ${args.workers} workers`);
+
+  const pool = new Pool(args.workers, scratch);
+  await pool.start();
+
+  // Coverage pass: each test file once, on the text with probes, unchanged otherwise. Every file must pass.
+  const probed = instrument(text);
+  const cover = {};
+  await pool.each(args.tests, async (slot, file) => {
+    const a = await pool.ask(slot, { type: 'cover', file, text: probed }, 10 * 60 * 1000);
+    if (!a.ok || !a.hits)
+      throw new Error(`${file} does not pass on ${TARGET} as it is (or ran without it); fix that first.`);
+    cover[file] = { ms: a.ms, hits: new Set(a.hits) };
+  });
+  const reached = new Set(Object.values(cover).flatMap(c => [...c.hits]));
+  if (!reached.size) throw new Error('No test reached any function: the changed text never got to the tests.');
+  log(`coverage pass done: ${reached.size} functions reached`);
+
+  // Fastest files first, so a mutant most tests catch is caught cheaply.
+  const ordered = [...args.tests].sort((a, b) => cover[a].ms - cover[b].ms || a.localeCompare(b));
+
+  // Control: a change that changes nothing (a space at the end of the first line) must survive every file, each
+  // file run a second time on a worker that has already run one. A test that fails on any edit to the file (one
+  // that compares its text with a stored copy, say) or a worker that fails on a second run would otherwise count
+  // every mutant as caught.
+  const firstNewline = text.indexOf('\n');
+  const same = text.slice(0, firstNewline) + ' ' + text.slice(firstNewline);
+  await pool.each(ordered, async (slot, file) => {
+    const a = await pool.ask(slot, { type: 'mutant', id: 0, text: same, files: [file] }, 60000 + 3 * cover[file].ms);
+    if (a.status !== 'survived')
+      throw new Error(`${file} fails when ${TARGET} gains a space at the end of a line; the run cannot be trusted.`);
+  });
+  log('control passed: no file fails on a change that changes nothing');
+  const results = new Array(mutants.length);
+  let done = 0;
+  await pool.each(mutants, async (slot, m) => {
+    const files = ordered.filter(f => m.owner === null || cover[f].hits.has(m.owner));
+    const base = { ...m, ...context(text, m) };
+    delete base.start;
+    delete base.end;
+    delete base.owner;
+    if (!files.length) {
+      results[m.id - 1] = { ...base, status: 'no-coverage', by: null };
+    } else {
+      const limit = 20000 + 3 * files.reduce((t, f) => t + cover[f].ms, 0);
+      let s = pool.slots[slot.i];
+      const a = await pool.ask(s, { type: 'mutant', id: m.id, text: applyMutant(text, m), files }, limit);
+      if (a.timeout || a.crashed) {
+        results[m.id - 1] = { ...base, status: 'timeout', by: null };
+        s = await pool.replace(s);
+      } else results[m.id - 1] = { ...base, status: a.status, by: a.by };
+      // A long-lived vitest grows; start each worker afresh now and then.
+      if (++s.done >= args.recycle) await pool.replace(s);
+    }
+    if (++done % 100 === 0) {
+      const sc = score(results.filter(Boolean));
+      log(`${done}/${mutants.length} done, ${sc.caught} caught, ${sc.survived + sc['no-coverage']} missed`);
+    }
+  });
+  await pool.stop();
+  fs.rmSync(scratch, { recursive: true, force: true });
+
+  const minutes = Math.round((Date.now() - started) / 6000) / 10;
+  const meta = { file: TARGET, tests: args.tests, workers: args.workers, minutes, commit: gitCommit() };
+  fs.mkdirSync(args.out, { recursive: true });
+  fs.writeFileSync(
+    path.join(args.out, 'report.json'),
+    JSON.stringify({ meta, score: score(results), results }, null, 1) + '\n',
+  );
+  fs.writeFileSync(path.join(args.out, 'report.md'), renderReport(results, meta));
+  fs.writeFileSync(path.join(args.out, 'summary.md'), renderSummary(results, meta));
+  const s = score(results);
+  log(`score ${s.caught}/${s.total} (${s.percent}%); report in ${path.relative(ROOT, args.out)}/report.md`);
+}
+
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  if (process.argv.includes('--worker')) await worker();
+  else
+    await main().catch(e => {
+      console.error(e.message || e);
+      process.exit(1);
+    });
+}

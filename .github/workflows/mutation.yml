@@ -1,0 +1,58 @@
+name: Mutation Testing
+
+# Plants one small bug at a time in shared/calc.js and checks that some unit test notices (scripts/mutate.mjs;
+# docs/testing.md, "Mutation testing"). It reports and never gates: it runs weekly and by hand, never on a pull
+# request, and is not a required check. The score and the twenty functions with the most survivors go to the run's
+# summary; the full report (source lines only, no secrets) is kept as an artifact.
+on:
+  schedule:
+    # Monday 07:00 UTC: Sunday 23:00 in BC (UTC-7 all year).
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation
+  cancel-in-progress: false
+
+jobs:
+  mutate:
+    runs-on: ubuntu-latest
+    # A full run took 0 minutes on 6 workers on a Mac (Dec 10 2026); GitHub's 4-core runner is about three times
+    # slower per mutant with 4 workers.
+    timeout-minutes: 240
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run mutation testing
+        run: node scripts/mutate.mjs --workers 4
+
+      - name: Write the summary
+        if: always()
+        run: |
+          if [ -f mutation-report/summary.md ]; then
+            cat mutation-report/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "The mutation run wrote no report; read the job's log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: mutation-report/
+          if-no-files-found: ignore
+          retention-days: 90
