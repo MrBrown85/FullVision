@@ -12,7 +12,7 @@ Without these, no feature set will be worth paying for.
 2. **Reporting periods.** Done 2026-10-17 (`docs/DECISIONS.md`, "Reporting periods"): up to six dated terms per class in Class Settings, and reports that follow Report N. Since 2026-11-03 a report's grade is the year to date as of its term's end, and the gradebook, dashboard and student pages have no term picker: they show the year so far. The mobile grade filter uses the class's reporting terms (commit 8caf06a4).
 3. **Safe student handling.** Districts and parents will ask "what happens to my child's record?" Done 2026-10-19 (`docs/DECISIONS.md`): removing a student withdraws them, with a Withdrawn list, Re-enrol and a permanent delete as a second step. Still to do: Restore for deleted classes.
 4. **Rolling over to next year.** Duplicate Class copies the class settings, categories and weights, learning map and sentence starters, but not reporting terms, rubrics or assessments (2026-10-18). Assessments (2026-10-18), rubrics (Rubric Bank, 2026-10-18) and the grading setup ("Copy grading setup…", Teams' Import settings, 2026-10-18) can each be copied to another class.
-5. **Trust basics:** closed signup or SSO, a real privacy page, and full data export. A teacher paying personally needs to know they can leave with their data. Privacy page done 2026-10-14 (#135); Download Class Backup in Class Settings done 2026-10-22 (#325); Restore Class from Backup done 2026-11-01. Still to do: closed signup or SSO, and an export of everything at once.
+5. **Trust basics:** closed signup or SSO, a real privacy page, and full data export. A teacher paying personally needs to know they can leave with their data. Privacy page done 2026-10-14 (#135); Download Class Backup in Class Settings done 2026-10-22 (#325); Restore Class from Backup done 2026-11-01. Sign-up stays open (`docs/decisions/2026-12-10-sign-up-stays-open.md`): teachers in other districts are signing up. The export of everything at once is Download All My Data (#928, 2026-11-06).
 6. **The first ten minutes:** bigger type, a legend for every code (CRT, QAP, NS…), phones sent to the mobile app, and three first-run tips. If the app feels hard on day one, no price will feel worth it.
 
 7. **One class on two computers.** A teacher's settings must be the same on the computer at school and the one at home. Done 2026-11-10 (`docs/DECISIONS.md`, "Class settings on two computers"): a save sends only the setting that changed, a class load takes every setting from the server, and a whole list of categories is checked against the server before it is saved. Still to do:
@@ -68,7 +68,7 @@ Six calculation methods, the per-assessment weight, the decay slider, and severa
 
 ## Order of work
 
-1. **This term:** MyEd roster import (done), withdraw instead of delete (done), legibility pass, closed signup.
+1. **This term:** MyEd roster import (done), withdraw instead of delete (done), legibility pass. Closed signup was dropped (2026-12-10: sign-up stays open).
 2. **Before the next reporting round:** reporting periods (done), plus drafted comments from evidence (done) with the MyEd-shaped export.
 3. **Over the next few months:** student self-assessment link (done), the evidence trail (partly done), phone capture, IEP reporting.
 4. **When a school asks:** co-teachers, the principal view and templates.
