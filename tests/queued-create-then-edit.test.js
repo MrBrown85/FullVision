@@ -1751,6 +1751,147 @@ describe('a second save of a list made in the same page while the first still wa
       expect(server.categories.map(c => c.name)).toEqual(['Tests and Quizzes']);
       expectOnlyRefused(window.v2Queue, ['save_categories']);
     });
+
+    /* Two saves refused, one after the other, while an earlier save of the
+       list is still on its way. The baseline was put back for the first and
+       not for the second (only an earlier save than the one already put back
+       for was), so it said the server held the second's edit, and no later
+       save sent it. Each save now remembers which saves the baseline before it
+       took as landed, and a refused save puts the baseline back to that one
+       (shared/data-list-saves.js, _listSaveSettled). */
+    describe('a second save refused while another is still on its way', () => {
+      // The outbox at its limit: a write is refused, and nothing reaches the failed list. Filling it
+      // writes the whole list 500 times, which is slow on a busy machine: those tests get FULL ms.
+      const FULL = 30000;
+      function fillOutbox() {
+        var ids = [];
+        for (var i = 0; window.v2Queue.stats().queued < window.v2Queue.MAX_ENTRIES; i++) {
+          var id = 'bbbbbbbb-0000-4000-8000-' + String(i).padStart(12, '0');
+          ids.push(window.v2Queue.enqueue('upsert_score', { p_enrollment_id: id, p_assessment_id: id, p_value: 1 }).id);
+        }
+        return ids;
+      }
+      // The writes that filled it have gone.
+      function makeRoom(ids) {
+        ids.forEach(id => window.v2Queue.remove(id));
+      }
+
+      it(
+        'rubrics, the outbox full: a later save sends both edits',
+        async () => {
+          twoRubrics();
+          setOnline(false);
+          saveRubrics(CID, rubricsNamed('Lab Report 2', 'Essay')); // waits in the outbox
+          var filler = fillOutbox();
+          saveRubrics(CID, rubricsNamed('Lab Report 3', 'Essay')); // refused
+          await settle();
+          saveRubrics(CID, rubricsNamed('Lab Report 3', 'Essay 2')); // refused
+          await settle();
+          expect(stored().filter(e => e.endpoint === 'upsert_rubric').length).toBe(1);
+
+          makeRoom(filler);
+          var third = { id: 'rubLOCAL9', name: 'Debate', criteria: [crit('critLOCAL9', 'Evidence')] };
+          saveRubrics(CID, rubricsNamed('Lab Report 3', 'Essay 2', [third]));
+          await reconnect(window.v2Queue);
+
+          expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report 3', 'Essay 2', 'Debate']);
+          expectAllLanded(window.v2Queue);
+        },
+        FULL,
+      );
+
+      it('rubrics, the server refusing: a later save sends both edits', async () => {
+        twoRubrics();
+        // A save that stays out: its new criterion's id is a long time being read back.
+        server.readTurns = 400;
+        var first = rubricsNamed('Lab Report', 'Essay');
+        first[0].criteria.push(crit('critLOCAL8', 'Plan'));
+        saveRubrics(CID, first);
+        await window.v2Queue.flush();
+        await settle(2);
+        server.readTurns = 0;
+
+        var third = { id: 'rubLOCAL9', name: 'Debate', criteria: [crit('critLOCAL9', 'Evidence')] };
+        server.refuseOnce('upsert_rubric', p => p.p_name === 'Debate');
+        saveRubrics(CID, structuredClone(getRubrics(CID)).concat([third]));
+        await window.v2Queue.flush();
+        await settle(2);
+        var list = structuredClone(getRubrics(CID));
+        list[1].name = 'Essay 2';
+        server.refuseOnce('upsert_rubric', p => p.p_name === 'Essay 2');
+        saveRubrics(CID, list);
+        await window.v2Queue.flush();
+        await settle(2);
+        // The second save sent the new rubric again, and its own edit was refused.
+        expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report', 'Essay', 'Debate']);
+
+        saveRubrics(CID, structuredClone(getRubrics(CID)));
+        for (var i = 0; i < 4; i++) {
+          await reconnect(window.v2Queue);
+          await settle(500);
+        }
+
+        expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report', 'Essay 2', 'Debate']);
+        expect(window.v2Queue.stats().queued).toBe(0);
+        expect(server.keysReused).toEqual([]);
+      });
+
+      it(
+        'the learning map, the outbox full: a later save sends both edits',
+        async () => {
+          serverHasMap();
+          _rememberServerState('learningMaps', CID, structuredClone(_cache.learningMaps[CID]));
+          setOnline(false);
+          var map = structuredClone(getLearningMap(CID));
+          map.competencyGroups[0].name = 'Thinking 2';
+          saveLearningMap(CID, structuredClone(map)); // waits in the outbox
+          var filler = fillOutbox();
+          map.sections[0].name = map.sections[0].shortName = 'Questioning 2';
+          saveLearningMap(CID, structuredClone(map)); // refused
+          await settle();
+          map.sections[0].tags[0].label = map.sections[0].tags[0].name = 'Ask 2';
+          saveLearningMap(CID, structuredClone(map)); // refused
+          await settle();
+
+          makeRoom(filler);
+          map.competencyGroups[0].name = 'Thinking 3';
+          saveLearningMap(CID, structuredClone(map));
+          await reconnect(window.v2Queue);
+
+          expect(server.names('group')).toEqual(['Thinking 3']);
+          expect(server.names('section')).toEqual(['Questioning 2']);
+          expect(server.names('tag')).toEqual(['Ask 2']);
+          expectAllLanded(window.v2Queue);
+        },
+        FULL,
+      );
+
+      it(
+        'categories, the outbox full: a later save sends the whole list',
+        async () => {
+          var cat = (name, weight) => ({ id: CAT1, name: name, weight: weight, displayOrder: 0 });
+          server.categories = [{ id: CAT1, name: 'Tests', weight: 60 }];
+          seed('categories', [cat('Tests', 60)]);
+          _rememberServerState('categories', CID, [cat('Tests', 60)]);
+          setOnline(false);
+          saveCategories(CID, [cat('Tests', 50)]); // waits in the outbox
+          var filler = fillOutbox();
+          saveCategories(CID, [cat('Tests', 40)]); // refused
+          await settle();
+          saveCategories(CID, [cat('Unit Tests', 40)]); // refused
+          await settle();
+
+          makeRoom(filler);
+          saveCategories(CID, [cat('Unit Tests', 40)]);
+          await reconnect(window.v2Queue);
+
+          expect(server.categories.map(c => [c.name, Number(c.weight)])).toEqual([['Unit Tests', 40]]);
+          expect(window.v2Queue.stats().queued).toBe(0);
+          expect(window.v2Queue.deadLetter()).toEqual([]);
+        },
+        FULL,
+      );
+    });
   });
 
   /* upsert_rubric leaves out a competency the server does not have yet, and
