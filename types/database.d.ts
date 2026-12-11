@@ -1585,6 +1585,52 @@ export type Database = {
           },
         ]
       }
+      mark_audit: {
+        Row: {
+          assessment_id: string
+          changed_at: string
+          changed_by: string | null
+          course_id: string
+          enrollment_id: string
+          id: string
+          kind: string
+          new_modifier: number | null
+          new_value: number | null
+          old_modifier: number | null
+          old_value: number | null
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          changed_at?: string
+          changed_by?: string | null
+          course_id: string
+          enrollment_id: string
+          id?: string
+          kind: string
+          new_modifier?: number | null
+          new_value?: number | null
+          old_modifier?: number | null
+          old_value?: number | null
+          target_id: string
+        }
+        Update: {
+          assessment_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          course_id?: string
+          enrollment_id?: string
+          id?: string
+          kind?: string
+          new_modifier?: number | null
+          new_value?: number | null
+          old_modifier?: number | null
+          old_value?: number | null
+          target_id?: string
+        }
+        Relationships: []
+      }
       markup: {
         Row: {
           assessment_id: string
