@@ -10,7 +10,9 @@
    The screen is a step of the recording screen, `R.step === 'link'`, drawn by
    s/rec.js asking `html`; a sent link then shows the same Sent to Your Teacher
    screen a recording does, with Unsend. */
-window.RecLink = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecLink = (function () {
   'use strict';
   /** @type {any} */ var S = null;
   var WORDS = {
@@ -190,3 +192,5 @@ window.RecLink = (function () {
 
   return { choiceHtml: choiceHtml, openBtn: openBtn, html: html, allowed: allowed, check: window.RecLinkCheck.check };
 })();
+
+window.RecLink = RecLink; // bridge until the classic files that read it import it

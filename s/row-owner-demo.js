@@ -6,7 +6,7 @@
    server's. Every other demo, and Cece's second class, is as it was.
 
    s/app.js passes its Demo Mode `page` answer through page(reply, demo). */
-window.RowOwnerDemo = (function () {
+export const RowOwnerDemo = (function () {
   'use strict';
 
   var PIECE = 'demo-jigsaw';
@@ -108,3 +108,5 @@ window.RowOwnerDemo = (function () {
 
   return { page: page, PIECE: PIECE };
 })();
+
+window.RowOwnerDemo = RowOwnerDemo; // bridge until the classic files that read it import it

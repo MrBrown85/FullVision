@@ -1,5 +1,3 @@
-// What s/writing-returned.js sets for other files to use, as the type check sees it.
-interface Window {
-  // Returned writing on the student's page (W7): s/writing-returned.js.
-  WritingReturned: any;
-}
+// What s/writing-returned.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var WritingReturned: typeof import('../../../s/writing-returned.js').WritingReturned;

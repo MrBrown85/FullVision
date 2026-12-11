@@ -2,7 +2,7 @@
 /* rec-words.js — a plain sentence for every refusal the recording seam can give (s/rec-shape.js, RecShape.REFUSALS),
    for Your Recording, its card on Assignments and Returned for Revision. The screens show it in their own
    message line; nothing here is a toast. */
-window.RecWords = (function () {
+export const RecWords = (function () {
   'use strict';
   /** @type {Record<string, string>} */
   var WORDS = {
@@ -39,3 +39,5 @@ window.RecWords = (function () {
 
   return { say: say, WORDS: WORDS };
 })();
+
+window.RecWords = RecWords; // bridge until the classic files that read it import it

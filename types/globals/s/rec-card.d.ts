@@ -6,6 +6,4 @@ declare var RecCard: typeof import('../../../s/rec-card.js').RecCard;
 // Declared here, read through types/globals.d.ts. The files are s/rec-card*.js, s/rec-feedback*.js and s/rec-revise*.js.
 interface Window {
   RecCardModel: any;
-  RecRevise: any;
-  RecReviseView: any;
 }

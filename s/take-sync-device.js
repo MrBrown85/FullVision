@@ -7,7 +7,7 @@
    server does not hold. Every call resolves and never throws: without a store (a private window) nothing is kept and
    nothing is found, and sending does not depend on it. Callers that list AudioRecStore.keys() (AudioRecorder.pending)
    must skip keys that start with 'take|'. */
-(function () {
+export const TakeSyncDevice = (function () {
   var PREFIX = 'take|';
 
   /** @param {string} s */
@@ -159,7 +159,7 @@
     };
   }
 
-  /** @type {any} */ (window).TakeSyncDevice = {
+  return {
     PREFIX: PREFIX,
     make: make,
     memoryStore: memoryStore,
@@ -167,3 +167,5 @@
     parse: parse,
   };
 })();
+
+window.TakeSyncDevice = TakeSyncDevice; // bridge until the classic files that read it import it

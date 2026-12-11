@@ -22,7 +22,7 @@
      RecTranscript.leave()       the student leaves the transcript screen: only the ticking stops
      RecTranscript.restore(R)    a recording screen opens: its piece's run and result come back
    The screen is S.screen 'rec-tr', registered here, so s/rec.js is unchanged. */
-window.RecTranscript = (function () {
+export const RecTranscript = (function () {
   'use strict';
   let X = window.RecTranscriptModel;
   let V = window.RecTranscriptView;
@@ -340,3 +340,5 @@ window.RecTranscript = (function () {
 
   return { homeHtml: homeHtml, chip: chip, sendOpts: sendOpts, clear: clear, leave: leave, restore: restore, on: on };
 })();
+
+window.RecTranscript = RecTranscript; // bridge until the classic files that read it import it
