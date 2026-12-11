@@ -1631,22 +1631,10 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "mark_audit_assessment_id_fkey"
-            columns: ["assessment_id", "course_id"]
-            referencedRelation: "assessment"
-            referencedColumns: ["id", "course_id"]
-          },
-          {
             foreignKeyName: "mark_audit_changed_by_fkey"
             columns: ["changed_by"]
             referencedRelation: "teacher"
             referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "mark_audit_enrollment_id_fkey"
-            columns: ["enrollment_id", "course_id"]
-            referencedRelation: "enrollment"
-            referencedColumns: ["id", "course_id"]
           },
         ]
       }

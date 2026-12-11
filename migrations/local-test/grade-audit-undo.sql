@@ -3,13 +3,16 @@
 -- Drops the two grade_audit triggers and the four fv_private functions the file adds, and puts back, byte for byte
 -- and with their grants, the seven functions it replaced and the two helpers it dropped. Saves then write their audit
 -- rows from the seven functions again, as before the file; audit rows the triggers wrote in between stay.
--- Fast stop, if saves fail after the apply: drop trigger grade_audit on public.score; drop trigger grade_audit on
--- public.term_rating; (saves then work and write no audit row until this undo runs).
+-- Fast stop, if saves fail after the apply: grade-audit-fast-stop.sql turns the two triggers off (saves then work and
+-- write no audit row until this undo runs), under a lock that never holds up a read.
+-- Locks: DROP TRIGGER takes ACCESS EXCLUSIVE on score and term_rating. While it waits for one, reads of that table
+-- queue behind it too, so the lock timeout is 2 s (5 s until 2026-12-10, and the fast stop had none): with a
+-- transaction open on either it stops with nothing changed, and can be run again.
 -- Stops with nothing changed unless each function is as the file left it, or as this undo leaves it (safe to run
 -- twice). Run as the owner of the tables and functions.
 begin;
 
-set local lock_timeout = '5s';
+set local lock_timeout = '2s';
 set local search_path = public, pg_temp;
 
 do $guard$

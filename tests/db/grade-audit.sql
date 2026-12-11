@@ -99,6 +99,8 @@ begin
         jsonb_build_array('mark: set_rubric_check on again', format('select public.set_rubric_check(%L, %L, %L, true)', e2, rub, chk), 'authenticated', 0, 0, null, 0),
         jsonb_build_array('mark: set_rubric_check off', format('select public.set_rubric_check(%L, %L, %L, false)', e2, rub, chk), 'authenticated', 0, 0, null, 1),
         jsonb_build_array('mark: direct update of a level', format('update public.rubric_score set value = 4 where enrollment_id = %L and assessment_id = %L', e1, rub), 'authenticated', 0, 0, null, 1),
+        -- A move to another student: the old cell cleared and the new one set.
+        jsonb_build_array('mark: a tick moved to another student', format('update public.rubric_check_score set enrollment_id = %L where enrollment_id = %L and assessment_id = %L', e2, e1, rub), 'authenticated', 0, 0, null, 2),
         jsonb_build_array('mark: clear_column_scores (one level, one row with none)', format('select public.clear_column_scores(%L)', rub), 'authenticated', 0, 0, null, 1),
         jsonb_build_array('mark: direct delete of a competency level', format('delete from public.tag_score where enrollment_id = %L and assessment_id = %L', e1, prof), 'authenticated', 0, 0, null, 1),
         jsonb_build_array('mark: insert into mark_audit', format('insert into public.mark_audit (kind, enrollment_id, assessment_id, course_id, target_id, new_value) values (%L, %L, %L, %L, %L, 1)', 'rubric', e1, rub, c, crit), 'authenticated', 0, 0, '42501', 0),

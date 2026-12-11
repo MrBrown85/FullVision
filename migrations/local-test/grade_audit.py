@@ -33,9 +33,10 @@ And migrations/2026121005_mark_audit.sql (mark_audit, the history of rubric leve
 copies with 2026121004 applied (sections/2026-12-10-mark-audit.md):
 
   mark_marks    Each of the app's calls on the three mark tables (upsert_rubric_score, upsert_tag_score,
-                set_rubric_check, clear_score, clear_row_scores, clear_column_scores, move_rubric_scores) writes one
-                row per real change of level, modifier or tick, with its old and new, as teacher A; a no-op, a comment
-                and a moved mark none; a cleared mark keeps its history. Straight writes to the tables the same. B's
+                set_rubric_check, clear_score, clear_row_scores, clear_column_scores) writes one row per real change
+                of level, modifier or tick, with its old and new, as teacher A; a no-op or a comment none; a cleared
+                mark keeps its history. A move (move_rubric_scores, or a mark moved to another student straight in
+                each table) writes two rows at one changed_at. Straight writes to the tables the same. B's
                 marks are out of reach; A reads only A's history and a visitor none; no role may write history or run
                 the trigger's function; with no one signed in changed_by is null.
   mark_restore  import_json_restore writes one row per restored mark that has a level and differs, and per new tick;
@@ -43,15 +44,24 @@ copies with 2026121004 applied (sections/2026-12-10-mark-audit.md):
   mark_clears   A criterion removed from a rubric logs every student's level and tick on it, and its history outlives
                 it; a deleted competency logs its levels; a deleted piece, a student deleted for good and a purged class
                 write none and their history goes; the 2-year purge deletes only old rows and reports how many.
-  mark_cost     A restore of 4,111 marks and clear_column_scores on a 30-student piece, timed before and after.
+  mark_cost     A restore of 4,111 marks, a rubric copy's move of a 30-student piece and clear_column_scores on it,
+                timed before and after.
   mark_race     Two sessions on one cell, in both orders, the first committing or rolling back: no deadlock, and the
                 cell's history is one chain ending at its level.
   mark_lock     A save waiting behind the file's locks goes ahead when it commits and writes its row; a save open on a
                 mark table or on enrollment stops the file at its lock timeout with the catalog unchanged.
   mark_apply    The pre-check; each guard stops with the catalog unchanged; only mark_audit, its function and
                 fv_retention_cleanup change; no row changes; a second run changes nothing; the post-check; plain ASCII.
-  mark_undo     The fast stop drops only the triggers and keeps the history; the full removal leaves the catalog as
-                before the file and every other row as it was; a second run changes nothing; the file applies again.
+  mark_undo     The fast stop turns only the three triggers off and keeps the history; the file run again turns them
+                back on; the full removal leaves the catalog as before the file and every other row as it was; a
+                second run changes nothing; the file applies again.
+  mark_locks    docs/migrations.md item 8: the real functions that write the mark tables, score and term_rating or lock
+                their parents, against each other in both orders, the first paused before each resource they share
+                (the class cursor, the piece, each student, the teacher, a level row), before and after the file. The
+                file adds no deadlock.
+  stop_locks    Each fast stop with a reader open finishes at once and holds up no read; with a writer open it stops at
+                its 2 s lock timeout with nothing changed, reads going on meanwhile. Each undo with a reader open stops
+                at 2 s with nothing changed. For 2026121005 and 2026121004 both.
 """
 import json, os, re, sys, threading, time
 if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
@@ -76,7 +86,9 @@ MA = '../2026121005_mark_audit.sql'
 MA_UNDO = 'mark-audit-undo.sql'
 MA_PRE = 'mark-audit-live-precheck.sql'
 MA_POST = 'mark-audit-live-postcheck.sql'
-MA_NEW = ['public.fv_retention_cleanup()', 'fv_private.mark_audit_row()']
+MA_NEW = ['public.fv_retention_cleanup()', 'fv_private.mark_audit_row()', 'fv_private.mark_audit_gone()']
+MA_FAST = 'mark-audit-fast-stop.sql'
+GA_FAST = 'grade-audit-fast-stop.sql'
 
 def md5(d, sig): return d.all("select coalesce(md5(pg_get_functiondef(to_regprocedure(:s))), 'absent')", s=sig)[0][0]
 def q(s): return "'" + s.replace("'", "''") + "'"
@@ -496,16 +508,35 @@ def scenario_marks():
     i = d.a; e1, e2, rub, crit, chk = i['enrollment'], i['enrollment2'], i['assessment_rubric'], i['criterion'], i['criterion_check']
     ok('marks: a cleared mark keeps its history (clear_score, clear_row_scores, clear_column_scores)',
        d.one(f"select count(*) from mark_audit where enrollment_id = '{e2}' and assessment_id = '{rub}' and kind = 'rubric'") == 10)
-    # A rubric move: the levels follow the criteria of another rubric, none changes.
+    # A rubric move: the levels and ticks follow the criteria of another rubric. Each is a move: the old cell cleared,
+    # the new one set, at one changed_at.
     T = lambda sql: d.role('authenticated', sql, A)
-    d.T(f"public.upsert_rubric_score('{e1}', '{rub}', '{crit}', 3)")
+    d.T(f"public.upsert_rubric_score('{e1}', '{rub}', '{crit}', 3, 1::smallint)")
     rub2 = d.T(f"""public.upsert_rubric(null, '{i['course']}', 'Alpha Rubric 2', '[{{"name": "Alpha C2", "checks": [{{"level": 3, "label": "Alpha K2"}}]}}]'::jsonb,
                    null, gen_random_uuid(), 'advanced')""")
     crit2 = d.one(f"select id::text from criterion where rubric_id = '{rub2}'"); chk2 = d.one(f"select k.id::text from criterion_check k where k.criterion_id = '{crit2}'")
     got = d.delta(lambda: d.T(f"""public.move_rubric_scores('{rub}', '{rub2}', '{{"{crit}": "{crit2}"}}'::jsonb, '{{"{chk}": "{chk2}"}}'::jsonb)"""))
-    ok('marks: move_rubric_scores moves a level and a tick and writes none',
-       got == 0 and d.one(f"select value from rubric_score where enrollment_id = '{e1}' and criterion_id = '{crit2}'") == 3
-       and d.one(f"select count(*) from rubric_check_score where enrollment_id = '{e1}' and check_id = '{chk2}'") == 1, got)
+    rows = d.all(f"""select kind, target_id::text, old_value, new_value, old_modifier, new_modifier from mark_audit
+                      where enrollment_id = '{e1}' and target_id in ('{crit}', '{crit2}', '{chk}', '{chk2}')
+                        and changed_at = (select max(changed_at) from mark_audit) order by kind, new_value nulls first""")
+    ok('marks: move_rubric_scores records each moved level and tick: old cell cleared, new cell set, one changed_at (4 rows)',
+       got == 4 and rows == [['check', chk, 1, None, None, None], ['check', chk2, None, 1, None, None],
+                             ['rubric', crit, 3, None, 1, None], ['rubric', crit2, None, 3, None, 1]]
+       and d.one(f"select value from rubric_score where enrollment_id = '{e1}' and criterion_id = '{crit2}'") == 3, (got, rows))
+    # A mark moved to another student, straight to each table: two rows each.
+    def moved(t, where, v):
+        got = d.delta(lambda: T(f"update {t} set enrollment_id = '{e2}' where enrollment_id = '{e1}' and {where}"))
+        last = d.all(f"""select enrollment_id::text, old_value, new_value, changed_at::text from
+                           (select *, ctid c from mark_audit order by changed_at desc, ctid desc limit 2) x order by c""")
+        ok(f'marks: {t} moved to another student: two rows at one changed_at, student 1 {v} -> null, student 2 null -> {v}',
+           got == 2 and [r[:3] for r in last] == [[e1, v, None], [e2, None, v]] and last[0][3] == last[1][3], (got, last))
+        d.run(f"delete from {t} where enrollment_id = '{e2}' and {where}")   # out of the way of the steps below
+    moved('rubric_score', f"criterion_id = '{crit2}'", 3)
+    moved('rubric_check_score', f"check_id = '{chk2}'", 1)
+    tag = f"assessment_id = '{i['assessment_prof']}'"
+    d.T(f"public.upsert_tag_score('{e1}', '{i['assessment_prof']}', '{i['tag']}', 2)")
+    moved('tag_score', tag, 2)
+    d.T(f"public.upsert_tag_score('{e1}', '{i['assessment_prof']}', '{i['tag']}', 3)")   # as the seed left it
     # Straight to the tables, as /rest/v1/rubric_score would.
     ok('marks: direct insert with a level: one row', d.delta(lambda: T(f"insert into rubric_score (enrollment_id, assessment_id, criterion_id, value) values ('{e2}', '{rub}', '{crit2}', 2)")) == 1)
     ok('marks: direct update of the level: one row', d.delta(lambda: T(f"update rubric_score set value = 3 where enrollment_id = '{e2}' and criterion_id = '{crit2}'")) == 1)
@@ -542,7 +573,7 @@ def scenario_marks():
         ok(f'marks: {role} may not run fv_private.mark_audit_row (42501)', try_(lambda: d.role(role, 'select fv_private.mark_audit_row()', uid)) == '42501')
     ok('marks: none of it wrote a row', mcount(d) == hist)
     ok('marks: with no one signed in (a job, the SQL editor): one row, changed_by null',
-       d.delta(lambda: d.run(f"update rubric_score set value = 4 where enrollment_id = '{e1}' and criterion_id = '{crit2}'")) == 1
+       d.delta(lambda: d.run(f"insert into rubric_score (enrollment_id, assessment_id, criterion_id, value) values ('{e1}', '{rub}', '{crit2}', 4)")) == 1
        and mlast(d)[0][5] is None)
     d.close()
 
@@ -648,6 +679,14 @@ def scenario_mark_cost():
         ticks = json.dumps({'rubric_check_scores': [{'enrollment_id': e, 'assessment_id': p, 'check_id': k} for e in big['enrollments'] for k in big['checks']]})
         d.T(f"public.import_json_restore({q(ticks)}::jsonb, gen_random_uuid())")
         marks = d.one(f"select count(*) from rubric_score where assessment_id = '{p}'")
+        # The piece's levels and ticks moved to a copy of its rubric (move_rubric_scores): two rows each.
+        crits = json.dumps([{'name': f'Alpha C{n}', 'checks': [{'level': 3, 'label': f'Alpha K{n}'}]} for n in range(len(big['criteria']))])
+        copy = d.T(f"public.upsert_rubric(null, '{d.a['course']}', 'Alpha Big Copy', {q(crits)}::jsonb, null, gen_random_uuid(), 'advanced')")
+        cc = [r[0] for r in d.all(f"select id::text from criterion where rubric_id = '{copy}' order by display_order, name")]
+        ck = [r[0] for r in d.all(f"select k.id::text from criterion_check k join criterion x on x.id = k.criterion_id where x.rubric_id = '{copy}' order by x.display_order, x.name")]
+        cmap, kmap = json.dumps(dict(zip(big['criteria'], cc))), json.dumps(dict(zip(big['checks'], ck)))
+        n0 = mcount(d)
+        runs['move'] = (timed(lambda: d.T(f"public.move_rubric_scores('{p}', '{copy}', {q(cmap)}::jsonb, {q(kmap)}::jsonb)")), mcount(d) - n0)
         n0 = mcount(d); runs['clear_column_scores'] = (timed(lambda: d.T(f"public.clear_column_scores('{p}')")), mcount(d) - n0)
         runs['marks on the piece'] = marks
         if applied: runs['bytes per row'] = d.one("select pg_total_relation_size('public.mark_audit') / count(*) from mark_audit")
@@ -658,7 +697,8 @@ def scenario_mark_cost():
        (a['new'][1], a['same'][1], a['changed'][1]) == (4111, 0, 4111) and (b['new'][1], b['same'][1]) == (0, 0), a)
     ok('cost: clear_column_scores on a 30-student piece writes one row per level it clears (ticks stay)',
        a['clear_column_scores'][1] == a['marks on the piece'] == 300, a)
-    for k in ('new', 'same', 'changed', 'clear_column_scores'):
+    ok('cost: a rubric copy for a 30-student piece moves 300 levels and 300 ticks: 1,200 rows', a['move'][1] == 1200 and b['move'][1] == 0, a)
+    for k in ('new', 'same', 'changed', 'move', 'clear_column_scores'):
         print(f'COST {k}: {b[k][0]:.0f} ms before, {a[k][0]:.0f} ms after ({a[k][1]} history rows)')
     print(f"COST size: {a['bytes per row']} bytes per history row with its indexes")
 
@@ -755,6 +795,8 @@ def scenario_mark_apply():
         ('mark_audit already there, different', 'create table public.mark_audit (id uuid)'),
         ('mark_audit_row already there, different', "create function fv_private.mark_audit_row() returns trigger language plpgsql as 'begin return null; end'"),
         ('a mark_audit trigger on another table', 'create trigger mark_audit after insert on public.note for each row execute function fv_private.same_teacher()'),
+        ('a mark_audit_gone trigger on another table', 'create trigger mark_audit_gone after insert on public.note for each row execute function fv_private.same_teacher()'),
+        ('mark_audit_gone already there, different', "create function fv_private.mark_audit_gone() returns trigger language plpgsql as 'begin return null; end'"),
         ('row security forced', 'alter table public.rubric_score force row level security'),
     ]
     for label, sql in breaks:
@@ -771,14 +813,26 @@ def scenario_mark_apply():
     ok('mark apply: the file runs', d.file(MA) == 'ok')
     cat1 = catalog(d.c)
     gone, new = differences(cat0, cat1)
-    # Besides: pg_depend's shape, and the internal triggers a foreign key puts on each table it references.
+    # Besides: pg_depend's shape, and the internal triggers changed_by's key puts on teacher (none on enrollment or
+    # assessment: mark_audit has no key to them).
     other = [l for l in gone + new if not ('mark_audit' in l or 'fv_retention_cleanup' in l or l.startswith('depends ')
-                                           or l.startswith(('internal triggers assessment |', 'internal triggers enrollment |',
-                                                            'internal triggers teacher |')))]
-    ok('mark apply: only mark_audit (table, indexes, keys, policy, grants, triggers), its function and fv_retention_cleanup change', not other, other)
+                                           or l.startswith('internal triggers teacher |'))]
+    ok('mark apply: only mark_audit (table, indexes, key, policy, grants, triggers), its two functions and fv_retention_cleanup change', not other, other)
     ok('mark apply: no row changes, and mark_audit is empty', row_checksums(d.c, cols0) == rows0 and mcount(d) == 0)
     ok('mark apply: a second run changes nothing', d.file(MA) == 'ok' and catalog(d.c) == cat1)
     ok('mark apply: the post-check, every row ok', d.file(MA_POST) == 'ok' and d.rows and all(r[-1] == 'ok' for r in d.rows), d.rows)
+    # A grant live may hold that the four API roles do not name: the post-check and the file's last check both see it.
+    d.run('create role fv_ma_login nologin')
+    for grant, what in (('grant insert on public.mark_audit to fv_ma_login', 'a write on mark_audit'),
+                        ('grant execute on function fv_private.mark_audit_row() to fv_ma_login', 'mark_audit_row'),
+                        ('grant execute on function fv_private.mark_audit_gone() to public', 'mark_audit_gone, to PUBLIC')):
+        d.run(grant)
+        d.file(MA_POST); post = [r for r in d.rows if r[-1] != 'ok']
+        last = d.file(MA)
+        ok(f'mark apply: another role given {what}: the post-check says NOT OK', len(post) == 1, d.rows)
+        ok(f'mark apply: and a run of the file revokes it (every grantee but the owner)', last == 'ok' and d.file(MA_POST) == 'ok'
+           and all(r[-1] == 'ok' for r in d.rows), (last, d.rows))
+    d.run('drop owned by fv_ma_login'); d.run('drop role fv_ma_login')
     d.close()
 
 def scenario_mark_undo():
@@ -788,14 +842,17 @@ def scenario_mark_undo():
     cat1 = catalog(d.c)
     for label, call, *_ in mark_steps(d)[:10]: d.T(call)
     hist = mcount(d)
-    # Fast stop: the three triggers dropped. Saves write nothing; the history stays.
-    for t in ('rubric_score', 'tag_score', 'rubric_check_score'): d.run(f'drop trigger mark_audit on public.{t}')
+    # Fast stop: the three triggers turned off. Saves write nothing; the history stays.
+    ok('mark undo: the fast stop runs', d.file(MA_FAST) == 'ok')
     gone, new = differences(cat1, catalog(d.c))
-    ok('mark undo: the fast stop drops only the three triggers',
-       len([l for l in gone if l.startswith('trigger ')]) == 3 and all('mark_audit' in l or l.startswith('depends ') for l in gone)
-       and all(l.startswith('depends ') for l in new), (gone, new))
+    ok('mark undo: the fast stop turns off only the three mark_audit triggers',
+       len(gone) == len(new) == 3 and all(l.startswith('trigger ') and '| mark_audit | D |' in l for l in new), (gone, new))
     ok('mark undo: after the fast stop a save writes no history, and the history is kept',
        d.delta(lambda: d.T(f"public.upsert_rubric_score('{d.a['enrollment2']}', '{d.a['assessment_rubric']}', '{d.a['criterion']}', 1)")) == 0 and mcount(d) == hist > 0)
+    ok('mark undo: a second fast stop changes nothing', d.file(MA_FAST) == 'ok' and differences(cat1, catalog(d.c))[1] == new)
+    ok('mark undo: the file run again after a fast stop turns the history back on, as it was',
+       d.file(MA) == 'ok' and catalog(d.c) == cat1)
+    ok('mark undo: the fast stop again', d.file(MA_FAST) == 'ok')
     cols = {t: c for t, c in table_columns(d.c).items() if t != 'public.mark_audit'}
     rows = row_checksums(d.c, cols)
     ok('mark undo: the full removal runs', d.file(MA_UNDO) == 'ok')
@@ -827,11 +884,180 @@ def fingerprints_marks():
     fill(MA_PRE, 'pre', [f"('{s}', '{before[s]}')" for s in MA_NEW])
     print('\n'.join(f'{s} {before[s]} -> {after[s]}' for s in MA_NEW))
 
+# -- mark_locks: docs/migrations.md item 8 --------------------------------------------------------------------------
+# The real functions that write rubric_score, tag_score, rubric_check_score, score and term_rating, or lock their
+# parents (the assessment, the enrollment, the teacher, the class's sync cursor), run against each other in both
+# orders. Each run pauses the first call just before it takes one resource (a third session holds it), starts the
+# second, then lets both go: a cycle of waits shows as deadlock_detected (40P01). Everything is rolled back, so every
+# run starts from the same rows. Run before the file and after it: a deadlock after it that is not there before is the
+# file's.
+
+def lock_ops(d):
+    """(name, statement) as teacher A, on the rubric piece, its two students and the class."""
+    i = d.a; c, e1, e2 = i['course'], i['enrollment'], i['enrollment2']
+    rub, crit, chk, prof, pts, tg = i['assessment_rubric'], i['criterion'], i['criterion_check'], i['assessment_prof'], i['assessment'], i['tag']
+    crit2, chk2 = d.one('select criterion::text from rls_test.ga_locks'), d.one('select k::text from rls_test.ga_locks')
+    rub2 = d.one('select rubric::text from rls_test.ga_locks')
+    restore = {'rubric_scores': [{'enrollment_id': e1, 'assessment_id': rub, 'criterion_id': crit, 'value': 1},
+                                 {'enrollment_id': e2, 'assessment_id': rub, 'criterion_id': crit, 'value': 1}],
+               'tag_scores': [{'enrollment_id': e1, 'assessment_id': prof, 'tag_id': tg, 'value': 1}],
+               'rubric_check_scores': [{'enrollment_id': e2, 'assessment_id': rub, 'check_id': chk}]}
+    return [
+        ('a level, existing', f"select public.upsert_rubric_score('{e1}', '{rub}', '{crit}', 2)"),
+        ('a level, new', f"select public.upsert_rubric_score('{e1}', '{rub}', '{d.one('select crit_b::text from rls_test.ga_locks')}', 2)"),
+        ('a competency level', f"select public.upsert_tag_score('{e1}', '{prof}', '{tg}', 2)"),
+        ('a tick', f"select public.set_rubric_check('{e2}', '{rub}', '{chk}', true)"),
+        ('an untick', f"select public.set_rubric_check('{e1}', '{rub}', '{chk}', false)"),
+        ('a rubric move', f"""select public.move_rubric_scores('{rub}', '{rub2}', '{{"{crit}": "{crit2}"}}'::jsonb, '{{"{chk}": "{chk2}"}}'::jsonb)"""),
+        ('clear_score', f"select public.clear_score('{e1}', '{rub}')"),
+        ('clear_row_scores', f"select public.clear_row_scores('{e1}', '{c}')"),
+        ('clear_column_scores', f"select public.clear_column_scores('{rub}')"),
+        ('a restore', f"select public.import_json_restore({q(json.dumps(restore))}::jsonb, gen_random_uuid())"),
+        ('a score', f"select public.upsert_score('{e1}', '{pts}', 5)"),
+        ('a term rating', f"select public.save_term_attendance('{e1}', 1, 5, 0)"),
+        ('Student Work settings', f"""select public.set_assessment_student_work('{rub}', '{{"students_send": "photos"}}'::jsonb)"""),
+        ('recording settings', f"""select public.set_assessment_recording('{rub}', '{{"takes_recording": true}}'::jsonb)"""),
+        ('a student deleted', f"select public.delete_withdrawn_student('{e2}')"),
+        ('the piece deleted', f"select public.delete_assessment('{rub}')"),
+        ('a competency deleted', f"select public.delete_tag('{tg}')"),
+        ('a criterion removed', f"""select public.upsert_rubric('{i['rubric']}', '{c}', 'Alpha Rubric', '[{{"name": "Alpha Other"}}]'::jsonb)"""),
+        ('a phone subscribed', "select public.save_push_subscription('https://fcm.googleapis.com/fcm/send/alpha', "
+                               f"'{'A' * 87}', '{'B' * 22}', gen_random_uuid())"),
+    ]
+
+def lock_barriers(d):
+    i = d.a
+    return [('the class cursor', f"select 1 from course_sync_cursor where course_id = '{i['course']}' for update"),
+            ('the piece', f"select 1 from assessment where id = '{i['assessment_rubric']}' for update"),
+            ('student 1', f"select 1 from enrollment where id = '{i['enrollment']}' for update"),
+            ('student 2', f"select 1 from enrollment where id = '{i['enrollment2']}' for update"),
+            ('the teacher', f"select 1 from teacher where id = '{A}' for update"),
+            ('a level row', f"select 1 from rubric_score where enrollment_id = '{i['enrollment']}' for update")]
+
+def lock_setup(d):
+    """Committed before the runs: a copy rubric to move to; a second criterion on the piece's rubric (student 1 has
+    no level on it); both students with a level and a tick on the first; a score row on the rubric piece (a status),
+    so the clears take the class cursor through score before they reach the marks; student 2 withdrawn, so a delete
+    is allowed."""
+    i = d.a; c, e1, e2, rub, crit, chk = i['course'], i['enrollment'], i['enrollment2'], i['assessment_rubric'], i['criterion'], i['criterion_check']
+    rub2 = d.T(f"""public.upsert_rubric(null, '{c}', 'Alpha Rubric 2', '[{{"name": "Alpha C2", "checks": [{{"level": 3, "label": "Alpha K2"}}]}}]'::jsonb,
+                   null, gen_random_uuid(), 'advanced')""")
+    d.T(f"""public.upsert_rubric('{i['rubric']}', '{c}', 'Alpha Rubric', '[{{"id": "{crit}", "name": "Alpha Criterion",
+               "checks": [{{"id": "{chk}", "level": 3, "label": "Alpha Check"}}]}}, {{"name": "Alpha Second"}}]'::jsonb, null, gen_random_uuid(), 'advanced')""")
+    d.run(f"""create table rls_test.ga_locks as select r.id rubric, c.id criterion, k.id k,
+                (select x.id from criterion x where x.rubric_id = '{i['rubric']}' and x.id <> '{crit}') crit_b
+                from rubric r join criterion c on c.rubric_id = r.id join criterion_check k on k.criterion_id = c.id where r.id = '{rub2}'""")
+    for call in (f"public.upsert_rubric_score('{e1}', '{rub}', '{crit}', 3)", f"public.upsert_rubric_score('{e2}', '{rub}', '{crit}', 3)",
+                 f"public.set_rubric_check('{e2}', '{rub}', '{chk}', true)", f"public.set_score_status('{e1}', '{rub}', 'LATE')",
+                 f"public.upsert_tag_score('{e2}', '{i['assessment_prof']}', '{i['tag']}', 3)"):
+        d.T(call)
+    d.run(f"update enrollment set withdrawn_at = now() where id = '{e2}'")
+
+def run_pair(d, x, y, barrier):
+    """One run: T0 holds the barrier, T1 starts x, T2 starts y, T0 lets go. Answers the errors x and y met."""
+    def session():
+        c = connect(d.name)
+        c.run("set deadlock_timeout = '50ms'")   # a superuser setting: before the role
+        c.run("select set_config('request.jwt.claim.sub', :u, false)", u=A); c.run('set role authenticated')
+        c.run('begin'); return c
+    t0 = connect(d.name); t0.run('begin'); t0.run(barrier)
+    s1, s2 = session(), session()
+    pids = [s.run('select pg_backend_pid()')[0][0] for s in (s1, s2)]
+    out = [None, None]
+    def call(k, s, sql):
+        try: s.run(sql); out[k] = 'ok'
+        except Exception as e: out[k] = sqlstate(e) or message(e)
+    def settled(k, th):
+        """Done, or waiting on a lock."""
+        for _ in range(300):
+            if not th.is_alive(): return
+            if t0.run("select wait_event_type = 'Lock' from pg_stat_activity where pid = :p", p=pids[k])[0][0]: return
+            time.sleep(0.01)
+    th1 = threading.Thread(target=call, args=(0, s1, x)); th1.start(); settled(0, th1)
+    th2 = threading.Thread(target=call, args=(1, s2, y)); th2.start(); settled(1, th2)
+    t0.run('rollback')
+    # Each now ends, waits on the other's open transaction, or the deadlock detector breaks a cycle.
+    for _ in range(100):
+        if not th1.is_alive() and not th2.is_alive(): break
+        if th1.is_alive() and th2.is_alive(): time.sleep(0.02); continue
+        time.sleep(0.15)   # one is done: the other may only be waiting for its transaction to end
+        break
+    for s, th in ((s1, th1), (s2, th2)):
+        if not th.is_alive():
+            try: s.run('rollback')
+            except Exception: pass
+    th1.join(10); th2.join(10)
+    for s in (s1, s2):
+        try: s.run('rollback')
+        except Exception: pass
+        s.close()
+    t0.close()
+    return out
+
+def lock_matrix(d):
+    ops, bars = lock_ops(d), lock_barriers(d)
+    found = []
+    for xn, x in ops:
+        for yn, y in ops:
+            for bn, b in bars:
+                r = run_pair(d, x, y, b)
+                if '40P01' in r: found.append((xn, yn, bn))
+    return found, len(ops) * len(ops) * len(bars)
+
+def scenario_mark_locks():
+    res = {}
+    for when, applied in (('before', False), ('after', True)):
+        d = MCopy('ma_locks_' + when, applied=applied)
+        lock_setup(d)
+        before = row_checksums(d.c)
+        res[when], n = lock_matrix(d)
+        ok(f'locks: {when} the file, every run rolled back, rows unchanged', row_checksums(d.c) == before)
+        d.close()
+    new = [f for f in res['after'] if f not in res['before']]
+    print(f'LOCKS {n} runs each way. Deadlocks before the file: {len(res["before"])}; after: {len(res["after"])}.')
+    for f in res['before']: print('LOCKS before:', ' / '.join(f))
+    for f in new: print('LOCKS new with the file:', ' / '.join(f))
+    ok('locks: the file adds no deadlock (every pair, both orders, paused before each shared resource)', not new, new)
+
+def scenario_stop_locks():
+    """Both fast stops and both undos (2026121005's and 2026121004's) under an open transaction: a reader holding
+    ACCESS SHARE, or a writer holding ROW EXCLUSIVE, on the table they change. Meanwhile a third session reads it."""
+    for label, stop, undo, table, applied_file in (('mark', MA_FAST, MA_UNDO, 'rubric_score', MA), ('grade', GA_FAST, UNDO, 'score', None)):
+        for path, what, holder in ((stop, 'fast stop', 'select count(*) from {t}'), (stop, 'fast stop', "update {t} set updated_at = updated_at where false"),
+                                   (undo, 'undo', 'select count(*) from {t}')):
+            d = MCopy(f'ma_stop_{label}', applied=applied_file is not None)
+            cat0 = catalog(d.c)
+            h = connect(d.name); h.run('begin'); h.run(holder.format(t='public.' + table))
+            kind = 'a reader' if holder.startswith('select') else 'a writer'
+            out = {}
+            def run_file():
+                t = time.perf_counter(); out['r'] = d.file(path); out['took'] = time.perf_counter() - t
+            th = threading.Thread(target=run_file); th.start(); time.sleep(0.3)
+            r = connect(d.name)
+            t = time.perf_counter(); r.run(f'select count(*) from public.{table}'); read_ms = (time.perf_counter() - t) * 1000
+            r.close(); th.join(15)
+            h.run('rollback'); h.close()
+            changed = catalog(d.c) != cat0
+            if what == 'fast stop' and kind == 'a reader':
+                ok(f'stop locks: {label} fast stop with {kind} open: done at once, and a read is not held up',
+                   out['r'] == 'ok' and out['took'] < 1 and read_ms < 200 and changed, (out, read_ms))
+            elif what == 'fast stop':
+                ok(f'stop locks: {label} fast stop with {kind} open: stops at its 2 s lock timeout, nothing changed, and a read meanwhile is not held up',
+                   out['r'].startswith('STOPPED') and 'lock timeout' in out['r'] and 1.8 < out['took'] < 4 and read_ms < 200 and not changed,
+                   (out, read_ms))
+            else:
+                ok(f'stop locks: {label} undo with {kind} open: stops at its 2 s lock timeout, nothing changed; a read meanwhile waits at most that long',
+                   out['r'].startswith('STOPPED') and 'lock timeout' in out['r'] and 1.8 < out['took'] < 4 and read_ms < 2500 and not changed,
+                   (out, read_ms))
+                print(f'STOP {label} undo with a reader open: a plain read waited {read_ms:.0f} ms behind it')
+            d.close()
+
 SCENARIOS = {'same': scenario_same, 'direct': scenario_direct, 'refused': scenario_refused, 'restore': scenario_restore,
              'race': scenario_race, 'apply': scenario_apply, 'undo': scenario_undo,
              'mark_marks': scenario_marks, 'mark_restore': scenario_mark_restore, 'mark_clears': scenario_mark_clears,
              'mark_cost': scenario_mark_cost, 'mark_race': scenario_mark_race, 'mark_lock': scenario_mark_lock,
-             'mark_apply': scenario_mark_apply, 'mark_undo': scenario_mark_undo}
+             'mark_apply': scenario_mark_apply, 'mark_undo': scenario_mark_undo, 'mark_locks': scenario_mark_locks,
+             'stop_locks': scenario_stop_locks}
 if __name__ == '__main__':
     args = sys.argv[1:]
     if args == ['fingerprints']: fingerprints(); sys.exit(0)

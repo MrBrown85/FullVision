@@ -222,6 +222,7 @@ revoke all on routine fv_private.handout_read_allowed(p_name text) from public;
 grant execute on routine fv_private.handout_read_allowed(p_name text) to authenticated;
 revoke all on routine fv_private.handout_upload_allowed(p_name text) from public;
 grant execute on routine fv_private.handout_upload_allowed(p_name text) to authenticated;
+revoke all on routine fv_private.mark_audit_gone() from public;
 revoke all on routine fv_private.mark_audit_row() from public;
 revoke all on routine fv_private.observation_follow_up_rule() from public;
 revoke all on routine fv_private.quiz_answer_of(p_kind text, p_choices jsonb, p_body jsonb, p_answer jsonb) from public;

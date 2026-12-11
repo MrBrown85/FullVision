@@ -511,12 +511,14 @@ create table score_audit (
 
 -- One row per change to a rubric level, a competency level or a tick, written only by the mark_audit trigger
 -- (2026121005, not applied). No key to the mark's own row or its criterion, tag or checkbox: a cleared mark keeps its
--- history. It goes with the enrollment, the assessment and the class; fv_retention_cleanup purges it at 2 years.
+-- history. No key to the enrollment or assessment either (a key would lock them from inside a save that holds the
+-- class's lock): the mark_audit_gone triggers delete it with them, and so with the class. fv_retention_cleanup purges
+-- it at 2 years.
 create table mark_audit (
   id            uuid        not null primary key,
   kind          text        not null check (kind in ('rubric','tag','check')),
-  enrollment_id uuid        not null,                              -- (enrollment_id, course_id) references enrollment, on delete cascade
-  assessment_id uuid        not null,                              -- (assessment_id, course_id) references assessment, on delete cascade
+  enrollment_id uuid        not null,                              -- deleted with its enrollment (mark_audit_gone)
+  assessment_id uuid        not null,                              -- deleted with its assessment (mark_audit_gone)
   course_id     uuid        not null,
   target_id     uuid        not null,                              -- the criterion, tag or checkbox; no foreign key
   old_value     integer,                                           -- a level 1..4; a tick is 1, no tick null
@@ -1279,7 +1281,8 @@ create table push_subscription (
 -- `category_weight_sum_check(_update)` deferred constraint triggers on category → fv_check_category_weight_sum()
 -- `score_audit_trigger`         after  update on score          → _score_audit_diff(...)
 -- `term_rating_audit_trigger`   after  update on term_rating    → _term_rating_audit_field(...)
--- `mark_audit`                  after  insert, update or delete (row) on rubric_score, tag_score, rubric_check_score → fv_private.mark_audit_row(kind): one mark_audit row per change of level, modifier or tick; none for the cascade from a deleted enrollment or assessment (2026121005, not applied)
+-- `mark_audit`                  after  insert, update or delete (row) on rubric_score, tag_score, rubric_check_score → fv_private.mark_audit_row(kind): one mark_audit row per change of level, modifier or tick, two for a move to another cell; none for the cascade from a deleted enrollment or assessment (2026121005, not applied)
+-- `mark_audit_gone`             after  delete (statement) on enrollment, assessment → fv_private.mark_audit_gone(): their history goes with them (2026121005, not applied)
 -- `work_feedback_gone`          after  delete (row) on enrollment, assessment → _work_feedback_gone(): the class lock, then its revision requests and reflections go (2026111120)
 -- `work_feedback_truncate`      after  truncate on enrollment, assessment → _work_feedback_truncated()
 -- `markup_given_on_insert|return` after insert of a returned row, or update of returned_at to a new date on a row that is not a draft, on grade_return (a Return) → _markup_on_return(): the marks on that piece are given and a finished revision request is stored done (2026111121, waits for the owner)

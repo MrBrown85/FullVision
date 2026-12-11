@@ -1,19 +1,17 @@
 -- Undo of ../2026121005_mark_audit.sql: the full removal. DELETES every mark_audit row (the table goes).
 --
--- Drops the three mark_audit triggers, fv_private.mark_audit_row and public.mark_audit with its rows, and puts
--- fv_retention_cleanup back byte for byte (its comment's arrow is the one non-ASCII character, as live has it). Saves
--- then behave exactly as before the file.
--- Fast stop instead, if saves fail after the apply and the history should be kept:
---   drop trigger mark_audit on public.rubric_score;
---   drop trigger mark_audit on public.tag_score;
---   drop trigger mark_audit on public.rubric_check_score;
--- Saves then work and write no history; mark_audit keeps its rows, and fv_retention_cleanup still purges them at
--- 2 years, until this undo runs.
+-- Drops the five triggers (mark_audit on the three mark tables, mark_audit_gone on enrollment and assessment), the two
+-- fv_private functions and public.mark_audit with its rows, and puts fv_retention_cleanup back byte for byte (its
+-- comment's arrow is the one non-ASCII character, as live has it). Saves then behave exactly as before the file.
+-- To stop the history and keep it instead, mark-audit-fast-stop.sql.
+-- Locks: DROP TRIGGER and DROP TABLE take ACCESS EXCLUSIVE on rubric_score, tag_score, rubric_check_score, enrollment,
+-- assessment and mark_audit. While it waits for one, reads of that table queue behind it too, so its lock timeout is
+-- 2 s: with a transaction open on any of them it stops with nothing changed, and can be run again.
 -- Stops with nothing changed unless each function is as the file left it, or as this undo leaves it (safe to run
 -- twice). Run as the owner of the tables and functions.
 begin;
 
-set local lock_timeout = '5s';
+set local lock_timeout = '2s';
 set local search_path = public, pg_temp;
 
 do $guard$
@@ -25,7 +23,8 @@ begin
         select * from (values
             -- FINGERPRINTS-BEGIN undo
             ('public.fv_retention_cleanup()', '3c196d813950a92e1838e4de40f87887', 'a8da46d6664ba5956f4215ba3b2ada39'),
-            ('fv_private.mark_audit_row()', '5e1f57764bda678baeeceae5512c6d57', 'absent')
+            ('fv_private.mark_audit_row()', 'b93b65c30f8817f74ade3f166164dbb2', 'absent'),
+            ('fv_private.mark_audit_gone()', '81729d83da2f75d5d38238a19f05449b', 'absent')
             -- FINGERPRINTS-END
         ) as v(fn, applied, undone)
     loop
@@ -40,6 +39,8 @@ $guard$;
 drop trigger if exists mark_audit on public.rubric_score;
 drop trigger if exists mark_audit on public.tag_score;
 drop trigger if exists mark_audit on public.rubric_check_score;
+drop trigger if exists mark_audit_gone on public.enrollment;
+drop trigger if exists mark_audit_gone on public.assessment;
 
 CREATE OR REPLACE FUNCTION public.fv_retention_cleanup()
  RETURNS jsonb
@@ -100,6 +101,7 @@ begin
 end; $function$;
 
 drop function if exists fv_private.mark_audit_row();
+drop function if exists fv_private.mark_audit_gone();
 drop table if exists public.mark_audit;
 
 commit;

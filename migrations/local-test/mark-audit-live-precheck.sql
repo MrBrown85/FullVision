@@ -7,7 +7,8 @@
 with want(sig, md5) as (values
     -- FINGERPRINTS-BEGIN pre
     ('public.fv_retention_cleanup()', 'a8da46d6664ba5956f4215ba3b2ada39'),
-    ('fv_private.mark_audit_row()', 'absent')
+    ('fv_private.mark_audit_row()', 'absent'),
+    ('fv_private.mark_audit_gone()', 'absent')
     -- FINGERPRINTS-END
     , ('public.fv_owns_score_cell(uuid,uuid)', 'af9e8c17c46771a9d5b8e1fd52c9e8d2')
     , ('fv_private.same_teacher()', '81cd77e2e122e6b12562a3ff412871f0')
@@ -36,9 +37,9 @@ with want(sig, md5) as (values
     select 4, 'no table public.mark_audit yet', coalesce(to_regclass('public.mark_audit')::text, 'none'),
            case when to_regclass('public.mark_audit') is null then 'ok' else 'NOT OK' end
     union all
-    select 5, 'no trigger is named mark_audit yet', coalesce(string_agg(tgrelid::regclass::text, ', '), 'none'),
+    select 5, 'no trigger is named mark_audit or mark_audit_gone yet', coalesce(string_agg(tgrelid::regclass::text, ', '), 'none'),
            case when count(*) = 0 then 'ok' else 'NOT OK' end
-      from pg_trigger where tgname = 'mark_audit' and not tgisinternal
+      from pg_trigger where tgname in ('mark_audit', 'mark_audit_gone') and not tgisinternal
     union all
     select 6, 'marks with a level or a tick, ' || kind, count(*) filter (where valued)::text, 'count'
       from marks group by kind

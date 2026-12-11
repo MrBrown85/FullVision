@@ -520,6 +520,22 @@ AS $function$
                       and fv_owns_assessment(r.assessment_id));
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.mark_audit_gone()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+begin
+    if tg_table_name = 'enrollment' then
+        delete from mark_audit m using old_rows o where m.enrollment_id = o.id;
+    else
+        delete from mark_audit m using old_rows o where m.assessment_id = o.id;
+    end if;
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.mark_audit_row()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -531,29 +547,50 @@ declare
     _new    integer;
     _old_m  smallint;
     _new_m  smallint;
-    _target uuid;
+    _old_t  uuid;
+    _new_t  uuid;
+    _by     uuid := (select auth.uid());
 begin
+    -- OLD is null for an insert and NEW for a delete.
     if tg_argv[0] = 'check' then
-        -- A row is a tick: inserting it ticks, deleting it unticks. An update only moves it (move_rubric_scores).
+        -- A row is a tick: inserting it ticks, deleting it unticks.
         _old := case when tg_op = 'INSERT' then null else 1 end;
         _new := case when tg_op = 'DELETE' then null else 1 end;
-        _target := coalesce(new.check_id, old.check_id);
+        _old_t := old.check_id;
+        _new_t := new.check_id;
     else
-        -- OLD is null for an insert and NEW for a delete. A modifier counts only with a level.
+        -- A modifier counts only with a level.
         _old := old.value;
         _new := new.value;
         _old_m := case when _old is not null then old.modifier end;
         _new_m := case when _new is not null then new.modifier end;
         if tg_argv[0] = 'rubric' then
-            _target := coalesce(new.criterion_id, old.criterion_id);
+            _old_t := old.criterion_id;
+            _new_t := new.criterion_id;
         else
-            _target := coalesce(new.tag_id, old.tag_id);
+            _old_t := old.tag_id;
+            _new_t := new.tag_id;
         end if;
+    end if;
+    -- A move: the row becomes another cell. The old cell is cleared and the new one set, at the same changed_at.
+    if tg_op = 'UPDATE' and (old.enrollment_id, old.assessment_id, _old_t) is distinct from (new.enrollment_id, new.assessment_id, _new_t) then
+        if _old is not null then
+            insert into mark_audit (kind, enrollment_id, assessment_id, course_id, target_id,
+                                    old_value, new_value, old_modifier, new_modifier, changed_by)
+            values (tg_argv[0], old.enrollment_id, old.assessment_id, old.course_id, _old_t, _old, null, _old_m, null, _by);
+        end if;
+        if _new is not null then
+            insert into mark_audit (kind, enrollment_id, assessment_id, course_id, target_id,
+                                    old_value, new_value, old_modifier, new_modifier, changed_by)
+            values (tg_argv[0], new.enrollment_id, new.assessment_id, new.course_id, _new_t, null, _new, null, _new_m, _by);
+        end if;
+        return null;
     end if;
     if _old is not distinct from _new and _old_m is not distinct from _new_m then
         return null;
     end if;
-    -- The cascade from deleting the enrollment or the assessment (or the class): the history goes with them.
+    -- The cascade from deleting the enrollment or the assessment (or the class): the history goes with them. Plain
+    -- reads: they lock nothing.
     if tg_op = 'DELETE' and not (exists (select 1 from enrollment where id = old.enrollment_id)
                                  and exists (select 1 from assessment where id = old.assessment_id)) then
         return null;
@@ -561,7 +598,7 @@ begin
     insert into mark_audit (kind, enrollment_id, assessment_id, course_id, target_id,
                             old_value, new_value, old_modifier, new_modifier, changed_by)
     values (tg_argv[0], coalesce(new.enrollment_id, old.enrollment_id), coalesce(new.assessment_id, old.assessment_id),
-            coalesce(new.course_id, old.course_id), _target, _old, _new, _old_m, _new_m, (select auth.uid()));
+            coalesce(new.course_id, old.course_id), coalesce(_new_t, _old_t), _old, _new, _old_m, _new_m, _by);
     return null;
 end;
 $function$;
