@@ -15,6 +15,82 @@ Several debts on the Board have one cause: every file reaches every other file t
 - The type check cannot see where a name comes from, so 475 hand-written declaration files describe the globals, most as `any`.
 - `teacher/app.html` and `tests/setup.js` are load-order lists that every new file edits, so they stay merge hot spots (`docs/decisions/2026-12-01-conflict-proof-shared-files.md`, "What it does not change").
 
+## Status, Dec 11 2026
+
+Where the move stands, for whoever picks it up next. Counted on `main` at `ef8c2f5ab` (after #2651), plus this pull request.
+
+**App files still classic:** 119 of 708.
+
+| Folder            | Classic | Modules |
+| ----------------- | ------: | ------: |
+| `s/`              |      12 |     123 |
+| `shared/`         |      48 |     129 |
+| `teacher/`        |      51 |     295 |
+| `teacher-mobile/` |       8 |      42 |
+
+A module is a file with `import` or `export` (`scripts/source-type.mjs`), over the files `npm run typecheck:ratchet` reads. Before this pull request, `shared/` was 49 classic and 128 modules.
+
+A survey of the four folders without `--types` (`node scripts/modules/convert.mjs --survey shared s teacher teacher-mobile`) finds 69 READY. `--types` usually holds a few of those back as CALLER_TYPES. The rest are refused for:
+
+- ON_DEMAND: 25 files.
+- LATER_SLICE (the data layer still classic, and `teacher-mobile/shell.js`): 14.
+- NO_TAG: 14.
+- NOT_PROVED: 4.
+- TAG_NOT_DEFER: 4.
+- NAME_REASSIGNED_ELSEWHERE: 2.
+- NOT_STRICT: 2.
+- NAME_DECLARED_ELSEWHERE: 1.
+
+The ledger is no longer committed (#2637), so run the survey for the current list.
+
+**Done:**
+
+- **Slices 0 to 3:** the one queue (#2533), tools read modules (#2534), the pilot (#2541), the converter (#2562).
+- **Slice 4, `shared/` leaves:**
+  - #2567, #2572, #2575, #2589;
+  - `shared/obs-capture.js` (#2577);
+  - `shared/grader.js` and `shared/grade-state.js` (#2625).
+- **Slice 5, grade math:**
+  - `teacher/calc-scale.js` (#2627);
+  - the 13 caches swapped in one place, `_swapProfCaches` (#2640, Colin approved);
+  - `shared/calc.js`, in this pull request.
+- **Slice 6, the data layer:** batch 1, 28 files (#2641); batch 2, 30 files, with TEST_SEAMS (#2651).
+- **Slice 7, the phone:** #2602, #2608, #2610, and 4 files in #2635. `teacher-mobile/shell.js` waits for slice 10.
+- **Slice 8, the student page:**
+  - batch 1, 27 files (#2619);
+  - batch 2, 96 files, with OFFERS_NOTHING (#2635);
+  - `s/app.js` fetches a grade file as a module when its `GRADE_FILES` entry says so (#2626).
+- **Slice 9, the desktop:**
+  - the survey covers it, with GUARDED_BRIDGE (#2629);
+  - 141 Assignments and grading files (#2644);
+  - 119 more (#2648).
+- **Slice 10, part 1:** the build writes the `modulepreload` list from the import graph (#2576).
+
+**What the converter has learned** (`scripts/modules/rules.mjs`). Refer to each rule by its code name: numbers were handed out by more than one builder at once.
+
+- CLOSURE_RETURNS
+- DECLARATION_MOVES
+- LATE_READS_STAY_GLOBAL
+- GUARDED_BRIDGE
+- OFFERS_NOTHING
+- SHARED_VARIABLES (#2631)
+- TEST_SEAMS (#2651)
+- ON_DEMAND_MARKED (this pull request): a file the student page fetches on demand is marked as a module in `s/app.js` `GRADE_FILES`, and it imports only modules the student page loads. Any other module's names stay global reads there.
+
+**Open pull requests:**
+
+- #2650: student page batch 3, six files, their callers typed with comments.
+- #2654, "Needs Colin's review": a file that fails to load costs its feature, not the page. It puts 32 optional imports back to guarded globals, which raises the `typeof` count by 6.
+- #2655: CI browser installs retry against a flaky mirror (apt retries, 3 install tries), and the saved-list spec blocks the service worker.
+
+**Open leads:**
+
+- `e2e/report-score-seam.spec.js:109` ran 41–48 s on CI against 13 s on the Mac and failed once (main 7a2436643, passed on f8f0df444). A second failure makes it a time-limit fix.
+- The 46 guarded imports in the core are kept on purpose.
+- `migrations/local-test/badge_push_counts.mjs` runs `shared/calc.js`'s raw text. It needs `appSource` (`tests/helpers/app-source.js`) now that calc.js is a module.
+
+**Next step:** convert the 69 READY files in batches by folder: run `--survey` with `--types` first, then `convert.mjs FILE…`. Take ON_DEMAND next (25 files): the router's lists already convert as pages of their own (`repo.mjs` `onDemandPages`), so the rest are files other loaders name. Slice 10 (one entry module per page) follows once a page has no classic file left. `teacher-mobile/` is closest, with 8.
+
 ## Where Things Stand
 
 Measured on main at `fc94132f9`, Dec 9 2026. (The audit's numbers were a day older; these are current.)
@@ -100,7 +176,7 @@ Each is one pull request (or a few, where it says so) that leaves the app workin
 | —   | **Checkpoint.** Colin reads the pilot's numbers and decides on the rest.                                                                                                                                                                                                                                                                                                                                                                         |                                                                                                                                                     |       |
 | 3   | **The converter.** `scripts/modules/convert.mjs FILE`: finds what the file offers that others use (as `scripts/split/map.mjs` does), adds `export`, the imports and the bridge line, rewrites the declaration file and swaps the tag. `--prove` checks the exported names equal the old globals. `cut.mjs` learns to cut into a module.                                                                                                          | `scripts/modules/`, its tests                                                                                                                       |     6 |
 | 4   | **`shared/` leaves,** about 100 files that use only each other, in four batches.                                                                                                                                                                                                                                                                                                                                                                 | `shared/` less `data*`, `calc.js` and the classic exceptions                                                                                        |    16 |
-| 5   | **Grade math.** `shared/calc.js` and `teacher/calc-scale.js`; the 13 caches cleared from another file get one exported clear function. No formula changes, but a cache cleared wrongly shows a stale grade, so this one is Colin's review (CLAUDE.md rule 2).                                                                                                                                                                                    | `shared/calc.js`, `teacher/calc-scale.js`                                                                                                           |     6 |
+| 5   | **Grade math.** Done: `calc-scale.js` (#2627), one cache swap (#2640), `calc.js` (SHARED_VARIABLES, TEST_SEAMS, ON_DEMAND_MARKED). No formula changed; each is Colin's review (CLAUDE.md rule 2). See Status.                                                                                                                                                                                                                                    | `shared/calc.js`, `teacher/calc-scale.js`                                                                                                           |     6 |
 | 6   | **The data layer.** First the shared state the 66 `data*.js` files change for each other moves onto one object (`scripts/split/state.mjs` does this already), then four batches. `offline-queue.js` and `supabase.js` with them.                                                                                                                                                                                                                 | `shared/data*.js`, `offline-queue.js`, `supabase.js`                                                                                                |    20 |
 | 7   | **The phone.** Two batches, then its entry module (slice 10 for one page).                                                                                                                                                                                                                                                                                                                                                                       | `teacher-mobile/` (50)                                                                                                                              |     8 |
 | 8   | **The student page.** Four batches; checked in WebKit and on a real iPhone.                                                                                                                                                                                                                                                                                                                                                                      | `s/` (135)                                                                                                                                          |    16 |
