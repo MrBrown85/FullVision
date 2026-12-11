@@ -315,6 +315,9 @@ load('shared/data-courses-terms.js');
 await loadModule('shared/photo-expiry.js');
 load('shared/data-demo.js');
 load('shared/data-curriculum-index.js');
+// Where the outbox keeps its entries, and the tab's copy. Tests load shared/offline-queue.js themselves, after them.
+load('shared/outbox-store.js');
+load('shared/outbox-mirror.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
 await loadModule('shared/overwrite-count.js');
 // One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
