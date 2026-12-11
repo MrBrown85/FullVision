@@ -322,7 +322,7 @@
   /* Hold a rubric made for this form (saved only on Create, PR 8) and
      choose it. */
   /**
-   * @param {AssignHeldRubric} held
+   * @param {any} held an AssignHeldRubric
    * @returns {void}
    */
   function _holdFormRubric(held) {

@@ -5,7 +5,7 @@
 /* get_class_bundle doesn't compute grades, including the "calculated" level
    shown beside a teacher override. Work it out here, as setting an override
    does (calc.js). */
-function _fillOverrideCalculated(cid) {
+export function _fillOverrideCalculated(cid) {
   var overrides = _cache.overrides[cid];
   if (!overrides || typeof getSectionProficiencyRaw !== 'function' || !COURSES[cid]) return;
   if (typeof clearProfCache === 'function') clearProfCache();
@@ -26,7 +26,7 @@ function _fillOverrideCalculated(cid) {
   if (changed) _persistLoadedField(cid, 'overrides', overrides);
 }
 
-function getOverrides(cid) {
+export function getOverrides(cid) {
   if (_cache.overrides[cid] !== undefined) return _cache.overrides[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-overrides-' + cid))) || {};
@@ -35,6 +35,16 @@ function getOverrides(cid) {
     return {};
   }
 }
-function saveOverrides(cid, obj) {
+export function saveOverrides(cid, obj) {
   _saveCourseField('overrides', cid, obj);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _fillOverrideCalculated, saveOverrides });
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getOverrides: { get: () => getOverrides, set: value => (getOverrides = value), configurable: true },
+});

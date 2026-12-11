@@ -6,7 +6,10 @@
    GraderQuiz.work answers null with it off, so no stack is made.
    The hooks are in dash-inbox-queue.js (stack) and dash-inbox-stacks.js (html, open, load).
    Nothing here counts or grades: the numbers are GraderWork's; text reaches the HTML only through esc. */
-window.DashInboxQuiz = (function () {
+import { GraderQuiz } from '../shared/grader-quiz.js';
+import { esc } from '../shared/html.js';
+
+export const DashInboxQuiz = (function () {
   'use strict';
 
   let MAX_LAYERS = 4;
@@ -157,3 +160,5 @@ window.DashInboxQuiz = (function () {
 
   return { stack: stack, order: order, html: stackHtml, open: openResults, first: firstStack, load: loadWork };
 })();
+
+window.DashInboxQuiz = DashInboxQuiz; // bridge until the classic files that read it import it

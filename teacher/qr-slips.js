@@ -11,7 +11,7 @@
 
    sheetPages is pure and exposed for tests; printSheet() is the only part
    that touches the page. */
-var QrSlips = (function () {
+export var QrSlips = (function () {
   'use strict';
 
   /* ── The print sheet ──────────────────────────────────────── */

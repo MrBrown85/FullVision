@@ -9,7 +9,9 @@
  * its descriptors. Copies are independent: scores are per criterion and a
  * copy has its own criteria, so nothing here touches scores.
  */
-window.RubricLibrary = (function () {
+import { esc } from '../shared/html.js';
+
+export const RubricLibrary = (function () {
   'use strict';
 
   /**
@@ -445,7 +447,7 @@ window.RubricLibrary = (function () {
         })
       );
       if (!ac) {
-        var students = scored[target.id] || 0;
+        var students = /** @type {Record<string, number>} */ (scored)[target.id] || 0;
         removals.push({ id: target.id, name: target.name, students: students, index: removals.length });
         if (!students) {
           next.criteria = next.criteria.filter(function (c) {
@@ -854,3 +856,5 @@ window.RubricLibrary = (function () {
     openCopyDialog: openCopyDialog,
   };
 })();
+
+window.RubricLibrary = RubricLibrary; // bridge until the classic files that read it import it

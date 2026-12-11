@@ -188,7 +188,8 @@ export function definedIn(ast) {
         names.add(l.property.name);
       }
     },
-    // A module's bridge for plain functions: Object.assign(window, { esc, icon16 }) (docs/plans/es-modules-plan.md).
+    // A module's bridge for plain functions, Object.assign(window, { esc, icon16 }), and its getter-and-setter bridge,
+    // Object.defineProperties(window, { X: { get, set } }) (docs/plans/es-modules-plan.md; scripts/modules/rules.mjs).
     CallExpression(n) {
       const [target, obj] = n.arguments;
       if (
@@ -196,7 +197,7 @@ export function definedIn(ast) {
         n.callee.object.type === 'Identifier' &&
         n.callee.object.name === 'Object' &&
         n.callee.property.type === 'Identifier' &&
-        n.callee.property.name === 'assign' &&
+        ['assign', 'defineProperties'].includes(n.callee.property.name) &&
         target &&
         target.type === 'Identifier' &&
         ['window', 'globalThis', 'self'].includes(target.name) &&

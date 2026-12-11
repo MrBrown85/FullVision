@@ -6,7 +6,7 @@
 /* Run one bootstrap_teacher + list_teacher_courses cycle.
    Throws on any error so the caller can decide whether to retry or degrade.
    Returns the data the cache hydration step needs. */
-async function _attemptInitialBootstrap(sb) {
+export async function _attemptInitialBootstrap(sb) {
   const {
     data: { session },
   } = await sb.auth.getSession();
@@ -29,7 +29,7 @@ async function _attemptInitialBootstrap(sb) {
 
 /* Wrap _attemptInitialBootstrap with retry-with-backoff. 1 initial attempt
    plus retries at 1s/2s/4s. On final failure, throws the last error. */
-async function _bootstrapWithRetry(sb) {
+export async function _bootstrapWithRetry(sb) {
   var lastErr = null;
   var attempts = 1 + _BOOTSTRAP_RETRY_DELAYS_MS.length;
   for (var i = 0; i < attempts; i++) {
@@ -47,7 +47,7 @@ async function _bootstrapWithRetry(sb) {
   throw lastErr || new Error('bootstrap failed');
 }
 
-function _enterDegradedMode(reason) {
+export function _enterDegradedMode(reason) {
   _useSupabase = false;
   _supabaseDegraded = true;
   _degradedReason = reason;
@@ -57,7 +57,7 @@ function _enterDegradedMode(reason) {
   _scheduleRecoveryProbe();
 }
 
-function _scheduleRecoveryProbe() {
+export function _scheduleRecoveryProbe() {
   if (!_supabaseDegraded) return;
   if (_recoveryProbeTimer) return;
   _recoveryProbeTimer = setTimeout(function () {
@@ -66,7 +66,7 @@ function _scheduleRecoveryProbe() {
   }, _RECOVERY_PROBE_INTERVAL_MS);
 }
 
-async function _attemptRecoveryProbe() {
+export async function _attemptRecoveryProbe() {
   if (!_supabaseDegraded || _recoveryProbeInFlight) return;
   _recoveryProbeInFlight = true;
   try {
@@ -87,7 +87,7 @@ async function _attemptRecoveryProbe() {
 
 /* Manual retry — a click on the sync dot while sync is paused. Cancels the
    pending timer and probes immediately. */
-function retrySupabaseRecovery() {
+export function retrySupabaseRecovery() {
   if (!_supabaseDegraded) return Promise.resolve();
   if (_recoveryProbeTimer) {
     clearTimeout(_recoveryProbeTimer);
@@ -96,7 +96,7 @@ function retrySupabaseRecovery() {
   return _attemptRecoveryProbe();
 }
 
-function _exitDegradedMode(bootstrapData) {
+export function _exitDegradedMode(bootstrapData) {
   _supabaseDegraded = false;
   _degradedReason = null;
   _useSupabase = true;
@@ -146,7 +146,7 @@ function _exitDegradedMode(bootstrapData) {
  * Idempotent: only touches values that need rewriting, backs up the raw
  * pre-migration JSON to `gb-mig-bak-statuses-<cid>` on the first rewrite,
  * safe to run every boot. */
-function _migrateAssignmentStatusFormat() {
+export function _migrateAssignmentStatusFormat() {
   var MAP = { notSubmitted: 'NS', excused: 'EXC', late: 'LATE' };
   // Snapshot matching keys first — mutating localStorage while iterating
   // by index can skip entries.
@@ -195,7 +195,7 @@ function _migrateAssignmentStatusFormat() {
    expired without signing out), their saved classes are removed before
    anything reads them. The outbox (fv-*) is left alone: its entries carry
    their own owner and are filtered by v2Queue. */
-function _scopeLocalDataToTeacher(uid) {
+export function _scopeLocalDataToTeacher(uid) {
   if (!uid) return;
   /** @type {string | null} */
   var owner = null;
@@ -217,7 +217,7 @@ function _scopeLocalDataToTeacher(uid) {
 
 /* Remove saved data for classes the server no longer lists, e.g. a class
    deleted on another device. */
-function _purgeUnlistedCourseData(courses) {
+export function _purgeUnlistedCourseData(courses) {
   var listed = courses || {};
   _removeLocalKeys(function (key) {
     var m = key.match(/^gb-.+-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i);
@@ -233,7 +233,7 @@ function _purgeUnlistedCourseData(courses) {
    a class gone from it ends the red dot now; an archived class's ends at
    the next app open, so it lasts through the sitting the save was
    discarded in. A live class waits to be read, as before. */
-function _releaseDiscardsByClassList(rows) {
+export function _releaseDiscardsByClassList(rows) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.deadLetter !== 'function' || typeof q.releaseDiscarded !== 'function') return;
   try {
@@ -257,7 +257,7 @@ function _releaseDiscardsByClassList(rows) {
   }
 }
 
-function _removeLocalKeys(test) {
+export function _removeLocalKeys(test) {
   try {
     var keys = [];
     for (var i = 0; i < localStorage.length; i++) {
@@ -278,7 +278,7 @@ function _removeLocalKeys(test) {
    mobile_sort_mode, card_widget_config, dashboard_prefs } }. It makes the
    teacher and teacher_preference rows on a first sign-in and only reads
    them after that. */
-function _configFromTeacher(teacher) {
+export function _configFromTeacher(teacher) {
   var prefs = teacher.preferences || {};
   return {
     activeCourse: prefs.active_course_id || null,
@@ -300,7 +300,7 @@ function _configFromTeacher(teacher) {
    start-up that drew the saved list first: the class on screen, which stays
    the open one while the server still lists it, and this device's settings
    when one was changed since the draw (its save is newer than the answer). */
-function _takeBootstrap(data, kept) {
+export function _takeBootstrap(data, kept) {
   const teacher = data.teacher || {};
   _teacherId = teacher.id || _teacherId;
   const prevCourses = _coursesBeforeBoot();
@@ -340,12 +340,12 @@ function _takeBootstrap(data, kept) {
    none of this ever lifts. One that cannot reach the server stands aside
    after its retries, as it always has. */
 /** @type {Promise<any> | null} */
-var _signInWait = null; // the re-check's promise until it has answered
+export var _signInWait = null; // the re-check's promise until it has answered
 
 /* The class list this device saved for this teacher, or null: none saved,
    someone else's, offline (start-up is then as it always was), or saved
    copies switched off (FV_CACHE_FIRST). */
-function _savedClassListFor(uid) {
+export function _savedClassListFor(uid) {
   if (!_cacheFirstEnabled() || !_classBundleEnabled()) return null;
   if (typeof navigator !== 'undefined' && navigator.onLine === false) return null;
   try {
@@ -357,7 +357,7 @@ function _savedClassListFor(uid) {
   return list && typeof list === 'object' && Object.keys(list).length ? list : null;
 }
 
-function _holdForSignIn(check) {
+export function _holdForSignIn(check) {
   _signInWait = check;
   setPageLock('checking', true);
   var held = _outbox();
@@ -376,7 +376,7 @@ function _holdForSignIn(check) {
    same moment as the re-check; it is taken only once the re-check has
    passed, and the page is drawn again (`redraw`) only if what the server
    holds differs from what is showing. */
-async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
+export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
   /** @type {Promise<{ data?: any, error?: any }>} */
   var asked = _bootstrapWithRetry(sb).then(
     function (data) {
@@ -411,7 +411,7 @@ async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
    opts.onChange: draws the page again when the server's class list differs
    from the saved one already drawn. The phone passes neither: it has no
    re-check, and starts as it always has. */
-async function initAllCourses(opts) {
+export async function initAllCourses(opts) {
   var check = (opts && opts.signInCheck) || null;
   // Demo mode: hard-skip Supabase, force local-only, ensure seed data exists.
   // Set by the "Try Demo Mode" button on the login page. Gated on the
@@ -509,3 +509,37 @@ async function initAllCourses(opts) {
   // Re-fetch from Supabase when user returns to this tab/app
   _initVisibilityRefresh();
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _attemptInitialBootstrap,
+  _bootstrapWithRetry,
+  _enterDegradedMode,
+  _scheduleRecoveryProbe,
+  _attemptRecoveryProbe,
+  retrySupabaseRecovery,
+  _exitDegradedMode,
+  _scopeLocalDataToTeacher,
+  _purgeUnlistedCourseData,
+  _releaseDiscardsByClassList,
+  _removeLocalKeys,
+  _configFromTeacher,
+  _takeBootstrap,
+  _savedClassListFor,
+  _holdForSignIn,
+  _serverClassListAfterDraw,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _migrateAssignmentStatusFormat: {
+    get: () => _migrateAssignmentStatusFormat,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_migrateAssignmentStatusFormat = value),
+    configurable: true,
+  },
+  _signInWait: { get: () => _signInWait, set: value => (_signInWait = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  initAllCourses: { get: () => initAllCourses, set: value => (initAllCourses = value), configurable: true },
+});

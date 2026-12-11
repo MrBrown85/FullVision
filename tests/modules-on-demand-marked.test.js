@@ -72,7 +72,47 @@ describe('ON_DEMAND_MARKED: a file the student page fetches on demand', () => {
   });
 });
 
-describe('the proof catches a ON_DEMAND_MARKED loader that goes wrong', () => {
+describe('ON_DEMAND_MARKED: an import the student page could not load', () => {
+  /* grades.js reads esc from shared/html.js, a module the desktop loads first. */
+  const html = 'export function esc(s) {\n  return s;\n}\n\nObject.assign(window, { esc });\n';
+  const grades = '// @ts-check\nfunction gradeOf(n) {\n  return esc(String(n * 2));\n}\n';
+  const desktop =
+    '<!doctype html>\n<script type="module" src="/shared/html.js"></script>\n' +
+    '<script defer src="/shared/grades.js"></script>\n<script defer src="/teacher/page.js"></script>\n';
+
+  it('is not imported when the student page does not load that module: it stays a global read', () => {
+    const repo = repoWith({ 'shared/html.js': html, 'shared/grades.js': grades, 'teacher/app.html': desktop });
+    const r = convert(repo, ['shared/grades.js']);
+    expect(r.ok).toBe(true);
+    expect(r.edits.get('shared/grades.js')).not.toMatch(/^import /m);
+    expect(r.plans[0].late.map(l => l.name)).toEqual(['esc']);
+    expect(proof(repo, r.edits)).toBe('PROVED');
+  });
+
+  it('is imported when the student page loads that module too', () => {
+    const repo = repoWith({
+      'shared/html.js': html,
+      'shared/grades.js': grades,
+      'teacher/app.html': desktop,
+      's/index.html':
+        '<!doctype html>\n<script type="module" src="/shared/html.js"></script>\n<script defer src="/s/app.js"></script>\n',
+    });
+    const r = convert(repo, ['shared/grades.js']);
+    expect(r.edits.get('shared/grades.js')).toMatch(/^import \{ esc \} from '\.\/html\.js';$/m);
+    expect(proof(repo, r.edits)).toBe('PROVED');
+  });
+
+  it('the proof refuses that import added by hand', () => {
+    const repo = repoWith({ 'shared/html.js': html, 'shared/grades.js': grades, 'teacher/app.html': desktop });
+    const edits = new Map(convert(repo, ['shared/grades.js']).edits);
+    edits.set('shared/grades.js', "import { esc } from './html.js';\n" + edits.get('shared/grades.js'));
+    expect(proof(repo, edits)).toMatch(
+      /imports from shared\/html.js, which s\/index.html \(s\/app.js on demand\) loads after it/,
+    );
+  });
+});
+
+describe('the proof catches an ON_DEMAND_MARKED loader that goes wrong', () => {
   const repo = repoWith();
   const made = convert(repo, ['shared/grades.js']).edits;
   const prove = f => {

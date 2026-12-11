@@ -5,7 +5,10 @@
    its own. DashClassManager hands it three things through configure(): how to
    read the selected course, _cmStdCode and _currentId. The course is read each
    time the panel opens, never at load. */
-window.CmStdHelp = (function () {
+import { FocusBack } from './focus-back.js';
+import { esc } from '../shared/html.js';
+
+export const CmStdHelp = (function () {
   'use strict';
 
   /** @typedef {{ code?: string, id?: string, shortName?: string } | null | undefined} CmStdTag */
@@ -302,3 +305,5 @@ window.CmStdHelp = (function () {
 
   return { configure: configure, cmShowStdHelp: show };
 })();
+
+window.CmStdHelp = CmStdHelp; // bridge until the classic files that read it import it

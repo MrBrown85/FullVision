@@ -2,7 +2,10 @@
 /* cm-guardians.js — Class Settings: guardian addresses. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmGuardians = (function () {
+import { CmImportPronouns } from './cm-import-pronouns.js';
+import { esc } from '../shared/html.js';
+
+export const CmGuardians = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -1223,3 +1226,5 @@
     cmStartImport: cmStartImport,
   };
 })();
+
+window.CmGuardians = CmGuardians; // bridge until the classic files that read it import it

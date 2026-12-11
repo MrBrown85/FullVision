@@ -226,6 +226,38 @@ const lateRepo = (more = {}) =>
   });
 const LATE = ['teacher-mobile/add.js', 'teacher-mobile/tab.js'];
 
+/* teacher/assign-grader-queue.js's shape: it uses AssignAudio only when window.AssignAudio is there. An import made the
+   whole file fail when teacher/assign-audio.js could not load (#2648), so the Assignments page never drew. */
+describe('a name the file checks for (window.X, typeof X) stays a global, never an import', () => {
+  const optionalRepo = (body = 'window.AssignAudio ? AssignAudio.gradeHtml(b) : b') =>
+    memRepo({
+      'teacher/app.html': page(['teacher/audio.js', 'teacher/queue.js']),
+      'teacher/audio.js': 'export const AssignAudio = { gradeHtml: b => b };\nwindow.AssignAudio = AssignAudio;\n',
+      'teacher/queue.js': `(function () {\n  function grade(b) {\n    return ${body};\n  }\n  window.Queue = { grade: grade };\n})();\n`,
+    });
+
+  it('reads it as a global, with no import that a failed load would stop the file with', () => {
+    for (const body of [
+      'window.AssignAudio ? AssignAudio.gradeHtml(b) : b',
+      "typeof AssignAudio !== 'undefined' ? AssignAudio.gradeHtml(b) : b",
+    ]) {
+      const repo = optionalRepo(body);
+      const r = convert(repo, ['teacher/queue.js']);
+      expect(r.ok, body).toBe(true);
+      expect(r.edits.get('teacher/queue.js')).not.toMatch(/^import /m);
+      expect(r.plans[0].late).toEqual([{ name: 'AssignAudio', mod: 'teacher/audio.js', optional: true }]);
+      expect(proveFiles(repo, overlay(repo, r.edits), ['teacher/queue.js']).ok).toBe(true);
+    }
+  });
+
+  it('imports it as before when the file uses it without checking', () => {
+    const repo = optionalRepo('AssignAudio.gradeHtml(b)');
+    expect(convert(repo, ['teacher/queue.js']).edits.get('teacher/queue.js')).toMatch(
+      /^import \{ AssignAudio \} from '\.\/audio\.js';/,
+    );
+  });
+});
+
 describe('rule 3, LATE_READS_STAY_GLOBAL: a global from a module the page loads after the file', () => {
   const repo = lateRepo();
   const r = convert(repo, LATE);

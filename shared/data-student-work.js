@@ -58,9 +58,15 @@
 
    Kept out of class backups and Download All My Data on purpose (S8-F2):
    this is not one of the _DATA_KEYS fields. */
-var STUDENT_WORK_MAX_PAGES = 30;
-var _STUDENT_WORK_DEMO_DIR = '/assets/sample-work/';
-var _STUDENT_WORK_DEFAULTS = {
+import { _classOfAssessment, _serverKeepsRows } from './data-draft-returned.js';
+import { _handoutCommit, assessmentLinkCheck } from './data-resources.js';
+import { _queuedCardWrites } from './data-student-cards.js';
+import { lateWorkWindow, untilNotBeforeDue } from './data-work-until.js';
+import { workKindsEntries, workKindsInto, workKindsNone, workKindsStored } from './data-work-kinds.js';
+
+export var STUDENT_WORK_MAX_PAGES = 30;
+export var _STUDENT_WORK_DEMO_DIR = '/assets/sample-work/';
+export var _STUDENT_WORK_DEFAULTS = {
   students_send: 'nothing',
   after_due: 'keep',
   accept_until: null,
@@ -68,10 +74,10 @@ var _STUDENT_WORK_DEFAULTS = {
   students_see_markup: true,
 };
 /** @type {Record<string, any>} */
-var _studentWork = {}; // cid → { raw, value }: the stored sample work (Demo Mode) as last read
+export var _studentWork = {}; // cid → { raw, value }: the stored sample work (Demo Mode) as last read
 
 /** @param {string} cid */
-function _studentWorkStored(cid) {
+export function _studentWorkStored(cid) {
   // A signed-in class with its student page on: the server's (S5-W1, below).
   if (_workOnServer(cid)) return _workServerView(cid);
   if (!cid || !_isDemoSession()) return null;
@@ -96,7 +102,7 @@ function _studentWorkStored(cid) {
 }
 
 /** @param {any} [value] */
-function _studentWorkCopy(value) {
+export function _studentWorkCopy(value) {
   return value == null ? value : JSON.parse(JSON.stringify(value));
 }
 
@@ -107,7 +113,7 @@ function _studentWorkCopy(value) {
  * @param {string} cid
  * @param {Record<string, any>} work
  */
-function saveDemoStudentWork(cid, work) {
+export function saveDemoStudentWork(cid, work) {
   if (!cid || !_isDemoSession() || !_plainObject(work)) return false;
   var subs = Array.isArray(work.submissions) ? work.submissions : [];
   var tooMany = subs.some(function (s) {
@@ -126,7 +132,7 @@ function saveDemoStudentWork(cid, work) {
 }
 
 /** @param {string} cid */
-function getCourseSendWork(cid) {
+export function getCourseSendWork(cid) {
   var stored = _studentWorkStored(cid);
   var course = stored && stored.course;
   return { send_work: !!(course && course.send_work === true) };
@@ -137,7 +143,7 @@ function getCourseSendWork(cid) {
  * @param {string} aid
  * @param {any} [stored]
  */
-function getAssessmentStudentWork(cid, aid, stored) {
+export function getAssessmentStudentWork(cid, aid, stored) {
   var ix = _workIndexOf(cid, true); // the piece's settings by id; only they are copied
   var own = ix && /** @type {Map<string, any>} */ (ix.settings).get(aid); // set above: settings was asked for
   var out = workKindsStored(Object.assign({ id: aid }, _STUDENT_WORK_DEFAULTS, own ? _studentWorkCopy(own) : {}));
@@ -147,7 +153,7 @@ function getAssessmentStudentWork(cid, aid, stored) {
 }
 
 /** @param {string} cid */
-function _studentWorkSubmissions(cid) {
+export function _studentWorkSubmissions(cid) {
   var stored = _studentWorkStored(cid);
   if (!stored) return [];
   /** @type {Record<string, any>} */
@@ -166,7 +172,7 @@ function _studentWorkSubmissions(cid) {
 }
 // One stored submission as the readers give it: a copy, its pages in order.
 /** @param {any} [s] */
-function _studentWorkReadable(s) {
+export function _studentWorkReadable(s) {
   var out = _studentWorkCopy(s);
   out.files = _workPagesInOrder(out);
   // Who added each page (the contract's added_by); the sample's pages
@@ -180,7 +186,7 @@ function _studentWorkReadable(s) {
 }
 
 /** @param {string} cid */
-function getCourseSubmissions(cid) {
+export function getCourseSubmissions(cid) {
   return {
     bucket: 'student-photos',
     course: getCourseSendWork(cid),
@@ -201,12 +207,12 @@ function getCourseSubmissions(cid) {
  * @param {string} sid
  * @param {string} aid
  */
-function getStudentSubmission(cid, sid, aid) {
+export function getStudentSubmission(cid, sid, aid) {
   return _newestSubmissionsOf(cid, [sid], aid)[0] || null;
 }
 // The class's stored work, not copied: only for looking (GraderWork.workShown).
 /** @param {string} cid */
-function peekStudentWork(cid) {
+export function peekStudentWork(cid) {
   return _studentWorkStored(cid);
 }
 
@@ -215,7 +221,7 @@ function peekStudentWork(cid) {
  * @param {string} sid
  * @param {string} aid
  */
-function studentWorkGradingStarted(cid, sid, aid) {
+export function studentWorkGradingStarted(cid, sid, aid) {
   var row = getGradeReturn(cid, sid, aid);
   if (row && row.is_draft) return true;
   if (hasScoreOrFeedback(cid, sid, aid)) return true;
@@ -230,7 +236,7 @@ function studentWorkGradingStarted(cid, sid, aid) {
  * @param {any} [a]
  * @param {any} [settings]
  */
-function _studentWorkWindow(cid, a, settings) {
+export function _studentWorkWindow(cid, a, settings) {
   var today = courseToday(cid);
   var due = a.dueDate || a.due_date ? String(a.dueDate || a.due_date).slice(0, 10) : null;
   var w = lateWorkWindow(cid, due, settings, today); // data-work-until.js: keep, until, stop and term
@@ -246,7 +252,7 @@ function _studentWorkWindow(cid, a, settings) {
  * @param {string} cid
  * @param {string} sid
  */
-function getStudentWork(cid, sid) {
+export function getStudentWork(cid, sid) {
   var send = getCourseSendWork(cid).send_work;
   var listed = (getAssessments(cid) || [])
     .map(function (/** @type {any} */ a, /** @type {number} */ i) {
@@ -305,7 +311,7 @@ function getStudentWork(cid, sid) {
  * @param {FvWorkFile} file
  * @param {string} which
  */
-function studentWorkPageUrl(cid, file, which) {
+export function studentWorkPageUrl(cid, file, which) {
   var name = file && (which === 'thumb' ? file.thumb_path : file.path);
   // Demo Mode's sample pages only: a live class's are opened (openStudentWorkPage).
   if (!name || !_isDemoSession() || !_studentWorkStored(cid)) return Promise.resolve(null);
@@ -340,7 +346,7 @@ function studentWorkPageUrl(cid, file, which) {
  * @param {string} sid
  * @param {string} aid
  */
-function getStudentWorkGroup(cid, sid, aid) {
+export function getStudentWorkGroup(cid, sid, aid) {
   // Demo Mode, or a signed-in class the server keeps rows for (S12-W1): the groups are the teacher's own.
   if (!_isDemoSession() && !_fbOn(cid)) return null;
   // The class's own copy of the piece (pairs and groups as the teacher made them), not the server's raw row.
@@ -372,7 +378,7 @@ function getStudentWorkGroup(cid, sid, aid) {
  * @typedef {{ cid: string | null, stored: any, by: Record<string, any>, settings?: Map<string, any>, piece: Map<string, any[]>, pair: Map<string, Map<string, any[]>>, student: Map<string, any[]>, sub: Map<string, any[]>, file: Map<string, any[]> }} DataStudentWorkIndex
  */
 /** @type {Partial<DataStudentWorkIndex>} */
-var _workByPiece = { cid: null, stored: null, by: {} };
+export var _workByPiece = { cid: null, stored: null, by: {} };
 /* The same index serves the other readers (Mark Up, revisions, reflections):
    every handed-in submission, in stored order, by piece, by piece and
    student, by student, by submission id and by page id; and each piece's
@@ -382,7 +388,7 @@ var _workByPiece = { cid: null, stored: null, by: {} };
  * @param {string} cid
  * @param {any} [settings]
  */
-function _workIndexOf(cid, settings) {
+export function _workIndexOf(cid, settings) {
   var stored = _studentWorkStored(cid);
   if (!stored) return null;
   if (_workByPiece.cid !== cid || _workByPiece.stored !== stored) _workByPiece = { cid: cid, stored: stored };
@@ -436,7 +442,7 @@ function _workIndexOf(cid, settings) {
  * @param {any} [key]
  * @param {any} [sid]
  */
-function _workSentIn(cid, by, key, sid) {
+export function _workSentIn(cid, by, key, sid) {
   var ix = _workIndexOf(cid);
   var map = ix && (by === 'pair' ? ix.pair.get(key) : /** @type {any} */ (ix)[by]);
   var found = map ? map.get(by === 'pair' ? sid : key) : null;
@@ -452,7 +458,7 @@ function _workSentIn(cid, by, key, sid) {
 }
 // A stored submission's pages in order, as _studentWorkReadable gives them; not copied.
 /** @param {any} [s] */
-function _workPagesInOrder(s) {
+export function _workPagesInOrder(s) {
   return (Array.isArray(s.files) ? s.files : []).slice().sort(function (/** @type {any} */ x, /** @type {any} */ y) {
     return (x.page || 0) - (y.page || 0);
   });
@@ -462,7 +468,7 @@ function _workPagesInOrder(s) {
  * @param {string[]} sids
  * @param {string} aid
  */
-function _newestSubmissionsOf(cid, sids, aid) {
+export function _newestSubmissionsOf(cid, sids, aid) {
   // The server takes an assessment's work with it when it is deleted.
   var there = (getAssessments(cid) || []).some(function (/** @type {any} */ a) {
     return a && a.id === aid;
@@ -486,7 +492,7 @@ function _newestSubmissionsOf(cid, sids, aid) {
  * @param {string} sid
  * @param {string} aid
  */
-function getGroupSubmissions(cid, sid, aid) {
+export function getGroupSubmissions(cid, sid, aid) {
   var group = getStudentWorkGroup(cid, sid, aid);
   return _newestSubmissionsOf(cid, group ? group.members : [sid], aid);
 }
@@ -499,7 +505,7 @@ function getGroupSubmissions(cid, sid, aid) {
  * @param {string} sid
  * @param {string} aid
  */
-function groupWorkIn(cid, sid, aid) {
+export function groupWorkIn(cid, sid, aid) {
   return getGroupSubmissions(cid, sid, aid).length > 0;
 }
 
@@ -512,7 +518,7 @@ function groupWorkIn(cid, sid, aid) {
  * @param {string} sid
  * @param {string} aid
  */
-function getGroupWorkFiles(cid, sid, aid) {
+export function getGroupWorkFiles(cid, sid, aid) {
   /** @type {any[]} */
   var out = [];
   getGroupSubmissions(cid, sid, aid).forEach(function (s) {
@@ -534,7 +540,7 @@ function getGroupWorkFiles(cid, sid, aid) {
  * @param {string} cid
  * @param {string} sid
  */
-function getStudentGroupWork(cid, sid) {
+export function getStudentGroupWork(cid, sid) {
   /** @type {any[]} */
   var out = [];
   (getStudentWork(cid, sid).assessments || []).forEach(function (w) {
@@ -581,11 +587,11 @@ function getStudentGroupWork(cid, sid) {
    _serverTeacherWork, S5-W1); any other signed-in class answers
    { result: 'not_available' } and calls nothing. Every answer is a
    Promise; none rejects. */
-var _STUDENT_WORK_QUEUE_PATH = /^photo-queue:(p[a-z0-9]+)(:thumb)?$/;
+export var _STUDENT_WORK_QUEUE_PATH = /^photo-queue:(p[a-z0-9]+)(:thumb)?$/;
 /** @type {Record<string, any>} */
-var _teacherWorkChain = {}; // cid → the last teacher-work write's promise, so two never interleave
+export var _teacherWorkChain = {}; // cid → the last teacher-work write's promise, so two never interleave
 
-function _teacherWorkId() {
+export function _teacherWorkId() {
   return 'w' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
@@ -593,7 +599,7 @@ function _teacherWorkId() {
  * @param {string} cid
  * @param {any} [stored]
  */
-function _studentWorkWrite(cid, stored) {
+export function _studentWorkWrite(cid, stored) {
   var raw = JSON.stringify(stored);
   _safeLSSet('gb-student-work-' + cid, raw);
   _studentWork[cid] = { raw: raw, value: stored };
@@ -601,7 +607,7 @@ function _studentWorkWrite(cid, stored) {
 
 // A copy of the class's stored work to change, or an empty one.
 /** @param {string} cid */
-function _studentWorkDraft(cid) {
+export function _studentWorkDraft(cid) {
   var stored = _studentWorkCopy(_studentWorkStored(cid));
   if (!_plainObject(stored)) stored = {};
   return {
@@ -616,7 +622,7 @@ function _studentWorkDraft(cid) {
  * @param {string} sid
  * @param {string} aid
  */
-function _teacherWorkInClass(cid, sid, aid) {
+export function _teacherWorkInClass(cid, sid, aid) {
   var hasPiece = (getAssessments(cid) || []).some(function (/** @type {any} */ a) {
     return a && a.id === aid;
   });
@@ -632,7 +638,7 @@ function _teacherWorkInClass(cid, sid, aid) {
  * @param {any} [sid]
  * @param {any} [aid]
  */
-function _teacherWorkSent(draft, sid, aid) {
+export function _teacherWorkSent(draft, sid, aid) {
   var found = draft.submissions
     .filter(function (/** @type {any} */ s) {
       return s && s.state === 'sent' && s.enrollment_id === sid && s.assessment_id === aid;
@@ -644,7 +650,7 @@ function _teacherWorkSent(draft, sid, aid) {
 }
 
 /** @param {any[]} pages */
-function _teacherWorkPagesOk(pages) {
+export function _teacherWorkPagesOk(pages) {
   return (
     Array.isArray(pages) &&
     pages.length > 0 &&
@@ -659,7 +665,7 @@ function _teacherWorkPagesOk(pages) {
  * @param {string} cid
  * @param {Record<string, any>} work
  */
-function _teacherWorkQueued(cid, work) {
+export function _teacherWorkQueued(cid, work) {
   var before = _teacherWorkChain[cid] || Promise.resolve();
   var run = before.then(work, work).then(null, function () {
     return { result: 'store_failed' };
@@ -669,7 +675,7 @@ function _teacherWorkQueued(cid, work) {
 }
 
 /** @param {FvWorkSubmission} sub */
-function _queuePagesOf(sub) {
+export function _queuePagesOf(sub) {
   return ((sub && sub.files) || [])
     .map(function (f) {
       var m = f && typeof f.path === 'string' ? _STUDENT_WORK_QUEUE_PATH.exec(f.path) : null;
@@ -687,7 +693,7 @@ function _queuePagesOf(sub) {
  * @param {any} [subId]
  * @param {any} [pages]
  */
-function _teacherWorkQueuePages(cid, sid, aid, subId, pages) {
+export function _teacherWorkQueuePages(cid, sid, aid, subId, pages) {
   var q = window.PhotoQueue;
   if (!q || typeof q.add !== 'function') return Promise.resolve({ ok: false, answer: { result: 'no_photo_store' } });
   return q
@@ -700,7 +706,7 @@ function _teacherWorkQueuePages(cid, sid, aid, subId, pages) {
 }
 
 /** @param {any} [ids] */
-function _teacherWorkForget(ids) {
+export function _teacherWorkForget(ids) {
   var q = window.PhotoQueue;
   if (!q || typeof q.remove !== 'function' || !ids.length) return Promise.resolve();
   return Promise.all(
@@ -715,7 +721,7 @@ function _teacherWorkForget(ids) {
  * @param {any} [pages]
  * @param {any} [firstPage]
  */
-function _teacherWorkFiles(queued, pages, firstPage) {
+export function _teacherWorkFiles(queued, pages, firstPage) {
   return queued.map(function (/** @type {string} */ qid, /** @type {number} */ i) {
     var p = pages[i];
     return {
@@ -743,7 +749,7 @@ function _teacherWorkFiles(queued, pages, firstPage) {
  * @param {any[]} pages
  * @param {string} mode
  */
-function _teacherWorkCheck(cid, sid, aid, pages, mode) {
+export function _teacherWorkCheck(cid, sid, aid, pages, mode) {
   if (!_teacherWorkInClass(cid, sid, aid)) return { result: 'not_found' };
   var sent = _teacherWorkSent(_studentWorkDraft(cid), sid, aid);
   if (mode === 'new' && sent) return { result: 'already_sent', submission: getStudentSubmission(cid, sid, aid) };
@@ -762,7 +768,7 @@ function _teacherWorkCheck(cid, sid, aid, pages, mode) {
  * @param {any[]} pages
  * @param {string} mode
  */
-function _teacherWork(cid, sid, aid, pages, mode) {
+export function _teacherWork(cid, sid, aid, pages, mode) {
   if (_workOnServer(cid)) return _serverTeacherWork(cid, sid, aid, pages, mode);
   if (!cid || !_isDemoSession()) return Promise.resolve({ result: 'not_available' });
   if (!_teacherWorkPagesOk(pages)) return Promise.resolve({ result: 'invalid' });
@@ -837,7 +843,7 @@ function _teacherWork(cid, sid, aid, pages, mode) {
  * @param {any[]} pages
  * @param {any} [opts]
  */
-function addStudentWorkPages(cid, sid, aid, pages, opts) {
+export function addStudentWorkPages(cid, sid, aid, pages, opts) {
   var mode = opts && opts.mode === 'add' ? 'add' : 'new';
   return _teacherWork(cid, sid, aid, pages, mode);
 }
@@ -852,7 +858,7 @@ function addStudentWorkPages(cid, sid, aid, pages, opts) {
    → Promise of { result: 'sent', submission } | { result: 'invalid', reason }
    | 'on_paper' | 'not_found' | 'not_available'. */
 /** @param {string} cid */
-function studentWorkLinksOffered(cid) {
+export function studentWorkLinksOffered(cid) {
   return !!cid && _isDemoSession() && !_workOnServer(cid);
 }
 /**
@@ -862,7 +868,7 @@ function studentWorkLinksOffered(cid) {
  * @param {any} [address]
  * @param {any} [title]
  */
-function addStudentWorkLink(cid, sid, aid, address, title) {
+export function addStudentWorkLink(cid, sid, aid, address, title) {
   if (!studentWorkLinksOffered(cid)) return Promise.resolve({ result: 'not_available' });
   var check = typeof assessmentLinkCheck === 'function' ? assessmentLinkCheck(address) : null;
   if (!check || !check.ok) return Promise.resolve({ result: 'invalid', reason: (check && check.reason) || 'not_web' });
@@ -922,7 +928,7 @@ function addStudentWorkLink(cid, sid, aid, address, title) {
  * @param {string} aid
  * @param {any[]} pages
  */
-function replaceStudentWorkPages(cid, sid, aid, pages) {
+export function replaceStudentWorkPages(cid, sid, aid, pages) {
   return _teacherWork(cid, sid, aid, pages, 'replace');
 }
 
@@ -933,7 +939,7 @@ function replaceStudentWorkPages(cid, sid, aid, pages) {
  * @param {string} aid
  * @param {string[]} sids
  */
-function markStudentWorkOnPaper(cid, aid, sids) {
+export function markStudentWorkOnPaper(cid, aid, sids) {
   if (_workOnServer(cid)) return _serverMarkOnPaper(cid, aid, sids);
   if (!cid || !_isDemoSession()) return Promise.resolve({ result: 'not_available', marked: 0, submissions: [] });
   return _teacherWorkQueued(cid, function () {
@@ -986,7 +992,7 @@ function markStudentWorkOnPaper(cid, aid, sids) {
  * @param {string} sid
  * @param {string} aid
  */
-function deleteStudentWork(cid, sid, aid) {
+export function deleteStudentWork(cid, sid, aid) {
   if (_workOnServer(cid)) return _serverDeleteWork(cid, sid, aid);
   if (!cid || !_isDemoSession()) return Promise.resolve({ result: 'not_available' });
   return _teacherWorkQueued(cid, function () {
@@ -1005,7 +1011,7 @@ function deleteStudentWork(cid, sid, aid) {
 }
 
 /** @param {Blob} blob */
-function _workBlobAddress(blob) {
+export function _workBlobAddress(blob) {
   var url = URL.createObjectURL(blob);
   var released = false;
   return {
@@ -1030,7 +1036,7 @@ function _workBlobAddress(blob) {
  * @param {any} [file]
  * @param {any} [which]
  */
-function openStudentWorkPage(cid, file, which) {
+export function openStudentWorkPage(cid, file, which) {
   var name = file && (which === 'thumb' ? file.thumb_path : file.path);
   if (!name || typeof name !== 'string' || !_studentWorkStored(cid)) return Promise.resolve(null);
   var m = _STUDENT_WORK_QUEUE_PATH.exec(name);
@@ -1107,63 +1113,63 @@ function openStudentWorkPage(cid, file, which) {
    write through the outbox's own dead letters, a page that will not send
    through the photo queue's failed count. Mark Up, reflections, revisions
    and group work stay Demo Mode's (Phase 2 and 3). */
-var STUDENT_WORK_LINK_SECONDS = 300;
-var _WORK_REFRESH_MS = 30000; // refreshStudentWork's wait between reads, unless forced
-var _WORK_START_WAIT_MS = 8000; // how long Add Work waits for start_work_upload's answer before it answers itself
-var _WORK_UPLOADS_KEY = 'gb-work-uploads'; // the teacher's uploads on their way, by start key
-var _WORK_DROPPED_KEY = 'gb-work-dropped'; // { at }: photos refused after the screen said sent
-var _WORK_DROPPED_MS = 24 * 60 * 60 * 1000; // how long the sync dot says so, unless clicked
+export var STUDENT_WORK_LINK_SECONDS = 300;
+export var _WORK_REFRESH_MS = 30000; // refreshStudentWork's wait between reads, unless forced
+export var _WORK_START_WAIT_MS = 8000; // how long Add Work waits for start_work_upload's answer before it answers itself
+export var _WORK_UPLOADS_KEY = 'gb-work-uploads'; // the teacher's uploads on their way, by start key
+export var _WORK_DROPPED_KEY = 'gb-work-dropped'; // { at }: photos refused after the screen said sent
+export var _WORK_DROPPED_MS = 24 * 60 * 60 * 1000; // how long the sync dot says so, unless clicked
 /** @type {Record<string, any>} */
-var _workAwaited = {}; // start key → true while Add Work's screen still waits for the answer
+export var _workAwaited = {}; // start key → true while Add Work's screen still waits for the answer
 /** @type {Record<string, any>} */
-var _workServer = {}; // cid → list_course_submissions' answer, as last read
+export var _workServer = {}; // cid → list_course_submissions' answer, as last read
 /** @type {Record<string, any>} */
-var _workVersion = {}; // cid → that answer's version, until something here changes the copy
+export var _workVersion = {}; // cid → that answer's version, until something here changes the copy
 /** @type {Record<string, any>} */
-var _workCourseRow = {}; // cid → { send_work }, as the server last said
+export var _workCourseRow = {}; // cid → { send_work }, as the server last said
 /** @type {Record<string, any>} */
-var _workCourseHere = {}; // cid → a change of Send Work on its way: { patch, at }
+export var _workCourseHere = {}; // cid → a change of Send Work on its way: { patch, at }
 /** @type {Record<string, any>} */
-var _workAssessHere = {}; // aid → a change of an assessment's settings on its way
+export var _workAssessHere = {}; // aid → a change of an assessment's settings on its way
 /** @type {Record<string, any>} */
-var _workRead = {}; // cid → { running, at, writes }
+export var _workRead = {}; // cid → { running, at, writes }
 /** @type {Record<string, any>} */
-var _workWrites = {}; // cid → how many of this device's work writes have landed
+export var _workWrites = {}; // cid → how many of this device's work writes have landed
 /** @type {Record<string, any>} */
-var _workViewMemo = {}; // cid → this turn's view (cleared at the end of the turn)
-var _workViewClearing = false;
-var _workQueueWired = false;
+export var _workViewMemo = {}; // cid → this turn's view (cleared at the end of the turn)
+export var _workViewClearing = false;
+export var _workQueueWired = false;
 /** @type {ReturnType<typeof setTimeout> | null} */
-var _workSweepTimer = null;
+export var _workSweepTimer = null;
 
 /* A signed-in class's work is the server's, student page on or off: the
    server takes a teacher's Add Work whatever the switches say. */
 /** @param {string} cid */
-function _workOnServer(cid) {
+export function _workOnServer(cid) {
   return !!cid && !_isDemoSession() && _useSupabase && _writesEnabled() && _isUuid(cid);
 }
 /* True when class `cid`'s student-page rows are the server's (a signed-in
    class with the build switch on). The screens ask it beside Demo Mode. */
 /** @param {string} cid */
-function studentWorkLive(cid) {
+export function studentWorkLive(cid) {
   return _workRowsOnServer(cid);
 }
 /** @param {string} cid */
-function _workRowsOnServer(cid) {
+export function _workRowsOnServer(cid) {
   return !!cid && !_isDemoSession() && _serverKeepsRows(cid);
 }
 
 /** @param {string} cid */
-function _workChanged(cid) {
+export function _workChanged(cid) {
   delete _workViewMemo[cid];
 }
 
-function _workUploads() {
+export function _workUploads() {
   var all = _safeParseLS(_WORK_UPLOADS_KEY, null);
   return _plainObject(all) ? all : {};
 }
 /** @param {any} [all] */
-function _workUploadsSave(all) {
+export function _workUploadsSave(all) {
   if (!Object.keys(all).length) {
     try {
       localStorage.removeItem(_WORK_UPLOADS_KEY);
@@ -1174,13 +1180,13 @@ function _workUploadsSave(all) {
   Object.keys(_workViewMemo).forEach(_workChanged);
 }
 /** @param {Record<string, any>} rec */
-function _workUploadPut(rec) {
+export function _workUploadPut(rec) {
   var all = _workUploads();
   all[rec.key] = rec;
   _workUploadsSave(all);
 }
 /** @param {string} key */
-function _workUploadDrop(key) {
+export function _workUploadDrop(key) {
   var all = _workUploads();
   if (!all[key]) return null;
   var rec = all[key];
@@ -1189,7 +1195,7 @@ function _workUploadDrop(key) {
   return rec;
 }
 /** @param {Record<string, any>} batch */
-function _workUploadByBatch(batch) {
+export function _workUploadByBatch(batch) {
   var all = _workUploads();
   var key = Object.keys(all).find(function (k) {
     return all[k] && all[k].batch === batch;
@@ -1202,7 +1208,7 @@ function _workUploadByBatch(batch) {
  * @param {string} endpoint
  * @param {any} [match]
  */
-function _workQueued(endpoint, match) {
+export function _workQueued(endpoint, match) {
   var q = window.v2Queue;
   var entries = [];
   try {
@@ -1218,7 +1224,7 @@ function _workQueued(endpoint, match) {
 /* _workQueued for several endpoints from one read of the outbox: a function
    (endpoint, match) answering as _workQueued does, for the endpoints named. */
 /** @param {any} [endpoints] */
-function _workQueuedReader(endpoints) {
+export function _workQueuedReader(endpoints) {
   var q = window.v2Queue;
   if (!q || typeof q.queued !== 'function' || typeof q.queuedEach !== 'function') return _workQueued;
   /** @type {Record<string, any>} */
@@ -1239,7 +1245,7 @@ function _workQueuedReader(endpoints) {
  * @param {string} cid
  * @param {string} aid
  */
-function _workAssessmentOfClass(cid, aid) {
+export function _workAssessmentOfClass(cid, aid) {
   return (getAssessments(cid) || []).some(function (/** @type {any} */ a) {
     return a && a.id === aid;
   });
@@ -1250,7 +1256,7 @@ function _workAssessmentOfClass(cid, aid) {
    the server's last answer with this device's unanswered writes laid over
    it. Worked out once a turn. */
 /** @param {string} cid */
-function _workServerView(cid) {
+export function _workServerView(cid) {
   if (_workViewMemo[cid]) return _workViewMemo[cid];
   var srv = _workServer[cid] || null;
   // The outbox read once for the four endpoints below, not once for each.
@@ -1421,7 +1427,7 @@ function _workServerView(cid) {
  * @param {string} cid
  * @param {any} [courseRow]
  */
-function _noteCourseSendWork(cid, courseRow) {
+export function _noteCourseSendWork(cid, courseRow) {
   if (!cid || !_plainObject(courseRow) || !('send_work' in courseRow)) return;
   _workCourseRow[cid] = { send_work: courseRow.send_work === true };
   _workChanged(cid);
@@ -1433,12 +1439,12 @@ function _noteCourseSendWork(cid, courseRow) {
    and work they add must show again on every device. An unchanged class
    is answered in a few bytes (the version goes with the ask). */
 /** @param {string} cid */
-function _workReadWanted(cid) {
+export function _workReadWanted(cid) {
   return _workOnServer(cid);
 }
 
 /** @param {string} cid */
-function _workLook(cid) {
+export function _workLook(cid) {
   return JSON.stringify(_workServerView(cid));
 }
 
@@ -1450,7 +1456,7 @@ function _workLook(cid) {
  * @param {string} cid
  * @param {any} [opts]
  */
-function refreshStudentWork(cid, opts) {
+export function refreshStudentWork(cid, opts) {
   // The class's marks, reflections (S9-W1, S10-W1) and recordings are read with its work; not waited for.
   refreshCourseFeedback(cid, opts);
   if (window.RecordingData) RecordingData.sync(cid, opts);
@@ -1484,7 +1490,7 @@ function refreshStudentWork(cid, opts) {
 }
 
 /** @param {string} cid */
-async function _fetchStudentWork(cid) {
+export async function _fetchStudentWork(cid) {
   var writes = _workWrites[cid] || 0;
   var res;
   try {
@@ -1537,7 +1543,7 @@ async function _fetchStudentWork(cid) {
    for the server, or { known: false } when the read failed: the warning
    then says photos go rather than miss them. Never rejects. */
 /** @param {string} cid */
-function readStudentWorkForDelete(cid) {
+export function readStudentWorkForDelete(cid) {
   if (!_workOnServer(cid) || (!_workRowsOnServer(cid) && !_workReadWanted(cid))) return null;
   var st = _workRead[cid];
   if (st && st.at && !st.running) return null;
@@ -1555,14 +1561,14 @@ function readStudentWorkForDelete(cid) {
    student page on or off: its work too, whatever Send Work says (see
    _workReadWanted). Never waited for, never a failed load. */
 /** @param {string} cid */
-function _loadServerStudentWork(cid) {
+export function _loadServerStudentWork(cid) {
   if (!_workOnServer(cid)) return;
   refreshStudentWork(cid, { force: true });
 }
 
 // A write of this device's landed: reads begun before it are dropped, and the class read again soon.
 /** @param {string} cid */
-function _workWriteLanded(cid) {
+export function _workWriteLanded(cid) {
   _workWrites[cid] = (_workWrites[cid] || 0) + 1;
   _workVersion[cid] = null;
   _workChanged(cid);
@@ -1581,7 +1587,7 @@ function _workWriteLanded(cid) {
  * @param {string} cid
  * @param {any} [patch]
  */
-function setCourseSendWork(cid, patch) {
+export function setCourseSendWork(cid, patch) {
   var clean = {};
   if (patch && (patch.send_work === true || patch.send_work === false)) clean.send_work = patch.send_work;
   if (!cid || !Object.keys(clean).length) return { ok: false };
@@ -1618,7 +1624,7 @@ function setCourseSendWork(cid, patch) {
  * @param {string} aid
  * @param {any} [w]
  */
-function saveAssessmentStudentWork(cid, aid, w) {
+export function saveAssessmentStudentWork(cid, aid, w) {
   if (!cid || !aid || !_plainObject(w) || workKindsNone(cid, aid, w)) return { ok: false };
   /** @type {Record<string, any>} */
   var now = getAssessmentStudentWork(cid, aid, true);
@@ -1684,7 +1690,7 @@ function saveAssessmentStudentWork(cid, aid, w) {
 
 /* ── Showing a page ── */
 
-var _WORK_STORAGE_PATH =
+export var _WORK_STORAGE_PATH =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}){4}(-thumb)?\.jpg$/;
 
 /* One page or thumbnail of a live class, from storage: a link signed for
@@ -1694,7 +1700,7 @@ var _WORK_STORAGE_PATH =
  * @param {string} cid
  * @param {string} name
  */
-function _openServerWorkPage(cid, name) {
+export function _openServerWorkPage(cid, name) {
   if (!_WORK_STORAGE_PATH.test(name) || name.indexOf(String(cid).toLowerCase() + '/') !== 0) {
     return Promise.resolve(null);
   }
@@ -1724,13 +1730,13 @@ function _openServerWorkPage(cid, name) {
    (a screen drawing its pictures) are signed together in one request when
    the client can (createSignedUrls), instead of one request each. */
 /** @type {{ bucket: string, sb: any, names: Record<string, Function[]> } | null} */
-var _workSigning = null; // { bucket, sb, names: { path: [resolve] } } for this turn
+export var _workSigning = null; // { bucket, sb, names: { path: [resolve] } } for this turn
 /**
  * @param {any} [sb]
  * @param {any} [bucket]
  * @param {any} [name]
  */
-function _workSignLink(sb, bucket, name) {
+export function _workSignLink(sb, bucket, name) {
   return new Promise(function (resolve) {
     if (!_workSigning || _workSigning.bucket !== bucket || _workSigning.sb !== sb) {
       var batch = (_workSigning = { bucket: bucket, sb: sb, names: {} });
@@ -1743,7 +1749,7 @@ function _workSignLink(sb, bucket, name) {
   });
 }
 /** @param {Record<string, any>} batch */
-function _workSignBatch(batch) {
+export function _workSignBatch(batch) {
   if (_signInWait) return void _signInWait.then(_workSignBatch.bind(null, batch)); // not before the re-check has passed
   var names = Object.keys(batch.names);
   /**
@@ -1798,7 +1804,7 @@ function _workSignBatch(batch) {
 /* ── Add Work ── */
 
 // The photo queue, told how a signed-in teacher's pages go up and are handed in.
-function _wireWorkQueue() {
+export function _wireWorkQueue() {
   var q = window.PhotoQueue;
   if (!q || typeof q.configure !== 'function' || _isDemoSession() || !_writesEnabled()) return null;
   if (!_workQueueWired) {
@@ -1821,7 +1827,7 @@ function _wireWorkQueue() {
  * @param {any} [path]
  * @param {any} [blob]
  */
-function _workUploadFile(path, blob) {
+export function _workUploadFile(path, blob) {
   var sb = getSupabase();
   if (!sb || !sb.storage) return Promise.resolve({ error: { message: 'offline: no client', status: 503 } });
   // A handout file goes to its own bucket (shared/data-handout-files.js).
@@ -1841,7 +1847,7 @@ function _workUploadFile(path, blob) {
 }
 
 /** @param {Record<string, any>} rec */
-function _workPagesJson(rec) {
+export function _workPagesJson(rec) {
   return (rec.pages || []).map(function (/** @type {any} */ p) {
     /** @type {Record<string, any>} */
     var out = {};
@@ -1854,7 +1860,7 @@ function _workPagesJson(rec) {
 }
 
 /** @param {Record<string, any>} rec */
-function _workStart(rec) {
+export function _workStart(rec) {
   return _writeRpc('start_work_upload', {
     p_assessment_id: rec.aid,
     p_enrollment_id: rec.sid,
@@ -1866,7 +1872,7 @@ function _workStart(rec) {
 
 // Give up an upload: its photos leave the device and the screens forget it.
 /** @param {string} key */
-function _workUploadAbandon(key) {
+export function _workUploadAbandon(key) {
   var rec = _workUploadDrop(key);
   if (!rec) return Promise.resolve(null);
   return _teacherWorkForget(rec.ids || []).then(function () {
@@ -1886,7 +1892,7 @@ function _workUploadAbandon(key) {
  * @param {string} key
  * @param {Record<string, any>} data
  */
-function _workUploadStarted(key, data) {
+export function _workUploadStarted(key, data) {
   var all = _workUploads();
   var rec = all[key];
   var res = _rpcObject(data);
@@ -1994,7 +2000,7 @@ function _workUploadStarted(key, data) {
  * @param {Record<string, any>} rec
  * @param {Record<string, any>} res
  */
-function _workRefusedAfterSent(rec, res) {
+export function _workRefusedAfterSent(rec, res) {
   var result = res && res.result;
   if (result && result !== 'nothing_sent' && result !== 'class_full') return false;
   var all = _workUploads();
@@ -2014,14 +2020,14 @@ function _workRefusedAfterSent(rec, res) {
 }
 
 // Photos let go after the screen said sent: the sync dot says so for a day, or until it is clicked.
-function _workNoteDropped() {
+export function _workNoteDropped() {
   _safeLSSet(_WORK_DROPPED_KEY, JSON.stringify({ at: new Date().toISOString() }));
   _updateSyncIndicator();
 }
 
 /* The sync dot was clicked, or a page opened: held uploads are started
    again, and the note of photos let go is cleared. */
-function retryHeldStudentWork() {
+export function retryHeldStudentWork() {
   try {
     localStorage.removeItem(_WORK_DROPPED_KEY);
   } catch (e) {
@@ -2040,7 +2046,7 @@ function retryHeldStudentWork() {
  * @param {string} cid
  * @param {FvWorkSubmission} sub
  */
-function _workServerTake(cid, sub) {
+export function _workServerTake(cid, sub) {
   var srv = _workServer[cid];
   if (!srv || !_plainObject(sub) || !sub.id) return;
   srv.submissions = (srv.submissions || []).filter(function (/** @type {any} */ s) {
@@ -2062,7 +2068,7 @@ function _workServerTake(cid, sub) {
    still missing or the upload is being started again, and a lasting one
    for what storage holds that it should not. */
 /** @param {Record<string, any>} batch */
-async function _workCommit(batch) {
+export async function _workCommit(batch) {
   // A handout's pages (Handouts and Links) are handed in their own way.
   if (window.QuizPictures && window.QuizPictures.isBatch(batch)) return window.QuizPictures.commit(batch);
   if (batch && batch.kind === 'handout') return _handoutCommit(batch);
@@ -2128,7 +2134,7 @@ async function _workCommit(batch) {
  * @param {Record<string, any>} rec
  * @param {any} [mode]
  */
-function _workRestart(rec, mode) {
+export function _workRestart(rec, mode) {
   var all = _workUploads();
   var held = all[rec.key];
   if (!held || held.restarting) return;
@@ -2166,7 +2172,7 @@ function _workRestart(rec, mode) {
  * @param {any[]} pages
  * @param {string} mode
  */
-function _serverTeacherWork(cid, sid, aid, pages, mode) {
+export function _serverTeacherWork(cid, sid, aid, pages, mode) {
   if (!_teacherWorkPagesOk(pages)) return Promise.resolve({ result: 'invalid' });
   return _teacherWorkQueued(cid, function () {
     if (!_teacherWorkInClass(cid, sid, aid)) return { result: 'not_found' };
@@ -2242,7 +2248,7 @@ function _serverTeacherWork(cid, sid, aid, pages, mode) {
  * @param {string} sid
  * @param {string} aid
  */
-function _serverDeleteWork(cid, sid, aid) {
+export function _serverDeleteWork(cid, sid, aid) {
   return _teacherWorkQueued(cid, function () {
     if (!_teacherWorkInClass(cid, sid, aid)) return { result: 'not_found' };
     var sent = getStudentSubmission(cid, sid, aid);
@@ -2301,7 +2307,7 @@ function _serverDeleteWork(cid, sid, aid) {
  * @param {string} aid
  * @param {string[]} sids
  */
-function _serverMarkOnPaper(cid, aid, sids) {
+export function _serverMarkOnPaper(cid, aid, sids) {
   return _teacherWorkQueued(cid, function () {
     /** @type {any[]} */
     var who = [];
@@ -2342,7 +2348,7 @@ function _serverMarkOnPaper(cid, aid, sids) {
 /* The edge function's sweep route: the removal worker, once things have
    settled (two seconds after the last call). Best effort; nothing waits
    on it and nothing shows if it fails. */
-function _sweepWorkRemovals() {
+export function _sweepWorkRemovals() {
   if (_isDemoSession() || typeof fetch !== 'function') return;
   if (_workSweepTimer) clearTimeout(_workSweepTimer);
   _workSweepTimer = setTimeout(function () {
@@ -2379,7 +2385,7 @@ function _sweepWorkRemovals() {
  * @param {Record<string, any>} payload
  * @param {Record<string, any>} data
  */
-function _onWorkWriteEvent(kind, endpoint, payload, data) {
+export function _onWorkWriteEvent(kind, endpoint, payload, data) {
   try {
     if (endpoint === 'start_work_upload' && payload && payload.p_idempotency_key) {
       if (kind === 'flush:success') _workUploadStarted(payload.p_idempotency_key, data);
@@ -2400,7 +2406,7 @@ function _onWorkWriteEvent(kind, endpoint, payload, data) {
   }
 }
 /** @type {Record<string, boolean>} */
-var _WORK_ENDPOINTS = {
+export var _WORK_ENDPOINTS = {
   set_course_send_work: true,
   set_assessment_student_work: true,
   start_work_upload: true,
@@ -2411,7 +2417,7 @@ var _WORK_ENDPOINTS = {
 /* A signed-in page opening: the queue learns how to send, and pages left
    waiting by an earlier visit go (an upload whose start has no answer
    waits for the outbox). */
-function _resumeWorkUploads() {
+export function _resumeWorkUploads() {
   if (_signInWait) return void _signInWait.then(_resumeWorkUploads); // not before start-up's re-check has answered
   if (_isDemoSession() || !_writesEnabled() || !Object.keys(_workUploads()).length) return;
   var q = _wireWorkQueue();
@@ -2421,3 +2427,186 @@ function _resumeWorkUploads() {
   });
   if (q && typeof q.send === 'function') q.send();
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  STUDENT_WORK_MAX_PAGES,
+  _STUDENT_WORK_DEMO_DIR,
+  _STUDENT_WORK_DEFAULTS,
+  _studentWorkStored,
+  _studentWorkCopy,
+  saveDemoStudentWork,
+  _studentWorkReadable,
+  peekStudentWork,
+  studentWorkGradingStarted,
+  _studentWorkWindow,
+  studentWorkPageUrl,
+  _workIndexOf,
+  _workSentIn,
+  _workPagesInOrder,
+  _newestSubmissionsOf,
+  groupWorkIn,
+  _STUDENT_WORK_QUEUE_PATH,
+  _teacherWorkChain,
+  _teacherWorkId,
+  _studentWorkWrite,
+  _studentWorkDraft,
+  _teacherWorkInClass,
+  _teacherWorkSent,
+  _teacherWorkPagesOk,
+  _teacherWorkQueued,
+  _queuePagesOf,
+  _teacherWorkQueuePages,
+  _teacherWorkForget,
+  _teacherWorkFiles,
+  _teacherWorkCheck,
+  _teacherWork,
+  studentWorkLinksOffered,
+  addStudentWorkLink,
+  replaceStudentWorkPages,
+  deleteStudentWork,
+  _workBlobAddress,
+  STUDENT_WORK_LINK_SECONDS,
+  _WORK_REFRESH_MS,
+  _WORK_UPLOADS_KEY,
+  _WORK_DROPPED_KEY,
+  _WORK_DROPPED_MS,
+  _workAwaited,
+  _workVersion,
+  _workCourseHere,
+  _workAssessHere,
+  _workWrites,
+  _workOnServer,
+  _workRowsOnServer,
+  _workChanged,
+  _workUploads,
+  _workUploadsSave,
+  _workUploadPut,
+  _workUploadDrop,
+  _workUploadByBatch,
+  _workQueued,
+  _workQueuedReader,
+  _workAssessmentOfClass,
+  _workServerView,
+  _noteCourseSendWork,
+  _workReadWanted,
+  _workLook,
+  refreshStudentWork,
+  _fetchStudentWork,
+  _loadServerStudentWork,
+  _workWriteLanded,
+  setCourseSendWork,
+  saveAssessmentStudentWork,
+  _WORK_STORAGE_PATH,
+  _openServerWorkPage,
+  _workSignLink,
+  _workSignBatch,
+  _wireWorkQueue,
+  _workUploadFile,
+  _workPagesJson,
+  _workStart,
+  _workUploadAbandon,
+  _workUploadStarted,
+  _workRefusedAfterSent,
+  _workNoteDropped,
+  retryHeldStudentWork,
+  _workServerTake,
+  _workCommit,
+  _workRestart,
+  _serverTeacherWork,
+  _serverDeleteWork,
+  _serverMarkOnPaper,
+  _sweepWorkRemovals,
+  _onWorkWriteEvent,
+  _WORK_ENDPOINTS,
+  _resumeWorkUploads,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _studentWork: { get: () => _studentWork, set: value => (_studentWork = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCourseSendWork: { get: () => getCourseSendWork, set: value => (getCourseSendWork = value), configurable: true },
+  getAssessmentStudentWork: {
+    get: () => getAssessmentStudentWork,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getAssessmentStudentWork = value),
+    configurable: true,
+  },
+  _studentWorkSubmissions: {
+    get: () => _studentWorkSubmissions,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_studentWorkSubmissions = value),
+    configurable: true,
+  },
+  getCourseSubmissions: {
+    get: () => getCourseSubmissions,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getCourseSubmissions = value),
+    configurable: true,
+  },
+  getStudentSubmission: {
+    get: () => getStudentSubmission,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getStudentSubmission = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getStudentWork: { get: () => getStudentWork, set: value => (getStudentWork = value), configurable: true },
+  getStudentWorkGroup: {
+    get: () => getStudentWorkGroup,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getStudentWorkGroup = value),
+    configurable: true,
+  },
+  getGroupSubmissions: {
+    get: () => getGroupSubmissions,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getGroupSubmissions = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getGroupWorkFiles: { get: () => getGroupWorkFiles, set: value => (getGroupWorkFiles = value), configurable: true },
+  getStudentGroupWork: {
+    get: () => getStudentGroupWork,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getStudentGroupWork = value),
+    configurable: true,
+  },
+  addStudentWorkPages: {
+    get: () => addStudentWorkPages,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (addStudentWorkPages = value),
+    configurable: true,
+  },
+  markStudentWorkOnPaper: {
+    get: () => markStudentWorkOnPaper,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (markStudentWorkOnPaper = value),
+    configurable: true,
+  },
+  openStudentWorkPage: {
+    get: () => openStudentWorkPage,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (openStudentWorkPage = value),
+    configurable: true,
+  },
+  _WORK_START_WAIT_MS: {
+    get: () => _WORK_START_WAIT_MS,
+    set: value => (_WORK_START_WAIT_MS = value),
+    configurable: true,
+  },
+  _workServer: { get: () => _workServer, set: value => (_workServer = value), configurable: true },
+  _workCourseRow: { get: () => _workCourseRow, set: value => (_workCourseRow = value), configurable: true },
+  _workRead: { get: () => _workRead, set: value => (_workRead = value), configurable: true },
+  _workQueueWired: { get: () => _workQueueWired, set: value => (_workQueueWired = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  studentWorkLive: { get: () => studentWorkLive, set: value => (studentWorkLive = value), configurable: true },
+  readStudentWorkForDelete: {
+    get: () => readStudentWorkForDelete,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (readStudentWorkForDelete = value),
+    configurable: true,
+  },
+});

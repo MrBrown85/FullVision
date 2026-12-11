@@ -12,7 +12,10 @@
 
    CmQuestionnaires draws the builder in place of the list while it is open
    and hands over every sqB action, change and blur. */
-var CmReflectBuilder = (function () {
+import { QuestionCards } from './question-cards.js';
+import { esc } from '../shared/html.js';
+
+export var CmReflectBuilder = (function () {
   'use strict';
 
   /* The card pieces (a question's read and edit forms, its list editor and

@@ -2,7 +2,11 @@
 /* cm-class-actions.js — Class Settings: delete, archive and duplicate. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmClassActions = (function () {
+import { FVBackupRestore } from '../shared/backup-restore.js';
+import { FocusBack } from './focus-back.js';
+import { esc } from '../shared/html.js';
+
+export const CmClassActions = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -364,3 +368,5 @@
     cmToggleArchive: cmToggleArchive,
   };
 })();
+
+window.CmClassActions = CmClassActions; // bridge until the classic files that read it import it

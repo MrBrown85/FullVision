@@ -1,6 +1,3 @@
-// What teacher/focus-back.js sets for other files to use, as the type check sees it.
-interface Window {
-  FocusBack: { from(el: Element | null): () => void };
-}
-// A dialog gives the focus back to what opened it (teacher/focus-back.js).
-declare var FocusBack: { from(el: Element | null): () => void };
+// What teacher/focus-back.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var FocusBack: typeof import('../../../teacher/focus-back.js').FocusBack;

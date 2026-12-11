@@ -1,6 +1,3 @@
-// What teacher/report-response.js sets for other files to use, as the type check sees it.
-interface Window {
-  ReportResponse: any;
-}
-// Set on window by teacher/report-response.js; read by name in files not type-checked yet.
-declare var ReportResponse: any;
+// What teacher/report-response.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var ReportResponse: typeof import('../../../teacher/report-response.js').ReportResponse;

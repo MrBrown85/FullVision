@@ -8,14 +8,14 @@
    caller of saveCourseConfig can copy: the class's saved-copy record
    (gb-bundle-meta-<cid>) holds it, written only when the class's row comes
    from the server and when the server answers a change of the switch. */
-function _serverSaysStudentPage(cid) {
+export function _serverSaysStudentPage(cid) {
   if (!cid) return false;
   if (_serverStudentPage[cid] === undefined) {
     _serverStudentPage[cid] = (_classMeta(cid) || {}).studentPage === true;
   }
   return _serverStudentPage[cid];
 }
-function _setServerStudentPage(cid, on) {
+export function _setServerStudentPage(cid, on) {
   if (!cid) return;
   _serverStudentPage[cid] = on === true;
   if ((_classMeta(cid) || {}).studentPage !== (on === true)) _saveClassMeta(cid, { studentPage: on === true });
@@ -28,7 +28,7 @@ function _setServerStudentPage(cid, on) {
    on_save. `saved` reads them from a copy of the class's settings in place
    of the ones in the cache. For a signed-in teacher the switch is on only
    when the server has said so as well. */
-function getReturnSettings(cid, saved) {
+export function getReturnSettings(cid, saved) {
   var cfg = saved || getCourseConfig(cid) || {};
   var choice = cfg.return_grades;
   return {
@@ -37,7 +37,7 @@ function getReturnSettings(cid, saved) {
   };
 }
 // True when rows are kept for the class: the switch alone, nothing else read.
-function _gradesKept(cid) {
+export function _gradesKept(cid) {
   return (
     (getCourseConfig(cid) || {}).student_page_enabled === true && (!_writesEnabled() || _serverSaysStudentPage(cid))
   );
@@ -46,12 +46,12 @@ function _gradesKept(cid) {
    teacher's class, with its server id, whose student page is on. Every
    call this build adds for a class asks this first, so a class with the
    switch off is sent nothing new. */
-function _serverKeepsRows(cid) {
+export function _serverKeepsRows(cid) {
   return _useSupabase && _writesEnabled() && _isUuid(cid) && _gradesKept(cid);
 }
 /* The rule failed. The save it followed is done; the failure goes to the
    error channel, never to the teacher (no banner, no toast). */
-function _gradeStateFailed(doing, e) {
+export function _gradeStateFailed(doing, e) {
   console.error('Draft and Returned: ' + doing + ' failed.', e);
   try {
     if (window.Sentry && typeof window.Sentry.captureException === 'function') window.Sentry.captureException(e);
@@ -70,7 +70,7 @@ function _gradeStateFailed(doing, e) {
    Return Them. Turning it off returns every waiting draft.
    A signed-in teacher's class: answers saveReturnSettings' promise. Turned
    on, it keeps the choice the server holds for it, unless one is given. */
-function setStudentPageSwitch(cid, on, returnGrades) {
+export function setStudentPageSwitch(cid, on, returnGrades) {
   if (!cid) return false;
   var chosen = returnGrades === 'on_return' || returnGrades === 'on_save';
   if (_writesEnabled()) {
@@ -94,7 +94,7 @@ function setStudentPageSwitch(cid, on, returnGrades) {
    place). A class the server does not have yet (one being made on this
    device) keeps the Return Grades choice it is handed, which goes up when
    the class does, and never the switch. Never throws. */
-function _keepReturnSettings(cid, obj) {
+export function _keepReturnSettings(cid, obj) {
   try {
     if (!obj || typeof obj !== 'object') return obj;
     var has = function (o, key) {
@@ -127,7 +127,7 @@ function _keepReturnSettings(cid, obj) {
    patch of nothing but them is a change of them (saveReturnSettings). This
    is what stops a write queued by an earlier build, or by a caller this
    file does not know, from carrying a device's old copy of them. */
-function _onlyOwnReturnSettings(name, params) {
+export function _onlyOwnReturnSettings(name, params) {
   if (name !== 'update_course' || !params || !_plainObject(params.p_patch)) return params;
   var patch = params.p_patch;
   var theirs = 'student_page_enabled' in patch || 'return_grades' in patch;
@@ -142,13 +142,13 @@ function _onlyOwnReturnSettings(name, params) {
 }
 
 // A promise that is already settled, with its answer on it as `now`.
-function _settledNow(answer) {
+export function _settledNow(answer) {
   var p = /** @type {Promise<any> & { now?: any }} */ (Promise.resolve(answer));
   p.now = answer;
   return p;
 }
 // Resolves true once nothing waits to be sent, false if `ms` pass first.
-async function _unsentWritesGone(ms) {
+export async function _unsentWritesGone(ms) {
   var until = Date.now() + ms;
   var q = window.v2Queue;
   while (_hasUnsentWrites()) {
@@ -165,7 +165,7 @@ async function _unsentWritesGone(ms) {
   }
   return true;
 }
-function _isOffline() {
+export function _isOffline() {
   return _supabaseDegraded || (typeof navigator !== 'undefined' && navigator.onLine === false);
 }
 
@@ -188,7 +188,7 @@ function _isOffline() {
      server, which returns them itself.
    What is sent is the changed key or keys and nothing else: never this
    device's copy of the other one. */
-function saveReturnSettings(cid, change) {
+export function saveReturnSettings(cid, change) {
   change = change || {};
   var patch = {};
   if (change.student_page_enabled === true || change.student_page_enabled === false) {
@@ -241,7 +241,7 @@ function saveReturnSettings(cid, change) {
   );
   return _settledNow({ ok: true });
 }
-async function _startHolding(cid, patch, turningOn) {
+export async function _startHolding(cid, patch, turningOn) {
   var asked = false;
   try {
     if (_isOffline()) return { ok: false, error: { message: 'offline' } };
@@ -293,7 +293,7 @@ async function _startHolding(cid, patch, turningOn) {
 /* The change, on this device: the settings saved, the server's word on the
    switch kept, and every waiting draft returned if the class stopped
    holding. Nothing is sent. */
-function _applyReturnSettingsHere(cid, patch) {
+export function _applyReturnSettingsHere(cid, patch) {
   var held = _returnSettingsBefore(cid);
   var cfg = Object.assign({}, getCourseConfig(cid));
   if (patch.student_page_enabled === true) cfg.student_page_enabled = true;
@@ -313,7 +313,7 @@ function _applyReturnSettingsHere(cid, patch) {
    student's and one under Missing or Excused, and know nothing at all of a
    class it has not loaded this session. Writes still to be sent go first,
    so a draft made a moment ago is counted. */
-function draftsWaitingToReturn(cid) {
+export function draftsWaitingToReturn(cid) {
   if (!_writesEnabled()) {
     var holds = !!cid && GradeState.holds(getReturnSettings(cid));
     return _settledNow({ count: holds ? GradeState.draftsWaiting(cid) : 0 });
@@ -347,7 +347,7 @@ function draftsWaitingToReturn(cid) {
    its settings and its rows, and the read is retried like any failed class
    load until it works. If the class is not in memory its saved copy is
    marked so that the next time it opens it is downloaded, not trusted. */
-function _convergeOnServer(cid) {
+export function _convergeOnServer(cid) {
   try {
     if (!cid || !_useSupabase || !_writesEnabled() || !_isUuid(cid)) return;
     _gradeReturnsStale[cid] = true;
@@ -360,7 +360,7 @@ function _convergeOnServer(cid) {
   }
 }
 // The class an assessment in memory belongs to, or null.
-function _classOfAssessment(aid) {
+export function _classOfAssessment(aid) {
   var cids = Object.keys(_cache.assessments);
   for (var i = 0; i < cids.length; i++) {
     var list = _cache.assessments[cids[i]];
@@ -377,7 +377,7 @@ function _classOfAssessment(aid) {
 /* The outbox says the server refused a write (_onOutboxEvent). A refused
    Return puts the row back to the draft it was at once, then both kinds
    have the class read again. */
-function _onReturnWriteRefused(endpoint, payload) {
+export function _onReturnWriteRefused(endpoint, payload) {
   try {
     payload = payload || {};
     if (endpoint === 'return_grades' || endpoint === 'return_work') {
@@ -401,7 +401,7 @@ function _onReturnWriteRefused(endpoint, payload) {
 /* saveCourseConfig, before it saves: how the class returned grades, from
    the saved copy (a caller may have changed the cached settings in place).
    null unless it held them. Never throws. */
-function _returnSettingsBefore(cid) {
+export function _returnSettingsBefore(cid) {
   try {
     var was = getReturnSettings(cid, _safeParseLS('gb-courseconfig-' + cid, null));
     return was.student_page && was.return_grades === 'on_return' ? was : null;
@@ -413,7 +413,7 @@ function _returnSettingsBefore(cid) {
 /* saveCourseConfig, once the settings are saved and sent. A class that
    stops holding grades (As Soon As I Save is chosen, or the student page
    is turned off) returns every waiting draft as part of the change. */
-function _returnSettingsSaved(cid, was) {
+export function _returnSettingsSaved(cid, was) {
   if (!was) return;
   try {
     var rows = getGradeReturns(cid);
@@ -443,7 +443,7 @@ function _returnSettingsSaved(cid, was) {
    cell, does not read localStorage each time. It holds until the class's
    cache is dropped (every way rows come in on this page sets the cache
    first) or another tab writes the rows. */
-function getGradeReturns(cid) {
+export function getGradeReturns(cid) {
   if (_cache.gradeReturns[cid] !== undefined) return _cache.gradeReturns[cid];
   if (_cache.gradeReturnsNone[cid]) return {};
   var stored = _safeParseLS('gb-grade-returns-' + cid, null);
@@ -455,16 +455,16 @@ function getGradeReturns(cid) {
   return stored;
 }
 // Another tab wrote a class's rows, or cleared this device's storage.
-function _gradeReturnsElsewhere(e) {
+export function _gradeReturnsElsewhere(e) {
   if (!e.key) _cache.gradeReturnsNone = {};
   else if (e.key.indexOf('gb-grade-returns-') === 0) delete _cache.gradeReturnsNone[e.key.slice(17)];
 }
 
 // One student's row on one assessment, or null.
-function getGradeReturn(cid, sid, aid) {
+export function getGradeReturn(cid, sid, aid) {
   return (getGradeReturns(cid)[aid] || {})[sid] || null;
 }
-function _saveGradeReturns(cid, rows) {
+export function _saveGradeReturns(cid, rows) {
   _saveCourseField('gradeReturns', cid, rows);
   // Returned-only numbers follow the rows.
   if (typeof clearProfCache === 'function') clearProfCache();
@@ -475,7 +475,7 @@ function _saveGradeReturns(cid, rows) {
    (_fetchGradeReturns). The only way they get in: it marks the class
    loaded, drops the returned set built from the rows before, and has
    returned-only numbers worked out again. */
-function _loadGradeReturns(cid, rows) {
+export function _loadGradeReturns(cid, rows) {
   _cache.gradeReturns[cid] = _plainObject(rows) ? rows : {};
   _gradeReturnsLoadedFor[cid] = true;
   _safeLSSet('gb-grade-returns-' + cid, JSON.stringify(_cache.gradeReturns[cid]));
@@ -485,7 +485,7 @@ function _loadGradeReturns(cid, rows) {
 /* A signed-in class's student page was just turned on: the rows this
    device kept from an earlier time it was on are dropped, and the class's
    rows are not loaded until the server's have been read. */
-function _forgetGradeReturns(cid) {
+export function _forgetGradeReturns(cid) {
   delete _gradeReturnsReadThisSession[cid];
   delete _gradeReturnsLoadedFor[cid];
   delete _returnedSets[cid];
@@ -497,3 +497,43 @@ function _forgetGradeReturns(cid) {
   }
   if (typeof clearProfCache === 'function') clearProfCache();
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _serverSaysStudentPage,
+  _setServerStudentPage,
+  _gradesKept,
+  _serverKeepsRows,
+  _gradeStateFailed,
+  setStudentPageSwitch,
+  _keepReturnSettings,
+  _onlyOwnReturnSettings,
+  _settledNow,
+  _unsentWritesGone,
+  _isOffline,
+  saveReturnSettings,
+  _startHolding,
+  _applyReturnSettingsHere,
+  draftsWaitingToReturn,
+  _classOfAssessment,
+  _onReturnWriteRefused,
+  _returnSettingsBefore,
+  _returnSettingsSaved,
+  _gradeReturnsElsewhere,
+  _saveGradeReturns,
+  _loadGradeReturns,
+  _forgetGradeReturns,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getReturnSettings: { get: () => getReturnSettings, set: value => (getReturnSettings = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _convergeOnServer: { get: () => _convergeOnServer, set: value => (_convergeOnServer = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getGradeReturns: { get: () => getGradeReturns, set: value => (getGradeReturns = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getGradeReturn: { get: () => getGradeReturn, set: value => (getGradeReturn = value), configurable: true },
+});

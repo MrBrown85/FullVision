@@ -1,6 +1,17 @@
 // @ts-check
 /* == page-reports.js -- Reports page module ================ */
-window.PageReports = (function () {
+import { ReportIssues } from './report-issues.js';
+import { ReportOneHead } from './report-one-head.js';
+import { ReportOneUndo } from './report-one-undo.js';
+import { ReportOneZoom } from './report-one-zoom.js';
+import { ReportPreview } from './report-preview.js';
+import { ReportPrintBox } from './report-print-box.js';
+import { ReportPrintPaper } from './report-print-paper.js';
+import { ReportToolbar } from './report-toolbar.js';
+import { ReportWc } from './report-wc.js';
+import { esc } from '../shared/html.js';
+
+export const PageReports = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -2332,3 +2343,5 @@ window.PageReports = (function () {
     },
   };
 })();
+
+window.PageReports = PageReports; // bridge until the classic files that read it import it

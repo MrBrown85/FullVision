@@ -4,7 +4,6 @@
  * and hooks. Merged 2026-11-11 to cut the file count (CI time).
  */
 import './setup.js';
-import { calcAsScript } from './helpers/calc-as-script.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,9 +20,6 @@ describe('grade-display-mode', () => {
   const CID = 'f0000000-0000-4000-8000-000000000001';
 
   describe('grades shown by grading setting', () => {
-    // calc.js as a script here: its tests stand their own getOverallProficiency and getCourseLetterData in for calc.js's, which a module's own calls would not reach.
-    calcAsScript();
-
     var originalOverall;
     var originalLetter;
     var overall;

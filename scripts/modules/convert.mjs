@@ -30,6 +30,8 @@ import * as walk from 'acorn-walk';
 import { listsFile } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
 import {
+  ROUTER,
+  ROUTER_IMPORTS,
   SETUPS,
   bridgeOf,
   diskRepo,
@@ -41,7 +43,7 @@ import {
   sharedOf,
   study,
 } from './repo.mjs';
-import { readerReport, testWords } from './readers.mjs';
+import { readerReport, testSets, testWords } from './readers.mjs';
 import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
 import {
@@ -49,10 +51,14 @@ import {
   closureExports,
   lateOn,
   loaderEntries,
+  loaderPages,
   markEdit,
   offersNothing,
+  readsOwn,
+  seamProblem,
   sharedProblem,
   sharedText,
+  topFunction,
 } from './rules.mjs';
 
 /* ── Refusal codes ──────────────────────────────────────────── */
@@ -73,6 +79,7 @@ export const CODES = {
   SETS_IMPORT: 'sets a name another module owns',
   SETS_UNDECLARED: 'sets a name no file declares, an error in a module',
   DECLARED_ELSEWHERE: 'another declaration file declares one of its names in a way rule 2 cannot take out',
+  TEST_SEAM: 'a test sets one of its names, which it reads itself in a shape no getter and setter can follow',
   CALLER_TYPES: 'its real types raise type errors (--types)',
   NOT_PROVED: 'the converter plans it but --prove does not pass on the result (survey.mjs)',
   LATER_SLICE: 'the plan converts it in a later slice (survey.mjs LATER_SLICES)',
@@ -105,6 +112,8 @@ function offerPlan(S, info, words) {
   const exported = [...info.top.keys(), ...asWindow.map(s => s.name), ...closed.map(t => t.name)];
   const bridge = [];
   const shared = [];
+  const seams = [];
+  const seamsPlain = [];
   for (const name of exported) {
     const setters = others.filter(f => f.writes.has(name) || f.windowSets.some(s => s.name === name));
     const declarers = others.filter(f => !f.module && f.top.has(name));
@@ -112,6 +121,28 @@ function offerPlan(S, info, words) {
       refusals.push(refuse('NAME_DECLARED_ELSEWHERE', `${name} is also declared by ${list(declarers)}`));
     const readers = others.filter(f => f.reads.has(name) && !f.top.has(name));
     const stale = info.reassigned.has(name) && (readers.length > 0 || words.has(name));
+    /* Rule TEST_SEAMS (rules.mjs): a test stubs the name on the global object. A variable or function gets rule
+       5's getter and setter, so the stub reaches the module's own calls too; any other shape stays a plain bridge
+       that no module imports, and the file may not read the name itself. */
+    const tested = !setters.length && (S.seams || new Map()).get(name);
+    if (tested && !stale) {
+      if (!seamProblem(info, name)) {
+        shared.push(name);
+        seams.push(name);
+        notes.push(`${name} is set by ${tested.slice(0, 2).join(', ')}: a getter and setter on window (TEST_SEAMS)`);
+        continue;
+      }
+      if (readsOwn(info, name)) {
+        refusals.push(
+          refuse(
+            'TEST_SEAM',
+            `${name} is set by ${tested.slice(0, 2).join(', ')} and read by this file, which a stub could not reach (${seamProblem(info, name)})`,
+          ),
+        );
+        continue;
+      }
+      seamsPlain.push(name);
+    }
     if (setters.length || stale) {
       /* SHARED_VARIABLES (rules.mjs): a getter and setter on window, so every file has the one variable. */
       const problem = sharedProblem(info, name);
@@ -150,7 +181,19 @@ function offerPlan(S, info, words) {
   /* What the declaration file points at the module: the bridge, and a bridge line the file had already
      (shared/quiz-picture-shrink.js's `(window).QuizPictureShrink = QuizPictureShrink`), which the proof holds too. */
   const declared = exported.filter(n => bridge.includes(n) || shared.includes(n) || isOldBridgeName(info, n));
-  return { exported, bridge, shared, declared, asWindow, closures: closed, closuresWhy: closures.why, refusals, notes };
+  return {
+    exported,
+    bridge,
+    shared,
+    seams,
+    seamsPlain,
+    declared,
+    asWindow,
+    closures: closed,
+    closuresWhy: closures.why,
+    refusals,
+    notes,
+  };
 }
 
 const list = files => files.map(f => f.rel).join(', ');
@@ -209,9 +252,12 @@ function tagPlan(S, rel) {
       if (attrs !== 'defer src' || t.content.trim())
         blockers.push(refuse('TAG_NOT_DEFER', `${p.rel} loads it with ${attrs || 'no attributes'}, not plain defer`));
     }
+  /* The router names a file it loads on demand; that list is a page of its own (repo.mjs onDemandPages). */
+  const routed = pages.some(p => p.onDemand);
   const marks = [];
   for (const f of S.files.values()) {
-    if (f.rel === rel || !listsFile(f.rel, f.src, rel)) continue;
+    if (f.rel === rel || (routed && (f.rel === ROUTER || f.rel === ROUTER_IMPORTS)) || !listsFile(f.rel, f.src, rel))
+      continue;
     /* ON_DEMAND_MARKED (rules.mjs): a loader that can fetch a module has the file's entry marked. */
     const { entries, stray } = loaderEntries(f.rel, f.ast, rel);
     if (entries.length && !stray) marks.push(...entries.filter(e => !e.marked).map(e => ({ file: f.rel, entry: e })));
@@ -235,6 +281,9 @@ function providers(S, converting) {
     }
   for (const p of converting) for (const n of p.declared) out.set(n, p.rel); // its bridge, old and new, and shared
   for (const p of converting) for (const n of p.shared) out.shared.add(n);
+  /* Rule TEST_SEAMS: a name a test stubs on the global object is read as a global, never imported, so the stub
+     reaches this file as it reached it when the file was classic. */
+  for (const n of out.keys()) if (S.seams && S.seams.has(n)) out.shared.add(n);
   return out;
 }
 
@@ -255,6 +304,13 @@ function importPlan(S, info, pages, from) {
     /* Rule 3, LATE_READS_STAY_GLOBAL (rules.mjs): a module some page loads after this file, or not at all, is not
        imported (an import would run it first); the name stays a global read, which that module's bridge sets at
        the moment the classic file set it before. */
+    /* A name the file checks for before it uses it (window.X, typeof X) stays a global: an import would stop the
+       whole file, and every page part that needs it, when the optional file fails to load (#2648: a failed
+       teacher/assign-audio.js kept the Assignments page from drawing). */
+    if (info.optional.has(name)) {
+      late.push({ name, mod, optional: true });
+      continue;
+    }
     if (lateOn(pages, info.rel, mod).length) {
       late.push({ name, mod });
       continue;
@@ -334,7 +390,16 @@ export function moduleText(info, plan) {
         `Object.assign(window, { ${plan.bridge.join(', ')} });`;
     edits.push({ at: lineEnd(src, last.end), text });
   }
-  if (shared.length) edits.push({ at: lineEnd(src, lastOf.end), text: sharedText(shared), rank: 2 });
+  if (shared.length)
+    edits.push({
+      at: lineEnd(src, lastOf.end),
+      text: sharedText(
+        shared,
+        shared.filter(n => topFunction(ast, n)),
+        plan.seams || [],
+      ),
+      rank: 2,
+    });
   return splice(src, edits);
 }
 
@@ -396,7 +461,9 @@ export function planFiles(S, words, rels) {
       plans.filter(p => !p.refusals.length),
     );
     for (const p of plans.filter(p => !p.refusals.length)) {
-      const imp = importPlan(S, p.info, p.pages, from);
+      /* ON_DEMAND_MARKED: a page that fetches it on demand counts too, so no import runs a file that page lacks. */
+      const loaded = p.marks.length ? loaderPages(S.pages, f => S.repo.read(f), p.rel) : [];
+      const imp = importPlan(S, p.info, [...p.pages, ...loaded], from);
       p.imports = imp.imports;
       p.late = imp.late;
       p.refusals = imp.blockers;
@@ -431,6 +498,7 @@ function declarationMoves(S, rel, declared) {
 /** The repository as the converter needs it (repo.mjs study), with the globals each declaration file declares. */
 export function studyAll(repo) {
   const S = study(repo);
+  S.seams = testSets(repo);
   S.declarations = new Map(
     repo
       .list()
@@ -454,13 +522,34 @@ export function editsFor(repo, S, plans, rels) {
   const marks = new Map();
   for (const p of plans) for (const m of p.marks) marks.set(m.file, [...(marks.get(m.file) || []), markEdit(m.entry)]);
   for (const [file, list] of marks) edits.set(file, splice(edits.has(file) ? edits.get(file) : repo.read(file), list));
-  for (const page of S.pages.filter(pg => pg.tags.some(t => rels.includes(t.path))))
+  for (const page of S.pages.filter(pg => !pg.onDemand && pg.tags.some(t => rels.includes(t.path))))
     edits.set(page.rel, pageText(page, rels));
+  /* A file the router loads on demand: its "tag swap" is its line in router-imports.js. */
+  const routed = S.pages
+    .filter(pg => pg.onDemand)
+    .flatMap(pg => pg.tags.filter(t => t.onDemand && rels.includes(t.path)));
+  if (routed.length) edits.set(ROUTER_IMPORTS, routerImportsText(repo.read(ROUTER_IMPORTS), S.pages, rels));
   for (const s of SETUPS) {
     const text = repo.read(s);
     if (text !== null && setupText(text, rels) !== text) edits.set(s, setupText(text, rels));
   }
   return edits;
+}
+
+/** teacher/router-imports.js with a line for every file the router loads on demand that is a module, those of
+    `rels` included, in the router's order: `'/teacher/x.js': () => import('./x.js'),`. Only the object's lines are
+    written; the rest of the file stays as it is. */
+export function routerImportsText(text, pages, rels) {
+  const open = 'export const RouterImports = {';
+  const at = text === null ? -1 : text.indexOf(open);
+  const end = at < 0 ? -1 : text.indexOf('};', at + open.length);
+  if (end < 0) throw new Error(`${ROUTER_IMPORTS} must exist and hold ${open.trim()} … };`);
+  const files = [];
+  for (const page of pages.filter(p => p.onDemand))
+    for (const t of page.tags.filter(t => t.onDemand))
+      if ((t.attrs.type === 'module' || rels.includes(t.path)) && !files.includes(t.path)) files.push(t.path);
+  const lines = files.map(f => `  '/${f}': () => import('${importPath(ROUTER_IMPORTS, f)}'),`);
+  return text.slice(0, at + open.length) + '\n' + lines.map(l => l + '\n').join('') + text.slice(end);
 }
 
 /** Plans every file and, when none is refused, the new text of every file it changes. */
@@ -483,11 +572,13 @@ function report(r) {
     out.push(`  on the bridge (${p.bridge.length}): ${p.bridge.join(', ') || 'nothing'}`);
     for (const [mod, names] of p.imports) out.push(`  imports from ${mod}: ${names.join(', ')}`);
     if (p.shared.length) out.push(`  getter and setter on window (${p.shared.length}): ${p.shared.join(', ')}`);
-    for (const { name, mod, shared } of p.late)
+    for (const { name, mod, shared, optional } of p.late)
       out.push(
         shared
           ? `  reads and sets ${name} as a global: ${mod} shares it (SHARED_VARIABLES)`
-          : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
+          : optional
+            ? `  reads ${name} as a global: it checks for it first, so ${mod} failing to load cannot stop this file`
+            : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
       );
     for (const n of p.notes) out.push(`  note: ${n}`);
     out.push(`  tags swapped on: ${p.pages.map(pg => pg.rel).join(', ')}`);

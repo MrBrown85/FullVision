@@ -6136,38 +6136,27 @@ export const Calc = {
 
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
-  withReturnedOnly,
   _scaleOf,
   withMissingLeftOut,
   _isLeftOut,
   _isScoreMap,
-  _scoreRead,
   _activeTerm,
-  setActiveTerm,
-  getActiveTerm,
   _termKey,
   _ck,
   _assessmentDate,
-  assessmentInYearToDate,
-  assessmentInTermWindow,
   _scopedAssessments,
   _everyAssessmentIds,
-  previousReportTerm,
-  readAsOfTerm,
   _swapProfCaches,
-  clearProfCache,
   _getAW,
   _getAssessMap,
   _getSectionById,
   _pieceIndex,
   _pieceMeasures,
-  _sameDatePieceOrder,
   _cmpText,
   _pieceMadeHereAt,
   _pieceMadeAt,
   _pieceOrderFacts,
   _pieceRank,
-  samePieceDateOrder,
   _evidenceCompare,
   _orderedEntries,
   _overallStandsAlone,
@@ -6177,7 +6166,6 @@ Object.assign(window, {
   _ownOutOf,
   pointsPossibleFor,
   pieceTotal,
-  pointsToProf,
   _quizSum,
   _quizWorth,
   QUIZ_LEVEL_RULES,
@@ -6229,12 +6217,9 @@ Object.assign(window, {
   levelToPercent,
   _levelPoints,
   percentageToLetter,
-  courseHasEnded,
   _assessmentPoints,
   COLUMN_STATUS_RULES,
   columnCountedValue,
-  classColumnAverage,
-  getClassPointsAverage,
   isScoreOutOfRange,
   getAssessmentGroupPercentage,
   assessmentCourseWorth,
@@ -6242,7 +6227,6 @@ Object.assign(window, {
   formatShare,
   _categoryMode,
   _assessmentEarnedPossible,
-  assessmentGroupGrade,
   classAssessmentGroupGrade,
   _groupGrade,
   groupGradeGap,
@@ -6252,25 +6236,16 @@ Object.assign(window, {
   studentGrowthLine,
   averageLevels,
   categoryCourseShares,
-  rubricCriterionLevel,
   nearestScoreLevel,
   _nearestStep,
-  nearestScoreLevelName,
   getRoundWholePercent,
   _roundPercent,
   _onPaper,
-  printedLevel,
-  roundLevel,
   _wholePercent,
-  wholePercent,
   _oneDecimal,
-  oneDecimal,
   _figureText,
-  getCourseLetterData,
-  _calcGroup,
   getRecentScoreLimit,
   _lastScoredEntries,
-  calcProficiency,
   _criterionIndex,
   _rubricWholeIndex,
   _assessmentRubric,
@@ -6283,39 +6258,17 @@ Object.assign(window, {
   rubricCompetencyRowKeys,
   rubricRowScoreKeys,
   _columnScoreKeys,
-  getTagScores,
   tagMarksByAssessment,
   countsTowardGrades,
   getCountedTagScores,
   _assessmentScoreBucket,
-  getTagProficiency,
-  getSectionProficiency,
   sectionOverrideInView,
-  getSectionProficiencyRaw,
-  getSectionOverride,
-  setSectionOverride,
-  getGroupProficiency,
-  getOverallProficiency,
-  getFoldersCountAsOne,
-  folderCountsAsOne,
   folderAverageNote,
   getCoursesCountEqually,
   courseSubjectIds,
-  rollUpSectionLevels,
-  calcLetterGrade,
-  getSectionTrend,
   evidenceChange,
-  sectionCountedEvidence,
-  inCountingOrder,
-  getSectionEvidenceCount,
-  getFocusAreas,
-  getCompletionPct,
   completionRing,
-  describeCalcMethod,
-  getSectionGrowthData,
-  courseGradeMode,
   _percentLevel,
-  formatLevel,
   _levelAtPercent,
   levelBarPercent,
   levelFigure,
@@ -6325,32 +6278,19 @@ Object.assign(window, {
   formatPointsOutOf,
   studentPointsReading,
   formatPointsPercent,
-  assessmentCellValue,
-  levelWord,
   levelText,
-  studentLevelText,
-  studentMarkText,
-  studentLevelChange,
-  studentGradeText,
-  studentGroupGradeText,
-  studentLevelBarPercent,
-  studentLevelStep,
   REPORTING_BASES,
   REPORTING_BASIS_TEXT,
   REPORTING_BASIS_NOTE,
   _reportTermId,
   reportingBasis,
-  viewedReportTerm,
   studentGradeBadges,
   levelCode,
   scoreLevelCode,
   studentRosterBadges,
-  studentGradeSummary,
   studentOverallSortValue,
   classGradeSummary,
-  _classGradeMeans,
   reportName,
-  classGradeChange,
   MONTH_AGO_DAYS,
   monthAgoDate,
   _readAsOfDate,
@@ -6360,15 +6300,12 @@ Object.assign(window, {
   gradeMonthChange,
   gradeOverYear,
   nextStepLevel,
-  competencyDistribution,
   competencyMonthlyAverages,
   levelMoveText,
   classColumnAverageText,
   formatColumnAverageLevel,
   nextLetterBand,
   classGradeDistribution,
-  renderGrowthSparkline,
-  calcMethodExample,
   formatCoursePercent,
   previewCalcMethodChange,
   previewCompetencyRemoval,
@@ -6401,8 +6338,8 @@ Object.assign(window, {
   Calc,
 });
 
-// The bridge for names another file sets, or reads while this file sets them again: a getter and setter on
-// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES).
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
 Object.defineProperties(window, {
   _tagScoresCache: { get: () => _tagScoresCache, set: value => (_tagScoresCache = value) },
   _criterionIndexCache: { get: () => _criterionIndexCache, set: value => (_criterionIndexCache = value) },
@@ -6414,5 +6351,222 @@ Object.defineProperties(window, {
   _courseLetterCache: { get: () => _courseLetterCache, set: value => (_courseLetterCache = value) },
   _countedScoresCache: { get: () => _countedScoresCache, set: value => (_countedScoresCache = value) },
   _scoreSet: { get: () => _scoreSet, set: value => (_scoreSet = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  withReturnedOnly: { get: () => withReturnedOnly, set: value => (withReturnedOnly = value), configurable: true },
   _scaleOverride: { get: () => _scaleOverride, set: value => (_scaleOverride = value) },
+  _scoreRead: { get: () => _scoreRead, set: value => (_scoreRead = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  setActiveTerm: { get: () => setActiveTerm, set: value => (setActiveTerm = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getActiveTerm: { get: () => getActiveTerm, set: value => (getActiveTerm = value), configurable: true },
+  assessmentInYearToDate: {
+    get: () => assessmentInYearToDate,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (assessmentInYearToDate = value),
+    configurable: true,
+  },
+  assessmentInTermWindow: {
+    get: () => assessmentInTermWindow,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (assessmentInTermWindow = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  previousReportTerm: { get: () => previousReportTerm, set: value => (previousReportTerm = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  readAsOfTerm: { get: () => readAsOfTerm, set: value => (readAsOfTerm = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  clearProfCache: { get: () => clearProfCache, set: value => (clearProfCache = value), configurable: true },
+  _sameDatePieceOrder: {
+    get: () => _sameDatePieceOrder,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_sameDatePieceOrder = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  samePieceDateOrder: { get: () => samePieceDateOrder, set: value => (samePieceDateOrder = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  pointsToProf: { get: () => pointsToProf, set: value => (pointsToProf = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  courseHasEnded: { get: () => courseHasEnded, set: value => (courseHasEnded = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  classColumnAverage: { get: () => classColumnAverage, set: value => (classColumnAverage = value), configurable: true },
+  getClassPointsAverage: {
+    get: () => getClassPointsAverage,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getClassPointsAverage = value),
+    configurable: true,
+  },
+  assessmentGroupGrade: {
+    get: () => assessmentGroupGrade,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (assessmentGroupGrade = value),
+    configurable: true,
+  },
+  rubricCriterionLevel: {
+    get: () => rubricCriterionLevel,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (rubricCriterionLevel = value),
+    configurable: true,
+  },
+  nearestScoreLevelName: {
+    get: () => nearestScoreLevelName,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (nearestScoreLevelName = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  printedLevel: { get: () => printedLevel, set: value => (printedLevel = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  roundLevel: { get: () => roundLevel, set: value => (roundLevel = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  wholePercent: { get: () => wholePercent, set: value => (wholePercent = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  oneDecimal: { get: () => oneDecimal, set: value => (oneDecimal = value), configurable: true },
+  getCourseLetterData: {
+    get: () => getCourseLetterData,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getCourseLetterData = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _calcGroup: { get: () => _calcGroup, set: value => (_calcGroup = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  calcProficiency: { get: () => calcProficiency, set: value => (calcProficiency = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getTagScores: { get: () => getTagScores, set: value => (getTagScores = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getTagProficiency: { get: () => getTagProficiency, set: value => (getTagProficiency = value), configurable: true },
+  getSectionProficiency: {
+    get: () => getSectionProficiency,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getSectionProficiency = value),
+    configurable: true,
+  },
+  getSectionProficiencyRaw: {
+    get: () => getSectionProficiencyRaw,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getSectionProficiencyRaw = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getSectionOverride: { get: () => getSectionOverride, set: value => (getSectionOverride = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  setSectionOverride: { get: () => setSectionOverride, set: value => (setSectionOverride = value), configurable: true },
+  getGroupProficiency: {
+    get: () => getGroupProficiency,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getGroupProficiency = value),
+    configurable: true,
+  },
+  getOverallProficiency: {
+    get: () => getOverallProficiency,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getOverallProficiency = value),
+    configurable: true,
+  },
+  getFoldersCountAsOne: {
+    get: () => getFoldersCountAsOne,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getFoldersCountAsOne = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  folderCountsAsOne: { get: () => folderCountsAsOne, set: value => (folderCountsAsOne = value), configurable: true },
+  rollUpSectionLevels: {
+    get: () => rollUpSectionLevels,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (rollUpSectionLevels = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  calcLetterGrade: { get: () => calcLetterGrade, set: value => (calcLetterGrade = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getSectionTrend: { get: () => getSectionTrend, set: value => (getSectionTrend = value), configurable: true },
+  sectionCountedEvidence: {
+    get: () => sectionCountedEvidence,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (sectionCountedEvidence = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  inCountingOrder: { get: () => inCountingOrder, set: value => (inCountingOrder = value), configurable: true },
+  getSectionEvidenceCount: {
+    get: () => getSectionEvidenceCount,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getSectionEvidenceCount = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getFocusAreas: { get: () => getFocusAreas, set: value => (getFocusAreas = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCompletionPct: { get: () => getCompletionPct, set: value => (getCompletionPct = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  describeCalcMethod: { get: () => describeCalcMethod, set: value => (describeCalcMethod = value), configurable: true },
+  getSectionGrowthData: {
+    get: () => getSectionGrowthData,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getSectionGrowthData = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  courseGradeMode: { get: () => courseGradeMode, set: value => (courseGradeMode = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  formatLevel: { get: () => formatLevel, set: value => (formatLevel = value), configurable: true },
+  assessmentCellValue: {
+    get: () => assessmentCellValue,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (assessmentCellValue = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  levelWord: { get: () => levelWord, set: value => (levelWord = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  studentLevelText: { get: () => studentLevelText, set: value => (studentLevelText = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  studentMarkText: { get: () => studentMarkText, set: value => (studentMarkText = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  studentLevelChange: { get: () => studentLevelChange, set: value => (studentLevelChange = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  studentGradeText: { get: () => studentGradeText, set: value => (studentGradeText = value), configurable: true },
+  studentGroupGradeText: {
+    get: () => studentGroupGradeText,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (studentGroupGradeText = value),
+    configurable: true,
+  },
+  studentLevelBarPercent: {
+    get: () => studentLevelBarPercent,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (studentLevelBarPercent = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  studentLevelStep: { get: () => studentLevelStep, set: value => (studentLevelStep = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  viewedReportTerm: { get: () => viewedReportTerm, set: value => (viewedReportTerm = value), configurable: true },
+  studentGradeSummary: {
+    get: () => studentGradeSummary,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (studentGradeSummary = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _classGradeMeans: { get: () => _classGradeMeans, set: value => (_classGradeMeans = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  classGradeChange: { get: () => classGradeChange, set: value => (classGradeChange = value), configurable: true },
+  competencyDistribution: {
+    get: () => competencyDistribution,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (competencyDistribution = value),
+    configurable: true,
+  },
+  renderGrowthSparkline: {
+    get: () => renderGrowthSparkline,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (renderGrowthSparkline = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  calcMethodExample: { get: () => calcMethodExample, set: value => (calcMethodExample = value), configurable: true },
 });

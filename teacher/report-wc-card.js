@@ -4,7 +4,9 @@
    and the search, a habit's slider, the attendance boxes, the observations
    and the parts of the Teacher Comment card that the main file keeps. Each
    returns markup drawn with esc(). */
-window.ReportWcCard = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportWcCard = (function () {
   'use strict';
 
   /* ── The head of the page ────────────────────────────────── */
@@ -170,3 +172,5 @@ window.ReportWcCard = (function () {
     habitNote: habitNote,
   };
 })();
+
+window.ReportWcCard = ReportWcCard; // bridge until the classic files that read it import it

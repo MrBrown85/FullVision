@@ -669,7 +669,7 @@ export const AssignFormTips = (function () {
       if (keptFocus && keptFocus.isConnected) /** @type {any} */ (keptFocus).focus({ preventScroll: true });
     }
     _afterCardsDrawn(/** @type {HTMLElement} */ (document.getElementById('main')));
-    AssignList.afterDraw(document.getElementById('main'));
+    AssignList.afterDraw(/** @type {HTMLElement} */ (document.getElementById('main')));
   }
 
   /* After a draw of the list or of cards: the ledgers' counts, the Class

@@ -11,7 +11,9 @@
    so a blank shows as "No answer" rather than vanishing. profile() picks out
    what the Learner Profile places by name: how to say their name, the
    languages, how they learn best, the course goal, the private note. */
-var StudentVoice = (function () {
+import { Questionnaires } from './questionnaires.js';
+
+export var StudentVoice = (function () {
   'use strict';
 
   var _resp = {}; // cid -> {questionnaire id: {enrollment id: [response]}}

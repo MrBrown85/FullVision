@@ -9,9 +9,9 @@
 /** @typedef {{ name: string, folder?: boolean, competencies?: CurriculumCompetency[] }} CurriculumCategory */
 /** @typedef {{ course_name: string, subject: string, grade: unknown, categories?: CurriculumCategory[] }} CurriculumCourse */
 /** @type {Record<string, CurriculumCourse> | null} */
-let CURRICULUM_INDEX = null;
+export let CURRICULUM_INDEX = null;
 
-async function loadCurriculumIndex() {
+export async function loadCurriculumIndex() {
   if (CURRICULUM_INDEX) return CURRICULUM_INDEX;
   if (window._CURRICULUM_DATA) {
     CURRICULUM_INDEX = /** @type {Record<string, CurriculumCourse>} */ (window._CURRICULUM_DATA);
@@ -43,7 +43,7 @@ async function loadCurriculumIndex() {
   }
 }
 
-function getCoursesByGrade(grade) {
+export function getCoursesByGrade(grade) {
   if (!CURRICULUM_INDEX) return [];
   const results = [];
   for (const [shortTag, course] of Object.entries(CURRICULUM_INDEX)) {
@@ -65,7 +65,7 @@ function getCoursesByGrade(grade) {
   return results.sort((a, b) => a.course_name.localeCompare(b.course_name));
 }
 
-function getSubjectsByGrade(grade) {
+export function getSubjectsByGrade(grade) {
   if (!CURRICULUM_INDEX) return [];
   const subjects = new Set();
   for (const course of Object.values(CURRICULUM_INDEX)) {
@@ -86,7 +86,7 @@ function getSubjectsByGrade(grade) {
    course mark ("C" + "CP1"), so no two columns read the same.
    options.skip: competencies the teacher unticked in the wizard, by
    curriculumCompKey. */
-function buildLearningMapFromTags(shortTags, options) {
+export function buildLearningMapFromTags(shortTags, options) {
   if (!CURRICULUM_INDEX)
     return { subjects: [], sections: [], competencyGroups: [], _customized: true, _version: 1, _flatVersion: 2 };
   const skip = new Set((options && options.skip) || []);
@@ -222,7 +222,7 @@ function buildLearningMapFromTags(shortTags, options) {
 /* How the wizard names one competency of a course: its bank id, or, in the
    old bank, whose ids can repeat within a course, the course and the
    competency's place in it. */
-function curriculumCompKey(courseTag, comp) {
+export function curriculumCompKey(courseTag, comp) {
   if (typeof comp.id === 'string' && comp.id.indexOf('bc.') === 0) return comp.id;
   const course = CURRICULUM_INDEX && CURRICULUM_INDEX[courseTag];
   const all = course ? (course.categories || []).flatMap(cat => cat.competencies || []) : [];
@@ -233,7 +233,7 @@ function curriculumCompKey(courseTag, comp) {
 /* What a folder name two courses share is prefixed with: the course name,
    or, when another course in the class has the same name (English First
    Peoples Literary Studies 10 and Literary Studies 10), the name and key. */
-function _curriculumFolderPrefix(courseTag, courses) {
+export function _curriculumFolderPrefix(courseTag, courses) {
   const name = /** @type {Record<string, CurriculumCourse>} */ (CURRICULUM_INDEX)[courseTag].course_name;
   const twin = courses.some(x => x.courseTag !== courseTag && x.course.course_name === name);
   return twin ? name + ' (' + courseTag + ')' : name;
@@ -242,7 +242,7 @@ function _curriculumFolderPrefix(courseTag, courses) {
 /* The grading switches a new curriculum class starts with: one course,
    Folders Count as One on; two or more, Each Course Counts Equally on and
    Folders Count as One off (curriculum bank decision 10). */
-function curriculumGradingDefaults(shortTags) {
+export function curriculumGradingDefaults(shortTags) {
   const n = (shortTags || []).filter(t => CURRICULUM_INDEX && CURRICULUM_INDEX[t]).length;
   return n > 1
     ? { foldersCountAsOne: false, coursesCountEqually: true }
@@ -255,7 +255,7 @@ function curriculumGradingDefaults(shortTags) {
    and the first character where their keys (less the grade) differ
    (COMP10 + LS10 → C, L; COMP10 + CW10 → CO, CW; ECOM12 + ECONBUS12 → EM,
    EN; SA2D10 + SA3D10 → S2, S3; WEX12A + WEX12B → WA, WB). */
-function _curriculumCourseMarks(courseTags) {
+export function _curriculumCourseMarks(courseTags) {
   const keys = courseTags.map(t =>
     String(t)
       .toUpperCase()
@@ -277,16 +277,36 @@ function _curriculumCourseMarks(courseTags) {
 }
 
 /* A competency's short name: its own name, kept whole up to 20 characters. */
-function _curriculumShortName(name) {
+export function _curriculumShortName(name) {
   name = String(name || '');
   return name.length > 20 ? name.slice(0, 18) + '\u2026' : name;
 }
 
 /* The old bank's short name for a category heading. */
-function _curriculumCategoryShortName(name) {
+export function _curriculumCategoryShortName(name) {
   const short = String(name || '')
     .replace(/\s*\(.*?\)\s*/g, '')
     .split(/\s+and\s+/i)[0]
     .trim();
   return _curriculumShortName(short);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  loadCurriculumIndex,
+  getCoursesByGrade,
+  getSubjectsByGrade,
+  buildLearningMapFromTags,
+  curriculumCompKey,
+  _curriculumFolderPrefix,
+  curriculumGradingDefaults,
+  _curriculumCourseMarks,
+  _curriculumShortName,
+  _curriculumCategoryShortName,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  CURRICULUM_INDEX: { get: () => CURRICULUM_INDEX, set: value => (CURRICULUM_INDEX = value) },
+});

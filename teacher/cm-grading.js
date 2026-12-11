@@ -2,7 +2,13 @@
 /* cm-grading.js — Class Settings: the Grading tab. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmGrading = (function () {
+import { CmPctEdit } from './cm-pct-edit.js';
+import { CmPctView } from './cm-pct-view.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import { CmPtsSave } from './cm-pts-save.js';
+import { esc } from '../shared/html.js';
+
+export const CmGrading = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -616,3 +622,5 @@
     checkStudent: checkStudent,
   };
 })();
+
+window.CmGrading = CmGrading; // bridge until the classic files that read it import it

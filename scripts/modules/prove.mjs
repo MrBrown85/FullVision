@@ -13,6 +13,10 @@
 //   - each name another file sets, or that the file sets again while another file or a test reads it, is on the
 //     getter-and-setter bridge (SHARED_VARIABLES), whose every property gets and sets that name, a
 //     top-level var or let; and no module imports such a name;
+//   - each name a test sets on the global object (readers.mjs testSets) that is a top-level var, let or function is
+//     on that bridge too, every name on it is set by another file or a test (or set again here while others read
+//     it), a tested name of another shape is not read by its own file, and no module imports a tested name
+//     (TEST_SEAMS);
 //   - each app file that names it is an on-demand loader that fetches it as a module, its entry marked `true`, and
 //     the loader is otherwise its old text (ON_DEMAND_MARKED);
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
@@ -22,6 +26,8 @@ import { listsFile, sameNode } from '../split/plain.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import path from 'node:path';
 import {
+  ROUTER,
+  ROUTER_IMPORTS,
   SETUPS,
   bridgeOf,
   dtsOf,
@@ -34,13 +40,16 @@ import {
   sharedOf,
   windowName,
 } from './repo.mjs';
-import { testWords } from './readers.mjs';
+import { testSets, testWords } from './readers.mjs';
 import {
   closureExported,
   closureOf,
   isEmptyExport,
   lateOn,
   loaderEntries,
+  loaderPages,
+  readsOwn,
+  topFunction,
   topVariable,
   withoutMarks,
 } from './rules.mjs';
@@ -153,8 +162,24 @@ function proveOne(rel, oldRepo, newRepo, rest) {
   const shared = sharedOf(now);
   for (const n of shared) {
     if (!exported.has(n)) throw new Error(`shares ${n} through a getter and setter, which it does not export`);
-    if (!topVariable(now.ast, n))
-      throw new Error(`shares ${n}, which is not a top-level var or let (SHARED_VARIABLES)`);
+    if (!topVariable(now.ast, n) && !(rest.seams.has(n) && topFunction(now.ast, n)))
+      throw new Error(
+        `shares ${n}, which is not a top-level var or let (SHARED_VARIABLES), or a function a test sets (TEST_SEAMS)`,
+      );
+    const stale = old.reassigned.has(n) && rest.readsAny(n, rel);
+    if (!rest.sets(n, rel) && !stale && !rest.seams.has(n))
+      throw new Error(`shares ${n}, which no other file or test sets and no other file reads while this file sets it`);
+  }
+  /* Rule TEST_SEAMS: a name a test sets is behind the getter and setter when it is a variable or function, so the
+     stub reaches the module's own calls; any other shape the file may not read itself. */
+  for (const n of exported) {
+    if (!rest.seams.has(n) || shared.has(n)) continue;
+    if (topVariable(now.ast, n) || topFunction(now.ast, n))
+      throw new Error(
+        `${n} is set by a test (${rest.seams.get(n).slice(0, 2).join(', ')}): it must be on the getter-and-setter bridge (TEST_SEAMS)`,
+      );
+    if (readsOwn(now, n))
+      throw new Error(`${n} is set by a test and read by this file, which the stub would not reach (TEST_SEAMS)`);
   }
   for (const n of exported) {
     const setBy = rest.sets(n, rel);
@@ -180,10 +205,11 @@ function proveOne(rel, oldRepo, newRepo, rest) {
         throw new Error(
           `imports ${n}, which ${mod} shares through a getter and setter: read it as a global (SHARED_VARIABLES)`,
         );
+      if (rest.seams.has(n)) throw new Error(`imports ${n}, which a test sets: read it as a global (TEST_SEAMS)`);
       if (!old.bare.has(n)) throw new Error(`imports ${n}, which it did not read as a global`);
       if (now.writes.has(n)) throw new Error(`sets ${n}, which it imports`);
     }
-    const after = lateOn(rest.pages, rel, mod);
+    const after = lateOn([...rest.pages, ...loaderPages(rest.pages, f => newRepo.read(f), rel)], rel, mod);
     if (after.length)
       throw new Error(
         `imports from ${mod}, which ${after.join(', ')} loads after it: an import runs it first; ` +
@@ -208,7 +234,10 @@ function proveOne(rel, oldRepo, newRepo, rest) {
   }
 
   /* ON_DEMAND_MARKED: whatever fetches it on demand fetches it as a module, and changed for nothing else. */
-  for (const f of rest.parsed.filter(f => f.rel !== rel && listsFile(f.rel, f.src, rel))) {
+  /* The router's lists are pages of their own (repo.mjs onDemandPages), proved as pages. */
+  const routed = rest.pages.some(p => p.onDemand && p.tags.some(t => t.path === rel));
+  const isRouter = f => routed && (f.rel === ROUTER || f.rel === ROUTER_IMPORTS);
+  for (const f of rest.parsed.filter(f => f.rel !== rel && !isRouter(f) && listsFile(f.rel, f.src, rel))) {
     const { entries, stray, named } = loaderEntries(f.rel, f.ast, rel);
     if (!named) continue;
     if (!entries.length || stray)
@@ -233,7 +262,16 @@ const importTarget = (rel, spec) => path.posix.normalize(path.posix.join(path.po
 /** Each page loads the same files in the same order; only the converted files' tags changed, defer to module. */
 function provePages(oldRepo, newRepo, rels) {
   const before = new Map(readPages(oldRepo).map(p => [p.rel, p]));
-  for (const page of readPages(newRepo)) {
+  /* A file new since the old commit that a page loads as a module (new files start as modules; teacher/router-
+     imports.js came with the router's import()) is no tag the converter changed: it is left out of the count. */
+  const added = t =>
+    t.path &&
+    oldRepo.read(t.path) === null &&
+    t.attrs.type === 'module' &&
+    !rels.includes(t.path) &&
+    readAppFile(t.path, newRepo.read(t.path)).module;
+  for (const full of readPages(newRepo)) {
+    const page = { ...full, tags: full.tags.filter(t => !added(t)) };
     const was = before.get(page.rel);
     const touches = page.tags.some(t => rels.includes(t.path));
     if (!was) {
@@ -265,6 +303,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const lines = [];
   let ok = true;
   const words = testWords(newRepo);
+  const seams = testSets(newRepo);
   const parsed = newRepo
     .list()
     .filter(isAppFile)
@@ -286,7 +325,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const readsAny = (n, rel) => others(rel, f => f.reads.has(n) && !f.top.has(n)) || (words.has(n) ? 'a test' : '');
   for (const rel of rels) {
     try {
-      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, modules, pages, parsed }));
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, seams, modules, pages, parsed }));
     } catch (e) {
       ok = false;
       lines.push(`NOT PROVED ${rel}: ${e.message}`);

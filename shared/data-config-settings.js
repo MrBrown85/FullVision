@@ -9,7 +9,10 @@
    re-keyed record keeps __pendingLocalId, so the placeholder stays traceable
    after the swap. Returns the canonical uuid, or null while the create is
    still in flight and no uuid exists yet. */
-function _resolveCanonicalCourseId(cid) {
+import { _keepReturnSettings, _returnSettingsBefore, _returnSettingsSaved } from './data-draft-returned.js';
+import { _saveClassMeta } from './data-class-bundle.js';
+
+export function _resolveCanonicalCourseId(cid) {
   if (!cid) return null;
   if (_isUuid(cid)) return cid;
   var keys = Object.keys(COURSES || {});
@@ -21,7 +24,7 @@ function _resolveCanonicalCourseId(cid) {
   return null;
 }
 
-function _teacherPrefsPatchFromConfig(obj) {
+export function _teacherPrefsPatchFromConfig(obj) {
   var patch = {};
   if (!obj) return patch;
   if (Object.prototype.hasOwnProperty.call(obj, 'activeCourse')) {
@@ -58,11 +61,11 @@ function _teacherPrefsPatchFromConfig(obj) {
 /* The teacher's preferences in this device's copy (getConfig) that are saved
    to the server. dashboardPrefs is merged there key by key; the others are
    one value each. */
-var _TEACHER_PREF_FIELDS = ['activeCourse', 'viewMode', 'mobileViewMode', 'mobileSortMode', 'cardWidgetConfig'];
+export var _TEACHER_PREF_FIELDS = ['activeCourse', 'viewMode', 'mobileViewMode', 'mobileSortMode', 'cardWidgetConfig'];
 /* dashboardPrefs keys that hold many separate choices (getViewPref's view,
    the Assignments page's closedModules per class): a change to one entry
    sends that entry alone. */
-var _DASHBOARD_PREF_MAPS = { view: true, closedModules: true };
+export var _DASHBOARD_PREF_MAPS = { view: true, closedModules: true };
 
 /* What changed in dashboardPrefs from `before` to `after`, as the server
    merges it (patch_teacher_preferences): only the keys that differ, and
@@ -73,7 +76,7 @@ var _DASHBOARD_PREF_MAPS = { view: true, closedModules: true };
    key, { view: { entry: true } } for an entry of a map. It is sent even
    when it equals this tab's copy: another computer may have changed it
    since, and the teacher's choice is what this tab now shows. */
-function _dashboardPrefsChange(before, after, picked) {
+export function _dashboardPrefsChange(before, after, picked) {
   var was = _plainObject(before) ? before : {};
   var now = _plainObject(after) ? after : {};
   var chose = _plainObject(picked) ? picked : {};
@@ -109,7 +112,7 @@ function _dashboardPrefsChange(before, after, picked) {
    tab's copy `before` to `after`: only the preferences that differ. A tab
    open since before a change on another computer still holds the old value
    of everything it has not changed itself, and none of that is sent. */
-function _teacherPrefsChange(before, after) {
+export function _teacherPrefsChange(before, after) {
   var was = before || {};
   var now = after || {};
   var changed = {};
@@ -139,7 +142,7 @@ function _teacherPrefsChange(before, after) {
    Callers pass a new object ({ ...getConfig(), activeCourse }); one that
    changed the cached copy in place is compared with this device's stored
    copy instead, which is all that is left of the old values. */
-function saveConfig(obj) {
+export function saveConfig(obj) {
   var before = getConfig();
   if (before === obj) before = _safeParseLS('gb-config', {});
   _cache.config = obj;
@@ -149,7 +152,7 @@ function saveConfig(obj) {
     if (Object.keys(patch).length) window.v2.saveTeacherPreferences(patch);
   }
 }
-function getCourseConfig(cid) {
+export function getCourseConfig(cid) {
   if (_cache.courseConfigs[cid] !== undefined) return _cache.courseConfigs[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-courseconfig-' + cid))) || {};
@@ -161,7 +164,7 @@ function getCourseConfig(cid) {
 /* A class's settings as update_course takes them: the patch a copy of the
    settings would send. Never the student page's switch or Return Grades
    (saveReturnSettings is their one writer). */
-function _courseSettingsPatch(obj) {
+export function _courseSettingsPatch(obj) {
   const patch = {};
   if (!obj || typeof obj !== 'object') return patch;
   if (obj.gradingSystem != null) patch.grading_system = obj.gradingSystem;
@@ -181,7 +184,7 @@ function _courseSettingsPatch(obj) {
   return patch;
 }
 /* Which setting each of those columns is in the settings copy. */
-var _COURSE_SETTING_FIELDS = {
+export var _COURSE_SETTING_FIELDS = {
   grading_system: 'gradingSystem',
   calc_method: 'calcMethod',
   decay_weight: 'decayWeight',
@@ -200,7 +203,7 @@ var _COURSE_SETTING_FIELDS = {
    never sends them. An update_course naming one of them without
    FV_SETTINGS_CHANGED_ONLY was queued by a build from before a save sent
    only what changed (_oldSettingsWrite). */
-var _WHOLE_COPY_ONLY_COLUMNS = [
+export var _WHOLE_COPY_ONLY_COLUMNS = [
   'grading_scale',
   'category_weights',
   'round_percent',
@@ -215,8 +218,8 @@ var _WHOLE_COPY_ONLY_COLUMNS = [
    queued write, so it is known after a reload, and is taken out as the
    write is sent (_sendableCoursePatch). The server reads only the columns
    it knows, so one that slipped through would change nothing. */
-var FV_SETTINGS_CHANGED_ONLY = '_changed_only';
-function _changedOnly(patch) {
+export var FV_SETTINGS_CHANGED_ONLY = '_changed_only';
+export function _changedOnly(patch) {
   patch[FV_SETTINGS_CHANGED_ONLY] = true;
   return patch;
 }
@@ -225,7 +228,7 @@ function _changedOnly(patch) {
    reads it then (getFoldersCountAsOne and the rest), and what a class load
    leaves out of the copy when the server holds it. A save that sets one of
    these to the same thing has changed nothing. */
-var _SETTING_WHEN_ABSENT = {
+export var _SETTING_WHEN_ABSENT = {
   folders_count_as_one: true,
   courses_count_equally: false,
   recent_score_limit: null,
@@ -234,7 +237,7 @@ var _SETTING_WHEN_ABSENT = {
 
 // The same value, whatever order an object's keys are in (jsonb reorders
 // them), and whether a number came as a number or as text.
-function _sameSetting(a, b) {
+export function _sameSetting(a, b) {
   var numberAndText =
     (typeof a === 'number' && typeof b === 'string') || (typeof a === 'string' && typeof b === 'number');
   if (numberAndText && a !== '' && b !== '' && isFinite(Number(a)) && isFinite(Number(b))) {
@@ -242,7 +245,7 @@ function _sameSetting(a, b) {
   }
   return _settingText(a) === _settingText(b);
 }
-function _settingText(v) {
+export function _settingText(v) {
   if (v === undefined) return 'undefined';
   if (v === null || typeof v !== 'object') return JSON.stringify(v);
   if (Array.isArray(v)) return '[' + v.map(_settingText).join(',') + ']';
@@ -272,7 +275,7 @@ function _settingText(v) {
    It used to send the device's whole copy, and a device that had loaded the
    class before a change made elsewhere put the old values back. A save that
    changes nothing sends nothing. */
-function saveCourseConfig(cid, obj) {
+export function saveCourseConfig(cid, obj) {
   // Draft and Returned: the student page's switch and Return Grades are not
   // this function's to change or send for a signed-in teacher
   // (saveReturnSettings is their one writer). They stay as the class holds
@@ -337,7 +340,7 @@ function saveCourseConfig(cid, obj) {
    build that sent a device's whole copy of the settings with every save.
    Which of its keys the teacher meant to change was never recorded, so it
    is compared with the class's row on the server now (_oldSettingsWrite). */
-function _sendableCoursePatch(params, options) {
+export function _sendableCoursePatch(params, options) {
   var patch = params && params.p_patch;
   if (!_plainObject(patch)) return { params: params };
   if (patch[FV_SETTINGS_CHANGED_ONLY]) {
@@ -352,7 +355,7 @@ function _sendableCoursePatch(params, options) {
       )
     : { params: params };
 }
-function _isOldSettingsPatch(patch) {
+export function _isOldSettingsPatch(patch) {
   return (
     _plainObject(patch) &&
     !patch[FV_SETTINGS_CHANGED_ONLY] &&
@@ -380,8 +383,8 @@ function _isOldSettingsPatch(patch) {
      (_classReadFromServer), so the dot is red for as long as the screen
      may still show the change that was not saved. A class that is gone,
      or archived, is ended by the class list (_releaseDiscardsByClassList). */
-var _WRITE_DISCARDED = 'FV409';
-function _discardWrite(cid, what) {
+export var _WRITE_DISCARDED = 'FV409';
+export function _discardWrite(cid, what) {
   console.warn(what);
   try {
     if (window.Sentry && typeof window.Sentry.captureMessage === 'function') {
@@ -409,7 +412,7 @@ function _discardWrite(cid, what) {
 /* The class has been read from the server and what it sent is on screen:
    the saves discarded for it may leave the failed list with the next page
    load (the outbox's markReloaded). */
-function _classReadFromServer(cid) {
+export function _classReadFromServer(cid) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!cid || !q || typeof q.markReloaded !== 'function') return;
   try {
@@ -420,7 +423,7 @@ function _classReadFromServer(cid) {
 }
 
 // update_course leaves these columns alone when the patch gives them null.
-var _NULL_CHANGES_NOTHING = {
+export var _NULL_CHANGES_NOTHING = {
   name: true,
   grade_level: true,
   grading_system: true,
@@ -428,7 +431,7 @@ var _NULL_CHANGES_NOTHING = {
   timezone: true,
   level_order: true,
 };
-var OLD_SETTINGS_NOT_SENT = 'An older settings save that could not be checked was not sent';
+export var OLD_SETTINGS_NOT_SENT = 'An older settings save that could not be checked was not sent';
 /* A whole-copy settings write from an earlier build, weighed before it
    goes (Colin, 2026-11-10: discard on any difference). Every key it names
    is compared with the class's row on the server:
@@ -442,7 +445,7 @@ var OLD_SETTINGS_NOT_SENT = 'An older settings save that could not be checked wa
      again.
    If the class cannot be read (offline), the write waits and is weighed
    when it can be. */
-async function _oldSettingsWrite(params) {
+export async function _oldSettingsWrite(params) {
   var cid = params.p_course_id;
   var patch = params.p_patch;
   var res;
@@ -472,7 +475,7 @@ async function _oldSettingsWrite(params) {
 
 /* These columns of a settings save never left this device: the baseline
    says again what it said before the save, so they still count as changed. */
-function _settingsNotSent(cid, columns, before) {
+export function _settingsNotSent(cid, columns, before) {
   if (!_hasServerState('courseConfigs', cid)) return;
   var base = _serverState.courseConfigs[cid];
   if (!_plainObject(base)) return;
@@ -483,3 +486,40 @@ function _settingsNotSent(cid, columns, before) {
     else delete base[field];
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _resolveCanonicalCourseId,
+  _teacherPrefsPatchFromConfig,
+  _TEACHER_PREF_FIELDS,
+  _DASHBOARD_PREF_MAPS,
+  _dashboardPrefsChange,
+  _teacherPrefsChange,
+  saveConfig,
+  _courseSettingsPatch,
+  _COURSE_SETTING_FIELDS,
+  _WHOLE_COPY_ONLY_COLUMNS,
+  FV_SETTINGS_CHANGED_ONLY,
+  _changedOnly,
+  _SETTING_WHEN_ABSENT,
+  _sameSetting,
+  _settingText,
+  _sendableCoursePatch,
+  _isOldSettingsPatch,
+  _WRITE_DISCARDED,
+  _discardWrite,
+  _classReadFromServer,
+  _NULL_CHANGES_NOTHING,
+  OLD_SETTINGS_NOT_SENT,
+  _oldSettingsWrite,
+  _settingsNotSent,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCourseConfig: { get: () => getCourseConfig, set: value => (getCourseConfig = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveCourseConfig: { get: () => saveCourseConfig, set: value => (saveCourseConfig = value), configurable: true },
+});

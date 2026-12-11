@@ -30,7 +30,11 @@
 
    The table is built when it is read, not while this file loads, so a
    getter can live in a file that loads later. */
-function _withdrawnRecordFields() {
+import { _dropGradeReturnsOf } from './data-server-rows.js';
+import { migrateStudent } from './data-shape-upgrades.js';
+import { saveAssessments } from './data-assessments.js';
+
+export function _withdrawnRecordFields() {
   return {
     scores: getScores,
     goals: getGoals,
@@ -44,17 +48,17 @@ function _withdrawnRecordFields() {
   };
 }
 
-function getWithdrawnStudents(cid) {
+export function getWithdrawnStudents(cid) {
   if (_cache.withdrawn[cid] !== undefined) return _cache.withdrawn[cid];
   var list = _safeParseLS('gb-withdrawn-' + cid, []);
   return Array.isArray(list) ? list : [];
 }
 
-function _saveWithdrawn(cid, list) {
+export function _saveWithdrawn(cid, list) {
   _saveCourseField('withdrawn', cid, list);
 }
 
-function _withdrawnIds(cid) {
+export function _withdrawnIds(cid) {
   var ids = {};
   getWithdrawnStudents(cid).forEach(function (w) {
     if (w && w.student && w.student.id) ids[w.student.id] = true;
@@ -65,7 +69,7 @@ function _withdrawnIds(cid) {
 /* Take one student's records out of the class's maps and return them.
    Local copy and the server baselines only: nothing is sent. Dropping the
    baselines keeps a later save from clearing their scores on the server. */
-function _takeStudentRecords(cid, sid) {
+export function _takeStudentRecords(cid, sid) {
   var records = {};
   var fields = _withdrawnRecordFields();
   Object.keys(fields).forEach(function (field) {
@@ -93,7 +97,7 @@ function _takeStudentRecords(cid, sid) {
 /* Put records back. A value the class already has (a refresh brought it
    from the server) wins over the saved copy. The server has these rows,
    so the baselines get them too. */
-function _putStudentRecords(cid, sid, records) {
+export function _putStudentRecords(cid, sid, records) {
   records = records || {};
   var fields = _withdrawnRecordFields();
   Object.keys(fields).forEach(function (field) {
@@ -129,7 +133,7 @@ function _putStudentRecords(cid, sid, records) {
 /* The id a write about this student can carry: the server's, or a local
    one whose enrol is queued (the write waits behind it). Null when the
    student was never sent (a class not on the server yet). */
-function _studentWriteId(cid, sid) {
+export function _studentWriteId(cid, sid) {
   if (_isUuid(sid)) return sid;
   var known = _resolveKnownId('student', sid);
   if (_isUuid(known)) return known;
@@ -138,7 +142,7 @@ function _studentWriteId(cid, sid) {
 
 /* Withdraw: the remove action in Class Settings. Returns the entry (for
    Undo), or null when the student isn't on the roster. */
-function withdrawStudent(cid, sid) {
+export function withdrawStudent(cid, sid) {
   var students = getStudents(cid);
   var index = students.findIndex(function (s) {
     return s && s.id === sid;
@@ -167,7 +171,7 @@ function withdrawStudent(cid, sid) {
 
 /* Re-enrol a withdrawn student: back on the roster where they were, with
    everything they had. Returns false when they aren't in the list. */
-function reenrolStudent(cid, sid) {
+export function reenrolStudent(cid, sid) {
   var list = getWithdrawnStudents(cid);
   var entry = list.find(function (w) {
     return w && w.student && w.student.id === sid;
@@ -207,7 +211,7 @@ function reenrolStudent(cid, sid) {
 /* The second step: delete a withdrawn student for good, with every score,
    observation and report they had in this class. The person goes too
    when this was their only class. Cannot be undone. */
-function deleteWithdrawnStudent(cid, sid) {
+export function deleteWithdrawnStudent(cid, sid) {
   var list = getWithdrawnStudents(cid);
   var entry = list.find(function (w) {
     return w && w.student && w.student.id === sid;
@@ -257,7 +261,7 @@ function deleteWithdrawnStudent(cid, sid) {
 /* get_class_bundle's withdrawn_students. The server's list wins; an entry
    this device already had keeps its records and roster index. A student
    withdrawn before they ever reached the server stays as it is. */
-function _applyBundleWithdrawn(cid, rows) {
+export function _applyBundleWithdrawn(cid, rows) {
   if (!Array.isArray(rows)) return;
   var at = {};
   rows.forEach(function (r) {
@@ -292,7 +296,7 @@ function _applyBundleWithdrawn(cid, rows) {
    copy: withdraw_student keeps their rows on the server, so a later roster
    or score save must not withdraw the enrollment again or clear their
    scores. */
-function forgetStudentServerState(cid, sid) {
+export function forgetStudentServerState(cid, sid) {
   if (Array.isArray(_serverStateOr('students', cid, null))) {
     _serverState.students[cid] = _serverState.students[cid].filter(function (s) {
       return !s || s.id !== sid;
@@ -316,8 +320,36 @@ function forgetStudentServerState(cid, sid) {
    is dropped: the student stays on the roster, and withdrawing them is the
    way to remove them now. Left alone it would wait forever and keep the
    outbox busy. */
-function dropHeldStudentDeletes() {
+export function dropHeldStudentDeletes() {
   var q = window.v2Queue;
   if (!q || typeof q.dropBlockedOn !== 'function') return;
   q.dropBlockedOn('undo-window');
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _withdrawnRecordFields,
+  _saveWithdrawn,
+  _withdrawnIds,
+  _takeStudentRecords,
+  _putStudentRecords,
+  _studentWriteId,
+  reenrolStudent,
+  deleteWithdrawnStudent,
+  _applyBundleWithdrawn,
+  forgetStudentServerState,
+  dropHeldStudentDeletes,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  getWithdrawnStudents: {
+    get: () => getWithdrawnStudents,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getWithdrawnStudents = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  withdrawStudent: { get: () => withdrawStudent, set: value => (withdrawStudent = value), configurable: true },
+});

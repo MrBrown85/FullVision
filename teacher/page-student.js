@@ -1158,7 +1158,7 @@ window.PageStudent = (function () {
       '</button>' +
       _compNowHtml(cid, tag, sp) +
       _compWhereHtml(ctx, entries) +
-      CompetencyEvidence.drawerHtml(cid, state.studentId, sec, tag, drawerId, {
+      CompetencyEvidence.drawerHtml(cid, state.studentId, /** @type {any} */ (sec), tag, drawerId, {
         later: !open,
         ev: ev,
         map: ctx.assessMap,
@@ -3248,7 +3248,7 @@ window.PageStudent = (function () {
     var obId = el.getAttribute('data-obid');
     state._tab = 'evidence';
     render();
-    Evidence.jumpTo(obId);
+    Evidence.jumpTo(/** @type {string} */ (obId));
   }
 
   /* ── init / destroy ─────────────────────────────────────── */
