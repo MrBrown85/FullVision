@@ -16,7 +16,9 @@
    s/assignments.js calls mark on the view it builds; s/page-view.js draws lineHtml and nameHtml (both are '' or the
    plain name without mark, so Preview as Student, which does not load this file, is unchanged). ownerOf is the
    server's rule, run on the device for Demo Mode's sample (s/row-owner-demo.js). */
-window.RowOwner = (function () {
+import { esc } from '../shared/html.js';
+
+export const RowOwner = (function () {
   'use strict';
 
   var UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -88,7 +90,7 @@ window.RowOwner = (function () {
   }
 
   /** The line under a row saying whose mark it is, or '' for a row not marked.
-   *  @param {{ whose?: string } | null | undefined} row @returns {string} */
+   *  @param {Record<string, any> & { whose?: string } | null | undefined} row @returns {string} */
   function lineHtml(row) {
     var whose = row && row.whose;
     if (whose !== 'you' && whose !== 'group') return '';
@@ -152,3 +154,5 @@ window.RowOwner = (function () {
 
   return { mineOf: mineOf, mark: mark, lineHtml: lineHtml, nameHtml: nameHtml, ownerOf: ownerOf };
 })();
+
+window.RowOwner = RowOwner; // bridge until the classic files that read it import it

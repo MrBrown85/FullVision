@@ -9,7 +9,7 @@
 
    read(file, kind) resolves with { blob, mime, ms, peaks } and rejects with an
    Error whose message is 'video', 'unreadable' or 'big'. */
-window.RecFileRead = (function () {
+export const RecFileRead = (function () {
   'use strict';
   var FLAT = 20;
   var BARS = 240;
@@ -118,3 +118,5 @@ window.RecFileRead = (function () {
 
   return { read: read, probe: probe, flat: flat };
 })();
+
+window.RecFileRead = RecFileRead; // bridge until the classic files that read it import it
