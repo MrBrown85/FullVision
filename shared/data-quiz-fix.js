@@ -7,13 +7,13 @@
    The Corrections setting itself is saved with the quiz (save_quiz's corrections). Nothing here works out a grade. */
 
 /** When fixing ended on a quiz (an ISO time), or '' while students may still send fixes. @param {string} cid @param {string} aid */
-function quizFixesClosed(cid, aid) {
+export function quizFixesClosed(cid, aid) {
   const held = getQuiz(cid, aid);
   return (held && held.quiz && held.quiz.fixes_closed_at) || '';
 }
 
 /** The quiz as this device keeps it, with fixing ended at `at` (or not, with null). @param {string} cid @param {string} aid @param {string | null} at */
-function _qfPut(cid, aid, at) {
+export function _qfPut(cid, aid, at) {
   if (_quizOnDevice(cid)) {
     const store = _quizDemoLoad(cid);
     const one = store.quizzes[aid];
@@ -30,7 +30,7 @@ function _qfPut(cid, aid, at) {
  * Show Answers to Everyone: end fixing for the quiz. A Promise of { ok }.
  * @param {string} cid @param {string} aid
  */
-function closeQuizFixes(cid, aid) {
+export function closeQuizFixes(cid, aid) {
   const held = getQuiz(cid, aid);
   if (!held || !held.quiz || !held.quiz.corrections) return Promise.resolve({ ok: false });
   if (quizFixesClosed(cid, aid)) return Promise.resolve({ ok: true });
@@ -60,4 +60,7 @@ function closeQuizFixes(cid, aid) {
   return done;
 }
 
-/** @type {any} */ (globalThis).QuizFixData = { closed: quizFixesClosed, close: closeQuizFixes };
+export const QuizFixData = { closed: quizFixesClosed, close: closeQuizFixes };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { quizFixesClosed, _qfPut, closeQuizFixes, QuizFixData });

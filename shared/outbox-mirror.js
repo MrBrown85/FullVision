@@ -15,7 +15,9 @@
  * first) puts what the store holds into the copy, and onLost runs so the
  * queue can look again.
  */
-(function () {
+import { OutboxStore } from './outbox-store.js';
+
+export const OutboxMirror = (function () {
   'use strict';
 
   /**
@@ -113,5 +115,7 @@
     };
   }
 
-  window.OutboxMirror = { open: mirror };
+  return { open: mirror };
 })();
+
+window.OutboxMirror = OutboxMirror; // bridge until the classic files that read it import it
