@@ -145,7 +145,7 @@ let _outboxRefused = false;
 /* The sync dot's explanation while a save problem lasts, or null. */
 function getSaveProblem() {
   if (!_storageFullKeys.size && !_outboxRefused) return null;
-  return "This device's storage is full, so recent changes may not be saved";
+  return _saveProblemText(_storageFullKeys.size > 0);
 }
 window.getSaveProblem = getSaveProblem;
 

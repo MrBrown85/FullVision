@@ -245,7 +245,8 @@ var _refusalsReported = {};
  * @returns {void}
  */
 function _warnWriteRefused(name, reason) {
-  var why = reason === 'id_taken' ? 'another write waits under its id' : 'the outbox has no room';
+  _lastRefusal = String(reason || '');
+  const why = reason === 'id_taken' ? 'another write waits under its id' : 'the outbox has no room';
   console.warn(name + ' not queued (' + reason + '): ' + why);
   try {
     var text = 'Write refused: ' + name + ' (' + String(reason) + ')';
@@ -256,6 +257,20 @@ function _warnWriteRefused(name, reason) {
   } catch (e) {
     /* reporting must never reach the save */
   }
+}
+
+/* The sync dot's sentence while a save problem lasts (getSaveProblem). A
+   device with no room comes first. A write refused because another already
+   waits under its id ('id_taken') is not for lack of room: the outbox keeps
+   one entry for an id, and a caller broke that. It has its own sentence. */
+let _lastRefusal = '';
+/**
+ * @param {boolean} full a localStorage key failed for lack of room
+ * @returns {string}
+ */
+function _saveProblemText(full) {
+  if (!full && _lastRefusal === 'id_taken') return 'A recent change was not saved, so make it again';
+  return "This device's storage is full, so recent changes may not be saved";
 }
 
 /* Small helpers the teacher pages and the phone each wrote out for themselves; one copy of each lives here. */
