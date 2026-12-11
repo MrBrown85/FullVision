@@ -10,6 +10,7 @@ export const RouterImports = {
   '/teacher/report-issues.js': () => import('./report-issues.js'),
   '/teacher/report-qn-browse-cases.js': () => import('./report-qn-browse-cases.js'),
   '/teacher/report-qn-voice-observations.js': () => import('./report-qn-voice-observations.js'),
+  '/teacher/report-wc-look.js': () => import('./report-wc-look.js'),
   '/teacher/report-wc-boxes-more.js': () => import('./report-wc-boxes-more.js'),
   '/teacher/report-wc-boxes.js': () => import('./report-wc-boxes.js'),
   '/teacher/report-wc-draw.js': () => import('./report-wc-draw.js'),
@@ -32,6 +33,9 @@ export const RouterImports = {
   '/teacher/report-print-box.js': () => import('./report-print-box.js'),
   '/teacher/report-toolbar.js': () => import('./report-toolbar.js'),
   '/teacher/page-reports.js': () => import('./page-reports.js'),
+  '/teacher/rubric-library.js': () => import('./rubric-library.js'),
+  '/teacher/rubric-bank.js': () => import('./rubric-bank.js'),
+  '/teacher/grades-print.js': () => import('./grades-print.js'),
   '/teacher/grading-setup-copy.js': () => import('./grading-setup-copy.js'),
   '/teacher/grading-setup-copy-dialog.js': () => import('./grading-setup-copy-dialog.js'),
 };

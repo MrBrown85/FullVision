@@ -9,7 +9,7 @@
    and Needs Approval. A student's reason is worked out once and
    kept until their comment, ratings or marks change; the others are filled
    in one at a time after the page is drawn. */
-window.ReportWcLook = (function () {
+export const ReportWcLook = (function () {
   'use strict';
 
   var rq = /** @type {any} */ (null);
@@ -155,3 +155,5 @@ window.ReportWcLook = (function () {
 
   return { configure: configure, reason: reason, basic: basic, reset: reset, work: work };
 })();
+
+window.ReportWcLook = ReportWcLook; // bridge until the classic files that read it import it

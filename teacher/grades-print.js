@@ -28,7 +28,9 @@
    Scores view's own) and averages through formatLevel and formatPoints,
    following the class's grading style.
    docs/DECISIONS.md, "Printed class grade sheet". */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const GradesPrint = (function () {
   'use strict';
 
   /* Print Grades is the teacher's own class sheet: all work, drafts
@@ -1990,7 +1992,7 @@
     }
   }
 
-  window.GradesPrint = {
+  return {
     PAPER: PAPER,
     SIZES: SIZES,
     MARGIN: MARGIN,
@@ -2029,3 +2031,5 @@
     close: close,
   };
 })();
+
+window.GradesPrint = GradesPrint; // bridge until the classic files that read it import it

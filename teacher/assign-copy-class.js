@@ -186,7 +186,7 @@ export const AssignCopyClass = (function () {
       var held = RubricLibrary.cloneRubric(from, cid, r);
       if (!_sameCurriculum(cid, from)) {
         held.tagIds = [];
-        held.criteria = held.criteria.map(function (c) {
+        held.criteria = /** @type {any[]} */ (held.criteria).map(function (c) {
           return Object.assign({}, c, { tagIds: [] });
         });
       }
