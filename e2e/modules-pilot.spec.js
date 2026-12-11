@@ -8,6 +8,7 @@
  * the browser fetches each module once, from the preload, not again for the tag.
  */
 import { test, expect } from '@playwright/test';
+import { cancelledSwLoad } from './webkit-sw-cancel.js';
 
 /* A WebKit project runs only its own page's test (e2e/webkit/<project>/modules-pilot.txt). */
 function onlyIn(project) {
@@ -20,7 +21,7 @@ async function watch(page) {
   page.on('console', m => {
     if (/Content Security Policy|Refused to (load|execute)/i.test(m.text())) refused.push(m.text());
   });
-  page.on('pageerror', e => refused.push('error: ' + e.message));
+  page.on('pageerror', e => cancelledSwLoad(e) || refused.push('error: ' + e.message));
   await page.addInitScript(() => {
     // The desktop loads about 500 files; the default buffer keeps 250.
     performance.setResourceTimingBufferSize(5000);

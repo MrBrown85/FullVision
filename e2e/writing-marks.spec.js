@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { cancelledSwLoad } from './webkit-sw-cancel.js';
 import { fits, named, contrast } from './student-card-fake.js';
 
 /* Writing marks (W1 of docs/plans/audio-submissions-plan.md; artboard 74): Highlight, Superscript, Subscript and
@@ -58,7 +59,7 @@ async function demo(page, marks = true, write = true) {
     if (/functions\/v1\//.test(req.url())) posts.push(req.url());
   });
   const errors = [];
-  page.on('pageerror', e => errors.push(String(e)));
+  page.on('pageerror', e => cancelledSwLoad(e) || errors.push(String(e)));
   page.on('console', m => {
     if (m.type() === 'error') errors.push(m.text());
   });
@@ -376,7 +377,7 @@ test.describe('the teacher’s grader', () => {
     page,
   }) => {
     const errors = [];
-    page.on('pageerror', e => errors.push(String(e)));
+    page.on('pageerror', e => cancelledSwLoad(e) || errors.push(String(e)));
     await page.addInitScript(() => {
       localStorage.setItem('fv-build-studentWriting', '1');
       localStorage.setItem('fv-build-writingMarks', '1');

@@ -228,7 +228,7 @@ export const MGradeReader = (function () {
           return (
             '<div class="m-reader-sheet"><img class="m-reader-page" alt="' +
             _esc('Page ' + (i + 1) + ' of ' + first + '’s work') +
-            '" data-work-pic data-work-which="page" data-fv-page="' +
+            '" data-work-pic data-work-which="page" data-work-first="thumb" data-fv-page="' +
             i +
             '"></div>'
           );

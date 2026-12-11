@@ -202,39 +202,67 @@ const SCREENS = [
   ]),
 ];
 
+/* The walk in four parts, a test for each part at each width, on four
+   test(...) lines: CI deals tests out to its shards by line
+   (scripts/e2e-shard.mjs). The whole walk in one test per width took from
+   53 s to its 2-minute limit on a busy runner (issue #2624); a part takes
+   about 7 s on a Mac. A part that fails names its screens. Every screen in
+   SCREENS is in one part (checked below). */
+const PARTS = {
+  'the Dashboard and Assignments': ['Dashboard', 'Assignments, a piece open', 'New Assessment', 'the grader'],
+  'Gradebook, Observations and Reports': ['Gradebook', 'Observations', 'Write Comments', 'Print Reports'],
+  'Class Settings and Help': [
+    'Class Settings, Students',
+    'Class Settings, Grading',
+    'Class Settings, Competencies',
+    'Help',
+  ],
+  'the student dashboard': SCREENS.map(([name]) => name).filter(name => name.startsWith('student dashboard, ')),
+};
+
+test('every screen of the walk is in one part', () => {
+  const named = Object.values(PARTS).flat();
+  expect(named.slice().sort()).toEqual(SCREENS.map(([name]) => name).sort());
+});
+
 for (const [width, height, ipad] of [
   [744, 1133, 'iPad mini'],
   [820, 1180, 'iPad Air'],
   [1024, 1366, 'iPad Pro 13-inch'],
 ]) {
-  test(`${ipad} upright (${width} wide): nothing cut off, off the side or on top of something else`, async ({
-    browser,
-  }) => {
-    test.setTimeout(120_000);
-    const context = await asIpad(browser, width, height);
-    const page = await context.newPage();
-    page.on('dialog', d => d.accept());
-    await enterDemo(page);
-    expect(await page.evaluate(() => document.documentElement.classList.contains('fv-tablet'))).toBe(true);
-    await studentPageOn(page);
-    const found = {};
-    for (const [name, open] of SCREENS) {
-      await open(page);
-      await page.waitForTimeout(700);
-      // A screen still settling can overlap for a moment: only what is
-      // still wrong a second later counts.
-      let problems = await page.evaluate(audit);
-      if (problems.length) {
-        await page.waitForTimeout(1000);
-        const again = await page.evaluate(audit);
-        problems = problems.filter(p => again.includes(p));
+  const walk = part => [
+    `${ipad} upright (${width} wide): nothing cut off, off the side or on top of something else: ${part}`,
+    async ({ browser }) => {
+      test.setTimeout(120_000);
+      const context = await asIpad(browser, width, height);
+      const page = await context.newPage();
+      page.on('dialog', d => d.accept());
+      await enterDemo(page);
+      expect(await page.evaluate(() => document.documentElement.classList.contains('fv-tablet'))).toBe(true);
+      await studentPageOn(page);
+      const found = {};
+      for (const [name, open] of SCREENS.filter(([name]) => PARTS[part].includes(name))) {
+        await open(page);
+        await page.waitForTimeout(700);
+        // A screen still settling can overlap for a moment: only what is
+        // still wrong a second later counts.
+        let problems = await page.evaluate(audit);
+        if (problems.length) {
+          await page.waitForTimeout(1000);
+          const again = await page.evaluate(audit);
+          problems = problems.filter(p => again.includes(p));
+        }
+        if (problems.length) found[name] = problems.slice(0, 5);
+        await page.keyboard.press('Escape');
       }
-      if (problems.length) found[name] = problems.slice(0, 5);
-      await page.keyboard.press('Escape');
-    }
-    expect(found).toEqual({});
-    await context.close();
-  });
+      expect(found).toEqual({});
+      await context.close();
+    },
+  ];
+  test(...walk('the Dashboard and Assignments'));
+  test(...walk('Gradebook, Observations and Reports'));
+  test(...walk('Class Settings and Help'));
+  test(...walk('the student dashboard'));
 }
 
 /* The Dashboard's middle row upright (DECISIONS, "The Dashboard's middle
