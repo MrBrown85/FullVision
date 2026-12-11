@@ -31,6 +31,12 @@
  * A baseline entry is the file, the sink and the sink's source with its
  * whitespace collapsed, so moving code doesn't change it; the count allows
  * the same line twice in one file.
+ *
+ * shared/html.js's html`…` escapes every value where it sits, so HTML built
+ * with it is safe: a sink that is given html`…` (or a helper that returns
+ * it) needs no esc and no baseline entry. Its one way round the escaping,
+ * raw(x), is a sink here itself: what goes into raw() is classified like
+ * anything put in innerHTML (docs/screens.md).
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -107,8 +113,7 @@ function collectFiles(root) {
 const SAFE_MARK = /html-safe:\s*\S/;
 const SAFE_LINES = new Map(); // file → Set of line numbers a marker covers
 
-function parseFile(file) {
-  const src = fs.readFileSync(file, 'utf8');
+function parseFile(file, src = fs.readFileSync(file, 'utf8')) {
   const comments = [];
   const opts = sourceType => ({ ecmaVersion: 'latest', sourceType, locations: true, onComment: comments });
   let result;
@@ -244,6 +249,11 @@ function classify(expr, ctx, depth = 0) {
   switch (expr.type) {
     case 'Literal':
       return { kind: 'LITERAL' };
+
+    // html`…` (shared/html.js) escapes each value for where it sits; raw() inside it is a sink of its own.
+    case 'TaggedTemplateExpression':
+      if (expr.tag.type === 'Identifier' && expr.tag.name === 'html') return { kind: 'HTML_TEMPLATE', via: 'html' };
+      return { kind: 'UNKNOWN', note: 'tagged:' + (memberName(expr.tag) || '?') };
 
     case 'TemplateLiteral': {
       const parts = expr.expressions.map(e => classify(e, ctx, depth + 1));
@@ -415,6 +425,7 @@ function mergeParts(parts, tag) {
   if (kinds.has('REVIEWED')) return { kind: 'REVIEWED', note: tag };
   if (kinds.has('SANITIZED')) return { kind: 'SANITIZED', note: tag };
   if (kinds.has('ESC_WRAPPED')) return { kind: 'ESC_WRAPPED', note: tag };
+  if (kinds.has('HTML_TEMPLATE')) return { kind: 'HTML_TEMPLATE', note: tag };
   if (kinds.has('TRUSTED_EXPR')) return { kind: 'TRUSTED_EXPR', note: tag };
   return { kind: 'LITERAL', note: tag };
 }
@@ -450,10 +461,12 @@ function auditFile(file, ast, src) {
     },
     CallExpression(node, ancestors) {
       const c = node.callee;
-      if (c.type !== 'MemberExpression') return;
-      const name = c.property && c.property.name;
-      if (name !== 'insertAdjacentHTML') return;
-      const htmlArg = node.arguments[1];
+      // raw(x): markup put in a page as it is (shared/html.js), so x is checked as a sink's value is.
+      const isRaw = c.type === 'Identifier' && c.name === 'raw';
+      if (c.type !== 'MemberExpression' && !isRaw) return;
+      const name = isRaw ? 'raw' : c.property && c.property.name;
+      if (name !== 'insertAdjacentHTML' && name !== 'raw') return;
+      const htmlArg = node.arguments[isRaw ? 0 : 1];
       if (!htmlArg) return;
       const fnNode = enclosingFunction(ancestors.slice(0, -1));
       const ctx = { file: rel, src, fnNode, sinkStart: node.end, visitedHelpers: new Set(), tracedIdents: new Set() };
@@ -485,16 +498,16 @@ function csvEscape(s) {
   return str;
 }
 
-function main() {
-  const files = [];
-  for (const r of ROOTS) files.push(...collectFiles(r));
-  files.sort();
-
+/** Every sink in the given files, classified. `texts` maps a path to its source; a path left without text is
+ * read from disk. Exported for tests/audit-innerhtml.test.js. @param {Map<string, string | undefined>} texts */
+export function auditTexts(texts) {
+  FN_INDEX.clear();
+  SAFE_LINES.clear();
   // Pass 1 — parse and index
   const parsed = [];
   const parseErrors = [];
-  for (const f of files) {
-    const { src, ast, parseError } = parseFile(f);
+  for (const [f, text] of texts) {
+    const { src, ast, parseError } = parseFile(f, text === undefined ? fs.readFileSync(f, 'utf8') : text);
     if (parseError) parseErrors.push({ file: path.relative(REPO, f), error: parseError });
     parsed.push({ file: f, src, ast });
     indexFunctions(f, ast, src);
@@ -503,6 +516,14 @@ function main() {
   // Pass 2 — audit
   const allSites = [];
   for (const { file, src, ast } of parsed) allSites.push(...auditFile(file, ast, src));
+  return { allSites, parseErrors };
+}
+
+function main() {
+  const files = [];
+  for (const r of ROOTS) files.push(...collectFiles(r));
+  files.sort();
+  const { allSites, parseErrors } = auditTexts(new Map(files.map(f => [f, undefined])));
 
   const unknownSites = allSites.filter(s => s.classification === 'UNKNOWN');
   if (MODE === 'check') return check(unknownSites, parseErrors);
@@ -610,4 +631,5 @@ function check(unknownSites, parseErrors) {
   }
 }
 
-main();
+// Run as a command; a test imports auditTexts without running the whole audit.
+if (process.argv[1] && path.resolve(process.argv[1]) === __filename) main();
