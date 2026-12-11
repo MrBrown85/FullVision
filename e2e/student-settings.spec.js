@@ -275,11 +275,6 @@ for (const vp of [
       test('the whole sheet is on the screen, every class can be seen and tapped, and Sign Out reached', async ({
         page,
       }) => {
-        // Sign Out is 0.4 percent off the screen in WebKit at 1366 × 657 and Large: issue 2587.
-        test.fixme(
-          test.info().project.name.startsWith('webkit') && vp.width === 1366 && size === 'large',
-          'WebKit: issue 2587',
-        );
         await demoTwoClasses(page, size);
         const box = await page.locator('.sp-set').boundingBox();
         expect(box.y).toBeGreaterThanOrEqual(0);
@@ -438,10 +433,15 @@ test.describe('Preview as Student: Settings on the Chromebook', () => {
   test.use({ viewport: { width: 1440, height: 1000 } });
 
   test('a small menu under the gear, inside the device, at each Text Size', async ({ page }) => {
-    // The teacher page's service worker fails to register in WebKit: issue 2587.
-    test.fixme(test.info().project.name.startsWith('webkit'), 'WebKit: issue 2587');
     const errors = [];
-    page.on('pageerror', e => errors.push(String(e)));
+    page.on('pageerror', e => {
+      /* Demo Mode leaves the sign-in page for the Dashboard at once, which cancels the service worker's load that
+         page began (login.html catches the failed registration). WebKit logs a cancelled load as "Cannot load
+         …/sw.js due to access control checks.", and Playwright's WebKit reports every logged error as a page error,
+         thrown or not; a thrown one has a stack. The Dashboard registers the worker again (below). Issue 2587. */
+      if (!e.stack && /\/sw\.js due to access control checks\.$/.test(e.message)) return;
+      errors.push(String(e));
+    });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
     await page.waitForFunction(() => {
@@ -480,5 +480,9 @@ test.describe('Preview as Student: Settings on the Chromebook', () => {
       await expect(screen.locator('.sp-set')).toHaveCount(0);
     }
     expect(errors).toEqual([]);
+    // The teacher's page has its service worker, in WebKit too.
+    await expect
+      .poll(() => page.evaluate(async () => !!(await navigator.serviceWorker.getRegistration('/'))))
+      .toBe(true);
   });
 });
