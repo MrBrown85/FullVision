@@ -24,7 +24,7 @@
    - The student TakeSync is told (TakeSync.as) is the enrollment the page is signed in as: every call names it, and
      askClass refuses a call for anyone else (other_student, answered here as session_ended).
    - A recovery reads the pieces' 60-second download links 200 at a time and fetches each once. */
-(function () {
+export const TakeSyncLive = (function () {
   var MAX_PIECE = 262144;
   var MAX_PIECES = 1100;
   var READ_BATCH = 200;
@@ -264,7 +264,7 @@
   var recLive = /** @type {any} */ (window).RecDataLive;
   if (recLive && recLive.ROUTES) Object.assign(recLive.ROUTES, TL_ROUTES);
 
-  /** @type {any} */ (window).TakeSyncLive = {
+  return {
     start: tlStart,
     links: tlLinks,
     put: tlPut,
@@ -275,3 +275,5 @@
     ROUTES: TL_ROUTES,
   };
 })();
+
+window.TakeSyncLive = TakeSyncLive; // bridge until the classic files that read it import it

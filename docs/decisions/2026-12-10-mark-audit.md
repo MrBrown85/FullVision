@@ -1,0 +1,18 @@
+# The History of Rubric Levels, Competency Levels and Ticks (2026-12-10)
+
+Colin, Dec 10 2026, asked whether to draft the audit of the marks the grade audit (2026121004) left out: "Yes, draft them". Built as `migrations/2026121005_mark_audit.sql` (not applied until he says so).
+
+1. **What is recorded.** Every change to a rubric level (`rubric_score`), a competency level (`tag_score`) or a checklist tick (`rubric_check_score`), whoever makes it and however (a save, a clear, a restore, a straight write): the student, the piece, the criterion, competency or checkbox, the old and new level with its + or −, the teacher who made it (none for a job) and when. A tick is recorded as on or off. A comment alone is not a change.
+2. **Moves are recorded.** A mark moved to another criterion, competency, checkbox or student (`move_rubric_scores`, or a straight write) is two rows at one time: the old place cleared and the new one set.
+3. **A cleared mark keeps its history.** Unlike a score's history, which goes with the score, the history of a cleared level or tick, and of one lost when its criterion, competency or piece is removed, stays.
+4. **When it goes.** After 2 years (`fv_retention_cleanup`, as the score and term rating history), or sooner with its class, or with its student when the student is permanently deleted. A piece deleted for good keeps its history for the 2 years (Colin, Dec 10, `docs/plans/recently-deleted-plan.md`, "Colin's Answers", 5): each mark it held is recorded as removed, and its teacher can still read it.
+5. **It starts at the apply.** Nothing is recorded for the marks already saved until they next change.
+6. **The database writes it.** One table, `mark_audit`, written only by triggers; a teacher may read their own classes' rows and no one may write one. The app shows none of it yet.
+
+Known and accepted:
+
+- **`changed_at` is when the transaction began** (`default now()`, as `score_audit`), not when the row was written. Rows written in one moment by several sessions can sort slightly out of true order: 101 of 5,589 under six saving sessions in the second review. No change is missing; only the order of near-simultaneous rows can be off.
+- **Run the migration once.** Once the history is on, a second run of the file can deadlock with saves; if it must run again, `migrations/local-test/mark-audit-fast-stop.sql` goes first. The undo also goes after the fast stop.
+- **A deadlock on live that this does not cause.** A single save of a level or tick locks its mark row and then the class's sync cursor; `clear_score`, `clear_row_scores`, `clear_column_scores`, rubric moves, restores, criterion removals and deletes lock the cursor first and then the marks. The second review found it real: 72 of 500 unforced pairs of a single save and `clear_score` on the same cell deadlocked. Postgres cancels one; the cancelled save is a server error, which the outbox treats as passing (`shared/offline-queue.js`, `_isTransient`, status 500 and up) and retries, and it landed on the first retry. It needs one teacher on two devices writing one cell within a millisecond, or a backlog flushing while that rubric is being copied (Edit a Copy). Proposed for Colin, not built: one migration that has every function writing these tables take the class lock (`_grade_return_lock_first`) before its first row, as the student-page functions do, so every path locks a parent row, then the class, then the rows under it.
+
+Not changed: what a teacher sees; Demo Mode; `score_audit` and `term_rating_audit` and what they record; the privacy page (its wording, proposed in the pull request, waits for the apply). Not recorded: the term rating's lists (a comment's tags and mentions, not grades).

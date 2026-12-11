@@ -3,7 +3,7 @@
    (s/rec.js hands every `rec-` press here once the screen is open). One table,
    act name to a small function; the work is in s/rec-flow.js (the microphone and
    the takes), s/rec-actions.js (changes to the recording) and s/rec-script.js. */
-window.RecPress = (function () {
+export const RecPress = (function () {
   'use strict';
 
   /** @param {any} S @param {any} R @param {string} act @param {Element} el */
@@ -82,3 +82,5 @@ window.RecPress = (function () {
 
   return press;
 })();
+
+window.RecPress = RecPress; // bridge until the classic files that read it import it

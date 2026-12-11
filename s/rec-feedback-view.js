@@ -5,7 +5,9 @@
    { aid, title, rec, criteria, comments, marks, ... }. Everything from the data goes through esc. The
    waveform's bars, the playhead, the time and the lit comment change in place while it plays (the
    player's job), never by drawing again. */
-window.RecHearView = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecHearView = (function () {
   'use strict';
   var BARS = 64;
   var U = window.RecUi;
@@ -132,3 +134,5 @@ window.RecHearView = (function () {
 
   return { html: html, peaksOf: peaksOf };
 })();
+
+window.RecHearView = RecHearView; // bridge until the classic files that read it import it

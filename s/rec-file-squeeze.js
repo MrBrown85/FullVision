@@ -18,7 +18,9 @@
 
    The row (artboard 9) keeps the part's number, the file's name and the size it started at, and says under
    its bar what is happening: Making It Smaller, with a percentage and Send the Original, then Uploading. */
-window.RecFileSqueeze = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecFileSqueeze = (function () {
   'use strict';
   /** The types the bucket student-audio takes (supabase/functions/_shared/audio-check.ts, AUDIO_TYPES). */
   var STORED =
@@ -222,3 +224,5 @@ window.RecFileSqueeze = (function () {
 
   return { classify: sqClassify, read: sqRead, take: sqTake, rowHtml: sqRowHtml, on: sqOn };
 })();
+
+window.RecFileSqueeze = RecFileSqueeze; // bridge until the classic files that read it import it

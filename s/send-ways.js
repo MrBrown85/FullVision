@@ -27,7 +27,9 @@
    What the page does when the ticks change while it is open (kind_off, pages the piece no longer takes) is
    s/send-ways-held.js. Loaded before s/send.js on the student page and in the teacher app, so both draw a piece
    through these same functions. */
-window.SendWays = (function () {
+import { esc } from '../shared/html.js';
+
+export const SendWays = (function () {
   'use strict';
   var StudentPage = /** @type {any} */ (window).StudentPage;
   var KINDS = ['photos', 'files', 'writing', 'recording', 'link'];
@@ -282,3 +284,5 @@ window.SendWays = (function () {
     },
   };
 })();
+
+window.SendWays = SendWays; // bridge until the classic files that read it import it

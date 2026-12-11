@@ -22,6 +22,8 @@
    sheet is one element kept here and put back into its place each time,
    with the caret where it was; the status, the count and the toolbar's
    pressed marks change in place, without a paint. */
+import { BuildFlags } from '../shared/build-flags.js';
+
 (function () {
   'use strict';
   var M = window.WritingModel;

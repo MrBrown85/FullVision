@@ -6,7 +6,7 @@
  * A new writer cannot be added without the run's ledger counting it.
  */
 import { appSource } from './helpers/app-source.js';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   NOT_WRITERS,
@@ -31,11 +31,11 @@ function exportedNames() {
   ];
   const names = new Set();
   for (const f of files) {
-    const text = readFileSync(ROOT + f, 'utf8');
+    const text = appSource(ROOT + f);
     for (const m of text.matchAll(
-      /^(?:async )?function ([A-Za-z$][\w$]*)\s*\(|^window\.([A-Za-z$][\w$]*) = (?:async )?function/gm,
+      /^(?:async )?function ([A-Za-z$][\w$]*)\s*\(|^window\.([A-Za-z$][\w$]*) = (?:async )?function|^const ([A-Za-z$][\w$]*) = (?:async )?function/gm,
     ))
-      names.add(m[1] || m[2]);
+      names.add(m[1] || m[2] || m[3]);
   }
   const grader = appSource(ROOT + 'shared/grader.js');
   const exported = grader.slice(grader.lastIndexOf('\n  return {'));

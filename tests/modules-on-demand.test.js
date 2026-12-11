@@ -86,6 +86,39 @@ describe('converting the files of a list', () => {
   });
 });
 
+describe('a file new since the old commit', () => {
+  /* teacher/router-imports.js came in the same pull request as the first files it loads, so the old commit has no
+     tag for it. A new module tag is not a tag the conversion changed; a new classic tag still is. */
+  const old = repoOf();
+  const html = old.read('teacher/app.html');
+  const without = memRepo({
+    ...Object.fromEntries(old.list().map(f => [f, old.read(f)])),
+    'teacher/app.html': html.replace('<script type="module" src="/teacher/router-imports.js"></script>\n', ''),
+    'teacher/router-imports.js': null,
+  });
+  const base = memRepo(
+    Object.fromEntries(
+      without
+        .list()
+        .filter(f => without.read(f) !== null)
+        .map(f => [f, without.read(f)]),
+    ),
+  );
+  const made = convert(old, BOTH).edits;
+  const prove = page => {
+    const edits = new Map(made);
+    if (page) edits.set('teacher/app.html', page);
+    const r = proveFiles(base, overlay(old, edits), BOTH);
+    return r.ok ? 'PROVED' : r.lines.find(l => l.startsWith('NOT PROVED'));
+  };
+
+  it('its module tag is left out of the count', () => expect(prove()).toBe('PROVED'));
+  it('the same file as a classic tag is not', () =>
+    expect(
+      prove(html.replace('type="module" src="/teacher/router-imports.js"', 'defer src="/teacher/router-imports.js"')),
+    ).toBe('NOT PROVED: teacher/app.html has another number of script tags'));
+});
+
 describe('the proof and the reader catch a line that goes wrong', () => {
   const repo = repoOf();
   const made = convert(repo, BOTH).edits;

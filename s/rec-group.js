@@ -10,7 +10,9 @@
    the page; "N More Parts Below" says how many rows sit under the sticky foot;
    each row shows everyone who speaks in it. Who's Speaking is rec-group-who.js.
    Everything typed or sent from the server goes through esc. */
-window.RecGroup = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecGroup = (function () {
   'use strict';
   var U = window.RecUi;
   var G = window.RecGroupModel;
@@ -305,3 +307,5 @@ window.RecGroup = (function () {
     update: update,
   };
 })();
+
+window.RecGroup = RecGroup; // bridge until the classic files that read it import it

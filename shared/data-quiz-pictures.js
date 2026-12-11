@@ -20,8 +20,10 @@
    { [id]: { id, aid, description, sent, mime, bytes, status: 'waiting' | 'uploading' | 'ready', file, path, key,
    qids } }, where file is 'photo-queue:<queued id>', 'sample:<address>' or the path once ready, and sent is the
    Description the server has. Trouble shows on the sync dot only (the photo queue's and the outbox's own counts). */
+import { StudentQuizPicture } from '../s/quiz-picture.js';
+
 /** @typedef {{ id: string, aid: string, description: string, sent: string | null, mime: string, bytes: number, status: string, file: string, path?: string, key?: string, qids?: string[] }} QuizPictureRecord */
-const QuizPictureStore = (() => {
+export const QuizPictureStore = (() => {
   'use strict';
 
   const BUCKET = 'quiz-pictures';
@@ -363,3 +365,6 @@ const QuizPictureStore = (() => {
     sample,
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizPictureStore });

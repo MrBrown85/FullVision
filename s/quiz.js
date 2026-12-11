@@ -58,6 +58,17 @@
    An answer still waiting is never lost silently: the Sign Out sheet says so
    and offers Wait (StudentPage.quizWaiting), and closing the tab asks first
    (beforeunload), only while a save is waiting. */
+import { BuildFlags } from '../shared/build-flags.js';
+import { StudentQuizBlanks } from './quiz-blanks.js';
+import { StudentQuizChanged } from './quiz-changed.js';
+import { StudentQuizChangedDemo } from './quiz-changed-demo.js';
+import { StudentQuizLevel } from './quiz-level.js';
+import { StudentQuizMatch } from './quiz-match.js';
+import { StudentQuizNumber } from './quiz-number.js';
+import { StudentQuizPassage } from './quiz-passage.js';
+import { StudentQuizPicture } from './quiz-picture.js';
+import { quizNewQuestionOrder } from '../shared/quiz-try-rules.js';
+
 (function () {
   'use strict';
 

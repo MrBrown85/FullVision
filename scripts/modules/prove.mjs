@@ -28,7 +28,7 @@ import {
   windowName,
 } from './repo.mjs';
 import { testWords } from './readers.mjs';
-import { closureExported, closureOf, lateOn } from './rules.mjs';
+import { closureExported, closureOf, isEmptyExport, lateOn } from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -38,10 +38,15 @@ function matchStatements(old, now) {
   const imports = [];
   const bridges = [];
   const exported = new Set();
+  let empty = 0;
   let i = 0;
   for (const st of now.ast.body) {
     if (st.type === 'ImportDeclaration') {
       imports.push(st);
+      continue;
+    }
+    if (isEmptyExport(st)) {
+      empty++;
       continue;
     }
     const was = old.ast.body[i];
@@ -68,6 +73,10 @@ function matchStatements(old, now) {
       );
   }
   if (i < old.ast.body.length) throw new Error(`the old statement at line ${lineOf(old.src, old.ast.body[i])} is gone`);
+  if (empty && (exported.size || empty > 1))
+    throw new Error(
+      'has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
+    );
   return { imports, bridges, exported };
 }
 
@@ -175,7 +184,16 @@ const importTarget = (rel, spec) => path.posix.normalize(path.posix.join(path.po
 /** Each page loads the same files in the same order; only the converted files' tags changed, defer to module. */
 function provePages(oldRepo, newRepo, rels) {
   const before = new Map(readPages(oldRepo).map(p => [p.rel, p]));
-  for (const page of readPages(newRepo)) {
+  /* A file new since the old commit that a page loads as a module (new files start as modules; teacher/router-
+     imports.js came with the router's import()) is no tag the converter changed: it is left out of the count. */
+  const added = t =>
+    t.path &&
+    oldRepo.read(t.path) === null &&
+    t.attrs.type === 'module' &&
+    !rels.includes(t.path) &&
+    readAppFile(t.path, newRepo.read(t.path)).module;
+  for (const full of readPages(newRepo)) {
+    const page = { ...full, tags: full.tags.filter(t => !added(t)) };
     const was = before.get(page.rel);
     const touches = page.tags.some(t => rels.includes(t.path));
     if (!was) {
