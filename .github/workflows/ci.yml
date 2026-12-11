@@ -533,14 +533,32 @@ jobs:
             npx playwright install webkit
           fi
 
-      # Playwright cuts the 750 tests that are not the sweep into four blocks. Three
-      # workers: four made the page's timing-sensitive tests miss their windows on
-      # the runner's four cores (Dec 10 2026).
+      # The 750 tests that are not the sweep, dealt out by their Chromium times as
+      # the Chromium shards are (scripts/e2e-shard.mjs; Playwright's own --shard
+      # cut them 18, 7 and 11 minutes on Dec 10 2026). The count check fails the
+      # shard if its locations select more or fewer tests than the list holds.
+      - name: Pick this shard's tests
+        env:
+          FV_WEBKIT: '1'
+        run: |
+          set -euo pipefail
+          npx playwright test --project=webkit-student --grep-invert student-text-size-sweep --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
+          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
+          want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
+          got=$(npx playwright test --project=webkit-student --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
+          echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"
+          if [ -z "$want" ] || [ "$want" = 0 ] || [ "$want" != "$got" ]; then
+            echo "::error::Shard ${{ matrix.shard }} should run $want tests but its locations select ${got:-none}."
+            exit 1
+          fi
+
+      # Three workers: four made the page's timing-sensitive tests miss their
+      # windows on the runner's four cores (Dec 10 2026).
       - name: Run the student page in WebKit (shard ${{ matrix.shard }} of 4)
         env:
           FV_WEBKIT: '1'
           PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.shard }}.zip
-        run: npx playwright test --project=webkit-student --workers=3 --reporter=list,blob --shard=${{ matrix.shard }}/4 --grep-invert student-text-size-sweep
+        run: npx playwright test --project=webkit-student --workers=3 --reporter=list,blob $(cat shard-locations.txt)
 
       # A failure's screenshot and trace are in the blob report.
       - name: Upload this shard's results
