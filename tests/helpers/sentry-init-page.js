@@ -2,7 +2,10 @@
    listeners it holds, and Sentry.init's options once the SDK has arrived. */
 import { runInNewContext } from 'node:vm';
 
-export function runSentryInit(src, { hostname = 'fullvision.ca', path = '/dashboard' } = {}) {
+export function runSentryInit(
+  src,
+  { hostname = 'fullvision.ca', path = '/dashboard', console: stubConsole = console } = {},
+) {
   const added = [];
   const listeners = {};
   const head = { appendChild: el => added.push(el) };
@@ -11,7 +14,7 @@ export function runSentryInit(src, { hostname = 'fullvision.ca', path = '/dashbo
     document: { head, documentElement: head, createElement: () => ({}), querySelector: () => null },
     addEventListener: (type, fn) => (listeners[type] = fn),
     removeEventListener: type => delete listeners[type],
-    console,
+    console: stubConsole,
   };
   page.window = page;
   runInNewContext(src, page);

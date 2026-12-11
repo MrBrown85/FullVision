@@ -118,7 +118,7 @@ export default [
   },
   // Playwright specs: Node modules; code inside page.evaluate runs in the page.
   {
-    files: ['e2e/**/*.js', 'e2e-real/**/*.js', 'e2e-perf/**/*.js', 'e2e-visual/**/*.js'],
+    files: ['e2e/**/*.js', 'e2e-real/**/*.js', 'e2e-live/**/*.js', 'e2e-perf/**/*.js', 'e2e-visual/**/*.js'],
     languageOptions: {
       sourceType: 'module',
       globals: { ...globals.node, ...globals.browser, ...pages.desktop.globals, ...pages.phone.globals },
