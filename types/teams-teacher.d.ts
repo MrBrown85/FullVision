@@ -52,4 +52,3 @@ declare var TeamHooks: {
   inboxCards(cid: string): string;
   changed(cid: string, result?: any): void;
 };
-declare var TeamRequests: TeamRequestsApi;

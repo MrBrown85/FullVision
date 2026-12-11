@@ -41,3 +41,7 @@ schema-snapshot.live.sql
 help/*.html
 help/fragments/
 help/index.json
+
+# The converter's ledger (node scripts/modules/convert.mjs --survey): written on each Mac, never committed, because
+# every batch rewrote it and two batches always conflicted on it. Nothing reads it but the next --survey.
+scripts/modules/refusals.json

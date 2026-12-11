@@ -18,26 +18,28 @@
      which were right (quizLaterWaiting names who they wait for).
    Nothing here works out a grade. Dark until the quizCard and quizBlocks build switches are on. */
 
+import { BuildFlags } from './build-flags.js';
+
 /** @type {Record<string, string | null>} */
-const _qlPending = {}; // 'aid|sid' → the day sent and not yet answered (null: taken off)
+export const _qlPending = {}; // 'aid|sid' → the day sent and not yet answered (null: taken off)
 
 /** Whether Writes Later shows on this device for a class: both build switches, and Demo Mode, or a signed-in class
  * whose server sends the days (the bundle carries quiz_later once 2026120801 is applied). @param {string} cid */
-function quizLaterOn(cid) {
+export function quizLaterOn(cid) {
   if (!BuildFlags.on('quizCard') || !BuildFlags.on('quizBlocks')) return false;
   if (_quizOnDevice(cid)) return true;
   return (getAssessments(cid) || []).some((/** @type {any} */ a) => a && a.quizLater !== undefined);
 }
 
 /** @param {string} cid @param {string} aid */
-function _qlPiece(cid, aid) {
+export function _qlPiece(cid, aid) {
   return (getAssessments(cid) || []).find((/** @type {any} */ a) => a && a.id === aid) || null;
 }
 
 /** Every student's day on a piece, { sid: 'YYYY-MM-DD' }, with what this page has sent and not yet heard back. A
  * student marked Missing or Excused on the piece has none: the status wins, as on the server.
  * @param {string} cid @param {string} aid @returns {Record<string, string>} */
-function quizLaterDays(cid, aid) {
+export function quizLaterDays(cid, aid) {
   const a = _qlPiece(cid, aid);
   /** @type {Record<string, string>} */
   const out = Object.assign({}, (a && a.quizLater) || {});
@@ -56,16 +58,16 @@ function quizLaterDays(cid, aid) {
 }
 
 /** One student's day, or ''. @param {string} cid @param {string} aid @param {string} sid */
-function quizLaterDay(cid, aid, sid) {
+export function quizLaterDay(cid, aid, sid) {
   return quizLaterDays(cid, aid)[sid] || '';
 }
 
 /** @type {Record<string, { cid: string, aid: string, sid: string, day: string | null, was: string | null }>} */
-const _qlUndo = {}; // a write's key → what it set and the day it replaced, until the server has taken it
-let _qlWatching = false;
+export const _qlUndo = {}; // a write's key → what it set and the day it replaced, until the server has taken it
+export let _qlWatching = false;
 
 /** The day on the piece as this device keeps it. @param {string} cid @param {string} aid @param {string} sid @param {string | null} day */
-function _qlPut(cid, aid, sid, day) {
+export function _qlPut(cid, aid, sid, day) {
   const list = getAssessments(cid) || [];
   const a = list.find((/** @type {any} */ x) => x && x.id === aid);
   if (!a) return;
@@ -79,7 +81,7 @@ function _qlPut(cid, aid, sid, day) {
 
 /** A refused write: its day comes off and the one it replaced goes back, unless a later write has changed it since; the
  * card draws it again where it is open. @param {string} key */
-function _qlPutBack(key) {
+export function _qlPutBack(key) {
   const u = _qlUndo[key];
   delete _qlUndo[key];
   if (!u) return;
@@ -92,7 +94,7 @@ function _qlPutBack(key) {
 }
 
 /** The outbox's word on each write: one the server took is forgotten, one it refused is put back. */
-function _qlWatch() {
+export function _qlWatch() {
   const q = /** @type {any} */ (window).v2Queue;
   if (_qlWatching || !q || !q.subscribe) return;
   _qlWatching = true;
@@ -109,7 +111,7 @@ function _qlWatch() {
  * { ok }.
  * @param {string} cid @param {string} aid @param {string} sid @param {string | null} day 'YYYY-MM-DD'
  */
-function setQuizWriteLater(cid, aid, sid, day) {
+export function setQuizWriteLater(cid, aid, sid, day) {
   const list = getAssessments(cid) || [];
   const a = list.find((/** @type {any} */ x) => x && x.id === aid);
   // A day is a date, today or later in the class's time zone; null takes it off.
@@ -150,7 +152,7 @@ function setQuizWriteLater(cid, aid, sid, day) {
  * @param {string} cid @param {string} aid @param {string} sid @param {string} [today] the class's day
  * @returns {{ open: boolean, opensOn: string, closesOn: string | null, day: string } | null}
  */
-function quizLaterWindow(cid, aid, sid, today) {
+export function quizLaterWindow(cid, aid, sid, today) {
   const day = quizLaterDay(cid, aid, sid);
   const held = getQuiz(cid, aid);
   if (!day || !held || !held.quiz) return null;
@@ -170,7 +172,7 @@ function quizLaterWindow(cid, aid, sid, today) {
  * shows the grade only, or before its tries are read.
  * @param {string} cid @param {string} aid @returns {string[]} student ids, in class-list order
  */
-function quizLaterWaiting(cid, aid) {
+export function quizLaterWaiting(cid, aid) {
   const held = getQuiz(cid, aid);
   const tries = getQuizTries(cid, aid);
   if (!held || !held.quiz || held.quiz.shows === 'grade' || !tries) return [];
@@ -186,7 +188,7 @@ function quizLaterWaiting(cid, aid) {
 
 /** A student with a day still writing it (quizLaterWaiting). @param {string} cid @param {string} aid @param {string} sid
  * @param {any} row their list_quiz_tries row @param {number} allowed the quiz's tries (0: unlimited) */
-function _qlStillWriting(cid, aid, sid, row, allowed) {
+export function _qlStillWriting(cid, aid, sid, row, allowed) {
   const r = row || { tries: [] };
   // A reopened try not sent: they can still answer, confirmed before or not.
   if (r.reopened) return true;
@@ -200,7 +202,7 @@ function _qlStillWriting(cid, aid, sid, row, allowed) {
 
 /** Whether a student's day keeps them from being Missing: they have one and it has not passed. Never with the switches off.
  * @param {string} cid @param {string} aid @param {string} sid */
-function quizLaterHolds(cid, aid, sid) {
+export function quizLaterHolds(cid, aid, sid) {
   if (!quizLaterOn(cid)) return false;
   const day = quizLaterDay(cid, aid, sid);
   return !!day && day >= courseToday(cid);
@@ -209,7 +211,7 @@ function quizLaterHolds(cid, aid, sid) {
 /** Whether a blank cell may take a status in a fill (Mark Blank Cells, Set Unmarked to, a student's Mark Missing):
  * as canSetAssignmentStatus, and never Missing for a student who writes it later.
  * @param {string} cid @param {string} sid @param {string} aid @param {string} status */
-function canFillBlank(cid, sid, aid, status) {
+export function canFillBlank(cid, sid, aid, status) {
   return canSetAssignmentStatus(cid, sid, aid, status) && !(status === 'NS' && quizLaterHolds(cid, aid, sid));
 }
 
@@ -217,7 +219,7 @@ function canFillBlank(cid, sid, aid, status) {
  * What quiz-list says of a student's day, for Preview as Student: { writes_on, opens_on }, as the server's window.
  * @param {string} cid @param {string} aid @param {string} sid
  */
-function quizLaterItem(cid, aid, sid) {
+export function quizLaterItem(cid, aid, sid) {
   const w = quizLaterOn(cid) ? quizLaterWindow(cid, aid, sid) : null;
   return { writes_on: w ? w.day : null, opens_on: w && w.opensOn ? w.opensOn : null };
 }
@@ -227,7 +229,7 @@ function quizLaterItem(cid, aid, sid) {
  * question with the student's own answer alone. The view as it was otherwise.
  * @param {string} cid @param {string} aid @param {string} sid @param {any} out
  */
-function quizLaterHold(cid, aid, sid, out) {
+export function quizLaterHold(cid, aid, sid, out) {
   if (!out || !out.questions || !quizLaterOn(cid) || !quizLaterWaiting(cid, aid).some(x => x !== sid)) return out;
   const keep = ['id', 'number', 'kind', 'prompt', 'points', 'multiple', 'choices', 'your_answer'];
   const questions = out.questions.map((/** @type {any} */ q) => {
@@ -240,11 +242,11 @@ function quizLaterHold(cid, aid, sid, out) {
 }
 
 /** "Writes Dec 9". @param {string} cid @param {string} day */
-function quizLaterWord(cid, day) {
+export function quizLaterWord(cid, day) {
   return 'Writes ' + formatShortDate(day, courseToday(cid));
 }
 
-/** @type {any} */ (window).QuizLater = {
+export const QuizLater = {
   on: quizLaterOn,
   days: quizLaterDays,
   day: quizLaterDay,
@@ -254,3 +256,26 @@ function quizLaterWord(cid, day) {
   holds: quizLaterHolds,
   word: quizLaterWord,
 };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _qlPending,
+  quizLaterOn,
+  _qlPiece,
+  quizLaterDays,
+  quizLaterDay,
+  _qlUndo,
+  _qlPut,
+  _qlPutBack,
+  _qlWatch,
+  setQuizWriteLater,
+  quizLaterWindow,
+  quizLaterWaiting,
+  _qlStillWriting,
+  quizLaterHolds,
+  canFillBlank,
+  quizLaterItem,
+  quizLaterHold,
+  quizLaterWord,
+  QuizLater,
+});
