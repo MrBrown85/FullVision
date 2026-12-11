@@ -304,14 +304,12 @@ function _takeBootstrap(data, kept) {
   const teacher = data.teacher || {};
   _teacherId = teacher.id || _teacherId;
   const prevCourses = _coursesBeforeBoot();
-  _cache.courses = _canonicalCoursesToBlob(data.courseRows || [], prevCourses);
+  saveCourses(_canonicalCoursesToBlob(data.courseRows || [], prevCourses));
   _sendUpCurriculumTags(data.courseRows, prevCourses);
-  COURSES = _cache.courses;
   _cache.config = (kept && kept.config) || _configFromTeacher(teacher);
   var open = kept && kept.open;
   if (open && getActiveCourse() !== open && COURSES[open] && !isCourseArchived(open))
     /** @type {Record<string, any>} */ (_cache.config).activeCourse = open; // set just above
-  _safeLSSet('gb-courses', JSON.stringify(_cache.courses));
   _safeLSSet('gb-config', JSON.stringify(_cache.config));
   _purgeUnlistedCourseData(_cache.courses);
   _purgeStaleSavedCopies();

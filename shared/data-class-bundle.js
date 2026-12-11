@@ -687,9 +687,7 @@ function _applyBundleCourseRow(cid, courseRow) {
   if ('timezone' in row) course.timezone = row.timezone || null;
   if ('late_work_policy' in row) course.lateWorkPolicy = row.late_work_policy || null;
   if ('block' in row) course.block = row.block || '';
-  if (JSON.stringify(course) === before) return;
-  _safeLSSet('gb-courses', JSON.stringify(COURSES));
-  if (typeof clearProfCache === 'function') clearProfCache();
+  if (JSON.stringify(course) !== before) saveCourses(COURSES);
 }
 
 /* The class's settings from the server replace this device's copy: the

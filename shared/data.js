@@ -4254,9 +4254,9 @@ function loadCourses() {
 function saveCourses(obj) {
   _cache.courses = obj;
   COURSES = obj;
-  // v2: localStorage is the local mirror; remote course writes go through
-  // window.v2 helpers (createCourse / update_course / etc.) at each save site.
-  _safeLSSet('gb-courses', JSON.stringify(obj));
+  _safeLSSet('gb-courses', JSON.stringify(obj)); // each save site sends its own change (updateCourse, createCourse)
+  // The grade level sets the course %'s rounding, and the method and grading style are read from the class too.
+  if (typeof clearProfCache === 'function') clearProfCache();
 }
 
 /** @type {Record<string, any>} */

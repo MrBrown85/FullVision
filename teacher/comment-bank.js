@@ -5637,14 +5637,10 @@ window.CommentBank = (function () {
       (f.comps || []).some(function (c) {
         return (c.scores || []).length >= THIN && tenths(top.level) - tenths(c.level) >= 10;
       });
-    // The handed-in work on its own: its median %, else its median level.
+    // The handed-in work on its own: its median % (a B or better), else its median level.
+    var workPct = _median(pieces.map(p => Number(p.pct)));
     var strongWork = pieces.length
-      ? pieces.length >= THIN &&
-        _median(
-          pieces.map(function (p) {
-            return Number(p.pct);
-          }),
-        ) >= 73
+      ? pieces.length >= THIN && BC_LETTER_BANDS.some(b => b.level >= 3 && workPct >= b.min)
       : work.length >= THIN &&
         _median(
           work.map(function (w) {
