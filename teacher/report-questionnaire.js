@@ -825,7 +825,7 @@ window.ReportQuestionnaire = (function () {
       };
       return `<div class="seg qn-roster-filter" role="group" aria-label="Show Students">${btn('all', 'All ' + students.length, !pageState._notReadyOnly)}${btn('not-ready', 'Needs a Look ' + looks, pageState._notReadyOnly)}</div>`;
     };
-    if (typeof setSidebarAnnotator === 'function') setSidebarAnnotator(annotate);
+    if (typeof setSidebarAnnotator === 'function') setSidebarAnnotator(/** @type {any} */ (annotate));
     document.querySelectorAll('#gb-sidebar .student-row[data-sid]').forEach(function (row) {
       row.classList.toggle('selected', !!cur && cur.id === row.getAttribute('data-sid'));
     });

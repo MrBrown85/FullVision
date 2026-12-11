@@ -9,7 +9,7 @@
    forItem(cid, student, aid): what ReportFeedback.forStudent puts on an item as `recording` when the student has
    one: { line, comments: [{ time, crit, text }], transcript: [{ time, text }] }, else null.
    html(recording): the block a card draws after its feedback, or ''. */
-window.ReportFeedbackRecording = (function () {
+export const ReportFeedbackRecording = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -95,3 +95,5 @@ window.ReportFeedbackRecording = (function () {
 
   return { forItem: forItem, html: html };
 })();
+
+window.ReportFeedbackRecording = ReportFeedbackRecording; // bridge until the classic files that read it import it

@@ -1,5 +1,3 @@
-// What teacher/rubric-library.js sets for other files to use, as the type check sees it.
-declare var RubricLibrary: any;
-interface Window {
-  RubricLibrary?: any;
-}
+// What teacher/rubric-library.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var RubricLibrary: typeof import('../../../teacher/rubric-library.js').RubricLibrary;

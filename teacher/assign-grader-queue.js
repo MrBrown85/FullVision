@@ -4,7 +4,6 @@
    over what this file uses through configure(). It loads before page-assignments.js. */
 import { AddWorkClass } from './add-work-class.js';
 import { AddWorkFiles } from '../shared/add-work-files.js';
-import { AssignAudio } from './assign-audio.js';
 import { AssignDraft } from './assign-draft.js';
 import { RubricWords } from './rubric-words.js';
 import { TeamHooks } from './team-hooks.js';
