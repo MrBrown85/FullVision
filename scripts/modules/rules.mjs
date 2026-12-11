@@ -65,8 +65,32 @@
 // the file sets. The proof allows `export {};` only in a file that exports nothing else, and still requires every
 // name the old file put on window to be put there by the new one.
 //
+// Rule SHARED_VARIABLES (codes NAME_REASSIGNED_ELSEWHERE and NAME_REASSIGNED_HERE, grade math): a
+// top-level variable that another file sets (teacher/calc-scale.js swaps shared/calc.js's caches in and out), or
+// that the file sets again while another file or a test reads it (shared/calc.js's _scoreSet). A plain bridge
+// (`window.X = X`) is a copy taken once: a later `X = {}` in the module would leave the copy behind, and another
+// file's `X = …` would change the copy and not the module's variable. So the bridge is a getter and setter on window,
+// the plan's Bridge rule 2:
+//     export var X = {};
+//     …
+//     Object.defineProperties(window, {
+//       X: { get: () => X, set: value => (X = value) },
+//     });
+// Every file then reads and writes the module's one variable, as every file read and wrote the one global before:
+// a classic file's bare `X = …` (and a module's, which finds no binding of its own and so reaches the global object)
+// runs the setter, and a bare `X` runs the getter. No statement that sets X moves or changes. Safe only when:
+//   - X is declared by the file's own top-level `var` or `let` (a function, class or const is not set again this
+//     way, and a name the file sets on window has no variable for a getter to read);
+//   - no other classic file declares X (NAME_DECLARED_ELSEWHERE stays a refusal);
+//   - no module imports X: an import cannot be set, and one variable is read one way (the converter reads it as a
+//     global, as rule 3 reads a late module's names).
+// The proof checks the getter-and-setter statement's shape, that every exported name another file sets or the file
+// sets again is on it and not on a plain bridge, and that no module imports one. tests/helpers/app-source.js takes
+// the statement out of the text a test runs as a classic script, where the `var` is the global already.
+//
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
-// 1's shape, rule 3's test of a page's order, rule 4's guard and OFFERS_NOTHING's line.
+// 1's shape, rule 3's test of a page's order, GUARDED_BRIDGE's guard, OFFERS_NOTHING's line and SHARED_VARIABLES's
+// conditions and text.
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
 import { windowName } from './repo.mjs';
@@ -232,3 +256,35 @@ export function offersNothing(info) {
 /** OFFERS_NOTHING, for prove.mjs: `export {};`, an export of nothing. */
 export const isEmptyExport = st =>
   st.type === 'ExportNamedDeclaration' && !st.declaration && !st.source && st.specifiers.length === 0;
+
+/* ── SHARED_VARIABLES ───────────────────────────────── */
+
+/** The setter's parameter in SHARED_VARIABLES's bridge. */
+export const SETTER_PARAM = 'value';
+
+/** The top-level `var` or `let` declaration of `name` in a parsed file (export or not), else null. */
+export function topVariable(ast, name) {
+  for (const st of ast.body) {
+    const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+    if (!d || d.type !== 'VariableDeclaration' || d.kind === 'const') continue;
+    if (d.declarations.some(x => x.id.type === 'Identifier' && x.id.name === name)) return d;
+  }
+  return null;
+}
+
+/** Why `name` cannot take SHARED_VARIABLES's getter and setter, or '' when it can. `info` is the file (repo.mjs readAppFile). */
+export function sharedProblem(info, name) {
+  if (name === SETTER_PARAM) return `${name} is the setter's own parameter name`;
+  if (!topVariable(info.ast, name)) return `${name} is not a top-level var or let, which a getter and setter read`;
+  return '';
+}
+
+/** SHARED_VARIABLES's bridge statement for `names`, with the comment above it. */
+export function sharedText(names) {
+  const lines = names.map(n => `  ${n}: { get: () => ${n}, set: ${SETTER_PARAM} => (${n} = ${SETTER_PARAM}) },`);
+  return (
+    '\n\n// The bridge for names another file sets, or reads while this file sets them again: a getter and setter on\n' +
+    "// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES).\n" +
+    `Object.defineProperties(window, {\n${lines.join('\n')}\n});`
+  );
+}
