@@ -5,7 +5,7 @@
 
    One sheet, two uses: a new bulletin (Write a Bulletin: Announcement or Reminder, Add a File, Post) and a sent one
    (Edit Bulletin: its kind and files change too, and Save; teacher-mobile/bulletins-edit.js). */
-/** @type {any} */ (window).MBulletinsWrite = (function () {
+export const MBulletinsWrite = (function () {
   'use strict';
   /** @type {any} */
   const W = window;
@@ -178,3 +178,5 @@
 
   return { html: html };
 })();
+
+window.MBulletinsWrite = MBulletinsWrite; // bridge until the classic files that read it import it
