@@ -47,6 +47,10 @@
  *      logins, with the grants the migrations give them, hold no more than
  *      they need, and every route of the student page runs through the
  *      student-submit handler as fv_student_submit and does its job.
+ *   8. Owner only (tests/db/owner-only.mjs). Every function with no fixed
+ *      search_path is listed there with its reason, and no role but its
+ *      owner may run one: not PUBLIC, a visitor, a teacher, service_role or
+ *      either edge-function login.
  *
  * Runs psql (set PSQL to use another one), as scripts/db-rebuild.mjs does.
  */
@@ -60,6 +64,7 @@ import { OWNERS, NO_TEACHER, NOT_YET_APPLIED } from './table-owners.mjs';
 import { KIND_BY_ARG, KIND_BY_FUNCTION, ASSESSMENT_BY_FUNCTION, VALUES, INERT } from './function-args.mjs';
 import { testStudentRoutes } from './student-routes.mjs';
 import { HELPERS, ALLOWED, SAMPLE, ownershipCheck } from './definer-owners.mjs';
+import { NO_FIXED_SEARCH_PATH } from './owner-only.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -772,6 +777,47 @@ function testOwnershipSample(fns, ids, uuids) {
   return { calls: SAMPLE.length, refused, skipped };
 }
 
+/* ---------- 8. owner only ---------- */
+
+/* The functions with no fixed search_path (Supabase's advisor, lint 0011) are
+   so by decision, and no role but their owner may run them
+   (tests/db/owner-only.mjs). Read from the ACLs: PUBLIC is grantee 0, and a
+   function with no ACL yet gives PUBLIC its default EXECUTE. */
+function testOwnerOnly() {
+  const rows = json(`
+    select coalesce(jsonb_agg(jsonb_build_object(
+             'sig', n.nspname || '.' || p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')',
+             'fixed', exists (select 1 from unnest(coalesce(p.proconfig, '{}')) c where c like 'search\\_path=%'),
+             'owner', pg_get_userbyid(p.proowner),
+             'others', (select coalesce(jsonb_agg(distinct case when a.grantee = 0 then 'PUBLIC'
+                                                                else pg_get_userbyid(a.grantee) end), '[]')
+                          from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                         where a.privilege_type = 'EXECUTE' and a.grantee <> p.proowner))
+           order by 1), '[]')::text
+      from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+     where n.nspname in (${APP_SCHEMAS.map(lit).join(', ')})`);
+  const bySig = Object.fromEntries(rows.map(r => [r.sig, r]));
+  const why =
+    'It has no fixed search_path by decision (docs/decisions/2026-12-10-security-advisor-accepted.md), so only its owner may run it: a caller who could run it could set their own search_path first.';
+  for (const r of rows.filter(r => !r.fixed && !NO_FIXED_SEARCH_PATH[r.sig]))
+    fail(
+      'owner only',
+      `${r.sig} has no fixed search_path. Give it one (set search_path = '' or 'public, pg_temp'), or, if it cannot take one, list it in tests/db/owner-only.mjs with the reason and keep it owner-only.`,
+    );
+  for (const sig of Object.keys(NO_FIXED_SEARCH_PATH)) {
+    const r = bySig[sig];
+    if (!r) fail('owner only', `tests/db/owner-only.mjs lists ${sig}, which is not in the database. Take it off.`);
+    else if (r.fixed)
+      fail('owner only', `${sig} has a fixed search_path now. Take it off the list in tests/db/owner-only.mjs.`);
+    else if (r.others.length) fail('owner only', `${r.others.join(', ')} may run ${sig}. ${why} Revoke it.`);
+  }
+  const listed = Object.keys(NO_FIXED_SEARCH_PATH).filter(s => bySig[s]);
+  say(
+    `Owner only: ${listed.length} functions with no fixed search_path, each listed with its reason; ${listed.filter(s => !bySig[s].others.length).length} may be run by their owner alone (no PUBLIC, visitor, teacher, service_role or edge-function login).`,
+  );
+  return { listed, others: Object.fromEntries(listed.map(s => [s, bySig[s].others])) };
+}
+
 /* ---------- 3. the student page's door ---------- */
 
 function testStudentDoor(fns, ids) {
@@ -846,6 +892,8 @@ async function main() {
     const g = testGradeAudit(seeded.a);
     // Last: it adds a class of teacher A's and signs its students in.
     const r = await testStudentRoutes(url, { fail, say }).catch(e => fail('student routes', `stopped: ${e.message}`));
+    // After the routes: the edge-function logins hold the grants the migrations give them by now.
+    const op = testOwnerOnly();
     if (process.env.RLS_REPORT)
       writeFileSync(
         process.env.RLS_REPORT,
@@ -861,6 +909,7 @@ async function main() {
             schemas: c,
             audit: g,
             routes: r,
+            ownerOnly: op,
             failures,
           },
           null,
