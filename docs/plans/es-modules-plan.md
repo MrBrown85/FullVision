@@ -87,6 +87,7 @@ The ledger is no longer committed (#2637), so run the survey for the current lis
 
 - `e2e/report-score-seam.spec.js:109` ran 41–48 s on CI against 13 s on the Mac and failed once (main 7a2436643, passed on f8f0df444). A second failure makes it a time-limit fix.
 - The 46 guarded imports in the core are kept on purpose.
+- `e2e/quiz-order.spec.js:46` (WebKit) timed out on main ef8c2f5ab on a slow runner, and passed 30/30 locally. The student page loaded none of the files converted then, so it is a timing lead; a second failure makes it a fix.
 - `migrations/local-test/badge_push_counts.mjs` runs `shared/calc.js`'s raw text. It needs `appSource` (`tests/helpers/app-source.js`) now that calc.js is a module.
 
 **Next step:** convert the 69 READY files in batches by folder: run `--survey` with `--types` first, then `convert.mjs FILE…`. Take ON_DEMAND next (25 files): the router's lists already convert as pages of their own (`repo.mjs` `onDemandPages`), so the rest are files other loaders name. Slice 10 (one entry module per page) follows once a page has no classic file left. `teacher-mobile/` is closest, with 8.
