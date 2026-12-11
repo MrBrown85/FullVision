@@ -3,8 +3,8 @@
   "dirs": ["s", "shared", "teacher", "teacher-mobile"],
   "counts": {
     "READY": {
-      "files": 366,
-      "alone": 366
+      "files": 371,
+      "alone": 371
     },
     "LATER_SLICE": {
       "files": 72,
@@ -20,15 +20,11 @@
     },
     "ON_DEMAND": {
       "files": 48,
-      "alone": 10
+      "alone": 11
     },
     "CALLER_TYPES": {
-      "files": 19,
-      "alone": 19
-    },
-    "WINDOW_SET_SHAPE": {
-      "files": 5,
-      "alone": 3
+      "files": 17,
+      "alone": 17
     },
     "TAG_NOT_DEFER": {
       "files": 4,
@@ -85,7 +81,7 @@
       },
       "ON_DEMAND": {
         "files": 26,
-        "alone": 8
+        "alone": 9
       },
       "GLOBAL_SET_IN_FUNCTION": {
         "files": 17,
@@ -95,16 +91,16 @@
         "files": 14,
         "alone": 0
       },
-      "WINDOW_SET_SHAPE": {
-        "files": 5,
-        "alone": 3
-      },
-      "CALLER_TYPES": {
-        "files": 4,
-        "alone": 4
+      "READY": {
+        "files": 6,
+        "alone": 6
       },
       "TAG_NOT_DEFER": {
         "files": 4,
+        "alone": 2
+      },
+      "CALLER_TYPES": {
+        "files": 2,
         "alone": 2
       },
       "NAME_REASSIGNED_ELSEWHERE": {
@@ -114,10 +110,6 @@
       "NOT_STRICT": {
         "files": 1,
         "alone": 0
-      },
-      "READY": {
-        "files": 1,
-        "alone": 1
       }
     },
     "teacher": {
@@ -573,12 +565,12 @@
       "detail": "slice 5 of the plan, grade math (Colin reviews it)"
     },
     "shared/comment-bank.js": {
-      "codes": ["WINDOW_SET_SHAPE", "NO_TAG", "ON_DEMAND"],
-      "detail": "sets window.COMMENT_BANK inside a function as well as at the top level"
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
     },
     "shared/constants.js": {
-      "codes": ["WINDOW_SET_SHAPE", "ON_DEMAND"],
-      "detail": "sets window.categoryTintByIndex inside a function as well as at the top level"
+      "codes": ["ON_DEMAND"],
+      "detail": "s/app.js names it (it may load it on demand, which needs type=module there)"
     },
     "shared/data-assessment-dates.js": {
       "codes": ["LATER_SLICE"],
@@ -848,14 +840,6 @@
       "codes": ["TAG_NOT_DEFER"],
       "detail": "launch.html loads it with src, not plain defer"
     },
-    "shared/grade-state.js": {
-      "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in shared/data-revisions.js (+4), shared/data-server-rows.js (+2), shared/grader.js (+1), shared/data-revisions.js (+4 strict), shared/data-server-rows.js (+2 strict), shared/grader.js (+1 strict)"
-    },
-    "shared/grader.js": {
-      "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in teacher-mobile/tab-grade.js (+6), teacher/assign-dibels.js (+1), teacher/assign-grader-notes.js (+1), teacher/assign-ledger.js (+3), teacher/assign-levels.js (+1), teacher/assign-past.js (+1), teacher/page-gradebook.j…"
-    },
     "shared/health.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
@@ -884,6 +868,12 @@
       "codes": ["LATER_SLICE"],
       "detail": "slice 6 of the plan, the data layer"
     },
+    "shared/outbox-mirror.js": {
+      "codes": ["READY"]
+    },
+    "shared/outbox-store.js": {
+      "codes": ["READY"]
+    },
     "shared/photo-queue.js": {
       "codes": ["ON_DEMAND"],
       "detail": "s/send.js names it (it may load it on demand, which needs type=module there)"
@@ -901,16 +891,14 @@
       "detail": "s/student.js names it (it may load it on demand, which needs type=module there)"
     },
     "shared/questionnaires.js": {
-      "codes": ["WINDOW_SET_SHAPE"],
-      "detail": "sets window.Questionnaires inside a function as well as at the top level"
+      "codes": ["READY"]
     },
     "shared/quiz-piece.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher/page-gradebook.js (+1 strict)"
     },
     "shared/reporting-term-presets.js": {
-      "codes": ["WINDOW_SET_SHAPE"],
-      "detail": "sets window.REPORTING_TERM_PRESETS inside a function as well as at the top level"
+      "codes": ["READY"]
     },
     "shared/scan-label-look.js": {
       "codes": ["ON_DEMAND", "GLOBAL_SET_IN_FUNCTION"],
@@ -933,8 +921,7 @@
       "detail": "s/app.js names it (it may load it on demand, which needs type=module there)"
     },
     "shared/student-voice.js": {
-      "codes": ["WINDOW_SET_SHAPE"],
-      "detail": "sets window.StudentVoice inside a function as well as at the top level"
+      "codes": ["READY"]
     },
     "shared/supabase.js": {
       "codes": ["LATER_SLICE"],
