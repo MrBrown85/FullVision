@@ -27,6 +27,7 @@
    app; it is not on the nav stack. */
 
 import { MarkupDraw } from '../shared/markup-draw.js';
+import { WorkThumbs } from '../shared/work-thumbs.js';
 
 export const MMarkUp = (function () {
   'use strict';
@@ -55,6 +56,7 @@ export const MMarkUp = (function () {
   var _s = /** @type {MkState | null} */ (null);
   var _seq = 0; // goes up whenever the page shown changes or the screen closes
   var _ids = 0;
+  var _pics = WorkThumbs.holder(); // the page's picture, its thumbnail while it comes (shared/work-thumbs.js)
 
   var ICONS = {
     undo: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg>',
@@ -170,7 +172,6 @@ export const MMarkUp = (function () {
       editing: null, // a note being written: { id } of an existing one, or { x, y } for a new one
       view: { x: 0, y: 0, s: 1 },
       size: { w: 1000, h: 1294 }, // the page's own shape; the picture's, once it has loaded
-      img: null, // { url, release, key }
       ptrs: {},
       gesture: null,
     };
@@ -186,6 +187,7 @@ export const MMarkUp = (function () {
     root.addEventListener('pointermove', _onMove);
     root.addEventListener('pointerup', _onUp);
     root.addEventListener('pointercancel', _onCancel);
+    root.addEventListener('load', _onLoad, true);
     document.addEventListener('keydown', _onKey);
     _loadPage();
     _readPiece(_s);
@@ -218,17 +220,10 @@ export const MMarkUp = (function () {
     });
   }
 
-  function _releaseImg() {
-    if (_s && _s.img) {
-      _s.img.release();
-      _s.img = null;
-    }
-  }
-
   function close() {
     _seq++;
     if (!_s) return;
-    _releaseImg();
+    _pics.releaseAll();
     if (_ro) _ro.disconnect();
     _ro = null;
     document.querySelectorAll('#m-markup').forEach(el => el.remove());
@@ -251,7 +246,7 @@ export const MMarkUp = (function () {
     return _s ? _files(_s.cid, _s.sid, _s.aid)[_s.page] || null : null;
   }
 
-  // The page's saved marks, read fresh; the picture asked for.
+  // The page's saved marks, read fresh; the picture asked for (_draw).
   function _loadPage() {
     if (!_s) return;
     _seq++;
@@ -266,30 +261,20 @@ export const MMarkUp = (function () {
     _s.editing = null;
     _s.view = { x: 0, y: 0, s: 1 };
     if (file.width > 0 && file.height > 0) _s.size = { w: 1000, h: Math.round((1000 * file.height) / file.width) };
-    _releaseImg();
     _draw();
-    var seq = _seq;
-    var key = file.id;
-    openStudentWorkPage(_s.cid, file, 'page').then(function (res) {
-      // The page shown changed, or the screen closed, while it was fetched.
-      if (!_s || _seq !== seq || !_file() || /** @type {MkFile} */ (_file()).id !== key) {
-        if (res) res.release();
-        return;
-      }
-      if (!res) return;
-      _s.img = { url: res.url, release: res.release, key: key };
-      var img = /** @type {HTMLImageElement} */ (document.querySelector('#m-markup .m-markup-img'));
-      if (img) {
-        img.onload = function () {
-          if (!_s || _seq !== seq || !img.naturalWidth || !img.naturalHeight) return;
-          _s.size = { w: 1000, h: Math.round((1000 * img.naturalHeight) / img.naturalWidth) };
-          _drawPage();
-          var box = document.getElementById('m-markup');
-          if (box) box.setAttribute('data-page-shown', key);
-        };
-        img.setAttribute('src', res.url);
-      }
-    });
+  }
+
+  /* A picture in: the page takes its shape (the thumbnail's is the same),
+     and is shown once the whole page is in. */
+  /** @param {Event} e */
+  function _onLoad(e) {
+    var img = /** @type {HTMLImageElement} */ (e.target);
+    var file = _file();
+    if (!file || !img.classList.contains('m-markup-img') || !img.naturalWidth || !img.naturalHeight) return;
+    /** @type {MkState} */ (_s).size = { w: 1000, h: Math.round((1000 * img.naturalHeight) / img.naturalWidth) };
+    _drawPage();
+    if (Math.max(img.naturalWidth, img.naturalHeight) > PhotoShrink.THUMB_LONG_SIDE)
+      /** @type {Element} */ (e.currentTarget).setAttribute('data-page-shown', file.id);
   }
 
   /**
@@ -788,12 +773,13 @@ export const MMarkUp = (function () {
       ICONS.redo +
       '</button></div>' +
       '<div class="m-markup-stage"><div class="m-markup-layer">' +
-      '<img class="m-markup-img" alt="' +
+      '<img class="m-markup-img" data-work-pic data-work-which="page" data-work-first="thumb" alt="' +
       MC.esc('Page ' + (_s.page + 1) + ' of ' + first + '’s work') +
       '">' +
       '<div class="m-markup-marks"></div></div></div>' +
       '<div class="m-markup-chrome"></div>';
-    if (_s.img) /** @type {HTMLElement} */ (root.querySelector('.m-markup-img')).setAttribute('src', _s.img.url);
+    _pics.fill(root, _s.cid, _file);
+    _pics.sweep();
     // The bars first: the page is fitted to the room they leave.
     _drawChrome();
     _drawPage();
