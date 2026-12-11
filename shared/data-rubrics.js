@@ -43,9 +43,8 @@ function _rubricCriteriaPayload(rubric) {
       level2Descriptor: levels[2] || levels['2'] || '',
       level1Descriptor: levels[1] || levels['1'] || '',
       weight: crit && crit.weight != null && !isNaN(Number(crit.weight)) ? Number(crit.weight) : 1,
-      displayOrder:
-        crit && crit.displayOrder != null && !isNaN(Number(crit.displayOrder)) ? Number(crit.displayOrder) : idx,
-      linkedTagIds: crit && crit.tagIds ? crit.tagIds : [],
+      displayOrder: idx, // its place in the list: a moved or copied criterion keeps an old number (rubric-rows-as-sent.js)
+      linkedTagIds: (crit && crit.tagIds ? crit.tagIds : []).filter(_isUuid), // as saved: server ids only
     };
     if (six) {
       payload.level6Descriptor = levels[6] || levels['6'] || '';
@@ -263,7 +262,7 @@ function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows
     if (!tagsByCriterion[row.criterion_id]) tagsByCriterion[row.criterion_id] = [];
     tagsByCriterion[row.criterion_id].push(row.tag_id);
   });
-  // Checkboxes in display order within their level, then by id, the order _resolveRubricCriteria pairs new ones by.
+  // Checkboxes in display order within their level, then by id.
   /** @type {Record<string, FvRubricCheck[]>} */
   var checksByCriterion = {};
   (criterionCheckRows || [])
@@ -448,142 +447,127 @@ function _rubricsContentSignature(rubrics) {
  * @param {FvRubric[] | null | undefined} arr
  */
 function _persistRubricsToCanonical(cid, prev, arr) {
-  var tail = _rubricSaveQueue[cid] || Promise.resolve({ rubrics: arr || [], idMap: {} });
-  var next = tail
-    .then(async function () {
-      var target = Array.isArray(arr) ? arr : [];
-      // Against a confirmed baseline only changed rubrics are sent; without
-      // one, every rubric is sent as before.
-      var hasBaseline = _hasServerState('rubrics', cid);
-      var previous = _serverStateOr('rubrics', cid, Array.isArray(prev) ? prev : []) || [];
-      /** @type {Record<string, string>} */
-      var sentById = {};
-      previous.forEach(function (/** @type {FvRubric} */ r) {
-        if (r && _isUuid(r.id)) sentById[r.id] = _rubricSignature(r);
-      });
-      var startedWith = _rubricsContentSignature(target);
-      /** @type {Record<string, string>} */
-      var idMap = {};
-      /** @type {Record<string, boolean>} */
-      var keptCanonicalIds = {};
-      var insertedRows = false;
-      // Every upsert is pushed before any is awaited, so an offline save
-      // leaves them all in the outbox.
-      /** @type {Promise<any>[]} */
-      var ops = [];
-      /** @type {any[]} */
-      var landed = [];
-
-      target.forEach(function (rubric) {
-        if (!rubric) return;
-        if (rubric.id) keptCanonicalIds[rubric.id] = true; // still in the list, whatever its id: never cancelled below
-        if (hasBaseline && _isUuid(rubric.id) && sentById[rubric.id] === _rubricSignature(rubric)) return;
-        if (
-          !_isUuid(rubric.id) ||
-          (rubric.criteria || []).some(function (c) {
-            return (
-              !(c && _isUuid(c.id)) ||
-              (c.checks || []).some(function (check) {
-                return !(check && _isUuid(check.id));
-              })
-            );
-          })
-        ) {
-          insertedRows = true;
-        }
-        // The rubric's own record, or a new criterion's or checkbox's: the first whose create
-        // is not already in the outbox names the entry this upsert is (_createQueued).
-        var rec = _savedId('rubric', rubric.id) ? null : _pendingCreateFor('rubric', /** @type {string} */ (rubric.id));
-        if (!rec) {
-          (rubric.criteria || []).some(function (c) {
-            if (!c) return false;
-            rec = !_savedId('criterion', c.id) ? _pendingCreateFor('criterion', c.id) : null;
-            if (!rec) {
-              (c.checks || []).some(function (check) {
-                rec = check && !_savedId('check', check.id) ? _pendingCreateFor('check', check.id) : null;
-                return !!rec;
-              });
-            }
-            return !!rec;
-          });
-        }
-        ops.push(
-          /** @type {(params: unknown, options?: unknown) => Promise<RpcResult<'upsert_rubric'>>} */ (
-            window.v2.upsertRubric
-          )(
-            {
-              id: rubric.id,
-              courseId: cid,
-              name: _rubricName(rubric),
-              style: rubricStyle(rubric),
-              scale: _rubricScale(rubric),
-              criteria: _rubricCriteriaPayload(rubric),
-              copyGroup: rubric.copyGroup || null,
-              // null when this copy never loaded them: the server keeps its own.
-              linkedTagIds: rubric && Array.isArray(rubric.tagIds) ? _rubricWholeTagIds(rubric) : null,
-              // Only once the database takes it (the Comment Bank switch).
-              overallComments: _commentBankOn() ? _overallCommentsOf(rubric) : undefined,
-            },
-            { entryId: rec ? rec.entryId : undefined },
-          ).then(function (res) {
-            if (res && res.error) {
-              if (res.error.cancelled) return;
-              throw res.error;
-            }
-            var canonicalId = res && res.data ? res.data : _isUuid(rubric.id) ? rubric.id : null;
-            if (canonicalId) {
-              keptCanonicalIds[canonicalId] = true;
-              if (rubric.id && rubric.id !== canonicalId) idMap[rubric.id] = canonicalId;
-            }
-            // Re-keys the rubric, then reads the criteria ids back
-            // (already done when the outbox reported success).
-            if (rec) landed.push(_onCreateLanded(rec.entryId, res && res.data));
-          }),
-        );
-      });
-
-      // A rubric removed while its insert is still queued is simply not
-      // inserted; one whose insert was sent is deleted by its server id.
-      previous.forEach(function (/** @type {FvRubric} */ oldRubric) {
-        if (!oldRubric || !oldRubric.id || keptCanonicalIds[oldRubric.id]) return;
-        var gone = _cancelPendingCreateOrResolve(cid, 'rubric', oldRubric.id);
-        if (!gone || keptCanonicalIds[gone]) return; // the list holds it under its server id
-        ops.push(
-          window.v2.deleteRubric(gone).then(function (/** @type {Record<string, any>} */ res) {
-            if (res && res.error) throw res.error;
-          }),
-        );
-      });
-      await Promise.all(ops);
-      await Promise.all(landed);
-
-      if (!insertedRows) {
-        // Nothing new was created, so every id the cache holds is already the
-        // server's: no reload needed.
-        _rememberServerState('rubrics', cid, target);
-        return { rubrics: target, idMap: idMap };
-      }
-
-      var canonicalArr = await _loadCanonicalRubrics(cid);
-      var reconciled = _reconcileCanonicalRubrics(target, canonicalArr, idMap);
-      _rememberServerState('rubrics', cid, reconciled);
-      // Only adopt the server's copy if nothing was edited while this ran; a
-      // newer edit has its own save queued, which reconciles after it.
-      // _rekey already swapped the new ids into the live copy, so compare
-      // with those applied.
-      var live = _cache.rubrics[cid];
-      if (live === target && _rubricsContentSignature(live) === startedWith) {
-        _saveCourseField('rubrics', cid, reconciled);
-      }
-      return { rubrics: reconciled, idMap: idMap };
-    })
-    .catch(function (/** @type {unknown} */ err) {
-      console.warn('Rubric sync to canonical RPCs failed:', err);
-      if (typeof showSyncToast === 'function') {
-        showSyncToast('Rubric saved locally. Cloud sync needs attention.', 'error');
-      }
-      return { rubrics: arr || [], idMap: {} };
+  // Every write is in the outbox before this returns (shared/data-list-saves.js).
+  var next = _runListSave(_rubricSaveQueue, cid, async function () {
+    var target = Array.isArray(arr) ? arr : [];
+    // Against a confirmed baseline only changed rubrics are sent; without
+    // one, every rubric is sent as before.
+    var hasBaseline = _hasServerState('rubrics', cid);
+    var previous = _serverStateOr('rubrics', cid, Array.isArray(prev) ? prev : []) || [];
+    const before = hasBaseline ? _cloneValue(previous) : undefined;
+    /** @type {Record<string, string>} */
+    var sentById = {};
+    previous.forEach(function (/** @type {FvRubric} */ r) {
+      if (r && _savedId('rubric', r.id)) sentById[r.id] = _rubricSignature(r);
     });
+    var startedWith = _rubricsContentSignature(target);
+    /** @type {Record<string, string>} */
+    var idMap = {};
+    /** @type {Record<string, boolean>} */
+    var keptCanonicalIds = {};
+    var insertedRows = false;
+    // Every upsert is pushed before any is awaited, so an offline save
+    // leaves them all in the outbox.
+    /** @type {Promise<any>[]} */
+    var ops = [];
+    /** @type {any[]} */
+    var landed = [];
+
+    target.forEach(function (rubric) {
+      if (!rubric) return;
+      if (rubric.id) keptCanonicalIds[rubric.id] = true; // still in the list, whatever its id: never cancelled below
+      // Nor deleted: a list saved before the rubric's id was known still has the local one.
+      if (rubric.id) keptCanonicalIds[_resolveKnownId('rubric', rubric.id)] = true;
+      if (hasBaseline && rubric.id && sentById[rubric.id] === _rubricSignature(rubric)) return;
+      if (
+        !_isUuid(rubric.id) ||
+        (rubric.criteria || []).some(function (c) {
+          return (
+            !(c && _isUuid(c.id)) ||
+            (c.checks || []).some(function (check) {
+              return !(check && _isUuid(check.id));
+            })
+          );
+        })
+      ) {
+        insertedRows = true;
+      }
+      // Its new rows' records, which name the entry this upsert is.
+      const rec = _rubricSaveRecord(cid, rubric);
+      ops.push(
+        /** @type {(params: unknown, options?: unknown) => Promise<RpcResult<'upsert_rubric'>>} */ (
+          window.v2.upsertRubric
+        )(
+          {
+            id: rubric.id,
+            courseId: cid,
+            name: _rubricName(rubric),
+            style: rubricStyle(rubric),
+            scale: _rubricScale(rubric),
+            criteria: _rubricCriteriaPayload(rubric),
+            copyGroup: rubric.copyGroup || null,
+            // null when this copy never loaded them: the server keeps its own.
+            linkedTagIds: rubric && Array.isArray(rubric.tagIds) ? _rubricWholeTagIds(rubric) : null,
+            // Only once the database takes it (the Comment Bank switch).
+            overallComments: _commentBankOn() ? _overallCommentsOf(rubric) : undefined,
+          },
+          { entryId: rec ? rec.entryId : undefined },
+        ).then(function (res) {
+          if (res && res.error) {
+            if (res.error.cancelled) return;
+            throw res.error;
+          }
+          var canonicalId = res && res.data ? res.data : _isUuid(rubric.id) ? rubric.id : null;
+          if (canonicalId) {
+            keptCanonicalIds[canonicalId] = true;
+            if (rubric.id && rubric.id !== canonicalId) idMap[rubric.id] = canonicalId;
+          }
+          // Re-keys the rubric, then reads the criteria ids back
+          // (already done when the outbox reported success).
+          if (rec) landed.push(_onCreateLanded(rec.entryId, res && res.data));
+        }),
+      );
+    });
+
+    // A rubric removed while its insert is still queued is simply not
+    // inserted; one whose insert was sent is deleted by its server id.
+    previous.forEach(function (/** @type {FvRubric} */ oldRubric) {
+      if (!oldRubric || !oldRubric.id || keptCanonicalIds[oldRubric.id]) return;
+      var gone = _cancelPendingCreateOrResolve(cid, 'rubric', oldRubric.id);
+      if (!gone || keptCanonicalIds[gone]) return; // the list holds it under its server id
+      ops.push(
+        window.v2.deleteRubric(gone).then(function (/** @type {Record<string, any>} */ res) {
+          if (res && res.error && !res.error.cancelled) throw res.error; // cancelled: there was nothing to delete
+        }),
+      );
+    });
+    // Handed over: the baseline is this list as sent, so the next save sends only what changed since.
+    const writes = Promise.all(ops).then(() => Promise.all(landed));
+    const turn = await _listSaveSent('rubrics', cid, _rubricsAsSent(target), before, writes);
+
+    // Nothing new was created, so every id the cache holds is already the
+    // server's: no reload needed.
+    if (!insertedRows) return { rubrics: target, idMap: idMap };
+
+    var canonicalArr = await _loadCanonicalRubrics(cid);
+    var reconciled = _reconcileCanonicalRubrics(target, canonicalArr, idMap);
+    // The server's copy becomes the baseline, unless another save of the list came after or is still on its
+    // way: the copy would be behind it. This page takes it too if nothing was edited while this ran (_rekey
+    // already put the new ids in the live copy, so compare with those applied).
+    const last = _listSaveIsLast('rubrics', cid, turn);
+    if (last) _rememberServerState('rubrics', cid, _rubricsAsSent(reconciled));
+    var live = _cache.rubrics[cid];
+    if (last && live === target && _rubricsContentSignature(live) === startedWith) {
+      _saveCourseField('rubrics', cid, reconciled);
+    }
+    return { rubrics: reconciled, idMap: idMap };
+  }).catch(function (/** @type {unknown} */ err) {
+    console.warn('Rubric sync to canonical RPCs failed:', err);
+    if (typeof showSyncToast === 'function') {
+      showSyncToast('Rubric saved locally. Cloud sync needs attention.', 'error');
+    }
+    return { rubrics: arr || [], idMap: {} };
+  });
   _rubricSaveQueue[cid] = _trackPendingSync(next);
   return _rubricSaveQueue[cid];
 }

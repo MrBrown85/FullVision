@@ -73,8 +73,8 @@ function _deleteRemovedModules(cid, prev, arrById) {
 function _persistModulesToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb || !window.v2 || !window.v2.upsertModule) return;
-  var tail = _moduleSaveQueue[cid] || Promise.resolve();
-  var next = tail.then(async function () {
+  // Every write is in the outbox before this returns (shared/data-list-saves.js).
+  var next = _runListSave(_moduleSaveQueue, cid, function () {
     var hasBaseline = _hasServerState('modules', cid);
     prev = _serverStateOr('modules', cid, prev);
     arr = _cache.modules[cid] || arr;

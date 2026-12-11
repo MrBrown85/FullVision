@@ -1717,17 +1717,15 @@
   }
 
   /* Drop a queued entry that hasn't been sent, for example a create whose row
-     was removed again. Its push() caller gets { error: { cancelled } }. */
-  /**
-   * @param {string} id
-   * @returns {boolean}
-   */
-  function remove(id) {
+     was removed again. Its push() caller gets { error: { cancelled } }. `untried`: nor one that was tried
+     (attempts): it may have landed with its answer lost, so its caller queues the removal after it. */
+  /** @param {string} id @param {{ untried?: boolean }} [opts] @returns {boolean} */
+  function remove(id, opts) {
     if (_inFlight[id]) return false;
     var q = _readQueue();
     var before = q.entries.length;
     q.entries = q.entries.filter(function (e) {
-      return e.id !== id || _isInFlight(e);
+      return e.id !== id || _isInFlight(e) || !!(opts && opts.untried && e.attempts > 0);
     });
     if (q.entries.length === before) return false;
     _writeQueue(q);

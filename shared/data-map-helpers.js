@@ -45,7 +45,16 @@ function _mapIdParams(endpoint, params, visit) {
    entry are in storage, the chain is not. */
 
 /**
- * Is this record's create still in the outbox?
+ * Is this record's create in the outbox, or landed with its id not known yet?
+ *
+ * The second is a rubric's new criterion or checkbox: upsert_rubric answers
+ * with the rubric's id only, and theirs are read back from the rubric tables
+ * (_resolveRubricCriteria), several round trips later. Until then the create's
+ * entry is gone and its record is still here. A save made in that time is not
+ * the create: under the create's entry id it would go out with a key the
+ * server has answered, and get the first answer again. It names the row by
+ * its local id and waits in the outbox for the read-back to give it the id
+ * (_blockedLocalIds holds an entry for as long as the record is here).
  * @param {string} kind
  * @param {unknown} localId
  * @returns {boolean}
@@ -54,7 +63,8 @@ function _createQueued(kind, localId) {
   if (typeof localId !== 'string' || !localId || _isUuid(localId)) return false;
   const rec = _pendingCreateFor(kind, localId);
   const q = window.v2Queue;
-  return !!(rec && rec.queued && q && q.has && q.has(rec.entryId));
+  if (!rec || !rec.queued || !q || !q.has) return false;
+  return q.has(rec.entryId) || kind === 'criterion' || kind === 'check';
 }
 
 /**
@@ -67,6 +77,9 @@ function _createQueued(kind, localId) {
  * @returns {T | null}
  */
 function _savedId(kind, id) {
+  // A rubric list saved before its new rows' ids were known still names them by their local ids: _writeRpc puts the
+  // server's in (_applyKnownRekeys). As new rows they would be made a second time.
+  if (/^(rubric|criterion|check)$/.test(kind) && _isUuid(_resolveKnownId(kind, String(id)))) return id;
   return _isUuid(id) || _createQueued(kind, id) ? id : null;
 }
 
@@ -136,11 +149,50 @@ function _registerLearningMapRows(cid, map) {
   );
 }
 
+/* The calls that remove a record of each kind (each names it by p_id; a student by p_enrollment_id). */
+/** @type {Record<string, string[]>} */
+const _REMOVAL_RPCS = {
+  module: ['delete_module'],
+  rubric: ['delete_rubric'],
+  tag: ['delete_tag'],
+  section: ['delete_section', 'remove_section'],
+  group: ['delete_competency_group'],
+  subject: ['delete_subject'],
+  assessment: ['delete_assessment'],
+  student: ['withdraw_student'],
+};
+
+/* Drop the writes that waited on a create that will never land. `failed`
+   puts them on the failed list, so the loss shows. Not a removal of the
+   record itself (one queued after a create that had been tried,
+   _cancelPendingCreateOrResolve): there is nothing to remove, and nothing of
+   the teacher's is lost, so it is dropped quietly. */
+/**
+ * @param {Window['v2Queue'] | undefined} q
+ * @param {{ kind: string, localId: string }} rec
+ * @param {unknown} [failed]
+ * @param {string} [error]
+ */
+function _dropWaitingOn(q, rec, failed, error) {
+  if (!q || typeof q.dropBlockedOn !== 'function') return;
+  const removals = failed && typeof q.queuedEach === 'function' ? _REMOVAL_RPCS[rec.kind] || [] : [];
+  /** @type {Record<string, { id: string, payload: Record<string, any> }[]>} */
+  const waiting = removals.length ? q.queuedEach(removals) : {};
+  removals.forEach(function (name) {
+    (waiting[name] || []).forEach(function (e) {
+      if ((e.payload.p_id || e.payload.p_enrollment_id) === rec.localId) q.remove(e.id);
+    });
+  });
+  q.dropBlockedOn(rec.localId, failed ? { deadLetter: true, error: error || 'its record was not created' } : {});
+}
+
 /* Rows of a saved rubric list that still have local ids get their
    pending-create record now, before the save's chain runs. A criterion is
    created inside its rubric's upsert, new rubric or not, and so are an
-   Advanced Rubric's checkboxes (read back by position within their level:
-   critIndex, level, index). The new rows of one rubric share the entry of the
+   Advanced Rubric's checkboxes. The record keeps the row's place in the list
+   the upsert sends (index; a checkbox: critIndex, level and index within its
+   level), where shared/rubric-rows-as-sent.js finds it in what the upsert
+   sent, to match it with the row read back. The new rows of one rubric share the entry of the
    upsert that creates them: the rubric's own create while that has not been
    queued, else one of their own. A row whose create already waits in the
    outbox keeps the record it has: the next upsert names it by its local id
@@ -159,7 +211,7 @@ function _registerRubricRows(cid, rubrics) {
     const register = (kind, id, extra) => {
       if (_savedId(kind, id) || _resolveKnownId(kind, id) !== id) return;
       const rec = _registerPendingCreate(cid, kind, id, 'upsert_rubric', Object.assign({ entryId: entryId }, extra));
-      if (!entryId && rec) entryId = rec.entryId;
+      if (!entryId && rec && !rec.queued) entryId = rec.entryId; // not one already handed over: it was sent without this row
     };
     register('rubric', rubric.id, null);
     (rubric.criteria || []).forEach(function (crit, idx) {
