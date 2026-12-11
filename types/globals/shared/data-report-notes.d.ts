@@ -1,0 +1,33 @@
+// What shared/data-report-notes.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var _CRITERION_NOTE_PARAMS: typeof import('../../../shared/data-report-notes.js')._CRITERION_NOTE_PARAMS;
+declare var _CRITERION_OWN_PARAM: typeof import('../../../shared/data-report-notes.js')._CRITERION_OWN_PARAM;
+declare var _withOwnLine: typeof import('../../../shared/data-report-notes.js')._withOwnLine;
+declare var _rubricCriterionNoteFor: typeof import('../../../shared/data-report-notes.js')._rubricCriterionNoteFor;
+declare var _rubricCriterionCommentFor: typeof import('../../../shared/data-report-notes.js')._rubricCriterionCommentFor;
+declare var _getRubricCriterionNote: typeof import('../../../shared/data-report-notes.js')._getRubricCriterionNote;
+declare var getRubricCriterionComment: typeof import('../../../shared/data-report-notes.js').getRubricCriterionComment;
+declare var getRubricCriterionBeyond: typeof import('../../../shared/data-report-notes.js').getRubricCriterionBeyond;
+declare var getRubricCriterionOwn: typeof import('../../../shared/data-report-notes.js').getRubricCriterionOwn;
+declare var _saveRubricCriterionNote: typeof import('../../../shared/data-report-notes.js')._saveRubricCriterionNote;
+declare var _saveRubricCriterionCommentOne: typeof import('../../../shared/data-report-notes.js')._saveRubricCriterionCommentOne;
+declare var _saveRubricCriterionBeyondOne: typeof import('../../../shared/data-report-notes.js')._saveRubricCriterionBeyondOne;
+declare var saveRubricCriterionOwn: typeof import('../../../shared/data-report-notes.js').saveRubricCriterionOwn;
+declare var getTagComment: typeof import('../../../shared/data-report-notes.js').getTagComment;
+declare var _saveTagCommentOne: typeof import('../../../shared/data-report-notes.js')._saveTagCommentOne;
+declare var getScoreComment: typeof import('../../../shared/data-report-notes.js').getScoreComment;
+declare var _saveScoreCommentOne: typeof import('../../../shared/data-report-notes.js')._saveScoreCommentOne;
+declare var REPORT_NOTE_MAX: typeof import('../../../shared/data-report-notes.js').REPORT_NOTE_MAX;
+declare var getScoreReportNote: typeof import('../../../shared/data-report-notes.js').getScoreReportNote;
+declare var saveScoreReportNote: typeof import('../../../shared/data-report-notes.js').saveScoreReportNote;
+declare var clearScoreEntries: typeof import('../../../shared/data-report-notes.js').clearScoreEntries;
+declare var _scoreEntryKey: typeof import('../../../shared/data-report-notes.js')._scoreEntryKey;
+declare var _scoreEntryRemoteChanged: typeof import('../../../shared/data-report-notes.js')._scoreEntryRemoteChanged;
+declare var _scoreEntriesByKey: typeof import('../../../shared/data-report-notes.js')._scoreEntriesByKey;
+declare var persistScoreDiffToCanonical: typeof import('../../../shared/data-report-notes.js').persistScoreDiffToCanonical;
+declare var upsertCellScore: typeof import('../../../shared/data-report-notes.js').upsertCellScore;
+declare var fillRubric: typeof import('../../../shared/data-report-notes.js').fillRubric;
+declare var clearScore: typeof import('../../../shared/data-report-notes.js').clearScore;
+declare var clearRowScores: typeof import('../../../shared/data-report-notes.js').clearRowScores;
+declare var clearColumnScores: typeof import('../../../shared/data-report-notes.js').clearColumnScores;
+declare var setCellStatus: typeof import('../../../shared/data-report-notes.js').setCellStatus;

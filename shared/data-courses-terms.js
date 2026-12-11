@@ -5,8 +5,12 @@
 /* Canonical create: mints a real course_offering UUID server-side and inserts a
    default course_policy row. Falls back to a local-only stub if Supabase is
    unavailable so offline-mode teachers can still scaffold a course. */
+import { _COURSE_ROW_FIELD, setPageLock } from './data-class-bundle.js';
+import { _changedOnly, _resolveCanonicalCourseId, saveConfig } from './data-config-settings.js';
+import { _studentFeedback } from './data-markup.js';
+
 /** @param {B20CourseInput} data */
-function createCourse(data) {
+export function createCourse(data) {
   const localId = 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const course = {
     id: localId,
@@ -86,7 +90,7 @@ function createCourse(data) {
  * @param {string} id
  * @param {B20CourseUpdates} updates
  */
-function updateCourse(id, updates) {
+export function updateCourse(id, updates) {
   if (!COURSES[id]) return;
   Object.assign(COURSES[id], updates);
   saveCourses(COURSES);
@@ -138,7 +142,7 @@ function updateCourse(id, updates) {
   }
 }
 
-function _nextVisibleCourseId() {
+export function _nextVisibleCourseId() {
   var ids = Object.keys(COURSES || {});
   var firstActive = ids.find(function (cid) {
     return !isCourseArchived(cid);
@@ -147,7 +151,7 @@ function _nextVisibleCourseId() {
 }
 
 /** @param {string} id */
-function _clearCourseLocalState(id) {
+export function _clearCourseLocalState(id) {
   if (!id) return;
 
   // Clear localStorage
@@ -221,7 +225,7 @@ function _clearCourseLocalState(id) {
 }
 
 /** @param {string} id */
-async function deleteCourseData(id) {
+export async function deleteCourseData(id) {
   // Soft-delete in Supabase before clearing local state so a failed delete
   // never leaves the class hidden locally while still visible remotely.
   if (_useSupabase && _isUuid(id)) {
@@ -237,7 +241,7 @@ async function deleteCourseData(id) {
 
 /* ── Grading Scale ─────────────────────────────────────────── */
 /** @param {string} cid */
-function getGradingScale(cid) {
+export function getGradingScale(cid) {
   const cc = getCourseConfig(cid);
   return cc.gradingScale || DEFAULT_GRADING_SCALE;
 }
@@ -247,8 +251,8 @@ function getGradingScale(cid) {
    carried in the course config blob with the server's keys:
    { ordinal: 1..6, label, starts_on: 'YYYY-MM-DD', ends_on: 'YYYY-MM-DD' }.
    docs/DECISIONS.md, "Reporting periods". */
-var REPORTING_TERMS_MAX = 6;
-var _DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
+export var REPORTING_TERMS_MAX = 6;
+export var _DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The class's reporting terms, sorted by ordinal. Empty when it has none.
@@ -257,7 +261,7 @@ var _DATE_ONLY_RE = /^\d{4}-\d{2}-\d{2}$/;
  * @param {string} cid
  * @returns {any}
  */
-function getReportingTerms(cid) {
+export function getReportingTerms(cid) {
   var cc = getCourseConfig(cid) || {};
   /** @type {B20TermInput[]} */
   var terms = Array.isArray(cc.reportingTerms) ? cc.reportingTerms : [];
@@ -280,7 +284,7 @@ function getReportingTerms(cid) {
  * @param {FvReportingTerm[]} terms
  * @returns {string | null}
  */
-function reportingTermsError(terms) {
+export function reportingTermsError(terms) {
   if (!Array.isArray(terms)) return 'Terms must be a list.';
   if (terms.length > REPORTING_TERMS_MAX) return 'A class can have up to ' + REPORTING_TERMS_MAX + ' terms.';
   /** @type {Record<number, boolean>} */
@@ -313,7 +317,7 @@ function reportingTermsError(terms) {
  * @param {B20TermInput[] | null | undefined} terms
  * @returns {FvReportingTerm[]}
  */
-function normalizeTermOrdinals(terms) {
+export function normalizeTermOrdinals(terms) {
   var rows = (terms || []).map(function (t) {
     return {
       ordinal: Number(t.ordinal),
@@ -352,7 +356,7 @@ function normalizeTermOrdinals(terms) {
 /* ── Which part of the year a class runs ────────────────────────
    Full year, Semester 1 or Semester 2. Not stored: it is read off the
    terms the class carries, split at the day Semester 2 starts. */
-var TERM_SPANS = [
+export var TERM_SPANS = [
   { value: 'full', label: 'Full Year' },
   { value: 's1', label: 'Semester 1' },
   { value: 's2', label: 'Semester 2' },
@@ -364,7 +368,7 @@ var TERM_SPANS = [
  * @param {string} [fallbackDate]
  * @returns {string | null}
  */
-function semesterTwoStart(terms, fallbackDate) {
+export function semesterTwoStart(terms, fallbackDate) {
   var match = typeof reportingTermsSchoolMatch === 'function' ? reportingTermsSchoolMatch(terms) : null;
   if (match && match.semesterTwoStart) return match.semesterTwoStart;
   var first = /** @type {B20TermInput[]} */ (terms || [])
@@ -389,7 +393,7 @@ function semesterTwoStart(terms, fallbackDate) {
  * @param {string | null | undefined} sem2Start
  * @returns {T[]}
  */
-function termsInSpan(rows, span, sem2Start) {
+export function termsInSpan(rows, span, sem2Start) {
   if (span !== 's1' && span !== 's2') return (rows || []).slice();
   if (!sem2Start) return (rows || []).slice();
   return (rows || []).filter(function (r) {
@@ -402,7 +406,7 @@ function termsInSpan(rows, span, sem2Start) {
  * @param {string | null | undefined} sem2Start
  * @returns {string}
  */
-function termSpanOf(terms, sem2Start) {
+export function termSpanOf(terms, sem2Start) {
   var list = terms || [];
   if (!list.length || !sem2Start) return 'full';
   var inS1 = termsInSpan(list, 's1', sem2Start).length;
@@ -418,7 +422,7 @@ function termSpanOf(terms, sem2Start) {
  * @param {B20TermInput[]} terms
  * @returns {string | null}
  */
-function saveReportingTerms(cid, terms) {
+export function saveReportingTerms(cid, terms) {
   var clean = normalizeTermOrdinals(terms);
   var err = reportingTermsError(clean);
   if (err) return err;
@@ -433,7 +437,7 @@ function saveReportingTerms(cid, terms) {
  * @param {string} cid
  * @param {string} [date]
  */
-function reportingTermOn(cid, date) {
+export function reportingTermOn(cid, date) {
   var d = date || courseToday(cid);
   return (
     /** @type {FvReportingTerm[]} */ (getReportingTerms(cid)).find(function (t) {
@@ -443,7 +447,7 @@ function reportingTermOn(cid, date) {
 }
 
 /** @param {string | null | undefined} cid */
-function setActiveCourse(cid) {
+export function setActiveCourse(cid) {
   // Prefer the canonical uuid once the re-key has landed so the persisted
   // pointer never keeps a placeholder alive. While create_course is still in
   // flight the placeholder is kept — it is a valid local COURSES key, so the
@@ -457,9 +461,9 @@ function setActiveCourse(cid) {
    last switch win: when the teacher picks A then B, A's slower load must not
    render after B's. Resolves true when this switch is still the current one
    and the page should render. */
-var _switchGeneration = 0;
+export var _switchGeneration = 0;
 /** @param {string} cid */
-async function switchActiveCourse(cid) {
+export async function switchActiveCourse(cid) {
   var gen = ++_switchGeneration;
   var started = _perfNow();
   setActiveCourse(cid);
@@ -491,13 +495,13 @@ async function switchActiveCourse(cid) {
    screen, and would otherwise lose its photos a year after it was archived
    however often the teacher looked at it there. Nothing in Demo Mode, and nothing for a class
    with no server id yet: a new class counts from when it was made. */
-var _CLASS_OPENED_KEY = 'gb-class-opened';
+export var _CLASS_OPENED_KEY = 'gb-class-opened';
 /** @type {B20ClassOpened} */
-var _classOpenedHere = { day: '', ids: {} }; // this visit's, kept too in case storage is blocked
+export var _classOpenedHere = { day: '', ids: {} }; // this visit's, kept too in case storage is blocked
 // The class load does not carry the stamp, so its echo needs no reload.
 _ECHO_SAFE_RPCS.note_course_opened = true;
 
-function _classOpenedToday() {
+export function _classOpenedToday() {
   var d = new Date();
   var day =
     d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -514,7 +518,7 @@ function _classOpenedToday() {
 
 // Sends the stamp for `cid` unless this device sent it today. True when sent.
 /** @param {string} cid */
-function noteClassOpened(cid) {
+export function noteClassOpened(cid) {
   if (!_useSupabase || _isDemoSession() || !_isUuid(cid)) return false;
   var seen = _classOpenedToday();
   if (seen.ids[cid]) return false;
@@ -540,7 +544,7 @@ function noteClassOpened(cid) {
  * @param {string} cid
  * @param {boolean} [picked]
  */
-function noteClassOpenedSoon(cid, picked) {
+export function noteClassOpenedSoon(cid, picked) {
   if (!cid || (!picked && cid !== getActiveCourse())) return;
   // Opening is what keeps the photos: its warning line goes (shared/photo-expiry.js).
   if (typeof PhotoExpiry !== 'undefined') PhotoExpiry.opened(cid);
@@ -557,7 +561,7 @@ function noteClassOpenedSoon(cid, picked) {
 /* Class load timings, kept so changes to the load path can be measured on a
    real device. window.__fvPerf holds the last 50; set localStorage
    'fv-perf' to '1' to also log each one. */
-function _perfNow() {
+export function _perfNow() {
   return typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now();
 }
 /**
@@ -566,7 +570,7 @@ function _perfNow() {
  * @param {number} ms
  * @returns {B20LoadTiming}
  */
-function recordLoadTiming(name, cid, ms) {
+export function recordLoadTiming(name, cid, ms) {
   var entry = { name: name, cid: cid, ms: Math.round(ms), at: new Date().toISOString() };
   var buf = (window.__fvPerf = window.__fvPerf || []);
   buf.push(entry);
@@ -588,14 +592,14 @@ function recordLoadTiming(name, cid, ms) {
    an X block, or a short label for anything else ("Lunch club"). Two
    sections of one course then read differently in every class picker.
    Stored on the course row (migrations/20261020_course_block.sql). */
-var COURSE_BLOCK_CHOICES = ['A', 'B', 'C', 'D', 'E', 'X'];
-var COURSE_BLOCK_MAX = 24;
+export var COURSE_BLOCK_CHOICES = ['A', 'B', 'C', 'D', 'E', 'X'];
+export var COURSE_BLOCK_MAX = 24;
 
 /** Trimmed block text, letters/digits of one or two characters upper-cased.
  * @param {unknown} value
  * @returns {string}
  */
-function normalizeCourseBlock(value) {
+export function normalizeCourseBlock(value) {
   var b = String(value == null ? '' : value)
     .trim()
     .slice(0, COURSE_BLOCK_MAX);
@@ -606,7 +610,7 @@ function normalizeCourseBlock(value) {
  * @param {B20BlockCourse | null | undefined} course
  * @returns {string}
  */
-function courseBlockLabel(course) {
+export function courseBlockLabel(course) {
   var b = normalizeCourseBlock(course && course.block);
   if (!b) return '';
   return /^[A-Z0-9]{1,2}$/.test(b) ? 'Block ' + b : b;
@@ -617,7 +621,7 @@ function courseBlockLabel(course) {
  * @param {B20BlockCourse | null | undefined} course
  * @returns {string}
  */
-function courseDisplayName(course) {
+export function courseDisplayName(course) {
   var name = (course && course.name) || '';
   var label = courseBlockLabel(course);
   if (!label || name.toLowerCase().indexOf(label.toLowerCase()) >= 0) return name;
@@ -630,7 +634,7 @@ function courseDisplayName(course) {
  * @param {B20BlockCourse | null | undefined} course
  * @returns {string}
  */
-function coursePickerName(course) {
+export function coursePickerName(course) {
   var b = normalizeCourseBlock(course && course.block);
   if (!/^[A-Z0-9]{1,2}$/.test(b)) return courseDisplayName(course);
   var name = (course && course.name) || '';
@@ -642,7 +646,7 @@ function coursePickerName(course) {
  * @param {B20BlockCourse | null | undefined} course
  * @returns {string}
  */
-function _courseBlockRank(course) {
+export function _courseBlockRank(course) {
   var b = normalizeCourseBlock(course && course.block);
   if (!b) return '3';
   if (/^[A-Z0-9]{1,2}$/.test(b)) return '1' + (b.length === 1 ? ' ' + b : b);
@@ -654,7 +658,7 @@ function _courseBlockRank(course) {
  * @param {T[] | null | undefined} courses
  * @returns {T[]}
  */
-function sortCoursesByBlock(courses) {
+export function sortCoursesByBlock(courses) {
   return (courses || [])
     .map(function (c, i) {
       return { c: c, i: i, k: _courseBlockRank(c) };
@@ -668,7 +672,7 @@ function sortCoursesByBlock(courses) {
 }
 
 /** @param {string} [activeCid] */
-function getPickerCourses(activeCid) {
+export function getPickerCourses(activeCid) {
   var list = Object.keys(COURSES || {})
     .filter(function (cid) {
       return !isCourseArchived(cid) || cid === activeCid;
@@ -680,3 +684,58 @@ function getPickerCourses(activeCid) {
     return { id: c.id, name: coursePickerName(c) };
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  createCourse,
+  _nextVisibleCourseId,
+  _clearCourseLocalState,
+  deleteCourseData,
+  REPORTING_TERMS_MAX,
+  _DATE_ONLY_RE,
+  reportingTermsError,
+  TERM_SPANS,
+  semesterTwoStart,
+  termsInSpan,
+  termSpanOf,
+  saveReportingTerms,
+  reportingTermOn,
+  _CLASS_OPENED_KEY,
+  _classOpenedToday,
+  noteClassOpened,
+  noteClassOpenedSoon,
+  _perfNow,
+  recordLoadTiming,
+  COURSE_BLOCK_CHOICES,
+  COURSE_BLOCK_MAX,
+  normalizeCourseBlock,
+  courseBlockLabel,
+  courseDisplayName,
+  coursePickerName,
+  _courseBlockRank,
+  sortCoursesByBlock,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  updateCourse: { get: () => updateCourse, set: value => (updateCourse = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getGradingScale: { get: () => getGradingScale, set: value => (getGradingScale = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getReportingTerms: { get: () => getReportingTerms, set: value => (getReportingTerms = value), configurable: true },
+  normalizeTermOrdinals: {
+    get: () => normalizeTermOrdinals,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (normalizeTermOrdinals = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  setActiveCourse: { get: () => setActiveCourse, set: value => (setActiveCourse = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  switchActiveCourse: { get: () => switchActiveCourse, set: value => (switchActiveCourse = value), configurable: true },
+  _classOpenedHere: { get: () => _classOpenedHere, set: value => (_classOpenedHere = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getPickerCourses: { get: () => getPickerCourses, set: value => (getPickerCourses = value), configurable: true },
+});

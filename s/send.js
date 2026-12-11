@@ -2224,7 +2224,7 @@ import { esc } from '../shared/html.js';
 
   function onInput(/** @type {HTMLInputElement | null | undefined} */ el) {
     if (!el || el.id !== 'sp-send-note' || !pageState.S || !pageState.S.send) return;
-    pageState.S.send.note = window.SendNote.input(el, NOTE_MAX);
+    pageState.S.send.note = window.SendNote.input(/** @type {any} */ (el), NOTE_MAX);
   }
 
   function onChange(/** @type {HTMLInputElement | null | undefined} */ el) {

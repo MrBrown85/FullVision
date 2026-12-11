@@ -20,7 +20,9 @@
    - saveComments leaves out a comment with no words unless it is a mark (the database refuses the whole list for
      one), and a criterion that is not a server id.
    - refresh() answers { changed } so RecordingData.sync draws the screens again only when something came in. */
-(function () {
+import { refreshStudentWork } from './data-student-work.js';
+
+export const RecordingDataLive = (function () {
   var BUCKET = 'student-audio';
   /** @type {Record<string, { recordings: any[], links: any[], all?: any[] | null }>} */
   var cache = {};
@@ -298,5 +300,7 @@
     },
   };
 
-  /** @type {any} */ (window).RecordingDataLive = api;
+  return api;
 })();
+
+window.RecordingDataLive = RecordingDataLive; // bridge until the classic files that read it import it

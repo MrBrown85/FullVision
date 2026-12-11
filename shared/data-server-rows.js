@@ -9,8 +9,18 @@
    out and its fields in the order the rule writes them, each kept copy in
    its one written form (the server leaves a copy's null fields out too;
    GradeState.copyOf puts them back). */
+import {
+  _gradeStateFailed,
+  _gradesKept,
+  _loadGradeReturns,
+  _saveGradeReturns,
+  _serverKeepsRows,
+} from './data-draft-returned.js';
+import { _hasLegacyRubricKeys, _migrateRubricScoreKeys, _rubricLegacyKeyIndex } from './data-shape-upgrades.js';
+import { _modAndOwnTotal } from './score-own-total.js';
+
 /** @param {B20GradeRows} list */
-function _serverGradeRows(list) {
+export function _serverGradeRows(list) {
   /** @type {B20GradeRows} */
   var out = {};
   Object.keys(_plainObject(list) ? list : {}).forEach(function (aid) {
@@ -45,7 +55,7 @@ function _serverGradeRows(list) {
    is timed by this device's clock and the server's own time for it is a
    moment later. When a student opened a piece is on no teacher's screen. */
 /** @param {B20GradeRows | null | undefined} rows */
-function _gradeRowsLook(rows) {
+export function _gradeRowsLook(rows) {
   /** @param {string | null | undefined} iso */
   var day = function (iso) {
     return iso ? _localDayOf(iso) : null;
@@ -83,7 +93,7 @@ function _gradeRowsLook(rows) {
 }
 // How many changes this device has made to what a class's rows follow.
 /** @param {string} cid */
-function _gradeWritesSeen(cid) {
+export function _gradeWritesSeen(cid) {
   return ['scores', 'rubricChecks', 'gradeReturns', 'courseConfigs', 'assessments']
     .map(function (field) {
       return _localWriteCount(cid, field);
@@ -97,7 +107,7 @@ function _gradeWritesSeen(cid) {
    reads again), else { changed } saying whether a screen would look
    different. Only ever called for a class the server keeps rows for. */
 /** @param {string} cid */
-async function _fetchGradeReturns(cid) {
+export async function _fetchGradeReturns(cid) {
   var seen = _gradeWritesSeen(cid);
   var res;
   try {
@@ -134,7 +144,7 @@ async function _fetchGradeReturns(cid) {
  * @param {string} cid
  * @param {boolean} [fresh]
  */
-async function _loadServerGradeReturns(cid, fresh) {
+export async function _loadServerGradeReturns(cid, fresh) {
   if (!_serverKeepsRows(cid)) return;
   _loadServerStudentWork(cid);
   _loadServerFeedback(cid);
@@ -162,7 +172,7 @@ async function _loadServerGradeReturns(cid, fresh) {
 }
 
 /** @param {string} cid */
-function _refreshGradeReturnsSoon(cid) {
+export function _refreshGradeReturnsSoon(cid) {
   if (!_serverKeepsRows(cid)) return Promise.resolve();
   var st = /** @type {AnyMap} */ (_gradeReturnsRefresh)[cid] || (_gradeReturnsRefresh[cid] = {}); // data.js declares the map as {}; its writer needs its type there
   st.again = true;
@@ -198,7 +208,7 @@ function _refreshGradeReturnsSoon(cid) {
    new scores. The rows themselves are left where they are. A class kept on
    this device only is never loaded from a server, and keeps its rows. */
 /** @param {string} cid */
-function _gradeScoresLoaded(cid) {
+export function _gradeScoresLoaded(cid) {
   delete (/** @type {AnyMap} */ (_gradeReturnsLoadedFor)[cid]);
   delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
 }
@@ -208,7 +218,7 @@ function _gradeScoresLoaded(cid) {
    _loadGradeReturns has run for it: a row saved or read on this device
    before that says nothing about the drafts it has not heard of. */
 /** @param {string} cid */
-function _gradeReturnsLoaded(cid) {
+export function _gradeReturnsLoaded(cid) {
   return !_writesEnabled() || /** @type {AnyMap} */ (_gradeReturnsLoadedFor)[cid] === true;
 }
 
@@ -219,7 +229,7 @@ function _gradeReturnsLoaded(cid) {
  * @param {FvScoreEntry[] | null | undefined} entries
  * @param {any[] | null | undefined} [checks]
  */
-function _gradeOf(a, entries, checks) {
+export function _gradeOf(a, entries, checks) {
   /** @type {{ value: number | null, out_of?: number, modifier: number, comment: string | null, tags: Record<string, any>, criteria: Record<string, any>, checks: any[] }} */
   var grade = { value: null, modifier: 0, comment: null, tags: {}, criteria: {}, checks: checks || [] };
   var points = isPointsScored(a);
@@ -257,7 +267,7 @@ function _gradeOf(a, entries, checks) {
  * @param {string} sid
  * @param {string} aid
  */
-function _cellEntries(scores, sid, aid) {
+export function _cellEntries(scores, sid, aid) {
   var list = scores && Array.isArray(scores[sid]) ? scores[sid] : [];
   return list
     .filter(function (e) {
@@ -274,7 +284,7 @@ function _cellEntries(scores, sid, aid) {
  * @param {string} sid
  * @param {string} aid
  */
-function _gradeCell(entries, checks, sid, aid) {
+export function _gradeCell(entries, checks, sid, aid) {
   var ticks = (checks || {})[sid + ':' + aid];
   if (!entries.length && !Array.isArray(ticks)) return null;
   return { entries: entries, checks: Array.isArray(ticks) ? ticks : [] };
@@ -288,7 +298,7 @@ function _gradeCell(entries, checks, sid, aid) {
    once, would not. Another tab's write, a cleared or purged copy and a
    failed write all answer false. */
 /** @param {string} cid */
-function _savedScoresAreMine(cid) {
+export function _savedScoresAreMine(cid) {
   var key = 'gb-scores-' + cid;
   try {
     if (_scoresApart[key] || typeof _keptText[key] !== 'string') return false;
@@ -304,7 +314,7 @@ function _savedScoresAreMine(cid) {
  * @param {Record<string, FvScoreEntry[]>} scores
  * @param {Record<string, string[]>} checks
  */
-function _gradeCells(scores, checks) {
+export function _gradeCells(scores, checks) {
   /** @type {Record<string, Record<string, B20GradeCell>>} */
   var cells = {};
   /**
@@ -344,7 +354,7 @@ function _gradeCells(scores, checks) {
  * @param {FvScoreEntry[]} [entries]
  * @returns {B20GradeBefore | null}
  */
-function _gradeBefore(cid, field, sid, aid, entries) {
+export function _gradeBefore(cid, field, sid, aid, entries) {
   try {
     if (!_gradesKept(cid) || _movingClass) return null;
     if (field !== 'scores') return { checks: _safeParseLS('gb-rubric-checks-' + cid, {}) };
@@ -363,7 +373,7 @@ function _gradeBefore(cid, field, sid, aid, entries) {
  * @param {B20GradeBefore | null} was
  * @param {Record<string, any> | null | undefined} next
  */
-function _gradeAfter(cid, was, next) {
+export function _gradeAfter(cid, was, next) {
   delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
   if (!was) return;
   try {
@@ -377,7 +387,7 @@ function _gradeAfter(cid, was, next) {
  * @param {B20GradeBefore} was
  * @param {Record<string, any>} next
  */
-function _gradeRule(cid, was, next) {
+export function _gradeRule(cid, was, next) {
   var klass = getReturnSettings(cid);
   var scores = was.scores || was.cells ? next : getScores(cid);
   var checks = was.checks ? next : getRubricChecks(cid);
@@ -455,7 +465,7 @@ function _gradeRule(cid, was, next) {
  * @param {string | string[]} studentIds
  * @param {boolean} [withMarks]
  */
-function returnGrades(cid, aid, studentIds, withMarks) {
+export function returnGrades(cid, aid, studentIds, withMarks) {
   var nothing = { returned: 0, enrollment_ids: [], returned_at: null };
   try {
     return _returnGrades(cid, aid, studentIds, withMarks === true) || nothing;
@@ -471,7 +481,7 @@ function returnGrades(cid, aid, studentIds, withMarks) {
  * @param {string | string[]} studentIds
  * @param {boolean} withMarks
  */
-function _returnGrades(cid, aid, studentIds, withMarks) {
+export function _returnGrades(cid, aid, studentIds, withMarks) {
   var ids = Array.isArray(studentIds) ? studentIds : studentIds ? [studentIds] : [];
   /** @type {string[]} */
   var done = [];
@@ -525,7 +535,7 @@ function _returnGrades(cid, aid, studentIds, withMarks) {
  * @param {Record<string, B20GradeRow>} now
  * @param {boolean} [withMarks]
  */
-function _sendReturns(cid, aid, sids, was, now, withMarks) {
+export function _sendReturns(cid, aid, sids, was, now, withMarks) {
   if (!_writesEnabled() || !_isSendableId(aid)) return;
   var endpoint = withMarks ? 'return_work' : 'return_grades'; // named in the calls below, as the drift check reads them
   sids.forEach(function (sid) {
@@ -563,7 +573,7 @@ function _sendReturns(cid, aid, sids, was, now, withMarks) {
  * @param {string} sid
  * @returns {boolean | undefined}
  */
-function _unreturn(cid, aid, sid) {
+export function _unreturn(cid, aid, sid) {
   try {
     var key = cid + ':' + aid + ':' + sid;
     var made = /** @type {AnyMap} */ (_returnedHere)[key];
@@ -600,7 +610,7 @@ function _unreturn(cid, aid, sid) {
  * @param {FvScoreEntry[] | null | undefined} own
  * @param {Record<string, FvScoreEntry[]>} working
  */
-function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
+export function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
   var a = _assessmentById(cid, aid);
   if (!a || !copy) return [];
   /** @type {Record<string, Record<string, B20BundleCell>>} */
@@ -672,7 +682,7 @@ function _gradeCopyEntries(cid, sid, aid, copy, own, working) {
  * @param {string | undefined} loadedKey
  * @returns {(string | undefined)[]}
  */
-function _pointsScoreKeys(a, own, working, loadedKey) {
+export function _pointsScoreKeys(a, own, working, loadedKey) {
   /** @param {(string | undefined)[]} ids */
   var distinct = function (ids) {
     return ids.filter(function (id, i) {
@@ -703,7 +713,7 @@ function _pointsScoreKeys(a, own, working, loadedKey) {
  * @param {string} localId
  * @param {string} serverId
  */
-function _rekeyGradeReturns(cid, localId, serverId) {
+export function _rekeyGradeReturns(cid, localId, serverId) {
   delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
   /** @type {Record<string, string>} */
   var map = {};
@@ -731,7 +741,7 @@ function _rekeyGradeReturns(cid, localId, serverId) {
  * @param {Record<string, string>} criteria
  * @param {Record<string, string>} checks
  */
-function _repointGradeReturns(cid, aid, criteria, checks) {
+export function _repointGradeReturns(cid, aid, criteria, checks) {
   delete (/** @type {AnyMap} */ (_returnedSets)[cid]);
   if (!getGradeReturns(cid)[aid]) return;
   var rows = Object.assign({}, getGradeReturns(cid));
@@ -751,7 +761,7 @@ function _repointGradeReturns(cid, aid, criteria, checks) {
  * @param {string} cid
  * @param {Set<string>} validIds
  */
-function _dropGradeReturnsNotIn(cid, validIds) {
+export function _dropGradeReturnsNotIn(cid, validIds) {
   var rows = getGradeReturns(cid);
   var gone = Object.keys(rows).filter(function (aid) {
     return !validIds.has(aid);
@@ -768,7 +778,7 @@ function _dropGradeReturnsNotIn(cid, validIds) {
  * @param {string} cid
  * @param {string} sid
  */
-function _dropGradeReturnsOf(cid, sid) {
+export function _dropGradeReturnsOf(cid, sid) {
   var rows = getGradeReturns(cid);
   /** @type {Record<string, any> | null} */
   var out = null;
@@ -781,3 +791,46 @@ function _dropGradeReturnsOf(cid, sid) {
   });
   if (out) _saveGradeReturns(cid, out);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _serverGradeRows,
+  _gradeRowsLook,
+  _gradeWritesSeen,
+  _fetchGradeReturns,
+  _loadServerGradeReturns,
+  _gradeScoresLoaded,
+  _gradeReturnsLoaded,
+  _cellEntries,
+  _gradeCell,
+  _savedScoresAreMine,
+  _gradeCells,
+  _gradeAfter,
+  _gradeRule,
+  _returnGrades,
+  _sendReturns,
+  _unreturn,
+  _gradeCopyEntries,
+  _pointsScoreKeys,
+  _rekeyGradeReturns,
+  _repointGradeReturns,
+  _dropGradeReturnsNotIn,
+  _dropGradeReturnsOf,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _refreshGradeReturnsSoon: {
+    get: () => _refreshGradeReturnsSoon,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_refreshGradeReturnsSoon = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _gradeOf: { get: () => _gradeOf, set: value => (_gradeOf = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _gradeBefore: { get: () => _gradeBefore, set: value => (_gradeBefore = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  returnGrades: { get: () => returnGrades, set: value => (returnGrades = value), configurable: true },
+});

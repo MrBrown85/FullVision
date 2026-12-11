@@ -8,7 +8,7 @@
      criterion's play-from-here moment.
    - activeAt: the comment under the playhead.
    - whenWords / dayWords: dates in the class's zone, as the cards say them. */
-window.RecCardModel = (function () {
+export const RecCardModel = (function () {
   'use strict';
 
   /** @param {number} n */
@@ -135,7 +135,7 @@ window.RecCardModel = (function () {
     return m !== null ? m : at(s.comments);
   }
 
-  /** The comment under the playhead: the last one at or before the time; null before the first. @param {any[]} comments in time order @param {number} ms */
+  /** The comment under the playhead: the last one at or before the time; null before the first. @param {any[]} comments in time order @param {number} ms @returns {any} */
   function activeAt(comments, ms) {
     var found = null;
     for (var i = 0; i < comments.length; i++) {
@@ -194,3 +194,5 @@ window.RecCardModel = (function () {
     redone: redone,
   };
 })();
+
+window.RecCardModel = RecCardModel; // bridge until the classic files that read it import it

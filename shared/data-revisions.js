@@ -54,18 +54,41 @@
    cancel_revision through the outbox. The student's own writers here are
    Demo Mode's and answer { ok: false, error: 'not_available' } signed in
    (a real student sends through the revision routes: S11-W1, student side). */
-var REVISION_FIX_MAX = 2000;
+import {
+  STUDENT_WORK_MAX_PAGES,
+  _studentWorkCopy,
+  _studentWorkDraft,
+  _studentWorkReadable,
+  _studentWorkWrite,
+  _teacherWorkInClass,
+  _workSentIn,
+} from './data-student-work.js';
+import { _fbChanged, _fbOn } from './data-feedback-live.js';
+import {
+  _feedbackRemember,
+  _feedbackRemembered,
+  _idemKeyOk,
+  _studentFeedbackDraft,
+  _studentFeedbackStored,
+  _studentFeedbackWrite,
+  _teacherMarksOnWork,
+} from './data-markup.js';
+import { _gradeCells, _gradeCopyEntries } from './data-server-rows.js';
+import { _quizPart } from './data-quiz-copy.js';
+import { _saveGradeReturns } from './data-draft-returned.js';
+
+export var REVISION_FIX_MAX = 2000;
 
 /* True when the class's revisions show: Demo Mode, or a signed-in class the
    server keeps rows for, with the build switch and Send Work on. */
 /** @param {string} cid @returns {boolean} */
-function revisionsOn(cid) {
+export function revisionsOn(cid) {
   if (!cid || !(_isDemoSession() || _fbOn(cid))) return false;
   return !!getReturnSettings(cid).student_page && getCourseSendWork(cid).send_work === true;
 }
 
 /** @param {{ revisions?: unknown } | null | undefined} stored @returns {Record<string, RevisionRequest>} */
-function _revisionsOf(stored) {
+export function _revisionsOf(stored) {
   return stored && _plainObject(stored.revisions)
     ? /** @type {Record<string, RevisionRequest>} */ (stored.revisions)
     : {};
@@ -73,7 +96,7 @@ function _revisionsOf(stored) {
 
 // The working copy of one cell, as the rule keeps it (GradeState.copyOf), its quiz part included, or null.
 /** @param {string} cid @param {string} sid @param {string} aid */
-function _revisionWorking(cid, sid, aid) {
+export function _revisionWorking(cid, sid, aid) {
   var a = _assessmentById(cid, aid);
   var cell = /** @type {Record<string, RevisionCell>} */ (
     /** @type {Record<string, Record<string, RevisionCell>>} */ (_gradeCells(getScores(cid), getRubricChecks(cid)))[
@@ -90,7 +113,7 @@ function _revisionWorking(cid, sid, aid) {
    reading as shared/student-view.js's scoringOf (the part of a grade a
    student is given). */
 /** @param {string} cid @param {FvAssessment} a */
-function _revisionScoring(cid, a) {
+export function _revisionScoring(cid, a) {
   if (isPointsScored(a)) return { kind: 'points' };
   var rubricId = a.rubricId || a.rubric_id;
   if (rubricId) {
@@ -120,7 +143,7 @@ function _revisionScoring(cid, a) {
 
 // The handed-in submission a request's revision is, or null (none sent, unsent or deleted).
 /** @param {string} cid @param {RevisionRequest | null | undefined} r */
-function _revisionSubmission(cid, r) {
+export function _revisionSubmission(cid, r) {
   if (!r || !r.revision_submission_id) return null;
   var found = _workSentIn(cid, 'sub', r.revision_submission_id)[0];
   return found ? _studentWorkReadable(found) : null;
@@ -133,7 +156,7 @@ function _revisionSubmission(cid, r) {
    open one is read live from the submissions, the grade_return row and
    the teacher's marks. */
 /** @param {string} cid @param {RevisionRequest} r @returns {string} */
-function _revisionState(cid, r) {
+export function _revisionState(cid, r) {
   // A signed-in class's request: the server's own reading of it (_revision_state).
   if (r._live) return /** @type {string} */ (r.state);
   if (r.cancelled_at) return 'cancelled';
@@ -148,13 +171,13 @@ function _revisionState(cid, r) {
 }
 // A grade was returned at or after the revision came in (a save in the same instant counts).
 /** @param {string} cid @param {RevisionRequest} r @returns {boolean} */
-function _revisionReturnedSince(cid, r) {
+export function _revisionReturnedSince(cid, r) {
   if (!r.revision_sent_at) return false;
   var row = getGradeReturn(cid, r.enrollment_id, r.assessment_id);
   return !!row && !!row.returned_at && String(row.returned_at) >= String(r.revision_sent_at);
 }
 /** @param {string} state @returns {boolean} */
-function _revisionIsOpen(state) {
+export function _revisionIsOpen(state) {
   return state === 'open' || state === 'sent' || state === 'grading';
 }
 
@@ -164,7 +187,7 @@ function _revisionIsOpen(state) {
    never-returned row away), the grade stays hidden and Take Back gives the
    student back what the request kept (hidden_row, first_grade). */
 /** @param {string} cid @param {RevisionRequest} r @returns {boolean} */
-function _revisionHidden(cid, r) {
+export function _revisionHidden(cid, r) {
   if (r._live) return false; // Hide is not built: the grade is always kept
   if (!r.hidden || r.cancelled_at || r.hide_ended_at) return false;
   var row = getGradeReturn(cid, r.enrollment_id, r.assessment_id);
@@ -173,7 +196,7 @@ function _revisionHidden(cid, r) {
 
 // When a request closed: Take Back, or the return of the revision's grade.
 /** @param {string} cid @param {RevisionRequest} r @param {string} state */
-function _revisionClosedAt(cid, r, state) {
+export function _revisionClosedAt(cid, r, state) {
   if (r._live) return r.closed_at || null;
   if (state === 'cancelled') return r.cancelled_at;
   if (state !== 'returned') return null;
@@ -189,7 +212,7 @@ function _revisionClosedAt(cid, r, state) {
    the work or the score afterwards opens a request or hides a grade
    again. A request taken back is passed over (Take Back closes it first). */
 /** @param {string} cid */
-function _revisionsAfterRowSave(cid) {
+export function _revisionsAfterRowSave(cid) {
   if (!cid || !_isDemoSession()) return;
   var all = _revisionsOf(_studentFeedbackStored(cid));
   var changes = /** @type {Record<string, Partial<RevisionRequest>>} */ ({});
@@ -216,7 +239,7 @@ function _revisionsAfterRowSave(cid) {
 /* Every request of the class on a student and a piece still in it, oldest
    first. [] while revisionsOn is false. */
 /** @param {string} cid @returns {RevisionRequest[]} */
-function _classRevisions(cid) {
+export function _classRevisions(cid) {
   if (!revisionsOn(cid)) return [];
   var students = /** @type {Record<string, boolean>} */ ({});
   /** @type {FvStudent[]} */ (getStudents(cid) || []).forEach(function (s) {
@@ -233,9 +256,9 @@ function _classRevisions(cid) {
    asks for each cell, so the sort is not done again for each ask; who is on
    the roster and which pieces are in the class are read at each ask. */
 /** @type {WeakMap<object, RevisionsByTime>} */
-var _revisionsSorted = new WeakMap(); // the list read → { list, byPair: Map of aid → Map of sid → [requests] }
+export var _revisionsSorted = new WeakMap(); // the list read → { list, byPair: Map of aid → Map of sid → [requests] }
 /** @param {string} cid @returns {RevisionsByTime} */
-function _revisionsByTime(cid) {
+export function _revisionsByTime(cid) {
   var all = _isDemoSession() ? _revisionsOf(_studentFeedbackStored(cid)) : _fbRevisions(cid);
   var kept = _revisionsSorted.get(all);
   if (kept) return kept;
@@ -266,7 +289,7 @@ function _revisionsByTime(cid) {
 
 // The newest request for one student and piece, cancelled or not, or null.
 /** @param {string} cid @param {string} sid @param {string} aid @returns {RevisionRequest | null} */
-function _revisionNewest(cid, sid, aid) {
+export function _revisionNewest(cid, sid, aid) {
   if (!revisionsOn(cid)) return null;
   var piece = _revisionsByTime(cid).byPair.get(aid);
   var mine = piece && piece.get(sid);
@@ -279,7 +302,7 @@ function _revisionNewest(cid, sid, aid) {
 }
 // The open request for one student and piece, or null.
 /** @param {string} cid @param {string} sid @param {string} aid @returns {RevisionRequest | null} */
-function _revisionOpen(cid, sid, aid) {
+export function _revisionOpen(cid, sid, aid) {
   var r = _revisionNewest(cid, sid, aid);
   return r && _revisionIsOpen(_revisionState(cid, r)) ? r : null;
 }
@@ -288,7 +311,7 @@ function _revisionOpen(cid, sid, aid) {
    each item of list_course_feedback.revisions. first_grade is the raw copy
    ("Was Developing + on the Oct 30 version"). */
 /** @param {string} cid @param {RevisionRequest} r */
-function _revisionRow(cid, r) {
+export function _revisionRow(cid, r) {
   var state = _revisionState(cid, r);
   if (r._live) {
     var kept = Object.assign({}, _studentWorkCopy(r));
@@ -325,7 +348,7 @@ function _revisionRow(cid, r) {
    grader's Revision card, "Was … on the Oct 30 version", Take Back): the
    newest one, cancelled or not, as _revisionRow, or null. */
 /** @param {string} cid @param {string} sid @param {string} aid */
-function getRevisionRequest(cid, sid, aid) {
+export function getRevisionRequest(cid, sid, aid) {
   var r = _revisionNewest(cid, sid, aid);
   return r ? _revisionRow(cid, r) : null;
 }
@@ -337,7 +360,7 @@ function getRevisionRequest(cid, sid, aid) {
    grade is a draft: To Return), or null (no open request, revisionsOn
    false, or Missing or Excused on the piece, which show their status). */
 /** @param {string} cid @param {string} sid @param {string} aid @returns {string | null} */
-function revisionWorkState(cid, sid, aid) {
+export function revisionWorkState(cid, sid, aid) {
   var r = _revisionOpen(cid, sid, aid);
   if (!r) return null;
   var status = getAssignmentStatus(cid, sid, aid);
@@ -352,7 +375,7 @@ function revisionWorkState(cid, sid, aid) {
    now; null while the grade is hidden, or Missing or Excused is on the
    piece. The new grade is the returned set's. */
 /** @param {string} cid @param {string} sid @param {FvAssessment} a */
-function _studentRevisionOf(cid, sid, a) {
+export function _studentRevisionOf(cid, sid, a) {
   var r = _revisionNewest(cid, sid, a.id);
   if (!r) return null;
   var state = _revisionState(cid, r);
@@ -386,7 +409,7 @@ function _studentRevisionOf(cid, sid, a) {
 /* One student's own revision on one piece (Needs Revision, Send My
    Revision, Before and After), in the student's shape, or null. */
 /** @param {string} cid @param {string} sid @param {string} aid */
-function getStudentRevision(cid, sid, aid) {
+export function getStudentRevision(cid, sid, aid) {
   var a = _assessmentById(cid, aid);
   return a ? _studentRevisionOf(cid, sid, a) : null;
 }
@@ -396,7 +419,7 @@ function getStudentRevision(cid, sid, aid) {
    by side, and Before and After's two photos. Each as getStudentSubmission
    gives one. getStudentSubmission is still the newest. */
 /** @param {string} cid @param {string} sid @param {string} aid */
-function getSubmissionVersions(cid, sid, aid) {
+export function getSubmissionVersions(cid, sid, aid) {
   return _workSentIn(cid, 'pair', aid, sid)
     .map(_studentWorkReadable)
     .sort(
@@ -414,7 +437,7 @@ function getSubmissionVersions(cid, sid, aid) {
    cell would show the status). Nothing is kept: every grade outside this
    call is as before. */
 /** @param {string} cid @param {string} sid @param {string} aid @param {boolean} [forStudent] */
-function getRevisionFirstCell(cid, sid, aid, forStudent) {
+export function getRevisionFirstCell(cid, sid, aid, forStudent) {
   var r = _revisionNewest(cid, sid, aid);
   var a = _assessmentById(cid, aid);
   if (!r || !a || !r.first_grade || r.cancelled_at) return null;
@@ -443,7 +466,7 @@ function getRevisionFirstCell(cid, sid, aid, forStudent) {
    criterion_ids, keep_grade }, tidied, or null when it is not one.
    `patch`: set_revision_request's, any of the first three. */
 /** @param {string} cid @param {FvAssessment} a @param {RevisionRequestFields} req @param {boolean} patch */
-function _revisionRequestOk(cid, a, req, patch) {
+export function _revisionRequestOk(cid, a, req, patch) {
   if (!_plainObject(req)) return null;
   var names = Object.keys(req);
   var allowed = patch ? ['what_to_fix', 'revise_by', 'criterion_ids'] : null;
@@ -495,7 +518,7 @@ function _revisionRequestOk(cid, a, req, patch) {
 
 // A row with its nulls left out, or null when it says nothing (as the rule keeps rows).
 /** @param {RevisionGradeRow | null | undefined} row */
-function _revisionRowKept(row) {
+export function _revisionRowKept(row) {
   if (!row) return null;
   var out = /** @type {Record<string, unknown>} */ ({ is_draft: !!row.is_draft });
   /** @type {(keyof RevisionGradeRow)[]} */ ([
@@ -510,7 +533,7 @@ function _revisionRowKept(row) {
   return out.is_draft || Object.keys(out).length > 1 ? out : null;
 }
 /** @param {string} cid @param {string} sid @param {string} aid @param {RevisionGradeRow | null | undefined} row */
-function _revisionSetRow(cid, sid, aid, row) {
+export function _revisionSetRow(cid, sid, aid, row) {
   var rows = getGradeReturns(cid);
   var out = Object.assign({}, rows);
   out[aid] = Object.assign({}, out[aid]);
@@ -524,7 +547,7 @@ function _revisionSetRow(cid, sid, aid, row) {
 /* The server's answer to a revision write, a few seconds at most: null when
    there is none (offline, slow), and the screen goes on as if it landed. */
 /** @param {unknown} sent @returns {Promise<RevisionRpcAnswer | null | undefined>} */
-function _fbWaitAnswer(sent) {
+export function _fbWaitAnswer(sent) {
   var late = /** @type {Promise<null>} */ (
     new Promise(function (resolve) {
       setTimeout(resolve, _MARKUP_SAVE_WAIT_MS, null);
@@ -533,7 +556,7 @@ function _fbWaitAnswer(sent) {
   return /** @type {Promise<RevisionRpcAnswer | null | undefined>} */ (Promise.race([Promise.resolve(sent), late]));
 }
 /** @param {RevisionRpcAnswer | null | undefined} res @returns {boolean} */
-function _fbRefused(res) {
+export function _fbRefused(res) {
   return !!(res && res.error && /P0002|not found/i.test(String(res.error.code || res.error.message || '')));
 }
 
@@ -543,7 +566,7 @@ function _fbRefused(res) {
    makes the request; both in the student's cell order. The request shows
    open at once. The Promise answers as the Demo writer's does. */
 /** @param {string} cid @param {string} sid @param {string} aid @param {RevisionRequestFields} req @param {string} key */
-function _returnForRevisionLive(cid, sid, aid, req, key) {
+export function _returnForRevisionLive(cid, sid, aid, req, key) {
   if (!_isUuid(sid) || !_isUuid(aid)) return Promise.resolve({ result: 'not_found' });
   var returned = returnWork(cid, aid, [sid]);
   var sent = _writeRpc('return_for_revision', {
@@ -579,7 +602,7 @@ function _returnForRevisionLive(cid, sid, aid, req, key) {
 
 // A request as the server sent it, for the screens.
 /** @param {unknown} r */
-function _fbLiveRow(r) {
+export function _fbLiveRow(r) {
   return _plainObject(r) ? _studentWorkCopy(r) : null;
 }
 
@@ -587,7 +610,7 @@ function _fbLiveRow(r) {
    outbox under their own keys. A request made here and not answered yet has
    no server id to name: that answers failed and the teacher presses again. */
 /** @param {string} endpoint @param {string} cid @param {RevisionRequest} found @param {Record<string, unknown>} extra @param {string} key */
-function _reviseLive(endpoint, cid, found, extra, key) {
+export function _reviseLive(endpoint, cid, found, extra, key) {
   if (!_isUuid(found.id)) return Promise.resolve({ result: 'failed' });
   var body = Object.assign({ p_request_id: found.id }, extra, {
     p_idempotency_key: _isUuid(key) ? key : _newEntryId(),
@@ -637,7 +660,7 @@ function _reviseLive(endpoint, cid, found, extra, key) {
    { result: 'revisions_off' } (revisionsOn false); signed in
    { result: 'not_available' }. The same key again answers the same. */
 /** @param {string} cid @param {string} sid @param {string} aid @param {RevisionRequestFields} request @param {string} key */
-function returnForRevision(cid, sid, aid, request, key) {
+export function returnForRevision(cid, sid, aid, request, key) {
   if (!cid || !(_isDemoSession() || _fbOn(cid))) return Promise.resolve({ result: 'not_available' });
   if (!_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
   var again = _feedbackRemembered(cid, 'revision-make', key);
@@ -695,7 +718,7 @@ function returnForRevision(cid, sid, aid, request, key) {
    'not_found' }, { result: 'invalid' }, { result: 'revisions_off' }, or
    signed in { result: 'not_available' }. The same key again answers the same. */
 /** @param {string} cid @param {string} requestId @param {RevisionRequestFields} patch @param {string} key */
-function setRevisionRequest(cid, requestId, patch, key) {
+export function setRevisionRequest(cid, requestId, patch, key) {
   if (!cid || !(_isDemoSession() || _fbOn(cid))) return Promise.resolve({ result: 'not_available' });
   if (!_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
   var again = _feedbackRemembered(cid, 'revision-set', key);
@@ -725,7 +748,7 @@ function setRevisionRequest(cid, requestId, patch, key) {
    { result: 'not_found' }, { result: 'invalid' } (no key), { result:
    'revisions_off' }, or signed in { result: 'not_available' }. */
 /** @param {string} cid @param {string} requestId @param {string} key */
-function cancelRevision(cid, requestId, key) {
+export function cancelRevision(cid, requestId, key) {
   if (!cid || !(_isDemoSession() || _fbOn(cid))) return Promise.resolve({ result: 'not_available' });
   if (!_idemKeyOk(key)) return Promise.resolve({ result: 'invalid' });
   var again = _feedbackRemembered(cid, 'revision-cancel', key);
@@ -770,7 +793,7 @@ function cancelRevision(cid, requestId, key) {
 /* The student `from` (signed in on the page) acting on their own piece:
    an error code, or null to go on. */
 /** @param {string} cid @param {string} sid @param {string} aid @param {string} from @returns {string | null} */
-function _studentRevisionCheck(cid, sid, aid, from) {
+export function _studentRevisionCheck(cid, sid, aid, from) {
   if (!cid || !_isDemoSession()) return 'not_available';
   if (!sid || from !== sid || !_teacherWorkInClass(cid, sid, aid)) return 'not_found';
   if (!revisionsOn(cid)) return 'send_off';
@@ -778,10 +801,10 @@ function _studentRevisionCheck(cid, sid, aid, from) {
 }
 
 // A page as Demo Mode keeps it: a shipped sample file, or a photo in the photo queue.
-var _REVISION_PAGE = /^([a-z0-9-]+\.jpg|photo-queue:p[a-z0-9]+)$/;
-var _REVISION_THUMB = /^([a-z0-9-]+\.jpg|photo-queue:p[a-z0-9]+:thumb)$/;
+export var _REVISION_PAGE = /^([a-z0-9-]+\.jpg|photo-queue:p[a-z0-9]+)$/;
+export var _REVISION_THUMB = /^([a-z0-9-]+\.jpg|photo-queue:p[a-z0-9]+:thumb)$/;
 /** @param {RevisionPage[]} files @returns {boolean} */
-function _revisionFilesOk(files) {
+export function _revisionFilesOk(files) {
   return (
     Array.isArray(files) &&
     files.length > 0 &&
@@ -812,7 +835,7 @@ function _revisionFilesOk(files) {
    no_revision (no open request), grading_started (the revision in is being
    graded, carries the teacher's marks, or was returned), invalid. */
 /** @param {string} cid @param {string} sid @param {string} aid @param {RevisionPage[]} files @param {string | null | undefined} note @param {string} from */
-function sendStudentRevision(cid, sid, aid, files, note, from) {
+export function sendStudentRevision(cid, sid, aid, files, note, from) {
   var refused = _studentRevisionCheck(cid, sid, aid, from);
   if (refused) return { ok: false, error: refused };
   if (getAssessmentStudentWork(cid, aid).students_send === 'nothing') return { ok: false, error: 'not_taking_work' };
@@ -896,7 +919,7 @@ function sendStudentRevision(cid, sid, aid, files, note, from) {
    error }: not_available, not_found, send_off, no_revision (no open
    request), grading_started. */
 /** @param {string} cid @param {string} sid @param {string} aid @param {string} from */
-function unsendStudentRevision(cid, sid, aid, from) {
+export function unsendStudentRevision(cid, sid, aid, from) {
   var refused = _studentRevisionCheck(cid, sid, aid, from);
   if (refused) return { ok: false, error: refused };
   var r = _revisionOpen(cid, sid, aid);
@@ -933,7 +956,7 @@ function unsendStudentRevision(cid, sid, aid, from) {
    none and returns nothing, so no grade changes), whatever the switches
    say. false outside Demo Mode, or for a student or piece not in the class. */
 /** @param {string} cid @param {RevisionSeed[]} list @returns {boolean} */
-function saveDemoRevisions(cid, list) {
+export function saveDemoRevisions(cid, list) {
   if (!cid || !_isDemoSession() || !Array.isArray(list)) return false;
   var ok = list.every(function (r) {
     var a = _plainObject(r) ? _assessmentById(cid, r.assessment_id) : null;
@@ -977,3 +1000,69 @@ function saveDemoRevisions(cid, list) {
   _studentFeedbackWrite(cid, draft);
   return true;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  REVISION_FIX_MAX,
+  _revisionsOf,
+  _revisionWorking,
+  _revisionScoring,
+  _revisionSubmission,
+  _revisionState,
+  _revisionReturnedSince,
+  _revisionIsOpen,
+  _revisionHidden,
+  _revisionClosedAt,
+  _revisionsAfterRowSave,
+  _classRevisions,
+  _revisionsSorted,
+  _revisionsByTime,
+  _revisionNewest,
+  _revisionOpen,
+  _revisionRow,
+  revisionWorkState,
+  _studentRevisionOf,
+  _revisionRequestOk,
+  _revisionRowKept,
+  _revisionSetRow,
+  _fbWaitAnswer,
+  _fbRefused,
+  _returnForRevisionLive,
+  _fbLiveRow,
+  _reviseLive,
+  setRevisionRequest,
+  _studentRevisionCheck,
+  _REVISION_PAGE,
+  _REVISION_THUMB,
+  _revisionFilesOk,
+  sendStudentRevision,
+  unsendStudentRevision,
+  saveDemoRevisions,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  revisionsOn: { get: () => revisionsOn, set: value => (revisionsOn = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getRevisionRequest: { get: () => getRevisionRequest, set: value => (getRevisionRequest = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getStudentRevision: { get: () => getStudentRevision, set: value => (getStudentRevision = value), configurable: true },
+  getSubmissionVersions: {
+    get: () => getSubmissionVersions,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getSubmissionVersions = value),
+    configurable: true,
+  },
+  getRevisionFirstCell: {
+    get: () => getRevisionFirstCell,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getRevisionFirstCell = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  returnForRevision: { get: () => returnForRevision, set: value => (returnForRevision = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  cancelRevision: { get: () => cancelRevision, set: value => (cancelRevision = value), configurable: true },
+});

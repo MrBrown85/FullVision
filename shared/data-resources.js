@@ -3,7 +3,9 @@
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
 
-function _resStored(cid) {
+import { _classOfAssessment, _serverKeepsRows } from './data-draft-returned.js';
+
+export function _resStored(cid) {
   /** @type {string | null} */
   var raw = null;
   try {
@@ -36,14 +38,14 @@ function _resStored(cid) {
   return value;
 }
 
-function _resWrite(cid, value) {
+export function _resWrite(cid, value) {
   var raw = JSON.stringify(value);
   _safeLSSet(_RES_KEY_PREFIX + cid, raw);
   _resMemo[cid] = { raw: raw, value: value };
 }
 
 // A copy of the class's store to change.
-function _resDraft(cid) {
+export function _resDraft(cid) {
   var s = _resStored(cid);
   return {
     rows: s.rows.map(function (r) {
@@ -58,7 +60,7 @@ function _resDraft(cid) {
    a dot in it or is localhost. → { ok: true, url, host } or { ok: false,
    reason: 'empty' | 'not_web' | 'too_long' }. */
 /** @returns {{ ok: true, url: string, host: string } | { ok: false, reason: string }} */
-function assessmentLinkCheck(address) {
+export function assessmentLinkCheck(address) {
   var s = String(address == null ? '' : address).trim();
   if (!s) return { ok: false, reason: 'empty' };
   if (!/^[a-z][a-z0-9+.-]*:/i.test(s) || /^[a-z0-9.-]+:\d+(\/|$)/i.test(s)) s = 'https://' + s.replace(/^\/+/, '');
@@ -84,7 +86,7 @@ function assessmentLinkCheck(address) {
 
 /* The site a link goes to, as a student reads it: its host without www.
    (britannica.com). '' for anything that is not an http(s) address. */
-function resourceHost(url) {
+export function resourceHost(url) {
   try {
     var u = new URL(String(url || ''));
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
@@ -96,7 +98,7 @@ function resourceHost(url) {
 
 /* The name a link with none is given: its address without https:// and
    www. (britannica.com/science/density), at most 200 characters. */
-function _resLinkTitle(url) {
+export function _resLinkTitle(url) {
   var s = String(url || '')
     .replace(/^https?:\/\//i, '')
     .replace(/^www\./i, '')
@@ -104,7 +106,7 @@ function _resLinkTitle(url) {
   return s.length > RESOURCE_TITLE_MAX ? s.slice(0, RESOURCE_TITLE_MAX - 1) + '…' : s;
 }
 
-function _resTitle(title, fallback) {
+export function _resTitle(title, fallback) {
   var t = String(title == null ? '' : title)
     .replace(/\s+/g, ' ')
     .trim();
@@ -112,24 +114,24 @@ function _resTitle(title, fallback) {
   return t.length > RESOURCE_TITLE_MAX ? t.slice(0, RESOURCE_TITLE_MAX) : t;
 }
 
-function _resLocalId() {
+export function _resLocalId() {
   return 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-function _resLive(cid) {
+export function _resLive(cid) {
   return !!cid && !_isDemoSession() && _serverKeepsRows(cid);
 }
 
 /* Can class `cid` have handouts and links? Demo Mode, or a signed-in class
    the server keeps student-page rows for, once the server has the calls.
    The form shows the field only where the student page is on as well. */
-function assessmentResourcesOffered(cid) {
+export function assessmentResourcesOffered(cid) {
   if (!cid) return false;
   if (_isDemoSession()) return true;
   return _resLive(cid) && !_resMissing;
 }
 
-function _resRowOut(r) {
+export function _resRowOut(r) {
   var kind = r.kind === 'pdf' || _resIsFileKind(r.kind) ? r.kind : 'link';
   var pages = Array.isArray(r.pages) ? r.pages : null;
   return {
@@ -147,7 +149,7 @@ function _resRowOut(r) {
   };
 }
 
-function _resSorted(rows) {
+export function _resSorted(rows) {
   return rows.slice().sort(function (x, y) {
     return (
       (Number(x.position) || 0) - (Number(y.position) || 0) ||
@@ -160,7 +162,7 @@ function _resSorted(rows) {
    added: [ { id, assessmentId, kind, title, url, host, pageCount, status,
    position } ]. opts.ready: only those students can open (a handout still
    uploading is left out). */
-function getAssessmentResources(cid, aid, opts) {
+export function getAssessmentResources(cid, aid, opts) {
   if (!cid || !aid) return [];
   var ready = !!(opts && opts.ready);
   return _resSorted(
@@ -170,7 +172,7 @@ function getAssessmentResources(cid, aid, opts) {
   ).map(_resRowOut);
 }
 
-function _resNextPosition(rows, aid) {
+export function _resNextPosition(rows, aid) {
   var top = 0;
   rows.forEach(function (r) {
     if (r && String(r.assessment_id) === String(aid)) top = Math.max(top, Number(r.position) || 0);
@@ -178,7 +180,7 @@ function _resNextPosition(rows, aid) {
   return top + 1;
 }
 
-function _resFind(cid, rid) {
+export function _resFind(cid, rid) {
   return (
     _resStored(cid).rows.filter(function (r) {
       return r && r.id === rid;
@@ -187,7 +189,7 @@ function _resFind(cid, rid) {
 }
 
 // Screens that show handouts and links draw again.
-function _resChanged(cid) {
+export function _resChanged(cid) {
   if (typeof document === 'undefined') return;
   if (typeof document.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
     document.dispatchEvent(new CustomEvent('fv:resources-changed', { detail: { cid: cid } }));
@@ -195,7 +197,7 @@ function _resChanged(cid) {
 }
 
 // A row the server sent, as it is kept here, or null.
-function _resFromServer(row) {
+export function _resFromServer(row) {
   if (!_plainObject(row) || !_isUuid(row.id) || !_isUuid(row.assessment_id)) return null;
   var kind = row.kind === 'pdf' || row.kind === 'link' || _resIsFileKind(row.kind) ? row.kind : null;
   if (!kind) return null;
@@ -227,7 +229,7 @@ function _resFromServer(row) {
 /* Add a link to assessment `aid`. `title` is the name students see; with
    none they see the address. → Promise of { ok: true, resource } or { ok:
    false, reason } (the reasons of assessmentLinkCheck, or 'not_available'). */
-function addAssessmentLink(cid, aid, address, title) {
+export function addAssessmentLink(cid, aid, address, title) {
   var check = assessmentLinkCheck(address);
   if (!check.ok) return Promise.resolve(check);
   if (!assessmentResourcesOffered(cid) || !aid) return Promise.resolve({ ok: false, reason: 'not_available' });
@@ -265,7 +267,7 @@ function addAssessmentLink(cid, aid, address, title) {
    'too_many_pages' | 'no_pages' | 'storage_full' | 'store_failed' |
    'no_photo_store' | 'not_available' }. `original`: the PDF itself, kept
    beside the pages when it can be (data-handout-files.js, "A PDF handout's original"). */
-function addAssessmentHandout(cid, aid, title, pages, original) {
+export function addAssessmentHandout(cid, aid, title, pages, original) {
   if (!Array.isArray(pages) || !pages.length) return Promise.resolve({ ok: false, reason: 'no_pages' });
   if (pages.length > RESOURCE_MAX_PAGES) return Promise.resolve({ ok: false, reason: 'too_many_pages' });
   if (!assessmentResourcesOffered(cid) || !aid) return Promise.resolve({ ok: false, reason: 'not_available' });
@@ -311,7 +313,7 @@ function addAssessmentHandout(cid, aid, title, pages, original) {
     });
 }
 
-function _resQueueIds(row) {
+export function _resQueueIds(row) {
   return ((row && row.pages) || [])
     .concat(row && typeof row.file === 'string' ? [row.file] : [])
     .concat(row && typeof row.original === 'string' ? [row.original] : [])
@@ -324,7 +326,7 @@ function _resQueueIds(row) {
 
 /* Take a handout or link off its assessment. Its pages still on this
    device go too. → Promise of { ok }. */
-function removeAssessmentResource(cid, rid) {
+export function removeAssessmentResource(cid, rid) {
   var row = _resFind(cid, rid);
   if (!row) return Promise.resolve({ ok: false, reason: 'not_found' });
   var draft = _resDraft(cid);
@@ -354,7 +356,7 @@ function removeAssessmentResource(cid, rid) {
    Mode's are all here. Rows this device added that have not landed, and
    rows removed here whose removal has not, are kept as this device has
    them. Resolves when done; never rejects. */
-function refreshAssessmentResources(cid, force) {
+export function refreshAssessmentResources(cid, force) {
   if (!_resLive(cid) || _resMissing) return Promise.resolve();
   if (_resReading[cid]) return _resReading[cid];
   if (!force && _resReadAt[cid] && Date.now() - _resReadAt[cid] < _RES_REFRESH_MS) return Promise.resolve();
@@ -392,7 +394,7 @@ function refreshAssessmentResources(cid, force) {
   return run;
 }
 
-function _resTakeServer(cid, serverRows) {
+export function _resTakeServer(cid, serverRows) {
   var before = _resStored(cid);
   var gone = before.gone.filter(function (id) {
     // Still waiting to land: kept out of what the server says.
@@ -429,7 +431,7 @@ function _resTakeServer(cid, serverRows) {
   _resChanged(cid);
 }
 
-function _resRemovalQueued(rid) {
+export function _resRemovalQueued(rid) {
   var q = window.v2Queue;
   if (!q || typeof q.queued !== 'function') return false;
   try {
@@ -443,11 +445,11 @@ function _resRemovalQueued(rid) {
 
 /* ── A handout's upload (signed in) ── */
 
-function _handoutUploads() {
+export function _handoutUploads() {
   var all = _safeParseLS(_HANDOUT_UPLOADS_KEY, null);
   return _plainObject(all) ? all : {};
 }
-function _handoutUploadsSave(all) {
+export function _handoutUploadsSave(all) {
   if (!Object.keys(all).length) {
     try {
       localStorage.removeItem(_HANDOUT_UPLOADS_KEY);
@@ -462,7 +464,7 @@ function _handoutUploadsSave(all) {
 /* start_handout_upload (a PDF's pages) or, for a handout file (`file`: {
    kind, bytes }), start_handout_file, through the outbox, keyed so a retry
    is the same start. */
-function _handoutStart(cid, aid, rid, title, queued, file, original) {
+export function _handoutStart(cid, aid, rid, title, queued, file, original) {
   var key = _newEntryId();
   var all = _handoutUploads();
   all[key] = {
@@ -498,7 +500,7 @@ function _handoutStart(cid, aid, rid, title, queued, file, original) {
    server's resource id and the path named for it, in page order, and
    goes up. A path that is not this class's and this handout's, or a count
    that does not match, gives the upload up. Runs once per start. */
-function _handoutStarted(key, data) {
+export function _handoutStarted(key, data) {
   var rec = _handoutUploads()[key];
   if (!rec || rec.placed) return Promise.resolve(null);
   var res = _rpcObject(data) || {};
@@ -550,7 +552,7 @@ function _handoutStarted(key, data) {
 /* The upload is given up: its pages leave the device and the handout is
    taken off the assessment here. `refused`: the server said no after the
    form had closed, so the sync dot says photos were dropped. */
-function _handoutGiveUp(rec, refused) {
+export function _handoutGiveUp(rec, refused) {
   var all = _handoutUploads();
   delete all[rec.key];
   _handoutUploadsSave(all);
@@ -567,7 +569,7 @@ function _handoutGiveUp(rec, refused) {
   });
 }
 
-function _handoutUploadByBatch(batch) {
+export function _handoutUploadByBatch(batch) {
   var all = _handoutUploads();
   var keys = Object.keys(all);
   for (var i = 0; i < keys.length; i++) if (all[keys[i]] && all[keys[i]].batch === batch) return all[keys[i]];
@@ -579,7 +581,7 @@ function _handoutUploadByBatch(batch) {
    error } as the queue reads it: none once it is ready (or the handout is
    gone, so its pages are let go), a passing one while the server still
    misses a page (each is sent again), a lasting one for anything else. */
-async function _handoutCommit(batch) {
+export async function _handoutCommit(batch) {
   var rid = batch && batch.ids && batch.ids.resource;
   if (!_isUuid(rid)) return { error: { message: 'no resource id', status: 422 } };
   var fileKind = _handoutFileKindOf(batch);
@@ -658,7 +660,7 @@ async function _handoutCommit(batch) {
 }
 
 /* The outbox's word on a handouts-and-links write (_onOutboxEvent). */
-function _onResourceWriteEvent(kind, endpoint, payload, data) {
+export function _onResourceWriteEvent(kind, endpoint, payload, data) {
   // Adding or removing one does not move the class's sync version: the class is read again after each write lands.
   if (kind === 'flush:success') _resReadAfterWrite(payload);
   try {
@@ -728,7 +730,7 @@ function _onResourceWriteEvent(kind, endpoint, payload, data) {
 /* After one of this device's writes landed: the class it was in is read
    again (list_course_resources), a tick later so the write's own follow-up
    is in first. A removal names no class: each class read before is. */
-function _resReadAfterWrite(payload) {
+export function _resReadAfterWrite(payload) {
   var cid =
     (payload && payload.p_course_id) ||
     (payload && payload.p_assessment_id ? _classOfAssessment(payload.p_assessment_id) : null);
@@ -742,7 +744,7 @@ function _resReadAfterWrite(payload) {
 
 /* A resource's local id became the server's (_rekey 'resource'): the row,
    the removal list, the upload on its way and its waiting pages take it. */
-function _rekeyResource(cid, localId, serverId) {
+export function _rekeyResource(cid, localId, serverId) {
   var s = _resStored(cid);
   var hit =
     s.gone.indexOf(localId) >= 0 ||
@@ -773,7 +775,7 @@ function _rekeyResource(cid, localId, serverId) {
 }
 
 // A new assessment's id became the server's: its handouts and links follow it.
-function _resAssessmentRekeyed(e) {
+export function _resAssessmentRekeyed(e) {
   var d = e && e.detail;
   if (!d || d.kind !== 'assessment' || !d.cid || !_isUuid(d.to)) return;
   var hit = _resStored(d.cid).rows.some(function (r) {
@@ -798,9 +800,60 @@ function _resAssessmentRekeyed(e) {
 }
 
 /* A signed-in page opening: handout pages left waiting by an earlier visit go. */
-function _resumeHandoutUploads() {
+export function _resumeHandoutUploads() {
   if (_signInWait) return void _signInWait.then(_resumeHandoutUploads); // not before start-up's re-check has answered
   if (_isDemoSession() || !_writesEnabled() || !Object.keys(_handoutUploads()).length) return;
   var q = _wireWorkQueue();
   if (q && typeof q.send === 'function') q.send();
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _resStored,
+  _resWrite,
+  _resDraft,
+  assessmentLinkCheck,
+  resourceHost,
+  _resLinkTitle,
+  _resTitle,
+  _resLocalId,
+  _resLive,
+  assessmentResourcesOffered,
+  _resRowOut,
+  _resSorted,
+  _resNextPosition,
+  _resChanged,
+  _resFromServer,
+  addAssessmentLink,
+  addAssessmentHandout,
+  _resQueueIds,
+  removeAssessmentResource,
+  refreshAssessmentResources,
+  _resTakeServer,
+  _resRemovalQueued,
+  _handoutUploads,
+  _handoutUploadsSave,
+  _handoutStart,
+  _handoutStarted,
+  _handoutGiveUp,
+  _handoutUploadByBatch,
+  _handoutCommit,
+  _onResourceWriteEvent,
+  _resReadAfterWrite,
+  _rekeyResource,
+  _resAssessmentRekeyed,
+  _resumeHandoutUploads,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  getAssessmentResources: {
+    get: () => getAssessmentResources,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getAssessmentResources = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _resFind: { get: () => _resFind, set: value => (_resFind = value), configurable: true },
+});
