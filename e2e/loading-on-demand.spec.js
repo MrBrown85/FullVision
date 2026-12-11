@@ -107,7 +107,10 @@ test.describe('Reports loads its scripts when opened', () => {
     await expectQuestionnaire(page);
     await expect(page).toHaveTitle('FullVision — Reporting');
     expect(reportsAsked(asked)).toEqual(REPORTS);
-    // They ran in order: each script is added once the one before has run.
+    // They ran in order: each is run once the one before has, a classic script by a tag the router adds and a
+    // module by its own import() (teacher/router-imports.js), which adds no tag.
+    const modules = await page.evaluate(() => Object.keys(window.RouterImports));
+    expect(REPORTS.filter(f => modules.includes(f)).length).toBeGreaterThan(0);
     expect(
       await page.evaluate(
         files =>
@@ -116,7 +119,8 @@ test.describe('Reports loads its scripts when opened', () => {
             .filter(p => files.includes(p)),
         REPORTS,
       ),
-    ).toEqual(REPORTS);
+    ).toEqual(REPORTS.filter(f => !modules.includes(f)));
+    expect(await page.evaluate(() => typeof window.ReportWc + typeof window.ReportToolbar)).toBe('objectobject');
 
     // Progress Reports and Page Studio, on the same load.
     await page.getByRole('tab', { name: 'Print Reports' }).click();

@@ -16,6 +16,8 @@ import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { pageGlobals } from '../scripts/lint-globals.mjs';
 import { fullUrls } from '../scripts/sw-precache.mjs';
+import { diskRepo, routerImports } from '../scripts/modules/repo.mjs';
+import { sourceTypeOf } from '../scripts/source-type.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const swSource = readFileSync(resolve(root, 'sw.js'), 'utf-8');
@@ -96,5 +98,19 @@ describe('scripts loaded on demand', () => {
   it("are in the desktop page's lazy list for the linter", () => {
     const { lazy } = pageGlobals(root).pages.desktop;
     expect(scripts.filter(src => !lazy.includes(src.slice(1)))).toEqual([]);
+  });
+
+  /* A module in a list is loaded by its own import() in teacher/router-imports.js, with a literal path a build can
+     follow; every other file by a script tag. routerImports() throws on a key that is not the file its import()
+     names, or an import() whose path is not a literal. */
+  it('the ones loaded with import() are modules the router lists, in its order, each import() naming its key', () => {
+    const imported = [...routerImports(diskRepo(root))].map(f => '/' + f);
+    expect(imported.length).toBeGreaterThan(0);
+    expect(imported.filter(src => !scripts.includes(src))).toEqual([]);
+    expect(imported).toEqual(scripts.filter(src => imported.includes(src)));
+    for (const src of scripts)
+      expect(sourceTypeOf(readFileSync(resolve(root, src.slice(1)), 'utf-8')), src).toBe(
+        imported.includes(src) ? 'module' : 'script',
+      );
   });
 });
