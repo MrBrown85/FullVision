@@ -253,8 +253,8 @@ function resetSession() {
   _rubricSaveQueue = {};
   _serverState = {};
   Object.keys(_listSaves).forEach(key => delete _listSaves[key]);
-  _readBacksOwed.length = 0; // a new page owes none
-  _readBackUnsubscribe = null;
+  // A new page owes no read-backs: the module's own memory starts anew.
+  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.js' });
   _idRekeys = {};
   _localWrites = {};
   _refreshState = {};
@@ -267,7 +267,6 @@ function resetSession() {
 
 function reloadPage() {
   resetSession();
-  runInThisContext(READ_BACK_SOURCE, { filename: 'shared/rubric-rows-as-sent.js' });
   var queue = loadQueueModule();
   _outbox();
   return queue;
