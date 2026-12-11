@@ -206,7 +206,7 @@ window.Router = (function () {
   /** @param {string} src */
   function _runScript(src) {
     // A module is loaded with its own import() (teacher/router-imports.js); any other file, by a script tag.
-    var load = window.RouterImports && RouterImports[src];
+    const load = window.RouterImports && RouterImports[src];
     if (load) return load().then(() => void (_ran[src] = true));
     return /** @type {Promise<void>} */ (
       new Promise(function (resolve, reject) {
