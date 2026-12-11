@@ -15,9 +15,11 @@
      the phone grader's strip). One address per file and size is asked for once and kept while
      any img on the page shows it, so drawing the screen again asks for
      nothing new. An answer is drawn only if, when it comes, the holder has
-     not been let go and lookup(img) still gives a file with the same id and
-     address; otherwise that img is left alone, and an address no img took
-     is let go.
+     not been let go and the lookup that img was filled with still gives a
+     file with the same id and address; otherwise that img is left alone.
+     Thumbnails on screen are asked for first, and the rest once those are
+     in (or after WAVE_MS), so the tiles a teacher is looking at never wait
+     behind the ones further down.
      An img that wants the whole page and also says data-work-first="thumb"
      shows the file's thumbnail while the page is on its way, when that
      thumbnail is already held or asked for (no request of its own), and
@@ -25,139 +27,294 @@
      showing the thumbnail until the page is ready, so nothing flashes.
    pics.sweep()       lets go of every address no img on the page shows.
    pics.releaseAll()  lets go of everything; answers still on their way are
-                      let go when they come.
+                      not drawn when they come.
    pics.held()        how many addresses are held (for tests).
+
+   What a holder lets go is handed back to WorkKept (shared/work-kept.js),
+   which holds every picture once for the whole page: a thumbnail stays in
+   memory there for the next draw, tab or visit, within its limits, and a
+   whole page is let go. A file two holders want is fetched once.
+   WorkThumbs.forget() lets go of everything kept that no screen shows.
 
    The phone grader (teacher-mobile/grade-photos.js) uses it too. Other
    screens that show work today load their pictures their own way (the
    grader's work pane in teacher/page-assignments.js,
    teacher-mobile/add-work.js); they can move to this later. Nothing here calls the server. */
+import { WorkKept } from './work-kept.js';
+
+/** @typedef {import('./work-kept.js').KeptPicture} KeptPicture */
+/** @typedef {{ id?: string, path?: string, thumb_path?: string } | null | undefined} WorkFile */
+/** @typedef {(img: HTMLImageElement) => WorkFile} WorkLookup the file an img shows now */
+/** @typedef {{ img: HTMLImageElement, lookup: WorkLookup }} WorkWaiter */
+/** @typedef {{ pic: KeptPicture, imgs: HTMLImageElement[] }} WorkSlot */
+/**
+ * One screen's pictures.
+ * @typedef {object} WorkHolder
+ * @property {Record<string, WorkSlot>} mine key → the picture and the imgs here that show it
+ * @property {Record<string, WorkWaiter[]>} waiting key → imgs asked for, answer not in yet
+ * @property {Record<string, WorkWaiter[]>} early thumbnail key → imgs that show it until their page is in
+ * @property {WeakSet<HTMLImageElement>} standing imgs showing a thumbnail until their page is in
+ * @property {Array<() => void>} later thumbnails off screen, asked for once the ones on screen are in
+ * @property {number} out asks not answered yet
+ * @property {number} gen
+ */
+
 export const WorkThumbs = (function () {
   'use strict';
 
+  const NEAR = 200; // px past the window's edge that still counts as on screen
+  const WAVE_MS = 1500; // the thumbnails off screen wait no longer than this for the ones on screen
+
+  /** @param {HTMLImageElement} img */
   function _which(img) {
     return img.getAttribute('data-work-which') === 'page' ? 'page' : 'thumb';
   }
 
+  /**
+   * @param {WorkFile} file
+   * @param {string} which
+   */
   function _address(file, which) {
-    var a = file ? (which === 'thumb' ? file.thumb_path : file.path) : null;
+    const a = file ? (which === 'thumb' ? file.thumb_path : file.path) : null;
     return typeof a === 'string' && a ? a : null;
   }
 
+  /**
+   * @param {string} cid
+   * @param {WorkFile} file
+   * @param {string} which
+   */
   function _key(cid, file, which) {
-    return [cid, which, file.id, _address(file, which)].join('|');
+    return [cid, which, file && file.id, _address(file, which)].join('|');
+  }
+
+  // An img waits once, by the lookup of the draw that asked last.
+  /**
+   * @param {WorkWaiter[]} list
+   * @param {WorkWaiter} w
+   */
+  function _wait(list, w) {
+    const old = list.find(function (one) {
+      return one.img === w.img;
+    });
+    if (old) old.lookup = w.lookup;
+    else list.push(w);
+  }
+
+  // Laid out, and wholly outside the window and the strip around it.
+  /** @param {HTMLImageElement} img */
+  function _offScreen(img) {
+    if (typeof img.getBoundingClientRect !== 'function') return false;
+    const r = img.getBoundingClientRect();
+    const h = window.innerHeight || 0;
+    const w = window.innerWidth || 0;
+    if (!r || !(r.width > 0) || !(r.height > 0) || !h || !w) return false;
+    return r.top > h + NEAR || r.bottom < -NEAR || r.left > w + NEAR || r.right < -NEAR;
+  }
+
+  /**
+   * @param {WorkHolder} h
+   * @param {WorkSlot} slot
+   * @param {HTMLImageElement} img
+   * @param {boolean} [standIn]
+   */
+  function _show(h, slot, img, standIn) {
+    img.setAttribute('src', slot.pic.page.url);
+    // The imgs of an earlier draw are gone from the page.
+    slot.imgs = slot.imgs.filter(function (one) {
+      return one !== img && one.isConnected;
+    });
+    slot.imgs.push(img);
+    if (standIn) h.standing.add(img);
+    else h.standing.delete(img);
+  }
+
+  // The img shows its own picture: nothing more to do for it.
+  /**
+   * @param {WorkHolder} h
+   * @param {HTMLImageElement} img
+   */
+  function _done(h, img) {
+    return !!img.getAttribute('src') && !h.standing.has(img);
+  }
+
+  // This holder's own hold on a picture the page has.
+  /**
+   * @param {WorkHolder} h
+   * @param {string} key
+   * @param {KeptPicture} pic
+   */
+  function _slot(h, key, pic) {
+    if (!h.mine[key]) {
+      WorkKept.take(pic);
+      h.mine[key] = { pic: pic, imgs: [] };
+    }
+    return h.mine[key];
+  }
+
+  // The thumbnail while the page is on its way, if it is kept or asked for already.
+  /**
+   * @param {WorkHolder} h
+   * @param {string} cid
+   * @param {WorkWaiter} w
+   * @param {WorkFile} file
+   */
+  function _standIn(h, cid, w, file) {
+    if (w.img.getAttribute('src') || !_address(file, 'thumb')) return;
+    const key = _key(cid, file, 'thumb');
+    const pic = WorkKept.have(key);
+    if (h.mine[key] || pic)
+      return _show(h, h.mine[key] || _slot(h, key, /** @type {KeptPicture} */ (pic)), w.img, true);
+    if (!h.waiting[key]) return;
+    h.early[key] = h.early[key] || [];
+    _wait(h.early[key], w);
+  }
+
+  // An answer: drawn in each img that asked and still wants that file.
+  /**
+   * @param {WorkHolder} h
+   * @param {number} gen
+   * @param {string} cid
+   * @param {string} which
+   * @param {string} key
+   * @param {KeptPicture | null} pic
+   */
+  function _answer(h, gen, cid, which, key, pic) {
+    if (gen !== h.gen) return; // let go of everything since it was asked: no img takes it
+    const waiters = h.waiting[key] || [];
+    const standIns = h.early[key] || [];
+    delete h.waiting[key];
+    delete h.early[key];
+    h.out--;
+    if (!pic) return;
+    const slot = h.mine[key] || { pic: pic, imgs: [] };
+    const still = function (/** @type {WorkWaiter} */ w) {
+      const now = w.lookup(w.img);
+      return w.img.isConnected && !!_address(now, which) && _key(cid, now, which) === key;
+    };
+    waiters.forEach(function (w) {
+      if (!_done(h, w.img) && _which(w.img) === which && still(w)) _show(h, slot, w.img);
+    });
+    // A thumbnail standing in for a page not in yet.
+    standIns.forEach(function (w) {
+      if (!w.img.getAttribute('src') && still(w)) _show(h, slot, w.img, true);
+    });
+    if (!slot.imgs.length || h.mine[key]) return; // one no img took stays with WorkKept, or is let go there
+    WorkKept.take(pic);
+    h.mine[key] = slot;
+  }
+
+  /**
+   * @param {WorkHolder} h
+   * @param {string} cid
+   * @param {WorkFile} file
+   * @param {string} which
+   * @param {string} key
+   */
+  function _ask(h, cid, file, which, key) {
+    const gen = h.gen;
+    h.out++;
+    const open = function () {
+      return openStudentWorkPage(cid, file, which);
+    };
+    WorkKept.ask(key, cid, which === 'thumb', open, function (pic) {
+      _answer(h, gen, cid, which, key, pic);
+      _next(h, false);
+    });
+  }
+
+  // The thumbnails off screen, once the ones on screen are in.
+  /**
+   * @param {WorkHolder} h
+   * @param {boolean} now
+   */
+  function _next(h, now) {
+    if (!h.later.length || (h.out > 0 && !now)) return;
+    h.later.splice(0).forEach(function (ask) {
+      ask();
+    });
+  }
+
+  /**
+   * @param {WorkHolder} h
+   * @param {Element | null | undefined} root
+   * @param {string} cid
+   * @param {WorkLookup} lookup
+   */
+  function _fill(h, root, cid, lookup) {
+    if (!root || typeof lookup !== 'function' || typeof openStudentWorkPage !== 'function') return;
+    /** @type {Array<[WorkWaiter, WorkFile]>} */
+    const first = [];
+    const before = h.later.length;
+    Array.prototype.forEach.call(
+      root.querySelectorAll('img[data-work-pic]'),
+      function (/** @type {HTMLImageElement} */ img) {
+        if (_done(h, img)) return;
+        const which = _which(img);
+        const file = lookup(img);
+        if (!_address(file, which)) return;
+        const key = _key(cid, file, which);
+        const pic = h.mine[key] ? null : WorkKept.have(key);
+        if (h.mine[key] || pic) return _show(h, h.mine[key] || _slot(h, key, /** @type {KeptPicture} */ (pic)), img);
+        const w = { img: img, lookup: lookup };
+        if (which === 'page' && img.getAttribute('data-work-first') === 'thumb') first.push([w, file]);
+        if (h.waiting[key]) return _wait(h.waiting[key], w);
+        h.waiting[key] = [w];
+        const ask = _ask.bind(null, h, cid, file, which, key);
+        if (which === 'thumb' && !WorkKept.asked(key) && _offScreen(img)) h.later.push(ask);
+        else ask();
+      },
+    );
+    // Once every img has asked, so a thumbnail asked for further down counts too.
+    first.forEach(function (pair) {
+      _standIn(h, cid, pair[0], pair[1]);
+    });
+    _next(h, false);
+    if (h.later.length > before) setTimeout(_next, WAVE_MS, h, true);
+  }
+
+  /** @param {WorkHolder} h */
+  function _sweep(h) {
+    Object.keys(h.mine).forEach(function (key) {
+      const slot = h.mine[key];
+      slot.imgs = slot.imgs.filter(function (img) {
+        return img.isConnected && img.getAttribute('src') === slot.pic.page.url;
+      });
+      if (slot.imgs.length) return;
+      delete h.mine[key];
+      WorkKept.drop(slot.pic);
+    });
+  }
+
+  /** @param {WorkHolder} h */
+  function _releaseAll(h) {
+    h.gen++;
+    Object.keys(h.mine).forEach(function (key) {
+      WorkKept.drop(h.mine[key].pic);
+    });
+    h.mine = {};
+    h.waiting = {};
+    h.early = {};
+    h.later = [];
+    h.out = 0;
   }
 
   function holder() {
-    var held = {}; // key → { page, imgs }
-    var waiting = {}; // key → [img, …] asked for, answer not in yet
-    var early = {}; // thumbnail key → [img, …] that show it until their page is in
-    var standing = new WeakSet(); // imgs showing a thumbnail until their page is in
-    var gen = 0;
-
-    function _show(entry, img, standIn) {
-      img.setAttribute('src', entry.page.url);
-      if (entry.imgs.indexOf(img) < 0) entry.imgs.push(img);
-      if (standIn) standing.add(img);
-      else standing.delete(img);
-    }
-
-    // The img shows its own picture: nothing more to do for it.
-    function _done(img) {
-      return !!img.getAttribute('src') && !standing.has(img);
-    }
-
-    // The thumbnail while the page is on its way, if it is held or asked for already.
-    function _standIn(cid, img, file) {
-      if (img.getAttribute('src') || !_address(file, 'thumb')) return;
-      var key = _key(cid, file, 'thumb');
-      if (held[key]) return _show(held[key], img, true);
-      if (!waiting[key]) return;
-      early[key] = early[key] || [];
-      if (early[key].indexOf(img) < 0) early[key].push(img);
-    }
-
-    function fill(root, cid, lookup) {
-      if (!root || typeof lookup !== 'function' || typeof openStudentWorkPage !== 'function') return;
-      var later = [];
-      Array.prototype.forEach.call(root.querySelectorAll('img[data-work-pic]'), function (img) {
-        if (_done(img)) return;
-        var which = _which(img);
-        var file = lookup(img);
-        if (!_address(file, which)) return;
-        var key = _key(cid, file, which);
-        if (held[key]) return _show(held[key], img);
-        if (which === 'page' && img.getAttribute('data-work-first') === 'thumb') later.push([img, file]);
-        if (waiting[key]) {
-          if (waiting[key].indexOf(img) < 0) waiting[key].push(img);
-          return;
-        }
-        waiting[key] = [img];
-        var mine = gen;
-        openStudentWorkPage(cid, file, which).then(function (page) {
-          // Let go of everything since it was asked: no img takes it.
-          var imgs = mine === gen ? waiting[key] || [] : [];
-          var standIns = mine === gen ? early[key] || [] : [];
-          if (mine === gen) {
-            delete waiting[key];
-            delete early[key];
-          }
-          if (!page) return;
-          var entry = { page: page, imgs: [] };
-          var still = function (one) {
-            var now = lookup(one);
-            return one.isConnected && !!_address(now, which) && _key(cid, now, which) === key;
-          };
-          imgs.forEach(function (one) {
-            if (!_done(one) && _which(one) === which && still(one)) _show(entry, one);
-          });
-          // A thumbnail standing in for a page not in yet.
-          standIns.forEach(function (one) {
-            if (!one.getAttribute('src') && still(one)) _show(entry, one, true);
-          });
-          if (!entry.imgs.length) return page.release();
-          held[key] = entry;
-        });
-      });
-      // Once every img has asked, so a thumbnail asked for further down counts too.
-      later.forEach(function (pair) {
-        _standIn(cid, pair[0], pair[1]);
-      });
-    }
-
-    function sweep() {
-      Object.keys(held).forEach(function (key) {
-        var entry = held[key];
-        entry.imgs = entry.imgs.filter(function (img) {
-          return img.isConnected && img.getAttribute('src') === entry.page.url;
-        });
-        if (entry.imgs.length) return;
-        entry.page.release();
-        delete held[key];
-      });
-    }
-
-    function releaseAll() {
-      gen++;
-      Object.keys(held).forEach(function (key) {
-        held[key].page.release();
-      });
-      held = {};
-      waiting = {};
-      early = {};
-    }
-
+    /** @type {WorkHolder} */
+    const h = { mine: {}, waiting: {}, early: {}, standing: new WeakSet(), later: [], out: 0, gen: 0 };
     return {
-      fill: fill,
-      sweep: sweep,
-      releaseAll: releaseAll,
+      fill: /** @type {(root: Element | null | undefined, cid: string, lookup: WorkLookup) => void} */ (
+        _fill.bind(null, h)
+      ),
+      sweep: _sweep.bind(null, h),
+      releaseAll: _releaseAll.bind(null, h),
       held: function () {
-        return Object.keys(held).length;
+        return Object.keys(h.mine).length;
       },
     };
   }
 
-  return { holder: holder };
+  return { holder: holder, forget: WorkKept.forget, kept: WorkKept.stats };
 })();
 
 window.WorkThumbs = WorkThumbs; // bridge until the classic files that read it import it

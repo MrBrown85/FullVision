@@ -1,6 +1,8 @@
 // @ts-check
 /* student-detail.js — Mobile student detail rendering helpers */
-window.MStudentDetail = (function () {
+import { CompetencyWording } from '../shared/competency-wording.js';
+
+export const MStudentDetail = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -983,3 +985,5 @@ window.MStudentDetail = (function () {
     followUp: followUp,
   };
 })();
+
+window.MStudentDetail = MStudentDetail; // bridge until the classic files that read it import it

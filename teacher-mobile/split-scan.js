@@ -38,7 +38,9 @@
    MSplitScan.choose(file)          a file chosen on the screen.
    MSplitScan.close() / isOpen() */
 
-/** @type {any} */ (window).MSplitScan = (function () {
+import { MSplitScanModel } from './split-scan-model.js';
+
+export const MSplitScan = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -1418,3 +1420,5 @@
     },
   };
 })();
+
+window.MSplitScan = MSplitScan; // bridge until the classic files that read it import it

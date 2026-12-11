@@ -140,6 +140,7 @@ afterEach(() => {
   WorkWall.close(true);
   WorkWall.unmountTab(true);
   if (window.PageStudent && PageStudent.destroy) PageStudent.destroy();
+  WorkThumbs.forget(); // nothing kept for the next test (shared/work-kept.js)
   globalThis.openStudentWorkPage = realOpen;
   window.PageAssignments = realPA;
   globalThis.document = stubDocument;
@@ -234,18 +235,22 @@ describe('the wall', () => {
     expect(asked.length).toBe(28);
   });
 
-  it('a thumbnail that comes after the wall closed is let go, not drawn', async () => {
+  it('a thumbnail that comes after the wall closed is not drawn; it is kept, and let go when the app is left', async () => {
     seed();
     const release = vi.fn();
-    let answer;
-    globalThis.openStudentWorkPage = () => new Promise(r => (answer = r));
+    const answers = [];
+    globalThis.openStudentWorkPage = () => new Promise(r => answers.push(r));
     WorkWall.open(CID, PIECE);
     const img = $('.ww-card img');
     WorkWall.close();
-    answer({ url: '/x.jpg', release });
+    answers.forEach(answer => answer({ url: '/x.jpg', release }));
     await settle();
-    expect(release).toHaveBeenCalledTimes(1);
     expect(img.getAttribute('src')).toBe(null);
+    // In memory for the next draw (shared/work-kept.js), not on any screen.
+    expect(release).not.toHaveBeenCalled();
+    expect(WorkThumbs.kept().idle).toBe(answers.length);
+    WorkThumbs.forget();
+    expect(release).toHaveBeenCalledTimes(answers.length);
   });
 
   it('cards: the first page, the name, the level through calc.js', async () => {
@@ -787,14 +792,19 @@ describe("the Work tab on the teacher's student page", () => {
     expect(opts.studentIds).toEqual([IDS[0]]);
   });
 
-  it('leaving the page lets the pictures go', async () => {
+  it('leaving the page hands the thumbnails back; leaving the app lets them go', async () => {
     seed();
     const release = vi.fn();
     globalThis.openStudentWorkPage = () => Promise.resolve({ url: '/x.jpg', release });
     openStudent(IDS[0]);
     await settle();
     expect(release).not.toHaveBeenCalled();
+    expect(WorkThumbs.kept()).toMatchObject({ pictures: 2, idle: 0 });
     PageStudent.destroy();
+    // No screen shows them: kept in memory for the way back (shared/work-kept.js), within its limits.
+    expect(release).not.toHaveBeenCalled();
+    expect(WorkThumbs.kept()).toMatchObject({ pictures: 2, idle: 2 });
+    WorkThumbs.forget();
     expect(release).toHaveBeenCalledTimes(2);
   });
 });
