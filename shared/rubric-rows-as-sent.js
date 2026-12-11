@@ -177,7 +177,7 @@ const readingBack = {};
  * takes its own writes (a score, a tick) with it, as its scores would go, and nothing else: a later save of the
  * rubric that waited on it goes on (releaseRubricSaves). A row the read cannot match for certain puts its waiting
  * writes on the failed list, where the sync dot shows them.
- * A read that fails is tried again when the outbox next sends (shared/data-list-saves.js, _readBackOwed): the
+ * A read that fails is tried again when the outbox next sends (_readBackOwed, below): the
  * rows are on the server, and the writes waiting on them wait on in the outbox meanwhile.
  * One read for each save: a second caller (the save's own .then) has no payload, and gets the first read.
  * @param {string} entryId
@@ -197,8 +197,8 @@ export function _resolveRubricCriteria(entryId, recs, sent) {
 }
 
 /**
- * What the save sent, as much as the match reads, kept on each record (fv-idmap-v1), so a read made after a
- * reload, or tried again, matches against it too.
+ * What the save sent, as much as the match reads, and its rubric's server id, kept on each record (fv-idmap-v1),
+ * so a read made after a reload, or tried again, matches against them too.
  * @param {Array<Record<string, any>>} recs
  * @param {SentCriterion[]} rows
  */
@@ -214,8 +214,9 @@ function keepSent(recs, rows) {
   const map = _idmap();
   recs.forEach(rec => {
     const stored = map[rec.cid] && map[rec.cid][_pendingKey(rec.kind, rec.localId)];
-    if (stored) stored.sent = kept;
-    rec.sent = kept;
+    const known = { sent: kept, _serverRubricId: rec._serverRubricId };
+    if (stored) Object.assign(stored, known);
+    Object.assign(rec, known);
   });
   _writeIdmap(map);
 }
@@ -288,6 +289,58 @@ function readBack(recs) {
     });
 }
 
+/* ── A new criterion's id, read back by the next page ────────────────────
+   upsert_rubric answers with the rubric's id only; a new criterion's or
+   checkbox's id is read back from the rubric tables (_resolveRubricCriteria).
+   A page that closes before the read returns leaves the record of the create
+   with its entry gone, and maybe a later save of the rubric waiting in the
+   outbox, naming the row by its local id. Forgetting the record, as for any
+   record whose entry is gone, let that save go with the local id in it, which
+   the server refuses. The next page keeps the record and does the read itself,
+   when the outbox next starts to send (so, online). So does this page when its
+   read fails (a dropped connection): the writes that wait on the row stay in
+   the outbox, held, instead of going to the failed list, which a page load
+   would empty with them in it. */
+/** @type {Record<string, any>[]} */
+const _readBacksOwed = [];
+/** @type {(() => void) | null} */
+let _readBackUnsubscribe = null;
+
+/**
+ * For a record whose entry has left the outbox (_prunePendingCreates).
+ * @param {NonNullable<Window['v2Queue']>} q
+ * @param {Record<string, any>} rec
+ * @returns {boolean} keep the record: its id will be read back
+ */
+export function _readBackOwed(q, rec) {
+  if ((rec.kind !== 'criterion' && rec.kind !== 'check') || !rec.queued) return false;
+  if (typeof q.subscribe !== 'function' || typeof q.deadLetter !== 'function') return false;
+  // Its create is on the failed list: the server refused it, and there is no row.
+  if (q.deadLetter().some(e => e && e.id === rec.entryId)) return false;
+  if (!_readBacksOwed.some(r => r.kind === rec.kind && r.localId === rec.localId)) _readBacksOwed.push(rec);
+  if (!_readBackUnsubscribe) {
+    _readBackUnsubscribe = q.subscribe(evt => {
+      if (evt && evt.kind === 'flush:start') _readBackNow();
+    });
+  }
+  return true;
+}
+
+function _readBackNow() {
+  if (!_readBacksOwed.length || !navigator.onLine) return;
+  const recs = _readBacksOwed.splice(0);
+  if (_readBackUnsubscribe) _readBackUnsubscribe();
+  _readBackUnsubscribe = null;
+  // One read for each save: its rows are matched against what that save sent (rec.sent), all together.
+  /** @type {Record<string, Record<string, any>[]>} */
+  const bySave = {};
+  recs.forEach(rec => {
+    if (!_pendingCreateFor(rec.kind, rec.localId)) return; // another tab's read got there first
+    (bySave[rec.entryId] = bySave[rec.entryId] || []).push(rec);
+  });
+  Object.keys(bySave).forEach(entryId => _resolveRubricCriteria(entryId, bySave[entryId]));
+}
+
 // The bridge: the classic files read these as globals until each imports them.
 Object.assign(window, {
   rubricRowsAsSent,
@@ -295,4 +348,5 @@ Object.assign(window, {
   rubricRowStillThere,
   _rubricSaveRecord,
   _resolveRubricCriteria,
+  _readBackOwed,
 });
