@@ -11,8 +11,6 @@
    (getWritingComments, shared/data-writing-comments.js), so the phone shows what the desktop grader shows.
    Nothing here writes. */
 import { BuildFlags } from '../shared/build-flags.js';
-import { MKeptFile } from './grade-kept.js';
-import { WritingWork } from '../shared/writing-work.js';
 
 export const MGradeWriting = (function () {
   'use strict';

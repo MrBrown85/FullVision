@@ -29,7 +29,6 @@
                                          leaveOut }); s.setup says what.
    AddWorkSplitSetup.html(s)             the line and Start Fresh.
    AddWorkSplitSetup.click(s, what, btn, ctx) */
-import { AddWorkSplitModel } from './add-work-split-model.js';
 import { esc } from '../shared/html.js';
 
 export const AddWorkSplitSetup = (function () {

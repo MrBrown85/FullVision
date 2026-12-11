@@ -4,7 +4,6 @@
    over what this file uses through configure(). It loads before page-assignments.js. */
 import { AssignFormEach } from './assign-form-each.js';
 import { FactorField } from './factor-field.js';
-import { QuizBuilder } from './quiz-builder.js';
 
 export const AssignFormChecks = (function () {
   'use strict';

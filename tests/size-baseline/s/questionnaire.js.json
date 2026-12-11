@@ -1,4 +1,9 @@
 {
-  "lines": 1577,
-  "functions": { "demoCustom": 57, "onClick": 117, "questionBody": 256, "questionBody > forEach callback 4": 55 }
+  "lines": 1576,
+  "functions": {
+    "demoCustom": 57,
+    "onClick": 117,
+    "questionBody": 256,
+    "questionBody > forEach callback 4": 55
+  }
 }

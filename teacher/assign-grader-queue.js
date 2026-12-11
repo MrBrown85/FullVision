@@ -2,13 +2,11 @@
 /* assign-grader-queue.js — Work to grade on the Assignments page. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-import { AddWorkClass } from './add-work-class.js';
 import { AddWorkFiles } from '../shared/add-work-files.js';
 import { AssignDraft } from './assign-draft.js';
 import { RubricWords } from './rubric-words.js';
 import { TeamHooks } from './team-hooks.js';
 import { ViewAsStudent } from './view-as-student.js';
-import { WorkWall } from '../shared/work-wall.js';
 import { esc } from '../shared/html.js';
 
 export const AssignGraderQueue = (function () {

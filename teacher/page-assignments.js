@@ -1,7 +1,5 @@
 // @ts-check
 /* ── page-assignments.js — Assignments page module ─────────── */
-import { AddFromClass } from './add-from-class.js';
-import { AddWorkClass } from './add-work-class.js';
 import { AssignBlankRubric } from './assign-blank-rubric.js';
 import { AssignCalendar } from './assign-calendar.js';
 import { AssignCardList } from './assign-card-list.js';
@@ -32,10 +30,7 @@ import { AssignToolbar } from './assign-toolbar.js';
 import { ClassResults } from './class-results.js';
 import { CritComment } from './crit-comment.js';
 import { FactorField } from './factor-field.js';
-import { QuizBuilder } from './quiz-builder.js';
 import { QuizCardGrade } from './quiz-card-grade.js';
-import { QuizResults } from './quiz-results.js';
-import { WorkWall } from '../shared/work-wall.js';
 
 export const PageAssignments = (function () {
   'use strict';

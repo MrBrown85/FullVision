@@ -23,8 +23,6 @@
    configure; DashOverview's To Grade cell calls jump through click. */
 import { DashInboxModel } from './dash-inbox-model.js';
 import { DashInboxQuestions } from './dash-inbox-questions.js';
-import { DashRowSize } from './dash-row-size.js';
-import { WorkThumbs } from '../shared/work-thumbs.js';
 import { esc } from '../shared/html.js';
 
 export const DashInbox = (function () {

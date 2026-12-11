@@ -24,8 +24,6 @@
    AddWorkSplitMove.unlisten()         when the page closes.
    AddWorkSplitMove.view(s, at, no, ctx)  piece `at` full size from page no.
    AddWorkSplitMove.move(s, no, to, ctx)  the move, its note, and a draw. */
-import { AddWorkPageView } from './add-work-page-view.js';
-import { AddWorkSplitModel } from './add-work-split-model.js';
 import { esc } from '../shared/html.js';
 
 export const AddWorkSplitMove = (function () {

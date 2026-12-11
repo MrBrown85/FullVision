@@ -18,7 +18,6 @@
 
    The fit (fv-grader-work-fit), the percent (fv-grader-work-zoom) and the
    narrowed rubric (fv-grader-narrow) are kept on this device. */
-import { MarkUp } from './markup.js';
 
 export const GraderView = (function () {
   'use strict';
