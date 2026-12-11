@@ -10,7 +10,11 @@
    its paragraph, as a student's phone shows returned writing. The comments are the teacher's working list
    (getWritingComments, shared/data-writing-comments.js), so the phone shows what the desktop grader shows.
    Nothing here writes. */
-window.MGradeWriting = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { MKeptFile } from './grade-kept.js';
+import { WritingWork } from '../shared/writing-work.js';
+
+export const MGradeWriting = (function () {
   'use strict';
 
   function on() {
@@ -109,3 +113,5 @@ window.MGradeWriting = (function () {
 
   return { html: html, fillAll: fillAll, redraw: redraw };
 })();
+
+window.MGradeWriting = MGradeWriting; // bridge until the classic files that read it import it

@@ -14,7 +14,7 @@
    m-obs-quick-menu, m-student-detail, m-assess-grade, m-card-return.
    Grades are worded only by calc.js and constants.js (assessmentCellValue,
    studentGradeSummary, levelWord, formatPoints). */
-/** @type {any} */ (window).MStudentCard = (function () {
+export const MStudentCard = (function () {
   'use strict';
 
   /** @type {any} */
@@ -205,3 +205,5 @@
 
   return { render: render };
 })();
+
+window.MStudentCard = MStudentCard; // bridge until the classic files that read it import it

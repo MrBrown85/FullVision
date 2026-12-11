@@ -14,10 +14,6 @@
       "files": 21,
       "alone": 9
     },
-    "READY": {
-      "files": 17,
-      "alone": 17
-    },
     "NO_TAG": {
       "files": 14,
       "alone": 0
@@ -91,10 +87,6 @@
       }
     },
     "teacher-mobile": {
-      "READY": {
-        "files": 17,
-        "alone": 17
-      },
       "LOAD_ORDER": {
         "files": 6,
         "alone": 6
@@ -570,9 +562,6 @@
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher-mobile/grade-photos.js (+1), teacher-mobile/shell.js (+1), teacher-mobile/sweep.js (+1), teacher-mobile/tab-grade.js (+2), teacher-mobile/grade-photos.js (+1 strict), teacher-mobile/shell.js (+1 strict), teach…"
     },
-    "teacher-mobile/grade-kept.js": {
-      "codes": ["READY"]
-    },
     "teacher-mobile/grade-look.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher-mobile/tab-grade.js (+2), teacher-mobile/tab-grade.js (+2 strict)"
@@ -581,24 +570,6 @@
       "codes": ["LOAD_ORDER"],
       "detail": "reads AppBadgeTeacher from shared/app-badge-teacher.js, which teacher-mobile/index.html does not load before it"
     },
-    "teacher-mobile/grade-quiz.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-reader-bar.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-reader.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-writing-comments.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-writing.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/level-sheet.js": {
-      "codes": ["READY"]
-    },
     "teacher-mobile/markup.js": {
       "codes": ["LOAD_ORDER"],
       "detail": "reads MGrade from teacher-mobile/tab-grade.js, which teacher-mobile/index.html does not load before it"
@@ -606,9 +577,6 @@
     "teacher-mobile/pin-page.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
-    },
-    "teacher-mobile/pull-refresh.js": {
-      "codes": ["READY"]
     },
     "teacher-mobile/revision-sheet.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
@@ -626,31 +594,13 @@
       "codes": ["LATER_SLICE"],
       "detail": "slice 10 of the plan, the entry points: it boots the phone's page"
     },
-    "teacher-mobile/split-scan-model.js": {
-      "codes": ["READY"]
-    },
     "teacher-mobile/split-scan.js": {
       "codes": ["LOAD_ORDER"],
       "detail": "reads MGrade from teacher-mobile/tab-grade.js, which teacher-mobile/index.html does not load before it"
     },
-    "teacher-mobile/student-card.js": {
-      "codes": ["READY"]
-    },
     "teacher-mobile/student-detail.js": {
       "codes": ["LOAD_ORDER"],
       "detail": "reads MObserve from teacher-mobile/tab-observe.js, which teacher-mobile/index.html does not load before it"
-    },
-    "teacher-mobile/students-list.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/sweep.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/tab-bar.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/tab-bulletins.js": {
-      "codes": ["READY"]
     },
     "teacher-mobile/tab-grade.js": {
       "codes": ["CALLER_TYPES"],
@@ -663,15 +613,6 @@
     "teacher-mobile/tab-room.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
-    },
-    "teacher-mobile/tab-slide.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/tab-students.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/team-phone-change.js": {
-      "codes": ["READY"]
     },
     "teacher-mobile/team-phone.js": {
       "codes": ["LOAD_ORDER"],

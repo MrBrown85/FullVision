@@ -58,5 +58,4 @@ declare var TeamPhone: {
   changed(cid: string): void;
   redraw(cid: string, aid: string, markId?: string): Promise<unknown>;
 };
-declare var TeamPhoneChange: { open(cid: string, aid: string, teamId: string): void };
 declare var TeamRequests: TeamRequestsApi;

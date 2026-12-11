@@ -1,7 +1,10 @@
 // @ts-check
 /* tab-students.js — the Students tab: the card stack, the All Students sheet and the profile */
 
-window.MStudents = (function () {
+import { MCardStack } from './card-stack.js';
+import { MStudentCard } from './student-card.js';
+
+export const MStudents = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -231,3 +234,5 @@ window.MStudents = (function () {
     showSortSheet: showSortSheet,
   };
 })();
+
+window.MStudents = MStudents; // bridge until the classic files that read it import it
