@@ -8,7 +8,7 @@
    counted under Page Paused and No Card Yet; Show Who Has Seen It opens the rest. Then Delete This Bulletin. No Unpin here
    (Colin, Dec 6: "i don't want unpin"): the tick on the reminder's bar clears it from this screen, as a student's
    does. */
-/** @type {any} */ (window).MBulletinsSeen = (function () {
+export const MBulletinsSeen = (function () {
   'use strict';
   /** @type {any} */
   const W = window;
@@ -180,3 +180,5 @@
 
   return { html: html, whenRead: whenRead, present: present };
 })();
+
+window.MBulletinsSeen = MBulletinsSeen; // bridge until the classic files that read it import it

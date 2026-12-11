@@ -3,7 +3,7 @@
    Renders a stack of 3 visible cards with depth. Swipe left/right to advance.
    Used by Students tab (browse) and reusable elsewhere. */
 
-window.MCardStack = (function () {
+export const MCardStack = (function () {
   'use strict';
 
   /**
@@ -356,3 +356,5 @@ window.MCardStack = (function () {
 
   return { create: create };
 })();
+
+window.MCardStack = MCardStack; // bridge until the classic files that read it import it

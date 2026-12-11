@@ -8,7 +8,7 @@
    desktop's Edit opens its box (teacher/page-bulletins.js _edit): its words, link, Stays Pinned Until (while it is
    pinned), Linked To and Let Students React can change; its kind and its files cannot (edit_bulletin takes neither).
    Delete asks first, as before. A bulletin still on this phone has Take It Back instead, so no ⋯. */
-/** @type {any} */ (window).MBulletinsEdit = (function () {
+export const MBulletinsEdit = (function () {
   'use strict';
   /** @type {any} */
   const W = window;
@@ -331,3 +331,5 @@
     name: name,
   };
 })();
+
+window.MBulletinsEdit = MBulletinsEdit; // bridge until the classic files that read it import it

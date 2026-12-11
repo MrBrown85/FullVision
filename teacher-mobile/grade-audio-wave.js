@@ -3,7 +3,7 @@
    the pins are AudioWave's (shared/audio-wave.js): drawn once from the parts' peaks laid end to end, then only the
    playhead and the pins change, so nothing redraws while a recording plays. A pin is a button; a tap on the bars
    seeks to where it fell. This file only fits AudioWave to the card. */
-window.MGradeAudioWave = (function () {
+export const MGradeAudioWave = (function () {
   'use strict';
 
   var M = window.MGradeAudioModel;
@@ -40,3 +40,5 @@ window.MGradeAudioWave = (function () {
 
   return { mount: mount, pins: pins, head: head, msAt: msAt };
 })();
+
+window.MGradeAudioWave = MGradeAudioWave; // bridge until the classic files that read it import it
