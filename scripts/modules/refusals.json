@@ -6,10 +6,6 @@
       "files": 70,
       "alone": 70
     },
-    "READY": {
-      "files": 34,
-      "alone": 34
-    },
     "ON_DEMAND": {
       "files": 26,
       "alone": 8
@@ -17,6 +13,10 @@
     "GLOBAL_SET_IN_FUNCTION": {
       "files": 21,
       "alone": 9
+    },
+    "READY": {
+      "files": 17,
+      "alone": 17
     },
     "NO_TAG": {
       "files": 14,
@@ -92,8 +92,8 @@
     },
     "teacher-mobile": {
       "READY": {
-        "files": 34,
-        "alone": 34
+        "files": 17,
+        "alone": 17
       },
       "LOAD_ORDER": {
         "files": 6,
@@ -566,60 +566,9 @@
       "codes": ["LOAD_ORDER"],
       "detail": "reads MGrade from teacher-mobile/tab-grade.js, which teacher-mobile/index.html does not load before it"
     },
-    "teacher-mobile/bulletins-bubbles.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/bulletins-edit.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/bulletins-model.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/bulletins-pin-done.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/bulletins-seen.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/bulletins-write.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/card-stack.js": {
-      "codes": ["READY"]
-    },
     "teacher-mobile/components.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher-mobile/grade-photos.js (+1), teacher-mobile/shell.js (+1), teacher-mobile/sweep.js (+1), teacher-mobile/tab-grade.js (+2), teacher-mobile/grade-photos.js (+1 strict), teacher-mobile/shell.js (+1 strict), teach…"
-    },
-    "teacher-mobile/crit-own.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-audio-comment.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-audio-model.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-audio-moments.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-audio-player.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-audio-wave.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-audio.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-group-moves.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-group-row-back.js": {
-      "codes": ["READY"]
-    },
-    "teacher-mobile/grade-group-rows.js": {
-      "codes": ["READY"]
     },
     "teacher-mobile/grade-kept.js": {
       "codes": ["READY"]
@@ -705,7 +654,7 @@
     },
     "teacher-mobile/tab-grade.js": {
       "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in teacher-mobile/shell.js (+27), teacher-mobile/shell.js (+27 strict)"
+      "detail": "raises type errors in teacher-mobile/shell.js (+28), teacher-mobile/shell.js (+28 strict)"
     },
     "teacher-mobile/tab-observe.js": {
       "codes": ["CALLER_TYPES"],
