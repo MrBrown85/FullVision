@@ -42,7 +42,7 @@ async function open(page, { original, hold } = {}) {
       return null;
     },
   });
-  await page.route('https://e2e-test.supabase.co/**', async route => {
+  await page.route('https://e2e-test.supabase.co/sign/**', async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (/\/missing/.test(route.request().url())) return route.fulfill({ status: 404, headers: CORS, body: '' });
     const isOriginal = /\/original/.test(route.request().url());
