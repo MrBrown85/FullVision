@@ -286,17 +286,17 @@ async function server(page, opts) {
         from: bucket => ({
           createSignedUrl: (p, seconds) => {
             log('storage.sign', { bucket, path: p, seconds });
-            return Promise.resolve({ data: { signedUrl: 'https://fake.supabase.co/storage/sign/' + p }, error: null });
+            return Promise.resolve({ data: { signedUrl: 'https://e2e-test.supabase.co/storage/sign/' + p }, error: null });
           },
         }),
       };
     },
     { seed: SEED, reflection: REFLECTION, reflectOn: !!(opts && opts.reflect) },
   );
-  await page.route('https://fake.supabase.co/storage/sign/**', route =>
+  await page.route('https://e2e-test.supabase.co/storage/sign/**', route =>
     route.fulfill({ status: 200, contentType: 'image/jpeg', path: PHOTO }),
   );
-  await page.route('https://fake.supabase.co/functions/v1/**', route =>
+  await page.route('https://e2e-test.supabase.co/functions/v1/**', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }),
   );
 }

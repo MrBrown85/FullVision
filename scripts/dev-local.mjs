@@ -91,6 +91,16 @@ function processHtml(html) {
   return { html: processed, nonce };
 }
 
+// connect-src as inject-env.js builds it: this Supabase project's host only, none without SUPABASE_URL.
+function supabaseSources(url) {
+  try {
+    const { protocol, host } = new URL(url);
+    return protocol === 'https:' ? ` https://${host} wss://${host}` : '';
+  } catch {
+    return '';
+  }
+}
+
 function cspHeader(nonce) {
   return [
     "default-src 'self'",
@@ -98,7 +108,7 @@ function cspHeader(nonce) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.nsvcs.net",
+    `connect-src 'self'${supabaseSources(SUPABASE_URL)} https://ingesteer.services-prod.nsvcs.net https://o4511109636685824.ingest.de.sentry.io`,
     "worker-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",
