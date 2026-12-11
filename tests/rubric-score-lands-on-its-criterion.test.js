@@ -549,6 +549,78 @@ describe('a criterion added offline to a saved rubric, scored, then changed afte
   });
 });
 
+/* A rubric save that waits on the removed criterion's id still makes the criteria added after it. Dropping that
+   save with the criterion took them, and the scores on them, with nothing on the failed list. */
+describe('a criterion removed while a later save, with another new criterion, waits on it', () => {
+  // Offline: add Plan, Save; reopen; add Evidence, Save, score Evidence and Plan; (reopen;) remove Plan, Save;
+  // reconnect.
+  async function steps(reopenAgain) {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    reloadPage();
+    saveLab([deviceCrit('Method'), deviceCrit('Plan'), crit('critEVID', 'Evidence')]);
+    await settle();
+    score('Evidence', 3);
+    score('Plan', 1);
+    await settle();
+    if (reopenAgain) reloadPage();
+    saveLab([deviceCrit('Method'), deviceCrit('Evidence')]);
+    await settle();
+  }
+
+  for (const reopenAgain of [false, true]) {
+    it('keeps the score on the other criterion' + (reopenAgain ? ', with a second reopen' : ''), async () => {
+      await steps(reopenAgain);
+      await reconnect(window.v2Queue);
+
+      expect(serverCriteria(LAB)).toEqual(['Method', 'Evidence']);
+      expect(getRubrics(CID)[0].criteria.map(c => c.name)).toEqual(['Method', 'Evidence']);
+      expect(serverScores()).toEqual({ Method: 2, Evidence: 3 });
+      expectAllLanded(window.v2Queue);
+    });
+  }
+
+  // The read cannot say which row Plan is, because the rubric changed elsewhere first. The save that waits on
+  // Plan must not go with it.
+  it('keeps it when the removed criterion’s own row could not be matched', async () => {
+    await steps(true);
+    server.changeBeforeRead(() => {
+      server.rubrics[LAB].criteria[1].name = 'Plan (renamed elsewhere)';
+    });
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Method', 'Evidence']);
+    expect(serverScores()).toEqual({ Method: 2, Evidence: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  it('keeps it on a rubric made in the same offline spell, with a second reopen', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    var lab = onDevice(LAB);
+    var debate = criteria => saveRubrics(CID, structuredClone([lab, { id: 'rubDEBATE', name: 'Debate', criteria }]));
+    debate([crit('critPLAN', 'Plan')]);
+    await settle();
+    reloadPage();
+    debate([deviceCrit('Plan'), crit('critEVID', 'Evidence')]);
+    await settle();
+    score('Evidence', 3);
+    score('Plan', 1);
+    await settle();
+    reloadPage();
+    debate([deviceCrit('Evidence')]);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Evidence']);
+    expect(getRubrics(CID)[1].criteria.map(c => c.name)).toEqual(['Evidence']);
+    expect(serverScores()).toEqual({ Method: 2, Evidence: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+});
+
 describe('a criterion duplicated offline and scored', () => {
   // ··· Duplicate puts a copy under the criterion with the criterion's own place number; the server sorts two
   // rows in one place by id, which may put the copy first.
@@ -619,6 +691,80 @@ describe('the class read from the server between a save and the read of its new 
     await reconnect(window.v2Queue);
 
     expect(serverScores()).toEqual({ Method: 2, Plan: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+});
+
+/* In one page the saves of a list wait for one another in memory, so a criterion can be added, and scored, before
+   the save in front of it has gone. That save must not answer for it: it never sent it. */
+describe('saved again in the same page before the first save has gone', () => {
+  // Make Debate with Rebuttal, Save; at once add Claim above it, Save; score Claim and Rebuttal.
+  it('puts each score on its own criterion, for a new rubric', async () => {
+    _rememberServerState('rubrics', CID, []);
+    var debate = criteria => saveRubrics(CID, [{ id: 'rubDEBATE', name: 'Debate', criteria }]);
+    debate([crit('critREB', 'Rebuttal')]);
+    debate([crit('critCLAIM', 'Claim'), crit('critREB', 'Rebuttal')]);
+    score('Claim', 3);
+    score('Rebuttal', 1);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Claim', 'Rebuttal']);
+    expect(serverScores()).toEqual({ Claim: 3, Rebuttal: 1 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  // The same, with the second save made while the first is out and its new criterion's id is still being read back.
+  it('puts the score on its own criterion, added while the first save’s answer was on its way', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    saveLab([crit('critPLAN', 'Plan'), deviceCrit('Method')]);
+    while (!server.calls.length) await settle(1);
+    saveLab([deviceCrit('Plan'), crit('critDATA', 'Data'), deviceCrit('Method')]);
+    score('Data', 4);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Plan', 'Data', 'Method']);
+    expect(serverScores()).toEqual({ Method: 2, Data: 4 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  // Make Debate, Save; score it; edit another rubric twice before Debate's id is back: Debate is made once, and
+  // the score on it stays.
+  it('makes a new rubric once, however many saves were waiting behind it', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    var lab = onDevice(LAB);
+    var debate = { id: 'rubDEBATE', name: 'Debate', criteria: [crit('critPLAN', 'Plan')] };
+    var save = name => saveRubrics(CID, structuredClone([Object.assign({}, lab, { name: name }), debate]));
+    save('Lab Report');
+    score('Plan', 3);
+    save('Lab Report 2');
+    save('Lab Report 3');
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(Object.keys(server.rubrics).map(id => server.rubrics[id].name)).toEqual(['Lab Report 3', 'Debate']);
+    expect(serverScores()).toEqual({ Method: 2, Plan: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  // Offline: add Plan, Save; swap it for Data, Save; swap Method for Evidence, Save; score Evidence; reconnect.
+  it('puts the score on its own criterion, on a saved rubric', async () => {
+    savedLab([crit(METHOD, 'Method')], {});
+    setOnline(false);
+    saveLab([crit('critPLAN', 'Plan'), deviceCrit('Method')]);
+    await settle();
+    saveLab([crit('critDATA', 'Data'), deviceCrit('Plan')]);
+    await settle();
+    saveLab([deviceCrit('Data'), crit('critEVID', 'Evidence')]);
+    await settle();
+    score('Evidence', 3);
+    score('Data', 1);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Data', 'Evidence']);
+    expect(serverScores()).toEqual({ Data: 1, Evidence: 3 });
     expectAllLanded(window.v2Queue);
   });
 });
@@ -734,6 +880,32 @@ describe('a checkbox added offline, ticked, then replaced after a reload', () =>
     expect(serverTicks()).toEqual([]);
     expectAllLanded(queue);
   });
+
+  // Offline: add a checkbox, Save; reopen; add another, Save, tick both; (reopen;) remove the first, Save.
+  for (const reopenAgain of [false, true]) {
+    it('keeps the tick on the other checkbox' + (reopenAgain ? ', with a second reopen' : ''), async () => {
+      savedLab([crit(METHOD, 'Method')], {});
+      setOnline(false);
+      var withChecks = checks => Object.assign(deviceCrit('Method'), { checks: checks });
+      saveLab([withChecks([{ id: 'chkGOGGLES', level: 3, label: 'Goggles on', displayOrder: 0 }])]);
+      await settle();
+      reloadPage();
+      var glass = { id: 'chkGLASS', level: 3, label: 'Handles glassware', displayOrder: 1 };
+      saveLab([withChecks(deviceCrit('Method').checks.concat([glass]))]);
+      await settle();
+      tick('Handles glassware');
+      tick('Goggles on');
+      await settle();
+      if (reopenAgain) reloadPage();
+      saveLab([withChecks(deviceCrit('Method').checks.slice(1))]);
+      await settle();
+      await reconnect(window.v2Queue);
+
+      expect(server.rubrics[LAB].criteria[0].checks.map(k => k.label)).toEqual(['Handles glassware']);
+      expect(serverTicks()).toEqual(['Handles glassware']);
+      expectAllLanded(window.v2Queue);
+    });
+  }
 
   it('ticks the checkbox when it was kept', async () => {
     savedLab([crit(METHOD, 'Method')], {});

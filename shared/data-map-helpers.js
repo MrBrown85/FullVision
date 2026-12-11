@@ -77,6 +77,9 @@ function _createQueued(kind, localId) {
  * @returns {T | null}
  */
 function _savedId(kind, id) {
+  // A rubric list saved before its new rows' ids were known still names them by their local ids: _writeRpc puts the
+  // server's in (_applyKnownRekeys). As new rows they would be made a second time.
+  if (/^(rubric|criterion|check)$/.test(kind) && _isUuid(_resolveKnownId(kind, String(id)))) return id;
   return _isUuid(id) || _createQueued(kind, id) ? id : null;
 }
 
@@ -208,7 +211,7 @@ function _registerRubricRows(cid, rubrics) {
     const register = (kind, id, extra) => {
       if (_savedId(kind, id) || _resolveKnownId(kind, id) !== id) return;
       const rec = _registerPendingCreate(cid, kind, id, 'upsert_rubric', Object.assign({ entryId: entryId }, extra));
-      if (!entryId && rec) entryId = rec.entryId;
+      if (!entryId && rec && !rec.queued) entryId = rec.entryId; // not one already handed over: it was sent without this row
     };
     register('rubric', rubric.id, null);
     (rubric.criteria || []).forEach(function (crit, idx) {

@@ -118,14 +118,65 @@ export function rubricRowStillThere(lists, kind, id) {
   );
 }
 
+/**
+ * The record that names the outbox entry a rubric's save is (null: nothing in it is new), with the save's new
+ * rows recorded as made by that entry, each at its place in the list as it is sent.
+ *
+ * Asked as the save is sent, not when it was made. In one page the saves of a rubric wait for one another, and a
+ * criterion added while one waited was recorded under that one's entry (they shared the rubric's own record, or
+ * another new criterion's): the save that landed had never sent it, and it took the row in its place. A record
+ * this entry does not send gets an entry of its own, for the save that does.
+ * @param {string} cid
+ * @param {{ id?: string, criteria?: ReadCriterion[] }} rubric
+ * @returns {Record<string, any> | null}
+ */
+export function _rubricSaveRecord(cid, rubric) {
+  /** @type {{ kind: string, id: string, at: Record<string, any> }[]} */
+  const rows = [];
+  /** @param {string} kind @param {string | undefined} id @param {Record<string, any>} at */
+  const add = (kind, id, at) => {
+    if (id && !_savedId(kind, id)) rows.push({ kind: kind, id: id, at: at });
+  };
+  add('rubric', rubric.id, {});
+  (rubric.criteria || []).forEach((crit, i) => {
+    if (!crit) return;
+    add('criterion', crit.id, { parent: rubric.id, index: i });
+    /** @type {Record<number, number>} */
+    const perLevel = {};
+    (crit.checks || []).forEach(check => {
+      if (!check) return;
+      const level = Number(check.level);
+      const at = perLevel[level] || 0;
+      perLevel[level] = at + 1;
+      add('check', check.id, { parent: rubric.id, critIndex: i, level: level, index: at });
+    });
+  });
+  const map = _idmap();
+  const records = map[cid] || {};
+  const mine = rows.map(row => records[_pendingKey(row.kind, row.id)]);
+  const first = mine.find(Boolean) || null;
+  if (!first) return null;
+  const entryId = first.entryId;
+  Object.keys(records).forEach(key => {
+    const rec = records[key];
+    if (rec.entryId === entryId && mine.indexOf(rec) < 0) rec.entryId = _newEntryId();
+  });
+  mine.forEach((rec, i) => {
+    if (rec) Object.assign(rec, rows[i].at, { entryId: entryId });
+  });
+  _writeIdmap(map);
+  return first;
+}
+
 /** @type {Record<string, Promise<void>>} */
 const readingBack = {};
 
 /**
  * Read back the new criteria and checkboxes one upsert_rubric made (`recs`, their pending-create records, each
  * with its rubric's server id), and re-key each to the row it became. A row the teacher removed before the read
- * is not looked for: the writes waiting on it (a score, a tick) are dropped with it, as its scores would be. One
- * the read cannot match for certain puts its waiting writes on the failed list, where the sync dot shows them.
+ * takes its own writes (a score, a tick) with it, as its scores would go, and nothing else: a later save of the
+ * rubric that waited on it goes on (releaseRubricSaves). A row the read cannot match for certain puts its waiting
+ * writes on the failed list, where the sync dot shows them.
  * A read that fails is tried again when the outbox next sends (shared/data-list-saves.js, _readBackOwed): the
  * rows are on the server, and the writes waiting on them wait on in the outbox meanwhile.
  * One read for each save: a second caller (the save's own .then) has no payload, and gets the first read.
@@ -170,6 +221,26 @@ function keepSent(recs, rows) {
 }
 
 /**
+ * A row the teacher removed: the rubric saves waiting on its id go on. A save made between the row's own save and
+ * its removal names the row, and may make criteria added since, with scores waiting on them in turn: dropped with
+ * the row, it would take them all. It goes out naming the row by the server's id, or as a new row when which one
+ * it became is not certain; the save that removed the row comes after it and takes the row off again.
+ * @param {Record<string, any>} rec
+ * @param {string | null} serverId
+ */
+function releaseRubricSaves(rec, serverId) {
+  const q = window.v2Queue;
+  if (!q || typeof q.rewrite !== 'function') return;
+  q.rewrite((/** @type {Record<string, any>} */ entry) => {
+    if (entry.endpoint !== 'upsert_rubric' || (entry.blocked_on || []).indexOf(rec.localId) < 0) return null;
+    const visit = (/** @type {string} */ kind, /** @type {string} */ id) =>
+      kind === rec.kind && id === rec.localId ? serverId : id;
+    const payload = _mapIdParams(entry.endpoint, entry.payload, visit).payload;
+    return { payload: payload, blockedOn: _blockedLocalIds(entry.endpoint, payload) };
+  });
+}
+
+/**
  * @param {Array<Record<string, any>>} recs
  * @returns {Promise<void>}
  */
@@ -193,9 +264,12 @@ function readBack(recs) {
         const row = newRowAsSent(sentRows, pairs, /** @type {NewRowRecord} */ (rec));
         // On the device under its local id, or already under the server's (a class read from the server since).
         const there = [rec.localId, row && row.id].some(id => !!id && rubricRowStillThere(onDevice, rec.kind, id));
-        if (!there)
-          drop(rec); // removed: its writes go with it
-        else if (row && _isUuid(row.id)) {
+        if (!there) {
+          _unregisterPendingCreate(rec);
+          releaseRubricSaves(rec, row ? row.id : null);
+          drop(rec); // what still waits on it is its own (a score, a tick): they go with it
+          if (row) _rekey(cid, rec.kind, rec.localId, row.id);
+        } else if (row && _isUuid(row.id)) {
           _unregisterPendingCreate(rec);
           _rekey(cid, rec.kind, rec.localId, row.id);
         } else
@@ -215,4 +289,10 @@ function readBack(recs) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { rubricRowsAsSent, newRowAsSent, rubricRowStillThere, _resolveRubricCriteria });
+Object.assign(window, {
+  rubricRowsAsSent,
+  newRowAsSent,
+  rubricRowStillThere,
+  _rubricSaveRecord,
+  _resolveRubricCriteria,
+});

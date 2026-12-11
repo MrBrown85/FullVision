@@ -476,6 +476,8 @@ function _persistRubricsToCanonical(cid, prev, arr) {
     target.forEach(function (rubric) {
       if (!rubric) return;
       if (rubric.id) keptCanonicalIds[rubric.id] = true; // still in the list, whatever its id: never cancelled below
+      // Nor deleted: a list saved before the rubric's id was known still has the local one.
+      if (rubric.id) keptCanonicalIds[_resolveKnownId('rubric', rubric.id)] = true;
       if (hasBaseline && rubric.id && sentById[rubric.id] === _rubricSignature(rubric)) return;
       if (
         !_isUuid(rubric.id) ||
@@ -490,22 +492,8 @@ function _persistRubricsToCanonical(cid, prev, arr) {
       ) {
         insertedRows = true;
       }
-      // The rubric's own record, or a new criterion's or checkbox's: the first whose create
-      // is not already in the outbox names the entry this upsert is (_createQueued).
-      var rec = _savedId('rubric', rubric.id) ? null : _pendingCreateFor('rubric', /** @type {string} */ (rubric.id));
-      if (!rec) {
-        (rubric.criteria || []).some(function (c) {
-          if (!c) return false;
-          rec = !_savedId('criterion', c.id) ? _pendingCreateFor('criterion', c.id) : null;
-          if (!rec) {
-            (c.checks || []).some(function (check) {
-              rec = check && !_savedId('check', check.id) ? _pendingCreateFor('check', check.id) : null;
-              return !!rec;
-            });
-          }
-          return !!rec;
-        });
-      }
+      // Its new rows' records, which name the entry this upsert is.
+      const rec = _rubricSaveRecord(cid, rubric);
       ops.push(
         /** @type {(params: unknown, options?: unknown) => Promise<RpcResult<'upsert_rubric'>>} */ (
           window.v2.upsertRubric
