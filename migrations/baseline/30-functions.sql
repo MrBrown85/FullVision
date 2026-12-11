@@ -393,6 +393,52 @@ begin
 end;
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.class_lock_first(p_course_ids uuid[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _c uuid;
+begin
+    -- The signed-in teacher's own classes only, each once, in id order, so two calls that lock the same classes take
+    -- them in the same order.
+    for _c in
+        select distinct x from unnest(p_course_ids) x where x is not null and fv_owns_course(x) order by x
+    loop
+        perform _grade_return_lock_first(_c);
+    end loop;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.delete_lock_first(p_kind text, p_id uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _course uuid;
+begin
+    -- The row about to be deleted (the lock its delete takes anyway), then its class; only the signed-in teacher's own.
+    if p_kind = 'assessment' then
+        select a.course_id into _course from assessment a
+         where a.id = p_id and fv_owns_course(a.course_id)
+           for update of a;
+    elsif p_kind = 'tag' then
+        select s.course_id into _course from tag t join section s on s.id = t.section_id
+         where t.id = p_id and fv_owns_course(s.course_id)
+           for update of t;
+    else
+        raise exception 'delete_lock_first: unknown kind %', p_kind using errcode = '22023';
+    end if;
+    if _course is not null then
+        perform _grade_return_lock_first(_course);
+    end if;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.grade_return_remap(p_assessment_id uuid, p_criterion_map jsonb, p_check_map jsonb)
  RETURNS void
  LANGUAGE plpgsql
@@ -596,6 +642,37 @@ begin
     values (tg_argv[0], coalesce(new.enrollment_id, old.enrollment_id), coalesce(new.assessment_id, old.assessment_id),
             coalesce(new.course_id, old.course_id), coalesce(_new_t, _old_t), _old, _new, _old_m, _new_m, _by);
     return null;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION fv_private.mark_lock_first(p_enrollment_id uuid, p_assessment_id uuid, p_tag_id uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _course uuid;
+begin
+    -- Only the signed-in teacher's own student and piece, in one class. Anything else locks nothing: the function that
+    -- called this refuses it, or does with it whatever it did before, as row security decides.
+    select e.course_id into _course
+      from enrollment e
+      join assessment a on a.course_id = e.course_id
+     where e.id = p_enrollment_id and a.id = p_assessment_id and fv_owns_course(e.course_id);
+    if _course is null then
+        return;
+    end if;
+    -- The parents first: the lock each foreign key check would take later, taken now, before the class.
+    perform 1 from assessment where id = p_assessment_id for key share;
+    perform 1 from enrollment where id = p_enrollment_id for key share;
+    if p_tag_id is not null then
+        perform 1 from tag t join section s on s.id = t.section_id
+         where t.id = p_tag_id and s.course_id = _course
+           for key share of t;
+    end if;
+    -- Then the class.
+    perform _grade_return_lock_first(_course);
 end;
 $function$;
 
@@ -5865,6 +5942,9 @@ declare _n int;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
+    -- The class before any score or mark row: the one order every writer of marks follows (2026121101).
+    perform fv_private.class_lock_first(array(select course_id from assessment where id = p_assessment_id));
+
     delete from score        where assessment_id = p_assessment_id;
     get diagnostics _n = row_count;
     delete from rubric_score where assessment_id = p_assessment_id;
@@ -5904,6 +5984,9 @@ declare _n int;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
+    -- The class before any score or mark row: the one order every writer of marks follows (2026121101).
+    perform fv_private.class_lock_first(array[p_course_id]);
+
     delete from score
      where enrollment_id = p_enrollment_id
        and assessment_id in (select id from assessment where course_id = p_course_id);
@@ -5925,6 +6008,10 @@ AS $function$
 declare _id uuid; _keep boolean;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+
+    -- The piece, the student, then the class, before any score or mark row: the one order every writer of marks
+    -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
+    perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
 
     select id,
            status is not null
@@ -6428,6 +6515,9 @@ CREATE OR REPLACE FUNCTION public.delete_assessment(p_id uuid)
 AS $function$
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+    -- The piece, then the class, before its scores and marks go with it: the one order every writer of marks follows
+    -- (2026121101).
+    perform fv_private.delete_lock_first('assessment', p_id);
     delete from assessment where id = p_id;
     if not found then raise exception 'assessment not found' using errcode = 'P0002'; end if;
 end; $function$;
@@ -6875,6 +6965,9 @@ begin
     if (select auth.uid()) is null then
         raise exception 'not authenticated' using errcode = 'PT401';
     end if;
+    -- The competency, then the class, before its levels go with it: the one order every writer of marks follows
+    -- (2026121101).
+    perform fv_private.delete_lock_first('tag', p_id);
     delete from tag where id = p_id;
 end; $function$;
 
@@ -6914,6 +7007,10 @@ begin
     if _withdrawn_at is null then
         raise exception 'withdraw the student before deleting them' using errcode = '55000';
     end if;
+
+    -- The student (locked above), then the class, before their scores and marks go with them: the one order every
+    -- writer of marks follows (2026121101).
+    perform fv_private.class_lock_first(array(select course_id from enrollment where id = p_enrollment_id));
 
     -- Observations about this student; the ones left about no one go too.
     select coalesce(array_agg(observation_id), '{}') into _obs_ids
@@ -9912,7 +10009,7 @@ declare
     _row jsonb;
     _id uuid;
     _sid uuid;
-    _students jsonb := '{}'::jsonb;  -- payload student id → student id used
+    _students jsonb := '{}'::jsonb;  -- payload student id -> student id used
     _used jsonb := '{}'::jsonb;      -- existing student ids already matched
     _n_courses int := 0; _n_rc int := 0; _n_cat int := 0;
     _n_subj int := 0; _n_cg int := 0; _n_sect int := 0; _n_tag int := 0;
@@ -10268,6 +10365,17 @@ begin
       on conflict do nothing;
       get diagnostics _n_at = row_count;
     end if;
+
+    -- Every class whose students' scores and marks this restores, before the first of them: the one order every
+    -- writer of marks follows (2026121101). A student the payload adds is in the table by now.
+    perform fv_private.class_lock_first(array(
+        select e.course_id from enrollment e
+         where e.id in (select (r->>'enrollment_id')::uuid
+                          from jsonb_array_elements(
+                                 case when jsonb_typeof(p_payload->'scores') = 'array' then p_payload->'scores' else '[]'::jsonb end
+                              || case when jsonb_typeof(p_payload->'rubric_scores') = 'array' then p_payload->'rubric_scores' else '[]'::jsonb end
+                              || case when jsonb_typeof(p_payload->'tag_scores') = 'array' then p_payload->'tag_scores' else '[]'::jsonb end
+                              || case when jsonb_typeof(p_payload->'rubric_check_scores') = 'array' then p_payload->'rubric_check_scores' else '[]'::jsonb end) r)));
 
     if p_payload ? 'scores' then
       insert into score (id, enrollment_id, assessment_id, value, status, comment, scored_at,
@@ -11724,6 +11832,8 @@ begin
 
     -- The copy must be a rubric in the assessment's class.
     select a.course_id into _course from assessment a where a.id = p_assessment_id;
+    -- The class before any mark row: the one order every writer of marks follows (2026121101).
+    perform fv_private.class_lock_first(array[_course]);
     if not exists (select 1 from rubric r where r.id = p_rubric_id and r.course_id = _course) then
         raise exception 'rubric % is not in the class of assessment %', p_rubric_id, p_assessment_id
             using errcode = '22023';
@@ -14723,6 +14833,10 @@ AS $function$
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
+    -- The piece, the student, then the class, before any mark row: the one order every writer of marks
+    -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
+    perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+
     -- The check must sit in the rubric the assessment uses. Row security on
     -- the joined tables keeps this to the teacher's own classes.
     if not exists (
@@ -14804,6 +14918,10 @@ AS $function$
 declare _id uuid;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+
+    -- The piece, the student, then the class, before any score row: the one order every writer of marks
+    -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
+    perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
     if p_status is not null and p_status not in ('NS','EXC','LATE') then
         raise exception 'invalid status %', p_status using errcode = '22023';
     end if;
@@ -16227,6 +16345,10 @@ declare _id uuid; _note text; _beyond text; _own text;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
 
+    -- The piece, the student, then the class, before any mark row: the one order every writer of marks
+    -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
+    perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
+
     if p_value is null or p_value = 0 then
         -- No level: keep the row only for its notes.
         select comment, beyond, own_comment into _note, _beyond, _own from rubric_score
@@ -16272,6 +16394,10 @@ declare
     _o numeric;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+
+    -- The piece, the student, then the class, before any score row: the one order every writer of marks
+    -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
+    perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id);
     if p_out_of is not null and not (p_out_of >= 0 and p_out_of <= 100000) then
         raise exception 'bad_out_of' using errcode = '22023',
             detail = 'A score''s own total is more than 0 and at most 100000; 0 clears it; null keeps the one the score has.';
@@ -16420,6 +16546,10 @@ AS $function$
 declare _id uuid; _rubric uuid; _mode text; _note text;
 begin
     if (select auth.uid()) is null then raise exception 'not authenticated' using errcode = 'PT401'; end if;
+
+    -- The piece, the student, the competency, then the class, before any mark or score row: the one order every writer of marks
+    -- follows (2026121101). Locks nothing for anything that is not this teacher's own.
+    perform fv_private.mark_lock_first(p_enrollment_id, p_assessment_id, p_tag_id);
 
     select rubric_id, score_mode into _rubric, _mode from assessment where id = p_assessment_id;
     if _rubric is not null then
