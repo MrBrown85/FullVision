@@ -7,7 +7,10 @@ import { mockAuth, TEACHER, TEST_COURSE, TEST_STUDENTS, TEST_LEARNING_MAP } from
    while it answers: locked, with nothing sent. Here the re-check answers
    only when the test says so. The data layer's own tests are
    tests/boot-saved-list-first.test.js; this is the real router and page. */
-test.use({ viewport: { width: 1440, height: 900 } });
+// The service worker would answer the navigation to Sign In after a failed re-check, bypassing the page.route stub, so
+// the real login.html loaded under the test's fake session and went back to the Dashboard (Dec 11 2026, on a Mac
+// where the worker took control before the reload). Nothing here tests the worker.
+test.use({ viewport: { width: 1440, height: 900 }, serviceWorkers: 'block' });
 
 // A class with a server id: only those open from a saved copy.
 const CID = 'e2e00000-0000-4000-8000-000000000001';
