@@ -594,14 +594,15 @@ function _learningMapSignatures(map) {
  */
 function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
   if (!window.v2 || !window.v2.upsertSubject || !window.v2.upsertSection || !window.v2.upsertTag) return;
-  var tail = _learningMapSaveQueue[cid] || Promise.resolve();
-  var next = tail.then(async function () {
+  // Every write is in the outbox before this returns (shared/data-list-saves.js).
+  var next = _runListSave(_learningMapSaveQueue, cid, async function () {
     var map = structuredClone(nextMap || { subjects: [], sections: [] });
     // Against a confirmed baseline, rows whose saved fields haven't changed
     // are skipped; without one, every row is sent as before.
     var hasBaseline = _hasServerState('learningMaps', cid);
     /** @type {FvLearningMap | null | undefined} */
     var baseline = _serverStateOr('learningMaps', cid, prevMap);
+    var before = hasBaseline ? _cloneValue(baseline) : undefined;
     var sent = hasBaseline ? _learningMapSignatures(baseline) : null;
     var current = hasBaseline ? _learningMapSignatures(map) : null;
     /**
@@ -611,7 +612,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
     function unchanged(kind, id) {
       return !!(
         sent &&
-        _isUuid(id) &&
+        _savedId(kind, id) &&
         sent[kind][id] !== undefined &&
         sent[kind][id] === /** @type {NonNullable<typeof current>} */ (current)[kind][id]
       );
@@ -776,7 +777,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         if (/** @type {Record<string, any>} */ (pair[2])[id]) return;
         if (pair[0] === 'tag' && keptTags[id]) return;
         var gone = _cancelPendingCreateOrResolve(cid, pair[0], id);
-        if (!gone) return;
+        if (!gone || /** @type {Record<string, any>} */ (pair[2])[gone]) return; // the map holds it under its server id
         if (pair[0] === 'section' && softRemoved[id]) {
           if (window.v2.removeSection) opsToDelete.push(window.v2.removeSection(gone));
           return;
@@ -791,13 +792,10 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
         }),
       );
     });
-    await Promise.all(ops);
-
-    // Inserts re-keyed the live map as they landed (_rekey). The baseline is
-    // this save's copy with those ids, not the live map: replacing it with
-    // the live one would hide anything edited while the sync was running.
-    applyKnown(map);
-    _rememberServerState('learningMaps', cid, map);
+    // Handed over: the baseline is this save's copy (not the live map, which
+    // may be edited again before this lands), so the next save sends only what
+    // changed since. Inserts re-key it as they land (_rekey).
+    await _listSaveSent('learningMaps', cid, map, before, Promise.all(ops));
     return true;
   });
   // Resolves true once the map reached the server, false if it failed.

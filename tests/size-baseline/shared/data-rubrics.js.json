@@ -1,11 +1,11 @@
 {
-  "lines": 963,
+  "lines": 960,
   "functions": {
     "_canonicalRubricRowsToCache": 107,
     "_loadCanonicalRubrics": 75,
-    "_persistRubricsToCanonical": 140,
-    "_persistRubricsToCanonical > then callback 1": 127,
-    "_persistRubricsToCanonical > then callback 1 > forEach callback 2": 67,
+    "_persistRubricsToCanonical": 137,
+    "_persistRubricsToCanonical > _runListSave callback 1": 126,
+    "_persistRubricsToCanonical > _runListSave callback 1 > forEach callback 2": 67,
     "_rubricCriteriaPayload": 56
   }
 }
