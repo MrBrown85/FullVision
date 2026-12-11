@@ -6,7 +6,7 @@
    Up and Down arrow keys, and the part's sheet has Move Up and Move Down.
    `onMove(partId, beforeId)` is called once on release; beforeId null is the
    end of the list. */
-window.RecDrag = (function () {
+export const RecDrag = (function () {
   'use strict';
 
   /** @param {HTMLElement} li @param {number} dy */
@@ -97,3 +97,5 @@ window.RecDrag = (function () {
 
   return { wire: wire, targetOf: targetOf };
 })();
+
+window.RecDrag = RecDrag; // bridge until the classic files that read it import it

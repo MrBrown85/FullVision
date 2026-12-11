@@ -8,16 +8,10 @@ interface Window {
   RecStudent: any;
   RecUi: any;
   RecPlay: any;
-  RecHome: any;
   RecSheet: any;
   RecScript: any;
   RecRecord: any;
-  RecFlow: any;
-  RecActions: any;
   RecPress: any;
-  RecDrag: any;
   RecListen: any;
-  RecFile?: any;
   RecLink?: any;
-  RecEdit?: any;
 }
