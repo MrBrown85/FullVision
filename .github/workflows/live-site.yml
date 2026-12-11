@@ -1,0 +1,131 @@
+name: Live site
+
+# After a release, fullvision.ca itself (e2e-live/): the sign-in page's policy, a teacher signing in, a mark saving
+# and surviving a reload with its audit row, the phone app, and the student page answered by the live function.
+# Nothing else looks at the deployed site: the browser tests on a pull request run a build of ours against a fake
+# server, so they cannot notice that the released site, or its database, stopped working (Dec 10 2026: students
+# could not hand in for a morning and every fake-server test passed).
+#
+# Runs on a push to `production` (Netlify deploys that branch) and by hand (Actions › Live site › Run workflow).
+# On a push it first waits until fullvision.ca serves that commit: scripts/build.sh names the service worker's cache
+# after the commit Netlify built (COMMIT_REF), so /sw.js carries its first 12 characters. A deploy that never
+# appears fails the run. By hand there is nothing to wait for; it checks whatever is live now.
+#
+# Never gates a merge and never touches production's code. It uses the shared live test account, so it shares a
+# concurrency group with the nightly run (live-student.yml) and must not run while someone runs e2e-real locally;
+# one run at a time everywhere.
+#
+# Needs four repository secrets: SUPABASE_URL, SUPABASE_KEY, TEST_USER_EMAIL, TEST_USER_PASSWORD (the throwaway
+# test account of e2e-real/README.md). With any missing it says so and skips. A failure opens or updates one issue
+# labelled live-site-failing, naming the commit and each failing test; a pass closes it.
+on:
+  push:
+    branches: [production]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: live-student
+  cancel-in-progress: false
+
+jobs:
+  live-site:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      issues: write
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      TEST_USER_EMAIL: ${{ secrets.TEST_USER_EMAIL }}
+      TEST_USER_PASSWORD: ${{ secrets.TEST_USER_PASSWORD }}
+    steps:
+      - name: Check the secrets
+        id: secrets
+        run: |
+          missing=''
+          for name in SUPABASE_URL SUPABASE_KEY TEST_USER_EMAIL TEST_USER_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            msg="Skipped: the repository secrets$missing are not set (Settings › Secrets and variables › Actions). See e2e-real/README.md."
+            echo "::warning::$msg"
+            echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Check out repository
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/checkout@v4
+
+      - name: Wait for the release to appear
+        if: steps.secrets.outputs.ready == 'true' && github.event_name == 'push'
+        run: |
+          want="fullvision-${GITHUB_SHA:0:12}"
+          for i in $(seq 1 60); do
+            if curl -fsS "https://fullvision.ca/sw.js?check=$i" | grep -q "const CACHE_NAME = '$want';"; then
+              echo "fullvision.ca serves ${GITHUB_SHA:0:7}."
+              exit 0
+            fi
+            sleep 10
+          done
+          msg="The release did not appear: after 10 minutes fullvision.ca still does not serve ${GITHUB_SHA:0:7} (its /sw.js should name $want)."
+          echo "::error::$msg"
+          echo "$msg" >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+
+      - name: Set up Node.js
+        if: steps.secrets.outputs.ready == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        if: steps.secrets.outputs.ready == 'true'
+        run: npm ci
+
+      - name: Install Chromium
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          if ! timeout 120 npx playwright install --with-deps chromium; then
+            npx playwright install chromium
+          fi
+
+      - name: Run the checks against fullvision.ca
+        id: run
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
+        run: npx playwright test --config=playwright.live.config.js --reporter=list,json
+
+      - name: Keep the report
+        if: failure() && steps.run.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: live-site-report
+          # Screenshots only: this repository is public, so anyone signed in to GitHub can download an artifact.
+          path: test-results/**/*.png
+          retention-days: 14
+
+      - name: Open or update the issue
+        if: failure() && steps.secrets.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/live-report.mjs failure \
+            --label live-site-failing \
+            --title "The live site is failing its checks" \
+            --what "The live site failed its checks after the release (or the release never appeared: see the run log)" \
+            --reports results.json
+
+      - name: Close the issue
+        if: success() && steps.run.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/live-report.mjs success --label live-site-failing
