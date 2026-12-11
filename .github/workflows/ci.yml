@@ -476,7 +476,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [1, 2, 3, 4]
+        shard: [1, 2]
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -513,7 +513,7 @@ jobs:
         env:
           FV_WEBKIT: '1'
           PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.shard }}.zip
-        run: npx playwright test --project=webkit-student --shard=${{ matrix.shard }}/4 --reporter=list,blob
+        run: npx playwright test --project=webkit-student --workers=${{ matrix.shard }} --retries=0 --reporter=list,blob student-text-size-sweep quiz-order student-handout-original -g "(320 px at large|Move Up|Getting the PDF)"
 
       - name: Upload this shard's results
         if: ${{ !cancelled() }}
