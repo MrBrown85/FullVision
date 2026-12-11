@@ -21,7 +21,7 @@
    from the start. While the sound loads or lags it holds; when the sound is
    ahead it runs a quarter faster (AudioTimeline.pace). Every public method
    is bound, so `button.onclick = p.toggle` works. */
-(function () {
+export const AudioPlayer = (function () {
   var DRIFT = 150;
   var END_SLACK = 30; // ms before a range's end that counts as its end
   var RATES = [1, 1.5, 2];
@@ -390,10 +390,12 @@
   }
 
   var O = () => window.AudioOutput; // remember/forget: which file an object URL stands for
-  window.AudioPlayer = {
+  return {
     create: create,
     RATES: RATES,
-    remember: (u, b) => O().remember(u, b),
-    forget: u => O().forget(u),
+    remember: (/** @type {string} */ u, /** @type {Blob} */ b) => O().remember(u, b),
+    forget: (/** @type {string} */ u) => O().forget(u),
   };
 })();
+
+window.AudioPlayer = AudioPlayer; // bridge until the classic files that read it import it

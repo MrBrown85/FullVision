@@ -10,7 +10,7 @@
  */
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -18,7 +18,7 @@ import { U, clearClass, seedClass, settle, signIn } from './helpers/pin-save-pat
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 for (const file of ['shared/offline-queue.js', 'shared/build-flags.js']) {
-  runInThisContext(readFileSync(resolve(root, file), 'utf-8'), { filename: file });
+  runInThisContext(appSource(resolve(root, file)), { filename: file });
 }
 
 const REAL = U(901);

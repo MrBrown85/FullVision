@@ -16,7 +16,9 @@
    - loop: [a, b] or null, the amber band.
    - trimmed: [[a, b], …] ranges cut off, grey (a student's edit only).
    AudioWave.at(el, clientX) gives the fraction under a pointer, for seeking. */
-(function () {
+import { esc } from './html.js';
+
+export const AudioWave = (function () {
   /** @param {number} v */
   function waveFrac(v) {
     return !isFinite(v) ? 0 : Math.min(1, Math.max(0, v));
@@ -154,5 +156,7 @@
     return box.width > 0 ? waveFrac((clientX - box.left) / box.width) : 0;
   }
 
-  window.AudioWave = { html: waveHtml, paint: wavePaint, at: waveAt };
+  return { html: waveHtml, paint: wavePaint, at: waveAt };
 })();
+
+window.AudioWave = AudioWave; // bridge until the classic files that read it import it

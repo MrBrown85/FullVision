@@ -55,27 +55,6 @@ type RecSettings = {
   groupMax: number | null;
 };
 
-declare var RecordingModel: {
-  PALETTE: { solid: string; soft: string; text: string }[];
-  partMs(part: Partial<RecPart>): number;
-  total(parts: Partial<RecPart>[]): number;
-  fmt(ms: number): string;
-  label(part: Partial<RecPart>, n: number): string;
-  segments(parts: RecPart[]): { part: RecPart; from: number; to: number; offset: number }[];
-  ready(parts: RecPart[]): RecPart[];
-  uploading(parts: RecPart[]): boolean;
-  locate(parts: RecPart[], ms: number): { index: number; part: RecPart; within: number; at: number } | null;
-  offsetOf(parts: RecPart[], id: string): number;
-  move(parts: RecPart[], id: string, dir: number | 'up' | 'down'): RecPart[];
-  talkTime(parts: RecPart[], members: { id: string }[]): { id: string; ms: number; parts: number }[];
-  colour(members: { id: string }[], id: string, me?: string | null): { solid: string; soft: string; text: string };
-  cut(part: RecPart, a: number, b: number): RecPart;
-  trim(part: RecPart, a: number, b: number): RecPart;
-  split(part: RecPart, at: number): RecPart[];
-  minutesToGrade(recordings: Partial<Recording>[]): number;
-  samplePeaks(seed: number, n: number): number[];
-};
-
 declare var RecData: {
   /** Demo Mode: start the made-up recording at a preset; returns the piece's id. */
   demo(preset: 'none' | 'draft' | 'partner' | 'sent' | 'returned' | 'revise' | 'late' | 'closed' | 'group'): string;
