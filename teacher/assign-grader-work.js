@@ -454,7 +454,7 @@
     GraderView.bind(dialog, g);
     GraderFoot.syncHandle(dialog, g.work);
     GraderView.layout(dialog, g.work);
-    GraderView.putPane(pane, at);
+    GraderView.putPane(pane, /** @type {any} */ (at));
     MarkUp.sync(dialog, markUp ? { cid: cid, aid: a.id, sid: st.id, version: g.work.version || 'new' } : null);
     _fetchPages(pane, cid, a, st, sub);
   }
@@ -540,7 +540,7 @@
     var dialog = /** @type {HTMLElement} */ (pageState._grader.overlay.querySelector('.grader-dialog'));
     /** @type {any} */ var again = null;
     if (what === 'work-fit' || what === 'work-zoom') {
-      if (what === 'work-fit') GraderView.chooseFit(w, btn.dataset.fit);
+      if (what === 'work-fit') GraderView.chooseFit(w, /** @type {string} */ (btn.dataset.fit));
       else GraderView.chooseZoom(w, btn);
       again = btn.dataset.step ? '[data-grader="work-zoom"][data-step="' + btn.dataset.step + '"]' : null;
       if (what === 'work-fit') again = '[data-grader="work-fit"][data-fit="' + w.fit + '"]';

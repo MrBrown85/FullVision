@@ -625,7 +625,7 @@
           return e.assessmentId === after.id && e.tagId === tid;
         });
         if (scored) return;
-        Grader.carryOverall(cid, sid, after.id, tid, overall);
+        Grader.carryOverall(cid, sid, after.id, tid, /** @type {FvScoreEntry} */ (overall));
         copied++;
       });
     });

@@ -11,7 +11,7 @@
    page has drawn: a list the page did not draw is cleared, except where the
    page hid it (Gradebook, My Sentence Starters), which keeps it for the next
    page. */
-window.SidebarKeep = (function () {
+export const SidebarKeep = (function () {
   'use strict';
 
   /** @returns {any} */
@@ -99,3 +99,5 @@ window.SidebarKeep = (function () {
 
   return { draw: draw, release: release, settle: settle };
 })();
+
+window.SidebarKeep = SidebarKeep; // bridge until the classic files that read it import it

@@ -1,6 +1,12 @@
 // @ts-check
 /* ── page-gradebook.js — Gradebook (spreadsheet) page module ── */
-window.PageGradebook = (function () {
+import { ClassResults } from './class-results.js';
+import { ObsCapture } from '../shared/obs-capture.js';
+import { PageAssignments } from './page-assignments.js';
+import { WritingWork } from '../shared/writing-work.js';
+import { esc } from '../shared/html.js';
+
+export const PageGradebook = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -1070,7 +1076,7 @@ window.PageGradebook = (function () {
     button.focus({ preventScroll: true });
     showConfirm(
       GradeState.returnQuestion(n),
-      GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, _rowIds()),
+      GradeState.draftsSentence(cid, waiting) + QuizPiece.leftOut(cid, aid, /** @type {string[]} */ (_rowIds())),
       GradeState.returnNGraded(n),
       'primary',
       function () {
@@ -2771,8 +2777,8 @@ window.PageGradebook = (function () {
     tids.forEach(function (key) {
       Grader.typePlusMinus(
         cid,
-        sid,
-        aid,
+        /** @type {string} */ (sid),
+        /** @type {string} */ (aid),
         key,
         level,
         assess ? assess.date : courseToday(cid),
@@ -2851,7 +2857,7 @@ window.PageGradebook = (function () {
       if (isPtsCol) {
         Grader.setPoints(cid, sid, aid, raw);
       } else {
-        var tidVal = td.dataset.tid;
+        var tidVal = /** @type {string} */ (td.dataset.tid);
         Grader.typeLevel(cid, sid, aid, tidVal, raw || 0, assess.date || courseToday(cid), scoreTypeFor(assess));
       }
       _undoSaved(undo);
@@ -4132,8 +4138,8 @@ window.PageGradebook = (function () {
         keys.forEach(function (key) {
           Grader.typeLevel(
             state.activeCourse,
-            sid,
-            aid,
+            /** @type {string} */ (sid),
+            /** @type {string} */ (aid),
             key,
             val,
             assess ? assess.date : courseToday(state.activeCourse),
@@ -4174,8 +4180,8 @@ window.PageGradebook = (function () {
           clearKeys.forEach(function (key) {
             Grader.typeLevel(
               state.activeCourse,
-              sid,
-              aid,
+              /** @type {string} */ (sid),
+              /** @type {string} */ (aid),
               key,
               0,
               assess ? assess.date : courseToday(state.activeCourse),
@@ -4817,3 +4823,5 @@ window.PageGradebook = (function () {
     render: render,
   };
 })();
+
+window.PageGradebook = PageGradebook; // bridge until the classic files that read it import it

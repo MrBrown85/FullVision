@@ -32,7 +32,7 @@
 
    A card's type badge and its tags are buttons (ObsCard.html, filters: true);
    pressing one sets that filter: the same two actions. */
-/** @type {any} */ (window).ObsToolbar = (function () {
+export const ObsToolbar = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -604,3 +604,5 @@
 
   return { html: html, sync: sync, start: start, stop: stop, reset: reset };
 })();
+
+window.ObsToolbar = ObsToolbar; // bridge until the classic files that read it import it

@@ -9,7 +9,7 @@
    signed-in class never falls back to a device copy, so no local id ever
    reaches the database. The templates come from the server, or from
    shared/questionnaire-templates.js when it can't be read. */
-var Questionnaires = (function () {
+export var Questionnaires = (function () {
   'use strict';
 
   var _byCourse = {}; // cid -> [questionnaire]

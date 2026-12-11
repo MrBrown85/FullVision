@@ -38,7 +38,10 @@
    AddWorkTwoClasses.click / change(s, …, ctx) → true when taken.
    AddWorkTwoClasses.candidates(s, ctx), turnOn(s, cid, ctx), turnOff(s, ctx).
    AddWorkTwoClasses.carryFor(s, given, placed)  a waiting file's For choice, again. */
-/** @type {any} */ (window).AddWorkTwoClasses = (function () {
+import { NameMatch } from '../shared/name-match.js';
+import { esc } from '../shared/html.js';
+
+export const AddWorkTwoClasses = (function () {
   'use strict';
 
   var X_ICON =
@@ -566,3 +569,5 @@
     change: change,
   };
 })();
+
+window.AddWorkTwoClasses = AddWorkTwoClasses; // bridge until the classic files that read it import it

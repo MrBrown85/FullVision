@@ -3,7 +3,9 @@
    its link when it has one, go to the device's share sheet (Teams, Mail,
    Messages) where there is one, and are copied where there is not; the item
    then reads Copied for a moment. Nothing is sent from FullVision. */
-window.BulletinShare = (function () {
+import { esc } from '../shared/html.js';
+
+export const BulletinShare = (function () {
   'use strict';
 
   /** What is shared: the words, then the link. @param {any} b */
@@ -61,3 +63,5 @@ window.BulletinShare = (function () {
 
   return { itemHtml: itemHtml, text: text };
 })();
+
+window.BulletinShare = BulletinShare; // bridge until the classic files that read it import it

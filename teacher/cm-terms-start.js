@@ -10,7 +10,7 @@
    saves what it holds. Inside the wizard the section leaves out This Class
    Runs (step 2 has it, and it drives the draft's span), Save Terms and Also
    Use In. Loads before cm-terms.js; reads CmTerms only when called. */
-/** @type {any} */ (window).CmTermsStart = (function () {
+export const CmTermsStart = (function () {
   'use strict';
 
   var KEY = 'new-class';
@@ -272,3 +272,5 @@
     reset: reset,
   };
 })();
+
+window.CmTermsStart = CmTermsStart; // bridge until the classic files that read it import it

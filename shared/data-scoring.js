@@ -729,7 +729,7 @@ function _groupWrite(cid, sid, aid, write, args) {
  * @param {string} [date]
  * @param {string | undefined} [type]
  * @param {string} [note]
- * @param {string | undefined} [mod]
+ * @param {number | undefined} [mod]  -1, 0 or 1 (normalizeScoreMod coerces it)
  */
 function upsertScore(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
   if (isScoreLocked(cid, sid, aid) && isScoreEntered(_assessmentById(cid, aid), { score: scoreVal })) return false;

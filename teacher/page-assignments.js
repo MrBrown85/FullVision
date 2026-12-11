@@ -1042,7 +1042,7 @@ export const PageAssignments = (function () {
     render: render,
   });
   AssignReturns.configure({
-    pageState: pageState,
+    pageState: /** @type {any} */ (pageState),
     _graderRevisionReturnHtml: _graderRevisionReturnHtml,
     _graderGroupView: _graderGroupView,
     _graderSteps: _graderSteps,
@@ -1892,7 +1892,7 @@ export const PageAssignments = (function () {
         if (again) again.focus({ preventScroll: true });
       },
       gradeSubmissions: function () {
-        _openGraderOnWork(el.dataset.aid, el.dataset.sid || null);
+        _openGraderOnWork(el.dataset.aid, /** @type {any} */ (el.dataset.sid || null));
       },
       // The + on a student's row (Attach Work).
       attachWorkFiles: function () {
@@ -2499,7 +2499,7 @@ export const PageAssignments = (function () {
     pageState.showUngraded = false;
     pageState._toReturnOnly = false;
     // The dashboard's To Grade cell opens the page with To Grade on.
-    AssignShow.reset(params && params.show);
+    AssignShow.reset(/** @type {any} */ (params && params.show));
     AssignList.reset();
     AssignToolbar.reset();
     pageState.rubricViewStates = {};
@@ -2704,7 +2704,7 @@ export const PageAssignments = (function () {
       /** @type {string} */ cid,
       /** @type {string} */ sid,
       /** @type {string} */ aid,
-      /** @type {string} */ crit,
+      /** @type {any} */ crit,
     ) => (_sixRubricOf(cid, aid) ? _sixScoreNow(cid, sid, aid, crit) : _criterionState(cid, sid, aid, crit).level),
   });
 

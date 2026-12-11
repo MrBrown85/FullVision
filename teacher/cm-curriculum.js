@@ -2,7 +2,9 @@
 /* cm-curriculum.js — Class Settings: editing the curriculum. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmCurriculum = (function () {
+import { esc } from '../shared/html.js';
+
+export const CmCurriculum = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -799,3 +801,5 @@
     cmUpdateSubjectName: cmUpdateSubjectName,
   };
 })();
+
+window.CmCurriculum = CmCurriculum; // bridge until the classic files that read it import it

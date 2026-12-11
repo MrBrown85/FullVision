@@ -2,7 +2,10 @@
 /* cm-competency-edit.js — Class Settings: editing one competency (wording, levels, I Can, code, tags). Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmCompetencyEdit = (function () {
+import { RubricDraft } from '../shared/rubric-draft.js';
+import { esc } from '../shared/html.js';
+
+export const CmCompetencyEdit = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -398,3 +401,5 @@
     cmUpdateTagText: cmUpdateTagText,
   };
 })();
+
+window.CmCompetencyEdit = CmCompetencyEdit; // bridge until the classic files that read it import it

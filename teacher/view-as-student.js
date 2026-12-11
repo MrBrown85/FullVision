@@ -14,7 +14,9 @@
 
    A control is drawn by buttonHtml / menuItemHtml and answered here: one
    click handler on the document, for data-action="viewAsStudent". */
-/** @type {any} */ (window).ViewAsStudent = (function () {
+import { esc } from '../shared/html.js';
+
+export const ViewAsStudent = (function () {
   'use strict';
 
   var EYE_ICON =
@@ -128,3 +130,5 @@
     open: open,
   };
 })();
+
+window.ViewAsStudent = ViewAsStudent; // bridge until the classic files that read it import it

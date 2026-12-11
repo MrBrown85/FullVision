@@ -11,7 +11,13 @@
    composer never does, so what the teacher is typing stays put. The page
    reads when it opens, after each of its own writes, and every 15 seconds
    while the document is visible and this is the page showing. */
-/** @type {any} */ (window).PageBulletins = (function () {
+import { BulletinSeen } from './bulletin-seen.js';
+import { BulletinShare } from './bulletin-share.js';
+import { SidebarKeep } from './sidebar-keep.js';
+import { ViewAsStudent } from './view-as-student.js';
+import { esc } from '../shared/html.js';
+
+export const PageBulletins = (function () {
   'use strict';
 
   var REFRESH_MS = 15000;
@@ -214,7 +220,7 @@
           return { pages: f.pageCount };
         })
         .concat(
-          BulletinEditFiles.kept(d.editId ? _editingNow() : null, d.removed).map(function (f) {
+          BulletinEditFiles.kept(d.editId ? _editingNow() : null, d.removed).map(function (/** @type {any} */ f) {
             return { pages: f.page_count };
           }),
         ),
@@ -1523,3 +1529,5 @@
     },
   };
 })();
+
+window.PageBulletins = PageBulletins; // bridge until the classic files that read it import it

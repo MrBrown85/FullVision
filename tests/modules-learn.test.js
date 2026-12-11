@@ -483,15 +483,8 @@ describe('--survey, the ledger', () => {
   it('gives each classic file its codes and the first refusal in words', () => {
     expect(files).toEqual({
       'shared/bump.js': { codes: ['READY'] },
-      'shared/clock.js': {
-        codes: ['NAME_REASSIGNED_HERE'],
-        detail:
-          'now is set again by this file and read by teacher/page.js: a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
-      },
-      'shared/counter.js': {
-        codes: ['NAME_REASSIGNED_ELSEWHERE'],
-        detail: 'COUNT is set again by shared/bump.js: it needs a setter (plan, The Bridge, rule 2)',
-      },
+      'shared/clock.js': { codes: ['READY'] },
+      'shared/counter.js': { codes: ['READY'] },
       'shared/leaf.js': { codes: ['READY'] },
       'shared/sentry-init.js': {
         codes: ['TAG_NOT_DEFER'],

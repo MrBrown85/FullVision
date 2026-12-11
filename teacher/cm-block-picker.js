@@ -1,7 +1,9 @@
 // @ts-check
 /* cm-block-picker.js — Class Settings: the block picker (None, A–E, X or Other), the first screen for a teacher with no classes, and the New Class wizard's rows.
    Moved from teacher/dash-class-manager.js on 2026-11-12; DashClassManager uses it through CmBlockPicker. */
-var CmBlockPicker = (function () {
+import { esc } from '../shared/html.js';
+
+export var CmBlockPicker = (function () {
   'use strict';
 
   /* ── Block picker ──────────────────────────────────────────────

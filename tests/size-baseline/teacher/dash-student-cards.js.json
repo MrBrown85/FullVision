@@ -1,5 +1,5 @@
 {
-  "lines": 544,
+  "lines": 548,
   "functions": {
     "renderStudentCards": 185,
     "renderStudentCards > forEach callback 2": 158

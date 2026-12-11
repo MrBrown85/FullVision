@@ -32,7 +32,9 @@
 
    The Avery 5167 page: top and bottom margins 0.5 inch, side margins
    0.28125 inch, labels every 2.0625 inches across and 0.5 inch down. */
-var ScanLabels = (function () {
+import { esc } from '../shared/html.js';
+
+export var ScanLabels = (function () {
   'use strict';
 
   var ACROSS = 4;

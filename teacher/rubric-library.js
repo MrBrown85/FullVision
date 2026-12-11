@@ -447,7 +447,7 @@ export const RubricLibrary = (function () {
         })
       );
       if (!ac) {
-        var students = scored[target.id] || 0;
+        var students = /** @type {Record<string, number>} */ (scored)[target.id] || 0;
         removals.push({ id: target.id, name: target.name, students: students, index: removals.length });
         if (!students) {
           next.criteria = next.criteria.filter(function (c) {

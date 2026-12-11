@@ -8,7 +8,7 @@
    It plays at once (the click that opened it lets it play with sound).
    Escape, Close or a click outside closes it and stops the video; the focus
    goes back to the poster. It grows from the poster (shared/open-glide.js). */
-window.HelpVideo = (function () {
+export const HelpVideo = (function () {
   'use strict';
 
   /** @param {string} tag @param {string} className @param {string} [text] */
@@ -85,3 +85,5 @@ window.HelpVideo = (function () {
 
   return { open: open };
 })();
+
+window.HelpVideo = HelpVideo; // bridge until the classic files that read it import it

@@ -9,7 +9,9 @@
    reaches for a marker is shown where the lock is. Pointing at or focusing a
    preset button previews it on the ruler (CmPtsEdit.previewPreset).
    DashClassManager hands over its document listener function. */
-window.CmPtsPointer = (function () {
+import { CmPtsEdit } from './cm-pts-edit.js';
+
+export const CmPtsPointer = (function () {
   'use strict';
 
   var E = CmPtsEdit;
@@ -141,3 +143,5 @@ window.CmPtsPointer = (function () {
 
   return { init: init };
 })();
+
+window.CmPtsPointer = CmPtsPointer; // bridge until the classic files that read it import it
