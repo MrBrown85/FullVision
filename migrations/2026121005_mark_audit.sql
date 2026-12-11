@@ -57,15 +57,15 @@
 -- == What applying it accepts ==
 --   History starts at the apply. A cleared mark's history is kept for 2 years (or until its student leaves the class
 --   for good, or its class is deleted), and so is the history of a piece deleted for good: deleting a piece writes one
---   row per level and tick it had (a 30-student piece of 10 criteria with a tick on each: 600 rows). A restore (import_json_restore) writes one row per restored
---   mark that has a level and differs, and per new tick (a whole class restored into a new class: one row per mark;
---   the biggest class on live, about 4,111). A rubric move writes two rows per level and per tick it moves. Every save
---   of a level costs one more row insert.
+--   row per level and tick it had (a 30-student piece of 10 criteria with a tick on each: 600 rows). A restore
+--   (import_json_restore) writes one row per restored mark that has a level and differs, and per new tick (a whole
+--   class restored into a new class: one row per mark; the biggest class on live, about 4,111). A rubric move writes
+--   two rows per level and per tick it moves. Every save of a level costs one more row insert.
 --
 -- == The checks it makes first ==
--- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the three mark tables,
--- and enrollment (it puts triggers on all four), and none forces row security;
--- the three mark tables have the columns the trigger reads; each function it relies on is live's; fv_retention_cleanup
+-- It stops with nothing changed unless: the server is PostgreSQL 17; the running role owns the three mark tables and
+-- enrollment (it puts triggers on all four), and none forces row security; the three mark tables have the columns the
+-- trigger reads; each function it relies on is live's; fv_retention_cleanup
 -- is live's (or as this file leaves it, a second run); the two new functions are absent or as this file leaves them;
 -- mark_audit is absent or has exactly the columns this file gives it; no other table has a trigger named mark_audit or
 -- mark_audit_gone. Its last step checks that everything came out as written, and that no role but the owner may run
@@ -98,8 +98,8 @@
 -- there are before it, between a save that locks its level row and then the class, and a clear, move, restore or
 -- delete that locks the class and then the rows, are the database's as it is on live; the pull request reports them.)
 -- Applying: SHARE ROW EXCLUSIVE on rubric_score, tag_score, rubric_check_score and enrollment (the four CREATE
--- TRIGGERs): writes to those four wait, reads do not. A 5 s lock timeout stops
--- it instead of queueing behind a long transaction. A save waiting behind it goes ahead when it commits and writes its
+-- TRIGGERs): writes to those four wait, reads do not. A 5 s lock timeout stops it instead of queueing behind a long
+-- transaction. A save waiting behind it goes ahead when it commits and writes its
 -- history row.
 -- Fast stop (local-test/mark-audit-fast-stop.sql): ALTER TABLE ... DISABLE TRIGGER mark_audit on the three tables,
 -- SHARE ROW EXCLUSIVE, so reads go on while it waits; writes wait at most its 2 s lock timeout. Full removal
