@@ -16,7 +16,7 @@ const ROUTER =
   "var Router = (function () {\n  var _onDemand = {\n    '/r': { page: 'PageR', scripts: ['/teacher/r-one.js', '/teacher/r-two.js'] },\n" +
   "    qr: { needs: ['qrcode'], scripts: ['/vendor/qrcode.js'] },\n  };\n  return { on: _onDemand };\n})();\n";
 const IMPORTS =
-  '// @ts-check\n/** @type {Record<string, () => Promise<unknown>>} */\nexport const RouterImports = {\n};\n\n' +
+  '// @ts-check\n/** @type {Record<string, () => Promise<unknown>>} */\nexport const RouterImports = {};\n\n' +
   'window.RouterImports = RouterImports; // bridge until teacher/router.js imports it\n';
 const repoOf = (more = {}) =>
   memRepo({
@@ -58,7 +58,7 @@ describe('converting the files of a list', () => {
     expect(r.ok).toBe(true);
     expect(r.edits.get('teacher/router-imports.js')).toBe(
       IMPORTS.replace(
-        '{\n};',
+        '{};',
         "{\n  '/teacher/r-one.js': () => import('./r-one.js'),\n  '/teacher/r-two.js': () => import('./r-two.js'),\n};",
       ),
     );

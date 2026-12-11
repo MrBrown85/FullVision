@@ -424,16 +424,16 @@ export function editsFor(repo, S, plans, rels) {
     `rels` included, in the router's order: `'/teacher/x.js': () => import('./x.js'),`. Only the object's lines are
     written; the rest of the file stays as it is. */
 export function routerImportsText(text, pages, rels) {
-  const open = 'export const RouterImports = {\n';
+  const open = 'export const RouterImports = {';
   const at = text === null ? -1 : text.indexOf(open);
-  const end = at < 0 ? -1 : text.indexOf('\n};', at);
+  const end = at < 0 ? -1 : text.indexOf('};', at + open.length);
   if (end < 0) throw new Error(`${ROUTER_IMPORTS} must exist and hold ${open.trim()} … };`);
   const files = [];
   for (const page of pages.filter(p => p.onDemand))
     for (const t of page.tags.filter(t => t.onDemand))
       if ((t.attrs.type === 'module' || rels.includes(t.path)) && !files.includes(t.path)) files.push(t.path);
   const lines = files.map(f => `  '/${f}': () => import('${importPath(ROUTER_IMPORTS, f)}'),`);
-  return text.slice(0, at + open.length) + lines.join('\n') + text.slice(end);
+  return text.slice(0, at + open.length) + '\n' + lines.map(l => l + '\n').join('') + text.slice(end);
 }
 
 /** Plans every file and, when none is refused, the new text of every file it changes. */
