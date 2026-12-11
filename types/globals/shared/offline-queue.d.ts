@@ -5,7 +5,7 @@ interface Window {
   // __fvPerf: shared/data-courses-terms.js keeps the last 50 load timings here.
   v2Queue: {
     dropBlockedOn(localId: string, opts?: unknown): number;
-    remove(id: string): boolean;
+    remove(id: string, opts?: { untried?: boolean }): boolean;
     has(id: string): boolean;
     deadLetter(): any[];
     dismissDeadLetter(id: string): void;

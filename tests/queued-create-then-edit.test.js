@@ -165,6 +165,16 @@ function makeServer() {
       if (p.p_patch.first_name !== undefined) person.firstName = p.p_patch.first_name;
       return { data: null, error: null };
     }
+    if (name === 'withdraw_student') {
+      if (!srv.students[p.p_enrollment_id]) return refuse('P0002', 'enrollment not found');
+      srv.students[p.p_enrollment_id].withdrawn = true;
+      return { data: null, error: null };
+    }
+    if (name === 'delete_assessment') {
+      if (!srv.assessments[p.p_id]) return refuse('P0002', 'assessment not found');
+      delete srv.assessments[p.p_id];
+      return { data: null, error: null };
+    }
     if (name === 'create_assessment') {
       var aid = newId();
       srv.assessments[aid] = { id: aid, title: p.p_title };
@@ -627,27 +637,236 @@ describe('a unit removed after a reload, before its create has landed', () => {
     expect(server.names('module')).toEqual([]);
     expectAllLanded(queue);
   });
+});
 
-  // Not fixed here: the create was tried, it landed, and its answer was lost,
-  // so the entry waits to be tried again and nothing is on its way. Removing
-  // the unit cancels that entry (_cancelPendingCreateOrResolve cancels any
-  // entry not in flight, whatever its attempts), and the server keeps a unit
-  // the teacher removed. Until list saves were handed over at once this took a
-  // reload: in one page the removal waited in memory for the create to land
-  // and deleted by the server id. Follow-up: an entry that has been tried is
-  // not cancelled; the removal is queued after it. Then this is a plain `it`.
-  it.fails('deletes the unit removed after its create landed with the answer lost', async () => {
+/* A create that was tried may have landed: the request can reach the server
+   and its answer be lost on the way back. Nothing on the entry says which.
+   Removing the record used to cancel such an entry like one never sent, and
+   the server kept a row the teacher had removed, with nothing waiting, nothing
+   failed and the sync dot idle; it came back at the next load.
+
+   The rule: an entry that has been tried is not cancelled. The removal is
+   queued after it, naming the record by its local id; it waits for the create
+   and is re-keyed when the create lands, as a removal made while the create
+   was on its way always was. */
+describe('a record removed after its create was tried', () => {
+  function unit(id, name, order) {
+    return { id: id, name: name, color: '#3b82f6', sortOrder: order || 0 };
+  }
+  function stored() {
+    return JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}').entries;
+  }
+  // The create lands, its answer is lost, and the entry waits to be tried again.
+  async function addUnitAnswerLost() {
     seed('modules', []);
     server.loseAnswer('upsert_module');
-    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+    saveModules(CID, [unit('mLOCAL1', 'Unit 1')]);
     await settle();
     expect(server.names('module')).toEqual(['Unit 1']);
-    expect(window.v2Queue.stats().queued).toBe(1);
+    expect(stored().map(e => [e.endpoint, e.attempts])).toEqual([['upsert_module', 1]]);
+  }
 
+  it('a unit, in the same page: deleted, once', async () => {
+    await addUnitAnswerLost();
     saveModules(CID, []);
     await reconnect(window.v2Queue);
 
     expect(server.names('module')).toEqual([]);
+    expect(server.count('delete_module')).toBe(1);
+    expectAllLanded(window.v2Queue);
+  });
+
+  it('a unit, after a reload: deleted, once', async () => {
+    await addUnitAnswerLost();
+    var queue = reloadPage();
+    saveModules(CID, []);
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual([]);
+    expect(server.count('delete_module')).toBe(1);
+    expectAllLanded(queue);
+  });
+
+  // (a) Only the record the teacher removed is deleted: the removal names the
+  // create's local id, which is re-keyed to the id that create was given.
+  it('deletes only the unit that was removed: one made beside it stays', async () => {
+    await addUnitAnswerLost();
+    // A second unit, made in the same minute: its create waits behind the first's.
+    saveModules(CID, [unit('mLOCAL1', 'Unit 1'), unit('mLOCAL2', 'Unit 2', 1)]);
+    var first = Object.keys(server.rows.module)[0];
+
+    saveModules(CID, [structuredClone(getModules(CID)[1])]);
+    await reconnect(window.v2Queue);
+
+    expect(server.names('module')).toEqual(['Unit 2']);
+    expect(server.calls.filter(c => c.name === 'delete_module').map(c => c.params.p_id)).toEqual([first]);
+    expect(getModules(CID).map(m => m.name)).toEqual(['Unit 2']);
+    expectAllLanded(window.v2Queue);
+  });
+
+  // (b) The create never reached the server. It is sent again, and then the
+  // removal: nothing refused, nothing on the failed list.
+  it('a unit whose create never arrived: created and deleted, with nothing failed', async () => {
+    seed('modules', []);
+    server.dropOnce('upsert_module');
+    saveModules(CID, [unit('mLOCAL1', 'Unit 1')]);
+    await settle();
+    expect(server.calls).toEqual([]);
+    expect(stored().map(e => e.attempts)).toEqual([1]);
+
+    saveModules(CID, []);
+    await reconnect(window.v2Queue);
+
+    expect(server.calls.map(c => c.name)).toEqual(['upsert_module', 'delete_module']);
+    expect(server.names('module')).toEqual([]);
+    expectAllLanded(window.v2Queue);
+  });
+
+  // (b) The create is refused in the end, so there is nothing to remove. The
+  // removal is dropped quietly: only the create is on the failed list.
+  it('a unit whose create is then refused: the removal is not sent and is not a failure', async () => {
+    seed('modules', []);
+    server.dropOnce('upsert_module');
+    saveModules(CID, [unit('mLOCAL1', 'Unit 1')]);
+    await settle();
+    server.refuseOnce('upsert_module');
+    saveModules(CID, []);
+    await reconnect(window.v2Queue);
+
+    expect(server.count('delete_module')).toBe(0);
+    expect(window.v2Queue.stats().queued).toBe(0);
+    expect(window.v2Queue.deadLetter().map(e => e.endpoint)).toEqual(['upsert_module']);
+    expect(server.names('module')).toEqual([]);
+  });
+
+  // (c) The removal is an entry of its own, kept in storage, and safe to send
+  // twice. delete_module takes no idempotency key (the database function has
+  // one argument); a second delete finds nothing, which the outbox counts as
+  // done.
+  it('the removal is its own entry, outlasts a reload, and may be sent twice', async () => {
+    await addUnitAnswerLost();
+    saveModules(CID, []);
+    var entries = stored();
+    expect(entries.map(e => e.endpoint)).toEqual(['upsert_module', 'delete_module']);
+    expect(entries[1].id).not.toBe(entries[0].id);
+    expect(entries[1].payload.p_id).toBe('mLOCAL1');
+    expect(entries[1].blocked_on).toEqual(['mLOCAL1']);
+
+    var queue = reloadPage();
+    expect(stored().map(e => e.endpoint)).toEqual(['upsert_module', 'delete_module']);
+    server.loseAnswer('delete_module');
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual([]);
+    expect(server.count('delete_module')).toBe(2);
+    expect(queue.stats().queued).toBe(0);
+    expect(queue.deadLetter()).toEqual([]);
+  });
+
+  // Not fixed here: the page closed while the create was on its way for the
+  // first time. It landed, but the entry has no attempts and the next owner of
+  // the outbox clears the mark that it was sent, so nothing says it was tried,
+  // and removing the unit cancels it. Follow-up: a mark that outlasts the
+  // reload. Then this becomes a plain `it`.
+  it.fails('a unit whose create was on its way when the page closed: deleted', async () => {
+    seed('modules', []);
+    server.neverAnswer('upsert_module');
+    saveModules(CID, [unit('mLOCAL1', 'Unit 1')]);
+    await settle();
+    expect(server.names('module')).toEqual(['Unit 1']);
+
+    var queue = reloadPage();
+    await settle(); // the new page owns the outbox, and has cleared the mark
+    saveModules(CID, []);
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual([]);
+  });
+
+  it('a rubric: deleted, once', async () => {
+    seed('rubrics', []);
+    _rememberServerState('rubrics', CID, []);
+    server.loseAnswer('upsert_rubric');
+    var criterion = { id: 'critLOCAL1', name: 'Method', tagIds: [], levels: {}, weight: 1 };
+    saveRubrics(CID, [{ id: 'rubLOCAL1', name: 'Lab Report', criteria: [criterion] }]);
+    await settle();
+    expect(Object.keys(server.rubrics).length).toBe(1);
+
+    saveRubrics(CID, []);
+    await reconnect(window.v2Queue);
+
+    expect(Object.keys(server.rubrics)).toEqual([]);
+    expect(server.count('delete_rubric')).toBe(1);
+    expectAllLanded(window.v2Queue);
+  });
+
+  it('a folder on the learning map: deleted, once; rows made with it and never sent are not made', async () => {
+    seed('learningMaps', { subjects: [], sections: [], _customized: true, _version: 1, _flatVersion: 2 });
+    _rememberServerState('learningMaps', CID, structuredClone(_cache.learningMaps[CID]));
+    var kept = structuredClone(getLearningMap(CID));
+    server.loseAnswer('upsert_competency_group');
+    var made = structuredClone(kept);
+    made.competencyGroups = [{ id: 'grpL', name: 'Thinking' }];
+    made.subjects.push({ id: 'subL', name: 'Science', color: '#6366f1' });
+    made.sections.push({
+      id: 'stdL',
+      subject: 'subL',
+      name: 'Questioning',
+      shortName: 'Questioning',
+      tags: [{ id: 'stdL', label: 'Ask', subject: 'subL', name: 'Ask', shortName: 'Ask' }],
+    });
+    saveLearningMap(CID, made);
+    await settle();
+    expect(server.names('group')).toEqual(['Thinking']);
+
+    saveLearningMap(CID, kept);
+    await reconnect(window.v2Queue);
+
+    expect(server.names('group')).toEqual([]);
+    expect(server.names('subject')).toEqual([]);
+    expect(server.names('section')).toEqual([]);
+    expect(server.names('tag')).toEqual([]);
+    expect(server.count('delete_competency_group')).toBe(1);
+    expect(server.count('upsert_subject') + server.count('upsert_section') + server.count('upsert_tag')).toBe(0);
+    expectAllLanded(window.v2Queue);
+  });
+
+  // A student is withdrawn, not deleted: withdraw_student takes a key, so a
+  // second send gets the first answer again.
+  it('a student: withdrawn, once, and a second send of the withdrawal is answered from its key', async () => {
+    seed('students', []);
+    server.loseAnswer('create_student_and_enroll');
+    saveStudents(CID, [{ id: 'sLOCAL1', firstName: 'Ann', lastName: 'Lee', designations: [] }]);
+    await settle();
+    expect(Object.keys(server.students).length).toBe(1);
+
+    saveStudents(CID, []);
+    await settle(1);
+    var withdrawal = stored().find(e => e.endpoint === 'withdraw_student');
+    expect(withdrawal.payload.p_idempotency_key).toBeTruthy();
+    expect(withdrawal.payload.p_idempotency_key).not.toBe(stored()[0].payload.p_idempotency_key);
+    server.loseAnswer('withdraw_student');
+    await reconnect(window.v2Queue);
+
+    expect(Object.keys(server.students).map(id => server.students[id].withdrawn)).toEqual([true]);
+    expect(server.count('withdraw_student')).toBe(2);
+    expect(server.replays).toBe(2); // the enrol's, then the withdrawal's
+    expectAllLanded(window.v2Queue);
+  });
+
+  it('an assessment: deleted, once', async () => {
+    seed('students', [{ id: ENR_Y, personId: STU_Y, firstName: 'Yara', lastName: 'Young', designations: [] }]);
+    seed('assessments', []);
+    server.loseAnswer('create_assessment');
+    saveAssessments(CID, [{ id: 'aLOCAL1', title: 'Lab', type: 'summative', tagIds: [TAG1] }]);
+    await settle();
+    expect(Object.keys(server.assessments).length).toBe(1);
+
+    saveAssessments(CID, []);
+    await reconnect(window.v2Queue);
+
+    expect(Object.keys(server.assessments)).toEqual([]);
+    expect(server.count('delete_assessment')).toBe(1);
     expectAllLanded(window.v2Queue);
   });
 });

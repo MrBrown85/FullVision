@@ -550,7 +550,7 @@ function _persistRubricsToCanonical(cid, prev, arr) {
       if (!gone || keptCanonicalIds[gone]) return; // the list holds it under its server id
       ops.push(
         window.v2.deleteRubric(gone).then(function (/** @type {Record<string, any>} */ res) {
-          if (res && res.error) throw res.error;
+          if (res && res.error && !res.error.cancelled) throw res.error; // cancelled: there was nothing to delete
         }),
       );
     });

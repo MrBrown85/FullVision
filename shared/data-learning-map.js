@@ -788,7 +788,7 @@ function _persistLearningMapToCanonical(cid, prevMap, nextMap) {
     opsToDelete.forEach(function (op) {
       ops.push(
         op.then(function (res) {
-          if (res && res.error) throw res.error;
+          if (res && res.error && !res.error.cancelled) throw res.error; // cancelled: there was nothing to delete
         }),
       );
     });

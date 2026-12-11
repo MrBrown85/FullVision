@@ -2932,9 +2932,7 @@ function _onCreateAbandoned(entryId, failed, error) {
       _pendingLocalCids.delete(rec.localId);
       return;
     }
-    if (q && typeof q.dropBlockedOn === 'function') {
-      q.dropBlockedOn(rec.localId, failed ? { deadLetter: true, error: error || 'its record was not created' } : {});
-    }
+    _dropWaitingOn(q, rec, failed, error);
   });
 }
 

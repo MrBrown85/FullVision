@@ -162,10 +162,12 @@ function _dropUnqueuedPending(kind, localId) {
   if (rec && !rec.queued) _onCreateAbandoned(rec.entryId, false);
 }
 
-/* A removed row still has a local id. If its create is still queued, cancel
-   it (and the writes waiting on it) and return null: nothing to delete. If
-   the create was sent, return the id to delete by: the server id when
-   known, else the local id, which the outbox re-keys when the create lands. */
+/* A removed row still has a local id. If its create is still queued and was
+   never tried, cancel it (and the writes waiting on it) and return null:
+   nothing to delete. If the create is on its way, or was tried (it may have
+   landed with its answer lost), return the id to delete by: the server id
+   when known, else the local id; the removal then waits for the create and
+   the outbox re-keys it when the create lands. */
 function _cancelPendingCreateOrResolve(cid, kind, localId) {
   if (_isUuid(localId)) return localId;
   var known = _resolveKnownId(kind, localId);
@@ -178,7 +180,7 @@ function _cancelPendingCreateOrResolve(cid, kind, localId) {
     return null;
   }
   // remove() tells _onOutboxEvent, which drops the record and the dependents.
-  if (q.remove(rec.entryId)) return null;
+  if (q.remove(rec.entryId, { untried: true })) return null;
   return localId;
 }
 
