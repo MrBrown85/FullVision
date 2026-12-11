@@ -32,7 +32,11 @@
  *      (tests/db/same-teacher.sql).
  *   5. Schemas. Neither a visitor nor a teacher may create a table or a
  *      function in public, student_submit or fv_private.
- *   6. The student routes (tests/db/student-routes.mjs). The edge functions'
+ *   6. The grade audit (tests/db/grade-audit.sql). Teacher A's direct
+ *      writes to score and term_rating, and the seven functions that save
+ *      them, leave one audit row per change and none for a no-op; no one
+ *      can write an audit row of their own.
+ *   7. The student routes (tests/db/student-routes.mjs). The edge functions'
  *      logins, with the grants the migrations give them, hold no more than
  *      they need, and every route of the student page runs through the
  *      student-submit handler as fv_student_submit and does its job.
@@ -167,6 +171,35 @@ function testOwnerHealth() {
     fail('owner', `teacher B, the owner, got ${JSON.stringify(b)} from fv_owner_health; it must answer the counts`);
   say(`Owner: fv_owner_health refused teacher A (${a.error || 'no error'}) and answered the owner, teacher B.`);
   return { a, b };
+}
+
+/* ---------- the grade audit ---------- */
+
+/* Every change to a score's value or status and to a term rating's audited
+   fields writes its audit row, however it is made, and no one can write one
+   of their own (tests/db/grade-audit.sql). Rolled back afterwards. */
+function testGradeAudit(ids) {
+  psql(url, readFileSync(join(here, 'grade-audit.sql'), 'utf-8'));
+  const out = psql(
+    url,
+    `begin;\nselect rls_test.grade_audit(${lit(JSON.stringify(ids))}::jsonb, '${A}')::text;\nrollback;\n`,
+  )
+    .trim()
+    .split('\n');
+  const steps = JSON.parse(out[out.length - 1]);
+  for (const s of steps) {
+    const [ws, wt] = s.want.rows;
+    const [gs, gt] = s.got.rows;
+    if (s.got.state !== s.want.state || (ws !== null && gs !== ws) || gt !== wt)
+      fail(
+        'grade audit',
+        `${s.step}: wanted ${ws ?? 'any'} score_audit and ${wt} term_rating_audit row(s)${s.want.state ? `, refused (${s.want.state})` : ''}; got ${gs} and ${gt}${s.got.state ? `, error ${s.got.state}` : ''}`,
+      );
+  }
+  say(
+    `Grade audit: ${steps.length} writes as teacher A, each with the audit rows it should leave, and none of its own.`,
+  );
+  return steps.length;
 }
 
 /* ---------- nothing new in the app's schemas ---------- */
@@ -694,13 +727,14 @@ async function main() {
     const l = testSameTeacherLinks();
     const o = testOwnerHealth();
     const c = testNoCreate();
+    const g = testGradeAudit(seeded.a);
     // Last: it adds a class of teacher A's and signs its students in.
     const r = await testStudentRoutes(url, { fail, say }).catch(e => fail('student routes', `stopped: ${e.message}`));
     if (process.env.RLS_REPORT)
       writeFileSync(
         process.env.RLS_REPORT,
         JSON.stringify(
-          { tables: t, functions: f, student: s, links: l, owner: o, schemas: c, routes: r, failures },
+          { tables: t, functions: f, student: s, links: l, owner: o, schemas: c, audit: g, routes: r, failures },
           null,
           2,
         ),

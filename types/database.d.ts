@@ -4983,16 +4983,6 @@ export type Database = {
         Args: { p_criterion: boolean; p_list: Json }
         Returns: Json
       }
-      _score_audit_diff: {
-        Args: {
-          p_new_status: string
-          p_new_value: number
-          p_old_status: string
-          p_old_value: number
-          p_score_id: string
-        }
-        Returns: undefined
-      }
       _student_card_json: { Args: { p_card_id: string }; Returns: Json }
       _submission_json: { Args: { p_submission_id: string }; Returns: Json }
       _take_expire: { Args: { p_course_id: string }; Returns: number }
@@ -5042,10 +5032,6 @@ export type Database = {
       _team_sync: { Args: { p_assessment_id: string }; Returns: undefined }
       _team_without: { Args: { p_ids: string[]; p_lists: Json }; Returns: Json }
       _term_last_day: { Args: { p_on: string; p_terms: Json }; Returns: string }
-      _term_rating_audit_field: {
-        Args: { p_field: string; p_new: string; p_old: string; p_tr_id: string }
-        Returns: undefined
-      }
       _touch_course_sync_cursor: {
         Args: { p_bucket: string; p_course_id: string }
         Returns: undefined
