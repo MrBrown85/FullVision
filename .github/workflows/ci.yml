@@ -533,9 +533,11 @@ jobs:
             npx playwright install webkit
           fi
 
-      # The 750 tests that are not the sweep, dealt out by their Chromium times as
-      # the Chromium shards are (scripts/e2e-shard.mjs; Playwright's own --shard
-      # cut them 18, 7 and 11 minutes on Dec 10 2026). The count check fails the
+      # The 750 tests that are not the sweep, dealt out by their own WebKit times
+      # (scripts/e2e-shard-times-webkit.json, taken from the Dec 10 2026 runs;
+      # Playwright's own --shard cut them 18, 7 and 11 minutes, and Chromium's
+      # times cut them 12, 7, 20 and 17). Refresh it by hand as the Chromium file
+      # is. The count check fails the
       # shard if its locations select more or fewer tests than the list holds.
       - name: Pick this shard's tests
         env:
@@ -543,7 +545,7 @@ jobs:
         run: |
           set -euo pipefail
           npx playwright test --project=webkit-student --grep-invert student-text-size-sweep --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
-          node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
+          E2E_SHARD_TIMES=scripts/e2e-shard-times-webkit.json node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
           want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
           got=$(npx playwright test --project=webkit-student --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
           echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"

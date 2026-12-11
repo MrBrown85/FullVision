@@ -228,6 +228,12 @@ test.describe('the flag, and the send screen as it was', () => {
 
 test.describe('things go wrong', () => {
   test('a blocked microphone says what to do, and Try Again works once it is allowed', async ({ page }) => {
+    // A GitHub runner has no microphone and WebKit on Linux has no stand-in for one (Chromium's is a launch
+    // switch), so the page rightly says "We Can't Find a Microphone" before it asks for the blocked one.
+    test.skip(
+      test.info().project.name.startsWith('webkit') && process.platform === 'linux',
+      'no microphone on the runner',
+    );
     await start(page, 'rec');
     await page.evaluate(() => {
       window.__real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
