@@ -1,26 +1,30 @@
 {
   "about": "Written by node scripts/modules/convert.mjs --survey: why the converter refuses each classic app file, by code (CODES in convert.mjs). READY files convert as they are. Each round teaches the converter the code that blocks the most files (rules.mjs) and converts the files it frees.",
-  "dirs": ["s", "shared", "teacher-mobile"],
+  "dirs": ["s", "shared", "teacher", "teacher-mobile"],
   "counts": {
+    "READY": {
+      "files": 366,
+      "alone": 366
+    },
     "LATER_SLICE": {
-      "files": 70,
-      "alone": 70
+      "files": 72,
+      "alone": 72
+    },
+    "NO_TAG": {
+      "files": 58,
+      "alone": 22
+    },
+    "GLOBAL_SET_IN_FUNCTION": {
+      "files": 48,
+      "alone": 35
     },
     "ON_DEMAND": {
-      "files": 28,
+      "files": 48,
       "alone": 10
     },
     "CALLER_TYPES": {
       "files": 19,
       "alone": 19
-    },
-    "GLOBAL_SET_IN_FUNCTION": {
-      "files": 17,
-      "alone": 5
-    },
-    "NO_TAG": {
-      "files": 14,
-      "alone": 0
     },
     "WINDOW_SET_SHAPE": {
       "files": 5,
@@ -31,20 +35,32 @@
       "alone": 2
     },
     "NAME_REASSIGNED_ELSEWHERE": {
-      "files": 2,
+      "files": 3,
       "alone": 1
     },
     "NOT_STRICT": {
       "files": 2,
       "alone": 1
     },
-    "READY": {
+    "NAME_DECLARED_ELSEWHERE": {
+      "files": 1,
+      "alone": 1
+    },
+    "NAME_REASSIGNED_HERE": {
       "files": 1,
       "alone": 1
     }
   },
   "byDir": {
     "s": {
+      "READY": {
+        "files": 78,
+        "alone": 78
+      },
+      "GLOBAL_SET_IN_FUNCTION": {
+        "files": 18,
+        "alone": 18
+      },
       "CALLER_TYPES": {
         "files": 8,
         "alone": 8
@@ -104,10 +120,48 @@
         "alone": 1
       }
     },
+    "teacher": {
+      "READY": {
+        "files": 287,
+        "alone": 287
+      },
+      "NO_TAG": {
+        "files": 44,
+        "alone": 22
+      },
+      "ON_DEMAND": {
+        "files": 20,
+        "alone": 0
+      },
+      "GLOBAL_SET_IN_FUNCTION": {
+        "files": 9,
+        "alone": 8
+      },
+      "LATER_SLICE": {
+        "files": 2,
+        "alone": 2
+      },
+      "NAME_DECLARED_ELSEWHERE": {
+        "files": 1,
+        "alone": 1
+      },
+      "NAME_REASSIGNED_ELSEWHERE": {
+        "files": 1,
+        "alone": 0
+      },
+      "NAME_REASSIGNED_HERE": {
+        "files": 1,
+        "alone": 1
+      }
+    },
     "teacher-mobile": {
       "CALLER_TYPES": {
         "files": 7,
         "alone": 7
+      },
+      "GLOBAL_SET_IN_FUNCTION": {
+        "files": 4,
+        "alone": 4
       },
       "LATER_SLICE": {
         "files": 1,
@@ -116,41 +170,282 @@
     }
   },
   "files": {
+    "s/app.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/assignments.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
     "s/bulletins-view.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/bulletins-view.js (+1), s/page-view.js (+3), teacher/preview-student.js (+5), s/bulletins-view.js (+1 strict), s/page-view.js (+3 strict), teacher/preview-student.js (+5 strict)"
+    },
+    "s/bulletins.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/feedback.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/handouts.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/icon-count.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/keyboard-settle.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
     "s/motion-ghost.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/motion-swipe.js (+1), s/motion-swipe.js (+1 strict)"
     },
+    "s/motion-swipe.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
     "s/page-view.js": {
       "codes": ["ON_DEMAND"],
       "detail": "s/app.js names it (it may load it on demand, which needs type=module there)"
+    },
+    "s/questionnaire.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
     "s/quiz-order.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher/preview-student.js (+1), teacher/preview-student.js (+1 strict)"
     },
+    "s/quiz.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/rec-actions.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-card-demo.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
     "s/rec-card-model.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/rec-feedback-play.js (+1)"
+    },
+    "s/rec-card-view.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-card.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-data-files.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-data-live.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-data-split.js": {
+      "codes": ["READY"]
     },
     "s/rec-data.js": {
       "codes": ["NOT_STRICT"],
       "detail": "uses arguments in code that is not strict; a module is"
     },
+    "s/rec-drag.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-edit-math.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-edit-play.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-edit-split.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-edit-view.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-edit-wave.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-edit.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-feedback-play.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-feedback-view.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-feedback.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-file-kind.js": {
+      "codes": ["READY"]
+    },
     "s/rec-file-read.js": {
       "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in s/rec-file-squeeze.js (+2), s/rec-file-squeeze.js (+2 strict), s/rec-file.js (+3 strict)"
+      "detail": "raises type errors in s/rec-file-squeeze.js (+3), s/rec-file-squeeze.js (+3 strict)"
+    },
+    "s/rec-file-squeeze.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-file.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-flow.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-glide.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-group-model.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-group-who.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-group.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-home.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-icons.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-limit.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-link-check.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-link.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-listen.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-play.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-press.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-ready.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-record.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-recover.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-revise-view.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-revise.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-safety.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-script.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-shape.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-sheet.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-transcript-model.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-transcript-run.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-transcript-view.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-transcript.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-trim.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-ui.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-wide-mic.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-wide.js": {
+      "codes": ["READY"]
+    },
+    "s/rec-words.js": {
+      "codes": ["READY"]
+    },
+    "s/rec.js": {
+      "codes": ["READY"]
+    },
+    "s/reflect.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/row-owner-demo.js": {
+      "codes": ["READY"]
     },
     "s/row-owner.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/page-view.js (+1), s/page-view.js (+1 strict)"
     },
+    "s/rubric-whole.js": {
+      "codes": ["READY"]
+    },
+    "s/seen-watch.js": {
+      "codes": ["READY"]
+    },
+    "s/send-kept.js": {
+      "codes": ["READY"]
+    },
     "s/send-note.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/send.js (+1), s/send.js (+1 strict)"
+    },
+    "s/send-ways-held.js": {
+      "codes": ["READY"]
+    },
+    "s/send-ways.js": {
+      "codes": ["READY"]
+    },
+    "s/send-word-from.js": {
+      "codes": ["READY"]
+    },
+    "s/send-word-keep.js": {
+      "codes": ["READY"]
+    },
+    "s/send-word-view.js": {
+      "codes": ["READY"]
+    },
+    "s/send-word.js": {
+      "codes": ["READY"]
+    },
+    "s/send-writing.js": {
+      "codes": ["READY"]
+    },
+    "s/send.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/settings.js": {
+      "codes": ["READY"]
     },
     "s/student-data.js": {
       "codes": ["ON_DEMAND"],
@@ -160,9 +455,74 @@
       "codes": ["NAME_REASSIGNED_ELSEWHERE"],
       "detail": "StudentPage is set again by teacher/preview-send.js: it needs a setter (plan, The Bridge, rule 2)"
     },
+    "s/take-sync-demo.js": {
+      "codes": ["READY"]
+    },
+    "s/take-sync-device.js": {
+      "codes": ["READY"]
+    },
+    "s/take-sync-live.js": {
+      "codes": ["READY"]
+    },
+    "s/take-sync-queue.js": {
+      "codes": ["READY"]
+    },
+    "s/take-sync.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/team-data-demo.js": {
+      "codes": ["READY"]
+    },
+    "s/team-data-live.js": {
+      "codes": ["READY"]
+    },
+    "s/team-data.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script (window.TeamData: set inside a function, not as the last statement of a closure the file runs once)"
+    },
+    "s/team-model.js": {
+      "codes": ["READY"]
+    },
+    "s/team-view.js": {
+      "codes": ["READY"]
+    },
+    "s/team.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/work-marks.js": {
+      "codes": ["READY"]
+    },
+    "s/writing-drafts.js": {
+      "codes": ["READY"]
+    },
     "s/writing-edit.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/writing-keys.js (+2), s/writing-keys.js (+2 strict)"
+    },
+    "s/writing-keys.js": {
+      "codes": ["READY"]
+    },
+    "s/writing-marks-edit.js": {
+      "codes": ["READY"]
+    },
+    "s/writing-returned.js": {
+      "codes": ["READY"]
+    },
+    "s/writing-symbols-press.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "s/writing-symbols.js": {
+      "codes": ["READY"]
+    },
+    "s/writing-view.js": {
+      "codes": ["READY"]
+    },
+    "s/writing.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script (window.Writing: set inside a function, not as the last statement of a closure the file runs once)"
     },
     "shared/audio-squeeze-opus.js": {
       "codes": ["NO_TAG", "ON_DEMAND", "GLOBAL_SET_IN_FUNCTION"],
@@ -627,9 +987,21 @@
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher-mobile/add-work.js (+1), teacher-mobile/shell.js (+1), teacher-mobile/add-work.js (+1 strict), teacher-mobile/shell.js (+1 strict)"
     },
+    "teacher-mobile/pin-page.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher-mobile/revision-sheet.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
     "teacher-mobile/screen-keep.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher-mobile/shell.js (+3), teacher-mobile/shell.js (+3 strict)"
+    },
+    "teacher-mobile/settings-sheet.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
     "teacher-mobile/shell.js": {
       "codes": ["LATER_SLICE"],
@@ -642,6 +1014,1095 @@
     "teacher-mobile/tab-observe.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher-mobile/shell.js (+11), teacher-mobile/student-detail.js (+1), teacher-mobile/sweep.js (+1), teacher-mobile/shell.js (+11 strict), teacher-mobile/student-detail.js (+1 strict), teacher-mobile/sweep.js (+1 stric…"
+    },
+    "teacher-mobile/tab-room.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/add-from-class.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-class.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-page-view.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-split-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-split-move.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-split-setup.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-split-stickers.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-split-turn.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-split.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-stage.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-targets.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-tray.js": {
+      "codes": ["READY"]
+    },
+    "teacher/add-work-two-classes.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assessment-copy.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assessment-type-field.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-audio-bar.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-audio-events.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/assign-audio-inbox.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-audio-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-audio-play.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-audio-wave.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-audio.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-blank-rubric.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-act.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-actions.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-bars.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-days.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-drag.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-edit.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-events.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-form.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-keep.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-layout.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-menu-events.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-menu.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-new.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-rules.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-save.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar-selbar.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-calendar.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-card-list.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-card-open.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-cards.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-collab.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-comment-popover.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-competency-picker.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-copy-class-view.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-copy-class.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-crud.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-dibels.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-draft.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-drag-events.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-focus.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form-card.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/assign-form-checks.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form-each-save.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form-each.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form-groups.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/assign-form-helpers.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form-peek.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/assign-form-rec.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/assign-form-rubric.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form-tips.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form-work.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-form.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-grader-dialog.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-grader-keys.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-grader-notes.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-grader-parts.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-grader-queue.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-grader-work.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-group-lines.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-inputs.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-ledger.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-levels.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-list-bulk.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-list-work.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-list.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-modules.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-past.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-returns.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-revisions.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-rubric-criteria.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-rubric-editor.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-rubric-grading.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-show.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-toolbar.js": {
+      "codes": ["READY"]
+    },
+    "teacher/assign-views.js": {
+      "codes": ["READY"]
+    },
+    "teacher/bulletin-edit-files.js": {
+      "codes": ["READY"]
+    },
+    "teacher/bulletin-seen.js": {
+      "codes": ["READY"]
+    },
+    "teacher/bulletin-share.js": {
+      "codes": ["READY"]
+    },
+    "teacher/bulletins-format.js": {
+      "codes": ["READY"]
+    },
+    "teacher/calc-scale.js": {
+      "codes": ["LATER_SLICE"],
+      "detail": "slice 5 of the plan, grade math (Colin reviews it)"
+    },
+    "teacher/card-menu.js": {
+      "codes": ["READY"]
+    },
+    "teacher/card-show.js": {
+      "codes": ["READY"]
+    },
+    "teacher/class-results-quiz.js": {
+      "codes": ["READY"]
+    },
+    "teacher/class-results.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-block-picker.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-class-actions.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-competency-cards.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-competency-edit.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-competency-import.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-curriculum.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-dispatch.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-edit-actions.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-grading-bars.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-grading.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-guardians.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-import-pronouns.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-keep-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-keep-menu.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-other-classes.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-pct-edit.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-pct-view.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-pts-edit.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-pts-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-pts-pointer.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-pts-ruler.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-pts-save.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-questionnaires.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-reflect-answers.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-reflect-builder.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-relink.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-roster-dates.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-roster-file.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-roster-import.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-std-help.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-student-page.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-students.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-terms-start.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-terms.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-withdrawn.js": {
+      "codes": ["READY"]
+    },
+    "teacher/cm-wizard.js": {
+      "codes": ["READY"]
+    },
+    "teacher/comment-bank-habits.js": {
+      "codes": ["READY"]
+    },
+    "teacher/comment-bank.js": {
+      "codes": ["READY"]
+    },
+    "teacher/comment-lint.js": {
+      "codes": ["READY"]
+    },
+    "teacher/comment-personal.js": {
+      "codes": ["READY"]
+    },
+    "teacher/comment-realiser.js": {
+      "codes": ["READY"]
+    },
+    "teacher/competency-evidence.js": {
+      "codes": ["READY"]
+    },
+    "teacher/crit-bank.js": {
+      "codes": ["READY"]
+    },
+    "teacher/crit-comment.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-bulletins.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-class-manager.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-coming-up.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-competencies.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-drop.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-questions.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-queue.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-quiz.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-rollcall.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-stacks.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox-targets.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-inbox.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-insights.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-next-report.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-notes-need.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-observations.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-overview.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-recent.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-row-fit.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-row-size.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-student-cards.js": {
+      "codes": ["READY"]
+    },
+    "teacher/dash-tile-redraw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/drafts-before-print.js": {
+      "codes": ["READY"]
+    },
+    "teacher/expand-motion.js": {
+      "codes": ["READY"]
+    },
+    "teacher/export-all.js": {
+      "codes": ["READY"]
+    },
+    "teacher/factor-field.js": {
+      "codes": ["READY"]
+    },
+    "teacher/focus-back.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grade-change.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grade-report.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/gradebook-chrome.js": {
+      "codes": ["READY"]
+    },
+    "teacher/gradebook-csv.js": {
+      "codes": ["READY"]
+    },
+    "teacher/gradebook-name-width.js": {
+      "codes": ["READY"]
+    },
+    "teacher/gradebook-student-menu.js": {
+      "codes": ["READY"]
+    },
+    "teacher/gradebook-toolbar.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-again.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-comments.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-events.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-group-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-group.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-html.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-keymap.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-keys.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-link.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio-play.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-audio.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-divider.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-foot.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-group-rows-act.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-group-rows-back.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-group-rows-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-group-rows-kinds.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-group-rows-notes.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-group-rows.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-pan.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-tools.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-top.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-transcript-events.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-transcript-html.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-transcript-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-transcript-run.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-transcript.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grader-view.js": {
+      "codes": ["READY"]
+    },
+    "teacher/grades-print.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/grading-setup-copy-dialog.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/grading-setup-copy.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/help-video.js": {
+      "codes": ["READY"]
+    },
+    "teacher/keep-dom.js": {
+      "codes": ["READY"]
+    },
+    "teacher/learner-profile.js": {
+      "codes": ["READY"]
+    },
+    "teacher/markup.js": {
+      "codes": ["READY"]
+    },
+    "teacher/obs-roster.js": {
+      "codes": ["READY"]
+    },
+    "teacher/obs-toolbar.js": {
+      "codes": ["READY"]
+    },
+    "teacher/page-assignments.js": {
+      "codes": ["READY"]
+    },
+    "teacher/page-bulletins.js": {
+      "codes": ["READY"]
+    },
+    "teacher/page-dashboard.js": {
+      "codes": ["READY"]
+    },
+    "teacher/page-gradebook.js": {
+      "codes": ["READY"]
+    },
+    "teacher/page-observations.js": {
+      "codes": ["READY"]
+    },
+    "teacher/page-reports.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/page-starters.js": {
+      "codes": ["READY"]
+    },
+    "teacher/page-student.js": {
+      "codes": ["READY"]
+    },
+    "teacher/preview-send.js": {
+      "codes": ["NAME_DECLARED_ELSEWHERE"],
+      "detail": "StudentPage is also declared by s/student.js"
+    },
+    "teacher/preview-student.js": {
+      "codes": ["READY"]
+    },
+    "teacher/print-box-bind.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/print-box.js": {
+      "codes": ["READY"]
+    },
+    "teacher/print-legal.js": {
+      "codes": ["READY"]
+    },
+    "teacher/qr-slips.js": {
+      "codes": ["READY"]
+    },
+    "teacher/question-cards.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-builder.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-competency.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-fix.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-grade-answers.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-grade-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-grade.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-groups.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-kit.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-later.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-level.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-line.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/quiz-card-observe.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-override.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-question-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-question-open.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-question-pointer.js": {
+      "codes": ["GLOBAL_SET_IN_FUNCTION"],
+      "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
+    },
+    "teacher/quiz-card-question.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-undo.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-card-update.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-blanks.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-edit.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-keys.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-level.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-match.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-number.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-order.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-passage-draw.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-passage.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-picture.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-short.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator-side.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-creator.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-glide.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-results-same.js": {
+      "codes": ["READY"]
+    },
+    "teacher/quiz-results.js": {
+      "codes": ["READY"]
+    },
+    "teacher/report-blocks.js": {
+      "codes": ["READY"]
+    },
+    "teacher/report-feedback-cards.js": {
+      "codes": ["NO_TAG", "GLOBAL_SET_IN_FUNCTION"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-feedback-recording.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-feedback.js": {
+      "codes": ["NAME_REASSIGNED_ELSEWHERE", "NO_TAG"],
+      "detail": "ReportFeedback is set again by teacher/report-feedback-cards.js: it needs a setter (plan, The Bridge, rule 2)"
+    },
+    "teacher/report-issues.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-legend.js": {
+      "codes": ["READY"]
+    },
+    "teacher/report-one-comment.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-copy.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-head.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-opts.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-page.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-panel.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-undo.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-word-ops.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-words.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one-zoom.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-one.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-preview.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-print-box.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-print-paper.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-qn-browse-cases.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-qn-motion.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-qn-voice-observations.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-questionnaire.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-response.js": {
+      "codes": ["READY"]
+    },
+    "teacher/report-scores.js": {
+      "codes": ["READY"]
+    },
+    "teacher/report-sheets.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-student-page.js": {
+      "codes": ["READY"]
+    },
+    "teacher/report-toolbar.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-act.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-boxes-more.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-boxes.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-card.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-class.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-comment.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-draw.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-env.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-habits.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-host.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-look.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc-parts.js": {
+      "codes": ["NO_TAG"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/report-wc.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/router-held-press.js": {
+      "codes": ["READY"]
+    },
+    "teacher/router.js": {
+      "codes": ["LATER_SLICE"],
+      "detail": "slice 10 of the plan, the entry points: it boots the desktop's page"
+    },
+    "teacher/rubric-bank.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/rubric-comment-lines.js": {
+      "codes": ["READY"]
+    },
+    "teacher/rubric-guard.js": {
+      "codes": ["READY"]
+    },
+    "teacher/rubric-library.js": {
+      "codes": ["NO_TAG", "ON_DEMAND"],
+      "detail": "no page loads it by a tag"
+    },
+    "teacher/rubric-print-controls.js": {
+      "codes": ["READY"]
+    },
+    "teacher/rubric-print.js": {
+      "codes": ["READY"]
+    },
+    "teacher/rubric-words.js": {
+      "codes": ["READY"]
+    },
+    "teacher/scan-labels.js": {
+      "codes": ["READY"]
+    },
+    "teacher/sidebar-keep.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-cards.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-comps.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-edit-dialog.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-evidence.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-groups.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-list-keep.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-outlook.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-overrides.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-overview.js": {
+      "codes": ["READY"]
+    },
+    "teacher/student-page-students.js": {
+      "codes": ["READY"]
+    },
+    "teacher/team-asking.js": {
+      "codes": ["READY"]
+    },
+    "teacher/team-change-move.js": {
+      "codes": ["READY"]
+    },
+    "teacher/team-change.js": {
+      "codes": ["READY"]
+    },
+    "teacher/team-dialog.js": {
+      "codes": ["READY"]
+    },
+    "teacher/team-hooks.js": {
+      "codes": ["READY"]
+    },
+    "teacher/team-teacher-model.js": {
+      "codes": ["READY"]
+    },
+    "teacher/top-bar.js": {
+      "codes": ["READY"]
+    },
+    "teacher/ui.js": {
+      "codes": ["NAME_REASSIGNED_HERE"],
+      "detail": "_helpOpen is set again by this file and read by teacher/class-results.js: a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)"
+    },
+    "teacher/view-as-student.js": {
+      "codes": ["READY"]
+    },
+    "teacher/work-rubric-card.js": {
+      "codes": ["READY"]
+    },
+    "teacher/writing-comments-view.js": {
+      "codes": ["READY"]
+    },
+    "teacher/writing-comments.js": {
+      "codes": ["READY"]
+    },
+    "teacher/writing-marks.js": {
+      "codes": ["READY"]
     }
   }
 }

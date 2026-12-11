@@ -37,6 +37,22 @@
 //     is still set.
 // The import goes in when the bridge comes off (plan, slice 11), once the entry module (slice 10) sets the order.
 //
+// Rule 4, GUARDED_BRIDGE (code WINDOW_SET_SHAPE, round 4, the desktop): a file that declares its global at the top
+// level and puts it on window behind a guard,
+//     var QrSlips = (function () { … })();
+//     if (typeof window !== 'undefined') window.QrSlips = QrSlips;
+// (teacher/qr-slips.js and 14 other desktop files; shared/reporting-term-presets.js guards a block of eight such
+// lines). In a classic script the guarded line repeats what `var` already did; in a module it is the bridge itself.
+// So the converter exports the declaration and keeps the guarded statement exactly as it was, with no bridge line of
+// its own: nothing in the file's text changes but `export`. Safe only when:
+//   - the guard is `typeof window !== 'undefined'` (or `!=`, either way round), with no else;
+//   - what it guards is only `window.X = X` lines (a cast on window allowed), each X a name the file declares at
+//     the top level and sets on window nowhere else;
+//   - the `if` is a statement at the top level of the file.
+// The proof reads such a statement as a bridge (repo.mjs bridgeOf) and holds it to the old one, unchanged; a guard of
+// any other shape is no bridge, so an exported name set there fails the proof ("sets it on window outside the
+// bridge").
+//
 // Rule OFFERS_NOTHING (code GLOBAL_SET_IN_FUNCTION, the student page): a file that declares nothing at
 // the top level and sets nothing on window there, only runs: it hands its screens to another file
 // (`StudentPage.addScreens({ … })`, s/app.js and eight more), listens for events (teacher-mobile/pin-page.js), or sets
@@ -50,7 +66,7 @@
 // name the old file put on window to be put there by the new one.
 //
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
-// 1's shape, rule 3's test of a page's order and OFFERS_NOTHING's line.
+// 1's shape, rule 3's test of a page's order, rule 4's guard and OFFERS_NOTHING's line.
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
 import { windowName } from './repo.mjs';
@@ -123,7 +139,7 @@ export function closureExports(info) {
     }
     done.add(set.expression);
   }
-  for (const s of info.windowSets.filter(s => !s.statement && !done.has(s.node)))
+  for (const s of info.windowSets.filter(s => !s.statement && !s.guarded && !done.has(s.node)))
     why.push(`window.${s.name}: set inside a function, not as the last statement of a closure the file runs once`);
   return { taken, why: [...new Set(why)] };
 }
@@ -172,6 +188,35 @@ export function lateOn(pages, rel, mod) {
     if (at(mod) < 0 || at(mod) > at(rel)) out.push(p.rel);
   }
   return out;
+}
+
+/* `typeof window !== 'undefined'`, either way round, `!==` or `!=`. */
+function isWindowGuard(test) {
+  if (!test || test.type !== 'BinaryExpression' || !/^!==?$/.test(test.operator)) return false;
+  const isTypeof = n =>
+    n.type === 'UnaryExpression' &&
+    n.operator === 'typeof' &&
+    n.argument.type === 'Identifier' &&
+    n.argument.name === 'window';
+  const isUndefined = n => n.type === 'Literal' && n.value === 'undefined';
+  return (isTypeof(test.left) && isUndefined(test.right)) || (isUndefined(test.left) && isTypeof(test.right));
+}
+
+/**
+ * Rule 4: the names a top-level `if (typeof window !== 'undefined') window.X = X;` (or a block of such lines) puts
+ * on window, else null when `st` is not exactly that shape. Whether the file declares each X is the caller's check.
+ */
+export function guardedBridgeOf(st) {
+  if (!st || st.type !== 'IfStatement' || st.alternate || !isWindowGuard(st.test)) return null;
+  const body = st.consequent.type === 'BlockStatement' ? st.consequent.body : [st.consequent];
+  if (!body.length) return null;
+  const names = [];
+  for (const line of body) {
+    const set = windowSetOf(line);
+    if (!set || set.right.type !== 'Identifier' || set.right.name !== set.name) return null;
+    names.push(set.name);
+  }
+  return names;
 }
 
 /** OFFERS_NOTHING: the text edit that makes a file that offers nothing a module, `export {};` after its last statement. */
