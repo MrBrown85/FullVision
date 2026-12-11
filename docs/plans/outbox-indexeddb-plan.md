@@ -109,6 +109,10 @@ From the second review of slice 1 (#2604, merged as it was). Neither can happen 
 - **A new entry that takes a freed place can be refused and never stored.** A new entry in a place another entry left is a `put` whose `expect` is the unrelated entry that was removed (`shared/outbox-store.js:112-121`), and `enqueue` ignores `lost` (`shared/offline-queue.js:1089`). With a real compare-and-set (IndexedDB) a new mark could lose that compare and never be stored. A refused claim also runs the pump again every tick (`shared/offline-queue.js:98-102`).
 - **A cached old page without the two new script tags.** `offline-queue.js` throws at `:98` and `v2Queue` is never set. What waits in storage is untouched and goes on the next good load, but on that page saves go straight to the server with no retry, and one that names an unsaved record is dropped with a console warning (`shared/data.js:4884-4888`, the end of `_writeRpc`). The window is narrow (`sw.js:453-458`).
 
+From the change that hands each list save to the outbox when it is made:
+
+- **A list's saves are in the outbox before the call returns** (`shared/data-list-saves.js`, `docs/status/list-saves-handed-over.md`). On localStorage "in the outbox" is "in storage". On IndexedDB the mirror has the entry when `enqueue` returns and the store has it only when its transaction commits, so a tab closed in between loses it. Slice 2 says how short that gap is and tests a page closed right after a save. The same change puts one entry in the outbox for each edit made offline, where edits after the first used to wait in memory; the cap of 500 is reached sooner.
+
 ## Risks
 
 - **A release taken back after slice 2.** The old build does not read IndexedDB, so saves waiting there wait until a build that reads it ships again. They are not lost. Release slice 2 alone, on an evening, and fix forward.

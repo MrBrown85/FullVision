@@ -16,4 +16,6 @@ A rubric score made offline on a new criterion could be written onto a different
 
 **Tests.** `tests/rubric-score-lands-on-its-criterion.test.js` (the teacher's steps: replaced, removed from above, inserted mid-list, the rest reordered, with a reopen, on a saved rubric and one made in the same offline spell; a duplicated criterion; a checkbox replaced; a rubric changed elsewhere before the read; a criterion removed while a later save waits on it; saves waiting for one another in one page; saved again during the read, with the read failing and the app closed), `tests/rubric-rows-as-sent.test.js` (the matching rules).
 
-**Not fixed.** In one page the second save of a rubric waits in memory for the first. A page closed first loses that save, and a score on a criterion it added waits in the outbox for a criterion the server never gets. The same before; PR #2634 puts every save in the outbox at once. A write on the failed list because the rubric changed elsewhere is dropped at the next page load, as every failed write that names a local id is.
+A criterion the device already holds under its server id, because the class was read from the server in between, counts as still there, not as removed.
+
+**Not fixed.** A write on the failed list because the rubric changed elsewhere is dropped at the next page load and reported to Sentry, as every failed write that names a local id is.

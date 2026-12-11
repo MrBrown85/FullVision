@@ -149,6 +149,43 @@ function _registerLearningMapRows(cid, map) {
   );
 }
 
+/* The calls that remove a record of each kind (each names it by p_id; a student by p_enrollment_id). */
+/** @type {Record<string, string[]>} */
+const _REMOVAL_RPCS = {
+  module: ['delete_module'],
+  rubric: ['delete_rubric'],
+  tag: ['delete_tag'],
+  section: ['delete_section', 'remove_section'],
+  group: ['delete_competency_group'],
+  subject: ['delete_subject'],
+  assessment: ['delete_assessment'],
+  student: ['withdraw_student'],
+};
+
+/* Drop the writes that waited on a create that will never land. `failed`
+   puts them on the failed list, so the loss shows. Not a removal of the
+   record itself (one queued after a create that had been tried,
+   _cancelPendingCreateOrResolve): there is nothing to remove, and nothing of
+   the teacher's is lost, so it is dropped quietly. */
+/**
+ * @param {Window['v2Queue'] | undefined} q
+ * @param {{ kind: string, localId: string }} rec
+ * @param {unknown} [failed]
+ * @param {string} [error]
+ */
+function _dropWaitingOn(q, rec, failed, error) {
+  if (!q || typeof q.dropBlockedOn !== 'function') return;
+  const removals = failed && typeof q.queuedEach === 'function' ? _REMOVAL_RPCS[rec.kind] || [] : [];
+  /** @type {Record<string, { id: string, payload: Record<string, any> }[]>} */
+  const waiting = removals.length ? q.queuedEach(removals) : {};
+  removals.forEach(function (name) {
+    (waiting[name] || []).forEach(function (e) {
+      if ((e.payload.p_id || e.payload.p_enrollment_id) === rec.localId) q.remove(e.id);
+    });
+  });
+  q.dropBlockedOn(rec.localId, failed ? { deadLetter: true, error: error || 'its record was not created' } : {});
+}
+
 /* Rows of a saved rubric list that still have local ids get their
    pending-create record now, before the save's chain runs. A criterion is
    created inside its rubric's upsert, new rubric or not, and so are an

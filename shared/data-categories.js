@@ -54,8 +54,8 @@ function _categoryChanged(a, b, idx) {
    which a row-at-a-time save can't keep while weights change. */
 function _persistCategoriesToCanonical(cid, prev, arr, copy) {
   if (!window.v2 || !window.v2.saveCategories) return;
-  var tail = _categorySaveQueue[cid] || Promise.resolve();
-  var next = tail.then(function () {
+  // The list is in the outbox before this returns (shared/data-list-saves.js).
+  var next = _runListSave(_categorySaveQueue, cid, function () {
     prev = _serverStateOr('categories', cid, prev);
     arr = (_cache.categories[cid] || arr || []).filter(Boolean);
     var prevById = {};
@@ -80,7 +80,7 @@ function _persistCategoriesToCanonical(cid, prev, arr, copy) {
       });
     if (!changed) return;
     var before = _cloneValue(prev);
-    _rememberServerState('categories', cid, arr);
+    const turn = _listSaveHandedOver('categories', cid, arr);
     // One save creates every new row (ids come back in list order); a row whose create waits keeps its local id.
     var entryId = null;
     arr.forEach(function (category, idx) {
@@ -101,9 +101,9 @@ function _persistCategoriesToCanonical(cid, prev, arr, copy) {
       categoriesMadeAt: Date.now(),
     };
     return window.v2.saveCategories(cid, arr, options).then(function (res) {
-      // Rejected or refused: the server still has the old list, so the
-      // next save sends the whole list again.
-      if (res && res.error && !res.error.cancelled) _rememberServerState('categories', cid, before);
+      // Rejected or refused: the server still has the old list; the next save sends it whole (_listSaveSettled).
+      const failed = !!(res && res.error && !res.error.cancelled);
+      _listSaveSettled('categories', cid, turn, !failed, before, res && res.error ? undefined : arr);
       if (res && res.error) throw res.error;
       // Re-keys the rows and the assessments that point at them (already
       // done when the outbox reported success).
