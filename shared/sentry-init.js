@@ -25,10 +25,13 @@
      rejected promise and capture call waits here, and once the SDK has
      started they go to it in order. The SDK adds itself to window.Sentry,
      so code holding this object gets the real calls. */
+  /* name: a Sentry call, or the window handler the SDK sets for an event. */
+  /** @type {{ name: string, args: ArrayLike<unknown> }[]} */
   var waiting = [];
   var asked = false;
-  function wait(item) {
-    waiting.push(item);
+  /** @param {string} name @param {ArrayLike<unknown>} args */
+  function wait(name, args) {
+    waiting.push({ name: name, args: args });
     if (asked) return;
     asked = true;
     var sdk = document.createElement('script');
@@ -36,20 +39,22 @@
     sdk.onload = start;
     (document.head || document.documentElement).appendChild(sdk);
   }
+  /** @param {Event} e */
   function onError(e) {
-    wait({ handler: 'onerror', event: e });
+    wait('onerror', [e]);
   }
+  /** @param {Event} e */
   function onRejection(e) {
-    wait({ handler: 'onunhandledrejection', event: e });
+    wait('onunhandledrejection', [e]);
   }
   window.addEventListener('error', onError);
   window.addEventListener('unhandledrejection', onRejection);
   window.Sentry = {
     captureMessage: function () {
-      wait({ call: 'captureMessage', args: arguments });
+      wait('captureMessage', arguments);
     },
     captureException: function () {
-      wait({ call: 'captureException', args: arguments });
+      wait('captureException', arguments);
     },
   };
 
@@ -58,10 +63,9 @@
     window.removeEventListener('unhandledrejection', onRejection);
     init();
     // An error goes through the handler the SDK has just set, as the loader replayed it.
-    var page = /** @type {any} */ (window);
     waiting.splice(0).forEach(function (item) {
-      if (item.call) Sentry[item.call].apply(Sentry, item.args);
-      else if (typeof page[item.handler] === 'function') page[item.handler](item.event);
+      var to = /^on/.test(item.name) ? /** @type {any} */ (window) : Sentry;
+      if (typeof to[item.name] === 'function') to[item.name].apply(to, item.args);
     });
   }
 

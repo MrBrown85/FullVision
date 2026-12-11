@@ -335,7 +335,10 @@ async function server(page, opts) {
           },
           createSignedUrl: (p, seconds) => {
             log('storage.sign', { bucket, path: p, seconds });
-            return Promise.resolve({ data: { signedUrl: 'https://e2e-test.supabase.co/storage/sign/' + p }, error: null });
+            return Promise.resolve({
+              data: { signedUrl: 'https://e2e-test.supabase.co/storage/sign/' + p },
+              error: null,
+            });
           },
         }),
       };
