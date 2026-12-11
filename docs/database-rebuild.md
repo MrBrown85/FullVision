@@ -152,6 +152,12 @@ the catalogs at that moment:
   quizzes is called with B's ids, and with A's own class and one of B's ids:
   each must be refused (or, for the mixed calls, leave B's rows alone),
   while the same call with A's own ids runs and acts.
+- **Owner only** (`tests/db/owner-only.mjs`). Every function with no fixed
+  `search_path` (the advisor's lint 0011) is listed there with its reason,
+  and no role but its owner may run one: not PUBLIC, a visitor, a teacher,
+  `service_role` or either edge-function login. It runs after the student
+  routes, so the logins hold the grants the migrations give them
+  (`docs/decisions/2026-12-10-security-advisor-accepted.md`).
 - **The student page.** Only `service_role`, the edge functions' key, may
   run anything in `student_submit`. A teacher and a visitor are refused.
 
