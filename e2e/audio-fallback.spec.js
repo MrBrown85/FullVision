@@ -10,10 +10,11 @@
  * decoding Opus: what that device does is unproven until one plays it.
  */
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 
 test.use({
   viewport: { width: 1440, height: 900 },
-  launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+  launchOptions: { args: chromiumArgs(['--autoplay-policy=no-user-gesture-required']) },
 });
 
 async function openDemo(page) {

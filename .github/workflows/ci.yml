@@ -288,6 +288,7 @@ jobs:
     timeout-minutes: 10
     outputs:
       browser: ${{ steps.decide.outputs.browser }}
+      webkit: ${{ steps.decide.outputs.webkit }}
     steps:
       - name: Check out repository
         uses: actions/checkout@v4
@@ -311,9 +312,26 @@ jobs:
               prove=true
             fi
           fi
+          # The student page in WebKit (e2e-webkit) runs on a pull request only when
+          # the pull request touches what that page loads or tests: s/, the shared/
+          # files s/index.html loads, the service worker, the build, the module
+          # scripts, the WebKit spec lists and the specs they name, the e2e helpers,
+          # the Playwright config and this workflow. Main and manual runs always run it.
+          webkit=true
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            webkit=false
+            shared=$(grep -o '\.\./shared/[^"]*' s/index.html | sed 's|^\.\./||' | sed 's|\.|\\.|g' | paste -sd'|' -)
+            specs=$(cat e2e/webkit/student/*.txt | grep -v '^#' | grep . | tr -d ' ' | paste -sd'|' -)
+            if grep -q -E "^(s/|($shared)\$|sw\.js\$|scripts/build\.sh\$|scripts/modules/|e2e/webkit/|e2e/($specs)\.spec\.js\$|playwright\.config\.js\$|\.github/)" changed.txt; then
+              webkit=true
+            elif grep -E '^e2e/[^/]+\.js$' changed.txt | grep -q -v '\.spec\.js$'; then
+              webkit=true
+            fi
+          fi
+          echo "webkit=$webkit" >> "$GITHUB_OUTPUT"
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "prove=$prove" >> "$GITHUB_OUTPUT"
-          echo "Docs only: $([ "$browser" = false ] && echo yes || echo no). Try the proof: $prove"
+          echo "Docs only: $([ "$browser" = false ] && echo yes || echo no). Try the proof: $prove. WebKit: $webkit"
 
       - name: Set up Node.js
         if: steps.diff.outputs.prove == 'true'
@@ -344,7 +362,10 @@ jobs:
         id: decide
         run: |
           browser="${{ steps.diff.outputs.browser }}"
+          webkit="${{ steps.diff.outputs.webkit }}"
           if [ "${{ steps.prove.outputs.proven }}" = true ]; then browser=false; fi
+          if [ "$browser" = false ]; then webkit=false; fi
+          echo "webkit=$webkit" >> "$GITHUB_OUTPUT"
           echo "browser=$browser" >> "$GITHUB_OUTPUT"
           echo "Browser tests needed: $browser"
 
@@ -508,22 +529,120 @@ jobs:
           path: blob-report/
           retention-days: 1
 
+  # The student page in WebKit (Safari's engine, shaped like an iPhone), the
+  # `webkit-student` project in playwright.config.js: most students open the
+  # page on an iPhone. It used to run only on Colin's Mac. Four shards, a
+  # pull request runs it only when `changes` says the pull request touches what
+  # the student page loads or tests (the webkit output), and main always runs it.
+  # The text-size sweep, most of the time here, is left out and runs nightly
+  # (webkit-sweep.yml): Linux WebKit draws in software, so a sweep test takes 25
+  # to 50 seconds. Playwright's WebKit is not iOS Safari; a real iPhone is the only
+  # proof of address-bar, safe-area and text-size behaviour (docs/testing.md).
+  e2e-webkit:
+    needs: changes
+    if: needs.changes.outputs.webkit == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: e2e-webkit-${{ github.event_name == 'push' && github.sha || github.ref }}-shard-${{ matrix.shard }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Keep WebKit between runs, as Chromium is kept above. Its own key,
+      # because the Chromium job's cache holds Chromium alone.
+      - name: Cache Playwright's browser
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      # WebKit needs Linux packages (GTK, GStreamer and more) that the runner
+      # image lacks, so a cache hit still installs them. Only the browser
+      # download is skipped on a hit.
+      - name: Install WebKit
+        run: |
+          if ! timeout 300 npx playwright install --with-deps webkit; then
+            echo "::warning::Could not install WebKit's Linux packages; installing WebKit alone."
+            npx playwright install webkit
+          fi
+
+      # The 750 tests that are not the sweep, dealt out by their own WebKit times
+      # (scripts/e2e-shard-times-webkit.json, taken from the Dec 10 2026 runs;
+      # Playwright's own --shard cut them 18, 7 and 11 minutes, and Chromium's
+      # times cut them 12, 7, 20 and 17). Refresh it by hand as the Chromium file
+      # is. The count check fails the
+      # shard if its locations select more or fewer tests than the list holds.
+      - name: Pick this shard's tests
+        env:
+          FV_WEBKIT: '1'
+        run: |
+          set -euo pipefail
+          npx playwright test --project=webkit-student --grep-invert student-text-size-sweep --list --reporter=list | sed -n -E 's/^  \[[^]]+\] › ([^ ]+):[0-9]+ › .*/e2e\/\1/p' > all-locations.txt
+          E2E_SHARD_TIMES=scripts/e2e-shard-times-webkit.json node scripts/e2e-shard.mjs ${{ matrix.shard }} ${{ strategy.job-total }} all-locations.txt > shard-locations.txt
+          want=$(grep -cxFf shard-locations.txt all-locations.txt || true)
+          got=$(npx playwright test --project=webkit-student --list --reporter=list $(cat shard-locations.txt) | sed -n -E 's/^Total: ([0-9]+) tests? .*/\1/p')
+          echo "Shard ${{ matrix.shard }}: ${got:-0} of $(wc -l < all-locations.txt) tests"
+          if [ -z "$want" ] || [ "$want" = 0 ] || [ "$want" != "$got" ]; then
+            echo "::error::Shard ${{ matrix.shard }} should run $want tests but its locations select ${got:-none}."
+            exit 1
+          fi
+
+      # Three workers: four made the page's timing-sensitive tests miss their
+      # windows on the runner's four cores (Dec 10 2026).
+      - name: Run the student page in WebKit (shard ${{ matrix.shard }} of 4)
+        env:
+          FV_WEBKIT: '1'
+          PLAYWRIGHT_BLOB_OUTPUT_NAME: webkit-report-${{ matrix.shard }}.zip
+        run: npx playwright test --project=webkit-student --workers=3 --reporter=list,blob $(cat shard-locations.txt)
+
+      # A failure's screenshot and trace are in the blob report.
+      - name: Upload this shard's results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: webkit-blob-report-${{ matrix.shard }}
+          path: blob-report/
+          retention-days: 1
+
   # The browser tests' one result, the check a pull request needs before it
   # merges (with test-and-format): every shard passed.
   browser-tests:
     runs-on: ubuntu-latest
-    needs: [changes, e2e]
+    needs: [changes, e2e, e2e-webkit]
     if: always()
     timeout-minutes: 5
     steps:
       - name: Every browser shard passed
         run: |
-          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}"
+          echo "changes: ${{ needs.changes.result }}, browser needed: ${{ needs.changes.outputs.browser }}, e2e: ${{ needs.e2e.result }}, WebKit needed: ${{ needs.changes.outputs.webkit }}, e2e-webkit: ${{ needs.e2e-webkit.result }}"
           test "${{ needs.changes.result }}" = success
           if [ "${{ needs.changes.outputs.browser }}" = false ]; then
             test "${{ needs.e2e.result }}" = skipped
           else
             test "${{ needs.e2e.result }}" = success
+          fi
+          # The student page in WebKit blocks a merge as the Chromium shards do, when the
+          # pull request touches what that page loads (the changes job's webkit output).
+          if [ "${{ needs.changes.outputs.webkit }}" = true ]; then
+            test "${{ needs.e2e-webkit.result }}" = success
+          else
+            test "${{ needs.e2e-webkit.result }}" = skipped
           fi
 
   # The tests set aside as flaky, run alone. Never blocks a merge; its

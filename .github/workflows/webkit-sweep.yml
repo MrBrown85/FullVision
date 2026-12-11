@@ -1,0 +1,99 @@
+name: WebKit text-size sweep
+
+# The student page's text-size sweep (e2e/student-text-size-sweep.spec.js) in WebKit, shaped like an iPhone: every
+# student screen at three widths and three Text Sizes, in the page's own font and a wide one. It is 152 of the
+# WebKit student tests and most of their time: Linux WebKit draws in software, so a sweep test takes 25 to 50
+# seconds with one worker, about an hour in all. That is too long for every pull request, so the pull request's
+# WebKit run (e2e-webkit in ci.yml) leaves the sweep out and this runs it nightly. The same sweep runs in Chromium
+# on every pull request.
+#
+# Nightly at 11:00 UTC and by hand (Actions › WebKit text-size sweep › Run workflow). It never gates a merge. A
+# failure opens or updates one issue labelled webkit-sweep-failing; a pass closes it.
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: webkit-sweep
+  cancel-in-progress: false
+
+jobs:
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # One shard for each width and Text Size. A test is named "<width> px at <size>", with ", wide font" after
+      # for the wide run, so "large[ ,]" is Large and "larger" is Larger.
+      matrix:
+        include:
+          - { name: 320-normal, grep: '320 px at normal' }
+          - { name: 320-large, grep: '320 px at large[ ,]' }
+          - { name: 320-larger, grep: '320 px at larger' }
+          - { name: 360-normal, grep: '360 px at normal' }
+          - { name: 360-large, grep: '360 px at large[ ,]' }
+          - { name: 360-larger, grep: '360 px at larger' }
+          - { name: 375-normal, grep: '375 px at normal' }
+          - { name: 375-large, grep: '375 px at large[ ,]' }
+          - { name: 375-larger, grep: '375 px at larger' }
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Cache Playwright's browser
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-webkit-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install WebKit
+        run: |
+          if ! timeout 300 npx playwright install --with-deps webkit; then
+            echo "::warning::Could not install WebKit's Linux packages; installing WebKit alone."
+            npx playwright install webkit
+          fi
+
+      # One worker: with four, the sweep's tests ran past their 2-minute limit.
+      - name: Run the sweep in WebKit (${{ matrix.name }})
+        env:
+          FV_WEBKIT: '1'
+        run: npx playwright test --project=webkit-student --workers=1 student-text-size-sweep -g "${{ matrix.grep }}"
+
+  report:
+    needs: sweep
+    if: always() && (needs.sweep.result == 'success' || needs.sweep.result == 'failure')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Open, update or close the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.sweep.result }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          label=webkit-sweep-failing
+          gh label create "$label" --color B60205 --description "The nightly WebKit text-size sweep failed" 2>/dev/null || true
+          open=$(gh issue list --label "$label" --state open --json number --jq '.[0].number // empty')
+          if [ "$RESULT" = failure ]; then
+            body="The nightly WebKit text-size sweep failed: $RUN"
+            if [ -n "$open" ]; then gh issue comment "$open" --body "$body"; else gh issue create --title "The nightly WebKit text-size sweep is failing" --label "$label" --body "$body"; fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "Passed: $RUN"
+          fi
