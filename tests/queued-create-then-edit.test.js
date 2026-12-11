@@ -71,6 +71,7 @@ const DELETES = {
 function makeServer() {
   var seq = 0;
   var answers = {}; // idempotency key → the answer given the first time
+  var contents = {}; // idempotency key → what it first arrived with
   var lost = {}; // name → how many answers to lose after the write commits
   var stuck = {}; // name → how many calls commit and then never answer
   var refusing = []; // { name, where }: the next such call is refused, and writes nothing
@@ -206,6 +207,11 @@ function makeServer() {
         })),
       );
     }
+    if (name === 'criterion_tag') {
+      return Object.keys(srv.rubrics).flatMap(id =>
+        srv.rubrics[id].criteria.flatMap(c => (c.linked || []).map(t => ({ criterion_id: c.id, tag_id: t }))),
+      );
+    }
     return [];
   }
 
@@ -213,6 +219,9 @@ function makeServer() {
     calls: [], // every call that arrived
     refused: [], // the ones the server said no to
     replays: 0, // answered from a key it had seen
+    keysReused: [], // a key that arrived again with other contents: the server answers it with the first answer
+    readTurns: 0, // how many turns of the event loop each table read takes
+    readsHang: false, // a read started now never returns: the page that asked has closed
     rows: { module: {}, subject: {}, group: {}, section: {}, tag: {} },
     categories: [],
     rubrics: {},
@@ -257,6 +266,9 @@ function makeServer() {
       srv.calls.push({ name: name, params: params });
       var key = params.p_idempotency_key;
       var answer;
+      var text = JSON.stringify(params);
+      if (key && contents[key] && contents[key] !== text) srv.keysReused.push(name);
+      if (key && !contents[key]) contents[key] = text;
       if (key && answers[key]) {
         srv.replays += 1;
         answer = answers[key];
@@ -291,8 +303,14 @@ function makeServer() {
           return this;
         },
         then(res, rej) {
-          var rows = table(name).filter(row => filters.every(f => f(row)));
-          return Promise.resolve({ data: structuredClone(rows), error: null }).then(res, rej);
+          if (srv.readsHang) return new Promise(() => {});
+          // Read when the answer leaves, as a round trip that takes a while does.
+          return settle(srv.readTurns)
+            .then(() => ({
+              data: structuredClone(table(name).filter(row => filters.every(f => f(row)))),
+              error: null,
+            }))
+            .then(res, rej);
         },
       };
     },
@@ -372,8 +390,12 @@ async function reconnect(queue) {
   }
 }
 
+// The outbox as storage holds it.
+function stored() {
+  return JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}').entries;
+}
 function queuedIds() {
-  return JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}').entries.map(e => e.id);
+  return stored().map(e => e.id);
 }
 
 var server;
@@ -381,11 +403,16 @@ var originalShowSyncToast;
 var originalGetSupabase;
 var originalUseSupabase;
 
-beforeEach(() => {
+beforeEach(async () => {
   TABS.forEach(tab => tab.release());
   TABS = [ORIGINAL_QUEUE];
   window.v2Queue = ORIGINAL_QUEUE;
+  // The outbox's new owner sends once on a timer if it is online (at once, when the page is more than two
+  // seconds old). That send would land in the middle of the test, sooner or later by the machine's speed
+  // and by how long the tests before it took. It takes the outbox while offline, so there is no such send.
+  setOnline(false);
   ORIGINAL_QUEUE.claim();
+  await settle(2);
   localStorage.clear();
   resetSession();
   server = makeServer();
@@ -422,6 +449,7 @@ function expectAllLanded(queue) {
   expect(queue.stats().queued).toBe(0);
   expect(queue.deadLetter()).toEqual([]);
   expect(server.refused).toEqual([]);
+  expect(server.keysReused).toEqual([]);
 }
 
 function expectNoSharedEntryId() {
@@ -652,9 +680,6 @@ describe('a unit removed after a reload, before its create has landed', () => {
 describe('a record removed after its create was tried', () => {
   function unit(id, name, order) {
     return { id: id, name: name, color: '#3b82f6', sortOrder: order || 0 };
-  }
-  function stored() {
-    return JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}').entries;
   }
   // The create lands, its answer is lost, and the entry waits to be tried again.
   async function addUnitAnswerLost() {
@@ -1789,6 +1814,186 @@ describe('a second save of a list made in the same page while the first still wa
       var planId = await landEverything();
 
       expect(serverRubrics().map(r => [r.name, r.linked])).toEqual([['Fair Test', [planId]]]);
+      expectAllLanded(window.v2Queue);
+    });
+  });
+
+  /* upsert_rubric answers with the rubric's id only; a new criterion's id is
+     read back from the rubric tables, which takes several round trips
+     (_resolveRubricCriteria). Until it returns, the criterion's create has
+     landed and its id is still local. A save made in that time took the
+     landed create's entry id as its own, so it went out under a key the
+     server had already answered, and the server answered it again with the
+     first answer: the edit never landed, with nothing waiting and nothing
+     failed. Before saves were handed over at once, a save waited for the one
+     before it, read-back and all.
+
+     The rule: such a save is its own entry, naming the criterion by its local
+     id. It is in the outbox at once and waits there for the read-back, which
+     gives it the criterion's id, as a write waits for a create. */
+  describe('a rubric saved again while a new criterion’s id is still being read back', () => {
+    // Everything goes, however long the read-back takes, and what it frees goes too.
+    async function landAll() {
+      for (var i = 0; i < 4; i++) {
+        await reconnect(window.v2Queue);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        await settle(60);
+      }
+    }
+    function newCriterion(tagIds) {
+      return Object.assign(crit('critLOCAL7', 'Plan'), { tagIds: tagIds || [] });
+    }
+
+    // The teacher's steps: offline, add a competency; open a rubric the server
+    // has, add a criterion linked to that competency, save; reconnect. The
+    // competency lands while the criterion is read back, and the rubric is
+    // sent again for the link (_resendRubricLinks).
+    it.each([1, 2, 3, 5, 9])(
+      'the link to a competency that lands meanwhile reaches the server (a read takes %i turns)',
+      async turns => {
+        serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+        _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+        serverHasMap();
+        _rememberServerState('learningMaps', CID, structuredClone(_cache.learningMaps[CID]));
+        setOnline(false);
+        var map = structuredClone(getLearningMap(CID));
+        map.sections.push({
+          id: 'stdL2',
+          subject: SUB1,
+          name: 'Planning',
+          shortName: 'Planning',
+          tags: [{ id: 'stdL2', label: 'Plan', subject: SUB1, name: 'Plan', shortName: 'Plan' }],
+        });
+        saveLearningMap(CID, map);
+        saveRubrics(CID, [
+          { id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method'), newCriterion(['stdL2'])] },
+        ]);
+        server.readTurns = turns;
+
+        await landAll();
+
+        var planId = Object.keys(server.rows.tag).find(id => server.rows.tag[id].name === 'Plan');
+        expect(server.rubrics[RUB1].criteria.map(c => [c.name, c.linked])).toEqual([
+          ['Method', []],
+          ['Plan', [planId]],
+        ]);
+        expect(getRubrics(CID)[0].criteria.map(c => [c.name, c.tagIds])).toEqual([
+          ['Method', []],
+          ['Plan', [planId]],
+        ]);
+        expectAllLanded(window.v2Queue);
+      },
+    );
+
+    it.each([1, 3, 9])(
+      'online, an edit made before the read-back returns lands, and the criterion is the same row (a read takes %i turns)',
+      async turns => {
+        serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+        _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+        server.readTurns = turns;
+        saveRubrics(CID, [{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method'), newCriterion()] }]);
+        await window.v2Queue.flush();
+        await settle(2);
+        // The criterion is on the server; this page does not know its id yet.
+        var made = server.rubrics[RUB1].criteria[1].id;
+        expect(_isUuid(made)).toBe(true);
+        expect(getRubrics(CID)[0].criteria[1].id).toBe('critLOCAL7');
+
+        var edited = structuredClone(getRubrics(CID));
+        edited[0].name = 'Lab Report (Revised)';
+        edited[0].criteria[1].name = 'Plan and Predict';
+        saveRubrics(CID, edited);
+        // In the outbox at once, as its own entry, waiting for the criterion's id.
+        var waits = stored().filter(e => e.endpoint === 'upsert_rubric');
+        expect(waits.map(e => e.payload.p_name)).toEqual(['Lab Report (Revised)']);
+        expect(waits[0].blocked_on).toEqual(['critLOCAL7']);
+
+        await landAll();
+
+        expect(server.rubrics[RUB1].name).toBe('Lab Report (Revised)');
+        expect(server.rubrics[RUB1].criteria.map(c => [c.id, c.name])).toEqual([
+          [CRIT1, 'Method'],
+          [made, 'Plan and Predict'],
+        ]);
+        expect(getRubrics(CID)[0].criteria.map(c => c.id)).toEqual([CRIT1, made]);
+        expectAllLanded(window.v2Queue);
+      },
+    );
+
+    // The page closes while the id is being read back. The create has landed and
+    // its entry is gone; the edit waits in the outbox, naming the criterion by a
+    // local id. The next page reads the id back itself. Before, it forgot the
+    // create and let the edit go with the local id in it, which the server refuses.
+    it('the page closes mid read-back: the next page reads the id back, and the edit that waited lands', async () => {
+      serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+      server.readsHang = true;
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method'), newCriterion()] }]);
+      await window.v2Queue.flush();
+      await settle(2);
+      var made = server.rubrics[RUB1].criteria[1].id;
+      var edited = structuredClone(getRubrics(CID));
+      edited[0].criteria[1].name = 'Plan and Predict';
+      saveRubrics(CID, edited);
+      expect(stored().map(e => [e.endpoint, e.blocked_on])).toEqual([['upsert_rubric', ['critLOCAL7']]]);
+
+      var queue = reloadPage();
+      server.readsHang = false;
+      // Still offline: the edit goes on waiting, and is not let go with the local id.
+      await settle();
+      expect(stored().map(e => [e.endpoint, e.blocked_on])).toEqual([['upsert_rubric', ['critLOCAL7']]]);
+      for (var i = 0; i < 3; i++) {
+        await reconnect(queue);
+        await settle(30);
+      }
+
+      expect(server.rubrics[RUB1].criteria.map(c => [c.id, c.name])).toEqual([
+        [CRIT1, 'Method'],
+        [made, 'Plan and Predict'],
+      ]);
+      expect(getRubrics(CID)[0].criteria.map(c => c.id)).toEqual([CRIT1, made]);
+      expectAllLanded(queue);
+    });
+
+    // The create was refused, and the page closed before it heard: there is no
+    // row to read back, so the record is forgotten as before.
+    it('the page closes on a create the server refused: nothing is read back', async () => {
+      serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+      setOnline(false);
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method'), newCriterion()] }]);
+      await settle();
+      // As the outbox leaves a refused entry: on the failed list, and out of the queue.
+      var q = JSON.parse(localStorage.getItem('fv-sync-queue-v1'));
+      localStorage.setItem('fv-sync-dead-letter-v1', JSON.stringify(q.entries));
+      localStorage.setItem('fv-sync-queue-v1', JSON.stringify({ entries: [] }));
+
+      reloadPage();
+      await settle();
+
+      expect(_pendingCreateFor('criterion', 'critLOCAL7')).toBeFalsy();
+    });
+
+    it('a new rubric: an edit made before its criterion’s id is read back lands on the same rows', async () => {
+      seed('rubrics', []);
+      _rememberServerState('rubrics', CID, []);
+      server.readTurns = 3;
+      saveRubrics(CID, [{ id: 'rubLOCAL7', name: 'Fair Test', criteria: [newCriterion()] }]);
+      await window.v2Queue.flush();
+      await settle(2);
+      var rubricId = Object.keys(server.rubrics)[0];
+      var made = server.rubrics[rubricId].criteria[0].id;
+      expect(getRubrics(CID)[0].id).toBe(rubricId);
+      expect(getRubrics(CID)[0].criteria[0].id).toBe('critLOCAL7');
+
+      var edited = structuredClone(getRubrics(CID));
+      edited[0].criteria[0].name = 'Plan and Predict';
+      saveRubrics(CID, edited);
+      await landAll();
+
+      expect(serverRubrics().map(r => [r.id, r.name, r.criteria.map(c => [c.id, c.name])])).toEqual([
+        [rubricId, 'Fair Test', [[made, 'Plan and Predict']]],
+      ]);
       expectAllLanded(window.v2Queue);
     });
   });
