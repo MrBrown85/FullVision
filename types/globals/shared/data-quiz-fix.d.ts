@@ -1,4 +1,6 @@
-// What shared/data-quiz-fix.js sets for other files to use, as the type check sees it.
-declare var QuizFixData: any; // shared/data-quiz-fix.js: Show Answers to Everyone (quiz slice H3)
-declare function quizFixesClosed(cid: string, aid: string): string;
-declare function closeQuizFixes(cid: string, aid: string): Promise<{ ok: boolean }>;
+// What shared/data-quiz-fix.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var quizFixesClosed: typeof import('../../../shared/data-quiz-fix.js').quizFixesClosed;
+declare var _qfPut: typeof import('../../../shared/data-quiz-fix.js')._qfPut;
+declare var closeQuizFixes: typeof import('../../../shared/data-quiz-fix.js').closeQuizFixes;
+declare var QuizFixData: typeof import('../../../shared/data-quiz-fix.js').QuizFixData;

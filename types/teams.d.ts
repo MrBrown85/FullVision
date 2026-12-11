@@ -89,10 +89,6 @@ interface Window {
     me(): string;
     demo(preset: 'none' | 'started' | 'waiting' | 'ok' | 'refused' | 'closed' | 'sent'): void;
   };
-  // Groups students make, for the teacher (shared/data-teams.js) and its live half (shared/data-teams-live.js).
-  TeamRequests: TeamRequestsApi;
-  TeamRequestsLive?: TeamRequestsApi;
-  TeamRequestsDemo: TeamRequestsApi;
   // Change Groups' rules, with no data (shared/team-groups.js).
   TeamGroups: {
     plan(
