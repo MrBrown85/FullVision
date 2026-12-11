@@ -7,7 +7,17 @@
    always be typed (with Unit Required it must be). A number question with no body is drawn and kept as it always was
    (s/question-kinds.js). s/quiz-model.js reads the reply and the answer through bodyFrom and kept; s/quiz-view.js
    reads the box through typed. Text reaches the HTML only through esc. */
-window.StudentQuizNumber = (function () {
+import {
+  QUIZ_NUMBER_TEXT_MAX,
+  QUIZ_NUMBER_UNIT_MAX,
+  quizNumberRead,
+  quizNumberReadBack,
+  quizNumberWords,
+} from '../shared/quiz-number.js';
+import { esc } from '../shared/html.js';
+import { quizAnswerText } from '../shared/quiz-try-rules.js';
+
+export const StudentQuizNumber = (function () {
   'use strict';
 
   /** A number question's body as the reply sends it: { unit, fractions } or { unit_hidden, fractions } (Unit
@@ -82,3 +92,5 @@ window.StudentQuizNumber = (function () {
 
   return { SAMPLE: SAMPLE, bodyFrom: bodyFrom, kept: kept, describe: describe, body: body, typed: typed };
 })();
+
+window.StudentQuizNumber = StudentQuizNumber; // bridge until the classic files that read it import it

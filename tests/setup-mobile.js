@@ -162,7 +162,7 @@ load('teacher-mobile/tab-grade.js');
 await loadModule('teacher-mobile/level-sheet.js');
 // Bulletins (B1f): the fourth tab, shown only with the build flag on.
 await loadModule('teacher-mobile/bulletins-model.js');
-load('s/bulletins-tabs.js');
+await loadModule('s/bulletins-tabs.js');
 load('s/bulletins-view.js');
 await loadModule('teacher-mobile/bulletins-pin-done.js');
 await loadModule('teacher-mobile/bulletins-edit.js');
