@@ -131,6 +131,22 @@ export const SegGlide = (function () {
     return getComputedStyle(on);
   }
 
+  /** Where the copy of the pill goes, in the track's own pixels. The rects are the window's, which are bigger than
+   * the track's when the page is zoomed (the student page's Text Size, s/student.css) or scaled: at Large the copy
+   * slid 15 percent too far and ran past a 320 px phone's edge (issue 2587).
+   * @param {HTMLElement} track @param {DOMRect} box @param {{ left: number, width: number }} from @param {DOMRect} to */
+  function _place(track, box, from, to) {
+    const z = (track.offsetWidth && box.width / track.offsetWidth) || 1;
+    const x = (/** @type {number} */ left) => (left - box.left) / z - track.clientLeft + track.scrollLeft;
+    return {
+      top: (to.top - box.top) / z - track.clientTop + track.scrollTop,
+      height: to.height / z,
+      width: to.width / z,
+      fromX: x(from.left),
+      toX: x(to.left),
+    };
+  }
+
   /** The lit pill slides from `from` to `to` (rects in the window).
    * @param {HTMLElement} track @param {{ left: number, width: number }} from
    * @param {DOMRect} to @param {number} [ms] */
@@ -141,17 +157,17 @@ export const SegGlide = (function () {
     var t = /** @type {any} */ (track);
     if (t._fvGlide) t._fvGlide.remove();
     var cs = _litStyle(track, on);
-    var box = track.getBoundingClientRect();
+    const at = _place(track, track.getBoundingClientRect(), from, to);
     var glide = document.createElement('span');
     glide.className = 'seg-glide';
     glide.setAttribute('aria-hidden', 'true');
     glide.style.cssText =
       'top:' +
-      (to.top - box.top - track.clientTop + track.scrollTop) +
+      at.top +
       'px;height:' +
-      to.height +
+      at.height +
       'px;left:0;width:' +
-      to.width +
+      at.width +
       'px;background:' +
       cs.backgroundColor +
       ';border-radius:' +
@@ -164,8 +180,6 @@ export const SegGlide = (function () {
     t._fvGlide = glide;
     track.classList.add('seg-gliding');
     track.appendChild(glide);
-    var fromX = from.left - box.left - track.clientLeft + track.scrollLeft;
-    var toX = to.left - box.left - track.clientLeft + track.scrollLeft;
     var done = function () {
       glide.remove();
       if (t._fvGlide !== glide) return;
@@ -175,8 +189,8 @@ export const SegGlide = (function () {
     };
     var anim = glide.animate(
       [
-        { transform: 'translateX(' + fromX + 'px) scaleX(' + from.width / to.width + ')' },
-        { transform: 'translateX(' + toX + 'px) scaleX(1)' },
+        { transform: 'translateX(' + at.fromX + 'px) scaleX(' + from.width / to.width + ')' },
+        { transform: 'translateX(' + at.toX + 'px) scaleX(1)' },
       ],
       { duration: ms || MS, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'forwards' },
     );
