@@ -10,7 +10,7 @@
    HEIC: Safari reads it; Chrome and Firefox cannot, and no decoder is vendored, so there the teacher is asked to save
    it as JPEG or PNG ('heic'). The browser calls sit behind a surface (PhotoShrink.browserSurface's shape plus
    `encode`), so the rest runs under the unit tests with a fake. Builds no HTML and sends nothing. */
-const QuizPictureShrink = (() => {
+export const QuizPictureShrink = (() => {
   'use strict';
 
   const LONG_SIDE = 1600;

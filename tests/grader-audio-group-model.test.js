@@ -2,12 +2,12 @@
  * Grading a recording by a group of any size, G4t: the pure parts (teacher/grader-audio-group-model.js) —
  * when the group layout shows, who spoke, each member's share, the list of every part, the words under the rubric.
  */
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 import { describe, expect, it } from 'vitest';
 
 for (const f of ['shared/recording-model', 'teacher/grader-audio-group-model']) {
-  runInThisContext(readFileSync(new URL(`../${f}.js`, import.meta.url), 'utf-8'), { filename: f + '.js' });
+  runInThisContext(appSource(new URL(`../${f}.js`, import.meta.url)), { filename: f + '.js' });
 }
 const G = window.GraderAudioGroupModel;
 const RM = window.RecordingModel;

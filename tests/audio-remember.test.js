@@ -7,10 +7,10 @@
  */
 import './setup.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'node:vm';
 
-const load = f => runInThisContext(readFileSync(new URL('../' + f, import.meta.url), 'utf-8'), { filename: f });
+const load = f => runInThisContext(appSource(new URL('../' + f, import.meta.url)), { filename: f });
 [
   'shared/audio-timeline.js',
   'shared/audio-output.js',

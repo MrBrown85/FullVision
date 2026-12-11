@@ -26,7 +26,7 @@
      second at a time, each slice answered before the next is sent. WebCodecs' AudioDecoder would stream these
      too, but it decodes packets, not files: each container needs its own reader (not in this slice).
    - The worker is a same-origin file (worker-src 'self'); no blob: worker. One worker per job, ended with it. */
-(function () {
+export const AudioSqueeze = (function () {
   var WORKER = '/shared/audio-squeeze-worker.js';
   var SECOND = 48000;
   var PROBE_MS = 8000;
@@ -282,7 +282,7 @@
     );
   }
 
-  window.AudioSqueeze = {
+  return {
     supported: sqSupported,
     squeeze: sqSqueeze,
     isOpus: sqIsOpus,
@@ -294,3 +294,5 @@
     MAX_MS: PLAY_MAX_MS,
   };
 })();
+
+window.AudioSqueeze = AudioSqueeze; // bridge until the classic files that read it import it

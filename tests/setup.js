@@ -228,7 +228,7 @@ function load(file) {
 globalThis.loadModule = file => import(/* @vite-ignore */ pathToFileURL(resolve(root, file)).href);
 
 await loadModule('shared/html.js');
-load('shared/build-flags.js');
+await loadModule('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
 await loadModule('shared/website-ask.js');
 load('shared/constants.js');
@@ -280,7 +280,7 @@ load('shared/data-student-work.js');
 load('shared/data-assessment-dates.js');
 await loadModule('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
-load('shared/recording-model.js');
+await loadModule('shared/recording-model.js');
 load('shared/data-recordings.js');
 load('shared/data-recordings-shape.js');
 await loadModule('shared/recording-over.js');
@@ -316,7 +316,7 @@ await loadModule('shared/photo-expiry.js');
 load('shared/data-demo.js');
 load('shared/data-curriculum-index.js');
 // Counts waiting scores that meet newer ones; attaches only to a loaded outbox.
-load('shared/overwrite-count.js');
+await loadModule('shared/overwrite-count.js');
 // One trim rule for typed answers, and an added item's place in a try (migration 2026120702); calc.js uses it.
 await loadModule('shared/quiz-try-rules.js');
 load('shared/calc.js');
@@ -333,7 +333,7 @@ await loadModule('shared/core-self.js');
 load('shared/student-view.js');
 // Photos: shrinking and the queue that keeps them (Add Work in the grader).
 load('shared/photo-shrink.js');
-load('shared/quiz-picture-shrink.js');
+await loadModule('shared/quiz-picture-shrink.js');
 load('shared/photo-queue.js');
 // The PDF reader (pdf.js is fetched only when a PDF is opened).
 load('shared/photo-readers.js');
@@ -489,7 +489,7 @@ load('teacher/cm-student-page.js');
 load('shared/student-voice.js');
 load('teacher/learner-profile.js');
 load('shared/loading-screen.js');
-load('shared/backup-restore.js');
+await loadModule('shared/backup-restore.js');
 load('teacher/cm-roster-dates.js');
 load('teacher/cm-roster-file.js');
 load('teacher/cm-block-picker.js');

@@ -73,7 +73,7 @@
    key; for those seven it sets the key to '0', and '0' wins over their
    default. For every other flag a default that is on wins over the device,
    so '0' changes nothing. Only names in DEFAULTS are taken. */
-(function () {
+export const BuildFlags = (function () {
   /** @type {Record<string, boolean>} */
   var DEFAULTS = {
     dashRow: true,
@@ -142,5 +142,7 @@
     return DEFAULTS[name] === true ? kept !== '0' : kept === '1';
   }
 
-  window.BuildFlags = { on: on };
+  return { on: on };
 })();
+
+window.BuildFlags = BuildFlags; // bridge until the classic files that read it import it
