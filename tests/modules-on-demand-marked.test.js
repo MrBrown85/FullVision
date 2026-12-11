@@ -1,0 +1,95 @@
+/**
+ * ON_DEMAND_MARKED (scripts/modules/rules.mjs): a file the student page fetches on demand (s/app.js
+ * GRADE_FILES) can become a module when the converter marks its entry there, so whenGradesAreIn fetches it as a
+ * module (#2626). Any other mention of the file still refuses it, and the proof catches a loader left unmarked or
+ * changed for anything else.
+ */
+import { describe, expect, it } from 'vitest';
+import { convert } from '../scripts/modules/convert.mjs';
+import { proveFiles } from '../scripts/modules/prove.mjs';
+import { overlay } from '../scripts/modules/repo.mjs';
+
+const memRepo = files => ({ root: '/nowhere', list: () => Object.keys(files), read: rel => files[rel] ?? null });
+const page = srcs =>
+  '<!doctype html>\n<html><body>\n' +
+  srcs.map(s => `<script defer src="/${s}"></script>\n`).join('') +
+  '</body></html>\n';
+
+const LOADER =
+  '// @ts-check\n(function () {\n  var GRADE_FILES = [\n' +
+  "    [\n      'student-data.js',\n      function () {\n        return true;\n      },\n    ],\n" +
+  "    [\n      '../shared/grades.js',\n      function () {\n        return typeof gradeOf === 'function';\n      },\n    ],\n" +
+  '  ];\n  window.Loader = { files: GRADE_FILES };\n})();\n';
+
+const repoWith = (more = {}) =>
+  memRepo({
+    'teacher/app.html': page(['shared/grades.js', 'teacher/page.js']),
+    's/index.html': page(['s/app.js']),
+    'shared/grades.js': '// @ts-check\nfunction gradeOf(n) {\n  return n * 2;\n}\n',
+    'teacher/page.js': 'window.Page = { go: () => gradeOf(1) };\n',
+    's/app.js': LOADER,
+    ...more,
+  });
+
+const proof = (repo, edits) => {
+  const r = proveFiles(repo, overlay(repo, edits), ['shared/grades.js']);
+  return r.ok ? 'PROVED' : r.lines.find(l => l.startsWith('NOT PROVED'));
+};
+
+describe('ON_DEMAND_MARKED: a file the student page fetches on demand', () => {
+  const repo = repoWith();
+  const r = convert(repo, ['shared/grades.js']);
+
+  it('converts, marking its entry in GRADE_FILES and nothing else in the loader', () => {
+    expect(r.ok).toBe(true);
+    expect(r.edits.get('s/app.js')).toBe(
+      LOADER.replace(
+        "return typeof gradeOf === 'function';\n      }",
+        "return typeof gradeOf === 'function';\n      }, true",
+      ),
+    );
+    expect(r.plans[0].marks.map(m => m.file)).toEqual(['s/app.js']);
+    expect(proof(repo, r.edits)).toBe('PROVED');
+  });
+
+  it('is still refused when another file names it some other way', () => {
+    const rr = convert(repoWith({ 'teacher/router.js': "window.R = { f: '/shared/grades.js' };\n" }), [
+      'shared/grades.js',
+    ]);
+    expect(rr.ok).toBe(false);
+    expect(rr.plans[0].refusals.map(x => x.code)).toEqual(['ON_DEMAND']);
+    expect(rr.plans[0].blockers[0]).toContain('teacher/router.js names it');
+  });
+
+  it('is still refused when the student page names it outside its list', () => {
+    const loose = LOADER.replace(
+      'window.Loader = { files: GRADE_FILES };',
+      "window.Loader = { files: GRADE_FILES, x: '../shared/grades.js' };",
+    );
+    expect(convert(repoWith({ 's/app.js': loose }), ['shared/grades.js']).plans[0].blockers[0]).toContain(
+      's/app.js names it',
+    );
+  });
+});
+
+describe('the proof catches a ON_DEMAND_MARKED loader that goes wrong', () => {
+  const repo = repoWith();
+  const made = convert(repo, ['shared/grades.js']).edits;
+  const prove = f => {
+    const edits = new Map(made);
+    edits.set('s/app.js', f(made.get('s/app.js')));
+    return proof(repo, edits);
+  };
+
+  it('passes as made', () => expect(prove(t => t)).toBe('PROVED'));
+  it('the entry left unmarked', () =>
+    expect(prove(t => t.replace('}, true', '}'))).toMatch(/s\/app.js fetches it on demand as a classic script/));
+  it('the loader changed for something else too', () =>
+    expect(prove(t => t.replace('return true;', 'return false;'))).toMatch(
+      /s\/app.js changed other than marking its entry for it as a module/,
+    ));
+  it('another entry marked as well', () =>
+    expect(prove(t => t.replace('        return true;\n      },\n', '        return true;\n      }, true,\n'))).toMatch(
+      /s\/app.js changed other than marking its entry/,
+    ));
+});

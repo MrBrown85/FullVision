@@ -13,10 +13,12 @@
 //   - each name another file sets, or that the file sets again while another file or a test reads it, is on the
 //     getter-and-setter bridge (SHARED_VARIABLES), whose every property gets and sets that name, a
 //     top-level var or let; and no module imports such a name;
+//   - each app file that names it is an on-demand loader that fetches it as a module, its entry marked `true`, and
+//     the loader is otherwise its old text (ON_DEMAND_MARKED);
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
 //   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
 //     points each bridged name at the module's type, and no other declaration file declares one (rule 2).
-import { sameNode } from '../split/plain.mjs';
+import { listsFile, sameNode } from '../split/plain.mjs';
 import { definedIn } from '../lint-globals.mjs';
 import path from 'node:path';
 import {
@@ -33,7 +35,15 @@ import {
   windowName,
 } from './repo.mjs';
 import { testWords } from './readers.mjs';
-import { closureExported, closureOf, isEmptyExport, lateOn, topVariable } from './rules.mjs';
+import {
+  closureExported,
+  closureOf,
+  isEmptyExport,
+  lateOn,
+  loaderEntries,
+  topVariable,
+  withoutMarks,
+} from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -197,6 +207,18 @@ function proveOne(rel, oldRepo, newRepo, rest) {
       if (names.has(n)) throw new Error(`${file} still declares ${n}, which the module types now`);
   }
 
+  /* ON_DEMAND_MARKED: whatever fetches it on demand fetches it as a module, and changed for nothing else. */
+  for (const f of rest.parsed.filter(f => f.rel !== rel && listsFile(f.rel, f.src, rel))) {
+    const { entries, stray, named } = loaderEntries(f.rel, f.ast, rel);
+    if (!named) continue;
+    if (!entries.length || stray)
+      throw new Error(`${f.rel} names it other than as an entry of a list that fetches modules (ON_DEMAND_MARKED)`);
+    if (entries.some(e => !e.marked)) throw new Error(`${f.rel} fetches it on demand as a classic script`);
+    const oldText = oldRepo.read(f.rel);
+    if (oldText !== null && !sameNode(readAppFile(f.rel, oldText).ast, withoutMarks(f.ast, f.rel, rel)))
+      throw new Error(`${f.rel} changed other than marking its entry for it as a module (ON_DEMAND_MARKED)`);
+  }
+
   for (const s of SETUPS) {
     const ran = loads(oldRepo.read(s)).some(([how, f]) => how === 'load' && f === rel);
     const now = loads(newRepo.read(s)).filter(([, f]) => f === rel);
@@ -264,7 +286,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const readsAny = (n, rel) => others(rel, f => f.reads.has(n) && !f.top.has(n)) || (words.has(n) ? 'a test' : '');
   for (const rel of rels) {
     try {
-      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, modules, pages }));
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, modules, pages, parsed }));
     } catch (e) {
       ok = false;
       lines.push(`NOT PROVED ${rel}: ${e.message}`);
