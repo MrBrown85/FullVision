@@ -24,7 +24,10 @@
  * own are together under its name below. tests/grader-guard.test.js fails
  * when any other file calls one of the score writers in data.js.
  */
-window.Grader = (function () {
+import { GradeState } from './grade-state.js';
+import { _modAndOwnTotal, _ownTotalOf, _quizSuggMoved, _quizWant, _quizWithOwn } from './score-own-total.js';
+
+export const Grader = (function () {
   'use strict';
 
   /* Every action ends here: GradeState hears of the save, and the writer's
@@ -1482,3 +1485,5 @@ window.Grader = (function () {
     cancelRevision: cancelRevisionAction,
   };
 })();
+
+window.Grader = Grader; // bridge until the classic files that read it import it

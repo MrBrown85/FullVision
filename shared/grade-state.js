@@ -69,7 +69,7 @@
  * Return, and keeps the rows beside the scores. What lands here later: the
  * other states a piece can be in (Not In, To Grade, Revising).
  */
-window.GradeState = (function () {
+export const GradeState = (function () {
   'use strict';
 
   var DRAFT = 'draft';
@@ -935,3 +935,5 @@ window.GradeState = (function () {
     returnNGraded: returnNGraded,
   };
 })();
+
+window.GradeState = GradeState; // bridge until the classic files that read it import it
