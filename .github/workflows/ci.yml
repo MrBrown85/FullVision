@@ -362,11 +362,14 @@ jobs:
     if: needs.changes.outputs.browser == 'true'
     runs-on: ubuntu-latest
     # Thirty-two shards (Dec 10, 2026, Colin: "Yes, 24 shards", then "split
-    # the sweep so we can go past 24"): twelve took about 13 minutes each, and
-    # the account is on GitHub Pro, which ran up to 66 jobs at once with
-    # little waiting. Dealt by measured time, 32 take about 5 minutes of tests
-    # each and a run is about 40 jobs; 40 shards would save one more minute
-    # for 48 jobs a run. The longest location is now about 450 test-seconds
+    # the sweep so we can go past 24"): twelve took about 13 minutes each.
+    # Dealt by measured time, 32 take about 5 minutes of tests each and a run
+    # is about 40 jobs, which is GitHub Pro's limit of jobs at once (Dec 3-10,
+    # 2026: CI sat at 40 more than at any other count, and the jobs that
+    # waited did so with about 40 running). So one run fills the limit, and
+    # when runs overlap they queue; 32 shards use about 15% more machine time
+    # than twelve, so a busy hour clears about as fast and a quiet one much
+    # faster. 40 shards would save one more minute for 48 jobs a run. The longest location is now about 450 test-seconds
     # (assignments-views.spec.js:143), under 2 minutes at four workers. Twelve
     # since Dec 1, 2026 (Colin: "Yes, double them"), each held to 30
     # minutes. Six since Nov 26, 2026. With four, a shard
