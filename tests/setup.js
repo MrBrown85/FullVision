@@ -361,7 +361,7 @@ await loadModule('s/page-carousel.js');
 await loadModule('s/bulletins-tabs.js');
 load('s/bulletins-view.js');
 // The recording cards' dates, states and comment marks (student page, slice A4).
-load('s/rec-card-model.js');
+await loadModule('s/rec-card-model.js');
 await loadModule('teacher/focus-back.js');
 await loadModule('teacher/keep-dom.js');
 await loadModule('teacher/sidebar-keep.js');

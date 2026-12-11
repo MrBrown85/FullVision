@@ -13,7 +13,7 @@
    A caret is kept across a redraw as a line and an offset in it. A line
    is a paragraph, a heading, a list item or a table cell, in page order:
    the same before and after, since the page is drawn from the document. */
-window.WritingEdit = (function () {
+export const WritingEdit = (function () {
   'use strict';
   var M = window.WritingModel;
   var Rule = window.WritingRule;
@@ -95,7 +95,7 @@ window.WritingEdit = (function () {
     sel.addRange(range);
   }
 
-  /** The page as a document, by the rule. @param {any} sheet */
+  /** The page as a document, by the rule. @param {any} sheet @returns {any} */
   function read(sheet) {
     return Rule.normalize(spaces(window.WritingPaste.fromDOM(sheet)));
   }
@@ -332,3 +332,5 @@ window.WritingEdit = (function () {
     roughCount: roughCount,
   };
 })();
+
+window.WritingEdit = WritingEdit; // bridge until the classic files that read it import it
