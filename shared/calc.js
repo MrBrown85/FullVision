@@ -473,21 +473,49 @@ function readAsOfTerm(cid, ordinal, read) {
   }
 }
 
+/**
+ * Put a set of proficiency caches in and give back the set that was in, both in the order below. With no set,
+ * thirteen empty caches go in: that is clearProfCache. teacher/calc-scale.js swaps a draft scale's empty caches in
+ * with it and the saved ones back after, so no file but this one sets a cache.
+ * @param {Array<Record<string, any>>} [caches]
+ * @returns {Array<Record<string, any>>}
+ */
+function _swapProfCaches(caches) {
+  var was = [
+    _tagScoresCache,
+    _criterionIndexCache,
+    _tagProfCache,
+    _awCache,
+    _assessMapCache,
+    _sectionByIdCache,
+    _assessmentOverallCache,
+    _categoryAvgCache,
+    _courseLetterCache,
+    _pieceIndexCache,
+    _pieceRankCache,
+    _orderedEntriesCache,
+    _countedScoresCache,
+  ];
+  var next = caches || was.map(() => ({}));
+  _tagScoresCache = next[0];
+  _criterionIndexCache = next[1];
+  _tagProfCache = next[2];
+  _awCache = next[3];
+  _assessMapCache = next[4];
+  _sectionByIdCache = next[5];
+  _assessmentOverallCache = next[6];
+  _categoryAvgCache = next[7];
+  _courseLetterCache = next[8];
+  _pieceIndexCache = next[9];
+  _pieceRankCache = next[10];
+  _orderedEntriesCache = next[11];
+  _countedScoresCache = next[12];
+  return was;
+}
+
 /** Clear all proficiency caches. Call when scores, assessments, overrides, or statuses change. */
 function clearProfCache() {
-  _tagScoresCache = {};
-  _criterionIndexCache = {};
-  _tagProfCache = {};
-  _awCache = {};
-  _assessMapCache = {};
-  _sectionByIdCache = {};
-  _assessmentOverallCache = {};
-  _categoryAvgCache = {};
-  _courseLetterCache = {};
-  _pieceIndexCache = {};
-  _pieceRankCache = {};
-  _orderedEntriesCache = {};
-  _countedScoresCache = {};
+  _swapProfCaches();
 }
 
 /**
