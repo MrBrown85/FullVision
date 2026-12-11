@@ -766,6 +766,28 @@ describe('a record removed after its create was tried', () => {
     expect(server.names('module')).toEqual([]);
   });
 
+  // Not fixed here (the same on main, within one page): the create is on the
+  // failed list, and the next page gives everything on that list one more try.
+  // The removal that waited on it was dropped, so the unit is made and stays.
+  // Follow-up: a create whose record was removed is not tried again.
+  it.fails('a unit removed, whose create the server then refused, is not made at the next load', async () => {
+    // A signed-in teacher: the next page tries only that teacher's failed writes.
+    localStorage.setItem('sb-test-auth-token', JSON.stringify({ user: { id: 'teacher-1' } }));
+    seed('modules', []);
+    server.dropOnce('upsert_module');
+    saveModules(CID, [unit('mLOCAL1', 'Unit 1')]);
+    await settle();
+    server.refuseOnce('upsert_module');
+    saveModules(CID, []);
+    await reconnect(window.v2Queue);
+    expect(server.names('module')).toEqual([]);
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual([]);
+  });
+
   // (c) The removal is an entry of its own, kept in storage, and safe to send
   // twice. delete_module takes no idempotency key (the database function has
   // one argument); a second delete finds nothing, which the outbox counts as
@@ -1944,7 +1966,9 @@ describe('a second save of a list made in the same page while the first still wa
     // the rubric, which has no link, over its own (_persistRubricsToCanonical,
     // the read-back after an insert), so there is no link left to send when the
     // competency lands. Follow-up: the read-back keeps a link the server does
-    // not have yet. Then this becomes a plain `it`.
+    // not have yet. Then this becomes a plain `it`. A new criterion on a rubric
+    // the server has loses its link the same way when the competency lands
+    // after the criterion's id has been read back: pinned in the next describe.
     it.fails('a new rubric: it gets the link when the competency lands', async () => {
       seed('rubrics', []);
       _rememberServerState('rubrics', CID, []);
@@ -2028,6 +2052,43 @@ describe('a second save of a list made in the same page while the first still wa
       },
     );
 
+    // Not fixed here (the link was lost before this change too): the same
+    // steps, with the competency landing AFTER the read-back has returned. The
+    // page takes the server's copy of the rubric, which has no link, over its
+    // own (the read-back after a criterion is inserted), so there is no link
+    // left to send when the competency lands. The same loss as a new rubric's,
+    // pinned above. Follow-up: the read-back keeps a link the server does not
+    // have yet. Then this becomes a plain `it`.
+    it.fails('a new criterion: it gets the link when the competency lands after the read-back', async () => {
+      serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+      serverHasMap();
+      _rememberServerState('learningMaps', CID, structuredClone(_cache.learningMaps[CID]));
+      setOnline(false);
+      var map = structuredClone(getLearningMap(CID));
+      map.sections.push({
+        id: 'stdL2',
+        subject: SUB1,
+        name: 'Planning',
+        shortName: 'Planning',
+        tags: [{ id: 'stdL2', label: 'Plan', subject: SUB1, name: 'Plan', shortName: 'Plan' }],
+      });
+      saveLearningMap(CID, map);
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method'), newCriterion(['stdL2'])] }]);
+      // The competency's folder is lost on its way once, so it lands a pass later than the rubric.
+      server.dropOnce('upsert_section');
+
+      await landAll();
+
+      var planId = Object.keys(server.rows.tag).find(id => server.rows.tag[id].name === 'Plan');
+      expect(_isUuid(planId)).toBe(true);
+      expectAllLanded(window.v2Queue);
+      expect(server.rubrics[RUB1].criteria.map(c => [c.name, c.linked])).toEqual([
+        ['Method', []],
+        ['Plan', [planId]],
+      ]);
+    });
+
     it.each([1, 3, 9])(
       'online, an edit made before the read-back returns lands, and the criterion is the same row (a read takes %i turns)',
       async turns => {
@@ -2095,6 +2156,36 @@ describe('a second save of a list made in the same page while the first still wa
         [made, 'Plan and Predict'],
       ]);
       expect(getRubrics(CID)[0].criteria.map(c => c.id)).toEqual([CRIT1, made]);
+      expectAllLanded(queue);
+    });
+
+    // The review's steps: offline, make a rubric, rename it, reconnect, and close
+    // the tab after the create lands and before the read-back returns.
+    it('a new rubric renamed offline, the page closed mid read-back: the rename lands, and no local id is sent', async () => {
+      seed('rubrics', []);
+      _rememberServerState('rubrics', CID, []);
+      setOnline(false);
+      saveRubrics(CID, [{ id: 'rubLOCAL7', name: 'Fair Test', criteria: [newCriterion()] }]);
+      saveRubrics(CID, [{ id: 'rubLOCAL7', name: 'Fair Test (Revised)', criteria: [newCriterion()] }]);
+      server.readsHang = true;
+      setOnline(true);
+      window.v2Queue.flush();
+      await settle(4);
+      expect(serverRubrics().map(r => r.name)).toEqual(['Fair Test']);
+      // The rename waits for the criterion's id; the rubric's it already has.
+      expect(stored().map(e => [e.payload.p_id, e.blocked_on])).toEqual([[serverRubrics()[0].id, ['critLOCAL7']]]);
+
+      var queue = reloadPage();
+      server.readsHang = false;
+      for (var i = 0; i < 3; i++) {
+        await reconnect(queue);
+        await settle(30);
+      }
+
+      expect(serverRubrics().map(r => [r.name, r.criteria.map(c => c.name)])).toEqual([
+        ['Fair Test (Revised)', ['Plan']],
+      ]);
+      expect(getRubrics(CID)[0].criteria.every(c => _isUuid(c.id))).toBe(true);
       expectAllLanded(queue);
     });
 
