@@ -689,6 +689,46 @@ describe('the class read from the server between a save and the read of its new 
   });
 });
 
+/* In one page the saves of a list wait for one another in memory, so a criterion can be added, and scored, before
+   the save in front of it has gone. That save must not answer for it: it never sent it. */
+describe('saved again in the same page before the first save has gone', () => {
+  // Make Debate with Rebuttal, Save; at once add Claim above it, Save; score Claim and Rebuttal.
+  it('puts each score on its own criterion, for a new rubric', async () => {
+    _rememberServerState('rubrics', CID, []);
+    var debate = criteria => saveRubrics(CID, [{ id: 'rubDEBATE', name: 'Debate', criteria }]);
+    debate([crit('critREB', 'Rebuttal')]);
+    debate([crit('critCLAIM', 'Claim'), crit('critREB', 'Rebuttal')]);
+    score('Claim', 3);
+    score('Rebuttal', 1);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Claim', 'Rebuttal']);
+    expect(serverScores()).toEqual({ Claim: 3, Rebuttal: 1 });
+    expectAllLanded(window.v2Queue);
+  });
+
+  // Offline: add Plan, Save; swap it for Data, Save; swap Method for Evidence, Save; score Evidence; reconnect.
+  it('puts the score on its own criterion, on a saved rubric', async () => {
+    savedLab([crit(METHOD, 'Method')], {});
+    setOnline(false);
+    saveLab([crit('critPLAN', 'Plan'), deviceCrit('Method')]);
+    await settle();
+    saveLab([crit('critDATA', 'Data'), deviceCrit('Plan')]);
+    await settle();
+    saveLab([deviceCrit('Data'), crit('critEVID', 'Evidence')]);
+    await settle();
+    score('Evidence', 3);
+    score('Data', 1);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Data', 'Evidence']);
+    expect(serverScores()).toEqual({ Data: 1, Evidence: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+});
+
 /* ── A rubric made in the same offline spell ────────────────────────────── */
 
 describe('a new rubric made offline, scored, then changed after a reload', () => {
