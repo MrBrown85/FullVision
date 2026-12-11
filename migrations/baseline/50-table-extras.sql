@@ -86,6 +86,8 @@ create policy guardian_owner on public.guardian as permissive for all to authent
   with check ((EXISTS ( SELECT 1
    FROM public.student s
   WHERE ((s.id = guardian.student_id) AND (s.teacher_id = ( SELECT auth.uid() AS uid))))));
+create policy mark_audit_read on public.mark_audit as permissive for select to authenticated
+  using (public.fv_owns_enrollment(enrollment_id));
 create policy module_via_course on public.module as permissive for all to public
   using (public.fv_owns_course(course_id))
   with check (public.fv_owns_course(course_id));

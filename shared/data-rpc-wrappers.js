@@ -182,7 +182,7 @@ window.v2.saveCategories = function (courseId, rows, options) {
  * @param {string} courseId
  * @param {B20CategoryRow[] | null} [rows]
  */
-function _saveCategoriesParams(courseId, rows) {
+export function _saveCategoriesParams(courseId, rows) {
   return {
     p_course_id: courseId,
     p_categories: (rows || []).map(function (r) {
@@ -468,11 +468,14 @@ window.v2.toggleReportBlock = function (courseId, blockKey, enabled) {
    read (Demo Mode, signed out, or an error), so a caller keeps its device
    copy rather than mistaking "no server" for "no rows". */
 /** @param {{ data: unknown, error: RpcError | null } | null | undefined} res */
-function _listResult(res) {
+export function _listResult(res) {
   var error = (res && res.error) || null;
   var data = res && res.data != null && !error ? _rpcRows(res.data) : null;
   return { data: data, error: error };
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _saveCategoriesParams, _listResult });
 
 /* A saved form: { id?, name, form }. Same name (case-insensitive) updates
    that row; an id renames. Resolves with the row as the server has it. */

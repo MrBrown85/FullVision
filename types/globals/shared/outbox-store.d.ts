@@ -1,4 +1,6 @@
-// What shared/outbox-store.js sets for other files to use, as the type check sees it.
+// What shared/outbox-store.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var OutboxStore: typeof import('../../../shared/outbox-store.js').OutboxStore;
 
 /** One small write to the outbox's store (see Writes at the top of shared/outbox-store.js). */
 interface OutboxWrite {
@@ -40,20 +42,3 @@ interface OutboxBackend {
   onChange(fn: (writes: OutboxWrite[]) => void): void;
   clear(): void;
 }
-
-interface Window {
-  OutboxStore: {
-    open(): OutboxBackend;
-    diff(store: 'q' | 'dead', before: QueueEntry[], after: QueueEntry[]): OutboxWrite[];
-    applied(
-      list: QueueEntry[],
-      writes: OutboxWrite[],
-      store: 'q' | 'dead',
-      told?: OutboxLost[],
-    ): { list: QueueEntry[]; lost: OutboxLost[] };
-    queueOf(text: string | null): QueueFile;
-    deadOf(text: string | null): QueueEntry[];
-  };
-}
-// Set on window by shared/outbox-store.js; shared/outbox-mirror.js and the data files read it by name.
-declare var OutboxStore: Window['OutboxStore'];
