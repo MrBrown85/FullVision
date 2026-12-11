@@ -5,98 +5,79 @@
    TeamRequests.answer and okAll; the list empties as groups are answered, and the dialog closes with the last.
    Behind the build flag workTogether.
 
+   Built the way docs/screens.md describes: one state object, view(state) draws the whole dialog with html`…`,
+   one click listener answers the data-action buttons, and each answer loads the list again and draws it again.
+
    TeamAsking.open(cid, aid)   draws the dialog for one piece; false when no group is asking on it. */
 window.TeamAsking = (function () {
   'use strict';
 
-  var CHECK =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>';
-  var CROSS =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"></path><path d="M6 6l12 12"></path></svg>';
-  var PENCIL =
-    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>';
+  const CHECK = raw(
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg>',
+  );
+  const CROSS = raw(
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18"></path><path d="M6 6l12 12"></path></svg>',
+  );
+  const PENCIL = raw(
+    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"></path></svg>',
+  );
 
-  /** @param {any} g @param {boolean} marked @returns {string} */
-  function rowHtml(g, marked) {
-    var chips = g.members
-      .map(function (/** @type {any} */ m, /** @type {number} */ i) {
-        return (
-          '<span class="team-chip"><span class="tt-face ' +
-          TeamTeacherModel.faceClass(i) +
-          '">' +
-          esc(m.initials) +
-          '</span>' +
-          esc(m.name) +
-          '</span>'
-        );
-      })
-      .join('');
-    return (
-      '<div class="team-ask-row" data-team-id="' +
-      esc(g.id) +
-      '" data-team-asked="' +
-      esc(g.askedAt || '') +
-      '"><div class="team-ask-main">' +
-      '<div class="team-chips">' +
-      chips +
-      '</div><span class="team-ask-note">' +
-      esc(TeamTeacherModel.noteOf(g, false)) +
-      '</span>' +
-      (marked ? '<span class="team-ask-changed">Changed · Check Again</span>' : '') +
-      '</div>' +
-      '<button type="button" class="tt-btn team-btn-no" data-team="no">' +
-      CROSS +
-      'Say No</button>' +
-      '<button type="button" class="tt-btn" data-team="change">' +
-      PENCIL +
-      'Change</button>' +
-      '<button type="button" class="tt-btn team-btn-ok" data-team="ok">' +
-      CHECK +
-      'OK</button></div>'
-    );
-  }
+  /** The dialog's state: the piece, the groups still asking, the group to mark as changed, and an answer on its way.
+   * @typedef {{ cid: string, aid: string, course: string, piece: { title: string, groups: TeamAsk[] },
+   *   markId: string, busy: boolean, dlg: { el: HTMLElement, close: () => void } | null }} AskState */
 
-  /** @param {any} piece @param {string} course @param {string} [markId] @returns {string} */
-  function innerHtml(piece, course, markId) {
-    var n = piece.groups.length;
-    return (
-      '<div class="team-head"><div class="team-head-text"><span class="team-title" id="team-ask-title">' +
-      n +
-      (n === 1 ? ' Group Asking' : ' Groups Asking') +
-      ' to Work Together</span><span class="team-sub">' +
-      esc(piece.title + (course ? ' · ' + course : '')) +
-      '</span></div>' +
-      '<button type="button" class="team-x" data-team="later" aria-label="Close">' +
-      CROSS +
-      '</button></div>' +
-      '<div class="team-body team-ask-list">' +
-      piece.groups
-        .map(function (/** @type {any} */ g) {
-          return rowHtml(g, g.id === markId);
-        })
-        .join('') +
-      '</div>' +
-      '<div class="team-foot"><span class="team-grow"></span>' +
-      '<button type="button" class="tt-btn tt-btn-quiet" data-team="later">Later</button>' +
-      '<button type="button" class="tt-btn tt-btn-primary" data-team="okall" data-team-first>' +
-      CHECK +
-      (n === 1 ? 'OK' : 'OK All ' + n) +
-      '</button></div>'
-    );
+  /** One student's face and name. @param {{ name: string, initials: string }} m @param {number} i */
+  const chipView = (m, i) =>
+    html`<span class="team-chip"><span class="tt-face ${TeamTeacherModel.faceClass(i)}">${m.initials}</span>${m.name}</span>`;
+
+  /** One group asking: its faces and names, what it has added, and its three answers.
+   * @param {TeamAsk} g @param {boolean} marked */
+  const rowView = (g, marked) => html`
+    <div class="team-ask-row" data-team-id="${g.id}" data-team-asked="${g.askedAt || ''}">
+      <div class="team-ask-main">
+        <div class="team-chips">${g.members.map(chipView)}</div>
+        <span class="team-ask-note">${TeamTeacherModel.noteOf(g, false)}</span>
+        ${marked && html`<span class="team-ask-changed">Changed · Check Again</span>`}
+      </div>
+      <button type="button" class="tt-btn team-btn-no" data-action="teamAskNo">${CROSS}Say No</button>
+      <button type="button" class="tt-btn" data-action="teamAskChange">${PENCIL}Change</button>
+      <button type="button" class="tt-btn team-btn-ok" data-action="teamAskOk">${CHECK}OK</button>
+    </div>`;
+
+  /** The whole inside of the dialog. @param {AskState} s */
+  function view(s) {
+    const n = s.piece.groups.length;
+    return html`
+      <div class="team-head">
+        <div class="team-head-text">
+          <span class="team-title" id="team-ask-title">${n} ${n === 1 ? 'Group' : 'Groups'} Asking to Work Together</span>
+          <span class="team-sub">${s.piece.title + (s.course ? ' · ' + s.course : '')}</span>
+        </div>
+        <button type="button" class="team-x" data-action="teamAskLater" aria-label="Close">${CROSS}</button>
+      </div>
+      <div class="team-body team-ask-list">${s.piece.groups.map(g => rowView(g, g.id === s.markId))}</div>
+      <div class="team-foot">
+        <span class="team-grow"></span>
+        <button type="button" class="tt-btn tt-btn-quiet" data-action="teamAskLater">Later</button>
+        <button type="button" class="tt-btn tt-btn-primary" data-action="teamAskOkAll" data-team-first>${CHECK}${n === 1 ? 'OK' : 'OK All ' + n}</button>
+      </div>`;
   }
 
   /** @param {string} cid @param {string} aid */
   function open(cid, aid) {
     return load(cid, aid).then(function (piece) {
       if (!piece) return false;
-      var course = (typeof COURSES !== 'undefined' && COURSES[cid] && COURSES[cid].name) || '';
-      var dlg = TeamDialog.open({
+      const course = (typeof COURSES !== 'undefined' && COURSES[cid] && COURSES[cid].name) || '';
+      /** @type {AskState} */
+      const state = { cid, aid, course, piece, markId: '', busy: false, dlg: null };
+      const dlg = TeamDialog.open({
         id: 'team-asking',
         width: 760,
         labelledBy: 'team-ask-title',
-        html: innerHtml(piece, course),
+        html: String(view(state)),
       });
-      wire(dlg, cid, aid, course);
+      state.dlg = dlg;
+      dlg.el.addEventListener('click', e => click(state, e));
       return true;
     });
   }
@@ -105,71 +86,76 @@ window.TeamAsking = (function () {
   function load(cid, aid) {
     return TeamRequests.asking(cid).then(
       function (list) {
-        var piece = list.find(function (p) {
-          return p.assessmentId === aid;
-        });
+        const piece = list.find(p => p.assessmentId === aid);
         return piece && piece.groups.length ? piece : null;
       },
+      () => null,
+    );
+  }
+
+  /** Draws the dialog again from the state, and puts the focus on OK All. @param {AskState} s */
+  function draw(s) {
+    if (!s.dlg) return;
+    const box = s.dlg.el.querySelector('.team-dialog');
+    if (box) setHtml(box, view(s));
+    const first = /** @type {HTMLElement | null} */ (s.dlg.el.querySelector('[data-team-first]'));
+    if (first) first.focus({ preventScroll: true });
+  }
+
+  /** Loads what is still asking and draws it; the dialog closes with the last group.
+   * @param {AskState} s @param {string} markId the group to mark as changed, or '' */
+  function reload(s, markId) {
+    return load(s.cid, s.aid).then(function (piece) {
+      if (window.TeamHooks) TeamHooks.changed(s.cid);
+      if (!piece) return s.dlg && s.dlg.close();
+      Object.assign(s, { piece, markId });
+      draw(s);
+    });
+  }
+
+  /** Sends an answer, then draws the list again. A group that gained or lost someone after the list was drawn is
+   * refused with `changed`: it is drawn again, marked, and asks again.
+   * @param {AskState} s @param {Promise<unknown>} sent @param {string} id */
+  function answer(s, sent, id) {
+    s.busy = true;
+    sent.then(
       function () {
-        return null;
+        s.busy = false;
+        return reload(s, '');
+      },
+      function (/** @type {any} */ err) {
+        s.busy = false;
+        const changed = err && err.code === 'changed';
+        return reload(s, changed ? err.teamId || id : '');
       },
     );
   }
 
-  /** Draws the list again from what is still asking; the dialog closes with the last group.
-   * @param {{ el: HTMLElement, close: () => void }} dlg @param {string} cid @param {string} aid @param {string} course @param {string} [markId] */
-  function refresh(dlg, cid, aid, course, markId) {
-    return load(cid, aid).then(function (piece) {
-      if (window.TeamHooks) TeamHooks.changed(cid);
-      if (!piece) return dlg.close();
-      var box = dlg.el.querySelector('.team-dialog');
-      // html-safe: innerHtml escapes every name and title
-      if (box) box.innerHTML = innerHtml(piece, course, markId);
-      var first = /** @type {HTMLElement | null} */ (dlg.el.querySelector('[data-team-first]'));
-      if (first) first.focus({ preventScroll: true });
-    });
-  }
+  /** What each button does. `id` is its group, and `asked` the group as the teacher saw it.
+   * @type {Record<string, (s: AskState, id: string, asked: string) => void>} */
+  const ACTIONS = {
+    teamAskLater: s => s.dlg && s.dlg.close(),
+    teamAskNo: (s, id, asked) => answer(s, TeamRequests.answer(s.cid, s.aid, id, 'no', asked), id),
+    teamAskOk: (s, id, asked) => answer(s, TeamRequests.answer(s.cid, s.aid, id, 'ok', asked), id),
+    teamAskOkAll: (s, id) => answer(s, TeamRequests.okAll(s.cid, s.aid), id),
+    teamAskChange(s, id) {
+      if (s.dlg) s.dlg.close();
+      // Back from Change Groups: the list again if a group is still asking.
+      const then = () => {
+        open(s.cid, s.aid);
+        if (window.TeamHooks) TeamHooks.changed(s.cid);
+      };
+      if (window.TeamChangeDialog) TeamChangeDialog.open(s.cid, s.aid, { focusTeam: id, then });
+    },
+  };
 
-  /** @param {{ el: HTMLElement, close: () => void }} dlg @param {string} cid @param {string} aid @param {string} course */
-  function wire(dlg, cid, aid, course) {
-    var busy = false;
-    dlg.el.addEventListener('click', function (e) {
-      var btn = /** @type {HTMLElement | null} */ (/** @type {any} */ (e.target).closest('[data-team]'));
-      if (!btn || busy) return;
-      var kind = btn.getAttribute('data-team');
-      var row = /** @type {HTMLElement | null} */ (btn.closest('[data-team-id]'));
-      var id = row ? row.getAttribute('data-team-id') || '' : '';
-      // The group as the teacher saw it: one that changed since is refused with `changed` and drawn again.
-      var asked = row ? row.getAttribute('data-team-asked') || '' : '';
-      if (kind === 'later') return dlg.close();
-      if (kind === 'change') {
-        dlg.close();
-        if (window.TeamChangeDialog) TeamChangeDialog.open(cid, aid, { focusTeam: id, then: reopen });
-        return;
-      }
-      busy = true;
-      var done =
-        kind === 'okall'
-          ? TeamRequests.okAll(cid, aid)
-          : TeamRequests.answer(cid, aid, id, kind === 'no' ? 'no' : 'ok', asked);
-      done.then(
-        function () {
-          busy = false;
-          return refresh(dlg, cid, aid, course);
-        },
-        function (/** @type {any} */ err) {
-          busy = false;
-          // A group gained or lost someone after this list was drawn: it is drawn again, and that group asks again.
-          var changed = err && err.code === 'changed';
-          return refresh(dlg, cid, aid, course, changed ? (err.teamId ? err.teamId : id) : '');
-        },
-      );
-    });
-    /** Back from Change Groups: the list again if a group is still asking. */
-    function reopen() {
-      open(cid, aid);
-      if (window.TeamHooks) TeamHooks.changed(cid);
-    }
+  /** The one click listener: the button's data-action names what to do. @param {AskState} s @param {MouseEvent} e */
+  function click(s, e) {
+    const btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-action]'));
+    const act = btn && ACTIONS[btn.getAttribute('data-action') || ''];
+    if (!btn || !act || s.busy) return;
+    const row = btn.closest('[data-team-id]');
+    act(s, row ? row.getAttribute('data-team-id') || '' : '', row ? row.getAttribute('data-team-asked') || '' : '');
   }
 
   return { open: open };
