@@ -13,7 +13,7 @@
    criterion"). It stops at the first and the last. The criterion slides in
    from the side it came from (Reduce Motion: no slide), and the tap a swipe
    ends on scores nothing. */
-/** @type {any} */ (window).MGradeReaderBar = (function () {
+export const MGradeReaderBar = (function () {
   'use strict';
 
   const SWIPE = 40; // points sideways that make a swipe
@@ -89,3 +89,5 @@
 
   return { wire: wire };
 })();
+
+window.MGradeReaderBar = MGradeReaderBar; // bridge until the classic files that read it import it
