@@ -59,6 +59,10 @@ policy outside the app schemas: fv_handout_files_teachers_only on storage.object
 policy outside the app schemas: fv_handout_files_upload on storage.objects
 policy outside the app schemas: fv_handouts_read on storage.objects
 policy outside the app schemas: fv_handouts_upload on storage.objects
+policy outside the app schemas: fv_quiz_pictures_fence on storage.objects
+policy outside the app schemas: fv_quiz_pictures_read on storage.objects
+policy outside the app schemas: fv_quiz_pictures_teachers_only on storage.objects
+policy outside the app schemas: fv_quiz_pictures_upload on storage.objects
 policy outside the app schemas: fv_student_audio_fence on storage.objects
 policy outside the app schemas: fv_student_audio_read on storage.objects
 policy outside the app schemas: fv_student_audio_teachers_only on storage.objects
@@ -69,7 +73,7 @@ policy outside the app schemas: fv_student_photos_upload on storage.objects
 policy outside the app schemas: fv_student_takes_closed on storage.objects
 policy outside the app schemas: fv_work_originals_closed on storage.objects
 publication supabase_realtime has public.course_sync_cursor
-publication supabase_realtime_messages_publication has realtime.messages
+publication supabase_realtime_messages_publication has realtime.messages (with a row filter)
 schema auth
 schema cron
 schema extensions
