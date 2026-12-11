@@ -4,6 +4,10 @@
 -- fv_private functions and public.mark_audit with its rows, and puts fv_retention_cleanup back byte for byte (its
 -- comment's arrow is the one non-ASCII character, as live has it). Saves then behave exactly as before the file.
 -- To stop the history and keep it instead, mark-audit-fast-stop.sql.
+-- RUN mark-audit-fast-stop.sql FIRST, then this. With the history on and saves going, this file can deadlock with
+-- them (it locks the mark tables and mark_audit in an order a save does not): in the second review one of four undos
+-- under load stopped with "deadlock detected" and cancelled 5 saves; the fast stop was clean 4 of 4, and after it no
+-- save touches mark_audit.
 -- Locks: DROP TRIGGER and DROP TABLE take ACCESS EXCLUSIVE on rubric_score, tag_score, rubric_check_score, enrollment
 -- and mark_audit. While it waits for one, reads of that table queue behind it too, so its lock timeout is
 -- 2 s: with a transaction open on any of them it stops with nothing changed, and can be run again.

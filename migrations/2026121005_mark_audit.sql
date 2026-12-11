@@ -113,9 +113,19 @@
 --   0. local-test/mark-audit-live-precheck.sql, read-only. Expected: no row NOT OK.
 --   1. This whole file as one migration named mark_audit.
 --   2. local-test/mark-audit-live-postcheck.sql. Every row ok.
+-- RUN IT ONCE. Its guards accept a second run, but once the history is on, a second run can deadlock with saves: it
+-- locks mark_audit (DROP POLICY, CREATE POLICY, the same_teacher trigger) before the mark tables (the three CREATE
+-- TRIGGERs), and a save locks the mark tables and then mark_audit. In the second review, under six saving sessions,
+-- 11 of 15 second runs stopped with "deadlock detected" and 53 saves were cancelled. If it must run again, run
+-- local-test/mark-audit-fast-stop.sql first (clean 4 of 4 under the same load), then this file, which turns the
+-- history back on. A stray grant the post-check finds needs no second run: revoke it by name, one statement,
+--   revoke all on table public.mark_audit from <role>;              (a role other than authenticated)
+--   revoke all on function fv_private.mark_audit_row() from <role>;  (or fv_private.mark_audit_gone())
+-- where <role> is the grantee: select grantee, privilege_type from information_schema.role_table_grants
+-- where table_name = 'mark_audit';
 -- Fast stop, if saves fail after the apply: local-test/mark-audit-fast-stop.sql (saves then work and write no history;
--- mark_audit and its rows stay; its last lines say how to turn the history back on). Full removal:
--- local-test/mark-audit-undo.sql drops the triggers, the two functions and mark_audit with its rows, and puts
+-- mark_audit and its rows stay; its last lines say how to turn the history back on). Full removal, after the fast
+-- stop: local-test/mark-audit-undo.sql drops the triggers, the two functions and mark_audit with its rows, and puts
 -- fv_retention_cleanup back byte for byte.
 begin;
 
