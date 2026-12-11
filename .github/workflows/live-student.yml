@@ -1,18 +1,22 @@
-name: Live student page
+name: Live student page and teacher saves
 
-# The student page's browser tests against the live server (e2e-real/student/): the real /s/ page, served by
-# dev-local with the live Supabase address, signing in with a printed card and handing in work through the real
-# student-submit function and database. The browser tests on every pull request use a fake server; this run is the
-# one that notices when the live function or database stops working (Dec 10 2026: students could not hand in for a
-# morning and every fake-server test passed).
+# The browser tests that talk to the live server, nightly: the student page (e2e-real/student/: the real /s/ page,
+# served by dev-local with the live Supabase address, signing in with a printed card and handing in work through the
+# real student-submit function and database) and teacher saves (e2e-real/persistence/: every kind of thing the app
+# saves, written through the app's own writers and read back from the live database). The browser tests on every
+# pull request use a fake server; this run is the one that notices when the live function or database stops
+# working (Dec 10 2026: students could not hand in for a morning and every fake-server test passed).
 #
-# Nightly at 10:00 UTC (3 am Pacific in summer, 2 am in winter) and by hand (Actions › Live student page › Run
-# workflow). It never gates a merge and never touches production. It uses the shared live test account, so it must
-# not run while someone runs e2e-real locally; one run at a time here.
+# Nightly at 10:00 UTC (3 am Pacific in summer, 2 am in winter) and by hand (Actions > Live student page and teacher
+# saves > Run workflow). The student page takes about 5 minutes and teacher saves about 16 on a fast Mac; the two
+# run one after the other, each reported even when the other fails. It never gates a merge and never touches
+# production's code. It uses the shared live test account, so it must not run while someone runs e2e-real locally;
+# one run at a time here (live-site.yml shares this concurrency group).
 #
 # Needs four repository secrets: SUPABASE_URL, SUPABASE_KEY, TEST_USER_EMAIL, TEST_USER_PASSWORD (the throwaway
 # test account of e2e-real/README.md). With any missing it says so and skips. A failure opens or updates one issue
-# labelled live-student-failing, naming the failing tests; a pass closes it.
+# labelled live-student-failing (kept from when this ran the student page alone), naming the failing tests; a run
+# where both pass closes it.
 on:
   schedule:
     - cron: '0 10 * * *'
@@ -28,7 +32,7 @@ concurrency:
 jobs:
   live-student:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     permissions:
       contents: read
       issues: write
@@ -77,87 +81,42 @@ jobs:
           fi
 
       - name: Run the student page against the live server
-        id: run
+        id: student
         if: steps.secrets.outputs.ready == 'true'
         env:
-          PLAYWRIGHT_JSON_OUTPUT_NAME: results.json
-        run: npx playwright test --config=playwright.real.config.js e2e-real/student/ --reporter=list,json
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results-student.json
+        run: npx playwright test --config=playwright.real.config.js e2e-real/student/ --reporter=list,json --output=test-results/student
 
-      - name: List the failing tests
-        if: failure() && steps.run.outcome == 'failure'
-        run: |
-          node <<'EOF'
-          const fs = require('fs');
-          const rows = [];
-          try {
-            const report = JSON.parse(fs.readFileSync('results.json', 'utf8'));
-            const cell = s => String(s).replace(/\x1b\[[0-9;]*m/g, '').replace(/\|/g, '\\|').replace(/\s+/g, ' ').trim();
-            const walk = (suite, path) => {
-              for (const spec of suite.specs || []) {
-                for (const test of spec.tests || []) {
-                  if (test.status !== 'unexpected') continue;
-                  const failed = (test.results || []).find(r => r.error);
-                  rows.push(
-                    `| \`${cell(spec.file + ':' + spec.line)}\` | ${cell([...path, spec.title].join(' › '))} | ${cell(((failed && failed.error.message) || '').split('\n')[0]).slice(0, 200)} |`,
-                  );
-                }
-              }
-              for (const child of suite.suites || []) walk(child, [...path, child.title]);
-            };
-            for (const file of report.suites || []) walk(file, []);
-          } catch (err) {
-            console.log(`No results: ${err.message}`);
-          }
-          const body = rows.length
-            ? '| Spec | Test | Error |\n| --- | --- | --- |\n' + rows.join('\n') + '\n'
-            : 'No failing test was recorded: the run failed outside the tests. Open the run log.\n';
-          fs.writeFileSync('failing-tests.md', body);
-          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, '## Live student page\n\n' + body);
-          console.log(body);
-          EOF
+      # Always after the student page, even when it failed: a broken sign-in says nothing about whether marks save.
+      - name: Run teacher saves against the live server
+        id: persistence
+        if: ${{ !cancelled() && steps.secrets.outputs.ready == 'true' }}
+        env:
+          PLAYWRIGHT_JSON_OUTPUT_NAME: results-persistence.json
+        run: npx playwright test --config=playwright.real.config.js e2e-real/persistence/ --reporter=list,json --output=test-results/persistence
 
       - name: Keep the report
-        id: report
-        if: failure() && steps.run.outcome == 'failure'
+        if: failure() && (steps.student.outcome == 'failure' || steps.persistence.outcome == 'failure')
         uses: actions/upload-artifact@v4
         with:
           name: live-student-report
-          path: test-results/
+          # Screenshots only: this repository is public, so anyone signed in to GitHub can download an artifact.
+          path: test-results/**/*.png
           retention-days: 14
 
       - name: Open or update the issue
-        if: failure() && steps.run.outcome == 'failure'
+        if: failure() && (steps.student.outcome == 'failure' || steps.persistence.outcome == 'failure')
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-          REPORT_URL: ${{ steps.report.outputs.artifact-url }}
         run: |
-          set -euo pipefail
-          {
-            echo "The student page failed against the live server at ${GITHUB_SHA::7}: students may not be able to sign in or hand in work."
-            echo
-            cat failing-tests.md
-            echo
-            echo "Run: $RUN_URL"
-            echo "Traces and screenshots (kept 14 days): ${REPORT_URL:-attached to the run}"
-            echo
-            echo "This issue closes itself when the live student tests pass again."
-          } > issue-body.md
-          number=$(gh issue list --repo "$GITHUB_REPOSITORY" --label live-student-failing --state open --json number --jq '.[0].number // empty')
-          if [ -n "$number" ]; then
-            gh issue comment "$number" --repo "$GITHUB_REPOSITORY" --body-file issue-body.md
-          else
-            gh label create live-student-failing --repo "$GITHUB_REPOSITORY" --color d73a4a --description "The student page fails against the live server" --force
-            gh issue create --repo "$GITHUB_REPOSITORY" --title "The student page is failing against the live server" --label live-student-failing --body-file issue-body.md
-          fi
+          node scripts/live-report.mjs failure \
+            --label live-student-failing \
+            --title "The student page or teacher saves are failing against the live server" \
+            --what "The student page or teacher saves failed against the live server: students may not be able to hand in work, or marks may not save" \
+            --reports results-student.json results-persistence.json
 
       - name: Close the issue
-        if: success() && steps.run.outcome == 'success'
+        if: steps.student.outcome == 'success' && steps.persistence.outcome == 'success'
         env:
           GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          set -euo pipefail
-          for number in $(gh issue list --repo "$GITHUB_REPOSITORY" --label live-student-failing --state open --json number --jq '.[].number'); do
-            gh issue close "$number" --repo "$GITHUB_REPOSITORY" --comment "The live student tests pass again at ${GITHUB_SHA::7}. Run: $RUN_URL"
-          done
+        run: node scripts/live-report.mjs success --label live-student-failing

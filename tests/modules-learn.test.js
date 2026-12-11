@@ -207,6 +207,81 @@ describe('rule 2, DECLARATION_MOVES: a global another declaration file declares'
   });
 });
 
+/* The phone's shape: add-work.js reads MGrade, which tab-grade.js sets, further down the page. Both convert. */
+const lateRepo = (more = {}) =>
+  memRepo({
+    'teacher-mobile/index.html': page(['teacher-mobile/add.js', 'teacher-mobile/tab.js', 'teacher-mobile/shell.js']),
+    'teacher-mobile/add.js':
+      '(function () {\n  function open() {\n    return MGrade.go();\n  }\n  window.MAdd = { open: open };\n})();\n',
+    'teacher-mobile/tab.js': '(function () {\n  window.MGrade = { go: () => 1 };\n})();\n',
+    'teacher-mobile/shell.js': 'MAdd.open();\nMGrade.go();\n',
+    ...more,
+  });
+const LATE = ['teacher-mobile/add.js', 'teacher-mobile/tab.js'];
+
+describe('rule 3, LATE_READS_STAY_GLOBAL: a global from a module the page loads after the file', () => {
+  const repo = lateRepo();
+  const r = convert(repo, LATE);
+
+  it('converts both and leaves the read a global, with no import to run the later module first', () => {
+    expect(r.ok).toBe(true);
+    expect(r.plans[0].late).toEqual([{ name: 'MGrade', mod: 'teacher-mobile/tab.js' }]);
+    expect(r.edits.get('teacher-mobile/add.js')).toBe(
+      'export const MAdd = (function () {\n  function open() {\n    return MGrade.go();\n  }\n  return { open: open };\n})();\n' +
+        '\nwindow.MAdd = MAdd; // bridge until the classic files that read it import it\n',
+    );
+    expect(r.edits.get('teacher-mobile/tab.js')).toContain('window.MGrade = MGrade;');
+    expect(proveFiles(repo, overlay(repo, r.edits), LATE).ok).toBe(true);
+  });
+
+  it('imports as before from a module the page loads first', () => {
+    const early = lateRepo({
+      'teacher-mobile/index.html': page(['teacher-mobile/tab.js', 'teacher-mobile/add.js', 'teacher-mobile/shell.js']),
+    });
+    const rr = convert(early, LATE);
+    expect(rr.plans[0].late).toEqual([]);
+    expect(rr.edits.get('teacher-mobile/add.js')).toMatch(/^import \{ MGrade \} from '\.\/tab\.js';/);
+    expect(proveFiles(early, overlay(early, rr.edits), LATE).ok).toBe(true);
+  });
+
+  it('still refuses a file that sets a name a later module owns', () => {
+    const sets = lateRepo({
+      'teacher-mobile/index.html':
+        '<script defer src="/teacher-mobile/add.js"></script>\n<script type="module" src="/teacher-mobile/tab.js"></script>\n',
+      'teacher-mobile/add.js':
+        '(function () {\n  function open() {\n    MGrade = MGrade || null;\n  }\n  window.MAdd = { open: open };\n})();\n',
+      'teacher-mobile/tab.js': 'export const MGrade = { go: () => 1 };\nwindow.MGrade = MGrade;\n',
+    });
+    expect(convert(sets, ['teacher-mobile/add.js']).plans[0].refusals.map(x => x.code)).toEqual(['SETS_IMPORT']);
+  });
+});
+
+describe('the proof catches a rule 3 rewrite that goes wrong', () => {
+  const repo = lateRepo();
+  const made = convert(repo, LATE).edits;
+  const prove = change => {
+    const edits = new Map(made);
+    for (const [rel, f] of Object.entries(change)) edits.set(rel, f(edits.get(rel)));
+    const r = proveFiles(repo, overlay(repo, edits), LATE);
+    return r.ok ? 'PROVED' : r.lines.find(l => l.startsWith('NOT PROVED'));
+  };
+
+  it('passes as made', () => expect(prove({})).toBe('PROVED'));
+  it('an import from the module the page loads later', () =>
+    expect(prove({ 'teacher-mobile/add.js': t => "import { MGrade } from './tab.js';\n\n" + t })).toBe(
+      'NOT PROVED teacher-mobile/add.js: imports from teacher-mobile/tab.js, which teacher-mobile/index.html loads ' +
+        'after it: an import runs it first; read its names as globals (rule 3, LATE_READS_STAY_GLOBAL)',
+    ));
+  it('the later module with no bridge for the name read as a global', () =>
+    expect(
+      prove({
+        'teacher-mobile/tab.js': t => t.replace(/\nwindow\.MGrade = MGrade;.*\n/, '\n'),
+      }),
+    ).toBe(
+      'NOT PROVED teacher-mobile/add.js: reads MGrade as a global, which teacher-mobile/tab.js exports but does not put on its bridge',
+    ));
+});
+
 describe('refusal codes', () => {
   it('every code the converter refuses with is listed in CODES', () => {
     const src = ['convert.mjs', 'survey.mjs']
@@ -303,5 +378,22 @@ describe('--survey, the ledger', () => {
     expect(next.dirs).toEqual(['s', 'shared']);
     expect(next.files).toEqual({ 's/a.js': { codes: ['NO_TAG'] }, 'shared/c.js': { codes: ['READY'] } });
     expect(next.counts).toEqual({ NO_TAG: { files: 1, alone: 1 }, READY: { files: 1, alone: 1 } });
+    expect(next.byDir).toEqual({ s: { NO_TAG: { files: 1, alone: 1 } }, shared: { READY: { files: 1, alone: 1 } } });
+  });
+
+  it("keeps shared/'s entries when teacher-mobile/ is surveyed, and leaves the phone's entry to slice 10", () => {
+    const old = { dirs: ['shared'], files: { 'shared/b.js': { codes: ['ON_DEMAND'] } } };
+    const next = JSON.parse(ledgerText(old, ['teacher-mobile'], { 'teacher-mobile/a.js': { codes: ['READY'] } }));
+    expect(next.dirs).toEqual(['shared', 'teacher-mobile']);
+    expect(Object.keys(next.files)).toEqual(['shared/b.js', 'teacher-mobile/a.js']);
+    expect(next.byDir['teacher-mobile']).toEqual({ READY: { files: 1, alone: 1 } });
+    const repo = memRepo({
+      'teacher-mobile/index.html': page(['teacher-mobile/shell.js']),
+      'teacher-mobile/shell.js': '(function () {\n  boot();\n})();\n',
+    });
+    expect(survey(repo, ['teacher-mobile'])['teacher-mobile/shell.js']).toEqual({
+      codes: ['LATER_SLICE'],
+      detail: "slice 10 of the plan, the entry points: it boots the phone's page",
+    });
   });
 });

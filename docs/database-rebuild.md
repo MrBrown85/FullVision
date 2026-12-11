@@ -139,6 +139,19 @@ the catalogs at that moment:
   the arguments). B's rows must not change, A's rows must not take in B's
   words, and nothing of B's may come back. The run prints how each call was
   refused, and lists the few it could not prove.
+- **Every save function checks ownership** (`tests/db/definer-owners.mjs`).
+  A `SECURITY DEFINER` function runs as its owner, so row security does not
+  stop it; Supabase's advisor lists each one a teacher may run (lint 0029),
+  by design, since every write goes through one. Each must, in its own text,
+  call an ownership helper (`fv_owns_course`, `fv_owns_enrollment`,
+  `fv_owns_assessment`, `fv_owns_term_rating` or a cell helper), compare a
+  `teacher_id` with `auth.uid()`, or be on that file's short allow-list with
+  its reason. A comment or a message naming a helper does not count. A new
+  function fails the run until it does one of these. Then a sample of saves
+  and reads across scores, comments, classes, students, bulletins and
+  quizzes is called with B's ids, and with A's own class and one of B's ids:
+  each must be refused (or, for the mixed calls, leave B's rows alone),
+  while the same call with A's own ids runs and acts.
 - **The student page.** Only `service_role`, the edge functions' key, may
   run anything in `student_submit`. A teacher and a visitor are refused.
 

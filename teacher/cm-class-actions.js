@@ -132,7 +132,7 @@
   // html-safe: fixed markup; the backup's class name and counts go in through esc().
   function cmRestoreBackup() {
     var focusBack = FocusBack.from(document.activeElement);
-    var backup = null;
+    var backup = /** @type {BackupFile | null} */ (null);
     var overlay = document.createElement('div');
     overlay.className = 'confirm-overlay';
     overlay.setAttribute('role', 'dialog');

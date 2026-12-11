@@ -7,7 +7,7 @@
    it: `part` is the part (or its id), `from`/`to` the kept range inside that
    part's file in ms, `offset` where the segment starts on the whole
    timeline in ms. Segments are in play order and do not overlap. */
-(function () {
+export const AudioTimeline = (function () {
   /** @typedef {{ part:any, from:number, to:number, offset:number }} AudioSegment */
   var CATCH = 1.25; // the clock's pace while it catches up with the sound
 
@@ -131,7 +131,7 @@
     return 1;
   }
 
-  window.AudioTimeline = {
+  return {
     CATCH: CATCH,
     pace: pace,
     KEEP: KEEP,
@@ -146,3 +146,5 @@
     range: range,
   };
 })();
+
+window.AudioTimeline = AudioTimeline; // bridge until the classic files that read it import it

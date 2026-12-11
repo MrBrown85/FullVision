@@ -1,6 +1,3 @@
-// What teacher-mobile/tab-bulletins.js sets for other files to use, as the type check sees it.
-interface Window {
-  MBulletins: unknown;
-}
-// Set on window by teacher-mobile/tab-bulletins.js; read by name in files not type-checked yet.
-declare var MBulletins: any;
+// What teacher-mobile/tab-bulletins.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var MBulletins: typeof import('../../../teacher-mobile/tab-bulletins.js').MBulletins;

@@ -44,7 +44,9 @@ const SENTRY_INGEST = 'https://o4511109636685824.ingest.de.sentry.io';
 function supabaseSources(url) {
   try {
     const { protocol, host } = new URL(url);
-    return protocol === 'https:' ? ` https://${host} wss://${host}` : '';
+    // Only a plain host name (letters, digits, dots, hyphens, optional port): a
+    // wildcard or a ";" in the value would otherwise widen or cut off the policy.
+    return protocol === 'https:' && /^[a-z0-9.-]+(:\d+)?$/.test(host) ? ` https://${host} wss://${host}` : '';
   } catch {
     return '';
   }

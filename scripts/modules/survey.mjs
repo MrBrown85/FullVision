@@ -19,12 +19,14 @@ import { typeRises } from './types-check.mjs';
 export const LEDGER = 'scripts/modules/refusals.json';
 const DETAIL = 240;
 
-/* The files docs/plans/es-modules-plan.md converts in a later slice than the shared/ leaves (slice 4): grade math
-   (slice 5) and the data layer (slice 6). The survey leaves them classic, so no batch imports from them. Naming one
-   on the command line (convert.mjs FILE) still converts it. */
+/* The files docs/plans/es-modules-plan.md converts in a later slice than the one surveyed: grade math (slice 5), the
+   data layer (slice 6), and the phone's entry, teacher-mobile/shell.js, which boots the app (slice 10). The survey
+   leaves them classic, so no batch imports from them. Naming one on the command line (convert.mjs FILE) still
+   converts it. The ledger keeps each folder's entries when another is surveyed, and counts each folder (byDir). */
 export const LATER_SLICES = [
   [/^shared\/calc\.js$|^teacher\/calc-scale\.js$/, 'slice 5 of the plan, grade math (Colin reviews it)'],
   [/^shared\/(?:data[^/]*|offline-queue|supabase)\.js$/, 'slice 6 of the plan, the data layer'],
+  [/^teacher-mobile\/shell\.js$/, "slice 10 of the plan, the entry points: it boots the phone's page"],
 ];
 const laterSlice = rel => (LATER_SLICES.find(([re]) => re.test(rel)) || [])[1];
 
@@ -99,6 +101,12 @@ export function ledgerText(old, dirs, files) {
       'blocks the most files (rules.mjs) and converts the files it frees.',
     dirs: surveyed,
     counts: countCodes(all),
+    byDir: Object.fromEntries(
+      surveyed.map(d => [
+        d,
+        countCodes(Object.fromEntries(Object.entries(all).filter(([f]) => f.startsWith(d + '/')))),
+      ]),
+    ),
     files: all,
   };
   return JSON.stringify(ledger, null, 2) + '\n';

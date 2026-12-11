@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 
 /* Record Here opens Get Ready; Start Recording counts 3, 2, 1; Pause is the big middle button and Stop is red at the
    top right (Colin, Dec 4 2026; docs/decisions/2026-12-04-record-get-ready.md). Demo Mode with the `recordings` flag
@@ -6,11 +7,11 @@ import { test, expect } from '@playwright/test';
 
 test.use({
   launchOptions: {
-    args: [
+    args: chromiumArgs([
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
-    ],
+    ]),
   },
   permissions: ['microphone'],
   viewport: { width: 390, height: 844 },

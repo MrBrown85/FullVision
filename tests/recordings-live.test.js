@@ -11,11 +11,10 @@
  */
 import { appSource } from './helpers/app-source.js';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
 import { runInThisContext } from 'vm';
 import { RECORDING_ROUTES } from '../supabase/functions/student-submit/recording-routes.ts';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 load('shared/recording-model.js');
 load('s/rec-data-live.js');
 load('shared/data-recordings-live.js');

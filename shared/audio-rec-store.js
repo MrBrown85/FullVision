@@ -7,7 +7,7 @@
    discards the key (after the part is safely uploaded). Every call returns
    a Promise and never throws: without IndexedDB (a private window) saving
    does nothing and recover finds nothing. */
-(function () {
+export const AudioRecStore = (function () {
   var DB = 'fv-audio-rec';
   var STORE = 'pieces';
 
@@ -152,5 +152,7 @@
     });
   }
 
-  window.AudioRecStore = { put: put, pieces: pieces, clear: clear, keys: keys };
+  return { put: put, pieces: pieces, clear: clear, keys: keys };
 })();
+
+window.AudioRecStore = AudioRecStore; // bridge until the classic files that read it import it

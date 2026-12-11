@@ -61,7 +61,7 @@ The app persists teacher data through Supabase Auth plus a public RPC surface. I
     its Overview's Your Competencies (the level split, Strongest and Next to Work On, and the ranking the Competencies tab's line shares) is `student-comps.js`;
     the Overview's grade Over the Year and each piece's feedback in All Your Work are `student-overview.js`;
     its Work tab, and the Work Wall (one assessment's work side by side), are `work-wall.js` (See the Work's glance is `shared/work-glance.js`;
-    a student's writing, as the grader's first page and as a sheet of its first lines where a thumbnail would be, is `shared/writing-work.js`; a .doc or Pages file a student handed in as it is, behind the build flag keepFile, is `shared/kept-file.js`, with Demo Mode's sample from `shared/seed-kept-file.js`), a student's pages one at a time over the screen `shared/work-viewer.js`, with every picture of student work loaded through `shared/work-thumbs.js`;
+    a student's writing, as the grader's first page and as a sheet of its first lines where a thumbnail would be, is `shared/writing-work.js`; a .doc or Pages file a student handed in as it is, behind the build flag keepFile, is `shared/kept-file.js`, with Demo Mode's sample from `shared/seed-kept-file.js`), a student's pages one at a time over the screen `shared/work-viewer.js`, with every picture of student work loaded through `shared/work-thumbs.js`, which hands what a screen lets go to `shared/work-kept.js` (each picture held once for the page; a thumbnail kept in memory for the next draw, within a size limit, ten idle minutes and one class; nothing on disk);
     the Grades tab's Group By (which assessments fall in each category, unit, type or rubric) is `student-groups.js`;
     the Edit Student dialog (also opened from the Term Questionnaire) is `student-edit-dialog.js`
   - `page-gradebook.js`;
@@ -164,14 +164,14 @@ The mobile experience reuses the same shared auth, data, queue, and calculation 
 
 ### Script and module model
 
-The app uses vanilla JavaScript with browser-global IIFE modules rather than a bundler-driven framework runtime.
+The app uses vanilla JavaScript with browser-global IIFE modules rather than a bundler-driven framework runtime. How the code behind a screen is shaped (a view from state, one click listener, a redraw on change) is [`screens.md`](screens.md).
 
 Shared runtime modules load before desktop or mobile page modules, in this order on the desktop (`teacher/app.html`; `tests/docs-sync.test.js` checks it):
 
 - `shared/sentry-init.js`
 - `shared/motion-safety.js` (a stalled animation clock cannot leave a dialog, sheet, menu or toast invisible: an animation still unfinished soon after its own end is finished; the phone and the student page load it too)
 - `shared/device.js` (phone or desktop; on an iPad it sets `html.fv-tablet`, which `teacher/tablet.css` styles while the iPad is upright)
-- `shared/html.js` (`esc`, the one escape helper)
+- `shared/html.js` (`esc`, the one escape helper, and `` html`…` ``, `raw` and `setHtml`, which new screens build their HTML with: [`screens.md`](screens.md))
 - `shared/seg-glide.js` (every slider's lit pill glides to its new place; the phone loads it too)
 - `shared/open-glide.js` (a dialog grows out of what was pressed to open it: the grader)
 - `shared/build-flags.js` (`BuildFlags.on`: unfinished work stays behind a flag, off until a test or reviewer sets its localStorage key; the phone and the student page load it too)
@@ -234,6 +234,8 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
 - `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
 - `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
+- `shared/outbox-store.js` (where the outbox keeps its entries: today the two localStorage values, behind one interface; docs/plans/outbox-indexeddb-plan.md)
+- `shared/outbox-mirror.js` (the tab's copy of the outbox: reads hand out lists of their own, and a save sends the store the difference)
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`

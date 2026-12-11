@@ -26,7 +26,19 @@
 // that no declaration file but the file's own still declares a bridged name. A name the rewrite cannot reach (inside
 // `declare global`, a namespace) is still refused, DECLARED_ELSEWHERE, saying where it is.
 //
-// The rules live in convert.mjs (closureExports, declarationMoves) and prove.mjs; this file holds rule 1's shape.
+// Rule 3, LATE_READS_STAY_GLOBAL (code LOAD_ORDER, round 3, the phone): a file reads a global that a module sets,
+// and a page loads that module after the file (teacher-mobile/add-work.js reads MGrade, from tab-grade.js, further
+// down teacher-mobile/index.html). An import would run tab-grade.js first, out of page order. So the converter does
+// not import the name: the new module reads it as a global, as the classic file did, and the other module's bridge
+// sets it at the same point in the queue as its classic `window.MGrade = …` did. Nothing in the file's text changes
+// for it, so it needs no new statement shape; the proof checks the two things it relies on:
+//   - every import names a module each page loads before the file (lateOn is empty), so no import reorders a page;
+//   - every global the module reads that another module exports is on that module's bridge, so the global it reads
+//     is still set.
+// The import goes in when the bridge comes off (plan, slice 11), once the entry module (slice 10) sets the order.
+//
+// The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
+// 1's shape and rule 3's test of a page's order.
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
 import { windowName } from './repo.mjs';
@@ -134,4 +146,18 @@ export function closureExported(old, was, now) {
     ret.type === 'ReturnStatement' &&
     sameNode(ret.argument, set.right);
   return sameFn && sameBody && ownReturns(n.fn) === 1 ? set.name : '';
+}
+
+/**
+ * Rule 3: the pages (each { rel, tags: [{ path }] }, repo.mjs readPages) that load `rel` but load `mod` after it, or
+ * not at all. Empty when every page that loads the file loads the module first, so importing it keeps page order.
+ */
+export function lateOn(pages, rel, mod) {
+  const out = [];
+  for (const p of pages) {
+    const at = file => p.tags.findIndex(t => t.path === file);
+    if (at(rel) < 0) continue;
+    if (at(mod) < 0 || at(mod) > at(rel)) out.push(p.rel);
+  }
+  return out;
 }

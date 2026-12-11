@@ -25,6 +25,13 @@
  *      ids (tests/db/function-args.mjs): B's rows must not change and none
  *      of B's data may come back. Each call is also made with A's own ids,
  *      to show what the function does when it is allowed.
+ *   2b. Ownership. Every SECURITY DEFINER function a teacher may run skips
+ *      row security, so its own text must check the caller owns the rows:
+ *      call an ownership helper (fv_owns_course and the rest), compare a
+ *      teacher_id with auth.uid(), or be allowed with a reason
+ *      (tests/db/definer-owners.mjs). Then a sample of save and read
+ *      functions, called with B's ids and with A's own class and one of B's
+ *      ids, must be refused or leave B's rows alone.
  *   3. The student page's functions (student_submit) run only for
  *      service_role, the edge functions' key.
  *   4. Links. Every column a same_teacher trigger guards is pointed at a
@@ -52,6 +59,7 @@ import { isLocalUrl } from '../../scripts/db-rebuild.mjs';
 import { OWNERS, NO_TEACHER, NOT_YET_APPLIED } from './table-owners.mjs';
 import { KIND_BY_ARG, KIND_BY_FUNCTION, ASSESSMENT_BY_FUNCTION, VALUES, INERT } from './function-args.mjs';
 import { testStudentRoutes } from './student-routes.mjs';
+import { HELPERS, ALLOWED, SAMPLE, ownershipCheck } from './definer-owners.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, '..', '..');
@@ -479,6 +487,7 @@ function catalogFunctions() {
                                                                'dflt', a.i > p.pronargs - p.pronargdefaults)
                                               order by a.i), '[]')
                         from unnest(p.proargtypes::oid[], p.proargnames[1:p.pronargs]) with ordinality a(t, n, i)),
+             'definer', p.prosecdef, 'src', p.prosrc,
              'anon', has_function_privilege('anon', p.oid, 'execute'),
              'auth', has_function_privilege('authenticated', p.oid, 'execute'),
              'service', has_function_privilege('service_role', p.oid, 'execute'))
@@ -659,6 +668,111 @@ function testFunctions(fns, ids, uuids) {
   return { callable: callable.length, called: toCall.length, calls: cases.length, triggers: triggers.length, verdicts };
 }
 
+/* ---------- 2b. every save function checks ownership ---------- */
+
+/* Each SECURITY DEFINER function a teacher may run skips row security, so it
+   must check the caller owns the rows itself: call an ownership helper, scope
+   its rows by auth.uid(), or be on ALLOWED with its reason
+   (tests/db/definer-owners.mjs). */
+function testDefinerOwnership(fns) {
+  const definers = fns.filter(f => f.definer && f.auth);
+  const bySig = Object.fromEntries(definers.map(f => [f.sig, f]));
+  const how = { helper: {}, uid: [], allowed: [] };
+  for (const f of definers) {
+    const r = ownershipCheck(f.name, f.src);
+    if (ALLOWED[f.sig]) {
+      if (r.ok)
+        fail(
+          'ownership',
+          `${f.sig} is on ALLOWED in tests/db/definer-owners.mjs but checks ownership (${r.helpers.join(', ') || 'by auth.uid()'}). Take it off the list.`,
+        );
+      how.allowed.push(f.sig);
+    } else if (!r.ok)
+      fail(
+        'ownership',
+        `${f.sig} runs as its owner, a teacher may run it, and it checks no owner: it calls none of ${Object.keys(HELPERS).join(', ')} and compares no teacher_id with auth.uid(). Check the caller owns each row it touches, or add it to ALLOWED in tests/db/definer-owners.mjs with the reason it is safe.`,
+      );
+    else if (r.helpers.length) for (const h of r.helpers) (how.helper[h] ||= []).push(f.sig);
+    else how.uid.push(f.sig);
+  }
+  for (const sig of Object.keys(ALLOWED))
+    if (!bySig[sig])
+      fail(
+        'ownership',
+        `ALLOWED in tests/db/definer-owners.mjs names ${sig}, which is not a SECURITY DEFINER function a teacher may run. Take it off the list.`,
+      );
+  for (const h of Object.keys(HELPERS))
+    if (!definers.some(f => f.schema === 'public' && f.name === h))
+      fail('ownership', `the ownership helper public.${h} is not a SECURITY DEFINER function a teacher may run`);
+  const bySchema = definers.reduce((m, f) => ((m[f.schema] = (m[f.schema] || 0) + 1), m), {});
+  const helped = new Set(Object.values(how.helper).flat()).size;
+  say(
+    `Ownership: ${definers.length} SECURITY DEFINER functions a teacher may run (${Object.entries(bySchema)
+      .map(([s, n]) => `${n} in ${s}`)
+      .join(', ')}).`,
+  );
+  say(`  Call an ownership helper: ${helped}.`);
+  for (const [h, sigs] of Object.entries(how.helper).sort((x, y) => y[1].length - x[1].length))
+    say(`    ${h}: ${sigs.length}`);
+  say(`  Scope their rows by auth.uid() (teacher_id = the caller): ${how.uid.length}.`);
+  say(`    ${how.uid.map(s => s.replace(/\(.*/, '')).join(', ')}`);
+  say(`  Allowed with a reason: ${how.allowed.length}.`);
+  for (const s of how.allowed) say(`    ${s}: ${ALLOWED[s]}`);
+  return { definers: definers.length, bySchema, helper: how.helper, uid: how.uid, allowed: how.allowed };
+}
+
+/* A sample of save and read functions, called by teacher A with teacher B's
+   ids: refused, B's rows unchanged, nothing of B's back; the same call with
+   A's own ids runs and acts (tests/db/definer-owners.mjs, SAMPLE). */
+function testOwnershipSample(fns, ids, uuids) {
+  const fill = (sql, who) =>
+    sql.replace(/\$\{(a|b)\.(\w+)\}/g, (_, side, kind) => {
+      const v = ids[who === 'control' ? 'a' : side][kind];
+      if (!v) throw new Error(`tests/db/definer-owners.mjs: the seed gives no ${kind}`);
+      return v;
+    });
+  const wrap = sql => `select string_agg(coalesce(r::text, ''), E'\\n') from ${sql} as r`;
+  const cases = [];
+  SAMPLE.forEach((s, i) => {
+    if (!fns.some(f => f.schema === 'public' && f.name === s.fn && f.auth))
+      fail('ownership sample', `${s.fn} is not a function a teacher may run`);
+    cases.push({ id: `${i}|attack`, ...AS.a, sql: wrap(fill(s.sql, 'attack')), mode: 'value' });
+    cases.push({ id: `${i}|control`, ...AS.a, sql: wrap(fill(s.sql, 'control')), mode: 'value' });
+  });
+  const byId = Object.fromEntries(attempt(cases).map(r => [r.id, r]));
+  const refused = [];
+  const skipped = [];
+  SAMPLE.forEach((s, i) => {
+    const r = byId[`${i}|attack`];
+    const c = byId[`${i}|control`];
+    const own = s.sql.match(/\$\{a\.(\w+)\}/)?.[1] || 'new course';
+    const what = `${s.fn} (${s.area}${s.mixed ? `, A's own ${own} with B's ${s.sql.match(/\$\{b\.(\w+)\}/)[1]}` : ", B's ids"})`;
+    if (r.b_changed.length)
+      fail('ownership sample', `${what} as teacher A changed B's rows in ${r.b_changed.join(', ')}`);
+    if (r.a_took_b.length)
+      fail('ownership sample', `${what} as teacher A copied B's words into ${r.a_took_b.join(', ')}`);
+    if (leaked(r.value, cases[2 * i].sql, 'b', uuids) || (r.message || '').includes(MARK.b))
+      fail('ownership sample', `${what} as teacher A gave back B's data`);
+    if (c.state !== null || (!c.a_changed.length && !leaked(c.value, '', 'a', uuids)))
+      fail(
+        'ownership sample',
+        `${what}: the same call with A's own ids ${c.state ? `failed (${c.state} ${c.message})` : 'did nothing'}, so it proves nothing. Fix the call in SAMPLE.`,
+      );
+    if (r.state !== null) refused.push(`${what}: ${r.state} ${r.message}`);
+    else if (s.mixed) skipped.push(`${what}: ran, and left B's rows alone`);
+    else fail('ownership sample', `${what} as teacher A was not refused`);
+  });
+  const areas = [...new Set(SAMPLE.map(s => s.area))];
+  say(
+    `Ownership sample: ${SAMPLE.length} calls as teacher A with teacher B's ids, across ${areas.join(', ')} (${new Set(SAMPLE.map(s => s.fn)).size} functions). Each with A's own ids ran and acted.`,
+  );
+  say(`  Refused, B's rows unchanged, nothing of B's back: ${refused.length}.`);
+  for (const l of refused) say(`    ${l}`);
+  if (skipped.length) say(`  Ran with A's own class and one of B's ids, and left B's rows alone: ${skipped.length}.`);
+  for (const l of skipped) say(`    ${l}`);
+  return { calls: SAMPLE.length, refused, skipped };
+}
+
 /* ---------- 3. the student page's door ---------- */
 
 function testStudentDoor(fns, ids) {
@@ -724,6 +838,8 @@ async function main() {
     const fns = catalogFunctions();
     const t = testTables(tables, rows);
     const f = testFunctions(fns, seeded, uuids);
+    const d = testDefinerOwnership(fns);
+    const ds = testOwnershipSample(fns, seeded, uuids);
     const s = testStudentDoor(fns, seeded);
     const l = testSameTeacherLinks();
     const o = testOwnerHealth();
@@ -735,7 +851,19 @@ async function main() {
       writeFileSync(
         process.env.RLS_REPORT,
         JSON.stringify(
-          { tables: t, functions: f, student: s, links: l, owner: o, schemas: c, audit: g, routes: r, failures },
+          {
+            tables: t,
+            functions: f,
+            ownership: d,
+            ownershipSample: ds,
+            student: s,
+            links: l,
+            owner: o,
+            schemas: c,
+            audit: g,
+            routes: r,
+            failures,
+          },
           null,
           2,
         ),

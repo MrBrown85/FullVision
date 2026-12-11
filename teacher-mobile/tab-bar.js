@@ -11,7 +11,7 @@
    B1f): its button is added to the bar here, the one place it is made. With
    the flag off the page holds no fourth button, the bar has its three tabs as
    before, and a remembered Bulletins opens on Students. */
-window.MTabBar = (function () {
+export const MTabBar = (function () {
   'use strict';
 
   var KEY = 'td-mobile-tab';
@@ -77,3 +77,5 @@ window.MTabBar = (function () {
 
   return { KEY: KEY, paint: paint, saved: saved, remember: remember, tabs: tabs, show: show };
 })();
+
+window.MTabBar = MTabBar; // bridge until the classic files that read it import it

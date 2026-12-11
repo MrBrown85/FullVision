@@ -6,7 +6,7 @@
    surface, so the sweep composes with everything else and survives a
    reload. Skip is per device: localStorage keyed by course and date. */
 
-window.MSweep = (function () {
+export const MSweep = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -805,3 +805,5 @@ window.MSweep = (function () {
     },
   };
 })();
+
+window.MSweep = MSweep; // bridge until the classic files that read it import it

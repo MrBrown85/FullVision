@@ -65,6 +65,9 @@ const GROUPS = [
   // A quiz that came back (Q5b), behind the same switch: the last screens.
   ['quiz when it comes back', FIRST_RETURNED, SCREENS.length],
 ].map(([name, from, to]) => ({ name, screens: SCREENS.slice(from, to) }));
+// Each group has its own test(...sweep(GROUPS[n])) line below; a new group adds one.
+if (GROUPS.length !== 7)
+  throw new Error('student-text-size-sweep: give each of the ' + GROUPS.length + ' groups a test line');
 
 async function useFont(page, font) {
   if (font !== 'wide') return;
@@ -215,8 +218,12 @@ for (const font of FONTS) {
       test.describe(vp.width + ' px at ' + size + (font === 'wide' ? ', wide font' : ''), () => {
         test.use({ viewport: vp, isMobile: true, hasTouch: true });
 
-        for (const group of GROUPS)
-          test('every student screen holds together: ' + group.name, async ({ page }) => {
+        /* One test(...) line per group, not a loop over GROUPS: CI deals the
+           tests out to its shards by line (scripts/e2e-shard.mjs), and one line
+           kept the whole sweep, about 27 minutes of tests, on one shard. */
+        const sweep = group => [
+          'every student screen holds together: ' + group.name,
+          async ({ page }) => {
             test.setTimeout(120_000);
             await useFont(page, font);
             const errors = [];
@@ -236,7 +243,15 @@ for (const font of FONTS) {
             }
             expect(found).toEqual([]);
             expect(errors).toEqual([]);
-          });
+          },
+        ];
+        test(...sweep(GROUPS[0]));
+        test(...sweep(GROUPS[1]));
+        test(...sweep(GROUPS[2]));
+        test(...sweep(GROUPS[3]));
+        test(...sweep(GROUPS[4]));
+        test(...sweep(GROUPS[5]));
+        test(...sweep(GROUPS[6]));
 
         /* The bar with its four tabs, Bulletins first (docs/plans/bulletins-plan.md
            B1d; on since B1g). Three tabs is the bar from before Bulletins, drawn

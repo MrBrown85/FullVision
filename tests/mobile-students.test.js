@@ -592,22 +592,22 @@ describe('evidenceChange (the phone’s Improving / Dropped line)', () => {
 describe('MStudents.initCardStack', () => {
   it('draws each card with MStudentCard, in the sorted order', () => {
     const drawn = [];
-    const realStack = globalThis.MCardStack;
-    const realCard = globalThis.MStudentCard;
-    globalThis.MCardStack = {
-      create: (el, students, opts) => {
-        students.forEach(st => drawn.push(opts.renderCard(st)));
-        return { destroy() {}, getCurrentIndex: () => 0, goTo() {} };
-      },
+    /* tab-students.js imports both (they are modules), so each is stubbed on the object it imports, not by
+       putting another object on window. */
+    const realCreate = MCardStack.create;
+    const realRender = MStudentCard.render;
+    MCardStack.create = (el, students, opts) => {
+      students.forEach(st => drawn.push(opts.renderCard(st)));
+      return { destroy() {}, getCurrentIndex: () => 0, goTo() {} };
     };
-    globalThis.MStudentCard = { render: st => '<card>' + st.id + '</card>' };
+    MStudentCard.render = st => '<card>' + st.id + '</card>';
     mockDataLayer({});
     try {
       MStudents.initCardStack(CID);
     } finally {
       MStudents.destroyCardStack();
-      globalThis.MCardStack = realStack;
-      globalThis.MStudentCard = realCard;
+      MCardStack.create = realCreate;
+      MStudentCard.render = realRender;
     }
     expect(drawn).toEqual(['<card>stu1</card>', '<card>stu2</card>', '<card>stu3</card>']);
   });

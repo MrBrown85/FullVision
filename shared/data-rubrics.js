@@ -893,9 +893,8 @@ function _pendingCompetencyDescriptors() {
   /** @type {Record<string, any>} */
   var out = {};
   try {
-    var q = JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{}');
-    (q.entries || []).forEach(function (/** @type {Record<string, any>} */ entry) {
-      if (!entry || entry.endpoint !== 'save_competency_descriptors') return;
+    // The outbox's waiting saves (shared/data-student-cards.js reads them for any endpoint).
+    _queuedCardWrites('save_competency_descriptors').forEach(function (/** @type {Record<string, any>} */ entry) {
       ((entry.payload && entry.payload.p_entries) || []).forEach(function (/** @type {Record<string, any>} */ e) {
         if (e && e.key) out[e.key + '|' + e.level] = e;
       });

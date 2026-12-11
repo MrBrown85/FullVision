@@ -33,7 +33,7 @@ import { SETUPS, bridgeOf, diskRepo, dtsOf, gitRepo, importPath, isAppFile, over
 import { readerReport, testWords } from './readers.mjs';
 import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
-import { closureEdits, closureExports } from './rules.mjs';
+import { closureEdits, closureExports, lateOn } from './rules.mjs';
 
 /* ── Refusal codes ──────────────────────────────────────────── */
 
@@ -48,7 +48,7 @@ export const CODES = {
   NO_TAG: 'no page loads it by a tag',
   TAG_NOT_DEFER: 'a page loads it with a tag that is not plain defer',
   ON_DEMAND: 'another app file names it, and may load it on demand',
-  LOAD_ORDER: 'imports from a module a page loads after it',
+  LOAD_ORDER: 'imports from a module a page loads after it (rule 3 reads such a name as a global instead)',
   SETS_IMPORT: 'sets a name another module owns',
   SETS_UNDECLARED: 'sets a name no file declares, an error in a module',
   DECLARED_ELSEWHERE: 'another declaration file declares one of its names in a way rule 2 cannot take out',
@@ -187,16 +187,19 @@ function providers(S, converting) {
 
 function importPlan(S, info, pages, from) {
   const imports = new Map();
+  const late = [];
   const blockers = [];
   for (const name of [...info.bare].sort()) {
     const mod = from.get(name);
     if (!mod || mod === info.rel || info.top.has(name)) continue;
     if (info.writes.has(name))
       blockers.push(refuse('SETS_IMPORT', `sets ${name}, which ${mod} owns: an import cannot be set`));
-    for (const p of pages) {
-      const at = file => p.tags.findIndex(t => t.path === file);
-      if (at(mod) < 0 || at(mod) > at(info.rel))
-        blockers.push(refuse('LOAD_ORDER', `reads ${name} from ${mod}, which ${p.rel} does not load before it`));
+    /* Rule 3, LATE_READS_STAY_GLOBAL (rules.mjs): a module some page loads after this file, or not at all, is not
+       imported (an import would run it first); the name stays a global read, which that module's bridge sets at
+       the moment the classic file set it before. */
+    if (lateOn(pages, info.rel, mod).length) {
+      late.push({ name, mod });
+      continue;
     }
     imports.set(mod, [...(imports.get(mod) || []), name]);
   }
@@ -205,7 +208,7 @@ function importPlan(S, info, pages, from) {
     if (!owner && !from.has(name))
       blockers.push(refuse('SETS_UNDECLARED', `sets ${name}, which no file declares: an error in a module`));
   }
-  return { imports, blockers };
+  return { imports, late, blockers };
 }
 
 /* ── The new text ───────────────────────────────────────────── */
@@ -333,6 +336,7 @@ export function planFiles(S, words, rels) {
     for (const p of plans.filter(p => !p.refusals.length)) {
       const imp = importPlan(S, p.info, p.pages, from);
       p.imports = imp.imports;
+      p.late = imp.late;
       p.refusals = imp.blockers;
       more ||= imp.blockers.length > 0;
     }
@@ -412,6 +416,8 @@ function report(r) {
     out.push(`  exports (${p.exported.length}): ${p.exported.join(', ')}`);
     out.push(`  on the bridge (${p.bridge.length}): ${p.bridge.join(', ') || 'nothing'}`);
     for (const [mod, names] of p.imports) out.push(`  imports from ${mod}: ${names.join(', ')}`);
+    for (const { name, mod } of p.late)
+      out.push(`  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`);
     for (const n of p.notes) out.push(`  note: ${n}`);
     out.push(`  tags swapped on: ${p.pages.map(pg => pg.rel).join(', ')}`);
   }
