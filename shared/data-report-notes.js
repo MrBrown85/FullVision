@@ -11,33 +11,33 @@
    - Went Beyond, single-point rubrics only: rubric_score.beyond, cached as
      `critBeyond`.
    Each is set on every score key the criterion fans out to. */
-var _CRITERION_NOTE_PARAMS = { critNote: 'p_comment', critBeyond: 'p_beyond' };
+export var _CRITERION_NOTE_PARAMS = { critNote: 'p_comment', critBeyond: 'p_beyond' };
 /* The line for one student on pair or group work: rubric_score.own_comment,
    cached as `critOwn`, saved for that student only (never through
    _groupWrite) and kept when the group's grade is copied to them. It is
    sent only when there is one, or when it is being cleared: the server
    keeps its own when the param is left out. */
-var _CRITERION_OWN_PARAM = 'p_own_comment';
-function _withOwnLine(cid, sid, aid, tid, params) {
+export var _CRITERION_OWN_PARAM = 'p_own_comment';
+export function _withOwnLine(cid, sid, aid, tid, params) {
   var own = _rubricCriterionNoteFor(cid, sid, aid, tid, 'critOwn');
   if (own) params[_CRITERION_OWN_PARAM] = own;
   return params;
 }
 
 /* The cached note (`field`) for the criterion holding score key `tid`. */
-function _rubricCriterionNoteFor(cid, sid, aid, tid, field) {
+export function _rubricCriterionNoteFor(cid, sid, aid, tid, field) {
   var entries = getScores(cid)[sid] || [];
   var entry = entries.find(function (e) {
     return e && e.assessmentId === aid && e.tagId === tid;
   });
   return entry && entry[field] ? entry[field] : '';
 }
-function _rubricCriterionCommentFor(cid, sid, aid, tid) {
+export function _rubricCriterionCommentFor(cid, sid, aid, tid) {
   return _rubricCriterionNoteFor(cid, sid, aid, tid, 'critNote');
 }
 
 /* The criterion's note, from whichever of its keys holds one. */
-function _getRubricCriterionNote(cid, sid, aid, criterion, field) {
+export function _getRubricCriterionNote(cid, sid, aid, criterion, field) {
   var keys = rubricCriterionScoreKeys(criterion);
   for (var i = 0; i < keys.length; i++) {
     var note = _rubricCriterionNoteFor(cid, sid, aid, keys[i], field);
@@ -45,13 +45,13 @@ function _getRubricCriterionNote(cid, sid, aid, criterion, field) {
   }
   return '';
 }
-function getRubricCriterionComment(cid, sid, aid, criterion) {
+export function getRubricCriterionComment(cid, sid, aid, criterion) {
   return _getRubricCriterionNote(cid, sid, aid, criterion, 'critNote');
 }
-function getRubricCriterionBeyond(cid, sid, aid, criterion) {
+export function getRubricCriterionBeyond(cid, sid, aid, criterion) {
   return _getRubricCriterionNote(cid, sid, aid, criterion, 'critBeyond');
 }
-function getRubricCriterionOwn(cid, sid, aid, criterion) {
+export function getRubricCriterionOwn(cid, sid, aid, criterion) {
   return _getRubricCriterionNote(cid, sid, aid, criterion, 'critOwn');
 }
 
@@ -62,7 +62,7 @@ function getRubricCriterionOwn(cid, sid, aid, criterion) {
    outbox keeps only the newest write to a criterion, so a Work On sent alone
    was lost behind a Went Beyond saved before it went. With none cached it is
    sent as null, which keeps the server's. */
-function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field) {
+export function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field) {
   var assessment = _assessmentById(cid, aid);
   var criterion = _rubricCriterionById(cid, assessment, criterionId);
   if (!criterion) return false;
@@ -131,15 +131,15 @@ function _saveRubricCriterionNote(cid, sid, aid, criterionId, text, field) {
   _broadcastChange(cid, 'scores');
   return lsOk;
 }
-function _saveRubricCriterionCommentOne(cid, sid, aid, criterionId, text) {
+export function _saveRubricCriterionCommentOne(cid, sid, aid, criterionId, text) {
   return _saveRubricCriterionNote(cid, sid, aid, criterionId, text, 'critNote');
 }
-function _saveRubricCriterionBeyondOne(cid, sid, aid, criterionId, text) {
+export function _saveRubricCriterionBeyondOne(cid, sid, aid, criterionId, text) {
   return _saveRubricCriterionNote(cid, sid, aid, criterionId, text, 'critBeyond');
 }
 /* The line for one student under a group's criterion comment: theirs
    alone, so it is not a group write. */
-function saveRubricCriterionOwn(cid, sid, aid, criterionId, text) {
+export function saveRubricCriterionOwn(cid, sid, aid, criterionId, text) {
   return _saveRubricCriterionNote(cid, sid, aid, criterionId, text, 'critOwn');
 }
 
@@ -147,13 +147,13 @@ function saveRubricCriterionOwn(cid, sid, aid, criterionId, text) {
    Feedback on one competency of work scored by competency levels (no
    rubric). It lives on tag_score.comment and, in the cache, as `critNote`
    on that competency's score entry, like a criterion's comment. */
-function getTagComment(cid, sid, aid, tagId) {
+export function getTagComment(cid, sid, aid, tagId) {
   return _rubricCriterionCommentFor(cid, sid, aid, tagId);
 }
 
 /* Save (or clear, with '') a competency's comment. With no level yet the
    server row holds only the comment (tag_score.value null). */
-function _saveTagCommentOne(cid, sid, aid, tagId, text) {
+export function _saveTagCommentOne(cid, sid, aid, tagId, text) {
   var assessment = _assessmentById(cid, aid);
   var note = (text == null ? '' : String(text)).trim();
   var scores = getScores(cid);
@@ -207,7 +207,7 @@ function _saveTagCommentOne(cid, sid, aid, tagId, text) {
    The teacher's comment on a whole piece of work: score.comment on the
    server and, in the cache, the `note` every score entry of that student
    and assessment carries. The rubric handout prints it. */
-function getScoreComment(cid, sid, aid) {
+export function getScoreComment(cid, sid, aid) {
   var entry = (getScores(cid)[sid] || []).find(function (e) {
     return e && e.assessmentId === aid && e.note;
   });
@@ -220,7 +220,7 @@ function getScoreComment(cid, sid, aid) {
    save_score_comment makes the score row (value null) when there is none.
    On points and Complete/Incomplete work the entry's score is null, since
    a 0 there is a score. */
-function _saveScoreCommentOne(cid, sid, aid, text) {
+export function _saveScoreCommentOne(cid, sid, aid, text) {
   var note = (text == null ? '' : String(text)).trim();
   var scores = getScores(cid);
   var cellWas = _cellEntries(scores, sid, aid);
@@ -279,9 +279,9 @@ function _saveScoreCommentOne(cid, sid, aid, text) {
    sentence: score.report_note on the server and, in the cache, the
    `reportNote` every score entry of that student and assessment carries.
    Never printed on the rubric handout. At most 300 characters. */
-var REPORT_NOTE_MAX = 300;
+export var REPORT_NOTE_MAX = 300;
 
-function getScoreReportNote(cid, sid, aid) {
+export function getScoreReportNote(cid, sid, aid) {
   var entry = (getScores(cid)[sid] || []).find(function (e) {
     return e && e.assessmentId === aid && e.reportNote;
   });
@@ -290,7 +290,7 @@ function getScoreReportNote(cid, sid, aid) {
 
 /* Change (or clear, with '') the note on work the student has a score
    entry for. With no entry there is nothing to write it on. */
-function saveScoreReportNote(cid, sid, aid, text) {
+export function saveScoreReportNote(cid, sid, aid, text) {
   var note = (text == null ? '' : String(text)).replace(/\s+/g, ' ').trim().slice(0, REPORT_NOTE_MAX).trim();
   var scores = getScores(cid);
   var entries = (scores[sid] || []).filter(function (e) {
@@ -337,7 +337,7 @@ function saveScoreReportNote(cid, sid, aid, text) {
    The Overall Comment and Note for the Report aren't the score, so they
    stay, on an entry with no score under the first key, as the server's
    clear_score keeps them on the score row. */
-function clearScoreEntries(cid, scores, sid, assessment, keys) {
+export function clearScoreEntries(cid, scores, sid, assessment, keys) {
   var aid = assessment.id;
   var note = getScoreComment(cid, sid, aid);
   var reportNote = getScoreReportNote(cid, sid, aid);
@@ -364,12 +364,12 @@ function clearScoreEntries(cid, scores, sid, assessment, keys) {
   return scores;
 }
 
-function _scoreEntryKey(sid, entry) {
+export function _scoreEntryKey(sid, entry) {
   if (!sid || !entry || !entry.assessmentId) return null;
   return [sid, entry.assessmentId, entry.tagId || ''].join(':');
 }
 
-function _scoreEntryRemoteChanged(a, b) {
+export function _scoreEntryRemoteChanged(a, b) {
   if (!a || !b) return true;
   return (
     (a.score || 0) !== (b.score || 0) ||
@@ -381,7 +381,7 @@ function _scoreEntryRemoteChanged(a, b) {
   );
 }
 
-function _scoreEntriesByKey(blob) {
+export function _scoreEntriesByKey(blob) {
   var out = {};
   Object.keys(blob || {}).forEach(function (sid) {
     (blob[sid] || []).forEach(function (entry) {
@@ -392,7 +392,7 @@ function _scoreEntriesByKey(blob) {
   return out;
 }
 
-function persistScoreDiffToCanonical(cid, prevBlob, nextBlob) {
+export function persistScoreDiffToCanonical(cid, prevBlob, nextBlob) {
   if (!_writesEnabled()) return;
   var prevByKey = _scoreEntriesByKey(prevBlob || {});
   var nextByKey = _scoreEntriesByKey(nextBlob || {});
@@ -441,7 +441,7 @@ function persistScoreDiffToCanonical(cid, prevBlob, nextBlob) {
 /* Overall per-cell score — writes to score.value (Phase 3.5 HANDOFF target).
    Used by UI paths that enter a top-level proficiency/points value for a
    (student, assessment) cell, independent of tag/criterion breakdown. */
-window.upsertCellScore = function (cid, enrollmentId, assessmentId, value) {
+export const upsertCellScore = function (cid, enrollmentId, assessmentId, value) {
   if (!_isSendableId(enrollmentId) || !_isSendableId(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
@@ -460,7 +460,7 @@ window.upsertCellScore = function (cid, enrollmentId, assessmentId, value) {
 
 /* Fill every criterion of a rubric assessment with one level value (§9.6).
    Returns the number of criteria updated. */
-window.fillRubric = function (enrollmentId, assessmentId, value) {
+export const fillRubric = function (enrollmentId, assessmentId, value) {
   if (!_isUuid(enrollmentId) || !_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
@@ -481,7 +481,7 @@ window.fillRubric = function (enrollmentId, assessmentId, value) {
    the RubricScore and TagScore rows. The score row stays while it holds a
    status, an Overall Comment or a Note for the Report
    (migrations/20261103_clear_score_keeps_comment.sql). */
-window.clearScore = function (enrollmentId, assessmentId) {
+export const clearScore = function (enrollmentId, assessmentId) {
   if (!_isUuid(enrollmentId) || !_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
@@ -498,7 +498,7 @@ window.clearScore = function (enrollmentId, assessmentId) {
 
 /* Clear every score this student has in the course — the "remove all of this
    student's grades" action. Returns audit-row count. */
-window.clearRowScores = function (enrollmentId, courseId) {
+export const clearRowScores = function (enrollmentId, courseId) {
   if (!_isUuid(enrollmentId) || !_isUuid(courseId)) return Promise.resolve();
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
@@ -515,7 +515,7 @@ window.clearRowScores = function (enrollmentId, courseId) {
 
 /* Clear every student's score on a single assessment — the "reset this column"
    action. Returns audit-row count. */
-window.clearColumnScores = function (assessmentId) {
+export const clearColumnScores = function (assessmentId) {
   if (!_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
@@ -528,7 +528,7 @@ window.clearColumnScores = function (assessmentId) {
 };
 
 /* Status pills (NS / EXC / LATE / null). Uses set_score_status RPC per §9.3. */
-window.setCellStatus = function (enrollmentId, assessmentId, status) {
+export const setCellStatus = function (enrollmentId, assessmentId, status) {
   if (!_isUuid(enrollmentId) || !_isUuid(assessmentId)) return Promise.resolve();
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
@@ -543,3 +543,87 @@ window.setCellStatus = function (enrollmentId, assessmentId, status) {
     }),
   );
 };
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _CRITERION_NOTE_PARAMS,
+  _CRITERION_OWN_PARAM,
+  _withOwnLine,
+  getRubricCriterionOwn,
+  _saveRubricCriterionNote,
+  _saveRubricCriterionCommentOne,
+  _saveRubricCriterionBeyondOne,
+  _saveTagCommentOne,
+  _saveScoreCommentOne,
+  REPORT_NOTE_MAX,
+  _scoreEntryKey,
+  _scoreEntryRemoteChanged,
+  _scoreEntriesByKey,
+  upsertCellScore,
+  fillRubric,
+  clearScore,
+  clearRowScores,
+  clearColumnScores,
+  setCellStatus,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _rubricCriterionNoteFor: {
+    get: () => _rubricCriterionNoteFor,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_rubricCriterionNoteFor = value),
+    configurable: true,
+  },
+  _rubricCriterionCommentFor: {
+    get: () => _rubricCriterionCommentFor,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_rubricCriterionCommentFor = value),
+    configurable: true,
+  },
+  _getRubricCriterionNote: {
+    get: () => _getRubricCriterionNote,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_getRubricCriterionNote = value),
+    configurable: true,
+  },
+  getRubricCriterionComment: {
+    get: () => getRubricCriterionComment,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getRubricCriterionComment = value),
+    configurable: true,
+  },
+  getRubricCriterionBeyond: {
+    get: () => getRubricCriterionBeyond,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getRubricCriterionBeyond = value),
+    configurable: true,
+  },
+  saveRubricCriterionOwn: {
+    get: () => saveRubricCriterionOwn,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (saveRubricCriterionOwn = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getTagComment: { get: () => getTagComment, set: value => (getTagComment = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getScoreComment: { get: () => getScoreComment, set: value => (getScoreComment = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getScoreReportNote: { get: () => getScoreReportNote, set: value => (getScoreReportNote = value), configurable: true },
+  saveScoreReportNote: {
+    get: () => saveScoreReportNote,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (saveScoreReportNote = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  clearScoreEntries: { get: () => clearScoreEntries, set: value => (clearScoreEntries = value), configurable: true },
+  persistScoreDiffToCanonical: {
+    get: () => persistScoreDiffToCanonical,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (persistScoreDiffToCanonical = value),
+    configurable: true,
+  },
+});

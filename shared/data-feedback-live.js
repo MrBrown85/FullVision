@@ -38,25 +38,28 @@
 
    Sync problems show on the sync dot only: a refused write is the outbox's
    own dead letter. Nothing here shows a banner or a toast. */
-var _MARKUP_SAVE_WAIT_MS = 5000; // how long a save waits for the server's answer before the screen goes on
-var _FB_REFRESH_MS = 30000; // refreshCourseFeedback's wait between reads, unless forced
+import { _classOfAssessment } from './data-draft-returned.js';
+import { _studentWorkCopy, _workQueued, _workRowsOnServer, _workServerView } from './data-student-work.js';
+
+export var _MARKUP_SAVE_WAIT_MS = 5000; // how long a save waits for the server's answer before the screen goes on
+export var _FB_REFRESH_MS = 30000; // refreshCourseFeedback's wait between reads, unless forced
 /** @type {Record<string, { reflect_on_feedback: boolean, show_my_learning: boolean }>} */
-var _fbCourseRow = {}; // cid → { reflect_on_feedback, show_my_learning }, as the server last said
+export var _fbCourseRow = {}; // cid → { reflect_on_feedback, show_my_learning }, as the server last said
 /** @type {Record<string, { patch: Record<string, unknown> }>} */
-var _fbCourseHere = {}; // cid → a change of the two on its way: { patch }
+export var _fbCourseHere = {}; // cid → a change of the two on its way: { patch }
 /** @type {Record<string, { markup?: unknown; revisions?: { id?: string }[]; reflections?: { id?: string }[] }>} */
-var _fbServer = {}; // cid → list_course_feedback's answer, as last read
+export var _fbServer = {}; // cid → list_course_feedback's answer, as last read
 /** @type {Record<string, Record<string, Record<string, FlRow>>>} */
-var _fbRows = {}; // cid → { assessment id → { file id → list_assessment_markup's row } }
+export var _fbRows = {}; // cid → { assessment id → { file id → list_assessment_markup's row } }
 /** @type {Record<string, FlRead>} */
-var _fbRead = {}; // cid → { running, again, at }
+export var _fbRead = {}; // cid → { running, again, at }
 /** @type {Record<string, number>} */
-var _fbWrites = {}; // cid → how many of this device's feedback writes have landed
+export var _fbWrites = {}; // cid → how many of this device's feedback writes have landed
 /** @type {Record<string, Record<string, unknown>>} */
-var _fbMemo = {}; // cid → { name → this turn's view }
-var _fbMemoClearing = false;
+export var _fbMemo = {}; // cid → { name → this turn's view }
+export var _fbMemoClearing = false;
 /** @type {Record<string, boolean>} */
-var _FB_ENDPOINTS = {
+export var _FB_ENDPOINTS = {
   set_course_feedback_options: true,
   save_markup: true,
   return_work: true,
@@ -70,17 +73,17 @@ var _FB_ENDPOINTS = {
 /* True when class `cid`'s marks and reflections are the server's (a
    signed-in class with the build switch on). */
 /** @param {string} cid */
-function _fbOn(cid) {
+export function _fbOn(cid) {
   return _workRowsOnServer(cid);
 }
 // Demo Mode, or a class the server keeps rows for: where the readers answer.
 /** @param {string | null | undefined} cid */
-function _fbReads(cid) {
+export function _fbReads(cid) {
   return !!cid && (_isDemoSession() || _fbOn(cid));
 }
 
 /** @param {string} cid */
-function _fbChanged(cid) {
+export function _fbChanged(cid) {
   delete _fbMemo[cid];
 }
 /**
@@ -90,7 +93,7 @@ function _fbChanged(cid) {
  * @param {() => T} build
  * @returns {T}
  */
-function _fbMemoized(cid, name, build) {
+export function _fbMemoized(cid, name, build) {
   var held = _fbMemo[cid] || (_fbMemo[cid] = {});
   if (name in held) return /** @type {T} */ (held[name]);
   held[name] = build();
@@ -109,7 +112,7 @@ function _fbMemoized(cid, name, build) {
  * @param {string} cid
  * @param {AnyMap} courseRow
  */
-function _noteCourseFeedbackOptions(cid, courseRow) {
+export function _noteCourseFeedbackOptions(cid, courseRow) {
   if (!cid || !_plainObject(courseRow)) return;
   if (!('reflect_on_feedback' in courseRow) && !('show_my_learning' in courseRow)) return;
   _fbCourseRow[cid] = {
@@ -121,7 +124,7 @@ function _noteCourseFeedbackOptions(cid, courseRow) {
 
 // The two switches as the screens read them: the server's, with this device's unanswered change laid over.
 /** @param {string} cid */
-function _fbCourseOptions(cid) {
+export function _fbCourseOptions(cid) {
   return _fbMemoized(cid, 'course', function () {
     var out = Object.assign({ reflect_on_feedback: false, show_my_learning: false }, _fbCourseRow[cid] || {});
     /** @param {Record<string, unknown>} patch */
@@ -145,7 +148,7 @@ function _fbCourseOptions(cid) {
    Feedback is on, or Send Work is (Mark Up lives on it). A class with both
    off is sent nothing. */
 /** @param {string} cid */
-function _fbWanted(cid) {
+export function _fbWanted(cid) {
   if (!_fbOn(cid)) return false;
   if (_fbCourseOptions(cid).reflect_on_feedback) return true;
   return _workServerView(cid).course.send_work === true;
@@ -156,7 +159,7 @@ function _fbWanted(cid) {
  * @param {string[]} endpoints
  * @returns {FlWrite[]}
  */
-function _fbQueuedWrites(endpoints) {
+export function _fbQueuedWrites(endpoints) {
   /** @type {FlWrite[]} */
   var all = [];
   endpoints.forEach(function (endpoint, order) {
@@ -173,7 +176,7 @@ function _fbQueuedWrites(endpoints) {
 }
 
 /** @param {FlMarks | null | undefined} marks */
-function _fbMarksEmpty(marks) {
+export function _fbMarksEmpty(marks) {
   return !marks || !Array.isArray(marks.marks) || !marks.marks.length;
 }
 
@@ -187,7 +190,7 @@ function _fbMarksEmpty(marks) {
  * @param {string} aid
  * @param {FlRow} k
  */
-function _fbWaiting(cid, aid, k) {
+export function _fbWaiting(cid, aid, k) {
   if (k.rev === k.given_rev) return false;
   if (k.given == null && _fbMarksEmpty(k.marks)) return false;
   return getAssessmentStudentWork(cid, aid).students_see_markup !== false;
@@ -197,7 +200,7 @@ function _fbWaiting(cid, aid, k) {
    this device's unanswered saves and Returns laid over them, in the order
    they were made. */
 /** @param {string} cid */
-function _fbMarkupKept(cid) {
+export function _fbMarkupKept(cid) {
   return _fbMemoized(cid, 'markup', function () {
     /** @type {Record<string, FlKept>} */
     var out = {};
@@ -274,7 +277,7 @@ function _fbMarkupKept(cid) {
  * @param {boolean} onlyMe
  * @param {string} at
  */
-function _fbApplyAnswer(r, text, onlyMe, at) {
+export function _fbApplyAnswer(r, text, onlyMe, at) {
   var t = String(text).trim();
   var followUpOpen = r.follow_up != null && r.follow_up_answer == null;
   if (r.answer == null && onlyMe) {
@@ -298,7 +301,7 @@ function _fbApplyAnswer(r, text, onlyMe, at) {
 
 // The class's reflections as the server listed them, with this device's unanswered answers laid over them.
 /** @param {string} cid */
-function _fbReflections(cid) {
+export function _fbReflections(cid) {
   return _fbMemoized(cid, 'reflections', function () {
     /** @type {FlReflection[]} */
     var list = _studentWorkCopy((_fbServer[cid] || {}).reflections) || [];
@@ -321,7 +324,7 @@ function _fbReflections(cid) {
  * @param {RevisionRequest} r
  * @param {AnyMap} patch
  */
-function _fbApplyPatch(r, patch) {
+export function _fbApplyPatch(r, patch) {
   if (!_plainObject(patch)) return;
   ['what_to_fix', 'revise_by', 'criterion_ids'].forEach(function (k) {
     if (k in patch) /** @type {AnyMap} */ (r)[k] = Array.isArray(patch[k]) ? patch[k].slice() : patch[k];
@@ -335,7 +338,7 @@ function _fbApplyPatch(r, patch) {
    until the server has answered. Each carries _live so the readers below
    take the server's own state. */
 /** @param {string} cid */
-function _fbRevisions(cid) {
+export function _fbRevisions(cid) {
   return _fbMemoized(cid, 'revisions', function () {
     var list = (_studentWorkCopy((_fbServer[cid] || {}).revisions) || []).map(
       function (/** @type {RevisionRequest} */ r) {
@@ -397,7 +400,7 @@ function _fbRevisions(cid) {
 
 // A signature of the marked pages of one piece, from list_course_feedback's lines or list_assessment_markup's rows.
 /** @param {FlLine[]} rows */
-function _fbSignature(rows) {
+export function _fbSignature(rows) {
   return rows
     .map(function (m) {
       return m.file_id + ':' + m.rev + ':' + m.given_rev;
@@ -407,7 +410,7 @@ function _fbSignature(rows) {
 }
 
 /** @param {string} cid */
-function _fbLook(cid) {
+export function _fbLook(cid) {
   return JSON.stringify([_fbCourseOptions(cid), _fbMarkupKept(cid), _fbReflections(cid), _fbRevisions(cid)]);
 }
 
@@ -416,7 +419,7 @@ function _fbLook(cid) {
  * @param {string} aid
  * @returns {Promise<Record<string, FlRow> | null>}
  */
-async function _fetchAssessmentMarkup(aid) {
+export async function _fetchAssessmentMarkup(aid) {
   var res;
   try {
     res = await _callRpcWithAuthGuard(
@@ -450,7 +453,7 @@ async function _fetchAssessmentMarkup(aid) {
  * @param {{ force?: boolean }} [opts]
  * @returns {Promise<FlReadOut>}
  */
-function refreshCourseFeedback(cid, opts) {
+export function refreshCourseFeedback(cid, opts) {
   if (!_fbWanted(cid)) return Promise.resolve({ changed: false });
   var st = _fbRead[cid] || (_fbRead[cid] = {});
   if (st.running) {
@@ -485,7 +488,7 @@ function refreshCourseFeedback(cid, opts) {
  * @param {string} cid
  * @returns {Promise<FlReadOut>}
  */
-async function _fetchCourseFeedback(cid) {
+export async function _fetchCourseFeedback(cid) {
   var writes = _fbWrites[cid] || 0;
   var res;
   try {
@@ -568,7 +571,7 @@ async function _fetchCourseFeedback(cid) {
  * @param {string} cid
  * @param {string} aid
  */
-function loadAssessmentMarkup(cid, aid) {
+export function loadAssessmentMarkup(cid, aid) {
   if (!_fbOn(cid) || !_isUuid(aid)) return Promise.resolve(false);
   var writes = _fbWrites[cid] || 0;
   return _fetchAssessmentMarkup(aid).then(function (rows) {
@@ -588,7 +591,7 @@ function loadAssessmentMarkup(cid, aid) {
    work is not being read (Send Work off, Reflect on Feedback on). Never
    waited for, never a failed load. */
 /** @param {string} cid */
-function _loadServerFeedback(cid) {
+export function _loadServerFeedback(cid) {
   // A class with Send Work on (or not known yet) has it read with its work (refreshStudentWork).
   var known = _workCourseRow[cid];
   if (known && known.send_work !== true && _fbWanted(cid)) refreshCourseFeedback(cid, { force: true });
@@ -596,7 +599,7 @@ function _loadServerFeedback(cid) {
 
 // A write of this device's landed: reads begun before it are dropped, and the class read again soon.
 /** @param {string | null | undefined} cid */
-function _fbWriteLanded(cid) {
+export function _fbWriteLanded(cid) {
   if (!cid) return;
   _fbWrites[cid] = (_fbWrites[cid] || 0) + 1;
   _fbChanged(cid);
@@ -610,7 +613,7 @@ function _fbWriteLanded(cid) {
  * @param {string} fileId
  * @returns {string | null}
  */
-function _fbClassOfFile(fileId) {
+export function _fbClassOfFile(fileId) {
   /** @type {string | null} */
   var found = null;
   Object.keys(_workServer).some(function (cid) {
@@ -630,7 +633,7 @@ function _fbClassOfFile(fileId) {
  * @param {string} id
  * @returns {string | null}
  */
-function _fbClassOfRevision(id) {
+export function _fbClassOfRevision(id) {
   return (
     Object.keys(_fbServer).find(function (cid) {
       return ((_fbServer[cid] && _fbServer[cid].revisions) || []).some(function (r) {
@@ -643,7 +646,7 @@ function _fbClassOfRevision(id) {
  * @param {string} id
  * @returns {string | null}
  */
-function _fbClassOfReflection(id) {
+export function _fbClassOfReflection(id) {
   return (
     Object.keys(_fbServer).find(function (cid) {
       return (_fbServer[cid].reflections || []).some(function (r) {
@@ -660,7 +663,7 @@ function _fbClassOfReflection(id) {
  * @param {string} fileId
  * @param {FlRow} row
  */
-function _fbPutRow(cid, aid, fileId, row) {
+export function _fbPutRow(cid, aid, fileId, row) {
   var all = _fbRows[cid] || (_fbRows[cid] = {});
   (all[aid] = all[aid] || {})[fileId] = row;
 }
@@ -675,7 +678,7 @@ function _fbPutRow(cid, aid, fileId, row) {
  * @param {AnyMap} payload
  * @param {AnyMap} data
  */
-function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
+export function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
   try {
     payload = payload || {};
     /** @type {string | null} */
@@ -800,7 +803,7 @@ function _onFeedbackWriteEvent(kind, endpoint, payload, data) {
  * @param {number | null | undefined} baseRev
  * @param {string} key
  */
-function _saveMarkupLive(cid, fileId, marks, baseRev, key) {
+export function _saveMarkupLive(cid, fileId, marks, baseRev, key) {
   var page = _isUuid(fileId) ? _markupPage(cid, fileId) : null;
   var sub = page && page.submission;
   if (!sub || !_isUuid(sub.assessment_id) || !_isUuid(sub.enrollment_id))
@@ -864,7 +867,7 @@ function _saveMarkupLive(cid, fileId, marks, baseRev, key) {
  * @param {string} aid
  * @param {string[]} ids
  */
-function _returnWorkLive(cid, aid, ids) {
+export function _returnWorkLive(cid, aid, ids) {
   /** @type {Record<string, boolean>} */
   var listed = {};
   ids.forEach(function (sid) {
@@ -895,3 +898,62 @@ function _returnWorkLive(cid, aid, ids) {
   });
   return out;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _FB_REFRESH_MS,
+  _FB_ENDPOINTS,
+  _fbOn,
+  _fbReads,
+  _fbChanged,
+  _fbMemoized,
+  _noteCourseFeedbackOptions,
+  _fbCourseOptions,
+  _fbWanted,
+  _fbQueuedWrites,
+  _fbMarksEmpty,
+  _fbWaiting,
+  _fbMarkupKept,
+  _fbApplyAnswer,
+  _fbReflections,
+  _fbApplyPatch,
+  _fbSignature,
+  _fbLook,
+  _fetchAssessmentMarkup,
+  refreshCourseFeedback,
+  _fetchCourseFeedback,
+  _loadServerFeedback,
+  _fbWriteLanded,
+  _fbClassOfFile,
+  _fbClassOfRevision,
+  _fbClassOfReflection,
+  _fbPutRow,
+  _onFeedbackWriteEvent,
+  _saveMarkupLive,
+  _returnWorkLive,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _MARKUP_SAVE_WAIT_MS: {
+    get: () => _MARKUP_SAVE_WAIT_MS,
+    set: value => (_MARKUP_SAVE_WAIT_MS = value),
+    configurable: true,
+  },
+  _fbCourseRow: { get: () => _fbCourseRow, set: value => (_fbCourseRow = value), configurable: true },
+  _fbCourseHere: { get: () => _fbCourseHere, set: value => (_fbCourseHere = value), configurable: true },
+  _fbServer: { get: () => _fbServer, set: value => (_fbServer = value), configurable: true },
+  _fbRows: { get: () => _fbRows, set: value => (_fbRows = value), configurable: true },
+  _fbRead: { get: () => _fbRead, set: value => (_fbRead = value), configurable: true },
+  _fbWrites: { get: () => _fbWrites, set: value => (_fbWrites = value), configurable: true },
+  _fbMemo: { get: () => _fbMemo, set: value => (_fbMemo = value) },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  _fbRevisions: { get: () => _fbRevisions, set: value => (_fbRevisions = value), configurable: true },
+  loadAssessmentMarkup: {
+    get: () => loadAssessmentMarkup,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (loadAssessmentMarkup = value),
+    configurable: true,
+  },
+});
