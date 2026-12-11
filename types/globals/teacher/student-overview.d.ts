@@ -1,7 +1,3 @@
-// What teacher/student-overview.js sets for other files to use, as the type check sees it.
-interface Window {
-  // The Overview's picture of the grade (teacher/student-overview.js).
-  StudentOverview: unknown;
-}
-// Set on window by teacher/student-overview.js; read by name in files not type-checked yet.
-declare var StudentOverview: any;
+// What teacher/student-overview.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var StudentOverview: typeof import('../../../teacher/student-overview.js').StudentOverview;

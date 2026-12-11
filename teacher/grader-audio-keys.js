@@ -3,7 +3,7 @@
    capture phase so Space plays the recording before the Hand's Space (teacher/grader-pan.js) can claim it. What
    each key does is GraderAudioKeymap's (it never takes a key the grader already uses); a key it does not know goes on
    to the grader as it always did. Nothing happens while the focus is in a field. */
-window.GraderAudioKeys = (function () {
+export const GraderAudioKeys = (function () {
   'use strict';
   var on = false;
 
@@ -72,3 +72,5 @@ window.GraderAudioKeys = (function () {
   install();
   return { install: install };
 })();
+
+window.GraderAudioKeys = GraderAudioKeys; // bridge until the classic files that read it import it

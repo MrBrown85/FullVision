@@ -54,12 +54,11 @@ async function start(page, preset, o = {}) {
   if (process.env.FV_SYNTH_MIC) await synthMic(page);
   await page.addInitScript(on => localStorage.setItem('fv-build-recordings', on ? '1' : '0'), flag);
   // Edit a Part (slice A3) is real now: pin RecEdit to a stand-in, or to nothing, so the real one cannot replace it when s/rec-edit.js loads.
+  // A setter that keeps the stand-in, not a read-only value: s/rec-edit.js is a module, which is strict, so its
+  // bridge line (window.RecEdit = RecEdit) would throw on a read-only property where the classic script's was ignored.
   await page.addInitScript(edit => {
-    Object.defineProperty(window, 'RecEdit', {
-      value: edit ? { open: a => (window.__edit = a) } : undefined,
-      writable: false,
-      configurable: true,
-    });
+    const stand = edit ? { open: a => (window.__edit = a) } : undefined;
+    Object.defineProperty(window, 'RecEdit', { get: () => stand, set: () => {}, configurable: true });
   }, !!o.edit);
   if (slow) {
     const cdp = await page.context().newCDPSession(page);

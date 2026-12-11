@@ -15,6 +15,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { appSource } from './helpers/app-source.js';
 
 const ROOT = join(new URL('.', import.meta.url).pathname, '..');
 const DIRS = ['shared', 'teacher', 'teacher-mobile', 's'];
@@ -135,7 +136,7 @@ describe('grades are written only through shared/grader.js', () => {
       'shared/data-reflect.js',
       'shared/data-revisions.js',
     ]
-      .map(f => readFileSync(join(ROOT, f), 'utf-8'))
+      .map(f => appSource(join(ROOT, f)))
       .join('\n');
     const missing = WRITERS.filter(name => !new RegExp('^function ' + name + '\\(', 'm').test(data));
     expect(missing).toEqual([]);

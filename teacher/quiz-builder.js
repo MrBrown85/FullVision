@@ -20,7 +20,21 @@
 
    Nothing here computes a grade or writes a score. Text reaches the HTML only
    through esc. Dark until the quizzes build switch is on. */
-var QuizBuilder = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { QuestionCards } from './question-cards.js';
+import { QuizCreator } from './quiz-creator.js';
+import { QuizCreatorBlanks } from './quiz-creator-blanks.js';
+import { QuizCreatorDraw } from './quiz-creator-draw.js';
+import { QuizCreatorLevel } from './quiz-creator-level.js';
+import { QuizCreatorMatch } from './quiz-creator-match.js';
+import { QuizCreatorNumber } from './quiz-creator-number.js';
+import { QuizCreatorOrder } from './quiz-creator-order.js';
+import { QuizCreatorPassage } from './quiz-creator-passage.js';
+import { QuizCreatorPicture } from './quiz-creator-picture.js';
+import { QuizCreatorShort } from './quiz-creator-short.js';
+import { QuizGlide } from './quiz-glide.js';
+
+export var QuizBuilder = (function () {
   'use strict';
 
   var MIN_FOR_SUGGESTION = 3; // the plan's decision 4: fewer than three questions on a competency suggests no level

@@ -23,7 +23,7 @@
 
    Bulk Edit (teacher/assign-list-bulk.js, its root .alv-page) and the
    Assignments calendar (.acal-page) use it. */
-/** @type {any} */ (window).StudentListKeep = (function () {
+export const StudentListKeep = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -71,3 +71,5 @@
 
   return { held: held, sync: sync };
 })();
+
+window.StudentListKeep = StudentListKeep; // bridge until the classic files that read it import it

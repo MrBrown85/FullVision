@@ -15,7 +15,10 @@
    what is already on the page, so a preview or a drag keeps its place without
    a redraw. Text goes in through esc. CmPtsEdit keeps the draft and the
    handlers. */
-window.CmPtsRuler = (function () {
+import { CmGradingBars } from './cm-grading-bars.js';
+import { esc } from '../shared/html.js';
+
+export const CmPtsRuler = (function () {
   'use strict';
 
   var M = CmPtsModel;
@@ -367,3 +370,5 @@ window.CmPtsRuler = (function () {
 
   return { render: render, noticeHtml: noticeHtml, revealNotice: revealNotice, sync: sync, markerName: markerName };
 })();
+
+window.CmPtsRuler = CmPtsRuler; // bridge until the classic files that read it import it

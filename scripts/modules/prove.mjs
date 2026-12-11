@@ -10,6 +10,13 @@
 //   - each import names something a module puts on its bridge, which the file read as a global before, from a
 //     module every page that loads the file loads first (rule 3, LATE_READS_STAY_GLOBAL);
 //   - each global it still reads that a module exports is on that module's bridge (rule 3);
+//   - each name another file sets, or that the file sets again while another file or a test reads it, is on the
+//     getter-and-setter bridge (SHARED_VARIABLES), whose every property gets and sets that name, a
+//     top-level var or let; and no module imports such a name;
+//   - each name a test sets on the global object (readers.mjs testSets) that is a top-level var, let or function is
+//     on that bridge too, every name on it is set by another file or a test (or set again here while others read
+//     it), a tested name of another shape is not read by its own file, and no module imports a tested name
+//     (TEST_SEAMS);
 //   - each page's script tags are the same, but the file's `defer` is `type="module"`;
 //   - tests/setup*.js load it with loadModule() where they ran it with load(), and its declaration file
 //     points each bridged name at the module's type, and no other declaration file declares one (rule 2).
@@ -25,10 +32,12 @@ import {
   isAssignBridge,
   readAppFile,
   readPages,
+  sharedBridgeNames,
+  sharedOf,
   windowName,
 } from './repo.mjs';
-import { testWords } from './readers.mjs';
-import { closureExported, closureOf, lateOn } from './rules.mjs';
+import { testSets, testWords } from './readers.mjs';
+import { closureExported, closureOf, isEmptyExport, lateOn, readsOwn, topFunction, topVariable } from './rules.mjs';
 import { declaredNames } from './declarations.mjs';
 
 const lineOf = (src, n) => src.slice(0, n.start).split('\n').length;
@@ -38,10 +47,15 @@ function matchStatements(old, now) {
   const imports = [];
   const bridges = [];
   const exported = new Set();
+  let empty = 0;
   let i = 0;
   for (const st of now.ast.body) {
     if (st.type === 'ImportDeclaration') {
       imports.push(st);
+      continue;
+    }
+    if (isEmptyExport(st)) {
+      empty++;
       continue;
     }
     const was = old.ast.body[i];
@@ -68,6 +82,10 @@ function matchStatements(old, now) {
       );
   }
   if (i < old.ast.body.length) throw new Error(`the old statement at line ${lineOf(old.src, old.ast.body[i])} is gone`);
+  if (empty && (exported.size || empty > 1))
+    throw new Error(
+      'has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
+    );
   return { imports, bridges, exported };
 }
 
@@ -93,7 +111,7 @@ function asWindowConst(was, d) {
 function isBridge(st) {
   const e = st.type === 'ExpressionStatement' && st.expression;
   if (!e) return false;
-  if (isAssignBridge(e)) return true;
+  if (isAssignBridge(e) || sharedBridgeNames(e)) return true;
   const name = e.type === 'AssignmentExpression' && e.operator === '=' ? windowName(e.left) : null;
   return !!name && e.right.type === 'Identifier' && e.right.name === name;
 }
@@ -125,15 +143,54 @@ function proveOne(rel, oldRepo, newRepo, rest) {
     if (bridge.has(n) || !rest.reads(n)) continue;
     throw new Error(`${n} is read by ${rest.reads(n)} but is not on the bridge`);
   }
+  /* SHARED_VARIABLES: a name set from two places is one variable behind a getter and setter, never a copy. */
+  const shared = sharedOf(now);
+  for (const n of shared) {
+    if (!exported.has(n)) throw new Error(`shares ${n} through a getter and setter, which it does not export`);
+    if (!topVariable(now.ast, n) && !(rest.seams.has(n) && topFunction(now.ast, n)))
+      throw new Error(
+        `shares ${n}, which is not a top-level var or let (SHARED_VARIABLES), or a function a test sets (TEST_SEAMS)`,
+      );
+    const stale = old.reassigned.has(n) && rest.readsAny(n, rel);
+    if (!rest.sets(n, rel) && !stale && !rest.seams.has(n))
+      throw new Error(`shares ${n}, which no other file or test sets and no other file reads while this file sets it`);
+  }
+  /* Rule TEST_SEAMS: a name a test sets is behind the getter and setter when it is a variable or function, so the
+     stub reaches the module's own calls; any other shape the file may not read itself. */
+  for (const n of exported) {
+    if (!rest.seams.has(n) || shared.has(n)) continue;
+    if (topVariable(now.ast, n) || topFunction(now.ast, n))
+      throw new Error(
+        `${n} is set by a test (${rest.seams.get(n).slice(0, 2).join(', ')}): it must be on the getter-and-setter bridge (TEST_SEAMS)`,
+      );
+    if (readsOwn(now, n))
+      throw new Error(`${n} is set by a test and read by this file, which the stub would not reach (TEST_SEAMS)`);
+  }
+  for (const n of exported) {
+    const setBy = rest.sets(n, rel);
+    const readBy = now.reassigned.has(n) ? rest.readsAny(n, rel) : '';
+    if ((setBy || readBy) && !shared.has(n))
+      throw new Error(
+        `${n} is set ${setBy ? 'again by ' + setBy : 'again by this file and read by ' + readBy}: ` +
+          'a copy on window would go stale; it must be on the getter-and-setter bridge (SHARED_VARIABLES)',
+      );
+  }
 
   for (const imp of imports) {
     const mod = importTarget(rel, imp.source.value);
     const modSrc = newRepo.read(mod);
-    const provided = modSrc === null ? new Set() : bridgeOf(readAppFile(mod, modSrc));
+    const modInfo = modSrc === null ? null : readAppFile(mod, modSrc);
+    const provided = modInfo ? bridgeOf(modInfo) : new Set();
+    const sharedThere = modInfo ? sharedOf(modInfo) : new Set();
     for (const s of imp.specifiers) {
       const n = s.local.name;
       if (s.type !== 'ImportSpecifier' || s.imported.name !== n) throw new Error(`imports ${n} under another name`);
       if (!provided.has(n)) throw new Error(`imports ${n} from ${mod}, which does not put it on its bridge`);
+      if (sharedThere.has(n))
+        throw new Error(
+          `imports ${n}, which ${mod} shares through a getter and setter: read it as a global (SHARED_VARIABLES)`,
+        );
+      if (rest.seams.has(n)) throw new Error(`imports ${n}, which a test sets: read it as a global (TEST_SEAMS)`);
       if (!old.bare.has(n)) throw new Error(`imports ${n}, which it did not read as a global`);
       if (now.writes.has(n)) throw new Error(`sets ${n}, which it imports`);
     }
@@ -175,7 +232,16 @@ const importTarget = (rel, spec) => path.posix.normalize(path.posix.join(path.po
 /** Each page loads the same files in the same order; only the converted files' tags changed, defer to module. */
 function provePages(oldRepo, newRepo, rels) {
   const before = new Map(readPages(oldRepo).map(p => [p.rel, p]));
-  for (const page of readPages(newRepo)) {
+  /* A file new since the old commit that a page loads as a module (new files start as modules; teacher/router-
+     imports.js came with the router's import()) is no tag the converter changed: it is left out of the count. */
+  const added = t =>
+    t.path &&
+    oldRepo.read(t.path) === null &&
+    t.attrs.type === 'module' &&
+    !rels.includes(t.path) &&
+    readAppFile(t.path, newRepo.read(t.path)).module;
+  for (const full of readPages(newRepo)) {
+    const page = { ...full, tags: full.tags.filter(t => !added(t)) };
     const was = before.get(page.rel);
     const touches = page.tags.some(t => rels.includes(t.path));
     if (!was) {
@@ -207,6 +273,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const lines = [];
   let ok = true;
   const words = testWords(newRepo);
+  const seams = testSets(newRepo);
   const parsed = newRepo
     .list()
     .filter(isAppFile)
@@ -218,9 +285,17 @@ export function proveFiles(oldRepo, newRepo, rels) {
     const by = classic.filter(f => f.reads.has(n) && !f.top.has(n)).map(f => f.rel);
     return by.length ? by.join(', ') : words.has(n) ? 'a test' : '';
   };
+  /* SHARED_VARIABLES: the other app files, classic or module, that set a name, and those that read it, with the tests. */
+  const others = (rel, has) =>
+    parsed
+      .filter(f => f.rel !== rel && has(f))
+      .map(f => f.rel)
+      .join(', ');
+  const sets = (n, rel) => others(rel, f => f.writes.has(n) || f.windowSets.some(s => s.name === n));
+  const readsAny = (n, rel) => others(rel, f => f.reads.has(n) && !f.top.has(n)) || (words.has(n) ? 'a test' : '');
   for (const rel of rels) {
     try {
-      lines.push(proveOne(rel, oldRepo, newRepo, { reads, modules, pages }));
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, seams, modules, pages }));
     } catch (e) {
       ok = false;
       lines.push(`NOT PROVED ${rel}: ${e.message}`);

@@ -2,7 +2,9 @@
 /* assign-inputs.js — Assignments: input, change, focus and blur handlers. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignInputs = (function () {
+import { CritComment } from './crit-comment.js';
+
+export const AssignInputs = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -256,3 +258,5 @@
     _handleInput: _handleInput,
   };
 })();
+
+window.AssignInputs = AssignInputs; // bridge until the classic files that read it import it

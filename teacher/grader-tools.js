@@ -5,7 +5,9 @@
    opens a menu of the fits and percents, as One Report's Zoom does), Rotate
    (not in Side by Side, where each page has its own), and Mark Up ▾. The
    choices themselves are GraderView's. Fixed markup only. */
-/** @type {any} */ (window).GraderTools = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderTools = (function () {
   'use strict';
 
   /* ── The tool bar ──────────────────────────────────────────── */
@@ -390,3 +392,5 @@
     ROTATE: ROTATE,
   };
 })();
+
+window.GraderTools = GraderTools; // bridge until the classic files that read it import it

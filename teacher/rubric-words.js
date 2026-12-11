@@ -8,7 +8,9 @@
    while Words is on (a long class grid stays as light as before), so
    switching draws the page again. It takes the place of the descriptor bar
    that showed one level's words on hover. */
-window.RubricWords = (function () {
+import { esc } from '../shared/html.js';
+
+export const RubricWords = (function () {
   'use strict';
 
   var KEY = 'rsg-words';
@@ -128,3 +130,5 @@ window.RubricWords = (function () {
 
   return { panelHtml: panelHtml, shown: shown, toggle: toggle, graderHtml: graderHtml, graderApply: graderApply };
 })();
+
+window.RubricWords = RubricWords; // bridge until the classic files that read it import it

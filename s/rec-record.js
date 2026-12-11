@@ -10,7 +10,9 @@
 
    Once the screen is drawn, the timer, bars, pause label, warning and script
    change in place: drawing it again would put the script back at the top. */
-window.RecRecord = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecRecord = (function () {
   'use strict';
   var U = window.RecUi;
   var BARS = 60;
@@ -262,3 +264,5 @@ window.RecRecord = (function () {
     switchRow: switchRow,
   };
 })();
+
+window.RecRecord = RecRecord; // bridge until the classic files that read it import it

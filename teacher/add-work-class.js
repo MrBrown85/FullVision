@@ -40,7 +40,10 @@
    AddWorkClass.placePieces(pieces)   [{ sid, from, pages }] onto their
                                       students, drawn once; any that can't be
                                       placed wait in the tray. → { placed, waiting }. */
-/** @type {any} */ (window).AddWorkClass = (function () {
+import { AddWorkFiles } from '../shared/add-work-files.js';
+import { esc } from '../shared/html.js';
+
+export const AddWorkClass = (function () {
   'use strict';
 
   var LAYOUT_KEY = 'fv-add-work-class-layout';
@@ -1420,12 +1423,12 @@
       })
     );
     var course = /** @type {FvCourse} */ ((typeof COURSES !== 'undefined' && COURSES[cid]) || {});
-    s.stage = AddWorkTargets.create(
+    s.stage = /** @type {any} */ (AddWorkTargets).create(
       { cid: cid, aid: aid, a: a, list: list, subs: _subsOf(cid, aid, list), name: course.name || '' },
       _read,
     );
     s.subs = s.stage.subs();
-    s.tray = AddWorkTray.create({
+    s.tray = /** @type {any} */ (AddWorkTray).create({
       cid: cid,
       aid: aid,
       alive: function () {
@@ -1454,7 +1457,7 @@
       },
       // Split the Scan with two classes: both lists, each name with its class.
       split: function () {
-        return _two() ? AddWorkTwoClasses.splitOpts(s, _ctx) : null;
+        return _two() ? /** @type {any} */ (AddWorkTwoClasses).splitOpts(s, _ctx) : null;
       },
       classes: function () {
         return s.stage.classes().map(function (t) {
@@ -1538,3 +1541,5 @@
     },
   };
 })();
+
+window.AddWorkClass = AddWorkClass; // bridge until the classic files that read it import it

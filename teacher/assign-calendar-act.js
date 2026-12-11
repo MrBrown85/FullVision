@@ -9,7 +9,7 @@
    School Is On This Day (AssignCalendarDays). New Assessment on This Day
    opens the form with that day (AssignCalendarNew). toggleUndated() is the
    foot's No Due Date: every piece with no due date hidden or shown. */
-/** @type {any} */ (window).AssignCalendarAct = (function () {
+export const AssignCalendarAct = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -187,3 +187,5 @@
 
   return { act: act, toggleUndated: toggleUndated, title: _title, footHtml: footHtml };
 })();
+
+window.AssignCalendarAct = AssignCalendarAct; // bridge until the classic files that read it import it

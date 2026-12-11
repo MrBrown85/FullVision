@@ -8,6 +8,10 @@
  * pill glides from the page left to the page opened, and so does every other
  * slider's, here and on the phone, even one drawn again on the click. With
  * reduced motion there is no slide or glide: the change is complete at once.
+ *
+ * FV_SLOW=4 runs the desktop tests here with the CPU slowed four times
+ * (Chromium), as GitHub's runners are; 12 or more is a runner under load:
+ * FV_SLOW=4 npx playwright test e2e/panel-motion.spec.js
  */
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
@@ -22,6 +26,11 @@ async function openDemo(page, route = '/assignments') {
   await page.locator('#gb-sidebar').waitFor();
   // The toolbar too: its views' control is fitted as it is drawn (assign-views.js).
   if (route === '/assignments') await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').waitFor();
+  // The page is loaded at full speed; what the test then does runs slowed.
+  if (process.env.FV_SLOW) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_SLOW) });
+  }
   // Called once a frame by the frame watchers below: the first time a panel's
   // slide is running, it is held at its middle for two frames, then runs on.
   // So every slide shows at least one frame part-way, however slow the
@@ -227,10 +236,17 @@ test.describe('with motion', () => {
               if (sliding) seen = true;
               else if (seen) after++;
               if (!pressed) {
-                // One frame at rest first, then the press.
+                // One frame at rest first, then the press, in a task of its own, as a teacher's click is. Not here
+                // inside the frame: there the browser's animation clock stands at the frame's start, so the slide
+                // was timed from before the press's own work (Class Results draws its whole panel in it). On a
+                // GitHub runner slow enough for that work to outlast the slide's 240 ms, the slide was over by the
+                // next frame and no frame was part-way (main, Dec 11 2026, issue #2633). After a click the slide
+                // starts with the first frame drawn, however long the press took.
                 pressed = true;
-                if (action === 'open') window.ClassResults.open('sci8', 'sci8a4', {});
-                else document.querySelector('#class-results [data-cr="close"]').click();
+                setTimeout(() => {
+                  if (action === 'open') window.ClassResults.open('sci8', 'sci8a4', {});
+                  else document.querySelector('#class-results [data-cr="close"]').click();
+                }, 0);
               }
               if (after < 4 && performance.now() - start < 8000) requestAnimationFrame(tick);
               else resolve(out);

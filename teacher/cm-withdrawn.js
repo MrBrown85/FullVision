@@ -2,7 +2,9 @@
 /* cm-withdrawn.js — Class Settings: withdrawn students. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmWithdrawn = (function () {
+import { esc } from '../shared/html.js';
+
+export const CmWithdrawn = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -337,3 +339,5 @@
     withdrawStudentUI: withdrawStudentUI,
   };
 })();
+
+window.CmWithdrawn = CmWithdrawn; // bridge until the classic files that read it import it

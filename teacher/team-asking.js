@@ -9,7 +9,11 @@
    one click listener answers the data-action buttons, and each answer loads the list again and draws it again.
 
    TeamAsking.open(cid, aid)   draws the dialog for one piece; false when no group is asking on it. */
-window.TeamAsking = (function () {
+import { TeamDialog } from './team-dialog.js';
+import { TeamTeacherModel } from './team-teacher-model.js';
+import { html, raw, setHtml } from '../shared/html.js';
+
+export const TeamAsking = (function () {
   'use strict';
 
   const CHECK = raw(
@@ -160,3 +164,5 @@ window.TeamAsking = (function () {
 
   return { open: open };
 })();
+
+window.TeamAsking = TeamAsking; // bridge until the classic files that read it import it

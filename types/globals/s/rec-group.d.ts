@@ -1,6 +1,3 @@
-// What s/rec-group-model.js, s/rec-group.js and s/rec-group-who.js set: a recording by a group of more than two (slice G4s).
-interface Window {
-  RecGroupModel: any;
-  RecGroup?: any;
-  RecGroupWho?: any;
-}
+// What s/rec-group.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var RecGroup: typeof import('../../../s/rec-group.js').RecGroup;

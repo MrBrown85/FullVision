@@ -5,11 +5,11 @@
  * suite over the real handler when it lands.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { STUDENT, describeTakeContract } from './helpers/take-contract.js';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 ['s/take-sync-device.js', 's/take-sync-queue.js', 's/take-sync.js', 's/take-sync-demo.js'].forEach(load);
 
 const D = () => window.TakeSyncDemo;

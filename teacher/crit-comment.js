@@ -5,7 +5,9 @@
    alone. Moved out of page-assignments.js (Nov 24 2026). The page draws the
    button and the saved comment through buttonHtml and noteHtml, and passes
    its clicks, keys, input and redraws here. */
-/** @type {any} */ (window).CritComment = (function () {
+import { esc } from '../shared/html.js';
+
+export const CritComment = (function () {
   'use strict';
 
   // What the page lends: the class on screen, a group's row, a criterion
@@ -692,3 +694,5 @@
     },
   };
 })();
+
+window.CritComment = CritComment; // bridge until the classic files that read it import it

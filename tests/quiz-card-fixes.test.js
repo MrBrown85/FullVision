@@ -5,7 +5,7 @@
  * Return, a changed returned answer, Update with nothing moved, the comment saved as typed, and the Undo's words.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appScript } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,7 +35,7 @@ describe('Quiz card fixes (batch A)', () => {
     globalThis.Event = doc.defaultView.Event;
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question', 'quiz-card-update', 'quiz-card-override'].forEach(f =>
-      runInThisContext(readFileSync('teacher/' + f + '.js', 'utf-8'), { filename: 'teacher/' + f + '.js' }),
+      runInThisContext(appScript('teacher/' + f + '.js'), { filename: 'teacher/' + f + '.js' }),
     );
     realConfirm = globalThis.showConfirm;
     globalThis.showConfirm = (title, message, ok, style, go) => {

@@ -7,7 +7,7 @@
  * Question and Class Results. A passage scores nothing. The Quiz Creator: tests/quiz-creator.test.js. The edge
  * function: tests/student-submit-quiz-routes.test.js.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup.js';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
@@ -333,7 +333,7 @@ describe('Demo Mode’s sample quiz with a Passage', () => {
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
     for (const f of ['teacher/quiz-card-grade.js', 'teacher/quiz-card-question.js'])
-      runInThisContext(appSource(f), { filename: f });
+      runInThisContext(appScript(f), { filename: f });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);

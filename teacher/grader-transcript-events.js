@@ -3,7 +3,7 @@
    set of listeners per panel; each does nothing unless that panel's recording is the one open. A line plays
    from its time; a pin goes to its comment's time; Comment on These Words moves the playhead to the line and
    opens A5's own comment there (GraderAudioEvents.act('comment')): there is no second comment flow. */
-window.GraderTranscriptEvents = (function () {
+export const GraderTranscriptEvents = (function () {
   'use strict';
   var G = window.GraderAudio;
   var docBound = false;
@@ -124,3 +124,5 @@ window.GraderTranscriptEvents = (function () {
 
   return { bind: bind };
 })();
+
+window.GraderTranscriptEvents = GraderTranscriptEvents; // bridge until the classic files that read it import it

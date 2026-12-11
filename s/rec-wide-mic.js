@@ -10,7 +10,7 @@
    stream is closed when the screen is left, and before a recording starts so
    the two never hold the device together. The bars change in place, the
    screen is not drawn again. */
-window.RecWideMic = (function () {
+export const RecWideMic = (function () {
   'use strict';
   var SEGMENTS = 20;
   var TICK = 66;
@@ -147,3 +147,5 @@ window.RecWideMic = (function () {
 
   return { html: html, drawn: drawn, stop: stop };
 })();
+
+window.RecWideMic = RecWideMic; // bridge until the classic files that read it import it

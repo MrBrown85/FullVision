@@ -14,7 +14,7 @@
    TeamTeacherModel.regroup(cols, locked, mode)   Individual or Pair from the draft; a column holding a locked student stays
    TeamTeacherModel.notes(ctx)                    [{ kind, html }]: what a save will do, for the blue box
    Students stay in the order the caller gives; nothing here sorts or compares groups. */
-window.TeamTeacherModel = (function () {
+export const TeamTeacherModel = (function () {
   'use strict';
 
   var FACE_COUNT = 5;
@@ -266,3 +266,5 @@ window.TeamTeacherModel = (function () {
     notes: notes,
   };
 })();
+
+window.TeamTeacherModel = TeamTeacherModel; // bridge until the classic files that read it import it

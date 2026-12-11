@@ -14,7 +14,10 @@
    - the Overall Comment one line at rest, as tall as an input; with text it
      shows the whole of it, up to 72 px, and then scrolls (Colin, Nov 30
      2026: the rubric's scroll area has the height back). */
-/** @type {any} */ (window).GraderFoot = (function () {
+import { RubricWords } from './rubric-words.js';
+import { esc } from '../shared/html.js';
+
+export const GraderFoot = (function () {
   'use strict';
 
   var SHORT = { 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
@@ -226,3 +229,5 @@
     placeComment: placeComment,
   };
 })();
+
+window.GraderFoot = GraderFoot; // bridge until the classic files that read it import it

@@ -41,6 +41,9 @@
    natural moment: the next answer to `bulletins`, the next Seen, or the
    browser coming back online. Nothing is ever shown about it: no banner, no
    message (CLAUDE.md rule 5). Nothing here is a grade. */
+import { BuildFlags } from '../shared/build-flags.js';
+import { StudentBulletinsDemo } from './bulletins-demo.js';
+
 (function () {
   'use strict';
   /* In bulletins-demo.js (moved 2026-12-06). */

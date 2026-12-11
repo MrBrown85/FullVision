@@ -4,8 +4,11 @@
 
 /* No @returns: a list typed FvAssessment[] makes every caller's .find() possibly undefined, which
    adds strict errors to teacher/*.js and shared/work-wall.js. Callers in shared/data*.js cast the result to FvAssessment[]. */
+import { _dropGradeReturnsNotIn } from './data-server-rows.js';
+import { _serverKeepsRows } from './data-draft-returned.js';
+
 /** @param {string} cid */
-function getAssessments(cid) {
+export function getAssessments(cid) {
   if (_cache.assessments[cid] !== undefined) return _cache.assessments[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-assessments-' + cid))) || [];
@@ -21,7 +24,7 @@ function getAssessments(cid) {
    the gradebook, the phone, reports, Preview as Student. Students never get
    it (the student page's functions leave out is_draft rows). */
 /** @param {FvAssessment | null | undefined} a */
-function isDraftAssessment(a) {
+export function isDraftAssessment(a) {
   return !!(a && a.isDraft);
 }
 
@@ -29,9 +32,9 @@ function isDraftAssessment(a) {
    Draft (so nothing kept against that list is lost), and the same filtered
    list while its Drafts stay the same. Read only: never save what this
    returns, since saveAssessments deletes what a list leaves out. */
-var _assignedLists = new WeakMap();
+export var _assignedLists = new WeakMap();
 /** @param {string} cid */
-function getAssignedAssessments(cid) {
+export function getAssignedAssessments(cid) {
   var all = getAssessments(cid) || [];
   var sig = '';
   for (var i = 0; i < all.length; i++) if (all[i] && all[i].isDraft) sig += all[i].id + ',';
@@ -53,14 +56,14 @@ function getAssignedAssessments(cid) {
    on each ask gets the old way, as before. */
 
 // A piece by id: list → { len, rekeyed, at: Map of id → index of its first place }.
-var _assessmentIndexes = new WeakMap();
+export var _assessmentIndexes = new WeakMap();
 // Counts up when a piece's id is changed in place (_rekeyField), which the length does not show.
-var _assessmentsRekeyed = 0;
+export var _assessmentsRekeyed = 0;
 /**
  * @param {string} cid
  * @param {string} aid
  */
-function _assessmentInClass(cid, aid) {
+export function _assessmentInClass(cid, aid) {
   var held = _cache.assessments[cid];
   var list = held === undefined ? getAssessments(cid) || [] : held || [];
   var byId = function (/** @type {any} */ a) {
@@ -88,12 +91,12 @@ function _assessmentInClass(cid, aid) {
    revision and which work is scored on which rubric. The same string is given
    while the list and the fields it is made from are as they were, so an
    unchanged class builds nothing; every field it reads is checked each time. */
-var _rubricSigs = new WeakMap(); // list → { rev, sig, seen: [piece, id, rubricId, rubric_id, scoreMode, score_mode, …] }
+export var _rubricSigs = new WeakMap(); // list → { rev, sig, seen: [piece, id, rubricId, rubric_id, scoreMode, score_mode, …] }
 /**
  * @param {string} cid
  * @param {number} rev
  */
-function _rubricWorkSig(cid, rev) {
+export function _rubricWorkSig(cid, rev) {
   var held = _cache.assessments[cid];
   var list = held === undefined ? getAssessments(cid) : held;
   var kept = held !== undefined && Array.isArray(list) ? _rubricSigs.get(list) : null;
@@ -137,7 +140,7 @@ function _rubricWorkSig(cid, rev) {
    row holds is made to agree with its camelCase field; a copy the row does
    not hold is not added, and a row that already agrees is not touched. */
 /** @param {FvAssessment[] | null | undefined} list */
-function _assessmentFieldsAgree(list) {
+export function _assessmentFieldsAgree(list) {
   (list || []).forEach(function (a) {
     if (!a || typeof a !== 'object') return;
     /**
@@ -201,7 +204,7 @@ function _assessmentFieldsAgree(list) {
  * @param {string} cid
  * @param {FvAssessment[]} arr
  */
-function saveAssessments(cid, arr) {
+export function saveAssessments(cid, arr) {
   _assessmentFieldsAgree(arr);
   _tidyGroupRows(cid, arr); // row ids and students no longer on the piece come off (shared/data-group-rows.js)
   var prev = _loadPersistedCourseFieldSnapshot(
@@ -227,16 +230,16 @@ function saveAssessments(cid, arr) {
 /* Per-course save lock for assessments; see _studentSaveQueue for why the
    diff waits for the earlier dispatch, not the earlier answer. */
 /** @type {Record<string, Promise<unknown>>} */
-var _assessmentSaveQueue = {}; // cid → Promise of every save so far landing
+export var _assessmentSaveQueue = {}; // cid → Promise of every save so far landing
 /** @type {Record<string, Promise<unknown>>} */
-var _assessmentDispatchQueue = {}; // cid → Promise of the last diff being dispatched
+export var _assessmentDispatchQueue = {}; // cid → Promise of the last diff being dispatched
 
 /**
  * @param {string} cid
  * @param {FvAssessment[]} prev
  * @param {FvAssessment[]} arr
  */
-function _persistAssessmentsToCanonical(cid, prev, arr) {
+export function _persistAssessmentsToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb) return;
   var tail = _assessmentDispatchQueue[cid] || Promise.resolve();
@@ -306,7 +309,7 @@ function _persistAssessmentsToCanonical(cid, prev, arr) {
  * @param {FvAssessment} a
  * @param {FvAssessment} b
  */
-function _assessmentChanged(a, b) {
+export function _assessmentChanged(a, b) {
   return (
     (a.title || '') !== (b.title || '') ||
     (a.date || '') !== (b.date || '') ||
@@ -340,7 +343,7 @@ function _assessmentChanged(a, b) {
 }
 
 /** @param {string | null | undefined} mode */
-function _localCollabModeFromCanonical(mode) {
+export function _localCollabModeFromCanonical(mode) {
   if (mode === 'pairs') return 'pair';
   if (mode === 'groups') return 'group';
   if (mode === 'none') return 'individual';
@@ -348,7 +351,7 @@ function _localCollabModeFromCanonical(mode) {
 }
 
 /** @param {B20CollabSource | null | undefined} a */
-function _canonicalCollabModeFromAssessment(a) {
+export function _canonicalCollabModeFromAssessment(a) {
   var mode = a && (a.collaboration || a.collabMode);
   if (mode === 'pair' || mode === 'pairs') return 'pairs';
   if (mode === 'group' || mode === 'groups') return 'groups';
@@ -356,7 +359,7 @@ function _canonicalCollabModeFromAssessment(a) {
 }
 
 /** @param {B20CollabSource} a */
-function _collabConfigFromAssessment(a) {
+export function _collabConfigFromAssessment(a) {
   /** @type {B20CollabConfig} */
   var config = {};
   if (a && Array.isArray(a.pairs) && a.pairs.length) config.pairs = a.pairs;
@@ -376,7 +379,7 @@ function _collabConfigFromAssessment(a) {
  * @param {string} assessmentId
  * @param {FvAssessment} a
  */
-function _persistAssessmentCollab(sb, assessmentId, a) {
+export function _persistAssessmentCollab(sb, assessmentId, a) {
   if (!sb || !_isSendableId(assessmentId)) return Promise.resolve();
   var mode = _canonicalCollabModeFromAssessment(a);
   var config = mode === 'none' ? null : _groupRowsSendable(_collabConfigFromAssessment(a)); // no local ids
@@ -396,7 +399,7 @@ function _persistAssessmentCollab(sb, assessmentId, a) {
  * @param {string} cid
  * @param {FvAssessment} a
  */
-function _canonicalCreateAssessment(sb, cid, a) {
+export function _canonicalCreateAssessment(sb, cid, a) {
   var localId = a.id;
   var tagIds = (a.tagIds || []).filter(_isUuid);
   /** @type {B20CreateAssessmentParams} */
@@ -452,7 +455,7 @@ function _canonicalCreateAssessment(sb, cid, a) {
  * @param {Record<string, unknown>} patch
  * @param {Record<string, unknown>} basePatch
  */
-function _changedPatch(patch, basePatch) {
+export function _changedPatch(patch, basePatch) {
   /** @type {Record<string, unknown>} */
   var out = {};
   Object.keys(patch).forEach(function (k) {
@@ -474,7 +477,7 @@ function _changedPatch(patch, basePatch) {
  * @param {FvAssessment} a
  * @param {FvAssessment | null} base
  */
-function _canonicalUpdateAssessment(sb, cid, assessmentId, a, base) {
+export function _canonicalUpdateAssessment(sb, cid, assessmentId, a, base) {
   var tagIds = (a.tagIds || []).filter(_isUuid);
   /** @type {Record<string, unknown>} */
   var patch = _assessmentPatchOf(a);
@@ -505,7 +508,7 @@ function _canonicalUpdateAssessment(sb, cid, assessmentId, a, base) {
 }
 
 /** @param {FvAssessment} a */
-function _assessmentPatchOf(a) {
+export function _assessmentPatchOf(a) {
   var patch = _assessmentFieldsPatchOf(a);
   // Never sent as null: a stale copy of a row from before it was linked
   // must not unlink it.
@@ -517,7 +520,7 @@ function _assessmentPatchOf(a) {
  * @param {FvAssessment} a
  * @returns {B20AssessmentPatch}
  */
-function _assessmentFieldsPatchOf(a) {
+export function _assessmentFieldsPatchOf(a) {
   return {
     title: a.title || '',
     description: a.description || '',
@@ -542,7 +545,7 @@ function _assessmentFieldsPatchOf(a) {
 /* An assessment's Core Competency codes in CORE_COMPETENCIES order, each
    once, unknown codes dropped. The server refuses an unknown code. */
 /** @param {string[] | null | undefined} ids */
-function _coreCompetencyIdsOf(ids) {
+export function _coreCompetencyIdsOf(ids) {
   if (!Array.isArray(ids) || !ids.length) return [];
   return CORE_COMPETENCIES.map(function (cc) {
     return cc.id;
@@ -559,7 +562,7 @@ function _coreCompetencyIdsOf(ids) {
  * @param {string} cid
  * @param {string} assessmentId
  */
-function _canonicalDeleteAssessment(sb, cid, assessmentId) {
+export function _canonicalDeleteAssessment(sb, cid, assessmentId) {
   return _writeRpc('delete_assessment', { p_id: assessmentId }).then(function (/** @type {B20WriteResult} */ res) {
     if (res.error) console.warn('delete_assessment failed:', res.error, assessmentId);
   });
@@ -567,7 +570,8 @@ function _canonicalDeleteAssessment(sb, cid, assessmentId) {
 
 /* ── Public v2 assessment helpers (Phase 4.2) ─────────────────── */
 
-window.duplicateAssessment = function (srcAssessmentId) {
+/** @type {(srcAssessmentId: string) => Promise<RpcResult<'duplicate_assessment'> | undefined>} */
+export const duplicateAssessment = function (srcAssessmentId) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   if (!_isUuid(srcAssessmentId)) return Promise.resolve();
@@ -580,7 +584,8 @@ window.duplicateAssessment = function (srcAssessmentId) {
   });
 };
 
-window.saveAssessmentTags = function (assessmentId, tagIds) {
+/** @type {(assessmentId: string, tagIds: string[]) => Promise<RpcResult<'save_assessment_tags'> | undefined>} */
+export const saveAssessmentTags = function (assessmentId, tagIds) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   if (!_isUuid(assessmentId)) return Promise.resolve();
@@ -596,7 +601,8 @@ window.saveAssessmentTags = function (assessmentId, tagIds) {
 /* Collaboration panel save (§8.5). mode ∈ {none, pairs, groups}; config is
    a client-computed jsonb blob (excluded ids, random pairs, manual groups,
    etc.) — server stores it verbatim, nulled when mode='none'. */
-window.saveCollab = function (assessmentId, mode, config) {
+/** @type {(assessmentId: string, mode: unknown, config: unknown) => Promise<RpcResult<'save_collab'> | undefined>} */
+export const saveCollab = function (assessmentId, mode, config) {
   var sb = getSupabase();
   if (!sb) return Promise.resolve();
   if (!_isUuid(assessmentId)) return Promise.resolve();
@@ -620,7 +626,7 @@ window.saveCollab = function (assessmentId, mode, config) {
  * @param {string} cid
  * @param {FvAssessment[]} validArr
  */
-function _cleanOrphanedScores(cid, validArr) {
+export function _cleanOrphanedScores(cid, validArr) {
   var validIds = new Set(
     validArr.map(function (a) {
       return a.id;
@@ -666,3 +672,71 @@ function _cleanOrphanedScores(cid, validArr) {
   if (_hasServerState('scores', cid)) dropScores(_serverState.scores[cid]);
   if (_hasServerState('statuses', cid)) dropStatuses(_serverState.statuses[cid]);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  isDraftAssessment,
+  _assignedLists,
+  _assessmentIndexes,
+  _assessmentInClass,
+  _rubricSigs,
+  _rubricWorkSig,
+  _assessmentFieldsAgree,
+  saveAssessments,
+  _persistAssessmentsToCanonical,
+  _assessmentChanged,
+  _localCollabModeFromCanonical,
+  _canonicalCollabModeFromAssessment,
+  _collabConfigFromAssessment,
+  _persistAssessmentCollab,
+  _changedPatch,
+  _assessmentPatchOf,
+  _assessmentFieldsPatchOf,
+  _coreCompetencyIdsOf,
+  _cleanOrphanedScores,
+  duplicateAssessment,
+  saveAssessmentTags,
+  saveCollab,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getAssessments: { get: () => getAssessments, set: value => (getAssessments = value), configurable: true },
+  getAssignedAssessments: {
+    get: () => getAssignedAssessments,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (getAssignedAssessments = value),
+    configurable: true,
+  },
+  _assessmentsRekeyed: { get: () => _assessmentsRekeyed, set: value => (_assessmentsRekeyed = value) },
+  _assessmentSaveQueue: {
+    get: () => _assessmentSaveQueue,
+    set: value => (_assessmentSaveQueue = value),
+    configurable: true,
+  },
+  _assessmentDispatchQueue: {
+    get: () => _assessmentDispatchQueue,
+    set: value => (_assessmentDispatchQueue = value),
+    configurable: true,
+  },
+  _canonicalCreateAssessment: {
+    get: () => _canonicalCreateAssessment,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_canonicalCreateAssessment = value),
+    configurable: true,
+  },
+  _canonicalUpdateAssessment: {
+    get: () => _canonicalUpdateAssessment,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_canonicalUpdateAssessment = value),
+    configurable: true,
+  },
+  _canonicalDeleteAssessment: {
+    get: () => _canonicalDeleteAssessment,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (_canonicalDeleteAssessment = value),
+    configurable: true,
+  },
+});

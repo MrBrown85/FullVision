@@ -4,7 +4,9 @@
    loads right before data.js on every page that loads that. */
 
 /* ── Student Migration ─────────────────────────────────────── */
-function migrateStudent(st) {
+import { _scoreEntriesByKey } from './data-report-notes.js';
+
+export function migrateStudent(st) {
   if (typeof st.designation === 'string' && st.designation) {
     st.designations = [st.designation];
     delete st.designation;
@@ -22,7 +24,7 @@ function migrateStudent(st) {
   delete st.name;
   return st;
 }
-function migrateAllStudents() {
+export function migrateAllStudents() {
   Object.keys(COURSES).forEach(function (cid) {
     var students = getStudents(cid);
     if (
@@ -37,7 +39,7 @@ function migrateAllStudents() {
   });
 }
 
-function sortStudents(arr, mode, cid) {
+export function sortStudents(arr, mode, cid) {
   var c = arr.slice();
   if (mode === 'firstName') {
     return c.sort(function (a, b) {
@@ -107,12 +109,12 @@ function sortStudents(arr, mode, cid) {
    is scored on which rubric (as _rubricLegacyKeyIndex picks it). Read from
    the list itself, so a rubric given to work in any way (the assessment
    form, a linked copy's edit, another tab, a load) is seen. */
-function _rubricKeySig(cid) {
+export function _rubricKeySig(cid) {
   return _rubricWorkSig(cid, _rubricsRev[cid] || 0); // shared/data-assessments.js: built only when they change
 }
 /* Rubric work whose criteria feed competencies: { assessmentId: criteria }
    and, per assessment, the competency ids an old entry would sit under. */
-function _rubricLegacyKeyIndex(cid) {
+export function _rubricLegacyKeyIndex(cid) {
   var byAssessment = {};
   var legacyTags = {};
   (getAssessments(cid) || []).forEach(function (a) {
@@ -135,7 +137,7 @@ function _rubricLegacyKeyIndex(cid) {
   return { byAssessment: byAssessment, legacyTags: legacyTags };
 }
 // Whether any entry still sits under a competency on rubric work.
-function _hasLegacyRubricKeys(scores, legacyTags) {
+export function _hasLegacyRubricKeys(scores, legacyTags) {
   return Object.keys(scores).some(function (sid) {
     var entries = scores[sid];
     return (
@@ -146,7 +148,7 @@ function _hasLegacyRubricKeys(scores, legacyTags) {
     );
   });
 }
-function _migrateRubricScoreKeys(cid, scores) {
+export function _migrateRubricScoreKeys(cid, scores) {
   if (!scores || typeof scores !== 'object') return scores;
   var sig = _rubricKeySig(cid);
   if (_rubricKeyedScores.get(scores) === sig) return scores;
@@ -208,7 +210,7 @@ function _migrateRubricScoreKeys(cid, scores) {
   _rubricKeyedScores.set(scores, sig);
   return scores;
 }
-function getScores(cid) {
+export function getScores(cid) {
   if (_cache.scores[cid] !== undefined) return _migrateRubricScoreKeys(cid, _cache.scores[cid]);
   try {
     return _migrateRubricScoreKeys(
@@ -223,7 +225,7 @@ function getScores(cid) {
 /* The data-loss guard's rule, as saveScores applies it below: saving `next`
    over `prev` (the saved copy) drops more than half the students or more
    than 70% of the entries. */
-function _scoreGuardDrop(prev, next, fillUndone) {
+export function _scoreGuardDrop(prev, next, fillUndone) {
   var prevCount = prev ? Object.keys(prev).length : 0;
   var newCount = next ? Object.keys(next).length : 0;
   if (prevCount > 2 && newCount < prevCount * 0.5) return true;
@@ -238,7 +240,7 @@ function _scoreGuardDrop(prev, next, fillUndone) {
    neither this tab's list nor the saved list. Delete Assessment takes them
    out of the saved copy, but that write can fail (storage full). Null while
    either list is empty or not loaded: then nothing counts as gone. */
-function _scoresOfLiveRows(cid, prev) {
+export function _scoresOfLiveRows(cid, prev) {
   function ids(field) {
     var mine = _cache[field][cid];
     var saved = _safeParseLS('gb-' + _DATA_KEYS[field] + '-' + cid, null);
@@ -264,7 +266,7 @@ function _scoresOfLiveRows(cid, prev) {
 
 // fillUndone: how many entries restoreScoreCells took out because the fill
 // it undoes added them. Only those may take the entry count past the guard.
-function saveScores(cid, obj, fillUndone) {
+export function saveScores(cid, obj, fillUndone) {
   var kept = _keptText['gb-scores-' + cid];
   // `obj` is often this tab's memory, already changed: until it is saved
   // (the guard below can refuse it), the rule compares the whole class.
@@ -350,7 +352,7 @@ function saveScores(cid, obj, fillUndone) {
    a few seconds after the fill rebuilds every entry with the server's id
    and dates, and the cell still holds what the fill wrote. A proficiency 0
    and no entry are the same unscored cell (the server deletes a 0). */
-function restoreScoreCells(cid, before, after) {
+export function restoreScoreCells(cid, before, after) {
   var now = getScores(cid);
   var next = structuredClone(now);
   var was = _scoreEntriesByKey(before);
@@ -394,3 +396,29 @@ function restoreScoreCells(cid, before, after) {
   saveScores(cid, next, removed);
   if (getScores(cid) === next) persistScoreDiffToCanonical(cid, now, next);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  migrateStudent,
+  _rubricKeySig,
+  _rubricLegacyKeyIndex,
+  _hasLegacyRubricKeys,
+  _migrateRubricScoreKeys,
+  _scoreGuardDrop,
+  _scoresOfLiveRows,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  migrateAllStudents: { get: () => migrateAllStudents, set: value => (migrateAllStudents = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  sortStudents: { get: () => sortStudents, set: value => (sortStudents = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getScores: { get: () => getScores, set: value => (getScores = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  saveScores: { get: () => saveScores, set: value => (saveScores = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  restoreScoreCells: { get: () => restoreScoreCells, set: value => (restoreScoreCells = value), configurable: true },
+});

@@ -13,7 +13,7 @@
 
    The 'gb-' keys are wiped at sign-out with the class's other device data.
    The modules hidden in the foot are AssignCalendar.hiddenModules. */
-/** @type {any} */ (window).AssignCalendarKeep = (function () {
+export const AssignCalendarKeep = (function () {
   'use strict';
 
   /** @param {string} key */
@@ -82,3 +82,5 @@
     setNoSchool: setNoSchool,
   };
 })();
+
+window.AssignCalendarKeep = AssignCalendarKeep; // bridge until the classic files that read it import it

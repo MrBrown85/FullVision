@@ -11,7 +11,7 @@
 /* Each student's quiz part on piece `aid`, as _grade_copy writes it: { sid: { quiz } }, a student with no confirmed
    try left out. Null while the piece's tries are not read on this page. */
 /** @param {string} cid @param {string} aid @returns {Record<string, { quiz: any }> | null} */
-function _quizCopies(cid, aid) {
+export function _quizCopies(cid, aid) {
   const reply = typeof getQuizTries === 'function' ? getQuizTries(cid, aid) : null;
   if (!reply) return null;
   /** @type {Record<string, { quiz: any }>} */
@@ -33,7 +33,7 @@ function _quizCopies(cid, aid) {
    not read on this page, the quiz a draft keeps (its returned copy) stands in, so a copy worked out here does not drop
    it; the server's rows, read again after the save, settle the rest. */
 /** @param {Record<string, any>} memo @param {string} cid @param {string} aid @param {string} sid @param {any} row */
-function _quizPart(memo, cid, aid, sid, row) {
+export function _quizPart(memo, cid, aid, sid, row) {
   if (!(aid in memo)) memo[aid] = _quizCopies(cid, aid);
   if (memo[aid]) return memo[aid][sid];
   const kept = row && row.is_draft && row.returned_copy && row.returned_copy.quiz;
@@ -43,7 +43,7 @@ function _quizPart(memo, cid, aid, sid, row) {
 /* A write that changes piece `aid`'s tries (Confirm, a note), then the Draft and Returned rule for each student
    whose quiz part it changed, as the server settles each one. Returns what `write` returns; the rule never throws. */
 /** @template T @param {string} cid @param {string} aid @param {() => T} write @returns {T} */
-function _quizGradeWrite(cid, aid, write) {
+export function _quizGradeWrite(cid, aid, write) {
   const was = _gradesKept(cid) ? _quizCopies(cid, aid) : null;
   const out = write();
   if (!was) return out;
@@ -83,3 +83,6 @@ function _quizGradeWrite(cid, aid, write) {
   }
   return out;
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { _quizCopies, _quizPart, _quizGradeWrite });

@@ -100,7 +100,7 @@ Netlify serves `teacher/app.html` at each of them and `teacher/router.js` draws 
 the list is repeated in `netlify.toml`, `sw.js`, `serve.json` and the local servers, and `tests/app-routes.test.js` keeps them in step.
 Old `/teacher/app.html#/…` links are rewritten to the clean address at boot.
 Page modules render into shared mount points for the dock, sidebar, page toolbar, and main content area.
-The Reports page's scripts (`report-sheets.js` to `page-reports.js`) are not in `teacher/app.html`: `teacher/router.js` loads them on demand, in order, the first time the Reports route opens (`_onDemand`), and `sw.js` precaches them so Reports still opens offline.
+The Reports page's scripts (`report-sheets.js` to `page-reports.js`) are not in `teacher/app.html`: `teacher/router.js` loads them on demand, in order, the first time the Reports route opens (`_onDemand`), and `sw.js` precaches them so Reports still opens offline. A file in such a list that is a module is loaded with its own `import()`, written in `teacher/router-imports.js`; the rest by a script tag.
 Assignments' rubric scripts (`rubric-library.js`, `rubric-bank.js`) load the same way before Assignments first draws.
 Scripts one button uses load the first time it is pressed, through `Router.withScripts`: `grades-print.js` (Print Grades), `grading-setup-copy.js` with `grading-setup-copy-dialog.js` (Copy Grading Setup) and `vendor/qrcode.js` (any sheet of QR slips or student cards, in `QrSlips.printSheet`);
 a file that cannot be fetched brings up a Try Again question.

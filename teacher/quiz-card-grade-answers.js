@@ -3,7 +3,10 @@
    Letter and Careers8 of the board): how each was marked, what the student said, a Text answer's points box and the
    comment on it with its For the Student / Only Me switch. Part of teacher/quiz-card-grade-draw.js, which loads
    first and hands over its buttons and figures. Every name, answer, prompt and note goes through esc. */
-window.QuizCardGradeAnswers = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { esc } from '../shared/html.js';
+
+export const QuizCardGradeAnswers = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -197,3 +200,5 @@ window.QuizCardGradeAnswers = (function () {
 
   return { list: _answers };
 })();
+
+window.QuizCardGradeAnswers = QuizCardGradeAnswers; // bridge until the classic files that read it import it

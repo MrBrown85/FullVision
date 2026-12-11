@@ -6,7 +6,7 @@
    the take takes its place; leaving them comes back here. Edit opens Edit a Part (RecEdit, slice A3) once that
    exists. Send Again sends the recording as it stands and goes back to Assignments, where the card says
    Sent. A partner's part is theirs to redo. */
-window.RecRevise = (function () {
+export const RecRevise = (function () {
   'use strict';
   /** @type {any} */ var S = null;
 
@@ -131,3 +131,5 @@ window.RecRevise = (function () {
 
   return { open: open };
 })();
+
+window.RecRevise = RecRevise; // bridge until the classic files that read it import it

@@ -1,6 +1,3 @@
-// What teacher/bulletin-share.js sets for other files to use, as the type check sees it.
-interface Window {
-  // Share on a reminder (teacher/bulletin-share.js) and a Standard rubric's Words (teacher/rubric-words.js).
-  BulletinShare: { itemHtml(b: unknown): string; text(b: unknown): string };
-}
-declare var BulletinShare: Window['BulletinShare'];
+// What teacher/bulletin-share.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var BulletinShare: typeof import('../../../teacher/bulletin-share.js').BulletinShare;

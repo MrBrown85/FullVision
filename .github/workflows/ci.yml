@@ -489,7 +489,17 @@ jobs:
       - name: Install Chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
         run: |
-          if ! timeout 120 npx playwright install --with-deps chromium; then
+          # The runner image's Microsoft package source has failed apt-get update (403, unsigned, Dec 11 2026),
+          # which stopped Playwright's --with-deps from installing the browsers' Linux libraries. Nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          # GitHub's Ubuntu mirror drops packages on a bad night (Dec 11 2026): apt retries each fetch 3 times.
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          ok=''
+          for try in 1 2 3; do
+            if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
             echo "::warning::Could not install Chromium's Linux packages; installing Chromium alone."
             npx playwright install chromium
           fi
@@ -577,9 +587,22 @@ jobs:
       # download is skipped on a hit.
       - name: Install WebKit
         run: |
-          if ! timeout 300 npx playwright install --with-deps webkit; then
-            echo "::warning::Could not install WebKit's Linux packages; installing WebKit alone."
-            npx playwright install webkit
+          # The runner image's Microsoft package source has failed apt-get update (403, unsigned, Dec 11 2026),
+          # which stopped Playwright's --with-deps from installing the browsers' Linux libraries. Nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          # GitHub's Ubuntu mirror drops packages on a bad night (Dec 11 2026): apt retries each fetch 3 times.
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          # No fallback to WebKit alone: without its Linux libraries it cannot start, and every test then
+          # fails (166 of 166 on Dec 11 2026). One red install step says what is wrong.
+          ok=''
+          for try in 1 2 3; do
+            if timeout 300 npx playwright install --with-deps webkit; then ok=1; break; fi
+            echo "::warning::WebKit install, try $try of 3, failed; trying again in 20 s."
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
+            echo "::error::Could not install WebKit's Linux packages after 3 tries; see the apt output above."
+            exit 1
           fi
 
       # The 750 tests that are not the sweep, dealt out by their own WebKit times
@@ -677,7 +700,17 @@ jobs:
       - name: Install Chromium
         if: steps.pw-cache.outputs.cache-hit != 'true'
         run: |
-          if ! timeout 120 npx playwright install --with-deps chromium; then
+          # The runner image's Microsoft package source has failed apt-get update (403, unsigned, Dec 11 2026),
+          # which stopped Playwright's --with-deps from installing the browsers' Linux libraries. Nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
+          # GitHub's Ubuntu mirror drops packages on a bad night (Dec 11 2026): apt retries each fetch 3 times.
+          echo 'Acquire::Retries "3";' | sudo tee /etc/apt/apt.conf.d/80-retries >/dev/null
+          ok=''
+          for try in 1 2 3; do
+            if timeout 120 npx playwright install --with-deps chromium; then ok=1; break; fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
             echo "::warning::Could not install Chromium's Linux packages; installing Chromium alone."
             npx playwright install chromium
           fi

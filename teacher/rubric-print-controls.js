@@ -4,7 +4,9 @@
    list with each name's printed note and Mark Not Printed, and the Already
    Printed note under Students. It uses only esc() and loads before
    rubric-print.js. */
-/** @type {any} */ (window).RubricPrintControls = (function () {
+import { esc } from '../shared/html.js';
+
+export const RubricPrintControls = (function () {
   'use strict';
 
   /** Copies of a blank rubric.
@@ -80,3 +82,5 @@
 
   return { copiesRow: copiesRow, pickHtml: pickHtml, printedHtml: printedHtml };
 })();
+
+window.RubricPrintControls = RubricPrintControls; // bridge until the classic files that read it import it

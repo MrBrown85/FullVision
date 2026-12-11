@@ -11,13 +11,15 @@
    as summative; otherwise the assessment's own type, formative when it has
    none. Desktop and phone both save through this, so a score saved on one
    reads the same on the other and after a reload. */
-function scoreTypeFor(assessment) {
+import { _addScoreParams } from './score-own-total.js';
+
+export function scoreTypeFor(assessment) {
   if (!assessment) return 'summative';
   if (getAssessmentCategoryId(assessment)) return 'summative';
   return assessment.type || 'formative';
 }
 
-function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
+export function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
   var nextMod = normalizeScoreMod(scoreVal, mod);
   // Update cache blob
   const scores = getScores(cid);
@@ -71,7 +73,7 @@ function _upsertScoreOne(cid, sid, aid, tid, scoreVal, date, type, note, mod) {
 
 /* Advance the scores baseline for one cell only. Taking the whole cache
    would also mark as sent any other cell whose write was rejected. */
-function _rememberScoreCell(cid, sid, aid, tid, scores) {
+export function _rememberScoreCell(cid, sid, aid, tid, scores) {
   if (!_hasServerState('scores', cid)) return;
   var base = _serverState.scores[cid];
   var entries = (base[sid] || []).filter(function (e) {
@@ -86,7 +88,7 @@ function _rememberScoreCell(cid, sid, aid, tid, scores) {
 
 /* A toast here confused teachers more than it helped (Oct 2026); failed
    writes stay in the outbox and the console. */
-function _reportScoreWriteFailure(rpc, error) {
+export function _reportScoreWriteFailure(rpc, error) {
   console.warn(rpc + ' failed:', error);
 }
 
@@ -104,7 +106,7 @@ function _reportScoreWriteFailure(rpc, error) {
    when intVal is null (only reachable from non-UI callers with explicit
    nulls, e.g. test fixtures) there's no value to write. Both conditions
    together represent "skip dispatch, but cache + LS still wrote correctly". */
-function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod) {
+export function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod) {
   // A local id whose create is queued is sent too: the write waits behind
   // the create in the outbox and is re-keyed when it lands.
   if (!_isSendableId(sid) || !_isSendableId(aid)) return;
@@ -203,7 +205,7 @@ function _persistScoreToCanonical(cid, sid, aid, tid, scoreVal, note, mod) {
   }
 }
 
-function _persistStatusDiffToCanonical(prev, next) {
+export function _persistStatusDiffToCanonical(prev, next) {
   var sb = getSupabase();
   if (!sb) return;
   var keys = {};
@@ -233,3 +235,13 @@ function _persistStatusDiffToCanonical(prev, next) {
     );
   });
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  scoreTypeFor,
+  _upsertScoreOne,
+  _rememberScoreCell,
+  _reportScoreWriteFailure,
+  _persistScoreToCanonical,
+  _persistStatusDiffToCanonical,
+});

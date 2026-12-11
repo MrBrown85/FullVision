@@ -16,7 +16,17 @@ import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
    that outlasts the reload: it answers upsert_module as the database does
    (a key it has seen gets the first answer again, an id that is not a uuid is
    refused), lists its units in the class bundle, and cannot be reached while
-   the browser is offline. Tests only. */
+   the test has the network down (goOffline, below). Tests only.
+
+   Whether the server can be reached is the test's own switch, not
+   navigator.onLine. Chromium's offline emulation is an override the page can
+   lose for a moment: on a reload the page going away gets an "online" event,
+   and with a second DevTools session attached the reloaded page reads
+   navigator.onLine as true for good. The outbox sends on that event when
+   navigator.onLine reads true. A server that trusted navigator.onLine then
+   took the create while the test was "offline", and the count below read 0
+   (GitHub, Dec 11, 2026, both tries, twice). A real server could not have
+   been reached, so this one cannot be either. */
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -50,6 +60,7 @@ async function unitServer(page) {
     const write = db => localStorage.setItem(KEY, JSON.stringify(db));
     const ask = window._supabase.rpc;
     const unreachable = () => Promise.resolve({ data: null, error: { message: 'TypeError: Failed to fetch' } });
+    const down = () => localStorage.getItem('e2e-offline-unit-down') === '1' || !navigator.onLine;
 
     function upsertUnit(p) {
       const db = read();
@@ -74,7 +85,7 @@ async function unitServer(page) {
     }
 
     window._supabase.rpc = function (name, params) {
-      if (!navigator.onLine) return unreachable();
+      if (down()) return unreachable();
       if (name === 'upsert_module') return upsertUnit(params || {});
       return Promise.resolve(ask(name, params)).then(res => {
         if (name === 'get_class_bundle' && res && res.data && res.data.gradebook) {
@@ -87,6 +98,19 @@ async function unitServer(page) {
 }
 
 const server = page => page.evaluate(() => JSON.parse(localStorage.getItem('e2e-offline-unit-server') || 'null'));
+// What the server has been sent so far.
+const sent = async page => ((await server(page)) || { calls: [] }).calls;
+
+// The network goes: the server's switch first, then the browser, and the page has heard.
+async function goOffline(page, context) {
+  await page.evaluate(() => localStorage.setItem('e2e-offline-unit-down', '1'));
+  await context.setOffline(true);
+  await page.waitForFunction(() => !navigator.onLine);
+}
+async function goOnline(page, context) {
+  await page.evaluate(() => localStorage.removeItem('e2e-offline-unit-down'));
+  await context.setOffline(false);
+}
 const waiting = page => page.evaluate(() => window.v2Queue.stats().queued);
 const unitNames = page => page.locator('.mod-folder .mod-folder-name-input');
 
@@ -113,7 +137,7 @@ test('a unit added offline and renamed after a reload reaches the server with it
   await page.evaluate(() => navigator.serviceWorker.ready);
   await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
 
-  await context.setOffline(true);
+  await goOffline(page, context);
   await page.locator('[data-action="addModuleInline"]').first().click();
   await expect(unitNames(page)).toHaveValue('Module 1');
   // Its name box opens ready to type over; the teacher leaves it as it is.
@@ -123,16 +147,17 @@ test('a unit added offline and renamed after a reload reaches the server with it
   await page.reload();
   await openAssignments(page);
   await expect(unitNames(page)).toHaveValue('Module 1');
-  expect(await waiting(page)).toBe(1);
+  // The create still waits, and the server was sent nothing. A create that is gone reads { waiting: 0, sent: [] }.
+  expect({ waiting: await waiting(page), sent: await sent(page) }).toEqual({ waiting: 1, sent: [] });
 
   await unitNames(page).fill('Unit 1: Cells');
   await unitNames(page).blur();
   await expect.poll(() => page.evaluate(cid => getModules(cid).map(m => m.name), CID)).toEqual(['Unit 1: Cells']);
   // The rename waits behind the create, as its own write.
   await expect.poll(() => waiting(page)).toBe(2);
-  expect((await server(page)) || { calls: [] }).toMatchObject({ calls: [] });
+  expect(await sent(page)).toEqual([]);
 
-  await context.setOffline(false);
+  await goOnline(page, context);
   // The page started offline, so cloud sync is paused; the page asks the server again every 30 seconds.
   await expect.poll(() => waiting(page), { timeout: 60_000 }).toBe(0);
 

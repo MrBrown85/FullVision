@@ -14,7 +14,10 @@
    - Comments save as Mark Up's marks do: the whole list, with the rev last read and a key per save
      (saveWritingComments, shared/data-writing-comments.js), and Return gives them with the marks.
    Every word typed or read is escaped. */
-window.WritingComments = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { RubricComments } from '../shared/rubric-comments.js';
+
+export const WritingComments = (function () {
   'use strict';
   var V = window.WritingCommentsView;
   var Marks = window.WritingMarks;
@@ -334,3 +337,5 @@ window.WritingComments = (function () {
     GAP: GAP,
   };
 })();
+
+window.WritingComments = WritingComments; // bridge until the classic files that read it import it

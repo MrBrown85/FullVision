@@ -101,7 +101,7 @@
     // page-view.js's own page, every name through esc, read into a document of its own (nothing in it runs) and
     // drawn only into the ghost, which nothing can tap.
     let sv = new DOMParser().parseFromString(PV.html(view, ui), 'text/html').querySelector('.sp-view');
-    let main = sv && sv.querySelector(':scope > main');
+    let main = /** @type {HTMLElement | null} */ (sv && sv.querySelector(':scope > main'));
     let root = /** @type {HTMLElement} */ (M.root());
     let realView = root.querySelector('.sp-view');
     let realMain = realView && realView.querySelector(':scope > main');
@@ -251,3 +251,6 @@
   // Safari applies :active (the buttons' dip, s/motion.css) only on a page that listens for touches.
   document.addEventListener('touchstart', function () {}, { passive: true });
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};

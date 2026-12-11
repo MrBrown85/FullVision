@@ -2,7 +2,9 @@
 /* assign-card-open.js — Assignments: opening and closing cards, and the keyboard on cells. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignCardOpen = (function () {
+import { AssignToolbar } from './assign-toolbar.js';
+
+export const AssignCardOpen = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -230,3 +232,5 @@
     toggleAssess: toggleAssess,
   };
 })();
+
+window.AssignCardOpen = AssignCardOpen; // bridge until the classic files that read it import it

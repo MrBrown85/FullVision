@@ -11,7 +11,9 @@
    points through QuizTries.mark, a comment through QuizOverrides.note, and only Confirm turns the dashed
    suggestions into scores (Grader.confirmQuiz). The drawing is teacher/quiz-card-grade-draw.js. Dark until the
    quizCard build switch is on. */
-window.QuizCardGrade = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardGrade = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -400,3 +402,5 @@ window.QuizCardGrade = (function () {
       Object.assign(_of(aid), { view: 'question', qid: qid }),
   };
 })();
+
+window.QuizCardGrade = QuizCardGrade; // bridge until the classic files that read it import it

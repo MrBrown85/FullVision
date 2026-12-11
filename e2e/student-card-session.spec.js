@@ -592,21 +592,40 @@ test.describe('"opened" means the row was on screen', () => {
   test('a flick past the changed grade and away again: it is not marked opened, and Updated is still there next time', async ({
     page,
   }) => {
+    // The row's time on screen is measured by the page's clock, which stands still here and moves only when the
+    // test moves it. On a busy runner the browser's frames come late, so a flick timed in real milliseconds could
+    // leave the row drawn past 600 ms, and counting it would be right (issue 2638: the observer is never late, the
+    // frames are). Each step instead waits for the browser to have drawn it, however long that takes.
+    await page.clock.install();
     const fn = school({ page: longPage() });
     const posts = await serve(page, fn);
     await signIn(page);
     await expect.poll(() => sent(fn, posts).length).toBe(1);
-    // To the bottom and straight back to the top, well inside the 600 ms a row must stay on screen.
-    // Both scrolls run in one call inside the page, two frames and 350 ms apart: with a
-    // round trip between them, a busy WebKit runner could leave the row up past 600 ms.
-    await page.evaluate(async () => {
-      window.scrollTo(0, document.body.scrollHeight);
-      await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-      await new Promise(done => setTimeout(done, 350));
-      window.scrollTo(0, 0);
+    await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 2000);
+    // What the watcher hears, heard the same way: an observer on Piece 39 with s/seen-watch.js's own margins
+    // (the header over the top, the phone's tabs over the bottom) and threshold.
+    await page.evaluate(() => {
+      const top = document.querySelector('.sp-head').getBoundingClientRect().height;
+      const tabs = document.querySelector('.sp-tabs-bottom').getBoundingClientRect();
+      const bottom = tabs.top > innerHeight / 2 ? Math.max(innerHeight - tabs.top, 0) : 0;
+      const el = [...document.querySelectorAll('.sp-ml-work .sp-ml-row')].find(r => /Piece 39/.test(r.textContent));
+      window.__piece39 = [];
+      new IntersectionObserver(entries => entries.forEach(e => window.__piece39.push(e.isIntersecting)), {
+        rootMargin: '-' + top + 'px 0px -' + bottom + 'px 0px',
+        threshold: 0.6,
+      }).observe(el);
     });
-    await page.waitForTimeout(1500);
+    const onScreenNow = () => page.evaluate(() => window.__piece39[window.__piece39.length - 1]);
+    await expect.poll(onScreenNow, { timeout: 30_000 }).toBe(false);
+    // To the bottom, on screen 300 ms by the page's clock (well inside the 600 ms a row must stay), and back up.
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+    await expect.poll(onScreenNow, { timeout: 30_000 }).toBe(true);
+    await page.clock.runFor(300);
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await expect.poll(onScreenNow, { timeout: 30_000 }).toBe(false);
+    await page.clock.runFor(1500);
     expect(sent(fn, posts).flat()).not.toContain('Piece 39');
+    await page.clock.resume();
     await page.reload();
     await openLearning(page);
     await expect(page.locator('.sp-ml-work .sp-ml-row')).toHaveCount(39);

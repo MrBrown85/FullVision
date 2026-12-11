@@ -30,7 +30,7 @@
      began(box)   the value a box's typing began from (cm-keep-menu.js): a
                   focused box keeps its typing unless the page now holds a
                   different value. Without it a focused box always keeps it. */
-window.KeepDom = (function () {
+export const KeepDom = (function () {
   'use strict';
 
   /**
@@ -186,3 +186,5 @@ window.KeepDom = (function () {
 
   return { patch: patch };
 })();
+
+window.KeepDom = KeepDom; // bridge until the classic files that read it import it

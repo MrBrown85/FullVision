@@ -25,7 +25,9 @@
 
    teacher/page-gradebook.js opens it and passes its own menu pieces
    (`h`): item, place, wire, dismiss, undoStack, redraw, showOnly, only. */
-/** @type {any} */ (window).GradebookStudentMenu = (function () {
+import { esc } from '../shared/html.js';
+
+export const GradebookStudentMenu = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window); // the app's globals that have no types yet
@@ -465,3 +467,5 @@
 
   return { open: open };
 })();
+
+window.GradebookStudentMenu = GradebookStudentMenu; // bridge until the classic files that read it import it

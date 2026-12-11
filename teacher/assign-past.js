@@ -322,7 +322,7 @@
   /* Hold a rubric made for this form (saved only on Create, PR 8) and
      choose it. */
   /**
-   * @param {AssignHeldRubric} held
+   * @param {any} held an AssignHeldRubric
    * @returns {void}
    */
   function _holdFormRubric(held) {
@@ -625,7 +625,7 @@
           return e.assessmentId === after.id && e.tagId === tid;
         });
         if (scored) return;
-        Grader.carryOverall(cid, sid, after.id, tid, overall);
+        Grader.carryOverall(cid, sid, after.id, tid, /** @type {FvScoreEntry} */ (overall));
         copied++;
       });
     });

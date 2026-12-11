@@ -2,7 +2,10 @@
 /* cm-wizard.js — The New Class wizard. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmWizard = (function () {
+import { CmTermsStart } from './cm-terms-start.js';
+import { esc } from '../shared/html.js';
+
+export const CmWizard = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -920,3 +923,5 @@
     renderCmCreateForm: renderCmCreateForm,
   };
 })();
+
+window.CmWizard = CmWizard; // bridge until the classic files that read it import it

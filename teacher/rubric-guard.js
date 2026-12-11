@@ -8,7 +8,7 @@
  * criterion's top value changes what past scores are worth. The editor asks
  * before the first and says so for the second. Nothing here writes data.
  */
-(function () {
+export const RubricGuard = (function () {
   'use strict';
 
   /* The assessments of a class that grade with this rubric. */
@@ -121,7 +121,7 @@
     );
   }
 
-  window.RubricGuard = {
+  return {
     scoredStudentsByCriterion: scoredStudentsByCriterion,
     topValue: topValue,
     reviewEdit: reviewEdit,
@@ -129,3 +129,5 @@
     topChangeNote: topChangeNote,
   };
 })();
+
+window.RubricGuard = RubricGuard; // bridge until the classic files that read it import it
