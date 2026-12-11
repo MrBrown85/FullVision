@@ -14,7 +14,7 @@
    follows the pointer with the CPU slowed. Letting go outside the grid,
    or Escape, changes nothing. Letting go saves through
    AssignCalendarEdit.change (which asks first when a grade can move). */
-/** @type {any} */ (window).AssignCalendarDrag = (function () {
+export const AssignCalendarDrag = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -265,3 +265,5 @@
     },
   };
 })();
+
+window.AssignCalendarDrag = AssignCalendarDrag; // bridge until the classic files that read it import it

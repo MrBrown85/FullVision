@@ -10,7 +10,7 @@
    (lets go). Typed days in the selection bar. Keys: Escape lets go; Left
    and Right move a focused handle a day; Cmd/Ctrl+Z undoes. Presses on a
    bar or a handle go to AssignCalendarDrag. */
-/** @type {any} */ (window).AssignCalendarEvents = (function () {
+export const AssignCalendarEvents = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -175,3 +175,5 @@
 
   return { listen: listen, redraw: redraw };
 })();
+
+window.AssignCalendarEvents = AssignCalendarEvents; // bridge until the classic files that read it import it

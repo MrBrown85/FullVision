@@ -5,7 +5,7 @@
    other stacks and the Return stacks are untouched. Behind the 'recordings' flag: with it off every
    function here hands back what it was given, or ''. The hooks are in dash-inbox-queue.js (top, itemRec)
    and dash-inbox-stacks.js (sheetHtml, minHtml). */
-window.AssignAudioInbox = (function () {
+export const AssignAudioInbox = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -59,3 +59,5 @@ window.AssignAudioInbox = (function () {
 
   return { top: top, itemRec: itemRec, sheetHtml: sheetHtml, minHtml: minHtml };
 })();
+
+window.AssignAudioInbox = AssignAudioInbox; // bridge until the classic files that read it import it

@@ -14,7 +14,7 @@
 
    While a piece is dragged its old place stays as a dashed outline
    (ghost), and the piece itself is drawn lifted. */
-/** @type {any} */ (window).AssignCalendarBars = (function () {
+export const AssignCalendarBars = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -255,3 +255,5 @@
 
   return { cols: cols, handles: handles, html: html, trackHtml: trackHtml };
 })();
+
+window.AssignCalendarBars = AssignCalendarBars; // bridge until the classic files that read it import it
