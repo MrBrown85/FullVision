@@ -4,6 +4,7 @@ the repo (scripts/db-rebuild.mjs --check; sections/2026-12-10-grade-audit-by-tri
     PGPORT=<port> PGDATABASE=<db> PG8000_PATH=<dir> python3 grade_audit.py               every scenario below
     PGPORT=<port> PGDATABASE=<db> python3 grade_audit.py same direct                       or some
     PGPORT=<port> PGDATABASE=<db> python3 grade_audit.py fingerprints                      write the md5 lists the files carry
+    PGPORT=<port> PGDATABASE=<db> python3 grade_audit.py fingerprints marks                the same, for 2026121005
 
 PGDATABASE is only a template (live's structure, before the file): every scenario runs on its own copy, made and
 dropped here. Teachers A and B are seeded on each copy by tests/db/seed.sql, through the app's own functions. Never
@@ -27,13 +28,37 @@ against gradebook-prod: a throwaway PostgreSQL 17 only.
             changes nothing; the post-check every row ok; plain ASCII, no backslash-u.
   undo      After use the catalog is as before the file, every row kept; a second run changes nothing; the file applies
             again.
+
+And migrations/2026121005_mark_audit.sql (mark_audit, the history of rubric levels, competency levels and ticks), on
+copies with 2026121004 applied (sections/2026-12-10-mark-audit.md):
+
+  mark_marks    Each of the app's calls on the three mark tables (upsert_rubric_score, upsert_tag_score,
+                set_rubric_check, clear_score, clear_row_scores, clear_column_scores, move_rubric_scores) writes one
+                row per real change of level, modifier or tick, with its old and new, as teacher A; a no-op, a comment
+                and a moved mark none; a cleared mark keeps its history. Straight writes to the tables the same. B's
+                marks are out of reach; A reads only A's history and a visitor none; no role may write history or run
+                the trigger's function; with no one signed in changed_by is null.
+  mark_restore  import_json_restore writes one row per restored mark that has a level and differs, and per new tick;
+                the same restore again none.
+  mark_clears   A criterion removed from a rubric logs every student's level and tick on it, and its history outlives
+                it; a deleted competency logs its levels; a deleted piece, a student deleted for good and a purged class
+                write none and their history goes; the 2-year purge deletes only old rows and reports how many.
+  mark_cost     A restore of 4,111 marks and clear_column_scores on a 30-student piece, timed before and after.
+  mark_race     Two sessions on one cell, in both orders, the first committing or rolling back: no deadlock, and the
+                cell's history is one chain ending at its level.
+  mark_lock     A save waiting behind the file's locks goes ahead when it commits and writes its row; a save open on a
+                mark table or on enrollment stops the file at its lock timeout with the catalog unchanged.
+  mark_apply    The pre-check; each guard stops with the catalog unchanged; only mark_audit, its function and
+                fv_retention_cleanup change; no row changes; a second run changes nothing; the post-check; plain ASCII.
+  mark_undo     The fast stop drops only the triggers and keeps the history; the full removal leaves the catalog as
+                before the file and every other row as it was; a second run changes nothing; the file applies again.
 """
 import json, os, re, sys, threading, time
 if os.environ.get('PG8000_PATH'): sys.path.insert(0, os.environ['PG8000_PATH'])
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from card_codes_common import Db, ok, finish, sqlstate, message, split, text_of, connect, admin
-from catalog import catalog, differences, row_checksums
+from card_codes_common import Db, ok, finish, sqlstate, message, split, text_of, connect, admin, bare
+from catalog import catalog, differences, row_checksums, table_columns
 
 FILE = '../2026121004_grade_audit_by_trigger.sql'
 UNDO = 'grade-audit-undo.sql'
@@ -47,22 +72,35 @@ REPLACED = ['public.clear_column_scores(uuid)', 'public.clear_row_scores(uuid,uu
 DROPPED = ['public._score_audit_diff(uuid,numeric,numeric,text,text)', 'public._term_rating_audit_field(uuid,text,text,text)']
 NEW = ['fv_private.score_audit_row()', 'fv_private.term_rating_audit_row()',
        'fv_private.term_rating_audit_field(uuid,text,text,text)', 'fv_private.term_rating_lists(uuid,jsonb)']
+MA = '../2026121005_mark_audit.sql'
+MA_UNDO = 'mark-audit-undo.sql'
+MA_PRE = 'mark-audit-live-precheck.sql'
+MA_POST = 'mark-audit-live-postcheck.sql'
+MA_NEW = ['public.fv_retention_cleanup()', 'fv_private.mark_audit_row()']
 
 def md5(d, sig): return d.all("select coalesce(md5(pg_get_functiondef(to_regprocedure(:s))), 'absent')", s=sig)[0][0]
 def q(s): return "'" + s.replace("'", "''") + "'"
 
-SEEDED = None
-def seeded():
-    """Once per run: a copy of the template taken back to before the file (its undo, when the template carries it),
-    with teachers A and B seeded through the app's own functions. Every scenario copies this one, so ids match."""
-    global SEEDED
-    if SEEDED: return SEEDED
-    d = Db('ga_seeded'); d.run('set search_path = public')
-    if md5(d, NEW[0]) != 'absent':
+SEEDED = {}
+def seeded(stage='before'):
+    """Once per run and stage: a copy of the template taken back to before the file (its undo, when the template
+    carries it), with teachers A and B seeded through the app's own functions. Every scenario copies this one, so ids
+    match. Stage 'marks': 2026121004 applied (it is live), 2026121005 not; 'before': neither."""
+    if stage in SEEDED: return SEEDED[stage]
+    d = Db('ga_seeded' if stage == 'before' else 'ga_seeded_marks'); d.run('set search_path = public')
+    if md5(d, MA_NEW[1]) != 'absent':
+        r = d.statements(split(text_of(MA_UNDO)))
+        if r != 'ok': sys.exit('could not take the template back to before 2026121005: ' + r)
+        d.run('set search_path = public')
+    if stage == 'before' and md5(d, NEW[0]) != 'absent':
         r = d.statements(split(text_of(UNDO)))
         if r != 'ok': sys.exit('could not take the template back to before the file: ' + r)
         d.run('set search_path = public')
-    if any(md5(d, s) == 'absent' for s in REPLACED + DROPPED): sys.exit('the template lacks a function the file replaces: rebuild it')
+    if stage == 'marks' and md5(d, NEW[0]) == 'absent':
+        r = d.statements(split(text_of(FILE)))
+        if r != 'ok': sys.exit('could not apply 2026121004 to the template: ' + r)
+        d.run('set search_path = public')
+    if stage == 'before' and any(md5(d, s) == 'absent' for s in REPLACED + DROPPED): sys.exit('the template lacks a function the file replaces: rebuild it')
     d.run('alter table cron.job add column if not exists database text, add column if not exists username text, '
           'add column if not exists active boolean')
     for f in ('helpers.sql', 'seed.sql'):
@@ -71,8 +109,8 @@ def seeded():
     d.run(f"create table rls_test.ga_ids as select rls_test.seed('{A}', 'alpha@example.test', 'Alpha') a, "
           f"rls_test.seed('{B}', 'bravo@example.test', 'Bravo') b")
     d.c.close()
-    SEEDED = d.name
-    return SEEDED
+    SEEDED[stage] = d.name
+    return d.name
 
 class Copy(Db):
     """A copy of the seeded database; self.a and self.b are the ids rls_test.seed answered for A and B."""
@@ -381,13 +419,425 @@ def fingerprints():
     fill(PRE, 'pre', [f"('{s}', '{before[s]}')" for s in REPLACED + DROPPED])
     print('\n'.join(f'{s} {before.get(s, "absent")} -> {after[s]}' for s in REPLACED + DROPPED + NEW))
 
+# == 2026121005: mark_audit ======================================================================================
+# The same harness, for ../2026121005_mark_audit.sql. Its scenarios run on copies of a template seeded with 2026121004
+# applied and 2026121005 not (seeded('marks')).
+
+def mcount(d):
+    if d.one("select to_regclass('public.mark_audit') is null"): return 0
+    return d.one('select count(*) from public.mark_audit')
+def mlast(d, n=1):
+    """The newest n history rows, oldest first: [kind, old, new, old modifier, new modifier, changed_by]."""
+    return d.all(f"""select kind, old_value, new_value, old_modifier, new_modifier, changed_by::text from
+                       (select *, ctid c from mark_audit order by changed_at desc, ctid desc limit {n}) x order by changed_at, c""")
+
+class MCopy(Copy):
+    """A copy of the template with 2026121004 applied and 2026121005 not (or, applied=True, applied too)."""
+    def __init__(self, tag, applied=False):
+        Db.__init__(self, tag, seeded('marks'))
+        self.run('set search_path = public')
+        self.a, self.b = (json.loads(v) if isinstance(v, str) else v for v in self.all('select a::text, b::text from rls_test.ga_ids')[0])
+        if applied: assert self.file(MA) == 'ok', 'the mark file did not apply'
+    def delta(self, f):
+        n0 = mcount(self); f(); return mcount(self) - n0
+
+def mark_steps(d):
+    """The app's calls on rubric, competency and checklist marks, as teacher A: (label, call, rows, newest row or None).
+    A newest row is [kind, old, new, old modifier, new modifier]. The seed gave enrollment 1 a rubric level 3 with a
+    comment, a tick and a competency level 3 with a comment; enrollment 2 has none."""
+    i = d.a; c, e1, e2 = i['course'], i['enrollment'], i['enrollment2']
+    rub, crit, chk, prof, pts, tg = i['assessment_rubric'], i['criterion'], i['criterion_check'], i['assessment_prof'], i['assessment'], i['tag']
+    R = lambda *a: f"public.upsert_rubric_score('{e2}', '{rub}', '{crit}', " + ', '.join(a) + ')'
+    T = lambda *a: f"public.upsert_tag_score('{e2}', '{prof}', '{tg}', " + ', '.join(a) + ')'
+    K = lambda on: f"public.set_rubric_check('{e2}', '{rub}', '{chk}', {on})"
+    return [
+        ('rubric: a new level', R('3'), 1, ['rubric', None, 3, None, 0]),
+        ('rubric: the same level', R('3'), 0, None),
+        ('rubric: the modifier only', R('3', '1::smallint'), 1, ['rubric', 3, 3, 0, 1]),
+        ('rubric: the comment only', R('3', '1::smallint', "'Alpha words'"), 0, None),
+        ('rubric: beyond and own comment only', R('3', '1::smallint', 'null', "'Alpha beyond'", "'Alpha own'"), 0, None),
+        ('rubric: a new level, modifier back to 0', R('2'), 1, ['rubric', 3, 2, 1, 0]),
+        ('rubric: cleared, the row kept for its notes', R('null'), 1, ['rubric', 2, None, 0, None]),
+        ('rubric: cleared again', R('null'), 0, None),
+        ('rubric: a level again', R('4'), 1, ['rubric', None, 4, None, 0]),
+        ('rubric: cleared with its notes, the row deleted', R('0', 'null', "''", "''", "''"), 1, ['rubric', 4, None, 0, None]),
+        ('rubric: a new row with notes only', R('null', 'null', "'Alpha note'"), 0, None),
+        ('rubric: that row deleted', R('null', 'null', "''"), 0, None),
+        ('competency: a new level', T('2'), 1, ['tag', None, 2, None, 0]),
+        ('competency: the same level', T('2'), 0, None),
+        ('competency: level and modifier', T('3', '1::smallint'), 1, ['tag', 2, 3, 0, 1]),
+        ('competency: the comment only', T('3', '1::smallint', "'Alpha tag words'"), 0, None),
+        ('competency: cleared, the row kept for its comment', T('null'), 1, ['tag', 3, None, 1, None]),
+        ('competency: on a points piece (a score, not a mark)', f"public.upsert_tag_score('{e2}', '{pts}', '{tg}', 5)", 0, None),
+        ('checklist: ticked', K('true'), 1, ['check', None, 1, None, None]),
+        ('checklist: ticked again', K('true'), 0, None),
+        ('checklist: unticked', K('false'), 1, ['check', 1, None, None, None]),
+        ('checklist: unticked again', K('false'), 0, None),
+        ('rubric: a level before clear_score', R('3'), 1, ['rubric', None, 3, None, 0]),
+        ('clear_score: the cell', f"public.clear_score('{e2}', '{rub}')", 1, ['rubric', 3, None, 0, None]),
+        ('clear_score again', f"public.clear_score('{e2}', '{rub}')", 0, None),
+        ('rubric: a level before clear_row_scores', R('2'), 1, None),
+        ('competency: a level before clear_row_scores', T('4'), 1, None),
+        ('clear_row_scores: both of the student\'s marks', f"public.clear_row_scores('{e2}', '{c}')", 2, None),
+        ('clear_column_scores: the one level left on the piece', f"public.clear_column_scores('{rub}')", 1, ['rubric', 3, None, 0, None]),
+    ]
+
+def scenario_marks():
+    """Every call above, and straight writes to the tables, after the file. Before it, none writes anything."""
+    before, d = MCopy('ma_marks0'), MCopy('ma_marks1', applied=True)
+    for label, call, n, last in mark_steps(before): before.T(call)
+    ok('marks: before the file, the calls write no history (there is no table)', mcount(before) == 0)
+    before.close()
+    for label, call, n, last in mark_steps(d):
+        got = d.delta(lambda: d.T(call))
+        row = mlast(d)[0] if got else None
+        ok(f'marks: {label}: {n} row(s)' + (f', {last[1]} -> {last[2]}' if last else ''),
+           got == n and (last is None or row[:5] == last) and (not got or row[5] == A), (got, row))
+    i = d.a; e1, e2, rub, crit, chk = i['enrollment'], i['enrollment2'], i['assessment_rubric'], i['criterion'], i['criterion_check']
+    ok('marks: a cleared mark keeps its history (clear_score, clear_row_scores, clear_column_scores)',
+       d.one(f"select count(*) from mark_audit where enrollment_id = '{e2}' and assessment_id = '{rub}' and kind = 'rubric'") == 10)
+    # A rubric move: the levels follow the criteria of another rubric, none changes.
+    T = lambda sql: d.role('authenticated', sql, A)
+    d.T(f"public.upsert_rubric_score('{e1}', '{rub}', '{crit}', 3)")
+    rub2 = d.T(f"""public.upsert_rubric(null, '{i['course']}', 'Alpha Rubric 2', '[{{"name": "Alpha C2", "checks": [{{"level": 3, "label": "Alpha K2"}}]}}]'::jsonb,
+                   null, gen_random_uuid(), 'advanced')""")
+    crit2 = d.one(f"select id::text from criterion where rubric_id = '{rub2}'"); chk2 = d.one(f"select k.id::text from criterion_check k where k.criterion_id = '{crit2}'")
+    got = d.delta(lambda: d.T(f"""public.move_rubric_scores('{rub}', '{rub2}', '{{"{crit}": "{crit2}"}}'::jsonb, '{{"{chk}": "{chk2}"}}'::jsonb)"""))
+    ok('marks: move_rubric_scores moves a level and a tick and writes none',
+       got == 0 and d.one(f"select value from rubric_score where enrollment_id = '{e1}' and criterion_id = '{crit2}'") == 3
+       and d.one(f"select count(*) from rubric_check_score where enrollment_id = '{e1}' and check_id = '{chk2}'") == 1, got)
+    # Straight to the tables, as /rest/v1/rubric_score would.
+    ok('marks: direct insert with a level: one row', d.delta(lambda: T(f"insert into rubric_score (enrollment_id, assessment_id, criterion_id, value) values ('{e2}', '{rub}', '{crit2}', 2)")) == 1)
+    ok('marks: direct update of the level: one row', d.delta(lambda: T(f"update rubric_score set value = 3 where enrollment_id = '{e2}' and criterion_id = '{crit2}'")) == 1)
+    ok('marks: direct update to the same level: none', d.delta(lambda: T(f"update rubric_score set value = 3 where enrollment_id = '{e2}' and criterion_id = '{crit2}'")) == 0)
+    ok('marks: direct update of the comment only: none', d.delta(lambda: T(f"update rubric_score set comment = 'x', beyond = 'y', own_comment = 'z' where enrollment_id = '{e2}' and criterion_id = '{crit2}'")) == 0)
+    ok('marks: direct update of a modifier on no level: none', d.delta(lambda: T(f"update rubric_score set value = null where enrollment_id = '{e2}' and criterion_id = '{crit2}'")) == 1
+       and d.delta(lambda: T(f"update rubric_score set modifier = 1 where enrollment_id = '{e2}' and criterion_id = '{crit2}'")) == 0)
+    ok('marks: direct delete of a row with no level: none', d.delta(lambda: T(f"delete from rubric_score where enrollment_id = '{e2}' and criterion_id = '{crit2}'")) == 0)
+    ok('marks: direct insert and delete of a tick: two rows', d.delta(lambda: (T(f"insert into rubric_check_score (enrollment_id, assessment_id, check_id) values ('{e2}', '{rub}', '{chk2}')"),
+                                                                             T(f"delete from rubric_check_score where enrollment_id = '{e2}' and check_id = '{chk2}'"))) == 2)
+    ok('marks: direct delete of a competency level: one row, level -> null',
+       d.delta(lambda: T(f"delete from tag_score where enrollment_id = '{e1}' and assessment_id = '{i['assessment_prof']}'")) == 1
+       and mlast(d)[0][:3] == ['tag', 3, None])
+    # Teacher B: a mark of B's own is B's history, out of A's reach.
+    d.T(f"public.upsert_rubric_score('{d.b['enrollment2']}', '{d.b['assessment_rubric']}', '{d.b['criterion']}', 2)", uid=B)
+    ok("marks: B's save is B's row", mlast(d)[0][5] == B)
+    bm = d.one(f"select count(*) from mark_audit where course_id = '{d.b['course']}'")
+    ok("marks: A's update and delete of B's marks reach nothing and write nothing",
+       d.delta(lambda: (T(f"update rubric_score set value = 1 where course_id = '{d.b['course']}'"),
+                        T(f"delete from rubric_check_score where course_id = '{d.b['course']}'"))) == 0
+       and d.one(f"select count(*) from rubric_check_score where course_id = '{d.b['course']}'") == 1)
+    seen = d.all("select course_id::text from mark_audit")
+    a_sees = d.role('authenticated', 'select course_id::text from mark_audit', A)
+    ok("marks: A reads A's history and none of B's", a_sees and all(str(r[0]) == i['course'] for r in a_sees) and bm > 0, (len(a_sees), bm))
+    ok('marks: a visitor reads none', try_(lambda: d.role('anon', 'select count(*) from mark_audit')) == '42501')
+    # No one may write history of their own, or run the trigger's function.
+    hist = mcount(d)
+    for role, uid in (('authenticated', A), ('anon', None), ('service_role', None)):
+        ok(f'marks: {role} may not insert into mark_audit (42501)',
+           try_(lambda: d.role(role, f"insert into mark_audit (kind, enrollment_id, assessment_id, course_id, target_id, new_value) values ('rubric', '{e1}', '{rub}', '{i['course']}', '{crit}', 4)", uid)) == '42501')
+        ok(f'marks: {role} may not change or delete mark_audit (42501)',
+           try_(lambda: d.role(role, 'update mark_audit set new_value = 4', uid)) == '42501'
+           and try_(lambda: d.role(role, 'delete from mark_audit', uid)) == '42501')
+        ok(f'marks: {role} may not run fv_private.mark_audit_row (42501)', try_(lambda: d.role(role, 'select fv_private.mark_audit_row()', uid)) == '42501')
+    ok('marks: none of it wrote a row', mcount(d) == hist)
+    ok('marks: with no one signed in (a job, the SQL editor): one row, changed_by null',
+       d.delta(lambda: d.run(f"update rubric_score set value = 4 where enrollment_id = '{e1}' and criterion_id = '{crit2}'")) == 1
+       and mlast(d)[0][5] is None)
+    d.close()
+
+def scenario_mark_restore():
+    d = MCopy('ma_restore', applied=True)
+    i = d.a; e1, e2 = i['enrollment'], i['enrollment2']
+    payload = {'rubric_scores': [{'enrollment_id': e1, 'assessment_id': i['assessment_rubric'], 'criterion_id': i['criterion'], 'value': 3, 'comment': 'other words'},
+                                 {'enrollment_id': e2, 'assessment_id': i['assessment_rubric'], 'criterion_id': i['criterion'], 'value': 2}],
+               'tag_scores': [{'enrollment_id': e1, 'assessment_id': i['assessment_prof'], 'tag_id': i['tag'], 'value': 3},
+                              {'enrollment_id': e2, 'assessment_id': i['assessment_prof'], 'tag_id': i['tag'], 'value': 4, 'modifier': -1}],
+               'rubric_check_scores': [{'enrollment_id': e1, 'assessment_id': i['assessment_rubric'], 'check_id': i['criterion_check']},
+                                       {'enrollment_id': e2, 'assessment_id': i['assessment_rubric'], 'check_id': i['criterion_check']}]}
+    call = f"public.import_json_restore({q(json.dumps(payload))}::jsonb, gen_random_uuid())"
+    got = d.delta(lambda: d.T(call))
+    # Enrollment 1's level, competency level and tick are as the seed left them: no row. Enrollment 2's three are new.
+    ok('mark restore: one row per restored mark that has a level and differs, and per new tick (3 of 6)', got == 3, got)
+    ok('mark restore: the same restore again writes none', d.delta(lambda: d.T(call)) == 0)
+    d.close()
+
+def scenario_mark_clears():
+    """What happens to history when a mark goes with something bigger."""
+    d = MCopy('ma_clears', applied=True)
+    i = d.a; c, e1, e2, rub, crit, chk, tg = i['course'], i['enrollment'], i['enrollment2'], i['assessment_rubric'], i['criterion'], i['criterion_check'], i['tag']
+    for call in (f"public.upsert_rubric_score('{e2}', '{rub}', '{crit}', 2)", f"public.set_rubric_check('{e2}', '{rub}', '{chk}', true)",
+                 f"public.upsert_tag_score('{e2}', '{i['assessment_prof']}', '{tg}', 2)"):
+        d.T(call)
+    # A criterion removed from the rubric (upsert_rubric without it): every student's level on it and its ticks.
+    got = d.delta(lambda: d.T(f"""public.upsert_rubric('{i['rubric']}', '{c}', 'Alpha Rubric', '[{{"name": "Alpha Other"}}]'::jsonb)"""))
+    rows = d.all(f"select kind, old_value, new_value from mark_audit where target_id in ('{crit}', '{chk}') and new_value is null order by kind, enrollment_id")
+    ok('clears: a criterion removed from a rubric logs every student\'s level and tick on it (4 rows, each -> null)',
+       got == 4 and sorted(r[0] for r in rows) == ['check', 'check', 'rubric', 'rubric'], (got, rows))
+    ok('clears: and the history outlives the criterion', d.one(f"select count(*) from mark_audit where target_id = '{crit}'") >= 2
+       and d.one(f"select count(*) from criterion where id = '{crit}'") == 0)
+    # A competency removed (delete_tag): every student's level on it.
+    got = d.delta(lambda: d.T(f"public.delete_tag('{tg}')"))
+    ok('clears: a competency deleted logs every student\'s level on it (2 rows)', got == 2, got)
+    # An assessment deleted: its marks go with it, and so does their history; nothing is written.
+    crit3 = d.one(f"select id::text from criterion where rubric_id = '{i['rubric']}'")
+    a2 = d.T(f"public.create_assessment('{c}', 'Alpha Lab 2', '{i['category']}', p_rubric_id => '{i['rubric']}')")
+    for e in (e1, e2): d.T(f"public.upsert_rubric_score('{e}', '{a2}', '{crit3}', 3)")
+    ok('clears: two levels on a second piece, two rows', d.one(f"select count(*) from mark_audit where assessment_id = '{a2}'") == 2)
+    got = d.delta(lambda: d.T(f"public.delete_assessment('{a2}')"))
+    ok('clears: deleting the piece writes none and its history goes (-2)', got == -2 and d.one(f"select count(*) from mark_audit where assessment_id = '{a2}'") == 0, got)
+    # A student permanently deleted: their marks and history go; the classmate's stay.
+    d.T(f"public.upsert_rubric_score('{e2}', '{rub}', '{crit3}', 4)")
+    e2_rows = d.one(f"select count(*) from mark_audit where enrollment_id = '{e2}'"); e1_rows = d.one(f"select count(*) from mark_audit where enrollment_id = '{e1}'")
+    d.run(f"update enrollment set withdrawn_at = now() where id = '{e2}'")
+    got = d.delta(lambda: d.T(f"public.delete_withdrawn_student('{e2}')"))
+    ok('clears: a student permanently deleted: none written, their history gone, the classmate\'s kept',
+       got == -e2_rows and e2_rows > 0 and d.one(f"select count(*) from mark_audit where enrollment_id = '{e1}'") == e1_rows, (got, e2_rows))
+    # A class deleted and purged 30 days on, and the 2-year purge, in one run of fv_retention_cleanup. B's history:
+    # two rows aged past 2 years, one younger.
+    b = d.b
+    d.T(f"public.upsert_rubric_score('{b['enrollment2']}', '{b['assessment_rubric']}', '{b['criterion']}', 2)", uid=B)
+    d.T(f"public.upsert_rubric_score('{b['enrollment2']}', '{b['assessment_rubric']}', '{b['criterion']}', 3)", uid=B)
+    d.run(f"""update mark_audit set changed_at = now() - interval '2 years 1 day'
+               where id in (select id from mark_audit where course_id = '{b['course']}' order by changed_at limit 2)""")
+    b_rows = d.one(f"select count(*) from mark_audit where course_id = '{b['course']}'")
+    d.run(f"update course set deleted_at = now() - interval '31 days' where id = '{c}'")
+    out = json.loads(d.one('select public.fv_retention_cleanup()::text'))
+    ok('clears: the class purged: none written, all its history gone',
+       out['courses_purged'] == 1 and d.one(f"select count(*) from mark_audit where course_id = '{c}'") == 0, out)
+    ok('clears: the 2-year purge deletes the two old rows, keeps the young one, and reports it',
+       out['mark_audit_purged'] == 2 and d.one(f"select count(*) from mark_audit where course_id = '{b['course']}'") == b_rows - 2
+       and out['score_audit_purged'] == 0, out)
+    d.close()
+
+def build_big(d, students=30, pieces=14, criteria=10):
+    """In A's class: students, one rubric of `criteria` criteria (one checkbox each), `pieces` pieces on it. Answers
+    the ids: {'enrollments': [...], 'pieces': [...], 'criteria': [...], 'checks': [...]}."""
+    i = d.a; c = i['course']
+    ens = [i['enrollment'], i['enrollment2']]
+    for n in range(students - 2):
+        r = d.T(f"public.create_student_and_enroll('{c}', 'Alpha S{n}', 'Alpha L{n}')::text")
+        ens.append(json.loads(r)['enrollment_id'])
+    crits = json.dumps([{'name': f'Alpha C{n}', 'checks': [{'level': 3, 'label': f'Alpha K{n}'}]} for n in range(criteria)])
+    rub = d.T(f"public.upsert_rubric(null, '{c}', 'Alpha Big', {q(crits)}::jsonb, null, gen_random_uuid(), 'advanced')")
+    cr = [r[0] for r in d.all(f"select id::text from criterion where rubric_id = '{rub}' order by display_order, name")]
+    ck = [r[0] for r in d.all(f"select k.id::text from criterion_check k join criterion x on x.id = k.criterion_id where x.rubric_id = '{rub}' order by x.display_order, x.name")]
+    ps = [d.T(f"public.create_assessment('{c}', 'Alpha Big {n}', '{i['category']}', p_rubric_id => '{rub}')") for n in range(pieces)]
+    return {'enrollments': ens, 'pieces': ps, 'criteria': cr, 'checks': ck}
+
+def timed(f):
+    t = time.perf_counter(); f(); return (time.perf_counter() - t) * 1000
+
+def scenario_mark_cost():
+    """What the trigger costs: a restore of 4,111 marks (the biggest class on live), and clear_column_scores on one
+    rubric piece of 30 students, before and after the file, on copies built the same way."""
+    res = {}
+    for when, applied in (('before', False), ('after', True)):
+        d = MCopy('ma_cost_' + when, applied=applied)
+        big = build_big(d)
+        cells = [(e, p, k) for p in big['pieces'] for e in big['enrollments'] for k in big['criteria']][:4111]
+        def payload(shift):
+            return {'rubric_scores': [{'enrollment_id': e, 'assessment_id': p, 'criterion_id': k, 'value': (n + shift) % 4 + 1}
+                                      for n, (e, p, k) in enumerate(cells)]}
+        runs = {}
+        for label, shift in (('new', 0), ('same', 0), ('changed', 1)):
+            call = f"public.import_json_restore({q(json.dumps(payload(shift)))}::jsonb, gen_random_uuid())"
+            n0 = mcount(d); runs[label] = (timed(lambda: d.T(call)), mcount(d) - n0)
+        # One rubric piece of 30 students: a level on each of its 10 criteria for each student, and a tick on each.
+        p = big['pieces'][0]
+        ticks = json.dumps({'rubric_check_scores': [{'enrollment_id': e, 'assessment_id': p, 'check_id': k} for e in big['enrollments'] for k in big['checks']]})
+        d.T(f"public.import_json_restore({q(ticks)}::jsonb, gen_random_uuid())")
+        marks = d.one(f"select count(*) from rubric_score where assessment_id = '{p}'")
+        n0 = mcount(d); runs['clear_column_scores'] = (timed(lambda: d.T(f"public.clear_column_scores('{p}')")), mcount(d) - n0)
+        runs['marks on the piece'] = marks
+        if applied: runs['bytes per row'] = d.one("select pg_total_relation_size('public.mark_audit') / count(*) from mark_audit")
+        res[when] = runs
+        d.close()
+    b, a = res['before'], res['after']
+    ok('cost: the restore of 4,111 new marks writes 4,111 rows; the same again none; all changed 4,111',
+       (a['new'][1], a['same'][1], a['changed'][1]) == (4111, 0, 4111) and (b['new'][1], b['same'][1]) == (0, 0), a)
+    ok('cost: clear_column_scores on a 30-student piece writes one row per level it clears (ticks stay)',
+       a['clear_column_scores'][1] == a['marks on the piece'] == 300, a)
+    for k in ('new', 'same', 'changed', 'clear_column_scores'):
+        print(f'COST {k}: {b[k][0]:.0f} ms before, {a[k][0]:.0f} ms after ({a[k][1]} history rows)')
+    print(f"COST size: {a['bytes per row']} bytes per history row with its indexes")
+
+def scenario_mark_race():
+    """Two sessions on one cell, each holding it while the other waits, in both orders and with the first committing
+    or rolling back. No deadlock; the cell's history is one chain (each row starts where the one before ended) that
+    ends at the cell's final level."""
+    d = MCopy('ma_race', applied=True)
+    i = d.a; e2, rub, crit, chk = i['enrollment2'], i['assessment_rubric'], i['criterion'], i['criterion_check']
+    ops = {'set 3': f"public.upsert_rubric_score('{e2}', '{rub}', '{crit}', 3)",
+           'set 2+': f"public.upsert_rubric_score('{e2}', '{rub}', '{crit}', 2, 1::smallint)",
+           'clear': f"public.clear_score('{e2}', '{rub}')",
+           'tick': f"public.set_rubric_check('{e2}', '{rub}', '{chk}', true)",
+           'untick': f"public.set_rubric_check('{e2}', '{rub}', '{chk}', false)"}
+    pairs = [('set 3', 'set 2+'), ('set 3', 'clear'), ('tick', 'untick'), ('tick', 'tick')]
+    for x, y in pairs:
+        for first, second in ((x, y), (y, x)):
+            for end in ('commit', 'rollback'):
+                d.run(f"delete from rubric_score where enrollment_id = '{e2}'"); d.run(f"delete from rubric_check_score where enrollment_id = '{e2}'")
+                d.run(f"delete from mark_audit where enrollment_id = '{e2}'")
+                if 'clear' in (first, second) or 'untick' in (first, second):   # something there to clear
+                    d.T(ops['set 3'] if 'clear' in (first, second) else ops['tick'])
+                c1, c2 = connect(d.name), connect(d.name)
+                for cn in (c1, c2):
+                    cn.run("select set_config('request.jwt.claim.sub', :u, false)", u=A); cn.run('set role authenticated')
+                c1.run('begin'); c1.run('select ' + ops[first])
+                out = {}
+                def go():
+                    try: c2.run('select ' + ops[second]); out['ok'] = True
+                    except Exception as e: out['err'] = message(e)
+                th = threading.Thread(target=go); th.start(); time.sleep(0.4)
+                waited = th.is_alive() or first == second == 'tick'   # a tick on a tick still there waits too
+                c1.run(end); th.join(10)
+                kind = 'check' if 'tick' in first else 'rubric'
+                chain = d.all(f"select old_value, new_value, old_modifier, new_modifier from mark_audit where enrollment_id = '{e2}' and kind = '{kind}' order by changed_at, ctid")
+                if kind == 'rubric':
+                    final = d.all(f"select value, modifier from rubric_score where enrollment_id = '{e2}' and assessment_id = '{rub}'")
+                    final = [final[0][0], final[0][1]] if final and final[0][0] is not None else [None, None]
+                else:
+                    final = [1 if d.one(f"select count(*) from rubric_check_score where enrollment_id = '{e2}'") else None, None]
+                linked = all([chain[n][0], chain[n][2]] == [chain[n - 1][1], chain[n - 1][3]] for n in range(1, len(chain)))
+                ends = (chain and [chain[-1][1], chain[-1][3]] == final) or (not chain and final[0] is None)
+                ok(f'race: {first} holds, {second} waits, the first {end}s: no deadlock, one chain ending at the cell',
+                   out.get('ok') and linked and ends, (waited, out, chain, final))
+                c1.close(); c2.close()
+    d.close()
+
+def scenario_mark_lock():
+    """The file's locks: a save waiting behind them, and the file waiting behind a save."""
+    d = MCopy('ma_lock')
+    i = d.a
+    cat0 = catalog(d.c)
+    # 1. The file holds its locks (everything run but its commit) while a teacher saves a level.
+    sts = split(text_of(MA))
+    body = [s for s in sts if bare(s).lower() != 'commit']
+    c1 = connect(d.name); c1.run('set search_path = public')
+    for st in body: c1.run(st)
+    c2 = connect(d.name); c2.run("select set_config('request.jwt.claim.sub', :u, false)", u=A); c2.run('set role authenticated')
+    out = {}
+    def save():
+        try: out['id'] = c2.run(f"select public.upsert_rubric_score('{i['enrollment2']}', '{i['assessment_rubric']}', '{i['criterion']}', 2)")[0][0]
+        except Exception as e: out['err'] = message(e)
+    th = threading.Thread(target=save); th.start(); time.sleep(1)
+    waited = th.is_alive()
+    c1.run('commit'); th.join(10)
+    ok('lock: a save waiting behind the file goes ahead when it commits, and writes its history row',
+       waited and out.get('id') and mcount(d) == 1 and mlast(d)[0][:3] == ['rubric', None, 2], (waited, out, mcount(d)))
+    c1.close(); c2.close()
+    d.close()
+    # 2. A teacher's save is open on rubric_score (or on enrollment): the file stops at its 5 s lock timeout.
+    for table, sql in (('rubric_score', "update rubric_score set comment = 'Alpha held' where id = (select id from rubric_score limit 1)"),
+                       ('enrollment', "update enrollment set updated_at = now() where id = (select id from enrollment limit 1)")):
+        d = MCopy('ma_lock2')
+        cat0 = catalog(d.c)
+        h = connect(d.name); h.run('begin'); h.run(sql)
+        t = time.perf_counter(); r = d.file(MA); took = time.perf_counter() - t
+        h.run('rollback'); h.close()
+        ok(f'lock: with a write open on {table}, the file stops at its lock timeout (5 s), catalog unchanged',
+           r.startswith('STOPPED') and 'lock timeout' in r and 4.5 < took < 9 and catalog(d.c) == cat0, (r, took))
+        d.close()
+
+def scenario_mark_apply():
+    src = text_of(MA)
+    ok('mark apply: plain ASCII, no backslash-u', all(ord(ch) < 128 for ch in src) and '\\u' not in src.lower())
+    d = MCopy('ma_apply')
+    cat0, cols0 = catalog(d.c), table_columns(d.c)
+    rows0 = row_checksums(d.c, cols0)
+    ok('mark apply: the pre-check, no row NOT OK', d.file(MA_PRE) == 'ok' and d.rows and not [r for r in d.rows if 'NOT OK' in str(r)], d.rows)
+    breaks = [
+        ('fv_retention_cleanup changed', "create or replace function public.fv_retention_cleanup() returns jsonb language sql security definer set search_path = public, pg_temp as 'select null::jsonb'"),
+        ('a relied-on function changed', "create or replace function public.fv_owns_score_cell(eid uuid, aid uuid) returns boolean language sql stable security definer set search_path = public, pg_temp as 'select true'"),
+        ('a mark table without a column it reads', 'alter table public.rubric_check_score rename column check_id to check_ref'),
+        ('a mark table with a column of another type', 'alter table public.tag_score alter column modifier type integer'),
+        ('mark_audit already there, different', 'create table public.mark_audit (id uuid)'),
+        ('mark_audit_row already there, different', "create function fv_private.mark_audit_row() returns trigger language plpgsql as 'begin return null; end'"),
+        ('a mark_audit trigger on another table', 'create trigger mark_audit after insert on public.note for each row execute function fv_private.same_teacher()'),
+        ('row security forced', 'alter table public.rubric_score force row level security'),
+    ]
+    for label, sql in breaks:
+        d.run('begin'); d.run(sql)
+        r = d.statements(split(src))   # rolls back on a stop, the break with it
+        if r == 'ok': d.run('rollback')
+        ok(f'mark apply: stops on {label}, nothing changed', r.startswith('STOPPED') and 'Nothing was changed' in r and catalog(d.c) == cat0, r)
+    d.run('create role ma_not_owner nologin')
+    d.run('grant usage on schema public, fv_private to ma_not_owner')
+    d.run('begin'); d.run('set local role ma_not_owner')
+    r = d.statements(split(src))
+    ok('mark apply: stops for a role that does not own the tables', r.startswith('STOPPED') and 'owner' in r, r)
+    d.run('reset role'); d.run('drop owned by ma_not_owner'); d.run('drop role ma_not_owner')
+    ok('mark apply: the file runs', d.file(MA) == 'ok')
+    cat1 = catalog(d.c)
+    gone, new = differences(cat0, cat1)
+    # Besides: pg_depend's shape, and the internal triggers a foreign key puts on each table it references.
+    other = [l for l in gone + new if not ('mark_audit' in l or 'fv_retention_cleanup' in l or l.startswith('depends ')
+                                           or l.startswith(('internal triggers assessment |', 'internal triggers enrollment |',
+                                                            'internal triggers teacher |')))]
+    ok('mark apply: only mark_audit (table, indexes, keys, policy, grants, triggers), its function and fv_retention_cleanup change', not other, other)
+    ok('mark apply: no row changes, and mark_audit is empty', row_checksums(d.c, cols0) == rows0 and mcount(d) == 0)
+    ok('mark apply: a second run changes nothing', d.file(MA) == 'ok' and catalog(d.c) == cat1)
+    ok('mark apply: the post-check, every row ok', d.file(MA_POST) == 'ok' and d.rows and all(r[-1] == 'ok' for r in d.rows), d.rows)
+    d.close()
+
+def scenario_mark_undo():
+    d = MCopy('ma_undo')
+    cat0 = catalog(d.c)
+    ok('mark undo: the file runs', d.file(MA) == 'ok')
+    cat1 = catalog(d.c)
+    for label, call, *_ in mark_steps(d)[:10]: d.T(call)
+    hist = mcount(d)
+    # Fast stop: the three triggers dropped. Saves write nothing; the history stays.
+    for t in ('rubric_score', 'tag_score', 'rubric_check_score'): d.run(f'drop trigger mark_audit on public.{t}')
+    gone, new = differences(cat1, catalog(d.c))
+    ok('mark undo: the fast stop drops only the three triggers',
+       len([l for l in gone if l.startswith('trigger ')]) == 3 and all('mark_audit' in l or l.startswith('depends ') for l in gone)
+       and all(l.startswith('depends ') for l in new), (gone, new))
+    ok('mark undo: after the fast stop a save writes no history, and the history is kept',
+       d.delta(lambda: d.T(f"public.upsert_rubric_score('{d.a['enrollment2']}', '{d.a['assessment_rubric']}', '{d.a['criterion']}', 1)")) == 0 and mcount(d) == hist > 0)
+    cols = {t: c for t, c in table_columns(d.c).items() if t != 'public.mark_audit'}
+    rows = row_checksums(d.c, cols)
+    ok('mark undo: the full removal runs', d.file(MA_UNDO) == 'ok')
+    gone, new = differences(cat0, catalog(d.c))
+    ok('mark undo: the catalog is as before the file', not gone and not new, (gone[:5], new[:5]))
+    ok('mark undo: every other row kept; mark_audit and its rows gone', row_checksums(d.c, cols) == rows and mcount(d) == 0)
+    ok('mark undo: a second run changes nothing', d.file(MA_UNDO) == 'ok' and catalog(d.c) == cat0)
+    ok('mark undo: from the full file too (no fast stop first)', d.file(MA) == 'ok' and d.file(MA_UNDO) == 'ok' and catalog(d.c) == cat0)
+    # A column's pg_attver option is stamped anew each time the table is made; nothing else may differ.
+    unstamped = lambda cat: [re.sub(r'pg_attver=\d+', 'pg_attver', l) for l in cat]
+    r = d.file(MA); g, n = differences(unstamped(cat1), unstamped(catalog(d.c)))
+    ok('mark undo: the file applies again, as the first time', r == 'ok' and not g and not n, (r, g, n))
+    d.close()
+
+def fingerprints_marks():
+    d = MCopy('ma_fp')
+    before = {s: md5(d, s) for s in MA_NEW}
+    src = text_of(MA)
+    body = src[:src.index('-- == 4. Everything came out as written ==')] + 'commit;'
+    r = d.statements(split(body)); assert r == 'ok', r
+    d.run('set search_path = public')
+    after = {s: md5(d, s) for s in MA_NEW}
+    d.close()
+    for name in SEEDED.values(): admin('drop database if exists "%s" with (force)' % name)
+    fill(MA, 'replaces', [f"('{s}', '{before[s]}', '{after[s]}')" for s in MA_NEW])
+    fill(MA, 'check', [f"('{s}', '{after[s]}')" for s in MA_NEW])
+    fill(MA_UNDO, 'undo', [f"('{s}', '{after[s]}', '{before[s]}')" for s in MA_NEW])
+    fill(MA_POST, 'post', [f"('{s}', '{after[s]}')" for s in MA_NEW])
+    fill(MA_PRE, 'pre', [f"('{s}', '{before[s]}')" for s in MA_NEW])
+    print('\n'.join(f'{s} {before[s]} -> {after[s]}' for s in MA_NEW))
+
 SCENARIOS = {'same': scenario_same, 'direct': scenario_direct, 'refused': scenario_refused, 'restore': scenario_restore,
-             'race': scenario_race, 'apply': scenario_apply, 'undo': scenario_undo}
+             'race': scenario_race, 'apply': scenario_apply, 'undo': scenario_undo,
+             'mark_marks': scenario_marks, 'mark_restore': scenario_mark_restore, 'mark_clears': scenario_mark_clears,
+             'mark_cost': scenario_mark_cost, 'mark_race': scenario_mark_race, 'mark_lock': scenario_mark_lock,
+             'mark_apply': scenario_mark_apply, 'mark_undo': scenario_mark_undo}
 if __name__ == '__main__':
     args = sys.argv[1:]
     if args == ['fingerprints']: fingerprints(); sys.exit(0)
+    if args == ['fingerprints', 'marks']: fingerprints_marks(); sys.exit(0)
     for name in args or SCENARIOS:
         try: SCENARIOS[name]()
         except Exception as e: ok(f'{name}: ran to the end', False, repr(e))
-    if SEEDED: admin('drop database if exists "%s" with (force)' % SEEDED)
+    for name in SEEDED.values(): admin('drop database if exists "%s" with (force)' % name)
     finish()
