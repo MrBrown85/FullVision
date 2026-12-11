@@ -13,7 +13,7 @@
    or a measure never waits on the move. With Reduce Motion the page leaving
    fades out over 150 ms. shell.js calls take() before it draws the new tab
    and play() after. */
-/** @type {any} */ (window).MTabSlide = (function () {
+export const MTabSlide = (function () {
   'use strict';
 
   const ORDER = ['students', 'observe', 'grade', 'bulletins'];
@@ -208,3 +208,5 @@
 
   return { take: take, play: play, finish: finish };
 })();
+
+window.MTabSlide = MTabSlide; // bridge until the classic files that read it import it

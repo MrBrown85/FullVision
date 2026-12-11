@@ -26,7 +26,7 @@
    ({ queue: true }), so Post works with no connection; a bulletin waiting
    shows in the feed as Not Sent Yet, and any trouble only on the sync dot.
    In Demo Mode everything stays on the device. */
-window.MBulletins = (function () {
+export const MBulletins = (function () {
   'use strict';
 
   /** @type {any} */
@@ -1076,3 +1076,5 @@ window.MBulletins = (function () {
     dayText: dayText,
   };
 })();
+
+window.MBulletins = MBulletins; // bridge until the classic files that read it import it
