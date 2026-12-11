@@ -18,6 +18,20 @@ const cell = s =>
     .replace(/\s+/g, ' ')
     .trim();
 
+/**
+ * The text with every secret value of this run replaced by ***. GitHub hides secrets in logs but not in an issue
+ * body or the step summary, and a failing test's first error line can quote what was typed or sent. A value
+ * shorter than 6 characters is left: it would mask ordinary words.
+ */
+export function redact(text, env = process.env) {
+  let out = String(text);
+  for (const name of ['SUPABASE_KEY', 'TEST_USER_EMAIL', 'TEST_USER_PASSWORD']) {
+    const value = env[name];
+    if (value && value.length >= 6) out = out.split(value).join('***');
+  }
+  return out;
+}
+
 /** The failing tests of one Playwright JSON report, as { where, title, error } (the first error line only). */
 export function failures(report) {
   const rows = [];
@@ -101,7 +115,7 @@ function main(argv) {
       console.log(`No results in ${file}: ${err.message}`);
     }
   }
-  const failing = table(rows);
+  const failing = redact(table(rows));
   if (summary) appendFileSync(summary, `## ${opt.title}\n\n${failing}`);
   console.log(failing);
   const body = [
@@ -109,7 +123,7 @@ function main(argv) {
     '',
     failing,
     `Run: ${run}`,
-    'Traces and screenshots are attached to the run for 14 days.',
+    'Screenshots of the failures are attached to the run for 14 days.',
     '',
     'This issue closes itself when the live tests pass again.',
   ].join('\n');

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 // @ts-ignore: a plain script, no types
-import { failures, table } from '../scripts/live-report.mjs';
+import { failures, table, redact } from '../scripts/live-report.mjs';
 
 // The two live workflows tell GitHub what failed through this script; it reads Playwright's JSON report.
 const report = {
@@ -40,5 +40,12 @@ describe('live-report', () => {
   it('says so when the run failed outside the tests', () => {
     expect(table([])).toContain('failed outside the tests');
     expect(table(failures(report))).toContain('| `site.spec.js:9` |');
+  });
+
+  it('hides the secrets of the run, and only values of 6 or more characters', () => {
+    const env = { SUPABASE_KEY: 'sb_publishable_abc123', TEST_USER_EMAIL: 'fv@example.com', TEST_USER_PASSWORD: 'abc' };
+    expect(redact('key sb_publishable_abc123 and fv@example.com twice: fv@example.com, abc', env)).toBe(
+      'key *** and *** twice: ***, abc',
+    );
   });
 });

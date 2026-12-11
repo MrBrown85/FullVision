@@ -33,7 +33,9 @@ export default defineConfig({
     baseURL: process.env.LIVE_URL || 'https://fullvision.ca',
     headless: true,
     screenshot: 'only-on-failure',
-    trace: 'retain-on-failure',
+    // No trace in CI: this repository is public and a trace records the sign-in form's typed password, the
+    // session and refresh tokens, and every page's contents. A developer's own Mac keeps it.
+    trace: process.env.CI ? 'off' : 'retain-on-failure',
   },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
 });

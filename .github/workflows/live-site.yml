@@ -109,7 +109,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: live-site-report
-          path: test-results/
+          # Screenshots only: this repository is public, so anyone signed in to GitHub can download an artifact.
+          path: test-results/**/*.png
           retention-days: 14
 
       - name: Open or update the issue
