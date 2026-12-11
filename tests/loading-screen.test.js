@@ -6,7 +6,6 @@
  */
 import { appSource } from './helpers/app-source.js';
 import { afterEach, describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
@@ -56,7 +55,7 @@ describe('FVLoading', () => {
 });
 
 describe('the student page while it opens a link', () => {
-  ['s/grow-box.js', 's/student.js'].forEach(f => runInThisContext(readFileSync(resolve(ROOT, f), 'utf8')));
+  ['s/grow-box.js', 's/student.js'].forEach(f => runInThisContext(appSource(resolve(ROOT, f))));
   const T = globalThis.StudentPage._test;
 
   it('shows the loading screen with student lines', () => {
