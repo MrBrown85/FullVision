@@ -164,17 +164,17 @@ function _changePrintedHere(change) {
     /* nothing kept, nothing to remove */
   }
 }
-// The outbox's waiting entries for one endpoint.
+// The outbox's waiting entries for one endpoint; with no outbox loaded (unit tests of this file alone), its store's.
 /**
  * @param {string} endpoint
  * @returns {ScQueueEntry[]}
  */
 function _queuedCardWrites(endpoint) {
   try {
-    var q = /** @type {{ entries?: ScQueueEntry[] }} */ (JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{}'));
-    return (q.entries || []).filter(function (entry) {
-      return entry && entry.endpoint === endpoint && entry.payload;
-    });
+    if (window.v2Queue) return window.v2Queue.queued(endpoint);
+    let entries = /** @type {ScQueueEntry[]} */ ([]);
+    OutboxStore.open().load(part => (entries = part.entries || []), 'q');
+    return entries.filter(entry => entry && entry.endpoint === endpoint && entry.payload);
   } catch (err) {
     return []; // an unreadable queue only means nothing is known to be pending
   }

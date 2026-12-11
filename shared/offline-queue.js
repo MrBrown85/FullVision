@@ -6,7 +6,8 @@
  * the server accepts it, so a write that fails on a network blip, while
  * offline, or while cloud sync is paused is sent later instead of lost.
  *
- * Storage:
+ * Storage (the first two through shared/outbox-store.js: this file changes a
+ * copy in memory and hands the store each change as small writes):
  *   fv-sync-queue-v1          — { entries:[...], last_flush_at:iso }
  *   fv-sync-dead-letter-v1    — entries the server rejected
  *   fv-sync-owner-v1          — { tab, at }: which tab sends (fallback only, see Tabs)
@@ -92,10 +93,14 @@
 (function () {
   'use strict';
 
-  var QUEUE_KEY = 'fv-sync-queue-v1';
-  var DEAD_KEY = 'fv-sync-dead-letter-v1';
+  // The queue and the failed list, through this tab's copy (shared/outbox-mirror.js) of the store (outbox-store.js). A
+  // write another tab got to first is not applied: the copy takes the store's entry and the pump looks again.
+  const _mirror = OutboxMirror.open(OutboxStore.open(), function () {
+    setTimeout(function () {
+      _pump(false);
+    }, 0);
+  });
   var MAX_ENTRIES = 500;
-  var MAX_BYTES = 5 * 1024 * 1024;
   var SLOW_AFTER = 5; // attempts before an entry counts as slow
   var BACKOFF_MS = [1000, 5000, 30000, 60000];
   var MAX_PARALLEL = 6;
@@ -662,66 +667,38 @@
     return dropped;
   }
 
+  /* A copy of the queue, to change and hand to _writeQueue. */
   /**
    * @returns {QueueFile}
    */
   function _readQueue() {
-    try {
-      var raw = localStorage.getItem(QUEUE_KEY);
-      if (!raw) return { entries: [], last_flush_at: null };
-      var obj = /** @type {QueueFile} */ (JSON.parse(raw));
-      if (!obj || !Array.isArray(obj.entries)) return { entries: [], last_flush_at: null };
-      obj.entries = obj.entries.filter(e => _unsaved[e.id] !== null).map(e => _unsaved[e.id] || e);
-      return obj;
-    } catch (e) {
-      console.warn('[v2Queue] read parse failed, resetting:', e);
-      try {
-        localStorage.removeItem(QUEUE_KEY);
-      } catch (_) {}
-      return { entries: [], last_flush_at: null };
-    }
+    const q = _mirror.queue();
+    q.entries = q.entries.filter(e => _unsaved[e.id] !== null).map(e => _unsaved[e.id] || e);
+    return q;
   }
 
+  /* Throws when the store could not save it (storage full, or over its ~5 MB cap). Returns the writes another tab got
+     to first, which the store did not apply. */
   /**
    * @param {QueueFile} q
+   * @returns {OutboxLost[]}
    */
   function _writeQueue(q) {
-    var s = JSON.stringify(q);
-    if (s.length > MAX_BYTES) throw new Error('queue over size cap');
-    try {
-      localStorage.setItem(QUEUE_KEY, s);
-    } catch (e) {
-      console.warn('[v2Queue] write failed (storage full?):', e);
-      throw e;
-    }
+    const answer = _mirror.save('q', q.entries, q.last_flush_at);
+    if (answer.error) throw answer.error;
     _unsaved = {}; // q came from _readQueue, which applied them
+    return answer.lost;
   }
 
-  /**
-   * @returns {QueueEntry[]}
-   */
   function _readDead() {
-    try {
-      var raw = localStorage.getItem(DEAD_KEY);
-      return raw ? JSON.parse(raw) || [] : [];
-    } catch (e) {
-      console.warn('[v2Queue] dead-letter parse failed, resetting:', e);
-      try {
-        localStorage.removeItem(DEAD_KEY);
-      } catch (_) {}
-      return [];
-    }
+    return _mirror.failed();
   }
 
   /**
    * @param {QueueEntry[]} arr
    */
   function _writeDead(arr) {
-    try {
-      localStorage.setItem(DEAD_KEY, JSON.stringify(arr || []));
-    } catch (e) {
-      console.warn('[v2Queue] dead-letter write failed:', e);
-    }
+    _mirror.save('dead', arr || []); // a full storage is warned of and the list kept as it was, as before
   }
 
   /**
@@ -1286,19 +1263,23 @@
 
   /* An entry's new state into the stored queue, or null to take it out. A
      full storage must not throw here: _settle's callers would never hear back
-     and the writes behind it would stall, or a sent write would go again. */
+     and the writes behind it would stall, or a sent write would go again.
+     False when another tab changed or removed the entry first. */
   /**
    * @param {string} id
    * @param {QueueEntry | null} state
    * @param {boolean} [flushed]
+   * @returns {boolean}
    */
   function _storeEntry(id, state, flushed) {
     _unsaved[id] = state;
     var q = _readQueue();
     if (flushed) q.last_flush_at = new Date().toISOString();
     try {
-      _writeQueue(q);
-    } catch (e) {}
+      return !_writeQueue(q).some(lost => lost.id === id);
+    } catch (e) {
+      return true; // kept in _unsaved until a save fits
+    }
   }
 
   /**
@@ -1434,9 +1415,10 @@
    * @param {QueueEntry} entry
    */
   function _start(entry) {
-    // Marked in storage so the other tabs leave it alone while it is out.
+    // Marked in storage so the other tabs leave it alone while it is out, and sent only once the store has the mark:
+    // one another tab replaced or removed first stays here, and the pump looks again.
     entry.sent_at = new Date().toISOString();
-    _storeEntry(entry.id, entry);
+    if (!_storeEntry(entry.id, entry)) return;
     // Before it goes, so the data layer knows before realtime can report it
     // whether the change was made in this tab.
     if (_onSend) {
@@ -1989,12 +1971,7 @@
     Object.keys(_waiters).forEach(function (id) {
       _resolveWaiters(id, { data: null, error: { message: 'outbox cleared' } });
     });
-    try {
-      localStorage.removeItem(QUEUE_KEY);
-    } catch (_) {}
-    try {
-      localStorage.removeItem(DEAD_KEY);
-    } catch (_) {}
+    _mirror.clear();
     _notify('clear');
   }
 
@@ -2057,6 +2034,10 @@
     claim: claim,
     release: release,
     subscribe: subscribe,
+    // Resolves once the outbox is loaded: at once from localStorage.
+    ready: function () {
+      return Promise.resolve();
+    },
     MAX_ENTRIES: MAX_ENTRIES,
     SLOW_AFTER: SLOW_AFTER,
   };
