@@ -12,7 +12,7 @@
    an object URL the page already holds (Demo Mode's sample parts too).
    A part that comes back from the server has an https address the engine can
    fetch. A part that is neither is left out and said so. */
-window.RecTranscriptRun = (function () {
+export const RecTranscriptRun = (function () {
   'use strict';
   /** @type {Record<string, Blob>} part id -> the file it was, for parts put up on this page */
   var blobs = {};
@@ -78,3 +78,5 @@ window.RecTranscriptRun = (function () {
   watch();
   return { partsFor: partsFor, missing: missing, go: go, cancel: cancel, forget: forget, watch: watch };
 })();
+
+window.RecTranscriptRun = RecTranscriptRun; // bridge until the classic files that read it import it

@@ -9,7 +9,7 @@
    dropWriting(send, host)     Send a PDF: the writing from the Word file deleted from the draft
    handedIn(send)              a real send's Word file to the edge function (original-start, the upload,
                                original-finish), quietly */
-window.SendWordKeep = (function () {
+export const SendWordKeep = (function () {
   'use strict';
   var StudentPage = /** @type {any} */ (window).StudentPage;
 
@@ -162,3 +162,5 @@ window.SendWordKeep = (function () {
 
   return { pictures: pictures, started: started, keep: keep, dropWriting: dropWriting, handedIn: handedIn };
 })();
+
+window.SendWordKeep = SendWordKeep; // bridge until the classic files that read it import it

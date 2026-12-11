@@ -10,7 +10,9 @@
    The decision is RecEditMath.silence; this file is where it shows, plays and
    is saved. Hooks: s/rec-listen.js asks `html`, s/rec-actions.js asks `keepOf`,
    s/rec-flow.js calls `apply` once a part is up. */
-window.RecTrim = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecTrim = (function () {
   'use strict';
   /** @type {any} */ var S = null;
 
@@ -74,3 +76,5 @@ window.RecTrim = (function () {
 
   return { of: of, keepOf: keepOf, lengthOf: lengthOf, html: html, apply: apply };
 })();
+
+window.RecTrim = RecTrim; // bridge until the classic files that read it import it

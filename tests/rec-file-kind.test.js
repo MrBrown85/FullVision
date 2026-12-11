@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'fs';
+import { appSource } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 
-const load = file => runInThisContext(readFileSync(file, 'utf-8'), { filename: file });
+const load = file => runInThisContext(appSource(file), { filename: file });
 load('s/rec-file-kind.js');
 const K = () => window.RecFileKind;
 const MB = 1024 * 1024;

@@ -45,6 +45,8 @@
    draws only if the same send is still on screen for the same student:
    StudentPage.whileCurrent drops it after Done, a new card or another
    class, and the send it belongs to must still be the one showing. */
+import { esc } from '../shared/html.js';
+
 (function () {
   'use strict';
 

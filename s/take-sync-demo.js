@@ -9,7 +9,7 @@
    ends every link handed out; lostDevice(sync) loses a device's memory and unsent pieces while the server's copy stays;
    secondDevice(student) is another device of the same student with its own empty store; reset() empties the server;
    `server` reads it back (pieces, puts, linkCalls, takes). */
-(function () {
+export const TakeSyncDemo = (function () {
   var MAX_PIECE = 262144;
   var MAX_PIECES = 1100;
   var LINK_MS = 900000;
@@ -208,5 +208,7 @@
     },
   };
 
-  /** @type {any} */ (window).TakeSyncDemo = { half: half, sim: sim, server: server };
+  return { half: half, sim: sim, server: server };
 })();
+
+window.TakeSyncDemo = TakeSyncDemo; // bridge until the classic files that read it import it

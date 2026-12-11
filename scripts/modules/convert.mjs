@@ -33,13 +33,14 @@ import { SETUPS, bridgeOf, diskRepo, dtsOf, gitRepo, importPath, isAppFile, over
 import { readerReport, testWords } from './readers.mjs';
 import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
-import { closureEdits, closureExports, lateOn } from './rules.mjs';
+import { closureEdits, closureExports, lateOn, offersNothing } from './rules.mjs';
 
 /* ── Refusal codes ──────────────────────────────────────────── */
 
 /** Every refusal has a stable code, so --survey can count them and the loop can see which blocks the most files. */
 export const CODES = {
-  GLOBAL_SET_IN_FUNCTION: 'sets its globals inside a function, in a shape no rule (rules.mjs) can rewrite yet',
+  GLOBAL_SET_IN_FUNCTION:
+    'sets its globals inside a function and exports nothing (rule OFFERS_NOTHING now makes it a module)',
   WINDOW_SET_SHAPE: 'sets a window name twice, in a chain, or over a name it declares',
   NAME_REASSIGNED_ELSEWHERE: 'another file sets one of its names again: it needs a setter',
   NAME_DECLARED_ELSEWHERE: 'another classic file declares one of its names too',
@@ -266,6 +267,7 @@ export function moduleText(info, plan) {
     );
     edits.push({ at: importAt(info), text: lines.join('\n') + '\n\n', rank: 0 });
   }
+  if (plan.empty && !plan.imports.size) edits.push(offersNothing(info));
   if (plan.bridge.length) {
     const bridged = new Set(plan.bridge);
     const last = ast.body.filter(st => declaredBy(st, plan).some(n => bridged.has(n))).pop();
@@ -317,17 +319,17 @@ export function planFiles(S, words, rels) {
     const offer = offerPlan(S, info, words);
     const tags = tagPlan(S, rel);
     const refusals = [...offer.refusals, ...strictProblems(info), ...tags.blockers];
-    if (!offer.exported.length)
-      refusals.push(
-        refuse(
-          'GLOBAL_SET_IN_FUNCTION',
-          'exports nothing: it sets its globals from inside a function, so it would stay a classic script' +
-            (offer.closuresWhy.length ? ` (${offer.closuresWhy.join('; ')})` : ''),
-        ),
+    /* Rule OFFERS_NOTHING (rules.mjs): a file with nothing to export becomes a module by `export {};`, and sets
+       on window from inside its functions whatever it set before, at the same moment. */
+    const empty = !offer.exported.length;
+    if (empty)
+      offer.notes.push(
+        'exports nothing: `export {};` makes it a module (rule OFFERS_NOTHING)' +
+          (offer.closuresWhy.length ? `; it still sets from inside: ${offer.closuresWhy.join('; ')}` : ''),
       );
     const moved = declarationMoves(S, rel, offer.declared);
     refusals.push(...moved.refusals);
-    return { rel, info, ...offer, moves: moved.moves, pages: tags.pages, refusals };
+    return { rel, info, ...offer, empty, moves: moved.moves, pages: tags.pages, refusals };
   });
   /* Imports last. A file refused stays classic, so the files that would import from it read the global: go round
      until no more are refused. */
@@ -387,7 +389,7 @@ export function editsFor(repo, S, plans, rels) {
   const edits = new Map();
   for (const p of plans) {
     edits.set(p.rel, moduleText(p.info, p));
-    edits.set(dtsOf(p.rel), declarationText(p.rel, repo.read(dtsOf(p.rel)), p.declared));
+    if (!p.empty) edits.set(dtsOf(p.rel), declarationText(p.rel, repo.read(dtsOf(p.rel)), p.declared));
   }
   for (const p of plans)
     for (const [file, names] of p.moves)

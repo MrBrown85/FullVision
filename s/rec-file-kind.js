@@ -6,7 +6,7 @@
    the device can read it), a project of a music program (GarageBand's own
    file is no sound yet: the steps to export one), too big, empty, or
    something else. The words are plain sentences with the way out in them. */
-window.RecFileKind = (function () {
+export const RecFileKind = (function () {
   'use strict';
   var MAX = 100 * 1024 * 1024; // the most an audio file may be (plan, call 5)
   var AUDIO = 'mp3 m4a wav wave ogg oga opus webm aac flac aif aiff'.split(' ');
@@ -139,3 +139,5 @@ window.RecFileKind = (function () {
     extOf: extOf,
   };
 })();
+
+window.RecFileKind = RecFileKind; // bridge until the classic files that read it import it

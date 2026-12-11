@@ -3,7 +3,7 @@
    (docs/plans/audio-submissions-plan.md, slice A3, "Paste a Link")? Pure: no
    page. Only https links; anything else gets a plain sentence that says what
    to do. check(text) gives { ok, url } or { ok: false, why, say }. */
-window.RecLinkCheck = (function () {
+export const RecLinkCheck = (function () {
   'use strict';
   var LONGEST = 2000;
   var SAY = {
@@ -39,3 +39,5 @@ window.RecLinkCheck = (function () {
 
   return { check: check, SAY: SAY };
 })();
+
+window.RecLinkCheck = RecLinkCheck; // bridge until the classic files that read it import it

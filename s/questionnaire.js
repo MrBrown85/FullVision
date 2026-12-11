@@ -4,6 +4,9 @@
    then its Goal Check-In), and Sent. Moved out of student.js, which holds
    the code box, the identity check, the edge function and drafts, and loads
    first. This file adds its screens with StudentPage.addScreens. */
+import { StudentQuestionKinds } from './question-kinds.js';
+import { esc } from '../shared/html.js';
+
 (function () {
   'use strict';
 

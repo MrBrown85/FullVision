@@ -3,7 +3,9 @@
    (docs/plans/audio-submissions-plan.md, slice A4; artboards 18, 20, 23, 24, 25 and the revision card of 22).
    Pure drawing: `c` is { p, rec, now, zone, msg }. Everything from the data goes through esc; the
    dates are RecCardModel's, in the class's zone. */
-window.RecCardView = (function () {
+import { esc } from '../shared/html.js';
+
+export const RecCardView = (function () {
   'use strict';
   var U = window.RecUi;
   const M = U.M;
@@ -197,3 +199,5 @@ window.RecCardView = (function () {
 
   return { unfinished: unfinished, partner: partner, sent: sent, late: late, closed: closed, revise: revise };
 })();
+
+window.RecCardView = RecCardView; // bridge until the classic files that read it import it

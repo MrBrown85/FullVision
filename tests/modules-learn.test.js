@@ -72,12 +72,19 @@ describe('rule 1, CLOSURE_RETURNS: a closure that sets its one global last', () 
   });
 });
 
-describe('rule 1 still refuses what it cannot prove safe, saying why', () => {
+/* Until rule OFFERS_NOTHING these were refused, GLOBAL_SET_IN_FUNCTION. Rule 1 still declines each, saying why, so no
+   `export const` is written; OFFERS_NOTHING makes the file a module that still sets window.Flags from inside, and proves. */
+describe('rule 1 still declines what it cannot prove safe, saying why', () => {
   const refused = text => {
-    const r = convert(flagsRepo(text), ['shared/flags.js']);
-    expect(r.ok).toBe(false);
-    expect(codes(r)).toEqual(['GLOBAL_SET_IN_FUNCTION']);
-    return r.plans[0].blockers[0];
+    const repo = flagsRepo(text);
+    const r = convert(repo, ['shared/flags.js']);
+    expect(r.ok).toBe(true);
+    expect(r.plans[0].closures).toEqual([]);
+    const made = r.edits.get('shared/flags.js');
+    expect(made).not.toMatch(/export const/);
+    expect(made).toMatch(/\nexport \{\};\n$/);
+    expect(proveFiles(repo, overlay(repo, r.edits), ['shared/flags.js']).ok).toBe(true);
+    return r.plans[0].notes.join('\n');
   };
 
   it('a closure that can return before it sets the global', () =>
@@ -364,6 +371,74 @@ describe('rule 4, GUARDED_BRIDGE: a top-level name put on window behind typeof w
     );
     expect(prove(t => t.replace("if (typeof window !== 'undefined') window.Slips = Slips;\n", ''))).toMatch(
       /NOT PROVED teacher\/slips.js: the old statement at line 6 is gone/,
+    );
+  });
+});
+
+/* The student page's shape: a file that hands its screens to another (s/app.js and StudentPage.addScreens), and the
+   phone's: a closure that sets its global through a name for window (teacher-mobile/revision-sheet.js). */
+const SCREENS = "(function () {\n  'use strict';\n  StudentPage.addScreens({ home: function () {} });\n})();\n";
+const ALIAS =
+  "(function () {\n  'use strict';\n  /** @type {any} */\n  var w = window;\n  w.MSheet = { html: function () {} };\n})();\n";
+const nothingRepo = (more = {}) =>
+  memRepo({
+    's/index.html': page(['s/student.js', 's/app.js', 's/sheet.js', 's/later.js']),
+    's/student.js': 'window.StudentPage = { addScreens: function () {} };\n',
+    's/app.js': SCREENS,
+    's/sheet.js': ALIAS,
+    's/later.js': 'window.Later = function () { return MSheet; };\n',
+    'types/globals/s/sheet.d.ts': '// What s/sheet.js sets.\ninterface Window {\n  MSheet: any;\n}\n',
+    ...more,
+  });
+const NOTHING = ['s/app.js', 's/sheet.js'];
+
+describe('rule OFFERS_NOTHING: a file that only runs, and exports nothing', () => {
+  const repo = nothingRepo();
+  const r = convert(repo, NOTHING);
+
+  it('becomes a module by one line at its end, every statement as it was, its declaration file untouched', () => {
+    expect(r.ok).toBe(true);
+    expect(r.edits.get('s/app.js')).toBe(
+      SCREENS +
+        '\n// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).\nexport {};\n',
+    );
+    expect(r.edits.get('s/sheet.js')).toMatch(
+      /^\(function \(\) \{[\s\S]*w\.MSheet = [\s\S]*\}\)\(\);\n\n\/\/ .*\nexport \{\};\n$/,
+    );
+    expect(r.edits.has('types/globals/s/sheet.d.ts')).toBe(false);
+    expect(r.edits.get('s/index.html')).toContain('<script type="module" src="/s/app.js">');
+    expect(proveFiles(repo, overlay(repo, r.edits), NOTHING).ok).toBe(true);
+  });
+
+  it('still refuses what a module would change: `this` at the top level', () => {
+    const rr = convert(nothingRepo({ 's/app.js': SCREENS.replace('})();', '}).call(this);') }), ['s/app.js']);
+    expect(rr.plans[0].refusals.map(x => x.code)).toEqual(['NOT_STRICT']);
+  });
+});
+
+describe('the proof catches an OFFERS_NOTHING rewrite that goes wrong', () => {
+  const repo = nothingRepo();
+  const made = convert(repo, NOTHING).edits;
+  const prove = (change, rels = NOTHING, base = repo, edits = new Map(made)) => {
+    for (const [rel, f] of Object.entries(change)) edits.set(rel, f(edits.get(rel) ?? base.read(rel)));
+    const r = proveFiles(base, overlay(base, edits), rels);
+    return r.ok ? 'PROVED' : r.lines.find(l => l.startsWith('NOT PROVED'));
+  };
+
+  it('passes as made', () => expect(prove({})).toBe('PROVED'));
+  it('the global it set from inside no longer set', () =>
+    expect(prove({ 's/sheet.js': t => t.replace('  w.MSheet = { html: function () {} };\n', '') })).toBe(
+      'NOT PROVED s/sheet.js: line 1 changes the closure at line 1 other than rule 1 (rules.mjs, CLOSURE_RETURNS) allows: only its last statement, window.X = e, may become return e, and only when it never returns early, sets window.X nowhere else and never reads X bare',
+    ));
+  it('an export list that names something', () =>
+    expect(prove({ 's/app.js': t => t.replace('export {};', "export { StudentPage } from './student.js';") })).toMatch(
+      /^NOT PROVED s\/app.js: line \d+: an export list; only declarations are exported/,
+    ));
+  it('`export {};` in a file that exports something else', () => {
+    const flags = flagsRepo();
+    const done = convert(flags, ['shared/flags.js']).edits;
+    expect(prove({ 'shared/flags.js': t => t + '\nexport {};\n' }, ['shared/flags.js'], flags, new Map(done))).toBe(
+      'NOT PROVED shared/flags.js: has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
     );
   });
 });
