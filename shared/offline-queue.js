@@ -908,15 +908,15 @@
   }
 
   /* Marks left by an owner that closed mid-send; this owner has nothing in
-     flight yet, so every entry is free to go again. */
+     flight yet, so every entry is free to go again. Each counts as an attempt: it may have landed (remove). */
   function _clearSentMarks() {
     var q = _readQueue();
     var changed = false;
     q.entries.forEach(function (e) {
-      if (e.sent_at) {
-        delete e.sent_at;
-        changed = true;
-      }
+      if (!e.sent_at) return;
+      delete e.sent_at;
+      e.attempts = (e.attempts || 0) + 1;
+      changed = true;
     });
     if (!changed) return;
     try {
