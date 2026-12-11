@@ -103,6 +103,9 @@ jobs:
       - name: Install Chromium
         if: steps.pick.outputs.run == 'true'
         run: |
+          # The runner image's Microsoft package source has failed apt-get update (403, unsigned, Dec 11 2026),
+          # which stopped Playwright's --with-deps from installing the browsers' Linux libraries. Nothing here needs it.
+          sudo rm -f /etc/apt/sources.list.d/microsoft*
           if [ "${{ steps.pw-cache.outputs.cache-hit }}" = "true" ]; then
             npx playwright install-deps chromium
           elif ! timeout 120 npx playwright install --with-deps chromium; then
