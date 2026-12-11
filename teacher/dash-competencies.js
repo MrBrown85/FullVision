@@ -376,7 +376,7 @@ export const DashCompetencies = (function () {
       '<div class="dash-comp-it" data-comp-sec="' +
       esc(r.id) +
       '"><button type="button" class="dash-comp-it-name" data-comp-go="' +
-      esc(DashInsights.gradebookHref(cid, [], { sectionIds: [r.id] })) +
+      esc(DashInsights.gradebookHref(cid, [], /** @type {any} */ ({ sectionIds: [r.id] }))) +
       '">' +
       esc(r.name) +
       '</button><span class="dash-comp-it-n' +

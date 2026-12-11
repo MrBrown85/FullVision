@@ -220,7 +220,7 @@ export const PageBulletins = (function () {
           return { pages: f.pageCount };
         })
         .concat(
-          BulletinEditFiles.kept(d.editId ? _editingNow() : null, d.removed).map(function (f) {
+          BulletinEditFiles.kept(d.editId ? _editingNow() : null, d.removed).map(function (/** @type {any} */ f) {
             return { pages: f.page_count };
           }),
         ),

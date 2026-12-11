@@ -3,7 +3,9 @@
    with Remove (Colin, Dec 9 2026: "do all 9 things"). A file taken off is only marked until Save
    (shared/data-bulletin-files.js saveBulletinChanges); Cancel puts it back. New files are the box's own chips, as
    for a new bulletin. */
-window.BulletinEditFiles = (function () {
+import { esc } from '../shared/html.js';
+
+export const BulletinEditFiles = (function () {
   'use strict';
 
   /** The bulletin's files still kept. @param {any} b @param {string[]} removed */
@@ -40,3 +42,5 @@ window.BulletinEditFiles = (function () {
 
   return { kept: kept, pages: pages, chipsHtml: chipsHtml };
 })();
+
+window.BulletinEditFiles = BulletinEditFiles; // bridge until the classic files that read it import it

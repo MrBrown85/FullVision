@@ -296,7 +296,7 @@ export const CmOtherClasses = (function () {
       state.cmCompReview && state.cmCompReview.kind,
       state.cmSelectedCourse && _cmClassReady(state.cmSelectedCourse),
     ].join('|');
-    CmKeepDraw.paintMain(document.getElementById('main'), html, shape, state.cmTab);
+    CmKeepDraw.paintMain(/** @type {Element} */ (document.getElementById('main')), html, shape, state.cmTab);
     if (scrollTop > 0) {
       var newDetail = document.querySelector('.cm-detail');
       if (newDetail) newDetail.scrollTop = scrollTop;
