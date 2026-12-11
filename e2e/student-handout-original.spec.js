@@ -160,7 +160,10 @@ test.describe('a handout with its original', () => {
   });
 
   test('pressed before the file is here, the row says Getting the PDF…', async ({ page }) => {
-    const { sheet } = await open(page, { original: WITH, hold: 1500 });
+    // The file is held back for 1.5 s; on WebKit on a GitHub runner the click alone can take that long, and the
+    // row has already been replaced by the time the check looks (Dec 10 2026), so the hold is longer there.
+    const hold = test.info().project.name.startsWith('webkit') ? 5000 : 1500;
+    const { sheet } = await open(page, { original: WITH, hold });
     await sheet.getByRole('button', { name: 'Open as PDF' }).click();
     await expect(sheet.getByRole('button').first()).toHaveText('Getting the PDF…');
     await expect(page.getByRole('dialog', { name: 'Save or Print' })).toHaveCount(0, { timeout: 8000 });
