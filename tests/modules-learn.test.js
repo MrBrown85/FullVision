@@ -72,8 +72,8 @@ describe('rule 1, CLOSURE_RETURNS: a closure that sets its one global last', () 
   });
 });
 
-/* Until rule 4 these were refused, GLOBAL_SET_IN_FUNCTION. Rule 1 still declines each, saying why, so no
-   `export const` is written; rule 4 makes the file a module that still sets window.Flags from inside, and proves. */
+/* Until rule OFFERS_NOTHING these were refused, GLOBAL_SET_IN_FUNCTION. Rule 1 still declines each, saying why, so no
+   `export const` is written; OFFERS_NOTHING makes the file a module that still sets window.Flags from inside, and proves. */
 describe('rule 1 still declines what it cannot prove safe, saying why', () => {
   const refused = text => {
     const repo = flagsRepo(text);
@@ -306,7 +306,7 @@ const nothingRepo = (more = {}) =>
   });
 const NOTHING = ['s/app.js', 's/sheet.js'];
 
-describe('rule 4, OFFERS_NOTHING: a file that only runs, and exports nothing', () => {
+describe('rule OFFERS_NOTHING: a file that only runs, and exports nothing', () => {
   const repo = nothingRepo();
   const r = convert(repo, NOTHING);
 
@@ -314,7 +314,7 @@ describe('rule 4, OFFERS_NOTHING: a file that only runs, and exports nothing', (
     expect(r.ok).toBe(true);
     expect(r.edits.get('s/app.js')).toBe(
       SCREENS +
-        '\n// A module that offers nothing: what it sets on window it sets from inside, as before (rule 4).\nexport {};\n',
+        '\n// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).\nexport {};\n',
     );
     expect(r.edits.get('s/sheet.js')).toMatch(
       /^\(function \(\) \{[\s\S]*w\.MSheet = [\s\S]*\}\)\(\);\n\n\/\/ .*\nexport \{\};\n$/,
@@ -330,7 +330,7 @@ describe('rule 4, OFFERS_NOTHING: a file that only runs, and exports nothing', (
   });
 });
 
-describe('the proof catches a rule 4 rewrite that goes wrong', () => {
+describe('the proof catches an OFFERS_NOTHING rewrite that goes wrong', () => {
   const repo = nothingRepo();
   const made = convert(repo, NOTHING).edits;
   const prove = (change, rels = NOTHING, base = repo, edits = new Map(made)) => {
@@ -352,7 +352,7 @@ describe('the proof catches a rule 4 rewrite that goes wrong', () => {
     const flags = flagsRepo();
     const done = convert(flags, ['shared/flags.js']).edits;
     expect(prove({ 'shared/flags.js': t => t + '\nexport {};\n' }, ['shared/flags.js'], flags, new Map(done))).toBe(
-      'NOT PROVED shared/flags.js: has `export {};` beside other exports; rule 4 (OFFERS_NOTHING) allows it only in a file that exports nothing',
+      'NOT PROVED shared/flags.js: has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
     );
   });
 });

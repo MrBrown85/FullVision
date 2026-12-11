@@ -37,7 +37,7 @@
 //     is still set.
 // The import goes in when the bridge comes off (plan, slice 11), once the entry module (slice 10) sets the order.
 //
-// Rule 4, OFFERS_NOTHING (code GLOBAL_SET_IN_FUNCTION, round 4, the student page): a file that declares nothing at
+// Rule OFFERS_NOTHING (code GLOBAL_SET_IN_FUNCTION, the student page): a file that declares nothing at
 // the top level and sets nothing on window there, only runs: it hands its screens to another file
 // (`StudentPage.addScreens({ … })`, s/app.js and eight more), listens for events (teacher-mobile/pin-page.js), or sets
 // window.X from inside its closure (teacher-mobile/revision-sheet.js's `w.MRevisionSheet = …`). It has nothing to
@@ -50,7 +50,7 @@
 // name the old file put on window to be put there by the new one.
 //
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
-// 1's shape, rule 3's test of a page's order and rule 4's line.
+// 1's shape, rule 3's test of a page's order and OFFERS_NOTHING's line.
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
 import { windowName } from './repo.mjs';
@@ -174,16 +174,16 @@ export function lateOn(pages, rel, mod) {
   return out;
 }
 
-/** Rule 4: the text edit that makes a file that offers nothing a module, `export {};` after its last statement. */
+/** OFFERS_NOTHING: the text edit that makes a file that offers nothing a module, `export {};` after its last statement. */
 export function offersNothing(info) {
   const last = info.ast.body[info.ast.body.length - 1];
   const end = info.src.indexOf('\n', last.end);
   return {
     at: end < 0 ? info.src.length : end,
-    text: '\n\n// A module that offers nothing: what it sets on window it sets from inside, as before (rule 4).\nexport {};',
+    text: '\n\n// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).\nexport {};',
   };
 }
 
-/** Rule 4, for prove.mjs: `export {};`, an export of nothing. */
+/** OFFERS_NOTHING, for prove.mjs: `export {};`, an export of nothing. */
 export const isEmptyExport = st =>
   st.type === 'ExportNamedDeclaration' && !st.declaration && !st.source && st.specifiers.length === 0;

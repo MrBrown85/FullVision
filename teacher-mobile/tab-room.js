@@ -59,5 +59,5 @@
   if (window.visualViewport) window.visualViewport.addEventListener('resize', soon);
 })();
 
-// A module that offers nothing: what it sets on window it sets from inside, as before (rule 4).
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
 export {};

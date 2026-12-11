@@ -75,7 +75,7 @@ function matchStatements(old, now) {
   if (i < old.ast.body.length) throw new Error(`the old statement at line ${lineOf(old.src, old.ast.body[i])} is gone`);
   if (empty && (exported.size || empty > 1))
     throw new Error(
-      'has `export {};` beside other exports; rule 4 (OFFERS_NOTHING) allows it only in a file that exports nothing',
+      'has `export {};` beside other exports; rule OFFERS_NOTHING allows it only in a file that exports nothing',
     );
   return { imports, bridges, exported };
 }

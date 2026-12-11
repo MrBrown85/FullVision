@@ -39,7 +39,8 @@ import { closureEdits, closureExports, lateOn, offersNothing } from './rules.mjs
 
 /** Every refusal has a stable code, so --survey can count them and the loop can see which blocks the most files. */
 export const CODES = {
-  GLOBAL_SET_IN_FUNCTION: 'sets its globals inside a function and exports nothing (rule 4 now makes it a module)',
+  GLOBAL_SET_IN_FUNCTION:
+    'sets its globals inside a function and exports nothing (rule OFFERS_NOTHING now makes it a module)',
   WINDOW_SET_SHAPE: 'sets a window name twice, in a chain, or over a name it declares',
   NAME_REASSIGNED_ELSEWHERE: 'another file sets one of its names again: it needs a setter',
   NAME_DECLARED_ELSEWHERE: 'another classic file declares one of its names too',
@@ -314,12 +315,12 @@ export function planFiles(S, words, rels) {
     const offer = offerPlan(S, info, words);
     const tags = tagPlan(S, rel);
     const refusals = [...offer.refusals, ...strictProblems(info), ...tags.blockers];
-    /* Rule 4, OFFERS_NOTHING (rules.mjs): a file with nothing to export becomes a module by `export {};`, and sets
+    /* Rule OFFERS_NOTHING (rules.mjs): a file with nothing to export becomes a module by `export {};`, and sets
        on window from inside its functions whatever it set before, at the same moment. */
     const empty = !offer.exported.length;
     if (empty)
       offer.notes.push(
-        'exports nothing: `export {};` makes it a module (rule 4, OFFERS_NOTHING)' +
+        'exports nothing: `export {};` makes it a module (rule OFFERS_NOTHING)' +
           (offer.closuresWhy.length ? `; it still sets from inside: ${offer.closuresWhy.join('; ')}` : ''),
       );
     const moved = declarationMoves(S, rel, offer.declared);
