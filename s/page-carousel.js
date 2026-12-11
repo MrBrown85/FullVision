@@ -30,7 +30,9 @@
    that has not come shows a plain grey box, the same size. Nothing here
    reaches the network itself, and nothing is said when a page does not
    come. */
-var StudentPageCarousel = (function () {
+import { esc } from '../shared/html.js';
+
+export var StudentPageCarousel = (function () {
   'use strict';
 
   var SEP = ' · ';
@@ -387,3 +389,6 @@ var StudentPageCarousel = (function () {
     ratioOf: ratioOf,
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { StudentPageCarousel });

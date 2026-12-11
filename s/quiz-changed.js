@@ -22,7 +22,12 @@
    question with StudentPage._test.quizDemoChange (a test or a tour), so the same screen shows.
 
    Behind the build switch quizBlocks (Stage 3). The key never comes this way: a key change moves no version. */
-window.StudentQuizChanged = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { StudentQuizModel } from './quiz-model.js';
+import { StudentQuizPicture } from './quiz-picture.js';
+import { esc } from '../shared/html.js';
+
+export const StudentQuizChanged = (function () {
   'use strict';
 
   const NOTE = 'Your teacher changed this question. Check your answer.';
@@ -367,3 +372,5 @@ window.StudentQuizChanged = (function () {
     queue: queue,
   };
 })();
+
+window.StudentQuizChanged = StudentQuizChanged; // bridge until the classic files that read it import it

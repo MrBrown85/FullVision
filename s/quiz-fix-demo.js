@@ -5,7 +5,7 @@
    the returned marking has it Not Right, it is of a kind the page takes a fix for, the teacher did not decide it for
    this student (Change Points, Count As Right, an answer given points by hand, Full Points or Dropped for everyone), and fixing has not ended (Show Answers to Everyone). Nothing here knows a right answer it is not given,
    or works out a grade. */
-window.StudentQuizFixDemo = (function () {
+export const StudentQuizFixDemo = (function () {
   'use strict';
 
   const F = /** @type {any} */ (window).StudentQuizFix;
@@ -98,3 +98,5 @@ window.StudentQuizFixDemo = (function () {
 
   return { demo: demo, demoSend: demoSend };
 })();
+
+window.StudentQuizFixDemo = StudentQuizFixDemo; // bridge until the classic files that read it import it
