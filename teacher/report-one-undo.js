@@ -4,7 +4,7 @@
    on Print Reports outside a text box. A change made some other way since
    (the toast's Undo, another tab, a reload) ends the list rather than undo
    past it. */
-window.ReportOneUndo = (function () {
+export const ReportOneUndo = (function () {
   'use strict';
 
   /** @type {{ cid: string, before: any, after: string, label: string }[]} */
@@ -54,3 +54,5 @@ window.ReportOneUndo = (function () {
 
   return { push: push, drop: drop, take: take, isKey: isKey };
 })();
+
+window.ReportOneUndo = ReportOneUndo; // bridge until the classic files that read it import it

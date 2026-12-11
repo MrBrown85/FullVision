@@ -221,7 +221,7 @@ export const AssignCopyClassView = (function () {
       '<button type="button" class="btn btn-ghost" data-action="editMyWording">Edit My Wording</button>' +
       '<button type="button" class="btn btn-primary" data-action="useCompetencyRubric">Use This Rubric</button></div>' +
       // html-safe: RubricBank.gridHtml escapes every name and descriptor
-      RubricBank.gridHtml(cid, { criteria: criteria }, AssignFormEach.gridOpts(pageState, 'tags')) +
+      RubricBank.gridHtml(cid, /**@type{any}*/ ({ criteria: criteria }), AssignFormEach.gridOpts(pageState, 'tags')) +
       '<div class="af-tag-rubric-note">Your wording is used wherever these competencies appear, in every class. Use This Rubric makes it a rubric you can rename, reword just for this work, and reuse.</div>' +
       '</div>';
     if (!ready) {

@@ -192,7 +192,7 @@ export function textReads(name, text, rel) {
 /** Each converted file's tag as a page has it now, and as it will be. */
 function moduleTags(repo, rels) {
   const out = [];
-  for (const page of readPages(repo))
+  for (const page of readPages(repo).filter(p => !p.onDemand))
     for (const t of page.tags.filter(t => rels.includes(t.path))) {
       const before = page.html.slice(t.start, t.end);
       out.push({ rel: t.path, before, after: before.replace(/\sdefer(?=[\s>])/i, ' type="module"') });

@@ -30,6 +30,8 @@ import * as walk from 'acorn-walk';
 import { listsFile } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
 import {
+  ROUTER,
+  ROUTER_IMPORTS,
   SETUPS,
   bridgeOf,
   diskRepo,
@@ -247,8 +249,10 @@ function tagPlan(S, rel) {
       if (attrs !== 'defer src' || t.content.trim())
         blockers.push(refuse('TAG_NOT_DEFER', `${p.rel} loads it with ${attrs || 'no attributes'}, not plain defer`));
     }
+  /* The router names a file it loads on demand; that list is a page of its own (repo.mjs onDemandPages). */
+  const routed = pages.some(p => p.onDemand);
   for (const f of S.files.values())
-    if (f.rel !== rel && listsFile(f.rel, f.src, rel))
+    if (f.rel !== rel && !(routed && (f.rel === ROUTER || f.rel === ROUTER_IMPORTS)) && listsFile(f.rel, f.src, rel))
       blockers.push(refuse('ON_DEMAND', `${f.rel} names it (it may load it on demand, which needs type=module there)`));
   return { pages, blockers };
 }
@@ -290,6 +294,13 @@ function importPlan(S, info, pages, from) {
     /* Rule 3, LATE_READS_STAY_GLOBAL (rules.mjs): a module some page loads after this file, or not at all, is not
        imported (an import would run it first); the name stays a global read, which that module's bridge sets at
        the moment the classic file set it before. */
+    /* A name the file checks for before it uses it (window.X, typeof X) stays a global: an import would stop the
+       whole file, and every page part that needs it, when the optional file fails to load (#2648: a failed
+       teacher/assign-audio.js kept the Assignments page from drawing). */
+    if (info.optional.has(name)) {
+      late.push({ name, mod, optional: true });
+      continue;
+    }
     if (lateOn(pages, info.rel, mod).length) {
       late.push({ name, mod });
       continue;
@@ -495,13 +506,34 @@ export function editsFor(repo, S, plans, rels) {
   for (const p of plans)
     for (const [file, names] of p.moves)
       edits.set(file, withoutNames(edits.has(file) ? edits.get(file) : repo.read(file), new Set(names)));
-  for (const page of S.pages.filter(pg => pg.tags.some(t => rels.includes(t.path))))
+  for (const page of S.pages.filter(pg => !pg.onDemand && pg.tags.some(t => rels.includes(t.path))))
     edits.set(page.rel, pageText(page, rels));
+  /* A file the router loads on demand: its "tag swap" is its line in router-imports.js. */
+  const routed = S.pages
+    .filter(pg => pg.onDemand)
+    .flatMap(pg => pg.tags.filter(t => t.onDemand && rels.includes(t.path)));
+  if (routed.length) edits.set(ROUTER_IMPORTS, routerImportsText(repo.read(ROUTER_IMPORTS), S.pages, rels));
   for (const s of SETUPS) {
     const text = repo.read(s);
     if (text !== null && setupText(text, rels) !== text) edits.set(s, setupText(text, rels));
   }
   return edits;
+}
+
+/** teacher/router-imports.js with a line for every file the router loads on demand that is a module, those of
+    `rels` included, in the router's order: `'/teacher/x.js': () => import('./x.js'),`. Only the object's lines are
+    written; the rest of the file stays as it is. */
+export function routerImportsText(text, pages, rels) {
+  const open = 'export const RouterImports = {';
+  const at = text === null ? -1 : text.indexOf(open);
+  const end = at < 0 ? -1 : text.indexOf('};', at + open.length);
+  if (end < 0) throw new Error(`${ROUTER_IMPORTS} must exist and hold ${open.trim()} … };`);
+  const files = [];
+  for (const page of pages.filter(p => p.onDemand))
+    for (const t of page.tags.filter(t => t.onDemand))
+      if ((t.attrs.type === 'module' || rels.includes(t.path)) && !files.includes(t.path)) files.push(t.path);
+  const lines = files.map(f => `  '/${f}': () => import('${importPath(ROUTER_IMPORTS, f)}'),`);
+  return text.slice(0, at + open.length) + '\n' + lines.map(l => l + '\n').join('') + text.slice(end);
 }
 
 /** Plans every file and, when none is refused, the new text of every file it changes. */
@@ -524,11 +556,13 @@ function report(r) {
     out.push(`  on the bridge (${p.bridge.length}): ${p.bridge.join(', ') || 'nothing'}`);
     for (const [mod, names] of p.imports) out.push(`  imports from ${mod}: ${names.join(', ')}`);
     if (p.shared.length) out.push(`  getter and setter on window (${p.shared.length}): ${p.shared.join(', ')}`);
-    for (const { name, mod, shared } of p.late)
+    for (const { name, mod, shared, optional } of p.late)
       out.push(
         shared
           ? `  reads and sets ${name} as a global: ${mod} shares it (SHARED_VARIABLES)`
-          : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
+          : optional
+            ? `  reads ${name} as a global: it checks for it first, so ${mod} failing to load cannot stop this file`
+            : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
       );
     for (const n of p.notes) out.push(`  note: ${n}`);
     out.push(`  tags swapped on: ${p.pages.map(pg => pg.rel).join(', ')}`);

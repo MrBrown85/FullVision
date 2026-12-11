@@ -232,7 +232,16 @@ const importTarget = (rel, spec) => path.posix.normalize(path.posix.join(path.po
 /** Each page loads the same files in the same order; only the converted files' tags changed, defer to module. */
 function provePages(oldRepo, newRepo, rels) {
   const before = new Map(readPages(oldRepo).map(p => [p.rel, p]));
-  for (const page of readPages(newRepo)) {
+  /* A file new since the old commit that a page loads as a module (new files start as modules; teacher/router-
+     imports.js came with the router's import()) is no tag the converter changed: it is left out of the count. */
+  const added = t =>
+    t.path &&
+    oldRepo.read(t.path) === null &&
+    t.attrs.type === 'module' &&
+    !rels.includes(t.path) &&
+    readAppFile(t.path, newRepo.read(t.path)).module;
+  for (const full of readPages(newRepo)) {
+    const page = { ...full, tags: full.tags.filter(t => !added(t)) };
     const was = before.get(page.rel);
     const touches = page.tags.some(t => rels.includes(t.path));
     if (!was) {

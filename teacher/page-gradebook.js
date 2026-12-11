@@ -41,7 +41,7 @@ export const PageGradebook = (function () {
    *   searchText: string,
    *   _averageStudents: any[] | null,
    *   sortCol: GradebookSort | null,
-   *   _printShownIds: string[] | null,
+   *   _printShownIds: any,
    *   _toReturnOnly: boolean,
    *   _toGradeOnly: boolean,
    *   _work: GradebookWork | null,
