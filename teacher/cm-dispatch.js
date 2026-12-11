@@ -2,7 +2,11 @@
 /* cm-dispatch.js — Class Settings: the click, input, change, key and blur handlers. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmDispatch = (function () {
+import { CmGradingBars } from './cm-grading-bars.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import { CmQuestionnaires } from './cm-questionnaires.js';
+
+export const CmDispatch = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -1028,3 +1032,5 @@
     handleKeydown: handleKeydown,
   };
 })();
+
+window.CmDispatch = CmDispatch; // bridge until the classic files that read it import it

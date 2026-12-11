@@ -29,11 +29,22 @@ import { execFileSync } from 'node:child_process';
 import * as walk from 'acorn-walk';
 import { listsFile } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
-import { SETUPS, bridgeOf, diskRepo, dtsOf, gitRepo, importPath, isAppFile, overlay, study } from './repo.mjs';
+import {
+  SETUPS,
+  bridgeOf,
+  diskRepo,
+  dtsOf,
+  gitRepo,
+  importPath,
+  isAppFile,
+  overlay,
+  sharedOf,
+  study,
+} from './repo.mjs';
 import { readerReport, testWords } from './readers.mjs';
 import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
-import { closureEdits, closureExports, lateOn, offersNothing } from './rules.mjs';
+import { closureEdits, closureExports, lateOn, offersNothing, sharedProblem, sharedText } from './rules.mjs';
 
 /* ── Refusal codes ──────────────────────────────────────────── */
 
@@ -84,29 +95,44 @@ function offerPlan(S, info, words) {
   }
   const exported = [...info.top.keys(), ...asWindow.map(s => s.name), ...closed.map(t => t.name)];
   const bridge = [];
+  const shared = [];
   for (const name of exported) {
     const setters = others.filter(f => f.writes.has(name) || f.windowSets.some(s => s.name === name));
     const declarers = others.filter(f => !f.module && f.top.has(name));
-    if (setters.length)
-      refusals.push(
-        refuse(
-          'NAME_REASSIGNED_ELSEWHERE',
-          `${name} is set again by ${list(setters)}: it needs a setter (plan, The Bridge, rule 2)`,
-        ),
-      );
     if (declarers.length)
       refusals.push(refuse('NAME_DECLARED_ELSEWHERE', `${name} is also declared by ${list(declarers)}`));
     const readers = others.filter(f => f.reads.has(name) && !f.top.has(name));
-    if (info.reassigned.has(name)) {
-      if (readers.length || words.has(name))
+    const stale = info.reassigned.has(name) && (readers.length > 0 || words.has(name));
+    if (setters.length || stale) {
+      /* SHARED_VARIABLES (rules.mjs): a getter and setter on window, so every file has the one variable. */
+      const problem = sharedProblem(info, name);
+      if (!problem) {
+        shared.push(name);
+        notes.push(
+          `${name} is set again by ${setters.length ? list(setters) : 'this file and read by ' + (list(readers) || 'a test')}: ` +
+            'a getter and setter on window (SHARED_VARIABLES)',
+        );
+        continue;
+      }
+      if (setters.length)
+        refusals.push(
+          refuse(
+            'NAME_REASSIGNED_ELSEWHERE',
+            `${name} is set again by ${list(setters)}: it needs a setter, and SHARED_VARIABLES cannot give one (${problem})`,
+          ),
+        );
+      if (stale)
         refusals.push(
           refuse(
             'NAME_REASSIGNED_HERE',
             `${name} is set again by this file and read by ${list(readers) || 'a test'}: ` +
-              'a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
+              `a copy on window would go stale; it needs a getter, and SHARED_VARIABLES cannot give one (${problem})`,
           ),
         );
-      else notes.push(`${name} is set again by this file and read nowhere else: exported, not on the bridge`);
+      continue;
+    }
+    if (info.reassigned.has(name)) {
+      notes.push(`${name} is set again by this file and read nowhere else: exported, not on the bridge`);
       continue;
     }
     if (!isOldBridgeName(info, name)) bridge.push(name);
@@ -114,8 +140,8 @@ function offerPlan(S, info, words) {
   for (const t of closed) notes.push(`window.${t.name} becomes export const ${t.name} (rule 1, CLOSURE_RETURNS)`);
   /* What the declaration file points at the module: the bridge, and a bridge line the file had already
      (shared/quiz-picture-shrink.js's `(window).QuizPictureShrink = QuizPictureShrink`), which the proof holds too. */
-  const declared = exported.filter(n => bridge.includes(n) || isOldBridgeName(info, n));
-  return { exported, bridge, declared, asWindow, closures: closed, closuresWhy: closures.why, refusals, notes };
+  const declared = exported.filter(n => bridge.includes(n) || shared.includes(n) || isOldBridgeName(info, n));
+  return { exported, bridge, shared, declared, asWindow, closures: closed, closuresWhy: closures.why, refusals, notes };
 }
 
 const list = files => files.map(f => f.rel).join(', ');
@@ -182,11 +208,18 @@ function tagPlan(S, rel) {
 
 /* ── Imports ─────────────────────────────────────────────────── */
 
-/** name → the module that bridges it: the modules already in the repo, and the files this run converts. */
+/** name → the module that bridges it: the modules already in the repo, and the files this run converts. `shared`
+    holds the names a module shares through SHARED_VARIABLES's getter and setter, which are read and set as globals. */
 function providers(S, converting) {
   const out = new Map();
-  for (const f of S.files.values()) if (f.module) for (const n of bridgeOf(f)) out.set(n, f.rel);
-  for (const p of converting) for (const n of p.declared) out.set(n, p.rel); // its bridge, old and new
+  out.shared = new Set();
+  for (const f of S.files.values())
+    if (f.module) {
+      for (const n of bridgeOf(f)) out.set(n, f.rel);
+      for (const n of sharedOf(f)) out.shared.add(n);
+    }
+  for (const p of converting) for (const n of p.declared) out.set(n, p.rel); // its bridge, old and new, and shared
+  for (const p of converting) for (const n of p.shared) out.shared.add(n);
   return out;
 }
 
@@ -197,6 +230,11 @@ function importPlan(S, info, pages, from) {
   for (const name of [...info.bare].sort()) {
     const mod = from.get(name);
     if (!mod || mod === info.rel || info.top.has(name)) continue;
+    /* SHARED_VARIABLES: a name shared through a getter and setter is read and set as a global. */
+    if (from.shared.has(name)) {
+      late.push({ name, mod, shared: true });
+      continue;
+    }
     if (info.writes.has(name))
       blockers.push(refuse('SETS_IMPORT', `sets ${name}, which ${mod} owns: an import cannot be set`));
     /* Rule 3, LATE_READS_STAY_GLOBAL (rules.mjs): a module some page loads after this file, or not at all, is not
@@ -268,9 +306,11 @@ export function moduleText(info, plan) {
     edits.push({ at: importAt(info), text: lines.join('\n') + '\n\n', rank: 0 });
   }
   if (plan.empty && !plan.imports.size) edits.push(offersNothing(info));
+  const shared = plan.shared || [];
+  const after = new Set([...plan.bridge, ...shared]);
+  const lastOf = ast.body.filter(st => declaredBy(st, plan).some(n => after.has(n))).pop();
   if (plan.bridge.length) {
-    const bridged = new Set(plan.bridge);
-    const last = ast.body.filter(st => declaredBy(st, plan).some(n => bridged.has(n))).pop();
+    const last = lastOf;
     const single =
       plan.bridge.length === 1 && [...plan.asWindow, ...plan.closures].some(s => s.name === plan.bridge[0]);
     const text = single
@@ -279,6 +319,7 @@ export function moduleText(info, plan) {
         `Object.assign(window, { ${plan.bridge.join(', ')} });`;
     edits.push({ at: lineEnd(src, last.end), text });
   }
+  if (shared.length) edits.push({ at: lineEnd(src, lastOf.end), text: sharedText(shared), rank: 2 });
   return splice(src, edits);
 }
 
@@ -422,8 +463,13 @@ function report(r) {
     out.push(`  exports (${p.exported.length}): ${p.exported.join(', ')}`);
     out.push(`  on the bridge (${p.bridge.length}): ${p.bridge.join(', ') || 'nothing'}`);
     for (const [mod, names] of p.imports) out.push(`  imports from ${mod}: ${names.join(', ')}`);
-    for (const { name, mod } of p.late)
-      out.push(`  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`);
+    if (p.shared.length) out.push(`  getter and setter on window (${p.shared.length}): ${p.shared.join(', ')}`);
+    for (const { name, mod, shared } of p.late)
+      out.push(
+        shared
+          ? `  reads and sets ${name} as a global: ${mod} shares it (SHARED_VARIABLES)`
+          : `  reads ${name} as a global: ${mod} loads after it (rule 3, LATE_READS_STAY_GLOBAL)`,
+      );
     for (const n of p.notes) out.push(`  note: ${n}`);
     out.push(`  tags swapped on: ${p.pages.map(pg => pg.rel).join(', ')}`);
   }

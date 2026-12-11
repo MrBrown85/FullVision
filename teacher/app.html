@@ -315,7 +315,7 @@
     <script defer src="/shared/supabase.js"></script>
     <script defer src="/shared/constants.js"></script>
     <script defer src="/shared/line-icons-more.js"></script>
-    <script defer src="/shared/reporting-term-presets.js"></script>
+    <script type="module" src="/shared/reporting-term-presets.js"></script>
     <script defer src="/shared/data-utilities.js"></script>
     <script defer src="/shared/data-report-notes.js"></script>
     <script defer src="/shared/data-scoring.js"></script>
@@ -379,7 +379,7 @@
     <script type="module" src="/shared/grade-state.js"></script>
     <script type="module" src="/shared/grader.js"></script>
     <script type="module" src="/shared/grader-quiz.js"></script>
-    <script defer src="/shared/quiz-piece.js"></script>
+    <script type="module" src="/shared/quiz-piece.js"></script>
     <script type="module" src="/shared/rubric-draft.js"></script>
     <script type="module" src="/shared/rubric-checks.js"></script>
     <script type="module" src="/shared/rubric-comments.js"></script>
@@ -407,12 +407,12 @@
     <script defer src="/shared/team-groups.js"></script>
     <script type="module" src="/shared/data-teams.js"></script>
     <script type="module" src="/shared/data-teams-demo.js"></script>
-    <script defer src="/teacher/team-teacher-model.js"></script>
-    <script defer src="/teacher/team-dialog.js"></script>
-    <script defer src="/teacher/team-asking.js"></script>
-    <script defer src="/teacher/team-change-move.js"></script>
-    <script defer src="/teacher/team-change.js"></script>
-    <script defer src="/teacher/team-hooks.js"></script>
+    <script type="module" src="/teacher/team-teacher-model.js"></script>
+    <script type="module" src="/teacher/team-dialog.js"></script>
+    <script type="module" src="/teacher/team-asking.js"></script>
+    <script type="module" src="/teacher/team-change-move.js"></script>
+    <script type="module" src="/teacher/team-change.js"></script>
+    <script type="module" src="/teacher/team-hooks.js"></script>
     <script type="module" src="/shared/data-teams-live.js"></script>
     <!-- Photos: shrinking and the queue that keeps them (Add Work in the grader) -->
     <script defer src="/shared/photo-shrink.js"></script>
@@ -463,39 +463,39 @@
     <script type="module" src="/s/quiz-later.js"></script>
     <script type="module" src="/s/quiz-fix.js"></script>
     <script type="module" src="/s/quiz-fix-demo.js"></script>
-    <script defer src="/teacher/focus-back.js"></script>
-    <script defer src="/teacher/keep-dom.js"></script>
-    <script defer src="/teacher/sidebar-keep.js"></script>
+    <script type="module" src="/teacher/focus-back.js"></script>
+    <script type="module" src="/teacher/keep-dom.js"></script>
+    <script type="module" src="/teacher/sidebar-keep.js"></script>
     <!-- The App Icon Count: To Grade on the home-screen icon, and its switch in the account menu -->
     <script type="module" src="/shared/app-badge.js"></script>
     <script type="module" src="/shared/app-badge-teacher.js"></script>
     <script defer src="/teacher/ui.js"></script>
-    <script defer src="/teacher/help-video.js"></script>
+    <script type="module" src="/teacher/help-video.js"></script>
     <!-- seed-data.js (113KB) lazy-loaded by loadSeedIfNeeded() — only fetched for new accounts -->
     <!-- Submodules (loaded before their parent page modules) -->
     <script defer src="/teacher/report-scores.js"></script>
-    <script defer src="/teacher/drafts-before-print.js"></script>
-    <script defer src="/teacher/print-legal.js"></script>
+    <script type="module" src="/teacher/drafts-before-print.js"></script>
+    <script type="module" src="/teacher/print-legal.js"></script>
     <script defer src="/teacher/print-box.js"></script>
     <script defer src="/teacher/print-box-bind.js"></script>
     <script defer src="/teacher/report-blocks.js"></script>
-    <script defer src="/teacher/report-response.js"></script>
-    <script defer src="/teacher/report-legend.js"></script>
-    <script defer src="/teacher/report-student-page.js"></script>
+    <script type="module" src="/teacher/report-response.js"></script>
+    <script type="module" src="/teacher/report-legend.js"></script>
+    <script type="module" src="/teacher/report-student-page.js"></script>
     <script defer src="/teacher/comment-realiser.js"></script>
-    <script defer src="/teacher/comment-lint.js"></script>
+    <script type="module" src="/teacher/comment-lint.js"></script>
     <script defer src="/shared/bank-comment.js"></script>
-    <script defer src="/teacher/comment-bank-habits.js"></script>
+    <script type="module" src="/teacher/comment-bank-habits.js"></script>
     <script defer src="/teacher/comment-bank.js"></script>
     <script defer src="/teacher/comment-personal.js"></script>
     <!-- vendor/qrcode.js loads the first time slips or cards are printed:
          QrSlips.printSheet waits for it (withScripts in router.js). -->
     <script defer src="/shared/questionnaire-templates.js"></script>
-    <script defer src="/shared/questionnaires.js"></script>
-    <script defer src="/teacher/qr-slips.js"></script>
+    <script type="module" src="/shared/questionnaires.js"></script>
+    <script type="module" src="/teacher/qr-slips.js"></script>
     <script type="module" src="/teacher/question-cards.js"></script>
-    <script defer src="/teacher/cm-reflect-builder.js"></script>
-    <script defer src="/teacher/cm-reflect-answers.js"></script>
+    <script type="module" src="/teacher/cm-reflect-builder.js"></script>
+    <script type="module" src="/teacher/cm-reflect-answers.js"></script>
     <!-- Quizzes (Q2b): the Quiz card on the assessment form, behind the quizzes build switch -->
     <script type="module" src="/shared/data-quiz-kinds.js"></script>
     <script type="module" src="/shared/data-quiz-passages.js"></script>
@@ -528,7 +528,7 @@
     <script type="module" src="/shared/data-quiz-fix.js"></script>
     <script type="module" src="/teacher/quiz-results-same.js"></script>
     <script type="module" src="/teacher/quiz-results.js"></script>
-    <script defer src="/teacher/quiz-card-line.js"></script>
+    <script type="module" src="/teacher/quiz-card-line.js"></script>
     <!-- A quiz graded in its own card, By Student (quiz board G3), behind the quizCard switch -->
     <script type="module" src="/teacher/quiz-card-grade-draw.js"></script>
     <script type="module" src="/teacher/quiz-card-kit.js"></script>
@@ -548,16 +548,16 @@
     <script type="module" src="/teacher/quiz-card-undo.js"></script>
     <script type="module" src="/teacher/quiz-card-competency.js"></script>
     <script type="module" src="/teacher/quiz-card-observe.js"></script>
-    <script defer src="/teacher/cm-questionnaires.js"></script>
+    <script type="module" src="/teacher/cm-questionnaires.js"></script>
     <script type="module" src="/teacher/card-show.js"></script>
-    <script defer src="/teacher/student-cards.js"></script>
-    <script defer src="/teacher/student-page-students.js"></script>
+    <script type="module" src="/teacher/student-cards.js"></script>
+    <script type="module" src="/teacher/student-page-students.js"></script>
     <!-- Sticker Sheets for Scanning (B4); jsQR (vendor/jsqr) loads only when a scan is read -->
     <script type="module" src="/shared/data-scan-labels.js"></script>
     <script defer src="/shared/scan-label-look.js"></script>
     <script type="module" src="/shared/scan-label-pool.js"></script>
     <script type="module" src="/shared/scan-label-read.js"></script>
-    <script defer src="/teacher/scan-labels.js"></script>
+    <script type="module" src="/teacher/scan-labels.js"></script>
     <!-- Hand In My Work inside Preview as Student: the student page's own send screens, held in memory -->
     <script defer src="/teacher/preview-send.js"></script>
     <script type="module" src="/s/send-note.js"></script>
@@ -570,87 +570,87 @@
     <script type="module" src="/s/send-ways-held.js"></script>
     <script type="module" src="/s/send.js"></script>
     <script defer src="/teacher/preview-student.js"></script>
-    <script defer src="/teacher/view-as-student.js"></script>
+    <script type="module" src="/teacher/view-as-student.js"></script>
     <script defer src="/teacher/cm-student-page.js"></script>
-    <script defer src="/shared/student-voice.js"></script>
-    <script defer src="/teacher/learner-profile.js"></script>
+    <script type="module" src="/shared/student-voice.js"></script>
+    <script type="module" src="/teacher/learner-profile.js"></script>
     <script type="module" src="/shared/backup-restore.js"></script>
-    <script defer src="/teacher/cm-roster-dates.js"></script>
-    <script defer src="/teacher/cm-roster-file.js"></script>
-    <script defer src="/teacher/cm-block-picker.js"></script>
-    <script defer src="/teacher/cm-std-help.js"></script>
-    <script defer src="/teacher/cm-keep-draw.js"></script>
-    <script defer src="/teacher/cm-keep-menu.js"></script>
-    <script defer src="/teacher/cm-terms-start.js"></script>
-    <script defer src="/teacher/cm-terms.js"></script>
-    <script defer src="/teacher/cm-grading-bars.js"></script>
+    <script type="module" src="/teacher/cm-roster-dates.js"></script>
+    <script type="module" src="/teacher/cm-roster-file.js"></script>
+    <script type="module" src="/teacher/cm-block-picker.js"></script>
+    <script type="module" src="/teacher/cm-std-help.js"></script>
+    <script type="module" src="/teacher/cm-keep-draw.js"></script>
+    <script type="module" src="/teacher/cm-keep-menu.js"></script>
+    <script type="module" src="/teacher/cm-terms-start.js"></script>
+    <script type="module" src="/teacher/cm-terms.js"></script>
+    <script type="module" src="/teacher/cm-grading-bars.js"></script>
     <script defer src="/teacher/cm-pts-model.js"></script>
-    <script defer src="/teacher/cm-pts-ruler.js"></script>
-    <script defer src="/teacher/cm-pts-edit.js"></script>
-    <script defer src="/teacher/cm-pct-view.js"></script>
-    <script defer src="/teacher/cm-pct-edit.js"></script>
-    <script defer src="/teacher/cm-pts-save.js"></script>
-    <script defer src="/teacher/cm-pts-pointer.js"></script>
-    <script defer src="/teacher/cm-students.js"></script>
-    <script defer src="/teacher/cm-roster-import.js"></script>
-    <script defer src="/teacher/cm-import-pronouns.js"></script>
-    <script defer src="/teacher/cm-guardians.js"></script>
-    <script defer src="/teacher/cm-other-classes.js"></script>
-    <script defer src="/teacher/cm-grading.js"></script>
-    <script defer src="/teacher/cm-wizard.js"></script>
+    <script type="module" src="/teacher/cm-pts-ruler.js"></script>
+    <script type="module" src="/teacher/cm-pts-edit.js"></script>
+    <script type="module" src="/teacher/cm-pct-view.js"></script>
+    <script type="module" src="/teacher/cm-pct-edit.js"></script>
+    <script type="module" src="/teacher/cm-pts-save.js"></script>
+    <script type="module" src="/teacher/cm-pts-pointer.js"></script>
+    <script type="module" src="/teacher/cm-students.js"></script>
+    <script type="module" src="/teacher/cm-roster-import.js"></script>
+    <script type="module" src="/teacher/cm-import-pronouns.js"></script>
+    <script type="module" src="/teacher/cm-guardians.js"></script>
+    <script type="module" src="/teacher/cm-other-classes.js"></script>
+    <script type="module" src="/teacher/cm-grading.js"></script>
+    <script type="module" src="/teacher/cm-wizard.js"></script>
     <script defer src="/teacher/cm-edit-actions.js"></script>
-    <script defer src="/teacher/cm-class-actions.js"></script>
-    <script defer src="/teacher/cm-curriculum.js"></script>
-    <script defer src="/teacher/cm-dispatch.js"></script>
-    <script defer src="/teacher/cm-competency-edit.js"></script>
-    <script defer src="/teacher/cm-relink.js"></script>
-    <script defer src="/teacher/cm-competency-import.js"></script>
-    <script defer src="/teacher/cm-withdrawn.js"></script>
-    <script defer src="/teacher/cm-competency-cards.js"></script>
+    <script type="module" src="/teacher/cm-class-actions.js"></script>
+    <script type="module" src="/teacher/cm-curriculum.js"></script>
+    <script type="module" src="/teacher/cm-dispatch.js"></script>
+    <script type="module" src="/teacher/cm-competency-edit.js"></script>
+    <script type="module" src="/teacher/cm-relink.js"></script>
+    <script type="module" src="/teacher/cm-competency-import.js"></script>
+    <script type="module" src="/teacher/cm-withdrawn.js"></script>
+    <script type="module" src="/teacher/cm-competency-cards.js"></script>
     <script defer src="/teacher/dash-class-manager.js"></script>
-    <script defer src="/teacher/dash-inbox-questions.js"></script>
+    <script type="module" src="/teacher/dash-inbox-questions.js"></script>
     <!-- The middle row fits the screen: the arithmetic, the page it is written to, Coming Up -->
-    <script defer src="/teacher/dash-row-fit.js"></script>
-    <script defer src="/teacher/dash-notes-need.js"></script>
-    <script defer src="/teacher/dash-row-size.js"></script>
-    <script defer src="/teacher/dash-coming-up.js"></script>
+    <script type="module" src="/teacher/dash-row-fit.js"></script>
+    <script type="module" src="/teacher/dash-notes-need.js"></script>
+    <script type="module" src="/teacher/dash-row-size.js"></script>
+    <script type="module" src="/teacher/dash-coming-up.js"></script>
     <script defer src="/teacher/dash-overview.js"></script>
-    <script defer src="/teacher/dash-competencies.js"></script>
-    <script defer src="/teacher/dash-recent.js"></script>
-    <script defer src="/teacher/bulletins-format.js"></script>
+    <script type="module" src="/teacher/dash-competencies.js"></script>
+    <script type="module" src="/teacher/dash-recent.js"></script>
+    <script type="module" src="/teacher/bulletins-format.js"></script>
     <script type="module" src="/teacher/dash-bulletins-strip.js"></script>
-    <script defer src="/teacher/dash-bulletins.js"></script>
-    <script defer src="/teacher/dash-inbox-model.js"></script>
-    <script defer src="/teacher/dash-inbox.js"></script>
+    <script type="module" src="/teacher/dash-bulletins.js"></script>
+    <script type="module" src="/teacher/dash-inbox-model.js"></script>
+    <script type="module" src="/teacher/dash-inbox.js"></script>
     <!-- The Inbox's All Caught Up and file drop (D5); calls AddWorkClass at click and drop time -->
-    <script defer src="/teacher/dash-inbox-drop.js"></script>
+    <script type="module" src="/teacher/dash-inbox-drop.js"></script>
     <!-- The redrawn Inbox: the queue and the To Grade stacks -->
     <!-- A quiz's stack in the Inbox (Quiz Answers Board, G6) -->
-    <script defer src="/teacher/dash-inbox-quiz.js"></script>
-    <script defer src="/teacher/dash-inbox-queue.js"></script>
-    <script defer src="/teacher/dash-inbox-stacks.js"></script>
+    <script type="module" src="/teacher/dash-inbox-quiz.js"></script>
+    <script type="module" src="/teacher/dash-inbox-queue.js"></script>
+    <script type="module" src="/teacher/dash-inbox-stacks.js"></script>
     <!-- Nothing waiting, and a scan held over the tile -->
-    <script defer src="/teacher/dash-inbox-targets.js"></script>
-    <script defer src="/teacher/dash-inbox-rollcall.js"></script>
-    <script defer src="/teacher/dash-observations.js"></script>
-    <script defer src="/teacher/dash-student-cards.js"></script>
-    <script defer src="/teacher/dash-tile-redraw.js"></script>
-    <script defer src="/teacher/dash-next-report.js"></script>
-    <script defer src="/teacher/dash-insights.js"></script>
+    <script type="module" src="/teacher/dash-inbox-targets.js"></script>
+    <script type="module" src="/teacher/dash-inbox-rollcall.js"></script>
+    <script type="module" src="/teacher/dash-observations.js"></script>
+    <script type="module" src="/teacher/dash-student-cards.js"></script>
+    <script type="module" src="/teacher/dash-tile-redraw.js"></script>
+    <script type="module" src="/teacher/dash-next-report.js"></script>
+    <script type="module" src="/teacher/dash-insights.js"></script>
     <script defer src="/teacher/assign-collab.js"></script>
     <script defer src="/teacher/assessment-copy.js"></script>
     <script type="module" src="/teacher/add-from-class.js"></script>
     <script type="module" src="/teacher/factor-field.js"></script>
     <script type="module" src="/teacher/class-results-quiz.js"></script>
     <script type="module" src="/teacher/class-results.js"></script>
-    <script defer src="/teacher/export-all.js"></script>
-    <script defer src="/teacher/rubric-guard.js"></script>
+    <script type="module" src="/teacher/export-all.js"></script>
+    <script type="module" src="/teacher/rubric-guard.js"></script>
     <script type="module" src="/shared/obs-capture.js"></script>
     <script defer src="/shared/obs-card.js"></script>
     <script type="module" src="/shared/obs-follow-ups.js"></script>
-    <script defer src="/teacher/student-evidence.js"></script>
-    <script defer src="/teacher/competency-evidence.js"></script>
-    <script defer src="/shared/work-viewer.js"></script>
+    <script type="module" src="/teacher/student-evidence.js"></script>
+    <script type="module" src="/teacher/competency-evidence.js"></script>
+    <script type="module" src="/shared/work-viewer.js"></script>
     <script type="module" src="/shared/writing-model.js"></script>
     <script type="module" src="/shared/writing-marks-rule.js"></script>
     <script type="module" src="/shared/writing-rule.js"></script>
@@ -659,13 +659,13 @@
     <script type="module" src="/shared/kept-file.js"></script>
     <script type="module" src="/shared/work-glance.js"></script>
     <script type="module" src="/shared/work-wall.js"></script>
-    <script defer src="/teacher/student-overrides.js"></script>
+    <script type="module" src="/teacher/student-overrides.js"></script>
     <script type="module" src="/teacher/rubric-print-controls.js"></script>
     <script defer src="/teacher/rubric-print.js"></script>
     <script type="module" src="/teacher/work-rubric-card.js"></script>
     <!-- Add Work for the Class: paper work for every student of one piece (after add-work-files.js) -->
     <script defer src="/teacher/add-work-stage.js"></script>
-    <script defer src="/teacher/add-work-targets.js"></script>
+    <script type="module" src="/teacher/add-work-targets.js"></script>
     <script type="module" src="/teacher/add-work-split-model.js"></script>
     <script type="module" src="/teacher/add-work-split.js"></script>
     <script type="module" src="/teacher/add-work-page-view.js"></script>
@@ -674,24 +674,24 @@
     <script type="module" src="/teacher/add-work-split-turn.js"></script>
     <script type="module" src="/teacher/add-work-split-stickers.js"></script>
     <script type="module" src="/teacher/add-work-class.js"></script>
-    <script defer src="/teacher/add-work-tray.js"></script>
-    <script defer src="/teacher/add-work-two-classes.js"></script>
+    <script type="module" src="/teacher/add-work-tray.js"></script>
+    <script type="module" src="/teacher/add-work-two-classes.js"></script>
     <script type="module" src="/shared/competency-wording.js"></script>
     <!-- grades-print.js and grading-setup-copy.js load the first time Print Grades
          or Copy Grading Setup is pressed, rubric-library.js and rubric-bank.js
          when Assignments is first opened: _onDemand in router.js. -->
     <!-- Page modules -->
-    <script defer src="/teacher/page-dashboard.js"></script>
+    <script type="module" src="/teacher/page-dashboard.js"></script>
     <script type="module" src="/teacher/markup.js"></script>
-    <script defer src="/teacher/expand-motion.js"></script>
-    <script defer src="/teacher/assign-show.js"></script>
+    <script type="module" src="/teacher/expand-motion.js"></script>
+    <script type="module" src="/teacher/assign-show.js"></script>
     <script type="module" src="/teacher/assign-toolbar.js"></script>
     <script type="module" src="/teacher/assign-views.js"></script>
-    <script defer src="/teacher/grade-change.js"></script>
+    <script type="module" src="/teacher/grade-change.js"></script>
     <script type="module" src="/teacher/assign-list-work.js"></script>
-    <script defer src="/teacher/student-list-keep.js"></script>
+    <script type="module" src="/teacher/student-list-keep.js"></script>
     <script type="module" src="/teacher/assign-list-bulk.js"></script>
-    <script defer src="/teacher/assign-list.js"></script>
+    <script type="module" src="/teacher/assign-list.js"></script>
     <script type="module" src="/teacher/assign-calendar-layout.js"></script>
     <script type="module" src="/teacher/assign-calendar-draw.js"></script>
     <script type="module" src="/teacher/assign-calendar-form.js"></script>
@@ -718,10 +718,10 @@
     <script defer src="/teacher/rubric-comment-lines.js"></script>
     <script type="module" src="/teacher/assign-form-tips.js"></script>
     <script type="module" src="/teacher/assign-form.js"></script>
-    <script defer src="/teacher/assign-form-rec.js"></script>
-    <script defer src="/teacher/assign-form-card.js"></script>
-    <script defer src="/teacher/assign-form-peek.js"></script>
-    <script defer src="/teacher/assign-form-groups.js"></script>
+    <script type="module" src="/teacher/assign-form-rec.js"></script>
+    <script type="module" src="/teacher/assign-form-card.js"></script>
+    <script type="module" src="/teacher/assign-form-peek.js"></script>
+    <script type="module" src="/teacher/assign-form-groups.js"></script>
     <script type="module" src="/teacher/assign-form-each.js"></script>
     <script type="module" src="/teacher/assign-form-each-save.js"></script>
     <script defer src="/teacher/assign-form-work.js"></script>
@@ -744,12 +744,12 @@
     <script type="module" src="/teacher/assign-inputs.js"></script>
     <script defer src="/teacher/assign-dibels.js"></script>
     <script defer src="/teacher/assign-ledger.js"></script>
-    <script defer src="/teacher/assign-levels.js"></script>
+    <script type="module" src="/teacher/assign-levels.js"></script>
     <script defer src="/teacher/assign-rubric-grading.js"></script>
     <script defer src="/teacher/assign-group-lines.js"></script>
     <script type="module" src="/teacher/assign-comment-popover.js"></script>
     <script type="module" src="/teacher/grader-top.js"></script>
-    <script defer src="/teacher/grader-view.js"></script>
+    <script type="module" src="/teacher/grader-view.js"></script>
     <script type="module" src="/teacher/grader-pages.js"></script>
     <script defer src="/teacher/writing-marks.js"></script>
     <script type="module" src="/teacher/writing-comments-view.js"></script>
@@ -788,42 +788,42 @@
     <script type="module" src="/teacher/assign-audio-model.js"></script>
     <script type="module" src="/teacher/assign-audio-wave.js"></script>
     <script type="module" src="/teacher/assign-audio.js"></script>
-    <script defer src="/teacher/assign-audio-play.js"></script>
+    <script type="module" src="/teacher/assign-audio-play.js"></script>
     <script type="module" src="/teacher/assign-audio-bar.js"></script>
     <script type="module" src="/teacher/assign-audio-inbox.js"></script>
     <script defer src="/teacher/assign-audio-events.js"></script>
-    <script defer src="/teacher/assign-grader-queue.js"></script>
+    <script type="module" src="/teacher/assign-grader-queue.js"></script>
     <script defer src="/teacher/assign-grader-notes.js"></script>
-    <script defer src="/teacher/assign-returns.js"></script>
+    <script type="module" src="/teacher/assign-returns.js"></script>
     <script defer src="/teacher/assign-grader-work.js"></script>
     <script type="module" src="/teacher/assign-revisions.js"></script>
     <script type="module" src="/teacher/page-assignments.js"></script>
     <script type="module" src="/teacher/card-menu.js"></script>
     <script type="module" src="/teacher/assign-competency-picker.js"></script>
     <script defer src="/teacher/student-outlook.js"></script>
-    <script defer src="/teacher/student-comps.js"></script>
-    <script defer src="/teacher/student-overview.js"></script>
+    <script type="module" src="/teacher/student-comps.js"></script>
+    <script type="module" src="/teacher/student-overview.js"></script>
     <script defer src="/teacher/page-student.js"></script>
-    <script defer src="/teacher/student-edit-dialog.js"></script>
-    <script defer src="/teacher/student-groups.js"></script>
+    <script type="module" src="/teacher/student-edit-dialog.js"></script>
+    <script type="module" src="/teacher/student-groups.js"></script>
     <script defer src="/teacher/gradebook-toolbar.js"></script>
-    <script defer src="/teacher/page-gradebook.js"></script>
+    <script type="module" src="/teacher/page-gradebook.js"></script>
     <script defer src="/teacher/gradebook-chrome.js"></script>
-    <script defer src="/teacher/gradebook-name-width.js"></script>
-    <script defer src="/teacher/gradebook-student-menu.js"></script>
-    <script defer src="/teacher/gradebook-csv.js"></script>
-    <script defer src="/teacher/obs-roster.js"></script>
-    <script defer src="/teacher/obs-toolbar.js"></script>
+    <script type="module" src="/teacher/gradebook-name-width.js"></script>
+    <script type="module" src="/teacher/gradebook-student-menu.js"></script>
+    <script type="module" src="/teacher/gradebook-csv.js"></script>
+    <script type="module" src="/teacher/obs-roster.js"></script>
+    <script type="module" src="/teacher/obs-toolbar.js"></script>
     <script defer src="/teacher/page-observations.js"></script>
-    <script defer src="/teacher/page-starters.js"></script>
-    <script defer src="/teacher/bulletin-share.js"></script>
-    <script defer src="/teacher/bulletin-edit-files.js"></script>
-    <script defer src="/teacher/bulletin-seen.js"></script>
-    <script defer src="/teacher/page-bulletins.js"></script>
+    <script type="module" src="/teacher/page-starters.js"></script>
+    <script type="module" src="/teacher/bulletin-share.js"></script>
+    <script type="module" src="/teacher/bulletin-edit-files.js"></script>
+    <script type="module" src="/teacher/bulletin-seen.js"></script>
+    <script type="module" src="/teacher/page-bulletins.js"></script>
     <!-- Reports and its own scripts (report-sheets.js to page-reports.js) load when
          Reports is first opened: _onDemand in router.js. -->
-    <script defer src="/teacher/top-bar.js"></script>
-    <script defer src="/teacher/router-held-press.js"></script>
+    <script type="module" src="/teacher/top-bar.js"></script>
+    <script type="module" src="/teacher/router-held-press.js"></script>
     <script defer src="/teacher/router.js"></script>
     <script>
       // After the deferred scripts, as it was when it came last: the install fetches every file, and would compete with them.

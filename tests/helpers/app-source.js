@@ -1,16 +1,45 @@
 /* The text of an app file, for a test that reads the file or runs it itself
    (docs/plans/es-modules-plan.md, "The Bridge", rule 4). A classic script comes back as it is. A module comes back
    with its import statements and export words taken out, one blank line left for each line removed so line numbers
-   hold. That is safe while every import is also a global, which the bridge keeps true. */
+   hold. That is safe while every import is also a global, which the bridge keeps true. The getter-and-setter bridge
+   (scripts/modules/rules.mjs, SHARED_VARIABLES: `Object.defineProperties(window, { X: { get, set } })`) is
+   blanked too: run as a classic script, the file's `var X` is the global already, which is what the getter and
+   setter stand in for, and defining them over that var would throw. */
 import { readFileSync } from 'node:fs';
+import * as acorn from 'acorn';
 import { sourceTypeOf } from '../../scripts/source-type.mjs';
 
 const blank = text => text.replace(/[^\n]/g, '');
+const WINDOW = new Set(['window', 'globalThis', 'self']);
+
+/* The top-level `Object.defineProperties(window, …);` statements of a module, as [start, end]. */
+function sharedBridges(text) {
+  if (!text.includes('Object.defineProperties(')) return [];
+  const ast = acorn.parse(text, { ecmaVersion: 'latest', sourceType: 'module' });
+  return ast.body
+    .filter(st => {
+      const e = st.type === 'ExpressionStatement' ? st.expression : null;
+      return (
+        e &&
+        e.type === 'CallExpression' &&
+        e.callee.type === 'MemberExpression' &&
+        e.callee.object.name === 'Object' &&
+        e.callee.property.name === 'defineProperties' &&
+        e.arguments[0] &&
+        e.arguments[0].type === 'Identifier' &&
+        WINDOW.has(e.arguments[0].name)
+      );
+    })
+    .map(st => [st.start, st.end]);
+}
 
 export function appSource(file) {
   const text = readFileSync(file, 'utf-8');
   if (sourceTypeOf(text) === 'script') return text;
-  return text
+  let out = text;
+  for (const [start, end] of sharedBridges(text).reverse())
+    out = out.slice(0, start) + blank(out.slice(start, end)) + out.slice(end);
+  return out
     .replace(/^import\s[^;]*?\sfrom\s+['"][^'"]+['"];?[ \t]*$/gm, blank)
     .replace(/^import\s+['"][^'"]+['"];?[ \t]*$/gm, blank)
     .replace(/^export\s*\{[^}]*\}(?:\s*from\s*['"][^'"]+['"])?;?[ \t]*$/gm, blank)

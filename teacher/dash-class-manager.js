@@ -909,7 +909,7 @@ window.DashClassManager = (function () {
   state.cwStep2Calc = '';
   state.cwStep2Decay = '65';
   ROSTER_IMPORT_FIELDS.forEach(function (/** @type {string[]} */ f) {
-    _CM_FIELD_LABEL[f[0]] = f[1];
+    /** @type {Record<string, string>} */ (_CM_FIELD_LABEL)[f[0]] = f[1];
   });
 
   /* ── CM Actions ─────────────────────────────────────────── */
@@ -1097,7 +1097,7 @@ window.DashClassManager = (function () {
     guardianEmails: _cmGuardianEmails,
     saveGuardianEmail: _cmSetGuardianEmail,
     reportingTermsDraft: function (/** @type {string | undefined} */ cid) {
-      var st = _cmTermRows(cid || state.cmSelectedCourse);
+      var st = /** @type {any} */ (_cmTermRows(cid || state.cmSelectedCourse));
       return { rows: st.rows.slice(), dirty: st.dirty, error: _cmTermError(cid || state.cmSelectedCourse) };
     },
     // The categories as Class Settings holds them, and a drag's move.

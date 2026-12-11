@@ -3,7 +3,7 @@
  * shows its grades (CLAUDE.md rule 3). They printed every level with two
  * decimals, "2.67", in every grading style, Letter included.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { runInThisContext } from 'vm';
@@ -54,7 +54,7 @@ describe('the CSV export’s grade columns', () => {
     URL.createObjectURL = () => 'blob:csv';
     URL.revokeObjectURL = () => {};
     document.createElement = tag => Object.assign(real.element.call(document, tag), { click() {} });
-    runInThisContext(appSource('teacher/gradebook-csv.js'), { filename: 'teacher/gradebook-csv.js' });
+    runInThisContext(appScript('teacher/gradebook-csv.js'), { filename: 'teacher/gradebook-csv.js' });
   });
   afterEach(() => {
     globalThis.Blob = real.Blob;

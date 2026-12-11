@@ -15,7 +15,9 @@
    top bar use: students whose work is to grade, graded or returned, of
    those who are in or not in (an excused student with nothing in is
    neither). Nothing here works out a grade. */
-window.DashComingUp = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashComingUp = (function () {
   'use strict';
 
   // The most cards or rows ever drawn: more than the widest row has room for.
@@ -169,3 +171,5 @@ window.DashComingUp = (function () {
 
   return { dayText: dayText, cards: cards, rows: rows, cardsHtml: cardsHtml, rowsHtml: rowsHtml };
 })();
+
+window.DashComingUp = DashComingUp; // bridge until the classic files that read it import it

@@ -84,19 +84,29 @@ describe('a one-closure file (shared/widget.js)', () => {
 });
 
 describe('what it refuses, writing nothing', () => {
-  it('a name another file sets again: it needs a setter', () => {
-    const r = convert(fixture, ['shared/leaf.js', 'shared/counter.js']);
+  /* A name set from two places is shared through a getter and setter now (SHARED_VARIABLES,
+     tests/modules-shared-variables.test.js); one that is not a top-level var or let is still refused, writing
+     nothing. */
+  it('a name another file sets again that SHARED_VARIABLES cannot share: it needs a setter', () => {
+    const repo = overlay(
+      fixture,
+      new Map([['shared/bump.js', fixture.read('shared/bump.js').replace('COUNT = COUNT + 1;', 'reset = null;')]]),
+    );
+    const leafed = overlay(
+      repo,
+      new Map([['shared/counter.js', fixture.read('shared/counter.js') + 'function reset() {}\n']]),
+    );
+    const r = convert(leafed, ['shared/leaf.js', 'shared/counter.js']);
     expect(r.ok).toBe(false);
     expect(r.edits.size).toBe(0);
     expect(r.plans[1].blockers).toEqual([
-      'COUNT is set again by shared/bump.js: it needs a setter (plan, The Bridge, rule 2)',
+      'reset is set again by shared/bump.js: it needs a setter, and SHARED_VARIABLES cannot give one (reset is not a top-level var or let, which a getter and setter read)',
     ]);
   });
 
-  it('a name the file sets again that another file reads: it needs a getter', () => {
-    expect(convert(fixture, ['shared/clock.js']).plans[0].blockers).toEqual([
-      'now is set again by this file and read by teacher/page.js: a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
-    ]);
+  it('a name another file sets again, or the file sets again while another reads it: a getter and setter', () => {
+    expect(convert(fixture, ['shared/counter.js']).plans[0].shared).toEqual(['COUNT']);
+    expect(convert(fixture, ['shared/clock.js']).plans[0].shared).toEqual(['now']);
   });
 
   it('a tag without defer, and a module', () => {
