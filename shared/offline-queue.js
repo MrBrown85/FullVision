@@ -148,6 +148,10 @@
   var _holding = false; // start-up's sign-in re-check has not passed (Held, above)
   /** @type {Record<string, Promise<void> | undefined>} */
   var _inFlight = {}; // entry id → Promise of its settle
+  /* Entry changes storage was too full to take: id → the entry, or null once
+     it is out. Every read applies them until a save fits (_storeEntry). */
+  /** @type {Record<string, QueueEntry | null>} */
+  var _unsaved = {};
   /** @type {Record<string, Array<(res: QueueResult) => void>>} */
   var _waiters = {}; // entry id → [resolve] for push() callers
   /** @type {Record<string, QueueSendOptions>} */
@@ -665,8 +669,9 @@
     try {
       var raw = localStorage.getItem(QUEUE_KEY);
       if (!raw) return { entries: [], last_flush_at: null };
-      var obj = JSON.parse(raw);
+      var obj = /** @type {QueueFile} */ (JSON.parse(raw));
       if (!obj || !Array.isArray(obj.entries)) return { entries: [], last_flush_at: null };
+      obj.entries = obj.entries.filter(e => _unsaved[e.id] !== null).map(e => _unsaved[e.id] || e);
       return obj;
     } catch (e) {
       console.warn('[v2Queue] read parse failed, resetting:', e);
@@ -689,6 +694,7 @@
       console.warn('[v2Queue] write failed (storage full?):', e);
       throw e;
     }
+    _unsaved = {}; // q came from _readQueue, which applied them
   }
 
   /**
@@ -1278,16 +1284,21 @@
     });
   }
 
+  /* An entry's new state into the stored queue, or null to take it out. A
+     full storage must not throw here: _settle's callers would never hear back
+     and the writes behind it would stall, or a sent write would go again. */
   /**
    * @param {string} id
-   * @returns {QueueFile}
+   * @param {QueueEntry | null} state
+   * @param {boolean} [flushed]
    */
-  function _removeEntry(id) {
+  function _storeEntry(id, state, flushed) {
+    _unsaved[id] = state;
     var q = _readQueue();
-    q.entries = q.entries.filter(function (e) {
-      return e.id !== id;
-    });
-    return q;
+    if (flushed) q.last_flush_at = new Date().toISOString();
+    try {
+      _writeQueue(q);
+    } catch (e) {}
   }
 
   /**
@@ -1299,9 +1310,7 @@
     _counts.processed++;
     if (_isGoneOnDelete(entry, res)) res = { data: null, error: null };
     if (res && !res.error) {
-      var q = _removeEntry(entry.id);
-      q.last_flush_at = new Date().toISOString();
-      _writeQueue(q);
+      _storeEntry(entry.id, null, true);
       _counts.succeeded++;
       _dropDeadFor(entry);
       // Listeners see the result before the push() caller does, so a re-key
@@ -1333,7 +1342,7 @@
       entry.last_error = _errorText(res);
       delete entry.next_at;
       delete entry.sent_at;
-      _replaceEntry(entry);
+      _storeEntry(entry.id, entry);
       if (!_signedOut) {
         _signedOut = true;
         _notify('paused:auth', { id: entry.id, endpoint: entry.endpoint });
@@ -1348,7 +1357,7 @@
       var delay = BACKOFF_MS[Math.min(entry.attempts, BACKOFF_MS.length) - 1];
       entry.next_at = new Date(Date.now() + delay).toISOString();
       delete entry.sent_at;
-      _replaceEntry(entry);
+      _storeEntry(entry.id, entry);
       _notify('flush:retry', {
         id: entry.id,
         endpoint: entry.endpoint,
@@ -1369,7 +1378,7 @@
     if (entry.last_try && !entry.until_reload) _reportDropped(entry);
     else dead.push(entry);
     _writeDead(dead);
-    _writeQueue(_removeEntry(entry.id));
+    _storeEntry(entry.id, null);
     _counts.deadLettered++;
     _notify('flush:dead-letter', {
       id: entry.id,
@@ -1395,18 +1404,6 @@
       var code = /^[0-9A-Z]{5}$/.test(entry.last_code || '') ? ' (' + entry.last_code + ')' : '';
       window.Sentry.captureMessage('Outbox dropped ' + entry.endpoint + code, 'warning');
     }
-  }
-
-  /* Write a settled entry back in its place in the queue. */
-  /**
-   * @param {QueueEntry} entry
-   */
-  function _replaceEntry(entry) {
-    var q = _readQueue();
-    q.entries = q.entries.map(function (e) {
-      return e.id === entry.id ? entry : e;
-    });
-    _writeQueue(q);
   }
 
   /* A write to this target landed, so what it sets in older failed writes
@@ -1439,11 +1436,7 @@
   function _start(entry) {
     // Marked in storage so the other tabs leave it alone while it is out.
     entry.sent_at = new Date().toISOString();
-    try {
-      _replaceEntry(entry);
-    } catch (e) {
-      /* storage full: the entry still goes */
-    }
+    _storeEntry(entry.id, entry);
     // Before it goes, so the data layer knows before realtime can report it
     // whether the change was made in this tab.
     if (_onSend) {

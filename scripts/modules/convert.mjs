@@ -28,48 +28,93 @@ import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import * as walk from 'acorn-walk';
 import { listsFile } from '../split/plain.mjs';
+import { DIRS } from '../typecheck-ratchet.mjs';
 import { SETUPS, bridgeOf, diskRepo, dtsOf, gitRepo, importPath, isAppFile, overlay, study } from './repo.mjs';
 import { readerReport, testWords } from './readers.mjs';
-import { declarationText } from './declarations.mjs';
+import { declarationText, declaredNames, withoutNames } from './declarations.mjs';
 import { proveFiles } from './prove.mjs';
+import { closureEdits, closureExports } from './rules.mjs';
+
+/* ── Refusal codes ──────────────────────────────────────────── */
+
+/** Every refusal has a stable code, so --survey can count them and the loop can see which blocks the most files. */
+export const CODES = {
+  GLOBAL_SET_IN_FUNCTION: 'sets its globals inside a function, in a shape no rule (rules.mjs) can rewrite yet',
+  WINDOW_SET_SHAPE: 'sets a window name twice, in a chain, or over a name it declares',
+  NAME_REASSIGNED_ELSEWHERE: 'another file sets one of its names again: it needs a setter',
+  NAME_DECLARED_ELSEWHERE: 'another classic file declares one of its names too',
+  NAME_REASSIGNED_HERE: 'it sets one of its names again and another file reads it: it needs a getter',
+  NOT_STRICT: 'uses this or arguments in a way a module changes',
+  NO_TAG: 'no page loads it by a tag',
+  TAG_NOT_DEFER: 'a page loads it with a tag that is not plain defer',
+  ON_DEMAND: 'another app file names it, and may load it on demand',
+  LOAD_ORDER: 'imports from a module a page loads after it',
+  SETS_IMPORT: 'sets a name another module owns',
+  SETS_UNDECLARED: 'sets a name no file declares, an error in a module',
+  DECLARED_ELSEWHERE: 'another declaration file declares one of its names in a way rule 2 cannot take out',
+  CALLER_TYPES: 'its real types raise type errors (--types)',
+  NOT_PROVED: 'the converter plans it but --prove does not pass on the result (survey.mjs)',
+  LATER_SLICE: 'the plan converts it in a later slice (survey.mjs LATER_SLICES)',
+  NOT_FOUND: 'no such app file',
+  MODULE: 'is a module already',
+};
+
+const refuse = (code, text) => ({ code, text });
 
 /* ── What one file offers ───────────────────────────────────── */
 
 /** Exports, bridge and refusals for one classic file, from its own text and every other app file. */
 function offerPlan(S, info, words) {
-  const blockers = [];
+  const refusals = [];
   const notes = [];
   const others = [...S.files.values()].filter(f => f.rel !== info.rel);
   const asWindow = info.windowSets.filter(s => s.statement && !isOldBridge(info, s));
+  const closures = closureExports(info);
+  const closed = closures.taken;
   for (const s of info.windowSets.filter(s => !s.statement)) {
     if (info.top.has(s.name) || asWindow.some(w => w.name === s.name))
-      blockers.push(`sets window.${s.name} inside a function as well as at the top level`);
+      refusals.push(refuse('WINDOW_SET_SHAPE', `sets window.${s.name} inside a function as well as at the top level`));
   }
   for (const s of asWindow) {
-    if (info.top.has(s.name)) blockers.push(`declares ${s.name} and sets window.${s.name} to something else`);
-    if (s.node.right.type === 'AssignmentExpression') blockers.push(`sets window.${s.name} in a chain`);
+    if (info.top.has(s.name))
+      refusals.push(refuse('WINDOW_SET_SHAPE', `declares ${s.name} and sets window.${s.name} to something else`));
+    if (s.node.right.type === 'AssignmentExpression')
+      refusals.push(refuse('WINDOW_SET_SHAPE', `sets window.${s.name} in a chain`));
   }
-  const exported = [...info.top.keys(), ...asWindow.map(s => s.name)];
+  const exported = [...info.top.keys(), ...asWindow.map(s => s.name), ...closed.map(t => t.name)];
   const bridge = [];
   for (const name of exported) {
     const setters = others.filter(f => f.writes.has(name) || f.windowSets.some(s => s.name === name));
     const declarers = others.filter(f => !f.module && f.top.has(name));
     if (setters.length)
-      blockers.push(`${name} is set again by ${list(setters)}: it needs a setter (plan, The Bridge, rule 2)`);
-    if (declarers.length) blockers.push(`${name} is also declared by ${list(declarers)}`);
+      refusals.push(
+        refuse(
+          'NAME_REASSIGNED_ELSEWHERE',
+          `${name} is set again by ${list(setters)}: it needs a setter (plan, The Bridge, rule 2)`,
+        ),
+      );
+    if (declarers.length)
+      refusals.push(refuse('NAME_DECLARED_ELSEWHERE', `${name} is also declared by ${list(declarers)}`));
     const readers = others.filter(f => f.reads.has(name) && !f.top.has(name));
     if (info.reassigned.has(name)) {
       if (readers.length || words.has(name))
-        blockers.push(
-          `${name} is set again by this file and read by ${list(readers) || 'a test'}: ` +
-            'a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
+        refusals.push(
+          refuse(
+            'NAME_REASSIGNED_HERE',
+            `${name} is set again by this file and read by ${list(readers) || 'a test'}: ` +
+              'a copy on window would go stale; it needs a getter (plan, The Bridge, rule 2)',
+          ),
         );
       else notes.push(`${name} is set again by this file and read nowhere else: exported, not on the bridge`);
       continue;
     }
     if (!isOldBridgeName(info, name)) bridge.push(name);
   }
-  return { exported, bridge, asWindow, blockers, notes };
+  for (const t of closed) notes.push(`window.${t.name} becomes export const ${t.name} (rule 1, CLOSURE_RETURNS)`);
+  /* What the declaration file points at the module: the bridge, and a bridge line the file had already
+     (shared/quiz-picture-shrink.js's `(window).QuizPictureShrink = QuizPictureShrink`), which the proof holds too. */
+  const declared = exported.filter(n => bridge.includes(n) || isOldBridgeName(info, n));
+  return { exported, bridge, declared, asWindow, closures: closed, closuresWhy: closures.why, refusals, notes };
 }
 
 const list = files => files.map(f => f.rel).join(', ');
@@ -98,24 +143,35 @@ function strictProblems(info) {
   walk.ancestor(info.ast, {
     ThisExpression: (n, _s, anc) => look('this', anc),
     Identifier: (n, _s, anc) => n.name === 'arguments' && look('arguments', anc),
+    /* In sloppy code a function declared in a block is also a var of the function around it; in a module it is
+       the block's alone, so a call from outside the block would fail. */
+    FunctionDeclaration: (n, _s, anc) => {
+      const [outer, parent] = [anc[anc.length - 3], anc[anc.length - 2]];
+      const inBlock =
+        (parent.type === 'BlockStatement' && !/Function/.test(outer.type)) || parent.type === 'SwitchCase';
+      if (inBlock && !strictAt(anc))
+        out.add(
+          `declares function ${n.id.name} in a block in code that is not strict; a module scopes it to the block`,
+        );
+    },
   });
-  return [...out];
+  return [...out].map(t => refuse('NOT_STRICT', t));
 }
 
 /** The pages that load a file by a tag, and why a tag cannot simply become a module tag. */
 function tagPlan(S, rel) {
   const blockers = [];
   const pages = S.pages.filter(p => p.tags.some(t => t.path === rel));
-  if (!pages.length) blockers.push('no page loads it by a tag');
+  if (!pages.length) blockers.push(refuse('NO_TAG', 'no page loads it by a tag'));
   for (const p of pages)
     for (const t of p.tags.filter(t => t.path === rel)) {
       const attrs = Object.keys(t.attrs).sort().join(' ');
       if (attrs !== 'defer src' || t.content.trim())
-        blockers.push(`${p.rel} loads it with ${attrs || 'no attributes'}, not plain defer`);
+        blockers.push(refuse('TAG_NOT_DEFER', `${p.rel} loads it with ${attrs || 'no attributes'}, not plain defer`));
     }
   for (const f of S.files.values())
     if (f.rel !== rel && listsFile(f.rel, f.src, rel))
-      blockers.push(`${f.rel} names it (it may load it on demand, which needs type=module there)`);
+      blockers.push(refuse('ON_DEMAND', `${f.rel} names it (it may load it on demand, which needs type=module there)`));
   return { pages, blockers };
 }
 
@@ -135,17 +191,19 @@ function importPlan(S, info, pages, from) {
   for (const name of [...info.bare].sort()) {
     const mod = from.get(name);
     if (!mod || mod === info.rel || info.top.has(name)) continue;
-    if (info.writes.has(name)) blockers.push(`sets ${name}, which ${mod} owns: an import cannot be set`);
+    if (info.writes.has(name))
+      blockers.push(refuse('SETS_IMPORT', `sets ${name}, which ${mod} owns: an import cannot be set`));
     for (const p of pages) {
       const at = file => p.tags.findIndex(t => t.path === file);
       if (at(mod) < 0 || at(mod) > at(info.rel))
-        blockers.push(`reads ${name} from ${mod}, which ${p.rel} does not load before it`);
+        blockers.push(refuse('LOAD_ORDER', `reads ${name} from ${mod}, which ${p.rel} does not load before it`));
     }
     imports.set(mod, [...(imports.get(mod) || []), name]);
   }
   for (const name of info.writes) {
     const owner = [...S.files.values()].find(f => f.rel !== info.rel && f.offers.has(name));
-    if (!owner && !from.has(name)) blockers.push(`sets ${name}, which no file declares: an error in a module`);
+    if (!owner && !from.has(name))
+      blockers.push(refuse('SETS_UNDECLARED', `sets ${name}, which no file declares: an error in a module`));
   }
   return { imports, blockers };
 }
@@ -186,6 +244,7 @@ export function moduleText(info, plan) {
   for (const st of ast.body)
     if (/^(VariableDeclaration|FunctionDeclaration|ClassDeclaration)$/.test(st.type))
       edits.push({ at: st.start, text: 'export ', rank: 1 });
+  for (const t of plan.closures) edits.push(...closureEdits(t));
   for (const s of plan.asWindow) {
     const cast = /\/\*\*\s*@type\s*\{any\}\s*\*\/\s*$/.exec(src.slice(0, s.statement.start));
     edits.push({
@@ -202,8 +261,9 @@ export function moduleText(info, plan) {
   }
   if (plan.bridge.length) {
     const bridged = new Set(plan.bridge);
-    const last = ast.body.filter(st => declaredBy(st).some(n => bridged.has(n))).pop();
-    const single = plan.bridge.length === 1 && plan.asWindow.some(s => s.name === plan.bridge[0]);
+    const last = ast.body.filter(st => declaredBy(st, plan).some(n => bridged.has(n))).pop();
+    const single =
+      plan.bridge.length === 1 && [...plan.asWindow, ...plan.closures].some(s => s.name === plan.bridge[0]);
     const text = single
       ? `\n\nwindow.${plan.bridge[0]} = ${plan.bridge[0]}; // bridge until the classic files that read it import it`
       : '\n\n// The bridge: the classic files read these as globals until each imports them.\n' +
@@ -213,7 +273,9 @@ export function moduleText(info, plan) {
   return splice(src, edits);
 }
 
-function declaredBy(st) {
+function declaredBy(st, plan) {
+  const closure = plan.closures.find(t => t.statement === st);
+  if (closure) return [closure.name];
   if (st.type === 'FunctionDeclaration' || st.type === 'ClassDeclaration') return [st.id.name];
   if (st.type === 'VariableDeclaration') return st.declarations.flatMap(d => (d.id.name ? [d.id.name] : []));
   const e = st.type === 'ExpressionStatement' && st.expression;
@@ -239,20 +301,26 @@ export function setupText(text, rels) {
 
 /* ── The run ────────────────────────────────────────────────── */
 
-/** Plans every file and, when none is refused, the new text of every file it changes. */
-export function convert(repo, rels) {
-  const S = study(repo);
-  const words = testWords(repo);
+/** The plan for every file: what it exports, bridges and imports, and its refusals, each with a code (CODES). */
+export function planFiles(S, words, rels) {
   const plans = rels.map(rel => {
     const info = S.files.get(rel);
-    if (!info) return { rel, blockers: [isAppFile(rel) ? 'no such file' : 'not an app file'], bridge: [] };
-    if (info.module) return { rel, blockers: ['is a module already'], bridge: [] };
+    if (!info) return { rel, refusals: [refuse('NOT_FOUND', isAppFile(rel) ? 'no such file' : 'not an app file')] };
+    if (info.module) return { rel, module: true, refusals: [refuse('MODULE', 'is a module already')] };
     const offer = offerPlan(S, info, words);
     const tags = tagPlan(S, rel);
-    const blockers = [...offer.blockers, ...strictProblems(info), ...tags.blockers];
+    const refusals = [...offer.refusals, ...strictProblems(info), ...tags.blockers];
     if (!offer.exported.length)
-      blockers.push('exports nothing: it sets its globals from inside a function, so it would stay a classic script');
-    return { rel, info, ...offer, pages: tags.pages, blockers };
+      refusals.push(
+        refuse(
+          'GLOBAL_SET_IN_FUNCTION',
+          'exports nothing: it sets its globals from inside a function, so it would stay a classic script' +
+            (offer.closuresWhy.length ? ` (${offer.closuresWhy.join('; ')})` : ''),
+        ),
+      );
+    const moved = declarationMoves(S, rel, offer.declared);
+    refusals.push(...moved.refusals);
+    return { rel, info, ...offer, moves: moved.moves, pages: tags.pages, refusals };
   });
   /* Imports last. A file refused stays classic, so the files that would import from it read the global: go round
      until no more are refused. */
@@ -260,29 +328,77 @@ export function convert(repo, rels) {
     more = false;
     const from = providers(
       S,
-      plans.filter(p => !p.blockers.length),
+      plans.filter(p => !p.refusals.length),
     );
-    for (const p of plans.filter(p => !p.blockers.length)) {
+    for (const p of plans.filter(p => !p.refusals.length)) {
       const imp = importPlan(S, p.info, p.pages, from);
       p.imports = imp.imports;
-      p.blockers = imp.blockers;
+      p.refusals = imp.blockers;
       more ||= imp.blockers.length > 0;
     }
   }
-  const ok = plans.every(p => !p.blockers.length);
-  const edits = new Map();
-  if (ok) {
-    for (const p of plans) {
-      edits.set(p.rel, moduleText(p.info, p));
-      edits.set(dtsOf(p.rel), declarationText(p.rel, repo.read(dtsOf(p.rel)), p.bridge));
-    }
-    for (const page of S.pages.filter(pg => pg.tags.some(t => rels.includes(t.path))))
-      edits.set(page.rel, pageText(page, rels));
-    for (const s of SETUPS) {
-      const text = repo.read(s);
-      if (text !== null && setupText(text, rels) !== text) edits.set(s, setupText(text, rels));
-    }
+  for (const p of plans) p.blockers = p.refusals.map(r => r.text);
+  return plans;
+}
+
+/** Rule 2 (rules.mjs, DECLARATION_MOVES): a name the file bridges that another declaration file declares. The
+    other file loses what it says about the name and the file's own points it at the module. `moves` is
+    Map(declaration file → [names]); a name the rewrite cannot take out (inside `declare global`, a namespace) is
+    refused, DECLARED_ELSEWHERE. */
+function declarationMoves(S, rel, declared) {
+  const own = dtsOf(rel);
+  const refusals = [];
+  const moves = new Map();
+  for (const [file, names] of S.declarations) {
+    const here = declared.filter(n => names.has(n));
+    if (file === own || !here.length) continue;
+    const left = declaredNames(withoutNames(S.repo.read(file), new Set(here)));
+    for (const n of here.filter(n => left.has(n)))
+      refusals.push(
+        refuse('DECLARED_ELSEWHERE', `${n} is declared in ${file} in a way rule 2 cannot take out (not in ${own})`),
+      );
+    if (!here.some(n => left.has(n))) moves.set(file, here);
   }
+  return { refusals, moves };
+}
+
+/** The repository as the converter needs it (repo.mjs study), with the globals each declaration file declares. */
+export function studyAll(repo) {
+  const S = study(repo);
+  S.declarations = new Map(
+    repo
+      .list()
+      .filter(f => /^types\/.*\.d\.ts$/.test(f))
+      .map(f => [f, declaredNames(repo.read(f))]),
+  );
+  return S;
+}
+
+/** The new text of every file a conversion changes, from plans none of which is refused. */
+export function editsFor(repo, S, plans, rels) {
+  const edits = new Map();
+  for (const p of plans) {
+    edits.set(p.rel, moduleText(p.info, p));
+    edits.set(dtsOf(p.rel), declarationText(p.rel, repo.read(dtsOf(p.rel)), p.declared));
+  }
+  for (const p of plans)
+    for (const [file, names] of p.moves)
+      edits.set(file, withoutNames(edits.has(file) ? edits.get(file) : repo.read(file), new Set(names)));
+  for (const page of S.pages.filter(pg => pg.tags.some(t => rels.includes(t.path))))
+    edits.set(page.rel, pageText(page, rels));
+  for (const s of SETUPS) {
+    const text = repo.read(s);
+    if (text !== null && setupText(text, rels) !== text) edits.set(s, setupText(text, rels));
+  }
+  return edits;
+}
+
+/** Plans every file and, when none is refused, the new text of every file it changes. */
+export function convert(repo, rels) {
+  const S = studyAll(repo);
+  const plans = planFiles(S, testWords(repo), rels);
+  const ok = plans.every(p => !p.refusals.length);
+  const edits = ok ? editsFor(repo, S, plans, rels) : new Map();
   return { ok, plans, edits, readers: readerReport(repo, rels, [...edits.keys()]) };
 }
 
@@ -304,13 +420,22 @@ function report(r) {
   return out.join('\n');
 }
 
-if (import.meta.url === 'file://' + process.argv[1]) {
+/* Run after this file has loaded: survey.mjs imports it, so a top-level await here would wait on itself. */
+async function main() {
   const args = process.argv.slice(2);
   const root = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
   const ref = args.includes('--prove') ? args[args.indexOf('--prove') + 1] : null;
   const rels = args.filter((a, i) => !a.startsWith('--') && args[i - 1] !== '--prove');
+  if (args.includes('--survey')) {
+    const { runSurvey } = await import('./survey.mjs');
+    const dirs = rels.length ? rels.map(d => d.replace(/\/+$/, '')) : DIRS;
+    console.log(runSurvey(diskRepo(root), dirs, { types: args.includes('--types') }));
+    process.exit(0);
+  }
   if (!rels.length) {
-    console.error('usage: node scripts/modules/convert.mjs FILE… [--dry] | --prove REF FILE…');
+    console.error(
+      'usage: node scripts/modules/convert.mjs FILE… [--dry] | --prove REF FILE… | --survey [DIR…] [--types]',
+    );
     process.exit(2);
   }
   if (ref) {
@@ -340,3 +465,5 @@ if (import.meta.url === 'file://' + process.argv[1]) {
     console.log(`\nWritten (${r.edits.size} files) and formatted. Commit, then run --prove with the commit before it.`);
   }
 }
+
+if (import.meta.url === 'file://' + process.argv[1]) main();

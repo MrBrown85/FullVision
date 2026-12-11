@@ -20,7 +20,7 @@
  *   ScanLabelPool.started()         a worker was ever started
  *   ScanLabelPool.configure({ worker, workers })  the worker's address (null: none); how many (null: the cores')
  */
-/** @type {any} */ (window).ScanLabelPool = (function () {
+export const ScanLabelPool = (function () {
   'use strict';
 
   var WORKER_URL = '/shared/scan-label-worker.js';
@@ -212,3 +212,5 @@
     MAX_LANES: MAX_LANES,
   };
 })();
+
+window.ScanLabelPool = ScanLabelPool; // bridge until the classic files that read it import it

@@ -22,6 +22,7 @@
 // Kept free of Deno and database imports so the tests run it under Node
 // with stand-in database calls. index.ts wires the real ones.
 import type { CardKey } from '../_shared/card-key.ts';
+import type { Report } from '../_shared/error-report.ts';
 import { CARD_ROUTES, cardParams, cardReply, type Param } from './card-routes.ts';
 import type { Store } from '../_shared/storage-rest.ts';
 import { SEND_ROUTES, makeRemoval, makeSendRoutes } from './send-routes.ts';
@@ -77,6 +78,9 @@ export type Options = {
   // PHOTO_SWEEP_SECRET, for scheduled-sweep (the database's timer). Null or absent: that route answers a server error.
   sweepSecret?: string | null;
   log?: (entry: Record<string, unknown>) => void;
+  // Sends the function's own faults to Sentry (../_shared/error-report.ts). Given the route's name, the
+  // outcome and the thrown error only, never the request. Absent: nothing is reported.
+  report?: Report | null;
 };
 
 export const REGION = 'ca-central-1';
@@ -239,6 +243,16 @@ export function identity(body: Record<string, unknown>): Identity | null {
 
 export function makeHandler(opts: Options) {
   const log = opts.log || (entry => console.log(JSON.stringify(entry)));
+  /* A log line, and for the function's own faults one report to Sentry. The reporter decides what is a
+     fault (FAULTS in error-report.ts) and never throws; the try is for a stand-in that might. */
+  const report = (route: unknown, outcome: unknown, error?: unknown): void => {
+    if (!opts.report || typeof outcome !== 'string') return;
+    try {
+      opts.report(error === undefined ? { route, outcome } : { route, outcome, error });
+    } catch {
+      /* Reporting never fails a request. */
+    }
+  };
   // One removal worker for every route that can queue a file, so one runs at a time.
   const removal = makeRemoval({
     db: opts.db,
@@ -287,6 +301,7 @@ export function makeHandler(opts: Options) {
     // Student data is handled in Canada or not at all.
     if (opts.region !== REGION) {
       log({ route: null, outcome: 'wrong_region', region: opts.region || null });
+      report(null, 'wrong_region');
       return reply(421, { ok: false, error: 'wrong_region' }, origin);
     }
     if (req.method !== 'POST') return reply(405, { ok: false, error: 'method' }, origin);
@@ -351,6 +366,7 @@ export function makeHandler(opts: Options) {
                                   : null;
     if (!opts.ipKey) {
       log({ route, outcome: 'no_ip_key', ms: Date.now() - started });
+      report(route, 'no_ip_key');
       return reply(500, { ok: false, error: 'server' }, origin);
     }
     const ipKey = opts.ipKey;
@@ -360,7 +376,10 @@ export function makeHandler(opts: Options) {
       if (send) {
         const out = await send(route as string, body, hash);
         if (out.status !== 200) {
-          if (out.status !== 400) log({ route, outcome: out.body.error, ms: Date.now() - started });
+          if (out.status !== 400) {
+            log({ route, outcome: out.body.error, ms: Date.now() - started });
+            report(route, out.body.error);
+          }
           return reply(out.status, out.body, origin);
         }
         result = out.body;
@@ -369,6 +388,7 @@ export function makeHandler(opts: Options) {
         if (params === 'bad_request') return reply(400, { ok: false, error: 'bad_request' }, origin);
         if (params === 'no_key') {
           log({ route, outcome: 'no_card_key', ms: Date.now() - started });
+          report(route, 'no_card_key');
           return reply(500, { ok: false, error: 'server' }, origin);
         }
         // Not a card's code: answered here as an unknown card is, and the database is not asked.
@@ -387,6 +407,7 @@ export function makeHandler(opts: Options) {
     } catch (e) {
       // The error's class only: a database message can quote a value.
       log({ route, outcome: 'error', kind: e instanceof Error ? e.name : typeof e, ms: Date.now() - started });
+      report(route, 'error', e);
       return reply(500, { ok: false, error: 'server' }, origin);
     }
 

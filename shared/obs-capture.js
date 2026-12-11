@@ -27,7 +27,9 @@
    No level is offered or shown on an observation (Colin, Dec 6 2026: "what's this 'looks proficient'? i don't
    remember adding that to the plan", then "Yes, take it off"); a level saved before stays as it is on its
    observation and is never a grade. */
-window.ObsCapture = (function () {
+import { esc } from './html.js';
+
+export const ObsCapture = (function () {
   'use strict';
 
   var TYPE_KEYS = ['strength', 'growth', 'concern', 'note'];
@@ -1908,3 +1910,5 @@ window.ObsCapture = (function () {
     },
   };
 })();
+
+window.ObsCapture = ObsCapture; // bridge until the classic files that read it import it

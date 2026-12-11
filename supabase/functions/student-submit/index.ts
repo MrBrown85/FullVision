@@ -25,6 +25,7 @@
 // carries PHOTO_SWEEP_SECRET, which this function and Vault both hold.
 import { loadCardKey } from '../_shared/card-key.ts';
 import { dbLogin } from '../_shared/db-login.ts';
+import { makeReporter } from '../_shared/error-report.ts';
 import { storageRest } from '../_shared/storage-rest.ts';
 import { authUser } from '../_shared/teacher-auth.ts';
 import { makeHandler } from './handler.ts';
@@ -59,9 +60,20 @@ const ipKey = Deno.env.get('STUDENT_SUBMIT_IP_KEY') || null;
 const edge = (globalThis as { EdgeRuntime?: { waitUntil?: (work: Promise<unknown>) => void } }).EdgeRuntime;
 const waitUntil = edge && typeof edge.waitUntil === 'function' ? edge.waitUntil.bind(edge) : null;
 
+// Server errors to Sentry (../_shared/error-report.ts): the route, the error's class, and for a database
+// error its SQLSTATE and scrubbed message. Off without SENTRY_DSN_EDGE. SENTRY_RELEASE, a commit sha, is
+// optional.
+const report = makeReporter({
+  fn: 'student-submit',
+  dsn: Deno.env.get('SENTRY_DSN_EDGE'),
+  release: Deno.env.get('SENTRY_RELEASE'),
+  defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,
+});
+
 const handle = makeHandler({
   region: Deno.env.get('SB_REGION'),
   cardKey,
+  report,
   store: supabaseUrl && serviceKey ? storageRest(fetch, supabaseUrl, serviceKey) : null,
   whoIs: supabaseUrl && anonKey ? authUser(fetch, supabaseUrl, anonKey) : null,
   defer: waitUntil ? (work: Promise<void>) => waitUntil(work) : null,

@@ -96,7 +96,7 @@ window.PageStarters = (function () {
     });
     h += '</select></div>';
     // No class's custom tags: a starter is used in every class.
-    var items = typeof ObsCapture !== 'undefined' ? ObsCapture.tagMenuItems(null) : [];
+    var items = typeof ObsCapture !== 'undefined' ? ObsCapture.tagMenuItems(/** @type {any} */ (null)) : [];
     if (items.length) {
       h += '<div class="cm-starter-tags" role="group" aria-label="Tags">';
       items.forEach(function (it) {

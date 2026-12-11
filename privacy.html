@@ -108,7 +108,7 @@
     <main class="policy">
       <a class="back" role="link" tabindex="0" data-href="login.html">← Back to FullVision</a>
       <h1>Privacy Policy</h1>
-      <p class="updated">Last updated: December 2, 2026</p>
+      <p class="updated">Last updated: December 10, 2026</p>
 
       <p>
         FullVision is a gradebook and learning-profile tool for teachers in British Columbia. This page explains what
@@ -465,7 +465,10 @@
           page, and the browser type. Before a report is sent, FullVision removes the app's log messages, form contents
           and the part of the page address that identifies a student, and masks email addresses, ids, dates and numbers,
           so reports do not carry student information. FullVision adds no IP address to a report, but Sentry sees the
-          address of the device that sends it, as any website does.
+          address of the device that sends it, as any website does. When FullVision's own server functions for the
+          Student Page and student cards fail, they send Sentry a short report of their own: which function and step
+          failed and the database's error message, with any values removed. These reports hold no student or teacher
+          information, nothing a student typed or sent, and no device's address.
         </li>
         <li>
           <strong>Notifications to a teacher's device.</strong> If a teacher turns on App Icon Count, the number of

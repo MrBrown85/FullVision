@@ -267,9 +267,8 @@ test("one student's Export CSV row matches the Scores view", async ({ page }) =>
   const row = lines.find(l => l[0] === name);
   expect(row, 'a row for ' + name).toBeTruthy();
 
-  // Overall to two places in the file, to one on screen.
   const shown = await overall(page).locator('.gb-grade-text').innerText();
-  expect(Number(row[header.indexOf('Overall')]).toFixed(1)).toBe(shown);
+  expect(row[header.indexOf('Overall')]).toBe(shown);
 
   // Every assessment column: the file's text is the cell's, a blank for —.
   // A Complete mark shows as ✓ and is spelled out in the file, as the
