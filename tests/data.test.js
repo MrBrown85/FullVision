@@ -5012,19 +5012,38 @@ describe('data-rubric-checks', () => {
       expect(_cache.rubricChecks[CID][E1 + ':' + A1]).toEqual([K1, K2]);
     });
 
-    it('finds a check by position within its criterion and level', () => {
-      var crit = {
-        checks: [
-          { id: K2, level: 3, label: 'b', displayOrder: 1 },
-          { id: K3, level: 4, label: 'c', displayOrder: 0 },
-          { id: K1, level: 3, label: 'a', displayOrder: 0 },
-        ],
-      };
-      // The cache is already in level display order; position is within the level.
-      expect(_rubricCheckAt(crit, 3, 0).id).toBe(K2);
-      expect(_rubricCheckAt(crit, 3, 1).id).toBe(K1);
-      expect(_rubricCheckAt(crit, 4, 0).id).toBe(K3);
-      expect(_rubricCheckAt(crit, 2, 0)).toBeNull();
+    it('finds a new check by its place within its level, in the list its save sent', () => {
+      var sent = [
+        {
+          id: C1,
+          name: 'Safety',
+          display_order: 0,
+          checks: [
+            { level: 3, label: 'b', display_order: 0 },
+            { level: 4, label: 'c', display_order: 0 },
+            { level: 3, label: 'a', display_order: 1 },
+          ],
+        },
+      ];
+      // The rows read back, in the server's order: display order, then id, all levels together.
+      var read = [
+        {
+          id: C1,
+          name: 'Safety',
+          displayOrder: 0,
+          checks: [
+            { id: K3, level: 4, label: 'c', displayOrder: 0 },
+            { id: K2, level: 3, label: 'b', displayOrder: 0 },
+            { id: K1, level: 3, label: 'a', displayOrder: 1 },
+          ],
+        },
+      ];
+      var pairs = rubricRowsAsSent(sent, read);
+      var at = (level, index) => newRowAsSent(sent, pairs, { kind: 'check', critIndex: 0, level: level, index: index });
+      expect(at(3, 0).id).toBe(K2);
+      expect(at(3, 1).id).toBe(K1);
+      expect(at(4, 0).id).toBe(K3);
+      expect(at(2, 0)).toBeNull();
     });
   });
 

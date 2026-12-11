@@ -28,6 +28,7 @@ export const NO_UNDEF_FILES = [
   'shared/data-quiz-copy.js',
   'shared/data-resources.js',
   'shared/data-map-helpers.js',
+  'shared/rubric-rows-as-sent.js',
   'shared/data-dibels.js',
   'shared/data-write-scores.js',
   'shared/data-landing.js',

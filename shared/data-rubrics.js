@@ -43,8 +43,7 @@ function _rubricCriteriaPayload(rubric) {
       level2Descriptor: levels[2] || levels['2'] || '',
       level1Descriptor: levels[1] || levels['1'] || '',
       weight: crit && crit.weight != null && !isNaN(Number(crit.weight)) ? Number(crit.weight) : 1,
-      displayOrder:
-        crit && crit.displayOrder != null && !isNaN(Number(crit.displayOrder)) ? Number(crit.displayOrder) : idx,
+      displayOrder: idx, // its place in the list: a moved or copied criterion keeps an old number (rubric-rows-as-sent.js)
       linkedTagIds: crit && crit.tagIds ? crit.tagIds : [],
     };
     if (six) {
@@ -263,7 +262,7 @@ function _canonicalRubricRowsToCache(rubricRows, criterionRows, criterionTagRows
     if (!tagsByCriterion[row.criterion_id]) tagsByCriterion[row.criterion_id] = [];
     tagsByCriterion[row.criterion_id].push(row.tag_id);
   });
-  // Checkboxes in display order within their level, then by id, the order _resolveRubricCriteria pairs new ones by.
+  // Checkboxes in display order within their level, then by id.
   /** @type {Record<string, FvRubricCheck[]>} */
   var checksByCriterion = {};
   (criterionCheckRows || [])
