@@ -548,10 +548,12 @@ SCREENS.push(
   },
 );
 
-/* Go to `screen` and wait for its mark, and for motion to end (a sheet rises in about 220 ms). Not a fixed wait
-   alone: Linux WebKit draws in software, and 350 ms after its mark the sweep found Settings still rising from below
-   the screen ("sheet past the screen: div.sp-sheet 568..1013", its first frame; issue 2587). A motion that never
-   ends (none on the page now) is not waited for. */
+/* Go to `screen` and wait for its mark, and for motion to end (a sheet rises in about 220 ms), then for two frames
+   to be drawn. Not a fixed wait alone: Linux WebKit draws in software, and 350 ms after its mark the sweep found
+   Settings still rising from below the screen ("sheet past the screen: div.sp-sheet 568..1013", its first frame;
+   issue 2587). And WebKit takes a finished animation off an element only at the next frame it draws: read before
+   it, Settings measured 484..877 on a 640 px screen with its animation over and its transform none, and 247..640
+   two frames later. A motion that never ends (none on the page now) is not waited for. */
 export async function reach(page, screen, ctx) {
   await screen.go(page, ctx);
   await expect(page.locator(screen.marker).locator('visible=true').first()).toBeVisible();
@@ -564,4 +566,5 @@ export async function reach(page, screen, ctx) {
     null,
     { timeout: 10_000 },
   );
+  await page.evaluate(() => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
