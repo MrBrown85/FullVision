@@ -1,7 +1,9 @@
 // scripts/modules/survey.mjs: convert.mjs --survey, the converter's ledger. It plans every classic app file in the
 // folders named as one batch (what a batch pull request would convert), and writes each file's refusal codes to
 // scripts/modules/refusals.json, with how many files each code blocks. The code that blocks the most is the next
-// rule to teach the converter (rules.mjs); a file with no refusal is READY.
+// rule to teach the converter (rules.mjs); a file with no refusal is READY. The ledger is written on the Mac that
+// runs the survey and is not committed (.gitignore): every batch rewrote it, and two batches always conflicted on
+// it. A survey keeps the folders it was not asked for from the copy already on disk, if there is one.
 //
 //   node scripts/modules/convert.mjs --survey [dir…] [--types]
 //
