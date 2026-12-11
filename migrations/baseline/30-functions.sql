@@ -520,6 +520,52 @@ AS $function$
                       and fv_owns_assessment(r.assessment_id));
 $function$;
 
+CREATE OR REPLACE FUNCTION fv_private.mark_audit_row()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'pg_temp'
+AS $function$
+declare
+    _old    integer;
+    _new    integer;
+    _old_m  smallint;
+    _new_m  smallint;
+    _target uuid;
+begin
+    if tg_argv[0] = 'check' then
+        -- A row is a tick: inserting it ticks, deleting it unticks. An update only moves it (move_rubric_scores).
+        _old := case when tg_op = 'INSERT' then null else 1 end;
+        _new := case when tg_op = 'DELETE' then null else 1 end;
+        _target := coalesce(new.check_id, old.check_id);
+    else
+        -- OLD is null for an insert and NEW for a delete. A modifier counts only with a level.
+        _old := old.value;
+        _new := new.value;
+        _old_m := case when _old is not null then old.modifier end;
+        _new_m := case when _new is not null then new.modifier end;
+        if tg_argv[0] = 'rubric' then
+            _target := coalesce(new.criterion_id, old.criterion_id);
+        else
+            _target := coalesce(new.tag_id, old.tag_id);
+        end if;
+    end if;
+    if _old is not distinct from _new and _old_m is not distinct from _new_m then
+        return null;
+    end if;
+    -- The cascade from deleting the enrollment or the assessment (or the class): the history goes with them.
+    if tg_op = 'DELETE' and not (exists (select 1 from enrollment where id = old.enrollment_id)
+                                 and exists (select 1 from assessment where id = old.assessment_id)) then
+        return null;
+    end if;
+    insert into mark_audit (kind, enrollment_id, assessment_id, course_id, target_id,
+                            old_value, new_value, old_modifier, new_modifier, changed_by)
+    values (tg_argv[0], coalesce(new.enrollment_id, old.enrollment_id), coalesce(new.assessment_id, old.assessment_id),
+            coalesce(new.course_id, old.course_id), _target, _old, _new, _old_m, _new_m, (select auth.uid()));
+    return null;
+end;
+$function$;
+
 CREATE OR REPLACE FUNCTION fv_private.observation_follow_up_rule()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -7796,9 +7842,10 @@ declare
     _purge_students uuid[];
     _score_audit_purged int;
     _tr_audit_purged    int;
+    _mark_audit_purged  int;
 begin
     -- Hard-delete teachers whose soft-delete passed the 30-day grace window.
-    -- Cascades: teacher → student/enrollment/score/observation/term_rating/etc.
+    -- Cascades: teacher -> student/enrollment/score/observation/term_rating/etc.
     delete from teacher
      where deleted_at is not null
        and deleted_at < now() - interval '30 days';
@@ -7831,12 +7878,16 @@ begin
     delete from term_rating_audit where changed_at < now() - interval '2 years';
     get diagnostics _tr_audit_purged = row_count;
 
+    delete from mark_audit where changed_at < now() - interval '2 years';
+    get diagnostics _mark_audit_purged = row_count;
+
     return jsonb_build_object(
         'teachers_purged',     _teachers_purged,
         'courses_purged',      _courses_purged,
         'students_purged',     _students_purged,
         'score_audit_purged',  _score_audit_purged,
         'term_rating_audit_purged', _tr_audit_purged,
+        'mark_audit_purged',   _mark_audit_purged,
         'ran_at', now()
     );
 end; $function$;

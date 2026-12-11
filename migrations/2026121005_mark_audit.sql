@@ -44,8 +44,9 @@
 --
 -- == What applying it accepts ==
 --   History starts at the apply. A cleared mark's history is kept for 2 years (or until its student leaves the class
---   for good, its assessment is deleted, or its class is). A rubric restore writes one row per restored mark that has
---   a level and differs (a whole class restored into a new class: one row per mark). A rubric move
+--   for good, its assessment is deleted, or its class is). A restore (import_json_restore) writes one row per restored
+--   mark that has a level and differs, and per new tick (a whole class restored into a new class: one row per mark;
+--   the biggest class on live, about 4,111). A rubric move
 --   (move_rubric_scores) points marks at other criteria without changing a level and writes none. Every save of a
 --   level costs one more row insert.
 --

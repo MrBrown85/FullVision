@@ -33,9 +33,9 @@
  *   5. Schemas. Neither a visitor nor a teacher may create a table or a
  *      function in public, student_submit or fv_private.
  *   6. The grade audit (tests/db/grade-audit.sql). Teacher A's direct
- *      writes to score and term_rating, and the seven functions that save
- *      them, leave one audit row per change and none for a no-op; no one
- *      can write an audit row of their own.
+ *      writes to score, term_rating and the three mark tables, and the
+ *      functions that save them, leave one audit row per change and none
+ *      for a no-op; no one can write an audit row of their own.
  *   7. The student routes (tests/db/student-routes.mjs). The edge functions'
  *      logins, with the grants the migrations give them, hold no more than
  *      they need, and every route of the student page runs through the
@@ -175,9 +175,10 @@ function testOwnerHealth() {
 
 /* ---------- the grade audit ---------- */
 
-/* Every change to a score's value or status and to a term rating's audited
-   fields writes its audit row, however it is made, and no one can write one
-   of their own (tests/db/grade-audit.sql). Rolled back afterwards. */
+/* Every change to a score's value or status, to a term rating's audited
+   fields and to a rubric level, competency level or tick writes its audit
+   row, however it is made, and no one can write one of their own
+   (tests/db/grade-audit.sql). Rolled back afterwards. */
 function testGradeAudit(ids) {
   psql(url, readFileSync(join(here, 'grade-audit.sql'), 'utf-8'));
   const out = psql(
@@ -188,12 +189,12 @@ function testGradeAudit(ids) {
     .split('\n');
   const steps = JSON.parse(out[out.length - 1]);
   for (const s of steps) {
-    const [ws, wt] = s.want.rows;
-    const [gs, gt] = s.got.rows;
-    if (s.got.state !== s.want.state || (ws !== null && gs !== ws) || gt !== wt)
+    const [ws, wt, wm] = s.want.rows;
+    const [gs, gt, gm] = s.got.rows;
+    if (s.got.state !== s.want.state || (ws !== null && gs !== ws) || gt !== wt || gm !== wm)
       fail(
         'grade audit',
-        `${s.step}: wanted ${ws ?? 'any'} score_audit and ${wt} term_rating_audit row(s)${s.want.state ? `, refused (${s.want.state})` : ''}; got ${gs} and ${gt}${s.got.state ? `, error ${s.got.state}` : ''}`,
+        `${s.step}: wanted ${ws ?? 'any'} score_audit, ${wt} term_rating_audit and ${wm} mark_audit row(s)${s.want.state ? `, refused (${s.want.state})` : ''}; got ${gs}, ${gt} and ${gm}${s.got.state ? `, error ${s.got.state}` : ''}`,
       );
   }
   say(

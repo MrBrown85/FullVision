@@ -1585,6 +1585,71 @@ export type Database = {
           },
         ]
       }
+      mark_audit: {
+        Row: {
+          assessment_id: string
+          changed_at: string
+          changed_by: string | null
+          course_id: string
+          enrollment_id: string
+          id: string
+          kind: string
+          new_modifier: number | null
+          new_value: number | null
+          old_modifier: number | null
+          old_value: number | null
+          target_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          assessment_id: string
+          changed_at?: string
+          changed_by?: string | null
+          course_id: string
+          enrollment_id: string
+          id?: string
+          kind: string
+          new_modifier?: number | null
+          new_value?: number | null
+          old_modifier?: number | null
+          old_value?: number | null
+          target_id: string
+        }
+        Update: {
+          assessment_id?: string
+          changed_at?: string
+          changed_by?: string | null
+          course_id?: string
+          enrollment_id?: string
+          id?: string
+          kind?: string
+          new_modifier?: number | null
+          new_value?: number | null
+          old_modifier?: number | null
+          old_value?: number | null
+          target_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mark_audit_assessment_id_fkey"
+            columns: ["assessment_id", "course_id"]
+            referencedRelation: "assessment"
+            referencedColumns: ["id", "course_id"]
+          },
+          {
+            foreignKeyName: "mark_audit_changed_by_fkey"
+            columns: ["changed_by"]
+            referencedRelation: "teacher"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mark_audit_enrollment_id_fkey"
+            columns: ["enrollment_id", "course_id"]
+            referencedRelation: "enrollment"
+            referencedColumns: ["id", "course_id"]
+          },
+        ]
+      }
       markup: {
         Row: {
           assessment_id: string

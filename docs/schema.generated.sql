@@ -736,6 +736,30 @@ table public.guardian (rls on)
   WHERE ((s.id = guardian.student_id) AND (s.teacher_id = ( SELECT auth.uid() AS uid)))))) with check ((EXISTS ( SELECT 1
    FROM public.student s
   WHERE ((s.id = guardian.student_id) AND (s.teacher_id = ( SELECT auth.uid() AS uid))))))
+table public.mark_audit (rls on)
+  id uuid not null default gen_random_uuid()
+  kind text not null
+  enrollment_id uuid not null
+  assessment_id uuid not null
+  course_id uuid not null
+  target_id uuid not null
+  old_value integer
+  new_value integer
+  old_modifier smallint
+  new_modifier smallint
+  changed_by uuid
+  changed_at timestamp with time zone not null default now()
+  constraint mark_audit_assessment_id_fkey FOREIGN KEY (assessment_id, course_id) REFERENCES public.assessment(id, course_id) MATCH FULL ON DELETE CASCADE
+  constraint mark_audit_changed_by_fkey FOREIGN KEY (changed_by) REFERENCES public.teacher(id) ON DELETE SET NULL
+  constraint mark_audit_enrollment_id_fkey FOREIGN KEY (enrollment_id, course_id) REFERENCES public.enrollment(id, course_id) MATCH FULL ON DELETE CASCADE
+  constraint mark_audit_kind_check CHECK ((kind = ANY (ARRAY['rubric'::text, 'tag'::text, 'check'::text])))
+  constraint mark_audit_pkey PRIMARY KEY (id)
+  CREATE INDEX mark_audit_assessment_idx ON public.mark_audit USING btree (assessment_id)
+  CREATE INDEX mark_audit_cell_idx ON public.mark_audit USING btree (enrollment_id, assessment_id, target_id, changed_at DESC)
+  CREATE INDEX mark_audit_changed_at_idx ON public.mark_audit USING btree (changed_at)
+  CREATE UNIQUE INDEX mark_audit_pkey ON public.mark_audit USING btree (id)
+  CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF enrollment_id, assessment_id, changed_by ON public.mark_audit FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('enrollment_id:enrollment', 'assessment_id:assessment', 'changed_by:teacher')
+  policy mark_audit_read for select to authenticated using (public.fv_owns_score_cell(enrollment_id, assessment_id))
 table public.markup (rls on)
   file_id uuid not null
   course_id uuid not null
@@ -1521,6 +1545,7 @@ table public.rubric_check_score (rls on)
   CREATE TRIGGER grade_return_insert AFTER INSERT ON public.rubric_check_score REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
   CREATE TRIGGER grade_return_repoint AFTER UPDATE ON public.rubric_check_score FOR EACH ROW WHEN ((old.check_id IS DISTINCT FROM new.check_id)) EXECUTE FUNCTION public._grade_return_repoint('checks', 'check_id')
   CREATE TRIGGER grade_return_update AFTER UPDATE ON public.rubric_check_score REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
+  CREATE TRIGGER mark_audit AFTER INSERT OR DELETE OR UPDATE ON public.rubric_check_score FOR EACH ROW EXECUTE FUNCTION fv_private.mark_audit_row('check')
   CREATE TRIGGER rubric_check_score_class BEFORE INSERT OR UPDATE OF enrollment_id, course_id ON public.rubric_check_score FOR EACH ROW EXECUTE FUNCTION public._score_row_class()
   CREATE TRIGGER rubric_check_score_class_parent AFTER INSERT OR UPDATE OF check_id, enrollment_id, course_id ON public.rubric_check_score FOR EACH ROW EXECUTE FUNCTION public._score_row_parent_class()
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF enrollment_id, assessment_id, check_id ON public.rubric_check_score FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('enrollment_id:enrollment', 'assessment_id:assessment', 'check_id:criterion_check')
@@ -1567,6 +1592,7 @@ table public.rubric_score (rls on)
   CREATE TRIGGER grade_return_insert AFTER INSERT ON public.rubric_score REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
   CREATE TRIGGER grade_return_repoint AFTER UPDATE ON public.rubric_score FOR EACH ROW WHEN ((old.criterion_id IS DISTINCT FROM new.criterion_id)) EXECUTE FUNCTION public._grade_return_repoint('criteria', 'criterion_id')
   CREATE TRIGGER grade_return_update AFTER UPDATE ON public.rubric_score REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
+  CREATE TRIGGER mark_audit AFTER INSERT OR DELETE OR UPDATE ON public.rubric_score FOR EACH ROW EXECUTE FUNCTION fv_private.mark_audit_row('rubric')
   CREATE TRIGGER rubric_score_class BEFORE INSERT OR UPDATE OF enrollment_id, course_id ON public.rubric_score FOR EACH ROW EXECUTE FUNCTION public._score_row_class()
   CREATE TRIGGER rubric_score_class_parent AFTER INSERT OR UPDATE OF criterion_id, enrollment_id, course_id ON public.rubric_score FOR EACH ROW EXECUTE FUNCTION public._score_row_parent_class()
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF criterion_id, enrollment_id, assessment_id ON public.rubric_score FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('criterion_id:criterion', 'enrollment_id:enrollment', 'assessment_id:assessment')
@@ -1995,6 +2021,7 @@ table public.tag_score (rls on)
   CREATE TRIGGER grade_return_insert AFTER INSERT ON public.tag_score REFERENCING NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
   CREATE TRIGGER grade_return_repoint AFTER UPDATE ON public.tag_score FOR EACH ROW WHEN ((old.tag_id IS DISTINCT FROM new.tag_id)) EXECUTE FUNCTION public._grade_return_repoint('tags', 'tag_id')
   CREATE TRIGGER grade_return_update AFTER UPDATE ON public.tag_score REFERENCING OLD TABLE AS old_rows NEW TABLE AS new_rows FOR EACH STATEMENT EXECUTE FUNCTION public._grade_return_on_change()
+  CREATE TRIGGER mark_audit AFTER INSERT OR DELETE OR UPDATE ON public.tag_score FOR EACH ROW EXECUTE FUNCTION fv_private.mark_audit_row('tag')
   CREATE TRIGGER same_teacher BEFORE INSERT OR UPDATE OF enrollment_id, assessment_id, tag_id ON public.tag_score FOR EACH ROW EXECUTE FUNCTION fv_private.same_teacher('enrollment_id:enrollment', 'assessment_id:assessment', 'tag_id:tag')
   CREATE TRIGGER tag_score_class BEFORE INSERT OR UPDATE OF enrollment_id, course_id ON public.tag_score FOR EACH ROW EXECUTE FUNCTION public._score_row_class()
   CREATE TRIGGER tag_score_class_parent AFTER INSERT OR UPDATE OF tag_id, enrollment_id, course_id ON public.tag_score FOR EACH ROW EXECUTE FUNCTION public._score_row_parent_class()
