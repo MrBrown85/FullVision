@@ -32,7 +32,7 @@ async function open(page, { original, hold } = {}) {
   const posts = await serve(page, fn, {
     answer: async body => {
       if (body.route === 'handout-links') {
-        const pages = [1, 2].map(n => ({ page: n, url: 'https://x.supabase.co/sign/page' + n }));
+        const pages = [1, 2].map(n => ({ page: n, url: 'https://e2e-test.supabase.co/sign/page' + n }));
         return { status: 200, json: { ok: true, pages } };
       }
       if (body.route === 'handout-original') {
@@ -42,7 +42,7 @@ async function open(page, { original, hold } = {}) {
       return null;
     },
   });
-  await page.route('https://x.supabase.co/**', async route => {
+  await page.route('https://e2e-test.supabase.co/sign/**', async route => {
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: CORS });
     if (/\/missing/.test(route.request().url())) return route.fulfill({ status: 404, headers: CORS, body: '' });
     const isOriginal = /\/original/.test(route.request().url());
@@ -90,7 +90,7 @@ const WITH = {
   original: true,
   bytes: ORIGINAL.length,
   title: 'Study Guide',
-  url: 'https://x.supabase.co/sign/original',
+  url: 'https://e2e-test.supabase.co/sign/original',
 };
 
 test.describe('a handout with no stored original', () => {
@@ -183,7 +183,7 @@ test.describe('a handout with its original', () => {
   });
 
   test('when the original will not come, Save to Phone still gives the pages', async ({ page }) => {
-    const { sheet } = await open(page, { original: { ...WITH, url: 'https://x.supabase.co/sign/missing' } });
+    const { sheet } = await open(page, { original: { ...WITH, url: 'https://e2e-test.supabase.co/sign/missing' } });
     await page.waitForTimeout(400);
     await sheet.getByRole('button', { name: 'Save to Phone' }).click();
     await expect.poll(() => page.evaluate(() => !!window.__shared)).toBe(true);

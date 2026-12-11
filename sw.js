@@ -70,6 +70,8 @@ const PRECACHE_URLS = [
   '/shared/audio-squeeze-webm.js',
   '/shared/audio-squeeze-read.js',
   '/shared/audio-squeeze-opus.js',
+  // Sentry's SDK (vendor/sentry/README.md), loaded by shared/sentry-init.js on the first error to report.
+  '/vendor/sentry/bundle.min.js',
   // The EPUB handout reader's unzip (vendor/fflate/README.md), loaded the first time a book is opened.
   '/vendor/fflate/fflate.min.js',
   '/s/keyboard-settle.js',

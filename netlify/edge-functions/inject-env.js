@@ -37,6 +37,19 @@ const HANDOUT_FRAME_CSP = [
   'sandbox allow-scripts allow-forms allow-modals',
 ].join('; ');
 
+const NETLIFY_RUM = 'https://ingesteer.services-prod.nsvcs.net';
+const SENTRY_INGEST = 'https://o4511109636685824.ingest.de.sentry.io';
+
+/** " https://<host> wss://<host>" for an https SUPABASE_URL, else "". */
+function supabaseSources(url) {
+  try {
+    const { protocol, host } = new URL(url);
+    return protocol === 'https:' ? ` https://${host} wss://${host}` : '';
+  } catch {
+    return '';
+  }
+}
+
 export default async function handler(request, context) {
   const response = await context.next();
   const contentType = response.headers.get('content-type') || '';
@@ -73,23 +86,25 @@ export default async function handler(request, context) {
   headers.delete('content-length');
 
   // Set CSP with nonce (replaces static unsafe-inline headers)
-  // Sentry: js-de.sentry-cdn.com hosts the loader for FullVision's EU project
-  // (shared/sentry-init.js picks the DSN's region), browser.sentry-cdn.com hosts
-  // the SDK bundle the loader fetches. *.sentry.io covers ingest endpoints
-  // across all regions (including EU's ingest.de.sentry.io).
+  // Scripts come from this site only: Sentry's SDK too (vendor/sentry/README.md).
+  // connect-src names each host exactly: this deploy's own Supabase project
+  // (its API, storage links, edge functions and realtime), and none when
+  // SUPABASE_URL is missing; Netlify's real-user analytics
+  // (/.netlify/scripts/rum posts there); and the ingest host of the DSN in
+  // shared/sentry-init.js (tests/csp-directives.test.js holds them).
   // The owner's page (/health) reads GitHub's public data for the repository
   // from the browser, with no key: only that page may reach api.github.com.
   const path = new URL(request.url).pathname;
   const github = path === '/health' || path === '/health.html' ? ' https://api.github.com' : '';
   const csp = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' https://js-de.sentry-cdn.com https://browser.sentry-cdn.com`,
+    `script-src 'self' 'nonce-${nonce}'`,
     `style-src 'self' 'unsafe-inline'`,
     "img-src 'self' data: blob:",
     // Recordings play only object URLs the page fetched itself (shared/audio-player.js).
     "media-src 'self' blob:",
     "font-src 'self'",
-    `connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.nsvcs.net https://*.sentry.io${github}`,
+    `connect-src 'self'${supabaseSources(supabaseUrl)} ${NETLIFY_RUM} ${SENTRY_INGEST}${github}`,
     "worker-src 'self'",
     "form-action 'self'",
     "frame-ancestors 'none'",

@@ -857,11 +857,11 @@ async function signedIn(page) {
           return Promise.resolve({ data: { path: p }, error: null });
         },
         createSignedUrl: (p, seconds) =>
-          Promise.resolve({ data: { signedUrl: 'https://fake.supabase.co/storage/sign/' + p }, error: null }),
+          Promise.resolve({ data: { signedUrl: 'https://e2e-test.supabase.co/storage/sign/' + p }, error: null }),
       }),
     };
   }, SCID);
-  await page.route('https://fake.supabase.co/storage/sign/**', route =>
+  await page.route('https://e2e-test.supabase.co/storage/sign/**', route =>
     route.fulfill({ status: 200, contentType: 'image/jpeg', body: Buffer.from('ffd8ffd9', 'hex') }),
   );
   await page.goto('/teacher-mobile/');
