@@ -19,4 +19,6 @@ A first draft changed only the three single saves (`upsert_rubric_score`, `upser
 
 Live, read-only, before the apply: `marks-lock-live-precheck.sql`. Run on gradebook-prod on 2026-12-11 (SELECT only, through the Supabase tool): PostgreSQL 17, authenticated may use `fv_private`, and every one of its 19 functions as expected, so the thirteen and the three relied on are the bodies this file was written against, and the three new ones are absent.
 
-Not run: a C-collated database (nothing in the file sorts or compares text; classes are locked in uuid order); as a role that is not a superuser; on gradebook-prod.
+Applied to gradebook-prod on 2026-12-11 on Colin's OK, as one migration named `marks_lock_class_first` through the Supabase tool: the pre-check 21 of 21 ok just before, the file's own last check passed (all sixteen functions as written), and `marks-lock-live-postcheck.sql` 22 of 22 ok after.
+
+Not run: a C-collated database (nothing in the file sorts or compares text; classes are locked in uuid order); as a role that is not a superuser.

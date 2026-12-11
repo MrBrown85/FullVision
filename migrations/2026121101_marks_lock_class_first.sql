@@ -1,6 +1,6 @@
 -- 2026121101_marks_lock_class_first.sql: every function that writes a rubric level, a competency level or a tick
 -- takes the class's lock before its first mark row, so a save, a clear, a move, a restore and a delete no longer
--- deadlock with each other (2026-12-11). NOT APPLIED.
+-- deadlock with each other (2026-12-11). Applied to gradebook-prod on 2026-12-11, on Colin's OK.
 --
 -- THIS FILE CHANGES NO ROW WHEN APPLIED, AND NO FUNCTION'S RESULT. It changes the order in which thirteen functions
 -- take their locks, and adds the three small functions that take them.
