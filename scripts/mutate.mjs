@@ -31,7 +31,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fork, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { listMutants, applyMutant, instrument } from './mutate/mutants.mjs';
+import { listMutants, applyMutant, instrument, parse } from './mutate/mutants.mjs';
 import { renderReport, renderSummary, score, context } from './mutate/report.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -87,6 +87,16 @@ export const TESTS = [
   'tests/report-score-seam.test.js',
   'tests/class-results-calc.test.js',
   'tests/student-facing-proficiency.test.js',
+  // Each of these is the only grade-math reader of a calc.js function the files above never call (a first full
+  // run found them unreached): category shares and group grades, quiz levels, the year's grade line, growth, the
+  // report's level steps.
+  'tests/assessment.test.js',
+  'tests/quiz-level.test.js',
+  'tests/quiz-card-fixes.test.js',
+  'tests/quiz-to-grade.test.js',
+  'tests/student-overview.test.js',
+  'tests/student-growth-line.test.js',
+  'tests/report.test.js',
 ];
 
 function parseArgs(argv) {
@@ -98,6 +108,7 @@ function parseArgs(argv) {
     tests: TESTS,
     recycle: 150,
     recheck: null,
+    skipFailing: false,
     ids: null,
   };
   for (let i = 0; i < argv.length; i++) {
@@ -110,6 +121,7 @@ function parseArgs(argv) {
       // A list, or @file with one test file a line.
       args.tests = (v.startsWith('@') ? fs.readFileSync(v.slice(1), 'utf8').split('\n') : v.split(',')).filter(Boolean);
     } else if (a === '--list') args.list = true;
+    else if (a === '--skip-failing') args.skipFailing = true;
     else if (a === '--ids') args.ids = new Set(argv[++i].split(',').map(Number));
     else if (a === '--recheck') args.recheck = path.resolve(argv[++i]);
     else throw new Error('Unknown option ' + a);
@@ -125,10 +137,14 @@ async function worker() {
   const project = vitest.getRootProject();
   const textFile = /** @type {string} */ (process.env.FV_MUTATE_TEXT);
   const runFile = async file => {
-    const spec = project.createSpecification(path.join(ROOT, file));
+    const id = path.join(ROOT, file);
+    const spec = project.createSpecification(id);
     const started = Date.now();
     const result = await vitest.runTestSpecifications([spec]);
-    const ok = !result.unhandledErrors.length && result.testModules.length > 0 && result.testModules.every(m => m.ok());
+    // The result lists every file this vitest has run, each as last run; read only this one. (Reading them all
+    // counted a file that failed on an earlier mutant against every later one.)
+    const mine = result.testModules.filter(m => m.moduleId === id);
+    const ok = !result.unhandledErrors.length && mine.length === 1 && mine[0].ok();
     return { ok, ms: Date.now() - started };
   };
   // The parent gone (finished, stopped or failed): stop too, never run on alone.
@@ -162,6 +178,15 @@ async function worker() {
 
 /* ---------------------------------------------------------------- parent: hand out work, watch the clock */
 
+/** Stop a worker and every process it started (its group), by its own pid. */
+function killGroup(child) {
+  try {
+    if (child.pid) process.kill(-child.pid, 'SIGKILL');
+  } catch {
+    /* already gone */
+  }
+}
+
 class Pool {
   constructor(size, scratch) {
     this.size = size;
@@ -178,7 +203,8 @@ class Pool {
       FV_MUTATE_HITS: path.join(this.scratch, `w${i}-hits.json`),
     };
     fs.writeFileSync(env.FV_MUTATE_TEXT, fs.readFileSync(path.join(ROOT, TARGET), 'utf8'));
-    const child = fork(SELF, ['--worker'], { env, stdio: ['ignore', 'ignore', 'inherit', 'ipc'] });
+    // Its own process group, so a stuck worker is stopped with the test processes it started, and nothing else.
+    const child = fork(SELF, ['--worker'], { env, stdio: ['ignore', 'ignore', 'inherit', 'ipc'], detached: true });
     const slot = { i, child, ready: null, done: 0 };
     slot.ready = new Promise((resolve, reject) => {
       child.once('message', m => (m.type === 'ready' ? resolve(undefined) : reject(new Error('worker'))));
@@ -189,6 +215,8 @@ class Pool {
   }
 
   async start() {
+    // However the run ends, take the workers' process groups with it.
+    process.on('exit', () => this.slots.forEach(s => killGroup(s.child)));
     for (let i = 0; i < this.size; i++) this.spawn(i);
     await Promise.all(this.slots.map(s => s.ready));
   }
@@ -217,7 +245,7 @@ class Pool {
   async replace(slot) {
     const old = slot.child;
     if (old.exitCode === null) {
-      old.kill('SIGKILL');
+      killGroup(old);
       await new Promise(r => old.once('exit', r));
     }
     const fresh = this.spawn(slot.i);
@@ -279,21 +307,28 @@ async function main() {
   const pool = new Pool(args.workers, scratch);
   await pool.start();
 
-  // Coverage pass: each test file once, on the text with probes, unchanged otherwise. Every file must pass.
+  // Coverage pass: each test file once, on the text with probes, unchanged otherwise. Every file must pass
+  // (with --skip-failing, one that does not is left out and named).
   const probed = instrument(text);
   const cover = {};
+  const left = [];
+  const refuse = (file, why) => {
+    if (!args.skipFailing) throw new Error(`${file} ${why}; fix that first.`);
+    left.push(file);
+    log(`left out ${file}: ${why}`);
+  };
   await pool.each(args.tests, async (slot, file) => {
     const a = await pool.ask(slot, { type: 'cover', file, text: probed }, 10 * 60 * 1000);
-    if (!a.ok || !a.hits)
-      throw new Error(`${file} does not pass on ${TARGET} as it is (or ran without it); fix that first.`);
-    cover[file] = { ms: a.ms, hits: new Set(a.hits) };
+    if (a.timeout || a.crashed) await pool.replace(slot);
+    if (!a.ok || !a.hits) refuse(file, `does not pass on ${TARGET} as it is (or ran without it)`);
+    else cover[file] = { ms: a.ms, hits: new Set(a.hits) };
   });
   const reached = new Set(Object.values(cover).flatMap(c => [...c.hits]));
   if (!reached.size) throw new Error('No test reached any function: the changed text never got to the tests.');
   log(`coverage pass done: ${reached.size} functions reached`);
 
   // Fastest files first, so a mutant most tests catch is caught cheaply.
-  const ordered = [...args.tests].sort((a, b) => cover[a].ms - cover[b].ms || a.localeCompare(b));
+  let ordered = args.tests.filter(f => cover[f]).sort((a, b) => cover[a].ms - cover[b].ms || a.localeCompare(b));
 
   // Control: a change that changes nothing (a space at the end of the first line) must survive every file, each
   // file run a second time on a worker that has already run one. A test that fails on any edit to the file (one
@@ -303,11 +338,16 @@ async function main() {
   const same = text.slice(0, firstNewline) + ' ' + text.slice(firstNewline);
   await pool.each(ordered, async (slot, file) => {
     const a = await pool.ask(slot, { type: 'mutant', id: 0, text: same, files: [file] }, 60000 + 3 * cover[file].ms);
-    if (a.status !== 'survived')
-      throw new Error(`${file} fails when ${TARGET} gains a space at the end of a line; the run cannot be trusted.`);
+    if (a.timeout || a.crashed) await pool.replace(slot);
+    if (a.status !== 'survived') {
+      refuse(file, `fails when ${TARGET} gains a space at the end of a line, so it would catch every mutant`);
+      delete cover[file];
+    }
   });
+  ordered = ordered.filter(f => cover[f]);
   log('control passed: no file fails on a change that changes nothing');
   const results = new Array(mutants.length);
+  const place = new Map(mutants.map((m, i) => [m.id, i]));
   let done = 0;
   await pool.each(mutants, async (slot, m) => {
     const files = ordered.filter(f => m.owner === null || cover[f].hits.has(m.owner));
@@ -315,16 +355,26 @@ async function main() {
     delete base.start;
     delete base.end;
     delete base.owner;
-    if (!files.length) {
-      results[m.id - 1] = { ...base, status: 'no-coverage', by: null };
+    let parses = true;
+    try {
+      parse(applyMutant(text, m));
+    } catch {
+      parses = false;
+    }
+    if (!parses) {
+      // A bug in mutants.mjs, not in the tests: it would count as caught, so it is kept out of the score.
+      results[place.get(m.id)] = { ...base, status: 'invalid', by: null };
+    } else if (!files.length) {
+      results[place.get(m.id)] = { ...base, status: 'no-coverage', by: null };
     } else {
       const limit = 20000 + 3 * files.reduce((t, f) => t + cover[f].ms, 0);
       let s = pool.slots[slot.i];
       const a = await pool.ask(s, { type: 'mutant', id: m.id, text: applyMutant(text, m), files }, limit);
       if (a.timeout || a.crashed) {
-        results[m.id - 1] = { ...base, status: 'timeout', by: null };
+        // An endless loop, or a test worker that died: caught either way, as Stryker counts them.
+        results[place.get(m.id)] = { ...base, status: a.timeout ? 'timeout' : 'crashed', by: null };
         s = await pool.replace(s);
-      } else results[m.id - 1] = { ...base, status: a.status, by: a.by };
+      } else results[place.get(m.id)] = { ...base, status: a.status, by: a.by };
       // A long-lived vitest grows; start each worker afresh now and then.
       if (++s.done >= args.recycle) await pool.replace(s);
     }
@@ -337,7 +387,14 @@ async function main() {
   fs.rmSync(scratch, { recursive: true, force: true });
 
   const minutes = Math.round((Date.now() - started) / 6000) / 10;
-  const meta = { file: TARGET, tests: args.tests, workers: args.workers, minutes, commit: gitCommit() };
+  const meta = {
+    file: TARGET,
+    tests: ordered.slice().sort(),
+    left,
+    workers: args.workers,
+    minutes,
+    commit: gitCommit(),
+  };
   fs.mkdirSync(args.out, { recursive: true });
   fs.writeFileSync(
     path.join(args.out, 'report.json'),

@@ -203,8 +203,9 @@ export function listMutants(text, options = {}) {
         break;
       }
       case 'UnaryExpression':
-        if (node.operator === '!') add('remove-not', node.start, node.argument.start, '');
-        else if (node.operator === '-') add('remove-minus', node.start, node.argument.start, '');
+        // The operator's own character only: the text up to the argument can hold a bracket too.
+        if (node.operator === '!') add('remove-not', node.start, node.start + 1, '');
+        else if (node.operator === '-') add('remove-minus', node.start, node.start + 1, '');
         break;
       case 'Literal':
         if (typeof node.value === 'number') {

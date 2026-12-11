@@ -1,12 +1,13 @@
 // scripts/mutate/report.mjs: the written report of a mutation run (scripts/mutate.mjs). Pure: results in, text out,
 // in a fixed order (functions by survivors, most first, then by name; survivors by line), so two runs compare with diff.
 
-/** Killed and timed-out mutants count as caught; survived and not-reached as missed. */
+/** Killed, timed-out and crashed mutants count as caught; survived and not-reached as missed. */
 export function score(results) {
-  const counts = { killed: 0, timeout: 0, survived: 0, 'no-coverage': 0 };
+  const counts = { killed: 0, timeout: 0, crashed: 0, survived: 0, 'no-coverage': 0, invalid: 0 };
   for (const r of results) counts[r.status] = (counts[r.status] || 0) + 1;
-  const caught = counts.killed + counts.timeout;
-  const total = results.length;
+  const caught = counts.killed + counts.timeout + counts.crashed;
+  // A mutant that does not parse is left out of the score (a bug in mutants.mjs, named in the report).
+  const total = results.length - counts.invalid;
   return { ...counts, caught, total, percent: total ? Math.round((caught / total) * 1000) / 10 : 0 };
 }
 
@@ -42,8 +43,9 @@ export function renderSummary(results, meta, top = 20) {
   const lines = [
     `## Mutation testing: ${meta.file}`,
     '',
-    `Score: **${s.caught} of ${s.total} caught (${s.percent}%)**. Killed ${s.killed}, timed out ${s.timeout}, ` +
-      `survived ${s.survived}, reached by no test ${s['no-coverage']}.`,
+    `Score: **${s.caught} of ${s.total} caught (${s.percent}%)**. Killed ${s.killed}, timed out or crashed ${s.timeout + s.crashed}, ` +
+      `survived ${s.survived}, reached by no test ${s['no-coverage']}` +
+      (s.invalid ? `, left out as not parseable ${s.invalid}.` : '.'),
     '',
     `Tests: ${meta.tests.length} files. Run time: ${meta.minutes} minutes on ${meta.workers} workers.`,
     '',
@@ -60,17 +62,19 @@ export function renderReport(results, meta) {
   const s = score(results);
   const byOperator = {};
   for (const r of results) {
+    if (r.status === 'invalid') continue;
     const o = (byOperator[r.operator] = byOperator[r.operator] || { total: 0, caught: 0 });
     o.total++;
-    if (r.status === 'killed' || r.status === 'timeout') o.caught++;
+    if (r.status === 'killed' || r.status === 'timeout' || r.status === 'crashed') o.caught++;
   }
   const lines = [
     `# Mutation report: ${meta.file}`,
     '',
     `Commit ${meta.commit}. ${meta.tests.length} test files. ${meta.minutes} minutes on ${meta.workers} workers.`,
     '',
-    `Score: ${s.caught} of ${s.total} caught (${s.percent}%). Killed ${s.killed}, timed out ${s.timeout}, ` +
-      `survived ${s.survived}, reached by no test ${s['no-coverage']}.`,
+    `Score: ${s.caught} of ${s.total} caught (${s.percent}%). Killed ${s.killed}, timed out or crashed ${s.timeout + s.crashed}, ` +
+      `survived ${s.survived}, reached by no test ${s['no-coverage']}` +
+      (s.invalid ? `, left out as not parseable ${s.invalid}.` : '.'),
     '',
     'A survivor is a planted bug no test noticed: the rule at that line is one nothing protects. ' +
       'Some survivors change nothing a person could see (an equivalent mutant); read each before acting on it.',
@@ -90,6 +94,10 @@ export function renderReport(results, meta) {
   }
   lines.push('## Test files', '');
   for (const t of meta.tests) lines.push(`- ${t}`);
+  if (meta.left && meta.left.length) {
+    lines.push('', 'Left out (they fail on the file as it is, or on a change that changes nothing):', '');
+    for (const t of meta.left) lines.push(`- ${t}`);
+  }
   return lines.join('\n') + '\n';
 }
 

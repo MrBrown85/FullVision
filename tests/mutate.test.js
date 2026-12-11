@@ -5,7 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { listMutants, applyMutant, instrument } from '../scripts/mutate/mutants.mjs';
+import { listMutants, applyMutant, instrument, parse } from '../scripts/mutate/mutants.mjs';
 import { score, survivorsByFunction, renderReport, renderSummary, context } from '../scripts/mutate/report.mjs';
 
 const pairs = src => listMutants(src).map(m => `${m.operator}: ${m.original} -> ${m.replacement}`);
@@ -55,6 +55,18 @@ describe('mutate: the planted bugs', () => {
     expect(a.length).toBeGreaterThan(1000);
     expect(a.map(m => m.id)).toEqual(a.map((_m, i) => i + 1));
     for (let i = 1; i < a.length; i++) expect(a[i].start).toBeGreaterThanOrEqual(a[i - 1].start);
+  });
+
+  it('leaves calc.js parseable after every kind of change', () => {
+    const calc = readFileSync(new URL('../shared/calc.js', import.meta.url), 'utf-8');
+    const seen = new Set();
+    for (const m of listMutants(calc)) {
+      // The first of each kind, and every fortieth: a mutant that does not parse would count as caught.
+      if (seen.has(m.operator) && m.id % 40) continue;
+      seen.add(m.operator);
+      expect(() => parse(applyMutant(calc, m)), `${m.id} ${m.operator} line ${m.line}`).not.toThrow();
+    }
+    expect(seen.size).toBe(12);
   });
 
   it('keeps only the lines asked for', () => {

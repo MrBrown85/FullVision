@@ -15,7 +15,8 @@ export default defineConfig({
     globals: true,
     include: ['tests/**/*.test.js'],
     testTimeout: 20000,
-    pool: 'threads',
+    // The repo's own pool: a test that sets the time zone mid-run (bulletins-data) needs a process of its own.
+    pool: 'forks',
     maxWorkers: 1,
     silent: true,
     reporters: [{}],
