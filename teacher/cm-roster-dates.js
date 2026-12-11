@@ -2,7 +2,7 @@
 /* cm-roster-dates.js — Class Settings › Import Roster: reading a roster file's
    dates. Moved from teacher/cm-roster-file.js on 2026-11-27, with the order a
    header's format note gives (MyEd's "Date of birth (mm/dd/yyyy)") added. */
-/** @type {any} */ (window).CmRosterDates = (function () {
+export const CmRosterDates = (function () {
   'use strict';
 
   var _ROSTER_MONTHS = {
@@ -96,3 +96,5 @@
     headerDateOrder: _rosterHeaderDateOrder,
   };
 })();
+
+window.CmRosterDates = CmRosterDates; // bridge until the classic files that read it import it

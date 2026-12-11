@@ -13,7 +13,9 @@
    comes from calc.js in the class's grading style. Nothing here works a
    grade out. Text goes into HTML through esc. teacher/student-overview.js
    wires the pointing and the first tap on an iPad. */
-window.StudentComps = (function () {
+import { esc } from '../shared/html.js';
+
+export const StudentComps = (function () {
   'use strict';
 
   /* Strongest and Next to Work On, here and in the Competencies tab's line:
@@ -167,3 +169,5 @@ window.StudentComps = (function () {
 
   return { html: html, rank: rank };
 })();
+
+window.StudentComps = StudentComps; // bridge until the classic files that read it import it

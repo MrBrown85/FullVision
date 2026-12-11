@@ -16,7 +16,7 @@
    is typing in keeps what was typed unless the page has a newer value of its
    own. The patching itself is keep-dom.js's, shared with the student list and
    the Assignments toolbar. */
-window.CmKeepDraw = (function () {
+export const CmKeepDraw = (function () {
   'use strict';
 
   /** @typedef {(old: Element) => boolean} CmFresh */
@@ -29,7 +29,7 @@ window.CmKeepDraw = (function () {
    * @param {CmFresh} [fresh] true for an old element that is replaced whole
    */
   function draw(target, html, fresh) {
-    window.KeepDom.patch(target, html, { fresh: fresh, began: CmKeepMenu.began });
+    window.KeepDom.patch(target, html, { fresh: fresh, began: /** @type {any} */ (CmKeepMenu.began) });
   }
 
   /* What the last draw of #main showed, so the next one knows that the class
@@ -85,3 +85,5 @@ window.CmKeepDraw = (function () {
 
   return { draw: draw, paint: paint, paintMain: paintMain, rosterCue: rosterCue };
 })();
+
+window.CmKeepDraw = CmKeepDraw; // bridge until the classic files that read it import it

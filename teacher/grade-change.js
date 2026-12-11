@@ -16,7 +16,7 @@
    for one field on one row or many ticked rows. The assessment form
    (teacher/page-assignments.js, Save Changes) asks through askFirst() for
    everything one save changes, and offers Undo through offerUndo(). */
-/** @type {any} */ (window).GradeChange = (function () {
+export const GradeChange = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -272,3 +272,5 @@
     termCrossed: termCrossed,
   };
 })();
+
+window.GradeChange = GradeChange; // bridge until the classic files that read it import it

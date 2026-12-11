@@ -12,7 +12,9 @@
    you" wherever student and teacher entries sit together; answers keep
    their line breaks and wrap near 68 characters; nothing shown that says
    nothing. */
-var LearnerProfile = (function () {
+import { esc } from '../shared/html.js';
+
+export var LearnerProfile = (function () {
   'use strict';
 
   var STEPS = ['Beginning', 'Growing', 'Confident', 'Leading'];

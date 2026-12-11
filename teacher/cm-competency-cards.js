@@ -2,7 +2,9 @@
 /* cm-competency-cards.js — Class Settings: a competency's card, and dragging one onto another. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmCompetencyCards = (function () {
+import { esc } from '../shared/html.js';
+
+export const CmCompetencyCards = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -618,3 +620,5 @@
     cmToggleStdFolder: cmToggleStdFolder,
   };
 })();
+
+window.CmCompetencyCards = CmCompetencyCards; // bridge until the classic files that read it import it

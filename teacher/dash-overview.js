@@ -184,7 +184,7 @@ window.DashOverview = (function () {
     html += '</a>';
 
     html += toGrade;
-    html += DashInsights.missingGlanceHtml(opts.missing || [], cid);
+    html += DashInsights.missingGlanceHtml(/** @type {any[]} */ (opts.missing || []), cid);
 
     html += window.DashNextReport ? DashNextReport.html(cid, allStudents) : '';
     return html + '</section>';

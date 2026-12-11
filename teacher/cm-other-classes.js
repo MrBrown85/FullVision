@@ -2,7 +2,14 @@
 /* cm-other-classes.js — Class Settings: other classes' data. Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmOtherClasses = (function () {
+import { CmBlockPicker } from './cm-block-picker.js';
+import { CmKeepMenu } from './cm-keep-menu.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import { CmQuestionnaires } from './cm-questionnaires.js';
+import { StudentPageStudents } from './student-page-students.js';
+import { esc } from '../shared/html.js';
+
+export const CmOtherClasses = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -289,7 +296,7 @@
       state.cmCompReview && state.cmCompReview.kind,
       state.cmSelectedCourse && _cmClassReady(state.cmSelectedCourse),
     ].join('|');
-    CmKeepDraw.paintMain(document.getElementById('main'), html, shape, state.cmTab);
+    CmKeepDraw.paintMain(/** @type {Element} */ (document.getElementById('main')), html, shape, state.cmTab);
     if (scrollTop > 0) {
       var newDetail = document.querySelector('.cm-detail');
       if (newDetail) newDetail.scrollTop = scrollTop;
@@ -1013,3 +1020,5 @@
     renderClassManager: renderClassManager,
   };
 })();
+
+window.CmOtherClasses = CmOtherClasses; // bridge until the classic files that read it import it

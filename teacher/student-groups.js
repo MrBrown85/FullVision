@@ -1,7 +1,9 @@
 // @ts-check
 /* student-groups.js — the Student page's groups of assessments (the Grades tab's Group By), not groups of students.
    Moved from teacher/page-student.js on 2026-11-12. */
-window.StudentGroups = (function () {
+import { esc } from '../shared/html.js';
+
+export const StudentGroups = (function () {
   'use strict';
 
   /* ── Groups of assessments (the Grades tab's Group By) ── */
@@ -104,3 +106,5 @@ window.StudentGroups = (function () {
     gradePill: _gradePill,
   };
 })();
+
+window.StudentGroups = StudentGroups; // bridge until the classic files that read it import it

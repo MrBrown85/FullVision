@@ -1194,7 +1194,7 @@ window.PageObservations = (function () {
         refilter();
       },
       toggle: toggleFilter,
-      pick: setFilterOption,
+      pick: /** @type {any} */ (setFilterOption),
       range: setCustomDate,
       drop: dropFilter,
       clear: clearAllFilters,

@@ -20,7 +20,9 @@
    opens. report-blocks.js draws the letterhead through header() and the
    part through box(); report-one.js reads PART and HEADER_OPTIONS. Loaded
    with report-blocks.js, before report-one.js. */
-window.ReportStudentPage = (function () {
+import { esc } from '../shared/html.js';
+
+export const ReportStudentPage = (function () {
   'use strict';
 
   var ADDRESS = 'fullvision.ca/s';
@@ -152,3 +154,5 @@ window.ReportStudentPage = (function () {
 
   return { MATRIX: MATRIX, on: on, svg: svg, header: header, box: box, PART: PART, HEADER_OPTIONS: HEADER_OPTIONS };
 })();
+
+window.ReportStudentPage = ReportStudentPage; // bridge until the classic files that read it import it

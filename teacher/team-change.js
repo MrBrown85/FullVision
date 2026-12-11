@@ -9,7 +9,12 @@
 
    TeamChangeDialog.open(cid, aid, { focusTeam?, then? })   false when the piece is not there. `focusTeam` is a
    group students made, shown first; `then(result)` runs once the dialog is closed, saved or not. */
-window.TeamChangeDialog = (function () {
+import { TeamChangeMove } from './team-change-move.js';
+import { TeamDialog } from './team-dialog.js';
+import { TeamTeacherModel } from './team-teacher-model.js';
+import { esc } from '../shared/html.js';
+
+export const TeamChangeDialog = (function () {
   'use strict';
 
   var PLUS =
@@ -305,3 +310,5 @@ window.TeamChangeDialog = (function () {
 
   return { open: open };
 })();
+
+window.TeamChangeDialog = TeamChangeDialog; // bridge until the classic files that read it import it

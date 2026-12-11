@@ -6,7 +6,7 @@
    they are and never flash (Colin, Nov 26, 2026); the bar is drawn again
    only when more than its lit tab has changed. The lit tab's pill glides
    over from the tab just left (shared/seg-glide.js). */
-window.TopBar = (function () {
+export const TopBar = (function () {
   'use strict';
 
   /** Where the lit tab's pill sits in its row, read before the bar changes.
@@ -101,3 +101,5 @@ window.TopBar = (function () {
 
   return { draw: draw, barKey: barKey };
 })();
+
+window.TopBar = TopBar; // bridge until the classic files that read it import it

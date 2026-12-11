@@ -2,7 +2,9 @@
 /* cm-competency-import.js — Class Settings: the review of incoming competencies (Re-link and CSV import). Moved from teacher/dash-class-manager.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. DashClassManager hands
    over what this file uses through configure(). It loads before dash-class-manager.js. */
-/** @type {any} */ (window).CmCompetencyImport = (function () {
+import { esc } from '../shared/html.js';
+
+export const CmCompetencyImport = (function () {
   'use strict';
 
   /* Handed over by DashClassManager (configure). */
@@ -1092,3 +1094,5 @@
     cmCompReviewToggle: cmCompReviewToggle,
   };
 })();
+
+window.CmCompetencyImport = CmCompetencyImport; // bridge until the classic files that read it import it
