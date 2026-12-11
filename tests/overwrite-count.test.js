@@ -20,9 +20,11 @@ runInThisContext(appSource(resolve(root, 'shared/offline-queue.js')), {
 });
 const COUNTER_SOURCE = appSource(resolve(root, 'shared/overwrite-count.js'));
 
-// A page load of the counter: fresh state, attached to the outbox.
+// A page load of the counter: fresh state, attached to the outbox. The file is a module, so its text declares
+// `const OverwriteCount`; each load runs it in its own block, as each page load is its own module, and the bridge
+// line puts it on window.
 function loadCounter() {
-  runInThisContext(COUNTER_SOURCE, { filename: 'shared/overwrite-count.js' });
+  runInThisContext('{' + COUNTER_SOURCE + '\n}', { filename: 'shared/overwrite-count.js' });
 }
 function unloadCounter() {
   if (window.OverwriteCount) window.OverwriteCount.detach();
