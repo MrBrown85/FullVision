@@ -5,6 +5,7 @@ declare var PhotoShrink: {
   sniff(bytes: Uint8Array): string | null;
   classify(file: unknown): { ok: boolean; kind?: string; reason?: string };
   stripMetadata(bytes: Uint8Array): Uint8Array;
+  THUMB_LONG_SIDE: number;
 };
 interface Window {
   PhotoShrink?: typeof PhotoShrink;
