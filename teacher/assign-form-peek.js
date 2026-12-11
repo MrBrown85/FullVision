@@ -109,5 +109,5 @@
     });
   });
 
-  win.AssignFormPeek = { sendHtml: sendHtml, togetherHtml: togetherHtml };
+  /** @type {any} */ (window).AssignFormPeek = { sendHtml: sendHtml, togetherHtml: togetherHtml };
 })();

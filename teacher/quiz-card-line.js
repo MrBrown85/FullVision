@@ -111,5 +111,5 @@
     );
   }
 
-  G.QuizCardLine = { html: quizLineHtml, fill: _fill };
+  /** @type {any} */ (window).QuizCardLine = { html: quizLineHtml, fill: _fill };
 })();

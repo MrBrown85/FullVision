@@ -390,7 +390,7 @@
     win.AssignFormWork._setFormWork('rec_typed', String(el.value));
   });
 
-  win.AssignFormCard = {
+  /** @type {any} */ (window).AssignFormCard = {
     listHtml: listHtml,
     press: press,
     closeDate: closeDate,
