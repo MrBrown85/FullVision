@@ -191,9 +191,12 @@ export function sharedBridgeNames(e) {
   const names = [];
   for (const p of e.arguments[1].properties) {
     const name = p.type === 'Property' && !p.computed && p.key.type === 'Identifier' ? p.key.name : null;
-    if (!name || p.value.type !== 'ObjectExpression' || p.value.properties.length !== 2) return null;
-    const [get, set] = p.value.properties.map(q => (q.type === 'Property' && !q.computed ? q : null));
+    if (!name || p.value.type !== 'ObjectExpression' || !/^[23]$/.test(String(p.value.properties.length))) return null;
+    const [get, set, conf] = p.value.properties.map(q => (q.type === 'Property' && !q.computed ? q : null));
     if (!get || !set || get.key.name !== 'get' || set.key.name !== 'set') return null;
+    /* TEST_SEAMS adds `configurable: true`, so vi.spyOn can put its spy on the getter (rules.mjs). */
+    if (p.value.properties.length === 3 && !(conf && conf.key.name === 'configurable' && conf.value.value === true))
+      return null;
     const g = get.value;
     const s = set.value;
     const getsName =

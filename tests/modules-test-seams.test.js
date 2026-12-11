@@ -9,7 +9,7 @@
  * a bridge that leaves a tested name off, adds one nobody sets, or an import of one; and the stub reaches the same
  * callers through the modules as through today's globals, where a plain copy on window would not.
  */
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -95,7 +95,7 @@ describe('rule TEST_SEAMS: a function a test stubs', () => {
     expect(rows).toContain(
       'Object.defineProperties(window, {\n' +
         '  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)\n' +
-        '  _aRows: { get: () => _aRows, set: value => (_aRows = value) },\n});',
+        '  _aRows: { get: () => _aRows, set: value => (_aRows = value), configurable: true },\n});',
     );
   });
 
@@ -113,7 +113,7 @@ describe('rule TEST_SEAMS: a function a test stubs', () => {
     expect(long).toContain(
       `  ${p}Rows: {\n    get: () => ${p}Rows,\n` +
         '    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)\n' +
-        `    set: value => (${p}Rows = value),\n  },`,
+        `    set: value => (${p}Rows = value),\n    configurable: true,\n  },`,
     );
   });
 
@@ -242,6 +242,18 @@ describe('a stub on the global object reaches every caller through the getter an
       '["1:real x","real x","real x"]',
     ]);
     expect(await runConverted('_d')).toEqual(before);
+  });
+
+  it('takes vi.spyOn, which puts its spy on the getter and reaches the module beside it and the classic file', async () => {
+    const p = '_g';
+    await runConverted(p);
+    const spy = vi.spyOn(globalThis, `${p}Rows`).mockReturnValue(['spy']);
+    try {
+      expect(vm.runInThisContext(`JSON.stringify([${p}First('x'), ${p}Old.first('x')])`)).toBe('["spy","spy"]');
+    } finally {
+      spy.mockRestore();
+    }
+    expect(vm.runInThisContext(look(p))).toBe('["1:real x","real x","real x"]');
   });
 
   it('where a plain copy on window, the shape TEST_SEAMS replaces, reaches neither module', async () => {

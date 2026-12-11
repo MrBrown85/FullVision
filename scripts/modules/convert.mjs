@@ -375,6 +375,7 @@ export function moduleText(info, plan) {
       text: sharedText(
         shared,
         shared.filter(n => topFunction(ast, n)),
+        plan.seams || [],
       ),
       rank: 2,
     });

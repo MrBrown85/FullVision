@@ -103,6 +103,10 @@
 // which only adds getters and setters that behave as the globals did. The proof checks the getter-and-setter list is
 // exactly the names other files set, the file sets again while others read them, and tests set; that a tested name
 // of another shape is not read by its own file; and that no module imports a tested name.
+// A tested name's property is also configurable, so `vi.spyOn(globalThis, 'X')` can put its spy on the getter (a
+// non-configurable one throws "Cannot redefine property"). A spy put there reaches the classic files and every module
+// that reads X as a global, but not the defining module's own calls, which a plain set does reach: a test that needs
+// those spies by setting X (`X = vi.fn()`), not with spyOn. No test in the suite relies on that (Dec 11 2026).
 //
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
 // 1's shape, rule 3's test of a page's order, GUARDED_BRIDGE's guard, OFFERS_NOTHING's line, and SHARED_VARIABLES's
@@ -344,19 +348,27 @@ export function readsOwn(info, name) {
   return n > skip;
 }
 
+/* A getter-and-setter property on lines of its own, `before` above the setter. */
+const multi = (n, before, conf) =>
+  `  ${n}: {\n    get: () => ${n},\n${before}    set: ${SETTER_PARAM} => (${n} = ${SETTER_PARAM}),\n` +
+  (conf ? '    configurable: true,\n' : '') +
+  '  },';
+
 /**
  * Rules 5 and 6's bridge statement for `names`, with the comment above it. `functions` are the names that are
  * function declarations: the type check refuses a set of a function by name, which TEST_SEAMS makes on purpose.
  */
-export function sharedText(names, functions = []) {
+export function sharedText(names, functions = [], seams = []) {
   /* A function's setter has the type check's exception on the line above it: on the property's own line when the
-     property fits on one (Prettier's 120 columns), else above the setter on a line of its own. */
+     property fits on one (Prettier's 120 columns), else above the setter on a line of its own. A name a test sets is
+     configurable, so vi.spyOn can put its spy on the getter (as it put it on the global before). */
   const EXPECT = '// @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)';
   const lines = names.map(n => {
-    const one = `  ${n}: { get: () => ${n}, set: ${SETTER_PARAM} => (${n} = ${SETTER_PARAM}) },`;
-    if (!functions.includes(n)) return one;
+    const conf = seams.includes(n) ? ', configurable: true' : '';
+    const one = `  ${n}: { get: () => ${n}, set: ${SETTER_PARAM} => (${n} = ${SETTER_PARAM})${conf} },`;
+    if (!functions.includes(n)) return one.length <= 120 || !conf ? one : multi(n, '', conf);
     if (one.length <= 120) return `  ${EXPECT}\n${one}`;
-    return `  ${n}: {\n    get: () => ${n},\n    ${EXPECT}\n    set: ${SETTER_PARAM} => (${n} = ${SETTER_PARAM}),\n  },`;
+    return multi(n, `    ${EXPECT}\n`, conf);
   });
   return (
     '\n\n// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on\n' +
