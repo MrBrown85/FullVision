@@ -15,10 +15,12 @@
  * thumbnails.
  */
 import { test, expect } from '@playwright/test';
-import { server, PIECES, CID, ALICE, BOB } from './work-stand-in.js';
+import { server, workSeed, CID, ALICE, BOB } from './work-stand-in.js';
 
 test.use({ viewport: { width: 1366, height: 900 } });
 
+const PIECES = 34;
+const SEED = workSeed(PIECES);
 const AHEAD = 18; // shared/work-wall.js FIRST_SCREEN
 const studentUrl = (sid, tab) => '/student?id=' + sid + '&course=' + CID + '&tab=' + tab;
 const ofStudent = (list, sid) => list.filter(f => f.path.indexOf('/' + sid + '/') > 0);
@@ -73,7 +75,7 @@ for (const [tab, label] of [
   test('a student opened on ' + label + ': clicking Work draws the first screen with no request', async ({ page }) => {
     const errors = [];
     page.on('pageerror', e => errors.push(String(e)));
-    const fetched = await server(page, 400);
+    const fetched = await server(page, SEED, 400);
     await page.goto(studentUrl(ALICE, tab));
     await expect(page.locator('#stu-tab-work')).toBeVisible({ timeout: 15000 });
 
@@ -108,7 +110,7 @@ for (const [tab, label] of [
 }
 
 test('never more than one student ahead: the next student takes the place of the one before', async ({ page }) => {
-  const fetched = await server(page, 400);
+  const fetched = await server(page, SEED, 400);
   await page.goto(studentUrl(ALICE, 'grades'));
   await expect(page.locator('#stu-tab-work')).toBeVisible({ timeout: 15000 });
   await expect.poll(() => keptNow(page), { timeout: 15000 }).toBe(AHEAD);
@@ -129,7 +131,7 @@ test('Save-Data on: nothing is fetched before the click', async ({ page }) => {
   await page.addInitScript(() =>
     Object.defineProperty(Navigator.prototype, 'connection', { get: () => ({ saveData: true }), configurable: true }),
   );
-  const fetched = await server(page, 400);
+  const fetched = await server(page, SEED, 400);
   await page.goto(studentUrl(ALICE, 'grades'));
   await expect(page.locator('#stu-tab-work')).toBeVisible({ timeout: 15000 });
   await afterIdle(page);

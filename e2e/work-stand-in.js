@@ -1,17 +1,11 @@
 /**
- * The stand-in server for the Work tab's pictures on the teacher's student
- * page: a signed-in class of two students who each sent one photo for 34
- * pieces, and Storage answering every signed link after `delay` ms. Every
- * fetch of a signed link is kept, in Node: { path, at }.
- *
- * The same class and server as e2e/work-thumbs-requests.spec.js, for specs
- * that time or count the Work tab's pictures. helpers.js `mockAuth` answers
- * the class load; this file adds the work list and Storage.
+ * A signed-in class with student work in, on a stand-in server: helpers.js `mockAuth` answers the class load, and
+ * this adds the work list and Storage. Every fetch of a signed link is counted here, in Node.
+ * Used by the specs that count picture requests (work-thumbs-requests, grader-page-requests).
  */
 import path from 'path';
 import { mockAuth } from './helpers.js';
 
-export const PIECES = 34;
 export const id = n => 'e2e00000-0000-4000-8000-' + String(n).padStart(12, '0');
 export const CID = id(1);
 export const ALICE = id(11);
@@ -20,6 +14,7 @@ const SUBJECT = id(40);
 const SECTION = id(41);
 const TAG = id(51);
 const THUMB = path.resolve(__dirname, '../assets/sample-work/cell-lab-cece-1-thumb.jpg');
+const PAGE = path.resolve(__dirname, '../assets/sample-work/cell-lab-cece-1.jpg');
 
 const student = (sid, first, last) => ({
   id: sid,
@@ -78,32 +73,36 @@ const sent = (sid, who, n) => {
   };
 };
 
-const ASSESSMENTS = Array.from({ length: PIECES }, (_, n) => piece(n));
-const SEED = {
-  cid: CID,
-  course: { id: CID, name: 'Science 8', gradingSystem: 'proficiency', calcMethod: 'mostRecent' },
-  students: [student(ALICE, 'Alice', 'Anderson'), student(BOB, 'Bob', 'Baker')],
-  assessments: ASSESSMENTS,
-  learningMap: {
-    _flatVersion: 2,
-    subjects: [{ id: SUBJECT, name: 'Science 8', color: '#0891b2' }],
-    sections: [
-      {
-        id: SECTION,
-        subject: SUBJECT,
-        name: 'Questioning and Predicting',
-        shortName: 'Questioning',
-        color: '#0891b2',
-        tags: [{ id: TAG, label: 'Question and Predict', text: '', color: '#0891b2', subject: SUBJECT }],
-      },
-    ],
-  },
-  submissions: ASSESSMENTS.flatMap((_, n) => [sent(ALICE, 1, n), sent(BOB, 2, n)]),
-};
+// A class of two students with one photo from each for every one of `pieces` pieces.
+export function workSeed(pieces) {
+  const assessments = Array.from({ length: pieces }, (_, n) => piece(n));
+  return {
+    cid: CID,
+    course: { id: CID, name: 'Science 8', gradingSystem: 'proficiency', calcMethod: 'mostRecent' },
+    students: [student(ALICE, 'Alice', 'Anderson'), student(BOB, 'Bob', 'Baker')],
+    assessments,
+    learningMap: {
+      _flatVersion: 2,
+      subjects: [{ id: SUBJECT, name: 'Science 8', color: '#0891b2' }],
+      sections: [
+        {
+          id: SECTION,
+          subject: SUBJECT,
+          name: 'Questioning and Predicting',
+          shortName: 'Questioning',
+          color: '#0891b2',
+          tags: [{ id: TAG, label: 'Question and Predict', text: '', color: '#0891b2', subject: SUBJECT }],
+        },
+      ],
+    },
+    submissions: assessments.flatMap((_, n) => [sent(ALICE, 1, n), sent(BOB, 2, n)]),
+  };
+}
 
-/* The stand-in server. Answers each signed link after `delay` ms and keeps
-   every fetch: { path, at }. */
-export async function server(page, delay) {
+/* The stand-in server. Answers each signed link after `delay` ms (a number, or a function of the path that
+   gives the ms or a promise to wait for) and keeps every fetch: { path, at }. A path ending -thumb.jpg gets a
+   thumbnail (150 by 200), any other a whole page (900 by 1,200). */
+export async function server(page, seed, delay) {
   const fetched = [];
   // FV_CPU=5 slows the page's CPU five times (docs/testing.md, "Timing"): the counts must not change.
   if (process.env.FV_CPU) {
@@ -167,11 +166,14 @@ export async function server(page, delay) {
         },
       }),
     };
-  }, SEED);
+  }, seed);
   await page.route('https://e2e-test.supabase.co/storage/sign/**', async route => {
-    fetched.push({ path: new URL(route.request().url()).pathname.replace('/storage/sign/', ''), at: Date.now() });
-    if (delay) await new Promise(r => setTimeout(r, delay));
-    await route.fulfill({ status: 200, contentType: 'image/jpeg', path: THUMB }).catch(() => {});
+    const file = new URL(route.request().url()).pathname.replace('/storage/sign/', '');
+    fetched.push({ path: file, at: Date.now() });
+    const wait = typeof delay === 'function' ? delay(file) : delay;
+    if (wait) await (typeof wait === 'number' ? new Promise(r => setTimeout(r, wait)) : wait);
+    const body = /-thumb\.jpg$/.test(file) ? THUMB : PAGE;
+    await route.fulfill({ status: 200, contentType: 'image/jpeg', path: body }).catch(() => {});
   });
   await page.route('https://e2e-test.supabase.co/functions/v1/**', route =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true}' }),
