@@ -7,7 +7,7 @@ Live at fullvision.ca. Owner: Colin Brown, a Surrey (SD36) teacher. Read `docs/R
 ## Stack
 
 - **Database:** Supabase project `gradebook-prod` (`novsfeqjhbleyyaztmlh`, `ca-central-1`). Every write goes through a `public` RPC; RLS is on every table through `fv_owns_course` / `fv_owns_enrollment` / `fv_owns_assessment` / `fv_owns_term_rating`. The anon role can run no functions (`migrations/20261013_revoke_anon_function_execute.sql`). Student data must stay in Canada.
-- **Front end:** plain JavaScript, no bundler. Browser-global IIFE modules loaded by `<script>` tags. Deployed as a static site on Netlify from the `production` branch (merging to `main` deploys nothing); `netlify/edge-functions/inject-env.js` injects the Supabase URL and key and sets a per-request CSP nonce.
+- **Front end:** plain JavaScript, served as written. There is no bundler today; that is how things stand, not a rule (`docs/decisions/2026-12-10-no-bundler-rule-removed.md`). Browser-global IIFE modules loaded by `<script>` tags, being converted to ES modules (`docs/plans/es-modules-plan.md`). Deployed as a static site on Netlify from the `production` branch (merging to `main` deploys nothing); `netlify/edge-functions/inject-env.js` injects the Supabase URL and key and sets a per-request CSP nonce.
 - **Errors:** Sentry (`shared/sentry-init.js`).
 
 ## Where things live

@@ -156,6 +156,14 @@ test.describe('the student’s Ordering', () => {
       Math.round(glide.gap),
     ]);
     await page.emulateMedia({ reducedMotion: 'reduce' });
+    // The first glide must be over before the second press: on a slow machine (WebKit on a GitHub runner) 300 ms
+    // is not enough, and the first glide's translateY was read as the calm press's.
+    await page.waitForFunction(
+      () =>
+        !document
+          .getAnimations()
+          .some(a => a.playState === 'running' && isFinite(a.effect.getComputedTiming().endTime)),
+    );
     await page.waitForTimeout(300);
     const calm = await press();
     expect(calm.moves.some(t => /translateY/.test(t))).toBe(false);

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 import { fits, named, contrast } from './student-card-fake.js';
 
 /* Recording on the student's page (docs/plans/audio-submissions-plan.md, slice A2): Demo Mode with the
@@ -9,11 +10,11 @@ import { fits, named, contrast } from './student-card-fake.js';
 
 test.use({
   launchOptions: {
-    args: [
+    args: chromiumArgs([
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
-    ],
+    ]),
   },
   permissions: ['microphone'],
   viewport: { width: 390, height: 844 },
@@ -227,6 +228,12 @@ test.describe('the flag, and the send screen as it was', () => {
 
 test.describe('things go wrong', () => {
   test('a blocked microphone says what to do, and Try Again works once it is allowed', async ({ page }) => {
+    // A GitHub runner has no microphone and WebKit on Linux has no stand-in for one (Chromium's is a launch
+    // switch), so the page rightly says "We Can't Find a Microphone" before it asks for the blocked one.
+    test.skip(
+      test.info().project.name.startsWith('webkit') && process.platform === 'linux',
+      'no microphone on the runner',
+    );
     await start(page, 'rec');
     await page.evaluate(() => {
       window.__real = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
