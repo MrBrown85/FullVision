@@ -45,7 +45,16 @@ function _mapIdParams(endpoint, params, visit) {
    entry are in storage, the chain is not. */
 
 /**
- * Is this record's create still in the outbox?
+ * Is this record's create in the outbox, or landed with its id not known yet?
+ *
+ * The second is a rubric's new criterion or checkbox: upsert_rubric answers
+ * with the rubric's id only, and theirs are read back from the rubric tables
+ * (_resolveRubricCriteria), several round trips later. Until then the create's
+ * entry is gone and its record is still here. A save made in that time is not
+ * the create: under the create's entry id it would go out with a key the
+ * server has answered, and get the first answer again. It names the row by
+ * its local id and waits in the outbox for the read-back to give it the id
+ * (_blockedLocalIds holds an entry for as long as the record is here).
  * @param {string} kind
  * @param {unknown} localId
  * @returns {boolean}
@@ -54,7 +63,8 @@ function _createQueued(kind, localId) {
   if (typeof localId !== 'string' || !localId || _isUuid(localId)) return false;
   const rec = _pendingCreateFor(kind, localId);
   const q = window.v2Queue;
-  return !!(rec && rec.queued && q && q.has && q.has(rec.entryId));
+  if (!rec || !rec.queued || !q || !q.has) return false;
+  return q.has(rec.entryId) || kind === 'criterion' || kind === 'check';
 }
 
 /**

@@ -854,6 +854,21 @@ describe('saved again after a reopen, while the new criteria’s ids are still b
     });
   }
 
+  // The removed criterion is on no rubric any more, so the next page cannot look its rubric up by it.
+  it('keeps the other scores when a criterion was removed and the app closed during the read', async () => {
+    var how = { hang: true };
+    await madeScoredAndSent(how);
+    saveDebate([deviceCrit('Plan'), deviceCrit('Data')]);
+    await settle();
+    reloadPage();
+    how.hang = false;
+    await allSent();
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Plan', 'Data']);
+    expect(serverScores()).toEqual({ Plan: 1, Data: 4 });
+    expectAllLanded(window.v2Queue);
+  });
+
   for (const savedAgain of [true, false]) {
     it('lets ' + (savedAgain ? 'the save' : 'the scores') + ' go when the app closes during the read', async () => {
       var how = { hang: true };
