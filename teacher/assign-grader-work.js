@@ -86,15 +86,10 @@
     _graderReleasePage(pageState._grader);
   }
 
-  // A photo's address holds its bytes until it is let go (openStudentWorkPage).
+  // The dialog's pictures are let go (teacher/grader-pages.js).
   /** @param {GraderState | null} g */
   function _graderReleasePage(g) {
-    if (!g || !g.work) return;
-    var pics = g.work.pics || {};
-    g.work.pics = {};
-    Object.keys(pics).forEach(function (key) {
-      if (pics[key].release) pics[key].release();
-    });
+    if (g) GraderPages.release(g.work);
   }
 
   /** @param {string} cid @param {string | null | undefined} sid @returns {FvStudent | null} */
@@ -471,52 +466,24 @@
     var surfaces = pane.querySelectorAll('.grader-work-surface');
     WritingWork.fill(pane, cid, sub);
     if (!surfaces.length || !files.length) return _graderReleasePage(pageState._grader);
-    var w = pageState._grader.work;
-    if (!w.pics) w.pics = {};
-    var g = pageState._grader;
-    /** @type {Record<string, boolean>} */ var keep = {};
     Array.prototype.forEach.call(surfaces, function (/** @type {HTMLElement} */ surface) {
-      var file = files.find(function (f) {
-        return f && String(f.id) === surface.dataset.fileId;
-      });
-      var img = surface.querySelector('.grader-work-img');
-      if (!file || !img) return;
-      MarkUp.drawSurface(surface, cid, file.id);
-      var key = [cid, a.id, st.id, file.id, file.path].join('|');
-      keep[key] = true;
-      var pic = w.pics[key];
-      if (pic) {
-        // The pane was drawn again: a picture already fetched goes back in.
-        if (pic.url) GraderView.showPage(surface, img, pic.url, pic.loaded, pic);
-        return;
-      }
-      pic = w.pics[key] = { url: null, release: null };
-      openStudentWorkPage(cid, file, 'page').then(function (res) {
-        // The dialog moved on (another student, version or piece, or closed).
-        if (pageState._grader !== g || g.work.pics[key] !== pic) {
-          if (res) res.release();
-          return;
-        }
-        if (!res) return;
-        pic.url = res.url;
-        pic.release = res.release;
-        Array.prototype.forEach.call(
-          g.overlay.querySelectorAll('.grader-work-surface'),
-          function (/** @type {HTMLElement} */ el) {
-            var shown =
-              el.dataset.fileId === String(/** @type {GraderWorkFile} */ (file).id) &&
-              el.querySelector('.grader-work-img');
-            if (shown) GraderView.showPage(el, shown, res.url, false, pic);
-          },
-        );
-      });
+      MarkUp.drawSurface(surface, cid, /** @type {string} */ (surface.dataset.fileId));
     });
-    // Pictures of pages no longer shown are let go.
-    Object.keys(w.pics).forEach(function (key) {
-      if (keep[key]) return;
-      if (w.pics[key].release) w.pics[key].release();
-      delete w.pics[key];
+    GraderPages.show(pageState._grader.work, pane, cid, files.filter(Boolean), function () {
+      return _nearFiles(cid, a, st.id);
     });
+  }
+
+  // The pages of the students one step before and after `sid` in the dialog's order.
+  /** @param {string} cid @param {FvAssessment} a @param {string} sid @returns {GraderWorkFile[]} */
+  function _nearFiles(cid, a, sid) {
+    var ids = pageState._grader.studentIds;
+    var at = ids.indexOf(sid);
+    if (at < 0) return [];
+    return [ids[at - 1], ids[at + 1]].reduce(function (all, id) {
+      var sub = id ? GraderGroupRows.ownSub(cid, id, a.id, _workSubOf(cid, id, a.id)) : null;
+      return all.concat(((sub && sub.files) || []).filter(Boolean));
+    }, /** @type {GraderWorkFile[]} */ ([]));
   }
 
   /* The page on screen in the work pane, for a layer drawn over it (S9-T1,
