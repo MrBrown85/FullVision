@@ -3,8 +3,8 @@
   "dirs": ["s", "shared", "teacher-mobile"],
   "counts": {
     "READY": {
-      "files": 106,
-      "alone": 106
+      "files": 79,
+      "alone": 79
     },
     "LATER_SLICE": {
       "files": 70,
@@ -46,8 +46,8 @@
   "byDir": {
     "s": {
       "READY": {
-        "files": 105,
-        "alone": 105
+        "files": 78,
+        "alone": 78
       },
       "GLOBAL_SET_IN_FUNCTION": {
         "files": 18,
@@ -136,12 +136,6 @@
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
-    "s/bulletins-demo.js": {
-      "codes": ["READY"]
-    },
-    "s/bulletins-tabs.js": {
-      "codes": ["READY"]
-    },
     "s/bulletins-view.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/bulletins-view.js (+1), s/page-view.js (+3), teacher/preview-student.js (+5), s/bulletins-view.js (+1 strict), s/page-view.js (+3 strict), teacher/preview-student.js (+5 strict)"
@@ -150,28 +144,13 @@
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
-    "s/demo-learning.js": {
-      "codes": ["READY"]
-    },
-    "s/fb-rubric-grid.js": {
-      "codes": ["READY"]
-    },
-    "s/fb-rubric.js": {
-      "codes": ["READY"]
-    },
     "s/feedback.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
-    "s/grow-box.js": {
-      "codes": ["READY"]
-    },
     "s/handouts.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
-    },
-    "s/home-screen-card.js": {
-      "codes": ["READY"]
     },
     "s/icon-count.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
@@ -185,81 +164,21 @@
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in s/motion-swipe.js (+1), s/motion-swipe.js (+1 strict)"
     },
-    "s/motion-pill.js": {
-      "codes": ["READY"]
-    },
     "s/motion-swipe.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
-    },
-    "s/motion.js": {
-      "codes": ["READY"]
-    },
-    "s/page-carousel.js": {
-      "codes": ["READY"]
-    },
-    "s/page-reflections.js": {
-      "codes": ["READY"]
-    },
-    "s/page-reread.js": {
-      "codes": ["READY"]
     },
     "s/page-view.js": {
       "codes": ["ON_DEMAND"],
       "detail": "s/app.js names it (it may load it on demand, which needs type=module there)"
     },
-    "s/page-work.js": {
-      "codes": ["READY"]
-    },
-    "s/question-kinds.js": {
-      "codes": ["READY"]
-    },
     "s/questionnaire.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
       "detail": "exports nothing: it sets its globals from inside a function, so it would stay a classic script"
     },
-    "s/quiz-blanks.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-changed-demo.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-changed.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-fix-demo.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-fix.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-later.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-level.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-match.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-model.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-number.js": {
-      "codes": ["READY"]
-    },
     "s/quiz-order.js": {
       "codes": ["CALLER_TYPES"],
       "detail": "raises type errors in teacher/preview-student.js (+1), teacher/preview-student.js (+1 strict)"
-    },
-    "s/quiz-passage.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-picture.js": {
-      "codes": ["READY"]
-    },
-    "s/quiz-view.js": {
-      "codes": ["READY"]
     },
     "s/quiz.js": {
       "codes": ["GLOBAL_SET_IN_FUNCTION"],
