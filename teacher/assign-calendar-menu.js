@@ -14,7 +14,7 @@
    at the bar. Open, Duplicate and Delete… are the card menu's own actions
    (editAssess, dupeAssess, deleteAssess, with the app's own Delete
    confirmation); the rest come to act() (assign-calendar-actions.js). */
-/** @type {any} */ (window).AssignCalendarMenu = (function () {
+export const AssignCalendarMenu = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -115,3 +115,5 @@
 
   return { item: item, sub: sub, SEP: SEP, open: open, close: close, back: back, isOpen: isOpen, icons: _I };
 })();
+
+window.AssignCalendarMenu = AssignCalendarMenu; // bridge until the classic files that read it import it

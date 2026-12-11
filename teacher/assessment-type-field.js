@@ -13,7 +13,9 @@
 
    The select keeps the id af-evidence, so the form reads and saves it as
    before (evidenceType). */
-/** @type {any} */ (window).AssessmentTypeField = (function () {
+import { esc } from '../shared/html.js';
+
+export const AssessmentTypeField = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -200,3 +202,5 @@
 
   return { fieldHtml: fieldHtml, ADD: ADD };
 })();
+
+window.AssessmentTypeField = AssessmentTypeField; // bridge until the classic files that read it import it

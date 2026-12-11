@@ -17,7 +17,9 @@
 
    Nothing here works out a grade: how each fix went is calc.js's (_quizFixed, the try's `fixed`). Text reaches the HTML
    only through esc. Dark until the quizCard build switch is on; Corrections itself waits for quizBlocks too. */
-window.QuizCardFix = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardFix = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -141,3 +143,5 @@ window.QuizCardFix = (function () {
     endButton: endButton,
   };
 })();
+
+window.QuizCardFix = QuizCardFix; // bridge until the classic files that read it import it

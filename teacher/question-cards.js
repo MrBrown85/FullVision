@@ -13,7 +13,9 @@
    multiple, other, dropdown, shuffle, long, levels, low, high, statements,
    columns }; i is its place in the list and num its number. Text goes into
    the HTML only through esc. */
-var QuestionCards = (function () {
+import { esc } from '../shared/html.js';
+
+export var QuestionCards = (function () {
   'use strict';
 
   var KINDS = [

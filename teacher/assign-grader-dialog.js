@@ -2,7 +2,11 @@
 /* assign-grader-dialog.js — The grader dialog. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignGraderDialog = (function () {
+import { CritComment } from './crit-comment.js';
+import { GraderTop } from './grader-top.js';
+import { MarkUp } from './markup.js';
+
+export const AssignGraderDialog = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -242,3 +246,5 @@
     openGrader: openGrader,
   };
 })();
+
+window.AssignGraderDialog = AssignGraderDialog; // bridge until the classic files that read it import it

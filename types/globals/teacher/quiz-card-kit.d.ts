@@ -1,5 +1,3 @@
-// What teacher/quiz-card-kit.js sets for other files to use, as the type check sees it.
-interface Window {
-  QuizCardKit: unknown;
-}
-declare var QuizCardKit: any; // teacher/quiz-card-kit.js
+// What teacher/quiz-card-kit.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var QuizCardKit: typeof import('../../../teacher/quiz-card-kit.js').QuizCardKit;

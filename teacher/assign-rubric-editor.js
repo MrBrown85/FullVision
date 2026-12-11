@@ -2,7 +2,9 @@
 /* assign-rubric-editor.js — Assignments: the rubric editor. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignRubricEditor = (function () {
+import { RubricScale } from '../shared/rubric-scale.js';
+
+export const AssignRubricEditor = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -261,3 +263,5 @@
     openRubricBank: openRubricBank,
   };
 })();
+
+window.AssignRubricEditor = AssignRubricEditor; // bridge until the classic files that read it import it

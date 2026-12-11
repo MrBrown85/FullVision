@@ -1,7 +1,9 @@
 // @ts-check
 /* assign-competency-picker.js — the assessment form's competency picker: Choose Competencies, the Codes and List views, the focus box and type to narrow.
    Moved from teacher/page-assignments.js on 2026-11-12; PageAssignments uses it through AssignCompPicker. */
-window.AssignCompPicker = (function () {
+import { esc } from '../shared/html.js';
+
+export const AssignCompPicker = (function () {
   'use strict';
 
   /* What the Assignments page hands over on every call (configure): the class
@@ -464,3 +466,5 @@ window.AssignCompPicker = (function () {
     _compInput: _compInput,
   };
 })();
+
+window.AssignCompPicker = AssignCompPicker; // bridge until the classic files that read it import it

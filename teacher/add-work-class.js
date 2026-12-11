@@ -40,7 +40,10 @@
    AddWorkClass.placePieces(pieces)   [{ sid, from, pages }] onto their
                                       students, drawn once; any that can't be
                                       placed wait in the tray. → { placed, waiting }. */
-/** @type {any} */ (window).AddWorkClass = (function () {
+import { AddWorkFiles } from '../shared/add-work-files.js';
+import { esc } from '../shared/html.js';
+
+export const AddWorkClass = (function () {
   'use strict';
 
   var LAYOUT_KEY = 'fv-add-work-class-layout';
@@ -1538,3 +1541,5 @@
     },
   };
 })();
+
+window.AddWorkClass = AddWorkClass; // bridge until the classic files that read it import it

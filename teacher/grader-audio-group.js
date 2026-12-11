@@ -6,7 +6,9 @@
    the transport and Comment at are A5's (teacher/grader-audio*.js); this file only draws the header, the list
    and Who Spoke, and follows the part that is playing. Grading a group stays AssignGraderParts': the line under
    the rubric and "Return 8" only get new words (`words`). Nobody is ranked or compared. */
-window.GraderAudioGroup = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderAudioGroup = (function () {
   'use strict';
   var H = window.GraderAudioHtml;
   var GM = window.GraderAudioGroupModel;
@@ -264,3 +266,5 @@ window.GraderAudioGroup = (function () {
     words: words,
   };
 })();
+
+window.GraderAudioGroup = GraderAudioGroup; // bridge until the classic files that read it import it

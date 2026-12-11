@@ -9,7 +9,9 @@
    who the answers wait for. The day is kept by shared/data-quiz-later.js (QuizLater); a status through Grader, as the
    card's own buttons write it. Text reaches the HTML only through esc. Dark until the quizCard and quizBlocks build
    switches are on. */
-window.QuizCardLater = (function () {
+import { esc } from '../shared/html.js';
+
+export const QuizCardLater = (function () {
   'use strict';
 
   const G = /** @type {any} */ (window);
@@ -245,3 +247,5 @@ window.QuizCardLater = (function () {
 
   return { button, day, word, sent, chip };
 })();
+
+window.QuizCardLater = QuizCardLater; // bridge until the classic files that read it import it

@@ -4,7 +4,12 @@
    Type and Choices Locked, Single Answer / Multiple Answers, the right-answer
    marks, Explanation, the Competency menu, the Points stepper and Done.
    HTML out from the builder's model; text reaches the HTML only through esc. */
-var QuizCreatorEdit = (function () {
+import { BuildFlags } from '../shared/build-flags.js';
+import { QuizCardDraw } from './quiz-card-draw.js';
+import { QuizCreator } from './quiz-creator.js';
+import { esc } from '../shared/html.js';
+
+export var QuizCreatorEdit = (function () {
   'use strict';
 
   /** @type {any} */
@@ -367,3 +372,6 @@ var QuizCreatorEdit = (function () {
 
   return { bind: bind, editor: editor, number: number, preview: preview, seg: _seg };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { QuizCreatorEdit });

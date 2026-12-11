@@ -2,7 +2,9 @@
 /* assign-form-helpers.js — Assignments: the form's helpers. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignFormHelpers = (function () {
+import { FactorField } from './factor-field.js';
+
+export const AssignFormHelpers = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -324,3 +326,5 @@
     setScoreMode: setScoreMode,
   };
 })();
+
+window.AssignFormHelpers = AssignFormHelpers; // bridge until the classic files that read it import it

@@ -2,7 +2,13 @@
 /* assign-form.js — Assignments: the assessment form. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignForm = (function () {
+import { AssessmentTypeField } from './assessment-type-field.js';
+import { AssignDraft } from './assign-draft.js';
+import { FactorField } from './factor-field.js';
+import { QuizBuilder } from './quiz-builder.js';
+import { esc } from '../shared/html.js';
+
+export const AssignForm = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -603,3 +609,5 @@
     renderAssessForm: renderAssessForm,
   };
 })();
+
+window.AssignForm = AssignForm; // bridge until the classic files that read it import it

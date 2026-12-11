@@ -5,7 +5,9 @@
    player under it is never torn down.
 
    Every word that came from a person or a file goes through esc; icons and labels are fixed. */
-window.GraderAudioHtml = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderAudioHtml = (function () {
   'use strict';
 
   /** @param {string} d @param {number} [size] */
@@ -278,3 +280,5 @@ window.GraderAudioHtml = (function () {
     graCommentHtml: graCommentHtml,
   };
 })();
+
+window.GraderAudioHtml = GraderAudioHtml; // bridge until the classic files that read it import it

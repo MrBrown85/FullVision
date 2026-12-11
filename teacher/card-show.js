@@ -2,7 +2,7 @@
 /* card-show.js — Show on Screen: a student card just made, large, over the
    page, one student at a time (teacher/student-cards.js makes the cards and
    draws each one with its own cardHtml). */
-/** @type {any} */ (window).CardShow = (function () {
+export const CardShow = (function () {
   'use strict';
   /** @param {string} t */
   function esc(t) {
@@ -122,3 +122,5 @@
 
   return { open: open };
 })();
+
+window.CardShow = CardShow; // bridge until the classic files that read it import it

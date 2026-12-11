@@ -3,7 +3,9 @@
    "At" a typed time with a criterion (there is no sound here to play from), and "Want the Recording Here?" with
    Ask for the File, which opens today's Return for Revision with that request filled in. Comments are the same
    RecComments, saved through the same RecordingData.saveComments. */
-window.GraderAudioLink = (function () {
+import { esc } from '../shared/html.js';
+
+export const GraderAudioLink = (function () {
   'use strict';
   var G = window.GraderAudio;
   var M = window.GraderAudioModel;
@@ -171,3 +173,5 @@ window.GraderAudioLink = (function () {
 
   return { graPaneHtml: graPaneHtml, mount: mount, flush: flush };
 })();
+
+window.GraderAudioLink = GraderAudioLink; // bridge until the classic files that read it import it
