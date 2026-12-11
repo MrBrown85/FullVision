@@ -55,7 +55,8 @@
  *   write (tests/outbox-no-lost-writes.test.js runs both faults on each store).
  */
 import { BuildFlags } from './build-flags.js';
-import { idbStore, moveBack } from './outbox-idb-store.js';
+import { idbStore } from './outbox-idb-store.js';
+import { OutboxOld } from './outbox-old.js';
 
 export const OutboxStore = (function () {
   'use strict';
@@ -269,16 +270,12 @@ export const OutboxStore = (function () {
     return { text: next, lost: r.lost };
   }
 
-  /* The store on localStorage (see the header). It keeps each value's text as this tab last read or wrote it, and
-     parses it only when a write needs it, so a read costs one parse, as before. `first`: what must happen before it is
-     ready (the switch is off: moving back what IndexedDB holds). */
   /**
-   * @param {(cb: () => void) => void} [first]
-   * @returns {OutboxBackend}
+   * whenReady for a store: at once, or once `first` has called back.
+   * @param {((cb: () => void) => void) | undefined} first
+   * @returns {(cb: () => void) => void}
    */
-  function localStore(first) {
-    /** @type {{ q: string | null, dead: string | null }} */
-    const held = { q: null, dead: null };
+  function readiness(first) {
     let ready = !first;
     /** @type {Array<() => void>} */
     let waiting = [];
@@ -289,10 +286,24 @@ export const OutboxStore = (function () {
         waiting = [];
         run.forEach(fn => fn());
       });
+    return cb => (ready ? cb() : void waiting.push(cb));
+  }
+
+  /* The store on localStorage (see the header). It keeps each value's text as this tab last read or wrote it, and
+     parses it only when a write needs it, so a read costs one parse, as before. `first`: what must happen before it is
+     ready (the switch is off: moving back what IndexedDB holds). */
+  /**
+   * @param {(cb: () => void) => void} [first]
+   * @returns {OutboxBackend}
+   */
+  function localStore(first) {
+    /** @type {{ q: string | null, dead: string | null }} */
+    const held = { q: null, dead: null };
+    const whenReady = readiness(first);
     return {
       kind: 'local',
       sync: true,
-      whenReady: cb => (ready ? cb() : void waiting.push(cb)),
+      whenReady: whenReady,
       adopt: cb => cb && cb(false), // this store is the old outbox
       load: function (cb, list) {
         /** @type {OutboxContents} */
@@ -324,8 +335,7 @@ export const OutboxStore = (function () {
         }
         cb({ lost: lost, error: null });
       },
-      // Never called here: no tab is told of another's writes on localStorage, so the mirror reads again instead.
-      onChange: function () {},
+      onChange: () => {}, // no tab is told of another's writes on localStorage: the mirror reads again instead
       clear: function () {
         for (const list of /** @type {Array<'q' | 'dead'>} */ (['q', 'dead'])) {
           try {
@@ -345,7 +355,7 @@ export const OutboxStore = (function () {
   function open() {
     const idb = typeof indexedDB !== 'undefined' && !!indexedDB;
     if (idb && BuildFlags.on('outboxIdb')) return idbStore(() => localStore());
-    return localStore(idb ? done => moveBack(() => done()) : undefined);
+    return localStore(idb ? done => OutboxOld.moveBack(() => done()) : undefined);
   }
 
   return {

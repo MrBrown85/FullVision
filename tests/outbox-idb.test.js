@@ -1,0 +1,457 @@
+/**
+ * The outbox on IndexedDB (docs/plans/outbox-indexeddb-plan.md, slice 2), on an IndexedDB kept in memory
+ * (tests/helpers/fake-indexeddb.js): transactions one at a time across tabs, each request a task later, all or
+ * nothing. Each test loads shared/offline-queue.js once per tab, as the other outbox tests do.
+ *
+ * - A claim the store refuses sends nothing; a replacement that loses its place is still stored and sent.
+ * - Notes: a mark whose tab closed before its transaction committed is put back by the next tab and sent; a note whose
+ *   entry is stored or was sent is not put back.
+ * - The old localStorage outbox is taken in only when no tab holds its lock, and never twice.
+ * - A full device keeps the mark in the tab and sends it; a page without the store's files still has an outbox; the
+ *   switch off moves IndexedDB's entries back to localStorage; a browser whose IndexedDB will not open keeps them there.
+ */
+import { appSource } from './helpers/app-source.js';
+import './setup.js';
+import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { runInThisContext } from 'vm';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+const OLD_Q = 'fv-sync-queue-v1';
+const OLD_DEAD = 'fv-sync-dead-letter-v1';
+const CELL = (n, v = n) => ({ p_enrollment_id: 'e' + n, p_assessment_id: 'a1', p_value: v });
+
+function setOnline(v) {
+  Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => v });
+}
+
+describe('the outbox on IndexedDB', () => {
+  let fake, tabs, conns, calls, realLocks, realGetSupabase, realSet;
+
+  /* A copy of the queue with its own memory, on the shared IndexedDB and localStorage: a tab. */
+  async function openTab({ ready = true } = {}) {
+    const before = new Set(fake.connections('fv-outbox'));
+    window.v2Queue = undefined;
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    const tab = window.v2Queue;
+    tabs.push(tab);
+    if (ready) await tab.ready();
+    conns.set(
+      tab,
+      fake.connections('fv-outbox').find(c => !before.has(c)),
+    );
+    return tab;
+  }
+
+  /* The page is gone: it sends nothing more, and what it had not committed never commits. */
+  function closeTab(tab) {
+    tab.release();
+    if (conns.get(tab)) fake.closeTab(conns.get(tab));
+  }
+
+  const stored = () => fake.dump('fv-outbox', 'q').map(r => r.entry.payload);
+  const notes = () => Object.keys(localStorage._store).filter(k => k.startsWith('fv-oq-j:'));
+
+  function answerAll() {
+    globalThis.getSupabase = () => ({
+      rpc(name, payload) {
+        calls.push(payload);
+        return Promise.resolve({ data: 'ok', error: null });
+      },
+    });
+  }
+
+  beforeEach(() => {
+    if (window.v2Queue && window.v2Queue.release) window.v2Queue.release();
+    fake = createFakeIndexedDB();
+    globalThis.indexedDB = fake.indexedDB;
+    localStorage.clear();
+    tabs = [];
+    conns = new Map();
+    calls = [];
+    realLocks = navigator.locks;
+    realGetSupabase = globalThis.getSupabase;
+    realSet = localStorage.setItem;
+    setOnline(false);
+  });
+
+  afterEach(async () => {
+    tabs.forEach(t => t.release());
+    await fake.settle();
+    delete globalThis.indexedDB;
+    navigator.locks = realLocks;
+    globalThis.getSupabase = realGetSupabase;
+    localStorage.setItem = realSet;
+    setOnline(false);
+    localStorage.clear();
+  });
+
+  it('keeps a mark in IndexedDB, not in localStorage, and sends it from there', async () => {
+    const tab = await openTab();
+    tab.enqueue('upsert_score', CELL(1));
+    expect(tab.stats().queued).toBe(1); // read at once, from the tab's copy
+    await fake.settle();
+    expect(stored()).toEqual([CELL(1)]);
+    expect(localStorage.getItem(OLD_Q)).toBe(null);
+    expect(notes()).toEqual([]); // removed once its transaction committed
+    answerAll();
+    setOnline(true);
+    await tab.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1)]);
+    expect(stored()).toEqual([]);
+  });
+
+  it('two tabs marking at once keep both marks, and the sending tab sends both', async () => {
+    const first = await openTab();
+    const second = await openTab();
+    fake.pause(); // both transactions wait, as two tabs' writes landing together
+    first.enqueue('upsert_score', CELL(1));
+    second.enqueue('upsert_score', CELL(2));
+    fake.resume();
+    await fake.settle();
+    expect(stored()).toEqual([CELL(1), CELL(2)]);
+    expect(first.stats().queued).toBe(2); // the second tab's mark reached the first's copy
+    answerAll();
+    setOnline(true);
+    await first.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1), CELL(2)]);
+  });
+
+  it('a lost claim: an entry another tab replaced first is not sent; its replacement is', async () => {
+    const owner = await openTab();
+    const other = await openTab();
+    other.enqueue('upsert_score', CELL(1, 5));
+    await fake.settle();
+    answerAll();
+    fake.pause();
+    // The other tab replaces the waiting mark (its transaction first), then the owner claims the one it saw.
+    expect(other.enqueue('upsert_score', CELL(1, 6)).replaced).toBeTruthy();
+    setOnline(true);
+    const flushed = owner.flush();
+    fake.resume();
+    await flushed;
+    await fake.settle();
+    await owner.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1, 6)]);
+    expect(stored()).toEqual([]);
+  });
+
+  // The second review of slice 1: a new entry in a freed place was a put whose compare was with the entry that left.
+  it('a lost replacement: a mark whose place the sender claimed first is still stored, and sent after it', async () => {
+    const owner = await openTab();
+    const other = await openTab();
+    other.enqueue('upsert_score', CELL(1, 5));
+    await fake.settle();
+    let land;
+    globalThis.getSupabase = () => ({
+      rpc(name, payload) {
+        calls.push(payload);
+        return calls.length > 1 ? Promise.resolve({ data: 'ok', error: null }) : new Promise(r => (land = r));
+      },
+    });
+    fake.pause();
+    setOnline(true);
+    const flushed = owner.flush(); // the owner's claim is asked first
+    await new Promise(r => setTimeout(r, 0));
+    setOnline(false);
+    // The other tab has not heard of the claim: it replaces the mark in place.
+    expect(other.enqueue('upsert_score', CELL(1, 6), { noFlush: true }).replaced).toBeTruthy();
+    fake.resume();
+    await fake.settle();
+    expect(stored().map(p => p.p_value)).toEqual([5, 6]); // the claimed mark stays; the new one went to the end
+    setOnline(true);
+    land({ data: 'ok', error: null });
+    await flushed;
+    await owner.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1, 5), CELL(1, 6)]);
+    expect(stored()).toEqual([]);
+  });
+
+  it('a note put back: a mark whose tab closed before its transaction committed is sent from the next tab', async () => {
+    const first = await openTab();
+    fake.pause();
+    first.enqueue('upsert_score', CELL(1));
+    first.enqueue('upsert_score', CELL(2));
+    expect(notes()).toHaveLength(2); // at once, in localStorage
+    closeTab(first); // before either committed
+    fake.resume();
+    await fake.settle();
+    expect(stored()).toEqual([]);
+    const next = await openTab();
+    expect(next.stats().queued).toBe(2);
+    expect(stored()).toEqual([CELL(1), CELL(2)]); // oldest first
+    expect(notes()).toEqual([]);
+    answerAll();
+    setOnline(true);
+    await next.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1), CELL(2)]);
+  });
+
+  it('a note not put back: one whose entry is stored stays one entry, and one whose entry was sent is never resent', async () => {
+    const first = await openTab();
+    first.enqueue('upsert_score', CELL(1));
+    first.enqueue('upsert_score', CELL(2));
+    await fake.settle();
+    // A tab that closed after the commit and before it removed the note leaves both.
+    const [one] = fake.dump('fv-outbox', 'q');
+    localStorage.setItem('fv-oq-j:' + one.id, JSON.stringify(one.entry));
+    answerAll();
+    setOnline(true);
+    await first.flush(); // the second mark is sent and deleted; its note goes with it
+    await fake.settle();
+    expect(calls).toEqual([CELL(1), CELL(2)]);
+    closeTab(first);
+    calls = [];
+    const next = await openTab();
+    await fake.settle();
+    expect(stored()).toEqual([]);
+    expect(notes()).toEqual([]);
+    await next.flush();
+    expect(calls).toEqual([]);
+  });
+
+  it('a mark under an id another tab stored first at the same moment: the same write joins it, another is refused', async () => {
+    const first = await openTab();
+    const second = await openTab();
+    answerAll();
+    fake.pause();
+    const a = first.push('upsert_rubric', { p_id: 'r1', p_name: 'Lab' }, { id: 'x' });
+    const same = second.push('upsert_rubric', { p_id: 'r1', p_name: 'Lab' }, { id: 'x' });
+    const other = second.push('upsert_rubric', { p_id: 'r1', p_name: 'Lab 2' }, { id: 'y' });
+    const clash = first.push('upsert_rubric', { p_id: 'r2', p_name: 'Quiz' }, { id: 'y' });
+    fake.resume();
+    await fake.settle();
+    // Refused where its caller hears it, never left waiting for a write that is not stored.
+    expect((await clash).error).toMatchObject({ refused: 'id_taken' });
+    expect(stored().map(p => p.p_name)).toEqual(['Lab', 'Lab 2']);
+    setOnline(true);
+    await first.flush();
+    await fake.settle();
+    expect((await a).error).toBe(null);
+    expect((await same).error).toBe(null);
+    expect((await other).error).toBe(null);
+    expect(calls.map(p => p.p_name)).toEqual(['Lab', 'Lab 2']);
+  });
+
+  describe('the old outbox in localStorage', () => {
+    const OLD = [
+      { id: 'o1', created_at: '2026-12-10T10:00:00Z', key: 'cell:e1:a1', endpoint: 'upsert_score', payload: CELL(1) },
+      { id: 'o2', created_at: '2026-12-10T10:01:00Z', key: 'cell:e2:a1', endpoint: 'upsert_score', payload: CELL(2) },
+    ];
+    let held;
+    beforeEach(() => {
+      held = new Set();
+      // Web Locks with query(): the old build's tab holds fv-sync-queue-v1 while `held` says so.
+      navigator.locks = {
+        request: realLocks.request,
+        query: () => Promise.resolve({ held: [...held].map(name => ({ name })), pending: [] }),
+      };
+      localStorage.setItem(OLD_Q, JSON.stringify({ entries: OLD, last_flush_at: null }));
+    });
+
+    it('is taken in only when no tab holds its lock, then removed', async () => {
+      held.add('fv-sync-queue-v1');
+      const tab = await openTab();
+      expect(stored()).toEqual([]); // an old tab's to send
+      expect(JSON.parse(localStorage.getItem(OLD_Q)).entries).toHaveLength(2);
+      expect(tab.stats().queued).toBe(0);
+      held.clear(); // the old tab closed: the next time this tab becomes the sender, it takes them
+      tab.release();
+      tab.claim();
+      await fake.settle();
+      expect(stored()).toEqual([CELL(1), CELL(2)]);
+      expect(localStorage.getItem(OLD_Q)).toBe(null);
+      expect(tab.stats().queued).toBe(2);
+    });
+
+    it('at start, with no old tab, before the outbox is ready; a later entry with a taken id is left out', async () => {
+      const repeated = { ...OLD[1], id: 'o1' }; // two entries under one id, as a build before Dec 10 could leave
+      localStorage.setItem(OLD_Q, JSON.stringify({ entries: [OLD[0], repeated], last_flush_at: null }));
+      localStorage.setItem(OLD_DEAD, JSON.stringify([{ ...OLD[1], id: 'd1', last_error: 'no' }]));
+      const tab = await openTab();
+      expect(tab.stats().queued).toBe(1);
+      expect(tab.stats().deadLettered).toBe(1);
+      expect(stored()).toEqual([CELL(1)]);
+      expect(localStorage.getItem(OLD_Q)).toBe(null);
+      expect(localStorage.getItem(OLD_DEAD)).toBe(null);
+    });
+
+    it('without Web Locks: only once the old lease is stale', async () => {
+      navigator.locks = undefined;
+      localStorage.setItem('fv-sync-owner-v1', JSON.stringify({ tab: 'old', at: Date.now() }));
+      const tab = await openTab();
+      expect(stored()).toEqual([]);
+      tab.release();
+      localStorage.setItem('fv-sync-owner-v1', JSON.stringify({ tab: 'old', at: Date.now() - 60000 }));
+      tab.claim();
+      await fake.settle();
+      expect(stored()).toEqual([CELL(1), CELL(2)]);
+    });
+  });
+
+  it('a full device keeps the mark in the tab, says so, and sends it', async () => {
+    const tab = await openTab();
+    fake.failNextCommit('QuotaExceededError');
+    tab.enqueue('upsert_score', CELL(1));
+    await fake.settle();
+    expect(stored()).toEqual([]);
+    expect(tab.stats()).toMatchObject({ queued: 1, storageFull: true });
+    expect(notes()).toHaveLength(1); // localStorage had room: a close now would not lose it
+    answerAll();
+    setOnline(true);
+    await tab.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1)]);
+    expect(tab.stats()).toMatchObject({ queued: 0, storageFull: false });
+  });
+
+  it('with localStorage full, a mark still goes to IndexedDB and is sent', async () => {
+    const tab = await openTab();
+    localStorage.setItem = () => {
+      const e = new Error('quota');
+      e.name = 'QuotaExceededError';
+      throw e;
+    };
+    expect(tab.enqueue('upsert_score', CELL(1)).ok).toBe(true);
+    await fake.settle();
+    expect(stored()).toEqual([CELL(1)]);
+    answerAll();
+    setOnline(true);
+    await tab.flush();
+    expect(calls).toEqual([CELL(1)]);
+  });
+
+  it('the switch off moves what IndexedDB holds back to localStorage first', async () => {
+    const first = await openTab();
+    first.enqueue('upsert_score', CELL(1));
+    await fake.settle();
+    closeTab(first);
+    localStorage.setItem('fv-build-outboxIdb', '0');
+    navigator.locks = { request: realLocks.request, query: () => Promise.resolve({ held: [], pending: [] }) };
+    const tab = await openTab();
+    await fake.settle();
+    expect(tab.stats().queued).toBe(1);
+    expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(1)]);
+    expect(stored()).toEqual([]);
+  });
+
+  it('a browser whose IndexedDB will not open keeps the outbox in localStorage', async () => {
+    fake.failOpen('UnknownError');
+    const tab = await openTab();
+    tab.enqueue('upsert_score', CELL(1));
+    expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(1)]);
+    answerAll();
+    setOnline(true);
+    await tab.flush();
+    expect(calls).toEqual([CELL(1)]);
+  });
+
+  it('a mark made before the store has loaded waits for it, keeps what was stored first, and is sent after', async () => {
+    const first = await openTab();
+    first.enqueue('upsert_score', CELL(1));
+    await fake.settle();
+    closeTab(first);
+    const next = await openTab({ ready: false });
+    next.enqueue('upsert_score', CELL(2));
+    expect(next.stats().loaded).toBe(false);
+    await next.ready();
+    await fake.settle();
+    expect(stored()).toEqual([CELL(1), CELL(2)]);
+    answerAll();
+    setOnline(true);
+    await next.flush();
+    expect(calls).toEqual([CELL(1), CELL(2)]);
+  });
+});
+
+// The second review of slice 1: a claim the store refused while holding just what the tab expected ran the pump again
+// every tick. On localStorage, through a store that refuses every claim.
+describe('a refused claim', () => {
+  let realOpen;
+  beforeEach(() => {
+    realOpen = window.OutboxStore.open;
+    localStorage.clear();
+    setOnline(false);
+  });
+  afterEach(() => {
+    if (window.v2Queue && window.v2Queue.release) window.v2Queue.release();
+    window.OutboxStore.open = realOpen;
+    setOnline(false);
+    localStorage.clear();
+  });
+
+  it('does not set the pump going again every tick', async () => {
+    let claims = 0;
+    window.OutboxStore.open = () => {
+      const store = realOpen();
+      return {
+        ...store,
+        apply(writes, cb) {
+          const claim = writes.filter(w => w.op === 'put' && w.entry.sent_at && !(w.expect && w.expect.sent_at));
+          if (!claim.length) return store.apply(writes, cb);
+          claims++;
+          cb({ lost: claim.map(w => ({ name: w.name, id: w.entry.id, stored: w.expect })), error: null });
+        },
+      };
+    };
+    window.v2Queue = undefined;
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    window.OutboxStore.open = realOpen;
+    const q = window.v2Queue;
+    await q.ready();
+    q.enqueue('upsert_score', CELL(1), { noFlush: true });
+    const real = globalThis.getSupabase;
+    globalThis.getSupabase = () => ({ rpc: () => Promise.resolve({ data: 'ok', error: null }) });
+    setOnline(true);
+    await q.flush();
+    for (let i = 0; i < 10; i++) await new Promise(r => setTimeout(r, 0));
+    globalThis.getSupabase = real;
+    expect(claims).toBe(1);
+  });
+});
+
+// The second review of slice 1: a page cached before the store's files existed threw at load, and saves went to the
+// server once, with no retry.
+describe('a page without the store files', () => {
+  let saved;
+  beforeEach(() => {
+    saved = { mirror: window.OutboxMirror, store: window.OutboxStore };
+    delete window.OutboxMirror;
+    delete window.OutboxStore;
+    localStorage.clear();
+    setOnline(false);
+  });
+  afterEach(() => {
+    if (window.v2Queue && window.v2Queue.release) window.v2Queue.release();
+    window.OutboxMirror = saved.mirror;
+    window.OutboxStore = saved.store;
+    localStorage.clear();
+  });
+
+  it('still has an outbox: it keeps the mark in localStorage as before the store, and sends it', async () => {
+    window.v2Queue = undefined;
+    runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+    const q = window.v2Queue;
+    expect(q && typeof q.push).toBe('function');
+    await q.ready();
+    q.enqueue('upsert_score', CELL(1));
+    expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(1)]);
+    const calls = [];
+    const real = globalThis.getSupabase;
+    globalThis.getSupabase = () => ({ rpc: (n, p) => (calls.push(p), Promise.resolve({ data: 'ok', error: null })) });
+    setOnline(true);
+    await q.flush();
+    globalThis.getSupabase = real;
+    setOnline(false);
+    expect(calls).toEqual([CELL(1)]);
+    expect(JSON.parse(localStorage.getItem(OLD_Q)).entries).toEqual([]);
+  });
+});

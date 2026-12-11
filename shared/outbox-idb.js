@@ -62,6 +62,27 @@ export const OutboxIdb = (function () {
   }
 
   /**
+   * `ok` once `t` commits, or `fail` (else `ok`) once it fails: once, though a failed request fires error, then abort.
+   * @param {IDBTransaction} t
+   * @param {() => void} ok
+   * @param {(error: DOMException | null) => void} [fail]
+   */
+  function ended(t, ok, fail) {
+    let over = false;
+    t.oncomplete = function () {
+      if (over) return;
+      over = true;
+      ok();
+    };
+    t.onabort = t.onerror = function () {
+      if (over) return;
+      over = true;
+      if (fail) fail(t.error);
+      else ok();
+    };
+  }
+
+  /**
    * Everything in the store, read in `t`: entries in seq order, failed ones in at order.
    * @param {IDBTransaction} t
    * @param {(all: OutboxContents) => void} cb
@@ -184,5 +205,14 @@ export const OutboxIdb = (function () {
     };
   }
 
-  return { open: openDb, readAll: readAll, writeQ: writeQ, writeDead: writeDead, same: same, DB: DB, CHANNEL: CHANNEL };
+  return {
+    open: openDb,
+    ended: ended,
+    readAll: readAll,
+    writeQ: writeQ,
+    writeDead: writeDead,
+    same: same,
+    DB: DB,
+    CHANNEL: CHANNEL,
+  };
 })();

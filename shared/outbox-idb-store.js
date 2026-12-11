@@ -17,25 +17,363 @@
  *                  lock; at start, and when this tab becomes the sender.
  *   clear()        everything, and every note.
  *
- * Before the database answers, calls wait for it. If it will not open
- * (IndexedDB missing in a private window, or refused), the store becomes the
- * localStorage one: what waited is done there, in order, and `sync` turns
- * true, so the mirror reads it again before each read as it does on
- * localStorage. Sign Out deletes the database (shared/supabase.js): the
- * connection closes when asked to, and calls after that answer with an error.
+ * Calls wait for the database to open. If it will not (a private window),
+ * the store becomes the localStorage one: what waited is done there, in
+ * order, after reading it, and `sync` turns true. Sign Out deletes the
+ * database (shared/supabase.js): the connection closes when asked, and calls
+ * after that answer with an error.
  */
 import { OutboxIdb } from './outbox-idb.js';
 import { OutboxNotes } from './outbox-notes.js';
+import { OutboxOld } from './outbox-old.js';
 
-/**
- * Sends Sentry a count, never an entry: entries hold student data.
- * @param {string} message
- */
-function report(message) {
-  console.warn('[v2Queue] ' + message);
-  const w = /** @type {any} */ (window);
-  if (w.Sentry && typeof w.Sentry.captureMessage === 'function')
-    w.Sentry.captureMessage('Outbox ' + message, 'warning');
+const EMPTY = () => ({ entries: [], dead: [], last_flush_at: null });
+
+/** The store on IndexedDB for one tab (see the top of this file). */
+class IdbStore {
+  /** @param {() => OutboxBackend} localStore opens the localStorage store */
+  constructor(localStore) {
+    /** @type {'local' | 'idb'} */
+    this.kind = 'idb';
+    this.sync = false;
+    /** @type {IDBDatabase | null} */
+    this.db = null;
+    this.closed = false;
+    /** @type {OutboxBackend | null} the localStorage store, once IndexedDB would not open */
+    this.fell = null;
+    /** @type {Array<() => void>} */
+    this.waiting = [];
+    this.lastSeen = -1; // the store's version this tab's copy is at
+    /** @type {Array<(change: OutboxChange) => void>} */
+    this.changeFns = [];
+    /** @type {Array<() => void>} */
+    this.readyFns = [];
+    this.ready = false;
+    /** @type {Set<string>} ids whose note this tab wrote, not yet committed */
+    this.mine = new Set();
+    /** @type {BroadcastChannel | null} */
+    this.channel = null;
+    this.syncing = false;
+    this.again = false;
+    OutboxIdb.open().then(
+      d => this.opened(d),
+      e => this.fallBack(localStore, e),
+    );
+  }
+
+  /** @param {IDBDatabase} d */
+  opened(d) {
+    this.db = d;
+    d.onversionchange = () => {
+      d.close(); // Sign Out deletes the database; nothing here holds it open
+      this.db = null;
+      this.closed = true;
+    };
+    this.openChannel();
+    this.runWaiting();
+  }
+
+  /**
+   * @param {() => OutboxBackend} localStore
+   * @param {unknown} e
+   */
+  fallBack(localStore, e) {
+    console.warn('[v2Queue] IndexedDB would not open; the outbox stays in localStorage:', e);
+    const fell = (this.fell = localStore());
+    fell.load(() => {}); // what it holds, so the writes that waited are compared with it
+    this.kind = 'local';
+    this.sync = true;
+    this.runWaiting();
+  }
+
+  runWaiting() {
+    const run = this.waiting;
+    this.waiting = [];
+    run.forEach(fn => fn());
+  }
+
+  /** @param {() => void} fn */
+  whenOpen(fn) {
+    if (this.db || this.fell || this.closed) fn();
+    else this.waiting.push(fn);
+  }
+
+  /** @param {(change: OutboxChange) => void} fn */
+  onChange(fn) {
+    this.changeFns.push(fn);
+  }
+
+  /** @param {OutboxChange} change */
+  emit(change) {
+    this.changeFns.forEach(fn => fn(change));
+  }
+
+  /** @param {() => void} cb */
+  whenReady(cb) {
+    if (this.ready) cb();
+    else this.readyFns.push(cb);
+  }
+
+  setReady() {
+    this.ready = true;
+    const fns = this.readyFns;
+    this.readyFns = [];
+    fns.forEach(fn => fn());
+  }
+
+  openChannel() {
+    if (typeof BroadcastChannel === 'undefined') return;
+    try {
+      this.channel = new BroadcastChannel(OutboxIdb.CHANNEL);
+      this.channel.onmessage = e => this.heard(e && e.data);
+    } catch (e) {
+      this.channel = null;
+    }
+  }
+
+  /* Another tab committed: its writes as they are, when this copy is at the version before; else read everything. */
+  /** @param {any} m */
+  heard(m) {
+    if (!m || m.type !== 'store' || typeof m.va !== 'number') return;
+    if (m.va <= this.lastSeen) return; // already in this tab's copy
+    if (m.vb !== this.lastSeen || !Array.isArray(m.writes)) return this.resync();
+    this.lastSeen = m.va;
+    this.emit({ effect: m.writes });
+  }
+
+  /**
+   * @param {number} vb
+   * @param {OutboxWrite[] | null} writes null: read everything again
+   */
+  tell(vb, writes) {
+    try {
+      if (this.channel) this.channel.postMessage({ type: 'store', vb: vb, va: vb + 1, writes: writes });
+    } catch (e) {
+      /* channel closed */
+    }
+  }
+
+  /* Read everything again, once at a time. */
+  resync() {
+    const db = this.db;
+    if (this.syncing) return void (this.again = true);
+    if (!db) return;
+    this.syncing = true;
+    const t = db.transaction(['q', 'dead', 'meta'], 'readonly');
+    /** @type {OutboxContents | null} */
+    let snap = null;
+    let v = -1;
+    const getV = t.objectStore('meta').get('v');
+    getV.onsuccess = () => {
+      v = getV.result || 0;
+      if (v !== this.lastSeen) OutboxIdb.readAll(t, all => (snap = all));
+    };
+    OutboxIdb.ended(t, () => {
+      this.syncing = false;
+      if (snap && v > this.lastSeen) {
+        this.lastSeen = v;
+        this.emit({ snapshot: snap });
+      }
+      if (!this.again) return;
+      this.again = false;
+      this.resync();
+    });
+  }
+
+  /** @param {(part: OutboxContents) => void} cb */
+  load(cb) {
+    this.whenOpen(() => {
+      if (this.fell) {
+        this.fell.load(cb);
+        return this.setReady();
+      }
+      if (!this.db) return cb(EMPTY());
+      this.readFirst(this.db, cb);
+    });
+  }
+
+  /**
+   * The first read, with every note whose entry is not stored put back, oldest first, in the same transaction; then
+   * the old outbox, if it may be taken; then ready.
+   * @param {IDBDatabase} db
+   * @param {(part: OutboxContents) => void} cb
+   */
+  readFirst(db, cb) {
+    const t = db.transaction(['q', 'dead', 'meta'], 'readwrite');
+    /** @type {OutboxContents} */
+    let all = {};
+    /** @type {QueueEntry[]} */
+    const back = [];
+    let vb = 0;
+    const getV = t.objectStore('meta').get('v');
+    getV.onsuccess = () => {
+      vb = getV.result || 0;
+      OutboxIdb.readAll(t, got => {
+        all = got;
+        const stored = new Set((got.entries || []).map(e => String(e.id)));
+        OutboxNotes.all().forEach(e => {
+          if (stored.has(String(e.id)) || this.mine.has(String(e.id))) return;
+          stored.add(String(e.id));
+          back.push(e);
+          t.objectStore('q').add({ id: String(e.id), entry: e });
+        });
+        if (back.length) t.objectStore('meta').put(vb + 1, 'v');
+      });
+    };
+    const read = () => {
+      this.lastSeen = back.length ? vb + 1 : vb;
+      const entries = (all.entries || []).concat(back);
+      entries.forEach(e => this.mine.has(String(e.id)) || OutboxNotes.drop(String(e.id)));
+      all.entries = entries;
+      if (back.length)
+        this.tell(
+          vb,
+          back.map(e => ({ store: 'q', op: 'add', entry: e })),
+        );
+      cb(all);
+      this.adopt(() => this.setReady());
+    };
+    OutboxIdb.ended(t, read, error => {
+      console.warn('[v2Queue] the outbox could not be read:', error);
+      cb(EMPTY());
+      this.setReady();
+    });
+  }
+
+  /**
+   * Rules 1 and 3 of the notes, before the transaction: a new entry's note is written, and a deleted entry's removed
+   * (unless its own add has not committed: that commit removes it, and comes first).
+   * @param {OutboxWrite[]} writes
+   */
+  notesBefore(writes) {
+    writes.forEach(w => {
+      if (w.store !== 'q') return;
+      if (w.op === 'add' || w.op === 'take') {
+        const e = /** @type {QueueEntry} */ (w.entry);
+        if (OutboxNotes.put(e)) this.mine.add(String(e.id));
+      }
+      const gone = w.op === 'del' || (w.op === 'take' && w.expect) ? /** @type {QueueEntry} */ (w.expect) : null;
+      if (gone && !this.mine.has(String(gone.id))) OutboxNotes.drop(String(gone.id));
+    });
+  }
+
+  /**
+   * @param {OutboxWrite[]} writes
+   * @param {(answer: OutboxAnswer) => void} cb
+   */
+  apply(writes, cb) {
+    if (!this.fell) this.notesBefore(writes);
+    this.whenOpen(() => {
+      if (this.fell) return this.fell.apply(writes, cb);
+      if (!this.db) return cb({ lost: [], error: new Error('The outbox store is closed') });
+      this.run(this.db, writes, cb);
+    });
+  }
+
+  /**
+   * One transaction: the version, then each write, compare-and-set, then the version again and, when another tab
+   * wrote since this one last looked, everything.
+   * @param {IDBDatabase} db
+   * @param {OutboxWrite[]} writes
+   * @param {(answer: OutboxAnswer) => void} cb
+   */
+  run(db, writes, cb) {
+    const t = db.transaction(['q', 'dead', 'meta'], 'readwrite');
+    const out = { lost: /** @type {OutboxLost[]} */ ([]), effect: /** @type {OutboxWrite[]} */ ([]), vb: 0 };
+    /** @type {OutboxContents | null} */
+    let snap = null;
+    const meta = t.objectStore('meta');
+    const getV = meta.get('v');
+    getV.onsuccess = () => {
+      out.vb = getV.result || 0;
+      const getAt = meta.get('at');
+      getAt.onsuccess = () => {
+        const counter = { at: getAt.result || 0 };
+        this.each(t, writes, 0, counter, out, () => {
+          meta.put(counter.at, 'at');
+          meta.put(out.vb + 1, 'v');
+          if (out.vb !== this.lastSeen) OutboxIdb.readAll(t, all => (snap = all));
+        });
+      };
+    };
+    const committed = () => {
+      this.lastSeen = out.vb + 1;
+      writes.forEach(w => {
+        if (w.store !== 'q' || !(w.op === 'add' || w.op === 'take')) return;
+        const id = String(/** @type {QueueEntry} */ (w.entry).id);
+        this.mine.delete(id);
+        OutboxNotes.drop(id); // rule 2: stored, or refused for good (its id holds another write)
+      });
+      this.tell(out.vb, out.effect);
+      const answer = { lost: out.lost, error: null };
+      cb(snap ? Object.assign(answer, { snapshot: snap }) : Object.assign(answer, { effect: out.effect }));
+    };
+    OutboxIdb.ended(t, committed, error => cb({ lost: [], error: error || new Error('The outbox store failed') }));
+  }
+
+  /**
+   * The writes from `i` on, one after another in `t`, then `then`.
+   * @param {IDBTransaction} t
+   * @param {OutboxWrite[]} writes
+   * @param {number} i
+   * @param {{ at: number }} counter
+   * @param {{ lost: OutboxLost[], effect: OutboxWrite[] }} out
+   * @param {() => void} then
+   */
+  each(t, writes, i, counter, out, then) {
+    if (i >= writes.length) return then();
+    const w = writes[i];
+    const next = () => this.each(t, writes, i + 1, counter, out, then);
+    /** @param {OutboxLost | null} l @param {OutboxWrite | null} e */
+    const took = (l, e) => {
+      if (l) out.lost.push(l);
+      else if (e) out.effect.push(e);
+      next();
+    };
+    if (w.store === 'meta') {
+      t.objectStore('meta').put(w.last_flush_at, 'last_flush_at');
+      return took(null, { store: 'meta', last_flush_at: w.last_flush_at });
+    }
+    if (w.op === 'save' || !w.op) return next();
+    if (w.store === 'q') OutboxIdb.writeQ(t, w, took);
+    else OutboxIdb.writeDead(t, w, counter, took);
+  }
+
+  clear() {
+    OutboxNotes.all().forEach(e => OutboxNotes.drop(String(e.id)));
+    this.mine.clear();
+    this.whenOpen(() => {
+      if (this.fell) return this.fell.clear();
+      if (!this.db) return;
+      const t = this.db.transaction(['q', 'dead', 'meta'], 'readwrite');
+      let vb = 0;
+      const getV = t.objectStore('meta').get('v');
+      getV.onsuccess = () => {
+        vb = getV.result || 0;
+        t.objectStore('q').clear();
+        t.objectStore('dead').clear();
+        t.objectStore('meta').delete('last_flush_at');
+        t.objectStore('meta').put(vb + 1, 'v');
+      };
+      const cleared = () => {
+        this.lastSeen = vb + 1;
+        this.tell(vb, null);
+        this.emit({ snapshot: EMPTY() });
+      };
+      OutboxIdb.ended(t, cleared, error => console.warn('[v2Queue] the outbox could not be cleared:', error));
+    });
+  }
+
+  /** @param {(taken: boolean) => void} [cb] */
+  adopt(cb) {
+    const done = cb || function () {};
+    if (this.fell || !this.db) return done(false);
+    OutboxOld.lockFree(OutboxOld.OLD, free => {
+      const old = free && this.db ? OutboxOld.readOld() : null;
+      if (!old || (old.text.q === null && old.text.dead === null)) return done(false);
+      OutboxOld.takeOld(this, /** @type {IDBDatabase} */ (this.db), old, done);
+    });
+  }
 }
 
 /**
@@ -43,431 +381,5 @@ function report(message) {
  * @returns {OutboxBackend}
  */
 export function idbStore(localStore) {
-  /** @type {IDBDatabase | null} */
-  let db = null;
-  let closed = false;
-  /** @type {OutboxBackend | null} */
-  let fell = null; // the localStorage store, once IndexedDB would not open
-  /** @type {Array<() => void>} */
-  let waiting = [];
-  let lastSeen = -1; // the store's version this tab's copy is at
-  /** @type {Array<(change: OutboxChange) => void>} */
-  const changeFns = [];
-  /** @type {Array<() => void>} */
-  let readyFns = [];
-  let ready = false;
-  /** @type {Set<string>} */
-  const mine = new Set(); // ids whose note this tab wrote, not yet committed
-  /** @type {BroadcastChannel | null} */
-  let channel = null;
-  let syncing = false;
-  let again = false;
-
-  /** @type {OutboxBackend} */
-  const store = {
-    kind: 'idb',
-    sync: false,
-    load: load,
-    apply: apply,
-    onChange: fn => void changeFns.push(fn),
-    clear: clear,
-    whenReady: cb => (ready ? cb() : void readyFns.push(cb)),
-    adopt: adopt,
-  };
-
-  OutboxIdb.open().then(
-    function (d) {
-      db = d;
-      d.onversionchange = function () {
-        d.close(); // Sign Out deletes the database; nothing here holds it open
-        db = null;
-        closed = true;
-      };
-      openChannel();
-      const run = waiting;
-      waiting = [];
-      run.forEach(fn => fn());
-    },
-    function (e) {
-      console.warn('[v2Queue] IndexedDB would not open; the outbox stays in localStorage:', e);
-      fell = localStore();
-      store.kind = 'local';
-      store.sync = true;
-      const run = waiting;
-      waiting = [];
-      run.forEach(fn => fn());
-    },
-  );
-
-  /** @param {() => void} fn */
-  function whenOpen(fn) {
-    if (db || fell || closed) fn();
-    else waiting.push(fn);
-  }
-
-  /** @param {OutboxChange} change */
-  function emit(change) {
-    changeFns.forEach(fn => fn(change));
-  }
-
-  function setReady() {
-    ready = true;
-    const fns = readyFns;
-    readyFns = [];
-    fns.forEach(fn => fn());
-  }
-
-  function openChannel() {
-    if (typeof BroadcastChannel === 'undefined') return;
-    try {
-      channel = new BroadcastChannel(OutboxIdb.CHANNEL);
-      channel.onmessage = function (e) {
-        const m = e && e.data;
-        if (!m || m.type !== 'store' || typeof m.va !== 'number') return;
-        if (m.va <= lastSeen) return; // already in this tab's copy
-        if (m.vb === lastSeen && Array.isArray(m.writes)) {
-          lastSeen = m.va;
-          return emit({ effect: m.writes });
-        }
-        resync();
-      };
-    } catch (e) {
-      channel = null;
-    }
-  }
-
-  /**
-   * @param {number} vb
-   * @param {number} va
-   * @param {OutboxWrite[] | null} writes null: read everything again
-   */
-  function tell(vb, va, writes) {
-    try {
-      if (channel) channel.postMessage({ type: 'store', vb: vb, va: va, writes: writes });
-    } catch (e) {
-      /* channel closed */
-    }
-  }
-
-  /* Another tab wrote and this copy is not at the version before: read everything again, once at a time. */
-  function resync() {
-    if (syncing) return void (again = true);
-    if (!db) return;
-    syncing = true;
-    const t = db.transaction(['q', 'dead', 'meta'], 'readonly');
-    /** @type {OutboxContents | null} */
-    let snap = null;
-    let v = -1;
-    const getV = t.objectStore('meta').get('v');
-    getV.onsuccess = function () {
-      v = getV.result || 0;
-      if (v !== lastSeen) OutboxIdb.readAll(t, all => (snap = all));
-    };
-    t.oncomplete =
-      t.onabort =
-      t.onerror =
-        function () {
-          syncing = false;
-          if (snap && v > lastSeen) {
-            lastSeen = v;
-            emit({ snapshot: snap });
-          }
-          if (again) {
-            again = false;
-            resync();
-          }
-        };
-  }
-
-  /** @param {(part: OutboxContents) => void} cb */
-  function load(cb) {
-    whenOpen(function () {
-      if (fell) return finishLocal(cb);
-      if (!db) return cb({ entries: [], dead: [], last_flush_at: null });
-      const t = db.transaction(['q', 'dead', 'meta'], 'readwrite');
-      /** @type {OutboxContents} */
-      let all = {};
-      /** @type {QueueEntry[]} */
-      const back = [];
-      let vb = 0;
-      const getV = t.objectStore('meta').get('v');
-      getV.onsuccess = function () {
-        vb = getV.result || 0;
-        OutboxIdb.readAll(t, function (got) {
-          all = got;
-          const stored = new Set((got.entries || []).map(e => String(e.id)));
-          OutboxNotes.all().forEach(function (e) {
-            if (stored.has(String(e.id)) || mine.has(String(e.id))) return;
-            stored.add(String(e.id));
-            back.push(e);
-            t.objectStore('q').add({ id: String(e.id), entry: e });
-          });
-          if (back.length) t.objectStore('meta').put(vb + 1, 'v');
-        });
-      };
-      t.oncomplete = function () {
-        lastSeen = back.length ? vb + 1 : vb;
-        (all.entries || []).concat(back).forEach(e => mine.has(String(e.id)) || OutboxNotes.drop(String(e.id)));
-        if (back.length) {
-          all.entries = (all.entries || []).concat(back);
-          tell(
-            vb,
-            vb + 1,
-            back.map(e => ({ store: 'q', op: 'add', entry: e })),
-          );
-        }
-        cb(all);
-        adopt(setReady);
-      };
-      t.onabort = t.onerror = function () {
-        console.warn('[v2Queue] the outbox could not be read:', t.error);
-        cb({ entries: [], dead: [], last_flush_at: null });
-        setReady();
-      };
-    });
-  }
-
-  /* IndexedDB would not open: everything waited for is done on localStorage, and so is what comes after. */
-  /** @param {(part: OutboxContents) => void} cb */
-  function finishLocal(cb) {
-    /** @type {OutboxBackend} */ (fell).load(cb);
-    setReady();
-  }
-
-  /**
-   * Rule 1 and 3 of the notes, before the transaction: a new entry's note is written, and a deleted entry's removed
-   * (unless its own add has not committed: that commit removes it, and comes first).
-   * @param {OutboxWrite[]} writes
-   */
-  function notesBefore(writes) {
-    writes.forEach(function (w) {
-      if (w.store !== 'q') return;
-      if (w.op === 'add' || w.op === 'take') {
-        const e = /** @type {QueueEntry} */ (w.entry);
-        if (OutboxNotes.put(e)) mine.add(String(e.id));
-      }
-      const gone = w.op === 'del' || (w.op === 'take' && w.expect) ? /** @type {QueueEntry} */ (w.expect) : null;
-      if (gone && !mine.has(String(gone.id))) OutboxNotes.drop(String(gone.id));
-    });
-  }
-
-  /**
-   * @param {OutboxWrite[]} writes
-   * @param {(answer: OutboxAnswer) => void} cb
-   */
-  function apply(writes, cb) {
-    if (!fell) notesBefore(writes);
-    whenOpen(function () {
-      if (fell) return fell.apply(writes, cb);
-      if (!db) return cb({ lost: [], error: new Error('The outbox store is closed') });
-      run(db, writes, cb);
-    });
-  }
-
-  /**
-   * One transaction: the version, then each write, compare-and-set, then the version again and, when another tab
-   * wrote since this one last looked, everything.
-   * @param {IDBDatabase} d
-   * @param {OutboxWrite[]} writes
-   * @param {(answer: OutboxAnswer) => void} cb
-   */
-  function run(d, writes, cb) {
-    const t = d.transaction(['q', 'dead', 'meta'], 'readwrite');
-    /** @type {OutboxLost[]} */
-    const lost = [];
-    /** @type {OutboxWrite[]} */
-    const effect = [];
-    /** @type {OutboxContents | null} */
-    let snap = null;
-    let vb = 0;
-    const counter = { at: 0 };
-    const meta = t.objectStore('meta');
-    /** @param {number} i */
-    function next(i) {
-      if (i >= writes.length) {
-        meta.put(counter.at, 'at');
-        meta.put(vb + 1, 'v');
-        if (vb !== lastSeen) OutboxIdb.readAll(t, all => (snap = all));
-        return;
-      }
-      const w = writes[i];
-      /** @param {OutboxLost | null} l @param {OutboxWrite | null} e */
-      const then = function (l, e) {
-        if (l) lost.push(l);
-        else if (e) effect.push(e);
-        next(i + 1);
-      };
-      if (w.store === 'meta') {
-        meta.put(w.last_flush_at, 'last_flush_at');
-        return then(null, { store: 'meta', last_flush_at: w.last_flush_at });
-      }
-      if (w.op === 'save' || !w.op) return next(i + 1);
-      if (w.store === 'q') OutboxIdb.writeQ(t, w, then);
-      else OutboxIdb.writeDead(t, w, counter, then);
-    }
-    const getV = meta.get('v');
-    getV.onsuccess = function () {
-      vb = getV.result || 0;
-      const getAt = meta.get('at');
-      getAt.onsuccess = function () {
-        counter.at = getAt.result || 0;
-        next(0);
-      };
-    };
-    t.oncomplete = function () {
-      lastSeen = vb + 1;
-      writes.forEach(function (w) {
-        if (w.store !== 'q' || !(w.op === 'add' || w.op === 'take')) return;
-        const id = String(/** @type {QueueEntry} */ (w.entry).id);
-        mine.delete(id);
-        OutboxNotes.drop(id); // rule 2: stored, or refused for good (its id holds another write)
-      });
-      tell(vb, vb + 1, snap ? null : effect);
-      cb(snap ? { lost: lost, error: null, snapshot: snap } : { lost: lost, error: null, effect: effect });
-    };
-    t.onabort = t.onerror = function () {
-      const error = t.error || new Error('The outbox store failed');
-      t.oncomplete = t.onabort = t.onerror = null;
-      cb({ lost: [], error: error });
-    };
-  }
-
-  function clear() {
-    OutboxNotes.all().forEach(e => OutboxNotes.drop(String(e.id)));
-    mine.clear();
-    whenOpen(function () {
-      if (fell) return fell.clear();
-      if (!db) return;
-      const t = db.transaction(['q', 'dead', 'meta'], 'readwrite');
-      let vb = 0;
-      const getV = t.objectStore('meta').get('v');
-      getV.onsuccess = function () {
-        vb = getV.result || 0;
-        t.objectStore('q').clear();
-        t.objectStore('dead').clear();
-        t.objectStore('meta').delete('last_flush_at');
-        t.objectStore('meta').put(vb + 1, 'v');
-      };
-      t.oncomplete = function () {
-        lastSeen = vb + 1;
-        tell(vb, vb + 1, null);
-        emit({ snapshot: { entries: [], dead: [], last_flush_at: null } });
-      };
-    });
-  }
-
-  /** @param {(taken: boolean) => void} [cb] */
-  function adopt(cb) {
-    const done = cb || function () {};
-    if (fell || !db) return done(false);
-    OutboxNotes.lockFree(OutboxNotes.OLD, function (free) {
-      const old = free && db ? OutboxNotes.readOld() : null;
-      if (!old || (old.text.q === null && old.text.dead === null)) return done(false);
-      takeOld(/** @type {IDBDatabase} */ (db), old, done);
-    });
-  }
-
-  /**
-   * The old outbox's entries into this store, each one whose id it does not hold, after those it has, in their order.
-   * @param {IDBDatabase} d
-   * @param {ReturnType<typeof OutboxNotes.readOld>} old
-   * @param {(taken: boolean) => void} done
-   */
-  function takeOld(d, old, done) {
-    const t = d.transaction(['q', 'dead', 'meta'], 'readwrite');
-    let vb = 0;
-    /** @type {OutboxContents | null} */
-    let snap = null;
-    const meta = t.objectStore('meta');
-    const getV = meta.get('v');
-    getV.onsuccess = function () {
-      vb = getV.result || 0;
-      const getAt = meta.get('at');
-      getAt.onsuccess = function () {
-        let at = getAt.result || 0;
-        OutboxIdb.readAll(t, function (all) {
-          const has = new Set((all.entries || []).map(e => String(e.id)));
-          const hasDead = new Set((all.dead || []).map(e => String(e.id)));
-          old.entries.forEach(e => has.has(String(e.id)) || t.objectStore('q').add({ id: String(e.id), entry: e }));
-          old.dead.forEach(
-            e => hasDead.has(String(e.id)) || t.objectStore('dead').put({ id: String(e.id), at: ++at, entry: e }),
-          );
-          if (old.last_flush_at && !(String(all.last_flush_at || '') >= old.last_flush_at))
-            meta.put(old.last_flush_at, 'last_flush_at');
-          meta.put(at, 'at');
-          meta.put(vb + 1, 'v');
-          OutboxIdb.readAll(t, got => (snap = got));
-        });
-      };
-    };
-    t.oncomplete = function () {
-      lastSeen = vb + 1;
-      tell(vb, vb + 1, null);
-      if (snap) emit({ snapshot: snap });
-      if (old.repeated) report('took in an older outbox and left out ' + old.repeated + ' repeated id(s)');
-      // An old tab that wrote meanwhile keeps its value; its entries come in the next time.
-      OutboxNotes.dropOld(old.text);
-      done(true);
-    };
-    t.onabort = t.onerror = function () {
-      done(false);
-    };
-  }
-
-  return store;
-}
-
-/**
- * The switch is off: whatever an earlier page left in fv-outbox goes to the localStorage outbox first, so no save is
- * left behind, once no tab on IndexedDB holds its lock. cb(moved) either way.
- * @param {(moved: number) => void} cb
- */
-export function moveBack(cb) {
-  if (typeof indexedDB === 'undefined' || !indexedDB) return cb(0);
-  OutboxNotes.lockFree(OutboxNotes.NEW, function (free) {
-    if (!free) return cb(0);
-    OutboxIdb.open().then(
-      function (d) {
-        const t = d.transaction(['q', 'dead', 'meta'], 'readwrite');
-        let moved = 0;
-        OutboxIdb.readAll(t, function (all) {
-          moved = (all.entries || []).length + (all.dead || []).length;
-          if (!moved) return;
-          if (!putBack(all)) return void (moved = 0);
-          t.objectStore('q').clear();
-          t.objectStore('dead').clear();
-        });
-        t.oncomplete =
-          t.onabort =
-          t.onerror =
-            function () {
-              d.close();
-              cb(moved);
-            };
-      },
-      () => cb(0),
-    );
-  });
-}
-
-/**
- * fv-outbox's lists added to the localStorage values, after what they hold, ids they hold left out. False when
- * localStorage had no room: then fv-outbox keeps them.
- * @param {OutboxContents} all
- */
-function putBack(all) {
-  const old = OutboxNotes.readOld();
-  const has = new Set(old.entries.map(e => String(e.id)));
-  const hasDead = new Set(old.dead.map(e => String(e.id)));
-  const entries = old.entries.concat((all.entries || []).filter(e => !has.has(String(e.id))));
-  const dead = old.dead.concat((all.dead || []).filter(e => !hasDead.has(String(e.id))));
-  try {
-    const q = { entries: entries, last_flush_at: old.last_flush_at || all.last_flush_at || null };
-    localStorage.setItem(OutboxNotes.OLD.q, JSON.stringify(q));
-    localStorage.setItem(OutboxNotes.OLD.dead, JSON.stringify(dead));
-    return true;
-  } catch (e) {
-    console.warn('[v2Queue] the outbox could not move back to localStorage:', e);
-    return false;
-  }
+  return new IdbStore(localStore);
 }

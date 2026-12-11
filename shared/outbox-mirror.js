@@ -113,9 +113,7 @@ export const OutboxMirror = (function () {
     function load(name) {
       /** @type {OutboxContents} */
       let part = {};
-      store.load(function (p) {
-        part = p;
-      }, name);
+      store.load(p => (part = p), name);
       held[name] = { text: (part.text && part.text[name]) || null, list: null };
       if (name === 'q') held.lastFlushAt = part.last_flush_at;
       return part;
@@ -141,8 +139,7 @@ export const OutboxMirror = (function () {
         return answer;
       },
       clear: function () {
-        if (store.sync) store.clear();
-        else later.clear();
+        (store.sync ? store : later).clear();
         held = empty();
       },
       kind: () => store.kind,
