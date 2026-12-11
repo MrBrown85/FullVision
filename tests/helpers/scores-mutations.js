@@ -132,7 +132,9 @@ export function findScoreMutations(root, files) {
       const name = nameOf(n);
       if (name) (byName.get(name) || (byName.set(name, []), byName.get(name))).push(n);
     });
-    ast.body.forEach(st => {
+    ast.body.forEach(top => {
+      // A module's `export const X = …` is the same declaration as a classic file's `const X = …`.
+      const st = top.type === 'ExportNamedDeclaration' && top.declaration ? top.declaration : top;
       if (st.type === 'VariableDeclaration')
         st.declarations.forEach(
           d => d.id.type === 'Identifier' && /^[A-Z]/.test(d.id.name) && moduleFile.set(d.id.name, file),
