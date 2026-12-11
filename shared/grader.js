@@ -57,17 +57,7 @@ window.Grader = (function () {
     var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
     });
-    return upsertScore(
-      cid,
-      sid,
-      aid,
-      key,
-      level,
-      assess ? assess.date : '',
-      scoreTypeFor(assess),
-      '',
-      /** @type {any} */ (mod),
-    );
+    return upsertScore(cid, sid, aid, key, level, assess ? assess.date : '', scoreTypeFor(assess), '', mod);
   }
 
   /* A level, 1 to 4, under `key`. 0 clears it. */
@@ -275,13 +265,7 @@ window.Grader = (function () {
     /** @type {string} */ note,
     /** @type {number} */ mod,
   ) {
-    return _saved(
-      cid,
-      sid,
-      aid,
-      'plusMinus',
-      upsertScore(cid, sid, aid, key, level, date, type, note, /** @type {any} */ (mod)),
-    );
+    return _saved(cid, sid, aid, 'plusMinus', upsertScore(cid, sid, aid, key, level, date, type, note, mod));
   }
 
   /* Clear Score, in the gradebook's cell menu: `keys` come off `sid`'s
@@ -478,7 +462,7 @@ window.Grader = (function () {
       (assess && assess.date) || courseToday(cid),
       scoreTypeFor(assess),
       note,
-      /** @type {any} */ (mod),
+      mod,
     );
   }
 
