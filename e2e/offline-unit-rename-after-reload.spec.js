@@ -154,3 +154,51 @@ test('a unit added offline and renamed after a reload reaches the server with it
   await expect(unitNames(page)).toHaveValue('Unit 1: Cells');
   expect(errors).toEqual([]);
 });
+
+// The second loss: no reload between the two saves. The name typed after Add
+// Module used to wait in memory for the create to land, so closing the tab
+// offline lost it and the server kept "Module 1".
+test('a unit added offline and named before the tab closes reaches the server with its name', async ({
+  page,
+  context,
+}) => {
+  test.setTimeout(120_000); // the wait for cloud sync to come back, below
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  await mockAuth(page);
+  await seedClass(page);
+  await unitServer(page);
+
+  await page.goto('/dashboard');
+  await openAssignments(page);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 15_000 });
+
+  await context.setOffline(true);
+  await page.locator('[data-action="addModuleInline"]').first().click();
+  await expect(unitNames(page)).toHaveValue('Module 1');
+  await unitNames(page).fill('Unit 1: Cells');
+  await unitNames(page).blur();
+  await expect.poll(() => page.evaluate(cid => getModules(cid).map(m => m.name), CID)).toEqual(['Unit 1: Cells']);
+  // Both saves are in the outbox, as storage holds it, while the first still waits.
+  expect(await waiting(page)).toBe(2);
+
+  // The tab closes and opens again, still offline.
+  await page.reload();
+  await openAssignments(page);
+  await expect(unitNames(page)).toHaveValue('Unit 1: Cells');
+  expect(await waiting(page)).toBe(2);
+
+  await context.setOffline(false);
+  await expect.poll(() => waiting(page), { timeout: 60_000 }).toBe(0);
+
+  const after = await server(page);
+  expect(after.units.map(u => u.name)).toEqual(['Unit 1: Cells']);
+  expect(after.refused).toEqual([]);
+  expect(after.calls.map(c => [c.id, c.name])).toEqual([
+    [null, 'Module 1'],
+    [after.units[0].id, 'Unit 1: Cells'],
+  ]);
+  expect(await page.evaluate(() => window.v2Queue.deadLetter().length)).toBe(0);
+  expect(errors).toEqual([]);
+});

@@ -60,11 +60,21 @@ const UPSERTS = {
   upsert_tag: ['tag', 'p_label'],
 };
 
+const DELETES = {
+  delete_module: 'module',
+  delete_subject: 'subject',
+  delete_competency_group: 'group',
+  delete_section: 'section',
+  delete_tag: 'tag',
+};
+
 function makeServer() {
   var seq = 0;
   var answers = {}; // idempotency key → the answer given the first time
   var lost = {}; // name → how many answers to lose after the write commits
   var stuck = {}; // name → how many calls commit and then never answer
+  var refusing = []; // { name, where }: the next such call is refused, and writes nothing
+  var dropping = []; // { name, where }: the next such call never arrives
   var hanging = []; // those calls, so a test can end them
 
   function newId() {
@@ -93,9 +103,14 @@ function makeServer() {
       table[id] = { id: id, name: p[UPSERTS[name][1]], parent: p.p_subject_id || p.p_section_id || null };
       return { data: id, error: null };
     }
-    if (name === 'delete_module') {
-      if (!srv.rows.module[p.p_id]) return refuse('P0002', 'not found');
-      delete srv.rows.module[p.p_id];
+    if (DELETES[name]) {
+      if (!srv.rows[DELETES[name]][p.p_id]) return refuse('P0002', 'not found');
+      delete srv.rows[DELETES[name]][p.p_id];
+      return { data: null, error: null };
+    }
+    if (name === 'delete_rubric') {
+      if (!srv.rubrics[p.p_id]) return refuse('P0002', 'rubric not found');
+      delete srv.rubrics[p.p_id];
       return { data: null, error: null };
     }
     if (name === 'list_categories') {
@@ -118,7 +133,13 @@ function makeServer() {
       var mine = rubric.criteria.map(c => c.id);
       if (p.p_criteria.some(c => c.id && mine.indexOf(c.id) < 0)) return refuse('P0002', 'criterion not found');
       rubric.name = p.p_name;
-      rubric.criteria = p.p_criteria.map(c => ({ id: c.id || newId(), name: c.name, display_order: c.display_order }));
+      if (p.p_linked_tag_ids) rubric.linked = p.p_linked_tag_ids; // null keeps them
+      rubric.criteria = p.p_criteria.map(c => ({
+        id: c.id || newId(),
+        name: c.name,
+        display_order: c.display_order,
+        linked: c.linked_tag_ids || [],
+      }));
       return { data: rubric.id, error: null };
     }
     if (name === 'add_rubric_overall_comment') {
@@ -196,6 +217,14 @@ function makeServer() {
     neverAnswer(name) {
       stuck[name] = (stuck[name] || 0) + 1;
     },
+    // The server says no to the next such call (a rule it checks), and writes nothing.
+    refuseOnce(name, where) {
+      refusing.push({ name: name, where: where });
+    },
+    // The next such call is lost on its way: nothing is written, and the device tries again.
+    dropOnce(name, where) {
+      dropping.push({ name: name, where: where });
+    },
     // The page that was waiting is gone: end its calls, so no queue is left busy for the next test.
     hangUp() {
       hanging.splice(0).forEach(resolve => resolve({ data: null, error: { message: 'network: failed to fetch' } }));
@@ -210,6 +239,11 @@ function makeServer() {
     },
     rpc(name, params) {
       params = structuredClone(params || {});
+      var gone = dropping.findIndex(d => d.name === name && (!d.where || d.where(params)));
+      if (gone >= 0) {
+        dropping.splice(gone, 1);
+        return Promise.resolve({ data: null, error: { message: 'network: failed to fetch' } });
+      }
       srv.calls.push({ name: name, params: params });
       var key = params.p_idempotency_key;
       var answer;
@@ -217,7 +251,8 @@ function makeServer() {
         srv.replays += 1;
         answer = answers[key];
       } else {
-        answer = apply(name, params);
+        var no = refusing.findIndex(r => r.name === name && (!r.where || r.where(params)));
+        answer = no < 0 ? apply(name, params) : refuse('23514', 'refused: ' + refusing.splice(no, 1)[0].name);
         if (answer.error) srv.refused.push({ name: name, params: params, error: answer.error });
         else if (key) answers[key] = answer;
       }
@@ -574,7 +609,7 @@ describe('a unit removed after a reload, before its create has landed', () => {
     expectAllLanded(queue);
   });
 
-  it('deletes the unit when its create had already landed with the answer lost', async () => {
+  it('deletes the unit removed while its create was on its way', async () => {
     seed('modules', []);
     await settle(1);
     server.neverAnswer('upsert_module');
@@ -590,6 +625,24 @@ describe('a unit removed after a reload, before its create has landed', () => {
 
     expect(server.names('module')).toEqual([]);
     expectAllLanded(queue);
+  });
+
+  // The create was tried, it landed, and its answer was lost: the entry waits
+  // to be tried again. In one page the removal waits for it and deletes by
+  // the server id.
+  it('deletes the unit removed after its create landed with the answer lost', async () => {
+    seed('modules', []);
+    server.loseAnswer('upsert_module');
+    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+    await settle();
+    expect(server.names('module')).toEqual(['Unit 1']);
+    expect(window.v2Queue.stats().queued).toBe(1);
+
+    saveModules(CID, []);
+    await reconnect(window.v2Queue);
+
+    expect(server.names('module')).toEqual([]);
+    expectAllLanded(window.v2Queue);
   });
 });
 
@@ -950,39 +1003,628 @@ describe('another write pushed under the id of a create that still waits', () =>
   });
 });
 
-// Found and not fixed here: the saves of a list (units, categories, rubrics,
-// the learning map) wait for one another in memory, each for the one before
-// it to land. A second save made while the first waits is in the outbox only
-// once the first has landed, so a page closed before then takes it along,
-// whatever the record's id: offline, Add Module, type its name, close the tab.
-// Marked it.fails as the pin. The follow-up (a second branch on this one:
-// every save of a list is in the outbox before the call returns, for all four
-// kinds) flips these to it().
-describe('a second save made in the same page while the first still waits', () => {
+// The saves of one list (units, categories, rubrics, the learning map) used
+// to wait for one another in memory, each for the one before it to land. A
+// second save made while the first waited was not in the outbox until then,
+// so a page closed first took it along, whatever the record's id: offline,
+// Add Module, type its name, close the tab. Each save is now handed to the
+// outbox when it is made, behind the one before it.
+//
+// Each test saves twice in one page, reads the outbox as storage holds it
+// (all that outlasts the page), closes the page (a reload), reconnects, and
+// reads the server.
+describe('a second save of a list made in the same page while the first still waits', () => {
   const MOD1 = '44444444-4444-4444-8444-444444444444';
-  function queuedNames() {
-    return JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}').entries.map(e => e.payload.p_name);
+  const MOD2 = '44444444-4444-4444-8444-444444444445';
+  const CAT1 = '55555555-5555-4555-8555-555555555551';
+  const RUB1 = '66666666-6666-4666-8666-666666666661';
+  const RUB2 = '66666666-6666-4666-8666-666666666662';
+  const CRIT1 = '66666666-6666-4666-8666-66666666c001';
+  const CRIT2 = '66666666-6666-4666-8666-66666666c002';
+  const SUB1 = '88888888-8888-4888-8888-888888888801';
+  const GRP1 = '88888888-8888-4888-8888-888888888802';
+  const SEC1 = '88888888-8888-4888-8888-888888888803';
+  const TAGA = '88888888-8888-4888-8888-888888888804';
+
+  // What storage holds for one call, oldest first.
+  function waiting(endpoint) {
+    return JSON.parse(localStorage.getItem('fv-sync-queue-v1') || '{"entries":[]}')
+      .entries.filter(e => e.endpoint === endpoint)
+      .map(e => e.payload);
+  }
+  function unit(id, name, order) {
+    return { id: id, name: name, color: '#3b82f6', sortOrder: order || 0 };
+  }
+  function serverHasUnits(units) {
+    units.forEach(u => (server.rows.module[u.id] = { id: u.id, name: u.name, parent: null }));
+    seed('modules', structuredClone(units));
+  }
+  function crit(id, name) {
+    return { id: id, name: name, tagIds: [], levels: {}, weight: 1 };
+  }
+  function serverHasRubrics(rubrics) {
+    rubrics.forEach(r => {
+      server.rubrics[r.id] = {
+        id: r.id,
+        course_id: CID,
+        name: r.name,
+        created_at: '2026-09-01T00:00:00.000Z',
+        criteria: r.criteria.map((c, i) => ({ id: c.id, name: c.name, display_order: i })),
+      };
+    });
+    seed('rubrics', structuredClone(rubrics));
+  }
+  function serverRubrics() {
+    return Object.keys(server.rubrics).map(id => server.rubrics[id]);
   }
 
-  it.fails('is in the outbox before the page can close: a unit the server has, renamed twice', async () => {
-    seed('modules', [{ id: MOD1, name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
+  it('a unit the server has, renamed twice', async () => {
+    serverHasUnits([unit(MOD1, 'Unit 1')]);
     setOnline(false);
-    saveModules(CID, [{ id: MOD1, name: 'Unit 1: Cells', color: '#3b82f6', sortOrder: 0 }]);
-    await settle();
-    saveModules(CID, [{ id: MOD1, name: 'Unit 1: Cells and Systems', color: '#3b82f6', sortOrder: 0 }]);
-    await settle();
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells')]);
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells and Systems')]);
+    expect(waiting('upsert_module').map(p => p.p_name)).toEqual(['Unit 1: Cells', 'Unit 1: Cells and Systems']);
 
-    expect(queuedNames()).toContain('Unit 1: Cells and Systems');
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual(['Unit 1: Cells and Systems']);
+    expect(server.calls.map(c => c.params.p_name)).toEqual(['Unit 1: Cells', 'Unit 1: Cells and Systems']);
+    expectAllLanded(queue);
   });
 
-  it.fails('is in the outbox before the page can close: a new unit, then its rename', async () => {
+  it('a new unit, then its name typed', async () => {
     seed('modules', []);
     setOnline(false);
-    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1', color: '#3b82f6', sortOrder: 0 }]);
-    await settle();
-    saveModules(CID, [{ id: 'mLOCAL1', name: 'Unit 1: Cells', color: '#3b82f6', sortOrder: 0 }]);
-    await settle();
+    saveModules(CID, [unit('mLOCAL1', 'Module 1')]);
+    saveModules(CID, [unit('mLOCAL1', 'Unit 1: Cells')]);
+    expect(waiting('upsert_module').map(p => p.p_name)).toEqual(['Module 1', 'Unit 1: Cells']);
+    expectNoSharedEntryId();
 
-    expect(queuedNames()).toContain('Unit 1: Cells');
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual(['Unit 1: Cells']);
+    expect(server.count('upsert_module')).toBe(2);
+    expectAllLanded(queue);
+    expect(_isUuid(getModules(CID)[0].id)).toBe(true);
+  });
+
+  it('a unit renamed, then removed: deleted once', async () => {
+    serverHasUnits([unit(MOD1, 'Unit 1'), unit(MOD2, 'Unit 2', 1)]);
+    setOnline(false);
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells'), unit(MOD2, 'Unit 2', 1)]);
+    saveModules(CID, [unit(MOD2, 'Unit 2', 0)]);
+    saveModules(CID, [unit(MOD2, 'Unit 2: Light', 0)]);
+    expect(waiting('delete_module').map(p => p.p_id)).toEqual([MOD1]);
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual(['Unit 2: Light']);
+    expect(server.count('delete_module')).toBe(1);
+    expectAllLanded(queue);
+  });
+
+  it('a unit renamed while its first rename is on its way', async () => {
+    serverHasUnits([unit(MOD1, 'Unit 1')]);
+    await settle(1);
+    server.neverAnswer('upsert_module');
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells')]);
+    await settle();
+    expect(server.names('module')).toEqual(['Unit 1: Cells']);
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells and Systems')]);
+    expect(waiting('upsert_module').map(p => p.p_name)).toEqual(['Unit 1: Cells', 'Unit 1: Cells and Systems']);
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.names('module')).toEqual(['Unit 1: Cells and Systems']);
+    expectAllLanded(queue);
+  });
+
+  it('the category list saved twice, the second over the first', async () => {
+    server.categories = [{ id: CAT1, name: 'Tests', weight: 100 }];
+    seed('categories', [{ id: CAT1, name: 'Tests', weight: 100, displayOrder: 0 }]);
+    setOnline(false);
+    saveCategories(CID, [
+      { id: CAT1, name: 'Tests', weight: 60, displayOrder: 0 },
+      { id: 'catLOCAL2', name: 'Labs', weight: 40, displayOrder: 1 },
+    ]);
+    saveCategories(CID, [
+      { id: CAT1, name: 'Tests and Quizzes', weight: 60, displayOrder: 0 },
+      { id: 'catLOCAL2', name: 'Labs and Projects', weight: 40, displayOrder: 1 },
+    ]);
+    expect(waiting('save_categories').map(p => p.p_categories.map(c => c.name))).toEqual([
+      ['Tests', 'Labs'],
+      ['Tests and Quizzes', 'Labs and Projects'],
+    ]);
+    expectNoSharedEntryId();
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.categories.map(c => [c.name, c.weight])).toEqual([
+      ['Tests and Quizzes', 60],
+      ['Labs and Projects', 40],
+    ]);
+    expect(server.categories[0].id).toBe(CAT1);
+    expect(server.count('save_categories')).toBe(2);
+    expectAllLanded(queue);
+  });
+
+  it('a rubric the server has, edited twice; another removed in between: deleted once', async () => {
+    serverHasRubrics([
+      { id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] },
+      { id: RUB2, name: 'Old Rubric', criteria: [crit(CRIT2, 'Ideas')] },
+    ]);
+    setOnline(false);
+    saveRubrics(CID, [{ id: RUB1, name: 'Lab Report (Revised)', criteria: [crit(CRIT1, 'Method')] }]);
+    saveRubrics(CID, [{ id: RUB1, name: 'Lab Report (Revised)', criteria: [crit(CRIT1, 'Method and Safety')] }]);
+    expect(waiting('upsert_rubric').map(p => [p.p_name, p.p_criteria[0].name])).toEqual([
+      ['Lab Report (Revised)', 'Method'],
+      ['Lab Report (Revised)', 'Method and Safety'],
+    ]);
+    expect(waiting('delete_rubric').map(p => p.p_id)).toEqual([RUB2]);
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(serverRubrics().map(r => [r.id, r.name, r.criteria.map(c => [c.id, c.name])])).toEqual([
+      [RUB1, 'Lab Report (Revised)', [[CRIT1, 'Method and Safety']]],
+    ]);
+    expect(server.count('delete_rubric')).toBe(1);
+    expectAllLanded(queue);
+  });
+
+  it('a new rubric, then an edit of it and of its criterion', async () => {
+    seed('rubrics', []);
+    setOnline(false);
+    saveRubrics(CID, [{ id: 'rubLOCAL1', name: 'Lab Report', criteria: [crit('critLOCAL1', 'Method')] }]);
+    saveRubrics(CID, [
+      { id: 'rubLOCAL1', name: 'Lab Report (Revised)', criteria: [crit('critLOCAL1', 'Method and Safety')] },
+    ]);
+    expect(waiting('upsert_rubric').map(p => p.p_name)).toEqual(['Lab Report', 'Lab Report (Revised)']);
+    expectNoSharedEntryId();
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(serverRubrics().map(r => [r.name, r.criteria.map(c => c.name)])).toEqual([
+      ['Lab Report (Revised)', ['Method and Safety']],
+    ]);
+    expect(server.count('upsert_rubric')).toBe(2);
+    expectAllLanded(queue);
+  });
+
+  function serverHasMap() {
+    server.rows.group[GRP1] = { id: GRP1, name: 'Thinking', parent: null };
+    server.rows.subject[SUB1] = { id: SUB1, name: 'Science', parent: null };
+    server.rows.section[SEC1] = { id: SEC1, name: 'Questioning', parent: SUB1 };
+    server.rows.tag[TAGA] = { id: TAGA, name: 'Ask', parent: SEC1 };
+    seed('learningMaps', {
+      subjects: [{ id: SUB1, name: 'Science', color: '#6366f1' }],
+      competencyGroups: [{ id: GRP1, name: 'Thinking' }],
+      sections: [
+        {
+          id: SEC1,
+          subject: SUB1,
+          name: 'Questioning',
+          shortName: 'Questioning',
+          tags: [{ id: TAGA, label: 'Ask', subject: SUB1, name: 'Ask', shortName: 'Ask' }],
+        },
+      ],
+      _customized: true,
+      _version: 1,
+      _flatVersion: 2,
+    });
+  }
+
+  it('learning-map rows the server has: renamed, a folder removed, renamed again', async () => {
+    serverHasMap();
+    setOnline(false);
+    var first = structuredClone(getLearningMap(CID));
+    first.sections[0].name = 'Questioning and Predicting';
+    first.competencyGroups = [];
+    saveLearningMap(CID, first);
+    var second = structuredClone(getLearningMap(CID));
+    second.sections[0].tags[0].label = 'Ask Questions';
+    second.subjects[0].name = 'Science 8';
+    saveLearningMap(CID, second);
+    expect(waiting('upsert_tag').map(p => p.p_label)).toContain('Ask Questions');
+    expect(waiting('upsert_subject').map(p => p.p_name)).toContain('Science 8');
+    expect(waiting('delete_competency_group').map(p => p.p_id)).toEqual([GRP1]);
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.names('section')).toEqual(['Questioning and Predicting']);
+    expect(server.names('tag')).toEqual(['Ask Questions']);
+    expect(server.names('subject')).toEqual(['Science 8']);
+    expect(server.names('group')).toEqual([]);
+    expect(server.count('delete_competency_group')).toBe(1);
+    expectAllLanded(queue);
+  });
+
+  it('new learning-map rows, then their names changed', async () => {
+    seed('learningMaps', { subjects: [], sections: [], _customized: true, _version: 1, _flatVersion: 2 });
+    setOnline(false);
+    var made = getLearningMap(CID);
+    made.competencyGroups = [{ id: 'grpL', name: 'Thinking' }];
+    made.subjects.push({ id: 'subL', name: 'Science', color: '#6366f1' });
+    made.sections.push({
+      id: 'stdL',
+      subject: 'subL',
+      name: 'Questioning',
+      shortName: 'Questioning',
+      tags: [{ id: 'stdL', label: 'Ask', subject: 'subL', name: 'Ask', shortName: 'Ask' }],
+    });
+    saveLearningMap(CID, made);
+    var map = structuredClone(getLearningMap(CID));
+    map.competencyGroups[0].name = 'Critical Thinking';
+    map.subjects[0].name = 'Science 8';
+    map.sections[0].name = 'Questioning and Predicting';
+    map.sections[0].tags[0].label = 'Ask Questions';
+    saveLearningMap(CID, map);
+    expect(waiting('upsert_competency_group').map(p => p.p_name)).toEqual(['Thinking', 'Critical Thinking']);
+    expect(waiting('upsert_tag').map(p => p.p_label)).toEqual(['Ask', 'Ask Questions']);
+    expectNoSharedEntryId();
+
+    var queue = reloadPage();
+    await reconnect(queue);
+
+    expect(server.names('group')).toEqual(['Critical Thinking']);
+    expect(server.names('subject')).toEqual(['Science 8']);
+    expect(server.names('section')).toEqual(['Questioning and Predicting']);
+    expect(server.names('tag')).toEqual(['Ask Questions']);
+    expectAllLanded(queue);
+  });
+
+  /* Added and removed again in one page, offline. The removal used to wait in
+     memory behind the create, so a tab closed then left the create alone in
+     the outbox, and the server made a row the teacher had removed. */
+  describe('a row added and then removed', () => {
+    it('a new unit: nothing is left waiting, and nothing is created', async () => {
+      seed('modules', []);
+      setOnline(false);
+      saveModules(CID, [unit('mLOCAL1', 'Module 1')]);
+      saveModules(CID, []);
+      expect(queuedIds()).toEqual([]);
+
+      var queue = reloadPage();
+      await reconnect(queue);
+
+      expect(server.calls).toEqual([]);
+      expectAllLanded(queue);
+    });
+
+    it('a new unit beside one the server has, renamed in between: only the rename is sent', async () => {
+      serverHasUnits([unit(MOD1, 'Unit 1')]);
+      _rememberServerState('modules', CID, structuredClone(_cache.modules[CID]));
+      setOnline(false);
+      saveModules(CID, [unit(MOD1, 'Unit 1'), unit('mLOCAL1', 'Module 2', 1)]);
+      saveModules(CID, [unit(MOD1, 'Unit 1: Cells'), unit('mLOCAL1', 'Unit 2: Light', 1)]);
+      saveModules(CID, [unit(MOD1, 'Unit 1: Cells')]);
+      expect(waiting('upsert_module').map(p => p.p_name)).toEqual(['Unit 1: Cells']);
+
+      var queue = reloadPage();
+      await reconnect(queue);
+
+      expect(server.names('module')).toEqual(['Unit 1: Cells']);
+      expect(server.count('delete_module')).toBe(0);
+      expectAllLanded(queue);
+    });
+
+    it('a new category: the list without it is the one the server ends with', async () => {
+      server.categories = [{ id: CAT1, name: 'Tests', weight: 100 }];
+      seed('categories', [{ id: CAT1, name: 'Tests', weight: 100, displayOrder: 0 }]);
+      setOnline(false);
+      saveCategories(CID, [
+        { id: CAT1, name: 'Tests', weight: 60, displayOrder: 0 },
+        { id: 'catLOCAL2', name: 'Labs', weight: 40, displayOrder: 1 },
+      ]);
+      saveCategories(CID, [{ id: CAT1, name: 'Tests', weight: 100, displayOrder: 0 }]);
+      expect(waiting('save_categories').map(p => p.p_categories.map(c => c.name))).toEqual([
+        ['Tests', 'Labs'],
+        ['Tests'],
+      ]);
+
+      var queue = reloadPage();
+      await reconnect(queue);
+
+      expect(server.categories).toEqual([{ id: CAT1, name: 'Tests', weight: 100 }]);
+      expectAllLanded(queue);
+    });
+
+    it('a new rubric beside one the server has: nothing is left waiting, and nothing is created', async () => {
+      serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+      setOnline(false);
+      var kept = { id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] };
+      saveRubrics(CID, [kept, { id: 'rubLOCAL1', name: 'Debate', criteria: [crit('critLOCAL1', 'Evidence')] }]);
+      saveRubrics(CID, [structuredClone(kept)]);
+      expect(queuedIds()).toEqual([]);
+
+      var queue = reloadPage();
+      await reconnect(queue);
+
+      expect(server.calls.filter(c => /rubric/.test(c.name))).toEqual([]);
+      expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report']);
+      expectAllLanded(queue);
+    });
+
+    it('a new folder, subject and competency on the learning map: nothing is left waiting, and nothing is created', async () => {
+      serverHasMap();
+      _rememberServerState('learningMaps', CID, structuredClone(_cache.learningMaps[CID]));
+      setOnline(false);
+      var kept = structuredClone(getLearningMap(CID));
+      var made = structuredClone(kept);
+      made.competencyGroups.push({ id: 'grpL9', name: 'Communicating' });
+      made.subjects.push({ id: 'subL9', name: 'Math', color: '#10b981' });
+      made.sections.push({
+        id: 'stdL9',
+        subject: 'subL9',
+        name: 'Estimating',
+        shortName: 'Estimating',
+        tags: [{ id: 'stdL9', label: 'Estimate', subject: 'subL9', name: 'Estimate', shortName: 'Estimate' }],
+      });
+      saveLearningMap(CID, made);
+      expect(queuedIds().length).toBe(4);
+      saveLearningMap(CID, kept);
+      expect(queuedIds()).toEqual([]);
+
+      var queue = reloadPage();
+      await reconnect(queue);
+
+      expect(server.calls).toEqual([]);
+      expect(server.names('subject')).toEqual(['Science']);
+      expectAllLanded(queue);
+    });
+  });
+
+  /* A save the server refuses. The baseline moved on when the save was handed
+     over, so it has to go back: the next save sends again what did not land. */
+  describe('when the server refuses one', () => {
+    // Nothing waiting; only the refused calls on the failed list.
+    function expectOnlyRefused(queue, names) {
+      expect(queue.stats().queued).toBe(0);
+      expect(server.refused.map(r => r.name)).toEqual(names);
+    }
+    function twoRubrics() {
+      serverHasRubrics([
+        { id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] },
+        { id: RUB2, name: 'Essay', criteria: [crit(CRIT2, 'Ideas')] },
+      ]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+    }
+    function rubricsNamed(first, second, more) {
+      return [
+        { id: RUB1, name: first, criteria: [crit(CRIT1, 'Method')] },
+        { id: RUB2, name: second, criteria: [crit(CRIT2, 'Ideas')] },
+      ].concat(more || []);
+    }
+
+    it('a rubric edit refused: the next save of the list sends it again', async () => {
+      twoRubrics();
+      server.refuseOnce('upsert_rubric');
+      saveRubrics(CID, rubricsNamed('Lab Report (Revised)', 'Essay'));
+      await reconnect(window.v2Queue);
+      expect(server.rubrics[RUB1].name).toBe('Lab Report');
+
+      saveRubrics(CID, rubricsNamed('Lab Report (Revised)', 'Essay (Revised)'));
+      await reconnect(window.v2Queue);
+
+      expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report (Revised)', 'Essay (Revised)']);
+      expectOnlyRefused(window.v2Queue, ['upsert_rubric']);
+    });
+
+    it('the first of two waiting rubric saves refused: the next save sends its edit again', async () => {
+      twoRubrics();
+      setOnline(false);
+      server.refuseOnce('upsert_rubric', p => p.p_id === RUB1);
+      saveRubrics(CID, rubricsNamed('Lab Report (Revised)', 'Essay'));
+      saveRubrics(CID, rubricsNamed('Lab Report (Revised)', 'Essay (Revised)'));
+      await reconnect(window.v2Queue);
+      expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report', 'Essay (Revised)']);
+
+      saveRubrics(CID, rubricsNamed('Lab Report (Revised)', 'Essay (Final)'));
+      await reconnect(window.v2Queue);
+
+      expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report (Revised)', 'Essay (Final)']);
+      expectOnlyRefused(window.v2Queue, ['upsert_rubric']);
+    });
+
+    it('a rubric made while a refused save waited is not deleted by the save after', async () => {
+      twoRubrics();
+      setOnline(false);
+      var made = { id: 'rubLOCAL9', name: 'Debate', criteria: [crit('critLOCAL9', 'Evidence')] };
+      saveRubrics(CID, rubricsNamed('Lab Report', 'Essay', [made]));
+      server.refuseOnce('upsert_rubric', p => p.p_id === RUB1);
+      saveRubrics(CID, rubricsNamed('Lab Report (Revised)', 'Essay', [structuredClone(made)]));
+      await reconnect(window.v2Queue);
+      expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report', 'Essay', 'Debate']);
+
+      var list = structuredClone(getRubrics(CID));
+      expect(_isUuid(list[2].id)).toBe(true);
+      list[1].name = 'Essay (Revised)';
+      saveRubrics(CID, list);
+      await reconnect(window.v2Queue);
+
+      expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report (Revised)', 'Essay (Revised)', 'Debate']);
+      expect(server.count('delete_rubric')).toBe(0);
+      expectOnlyRefused(window.v2Queue, ['upsert_rubric']);
+    });
+
+    it('a learning-map edit refused: the next save sends it again, and deletes nothing it holds', async () => {
+      serverHasMap();
+      _rememberServerState('learningMaps', CID, structuredClone(_cache.learningMaps[CID]));
+      setOnline(false);
+      var first = structuredClone(getLearningMap(CID));
+      first.competencyGroups.push({ id: 'grpL9', name: 'Communicating' });
+      saveLearningMap(CID, first);
+      server.refuseOnce('upsert_section');
+      var second = structuredClone(getLearningMap(CID));
+      second.sections[0].name = 'Questioning and Predicting';
+      saveLearningMap(CID, second);
+      await reconnect(window.v2Queue);
+      expect(server.names('section')).toEqual(['Questioning']);
+      expect(server.names('group')).toEqual(['Communicating', 'Thinking']);
+
+      var third = structuredClone(getLearningMap(CID));
+      third.subjects[0].name = 'Science 8';
+      saveLearningMap(CID, third);
+      await reconnect(window.v2Queue);
+
+      expect(server.names('section')).toEqual(['Questioning and Predicting']);
+      expect(server.names('subject')).toEqual(['Science 8']);
+      expect(server.names('group')).toEqual(['Communicating', 'Thinking']);
+      expect(server.count('delete_competency_group')).toBe(0);
+      expectOnlyRefused(window.v2Queue, ['upsert_section']);
+    });
+
+    it('a category list refused: the next save sends the whole list', async () => {
+      server.categories = [{ id: CAT1, name: 'Tests', weight: 100 }];
+      seed('categories', [{ id: CAT1, name: 'Tests', weight: 100, displayOrder: 0 }]);
+      _rememberServerState('categories', CID, structuredClone(_cache.categories[CID]));
+      setOnline(false);
+      server.refuseOnce('save_categories');
+      saveCategories(CID, [{ id: CAT1, name: 'Tests and Quizzes', weight: 100, displayOrder: 0 }]);
+      await reconnect(window.v2Queue);
+      expect(server.categories.map(c => c.name)).toEqual(['Tests']);
+
+      // The same list again: sent, because the server never took it.
+      saveCategories(CID, [{ id: CAT1, name: 'Tests and Quizzes', weight: 100, displayOrder: 0 }]);
+      await reconnect(window.v2Queue);
+
+      expect(server.categories.map(c => c.name)).toEqual(['Tests and Quizzes']);
+      expectOnlyRefused(window.v2Queue, ['save_categories']);
+    });
+  });
+
+  /* upsert_rubric leaves out a competency the server does not have yet, and
+     the rubric is sent again when it lands (_resendRubricLinks). The baseline
+     a save leaves must not say the server already has that link. */
+  describe('a rubric linked to a competency whose create still waits', () => {
+    function addPlanStandard() {
+      serverHasMap();
+      _rememberServerState('learningMaps', CID, structuredClone(_cache.learningMaps[CID]));
+      var map = structuredClone(getLearningMap(CID));
+      map.sections.push({
+        id: 'stdL2',
+        subject: SUB1,
+        name: 'Planning',
+        shortName: 'Planning',
+        tags: [{ id: 'stdL2', label: 'Plan', subject: SUB1, name: 'Plan', shortName: 'Plan' }],
+      });
+      saveLearningMap(CID, map);
+    }
+    // Back online; the rubrics are sent again a moment after the competency lands.
+    async function landEverything() {
+      await reconnect(window.v2Queue);
+      await settle(3);
+      await reconnect(window.v2Queue);
+      var planId = Object.keys(server.rows.tag).find(id => server.rows.tag[id].name === 'Plan');
+      expect(_isUuid(planId)).toBe(true);
+      return planId;
+    }
+
+    it('a rubric the server has: its criterion gets the link when the competency lands', async () => {
+      serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+      _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+      setOnline(false);
+      addPlanStandard();
+      var linked = Object.assign(crit(CRIT1, 'Method'), { tagIds: ['stdL2'] });
+      saveRubrics(CID, [{ id: RUB1, name: 'Lab Report', criteria: [linked] }]);
+
+      var planId = await landEverything();
+
+      expect(server.rubrics[RUB1].criteria[0].linked).toEqual([planId]);
+      expectAllLanded(window.v2Queue);
+    });
+
+    // Found and not fixed here (it failed before this change too): a NEW rubric
+    // linked to a competency made in the same offline spell. The rubric's create
+    // lands before the competency's; the page then takes the server's copy of
+    // the rubric, which has no link, over its own (_persistRubricsToCanonical,
+    // the read-back after an insert), so there is no link left to send when the
+    // competency lands. Follow-up: the read-back keeps a link the server does
+    // not have yet. Then this becomes a plain `it`.
+    it.fails('a new rubric: it gets the link when the competency lands', async () => {
+      seed('rubrics', []);
+      _rememberServerState('rubrics', CID, []);
+      setOnline(false);
+      addPlanStandard();
+      saveRubrics(CID, [
+        { id: 'rubLOCAL5', name: 'Fair Test', tagIds: ['stdL2'], criteria: [crit('critLOCAL5', 'Variables')] },
+      ]);
+
+      var planId = await landEverything();
+
+      expect(serverRubrics().map(r => [r.name, r.linked])).toEqual([['Fair Test', [planId]]]);
+      expectAllLanded(window.v2Queue);
+    });
+  });
+
+  /* The baseline moved at hand-over is the one the next save reads. */
+  it('online, a new rubric saved and edited back to back: each sent once, and an unchanged list sends nothing', async () => {
+    seed('rubrics', []);
+    _rememberServerState('rubrics', CID, []);
+    saveRubrics(CID, [{ id: 'rubLOCAL1', name: 'Lab Report', criteria: [crit('critLOCAL1', 'Method')] }]);
+    saveRubrics(CID, [{ id: 'rubLOCAL1', name: 'Lab Report (Revised)', criteria: [crit('critLOCAL1', 'Method')] }]);
+    await reconnect(window.v2Queue);
+    expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report (Revised)']);
+    expect(server.count('upsert_rubric')).toBe(2);
+
+    saveRubrics(CID, structuredClone(getRubrics(CID)));
+    await reconnect(window.v2Queue);
+
+    expect(server.count('upsert_rubric')).toBe(2);
+    expectAllLanded(window.v2Queue);
+  });
+
+  /* After a rubric is inserted the page reads the class's rubrics back. With
+     another save of the list still on its way, that copy is behind it. */
+  it('an edit still on its way is not undone by the read-back after a new rubric lands', async () => {
+    serverHasRubrics([{ id: RUB1, name: 'Lab Report', criteria: [crit(CRIT1, 'Method')] }]);
+    _rememberServerState('rubrics', CID, structuredClone(_cache.rubrics[CID]));
+    server.dropOnce('upsert_rubric', p => p.p_id === RUB1);
+    var edited = { id: RUB1, name: 'Lab Report (Revised)', criteria: [crit(CRIT1, 'Method')] };
+    saveRubrics(CID, [edited]);
+    var list = [
+      structuredClone(edited),
+      { id: 'rubLOCAL7', name: 'Debate', criteria: [crit('critLOCAL7', 'Evidence')] },
+    ];
+    saveRubrics(CID, list);
+    await settle(5);
+
+    // The new rubric has landed and been read back; the edit has not arrived yet.
+    expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report', 'Debate']);
+    expect(getRubrics(CID).map(r => r.name)).toEqual(['Lab Report (Revised)', 'Debate']);
+
+    await reconnect(window.v2Queue);
+    expect(serverRubrics().map(r => r.name)).toEqual(['Lab Report (Revised)', 'Debate']);
+    expect(getRubrics(CID).map(r => r.name)).toEqual(['Lab Report (Revised)', 'Debate']);
+    // And the baseline is what the server holds: the same list again sends nothing.
+    var sent = server.count('upsert_rubric');
+    saveRubrics(CID, structuredClone(getRubrics(CID)));
+    await reconnect(window.v2Queue);
+    expect(server.count('upsert_rubric')).toBe(sent);
+    expectAllLanded(window.v2Queue);
+  });
+
+  it('online, a unit renamed twice back to back: sent in order, and an unchanged list sends nothing', async () => {
+    serverHasUnits([unit(MOD1, 'Unit 1')]);
+    _rememberServerState('modules', CID, structuredClone(_cache.modules[CID]));
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells')]);
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells and Systems')]);
+    await reconnect(window.v2Queue);
+    saveModules(CID, [unit(MOD1, 'Unit 1: Cells and Systems')]);
+    await reconnect(window.v2Queue);
+
+    expect(server.calls.filter(c => c.name === 'upsert_module').map(c => c.params.p_name)).toEqual([
+      'Unit 1: Cells',
+      'Unit 1: Cells and Systems',
+    ]);
+    expectAllLanded(window.v2Queue);
   });
 });
