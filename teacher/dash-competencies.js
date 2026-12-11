@@ -29,7 +29,9 @@
    The only state held here is the open list of students and which "Not
    Assessed" lines are open, so a redraw (the Dashboard redraws as one
    string) loses nothing. */
-window.DashCompetencies = (function () {
+import { esc } from '../shared/html.js';
+
+export const DashCompetencies = (function () {
   'use strict';
 
   var PREF_KEY = 'fv-dash-comp-page:';
@@ -890,3 +892,5 @@ window.DashCompetencies = (function () {
     toggleTick: _toggleTick,
   };
 })();
+
+window.DashCompetencies = DashCompetencies; // bridge until the classic files that read it import it

@@ -18,7 +18,7 @@
    as open. `holdClass` on the host keeps the body showing while it
    closes; `done` runs when it has (at once with no motion), unless the
    host opened again first. */
-/** @type {any} */ (window).ExpandMotion = (function () {
+export const ExpandMotion = (function () {
   'use strict';
 
   var OPEN_MS = 170;
@@ -131,3 +131,5 @@
 
   return { open: open, close: close, settle: settle, toggle: toggle };
 })();
+
+window.ExpandMotion = ExpandMotion; // bridge until the classic files that read it import it

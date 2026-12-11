@@ -14,7 +14,9 @@
    nothing rests on colour. Answers are read through StudentVoice, which
    gives the same shapes for a signed-in class (list_course_responses) and
    Demo Mode (gb-responses-<cid>). */
-var CmReflectAnswers = (function () {
+import { esc } from '../shared/html.js';
+
+export var CmReflectAnswers = (function () {
   'use strict';
 
   // The other parts of the app this reads, as the page has them.

@@ -155,7 +155,7 @@ load('teacher-mobile/settings-sheet.js');
 load('teacher-mobile/grade-look.js');
 await loadModule('teacher-mobile/grade-reader.js');
 await loadModule('teacher-mobile/grade-reader-bar.js');
-load('teacher/team-teacher-model.js');
+await loadModule('teacher/team-teacher-model.js');
 await loadModule('teacher-mobile/team-phone.js');
 await loadModule('teacher-mobile/team-phone-change.js');
 load('teacher-mobile/tab-grade.js');

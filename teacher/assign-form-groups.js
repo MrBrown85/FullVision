@@ -6,7 +6,9 @@
    only, "How Many in a Group?", a stepper reading Any Number until set, then Up To N. Stored as the piece's
    self_groups ('no', 'yes' without permission, 'ok' with it) and self_group_max (null: Any Number), seeded by
    teacher/assign-form-rec.js. Shown only while the piece takes work, Work Together being part of sending it. */
-(function () {
+import { esc } from '../shared/html.js';
+
+export const AssignFormGroups = (function () {
   'use strict';
   var win = /** @type {any} */ (window);
   // Where a size starts when the teacher first asks for one (the board's 3).
@@ -153,7 +155,7 @@
     win.AssignFormWork._setFormWork('own_step', dir, '[data-own-step="' + dir + '"]');
   });
 
-  /** @type {any} */ (window).AssignFormGroups = {
+  return {
     html: html,
     refresh: refresh,
     press: press,
@@ -161,3 +163,5 @@
     offered: offered,
   };
 })();
+
+window.AssignFormGroups = AssignFormGroups; // bridge until the classic files that read it import it

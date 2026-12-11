@@ -32,7 +32,10 @@
    or after its returned_at), the work sent (getCourseSubmissions), the
    questions waiting (getQuestionsWaiting) and the class's reflections
    (Questionnaires). Nothing is read from the server for it. */
-var StudentPageStudents = (function () {
+import { StudentCards } from './student-cards.js';
+import { esc } from '../shared/html.js';
+
+export var StudentPageStudents = (function () {
   'use strict';
 
   var STALE_MS = 60000; // a signed-in class's options are read again when drawn after this long

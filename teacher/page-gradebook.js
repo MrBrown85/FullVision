@@ -1,6 +1,12 @@
 // @ts-check
 /* ── page-gradebook.js — Gradebook (spreadsheet) page module ── */
-window.PageGradebook = (function () {
+import { ClassResults } from './class-results.js';
+import { ObsCapture } from '../shared/obs-capture.js';
+import { PageAssignments } from './page-assignments.js';
+import { WritingWork } from '../shared/writing-work.js';
+import { esc } from '../shared/html.js';
+
+export const PageGradebook = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -4817,3 +4823,5 @@ window.PageGradebook = (function () {
     render: render,
   };
 })();
+
+window.PageGradebook = PageGradebook; // bridge until the classic files that read it import it

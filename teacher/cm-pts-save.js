@@ -10,7 +10,11 @@
    saveCourseConfig as before, and offers Undo, which puts the previous scale
    back. No grade is worked out here: CmPtsModel.gradeEffects asks calc.js,
    under the draft scale (withGradingScale). */
-window.CmPtsSave = (function () {
+import { CmPctEdit } from './cm-pct-edit.js';
+import { CmPtsEdit } from './cm-pts-edit.js';
+import { esc } from '../shared/html.js';
+
+export const CmPtsSave = (function () {
   'use strict';
 
   var M = CmPtsModel;
@@ -230,3 +234,5 @@ window.CmPtsSave = (function () {
     },
   };
 })();
+
+window.CmPtsSave = CmPtsSave; // bridge until the classic files that read it import it

@@ -24,7 +24,7 @@
  * freshGenerate() makes Generate forget the stories it has told, so the
  * same class drafts the same comments again.
  */
-import { appSource } from './app-source.js';
+import { appScript } from './app-source.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -37,7 +37,7 @@ const ROOT = resolve(HERE, '../..');
    told each class, and picks the least used. Loading its file again starts
    that memory empty, as a reload of the page does. */
 export function freshGenerate() {
-  runInThisContext(appSource(resolve(ROOT, 'teacher/comment-bank.js')), {
+  runInThisContext(appScript(resolve(ROOT, 'teacher/comment-bank.js')), {
     filename: 'teacher/comment-bank.js',
   });
 }
@@ -48,7 +48,7 @@ export const SURFACES = ['progress', 'quick', 'questionnaire', 'printGrades', 'e
 let _exportLoaded = false;
 function loadExport() {
   if (_exportLoaded || typeof ExportAll !== 'undefined') return;
-  runInThisContext(appSource(resolve(ROOT, 'teacher/export-all.js')), {
+  runInThisContext(appScript(resolve(ROOT, 'teacher/export-all.js')), {
     filename: 'teacher/export-all.js',
   });
   _exportLoaded = true;

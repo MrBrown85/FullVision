@@ -5,7 +5,7 @@
    Listen to All walks the recordings still to grade in the page's order through the same players, in a
    small bar that names whose it is, with pause and next. The row's play button, time, parts and
    playhead are painted from an entry's state, so a redrawn row shows what is playing now. */
-window.AssignAudioPlay = (function () {
+export const AssignAudioPlay = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
   var M = W.AssignAudioModel;
@@ -275,3 +275,5 @@ window.AssignAudioPlay = (function () {
     },
   };
 })();
+
+window.AssignAudioPlay = AssignAudioPlay; // bridge until the classic files that read it import it

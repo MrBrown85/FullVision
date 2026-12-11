@@ -8,7 +8,9 @@
    TeamChangeMove.wire(dlg, S, draw, setResult, helpers)   listens on the open dialog
    TeamChangeMove.snap(el) / glide(el, snap)               where each student stood, then slide them there
    TeamChangeMove.closeMenu()                              true when a menu was open and is closed */
-window.TeamChangeMove = (function () {
+import { TeamTeacherModel } from './team-teacher-model.js';
+
+export const TeamChangeMove = (function () {
   'use strict';
 
   var GLIDE_MS = 200;
@@ -238,3 +240,5 @@ window.TeamChangeMove = (function () {
 
   return { wire: wire, snap: snap, glide: glide, closeMenu: closeMenu };
 })();
+
+window.TeamChangeMove = TeamChangeMove; // bridge until the classic files that read it import it
