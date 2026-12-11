@@ -10,6 +10,7 @@ import { parse } from '../split/analyze.mjs';
 import { scriptTags, srcPath, topNames } from '../split/plain.mjs';
 import { DIRS } from '../typecheck-ratchet.mjs';
 import { definedIn } from '../lint-globals.mjs';
+import { guardedBridgeOf } from './rules.mjs';
 
 const git = (cwd, args) => execFileSync('git', args, { cwd, encoding: 'utf8', maxBuffer: 1 << 28, stdio: 'pipe' });
 
@@ -84,17 +85,21 @@ export function readAppFile(rel, src) {
     if (r.isRead()) bare.add(r.identifier.name);
     if (r.isWrite()) writes.add(r.identifier.name);
   }
-  /* Each `window.X = …`, where it stands: a whole top-level statement, or anywhere else. */
+  /* Each `window.X = …`, where it stands: a whole top-level statement, a line of a guarded bridge at the top level
+     (rule 4, rules.mjs GUARDED_BRIDGE), or anywhere else. */
   const reads = new Set(bare);
   const windowSets = [];
   const top = new Set(ast.body);
+  const guarded = new Set(
+    ast.body.filter(st => guardedBridgeOf(st)).flatMap(st => guardedLines(st).map(line => line.expression)),
+  );
   walk.ancestor(ast, {
     AssignmentExpression(n, _s, anc) {
       const name = windowName(n.left);
       if (!name) return;
       const st = anc[1];
       const whole = anc.length === 3 && top.has(st) && st.type === 'ExpressionStatement' && n.operator === '=';
-      windowSets.push({ name, node: n, statement: whole ? st : null });
+      windowSets.push({ name, node: n, statement: whole ? st : null, guarded: guarded.has(n) });
     },
     MemberExpression(n, _s, anc) {
       const name = windowName(n);
@@ -124,10 +129,29 @@ export function readAppFile(rel, src) {
   };
 }
 
-/** What a module puts on window for the classic files: the names in its bridge lines. */
+/* The lines a guarded bridge guards (rule 4). */
+const guardedLines = st => (st.consequent.type === 'BlockStatement' ? st.consequent.body : [st.consequent]);
+
+/* The names a file declares at its top level, exported or not. */
+function declaredAtTop(ast) {
+  const out = new Set();
+  for (const st of ast.body) {
+    const d = st.type === 'ExportNamedDeclaration' ? st.declaration : st;
+    if (!d) continue;
+    if (d.type === 'VariableDeclaration')
+      for (const x of d.declarations) if (x.id.type === 'Identifier') out.add(x.id.name);
+    if (/^(FunctionDeclaration|ClassDeclaration)$/.test(d.type) && d.id) out.add(d.id.name);
+  }
+  return out;
+}
+
+/** What a module puts on window for the classic files: the names in its bridge lines, and the names it declares
+    that a guarded bridge (rule 4) sets. */
 export function bridgeOf(info) {
   const names = new Set();
+  const own = declaredAtTop(info.ast);
   for (const st of info.ast.body) {
+    for (const n of guardedBridgeOf(st) || []) if (own.has(n)) names.add(n);
     const e = st.type === 'ExpressionStatement' ? st.expression : null;
     if (!e) continue;
     const name = e.type === 'AssignmentExpression' ? windowName(e.left) : null;

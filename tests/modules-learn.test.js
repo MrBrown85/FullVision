@@ -282,6 +282,92 @@ describe('the proof catches a rule 3 rewrite that goes wrong', () => {
     ));
 });
 
+/* The desktop's shape: teacher/qr-slips.js declares its global and puts it on window behind a guard. */
+const SLIPS =
+  '// @ts-check\nvar Slips = (function () {\n  return { print: () => 1 };\n})();\n\n' +
+  "if (typeof window !== 'undefined') window.Slips = Slips;\n";
+const slipsRepo = (slips = SLIPS) =>
+  memRepo({
+    'teacher/app.html': page(['teacher/slips.js', 'teacher/page.js']),
+    'teacher/slips.js': slips,
+    'teacher/page.js': 'window.Page = () => Slips.print();\n',
+    'types/globals/teacher/slips.d.ts': 'declare var Slips: any;\n',
+  });
+
+describe('rule 4, GUARDED_BRIDGE: a top-level name put on window behind typeof window', () => {
+  const repo = slipsRepo();
+  const r = convert(repo, ['teacher/slips.js']);
+
+  it('exports the declaration and keeps the guarded line as the bridge, with no bridge line of its own', () => {
+    expect(r.ok).toBe(true);
+    expect(r.plans[0].bridge).toEqual([]);
+    expect(r.plans[0].declared).toEqual(['Slips']);
+    expect(r.edits.get('teacher/slips.js')).toBe(SLIPS.replace('var Slips', 'export var Slips'));
+    expect(r.edits.get('types/globals/teacher/slips.d.ts')).toContain(
+      "declare var Slips: typeof import('../../../teacher/slips.js').Slips;",
+    );
+    expect(proveFiles(repo, overlay(repo, r.edits), ['teacher/slips.js']).lines[0]).toBe(
+      'PROVED teacher/slips.js: exports 1 (Slips); bridge 1; imports 0',
+    );
+  });
+
+  it('takes a cast on window, the guard either way round, and a block of guarded lines', () => {
+    for (const text of [
+      SLIPS.replace('window.Slips = Slips', '/** @type {any} */ (window).Slips = Slips'),
+      SLIPS.replace("typeof window !== 'undefined'", "'undefined' != typeof window"),
+      SLIPS.replace('var Slips', 'function more() {}\nvar Slips').replace(
+        'window.Slips = Slips;',
+        '{\n  window.Slips = Slips;\n  window.more = more;\n}',
+      ),
+    ]) {
+      const rr = convert(slipsRepo(text), ['teacher/slips.js']);
+      expect(rr.ok, text).toBe(true);
+      expect(proveFiles(slipsRepo(text), overlay(slipsRepo(text), rr.edits), ['teacher/slips.js']).ok).toBe(true);
+    }
+  });
+
+  it('a module importing the name reads it from the guarded bridge', () => {
+    const both = memRepo({
+      ...Object.fromEntries(['teacher/slips.js', 'teacher/page.js'].map(f => [f, slipsRepo().read(f)])),
+      'teacher/app.html': page(['teacher/slips.js', 'teacher/page.js']),
+      'teacher/page.js': 'const Page = () => Slips.print();\n',
+    });
+    const rr = convert(both, ['teacher/slips.js', 'teacher/page.js']);
+    expect(rr.edits.get('teacher/page.js')).toMatch(/^import \{ Slips \} from '\.\/slips\.js';/);
+    expect(proveFiles(both, overlay(both, rr.edits), ['teacher/slips.js', 'teacher/page.js']).ok).toBe(true);
+  });
+
+  it('still refuses a guard of another shape, an else, or a name set on window twice', () => {
+    for (const text of [
+      SLIPS.replace("typeof window !== 'undefined'", 'window'),
+      SLIPS.replace("typeof window !== 'undefined'", "typeof window === 'object'"),
+      SLIPS.replace('window.Slips = Slips;', 'window.Slips = Slips;\nelse globalThis.Slips = Slips;'),
+      SLIPS.replace('window.Slips = Slips;', '{\n  window.Slips = Slips;\n  Slips.print();\n}'),
+      SLIPS + 'window.Slips = Slips;\n',
+    ]) {
+      const rr = convert(slipsRepo(text), ['teacher/slips.js']);
+      expect(rr.ok, text).toBe(false);
+      expect(codes(rr), text).toContain('WINDOW_SET_SHAPE');
+    }
+  });
+
+  it('the proof fails when the guarded line is changed or dropped', () => {
+    const prove = f => {
+      const edits = new Map(r.edits);
+      edits.set('teacher/slips.js', f(r.edits.get('teacher/slips.js')));
+      const p = proveFiles(repo, overlay(repo, edits), ['teacher/slips.js']);
+      return p.ok ? 'PROVED' : p.lines.find(l => l.startsWith('NOT PROVED'));
+    };
+    expect(prove(t => t)).toBe('PROVED');
+    expect(prove(t => t.replace("typeof window !== 'undefined'", 'window.document'))).toMatch(
+      /NOT PROVED teacher\/slips.js: line 6 is neither the old statement at line 6 nor an import or bridge/,
+    );
+    expect(prove(t => t.replace("if (typeof window !== 'undefined') window.Slips = Slips;\n", ''))).toMatch(
+      /NOT PROVED teacher\/slips.js: the old statement at line 6 is gone/,
+    );
+  });
+});
+
 describe('refusal codes', () => {
   it('every code the converter refuses with is listed in CODES', () => {
     const src = ['convert.mjs', 'survey.mjs']
@@ -387,6 +473,14 @@ describe('--survey, the ledger', () => {
     expect(survey(repo, ['teacher-mobile'])['teacher-mobile/shell.js']).toEqual({
       codes: ['LATER_SLICE'],
       detail: "slice 10 of the plan, the entry points: it boots the phone's page",
+    });
+    const desk = memRepo({
+      'teacher/app.html': page(['teacher/router.js']),
+      'teacher/router.js': 'var Router = { boot() {} };\nRouter.boot();\n',
+    });
+    expect(survey(desk, ['teacher'])['teacher/router.js']).toEqual({
+      codes: ['LATER_SLICE'],
+      detail: "slice 10 of the plan, the entry points: it boots the desktop's page",
     });
   });
 });
