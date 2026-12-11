@@ -101,4 +101,26 @@ declare var RecData: {
   feedback(aid: string): Promise<{ comments: RecComment[]; criteria: { id: string; name: string; level: number }[] }>;
 };
 
+declare var RecordingData: {
+  of(cid: string, aid: string, sid: string): Recording | null;
+  refresh(cid: string): Promise<void>;
+  openPart(cid: string, part: RecPart): Promise<{ url: string; release: () => void }>;
+  comments(cid: string, aid: string, sid: string): RecComment[];
+  saveComments(cid: string, aid: string, sid: string, list: RecComment[]): Promise<void>;
+  transcript(cid: string, aid: string, sid: string): RecTranscript | null;
+  saveTranscript(cid: string, aid: string, sid: string, t: Partial<RecTranscript>): Promise<void>;
+  minutes(cid: string, aid: string): number;
+  settings(cid: string, aid: string): RecSettings;
+  sync(cid: string, opts?: { force?: boolean }): Promise<void>;
+  saveSettings(cid: string, aid: string, patch: Record<string, unknown>): Promise<void>;
+  settingsOut(
+    cid: string,
+    aid: string,
+    keys: Record<string, unknown>,
+    now: Record<string, unknown>,
+  ): Record<string, unknown>;
+  _seed(cid: string, items: unknown[]): void;
+  _has(cid: string): boolean;
+};
+
 declare function seedDemoRecordings(cid: string): boolean;

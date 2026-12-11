@@ -281,7 +281,7 @@ await loadModule('shared/data-assessment-dates.js');
 await loadModule('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 await loadModule('shared/recording-model.js');
-await loadModule('shared/data-recordings.js');
+load('shared/data-recordings.js');
 await loadModule('shared/data-recordings-shape.js');
 await loadModule('shared/recording-over.js');
 await loadModule('shared/data-teacher-writing.js');
