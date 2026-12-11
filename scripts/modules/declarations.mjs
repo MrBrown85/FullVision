@@ -60,6 +60,37 @@ function without(piece, names) {
   return piece.slice(0, open) + '\n' + kept.join('') + piece.slice(end);
 }
 
+/** Another file's declarations with what they say about `names` taken out (a `declare` line, an `interface Window`
+    member, with the comments above it), every other line kept as it was: rule 2 (rules.mjs, DECLARATION_MOVES). */
+export function withoutNames(text, names) {
+  return pieces(text)
+    .map(p => without(p, names))
+    .filter(p => p !== null)
+    .join('');
+}
+
+/** The globals a declaration file declares: `declare var|let|const|function|class X`, and each member of an
+    `interface Window`, inside `declare global { … }` too. */
+export function declaredNames(text) {
+  const names = new Set();
+  const look = body => {
+    for (const p of pieces(body)) {
+      const c = code(p);
+      const declared = /^declare\s+(?:var|let|const|function|class)\s+([\w$]+)/.exec(c);
+      if (declared) names.add(declared[1]);
+      else if (/^interface\s+Window\s*\{/.test(c)) {
+        const inner = c.slice(c.indexOf('{') + 1, c.lastIndexOf('}'));
+        for (const m of pieces(inner)) {
+          const name = (/^(?:readonly\s+)?([\w$]+)\??\s*[:(]/.exec(code(m)) || [])[1];
+          if (name) names.add(name);
+        }
+      } else if (/^declare\s+global\s*\{/.test(c)) look(c.slice(c.indexOf('{') + 1, c.lastIndexOf('}')));
+    }
+  };
+  look(text);
+  return names;
+}
+
 /** The new declaration file for `rel`, given the old one (or null) and the names on its bridge. */
 export function declarationText(rel, old, bridge) {
   const from = importPath(dtsOf(rel), rel);
