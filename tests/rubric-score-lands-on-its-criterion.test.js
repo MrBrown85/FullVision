@@ -1,0 +1,732 @@
+/**
+ * A rubric score always lands on the criterion the teacher scored.
+ *
+ * A criterion added offline has no server id until its rubric's save lands. upsert_rubric answers with the
+ * rubric's id only, so the new criterion's id is read back from the rubric tables afterwards, and a score
+ * waiting on the criterion is sent with that id.
+ *
+ * The bug (Dec 11, 2026, found by the review of PR #2634): the read paired each new criterion with the row in
+ * the same place in the rubric as the server held it at the time of the read. After a reload, a later save of
+ * the rubric that no longer had the new criterion could land first, and the score was written onto whichever
+ * criterion then sat in that place: a criterion added in its stead, or one the teacher had scored already,
+ * whose score it overwrote (upsert_rubric_score takes no key and overwrites by student, piece and criterion).
+ *
+ * The rule (shared/rubric-rows-as-sent.js): a new row is matched against what the save that made it sent,
+ * never against the rubric as it is now. A score on a criterion the teacher removed before it landed goes with
+ * the criterion, as its scores would. When the rubric changed some other way after the save, no row is
+ * certain: the score waits on the failed list, where the sync dot shows it, and lands on nothing.
+ *
+ * Each test saves offline, scores, reloads (new module state, the same storage) where the steps say so, saves
+ * again, reconnects, and reads what a small model of the server holds.
+ */
+import { appSource } from './helpers/app-source.js';
+import './setup-mobile.js';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { resolve, dirname } from 'path';
+import { fileURLToPath } from 'url';
+import { runInThisContext } from 'vm';
+import { settle } from './helpers/fake-supabase.js';
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+
+const CID = '11111111-1111-4111-8111-111111111111';
+const ENR = '22222222-2222-4222-8222-222222222222';
+const WORK = '99999999-9999-4999-8999-9999999999a0';
+const LAB = '66666666-6666-4666-8666-666666666661';
+// Saved criteria. Their ids sort after the ones the model gives new rows, as a real uuid may.
+const METHOD = 'ffffffff-6666-4666-8666-66666666c001';
+const ANALYSIS = 'ffffffff-6666-4666-8666-66666666c002';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function setOnline(value) {
+  Object.defineProperty(navigator, 'onLine', {
+    configurable: true,
+    get() {
+      return value;
+    },
+  });
+}
+
+/* ── The server: rubrics, their criteria and checkboxes, and the scores on them ── */
+
+function makeServer() {
+  var seq = 0;
+  var answers = {}; // idempotency key → the answer given the first time
+  var beforeRead = []; // run once, as the next read of the criterion table arrives
+
+  function newId() {
+    seq += 1;
+    return 'aaaaaaaa-0000-4000-8000-' + String(seq).padStart(12, '0');
+  }
+  function refuse(code, message) {
+    return { data: null, error: { code: code, message: message } };
+  }
+  function criterionById(id) {
+    var hit = null;
+    Object.keys(srv.rubrics).forEach(rid => {
+      srv.rubrics[rid].criteria.forEach(c => {
+        if (c.id === id) hit = c;
+      });
+    });
+    return hit;
+  }
+  function checkById(id) {
+    var hit = null;
+    Object.keys(srv.rubrics).forEach(rid => {
+      srv.rubrics[rid].criteria.forEach(c => {
+        (c.checks || []).forEach(k => {
+          if (k.id === id) hit = k;
+        });
+      });
+    });
+    return hit;
+  }
+  // A criterion or checkbox deleted takes its scores and ticks with it (on delete cascade).
+  function cascade() {
+    Object.keys(srv.scores).forEach(key => {
+      if (!criterionById(key.split(':')[2])) delete srv.scores[key];
+    });
+    Object.keys(srv.ticks).forEach(key => {
+      if (!checkById(key.split(':')[2])) delete srv.ticks[key];
+    });
+  }
+
+  function apply(name, p) {
+    var bad = [p.p_id, p.p_rubric_id, p.p_criterion_id, p.p_check_id, p.p_enrollment_id, p.p_assessment_id]
+      .concat((p.p_criteria || []).flatMap(c => [c.id].concat((c.checks || []).map(k => k.id))))
+      .filter(id => id != null && !UUID.test(id));
+    if (bad.length) return refuse('22P02', 'invalid input syntax for type uuid: ' + bad[0]);
+
+    if (name === 'upsert_rubric') {
+      var rubric = p.p_id ? srv.rubrics[p.p_id] : null;
+      if (p.p_id && !rubric) return refuse('P0002', 'rubric not found');
+      if (!rubric) {
+        rubric = { id: newId(), course_id: p.p_course_id, created_at: new Date(Date.now() + seq).toISOString() };
+        rubric.criteria = [];
+        srv.rubrics[rubric.id] = rubric;
+      }
+      var mine = rubric.criteria.map(c => c.id);
+      if (p.p_criteria.some(c => c.id && mine.indexOf(c.id) < 0)) return refuse('P0002', 'criterion not found');
+      rubric.name = p.p_name;
+      rubric.criteria = p.p_criteria.map(c => ({
+        id: c.id || newId(),
+        name: c.name,
+        display_order: c.display_order,
+        checks: (c.checks || []).map(k => ({
+          id: k.id || newId(),
+          level: k.level,
+          label: k.label,
+          display_order: k.display_order,
+        })),
+      }));
+      cascade();
+      return { data: rubric.id, error: null };
+    }
+    if (name === 'delete_rubric') {
+      if (!srv.rubrics[p.p_id]) return refuse('P0002', 'rubric not found');
+      delete srv.rubrics[p.p_id];
+      cascade();
+      return { data: null, error: null };
+    }
+    if (name === 'upsert_rubric_score') {
+      if (!criterionById(p.p_criterion_id)) return refuse('23503', 'criterion is not present in table "criterion"');
+      srv.scores[[p.p_enrollment_id, p.p_assessment_id, p.p_criterion_id].join(':')] = p.p_value;
+      return { data: newId(), error: null };
+    }
+    if (name === 'set_rubric_check') {
+      if (!checkById(p.p_check_id)) return refuse('23503', 'check is not present in table "criterion_check"');
+      var key = [p.p_enrollment_id, p.p_assessment_id, p.p_check_id].join(':');
+      if (p.p_on) srv.ticks[key] = true;
+      else delete srv.ticks[key];
+      return { data: null, error: null };
+    }
+    return { data: null, error: null };
+  }
+
+  function table(name) {
+    if (name === 'criterion') beforeRead.splice(0).forEach(run => run());
+    if (name === 'rubric') {
+      return Object.keys(srv.rubrics).map(id => {
+        var r = srv.rubrics[id];
+        return { id: r.id, course_id: r.course_id, name: r.name, created_at: r.created_at };
+      });
+    }
+    if (name === 'criterion') {
+      return Object.keys(srv.rubrics).flatMap(id =>
+        srv.rubrics[id].criteria.map(c => ({
+          id: c.id,
+          rubric_id: id,
+          name: c.name,
+          weight: 1,
+          display_order: c.display_order,
+        })),
+      );
+    }
+    if (name === 'criterion_check') {
+      return Object.keys(srv.rubrics).flatMap(id =>
+        srv.rubrics[id].criteria.flatMap(c =>
+          (c.checks || []).map(k => ({
+            id: k.id,
+            criterion_id: c.id,
+            level: k.level,
+            label: k.label,
+            display_order: k.display_order,
+          })),
+        ),
+      );
+    }
+    return [];
+  }
+
+  var srv = {
+    calls: [],
+    refused: [],
+    rubrics: {},
+    scores: {}, // 'enrollment:assessment:criterion' → value
+    ticks: {}, // 'enrollment:assessment:check' → true
+    // Something else changes the rubric after a save lands and before its criteria are read back.
+    changeBeforeRead(run) {
+      beforeRead.push(run);
+    },
+    rpc(name, params) {
+      params = structuredClone(params || {});
+      srv.calls.push({ name: name, params: params });
+      var key = params.p_idempotency_key;
+      var answer;
+      if (key && answers[key]) answer = answers[key];
+      else {
+        answer = apply(name, params);
+        if (answer.error) srv.refused.push({ name: name, params: params, error: answer.error });
+        else if (key) answers[key] = answer;
+      }
+      return Promise.resolve(structuredClone(answer));
+    },
+    from(name) {
+      var filters = [];
+      return {
+        select() {
+          return this;
+        },
+        eq(column, value) {
+          filters.push(row => row[column] === value);
+          return this;
+        },
+        in(column, values) {
+          filters.push(row => values.includes(row[column]));
+          return this;
+        },
+        then(res, rej) {
+          var rows = table(name).filter(row => filters.every(f => f(row)));
+          return Promise.resolve({ data: structuredClone(rows), error: null }).then(res, rej);
+        },
+      };
+    },
+  };
+  return srv;
+}
+
+/* ── The page ───────────────────────────────────────────────────────────── */
+
+var TABS = [];
+
+// A reload: the copy that was current gives up the queue and a new one takes it. New memory, the same
+// localStorage; offline until the test says.
+function loadQueueModule() {
+  setOnline(false);
+  runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+  TABS.push(window.v2Queue);
+  return window.v2Queue;
+}
+
+const ORIGINAL_QUEUE = loadQueueModule();
+
+function resetSession() {
+  Object.keys(_cache).forEach(function (field) {
+    if (_cache[field] && typeof _cache[field] === 'object' && field !== 'courses' && field !== 'config') {
+      _cache[field] = {};
+    }
+  });
+  _rubricSaveQueue = {};
+  _serverState = {};
+  _idRekeys = {};
+  _localWrites = {};
+  _refreshState = {};
+  _pendingSyncs = 0;
+  _pendingLocalCids.clear();
+  _idmapRaw = null;
+  _idmapCache = null;
+  _outboxConfigured = false;
+}
+
+function reloadPage() {
+  resetSession();
+  var queue = loadQueueModule();
+  _outbox();
+  return queue;
+}
+
+// Reconnect and let everything go. A write freed by a landing save goes on a later turn: a rubric's new
+// criteria are read back first, in several reads.
+async function reconnect(queue) {
+  setOnline(true);
+  for (var i = 0; i < 8; i++) {
+    await queue.flush();
+    await settle(40);
+    if (!queue.stats().queued) break;
+  }
+}
+
+var server;
+var originalShowSyncToast;
+var originalGetSupabase;
+var originalUseSupabase;
+
+beforeEach(() => {
+  TABS.forEach(tab => tab.release());
+  TABS = [ORIGINAL_QUEUE];
+  window.v2Queue = ORIGINAL_QUEUE;
+  ORIGINAL_QUEUE.claim();
+  localStorage.clear();
+  resetSession();
+  server = makeServer();
+  originalGetSupabase = globalThis.getSupabase;
+  originalUseSupabase = _useSupabase;
+  globalThis.getSupabase = () => server;
+  _useSupabase = true;
+  _supabaseDegraded = false;
+  _teacherId = 'teacher-uuid';
+  COURSES = {};
+  originalShowSyncToast = globalThis.showSyncToast;
+  globalThis.showSyncToast = () => {};
+  setOnline(true);
+  window.v2Queue.clear();
+});
+
+afterEach(async () => {
+  setOnline(false);
+  await settle(2);
+  window.v2Queue.clear();
+  window.v2Queue = ORIGINAL_QUEUE;
+  window.v2Queue.clear();
+  await settle(5);
+  globalThis.showSyncToast = originalShowSyncToast;
+  globalThis.getSupabase = originalGetSupabase;
+  _useSupabase = originalUseSupabase;
+  setOnline(false);
+});
+
+/* ── The teacher's steps ────────────────────────────────────────────────── */
+
+function crit(id, name, checks) {
+  return { id: id, name: name, tagIds: [], levels: {}, weight: 1, checks: checks || [] };
+}
+
+// Lab Report, which the server has, with these criteria and a score on each (name → level).
+function savedLab(criteria, scores) {
+  server.rubrics[LAB] = {
+    id: LAB,
+    course_id: CID,
+    name: 'Lab Report',
+    created_at: '2026-09-01T00:00:00.000Z',
+    criteria: criteria.map((c, i) => ({ id: c.id, name: c.name, display_order: i, checks: [] })),
+  };
+  Object.keys(scores || {}).forEach(name => {
+    var c = criteria.find(row => row.name === name);
+    server.scores[[ENR, WORK, c.id].join(':')] = scores[name];
+  });
+  // As a class load leaves it: each criterion with the place the server gave it.
+  var list = [{ id: LAB, name: 'Lab Report', criteria: criteria.map((c, i) => Object.assign({ displayOrder: i }, c)) }];
+  _cache.rubrics[CID] = structuredClone(list);
+  localStorage.setItem('gb-rubrics-' + CID, JSON.stringify(list));
+  _rememberServerState('rubrics', CID, structuredClone(list));
+}
+
+// The rubric as the device holds it now: a copy to edit, as the editor makes one.
+function onDevice(id) {
+  return structuredClone(getRubrics(CID).find(r => r.id === id));
+}
+
+function saveLab(criteria) {
+  var lab = onDevice(LAB);
+  lab.criteria = criteria;
+  var others = getRubrics(CID).filter(r => r.id !== LAB);
+  return saveRubrics(CID, structuredClone(others.concat([lab])));
+}
+
+function deviceCrit(name) {
+  return getRubrics(CID)
+    .flatMap(r => r.criteria)
+    .find(c => c.name === name);
+}
+
+// Score the student on a criterion, as the grader does: by the id the device has for it.
+function score(name, level) {
+  _writeRpc('upsert_rubric_score', {
+    p_enrollment_id: ENR,
+    p_assessment_id: WORK,
+    p_criterion_id: deviceCrit(name).id,
+    p_value: level,
+  });
+}
+
+// Every score the server holds for the student on the piece, by the name of its criterion.
+function serverScores() {
+  var out = {};
+  Object.keys(server.scores).forEach(key => {
+    var id = key.split(':')[2];
+    Object.keys(server.rubrics).forEach(rid => {
+      server.rubrics[rid].criteria.forEach(c => {
+        if (c.id === id) out[c.name] = server.scores[key];
+      });
+    });
+  });
+  return out;
+}
+
+function serverCriteria(rubricId) {
+  var rubric = server.rubrics[rubricId];
+  return rubric.criteria
+    .slice()
+    .sort((a, b) => Number(a.display_order || 0) - Number(b.display_order || 0))
+    .map(c => c.name);
+}
+
+function rubricByName(name) {
+  return Object.keys(server.rubrics)
+    .map(id => server.rubrics[id])
+    .find(r => r.name === name);
+}
+
+// Nothing waiting, nothing failed, nothing refused.
+function expectAllLanded(queue) {
+  expect(queue.stats().queued).toBe(0);
+  expect(queue.deadLetter()).toEqual([]);
+  expect(server.refused).toEqual([]);
+}
+
+/* ── A rubric the server has ────────────────────────────────────────────── */
+
+describe('a criterion added offline to a saved rubric, scored, then changed after a reload', () => {
+  // Offline: add Plan, Save, score a student on Plan; close and reopen the app, still offline; remove Plan,
+  // add Evidence, Save; reconnect.
+  it('does not put the Plan score on Evidence', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 3);
+    await settle();
+
+    var queue = reloadPage();
+    saveLab([deviceCrit('Method'), crit('critEVID', 'Evidence')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Method', 'Evidence']);
+    expect(serverScores()).toEqual({ Method: 2 });
+    expectAllLanded(queue);
+  });
+
+  // Offline: add Plan above Method, Save, score Plan; reopen; remove Plan, Save; reconnect.
+  it('does not overwrite the Method score with the Plan score when Plan was above it', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([crit('critPLAN', 'Plan'), deviceCrit('Method')]);
+    await settle();
+    score('Plan', 1);
+    await settle();
+
+    var queue = reloadPage();
+    saveLab([deviceCrit('Method')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Method']);
+    expect(serverScores()).toEqual({ Method: 2 });
+    expectAllLanded(queue);
+  });
+
+  // Offline: add Plan between Method and Analysis, Save, score Plan; reopen; put Evidence where Plan was
+  // (remove Plan, add Evidence, move it up), Save; reconnect.
+  it('does not put a score on a criterion inserted mid-list in its place', async () => {
+    savedLab([crit(METHOD, 'Method'), crit(ANALYSIS, 'Analysis')], { Method: 2, Analysis: 3 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan'), deviceCrit('Analysis')]);
+    await settle();
+    score('Plan', 4);
+    await settle();
+
+    var queue = reloadPage();
+    saveLab([deviceCrit('Method'), crit('critEVID', 'Evidence'), deviceCrit('Analysis')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Method', 'Evidence', 'Analysis']);
+    expect(serverScores()).toEqual({ Method: 2, Analysis: 3 });
+    expectAllLanded(queue);
+  });
+
+  // Offline: add Plan at the top, Save, score Plan; reopen; remove Plan and move Analysis above Method, Save;
+  // reconnect.
+  it('does not overwrite another score when the rest were reordered', async () => {
+    savedLab([crit(METHOD, 'Method'), crit(ANALYSIS, 'Analysis')], { Method: 2, Analysis: 3 });
+    setOnline(false);
+    saveLab([crit('critPLAN', 'Plan'), deviceCrit('Method'), deviceCrit('Analysis')]);
+    await settle();
+    score('Plan', 1);
+    await settle();
+
+    var queue = reloadPage();
+    saveLab([deviceCrit('Analysis'), deviceCrit('Method')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Analysis', 'Method']);
+    expect(serverScores()).toEqual({ Method: 2, Analysis: 3 });
+    expectAllLanded(queue);
+  });
+
+  // Offline: add Plan, Save, score Plan; reopen; move Plan above Method (kept), Save; reconnect.
+  it('puts the score on Plan when Plan was kept and moved', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 3);
+    await settle();
+
+    var queue = reloadPage();
+    saveLab([deviceCrit('Plan'), deviceCrit('Method')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Plan', 'Method']);
+    expect(serverScores()).toEqual({ Method: 2, Plan: 3 });
+    expectAllLanded(queue);
+  });
+
+  // Offline: add Plan, Save, score Plan; reopen; rename it Planning, Save; reconnect.
+  it('puts the score on the criterion when it was renamed', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 3);
+    await settle();
+
+    var queue = reloadPage();
+    saveLab([deviceCrit('Method'), Object.assign(deviceCrit('Plan'), { name: 'Planning' })]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Method', 'Planning']);
+    expect(serverScores()).toEqual({ Method: 2, Planning: 3 });
+    expectAllLanded(queue);
+  });
+
+  it('puts the score on Plan with no reload, then removes it with Plan', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 3);
+    await settle();
+    saveLab([deviceCrit('Method'), crit('critEVID', 'Evidence')]);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Method', 'Evidence']);
+    expect(serverScores()).toEqual({ Method: 2 });
+    expectAllLanded(window.v2Queue);
+  });
+});
+
+describe('a criterion duplicated offline and scored', () => {
+  // ··· Duplicate puts a copy under the criterion with the criterion's own place number; the server sorts two
+  // rows in one place by id, which may put the copy first.
+  it('puts the score on the copy, not on the criterion it was copied from', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    var method = deviceCrit('Method');
+    saveLab([method, Object.assign(structuredClone(method), { id: 'critCOPY', name: 'Method (Copy)' })]);
+    await settle();
+    score('Method (Copy)', 4);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Method', 'Method (Copy)']);
+    expect(serverScores()).toEqual({ Method: 2, 'Method (Copy)': 4 });
+    expectAllLanded(window.v2Queue);
+  });
+});
+
+describe('criteria reordered offline', () => {
+  // Move Down on Method: the server keeps the order the teacher left.
+  it('keeps the new order on the server', async () => {
+    savedLab([crit(METHOD, 'Method'), crit(ANALYSIS, 'Analysis')], { Method: 2, Analysis: 3 });
+    saveLab([deviceCrit('Analysis'), deviceCrit('Method')]);
+    await settle();
+    await reconnect(window.v2Queue);
+
+    expect(serverCriteria(LAB)).toEqual(['Analysis', 'Method']);
+    expect(serverScores()).toEqual({ Method: 2, Analysis: 3 });
+    expectAllLanded(window.v2Queue);
+  });
+});
+
+describe('a saved rubric changed elsewhere between its save and the read of its new criteria', () => {
+  // Another device put its own criterion where Plan was, after this device's save landed.
+  it('lands the score on no criterion, and shows it on the failed list', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveLab([deviceCrit('Method'), crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 3);
+    await settle();
+    server.changeBeforeRead(() => {
+      server.rubrics[LAB].criteria[1] = { id: 'bbbbbbbb-0000-4000-8000-000000000001', name: 'Other', display_order: 1 };
+    });
+    await reconnect(window.v2Queue);
+
+    expect(serverScores()).toEqual({ Method: 2 });
+    expect(server.calls.filter(c => c.name === 'upsert_rubric_score')).toEqual([]);
+    expect(window.v2Queue.deadLetter().map(e => e.endpoint)).toEqual(['upsert_rubric_score']);
+  });
+});
+
+/* ── A rubric made in the same offline spell ────────────────────────────── */
+
+describe('a new rubric made offline, scored, then changed after a reload', () => {
+  function saveDebate(criteria) {
+    var others = getRubrics(CID).filter(r => r.name !== 'Debate');
+    var debate = getRubrics(CID).find(r => r.name === 'Debate') || { id: 'rubDEBATE', name: 'Debate' };
+    return saveRubrics(CID, structuredClone(others.concat([Object.assign({}, debate, { criteria: criteria })])));
+  }
+
+  // Offline: make Debate with Plan, Save, score Plan; reopen; replace Plan with Evidence, Save; reconnect.
+  it('does not put the Plan score on Evidence', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveDebate([crit('critPLAN', 'Plan')]);
+    await settle();
+    score('Plan', 3);
+    await settle();
+
+    var queue = reloadPage();
+    saveDebate([crit('critEVID', 'Evidence')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Evidence']);
+    expect(serverScores()).toEqual({ Method: 2 });
+    expectAllLanded(queue);
+  });
+
+  // Offline: make Debate with Claim, Plan and Rebuttal, Save, score Claim and Plan; reopen; put Evidence where
+  // Plan was, Save; reconnect.
+  it('puts the Claim score on Claim and none on Evidence, with a criterion inserted mid-list', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveDebate([crit('critCLAIM', 'Claim'), crit('critPLAN', 'Plan'), crit('critREB', 'Rebuttal')]);
+    await settle();
+    score('Claim', 1);
+    score('Plan', 4);
+    await settle();
+
+    var queue = reloadPage();
+    saveDebate([deviceCrit('Claim'), crit('critEVID', 'Evidence'), deviceCrit('Rebuttal')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Claim', 'Evidence', 'Rebuttal']);
+    expect(serverScores()).toEqual({ Method: 2, Claim: 1 });
+    expectAllLanded(queue);
+  });
+
+  // Offline: make Debate with Plan and Claim, Save, score both; reopen; remove Plan and put Rebuttal above
+  // Claim, Save; reconnect.
+  it('puts the Claim score on Claim when the rest were reordered', async () => {
+    savedLab([crit(METHOD, 'Method')], { Method: 2 });
+    setOnline(false);
+    saveDebate([crit('critPLAN', 'Plan'), crit('critCLAIM', 'Claim')]);
+    await settle();
+    score('Plan', 4);
+    score('Claim', 1);
+    await settle();
+
+    var queue = reloadPage();
+    saveDebate([crit('critREB', 'Rebuttal'), deviceCrit('Claim')]);
+    await settle();
+    await reconnect(queue);
+
+    expect(serverCriteria(rubricByName('Debate').id)).toEqual(['Rebuttal', 'Claim']);
+    expect(serverScores()).toEqual({ Method: 2, Claim: 1 });
+    expectAllLanded(queue);
+  });
+});
+
+/* ── Advanced Rubric checkboxes ─────────────────────────────────────────── */
+
+describe('a checkbox added offline, ticked, then replaced after a reload', () => {
+  function tick(label) {
+    var check = deviceCrit('Method').checks.find(k => k.label === label);
+    _writeRpc('set_rubric_check', { p_enrollment_id: ENR, p_assessment_id: WORK, p_check_id: check.id, p_on: true });
+  }
+  function serverTicks() {
+    var out = [];
+    Object.keys(server.ticks).forEach(key => {
+      server.rubrics[LAB].criteria.forEach(c =>
+        (c.checks || []).forEach(k => {
+          if (k.id === key.split(':')[2]) out.push(k.label);
+        }),
+      );
+    });
+    return out;
+  }
+
+  it('does not tick the checkbox put in its place', async () => {
+    savedLab([crit(METHOD, 'Method')], {});
+    setOnline(false);
+    var method = deviceCrit('Method');
+    method.checks = [{ id: 'chkGOGGLES', level: 3, label: 'Goggles on', displayOrder: 0 }];
+    saveLab([method]);
+    await settle();
+    tick('Goggles on');
+    await settle();
+
+    var queue = reloadPage();
+    method = deviceCrit('Method');
+    method.checks = [{ id: 'chkGLASS', level: 3, label: 'Handles glassware', displayOrder: 0 }];
+    saveLab([method]);
+    await settle();
+    await reconnect(queue);
+
+    expect(server.rubrics[LAB].criteria[0].checks.map(k => k.label)).toEqual(['Handles glassware']);
+    expect(serverTicks()).toEqual([]);
+    expectAllLanded(queue);
+  });
+
+  it('ticks the checkbox when it was kept', async () => {
+    savedLab([crit(METHOD, 'Method')], {});
+    setOnline(false);
+    var method = deviceCrit('Method');
+    method.checks = [{ id: 'chkGOGGLES', level: 3, label: 'Goggles on', displayOrder: 0 }];
+    saveLab([method]);
+    await settle();
+    tick('Goggles on');
+    await settle();
+
+    var queue = reloadPage();
+    method = deviceCrit('Method');
+    method.checks = method.checks.concat([{ id: 'chkGLASS', level: 3, label: 'Handles glassware', displayOrder: 1 }]);
+    saveLab([method]);
+    await settle();
+    await reconnect(queue);
+
+    expect(server.rubrics[LAB].criteria[0].checks.map(k => k.label)).toEqual(['Goggles on', 'Handles glassware']);
+    expect(serverTicks()).toEqual(['Goggles on']);
+    expectAllLanded(queue);
+  });
+});
