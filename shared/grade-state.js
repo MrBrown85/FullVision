@@ -858,8 +858,8 @@ window.GradeState = (function () {
      Where every save is returned at once, that is Returned. */
   /**
    * @param {string} cid
-   * @param {string} sid
-   * @param {string} aid
+   * @param {string | null} sid  null for a save across the class (Grader._saved)
+   * @param {string | null} aid  null for a save across the student's work
    * @param {string} [what]
    * @returns {string | null}
    */

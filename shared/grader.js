@@ -86,13 +86,14 @@ window.Grader = (function () {
   }
 
   /* Points for the whole piece. null clears; 0 is a score. outOf, its own total, when given: _ownTotalPass. */
-  function setPoints(
-    /** @type {string} */ cid,
-    /** @type {string} */ sid,
-    /** @type {string} */ aid,
-    /** @type {number | null | undefined} */ points,
-    /** @type {number | null} */ outOf,
-  ) {
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {number | null | undefined} points
+   * @param {number | null} [outOf]
+   */
+  function setPoints(cid, sid, aid, points, outOf) {
     return _saved(cid, sid, aid, 'points', /** @type {any} */ (setPointsScore).apply(null, arguments));
   }
 
@@ -101,7 +102,7 @@ window.Grader = (function () {
     /** @type {string} */ cid,
     /** @type {string} */ sid,
     /** @type {string} */ aid,
-    /** @type {string | null} */ mark,
+    /** @type {string | null | undefined} */ mark,
   ) {
     return _saved(cid, sid, aid, 'mark', setCompletionMark(cid, sid, aid, mark));
   }
@@ -238,16 +239,17 @@ window.Grader = (function () {
      note, as it did before it wrote through here. Its two views differ on
      work with no date: Edit Score in the Scores view passes today's date,
      a key in the Competencies view passes none. */
-  function typeLevel(
-    /** @type {string} */ cid,
-    /** @type {string} */ sid,
-    /** @type {string} */ aid,
-    /** @type {string} */ key,
-    /** @type {number} */ level,
-    /** @type {string} */ date,
-    /** @type {string} */ type,
-    /** @type {string} */ note,
-  ) {
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {string} key
+   * @param {number} level
+   * @param {string} date
+   * @param {string} type
+   * @param {string} [note]
+   */
+  function typeLevel(cid, sid, aid, key, level, date, type, note) {
     return _saved(cid, sid, aid, 'level', upsertScore(cid, sid, aid, key, level, date, type, note));
   }
 
@@ -448,7 +450,7 @@ window.Grader = (function () {
     /** @type {string} */ key,
     /** @type {number} */ level,
     /** @type {string} */ note,
-    /** @type {number} */ mod,
+    /** @type {number | undefined} */ mod,
   ) {
     var assess = getAssessments(cid).find(function (/** @type {FvAssessment} */ a) {
       return a.id === aid;
@@ -467,14 +469,15 @@ window.Grader = (function () {
   }
 
   /* A level, 1 to 4, under `key`. 0 clears it. */
-  function setLevelOnPhone(
-    /** @type {string} */ cid,
-    /** @type {string} */ sid,
-    /** @type {string} */ aid,
-    /** @type {string} */ key,
-    /** @type {number} */ level,
-    /** @type {number} */ mod,
-  ) {
+  /**
+   * @param {string} cid
+   * @param {string} sid
+   * @param {string} aid
+   * @param {string} key
+   * @param {number} level
+   * @param {number} [mod]
+   */
+  function setLevelOnPhone(cid, sid, aid, key, level, mod) {
     return _saved(cid, sid, aid, 'level', _writeLevelOnPhone(cid, sid, aid, key, level, '', mod));
   }
 
