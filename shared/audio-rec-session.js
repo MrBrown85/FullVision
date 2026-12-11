@@ -3,7 +3,7 @@
    says what it does and why). Split out so each file stays small: this one
    holds the MediaRecorder, the level meter, the wake lock and the reasons a
    recording stops by itself. */
-(function () {
+export const AudioRecSession = (function () {
   /** @typedef {{ key:string, onLevel?:(l:number)=>void, onSilent?:()=>void, onStopped?:(info:{ ms:number, reason:string })=>void,
       onPiece?:(blob:Blob, n:number, ms:number)=>void, armed?:boolean }} RecOpts */
   /** @typedef {{ bits:number, pieceMs:number, levelMs:number, silentMs:number, quiet:number, levelOf:(f:Uint8Array)=>number }} RecConfig */
@@ -271,5 +271,7 @@
     return new Session(opts, mime, cfg);
   }
 
-  window.AudioRecSession = { create: create };
+  return { create: create };
 })();
+
+window.AudioRecSession = AudioRecSession; // bridge until the classic files that read it import it

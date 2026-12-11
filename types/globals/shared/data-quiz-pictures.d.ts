@@ -23,5 +23,4 @@ interface Window {
     WAIT: { ms: number };
     BUCKET: string;
   };
-  QuizPictureShrink?: any;
 }

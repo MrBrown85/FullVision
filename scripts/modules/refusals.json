@@ -18,14 +18,6 @@
       "files": 14,
       "alone": 0
     },
-    "READY": {
-      "files": 10,
-      "alone": 10
-    },
-    "CALLER_TYPES": {
-      "files": 6,
-      "alone": 6
-    },
     "WINDOW_SET_SHAPE": {
       "files": 5,
       "alone": 3
@@ -38,33 +30,16 @@
       "files": 3,
       "alone": 3
     },
+    "CALLER_TYPES": {
+      "files": 2,
+      "alone": 2
+    },
     "NAME_REASSIGNED_ELSEWHERE": {
       "files": 1,
       "alone": 0
     }
   },
   "files": {
-    "shared/audio-output.js": {
-      "codes": ["READY"]
-    },
-    "shared/audio-peaks.js": {
-      "codes": ["READY"]
-    },
-    "shared/audio-player.js": {
-      "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in shared/audio-player.js (+3 strict)"
-    },
-    "shared/audio-rec-session.js": {
-      "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in shared/audio-recorder.js (+1), shared/audio-recorder.js (+1 strict)"
-    },
-    "shared/audio-rec-store.js": {
-      "codes": ["READY"]
-    },
-    "shared/audio-recorder.js": {
-      "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in s/rec-wide-mic.js (+1)"
-    },
     "shared/audio-squeeze-opus.js": {
       "codes": ["NO_TAG", "ON_DEMAND", "GLOBAL_SET_IN_FUNCTION"],
       "detail": "no page loads it by a tag"
@@ -93,19 +68,6 @@
       "codes": ["NO_TAG", "ON_DEMAND", "GLOBAL_SET_IN_FUNCTION"],
       "detail": "no page loads it by a tag"
     },
-    "shared/audio-squeeze.js": {
-      "codes": ["READY"]
-    },
-    "shared/audio-timeline.js": {
-      "codes": ["READY"]
-    },
-    "shared/audio-wave.js": {
-      "codes": ["READY"]
-    },
-    "shared/backup-restore.js": {
-      "codes": ["CALLER_TYPES"],
-      "detail": "raises type errors in teacher/cm-class-actions.js (+1)"
-    },
     "shared/bank-comment.js": {
       "codes": ["ON_DEMAND"],
       "detail": "shared/competency-wording.js names it (it may load it on demand, which needs type=module there)"
@@ -121,9 +83,6 @@
     "shared/bank-sets.js": {
       "codes": ["NAME_REASSIGNED_ELSEWHERE", "NO_TAG", "ON_DEMAND"],
       "detail": "BANK_SETS is set again by teacher/comment-bank.js: it needs a setter (plan, The Bridge, rule 2)"
-    },
-    "shared/build-flags.js": {
-      "codes": ["READY"]
     },
     "shared/calc.js": {
       "codes": ["LATER_SLICE"],
@@ -441,9 +400,6 @@
       "codes": ["LATER_SLICE"],
       "detail": "slice 6 of the plan, the data layer"
     },
-    "shared/overwrite-count.js": {
-      "codes": ["READY"]
-    },
     "shared/photo-queue.js": {
       "codes": ["ON_DEMAND"],
       "detail": "s/send.js names it (it may load it on demand, which needs type=module there)"
@@ -464,15 +420,9 @@
       "codes": ["WINDOW_SET_SHAPE"],
       "detail": "sets window.Questionnaires inside a function as well as at the top level"
     },
-    "shared/quiz-picture-shrink.js": {
-      "codes": ["READY"]
-    },
     "shared/quiz-piece.js": {
       "codes": ["LOAD_ORDER"],
       "detail": "reads GraderQuiz from shared/grader-quiz.js, which teacher-mobile/index.html does not load before it"
-    },
-    "shared/recording-model.js": {
-      "codes": ["READY"]
     },
     "shared/reporting-term-presets.js": {
       "codes": ["WINDOW_SET_SHAPE"],

@@ -161,7 +161,7 @@ The first plan was to remove four things as dead code: `_DATA_KEYS` entries used
 
 - Server schema changes. Every operation above maps to an RPC that already exists.
 - Conflict detection across devices (see the conflict policy above).
-- Moving local storage from localStorage to IndexedDB (codex D3). The outbox caps at 5 MB / 500 entries as today.
+- Moving local storage from localStorage to IndexedDB (codex D3). The outbox caps at 5 MB / 500 entries as today. Superseded for the outbox on 2026-12-10: `docs/decisions/2026-12-10-outbox-in-indexeddb.md`.
 
 ## Testing approach
 

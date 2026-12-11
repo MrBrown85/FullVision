@@ -28,7 +28,7 @@
    Ogg Opus with it, so the type is found with MediaRecorder.isTypeSupported
    and never from the version. Chrome records WebM/Opus; Firefox Ogg and
    WebM/Opus. A timeslice gives pieces that join into one playable file. */
-(function () {
+export const AudioRecorder = (function () {
   var TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/mp4'];
   var BITS = 32000;
   var PIECE_MS = 3000;
@@ -83,7 +83,8 @@
     return err;
   }
 
-  /** The microphones on a computer: [{ deviceId, label }]. Labels are empty until the page has been allowed the microphone once. */
+  /** The microphones on a computer: [{ deviceId, label }]. Labels are empty until the page has been allowed the microphone once.
+      @returns {Promise<{ deviceId: string, label: string }[]>} */
   function mics() {
     var md = navigator.mediaDevices;
     if (!md || !md.enumerateDevices) return Promise.resolve([]);
@@ -184,7 +185,7 @@
       );
   }
 
-  window.AudioRecorder = {
+  return {
     TYPES: TYPES,
     support: support,
     mics: mics,
@@ -197,3 +198,5 @@
     levelOf: levelOf,
   };
 })();
+
+window.AudioRecorder = AudioRecorder; // bridge until the classic files that read it import it

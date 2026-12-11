@@ -1,4 +1,7 @@
-// What shared/audio-squeeze*.js set for other files to use (docs/plans/audio-submissions-plan.md, slice A12).
+// What shared/audio-squeeze.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var AudioSqueeze: typeof import('../../../shared/audio-squeeze.js').AudioSqueeze;
+
 interface AudioSqueezeResult {
   blob: Blob;
   mime: 'audio/webm';
@@ -20,18 +23,6 @@ interface AudioSqueezeOpts {
   stallMs?: number;
 }
 interface Window {
-  // The page's half (shared/audio-squeeze.js).
-  AudioSqueeze: {
-    supported(): boolean;
-    squeeze(file: Blob, opts?: AudioSqueezeOpts): Promise<AudioSqueezeResult>;
-    isOpus(mime: string | undefined): boolean;
-    canUnpack(mime: string | undefined): boolean;
-    toWav(blob: Blob): Promise<Blob>;
-    headerOf(file: Blob): Promise<any>;
-    small(): boolean;
-    isIpad(): boolean;
-    MAX_MS: number;
-  };
   // Pure parts, loaded by the page and the worker (shared/audio-squeeze-pcm.js, -stream.js, -webm.js, -read.js).
   AudioSqueezePcm: any;
   AudioSqueezeStream: any;
