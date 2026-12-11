@@ -27,7 +27,6 @@
    screen holds: a screen not seen since the list is opened over it, one
    already passed on the way is gone back to (`stack`). s/motion-swipe.js
    moves the page with the finger and hands its place over (`fromDrag`). */
-import { FbRubric } from './fb-rubric.js';
 
 export const StudentMotion = (function () {
   'use strict';

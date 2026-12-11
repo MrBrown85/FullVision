@@ -40,7 +40,6 @@
    AddWorkClass.placePieces(pieces)   [{ sid, from, pages }] onto their
                                       students, drawn once; any that can't be
                                       placed wait in the tray. → { placed, waiting }. */
-import { AddWorkFiles } from '../shared/add-work-files.js';
 import { esc } from '../shared/html.js';
 
 export const AddWorkClass = (function () {
