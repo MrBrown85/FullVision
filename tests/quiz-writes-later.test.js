@@ -12,7 +12,7 @@
  *    wait (s/quiz-later.js, StudentQuizModel.resultFrom, StudentQuizView), and the same in Preview as Student.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appScript } from './helpers/app-source.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
@@ -22,7 +22,7 @@ import { FROZEN_AT, loadDemoClass } from './helpers/golden-grades.js';
 import { U, signIn, seedClass, clearClass, settle, serverSaysStudentPageOn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const run = f => runInThisContext(readFileSync(resolve(root, f), 'utf-8'), { filename: f });
+const run = f => runInThisContext(appScript(resolve(root, f)), { filename: f });
 run('shared/offline-queue.js');
 run('s/quiz-model.js');
 run('s/quiz-view.js');

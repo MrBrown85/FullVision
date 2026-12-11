@@ -5,7 +5,7 @@
  * lowering the piece's total for everyone, and the card's clicks in Demo Mode's sample quizzes.
  */
 import './setup.js';
-import { readFileSync } from 'fs';
+import { appScript } from './helpers/app-source.js';
 import { runInThisContext } from 'vm';
 import { parseHTML } from 'linkedom';
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -53,7 +53,7 @@ describe('By Question in the card', () => {
     globalThis.CSS = { escape: s => String(s) };
     Object.assign(doc.defaultView.HTMLInputElement.prototype, { setCustomValidity() {}, reportValidity() {} });
     ['quiz-card-grade', 'quiz-card-question'].forEach(f =>
-      runInThisContext(readFileSync('teacher/' + f + '.js', 'utf-8'), { filename: 'teacher/' + f + '.js' }),
+      runInThisContext(appScript('teacher/' + f + '.js'), { filename: 'teacher/' + f + '.js' }),
     );
     realConfirm = globalThis.showConfirm;
     globalThis.showConfirm = (t, m, ok, s, go) => go();

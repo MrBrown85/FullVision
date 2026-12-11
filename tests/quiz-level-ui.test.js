@@ -7,6 +7,7 @@
  * tests/student-submit-quiz-routes.test.js. The migration: migrations/local-test/quiz_level.py.
  */
 import './setup.js';
+import { appScript } from './helpers/app-source.js';
 import { readFileSync } from 'node:fs';
 import { runInThisContext } from 'node:vm';
 import { parseHTML } from 'linkedom';
@@ -260,7 +261,7 @@ describe('Demo Mode’s sample quiz Explaining Plant Growth', () => {
     globalThis.document = parseHTML('<!DOCTYPE html><html><body></body></html>').document;
     globalThis.CSS = { escape: s => String(s) };
     for (const f of ['teacher/quiz-card-grade.js', 'teacher/quiz-card-level.js'])
-      runInThisContext(readFileSync(f, 'utf-8'), { filename: f });
+      runInThisContext(appScript(f), { filename: f });
     wasDemo = window.isDemoMode;
     realOn = BuildFlags.on;
     BuildFlags.on = name => ['quizzes', 'quizCard', 'quizTypes'].includes(name) || realOn(name);

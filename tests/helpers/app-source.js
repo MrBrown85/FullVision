@@ -16,3 +16,12 @@ export function appSource(file) {
     .replace(/^export\s*\{[^}]*\}(?:\s*from\s*['"][^'"]+['"])?;?[ \t]*$/gm, blank)
     .replace(/^export\s+(?:default\s+)?/gm, '');
 }
+
+/* An app file's text to run again in the global scope (runInThisContext), for a test that starts a page fresh.
+   A classic script comes back as it is. A module's text (appSource) is wrapped in a block on its own first and last
+   lines, so its top-level const and let belong to the block: a second run does not clash with the first, and its
+   bridge lines put the fresh objects on window, as running the classic script again did. */
+export function appScript(file) {
+  const text = appSource(file);
+  return sourceTypeOf(readFileSync(file, 'utf-8')) === 'script' ? text : '{' + text + '\n}';
+}
