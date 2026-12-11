@@ -167,12 +167,12 @@
     },
   ].concat(
     TYPES ? [StudentQuizBlanks, StudentQuizMatch, StudentQuizOrder, StudentQuizNumber].map(x => x.SAMPLE.question) : [],
-    TYPES ? StudentQuizPassage.SAMPLE.questions.concat(StudentQuizLevel.SAMPLE.questions) : [],
+    TYPES ? /** @type {any[]} */ (StudentQuizPassage.SAMPLE.questions).concat(StudentQuizLevel.SAMPLE.questions) : [],
   );
 
   /* The sample's right answers. They are read in one place only: the sample coming back (demoReturn, which marks the
      try, and demoResult, which sends what the quiz's `shows` allows), as the real key is read only by `quiz-result`. */
-  var DEMO_ANSWERS = {
+  /** @type {Record<string, any>} */ var DEMO_ANSWERS = {
     dq1: { answer: ['dq1-a'], tolerance: null, why: 'A line graph shows how something changes over time.' },
     dq2: { answer: ['dq2-a', 'dq2-b', 'dq2-d'], tolerance: null, why: 'Plants need light, water and air to grow.' },
     dq3: {

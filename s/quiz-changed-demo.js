@@ -3,7 +3,9 @@
    The sample's versions (st.versions, by question), the words the demo teacher gave a question (st.reworded) and each
    open try's first-shown versions (last.shown) are kept with the rest of the sample's progress, each answer's version
    in its try (last.seen), so the `quiz` and `quiz-save` routes answer as the server does. */
-window.StudentQuizChangedDemo = (function () {
+import { StudentQuizChanged } from './quiz-changed.js';
+
+export const StudentQuizChangedDemo = (function () {
   'use strict';
 
   const whole = StudentQuizChanged.whole; // a version: a whole number from 1, else 0
@@ -68,3 +70,5 @@ window.StudentQuizChangedDemo = (function () {
 
   return { reply: demoReply, save: demoSave, change: demoChange, changer: demoChanger };
 })();
+
+window.StudentQuizChangedDemo = StudentQuizChangedDemo; // bridge until the classic files that read it import it

@@ -350,15 +350,15 @@ await loadModule('shared/markup-draw.js');
 await loadModule('shared/markup-paint.js');
 load('s/rubric-whole.js');
 load('s/work-marks.js');
-load('s/page-work.js');
-load('s/fb-rubric-grid.js');
-load('s/fb-rubric.js');
-load('s/page-reflections.js');
+await loadModule('s/page-work.js');
+await loadModule('s/fb-rubric-grid.js');
+await loadModule('s/fb-rubric.js');
+await loadModule('s/page-reflections.js');
 load('s/page-view.js');
 // A handout's pages on a card still to do, to swipe through.
-load('s/page-carousel.js');
+await loadModule('s/page-carousel.js');
 // Bulletins on the student's page, as teacher/app.html loads it for Preview as Student (B1d).
-load('s/bulletins-tabs.js');
+await loadModule('s/bulletins-tabs.js');
 load('s/bulletins-view.js');
 // The recording cards' dates, states and comment marks (student page, slice A4).
 load('s/rec-card-model.js');
@@ -419,18 +419,18 @@ load('teacher/qr-slips.js');
 load('teacher/question-cards.js');
 // Fill in the Blanks: its answer read one way (shared), and the student page's blanks.
 await loadModule('shared/quiz-blanks.js');
-load('s/quiz-blanks.js');
+await loadModule('s/quiz-blanks.js');
 await loadModule('shared/quiz-match.js');
-load('s/quiz-match.js');
+await loadModule('s/quiz-match.js');
 await loadModule('shared/quiz-order.js');
 load('s/quiz-order.js');
 await loadModule('shared/quiz-number.js');
-load('s/quiz-number.js');
-load('s/quiz-picture.js');
-load('s/quiz-passage.js');
-load('s/quiz-level.js');
-load('s/quiz-changed.js');
-load('s/quiz-changed-demo.js');
+await loadModule('s/quiz-number.js');
+await loadModule('s/quiz-picture.js');
+await loadModule('s/quiz-passage.js');
+await loadModule('s/quiz-level.js');
+await loadModule('s/quiz-changed.js');
+await loadModule('s/quiz-changed-demo.js');
 load('shared/data-quiz-kinds.js');
 load('shared/data-quiz-passages.js');
 load('shared/data-quiz-read.js');
