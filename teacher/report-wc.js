@@ -7,7 +7,14 @@
    ReportWcDraw, the comment card is ReportWcComment. The main file
    (report-questionnaire.js) keeps the rows of the comment and saves them;
    it hands this file what it needs through configure(). */
-window.ReportWc = (function () {
+import { ReportWcAct } from './report-wc-act.js';
+import { ReportWcBoxes } from './report-wc-boxes.js';
+import { ReportWcComment } from './report-wc-comment.js';
+import { ReportWcDraw } from './report-wc-draw.js';
+import { ReportWcEnv } from './report-wc-env.js';
+import { esc } from '../shared/html.js';
+
+export const ReportWc = (function () {
   'use strict';
 
   var B = ReportWcBoxes;
@@ -398,3 +405,5 @@ window.ReportWc = (function () {
     ui: ui,
   };
 })();
+
+window.ReportWc = ReportWc; // bridge until the classic files that read it import it

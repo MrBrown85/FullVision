@@ -3,7 +3,9 @@
    the student on screen. The facts come from the main file through the
    host (calc.js's levels and marks included); the rows are the comment's
    sentences. Nothing here words a grade. */
-window.ReportWcEnv = (function () {
+import { ReportWcBoxes } from './report-wc-boxes.js';
+
+export const ReportWcEnv = (function () {
   'use strict';
 
   var P = ReportWcParts;
@@ -335,3 +337,5 @@ window.ReportWcEnv = (function () {
 
   return { configure: configure, make: make, comp: comp, rowInBank: rowInBank };
 })();
+
+window.ReportWcEnv = ReportWcEnv; // bridge until the classic files that read it import it

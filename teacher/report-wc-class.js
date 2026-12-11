@@ -4,7 +4,10 @@
    decision 3). The class's support line, closing sentence, late-work line
    and language goal are the class's, edited for the class as ever; this file
    draws each with the controls the main file's tqLine keeps. */
-window.ReportWcClass = (function () {
+import { ReportWcBoxes } from './report-wc-boxes.js';
+import { esc } from '../shared/html.js';
+
+export const ReportWcClass = (function () {
   'use strict';
 
   var KEYS = { grade: ['grade', 'ieProblem'], next: ['iePlan', 'ieDeadline', 'ieMeeting'] };
@@ -149,3 +152,5 @@ window.ReportWcClass = (function () {
 
   return { facts: facts, required: required };
 })();
+
+window.ReportWcClass = ReportWcClass; // bridge until the classic files that read it import it

@@ -1,3 +1,3 @@
-// What teacher/grading-setup-copy.js sets for other files to use, as the type check sees it.
-// Set on window by teacher/grading-setup-copy.js; read by name in files not type-checked yet.
-declare var GradingSetupCopy: any;
+// What teacher/grading-setup-copy.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var GradingSetupCopy: typeof import('../../../teacher/grading-setup-copy.js').GradingSetupCopy;
