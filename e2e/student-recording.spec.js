@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 import { fits, named, contrast } from './student-card-fake.js';
 
 /* Recording on the student's page (docs/plans/audio-submissions-plan.md, slice A2): Demo Mode with the
@@ -9,11 +10,11 @@ import { fits, named, contrast } from './student-card-fake.js';
 
 test.use({
   launchOptions: {
-    args: [
+    args: chromiumArgs([
       '--use-fake-device-for-media-stream',
       '--use-fake-ui-for-media-stream',
       '--autoplay-policy=no-user-gesture-required',
-    ],
+    ]),
   },
   permissions: ['microphone'],
   viewport: { width: 390, height: 844 },

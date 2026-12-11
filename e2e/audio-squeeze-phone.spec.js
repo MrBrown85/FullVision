@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { chromiumArgs } from './chromium-args.js';
 import { mkdtempSync, openSync, writeSync, ftruncateSync, closeSync, writeFileSync } from 'fs';
 import { tmpdir } from 'os';
 import { join } from 'path';
@@ -11,7 +12,7 @@ import { wav, start, choose, added } from './audio-squeeze-helpers.js';
    from its header, on any device. Chromium and WebKit; Demo Mode, the live pages' policy. */
 
 test.use({
-  launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] },
+  launchOptions: { args: chromiumArgs(['--autoplay-policy=no-user-gesture-required']) },
   permissions: ['microphone'],
   viewport: { width: 390, height: 844 },
   hasTouch: true,

@@ -7,6 +7,13 @@ const PORT = Number(process.env.PORT) || 8347;
 // The test files' own dates (Node) in BC time too, as the browser's below.
 process.env.TZ = 'America/Vancouver';
 
+/* True when the run names only WebKit projects (--project=webkit-student), so e2e/chromium-args.js drops the
+   Chromium switches a spec passes to its launcher. Workers inherit the variable. */
+const projectsNamed = process.argv.flatMap((a, i, all) =>
+  a.startsWith('--project=') ? [a.slice(10)] : a === '--project' && all[i + 1] ? [all[i + 1]] : [],
+);
+if (projectsNamed.length && projectsNamed.every(p => p.startsWith('webkit'))) process.env.FV_WEBKIT_ONLY = '1';
+
 /* The specs each WebKit project runs: one small file a spec in e2e/webkit/<project>/, holding the spec's name on its
    line (a pattern like student-card-[\w-]+ is fine). A new spec adds a file, so no two pull requests edit one line
    (docs/decisions/2026-12-01-conflict-proof-shared-files.md). tests/webkit-specs.test.js checks each names a spec. */
