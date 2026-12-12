@@ -385,7 +385,7 @@ await loadModule('teacher/comment-lint.js');
 load('shared/bank-comment.js');
 load('shared/bank-sets.js');
 await loadModule('teacher/comment-bank-habits.js');
-load('teacher/comment-bank.js');
+await loadModule('teacher/comment-bank.js');
 await loadModule('teacher/comment-personal.js');
 await loadModule('teacher/report-qn-browse-cases.js');
 await loadModule('teacher/report-qn-voice-observations.js');

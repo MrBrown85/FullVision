@@ -497,7 +497,7 @@ export const ReportBlocks = (function () {
     if (typeof CommentBank === 'undefined' || !CommentBank.withDeadline) return narrative;
     const iso = rating && rating.ieDeadline;
     const ok = !iso || !CommentBank.deadlineOk || CommentBank.deadlineOk(cid, iso);
-    return CommentBank.withDeadline(narrative, iso, ok);
+    return CommentBank.withDeadline(narrative, /** @type {string} */ (iso), ok);
   }
 
   function renderBlockTeacherNarrativeBare(
@@ -2347,7 +2347,7 @@ export const ReportBlocks = (function () {
     // competencies; a dash when none passes.
     const secs = _reportSections(cid);
     const bank = typeof CommentBank !== 'undefined' ? CommentBank : null;
-    const comps = bank ? bank.compsOf(cid, student) : [];
+    const comps = bank ? /** @type {any} */ (bank).compsOf(cid, student) : [];
     /**
      * @param {{ id: string } | null | undefined} c
      */
