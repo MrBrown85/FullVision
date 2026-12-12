@@ -419,6 +419,10 @@ import { esc } from '../shared/html.js';
   function load(/** @type {string} */ src) {
     return new Promise(
       /** @param {(value?: void) => void} done */ function (done) {
+        var pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
+        pre.rel = 'modulepreload';
+        pre.href = src;
+        document.head.appendChild(pre);
         var el = document.createElement('script');
         el.type = 'module'; // the photo files it fetches are modules (docs/plans/es-modules-plan.md)
         el.src = src;
