@@ -689,6 +689,7 @@ export var StudentPage = (function () {
   function loadDemoTemplates(done) {
     if (typeof QUESTIONNAIRE_TEMPLATES !== 'undefined') return done();
     var s = document.createElement('script');
+    s.type = 'module'; // shared/questionnaire-templates.js is a module (docs/plans/es-modules-plan.md)
     s.src = '../shared/questionnaire-templates.js';
     s.onload = done;
     s.onerror = done;
