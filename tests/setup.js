@@ -232,7 +232,7 @@ await loadModule('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
 await loadModule('shared/website-ask.js');
 load('shared/constants.js');
-load('shared/line-icons-more.js');
+await loadModule('shared/line-icons-more.js');
 // Demo Mode's class (DEFAULT_COURSES, LEARNING_MAP) lives in seed-data.js.
 // Only those two are taken from it here, run inside a function so nothing
 // else of the file becomes global: seeding stays the stub above, and a test
@@ -292,7 +292,7 @@ await loadModule('shared/data-feedback-live.js');
 await loadModule('shared/data-markup.js');
 await loadModule('shared/data-markup-student.js');
 await loadModule('shared/data-writing-comments.js');
-load('shared/team-groups.js');
+await loadModule('shared/team-groups.js');
 await loadModule('shared/data-teams.js');
 await loadModule('shared/data-teams-demo.js');
 await loadModule('teacher/team-teacher-model.js');
@@ -361,7 +361,7 @@ load('s/page-view.js');
 await loadModule('s/page-carousel.js');
 // Bulletins on the student's page, as teacher/app.html loads it for Preview as Student (B1d).
 await loadModule('s/bulletins-tabs.js');
-load('s/bulletins-view.js');
+await loadModule('s/bulletins-view.js');
 // The recording cards' dates, states and comment marks (student page, slice A4).
 await loadModule('s/rec-card-model.js');
 await loadModule('teacher/focus-back.js');
@@ -493,7 +493,7 @@ await loadModule('teacher/view-as-student.js');
 load('teacher/cm-student-page.js');
 await loadModule('shared/student-voice.js');
 await loadModule('teacher/learner-profile.js');
-load('shared/loading-screen.js');
+await loadModule('shared/loading-screen.js');
 await loadModule('shared/backup-restore.js');
 await loadModule('teacher/cm-roster-dates.js');
 await loadModule('teacher/cm-roster-file.js');

@@ -5,6 +5,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { FRAME, PAGES, pictures, withTags } from '../scripts/launch-images.mjs';
 import { pageAssets } from '../scripts/sw-precache.mjs';
+import { appSource } from './helpers/app-source.js';
 
 const ROOT = join(__dirname, '..');
 const read = p => readFileSync(join(ROOT, p), 'utf-8');
@@ -49,7 +50,7 @@ describe('the first frame, drawn before any script runs', () => {
 
   it('is what the loading screen draws, less its line', () => {
     globalThis.window = globalThis.window || globalThis;
-    const src = read('shared/loading-screen.js');
+    const src = appSource(join(ROOT, 'shared/loading-screen.js'));
     // The screen's markup with its one line emptied.
     const html = new Function('window', 'document', src + '; return window.FVLoading.html("teacher", "x");')(
       {},

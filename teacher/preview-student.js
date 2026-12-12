@@ -993,8 +993,12 @@ window.PreviewStudent = (function () {
       StudentPageCarousel.attach(screen, _carSource, { scrollRoot: screen });
     }
     if (typeof StudentBulletinsView !== 'undefined') {
-      StudentBulletinsView.attach(screen, _bltSource, { scrollRoot: screen });
-      StudentBulletinsView.fitViewer(screen, { scrollRoot: screen });
+      StudentBulletinsView.attach(/** @type {HTMLElement} */ (screen), _bltSource, {
+        scrollRoot: /** @type {HTMLElement} */ (screen),
+      });
+      StudentBulletinsView.fitViewer(/** @type {HTMLElement} */ (screen), {
+        scrollRoot: /** @type {HTMLElement} */ (screen),
+      });
       StudentBulletinsView.fitTabs(screen);
       // A bulletin's page open full size: drawn again once its picture is here.
       var ui = _open.ui || {};

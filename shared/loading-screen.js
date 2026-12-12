@@ -129,3 +129,6 @@
   window.FVLoading = { html: html, start: start, LINES: LINES };
   if (typeof document !== 'undefined' && typeof document.querySelectorAll === 'function') mount();
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};
