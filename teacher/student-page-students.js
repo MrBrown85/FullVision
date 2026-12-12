@@ -194,7 +194,8 @@ export var StudentPageStudents = (function () {
   }
 
   function _classShows(cid) {
-    if (typeof StudentView !== 'undefined' && StudentView.learningOn) return StudentView.learningOn(cid) === true;
+    if (typeof StudentView !== 'undefined' && /** @type {any} */ (StudentView).learningOn)
+      return /** @type {any} */ (StudentView).learningOn(cid) === true;
     return typeof getCourseFeedbackOptions === 'function' && getCourseFeedbackOptions(cid).show_my_learning === true;
   }
 

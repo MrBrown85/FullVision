@@ -72,6 +72,21 @@ describe('ON_DEMAND_MARKED: a file the student page fetches on demand', () => {
   });
 });
 
+describe('ON_DEMAND_MARKED: two files of one loader converted together', () => {
+  it("marks both entries and proves each, the other file's mark taken off too", () => {
+    const repo = repoWith({
+      's/student-data.js': '// @ts-check\nwindow.StudentData = (function () {\n  return { n: 1 };\n})();\n',
+      's/index.html': page(['s/student-data.js', 's/app.js']),
+    });
+    const rels = ['shared/grades.js', 's/student-data.js'];
+    const r = convert(repo, rels);
+    expect(r.ok).toBe(true);
+    expect((r.edits.get('s/app.js').match(/\}, true/g) || []).length).toBe(2);
+    const p = proveFiles(repo, overlay(repo, r.edits), rels);
+    expect(p.lines.filter(l => l.startsWith('NOT PROVED'))).toEqual([]);
+  });
+});
+
 describe('ON_DEMAND_MARKED: an import the student page could not load', () => {
   /* grades.js reads esc from shared/html.js, a module the desktop loads first. */
   const html = 'export function esc(s) {\n  return s;\n}\n\nObject.assign(window, { esc });\n';

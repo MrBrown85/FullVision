@@ -61,11 +61,11 @@
  */
 
 /* ── Student Display Helpers ───────────────────────────────── */
-const PRONOUNS_OPTIONS = ['he/him', 'she/her', 'they/them', 'prefer not to say'];
+export const PRONOUNS_OPTIONS = ['he/him', 'she/her', 'they/them', 'prefer not to say'];
 
 /* ── BC Ministry of Education — Special Education Designations ── */
 /** @type {Record<string, Designation>} */
-const BC_DESIGNATIONS = {
+export const BC_DESIGNATIONS = {
   A: {
     name: 'Physically Dependent',
     desc: 'Completely dependent on others for daily living needs (feeding, dressing, toileting, mobility)',
@@ -157,7 +157,7 @@ const BC_DESIGNATIONS = {
    the same enrollment.designations array (as 'ELL'), but kept out of
    BC_DESIGNATIONS so they never count toward IEP or Modified. */
 /** @type {Record<string, Designation>} */
-const SUPPORT_FLAGS = {
+export const SUPPORT_FLAGS = {
   ELL: {
     name: 'English Language Learner',
     desc: 'Receives English language learning support',
@@ -172,16 +172,16 @@ const SUPPORT_FLAGS = {
  * @param {string} code
  * @returns {Designation | null}
  */
-function designationInfo(code) {
+export function designationInfo(code) {
   return BC_DESIGNATIONS[code] || SUPPORT_FLAGS[code] || null;
 }
 
 /** @type {Record<number, string>} */
-const PROF_LABELS = { 0: 'No Evidence', 1: 'Emerging', 2: 'Developing', 3: 'Proficient', 4: 'Extending' };
+export const PROF_LABELS = { 0: 'No Evidence', 1: 'Emerging', 2: 'Developing', 3: 'Proficient', 4: 'Extending' };
 // A level's short code, as the roster beside the names shows it. 0 is IE,
 // Insufficient Evidence, as BC reports say it: nothing scored yet.
 /** @type {Record<number, string>} */
-const PROF_CODES = { 0: 'IE', 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
+export const PROF_CODES = { 0: 'IE', 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
 
 /* Rubric Levels: the order a class draws the four levels, wherever it draws
    them (scoring cards, the rubric editor, printed rubrics, reports, the
@@ -191,12 +191,12 @@ const PROF_CODES = { 0: 'IE', 1: 'EMG', 2: 'DEV', 3: 'PRF', 4: 'EXT' };
    stored shape of a rubric never follow it; only what is drawn does.
    Keyboard shortcuts stay tied to the level: 1 is always Emerging and 4
    always Extending, wherever the button sits. */
-const LEVEL_ORDER_DEFAULT = 'desc';
+export const LEVEL_ORDER_DEFAULT = 'desc';
 /**
  * @param {{ levelOrder?: string, level_order?: string } | null | undefined} course
  * @returns {number[]}
  */
-function levelOrder(course) {
+export function levelOrder(course) {
   var v = course && (course.levelOrder || course.level_order);
   return v === 'asc' ? [1, 2, 3, 4] : [4, 3, 2, 1];
 }
@@ -205,7 +205,7 @@ function levelOrder(course) {
  * @param {string | null | undefined} cid
  * @returns {number[]}
  */
-function levelOrderFor(cid) {
+export function levelOrderFor(cid) {
   var cfg = cid && typeof getCourseConfig === 'function' ? getCourseConfig(cid) : null;
   if (cfg && (cfg.levelOrder === 'asc' || cfg.levelOrder === 'desc')) return levelOrder(cfg);
   var course = cid && typeof COURSES !== 'undefined' && COURSES ? COURSES[cid] : null;
@@ -216,7 +216,7 @@ function levelOrderFor(cid) {
    A score entry keeps its whole-number level in `score` and its + or − in
    `mod` (1 or −1). A + or − is worth a third of a level (3+ = 3.33); 1− and
    4+ don't exist, so values stay within 1–4. */
-const SCORE_MOD_STEP = 1 / 3;
+export const SCORE_MOD_STEP = 1 / 3;
 
 // The modifier a level can actually carry: −1, 0 or 1, never on 0, 1− or 4+.
 /**
@@ -224,7 +224,7 @@ const SCORE_MOD_STEP = 1 / 3;
  * @param {unknown} mod
  * @returns {number}
  */
-function normalizeScoreMod(level, mod) {
+export function normalizeScoreMod(level, mod) {
   var m = Number(mod) > 0 ? 1 : Number(mod) < 0 ? -1 : 0;
   var lv = Number(level);
   if (!m || !(lv >= 1 && lv <= 4)) return 0;
@@ -238,7 +238,7 @@ function normalizeScoreMod(level, mod) {
  * @param {ScoreModEntry | null | undefined} entry
  * @returns {number}
  */
-function scoreModValue(entry) {
+export function scoreModValue(entry) {
   if (!entry) return 0;
   if (entry.level != null) return Number(entry.score) || 0;
   var level = Number(entry.score) || 0;
@@ -249,7 +249,7 @@ function scoreModValue(entry) {
  * @param {number} mod
  * @returns {string}
  */
-function scoreModSuffix(mod) {
+export function scoreModSuffix(mod) {
   return mod > 0 ? '+' : mod < 0 ? '\u2212' : '';
 }
 
@@ -259,7 +259,7 @@ function scoreModSuffix(mod) {
  * @param {unknown} [mod]
  * @returns {string}
  */
-function formatScoreLevel(level, mod) {
+export function formatScoreLevel(level, mod) {
   if (!(level > 0)) return '';
   return String(level) + scoreModSuffix(normalizeScoreMod(level, mod));
 }
@@ -271,7 +271,7 @@ function formatScoreLevel(level, mod) {
  * @param {unknown} [mod]
  * @returns {string}
  */
-function scoreLevelText(level, mod) {
+export function scoreLevelText(level, mod) {
   if (!(level > 0) || !PROF_LABELS[level]) return '';
   var m = normalizeScoreMod(level, mod);
   return PROF_LABELS[level] + (m ? ' ' + scoreModSuffix(m) : '');
@@ -280,13 +280,13 @@ function scoreLevelText(level, mod) {
 /* Complete/Incomplete assessments are scored like a 1-point assessment:
    Complete = 1 (100%), Incomplete = 0 (0%), unmarked = no score. Every
    calculation that handles points handles them through isPointsScored. */
-const COMPLETE_MAX_POINTS = 1;
+export const COMPLETE_MAX_POINTS = 1;
 
 /**
  * @param {AssessmentFields | null | undefined} assessment
  * @returns {boolean}
  */
-function isCompletionScored(assessment) {
+export function isCompletionScored(assessment) {
   return !!assessment && (assessment.scoreMode || assessment.score_mode) === 'complete';
 }
 
@@ -296,7 +296,7 @@ function isCompletionScored(assessment) {
  * @param {AssessmentFields | null | undefined} assessment
  * @returns {boolean}
  */
-function isDibelsScored(assessment) {
+export function isDibelsScored(assessment) {
   return !!assessment && (assessment.scoreMode || assessment.score_mode) === 'dibels';
 }
 
@@ -308,7 +308,7 @@ function isDibelsScored(assessment) {
    the class's linked courses (curriculumTags), not its name; DIBELS work a
    class already has keeps working whatever it's linked to.
    tests/dibels-offered.test.js checks the list against the bank. */
-var DIBELS_COURSE_TAGS = [
+export var DIBELS_COURSE_TAGS = [
   'SS8',
   'ELA8',
   'ELA9',
@@ -341,7 +341,7 @@ var DIBELS_COURSE_TAGS = [
  * @param {{ curriculumTags?: unknown[] } | null | undefined} course
  * @returns {boolean}
  */
-function courseOffersDibels(course) {
+export function courseOffersDibels(course) {
   var tags = (course && course.curriculumTags) || [];
   return tags.some(function (t) {
     return DIBELS_COURSE_TAGS.indexOf(String(t).toUpperCase()) >= 0;
@@ -354,7 +354,7 @@ function courseOffersDibels(course) {
    Core = Green (core support, minimal risk), Strategic = Yellow (some risk);
    anything lower is Intensive = Red (at risk). Maze is the adjusted score. */
 /** @type {Record<string, Record<string, { above: number, core: number, strategic: number }>>} */
-var DIBELS_CUTS = {
+export var DIBELS_CUTS = {
   orf: {
     boy: { above: 142, core: 125, strategic: 110 },
     moy: { above: 156, core: 131, strategic: 116 },
@@ -366,8 +366,8 @@ var DIBELS_CUTS = {
     eoy: { above: 38, core: 28, strategic: 24.5 },
   },
 };
-var DIBELS_PERIOD_NAMES = { boy: 'Beginning of Year', moy: 'Middle of Year', eoy: 'End of Year' };
-var DIBELS_LEVELS = {
+export var DIBELS_PERIOD_NAMES = { boy: 'Beginning of Year', moy: 'Middle of Year', eoy: 'End of Year' };
+export var DIBELS_LEVELS = {
   above: { label: 'Above', tone: 'l4' },
   core: { label: 'Core', tone: 'l3' },
   strategic: { label: 'Strategic', tone: 'l2' },
@@ -380,7 +380,7 @@ var DIBELS_LEVELS = {
  * @param {unknown} errors
  * @returns {number | null}
  */
-function dibelsAccuracy(wordsCorrect, errors) {
+export function dibelsAccuracy(wordsCorrect, errors) {
   if (wordsCorrect == null || errors == null) return null;
   var total = Number(wordsCorrect) + Number(errors);
   return total > 0 ? Math.round((Number(wordsCorrect) / total) * 1000) / 10 : null;
@@ -391,7 +391,7 @@ function dibelsAccuracy(wordsCorrect, errors) {
  * @param {unknown} incorrect
  * @returns {number | null}
  */
-function dibelsMazeAdjusted(correct, incorrect) {
+export function dibelsMazeAdjusted(correct, incorrect) {
   if (correct == null) return null;
   return Math.max(0, Number(correct) - Number(incorrect || 0) / 2);
 }
@@ -403,7 +403,7 @@ function dibelsMazeAdjusted(correct, incorrect) {
  * @param {unknown} value
  * @returns {string | null}
  */
-function dibelsLevel(measure, period, value) {
+export function dibelsLevel(measure, period, value) {
   var cut = DIBELS_CUTS[measure] && DIBELS_CUTS[measure][period];
   if (!cut || value == null || !isFinite(Number(value))) return null;
   var v = Number(value);
@@ -417,7 +417,7 @@ function dibelsLevel(measure, period, value) {
  * @param {string | null | undefined} isoDate
  * @returns {string}
  */
-function dibelsPeriodFor(isoDate) {
+export function dibelsPeriodFor(isoDate) {
   var m = Number(String(isoDate || '').slice(5, 7));
   if (m >= 8 && m <= 11) return 'boy';
   if (m === 12 || m <= 3) return 'moy';
@@ -428,7 +428,7 @@ function dibelsPeriodFor(isoDate) {
  * @param {AssessmentFields | null | undefined} assessment
  * @returns {boolean}
  */
-function isPointsScored(assessment) {
+export function isPointsScored(assessment) {
   var mode = assessment && (assessment.scoreMode || assessment.score_mode);
   return mode === 'points' || mode === 'complete';
 }
@@ -441,7 +441,7 @@ function isPointsScored(assessment) {
  * @param {{ score?: unknown } | null | undefined} entry
  * @returns {boolean}
  */
-function isScoreEntered(assessment, entry) {
+export function isScoreEntered(assessment, entry) {
   if (!entry) return false;
   if (isPointsScored(assessment)) return entry.score != null && entry.score !== '' && isFinite(Number(entry.score));
   return Number(entry.score) > 0;
@@ -451,13 +451,13 @@ function isScoreEntered(assessment, entry) {
    place of a competency id (the server stores it as the assessment's single
    score). It counts toward the assessment and the course grade, never toward
    a competency. Scores hydrated before this key existed used ''. */
-const UNLINKED_TAG_ID = 'overall';
+export const UNLINKED_TAG_ID = 'overall';
 
 /**
  * @param {string} tagId
  * @returns {boolean}
  */
-function isUnlinkedTag(tagId) {
+export function isUnlinkedTag(tagId) {
   return tagId === UNLINKED_TAG_ID || tagId === '';
 }
 
@@ -469,7 +469,7 @@ function isUnlinkedTag(tagId) {
  * @param {{ id?: string } | null | undefined} criterion
  * @returns {string[]}
  */
-function rubricCriterionScoreKeys(criterion) {
+export function rubricCriterionScoreKeys(criterion) {
   return criterion && criterion.id ? [criterion.id] : [];
 }
 
@@ -483,7 +483,7 @@ function rubricCriterionScoreKeys(criterion) {
  * @param {string | null} [cid]
  * @returns {any} a list of keys; left open because shared/data-group-rows.js hands it on with null
  */
-function scoreTagIds(assessment, cid) {
+export function scoreTagIds(assessment, cid) {
   var ids = (assessment && (assessment.tagIds || assessment.tag_ids)) || [];
   // A competency removed from the class keeps its link to the assessment
   // (so Re-link can put it back) but is no longer scored or counted
@@ -535,7 +535,7 @@ function scoreTagIds(assessment, cid) {
  * @param {string | null} [cid]
  * @returns {{ criterion: FvCriterion, keys: string[] }[]}
  */
-function rubricCriterionColumns(assessment, cid) {
+export function rubricCriterionColumns(assessment, cid) {
   var rubricId = assessment && (assessment.rubricId || assessment.rubric_id);
   if (!cid || !rubricId || isPointsScored(assessment) || typeof getRubricById !== 'function') return [];
   var rubric = getRubricById(cid, rubricId);
@@ -553,7 +553,7 @@ function rubricCriterionColumns(assessment, cid) {
 
 /* Extra credit: a points score can go up to twice the maximum (12/10), as
    Schoology allows. The course % can then pass 100. */
-const POINTS_EXTRA_CREDIT_FACTOR = 2;
+export const POINTS_EXTRA_CREDIT_FACTOR = 2;
 
 /* Points scores take decimals (33.5 / 40). A typed value is kept to two
    decimal places and held between 0 and twice the assessment's maximum. A
@@ -567,7 +567,7 @@ const POINTS_EXTRA_CREDIT_FACTOR = 2;
  * @param {number | null} [saved]
  * @returns {any} the number, null, or `saved` as the caller gave it
  */
-function parsePointsInput(text, max, saved) {
+export function parsePointsInput(text, max, saved) {
   var str = String(text == null ? '' : text).trim();
   if (str === '') return null;
   var n = parseFloat(str.replace(',', '.'));
@@ -587,7 +587,7 @@ function parsePointsInput(text, max, saved) {
  * @param {number | boolean} [digits]
  * @returns {string}
  */
-function pointsPctHtml(v, max, digits) {
+export function pointsPctHtml(v, max, digits) {
   if (v == null || !(max > 0)) return '';
   var pct = (v / max) * 100;
   var html = (digits ? oneDecimal(pct).toFixed(1) : String(wholePercent(pct))) + '%';
@@ -599,7 +599,7 @@ function pointsPctHtml(v, max, digits) {
  * @param {unknown} n
  * @returns {string}
  */
-function formatPoints(n) {
+export function formatPoints(n) {
   var v = Number(n);
   if (!isFinite(v)) return '';
   return String(Math.round(v * 100) / 100);
@@ -611,7 +611,7 @@ function formatPoints(n) {
  * @param {unknown} w
  * @returns {string}
  */
-function formatFactor(w) {
+export function formatFactor(w) {
   var v = Number(w);
   return (v > 0 && isFinite(v) ? formatPoints(v) : '1') + '\u00d7';
 }
@@ -630,7 +630,7 @@ function formatFactor(w) {
  * @param {number | null} [maxPoints]
  * @returns {{ points: number, outOf: number, factor: number } | null}
  */
-function factoredPoints(a, points, maxPoints) {
+export function factoredPoints(a, points, maxPoints) {
   if (!a || !isPointsScored(a) || isCompletionScored(a)) return null;
   var factor = Number(a.weight) > 0 ? Number(a.weight) : 1;
   if (factor === 1) return null;
@@ -655,7 +655,7 @@ function factoredPoints(a, points, maxPoints) {
    Helper categoryTintByIndex(idx, name?) is the canonical entry point.
    Name fallback (hash → index) is used when the caller has only a label,
    not its position — keeps the API forgiving. */
-const CATEGORY_PALETTE = [
+export const CATEGORY_PALETTE = [
   { bg: 'hsl(220, 75%, 95%)', fg: 'hsl(220, 55%, 32%)' }, // blue
   { bg: 'hsl(160, 60%, 93%)', fg: 'hsl(160, 50%, 26%)' }, // green
   { bg: 'hsl(280, 70%, 95%)', fg: 'hsl(280, 45%, 36%)' }, // purple
@@ -667,14 +667,14 @@ const CATEGORY_PALETTE = [
   { bg: 'hsl(  5, 75%, 95%)', fg: 'hsl(  5, 55%, 38%)' }, // red
   { bg: 'hsl(115, 55%, 92%)', fg: 'hsl(115, 45%, 26%)' }, // lime
 ];
-const _CATEGORY_TINT_NEUTRAL = { bg: 'var(--surface-2)', fg: 'var(--text-2)' };
+export const _CATEGORY_TINT_NEUTRAL = { bg: 'var(--surface-2)', fg: 'var(--text-2)' };
 
 /**
  * @param {number | null | undefined} idx
  * @param {string} [fallbackName]
  * @returns {{ bg: string, fg: string }}
  */
-function categoryTintByIndex(idx, fallbackName) {
+export function categoryTintByIndex(idx, fallbackName) {
   if (typeof idx === 'number' && idx >= 0) {
     return CATEGORY_PALETTE[idx % CATEGORY_PALETTE.length];
   }
@@ -697,7 +697,7 @@ function categoryTintByIndex(idx, fallbackName) {
    Group By Type and Where It Shows); no grade reads it. Stored in
    assessment.evidence_type as the lowercase word; a type a teacher adds in
    the form is stored as typed (teacher/assessment-type-field.js). */
-const ASSESSMENT_TYPES = [
+export const ASSESSMENT_TYPES = [
   'written',
   'test',
   'quiz',
@@ -712,17 +712,17 @@ const ASSESSMENT_TYPES = [
 /* Words the list had before Nov 17. Audio reads as Oral; Video and Photo
    keep their own word on an assessment that has one and are not offered
    for new ones. Nothing stored is rewritten. */
-const ASSESSMENT_TYPES_RETIRED = ['video', 'photo'];
+export const ASSESSMENT_TYPES_RETIRED = ['video', 'photo'];
 /** @type {Record<string, string>} */
-const ASSESSMENT_TYPE_READS_AS = { audio: 'oral' };
-const ASSESSMENT_TYPE_MAX_LENGTH = 30;
+export const ASSESSMENT_TYPE_READS_AS = { audio: 'oral' };
+export const ASSESSMENT_TYPE_MAX_LENGTH = 30;
 
 /** A stored or typed type as the app reads it: a built-in or retired word
  *  in lowercase (Audio as oral), a teacher's own type as typed with its
  *  spaces tidied, '' for none.
  *  @param {unknown} t
  *  @returns {string} */
-function assessmentTypeKey(t) {
+export function assessmentTypeKey(t) {
   var s = String(t == null ? '' : t)
     .replace(/\s+/g, ' ')
     .trim()
@@ -735,20 +735,20 @@ function assessmentTypeKey(t) {
 }
 
 /** @param {{ evidenceType?: string } | null | undefined} a */
-function assessmentTypeOf(a) {
+export function assessmentTypeOf(a) {
   return assessmentTypeKey(a && a.evidenceType);
 }
 
 /** "Oral", "Socratic Seminar", or "No Type".
  *  @param {unknown} t */
-function assessmentTypeLabel(t) {
+export function assessmentTypeLabel(t) {
   var k = assessmentTypeKey(t);
   return k ? k.charAt(0).toUpperCase() + k.slice(1) : 'No Type';
 }
 
 /** True for a type a teacher added (not in the list, not a retired word).
  *  @param {string} k a key from assessmentTypeKey */
-function isAddedAssessmentType(k) {
+export function isAddedAssessmentType(k) {
   return !!k && ASSESSMENT_TYPES.indexOf(k) < 0 && ASSESSMENT_TYPES_RETIRED.indexOf(k) < 0;
 }
 
@@ -756,7 +756,7 @@ function isAddedAssessmentType(k) {
  *  whatever its case, A to Z.
  *  @param {Array<{ evidenceType?: string }>} assessments
  *  @returns {string[]} */
-function addedAssessmentTypes(assessments) {
+export function addedAssessmentTypes(assessments) {
   /** @type {Record<string, boolean>} */
   var seen = {};
   /** @type {string[]} */
@@ -772,13 +772,21 @@ function addedAssessmentTypes(assessments) {
   });
 }
 
-const CATEGORY_REQUIRED_HINT = 'This class has categories, so each assignment needs one to count toward the grade.';
-const NEEDS_CATEGORY_LABEL = 'Needs a Category';
-const NEEDS_CATEGORY_TIP = 'This class has categories, so this work needs one. Edit the assignment to choose one.';
+export const CATEGORY_REQUIRED_HINT =
+  'This class has categories, so each assignment needs one to count toward the grade.';
+export const NEEDS_CATEGORY_LABEL = 'Needs a Category';
+export const NEEDS_CATEGORY_TIP =
+  'This class has categories, so this work needs one. Edit the assignment to choose one.';
 if (typeof window !== 'undefined') {
   window.categoryTintByIndex = categoryTintByIndex;
 }
-const PROF_COLORS = { 0: '#bbb', 1: 'var(--score-1)', 2: 'var(--score-2)', 3: 'var(--score-3)', 4: 'var(--score-4)' };
+export const PROF_COLORS = {
+  0: '#bbb',
+  1: 'var(--score-1)',
+  2: 'var(--score-2)',
+  3: 'var(--score-3)',
+  4: 'var(--score-4)',
+};
 
 // A section, subject or competency colour used as text: the same hue mixed
 // with the text colour, so small labels stay readable in light and dark mode.
@@ -786,17 +794,17 @@ const PROF_COLORS = { 0: '#bbb', 1: 'var(--score-1)', 2: 'var(--score-2)', 3: 'v
  * @param {string} color
  * @returns {string}
  */
-function tintText(color) {
+export function tintText(color) {
   return 'color-mix(in srgb, ' + color + ' 65%, var(--text))';
 }
-const PROF_TINT = {
+export const PROF_TINT = {
   0: 'rgba(187,187,187,0.12)',
   1: 'rgba(211,47,47,0.10)',
   2: 'rgba(192,122,0,0.10)',
   3: 'rgba(46,125,50,0.10)',
   4: 'rgba(21,101,192,0.12)',
 };
-const CORE_COMPETENCIES = [
+export const CORE_COMPETENCIES = [
   { id: 'COM', label: 'Communicating', group: 'Communication', color: '#e67700' },
   { id: 'COL', label: 'Collaborating', group: 'Communication', color: '#e67700' },
   { id: 'CT', label: 'Creative Thinking', group: 'Thinking', color: 'var(--score-4)' },
@@ -808,7 +816,7 @@ const CORE_COMPETENCIES = [
 /**
  * @param {string} id
  */
-function getCoreCompetency(id) {
+export function getCoreCompetency(id) {
   return CORE_COMPETENCIES.find(c => c.id === id);
 }
 
@@ -818,7 +826,7 @@ function getCoreCompetency(id) {
    percents: the percent each proficiency counts as in the course % (Counts
    As). The default is level ÷ 4, so 3 is 75% (docs/DECISIONS.md,
    "Proficiency percents"). */
-const DEFAULT_GRADING_SCALE = {
+export const DEFAULT_GRADING_SCALE = {
   boundaries: [
     { min: 86, proficiency: 4 },
     { min: 73, proficiency: 3 },
@@ -834,7 +842,7 @@ const DEFAULT_GRADING_SCALE = {
    level, so 3+ is 3.33. Counts As can give each its own percent
    (grading_scale.percents, keyed as here); a step left out sits a third of
    the way between its whole levels. */
-const COUNTS_AS_STEPS = [
+export const COUNTS_AS_STEPS = [
   { key: '1', at: 1 },
   { key: '1+', at: 4 / 3 },
   { key: '2-', at: 5 / 3 },
@@ -853,7 +861,7 @@ const COUNTS_AS_STEPS = [
    A 4, B 3, C+ and C 2, C- and F 1. calc.js reads every letter cutoff from
    here. DEFAULT_GRADING_SCALE is a different thing: the teacher-editable
    points → proficiency scale, where 50–59% is Developing. */
-const BC_LETTER_BANDS = [
+export const BC_LETTER_BANDS = [
   { label: 'A', min: 86, level: 4 },
   { label: 'B', min: 73, level: 3 },
   { label: 'C+', min: 67, level: 2 },
@@ -866,7 +874,7 @@ const BC_LETTER_BANDS = [
    C- 50). Extending is an A, Proficient a B that reaches A with a +,
    Developing a passing C range, and only plain Emerging fails (Colin,
    2026-10-29: 3+ is 86, Emerging 45). */
-const BC_LETTER_BAND_PERCENTS = {
+export const BC_LETTER_BAND_PERCENTS = {
   4: 100,
   '4-': 92,
   '3+': 86,
@@ -879,7 +887,7 @@ const BC_LETTER_BAND_PERCENTS = {
   1: 45,
 };
 
-const SUBJECT_COLOURS = {
+export const SUBJECT_COLOURS = {
   'Applied Design, Skills and Technologies': '#6366f1',
   'Arts Education': '#db2777',
   'Career Education': '#d97706',
@@ -892,7 +900,7 @@ const SUBJECT_COLOURS = {
 
 // Stable avatar colors — hash student ID to a color. Each passes 4.5:1 with
 // the white initials drawn on it.
-const _AVATAR_COLORS = [
+export const _AVATAR_COLORS = [
   '#2e7d32',
   '#1565c0',
   '#7b1fa2',
@@ -910,15 +918,15 @@ const _AVATAR_COLORS = [
   '#004d40',
 ];
 
-const CONFIDENCE_LABELS = { 1: 'Beginning', 2: 'Growing', 3: 'Confident', 4: 'Leading' };
-const CONFIDENCE_COLORS = { 1: 'var(--score-1)', 2: 'var(--score-2)', 3: 'var(--score-3)', 4: 'var(--score-4)' };
+export const CONFIDENCE_LABELS = { 1: 'Beginning', 2: 'Growing', 3: 'Confident', 4: 'Leading' };
+export const CONFIDENCE_COLORS = { 1: 'var(--score-1)', 2: 'var(--score-2)', 3: 'var(--score-3)', 4: 'var(--score-4)' };
 
 /* ── Learner Profile: Observation dimensions & constants ──── */
 /* Two groups: Learning Dispositions (how they learn) + Relational & Identity (who they are) */
-const LEARNING_DIMS = ['engagement', 'curiosity', 'selfRegulation', 'resilience'];
-const RELATIONAL_DIMS = ['belonging', 'identity', 'collaboration', 'respect', 'responsibility'];
-const OBS_DIMS = LEARNING_DIMS.concat(RELATIONAL_DIMS);
-const OBS_LABELS = {
+export const LEARNING_DIMS = ['engagement', 'curiosity', 'selfRegulation', 'resilience'];
+export const RELATIONAL_DIMS = ['belonging', 'identity', 'collaboration', 'respect', 'responsibility'];
+export const OBS_DIMS = LEARNING_DIMS.concat(RELATIONAL_DIMS);
+export const OBS_LABELS = {
   engagement: 'Engagement',
   curiosity: 'Curiosity & Exploration',
   selfRegulation: 'Self-Regulation & Reflection',
@@ -929,7 +937,7 @@ const OBS_LABELS = {
   respect: 'Respect',
   responsibility: 'Responsibility & Reciprocity',
 };
-const OBS_SHORT = {
+export const OBS_SHORT = {
   engagement: 'Eng',
   curiosity: 'Curious',
   selfRegulation: 'Self-Reg',
@@ -943,8 +951,8 @@ const OBS_SHORT = {
 /* How often a student shows a disposition: one scale, used by the Term
    Questionnaire's pills and the printed report. Developing means proficiency
    only (DECISIONS "Report forms" 12). */
-const OBS_LEVEL_LABELS = { 0: 'Not Rated', 1: 'Rarely', 2: 'Sometimes', 3: 'Usually', 4: 'Consistently' };
-const OBS_LEVEL_COLORS = {
+export const OBS_LEVEL_LABELS = { 0: 'Not Rated', 1: 'Rarely', 2: 'Sometimes', 3: 'Usually', 4: 'Consistently' };
+export const OBS_LEVEL_COLORS = {
   0: 'var(--text-3)',
   1: 'var(--score-1)',
   2: 'var(--score-2)',
@@ -952,7 +960,7 @@ const OBS_LEVEL_COLORS = {
   4: 'var(--score-4)',
 };
 
-const OBS_SENTIMENTS = {
+export const OBS_SENTIMENTS = {
   strength: { label: 'Strength', color: 'var(--score-3)', tint: 'rgba(46,125,50,0.08)', border: '#2e7d32' },
   growth: { label: 'Growth', color: 'var(--active)', tint: 'rgba(0,122,255,0.08)', border: '#007AFF' },
   concern: { label: 'Concern', color: 'var(--score-2)', tint: 'rgba(192,122,0,0.08)', border: '#c07a00' },
@@ -971,12 +979,12 @@ const OBS_SENTIMENTS = {
    teacher later makes its type, and for good: the edit screens show the
    context as fixed, and updateQuickOb (shared/data.js) refuses to change
    it. */
-const REFLECTION_OBS_CONTEXT = 'reflection';
+export const REFLECTION_OBS_CONTEXT = 'reflection';
 /**
  * @param {ObsPrivacy | null | undefined} ob
  * @returns {boolean}
  */
-function isReflectionObservation(ob) {
+export function isReflectionObservation(ob) {
   return !!ob && ob.context === REFLECTION_OBS_CONTEXT;
 }
 /* Concern and Note observations are private: they can be about a vacation,
@@ -984,12 +992,12 @@ function isReflectionObservation(ob) {
    report, and the screens that list them say "Private" (Colin, Oct 29). An
    observation from a reflection is private whatever its type (above). */
 /** @type {(string | null | undefined)[]} */
-const PRIVATE_OBS_SENTIMENTS = ['concern', 'note'];
+export const PRIVATE_OBS_SENTIMENTS = ['concern', 'note'];
 /**
  * @param {ObsPrivacy | null | undefined} ob
  * @returns {boolean}
  */
-function isPrivateObservation(ob) {
+export function isPrivateObservation(ob) {
   return !!ob && (isReflectionObservation(ob) || PRIVATE_OBS_SENTIMENTS.indexOf(ob.sentiment) >= 0);
 }
 /* The small "Private" label every observation list shows on a private one
@@ -1000,7 +1008,7 @@ function isPrivateObservation(ob) {
  * @param {ObsPrivacy | null | undefined} ob
  * @returns {string}
  */
-function obsPrivateLabelHtml(ob) {
+export function obsPrivateLabelHtml(ob) {
   if (!isPrivateObservation(ob)) return '';
   var lock = typeof LINE_ICONS !== 'undefined' ? LINE_ICONS.lock : '';
   if (isReflectionObservation(ob)) {
@@ -1013,7 +1021,7 @@ function obsPrivateLabelHtml(ob) {
   return '<span class="obs-private" title="Private: never printed or sent home">' + lock + 'Private</span>';
 }
 
-const OBS_CONTEXTS = {
+export const OBS_CONTEXTS = {
   'whole-class': { label: 'Whole class' },
   'small-group': { label: 'Small group' },
   independent: { label: 'Independent' },
@@ -1023,7 +1031,7 @@ const OBS_CONTEXTS = {
 
 /* A follow-up's quick choices, in the order the chips show (Colin, Nov 17).
    Resolved closes a Concern. The keys are observation.follow_up_kind. */
-const OBS_FOLLOW_UP_KINDS = {
+export const OBS_FOLLOW_UP_KINDS = {
   called_home: { label: 'Called Home' },
   spoke_with_student: { label: 'Spoke With Student' },
   still_happening: { label: 'Still Happening' },
@@ -1034,7 +1042,7 @@ const OBS_FOLLOW_UP_KINDS = {
    Mode's Science 8 bank. They reach a teacher's class only when the teacher
    presses "Add these to this class" (docs/DECISIONS.md, "Observations
    (2026-10-18)"). Copy before changing. */
-const OBS_STARTER_SUGGESTIONS = [
+export const OBS_STARTER_SUGGESTIONS = [
   { text: 'Strong collaboration with peers', sentiment: 'strength', context: null, dims: ['collaboration'] },
   { text: 'Asked a great question in class', sentiment: 'strength', context: null, dims: ['curiosity'] },
   {
@@ -1053,7 +1061,7 @@ const OBS_STARTER_SUGGESTIONS = [
    dot: one colour per disposition, one for Core Competencies, one for custom
    tags. */
 /** @type {Record<string, string>} */
-const OBS_TAG_COLORS = {
+export const OBS_TAG_COLORS = {
   engagement: '#3b82f6',
   curiosity: '#9333ea',
   selfRegulation: '#f59e0b',
@@ -1064,13 +1072,13 @@ const OBS_TAG_COLORS = {
   respect: '#059669',
   responsibility: '#84cc16',
 };
-const OBS_CC_COLOR = '#e67700';
-const OBS_CUSTOM_COLOR = '#8b5cf6';
+export const OBS_CC_COLOR = '#e67700';
+export const OBS_CUSTOM_COLOR = '#8b5cf6';
 /**
  * @param {unknown} key
  * @returns {string}
  */
-function obsTagColor(key) {
+export function obsTagColor(key) {
   var k = String(key || '');
   if (k.indexOf('cc:') === 0) return OBS_CC_COLOR;
   if (k.indexOf('tag:') === 0) return OBS_CUSTOM_COLOR;
@@ -1078,7 +1086,7 @@ function obsTagColor(key) {
 }
 
 /* ── Card Widget Registry ─────────────────────────────────── */
-const WIDGET_REGISTRY = [
+export const WIDGET_REGISTRY = [
   { key: 'hero', label: 'Name & Proficiency', defaultOn: true },
   { key: 'toGrade', label: 'To Grade', defaultOn: true },
   { key: 'sectionBars', label: 'Section Progress', defaultOn: true },
@@ -1097,12 +1105,12 @@ const WIDGET_REGISTRY = [
   { key: 'narrative', label: 'Teacher Comment', defaultOn: false },
   { key: 'actions', label: 'Action Buttons', defaultOn: true },
 ];
-const WIDGET_KEYS = WIDGET_REGISTRY.map(function (w) {
+export const WIDGET_KEYS = WIDGET_REGISTRY.map(function (w) {
   return w.key;
 });
 
 /* ── Social / Character Traits ────────────────────────────── */
-const SOCIAL_TRAITS_POSITIVE = [
+export const SOCIAL_TRAITS_POSITIVE = [
   { id: 'leader', label: 'Leader' },
   { id: 'collaborative', label: 'Collaborative' },
   { id: 'independent', label: 'Independent' },
@@ -1119,7 +1127,7 @@ const SOCIAL_TRAITS_POSITIVE = [
   { id: 'detail-oriented', label: 'Detail-Oriented' },
   { id: 'advocate', label: 'Self-Advocate' },
 ];
-const SOCIAL_TRAITS_CONCERN = [
+export const SOCIAL_TRAITS_CONCERN = [
   { id: 'needs-support', label: 'Needs Support' },
   { id: 'often-late', label: 'Often Late' },
   { id: 'device-issue', label: 'Device Issue' },
@@ -1133,24 +1141,24 @@ const SOCIAL_TRAITS_CONCERN = [
   { id: 'avoids-challenges', label: 'Avoids Challenges' },
   { id: 'rushed-work', label: 'Rushes Work' },
 ];
-const SOCIAL_TRAITS_POSITIVE_IDS = new Set(
+export const SOCIAL_TRAITS_POSITIVE_IDS = new Set(
   SOCIAL_TRAITS_POSITIVE.map(function (t) {
     return t.id;
   }),
 );
-const SOCIAL_TRAITS_CONCERN_IDS = new Set(
+export const SOCIAL_TRAITS_CONCERN_IDS = new Set(
   SOCIAL_TRAITS_CONCERN.map(function (t) {
     return t.id;
   }),
 );
 
 /* ── Shared HTML: Unified Toolbar ──────────────────────────── */
-const TB_SIDEBAR_SVG = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="5.5" y1="2.5" x2="5.5" y2="13.5"/></svg>`;
+export const TB_SIDEBAR_SVG = `<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="13" height="11" rx="2"/><line x1="5.5" y1="2.5" x2="5.5" y2="13.5"/></svg>`;
 /* Line icons for buttons and search fields. The app uses no emoji: text
    labels first, these where a control needs a glyph. */
-const _LINE_SVG =
+export const _LINE_SVG =
   '<svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">';
-const LINE_ICONS = {
+export const LINE_ICONS = {
   search: _LINE_SVG + '<circle cx="7" cy="7" r="4.5"/><line x1="10.5" y1="10.5" x2="14" y2="14"/></svg>',
   edit: _LINE_SVG + '<path d="M11.5 1.5l3 3L5 14H2v-3L11.5 1.5z"/></svg>',
   copy:
@@ -1210,7 +1218,7 @@ const LINE_ICONS = {
     _LINE_SVG +
     '<rect x="1.5" y="2.5" width="13" height="3.5" rx="1"/><path d="M2.5 6v6.5a1 1 0 0 0 1 1h9a1 1 0 0 0 1-1V6"/><path d="M6.5 9h3"/></svg>',
 };
-const TB_PAGES = [
+export const TB_PAGES = [
   { id: 'dashboard', label: 'Dashboard', href: '/dashboard' },
   { id: 'assignments', label: 'Assignments', href: '/assignments' },
   // Drawn only while the build switch is on (renderDock in teacher/ui.js).
@@ -1238,7 +1246,7 @@ const TB_PAGES = [
 
    Read by shared/data.js (direct online writes) and shared/offline-queue.js
    (queued writes replayed on reconnect). */
-const FV_IDEMPOTENT_RPCS = {
+export const FV_IDEMPOTENT_RPCS = {
   move_rubric_scores: true,
   add_criterion_comment: true,
   add_rubric_overall_comment: true,
@@ -1295,7 +1303,7 @@ const FV_IDEMPOTENT_RPCS = {
 /* Open a class from this device's saved copy and check the server in the
    background (docs/class-loading-plan.md, Phase 4). false loads every class
    from the server first, as before. */
-const FV_CACHE_FIRST = true;
+export const FV_CACHE_FIRST = true;
 
 /* Every keyboard shortcut the app declares through aria-keyshortcuts, one
    row each: where it works, what it does, and the aria-keyshortcuts value
@@ -1304,10 +1312,122 @@ const FV_CACHE_FIRST = true;
    help site's Keyboard Shortcuts article are both built from this list, and
    tests/keyboard-shortcuts.test.js fails when an aria-keyshortcuts in the
    app is missing here. */
-const KEYBOARD_SHORTCUTS = [
+export const KEYBOARD_SHORTCUTS = [
   { context: 'Any Page', action: 'Show Keyboard Shortcuts', keys: '?' },
   { context: 'Help', action: 'Close Help', keys: 'Escape' },
   { context: 'New Assessment', action: 'Create and Add Another', keys: 'Control+Shift+Enter Meta+Shift+Enter' },
   { context: 'Grading With a Rubric', action: 'Comment on the Selected Criterion', keys: 'C' },
   { context: 'Comment on a Criterion', action: 'Next Criterion', keys: 'Enter' },
 ];
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  PRONOUNS_OPTIONS,
+  BC_DESIGNATIONS,
+  SUPPORT_FLAGS,
+  designationInfo,
+  PROF_LABELS,
+  PROF_CODES,
+  LEVEL_ORDER_DEFAULT,
+  levelOrderFor,
+  SCORE_MOD_STEP,
+  normalizeScoreMod,
+  scoreModValue,
+  scoreModSuffix,
+  formatScoreLevel,
+  COMPLETE_MAX_POINTS,
+  isCompletionScored,
+  isDibelsScored,
+  DIBELS_COURSE_TAGS,
+  courseOffersDibels,
+  DIBELS_CUTS,
+  DIBELS_PERIOD_NAMES,
+  DIBELS_LEVELS,
+  dibelsAccuracy,
+  dibelsMazeAdjusted,
+  dibelsLevel,
+  dibelsPeriodFor,
+  isPointsScored,
+  isScoreEntered,
+  UNLINKED_TAG_ID,
+  isUnlinkedTag,
+  rubricCriterionScoreKeys,
+  scoreTagIds,
+  rubricCriterionColumns,
+  POINTS_EXTRA_CREDIT_FACTOR,
+  parsePointsInput,
+  pointsPctHtml,
+  formatFactor,
+  factoredPoints,
+  CATEGORY_PALETTE,
+  _CATEGORY_TINT_NEUTRAL,
+  ASSESSMENT_TYPES,
+  ASSESSMENT_TYPES_RETIRED,
+  ASSESSMENT_TYPE_READS_AS,
+  ASSESSMENT_TYPE_MAX_LENGTH,
+  assessmentTypeKey,
+  assessmentTypeOf,
+  assessmentTypeLabel,
+  isAddedAssessmentType,
+  addedAssessmentTypes,
+  CATEGORY_REQUIRED_HINT,
+  NEEDS_CATEGORY_LABEL,
+  NEEDS_CATEGORY_TIP,
+  PROF_COLORS,
+  tintText,
+  PROF_TINT,
+  CORE_COMPETENCIES,
+  getCoreCompetency,
+  DEFAULT_GRADING_SCALE,
+  COUNTS_AS_STEPS,
+  BC_LETTER_BANDS,
+  BC_LETTER_BAND_PERCENTS,
+  SUBJECT_COLOURS,
+  _AVATAR_COLORS,
+  CONFIDENCE_LABELS,
+  CONFIDENCE_COLORS,
+  LEARNING_DIMS,
+  RELATIONAL_DIMS,
+  OBS_DIMS,
+  OBS_LABELS,
+  OBS_SHORT,
+  OBS_LEVEL_LABELS,
+  OBS_LEVEL_COLORS,
+  OBS_SENTIMENTS,
+  REFLECTION_OBS_CONTEXT,
+  isReflectionObservation,
+  PRIVATE_OBS_SENTIMENTS,
+  isPrivateObservation,
+  obsPrivateLabelHtml,
+  OBS_CONTEXTS,
+  OBS_FOLLOW_UP_KINDS,
+  OBS_STARTER_SUGGESTIONS,
+  OBS_TAG_COLORS,
+  OBS_CC_COLOR,
+  OBS_CUSTOM_COLOR,
+  obsTagColor,
+  WIDGET_REGISTRY,
+  WIDGET_KEYS,
+  SOCIAL_TRAITS_POSITIVE,
+  SOCIAL_TRAITS_CONCERN,
+  SOCIAL_TRAITS_POSITIVE_IDS,
+  SOCIAL_TRAITS_CONCERN_IDS,
+  TB_SIDEBAR_SVG,
+  _LINE_SVG,
+  LINE_ICONS,
+  TB_PAGES,
+  FV_IDEMPOTENT_RPCS,
+  FV_CACHE_FIRST,
+  KEYBOARD_SHORTCUTS,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  levelOrder: { get: () => levelOrder, set: value => (levelOrder = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  scoreLevelText: { get: () => scoreLevelText, set: value => (scoreLevelText = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  formatPoints: { get: () => formatPoints, set: value => (formatPoints = value), configurable: true },
+});

@@ -244,7 +244,11 @@ function proveOne(rel, oldRepo, newRepo, rest) {
       throw new Error(`${f.rel} names it other than as an entry of a list that fetches modules (ON_DEMAND_MARKED)`);
     if (entries.some(e => !e.marked)) throw new Error(`${f.rel} fetches it on demand as a classic script`);
     const oldText = oldRepo.read(f.rel);
-    if (oldText !== null && !sameNode(readAppFile(f.rel, oldText).ast, withoutMarks(f.ast, f.rel, rel)))
+    /* Every file of the batch the loader lists has its own mark: take each off before comparing with the old text. */
+    let unmarked = withoutMarks(f.ast, f.rel, rel);
+    for (const other of (rest.rels || []).filter(r => r !== rel && listsFile(f.rel, f.src, r)))
+      unmarked = withoutMarks(unmarked, f.rel, other);
+    if (oldText !== null && !sameNode(readAppFile(f.rel, oldText).ast, unmarked))
       throw new Error(`${f.rel} changed other than marking its entry for it as a module (ON_DEMAND_MARKED)`);
   }
 
@@ -325,7 +329,7 @@ export function proveFiles(oldRepo, newRepo, rels) {
   const readsAny = (n, rel) => others(rel, f => f.reads.has(n) && !f.top.has(n)) || (words.has(n) ? 'a test' : '');
   for (const rel of rels) {
     try {
-      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, seams, modules, pages, parsed }));
+      lines.push(proveOne(rel, oldRepo, newRepo, { reads, sets, readsAny, seams, modules, pages, parsed, rels }));
     } catch (e) {
       ok = false;
       lines.push(`NOT PROVED ${rel}: ${e.message}`);

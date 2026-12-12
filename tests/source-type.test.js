@@ -26,15 +26,9 @@ describe('sourceTypeOf', () => {
   });
 
   it('reads the classic app files as classic scripts and the pilot files (slice 2) as modules', () => {
-    const files = [
-      'shared/constants.js',
-      'shared/data.js',
-      'teacher/router.js',
-      's/student.js',
-      'teacher-mobile/shell.js',
-    ];
+    const files = ['shared/data.js', 'teacher/router.js', 's/student.js', 'teacher-mobile/shell.js'];
     for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
-    for (const f of ['shared/html.js', 'teacher/dash-bulletins-strip.js', 'shared/calc.js'])
+    for (const f of ['shared/html.js', 'teacher/dash-bulletins-strip.js', 'shared/calc.js', 'shared/constants.js'])
       expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('module');
   });
 });
@@ -80,7 +74,7 @@ describe('the tools on a small module', () => {
 
 describe('appSource', () => {
   it('gives a classic script back untouched', () => {
-    expect(appSource('shared/constants.js')).toBe(readFileSync('shared/constants.js', 'utf-8'));
+    expect(appSource('shared/data.js')).toBe(readFileSync('shared/data.js', 'utf-8'));
   });
 
   it('takes the import lines and export words out of a module, keeping its line numbers', () => {
