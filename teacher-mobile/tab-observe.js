@@ -1,7 +1,11 @@
 // @ts-check
 /* m-observe.js — Feature 2: Observations Notepad */
 
-window.MObserve = (function () {
+import { ObsCapture } from '../shared/obs-capture.js';
+import { ObsFollowUps } from '../shared/obs-follow-ups.js';
+import { resolveObservationId, updateQuickOb } from '../shared/data-observations.js';
+
+export const MObserve = (function () {
   'use strict';
 
   var MC = window.MComponents;
@@ -1318,3 +1322,5 @@ window.MObserve = (function () {
     },
   };
 })();
+
+window.MObserve = MObserve; // bridge until the classic files that read it import it

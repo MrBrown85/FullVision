@@ -11,7 +11,7 @@
    student just graded had left the waiting list, so the next student's card,
    with no levels, took their place (Colin, Nov 25 2026). The profile came
    back at its top with its open row shut. */
-/** @type {any} */ (window).MScreenKeep = (function () {
+export const MScreenKeep = (function () {
   'use strict';
   var W = /** @type {any} */ (window);
 
@@ -110,3 +110,5 @@
 
   return { capture: capture, restore: restore };
 })();
+
+window.MScreenKeep = MScreenKeep; // bridge until the classic files that read it import it
