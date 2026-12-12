@@ -72,7 +72,7 @@ export const AddWorkFiles = (function () {
   function script(src) {
     return new Promise(function (done) {
       var el = document.createElement('script');
-      var pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
+      const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
       pre.rel = 'modulepreload';
       pre.href = src;
       document.head.appendChild(pre);

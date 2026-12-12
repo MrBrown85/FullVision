@@ -55,7 +55,7 @@ export const SendWord = (function () {
     if (fetching) return fetching;
     fetching = new Promise(function (done) {
       var el = document.createElement('script');
-      var pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
+      const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
       pre.rel = 'modulepreload';
       pre.href = '../shared/word-writing.js';
       document.head.appendChild(pre);
