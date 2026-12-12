@@ -1,5 +1,3 @@
-// What shared/word-writing.js sets for other files to use, as the type check sees it.
-interface Window {
-  // A Word file becomes writing (docs/plans/word-files-plan.md): shared/word-writing.js, s/send-word.js, s/send-word-view.js.
-  WordWriting: any;
-}
+// What shared/word-writing.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var WordWriting: typeof import('../../../shared/word-writing.js').WordWriting;

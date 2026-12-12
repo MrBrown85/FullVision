@@ -19,7 +19,7 @@
  *                MsoTitle and MsoSubtitle paragraphs are headings.
  * fromText(text) is a plain paste: one paragraph a line.
  */
-window.WritingPaste = (function () {
+export const WritingPaste = (function () {
   'use strict';
 
   var Rule = window.WritingRule;
@@ -151,3 +151,5 @@ window.WritingPaste = (function () {
 
   return { fromDOM: fromDOM, fromHTML: fromHTML, fromText: fromText };
 })();
+
+window.WritingPaste = WritingPaste; // bridge until the classic files that read it import it

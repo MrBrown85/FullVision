@@ -55,6 +55,7 @@ export const SendWord = (function () {
     if (fetching) return fetching;
     fetching = new Promise(function (done) {
       var el = document.createElement('script');
+      el.type = 'module'; // shared/word-writing.js is a module (docs/plans/es-modules-plan.md)
       el.src = '../shared/word-writing.js';
       el.onload = el.onerror = function () {
         fetching = null;

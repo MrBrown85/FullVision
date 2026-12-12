@@ -72,6 +72,7 @@ export const AddWorkFiles = (function () {
   function script(src) {
     return new Promise(function (done) {
       var el = document.createElement('script');
+      el.type = 'module'; // the three files are modules (docs/plans/es-modules-plan.md)
       el.src = src;
       el.onload = el.onerror = function () {
         done(undefined);

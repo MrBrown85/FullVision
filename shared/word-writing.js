@@ -28,7 +28,7 @@
  *   {ok: false, reason: 'pages' | 'old_doc' | 'macros' | 'locked' | 'too_long' | 'no_words' | 'too_big'
  *                       | 'not_word' | 'unreadable' | 'no_reader', chars?, pictures?}
  */
-window.WordWriting = (function () {
+export const WordWriting = (function () {
   'use strict';
 
   var MAX_BYTES = 20 * 1024 * 1024; // the PDF limit: a Word file this big is pictures, mostly
@@ -187,7 +187,7 @@ window.WordWriting = (function () {
     );
     dropBackLinks(page.body || page);
     var doc = window.WritingPaste.fromDOM(page.body || page, { paste: true });
-    var chars = M.charCount(doc);
+    var chars = M.charCount(/** @type {any} */ (doc));
     var L = M.LIMITS;
     if (!chars) return { ok: false, reason: 'no_words', pictures: pictures };
     var bytes = new TextEncoder().encode(JSON.stringify(doc)).length;
@@ -195,7 +195,7 @@ window.WordWriting = (function () {
       return { ok: false, reason: 'too_long', chars: chars };
     }
     if (window.WritingRule.validate(doc)) return { ok: false, reason: 'unreadable' };
-    return { ok: true, doc: doc, chars: chars, words: wordCount(M.plainText(doc)) };
+    return { ok: true, doc: doc, chars: chars, words: wordCount(M.plainText(/** @type {any} */ (doc))) };
   }
 
   /** With writingMarks on, the file with its equations written as text where they can be: {bytes, left}, left
@@ -268,3 +268,5 @@ window.WordWriting = (function () {
 
   return { convert: convert, isWordish: isWordish, MAX_BYTES: MAX_BYTES };
 })();
+
+window.WordWriting = WordWriting; // bridge until the classic files that read it import it
