@@ -1544,7 +1544,7 @@ import { esc } from '../shared/html.js';
           enrollment_id: /** @type {StudentAppSession} */ (pageState.session).enrollment,
           assessment_ids: ids,
         };
-        return ask('seen', body).then(function (/** @type {any} */ res) {
+        return ask('seen', body).then(function (res) {
           if (res && res.error === 'signed_out' && pageState.S.page === page) leave(MESSAGES.signed_out);
         });
       },
@@ -1651,7 +1651,7 @@ import { esc } from '../shared/html.js';
     if (!pageState.S.demo) return StudentPage.openCode(c, 'card');
     StudentPage.newTurn();
     pageState.S.code = c;
-    return ask('card', { code: c }).then(function (/** @type {any} */ res) {
+    return ask('card', { code: c }).then(function (res) {
       if (cardSaid(res) !== true) refused(res);
     });
   }
@@ -1671,7 +1671,7 @@ import { esc } from '../shared/html.js';
     pageState.S.screen = 'loading';
     pageState.S.heading = TITLE;
     paint();
-    return ask('card', { code: c }).then(function (/** @type {any} */ res) {
+    return ask('card', { code: c }).then(function (res) {
       pageState.S.sending = false;
       if (!pageState.adding) return;
       if (res && res.ok === true && res.kind === 'card') {
@@ -1959,7 +1959,7 @@ import { esc } from '../shared/html.js';
     var student = state.page.student.id;
     var mine = ++pageState.formsAsked;
     pageState.formsAt = Date.now();
-    return askClass('forms', {}, student).then(function (/** @type {any} */ res) {
+    return askClass('forms', {}, student).then(function (res) {
       if (pageState.S !== state || mine !== pageState.formsAsked || !state.page || state.page.student.id !== student)
         return;
       if (!(res && res.ok === true && Array.isArray(res.questionnaires))) return;
@@ -2045,7 +2045,7 @@ import { esc } from '../shared/html.js';
     pageState.S.screen = 'loading';
     paint();
     var body = { questionnaire_id: id };
-    return askClass(route, body, student).then(function (/** @type {any} */ res) {
+    return askClass(route, body, student).then(function (res) {
       if (
         pageState.S !== state ||
         mine !== pageState.formAsked ||
@@ -2247,7 +2247,7 @@ import { esc } from '../shared/html.js';
     // With Quizzes on, `quiz-list` is asked beside it, once (s/quiz.js).
     if (/** @type {StudentPageFull} */ (StudentPage).quizzesWith)
       asked = /** @type {StudentPageFull} */ (StudentPage).quizzesWith(mine, asked);
-    return asked.then(function (/** @type {any} */ res) {
+    return asked.then(function (res) {
       pageState.S.sending = false;
       if (!(res && res.ok && typeof StudentData !== 'undefined')) {
         pageRefused(res && res.ok ? { ok: false, error: 'network' } : res);

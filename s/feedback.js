@@ -784,22 +784,20 @@ import { FbRubric } from './fb-rubric.js';
    * @param {string} student
    */
   function loadGroups(state, student) {
-    return StudentPage.whileCurrent(answerOf('group-work', { enrollment_id: student })).then(
-      function (/** @type {any} */ res) {
-        if (S !== state || !state.page || state.page.student.id !== student) return;
-        var on = !!(
-          res &&
-          res.ok === true &&
-          Array.isArray(res.assessments) &&
-          res.assessments.some(function (/** @type {{ id?: unknown }} */ a) {
-            return a && typeof a.id === 'string';
-          })
-        );
-        var had = !!ownGroups(state);
-        state.realGroups = on ? { student: student, reply: res } : null;
-        if (on || had) repaint();
-      },
-    );
+    return StudentPage.whileCurrent(answerOf('group-work', { enrollment_id: student })).then(function (res) {
+      if (S !== state || !state.page || state.page.student.id !== student) return;
+      var on = !!(
+        res &&
+        res.ok === true &&
+        Array.isArray(res.assessments) &&
+        res.assessments.some(function (/** @type {{ id?: unknown }} */ a) {
+          return a && typeof a.id === 'string';
+        })
+      );
+      var had = !!ownGroups(state);
+      state.realGroups = on ? { student: student, reply: res } : null;
+      if (on || had) repaint();
+    });
   }
 
   /* ── A revision's pages (S11-W1) ──────────────────────────────
@@ -894,51 +892,49 @@ import { FbRubric } from './fb-rubric.js';
       byId[a.id] = mine;
       var route = groupPiece(state, a.id) ? 'group-links' : 'file-links';
       asks.push(
-        StudentPage.whileCurrent(answerOf(route, { enrollment_id: student, assessment_id: a.id })).then(
-          function (/** @type {any} */ res) {
-            if (byId[a.id] !== mine) return;
-            var files = /** @type {FbLink[] | null} */ (
-              res && res.ok === true && Array.isArray(res.files) ? res.files : null
-            );
-            if (!files) {
-              delete byId[a.id]; // asked again the next time
-              return;
-            }
-            var first = Number(/** @type {FbRevisionReply} */ (rv).first_version) || 1;
-            var again = Number(/** @type {FbRevisionReply} */ (rv).revision_version) || 0;
-            /** @param {number} version */
-            var of = function (version) {
-              return /** @type {FbLink[]} */ (files)
-                .filter(function (x) {
-                  return (
-                    x &&
-                    typeof x.thumb_url === 'string' &&
-                    /^https:\/\//.test(x.thumb_url) &&
-                    Number(x.version) === version
-                  );
-                })
-                .sort(function (x, y) {
-                  return (Number(x.page) || 0) - (Number(y.page) || 0);
-                });
-            };
-            var pick = of(first).concat(again ? of(again) : []);
-            return StudentPage.whileCurrent(
-              Promise.all(
-                pick.map(function (x) {
-                  return picture(/** @type {string} */ (x.thumb_url));
-                }),
-              ),
-            ).then(function (/** @type {any} */ blobs) {
-              if (byId[a.id] !== mine) return;
-              pick.forEach(function (x, i) {
-                var u = blobs[i] ? objectUrl(blobs[i]) : '';
-                if (u) (Number(x.version) === first ? mine.first : mine.revision).push(u);
+        StudentPage.whileCurrent(answerOf(route, { enrollment_id: student, assessment_id: a.id })).then(function (res) {
+          if (byId[a.id] !== mine) return;
+          var files = /** @type {FbLink[] | null} */ (
+            res && res.ok === true && Array.isArray(res.files) ? res.files : null
+          );
+          if (!files) {
+            delete byId[a.id]; // asked again the next time
+            return;
+          }
+          var first = Number(/** @type {FbRevisionReply} */ (rv).first_version) || 1;
+          var again = Number(/** @type {FbRevisionReply} */ (rv).revision_version) || 0;
+          /** @param {number} version */
+          var of = function (version) {
+            return /** @type {FbLink[]} */ (files)
+              .filter(function (x) {
+                return (
+                  x &&
+                  typeof x.thumb_url === 'string' &&
+                  /^https:\/\//.test(x.thumb_url) &&
+                  Number(x.version) === version
+                );
+              })
+              .sort(function (x, y) {
+                return (Number(x.page) || 0) - (Number(y.page) || 0);
               });
-              mine.ready = true;
-              return true;
+          };
+          var pick = of(first).concat(again ? of(again) : []);
+          return StudentPage.whileCurrent(
+            Promise.all(
+              pick.map(function (x) {
+                return picture(/** @type {string} */ (x.thumb_url));
+              }),
+            ),
+          ).then(function (blobs) {
+            if (byId[a.id] !== mine) return;
+            pick.forEach(function (x, i) {
+              var u = blobs[i] ? objectUrl(blobs[i]) : '';
+              if (u) (Number(x.version) === first ? mine.first : mine.revision).push(u);
             });
-          },
-        ),
+            mine.ready = true;
+            return true;
+          });
+        }),
       );
     });
     if (!asks.length) return Promise.resolve();
@@ -1034,20 +1030,18 @@ import { FbRubric } from './fb-rubric.js';
     var work = state.realWork;
     var takesWork = !!(work && work.student === student);
     if (!takesWork && state.reflectOn !== student) return Promise.resolve();
-    return StudentPage.whileCurrent(answerOf('feedback', { enrollment_id: student })).then(
-      function (/** @type {any} */ res) {
-        if (S !== state || !state.page || state.page.student.id !== student) return;
-        var on = !!(res && res.ok === true && Array.isArray(res.assessments) && worthKeeping(res));
-        var had = !!ownFeedback(state);
-        state.realFeedback = on ? { student: student, reply: res } : null;
-        if (on || had) repaint();
-        // A function from before Batch C (bad_request), or no answer: nothing more is asked.
-        if (!res || res.ok !== true) return;
-        return Promise.resolve(again === true ? null : loadGroups(state, student)).then(function () {
-          if (S === state && on) return loadRevisionPages(state, student);
-        });
-      },
-    );
+    return StudentPage.whileCurrent(answerOf('feedback', { enrollment_id: student })).then(function (res) {
+      if (S !== state || !state.page || state.page.student.id !== student) return;
+      var on = !!(res && res.ok === true && Array.isArray(res.assessments) && worthKeeping(res));
+      var had = !!ownFeedback(state);
+      state.realFeedback = on ? { student: student, reply: res } : null;
+      if (on || had) repaint();
+      // A function from before Batch C (bad_request), or no answer: nothing more is asked.
+      if (!res || res.ok !== true) return;
+      return Promise.resolve(again === true ? null : loadGroups(state, student)).then(function () {
+        if (S === state && on) return loadRevisionPages(state, student);
+      });
+    });
   }
 
   /* An answer the page has shown: `answer-seen` once, so the teacher's
@@ -1069,7 +1063,7 @@ import { FbRubric } from './fb-rubric.js';
     });
     if (!fresh.length) return Promise.resolve();
     return StudentPage.whileCurrent(answerOf('answer-seen', { enrollment_id: student, assessment_ids: fresh })).then(
-      function (/** @type {any} */ res) {
+      function (res) {
         if (S !== state || ownFeedback(state) !== f || !res || res.ok !== true) return;
         /** @type {FbHeld} */ (f).reply.assessments.forEach(function (a) {
           if (a && a.reflection && fresh.indexOf(a.id) >= 0) a.reflection.answer_new = false;
@@ -1247,35 +1241,33 @@ import { FbRubric } from './fb-rubric.js';
     var body = { enrollment_id: student, assessment_id: id };
     // The group's pages for a piece sent as One per Group (S12-W1); the student's own for any other.
     var links = !S.demo && groupPiece(S, id) ? 'group-links' : 'file-links';
-    StudentPage.whileCurrent(Promise.all([answerOf(links, body), answerOf('markup', body)])).then(
-      function (/** @type {any} */ both) {
+    StudentPage.whileCurrent(Promise.all([answerOf(links, body), answerOf('markup', body)])).then(function (both) {
+      if (!current(id, student, mine)) return;
+      var links = both[0];
+      var marks = both[1];
+      // A reply of the wrong kind is a failed fetch, never a stuck screen.
+      var ok =
+        links &&
+        links.ok === true &&
+        Array.isArray(links.files) &&
+        marks &&
+        marks.ok === true &&
+        Array.isArray(marks.files);
+      if (!ok) {
+        S.workPages = { id: id, state: 'failed', pages: [], asked: mine };
+        return FbRubric.paintWork(id);
+      }
+      var want = pagesFrom(links, marks);
+      return StudentPage.whileCurrent(picturesOf(want)).then(function (pages) {
         if (!current(id, student, mine)) return;
-        var links = both[0];
-        var marks = both[1];
-        // A reply of the wrong kind is a failed fetch, never a stuck screen.
-        var ok =
-          links &&
-          links.ok === true &&
-          Array.isArray(links.files) &&
-          marks &&
-          marks.ok === true &&
-          Array.isArray(marks.files);
-        if (!ok) {
-          S.workPages = { id: id, state: 'failed', pages: [], asked: mine };
-          return FbRubric.paintWork(id);
-        }
-        var want = pagesFrom(links, marks);
-        return StudentPage.whileCurrent(picturesOf(want)).then(function (/** @type {any} */ pages) {
-          if (!current(id, student, mine)) return;
-          // Every page's picture failed to come: Try Again, never an empty screen.
-          S.workPages =
-            want.length && !pages.length
-              ? { id: id, state: 'failed', pages: [], asked: mine }
-              : { id: id, state: 'ready', pages: pages, asked: mine };
-          FbRubric.paintWork(id);
-        });
-      },
-    );
+        // Every page's picture failed to come: Try Again, never an empty screen.
+        S.workPages =
+          want.length && !pages.length
+            ? { id: id, state: 'failed', pages: [], asked: mine }
+            : { id: id, state: 'ready', pages: pages, asked: mine };
+        FbRubric.paintWork(id);
+      });
+    });
   }
 
   /**
