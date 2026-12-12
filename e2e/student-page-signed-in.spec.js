@@ -460,7 +460,8 @@ test('starting to hold grades needs a connection; stopping asks the server how m
   await expect(onReturn).not.toBeChecked();
   expect(await page.evaluate(cid => getReturnSettings(cid).return_grades, CID)).toBe('on_save');
   expect(await calls(page, 'update_course')).toEqual([]);
-  expect(await page.evaluate(() => window.v2Queue.stats().queued)).toBe(0);
+  // Nothing for this setting waits in the outbox (another save of the page's own may be on its way).
+  expect(await page.evaluate(() => window.v2Queue.queued('update_course').length)).toBe(0);
 
   // Online: it is asked of the server, for that one setting, and then shows.
   await context.setOffline(false);

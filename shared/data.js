@@ -745,6 +745,7 @@ async function _runCourseRefresh(cid, st) {
       // everything sent so far.
       _echoNeedsReload = false;
       var versionBefore = _classVersion[cid];
+      var switchesBefore = _classSwitches(cid);
       try {
         if (kind === 'student-records' && !_classBundleEnabled()) {
           // Observations bump the same timestamp, so reload them too.
@@ -756,13 +757,24 @@ async function _runCourseRefresh(cid, st) {
         st.snapshot = null;
       }
       // A check that found nothing new leaves the page as it is: re-rendering
-      // would reset scroll position and open menus for no reason.
-      var changed = !_classBundleEnabled() || _classVersion[cid] !== versionBefore || st.skipped;
+      // would reset scroll position and open menus for no reason. A load can bring
+      // the class's two switches with no new version: those redraw too.
+      var switched = _classSwitches(cid) !== switchesBefore;
+      var changed = !_classBundleEnabled() || _classVersion[cid] !== versionBefore || st.skipped || switched;
       if (changed) _invalidateAndRerender();
       if (st.skipped && !st.kind) st.kind = kind;
     }
   } finally {
     st.running = null;
+  }
+}
+
+/** Class Settings' two switches, to compare before and after a refresh. @param {string} cid */
+function _classSwitches(cid) {
+  try {
+    return JSON.stringify(getCourseFeedbackOptions(cid));
+  } catch (e) {
+    return '';
   }
 }
 

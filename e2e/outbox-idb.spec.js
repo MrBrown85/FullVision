@@ -92,8 +92,14 @@ async function typeMark(page, sid, digit) {
   await page.keyboard.press(digit);
   await expect(cell(page, sid).locator('.gb-scores-input')).toBeFocused();
   await page.keyboard.press('Enter');
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.gb-scores-input')).toHaveCount(0);
+  await expect(cell(page, sid).locator('.gb-scores-input')).toHaveCount(0);
+  // Enter opens the next cell's box a moment later on a slow machine: close whichever is open.
+  await expect
+    .poll(async () => {
+      if (await page.locator('.gb-scores-input').count()) await page.keyboard.press('Escape');
+      return page.locator('.gb-scores-input').count();
+    })
+    .toBe(0);
 }
 
 // The server is back: every page's writes succeed, and the outbox sends now.
