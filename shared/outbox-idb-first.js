@@ -24,7 +24,7 @@ import { OutboxNotes } from './outbox-notes.js';
  * @param {FirstStore} store
  * @param {IDBDatabase} db
  */
-function read(store, db) {
+function readFirst(store, db) {
   store.started = true;
   const t = (store.reading = db.transaction(['q', 'dead', 'meta'], 'readwrite'));
   /** @type {OutboxContents} */
@@ -58,7 +58,7 @@ function read(store, db) {
   };
   OutboxIdb.ended(t, done, error => {
     console.warn('[v2Queue] the outbox could not be read with its notes put back; reading it without:', error);
-    if (store.db === db) again(store, db);
+    if (store.db === db) readAgain(store, db);
   });
 }
 
@@ -67,7 +67,7 @@ function read(store, db) {
  * @param {FirstStore} store
  * @param {IDBDatabase} db
  */
-function again(store, db) {
+function readAgain(store, db) {
   const t = (store.reading = db.transaction(['q', 'dead', 'meta'], 'readonly'));
   /** @type {OutboxContents} */
   let all = {};
@@ -85,4 +85,4 @@ function again(store, db) {
   OutboxIdb.ended(t, done, error => store.db === db && store.fallBack(error, true));
 }
 
-export const OutboxFirst = { read: read };
+export const OutboxFirst = { read: readFirst };

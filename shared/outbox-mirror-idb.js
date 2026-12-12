@@ -71,7 +71,7 @@ class LateMirror {
       this.view = null;
       // Notes the store could not put back (a full device): this tab keeps them, as a save it could not keep.
       if (c.unstored && c.unstored.length)
-        this.keep(
+        this.holdWrites(
           c.unstored.map(e => ({ store: 'q', op: 'add', entry: e })),
           null,
         );
@@ -164,7 +164,7 @@ class LateMirror {
       if (done) done(none);
       return none;
     }
-    this.keep(writes, done || null);
+    this.holdWrites(writes, done || null);
     return none;
   }
 
@@ -173,7 +173,7 @@ class LateMirror {
    * @param {OutboxWrite[]} writes
    * @param {Batch['done']} done
    */
-  keep(writes, done) {
+  holdWrites(writes, done) {
     this.pending.filter(b => b.failed).forEach(b => this.ask(b));
     /** @type {Batch} */
     const batch = { writes: writes, failed: false, done: done };
