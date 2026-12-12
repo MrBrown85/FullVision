@@ -1310,6 +1310,8 @@ function preloadClasses() {
 /** @param {any} [cid] */
 async function initData(cid) {
   if (!cid) return;
+  var outbox = window.v2Queue; // a class load reads what waits in the outbox: it has loaded first
+  if (outbox && outbox.ready) await outbox.ready();
   try {
     return await _initClassData(cid);
   } finally {

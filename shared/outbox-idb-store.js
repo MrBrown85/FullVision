@@ -262,7 +262,7 @@ class IdbStore {
    * @param {(answer: OutboxAnswer) => void} cb
    */
   apply(writes, cb) {
-    if (!this.fell) this.notesBefore(writes);
+    if (!this.fell && !this.closed) this.notesBefore(writes); // closed: Sign Out deleted the database
     this.whenOpen(() => {
       if (this.fell) return this.fell.apply(writes, cb);
       if (!this.db) return cb({ lost: [], error: new Error('The outbox store is closed') });

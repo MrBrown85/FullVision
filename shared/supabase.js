@@ -241,6 +241,7 @@
   async function _unsentQueueCount() {
     const q = window.v2Queue;
     const hasQ = !!(q && typeof q.stats === 'function');
+    if (hasQ && q.ready) await q.ready(); // what waits is counted once the outbox has loaded
     const pq = window.PhotoQueue;
     const pics = window.QuizPictures;
     if (navigator.onLine) {
@@ -321,17 +322,18 @@
 
   // Resolves once the database is gone, or after 2 s if another tab still
   // has it open (the delete then finishes when that tab lets go).
-  function _deleteReportCopies() {
+  /** @param {string} name @param {string} what */
+  function _deleteDatabase(name, what) {
     return new Promise(function (/** @type {(v?: any) => void} */ resolve) {
       try {
         if (typeof indexedDB === 'undefined') return resolve();
-        const req = indexedDB.deleteDatabase('fv-report-issues');
+        const req = indexedDB.deleteDatabase(name);
         req.onsuccess = req.onerror = function () {
           resolve();
         };
         setTimeout(resolve, 2000);
       } catch (e) {
-        console.warn('Could not clear printed report copies:', e);
+        console.warn('Could not clear ' + what + ':', e);
         resolve();
       }
     });
@@ -350,19 +352,7 @@
         new Promise((/** @type {(v?: any) => void} */ r) => setTimeout(r, 2000)),
       ]);
     }
-    return new Promise(function (/** @type {(v?: any) => void} */ resolve) {
-      try {
-        if (typeof indexedDB === 'undefined') return resolve();
-        const req = indexedDB.deleteDatabase('fv-photo-queue');
-        req.onsuccess = req.onerror = function () {
-          resolve();
-        };
-        setTimeout(resolve, 2000);
-      } catch (e) {
-        console.warn('Could not clear waiting photos:', e);
-        resolve();
-      }
-    });
+    return _deleteDatabase('fv-photo-queue', 'waiting photos');
   }
 
   /* Sign Out in one tab signs the whole device out: the other open tabs clear
@@ -453,7 +443,7 @@
       // gb- and gb_ prefixes (data layer uses dashes, some UI prefs use underscores)
       // sb- prefix (Supabase auth tokens)
       // td- prefix (cross-portal prefs like td-mobile-pref)
-      // fv- prefix (offline write queue + dead letters, which hold student data)
+      // fv- prefix (offline write queue + dead letters, and the outbox's notes, which hold student data)
       if (!key) continue;
       if (
         key.startsWith('gb-') ||
@@ -519,6 +509,7 @@
       _signingOut = false; // the device was not cleared: sign-out did not complete
       throw err;
     }
+    await _deleteDatabase('fv-outbox', 'the outbox'); // its saves, in IndexedDB (its notes went with the fv- keys)
     // The other open tabs leave too, so they do not save the class back.
     _postSignedOut();
     // Clear service worker caches
@@ -527,7 +518,7 @@
     }
     // Printed report copies (teacher/report-issues.js) hold every student's
     // full report and live in IndexedDB, not localStorage.
-    await _deleteReportCopies();
+    await _deleteDatabase('fv-report-issues', 'printed report copies');
     // Photos of student work waiting on this device (shared/photo-queue.js,
     // IndexedDB) never outlive a sign-out on a shared device.
     await _deletePhotoQueue();

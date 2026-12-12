@@ -121,6 +121,13 @@ describe('signOut and unsent offline changes', () => {
     expect(window.location.href).toBe('/login.html');
   });
 
+  it("removes the outbox's notes (fv-oq-j:<id>, docs/plans/outbox-indexeddb-plan.md) with the rest", async () => {
+    loadSupabase({ queued: 0, deadLettered: 0 });
+    localStorage.setItem('fv-oq-j:abc', JSON.stringify({ id: 'abc', endpoint: 'upsert_score', payload: {} }));
+    await window.signOut();
+    expect(localStorage.getItem('fv-oq-j:abc')).toBeNull();
+  });
+
   it('signs out this device only, so the phone and other computers stay signed in', async () => {
     loadSupabase({ queued: 0, deadLettered: 0 });
     await window.signOut();
@@ -144,8 +151,8 @@ describe('signOut and unsent offline changes', () => {
     };
     try {
       await window.signOut();
-      // The photo queue's database goes too, on a page without photo-queue.js.
-      expect(deleted).toEqual(['fv-report-issues', 'fv-photo-queue']);
+      // The outbox's database goes too, and the photo queue's, on a page without photo-queue.js.
+      expect(deleted).toEqual(['fv-outbox', 'fv-report-issues', 'fv-photo-queue']);
       expect(window.location.href).toBe('/login.html');
     } finally {
       delete globalThis.indexedDB;

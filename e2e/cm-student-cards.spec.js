@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { catchPrints, heldAnywhere, holds, sheets } from './student-card-fake.js';
 import { notAdded } from '../tests/helpers/kept-secret.js';
+import { outboxNeverWritten } from './outbox-read.js';
 
 // S0-W1 and S3-W1: the Student Cards list in Class Settings › Student Page,
 // in Demo Mode. (The build switch is pinned in
@@ -227,7 +228,7 @@ test('Student Cards: Make and Print, no code kept, and Print Again until the scr
   expect(await heldAnywhere(page)).not.toContain(zed.codes[0]);
 
   // Nothing went to a server, and nothing waits to.
-  expect(await page.evaluate(() => localStorage.getItem('fv-sync-queue-v1'))).toBe(null);
+  expect(await outboxNeverWritten(page)).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -432,7 +433,7 @@ test('Student Cards: Print New Card, New Codes for This Class, Unlock, with thei
   await expect(card.locator('.sc-note')).toHaveCount(0);
 
   await noCodeKept(page, all, keptBefore);
-  expect(await page.evaluate(() => localStorage.getItem('fv-sync-queue-v1'))).toBe(null);
+  expect(await outboxNeverWritten(page)).toBe(true);
   expect(errors).toEqual([]);
 });
 
@@ -525,6 +526,6 @@ test('Student Cards: the filters and Cards Work Until', async ({ page }) => {
   expect((await savedCards(page, at.cid)).every(c => c.works_until === until.date)).toBe(true);
 
   await noCodeKept(page, [sheet], keptBefore);
-  expect(await page.evaluate(() => localStorage.getItem('fv-sync-queue-v1'))).toBe(null);
+  expect(await outboxNeverWritten(page)).toBe(true);
   expect(errors).toEqual([]);
 });
