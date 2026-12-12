@@ -125,3 +125,6 @@
     joinedParts: joinedParts,
   };
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};
