@@ -1401,7 +1401,7 @@ function _hasUnsentWrites() {
   var q = window.v2Queue;
   if (!q || typeof q.stats !== 'function') return false;
   try {
-    var st = q.stats(); // `unread`: the outbox's store may hold saves this page cannot read
+    const st = q.stats(); // `unread`: the outbox's store may hold saves this page cannot read
     return (st.queued || 0) > 0 || !!st.unread;
   } catch (e) {
     return false;
