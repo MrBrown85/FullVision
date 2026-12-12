@@ -106,13 +106,25 @@ describe('sync dot', () => {
   });
 
   // Finding 3: a page that cannot read the outbox's store (IndexedDB did not answer, the switch off with a tab on
-  // IndexedDB open, a page cached before the store) must not say everything is saved, nor load a class over it.
+  // IndexedDB open, a page cached before the store) must not say everything is saved. It says so only on the dot, with
+  // no promise that a reload helps (a hung IndexedDB stays hung).
   it('does not say all changes are saved while the outbox may hold saves this page cannot read', () => {
     window.v2Queue = queueWith({ queued: 0, unread: true });
     _updateSyncIndicator();
     expect(dot.className).toBe('tb-sync-dot error');
-    expect(dot.title).toBe('Changes may be waiting on this device — reload to send them');
-    expect(dot.title).not.toMatch(/\d/);
-    expect(_hasUnsentWrites()).toBe(true);
+    expect(dot.title).toBe('Some changes may be waiting on this device');
+  });
+
+  // The third review: nothing clears `unread`, so counting it as unsent writes left such a page degraded for good:
+  // refreshes waited forever, category saves and return settings gave up, and auto-update never reloaded.
+  it('lets a page that cannot read the outbox store refresh and save as usual', async () => {
+    window.v2Queue = queueWith({ queued: 0, unread: true });
+    expect(_hasUnsentWrites()).toBe(false);
+    expect(await window._unsentWritesGone(50)).toBe(true); // a category save, return settings, the draft count
+    const quiet = await Promise.race([
+      _waitForQuietCourse('c-unread').then(() => 'refreshed'),
+      new Promise(r => setTimeout(() => r('still waiting'), 400)),
+    ]);
+    expect(quiet).toBe('refreshed');
   });
 });

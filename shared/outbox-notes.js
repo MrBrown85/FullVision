@@ -13,7 +13,9 @@
  *      delete, whether or not the entry's own write has committed: a device
  *      that refuses every commit still sends the entry, and a note left then
  *      would have the next page send it again. So a note that exists means
- *      its entry was never deleted.
+ *      its entry was never deleted. One that moves to the failed list keeps
+ *      its note until the failed list's write commits (`moving`): the note is
+ *      all a device refusing every commit has of it.
  *   4. load() puts back any note whose entry is not stored, oldest first,
  *      then removes the note.
  * Sign Out removes them with every other fv- key (shared/supabase.js).
@@ -85,18 +87,32 @@ export const OutboxNotes = (function () {
   }
 
   /**
+   * The ids of the entries `writes` puts in the failed list.
+   * @param {OutboxWrite[]} writes
+   * @returns {string[]}
+   */
+  function failed(writes) {
+    return writes
+      .filter(w => w.store === 'dead' && (w.op === 'add' || w.op === 'take' || w.op === 'put'))
+      .map(w => String(/** @type {QueueEntry} */ (w.entry).id));
+  }
+
+  /**
    * Rules 1 and 3, before a transaction: each new entry's note is written (its id into `mine`, until its commit), and
    * a deleted or replaced entry's removed, even if its own add has not committed; not one this same transaction adds
-   * again (an entry that moves is deleted and added).
+   * again (an entry that moves is deleted and added), nor one whose move to the failed list has not committed (in
+   * `moving`, until it does).
    * @param {OutboxWrite[]} writes
    * @param {Set<string>} mine
+   * @param {Set<string>} moving
    */
-  function before(writes, mine) {
+  function before(writes, mine, moving) {
     const again = new Set(added(writes));
+    failed(writes).forEach(id => moving.add(id));
     writes.forEach(w => {
       if (w.store !== 'q') return;
       const gone = w.op === 'del' || (w.op === 'take' && w.expect) ? /** @type {QueueEntry} */ (w.expect) : null;
-      if (gone && !again.has(String(gone.id))) {
+      if (gone && !again.has(String(gone.id)) && !moving.has(String(gone.id))) {
         mine.delete(String(gone.id));
         drop(String(gone.id));
       }
@@ -108,12 +124,19 @@ export const OutboxNotes = (function () {
   }
 
   /**
-   * Rule 2: the writes are kept (committed, or handed to localStorage's outbox), so their new entries' notes go.
+   * Rules 2 and 3: the writes are kept (committed, or handed to localStorage's outbox), so their new entries' notes go,
+   * and those of entries they put in the failed list.
    * @param {OutboxWrite[]} writes
    * @param {Set<string>} mine
+   * @param {Set<string>} moving
    */
-  function kept(writes, mine) {
+  function kept(writes, mine, moving) {
     added(writes).forEach(id => {
+      mine.delete(id);
+      drop(id);
+    });
+    failed(writes).forEach(id => {
+      if (!moving.delete(id)) return;
       mine.delete(id);
       drop(id);
     });

@@ -49,10 +49,14 @@ describe('the outbox on IndexedDB', () => {
     return tab;
   }
 
-  /* The page is gone: it sends nothing more, and what it had not committed never commits. */
+  /* The page is gone: it sends nothing more, and what it had not committed never commits. Its store hears nothing more
+     either (a page left in memory here would still hear other tabs, and write notes as it asked its store again). */
   function closeTab(tab) {
     tab.release();
-    if (conns.get(tab)) fake.closeTab(conns.get(tab));
+    const conn = conns.get(tab);
+    if (!conn) return;
+    fake.closeTab(conn);
+    if (conn.onversionchange) conn.onversionchange({});
   }
 
   const stored = () => fake.dump('fv-outbox', 'q').map(r => r.entry.payload);
@@ -83,7 +87,7 @@ describe('the outbox on IndexedDB', () => {
   });
 
   afterEach(async () => {
-    tabs.forEach(t => t.release());
+    tabs.forEach(closeTab); // gone: a tab of this test must not answer the next test's tabs
     await fake.settle();
     delete globalThis.indexedDB;
     navigator.locks = realLocks;
@@ -610,8 +614,52 @@ describe('the outbox on IndexedDB', () => {
       await fake.settle();
       expect(stored()).toEqual([CELL(1)]); // still the IndexedDB tab's
       expect(off.stats()).toMatchObject({ queued: 0, unread: true });
-      expect(globalThis._hasUnsentWrites()).toBe(true);
-      expect(globalThis.getSyncDotState().title).not.toBe('All changes saved');
+      expect(globalThis.getSyncDotState().title).toBe('Some changes may be waiting on this device');
+    });
+
+    // The third review, on finding 2: a mark the server refused goes to the failed list, then leaves the queue. With
+    // every commit refused, the new rule 3 dropped its note on the leave, while the failed list's record never
+    // committed: the next page had it nowhere, and nothing said so.
+    it('a mark the server refused while the device refuses every commit is not lost', async () => {
+      const tab = await openTab();
+      fake.failCommits('QuotaExceededError');
+      tab.enqueue('upsert_score', CELL(1));
+      globalThis.getSupabase = () => ({
+        rpc(name, payload) {
+          calls.push(payload);
+          return Promise.resolve({ data: null, error: { code: '22023', status: 400, message: 'refused' } });
+        },
+      });
+      setOnline(true);
+      await tab.flush();
+      await fake.settle();
+      expect(calls).toEqual([CELL(1)]);
+      expect(tab.stats()).toMatchObject({ queued: 0, deadLettered: 1 });
+      expect(notes()).toHaveLength(1); // its failed-list record has not committed: the note still has it
+      closeTab(tab);
+      fake.failCommits(null);
+      setOnline(false);
+      const next = await openTab();
+      const st = next.stats();
+      expect(st.queued + st.deadLettered).toBe(1);
+    });
+
+    it('a mark the server refused, once its failed-list record commits, leaves no note', async () => {
+      const tab = await openTab();
+      tab.enqueue('upsert_score', CELL(1));
+      await fake.settle();
+      globalThis.getSupabase = () => ({
+        rpc(name, payload) {
+          calls.push(payload);
+          return Promise.resolve({ data: null, error: { code: '22023', status: 400, message: 'refused' } });
+        },
+      });
+      setOnline(true);
+      await tab.flush();
+      await fake.settle();
+      expect(tab.stats()).toMatchObject({ queued: 0, deadLettered: 1 });
+      expect(notes()).toEqual([]);
+      expect(fake.dump('fv-outbox', 'dead').map(r => r.entry.payload)).toEqual([CELL(1)]);
     });
 
     it('a page whose switch is off and moved every save back reads them all', async () => {

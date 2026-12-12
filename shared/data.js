@@ -392,7 +392,8 @@ function getSyncDotState() {
       return { status: 'error', title: 'Signed out — changes are waiting until you sign in' };
     if (!online && queued > 0) return { status: 'error', title: 'Offline — changes are saved on this device' };
     if (queued > 0) return { status: 'syncing', title: 'Syncing...' };
-    if (stats.unread) return { status: 'error', title: 'Changes may be waiting on this device — reload to send them' };
+    // The outbox's store may hold saves this page cannot read (stats().unread): told here only, never as unsent writes.
+    if (stats.unread) return { status: 'error', title: 'Some changes may be waiting on this device' };
     if (photos) return photos;
     return { status: 'idle', title: 'All changes saved' };
   }
@@ -1401,8 +1402,7 @@ function _hasUnsentWrites() {
   var q = window.v2Queue;
   if (!q || typeof q.stats !== 'function') return false;
   try {
-    const st = q.stats(); // `unread`: the outbox's store may hold saves this page cannot read
-    return (st.queued || 0) > 0 || !!st.unread;
+    return (q.stats().queued || 0) > 0;
   } catch (e) {
     return false;
   }

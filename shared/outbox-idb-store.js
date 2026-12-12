@@ -55,6 +55,8 @@ class IdbStore {
     this.ready = false;
     /** @type {Set<string>} ids whose note this tab wrote, not yet committed */
     this.mine = new Set();
+    /** @type {Set<string>} ids moving to the failed list, not yet committed there: their notes stay till then */
+    this.moving = new Set();
     /** @type {BroadcastChannel | null} */
     this.channel = null;
     this.syncing = false;
@@ -275,13 +277,13 @@ class IdbStore {
    * @param {(answer: OutboxAnswer) => void} cb
    */
   apply(writes, cb) {
-    if (!this.fell && !this.closed) OutboxNotes.before(writes, this.mine); // closed: Sign Out deleted the database
+    if (!this.fell && !this.closed) OutboxNotes.before(writes, this.mine, this.moving); // closed: Sign Out deleted the database
     const go = () => {
       // Handed to localStorage's outbox (IndexedDB gave up), as a commit would: their notes go, or the next page on
       // IndexedDB would put back and send again what this page sends from there.
       if (this.fell)
         return this.fell.apply(writes, a => {
-          if (!a.error) OutboxNotes.kept(writes, this.mine);
+          if (!a.error) OutboxNotes.kept(writes, this.mine, this.moving);
           cb(a);
         });
       if (!this.db) return cb({ lost: [], error: new Error('The outbox store is closed') });
@@ -320,7 +322,7 @@ class IdbStore {
     };
     const committed = () => {
       this.lastSeen = out.vb + 1;
-      OutboxNotes.kept(writes, this.mine); // rule 2: stored, or refused for good (its id holds another write)
+      OutboxNotes.kept(writes, this.mine, this.moving); // rules 2, 3: stored, or refused for good (its id holds another write)
       this.tell(out.vb, out.effect);
       const answer = { lost: out.lost, error: null };
       cb(snap ? Object.assign(answer, { snapshot: snap }) : Object.assign(answer, { effect: out.effect }));
@@ -331,6 +333,7 @@ class IdbStore {
   clear() {
     OutboxNotes.all().forEach(e => OutboxNotes.drop(String(e.id)));
     this.mine.clear();
+    this.moving.clear();
     this.whenOpen(() => {
       if (this.fell) return this.fell.clear();
       if (!this.db) return;
