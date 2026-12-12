@@ -135,7 +135,7 @@ function isBridge(st) {
    its end is not on window until the whole file has run. A read of window.X that runs while the file loads, after
    where the old set was (in a top-level statement, or a closure called at once), found it set before and finds
    nothing now. teacher/preview-send.js's PreviewSend read window.StudentPage that way (Dec 12 2026). Reads inside a
-   function called later are fine: the bridge has run by then. */
+   function called later are fine: the bridge has run by then. So is a read inside the name's own statement. */
 const WINDOWS = new Set(['window', 'self', 'globalThis']);
 function loadTimeWindowReads(ast, names) {
   const found = [];
@@ -161,9 +161,21 @@ function loadTimeWindowReads(ast, names) {
       else if (v && typeof v.type === 'string') visit(v, node);
     }
   };
+  /* A name counts only after its own statement: inside that statement the old file read window.X before its own
+     `window.X =` had run too (a copy loaded before, as photo-queue.js's release of an old copy). */
+  const declares = (st, n) => {
+    const d = st.type === 'ExportNamedDeclaration' ? st.declaration : null;
+    return !!d && (d.id ? d.id.name === n : (d.declarations || []).some(x => x.id && x.id.name === n));
+  };
+  const live = new Set();
   for (const st of ast.body) {
     if (isBridge(st)) break;
-    visit(st.type === 'ExportNamedDeclaration' && st.declaration ? st.declaration : st, null);
+    if (live.size) {
+      const before = found.length;
+      visit(st.type === 'ExportNamedDeclaration' && st.declaration ? st.declaration : st, null);
+      found.splice(before, found.length - before, ...found.slice(before).filter(m => live.has(m.property.name)));
+    }
+    for (const n of names) if (declares(st, n)) live.add(n);
   }
   return found;
 }
