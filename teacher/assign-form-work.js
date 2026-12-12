@@ -2,7 +2,14 @@
 /* assign-form-work.js — Assignments: Student Work, handouts and links on the form. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignFormWork = (function () {
+import { AssignFormCard } from './assign-form-card.js';
+import { AssignFormGroups } from './assign-form-groups.js';
+import { AssignFormPeek } from './assign-form-peek.js';
+import { AssignFormRec } from './assign-form-rec.js';
+import { addAssessmentHandout, addAssessmentLink, removeAssessmentResource } from '../shared/data-resources.js';
+import { afterDueChoices, afterDueTermDay } from '../shared/data-work-until.js';
+
+export const AssignFormWork = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -913,3 +920,5 @@
     _setFormWorkUntil: _setFormWorkUntil,
   };
 })();
+
+window.AssignFormWork = AssignFormWork; // bridge until the classic files that read it import it
