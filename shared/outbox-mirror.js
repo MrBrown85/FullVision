@@ -25,6 +25,7 @@
  */
 import { OutboxStore } from './outbox-store.js';
 import { OutboxMirrorIdb } from './outbox-mirror-idb.js';
+import { OutboxOld } from './outbox-old.js';
 
 export const OutboxMirror = (function () {
   'use strict';
@@ -126,10 +127,7 @@ export const OutboxMirror = (function () {
         const part = load('q');
         return { entries: part.entries || [], last_flush_at: /** @type {string | null} */ (held.lastFlushAt) };
       },
-      failed: function () {
-        if (!store.sync) return later.failed();
-        return load('dead').dead || [];
-      },
+      failed: () => (store.sync ? load('dead').dead || [] : later.failed()),
       save: function (name, after, flushedAt, done) {
         if (!store.sync) return later.save(name, after, flushedAt, done);
         const before = listOf(held[name], name);
@@ -148,6 +146,7 @@ export const OutboxMirror = (function () {
       catchUp: cb => (store.catchUp && !store.sync ? store.catchUp(cb) : cb()),
       storageFull: () => !!late && !store.sync && late.storageFull(),
       unread: () => !!store.unread,
+      others: () => (store.kind === 'idb' ? OutboxOld.readOld().entries : []), // the old outbox, read only
     };
   }
 

@@ -309,3 +309,92 @@ test('a mark is in IndexedDB a few milliseconds after it is made; until then in 
   expect(gaps.every(g => g.noted)).toBe(true); // the note covers the gap
   expect(ms[19]).toBeLessThan(1000);
 });
+
+/* A page whose IndexedDB answers late (the review of slice 2, finding 4). Until the outbox has loaded, nothing may read
+   it as empty: the class is not loaded (initData waits, so the server's copy is not taken over a class with saves
+   waiting), a create's record is not forgotten (_prunePendingCreates waits), and the old Undo-held deletes are still
+   dropped (dropHeldStudentDeletes waits). The test holds the database's open
+   until the page has asked for its class list and had time to load its class, then lets it go. */
+async function openTabSlowOutbox(context) {
+  const page = await context.newPage();
+  if (process.env.FV_SLOW && context.browser().browserType().name() === 'chromium') {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_SLOW) });
+  }
+  page.errors = [];
+  page.on('pageerror', e => page.errors.push(e.message));
+  await page.addInitScript(() => {
+    const open = IDBFactory.prototype.open;
+    let held = [];
+    window.__e2eOutboxOpen = () => {
+      const run = held;
+      held = null;
+      run.forEach(go => go());
+    };
+    IDBFactory.prototype.open = function (name) {
+      if (name !== 'fv-outbox' || !held) return open.apply(this, arguments);
+      const args = arguments;
+      const req = {}; // stands in for the request until the test lets the open go
+      held.push(() => {
+        const real = open.apply(this, args);
+        ['onupgradeneeded', 'onsuccess', 'onerror'].forEach(k => {
+          real[k] = e => {
+            req.result = real.result;
+            req.error = real.error;
+            if (req[k]) req[k](e);
+          };
+        });
+      });
+      return req;
+    };
+  });
+  await mockAuth(page);
+  await seedClass(page);
+  await page.addInitScript(() => (window.__e2eFailWrites = true));
+  await page.goto('/gradebook?course=' + CID);
+  return page;
+}
+
+const idmap = page => page.evaluate(() => JSON.parse(localStorage.getItem('fv-idmap-v1') || '{}'));
+const asked = (page, re) =>
+  page.evaluate(src => (window.__e2eRpcLog || []).filter(c => new RegExp(src).test(c.name)).length, re);
+
+test('a page whose outbox loads late: its class waits for it, and a waiting create keeps its record', async ({
+  context,
+}) => {
+  const first = await openTab(context);
+  await openScores(first);
+  await typeMark(first, SIDS[0], '6');
+  await first.evaluate(cid => window.Router.navigate('/assignments?course=' + cid), CID);
+  await first.locator('[data-action="addModuleInline"]').first().click();
+  // A student delete an old client held for its Undo toast: start-up drops it (dropHeldStudentDeletes), once loaded.
+  await first.evaluate(sid => {
+    const opts = { blockedOn: ['undo-window'], noFlush: true };
+    window.v2Queue.enqueue('delete_student', { p_enrollment_id: sid }, opts);
+  }, SIDS[5]);
+  await expect
+    .poll(async () => (await outboxHeld(first)).entries.map(e => e.endpoint).filter(n => n !== 'note_course_opened'))
+    .toEqual(['upsert_score', 'upsert_module', 'delete_student']);
+  const records = (await idmap(first))[CID];
+  expect(Object.values(records).some(r => r.kind === 'module' && r.queued)).toBe(true);
+  await first.close();
+
+  const next = await openTabSlowOutbox(context);
+  await expect.poll(() => asked(next, '^(bootstrap_teacher|list_teacher_courses)$')).toBeGreaterThan(0);
+  // Long enough for a page that did not wait to draw its class, with a sync dot that says all is saved.
+  await next.waitForTimeout(1000);
+  expect(await next.locator('#dock-mount nav').count()).toBe(0);
+  expect(await asked(next, '^get_class_bundle$')).toBe(0);
+  await next.evaluate(() => window.__e2eOutboxOpen());
+  await next.waitForSelector('#dock-mount nav', { timeout: 15_000 });
+  await next.evaluate(() => window.v2Queue.ready());
+  await expect.poll(() => next.evaluate(() => window.v2Queue.queued('upsert_module').length)).toBe(1);
+  expect((await idmap(next))[CID]).toEqual(records); // not forgotten
+  await expect.poll(() => next.evaluate(() => window.v2Queue.queued('delete_student').length)).toBe(0);
+  // Saves wait: the device's copy stays, with the mark, and the server's copy is not asked for over it.
+  expect(await next.evaluate(() => window.v2Queue.stats().queued)).toBeGreaterThanOrEqual(2);
+  expect(await asked(next, '^get_class_bundle$')).toBe(0);
+  await openScores(next);
+  await expect(cell(next, SIDS[0])).toContainText('6');
+  expect(next.errors).toEqual([]);
+});

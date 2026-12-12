@@ -68,5 +68,23 @@ export const OutboxNotes = (function () {
     return out.sort((a, b) => String(a.created_at || '').localeCompare(String(b.created_at || '')));
   }
 
-  return { PREFIX: PREFIX, put: put, drop: drop, all: all };
+  /**
+   * Rules 1 and 3, before a transaction: each new entry's note is written (its id into `mine`, until its commit), and
+   * a deleted entry's removed, unless its own add has not committed (in `mine`): that commit removes it, and comes first.
+   * @param {OutboxWrite[]} writes
+   * @param {Set<string>} mine
+   */
+  function before(writes, mine) {
+    writes.forEach(w => {
+      if (w.store !== 'q') return;
+      if (w.op === 'add' || w.op === 'take') {
+        const e = /** @type {QueueEntry} */ (w.entry);
+        if (put(e)) mine.add(String(e.id));
+      }
+      const gone = w.op === 'del' || (w.op === 'take' && w.expect) ? /** @type {QueueEntry} */ (w.expect) : null;
+      if (gone && !mine.has(String(gone.id))) drop(String(gone.id));
+    });
+  }
+
+  return { PREFIX: PREFIX, put: put, drop: drop, all: all, before: before };
 })();

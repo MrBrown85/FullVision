@@ -23,4 +23,6 @@ interface OutboxMirror {
   storageFull(): boolean;
   /** IndexedDB did not answer in time: it may hold saves this page cannot read. */
   unread(): boolean;
+  /** On IndexedDB, the old localStorage outbox's entries, read only (shared/offline-queue.js _waiting). */
+  others(): QueueEntry[];
 }

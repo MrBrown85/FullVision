@@ -747,6 +747,7 @@
       catchUp: cb => cb(),
       storageFull: () => false,
       unread: () => false,
+      others: () => [],
     };
   }
 
@@ -774,19 +775,12 @@
     return answer.lost;
   }
 
-  /* The queue as readers see it: on IndexedDB with the old localStorage outbox's entries after it while that is not this
-     tab's to take in (a tab of an older build, or one on localStorage, holds its lock: docs/plans/outbox-indexeddb-plan.md,
-     "Old tabs beside new ones"). So a create there keeps its re-key and a save there is not drawn over or counted as
-     saved. Read only: never sent or changed from here. */
+  /* The queue as readers see it: on IndexedDB, with the old localStorage outbox's entries while an older tab holds them
+     (plan, "Old tabs beside new ones"), read only, so they are not pruned, drawn over or counted as saved. */
   function _waiting() {
     const q = _readQueue();
-    /** @type {QueueFile | null} */
-    let old = null;
-    try {
-      old = _mirror.kind() === 'idb' ? JSON.parse(localStorage.getItem('fv-sync-queue-v1') || 'null') : null;
-    } catch (e) {}
     const ids = new Set(q.entries.map(e => e.id));
-    if (old && Array.isArray(old.entries)) q.entries.push(...old.entries.filter(e => e && !ids.has(e.id)));
+    q.entries.push(..._mirror.others().filter(e => !ids.has(e.id)));
     return q;
   }
 

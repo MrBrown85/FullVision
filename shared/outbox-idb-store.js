@@ -5,10 +5,8 @@
  * top of shared/outbox-idb.js and shared/outbox-notes.js. This file is the
  * store the mirror (shared/outbox-mirror.js) works through:
  *
- *   load(cb)       once: everything, with each note whose entry is not stored
- *                  put back (oldest first) in the same transaction. The read
- *                  starts as soon as the database opens, before anyone asks:
- *                  a page opens its store early (shared/outbox-store.js).
+ *   load(cb)       once: everything, read as soon as the database opens, with
+ *                  the notes put back (shared/outbox-idb-first.js).
  *   apply(w, cb)   one readwrite transaction; cb after it commits, with what
  *                  was lost, and what it changed (effect) or, if another tab
  *                  wrote since this one last looked, everything (snapshot).
@@ -22,17 +20,14 @@
  * Calls wait for the database to open, and writes for the first load. If it
  * will not open (a private window), the store becomes the localStorage one:
  * what waited is done there, in order, after reading it, and `sync` turns
- * true. So it does when the open and the first load take longer than
- * OutboxIdb.LIMIT_MS (an IndexedDB that never answers, as Safari's has done):
- * then `unread` is true, for IndexedDB may hold saves this page cannot read.
- * The page leaves them there for the next page, writing nothing to the
- * database. A first read whose put-back fails (a full device) is read again
- * without it, and the notes it could not put back come with what it read
- * (`unstored`) for this tab to keep and ask again. Sign Out deletes the
- * database (shared/supabase.js): the connection closes when asked, and calls
- * after that answer with an error.
+ * true. So it does when the open and first load take longer than
+ * OutboxIdb.LIMIT_MS (Safari's IndexedDB has never answered), and `unread`
+ * says IndexedDB may hold saves this page cannot read: they stay there for
+ * the next page. Sign Out deletes the database (shared/supabase.js): the
+ * connection closes when asked, and calls after that answer with an error.
  */
 import { OutboxIdb } from './outbox-idb.js';
+import { OutboxFirst } from './outbox-idb-first.js';
 import { OutboxNotes } from './outbox-notes.js';
 import { OutboxOld } from './outbox-old.js';
 
@@ -94,7 +89,7 @@ class IdbStore {
     };
     this.openChannel();
     this.runWaiting();
-    if (!this.started) this.readFirst(d); // before anyone asks: load() takes what it read
+    if (!this.started) OutboxFirst.read(this, d); // before anyone asks: load() takes what it read
   }
 
   /**
@@ -256,72 +251,6 @@ class IdbStore {
   }
 
   /**
-   * The first read, with every note whose entry is not stored put back, oldest first, in the same transaction; then
-   * the old outbox, if it may be taken; then ready. If it fails (putting back grew a full device), readAgain.
-   * @param {IDBDatabase} db
-   */
-  readFirst(db) {
-    this.started = true;
-    const t = (this.reading = db.transaction(['q', 'dead', 'meta'], 'readwrite'));
-    /** @type {OutboxContents} */
-    let all = {};
-    /** @type {QueueEntry[]} */
-    const back = [];
-    let vb = 0;
-    const getV = t.objectStore('meta').get('v');
-    getV.onsuccess = () => {
-      vb = getV.result || 0;
-      OutboxIdb.readAll(t, got => {
-        all = got;
-        const stored = new Set((got.entries || []).map(e => String(e.id)));
-        OutboxNotes.all().forEach(e => {
-          if (stored.has(String(e.id)) || this.mine.has(String(e.id))) return;
-          stored.add(String(e.id));
-          back.push(e);
-          t.objectStore('q').add({ id: String(e.id), entry: e });
-        });
-        if (back.length) t.objectStore('meta').put(vb + 1, 'v');
-      });
-    };
-    const read = () => {
-      all.entries = (all.entries || []).concat(back);
-      if (back.length)
-        this.tell(
-          vb,
-          back.map(e => ({ store: 'q', op: 'add', entry: e })),
-        );
-      this.loaded(all, back.length ? vb + 1 : vb);
-    };
-    OutboxIdb.ended(t, read, error => {
-      console.warn('[v2Queue] the outbox could not be read with its notes put back; reading it without:', error);
-      if (this.db === db) this.readAgain(db);
-    });
-  }
-
-  /**
-   * The first read again, without writing: each note whose entry is not stored comes as `unstored`, and stays a note
-   * until this tab's copy has it stored. If this fails too, the page keeps the outbox in localStorage (unread).
-   * @param {IDBDatabase} db
-   */
-  readAgain(db) {
-    const t = (this.reading = db.transaction(['q', 'dead', 'meta'], 'readonly'));
-    /** @type {OutboxContents} */
-    let all = {};
-    let v = 0;
-    const getV = t.objectStore('meta').get('v');
-    getV.onsuccess = () => {
-      v = getV.result || 0;
-      OutboxIdb.readAll(t, got => (all = got));
-    };
-    const read = () => {
-      const stored = new Set((all.entries || []).map(e => String(e.id)));
-      all.unstored = OutboxNotes.all().filter(e => !stored.has(String(e.id)) && !this.mine.has(String(e.id)));
-      this.loaded(all, v);
-    };
-    OutboxIdb.ended(t, read, error => this.db === db && this.fallBack(error, true));
-  }
-
-  /**
    * The first read is in: the notes of what it holds are removed, the caller has it, and the old outbox is taken in.
    * @param {OutboxContents} all
    * @param {number} v the store's version it read
@@ -338,28 +267,11 @@ class IdbStore {
   }
 
   /**
-   * Rules 1 and 3 of the notes, before the transaction: a new entry's note is written, and a deleted entry's removed
-   * (unless its own add has not committed: that commit removes it, and comes first).
-   * @param {OutboxWrite[]} writes
-   */
-  notesBefore(writes) {
-    writes.forEach(w => {
-      if (w.store !== 'q') return;
-      if (w.op === 'add' || w.op === 'take') {
-        const e = /** @type {QueueEntry} */ (w.entry);
-        if (OutboxNotes.put(e)) this.mine.add(String(e.id));
-      }
-      const gone = w.op === 'del' || (w.op === 'take' && w.expect) ? /** @type {QueueEntry} */ (w.expect) : null;
-      if (gone && !this.mine.has(String(gone.id))) OutboxNotes.drop(String(gone.id));
-    });
-  }
-
-  /**
    * @param {OutboxWrite[]} writes
    * @param {(answer: OutboxAnswer) => void} cb
    */
   apply(writes, cb) {
-    if (!this.fell && !this.closed) this.notesBefore(writes); // closed: Sign Out deleted the database
+    if (!this.fell && !this.closed) OutboxNotes.before(writes, this.mine); // closed: Sign Out deleted the database
     const go = () => {
       if (this.fell) return this.fell.apply(writes, cb);
       if (!this.db) return cb({ lost: [], error: new Error('The outbox store is closed') });
