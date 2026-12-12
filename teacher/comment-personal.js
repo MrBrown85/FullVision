@@ -30,7 +30,7 @@
    idempotency key). In Demo Mode everything stays on this computer. A
    failed list (no table yet, offline, signed out) leaves the device copy,
    which is empty until something is kept. */
-window.PersonalBank = (function () {
+export const PersonalBank = (function () {
   'use strict';
 
   var MIN_WORDS = 6;
@@ -2208,3 +2208,5 @@ window.PersonalBank = (function () {
     },
   };
 })();
+
+window.PersonalBank = PersonalBank; // bridge until the classic files that read it import it

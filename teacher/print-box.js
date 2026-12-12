@@ -18,7 +18,7 @@
    This file is the markup; teacher/print-box-bind.js wires a box once it
    is in the page (PrintBox.bind). Moved here from Print Grades (teacher/grades-print.js), whose
    menus, switches and preview this keeps. */
-window.PrintBox = (function () {
+export const PrintBox = (function () {
   'use strict';
 
   var CHEVRON =
@@ -252,3 +252,5 @@ window.PrintBox = (function () {
     printLabel: printLabel,
   };
 })();
+
+window.PrintBox = PrintBox; // bridge until the classic files that read it import it

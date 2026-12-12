@@ -8,7 +8,10 @@
    (draft_meta.habit_choice), so Generate keeps it (CommentBank.habitPlan
    follows it, and reconcile() puts back what a draft left out). All the
    words come from the bank's own frames and the realiser. No grade math. */
-window.ReportWcHabits = (function () {
+import { ReportWcBoxes } from './report-wc-boxes.js';
+import { ReportWcParts } from './report-wc-parts.js';
+
+export const ReportWcHabits = (function () {
   'use strict';
 
   var P = ReportWcParts;
@@ -330,3 +333,5 @@ window.ReportWcHabits = (function () {
     reconcile: reconcile,
   };
 })();
+
+window.ReportWcHabits = ReportWcHabits; // bridge until the classic files that read it import it

@@ -260,7 +260,7 @@ export const WritingComments = (function () {
       var at = selected();
       return at ? begin(at) : pick(!on.picking);
     }
-    if (w === 'float') return begin(selected());
+    if (w === 'float') return begin(/** @type {any} */ (selected()));
     if (w === 'save') return commit();
     if (w === 'close') return close();
     if (w === 'bank') return V.toggleBank(on);
@@ -270,7 +270,7 @@ export const WritingComments = (function () {
     if (w === 'addbank') return addToBank(act.getAttribute('data-id') || '');
     if (on.picking && on.box.contains(t)) {
       e.preventDefault();
-      return begin(Marks.sentenceAt(on.box, e.clientX, e.clientY));
+      return begin(/** @type {any} */ (Marks.sentenceAt(on.box, e.clientX, e.clientY)));
     }
     // A card or its words: both light up (again: neither).
     var card = t.closest && t.closest('.wc-card[data-id]');

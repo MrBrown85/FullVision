@@ -44,7 +44,7 @@ export const GradesPrint = (function () {
    * @returns {F}
    */
   var _inReportScores = function (fn) {
-    return ReportScores.scoped('printGrades', fn);
+    return /** @type {any} */ (ReportScores).scoped('printGrades', fn);
   };
   var buildModel = _inReportScores(buildModelBare);
   var cellText = _inReportScores(cellTextBare);
@@ -1962,7 +1962,7 @@ export const GradesPrint = (function () {
       summary: '',
       print: 'Print',
     });
-    _state.unbind = PrintBox.bind(overlay, _handlers);
+    _state.unbind = /** @type {any} */ (PrintBox).bind(overlay, _handlers);
     document.body.appendChild(overlay);
     _refreshPreview();
     var first = /** @type {HTMLElement | null} */ (overlay.querySelector('#pb-sheet [aria-checked="true"]'));

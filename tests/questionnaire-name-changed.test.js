@@ -16,7 +16,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 let RQ = ReportQuestionnaire;
 /* The page loaded again: the questionnaire with nothing in memory. */
 const reload = () => {
-  runInThisContext(appSource('teacher/report-questionnaire.js'), {
+  // In a block: the module's text declares a const, which a second run at the top level could not declare again.
+  runInThisContext('{' + appSource('teacher/report-questionnaire.js') + '\n}', {
     filename: 'teacher/report-questionnaire.js',
   });
   RQ = window.ReportQuestionnaire;

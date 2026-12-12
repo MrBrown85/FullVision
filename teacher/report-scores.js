@@ -31,7 +31,9 @@
       give the set calc.js is using at that moment.
    3. Anything a report keeps to draw faster. Its key holds
       reportScoreSet(surface), so the two sets never share a kept copy. */
-window.ReportScores = (function () {
+import { getRubricCriterionOwn } from '../shared/data-report-notes.js';
+
+export const ReportScores = (function () {
   'use strict';
 
   /* Which grades each surface uses (plan 1.3, "Which grades each screen
@@ -340,3 +342,5 @@ window.ReportScores = (function () {
   };
   return api;
 })();
+
+window.ReportScores = ReportScores; // bridge until the classic files that read it import it

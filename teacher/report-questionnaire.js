@@ -8,7 +8,20 @@
    (teacher/comment-bank.js). The class's roster is the app's sidebar, which
    this page marks Needs Approval or ticked. Approve and Next in the toolbar
    saves the comment as approved and opens the next student. */
-window.ReportQuestionnaire = (function () {
+import { CommentRealiser } from './comment-realiser.js';
+import { REPORTING_BASIS_NOTE, studentGradeBadges } from '../shared/calc.js';
+import { ReportQnBrowseCases } from './report-qn-browse-cases.js';
+import { ReportQnVoiceObservations } from './report-qn-voice-observations.js';
+import { ReportWc } from './report-wc.js';
+import { ReportWcComment } from './report-wc-comment.js';
+import { ReportWcEnv } from './report-wc-env.js';
+import { ReportWcHabits } from './report-wc-habits.js';
+import { ReportWcHost } from './report-wc-host.js';
+import { ReportWcLook } from './report-wc-look.js';
+import { ReportWcParts } from './report-wc-parts.js';
+import { saveReportConfig, saveTermAttendance } from '../shared/data-term-ratings.js';
+
+export const ReportQuestionnaire = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -419,9 +432,15 @@ window.ReportQuestionnaire = (function () {
         if (others.indexOf(n) < 0) others.push(n);
       });
     });
-    var items = PersonalBank.fromRows(_rowsFor(st, f), _bankContext(pageState._activeCourse, st, f), f, st, {
-      others: others,
-    });
+    var items = PersonalBank.fromRows(
+      /** @type {any} */ (_rowsFor(st, f)),
+      _bankContext(pageState._activeCourse, st, f),
+      f,
+      st,
+      {
+        others: others,
+      },
+    );
     PersonalBank.noteApproved(pageState._activeCourse, termId, st.id, displayNameWithLast(st), items);
   }
 
@@ -691,7 +710,7 @@ window.ReportQuestionnaire = (function () {
     if (marks && stale.hasGrade) {
       grade =
         'The grade is now ' +
-        headerGrade(cid, student.id, _facts(student), getTermId()).big +
+        /** @type {any} */ (headerGrade)(cid, student.id, _facts(student), getTermId()).big +
         '.' +
         (stale.gradeChanged ? '' : ' The grade sentence still holds.');
     }
@@ -1602,7 +1621,7 @@ window.ReportQuestionnaire = (function () {
     });
     var other = plainComment((getStudentTermRating(cid, w.student.id, getTermId()) || {}).narrative || '');
     var gradeOf = function (/** @type {FvStudent} */ s) {
-      var h = headerGrade(cid, s.id, _facts(s, true), getTermId());
+      var h = /** @type {any} */ (headerGrade)(cid, s.id, _facts(s, true), getTermId());
       return h && h.big ? h.big : '';
     };
     var g1 = gradeOf(student);
@@ -2690,7 +2709,7 @@ window.ReportQuestionnaire = (function () {
     var picked = _pickedDeadline(f);
     var date = p.key === 'ieDeadline';
     var flag = date && !picked;
-    var source = p.source || _requiredSource(cid, student, f, p.key);
+    var source = p.source || /** @type {any} */ (_requiredSource)(cid, student, f, p.key);
     // The source reads as the box's tooltip. A part with no sentence shows
     // one button in its place, never grey text; only a date that cannot
     // stand says in a line what to pick.
@@ -3468,7 +3487,7 @@ window.ReportQuestionnaire = (function () {
     var toks = CommentRealiser.tokens(r.s.text, function (/** @type {string} */ k) {
       var x = v[k] == null ? '' : String(v[k]);
       // A title is read with its quotes; the realiser puts them back.
-      return CommentRealiser.TITLE_SLOTS[k] ? x.replace(/^[“"]/, '').replace(/[”"]$/, '') : x;
+      return /** @type {any} */ (CommentRealiser.TITLE_SLOTS)[k] ? x.replace(/^[“"]/, '').replace(/[”"]$/, '') : x;
     });
     var back = function (/** @type {boolean} */ named) {
       return CommentRealiser.render(toks, whoWas, { named: named }) === r.text;
@@ -3487,7 +3506,7 @@ window.ReportQuestionnaire = (function () {
       if (r.edited || r.kept || r.classLine) return r;
       var toks = whoWas ? _writtenToks(r, whoWas) : null;
       if (!toks && r.raw && r.raw.toks) {
-        toks = r.raw.toks;
+        toks = /** @type {any} */ (r.raw.toks);
         if (ctxWas && r.s && JSON.stringify(CommentBank.sentenceTokens(r.s, ctxWas)) === JSON.stringify(toks))
           toks = CommentBank.sentenceTokens(r.s, ctx);
       }
@@ -3573,9 +3592,9 @@ window.ReportQuestionnaire = (function () {
     if (stored && stored.subj && approvedText === plain) return _samePronouns(stored, now) ? null : stored;
     var nowWords = _pronounWords(now);
     var cands = PRONOUN_SETS.map(function (s) {
-      return ReportBlocks.getPronouns({ pronouns: s });
+      return ReportBlocks.getPronouns(/** @type {any} */ ({ pronouns: s }));
     });
-    if (stored && stored.subj) cands.unshift(stored);
+    if (stored && stored.subj) cands.unshift(/** @type {any} */ (stored));
     var best = /** @type {QnPronouns | null} */ (null);
     var bestN = -1;
     var cur = /** @type {number | null} */ (null);
@@ -5855,7 +5874,9 @@ window.ReportQuestionnaire = (function () {
     var ctx = _bankContext(pageState._activeCourse, st, f);
     var bind = _ownBind(st, ctx);
     if (!(/** @type {{ row?: any, step?: string }} */ (bind).row) && !bind.step) return null;
-    return PersonalBank.compose(pageState._own.text, bind, ctx, f, st, { others: _othersOf(st) });
+    return PersonalBank.compose(pageState._own.text, /** @type {any} */ (bind), ctx, /** @type {any} */ (f), st, {
+      others: _othersOf(st),
+    });
   }
   /* What the box shows under the line: the sentence as it will be saved,
      when it is offered, and any advice. */
@@ -6022,7 +6043,11 @@ window.ReportQuestionnaire = (function () {
     var from = part;
     if (where === 'row' && !part) {
       var r = (_rows[_rowKey(st)] || [])[index];
-      var p = r ? partOf(r.step || (ReportWcParts.BOX_STEPS[/** @type {string} */ (r.inBox)] || [])[0]) : null;
+      var p = r
+        ? partOf(
+            r.step || (ReportWcParts.BOX_STEPS[/** @type {keyof typeof ReportWcParts.BOX_STEPS} */ (r.inBox)] || [])[0],
+          )
+        : null;
       from = p ? p.id : '';
       part = p && _ownStep(p.id) ? p.id : '';
     }
@@ -6815,9 +6840,11 @@ window.ReportQuestionnaire = (function () {
       },
     );
     var secs = /** @type {Record<string, { groupId: string }>} */ ({});
-    ReportBlocks.reportSections(cid).forEach(function (/** @type {{ id: string, groupId: string }} */ s) {
-      secs[s.id] = s;
-    });
+    /** @type {any} */ (ReportBlocks.reportSections(cid)).forEach(
+      function (/** @type {{ id: string, groupId: string }} */ s) {
+        secs[s.id] = s;
+      },
+    );
     var foldered = (comps || []).some(function (c) {
       return secs[c.id] && names[secs[c.id].groupId];
     });
@@ -7686,3 +7713,5 @@ window.ReportQuestionnaire = (function () {
     },
   };
 })();
+
+window.ReportQuestionnaire = ReportQuestionnaire; // bridge until the classic files that read it import it

@@ -1,3 +1,3 @@
-// What teacher/report-one-comment.js sets for other files to use, as the type check sees it.
-// Set on window by teacher/report-one-comment.js; read by name in files not type-checked yet.
-declare var ReportOneComment: any;
+// What teacher/report-one-comment.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var ReportOneComment: typeof import('../../../teacher/report-one-comment.js').ReportOneComment;

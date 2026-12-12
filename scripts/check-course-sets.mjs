@@ -10,6 +10,7 @@
 // warnings for a reviewer. Run it until it says "clean".
 import fs from 'fs';
 import vm from 'vm';
+import { appSource } from '../tests/helpers/app-source.js';
 
 const REPO = new URL('..', import.meta.url).pathname.replace(/\/$/, '');
 const file = process.argv[2];
@@ -35,8 +36,8 @@ for (const c of Object.values(cb))
 const ctx = { window: {}, console };
 ctx.self = ctx.window;
 vm.createContext(ctx);
-vm.runInContext(fs.readFileSync(REPO + '/teacher/comment-realiser.js', 'utf8'), ctx);
-vm.runInContext(fs.readFileSync(REPO + '/teacher/comment-lint.js', 'utf8'), ctx);
+vm.runInContext(appSource(REPO + '/teacher/comment-realiser.js'), ctx); // modules: without import and export words
+vm.runInContext(appSource(REPO + '/teacher/comment-lint.js'), ctx);
 vm.runInContext(fs.readFileSync(REPO + '/shared/comment-bank.js', 'utf8') + ';this.CB=COMMENT_BANK;', ctx);
 const lint = ctx.window.CommentLint;
 
