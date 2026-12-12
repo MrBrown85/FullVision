@@ -2,7 +2,16 @@
 /* assign-past.js — Assignments: Start From a Past Assessment. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignPast = (function () {
+import { AssignDraft } from './assign-draft.js';
+import { AssignFormEach } from './assign-form-each.js';
+import { AssignFormEachSave } from './assign-form-each-save.js';
+import { FactorField } from './factor-field.js';
+import { GradeChange } from './grade-change.js';
+import { Grader } from '../shared/grader.js';
+import { courseDisplayName } from '../shared/data-courses-terms.js';
+import { getAssessmentWeight, pieceTotal } from '../shared/calc.js';
+
+export const AssignPast = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -587,7 +596,7 @@
       // One dialog at a time: the edit offer first, then any new copies.
       Promise.resolve(before.copyGroup ? AssessmentCopy.offerLinkedEdit(srcCid, before, after) : null)
         .then(function () {
-          if (copyTargets.length) return AssessmentCopy.copyToClasses(srcCid, after, copyTargets);
+          if (copyTargets.length) return AssessmentCopy.copyToClasses(srcCid, after, /** @type {any} */ (copyTargets));
         })
         .then(render);
     }
@@ -768,3 +777,5 @@
     startFromPast: startFromPast,
   };
 })();
+
+window.AssignPast = AssignPast; // bridge until the classic files that read it import it

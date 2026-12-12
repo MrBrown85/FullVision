@@ -8,7 +8,7 @@
 
    AddWorkStage.stage(list)          the model (see below).
    AddWorkStage.run(stage, api, opts) the writes, each awaited in turn. */
-/** @type {any} */ (window).AddWorkStage = (function () {
+export const AddWorkStage = (function () {
   'use strict';
 
   function _maxPages() {
@@ -399,3 +399,5 @@
 
   return { stage: stage, run: run };
 })();
+
+window.AddWorkStage = AddWorkStage; // bridge until the classic files that read it import it

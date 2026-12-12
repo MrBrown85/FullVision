@@ -2,7 +2,18 @@
 /* assign-grader-work.js — The student's work in the grader. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignGraderWork = (function () {
+import { AddWorkFiles } from '../shared/add-work-files.js';
+import { Grader } from '../shared/grader.js';
+import { GraderFoot } from './grader-foot.js';
+import { GraderGroupRows } from './grader-group-rows.js';
+import { GraderPages } from './grader-pages.js';
+import { GraderTools } from './grader-tools.js';
+import { GraderTop } from './grader-top.js';
+import { GraderView } from './grader-view.js';
+import { KeptFile } from '../shared/kept-file.js';
+import { WritingWork } from '../shared/writing-work.js';
+
+export const AssignGraderWork = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -750,3 +761,5 @@
     workSurface: workSurface,
   };
 })();
+
+window.AssignGraderWork = AssignGraderWork; // bridge until the classic files that read it import it

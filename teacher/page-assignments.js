@@ -553,7 +553,9 @@ export const PageAssignments = (function () {
     _untaggedNote: _untaggedNote,
     _afGroupBox: _afGroupBox,
   });
-  AssignFormWork.configure({ pageState: pageState, _studentPageOn: _studentPageOn, _weekAfter: _weekAfter });
+  AssignFormWork.configure(
+    /** @type {any} */ ({ pageState: pageState, _studentPageOn: _studentPageOn, _weekAfter: _weekAfter }),
+  );
   AssignFormHelpers.configure({
     pageState: pageState,
     _blankWritten: _blankWritten,
@@ -651,39 +653,41 @@ export const PageAssignments = (function () {
     _syncCodes: _syncCodes,
     renderAssessForm: renderAssessForm,
   });
-  AssignPast.configure({
-    pageState: pageState,
-    _getAssessmentCategoryId: _getAssessmentCategoryId,
-    loadCollabData: loadCollabData,
-    renderCollabPanel: renderCollabPanel,
-    _commitOpenBlank: _commitOpenBlank,
-    _formAssessWeight: _formAssessWeight,
-    _formCategoryChosen: _formCategoryChosen,
-    _formChanges: _formChanges,
-    _formCompetencyTagged: _formCompetencyTagged,
-    _formMaxPoints: _formMaxPoints,
-    _formMaxPointsOk: _formMaxPointsOk,
-    _formModeOf: _formModeOf,
-    _formResBusy: _formResBusy,
-    _markFormStart: _markFormStart,
-    _persistPendingFormRubric: _persistPendingFormRubric,
-    _refreshCategoryHint: _refreshCategoryHint,
-    _refreshCountsToward: _refreshCountsToward,
-    _refreshDueHint: _refreshDueHint,
-    _saveFormRes: _saveFormRes,
-    _saveFormWork: _saveFormWork,
-    _syncCodes: _syncCodes,
-    _syncMaxPointsPicks: _syncMaxPointsPicks,
-    _tickExactly: _tickExactly,
-    _useRubricInForm: _useRubricInForm,
-    autoSetDueDate: autoSetDueDate,
-    hideNewForm: hideNewForm,
-    onRubricSelect: onRubricSelect,
-    render: render,
-    renderAssessForm: renderAssessForm,
-    setScoreMode: setScoreMode,
-    showNewForm: showNewForm,
-  });
+  AssignPast.configure(
+    /** @type {any} */ ({
+      pageState: pageState,
+      _getAssessmentCategoryId: _getAssessmentCategoryId,
+      loadCollabData: loadCollabData,
+      renderCollabPanel: renderCollabPanel,
+      _commitOpenBlank: _commitOpenBlank,
+      _formAssessWeight: _formAssessWeight,
+      _formCategoryChosen: _formCategoryChosen,
+      _formChanges: _formChanges,
+      _formCompetencyTagged: _formCompetencyTagged,
+      _formMaxPoints: _formMaxPoints,
+      _formMaxPointsOk: _formMaxPointsOk,
+      _formModeOf: _formModeOf,
+      _formResBusy: _formResBusy,
+      _markFormStart: _markFormStart,
+      _persistPendingFormRubric: _persistPendingFormRubric,
+      _refreshCategoryHint: _refreshCategoryHint,
+      _refreshCountsToward: _refreshCountsToward,
+      _refreshDueHint: _refreshDueHint,
+      _saveFormRes: _saveFormRes,
+      _saveFormWork: _saveFormWork,
+      _syncCodes: _syncCodes,
+      _syncMaxPointsPicks: _syncMaxPointsPicks,
+      _tickExactly: _tickExactly,
+      _useRubricInForm: _useRubricInForm,
+      autoSetDueDate: autoSetDueDate,
+      hideNewForm: hideNewForm,
+      onRubricSelect: onRubricSelect,
+      render: render,
+      renderAssessForm: renderAssessForm,
+      setScoreMode: setScoreMode,
+      showNewForm: showNewForm,
+    }),
+  );
   AssignRubricCriteria.configure({
     pageState: pageState,
     _cancelBlank: _cancelBlank,
@@ -817,48 +821,52 @@ export const PageAssignments = (function () {
     setAssessSearch: setAssessSearch,
     updateModuleName: updateModuleName,
   });
-  AssignDibels.configure({
-    pageState: pageState,
-    _cardMoreMenuHtml: _cardMoreMenuHtml,
-    _drawnReturn: _drawnReturn,
-    _gradeSubmissionsHtml: _gradeSubmissionsHtml,
-    _graderStatusButtons: _graderStatusButtons,
-    _groupRowStudents: _groupRowStudents,
-    _holdsGrades: _holdsGrades,
-    _inlineGraderHtml: _inlineGraderHtml,
-    _returnChipsHtml: _returnChipsHtml,
-    _returnDraftsButtonHtml: _returnDraftsButtonHtml,
-    _CHEVRON_ICON: _CHEVRON_ICON,
-    _MODULE_CHEVRON: _MODULE_CHEVRON,
-    _MODULE_TRASH: _MODULE_TRASH,
-    _RUBRIC_ICON: _RUBRIC_ICON,
-    _WARNING_ICON: _WARNING_ICON,
-    _cardHas: _cardHas,
-    _cardScoringBadges: _cardScoringBadges,
-    _categoryChipTip: _categoryChipTip,
-    _chipTipAttrs: _chipTipAttrs,
-    _getAssessmentCategoryId: _getAssessmentCategoryId,
-    _getCategoryName: _getCategoryName,
-    _graderHtml: _graderHtml,
-    _newQuizBtn: _newQuizBtn,
-    _scoreTagObjs: _scoreTagObjs,
-    render: render,
-    renderAssessForm: renderAssessForm,
-  });
-  AssignLedger.configure({
-    pageState: pageState,
-    _assignmentCommentCount: _assignmentCommentCount,
-    _groupRowFor: _groupRowFor,
-    _ledgerMembersHtml: _ledgerMembersHtml,
-    _ledgerStatusOrNoteHtml: _ledgerStatusOrNoteHtml,
-    _overallCommentFieldHtml: _overallCommentFieldHtml,
-    _returnMarkHtml: _returnMarkHtml,
-    _showFillUndo: _showFillUndo,
-    _statusLockAttrs: _statusLockAttrs,
-    _workIconHtml: _workIconHtml,
-    syncModRow: syncModRow,
-    render: render,
-  });
+  AssignDibels.configure(
+    /** @type {any} */ ({
+      pageState: pageState,
+      _cardMoreMenuHtml: _cardMoreMenuHtml,
+      _drawnReturn: _drawnReturn,
+      _gradeSubmissionsHtml: _gradeSubmissionsHtml,
+      _graderStatusButtons: _graderStatusButtons,
+      _groupRowStudents: _groupRowStudents,
+      _holdsGrades: _holdsGrades,
+      _inlineGraderHtml: _inlineGraderHtml,
+      _returnChipsHtml: _returnChipsHtml,
+      _returnDraftsButtonHtml: _returnDraftsButtonHtml,
+      _CHEVRON_ICON: _CHEVRON_ICON,
+      _MODULE_CHEVRON: _MODULE_CHEVRON,
+      _MODULE_TRASH: _MODULE_TRASH,
+      _RUBRIC_ICON: _RUBRIC_ICON,
+      _WARNING_ICON: _WARNING_ICON,
+      _cardHas: _cardHas,
+      _cardScoringBadges: _cardScoringBadges,
+      _categoryChipTip: _categoryChipTip,
+      _chipTipAttrs: _chipTipAttrs,
+      _getAssessmentCategoryId: _getAssessmentCategoryId,
+      _getCategoryName: _getCategoryName,
+      _graderHtml: _graderHtml,
+      _newQuizBtn: _newQuizBtn,
+      _scoreTagObjs: _scoreTagObjs,
+      render: render,
+      renderAssessForm: renderAssessForm,
+    }),
+  );
+  AssignLedger.configure(
+    /** @type {any} */ ({
+      pageState: pageState,
+      _assignmentCommentCount: _assignmentCommentCount,
+      _groupRowFor: _groupRowFor,
+      _ledgerMembersHtml: _ledgerMembersHtml,
+      _ledgerStatusOrNoteHtml: _ledgerStatusOrNoteHtml,
+      _overallCommentFieldHtml: _overallCommentFieldHtml,
+      _returnMarkHtml: _returnMarkHtml,
+      _showFillUndo: _showFillUndo,
+      _statusLockAttrs: _statusLockAttrs,
+      _workIconHtml: _workIconHtml,
+      syncModRow: syncModRow,
+      render: render,
+    }),
+  );
   AssignLevels.configure({
     pageState: pageState,
     _checksButtonHtml: _checksButtonHtml,
@@ -875,33 +883,35 @@ export const PageAssignments = (function () {
     _tagState: _tagState,
     render: render,
   });
-  AssignRubricGrading.configure({
-    pageState: pageState,
-    _graderStatusButtons: _graderStatusButtons,
-    _graderUnits: _graderUnits,
-    _gradingScope: _gradingScope,
-    _returnMarkHtml: _returnMarkHtml,
-    _returnsAfterEvent: _returnsAfterEvent,
-    _syncStatusLocks: _syncStatusLocks,
-    _unitIds: _unitIds,
-    _workIconHtml: _workIconHtml,
-    _levelInnerHtml: _levelInnerHtml,
-    _offerClearUndo: _offerClearUndo,
-    _showFillUndo: _showFillUndo,
-    _sixCriterionRowHtml: _sixCriterionRowHtml,
-    _sixRubricOf: _sixRubricOf,
-    _sixScoreNow: _sixScoreNow,
-    _syncTagRows: _syncTagRows,
-    _tagState: _tagState,
-    _writeSixScore: _writeSixScore,
-    fillScores: fillScores,
-    kbFocusCell: kbFocusCell,
-    ledgerStatusHtml: ledgerStatusHtml,
-    render: render,
-    rowScoreState: rowScoreState,
-    syncModRow: syncModRow,
-    syncModRows: syncModRows,
-  });
+  AssignRubricGrading.configure(
+    /** @type {any} */ ({
+      pageState: pageState,
+      _graderStatusButtons: _graderStatusButtons,
+      _graderUnits: _graderUnits,
+      _gradingScope: _gradingScope,
+      _returnMarkHtml: _returnMarkHtml,
+      _returnsAfterEvent: _returnsAfterEvent,
+      _syncStatusLocks: _syncStatusLocks,
+      _unitIds: _unitIds,
+      _workIconHtml: _workIconHtml,
+      _levelInnerHtml: _levelInnerHtml,
+      _offerClearUndo: _offerClearUndo,
+      _showFillUndo: _showFillUndo,
+      _sixCriterionRowHtml: _sixCriterionRowHtml,
+      _sixRubricOf: _sixRubricOf,
+      _sixScoreNow: _sixScoreNow,
+      _syncTagRows: _syncTagRows,
+      _tagState: _tagState,
+      _writeSixScore: _writeSixScore,
+      fillScores: fillScores,
+      kbFocusCell: kbFocusCell,
+      ledgerStatusHtml: ledgerStatusHtml,
+      render: render,
+      rowScoreState: rowScoreState,
+      syncModRow: syncModRow,
+      syncModRows: syncModRows,
+    }),
+  );
   AssignCommentPopover.configure({ pageState: pageState });
   AssignGraderKeys.configure({
     pageState: pageState,
@@ -966,38 +976,40 @@ export const PageAssignments = (function () {
     render: render,
     stepFocusStudent: stepFocusStudent,
   });
-  AssignGraderParts.configure({
-    pageState: pageState,
-    _graderForgetDrawn: _graderForgetDrawn,
-    _graderGrade: _graderGrade,
-    _graderShortLevels: _graderShortLevels,
-    _graderShowOn: _graderShowOn,
-    _graderShowWanted: _graderShowWanted,
-    _graderStops: _graderStops,
-    _holdsGrades: _holdsGrades,
-    _inlineReturnRowHtml: _inlineReturnRowHtml,
-    _inlineWorkHtml: _inlineWorkHtml,
-    _nextShownStop: _nextShownStop,
-    _refreshGraderReturn: _refreshGraderReturn,
-    _refreshGraderRevision: _refreshGraderRevision,
-    _refreshGraderShow: _refreshGraderShow,
-    _refreshGraderWas: _refreshGraderWas,
-    _refreshGraderWorkLine: _refreshGraderWorkLine,
-    _refreshReportNote: _refreshReportNote,
-    _returnDrafts: _returnDrafts,
-    _returnsAfterEvent: _returnsAfterEvent,
-    _stopShown: _stopShown,
-    _workStudent: _workStudent,
-    closeGrader: closeGrader,
-    _countsAsText: _countsAsText,
-    _dibelsLevelPillsHtml: _dibelsLevelPillsHtml,
-    _focusGraderPoints: _focusGraderPoints,
-    _graderHtml: _graderHtml,
-    _graderToTop: _graderToTop,
-    _printMarkHtml: _printMarkHtml,
-    _scoreTagObjs: _scoreTagObjs,
-    render: render,
-  });
+  AssignGraderParts.configure(
+    /** @type {any} */ ({
+      pageState: pageState,
+      _graderForgetDrawn: _graderForgetDrawn,
+      _graderGrade: _graderGrade,
+      _graderShortLevels: _graderShortLevels,
+      _graderShowOn: _graderShowOn,
+      _graderShowWanted: _graderShowWanted,
+      _graderStops: _graderStops,
+      _holdsGrades: _holdsGrades,
+      _inlineReturnRowHtml: _inlineReturnRowHtml,
+      _inlineWorkHtml: _inlineWorkHtml,
+      _nextShownStop: _nextShownStop,
+      _refreshGraderReturn: _refreshGraderReturn,
+      _refreshGraderRevision: _refreshGraderRevision,
+      _refreshGraderShow: _refreshGraderShow,
+      _refreshGraderWas: _refreshGraderWas,
+      _refreshGraderWorkLine: _refreshGraderWorkLine,
+      _refreshReportNote: _refreshReportNote,
+      _returnDrafts: _returnDrafts,
+      _returnsAfterEvent: _returnsAfterEvent,
+      _stopShown: _stopShown,
+      _workStudent: _workStudent,
+      closeGrader: closeGrader,
+      _countsAsText: _countsAsText,
+      _dibelsLevelPillsHtml: _dibelsLevelPillsHtml,
+      _focusGraderPoints: _focusGraderPoints,
+      _graderHtml: _graderHtml,
+      _graderToTop: _graderToTop,
+      _printMarkHtml: _printMarkHtml,
+      _scoreTagObjs: _scoreTagObjs,
+      render: render,
+    }),
+  );
   AssignGraderQueue.configure({
     pageState: pageState,
     _workLineText: _workLineText,
@@ -1013,29 +1025,31 @@ export const PageAssignments = (function () {
     openGrader: openGrader,
     render: render,
   });
-  AssignGraderNotes.configure({
-    pageState: pageState,
-    _addDocListener: _addDocListener,
-    _graderReleasePage: _graderReleasePage,
-    _checklistKey: _checklistKey,
-    _checklistMode: _checklistMode,
-    _criterionLevelNow: _criterionLevelNow,
-    _criterionState: _criterionState,
-    _graderNotesOpen: _graderNotesOpen,
-    _hideChipTip: _hideChipTip,
-    _isChecklistOpen: _isChecklistOpen,
-    _offerClearUndo: _offerClearUndo,
-    _pointsOverLimit: _pointsOverLimit,
-    _refreshGraderChrome: _refreshGraderChrome,
-    _sayPointsCapped: _sayPointsCapped,
-    _sixRubricOf: _sixRubricOf,
-    _sixScoreNow: _sixScoreNow,
-    _tagScoreKeys: _tagScoreKeys,
-    _tagState: _tagState,
-    _writeSixScore: _writeSixScore,
-    getRubricCriterion: getRubricCriterion,
-    render: render,
-  });
+  AssignGraderNotes.configure(
+    /** @type {any} */ ({
+      pageState: pageState,
+      _addDocListener: _addDocListener,
+      _graderReleasePage: _graderReleasePage,
+      _checklistKey: _checklistKey,
+      _checklistMode: _checklistMode,
+      _criterionLevelNow: _criterionLevelNow,
+      _criterionState: _criterionState,
+      _graderNotesOpen: _graderNotesOpen,
+      _hideChipTip: _hideChipTip,
+      _isChecklistOpen: _isChecklistOpen,
+      _offerClearUndo: _offerClearUndo,
+      _pointsOverLimit: _pointsOverLimit,
+      _refreshGraderChrome: _refreshGraderChrome,
+      _sayPointsCapped: _sayPointsCapped,
+      _sixRubricOf: _sixRubricOf,
+      _sixScoreNow: _sixScoreNow,
+      _tagScoreKeys: _tagScoreKeys,
+      _tagState: _tagState,
+      _writeSixScore: _writeSixScore,
+      getRubricCriterion: getRubricCriterion,
+      render: render,
+    }),
+  );
   AssignReturns.configure({
     pageState: /** @type {any} */ (pageState),
     _graderRevisionReturnHtml: _graderRevisionReturnHtml,
@@ -1050,24 +1064,26 @@ export const PageAssignments = (function () {
     render: render,
     stepFocusStudent: stepFocusStudent,
   });
-  AssignGraderWork.configure({
-    pageState: pageState,
-    _graderRevisionOf: _graderRevisionOf,
-    _revisionFirstDay: _revisionFirstDay,
-    _revisionFirstSub: _revisionFirstSub,
-    _revisionIn: _revisionIn,
-    _revisionWhen: _revisionWhen,
-    _formWorkDemo: _formWorkDemo,
-    _graderGroupView: _graderGroupView,
-    _graderPanelHtml: _graderPanelHtml,
-    _graderToTop: _graderToTop,
-    _graderUnits: _graderUnits,
-    _rowFillOptionsHtml: _rowFillOptionsHtml,
-    _setEveryonePlan: _setEveryonePlan,
-    _showFillUndo: _showFillUndo,
-    _unitIds: _unitIds,
-    render: render,
-  });
+  AssignGraderWork.configure(
+    /** @type {any} */ ({
+      pageState: pageState,
+      _graderRevisionOf: _graderRevisionOf,
+      _revisionFirstDay: _revisionFirstDay,
+      _revisionFirstSub: _revisionFirstSub,
+      _revisionIn: _revisionIn,
+      _revisionWhen: _revisionWhen,
+      _formWorkDemo: _formWorkDemo,
+      _graderGroupView: _graderGroupView,
+      _graderPanelHtml: _graderPanelHtml,
+      _graderToTop: _graderToTop,
+      _graderUnits: _graderUnits,
+      _rowFillOptionsHtml: _rowFillOptionsHtml,
+      _setEveryonePlan: _setEveryonePlan,
+      _showFillUndo: _showFillUndo,
+      _unitIds: _unitIds,
+      render: render,
+    }),
+  );
   AssignRevisions.configure({
     pageState: pageState,
     _criterionState: _criterionState,
@@ -1109,7 +1125,9 @@ export const PageAssignments = (function () {
   // aid:sid:critId. In All mode every one is open except those closed.
   var _openChecklists = new Set();
   var _closedChecklists = new Set();
-  AssignGraderNotes.configure({ _closedChecklists: _closedChecklists, _openChecklists: _openChecklists });
+  AssignGraderNotes.configure(
+    /** @type {any} */ ({ _closedChecklists: _closedChecklists, _openChecklists: _openChecklists }),
+  );
   // Checklists: Show | Hide on Advanced rubrics (decision 2, Oct 27): Show
   // opens every checklist, Hide closes them; a row's ☑ opens or closes one.
   var CHECKLIST_MODE_KEY = 'rsg-checklists';
@@ -1135,8 +1153,8 @@ export const PageAssignments = (function () {
   // Collaboration delegation (now in assign-collab.js)
   var AC = AssignCollab;
   AssignDragEvents.configure({ AC: AC });
-  AssignPast.configure({ AC: AC });
-  AssignFormWork.configure({ AC: AC });
+  AssignPast.configure(/** @type {any} */ ({ AC: AC }));
+  AssignFormWork.configure(/** @type {any} */ ({ AC: AC }));
   pageState.newCollaboration = /** @type {string} */ (/** @type {unknown} */ (undefined)); // alias for reads in save logic
   pageState.collabExcluded = /** @type {Set<string>} */ (/** @type {unknown} */ (undefined));
   pageState.collabPairs = /** @type {string[][]} */ (/** @type {unknown} */ (undefined));
@@ -1198,10 +1216,10 @@ export const PageAssignments = (function () {
     _syncCollabState();
   }
   function collabDragStart(/** @type {DragEvent} */ e, /** @type {string} */ sid, /** @type {unknown} */ fromGroup) {
-    AC.collabDragStart(e, sid, fromGroup);
+    AC.collabDragStart(/** @type {any} */ (e), sid, /** @type {any} */ (fromGroup));
   }
   function collabDrop(/** @type {DragEvent} */ e, /** @type {unknown} */ toGroup) {
-    AC.collabDrop(e, toGroup);
+    AC.collabDrop(/** @type {any} */ (e), /** @type {any} */ (toGroup));
     _syncCollabState();
   }
   function loadCollabData(/** @type {FvAssessment} */ assess) {
@@ -1543,9 +1561,9 @@ export const PageAssignments = (function () {
     assessments.push(newAssess);
     saveAssessments(pageState.activeCourse, assessments);
     AssignFormEachSave.toast(AssignFormEachSave.save(pageState, id, render));
-    _saveFormWork(pageState.activeCourse, id, formWork);
+    _saveFormWork(pageState.activeCourse, id, /** @type {any} */ (formWork));
     if (window.QuizBuilder) QuizBuilder.save(pageState.activeCourse, id);
-    _saveFormRes(pageState.activeCourse, id, formRes);
+    _saveFormRes(pageState.activeCourse, id, /** @type {any} */ (formRes));
     var keep = addAnother ? _formKeepForNext() : null;
     pageState.openAssessIds.clear();
     pageState.openAssessIds.add(id);
@@ -1563,7 +1581,7 @@ export const PageAssignments = (function () {
     // Once the copies exist, the card can show "Also in …". A form reopened
     // for the next one stays open through that render.
     if (copyTargets.length)
-      AssessmentCopy.copyToClasses(srcCid, newAssess, copyTargets).then(function () {
+      AssessmentCopy.copyToClasses(srcCid, newAssess, /** @type {any} */ (copyTargets)).then(function () {
         // A form reopened for the next one is left as the teacher has it;
         // the "Also in …" chips show at the next render.
         if (keep && pageState._showingNewForm && !pageState._editingAssessId) return;
@@ -1575,7 +1593,7 @@ export const PageAssignments = (function () {
   /* A fill's Undo toast. While it is up, Cmd+Z (Ctrl+Z) outside a text
      field takes the same Undo (_handleKeydown). */
   pageState._fillUndoOpen = false;
-  AssignLedger.configure({ _groupRows: _groupRows });
+  AssignLedger.configure(/** @type {any} */ ({ _groupRows: _groupRows }));
   // Set while the rubric view draws its Additional Tags rows.
   pageState._groupStripOff = false;
 
@@ -1666,7 +1684,7 @@ export const PageAssignments = (function () {
         if (window.AddFromClass) AddFromClass.open(pageState.activeCourse, render);
       },
       copyTargetToggle: function () {
-        if (window.AssessmentCopy) AssessmentCopy.toggleTarget(el);
+        if (window.AssessmentCopy) AssessmentCopy.toggleTarget(/** @type {any} */ (el));
       },
       copyDatesMode: function () {
         if (window.AssessmentCopy) AssessmentCopy.setDatesMode(el);
@@ -2042,7 +2060,7 @@ export const PageAssignments = (function () {
         confirmFillRubricAll(el.dataset.aid, parseInt(el.dataset.score, 10), el.dataset.label);
       },
       setDibelsPeriod: function () {
-        setDibelsPeriod(el.dataset.aid, el.dataset.period);
+        setDibelsPeriod(el.dataset.aid, /** @type {any} */ (el.dataset.period));
       },
       printDibels: function () {
         printDibels(el.dataset.aid);
@@ -2308,13 +2326,13 @@ export const PageAssignments = (function () {
       ldgRow &&
       /** @type {HTMLElement} */ (document.activeElement).tagName !== 'TEXTAREA' &&
       !(/** @type {HTMLElement} */ (document.activeElement).closest('.rsg-attach')) &&
-      handleLedgerKey(e, ldgRow)
+      handleLedgerKey(e, /** @type {any} */ (ldgRow))
     )
       return;
     if (['INPUT', 'TEXTAREA', 'SELECT'].includes(/** @type {HTMLElement} */ (document.activeElement).tagName)) {
       // Handle points keyboard navigation
       if (/** @type {HTMLElement} */ (document.activeElement).classList.contains('gb-pts-input')) {
-        handlePointsKey(e, document.activeElement);
+        handlePointsKey(e, /** @type {any} */ (document.activeElement));
       }
       return;
     }
@@ -2395,7 +2413,7 @@ export const PageAssignments = (function () {
       e.preventDefault();
       setScoreMod(pageState._kbFocusEl, key === '+' || key === '=' ? 1 : -1);
       // Its keyup lands on what has the browser's focus, perhaps another row.
-      _afterGradingEvent({ type: 'keydown', target: pageState._kbFocusEl });
+      _afterGradingEvent(/** @type {any} */ ({ type: 'keydown', target: pageState._kbFocusEl }));
       return;
     }
     if (key === '0' || key === 'Backspace' || key === 'Delete') {
@@ -2431,14 +2449,16 @@ export const PageAssignments = (function () {
   pageState._grader = null;
   // True from a dialog over this page closing until the page is next drawn.
   pageState._pageBehind = false;
-  AssignDibels.configure({ _NOT_SCORED_ICON: _NOT_SCORED_ICON });
+  AssignDibels.configure(/** @type {any} */ ({ _NOT_SCORED_ICON: _NOT_SCORED_ICON }));
   AssignCards.configure({ _NOT_SCORED_ICON: _NOT_SCORED_ICON });
-  AssignRubricGrading.configure({
-    CHECKLIST_MODE_KEY: CHECKLIST_MODE_KEY,
-    _GRADER_MORE_ICON: _GRADER_MORE_ICON,
-    _closedChecklists: _closedChecklists,
-    _openChecklists: _openChecklists,
-  });
+  AssignRubricGrading.configure(
+    /** @type {any} */ ({
+      CHECKLIST_MODE_KEY: CHECKLIST_MODE_KEY,
+      _GRADER_MORE_ICON: _GRADER_MORE_ICON,
+      _closedChecklists: _closedChecklists,
+      _openChecklists: _openChecklists,
+    }),
+  );
 
   /* Brings the page's marks, counts and buttons up to date without a
      redraw, after an event that may have saved a grade. Each piece is
@@ -2624,7 +2644,7 @@ export const PageAssignments = (function () {
 
     // ?edit= opens that assessment in the editor (the gradebook's Edit
     // Assignment Details).
-    if (params && params.edit) setTimeout(() => editAssess(params.edit), 100);
+    if (params && params.edit) setTimeout(() => editAssess(/** @type {string} */ (params.edit)), 100);
   }
 
   // A new assessment or student got its server id (shared/data.js).

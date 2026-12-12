@@ -2,7 +2,13 @@
 /* assign-grader-notes.js — A student's reflection and the Note for the Report in the grader. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignGraderNotes = (function () {
+import { CritComment } from './crit-comment.js';
+import { Grader } from '../shared/grader.js';
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricScale } from '../shared/rubric-scale.js';
+import { pieceTotal } from '../shared/calc.js';
+
+export const AssignGraderNotes = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -700,3 +706,5 @@
     closeGrader: closeGrader,
   };
 })();
+
+window.AssignGraderNotes = AssignGraderNotes; // bridge until the classic files that read it import it

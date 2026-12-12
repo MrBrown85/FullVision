@@ -253,7 +253,7 @@ export const AddWorkTargets = (function () {
             return Object.assign({ cid: t.cid, aid: t.aid }, w);
           }),
         );
-      }, []);
+      }, /** @type {any[]} */ ([]));
     }
 
     /* ── Late papers ── */

@@ -1,5 +1,5 @@
 {
-  "lines": 749,
+  "lines": 756,
   "functions": {
     "refreshLedgerSummary": 82,
     "renderPointsGrid": 57,

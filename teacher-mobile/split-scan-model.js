@@ -97,7 +97,7 @@ export const MSplitScanModel = (function () {
         }),
       });
       if (res.ok) {
-        firsts[res.piece.id] = p.first;
+        firsts[/** @type {any} */ (res.piece).id] = p.first;
         if (placed.indexOf(p.sid) < 0) placed.push(p.sid);
       } else if (refused.indexOf(p.sid) < 0) refused.push(p.sid);
     });

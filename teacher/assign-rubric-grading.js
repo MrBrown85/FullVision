@@ -2,7 +2,13 @@
 /* assign-rubric-grading.js — Assignments: grading with a rubric. Moved from teacher/page-assignments.js
    on 2026-11-26 with scripts/split/cut.mjs, as text, unchanged. PageAssignments hands
    over what this file uses through configure(). It loads before page-assignments.js. */
-/** @type {any} */ (window).AssignRubricGrading = (function () {
+import { CritComment } from './crit-comment.js';
+import { Grader } from '../shared/grader.js';
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricWords } from './rubric-words.js';
+import { rubricScoredTagIds } from '../shared/calc.js';
+
+export const AssignRubricGrading = (function () {
   'use strict';
 
   /* Handed over by PageAssignments (configure). */
@@ -1432,3 +1438,5 @@
     updateRubricRowUI: updateRubricRowUI,
   };
 })();
+
+window.AssignRubricGrading = AssignRubricGrading; // bridge until the classic files that read it import it

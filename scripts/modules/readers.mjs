@@ -43,6 +43,7 @@ export function testSets(repo) {
     const had = out.get(name) || [];
     if (!had.includes(rel)) out.set(name, [...had, rel]);
   };
+  const info = new Map();
   for (const rel of repo.list().filter(f => /^(tests|e2e|e2e-real)\//.test(f) && CODE.test(f) && !SKIP.test(f))) {
     let ast;
     try {
@@ -58,13 +59,14 @@ export function testSets(repo) {
     for (const r of scopes(ast, { ecmaVersion: 2026, sourceType: 'module', range: true }).globalScope.through)
       if (r.isWrite()) note(r.identifier.name, rel);
     let worksOut = false;
+    let setsByName = false; // `globalThis[name] = …`: a helper that sets the names it is handed
     const named = new Set();
     walk.full(ast, n => {
       if (n.type === 'AssignmentExpression' && n.left.type === 'MemberExpression' && isGlobal(n.left.object)) {
         const k = n.left.property;
         if (!n.left.computed) note(k.name, rel);
         else if (k.type === 'Literal' && typeof k.value === 'string') note(k.value, rel);
-        else worksOut = true;
+        else worksOut = setsByName = true;
       }
       // A test's own helper given the global object and a name, as tests/student-page-draw-once.test.js's
       // spy(globalThis, 'withMissingLeftOut') (`owner[name] = …` inside it): the name counts as set.
@@ -94,8 +96,34 @@ export function testSets(repo) {
       if (n.type === 'Literal' && typeof n.value === 'string' && IDENT.test(n.value)) named.add(n.value);
     });
     if (worksOut) for (const k of named) note(k, rel);
+    info.set(rel, { setsByName, named, ast });
+  }
+  /* A helper that works out the names it sets (tests/helpers/pin-writer-calls.js: `globalThis[name] = …` for each
+     name it is handed, and for the names it reads from another test's text) sets every name-like string of each test
+     that imports it, and of each test file it reads by a literal path. */
+  const helpers = [...info].filter(([k, v]) => v.setsByName && k.startsWith('tests/helpers/')).map(([k]) => k);
+  for (const helper of helpers) {
+    walk.full(info.get(helper).ast, n => {
+      const a = n.type === 'CallExpression' && n.arguments[0];
+      if (a && a.type === 'Literal' && typeof a.value === 'string' && info.has(a.value))
+        for (const k of info.get(a.value).named) note(k, helper);
+    });
+    for (const [rel, v] of info)
+      if (v.ast.body.some(st => st.type === 'ImportDeclaration' && joinRel(rel, st.source.value) === helper))
+        for (const k of v.named) note(k, rel);
   }
   return out;
+}
+
+/* A relative import's path from a repo file, as a repo path ('tests/a.test.js' + './helpers/b.js' → 'tests/helpers/b.js'). */
+function joinRel(from, spec) {
+  if (typeof spec !== 'string' || !spec.startsWith('.')) return null;
+  const parts = from.split('/').slice(0, -1);
+  for (const p of spec.split('/')) {
+    if (p === '..') parts.pop();
+    else if (p !== '.') parts.push(p);
+  }
+  return parts.join('/');
 }
 
 /** One line per place a test or tool reads a converted file's text itself (readFileSync, not appSource()), and per
