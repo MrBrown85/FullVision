@@ -1,10 +1,10 @@
 {
-  "lines": 1973,
+  "lines": 1977,
   "functions": {
     "_assemble": 62,
     "_cols": 62,
     "_entries": 93,
-    "_feedbackPagesBare": 124,
+    "_feedbackPagesBare": 126,
     "_fitPx": 52,
     "_rubricTextSize": 61,
     "_summaryHtmlBare": 94,

@@ -55,52 +55,6 @@ type RecSettings = {
   groupMax: number | null;
 };
 
-declare var RecData: {
-  /** Demo Mode: start the made-up recording at a preset; returns the piece's id. */
-  demo(preset: 'none' | 'draft' | 'partner' | 'sent' | 'returned' | 'revise' | 'late' | 'closed' | 'group'): string;
-  presets: string[];
-  list(): Promise<
-    {
-      assessmentId: string;
-      title?: string;
-      window?: 'open' | 'late' | 'closed';
-      settings: RecSettings;
-      summary: {
-        status: Recording['status'];
-        parts: number;
-        ms: number;
-        lastAt: string | null;
-        newFromPartner: number;
-      };
-    }[]
-  >;
-  load(aid: string): Promise<Recording>;
-  addPart(
-    aid: string,
-    file: { blob: Blob; mime: string; ms: number; peaks: number[]; name: string },
-    onProgress?: (fraction: number) => void,
-  ): Promise<RecPart>;
-  updatePart(
-    aid: string,
-    id: string,
-    patch: { name?: string; keep?: number[][]; speakers?: string[] },
-  ): Promise<RecPart>;
-  movePart(aid: string, id: string, beforeId: string | null): Promise<void>;
-  deletePart(aid: string, id: string): Promise<void>;
-  /** Split Here: a second part on the same stored file, right after the first; `key` makes it idempotent. */
-  splitPart(
-    aid: string,
-    id: string,
-    at: number,
-    key: string,
-  ): Promise<{ first: RecPart; second: RecPart; replayed: boolean }>;
-  urls(aid: string): Promise<Record<string, string>>;
-  send(aid: string, opts?: { transcript?: RecTranscript }): Promise<Recording>;
-  unsend(aid: string): Promise<Recording>;
-  sendLink(aid: string, url: string): Promise<Recording>;
-  feedback(aid: string): Promise<{ comments: RecComment[]; criteria: { id: string; name: string; level: number }[] }>;
-};
-
 declare var RecordingData: {
   of(cid: string, aid: string, sid: string): Recording | null;
   refresh(cid: string): Promise<void>;
