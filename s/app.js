@@ -2131,6 +2131,7 @@ import { esc } from '../shared/html.js';
       function () {
         return typeof assessmentCellValue === 'function';
       },
+      true,
     ],
     // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
     [

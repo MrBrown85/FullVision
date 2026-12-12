@@ -50,6 +50,9 @@ import {
   closureEdits,
   closureExports,
   lateOn,
+  loaderEntries,
+  loaderPages,
+  markEdit,
   offersNothing,
   readsOwn,
   seamProblem,
@@ -251,10 +254,17 @@ function tagPlan(S, rel) {
     }
   /* The router names a file it loads on demand; that list is a page of its own (repo.mjs onDemandPages). */
   const routed = pages.some(p => p.onDemand);
-  for (const f of S.files.values())
-    if (f.rel !== rel && !(routed && (f.rel === ROUTER || f.rel === ROUTER_IMPORTS)) && listsFile(f.rel, f.src, rel))
+  const marks = [];
+  for (const f of S.files.values()) {
+    if (f.rel === rel || (routed && (f.rel === ROUTER || f.rel === ROUTER_IMPORTS)) || !listsFile(f.rel, f.src, rel))
+      continue;
+    /* ON_DEMAND_MARKED (rules.mjs): a loader that can fetch a module has the file's entry marked. */
+    const { entries, stray } = loaderEntries(f.rel, f.ast, rel);
+    if (entries.length && !stray) marks.push(...entries.filter(e => !e.marked).map(e => ({ file: f.rel, entry: e })));
+    else
       blockers.push(refuse('ON_DEMAND', `${f.rel} names it (it may load it on demand, which needs type=module there)`));
-  return { pages, blockers };
+  }
+  return { pages, blockers, marks };
 }
 
 /* ── Imports ─────────────────────────────────────────────────── */
@@ -440,7 +450,7 @@ export function planFiles(S, words, rels) {
       );
     const moved = declarationMoves(S, rel, offer.declared);
     refusals.push(...moved.refusals);
-    return { rel, info, ...offer, empty, moves: moved.moves, pages: tags.pages, refusals };
+    return { rel, info, ...offer, empty, moves: moved.moves, pages: tags.pages, marks: tags.marks, refusals };
   });
   /* Imports last. A file refused stays classic, so the files that would import from it read the global: go round
      until no more are refused. */
@@ -451,7 +461,9 @@ export function planFiles(S, words, rels) {
       plans.filter(p => !p.refusals.length),
     );
     for (const p of plans.filter(p => !p.refusals.length)) {
-      const imp = importPlan(S, p.info, p.pages, from);
+      /* ON_DEMAND_MARKED: a page that fetches it on demand counts too, so no import runs a file that page lacks. */
+      const loaded = p.marks.length ? loaderPages(S.pages, f => S.repo.read(f), p.rel) : [];
+      const imp = importPlan(S, p.info, [...p.pages, ...loaded], from);
       p.imports = imp.imports;
       p.late = imp.late;
       p.refusals = imp.blockers;
@@ -506,6 +518,10 @@ export function editsFor(repo, S, plans, rels) {
   for (const p of plans)
     for (const [file, names] of p.moves)
       edits.set(file, withoutNames(edits.has(file) ? edits.get(file) : repo.read(file), new Set(names)));
+  /* ON_DEMAND_MARKED: each on-demand loader's entry for a converted file gains `true`, its third field. */
+  const marks = new Map();
+  for (const p of plans) for (const m of p.marks) marks.set(m.file, [...(marks.get(m.file) || []), markEdit(m.entry)]);
+  for (const [file, list] of marks) edits.set(file, splice(edits.has(file) ? edits.get(file) : repo.read(file), list));
   for (const page of S.pages.filter(pg => !pg.onDemand && pg.tags.some(t => rels.includes(t.path))))
     edits.set(page.rel, pageText(page, rels));
   /* A file the router loads on demand: its "tag swap" is its line in router-imports.js. */
@@ -566,6 +582,7 @@ function report(r) {
       );
     for (const n of p.notes) out.push(`  note: ${n}`);
     out.push(`  tags swapped on: ${p.pages.map(pg => pg.rel).join(', ')}`);
+    for (const m of p.marks) out.push(`  marked as a module in ${m.file}'s on-demand list (ON_DEMAND_MARKED)`);
   }
   if (r.readers.length)
     out.push('\nNEEDS A LOOK: tests and tools that read these files another way:\n  ' + r.readers.join('\n  '));
