@@ -23,7 +23,7 @@
    block's id where a block draws it. removed.assessments and removed.fb
    hold assessment ids; a block's removed rows are the row's name as it
    prints. perStudent holds what was changed for one student only. */
-window.ReportOne = (function () {
+export const ReportOne = (function () {
   'use strict';
 
   /* One Report is drawn in the set of scores Progress Reports use
@@ -412,7 +412,7 @@ window.ReportOne = (function () {
   /* A class's Quick Report choices (reportConfig.gradeReport) as a model. */
   /** @param {unknown} [saved] */
   function fromGrade(saved) {
-    var o = G().options(saved);
+    var o = G().options(/** @type {any} */ (saved));
     var parts = ['header', 'assessments'];
     if (o.summary) parts.push('category-summary');
     parts.push('course-grade');
@@ -437,7 +437,7 @@ window.ReportOne = (function () {
      the blocks left off one student. The form itself is not changed. */
   /** @param {unknown} form */
   function fromForm(form) {
-    var f = /** @type {ROForm} */ (S().normalizeForm(form));
+    var f = /** @type {ROForm} */ (S().normalizeForm(/** @type {any} */ (form)));
     /** @type {string[]} */ var parts = [];
     /** @type {Record<string, Record<string, unknown>>} */ var options = {};
     /** @type {Record<string, number>} */ var lines = {};
@@ -462,7 +462,7 @@ window.ReportOne = (function () {
     }
     /** @type {Record<string, { off: string[] }>} */ var per = {};
     Object.keys(f.perStudent || {}).forEach(function (sid) {
-      var off = S().hiddenFor(f, sid);
+      var off = S().hiddenFor(/** @type {any} */ (f), sid);
       if (off.length) per[sid] = { off: off.slice() };
     });
     return normalize({ setup: f.id || '', parts: parts, options: options, lines: lines, perStudent: per });
@@ -479,7 +479,7 @@ window.ReportOne = (function () {
   function readSaved(rc) {
     var r = Object.assign({}, rc);
     if (r.progressMode !== 'grade' && r.progressMode !== 'build') r.progressMode = r.form ? 'build' : 'grade';
-    r.form = S().formFor({ form: rc && rc.form });
+    r.form = S().formFor({ form: /** @type {any} */ (rc && rc.form) });
     return r;
   }
   /* A class's model from its saved report settings, as Print Reports reads it. */
@@ -614,7 +614,9 @@ window.ReportOne = (function () {
     var mode = _mode(cid);
     var saved = m.options[key] || {};
     var b = _blockOf(key);
-    var all = /** @type {ROOption[]} */ ((b && b.options ? b.options : []).concat(d.options || []));
+    var all = /** @type {ROOption[]} */ (
+      (b && b.options ? b.options : []).concat(/** @type {any} */ (d.options || []))
+    );
     var defs = all.filter(function (o) {
       if (d.hide && d.hide.indexOf(o.key) >= 0) return false;
       if ((o.hideIn && o.hideIn.indexOf(mode) >= 0) || (o.offered && !o.offered(cid))) return false;
@@ -671,7 +673,7 @@ window.ReportOne = (function () {
   /** @param {string} key @param {string} optKey @param {string} cid */
   function _auto(key, optKey, cid) {
     var show = window.ReportBlocks && ReportBlocks.showDefaults ? ReportBlocks.showDefaults(cid) : null;
-    return show && optKey in show ? show[optKey] : false;
+    return show && optKey in show ? /** @type {any} */ (show)[optKey] : false;
   }
 
   /* ── Changing the model (each returns a new model) ──────────── */
@@ -854,7 +856,7 @@ window.ReportOne = (function () {
     /** @type {string[] | null} */ var ids = null; // the Assessments rows' assessment ids, in print order
     if (key === 'assessments') {
       var lo = _listOpts(m, sid);
-      var part = G().listPart(cid, student, lo, stage);
+      var part = G().listPart(cid, student, /** @type {any} */ (lo), /** @type {any} */ (stage));
       // Only Missing Work lists every missing piece: no row can be left off.
       ids = lo.missingOnly
         ? null
@@ -869,12 +871,12 @@ window.ReportOne = (function () {
           '</div>'
         : '';
     } else if (key === 'category-summary') {
-      var sum = G().summaryHtml(cid, student, _listOpts(m, sid), stage);
+      var sum = G().summaryHtml(cid, student, /** @type {any} */ (_listOpts(m, sid)), /** @type {any} */ (stage));
       html = sum ? '<div class="one-part one-summary">' + sum + '</div>' : '';
     } else if (key === 'course-grade') {
-      html = '<div class="one-part one-grade">' + G().termHtml(cid, student, ctx) + '</div>';
+      html = '<div class="one-part one-grade">' + G().termHtml(cid, student, /** @type {any} */ (ctx)) + '</div>';
     } else {
-      html = S().one.cellHtml(_cellOf(m, key, size), cid, student, ctx) || '';
+      html = S().one.cellHtml(/** @type {any} */ (_cellOf(m, key, size)), cid, student, /** @type {any} */ (ctx)) || '';
     }
     if (!html) return '';
     var title = m.titles[key] || d.title || '';
@@ -1000,13 +1002,13 @@ window.ReportOne = (function () {
       var o = _listOpts(m, student.id);
       o.omit = {};
       return /** @type {{ id: string, title: string, date?: string, category?: string, score?: string, note?: string }[]} */ (
-        G().rows(cid, student, o)
+        G().rows(cid, student, /** @type {any} */ (o))
       ).map(function (r) {
         return {
           key: r.id,
           label: r.title,
           sub: [r.date, r.category].filter(Boolean).join(' · '),
-          result: G().resultText(r) || (r.score ? r.score : ''),
+          result: G().resultText(/** @type {any} */ (r)) || (r.score ? r.score : ''),
           missing: r.note === 'Missing',
           removed: gone.indexOf(r.id) >= 0,
         };
@@ -1018,7 +1020,7 @@ window.ReportOne = (function () {
     if (bare.perStudent[student.id]) delete bare.perStudent[student.id].removed[key];
     var stage = document.createElement('div');
     // html-safe: partHtml's own render, parsed in a detached div to read its rows' names
-    stage.innerHTML = partHtml(bare, key, cid, student, ctx, null);
+    stage.innerHTML = /** @type {any} */ (partHtml)(bare, key, cid, student, ctx, null);
     return Array.prototype.map.call(stage.querySelectorAll('[data-row]'), function (row) {
       var name = row.getAttribute('data-row');
       return { key: name, label: name, removed: gone.indexOf(name) >= 0 };
@@ -1254,7 +1256,7 @@ window.ReportOne = (function () {
     opts = opts || {};
     var sheetsApi = S();
     var paper = sheetsApi.one.PAPER[/** @type {string} */ (opts.paper)] ? opts.paper : 'letter';
-    var H = sheetsApi.sideHeight(paper);
+    var H = sheetsApi.sideHeight(/** @type {string} */ (paper));
     var GAP = sheetsApi.GAP;
     var stage = /** @type {HTMLElement} */ (opts.stage);
     var sid = student.id;
@@ -1264,7 +1266,7 @@ window.ReportOne = (function () {
     /** @type {Record<string, string>} */ var htmlOf = {};
     /** @type {ROLayoutCell[]} */ var cells = [];
     keys.forEach(function (k) {
-      var html = partHtml(m, k, cid, student, ctx, stage);
+      var html = /** @type {any} */ (partHtml)(m, k, cid, student, ctx, stage);
       htmlOf[k] = html;
       if (html) cells.push({ key: k, size: 'row', html: html });
     });
@@ -1281,8 +1283,8 @@ window.ReportOne = (function () {
       if (b && /** @type {ROPartDef} */ (_def(a.key) || {}).half && /** @type {ROPartDef} */ (_def(b.key) || {}).half) {
         // Drawn again at the width they print at: a block lays itself out
         // differently side by side.
-        var ha = partHtml(m, a.key, cid, student, ctx, stage, 'half');
-        var hb = partHtml(m, b.key, cid, student, ctx, stage, 'half');
+        var ha = /** @type {any} */ (partHtml)(m, a.key, cid, student, ctx, stage, 'half');
+        var hb = /** @type {any} */ (partHtml)(m, b.key, cid, student, ctx, stage, 'half');
         if (!ha || !hb) {
           rows.push([a]);
           continue;
@@ -1300,7 +1302,11 @@ window.ReportOne = (function () {
         })[0]
       : null;
     _measure(stage, cells);
-    var headLine = ReportBlocks.renderContinuedLine(cid, student, sheetsApi.optionsFor(_cellOf(m, 'header')));
+    var headLine = ReportBlocks.renderContinuedLine(
+      cid,
+      student,
+      sheetsApi.optionsFor(/** @type {any} */ (_cellOf(m, 'header'))),
+    );
     // html-safe: headLine is ReportBlocks.renderContinuedLine, its text esc()'d
     stage.innerHTML = headLine;
     var headPx = stage.firstChild ? /** @type {HTMLElement} */ (stage.firstChild).offsetHeight : 0;
@@ -1320,7 +1326,7 @@ window.ReportOne = (function () {
         });
       }),
     ];
-    var r = sheetsApi.pack(packRows, { H: H, gap: GAP, head: headPx });
+    var r = sheetsApi.pack(/** @type {any} */ (packRows), { H: H, gap: GAP, head: headPx });
     var sides = /** @type {ROSide[]} */ (r.sides);
     // The response slip docks at the foot of the last side of the report,
     // or on a side of its own when there is no room left there.
@@ -1344,7 +1350,7 @@ window.ReportOne = (function () {
           return c.key === 'assessments';
         })
       ) {
-        numbered = G().printedRows(cid, student, lo);
+        numbered = G().printedRows(cid, student, /** @type {any} */ (lo));
       }
       removedOf(m, 'fb', sid).forEach(function (id) {
         lo.omit[id] = true;
@@ -1352,7 +1358,7 @@ window.ReportOne = (function () {
       fb = G().feedbackPages(
         cid,
         student,
-        ctx,
+        /** @type {any} */ (ctx),
         {
           rubrics: m.feedback.rubrics,
           comments: m.feedback.comments,
@@ -1363,7 +1369,7 @@ window.ReportOne = (function () {
           name: lo.name,
           omit: lo.omit,
         },
-        numbered,
+        /** @type {any} */ (numbered),
         stage,
         H,
       );
@@ -1406,7 +1412,10 @@ window.ReportOne = (function () {
       var fbHtml = s >= bodySides ? fbBodies[s - bodySides] : null;
       html += '<div class="sheet-zoom" data-side="' + s + '"><div class="sheet-label no-print">';
       if (fbHtml) {
-        html += _sideLabel(s, sheetCount, 'Feedback') + '</div>' + G().sideHtml(fbHtml, paper, 'side', s, 'fb-sheet');
+        html +=
+          _sideLabel(s, sheetCount, 'Feedback') +
+          '</div>' +
+          G().sideHtml(fbHtml, /** @type {string} */ (paper), 'side', s, 'fb-sheet');
       } else if (side) {
         var prints = side.pinned || side.rows.length > 0;
         html +=
@@ -1479,7 +1488,7 @@ window.ReportOne = (function () {
       ctx,
       opts,
     ) {
-      return layoutStudent(model, cid, student, ctx, opts);
+      return /** @type {any} */ (layoutStudent)(model, cid, student, ctx, opts);
     };
   }
 
@@ -1526,3 +1535,5 @@ window.ReportOne = (function () {
     layoutWith: layoutWith,
   };
 })();
+
+window.ReportOne = ReportOne; // bridge until the classic files that read it import it

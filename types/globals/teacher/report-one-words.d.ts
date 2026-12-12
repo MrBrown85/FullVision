@@ -1,6 +1,3 @@
-// What teacher/report-one-words.js sets for other files to use, as the type check sees it.
-interface Window {
-  ReportOneWords: any;
-}
-// Set on window by teacher/report-one-words.js; read by name in files not type-checked yet.
-declare var ReportOneWords: any;
+// What teacher/report-one-words.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var ReportOneWords: typeof import('../../../teacher/report-one-words.js').ReportOneWords;

@@ -2132,7 +2132,9 @@ export const PageAssignments = (function () {
       printRubrics: function () {
         // Grading one student: their rubric. Every student showing: everyone's.
         if (window.RubricPrint)
-          RubricPrint.open(pageState.activeCourse, el.dataset.aid, { studentId: pageState.focusStudentId });
+          RubricPrint.open(pageState.activeCourse, el.dataset.aid, {
+            studentId: /** @type {any} */ (pageState.focusStudentId),
+          });
       },
       toggleSectionTags: function () {
         toggleSectionTags(el.dataset.secid);
@@ -2578,7 +2580,8 @@ export const PageAssignments = (function () {
     _addDocListener('keydown', _startKeydown, true);
     _addDocListener('input', _startSearch);
     _addDocListener('input', _blankInput);
-    if (window.RubricCommentLines) RubricCommentLines.init({ render: _blankRender, get: () => pageState._blank });
+    if (window.RubricCommentLines)
+      RubricCommentLines.init(/** @type {any} */ ({ render: _blankRender, get: () => pageState._blank }));
     _addDocListener('pointerdown', _blankOutside, true);
     _addDocListener('mouseover', _afTipOver);
     _addDocListener('mouseout', _afTipOut);

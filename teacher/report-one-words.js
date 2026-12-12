@@ -13,7 +13,9 @@
    is no-print and carries report-one-page.js's class (one-pg), so its
    _clear takes it off before each decorate.
    docs/plans/edit-on-page-mockup.html. */
-window.ReportOneWords = (function () {
+import { ReportOne } from './report-one.js';
+
+export const ReportOneWords = (function () {
   'use strict';
 
   var MINE = 'one-pg';
@@ -1452,3 +1454,5 @@ window.ReportOneWords = (function () {
     ops: O,
   };
 })();
+
+window.ReportOneWords = ReportOneWords; // bridge until the classic files that read it import it

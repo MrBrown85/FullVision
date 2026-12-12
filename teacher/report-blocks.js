@@ -1,6 +1,29 @@
 // @ts-check
 /* report-blocks.js — Report block renderers (extracted from page-reports.js) */
-window.ReportBlocks = (function () {
+import {
+  REPORTING_BASIS_NOTE,
+  REPORTING_BASIS_TEXT,
+  averageLevels,
+  countsTowardGrades,
+  courseShowsLetterGrades,
+  formatLevelAs,
+  formatPointsPercent,
+  getAssessmentGroupPercentage,
+  getAssessmentOverallScore,
+  getAssessmentWeight,
+  getRubricAssessmentScore,
+  levelFigure,
+  levelText,
+  levelToPercent,
+  pieceTotal,
+  reportName,
+  reportingBasis,
+  sectionOverrideInView,
+  startAndNow,
+  tagMarksByAssessment,
+} from '../shared/calc.js';
+
+export const ReportBlocks = (function () {
   'use strict';
 
   /* ── The report's set of scores ──────────────────────────────
@@ -14,7 +37,7 @@ window.ReportBlocks = (function () {
    * @param {F} fn
    * @returns {F}
    */
-  const _inReportScores = fn => ReportScores.scoped('progress', fn);
+  const _inReportScores = fn => /** @type {any} */ (ReportScores).scoped('progress', fn);
   var renderReportBlock = _inReportScores(renderReportBlockBare);
   var focusArea = _inReportScores(focusAreaBare);
   var renderBlockHeader = _inReportScores(renderBlockHeaderBare);
@@ -2667,3 +2690,5 @@ window.ReportBlocks = (function () {
     renderReportBlock: renderReportBlock,
   };
 })();
+
+window.ReportBlocks = ReportBlocks; // bridge until the classic files that read it import it

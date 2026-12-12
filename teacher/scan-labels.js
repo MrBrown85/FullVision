@@ -531,7 +531,7 @@ export var ScanLabels = (function () {
       unbind: /** @type {null | (() => void)} */ (null),
     };
     _s = s;
-    s.unbind = PrintBox.bind(overlay, _handlers);
+    s.unbind = /** @type {any} */ (PrintBox).bind(overlay, _handlers);
     // The QR maker loads with the screen (router.js _onDemand), as a card sheet's does.
     var router = /** @type {any} */ (window).Router;
     var ready =

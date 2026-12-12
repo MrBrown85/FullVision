@@ -1,6 +1,3 @@
-// What teacher/print-box.js sets for other files to use, as the type check sees it.
-interface Window {
-  // One Print Box, the frame of every print dialog (teacher/print-box.js).
-  PrintBox: any;
-}
-declare var PrintBox: Window['PrintBox'];
+// What teacher/print-box.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var PrintBox: typeof import('../../../teacher/print-box.js').PrintBox;

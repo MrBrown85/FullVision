@@ -402,7 +402,7 @@ export const RubricBank = (function () {
   /** @param {string} cid @param {string} rid */
   function deleteImpact(cid, rid) {
     var students = /** @type {FvStudent[]} */ ((typeof getStudents === 'function' && getStudents(cid)) || []);
-    var scored = window.RubricPrint && RubricPrint.isStudentScored;
+    var scored = window.RubricPrint && /** @type {any} */ (RubricPrint).isStudentScored;
     var rows = usesOf(cid, rid).map(function (a) {
       var n = scored
         ? students.filter(function (s) {

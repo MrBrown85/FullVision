@@ -13,7 +13,10 @@
    change event the same way, and fitHtml(api) for the line over the pages.
    Which options are open, which sections are folded and whether the Setup
    menu is open are this module's own, kept across redraws. */
-window.ReportOnePanel = (function () {
+import { ReportOne } from './report-one.js';
+import { ReportResponse } from './report-response.js';
+
+export const ReportOnePanel = (function () {
   'use strict';
 
   var _apiFn = /** @type {(() => ROApi) | null} */ (null); // () => api, set at mount
@@ -816,7 +819,7 @@ window.ReportOnePanel = (function () {
       if (next) _focusAfter = '.one-onlist [data-action="oneOpen"][data-part="' + next + '"]';
     }
     api.set(
-      ReportOne.setOn(m, key, on, sid),
+      ReportOne.setOn(m, key, on, /** @type {string} */ (sid)),
       (on ? 'Added ' : 'Removed ') + ReportOne.label(key, api.cid) + (st ? ' for ' + _first(st) : ''),
     );
   }
@@ -961,3 +964,5 @@ window.ReportOnePanel = (function () {
     _helpers: { panelHtml: panelHtml, indexFor: _indexFor },
   };
 })();
+
+window.ReportOnePanel = ReportOnePanel; // bridge until the classic files that read it import it

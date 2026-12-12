@@ -163,7 +163,7 @@ export const PageReports = (function () {
       resize: function () {
         clearTimeout(/** @type {number | undefined} */ (pageState._resizeTimer)); // clearTimeout takes null: no timer is running
         pageState._resizeTimer = setTimeout(function () {
-          if (pageState._mounted) renderReportPreview(true);
+          if (pageState._mounted) /** @type {any} */ (renderReportPreview)(true);
         }, 150);
       },
       pickStudent: function (sid) {
@@ -285,7 +285,7 @@ export const PageReports = (function () {
     pageState.reportPaper = paper;
     saveViewPref('gb-report-paper-' + pageState.activeCourse, paper === 'letter' ? null : paper);
     _applyPaper();
-    if (pageState.activeTab === 'progress') renderReportPreview(true);
+    if (pageState.activeTab === 'progress') /** @type {any} */ (renderReportPreview)(true);
   }
 
   /* ── Tab switching ───────────────────────────────────────────── */
@@ -650,10 +650,10 @@ export const PageReports = (function () {
     output.innerHTML = _layoutHtml();
     output.classList.add('has-studio');
     // The panel and the page listen on these two, made new each time.
-    ReportOnePanel.mount(document.getElementById('studio-palette'), _oneApi);
-    ReportOnePage.mount(document.getElementById('rb-preview'), _oneApi);
+    ReportOnePanel.mount(document.getElementById('studio-palette'), /** @type {any} */ (_oneApi));
+    ReportOnePage.mount(document.getElementById('rb-preview'), /** @type {any} */ (_oneApi));
     renderStudioPanels();
-    renderReportPreview(keep);
+    /** @type {any} */ (renderReportPreview)(keep);
 
     // Highlight selected students in sidebar for progress tab
     if (pageState.selectedStudentIds && pageState.selectedStudentIds.length > 0) {
@@ -824,7 +824,7 @@ export const PageReports = (function () {
       ReportOneZoom.apply(preview, pageState.studioView);
       // The page's own controls (Hide, a row left off, a heading renamed,
       // the comment): never on a printed copy.
-      if (!pageState.viewingIssue) ReportOnePage.decorate(preview, _oneApi());
+      if (!pageState.viewingIssue) ReportOnePage.decorate(preview, /** @type {any} */ (_oneApi()));
     }
   }
 
@@ -1250,7 +1250,7 @@ export const PageReports = (function () {
     overlay.setAttribute('aria-labelledby', 'issue-title');
     // html-safe: built by ReportPrintBox.cardHtml, which escapes its words; warn and legalStep are escaped markup
     overlay.innerHTML = _printDialogHtml(c);
-    pageState._issueState.unbind = PrintBox.bind(overlay, _issueHandlers(overlay));
+    pageState._issueState.unbind = /** @type {any} */ (PrintBox).bind(overlay, _issueHandlers(overlay));
     document.body.appendChild(overlay);
     ReportPrintBox.refresh(overlay, pageState._issueState, pageState.reportPaper === 'legal');
     var first = /** @type {HTMLElement | null} */ (overlay.querySelector('#pb-who'));
@@ -1419,7 +1419,7 @@ export const PageReports = (function () {
     // Never counts or pages laid out for the other paper (_issuePaper).
     if (!c || pageState._issueState.counting || c.paper !== pageState.reportPaper) return;
     var who = ReportPrintBox.who(pageState._issueState, c);
-    var found = _draftsInPrint(ReportPrintBox.ids(pageState._issueState, c, who));
+    var found = /** @type {any} */ (_draftsInPrint)(ReportPrintBox.ids(pageState._issueState, c, who));
     if (!found) return _issueAndPrint(c, who);
     // The question belongs to this Print dialog, for this class and this report.
     var owner = {
@@ -1688,12 +1688,12 @@ export const PageReports = (function () {
   /* The panel and the canvas again after a change of the report only. */
   function _redrawStudio() {
     renderStudioPanels();
-    renderReportPreview(true);
+    /** @type {any} */ (renderReportPreview)(true);
   }
   function renderStudioPanelsBare() {
     var palette = document.getElementById('studio-palette');
     var refocus = _focusedPaletteControl(palette);
-    if (palette) ReportOnePanel.render(palette, _oneApi());
+    if (palette) ReportOnePanel.render(palette, /** @type {any} */ (_oneApi()));
     var again = /** @type {HTMLElement | null} */ (refocus && palette && palette.querySelector(refocus));
     if (again && again.focus) again.focus();
     _renderFitLine();
@@ -1705,7 +1705,7 @@ export const PageReports = (function () {
     // A saved copy's line is what its paper needs.
     if (pageState.viewingIssue) line.textContent = ReportPrintPaper.sentence(pageState.viewingIssue.paper);
     // html-safe: ReportOnePanel.fitHtml escapes the names it prints
-    else line.innerHTML = ReportOnePanel.fitHtml(_oneApi());
+    else line.innerHTML = ReportOnePanel.fitHtml(/** @type {any} */ (_oneApi()));
     line.classList.toggle('ok', !line.querySelector('.one-fit-over'));
   }
 
@@ -1754,7 +1754,13 @@ export const PageReports = (function () {
       return pageState._mounted && key === pageState._classFitKey && pageState.activeTab === 'progress';
     };
     var students = sortStudents(getStudents(pageState.activeCourse), 'lastName');
-    _kept.fit(students, ReportOne.layoutWith(_oneModel()), _classSummary, alive, _fitIn);
+    _kept.fit(
+      students,
+      ReportOne.layoutWith(_oneModel()),
+      _classSummary,
+      /** @type {any} */ (alive),
+      /** @type {any} */ (_fitIn),
+    );
   }
   function _fitIn(/** @type {ReportsFitSummary} */ summary) {
     pageState._classFit = summary;
@@ -1770,7 +1776,7 @@ export const PageReports = (function () {
         pageState.previewAuto = false;
         if (longest !== pageState.previewSid) {
           pageState.previewSid = longest;
-          renderReportPreview(true);
+          /** @type {any} */ (renderReportPreview)(true);
         }
       }
     }
@@ -1815,7 +1821,7 @@ export const PageReports = (function () {
   }
 
   /* ── Questionnaire delegation (now in report-questionnaire.js) ── */
-  var RQ = ReportQuestionnaire;
+  var RQ = /** @type {any} */ (ReportQuestionnaire); // its handlers are called with the dataset's strings as they are
   function getTqStudents() {
     return RQ.getTqStudents();
   }
@@ -1877,8 +1883,8 @@ export const PageReports = (function () {
     var action = /** @type {string} */ (el.dataset.action);
     // One Report's own controls (data-action="one…") go to its panel and page.
     if (/^one[A-Z]/.test(action)) {
-      if (ReportOnePanel.handle(action, el, _oneApi(), e)) return;
-      if (ReportOnePage.handle(action, el, _oneApi(), e)) return;
+      if (/** @type {any} */ (ReportOnePanel).handle(action, el, _oneApi(), e)) return;
+      if (ReportOnePage.handle(action, el, /** @type {any} */ (_oneApi()), e)) return;
     }
     var handlers = /** @type {Record<string, () => void>} */ ({
       switchTab: function () {
@@ -1955,7 +1961,7 @@ export const PageReports = (function () {
       },
       printReports: function () {
         // A comment edited on the page is saved or discarded first.
-        if (ReportOnePage.beforePrint(_oneApi()) === false) return;
+        if (ReportOnePage.beforePrint(/** @type {any} */ (_oneApi())) === false) return;
         // A chosen copy prints as it is; the live reports save a copy, then print.
         var t = _tab();
         if (pageState.viewingIssue) _printIssue();
@@ -2061,8 +2067,9 @@ export const PageReports = (function () {
     var a = el.dataset.action;
     // One Report's own controls (data-action="one…").
     if (a && /^one[A-Z]/.test(a)) {
-      if (ReportOnePanel.change && ReportOnePanel.change(a, el, _oneApi())) return;
-      if (ReportOnePage.change) ReportOnePage.change(a, el, _oneApi());
+      if (ReportOnePanel.change && ReportOnePanel.change(a, /** @type {any} */ (el), /** @type {any} */ (_oneApi())))
+        return;
+      if (/** @type {any} */ (ReportOnePage).change) /** @type {any} */ (ReportOnePage).change(a, el, _oneApi());
     }
   }
 

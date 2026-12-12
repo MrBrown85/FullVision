@@ -132,7 +132,7 @@ await loadModule('teacher-mobile/student-detail.js');
 await loadModule('teacher-mobile/tab-students.js');
 await loadModule('teacher-mobile/tab-observe.js');
 await loadModule('shared/rubric-comments.js');
-load('teacher/writing-marks.js');
+await loadModule('teacher/writing-marks.js');
 await loadModule('teacher-mobile/grade-kept.js');
 await loadModule('teacher-mobile/grade-writing.js');
 await loadModule('teacher-mobile/grade-writing-comments.js');
