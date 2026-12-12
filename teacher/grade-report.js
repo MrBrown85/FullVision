@@ -1474,7 +1474,9 @@ export const GradeReport = (function () {
    */
   function feedbackItemsBare(cid, student, o) {
     if (typeof ReportFeedback === 'undefined' || !ReportFeedback.forStudent) return [];
-    return /** @type {PrintFeedbackItem[]} */ (ReportFeedback.forStudent(cid, student, { order: o.order }))
+    return /** @type {PrintFeedbackItem[]} */ (
+      /** @type {any} */ (ReportFeedback).forStudent(cid, student, { order: o.order })
+    )
       .map(function (it) {
         var x = Object.assign({}, it);
         if (!o.comments) x.feedback = [];
@@ -1534,8 +1536,8 @@ export const GradeReport = (function () {
     var rows = p ? x.rows.slice(p.from, p.to) : x.rows;
     var opts = { continued: !!(p && /** @type {number} */ (p.part) > 0) };
     return x.kind === 'observations'
-      ? ReportFeedback.observationsCardHtml(rows, opts)
-      : ReportFeedback.termCommentCardHtml(rows.join('\n'), opts);
+      ? /** @type {any} */ (ReportFeedback).observationsCardHtml(rows, opts)
+      : /** @type {any} */ (ReportFeedback).termCommentCardHtml(rows.join('\n'), opts);
   }
 
   /* One piece of a split rubric as its own card. */
@@ -1723,8 +1725,8 @@ export const GradeReport = (function () {
       '<div class="fb-col" style="width:' +
       FB_COL_W +
       'px">' +
-      _withTextSize(ReportFeedback.cardHtml(item, { number: number }), size) +
-      _withTextSize(ReportFeedback.cardHtml(cont, { number: number }), size) +
+      _withTextSize(/** @type {any} */ (ReportFeedback).cardHtml(item, { number: number }), size) +
+      _withTextSize(/** @type {any} */ (ReportFeedback).cardHtml(cont, { number: number }), size) +
       '</div>';
     var k = _scale(stage);
     var cards = /** @type {HTMLElement} */ (stage.firstChild).children;
@@ -1849,7 +1851,9 @@ export const GradeReport = (function () {
     var cardOf = function (i, piece) {
       if (i >= items.length) return _extraHtml(extras[i - items.length], piece);
       var it = items[i];
-      var html = ReportFeedback.cardHtml(piece ? _pieceItem(it, piece) : it, { number: numberOf(it) });
+      var html = /** @type {any} */ (ReportFeedback).cardHtml(piece ? _pieceItem(it, piece) : it, {
+        number: numberOf(it),
+      });
       return _withTextSize(html, sizes[i]);
     };
     var htmls = /** @type {Array<PrintFeedbackItem | PrintExtraCard>} */ (items).concat(extras).map(function (it, i) {

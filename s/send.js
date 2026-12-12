@@ -260,7 +260,7 @@ import { esc } from '../shared/html.js';
     var v = view();
     return (
       (v &&
-        v.work.filter(function (p) {
+        v.work.filter(function (/** @type {any} */ p) {
           return p.id === id;
         })[0]) ||
       null
@@ -387,7 +387,7 @@ import { esc } from '../shared/html.js';
         : null;
     var p =
       view &&
-      view.work.filter(function (x) {
+      view.work.filter(function (/** @type {any} */ x) {
         return x.id === id;
       })[0];
     return !!(p && typeof StudentPageView !== 'undefined' && StudentPageView.segmentOf(p, /** @type {any} */ (view)));
@@ -486,31 +486,33 @@ import { esc } from '../shared/html.js';
         if (why || !current(send)) return null;
         // A PDF is asked for no more pages than fit in the send, and never more than 20.
         var fit = Math.max(1, Math.min(PDF_PAGES, room - made.length));
-        return StudentPage.whileCurrent(prepare(file, { maxPages: fit, openPdf: openPdf() })).then(function (res) {
-          if (!res || !res.ok) {
-            why = SWD.refusal(res || {}, { pdf: PDF_PAGES, max: MAX_PAGES });
-            return;
-          }
-          if (made.length + res.pages.length > room) {
-            why = 'You can send ' + send.room + ' pages at most.';
-            return;
-          }
-          // Not drawn if the student left, or another send started, while the file was shrunk.
-          if (!current(send)) return;
-          var pages = res.pages.map(function (/** @type {StudentShrunkPage} */ pg) {
-            return pageOf(send, pg, Ways.pageFrom(file, res.kind));
-          });
-          send.pages.splice.apply(
-            send.pages,
-            /** @type {[number, number, ...StudentSendPage[]]} */ (
-              /** @type {unknown} */ (
-                [retake ? at + made.length : send.pages.length, retake && !made.length ? 1 : 0].concat(pages)
-              )
-            ),
-          );
-          made = made.concat(pages);
-          StudentPage.paintKeepingCaret();
-        });
+        return StudentPage.whileCurrent(prepare(file, { maxPages: fit, openPdf: openPdf() })).then(
+          function (/** @type {any} */ res) {
+            if (!res || !res.ok) {
+              why = SWD.refusal(res || {}, { pdf: PDF_PAGES, max: MAX_PAGES });
+              return;
+            }
+            if (made.length + res.pages.length > room) {
+              why = 'You can send ' + send.room + ' pages at most.';
+              return;
+            }
+            // Not drawn if the student left, or another send started, while the file was shrunk.
+            if (!current(send)) return;
+            var pages = res.pages.map(function (/** @type {StudentShrunkPage} */ pg) {
+              return pageOf(send, pg, Ways.pageFrom(file, res.kind));
+            });
+            send.pages.splice.apply(
+              send.pages,
+              /** @type {[number, number, ...StudentSendPage[]]} */ (
+                /** @type {unknown} */ (
+                  [retake ? at + made.length : send.pages.length, retake && !made.length ? 1 : 0].concat(pages)
+                )
+              ),
+            );
+            made = made.concat(pages);
+            StudentPage.paintKeepingCaret();
+          },
+        );
       });
     });
     return StudentPage.whileCurrent(
@@ -625,7 +627,7 @@ import { esc } from '../shared/html.js';
         return -1;
       });
     });
-    return StudentPage.whileCurrent(chain).then(function (stopped) {
+    return StudentPage.whileCurrent(chain).then(function (/** @type {any} */ stopped) {
       if (!current(send)) return;
       send.busy = false;
       if (stopped >= 0) {
@@ -852,7 +854,7 @@ import { esc } from '../shared/html.js';
               return picture(f.thumb_url);
             }),
           ),
-        ).then(function (blobs) {
+        ).then(function (/** @type {any} */ blobs) {
           pageState.thumbs[sub] = blobs.filter(Boolean).map(objectUrl).filter(Boolean);
           if (
             pageState.S &&
@@ -1354,7 +1356,7 @@ import { esc } from '../shared/html.js';
     if (pg.landed[which]) return Promise.resolve('up');
     return StudentPage.whileCurrent(
       put(which === 'photo' ? pg.up : pg.thumbUp, which === 'photo' ? pg.blob : pg.thumb),
-    ).then(function (got) {
+    ).then(function (/** @type {any} */ got) {
       if (got === 'up') {
         pg.landed[which] = true;
         savePatch(send, pg);
@@ -1607,7 +1609,7 @@ import { esc } from '../shared/html.js';
         : null;
     var p =
       view &&
-      view.work.filter(function (x) {
+      view.work.filter(function (/** @type {any} */ x) {
         return x.id === id;
       })[0];
     var seg =

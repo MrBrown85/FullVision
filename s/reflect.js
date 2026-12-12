@@ -228,7 +228,7 @@ import { esc } from '../shared/html.js';
       Promise.resolve(answer).then(null, function () {
         return { ok: false, error: 'network' };
       }),
-    ).then(function (res) {
+    ).then(function (/** @type {any} */ res) {
       // The student left, or another student signed in, while it was on its way.
       if (!current(r)) return;
       r.busy = false;
