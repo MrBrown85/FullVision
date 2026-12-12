@@ -132,24 +132,32 @@ export const OutboxOld = (function () {
   /**
    * The switch is off: whatever an earlier page left in fv-outbox, and each note whose entry it never stored, goes to
    * the localStorage outbox first, so no save is left behind, once no tab on IndexedDB holds its lock. The notes go:
-   * left, one would bring its save back, maybe older than one sent since, when the switch is on again. cb(moved).
-   * @param {(moved: number) => void} cb
+   * left, one would bring its save back, maybe older than one sent since, when the switch is on again. So do the ids
+   * takeOld took in: left, the switch on again would skip an entry moved back here and remove it unsent.
+   * cb(moved, left): `left` when fv-outbox may still hold saves (its lock held, no room here, or the move failed).
+   * @param {(moved: number, left: boolean) => void} cb
    */
   function moveBack(cb) {
-    if (!globalThis.indexedDB) return cb(0);
+    if (!globalThis.indexedDB) return cb(0, false);
     lockFree(NEW, function (free) {
-      if (!free) return cb(0);
+      if (!free) return cb(0, true);
       OutboxIdb.open().then(
         function (d) {
           const t = d.transaction(['q', 'dead', 'meta'], 'readwrite');
           let moved = 0;
+          let left = false;
           OutboxIdb.readAll(t, function (all) {
+            t.objectStore('meta').delete('took');
             const notes = OutboxNotes.all();
             const ids = new Set((all.entries || []).map(e => String(e.id)));
             all.entries = (all.entries || []).concat(notes.filter(e => !ids.has(String(e.id))));
             moved = all.entries.length + (all.dead || []).length;
             if (!moved) return;
-            if (!putBack(all)) return void (moved = 0);
+            if (!putBack(all)) {
+              moved = 0;
+              left = true; // no room in localStorage: fv-outbox keeps them
+              return;
+            }
             notes.forEach(e => OutboxNotes.drop(String(e.id))); // in localStorage's outbox now
             t.objectStore('q').clear();
             t.objectStore('dead').clear();
@@ -158,15 +166,15 @@ export const OutboxOld = (function () {
             t,
             function () {
               d.close();
-              cb(moved);
+              cb(moved, left);
             },
             function () {
               d.close();
-              cb(0);
+              cb(0, true);
             },
           );
         },
-        () => cb(0),
+        () => cb(0, false), // it will not open: this page can neither read nor write it (a private window)
       );
     });
   }

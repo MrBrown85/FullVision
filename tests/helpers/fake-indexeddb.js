@@ -12,6 +12,7 @@
  *   pause() / resume()   no transaction starts or commits while paused
  *   closeTab(conn)       the page holding `conn` is gone: its transactions that have not committed never will
  *   failNextCommit(name) the next readwrite commit aborts with that error (QuotaExceededError: the device is full)
+ *   failCommits(name)    every readwrite commit aborts with that error until failCommits(null) (a device that stays full)
  *   failOpen(name)       every open() fails (a private window)
  *   hangOpen(on)         every open() from now on never answers (Safari's IndexedDB has done so); false ends it
  * A transaction can be ended with abort(), as in a browser, until it commits.
@@ -33,6 +34,7 @@ export function createFakeIndexedDB() {
   let running = null;
   let paused = false;
   let failCommit = null;
+  let failAlways = null;
   let failOpenWith = null;
   let hang = false;
   let busy = 0; // callbacks scheduled and not yet run
@@ -134,8 +136,8 @@ export function createFakeIndexedDB() {
 
   function commit(tx) {
     if (paused) return later(() => commit(tx));
-    if (tx.mode === 'readwrite' && failCommit) {
-      const e = domError(failCommit);
+    if (tx.mode === 'readwrite' && (failCommit || failAlways)) {
+      const e = domError(failCommit || failAlways);
       failCommit = null;
       return abort(tx, e, true);
     }
@@ -272,6 +274,9 @@ export function createFakeIndexedDB() {
     connections: name => [...(conns.get(name) || [])],
     failNextCommit(name) {
       failCommit = name;
+    },
+    failCommits(name) {
+      failAlways = name;
     },
     failOpen(name) {
       failOpenWith = name;

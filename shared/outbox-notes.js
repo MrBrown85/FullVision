@@ -6,9 +6,14 @@
  * is first written to localStorage as fv-oq-j:<id>. Four rules:
  *   1. A new entry's note is written at once; with localStorage full it is
  *      skipped, and the entry still goes to IndexedDB.
- *   2. When the transaction that stores it commits, the note is removed.
- *   3. Whoever deletes an entry also removes its note, before the delete
- *      commits. So a note that exists means its entry was never deleted.
+ *   2. When the transaction that stores it commits, the note is removed; so
+ *      it is when the write goes to localStorage's outbox instead (IndexedDB
+ *      gave up on this page).
+ *   3. Whoever deletes an entry also removes its note, when it asks for the
+ *      delete, whether or not the entry's own write has committed: a device
+ *      that refuses every commit still sends the entry, and a note left then
+ *      would have the next page send it again. So a note that exists means
+ *      its entry was never deleted.
  *   4. load() puts back any note whose entry is not stored, oldest first,
  *      then removes the note.
  * Sign Out removes them with every other fv- key (shared/supabase.js).
@@ -69,22 +74,50 @@ export const OutboxNotes = (function () {
   }
 
   /**
+   * The ids of the new entries in `writes` (an add, or a take: a new entry in a place another left).
+   * @param {OutboxWrite[]} writes
+   * @returns {string[]}
+   */
+  function added(writes) {
+    return writes
+      .filter(w => w.store === 'q' && (w.op === 'add' || w.op === 'take'))
+      .map(w => String(/** @type {QueueEntry} */ (w.entry).id));
+  }
+
+  /**
    * Rules 1 and 3, before a transaction: each new entry's note is written (its id into `mine`, until its commit), and
-   * a deleted entry's removed, unless its own add has not committed (in `mine`): that commit removes it, and comes first.
+   * a deleted or replaced entry's removed, even if its own add has not committed; not one this same transaction adds
+   * again (an entry that moves is deleted and added).
    * @param {OutboxWrite[]} writes
    * @param {Set<string>} mine
    */
   function before(writes, mine) {
+    const again = new Set(added(writes));
     writes.forEach(w => {
       if (w.store !== 'q') return;
+      const gone = w.op === 'del' || (w.op === 'take' && w.expect) ? /** @type {QueueEntry} */ (w.expect) : null;
+      if (gone && !again.has(String(gone.id))) {
+        mine.delete(String(gone.id));
+        drop(String(gone.id));
+      }
       if (w.op === 'add' || w.op === 'take') {
         const e = /** @type {QueueEntry} */ (w.entry);
         if (put(e)) mine.add(String(e.id));
       }
-      const gone = w.op === 'del' || (w.op === 'take' && w.expect) ? /** @type {QueueEntry} */ (w.expect) : null;
-      if (gone && !mine.has(String(gone.id))) drop(String(gone.id));
     });
   }
 
-  return { PREFIX: PREFIX, put: put, drop: drop, all: all, before: before };
+  /**
+   * Rule 2: the writes are kept (committed, or handed to localStorage's outbox), so their new entries' notes go.
+   * @param {OutboxWrite[]} writes
+   * @param {Set<string>} mine
+   */
+  function kept(writes, mine) {
+    added(writes).forEach(id => {
+      mine.delete(id);
+      drop(id);
+    });
+  }
+
+  return { PREFIX: PREFIX, put: put, drop: drop, all: all, before: before, kept: kept };
 })();

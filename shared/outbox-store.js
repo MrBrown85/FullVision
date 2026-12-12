@@ -23,6 +23,7 @@
  *   adopt(cb)         takes the old outbox in, when it may (IndexedDB).
  *   clear()
  *   kind, sync        'local' answers at once (sync); 'idb' after its commit.
+ *   unread            IndexedDB may hold saves this page cannot read (see outbox-idb-store.js and moveBack).
  *
  * Writes. `store` is 'q' (the queue), 'dead' (the failed list) or 'meta'.
  * `name` points at an entry of the list as this tab last saw it: its id, or
@@ -110,7 +111,8 @@ export const OutboxStore = (function () {
    * The writes that turn `before` (the list as this tab last saw it) into exactly `after`, in its order. An entry keeps
    * its place; a new one takes a free place between the entries around it (a coalesced write, its old one's); once one
    * has none, it and every entry after it go to the end, so the stored order is always the one asked for. A new entry
-   * in a free place is a take, not a put: the entry that left it is not the new one's to compare with.
+   * in a free place is a take, not a put: the entry that left it is not the new one's to compare with. The deletes come
+   * first: an entry that moves is deleted and added, and IndexedDB refuses an add under an id it still holds.
    * @param {'q' | 'dead'} store
    * @param {QueueEntry[]} before
    * @param {QueueEntry[]} after
@@ -142,11 +144,12 @@ export const OutboxStore = (function () {
       else if (json !== JSON.stringify(before[at]))
         writes.push({ store: store, op: 'put', name: was[at], entry: JSON.parse(json), expect: before[at] });
     });
+    /** @type {OutboxWrite[]} */
+    const dels = [];
     before.forEach(function (entry, i) {
-      if (!used.has(i)) writes.push({ store: store, op: 'del', name: was[i], expect: entry });
+      if (!used.has(i)) dels.push({ store: store, op: 'del', name: was[i], expect: entry });
     });
-    writes.push({ store: store, op: 'save' });
-    return writes;
+    return dels.concat(writes, [{ store: store, op: 'save' }]);
   }
 
   /**
@@ -271,16 +274,18 @@ export const OutboxStore = (function () {
   }
 
   /**
-   * whenReady for a store: at once, or once `first` has called back.
-   * @param {((cb: () => void) => void) | undefined} first
+   * whenReady for a store: at once, or once `first` has called back. `then` hears what `first` said before anyone waits.
+   * @param {((cb: (left?: boolean) => void) => void) | undefined} first
+   * @param {(left: boolean) => void} then
    * @returns {(cb: () => void) => void}
    */
-  function readiness(first) {
+  function readiness(first, then) {
     let ready = !first;
     /** @type {Array<() => void>} */
     let waiting = [];
     if (first)
-      first(function () {
+      first(function (left) {
+        then(!!left);
         ready = true;
         const run = waiting;
         waiting = [];
@@ -289,21 +294,35 @@ export const OutboxStore = (function () {
     return cb => (ready ? cb() : void waiting.push(cb));
   }
 
+  /**
+   * The localStorage store's two values removed, and the text it held of them.
+   * @param {{ q: string | null, dead: string | null }} held
+   */
+  function clearLocal(held) {
+    for (const list of /** @type {Array<'q' | 'dead'>} */ (['q', 'dead'])) {
+      try {
+        localStorage.removeItem(KEYS[list]);
+      } catch (_) {}
+      held[list] = null;
+    }
+  }
+
   /* The store on localStorage (see the header). It keeps each value's text as this tab last read or wrote it, and
      parses it only when a write needs it, so a read costs one parse, as before. `first`: what must happen before it is
-     ready (the switch is off: moving back what IndexedDB holds). */
+     ready (the switch is off: moving back what IndexedDB holds); `unread` when it says IndexedDB may still hold saves. */
   /**
-   * @param {(cb: () => void) => void} [first]
+   * @param {(cb: (left?: boolean) => void) => void} [first]
    * @returns {OutboxBackend}
    */
   function localStore(first) {
     /** @type {{ q: string | null, dead: string | null }} */
     const held = { q: null, dead: null };
-    const whenReady = readiness(first);
-    return {
+    /** @type {OutboxBackend} */
+    const store = {
       kind: 'local',
       sync: true,
-      whenReady: whenReady,
+      unread: false,
+      whenReady: cb => whenReady(cb),
       adopt: cb => cb && cb(false), // this store is the old outbox
       load: function (cb, list) {
         /** @type {OutboxContents} */
@@ -336,15 +355,10 @@ export const OutboxStore = (function () {
         cb({ lost: lost, error: null });
       },
       onChange: () => {}, // no tab is told of another's writes on localStorage: the mirror reads again instead
-      clear: function () {
-        for (const list of /** @type {Array<'q' | 'dead'>} */ (['q', 'dead'])) {
-          try {
-            localStorage.removeItem(KEYS[list]);
-          } catch (_) {}
-          held[list] = null;
-        }
-      },
+      clear: () => clearLocal(held),
     };
+    const whenReady = readiness(first, left => (store.unread = left)); // `first` may answer at once
+    return store;
   }
 
   /**
@@ -358,7 +372,7 @@ export const OutboxStore = (function () {
     if (store) return store;
     const idb = !!globalThis.indexedDB;
     if (idb && BuildFlags.on('outboxIdb')) return idbStore(() => localStore());
-    return localStore(idb ? done => OutboxOld.moveBack(() => done()) : undefined);
+    return localStore(idb ? done => OutboxOld.moveBack((moved, left) => done(left)) : undefined);
   }
 
   // A page with the outbox opens its IndexedDB store as this file loads, and shared/offline-queue.js, which loads near

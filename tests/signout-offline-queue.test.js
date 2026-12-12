@@ -128,6 +128,28 @@ describe('signOut and unsent offline changes', () => {
     expect(localStorage.getItem('fv-oq-j:abc')).toBeNull();
   });
 
+  // The second review of outbox slice 2 (#2680), finding 3: a page that cannot read fv-outbox (IndexedDB did not
+  // answer, the switch off with a tab on IndexedDB open, a page cached before the store) counted nothing there and
+  // deleted the database without a word.
+  it('warns, and deletes nothing, when the outbox may hold saves this page cannot read', async () => {
+    loadSupabase({ queued: 0, deadLettered: 0, unread: true });
+    const deleted = [];
+    globalThis.indexedDB = { deleteDatabase: name => (deleted.push(name), {}) };
+    try {
+      expect(await window.signOut()).toEqual({ unsent: 1 });
+      expect(deleted).toEqual([]);
+      expect(localStorage.getItem('fv-sync-queue-v1')).not.toBeNull();
+      expect(window.location.href).toBe('');
+    } finally {
+      delete globalThis.indexedDB;
+    }
+  });
+
+  it('counts what it can read, and no more, beside saves it cannot read', async () => {
+    loadSupabase({ queued: 2, deadLettered: 1, unread: true });
+    expect(await window.signOut()).toEqual({ unsent: 3 });
+  });
+
   it('signs out this device only, so the phone and other computers stay signed in', async () => {
     loadSupabase({ queued: 0, deadLettered: 0 });
     await window.signOut();

@@ -253,11 +253,11 @@
       const all = Promise.all(tries.map(t => Promise.resolve(t).catch(() => {})));
       await Promise.race([all, new Promise(r => setTimeout(r, 8000))]);
     }
-    const stats = /** @type {{ queued?: number, deadLettered?: number }} */ (hasQ ? q.stats() || {} : {});
+    const stats = /** @type {Partial<QueueStats>} */ (hasQ ? q.stats() || {} : {});
     const unkept = pics && typeof pics.unkept === 'function' ? pics.unkept() : 0;
-    // Failed writes count too: signing out wipes them, and with them the
-    // teacher's last chance to retry them.
-    return Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount() + unkept;
+    // Failed writes count too: signing out wipes them, and with them the teacher's last chance to retry them.
+    const n = Number(stats.queued || 0) + Number(stats.deadLettered || 0) + _unsentPhotoCount() + unkept;
+    return stats.unread ? Math.max(n, 1) : n; // the outbox's store may hold saves this page cannot read: one at least
   }
 
   /** @param {B20AuthError | null | undefined} error */

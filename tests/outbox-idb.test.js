@@ -347,6 +347,31 @@ describe('the outbox on IndexedDB', () => {
       expect(localStorage.getItem(OLD_Q)).toBe(null);
     });
 
+    // The second review of slice 2, finding 1: the switch off put an entry taken in from the old outbox back there,
+    // but the ids taken in stayed in meta, so the switch on again skipped it and removed the old outbox: the mark was
+    // lost.
+    it('the switch off and on again keeps an entry taken in from it, and sends it once', async () => {
+      const first = await openTab();
+      expect(stored()).toEqual([CELL(1), CELL(2)]);
+      closeTab(first);
+      localStorage.setItem('fv-build-outboxIdb', '0');
+      const off = await openTab();
+      await fake.settle();
+      expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(1), CELL(2)]);
+      expect(stored()).toEqual([]);
+      off.release();
+      localStorage.removeItem('fv-build-outboxIdb');
+      const on = await openTab();
+      await fake.settle();
+      expect(on.stats().queued).toBe(2);
+      answerAll();
+      setOnline(true);
+      await on.flush();
+      await fake.settle();
+      expect(calls).toEqual([CELL(1), CELL(2)]);
+      expect(stored()).toEqual([]);
+    });
+
     it('without Web Locks: only once the old lease is stale', async () => {
       navigator.locks = undefined;
       localStorage.setItem('fv-sync-owner-v1', JSON.stringify({ tab: 'old', at: Date.now() }));
@@ -512,6 +537,111 @@ describe('the outbox on IndexedDB', () => {
     expect(stored()).toEqual([]);
   });
 
+  describe('from the second review of slice 2', () => {
+    // Finding 2a: a note went only when its entry's transaction committed. With the device refusing every commit, a
+    // mark sent and taken out kept its note, and the next page sent it again; a one-cell score write carries no
+    // idempotency key, so a resend lands over anything newer.
+    it('a mark sent while the device refuses every commit is not sent again by the next page', async () => {
+      const tab = await openTab();
+      fake.failCommits('QuotaExceededError');
+      tab.enqueue('upsert_score', CELL(1));
+      expect(notes()).toHaveLength(1);
+      answerAll();
+      setOnline(true);
+      await tab.flush();
+      await fake.settle();
+      expect(calls).toEqual([CELL(1)]);
+      expect(tab.stats().queued).toBe(0);
+      expect(notes()).toEqual([]);
+      closeTab(tab);
+      fake.failCommits(null);
+      const next = await openTab();
+      await next.flush();
+      await fake.settle();
+      expect(calls).toEqual([CELL(1)]);
+      expect(stored()).toEqual([]);
+    });
+
+    // Finding 2b: a mark made before IndexedDB gave up went to localStorage and was sent from there, but its note
+    // stayed, and the next page on IndexedDB put it back and sent it again.
+    it('a mark made before IndexedDB gave up is sent once from localStorage, and not again by the next page', async () => {
+      const { OutboxIdb } = await globalThis.loadModule('shared/outbox-idb.js');
+      const limit = OutboxIdb.LIMIT_MS;
+      OutboxIdb.LIMIT_MS = 30;
+      fake.hangOpen();
+      let slow;
+      try {
+        slow = await openTab({ ready: false });
+        slow.enqueue('upsert_score', CELL(1)); // before the store has loaded: it waits, with its note
+        expect(notes()).toHaveLength(1);
+        await slow.ready();
+      } finally {
+        OutboxIdb.LIMIT_MS = limit;
+      }
+      expect(slow.stats()).toMatchObject({ unread: true, queued: 1 });
+      expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(1)]);
+      expect(notes()).toEqual([]); // handed to localStorage's outbox, as a commit would have
+      answerAll();
+      setOnline(true);
+      await slow.flush();
+      expect(calls).toEqual([CELL(1)]);
+      slow.release();
+      fake.hangOpen(false);
+      const next = await openTab();
+      await next.flush();
+      await fake.settle();
+      expect(calls).toEqual([CELL(1)]);
+      expect(stored()).toEqual([]);
+    });
+
+    // Finding 3: a page that cannot read fv-outbox counted nothing waiting, so the dot said All changes saved, class
+    // loads took the server's copy and Sign Out deleted the database without a word. The switch off, with a tab on
+    // IndexedDB still holding its lock, is one such page: it cannot move the saves back.
+    it('a page whose switch is off and cannot move the saves back says saves may wait', async () => {
+      const first = await openTab();
+      first.enqueue('upsert_score', CELL(1));
+      await fake.settle();
+      navigator.locks = {
+        request: realLocks.request,
+        query: () => Promise.resolve({ held: [{ name: 'fv-outbox-v2' }], pending: [] }),
+      };
+      localStorage.setItem('fv-build-outboxIdb', '0');
+      const off = await openTab();
+      await fake.settle();
+      expect(stored()).toEqual([CELL(1)]); // still the IndexedDB tab's
+      expect(off.stats()).toMatchObject({ queued: 0, unread: true });
+      expect(globalThis._hasUnsentWrites()).toBe(true);
+      expect(globalThis.getSyncDotState().title).not.toBe('All changes saved');
+    });
+
+    it('a page whose switch is off and moved every save back reads them all', async () => {
+      const first = await openTab();
+      first.enqueue('upsert_score', CELL(1));
+      await fake.settle();
+      closeTab(first);
+      navigator.locks = { request: realLocks.request, query: () => Promise.resolve({ held: [], pending: [] }) };
+      localStorage.setItem('fv-build-outboxIdb', '0');
+      const off = await openTab();
+      await fake.settle();
+      expect(off.stats()).toMatchObject({ queued: 1, unread: false });
+    });
+
+    // Finding 5: a move within a list asked the store for the add before the delete. The add was refused (its id was
+    // still stored), then the delete removed the entry.
+    it.each(['q', 'dead'])('a move within the %s list keeps both entries, in the new order', async list => {
+      const store = window.OutboxStore.open();
+      await new Promise(r => store.whenReady(r));
+      const A = { id: 'a', key: 'cell:e1:a1', endpoint: 'upsert_score', payload: CELL(1) };
+      const B = { id: 'b', key: 'cell:e2:a1', endpoint: 'upsert_score', payload: CELL(2) };
+      const apply = writes => new Promise(r => store.apply(writes, r));
+      expect((await apply(window.OutboxStore.diff(list, [], [A, B]))).error).toBe(null);
+      const moved = await apply(window.OutboxStore.diff(list, [A, B], [B, A]));
+      expect(moved.lost).toEqual([]);
+      const rows = fake.dump('fv-outbox', list).sort((x, y) => (list === 'q' ? x.seq - y.seq : x.at - y.at));
+      expect(rows.map(r => r.entry.id)).toEqual(['b', 'a']);
+    });
+  });
+
   it('a mark made before the store has loaded waits for it, keeps what was stored first, and is sent after', async () => {
     const first = await openTab();
     first.enqueue('upsert_score', CELL(1));
@@ -592,6 +722,19 @@ describe('a page without the store files', () => {
     window.OutboxMirror = saved.mirror;
     window.OutboxStore = saved.store;
     localStorage.clear();
+  });
+
+  // The second review of slice 2, finding 3: this page cannot read fv-outbox, which an earlier page may have left.
+  it('says saves may wait where IndexedDB may hold some', async () => {
+    globalThis.indexedDB = createFakeIndexedDB().indexedDB;
+    try {
+      window.v2Queue = undefined;
+      runInThisContext(QUEUE_SOURCE, { filename: 'shared/offline-queue.js' });
+      await window.v2Queue.ready();
+      expect(window.v2Queue.stats()).toMatchObject({ queued: 0, unread: true });
+    } finally {
+      delete globalThis.indexedDB;
+    }
   });
 
   it('still has an outbox: it keeps the mark in localStorage as before the store, and sends it', async () => {

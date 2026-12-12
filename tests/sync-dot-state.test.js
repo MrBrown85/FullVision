@@ -93,4 +93,26 @@ describe('sync dot', () => {
     expect(dot.className).toBe('tb-sync-dot error');
     expect(dot.title).toBe('Offline — changes are saved on this device');
   });
+
+  // The second review of outbox slice 2 (#2680), finding 4: offline with IndexedDB refusing writes, a save waits only
+  // in the tab's memory, and the dot said it was saved on this device.
+  it('says the device is full when the outbox could not keep a save, offline or not', () => {
+    for (var online of [false, true]) {
+      window.v2Queue = queueWith({ queued: 1, online: online, storageFull: true });
+      _updateSyncIndicator();
+      expect(dot.className).toBe('tb-sync-dot error');
+      expect(dot.title).toBe("This device's storage is full, so recent changes may not be saved");
+    }
+  });
+
+  // Finding 3: a page that cannot read the outbox's store (IndexedDB did not answer, the switch off with a tab on
+  // IndexedDB open, a page cached before the store) must not say everything is saved, nor load a class over it.
+  it('does not say all changes are saved while the outbox may hold saves this page cannot read', () => {
+    window.v2Queue = queueWith({ queued: 0, unread: true });
+    _updateSyncIndicator();
+    expect(dot.className).toBe('tb-sync-dot error');
+    expect(dot.title).toBe('Changes may be waiting on this device — reload to send them');
+    expect(dot.title).not.toMatch(/\d/);
+    expect(_hasUnsentWrites()).toBe(true);
+  });
 });

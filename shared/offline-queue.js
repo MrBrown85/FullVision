@@ -746,7 +746,7 @@
       adopt: cb => cb && cb(false),
       catchUp: cb => cb(),
       storageFull: () => false,
-      unread: () => false,
+      unread: () => !!window.indexedDB, // fv-outbox, which an earlier page may have left, is not read here
       others: () => [],
     };
   }
@@ -1732,7 +1732,7 @@
       owner: _owner,
       loaded: _loaded,
       storageFull: _mirror.storageFull(),
-      unread: _mirror.unread(), // IndexedDB did not answer in time, and may hold saves this page cannot read
+      unread: _mirror.unread(), // IndexedDB may hold saves this page cannot read: saves may wait (OutboxBackend.unread)
     };
   }
 

@@ -135,16 +135,15 @@ let _useSupabase = false;
 let _teacherId = null;
 /** @type {(Promise<void> & { _cid?: string }) | null} */
 let _initPromise = null; // dedup concurrent initData calls
-/* A save this device couldn't keep: localStorage keys that failed for lack
-   of room, and whether the outbox has refused a write since its last
-   accepted one. Shown only on the sync dot (getSaveProblem), never as a
-   message. */
+/* A save this device couldn't keep: localStorage keys that failed for lack of room, whether the outbox has refused a
+   write since its last accepted one, and a save the outbox's store had no room for (stats().storageFull). Shown only
+   on the sync dot (getSaveProblem), never as a message. */
 const _storageFullKeys = new Set();
 let _outboxRefused = false;
 
 /* The sync dot's explanation while a save problem lasts, or null. */
 function getSaveProblem() {
-  if (!_storageFullKeys.size && !_outboxRefused) return null;
+  if (!_storageFullKeys.size && !_outboxRefused && !window.v2Queue?.stats?.()?.storageFull) return null;
   return "This device's storage is full, so recent changes may not be saved";
 }
 window.getSaveProblem = getSaveProblem;
@@ -393,6 +392,7 @@ function getSyncDotState() {
       return { status: 'error', title: 'Signed out — changes are waiting until you sign in' };
     if (!online && queued > 0) return { status: 'error', title: 'Offline — changes are saved on this device' };
     if (queued > 0) return { status: 'syncing', title: 'Syncing...' };
+    if (stats.unread) return { status: 'error', title: 'Changes may be waiting on this device — reload to send them' };
     if (photos) return photos;
     return { status: 'idle', title: 'All changes saved' };
   }
@@ -783,8 +783,7 @@ function _classSwitches(cid) {
 /** @param {string} cid */
 async function _waitForQuietCourse(cid) {
   // On IndexedDB, the outbox has another tab's newest save, which may be what set this refresh going.
-  const caught = window.v2Queue && window.v2Queue.caughtUp ? window.v2Queue.caughtUp() : null;
-  if (caught) await caught;
+  if (window.v2Queue && window.v2Queue.caughtUp) await window.v2Queue.caughtUp();
   while (true) {
     if (_hasUnsentWrites()) {
       await new Promise(function (resolve) {
@@ -1402,7 +1401,8 @@ function _hasUnsentWrites() {
   var q = window.v2Queue;
   if (!q || typeof q.stats !== 'function') return false;
   try {
-    return (q.stats().queued || 0) > 0;
+    var st = q.stats(); // `unread`: the outbox's store may hold saves this page cannot read
+    return (st.queued || 0) > 0 || !!st.unread;
   } catch (e) {
     return false;
   }
@@ -3003,7 +3003,7 @@ function _prunePendingCreates(q) {
   var map = _idmap();
   var now = Date.now();
   var changed = false;
-  var unread = !!q.stats && q.stats().unread; // IndexedDB did not answer: an entry gone from here may be there
+  var unread = !!q.stats && q.stats().unread; // the outbox's store may hold saves this page cannot read, this among them
   Object.keys(map).forEach(function (cid) {
     Object.keys(map[cid]).forEach(function (key) {
       var rec = map[cid][key];

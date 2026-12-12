@@ -277,7 +277,13 @@ class IdbStore {
   apply(writes, cb) {
     if (!this.fell && !this.closed) OutboxNotes.before(writes, this.mine); // closed: Sign Out deleted the database
     const go = () => {
-      if (this.fell) return this.fell.apply(writes, cb);
+      // Handed to localStorage's outbox (IndexedDB gave up), as a commit would: their notes go, or the next page on
+      // IndexedDB would put back and send again what this page sends from there.
+      if (this.fell)
+        return this.fell.apply(writes, a => {
+          if (!a.error) OutboxNotes.kept(writes, this.mine);
+          cb(a);
+        });
       if (!this.db) return cb({ lost: [], error: new Error('The outbox store is closed') });
       this.run(this.db, writes, cb);
     };
@@ -314,12 +320,7 @@ class IdbStore {
     };
     const committed = () => {
       this.lastSeen = out.vb + 1;
-      writes.forEach(w => {
-        if (w.store !== 'q' || !(w.op === 'add' || w.op === 'take')) return;
-        const id = String(/** @type {QueueEntry} */ (w.entry).id);
-        this.mine.delete(id);
-        OutboxNotes.drop(id); // rule 2: stored, or refused for good (its id holds another write)
-      });
+      OutboxNotes.kept(writes, this.mine); // rule 2: stored, or refused for good (its id holds another write)
       this.tell(out.vb, out.effect);
       const answer = { lost: out.lost, error: null };
       cb(snap ? Object.assign(answer, { snapshot: snap }) : Object.assign(answer, { effect: out.effect }));

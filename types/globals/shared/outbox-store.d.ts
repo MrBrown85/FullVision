@@ -65,6 +65,6 @@ interface OutboxBackend {
   adopt(cb?: (taken: boolean) => void): void;
   /** Reads the store again, after every write another tab had begun (IndexedDB only). */
   catchUp?(cb: () => void): void;
-  /** IndexedDB did not answer in time: it may hold saves this page cannot read. */
+  /** IndexedDB may hold saves this page cannot read: it did not answer in time, or (switch off) they did not move back. */
   unread?: boolean;
 }
