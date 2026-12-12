@@ -131,6 +131,43 @@ function isBridge(st) {
   return !!name && e.right.type === 'Identifier' && e.right.name === name;
 }
 
+/* Rule LOAD_TIME_OWN_READ: a name the file set on window in place (`window.X = …`) and now sets only in the bridge at
+   its end is not on window until the whole file has run. A read of window.X that runs while the file loads, after
+   where the old set was (in a top-level statement, or a closure called at once), found it set before and finds
+   nothing now. teacher/preview-send.js's PreviewSend read window.StudentPage that way (Dec 12 2026). Reads inside a
+   function called later are fine: the bridge has run by then. */
+const WINDOWS = new Set(['window', 'self', 'globalThis']);
+function loadTimeWindowReads(ast, names) {
+  const found = [];
+  const visit = (node, parent) => {
+    if (!node || typeof node.type !== 'string') return;
+    const fn = /^(FunctionExpression|ArrowFunctionExpression|FunctionDeclaration)$/.test(node.type);
+    // A function's body runs at load only when the function is called where it is written.
+    if (fn && !(parent && parent.type === 'CallExpression' && parent.callee === node)) return;
+    if (node.type === 'AssignmentExpression') {
+      visit(node.right, node);
+      if (node.left.type === 'MemberExpression') visit(node.left.object, node.left);
+      return;
+    }
+    if (node.type === 'MemberExpression' && !node.computed) {
+      let obj = node.object;
+      while (obj.type === 'ParenthesizedExpression') obj = obj.expression;
+      if (obj.type === 'Identifier' && WINDOWS.has(obj.name) && names.has(node.property.name)) found.push(node);
+    }
+    for (const key of Object.keys(node)) {
+      if (key === 'type' || key === 'start' || key === 'end' || key === 'loc' || key === 'range') continue;
+      const v = node[key];
+      if (Array.isArray(v)) v.forEach(c => c && typeof c.type === 'string' && visit(c, node));
+      else if (v && typeof v.type === 'string') visit(v, node);
+    }
+  };
+  for (const st of ast.body) {
+    if (isBridge(st)) break;
+    visit(st.type === 'ExportNamedDeclaration' && st.declaration ? st.declaration : st, null);
+  }
+  return found;
+}
+
 const loads = text =>
   [...(text || '').matchAll(/^(?:await )?(load|loadModule)\('([^']+)'\);$/gm)].map(m => [m[1], m[2]]);
 
@@ -154,6 +191,14 @@ function proveOne(rel, oldRepo, newRepo, rest) {
   if (added.length) throw new Error(`offers ${added.join(', ')}, which it did not`);
   for (const n of onWindow)
     if (!bridge.has(n) && exported.has(n)) throw new Error(`exports ${n} and sets it on window outside the bridge`);
+  /* Rule LOAD_TIME_OWN_READ (above): only names the old file set in place and the new one sets in its bridge. */
+  const movedToBridge = new Set([...bridge].filter(n => was.has(n) && exported.has(n)));
+  const early = loadTimeWindowReads(now.ast, movedToBridge);
+  if (early.length)
+    throw new Error(
+      `reads window.${early[0].property.name} at line ${lineOf(newSrc, early[0])} while it loads, before its bridge sets it ` +
+        '(LOAD_TIME_OWN_READ): keep that window set in place, or read the name itself',
+    );
   for (const n of exported) {
     if (bridge.has(n) || !rest.reads(n)) continue;
     throw new Error(`${n} is read by ${rest.reads(n)} but is not on the bridge`);

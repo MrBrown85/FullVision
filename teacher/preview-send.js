@@ -17,9 +17,9 @@
      never changes, so the card still shows Hand In My Work.
    Closing the preview empties the state, and the photos with it. */
 // Only where the student page itself is not loaded (it never is in the teacher app).
-/** @type {any} */
-export const StudentPage =
-  window.StudentPage ||
+// Set on window here, at once: PreviewSend below reads it as it loads.
+/** @type {any} */ (window).StudentPage =
+  /** @type {any} */ (window).StudentPage ||
   (function () {
     'use strict';
     /** @type {any[]} */
@@ -175,5 +175,4 @@ export const PreviewSend = (function () {
   };
 })();
 
-// The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { StudentPage, PreviewSend });
+window.PreviewSend = PreviewSend; // bridge until the classic files that read it import it
