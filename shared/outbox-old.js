@@ -14,6 +14,7 @@
  * the new one.
  */
 import { OutboxIdb } from './outbox-idb.js';
+import { OutboxNotes } from './outbox-notes.js';
 
 export const OutboxOld = (function () {
   'use strict';
@@ -129,8 +130,9 @@ export const OutboxOld = (function () {
   }
 
   /**
-   * The switch is off: whatever an earlier page left in fv-outbox goes to the localStorage outbox first, so no save is
-   * left behind, once no tab on IndexedDB holds its lock. cb(moved) either way.
+   * The switch is off: whatever an earlier page left in fv-outbox, and each note whose entry it never stored, goes to
+   * the localStorage outbox first, so no save is left behind, once no tab on IndexedDB holds its lock. The notes go:
+   * left, one would bring its save back, maybe older than one sent since, when the switch is on again. cb(moved).
    * @param {(moved: number) => void} cb
    */
   function moveBack(cb) {
@@ -142,9 +144,13 @@ export const OutboxOld = (function () {
           const t = d.transaction(['q', 'dead', 'meta'], 'readwrite');
           let moved = 0;
           OutboxIdb.readAll(t, function (all) {
-            moved = (all.entries || []).length + (all.dead || []).length;
+            const notes = OutboxNotes.all();
+            const ids = new Set((all.entries || []).map(e => String(e.id)));
+            all.entries = (all.entries || []).concat(notes.filter(e => !ids.has(String(e.id))));
+            moved = all.entries.length + (all.dead || []).length;
             if (!moved) return;
             if (!putBack(all)) return void (moved = 0);
+            notes.forEach(e => OutboxNotes.drop(String(e.id))); // in localStorage's outbox now
             t.objectStore('q').clear();
             t.objectStore('dead').clear();
           });
@@ -188,7 +194,9 @@ export const OutboxOld = (function () {
   }
 
   /**
-   * The old outbox's entries into this store, each one whose id it does not hold, after those it has, in their order.
+   * The old outbox's entries into this store, each one whose id it does not hold and never took in, after those it has,
+   * in their order. The ids taken are kept in meta ('took') in the same transaction: a page closed before it removed
+   * the old values takes them in only once, so an entry sent since is not sent again.
    * @param {{ lastSeen: number, tell: (vb: number, w: null) => void, emit: (c: OutboxChange) => void, reading: IDBTransaction | null, ready: boolean }} store
    * @param {IDBDatabase} db
    * @param {ReturnType<typeof readOld>} old
@@ -205,15 +213,20 @@ export const OutboxOld = (function () {
     getV.onsuccess = () => {
       vb = getV.result || 0;
       const getAt = meta.get('at');
-      getAt.onsuccess = () => {
+      const getTook = meta.get('took');
+      getTook.onsuccess = () => {
         let at = getAt.result || 0;
+        /** @type {Set<string>} */
+        const took = new Set(getTook.result || []);
         OutboxIdb.readAll(t, all => {
-          const has = new Set((all.entries || []).map(e => String(e.id)));
-          const hasDead = new Set((all.dead || []).map(e => String(e.id)));
+          const has = new Set((all.entries || []).map(e => String(e.id)).concat([...took]));
+          const hasDead = new Set((all.dead || []).map(e => String(e.id)).concat([...took]));
           old.entries.forEach(e => has.has(String(e.id)) || t.objectStore('q').add({ id: String(e.id), entry: e }));
           old.dead.forEach(
             e => hasDead.has(String(e.id)) || t.objectStore('dead').put({ id: String(e.id), at: ++at, entry: e }),
           );
+          old.entries.concat(old.dead).forEach(e => took.add(String(e.id)));
+          meta.put([...took], 'took');
           if (old.last_flush_at && !(String(all.last_flush_at || '') >= old.last_flush_at))
             meta.put(old.last_flush_at, 'last_flush_at');
           meta.put(at, 'at');

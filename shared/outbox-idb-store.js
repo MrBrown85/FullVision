@@ -20,8 +20,8 @@
  * Calls wait for the database to open, and writes for the first load. If it
  * will not open (a private window), the store becomes the localStorage one:
  * what waited is done there, in order, after reading it, and `sync` turns
- * true. So it does when the open and first load take longer than
- * OutboxIdb.LIMIT_MS (Safari's IndexedDB has never answered), and `unread`
+ * true. So it does when the open and first load take OutboxIdb.LIMIT_MS from
+ * the first load() (Safari's IndexedDB has never answered), and `unread`
  * says IndexedDB may hold saves this page cannot read: they stay there for
  * the next page. Sign Out deletes the database (shared/supabase.js): the
  * connection closes when asked, and calls after that answer with an error.
@@ -71,7 +71,8 @@ class IdbStore {
     this.first = null;
     this.missed = false; // a change told before this tab's copy listened
     this.localStore = localStore;
-    this.limit = setTimeout(() => this.fallBack(new Error('no answer in time'), true), OutboxIdb.LIMIT_MS);
+    /** @type {ReturnType<typeof setTimeout> | undefined} */
+    this.limit = undefined; // from the first load() on
     OutboxIdb.open().then(
       d => this.opened(d),
       e => this.fallBack(e),
@@ -233,6 +234,9 @@ class IdbStore {
 
   /** @param {(part: OutboxContents) => void} cb */
   load(cb) {
+    // A page busy loading its files runs no callback: when the time is up, a moment more lets any that waited run.
+    const late = () => (this.limit = setTimeout(() => this.fallBack(new Error('no answer in time'), true), 100));
+    if (!this.limit && !this.ready) this.limit = setTimeout(late, OutboxIdb.LIMIT_MS);
     this.whenOpen(() => {
       if (this.fell) {
         this.fell.load(cb);
@@ -301,7 +305,7 @@ class IdbStore {
       const getAt = meta.get('at');
       getAt.onsuccess = () => {
         const counter = { at: getAt.result || 0 };
-        this.each(t, writes, 0, counter, out, () => {
+        OutboxIdb.writeAll(t, writes, 0, counter, out, () => {
           meta.put(counter.at, 'at');
           meta.put(out.vb + 1, 'v');
           if (out.vb !== this.lastSeen) OutboxIdb.readAll(t, all => (snap = all));
@@ -321,36 +325,6 @@ class IdbStore {
       cb(snap ? Object.assign(answer, { snapshot: snap }) : Object.assign(answer, { effect: out.effect }));
     };
     OutboxIdb.ended(t, committed, error => cb({ lost: [], error: error || new Error('The outbox store failed') }));
-  }
-
-  /**
-   * The writes from `i` on, one after another in `t`, then `then`.
-   * @param {IDBTransaction} t
-   * @param {OutboxWrite[]} writes
-   * @param {number} i
-   * @param {{ at: number }} counter
-   * @param {{ lost: OutboxLost[], effect: OutboxWrite[] }} out
-   * @param {() => void} then
-   * @returns {void}
-   */
-  each(t, writes, i, counter, out, then) {
-    if (i >= writes.length) return then();
-    const w = writes[i];
-    /** @type {() => void} */
-    const next = () => this.each(t, writes, i + 1, counter, out, then);
-    /** @param {OutboxLost | null} l @param {OutboxWrite | null} e */
-    const took = (l, e) => {
-      if (l) out.lost.push(l);
-      else if (e) out.effect.push(e);
-      next();
-    };
-    if (w.store === 'meta') {
-      t.objectStore('meta').put(w.last_flush_at, 'last_flush_at');
-      return took(null, { store: 'meta', last_flush_at: w.last_flush_at });
-    }
-    if (w.op === 'save' || !w.op) return next();
-    if (w.store === 'q') OutboxIdb.writeQ(t, w, took);
-    else OutboxIdb.writeDead(t, w, counter, took);
   }
 
   clear() {

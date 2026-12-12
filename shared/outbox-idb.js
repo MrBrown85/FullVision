@@ -25,7 +25,7 @@
  * the changes (`effect`).
  *
  * The store itself (load, apply, the notes, other tabs, the old outbox) is
- * shared/outbox-idb-store.js; these are its database and its two writes.
+ * shared/outbox-idb-store.js; these are its database and its writes.
  */
 export const OutboxIdb = (function () {
   'use strict';
@@ -205,8 +205,39 @@ export const OutboxIdb = (function () {
     };
   }
 
+  /**
+   * The writes from `i` on, one after another in `t` (writeQ, writeDead, or the last flush in meta), then `then`.
+   * @param {IDBTransaction} t
+   * @param {OutboxWrite[]} writes
+   * @param {number} i
+   * @param {{ at: number }} counter
+   * @param {{ lost: OutboxLost[], effect: OutboxWrite[] }} out
+   * @param {() => void} then
+   * @returns {void}
+   */
+  function writeAll(t, writes, i, counter, out, then) {
+    if (i >= writes.length) return then();
+    const w = writes[i];
+    /** @type {() => void} */
+    const next = () => writeAll(t, writes, i + 1, counter, out, then);
+    /** @param {OutboxLost | null} l @param {OutboxWrite | null} e */
+    const took = (l, e) => {
+      if (l) out.lost.push(l);
+      else if (e) out.effect.push(e);
+      next();
+    };
+    if (w.store === 'meta') {
+      t.objectStore('meta').put(w.last_flush_at, 'last_flush_at');
+      return took(null, { store: 'meta', last_flush_at: w.last_flush_at });
+    }
+    if (w.op === 'save' || !w.op) return next();
+    if (w.store === 'q') writeQ(t, w, took);
+    else writeDead(t, w, counter, took);
+  }
+
   return {
     open: openDb,
+    writeAll: writeAll,
     ended: ended,
     readAll: readAll,
     writeQ: writeQ,

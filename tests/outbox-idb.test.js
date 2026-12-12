@@ -9,6 +9,9 @@
  * - The old localStorage outbox is taken in only when no tab holds its lock, and never twice.
  * - A full device keeps the mark in the tab and sends it; a page without the store's files still has an outbox; the
  *   switch off moves IndexedDB's entries back to localStorage; a browser whose IndexedDB will not open keeps them there.
+ * - From the review of slice 2: an older tab's saves count as waiting, read only; a first read that cannot put a note
+ *   back still loads; an IndexedDB that never answers leaves the page on localStorage in time; the switch off takes
+ *   the notes too; the old outbox is taken in once.
  */
 import { appSource } from './helpers/app-source.js';
 import './setup.js';
@@ -29,7 +32,7 @@ function setOnline(v) {
 }
 
 describe('the outbox on IndexedDB', () => {
-  let fake, tabs, conns, calls, realLocks, realGetSupabase, realSet;
+  let fake, tabs, conns, calls, realLocks, realGetSupabase, realSet, realRemove;
 
   /* A copy of the queue with its own memory, on the shared IndexedDB and localStorage: a tab. */
   async function openTab({ ready = true } = {}) {
@@ -75,6 +78,7 @@ describe('the outbox on IndexedDB', () => {
     realLocks = navigator.locks;
     realGetSupabase = globalThis.getSupabase;
     realSet = localStorage.setItem;
+    realRemove = localStorage.removeItem;
     setOnline(false);
   });
 
@@ -85,6 +89,7 @@ describe('the outbox on IndexedDB', () => {
     navigator.locks = realLocks;
     globalThis.getSupabase = realGetSupabase;
     localStorage.setItem = realSet;
+    localStorage.removeItem = realRemove;
     setOnline(false);
     localStorage.clear();
   });
@@ -318,6 +323,30 @@ describe('the outbox on IndexedDB', () => {
       expect(localStorage.getItem(OLD_DEAD)).toBe(null);
     });
 
+    // The review of slice 2 (finding 8): a page closed between the take-in's commit and removing the old values.
+    it('is taken in once: an entry sent since is not taken in again from old values left behind', async () => {
+      localStorage.removeItem = function (k) {
+        if (k === OLD_Q) throw new Error('the page closed first');
+        return realRemove.call(this, k);
+      };
+      const tab = await openTab();
+      expect(stored()).toEqual([CELL(1), CELL(2)]);
+      expect(JSON.parse(localStorage.getItem(OLD_Q)).entries).toHaveLength(2); // left behind
+      answerAll();
+      setOnline(true);
+      await tab.flush();
+      await fake.settle();
+      expect(calls).toEqual([CELL(1), CELL(2)]);
+      closeTab(tab);
+      localStorage.removeItem = realRemove;
+      const next = await openTab();
+      await next.flush();
+      await fake.settle();
+      expect(calls).toEqual([CELL(1), CELL(2)]); // not again
+      expect(stored()).toEqual([]);
+      expect(localStorage.getItem(OLD_Q)).toBe(null);
+    });
+
     it('without Web Locks: only once the old lease is stale', async () => {
       navigator.locks = undefined;
       localStorage.setItem('fv-sync-owner-v1', JSON.stringify({ tab: 'old', at: Date.now() }));
@@ -375,6 +404,35 @@ describe('the outbox on IndexedDB', () => {
     expect(tab.stats().queued).toBe(1);
     expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(1)]);
     expect(stored()).toEqual([]);
+  });
+
+  // The review of slice 2 (finding 7): a note left behind when the switch went off brought an old mark back when it
+  // went on again, over one sent since.
+  it('the switch off takes the notes too, so turning it on again brings back no old mark', async () => {
+    const first = await openTab();
+    fake.pause();
+    first.enqueue('upsert_score', CELL(1, 5));
+    closeTab(first); // before it committed: only its note has it
+    fake.resume();
+    await fake.settle();
+    expect(notes()).toHaveLength(1);
+    localStorage.setItem('fv-build-outboxIdb', '0');
+    navigator.locks = { request: realLocks.request, query: () => Promise.resolve({ held: [], pending: [] }) };
+    const off = await openTab();
+    await fake.settle();
+    expect(notes()).toEqual([]);
+    expect(off.queued('upsert_score').map(e => e.payload)).toEqual([CELL(1, 5)]);
+    off.enqueue('upsert_score', CELL(1, 6)); // the cell marked again, on localStorage
+    answerAll();
+    setOnline(true);
+    await off.flush();
+    expect(calls).toEqual([CELL(1, 6)]); // one entry for the cell: the later mark replaced it
+    off.release();
+    localStorage.removeItem('fv-build-outboxIdb');
+    const on = await openTab();
+    await on.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1, 6)]); // the old mark never comes back
   });
 
   it('a browser whose IndexedDB will not open keeps the outbox in localStorage', async () => {
