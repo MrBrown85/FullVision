@@ -122,7 +122,7 @@ class IdbStore {
   }
 
   openChannel() {
-    if (typeof BroadcastChannel === 'undefined') return;
+    if (!globalThis.BroadcastChannel) return;
     try {
       this.channel = new BroadcastChannel(OutboxIdb.CHANNEL);
       this.channel.onmessage = e => this.heard(e && e.data);
@@ -155,11 +155,25 @@ class IdbStore {
 
   /* Read everything again, once at a time. */
   resync() {
-    const db = this.db;
     if (this.syncing) return void (this.again = true);
-    if (!db) return;
+    if (!this.db) return;
     this.syncing = true;
-    const t = db.transaction(['q', 'dead', 'meta'], 'readonly');
+    this.catchUp(() => {
+      this.syncing = false;
+      if (!this.again) return;
+      this.again = false;
+      this.resync();
+    });
+  }
+
+  /**
+   * Reads the store now, in a transaction that comes after every write another tab had begun when this was asked, and
+   * takes what it holds into this tab's copy if another tab wrote since. cb after.
+   * @param {() => void} cb
+   */
+  catchUp(cb) {
+    if (!this.db) return cb();
+    const t = this.db.transaction(['q', 'dead', 'meta'], 'readonly');
     /** @type {OutboxContents | null} */
     let snap = null;
     let v = -1;
@@ -169,14 +183,11 @@ class IdbStore {
       if (v !== this.lastSeen) OutboxIdb.readAll(t, all => (snap = all));
     };
     OutboxIdb.ended(t, () => {
-      this.syncing = false;
       if (snap && v > this.lastSeen) {
         this.lastSeen = v;
         this.emit({ snapshot: snap });
       }
-      if (!this.again) return;
-      this.again = false;
-      this.resync();
+      cb();
     });
   }
 
@@ -319,10 +330,12 @@ class IdbStore {
    * @param {{ at: number }} counter
    * @param {{ lost: OutboxLost[], effect: OutboxWrite[] }} out
    * @param {() => void} then
+   * @returns {void}
    */
   each(t, writes, i, counter, out, then) {
     if (i >= writes.length) return then();
     const w = writes[i];
+    /** @type {() => void} */
     const next = () => this.each(t, writes, i + 1, counter, out, then);
     /** @param {OutboxLost | null} l @param {OutboxWrite | null} e */
     const took = (l, e) => {

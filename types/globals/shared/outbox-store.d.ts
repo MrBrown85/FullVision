@@ -61,4 +61,6 @@ interface OutboxBackend {
   whenReady(cb: () => void): void;
   /** Takes the old localStorage outbox in when no tab of an older build holds its lock (IndexedDB only). */
   adopt(cb?: (taken: boolean) => void): void;
+  /** Reads the store again, after every write another tab had begun (IndexedDB only). */
+  catchUp?(cb: () => void): void;
 }

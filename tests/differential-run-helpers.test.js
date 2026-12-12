@@ -14,6 +14,7 @@ import {
   compareStorage,
   compareViews,
   diffValues,
+  outboxApart,
 } from '../scripts/differential/compare.mjs';
 import { fingerprint, firstUnlike, watch } from '../scripts/differential/given.mjs';
 
@@ -61,6 +62,43 @@ describe('compareStorage', () => {
 
   it('names a key only one side has', () => {
     expect(compareStorage({ x: '1' }, {})[0]).toContain('only in A');
+  });
+});
+
+// The one value the run normalises (NORMALISE): the outbox, in localStorage before slice 2 of
+// docs/plans/outbox-indexeddb-plan.md and in IndexedDB after.
+describe('outboxApart', () => {
+  const e = (id, more) => ({ id, endpoint: 'upsert_score', payload: { p_value: id }, ...more });
+  const fromLocal = {
+    'gb-x': '1',
+    'fv-sync-queue-v1': JSON.stringify({ entries: [e('a'), e('b', { sent_at: 't' })], last_flush_at: 'f' }),
+    'fv-sync-dead-letter-v1': JSON.stringify([e('d')]),
+  };
+  const fromIdb = {
+    'fv-outbox/q 7': JSON.stringify({ id: 'b', entry: e('b', { sent_at: 't' }), seq: 7 }),
+    'fv-outbox/q 2': JSON.stringify({ id: 'a', entry: e('a'), seq: 2 }),
+    'fv-outbox/dead "d"': JSON.stringify({ id: 'd', at: 1, entry: e('d') }),
+    'fv-outbox/meta "v"': '12',
+    'fv-outbox/meta "at"': '1',
+    'fv-outbox/meta "last_flush_at"': '"f"',
+    'fv-photo-queue/meta "p"': '{}',
+  };
+
+  it('reads the same outbox from either store, and leaves everything else to be compared as it is', () => {
+    const a = outboxApart(fromLocal, { 'fv-photo-queue/meta "p"': '{}' });
+    const b = outboxApart({ 'gb-x': '1' }, fromIdb);
+    expect(a.outbox).toBe(b.outbox);
+    expect(a.storage).toEqual(b.storage);
+    expect(a.records).toEqual(b.records);
+    expect(JSON.parse(a.outbox).entries.map(x => x.id)).toEqual(['a', 'b']);
+  });
+
+  it('still tells two outboxes apart by any entry, its order, or a failed entry', () => {
+    const base = outboxApart(fromLocal, {}).outbox;
+    const local = q => outboxApart({ ...fromLocal, 'fv-sync-queue-v1': JSON.stringify(q) }, {}).outbox;
+    expect(local({ entries: [e('b', { sent_at: 't' }), e('a')], last_flush_at: 'f' })).not.toBe(base);
+    expect(local({ entries: [e('a'), e('b')], last_flush_at: 'f' })).not.toBe(base);
+    expect(outboxApart({ ...fromLocal, 'fv-sync-dead-letter-v1': '[]' }, {}).outbox).not.toBe(base);
   });
 });
 

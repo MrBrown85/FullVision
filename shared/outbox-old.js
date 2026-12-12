@@ -45,7 +45,7 @@ export const OutboxOld = (function () {
    * @param {(free: boolean) => void} cb
    */
   function lockFree(which, cb) {
-    const locks = typeof navigator !== 'undefined' ? navigator.locks : null;
+    const locks = globalThis.navigator ? navigator.locks : null;
     if (locks && typeof locks.query === 'function') {
       locks.query().then(
         function (s) {
@@ -134,7 +134,7 @@ export const OutboxOld = (function () {
    * @param {(moved: number) => void} cb
    */
   function moveBack(cb) {
-    if (typeof indexedDB === 'undefined' || !indexedDB) return cb(0);
+    if (!globalThis.indexedDB) return cb(0);
     lockFree(NEW, function (free) {
       if (!free) return cb(0);
       OutboxIdb.open().then(

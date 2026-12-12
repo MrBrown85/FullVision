@@ -744,6 +744,7 @@
       kind: () => 'local',
       ready: cb => cb(),
       adopt: cb => cb && cb(false),
+      catchUp: cb => cb(),
       storageFull: () => false,
     };
   }
@@ -2143,6 +2144,10 @@
     // Resolves once the outbox is loaded (_onLoaded): at once from localStorage.
     ready: function () {
       return _ready;
+    },
+    // On IndexedDB, once this copy has every save another tab had begun (it told this one of it, say); else null.
+    caughtUp: function () {
+      return _mirror.kind() === 'idb' ? _ready.then(() => new Promise(r => _mirror.catchUp(() => r(undefined)))) : null;
     },
     MAX_ENTRIES: MAX_ENTRIES,
     SLOW_AFTER: SLOW_AFTER,

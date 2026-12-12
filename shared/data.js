@@ -770,6 +770,9 @@ async function _runCourseRefresh(cid, st) {
    local edit for _REFRESH_QUIET_MS. */
 /** @param {string} cid */
 async function _waitForQuietCourse(cid) {
+  // On IndexedDB, the outbox has another tab's newest save, which may be what set this refresh going.
+  const caught = window.v2Queue && window.v2Queue.caughtUp ? window.v2Queue.caughtUp() : null;
+  if (caught) await caught;
   while (true) {
     if (_hasUnsentWrites()) {
       await new Promise(function (resolve) {
@@ -1310,7 +1313,7 @@ function preloadClasses() {
 /** @param {any} [cid] */
 async function initData(cid) {
   if (!cid) return;
-  var outbox = window.v2Queue; // a class load reads what waits in the outbox: it has loaded first
+  const outbox = window.v2Queue; // a class load reads what waits in the outbox: it has loaded first
   if (outbox && outbox.ready) await outbox.ready();
   try {
     return await _initClassData(cid);
@@ -4765,7 +4768,9 @@ function _outbox() {
     // lands after a reload (no .then waiting for it) still re-keys.
     if (typeof _outboxUnsubscribe === 'function') _outboxUnsubscribe();
     _outboxUnsubscribe = typeof q.subscribe === 'function' ? q.subscribe(_onOutboxEvent) : null;
-    if (typeof q.has === 'function') _prunePendingCreates(q);
+    // Not before the outbox has loaded (IndexedDB answers late): an entry not yet read would look gone.
+    const loaded = !q.stats || q.stats().loaded !== false;
+    if (typeof q.has === 'function') loaded ? _prunePendingCreates(q) : q.ready().then(() => _prunePendingCreates(q));
   }
   return q;
 }

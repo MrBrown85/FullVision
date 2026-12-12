@@ -428,7 +428,7 @@ export async function initAllCourses(opts) {
   }
 
   // The outbox loads beside the session check (IndexedDB answers a few ms late), and is read only once it has.
-  var outboxLoaded = window.v2Queue && window.v2Queue.ready ? window.v2Queue.ready() : null;
+  const outboxLoaded = window.v2Queue && window.v2Queue.ready ? window.v2Queue.ready() : null;
   // Who this device says is signed in: getSession reads the saved session,
   // with no request unless its token has run out.
   /** @type {string | null | undefined} */

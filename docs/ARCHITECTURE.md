@@ -236,8 +236,8 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/photo-expiry.js` (the warning before a class's photos are deleted for going a year unopened: one line per class on the Dashboard and the phone's Students screen)
 - `shared/data-demo.js` (Demo Mode: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode)
 - `shared/data-curriculum-index.js` (the BC curriculum index and the learning map built from it)
-- `shared/outbox-store.js` (where the outbox keeps its entries: today the two localStorage values, behind one interface; docs/plans/outbox-indexeddb-plan.md)
-- `shared/outbox-mirror.js` (the tab's copy of the outbox: reads hand out lists of their own, and a save sends the store the difference)
+- `shared/outbox-store.js` (where the outbox keeps its entries, behind one interface: IndexedDB `fv-outbox` through the modules it imports, `outbox-idb.js`, `outbox-idb-store.js`, `outbox-notes.js` and `outbox-old.js`; the two localStorage values with the `outboxIdb` switch off or no IndexedDB; docs/plans/outbox-indexeddb-plan.md)
+- `shared/outbox-mirror.js` (the tab's copy of the outbox: reads hand out lists of their own, and a save sends the store the difference; `outbox-mirror-idb.js`, which it imports, is the copy of a store that answers late)
 - `shared/offline-queue.js`
 - `shared/overwrite-count.js` (counts, for Sentry only, how often a score that waited in the outbox meets a newer one on the server; reads, never writes)
 - `shared/auto-update.js`
@@ -482,14 +482,14 @@ The decisions are in `docs/DECISIONS.md`, "Class settings on two computers"; the
 
 `shared/offline-queue.js` (`window.v2Queue`) is the outbox. Its header holds the full rules; in short:
 
-- **Kept until the server accepts it.** Entries live in localStorage (`fv-sync-queue-v1`) and survive a reload.
+- **Kept until the server accepts it.** Entries live in IndexedDB (`fv-outbox`, one record each, each change a compare-and-set in a transaction), with a note in localStorage (`fv-oq-j:<id>`) until each new one commits, and survive a reload. With the `outboxIdb` switch off or no IndexedDB they live in localStorage (`fv-sync-queue-v1`), as before. The data layer waits for `v2Queue.ready()` before it reads them.
   Network errors, timeouts and server errors retry with backoff (1 s, 5 s, 30 s, then every 60 s) for as long as it takes.
-  Over 500 entries or about 5 MB, a new write is refused.
+  Over 500 entries (or, on localStorage, about 5 MB), a new write is refused.
 - **Order.** Writes to one record (the entry's key) go one at a time, in order;
   different records go in parallel, up to six at once.
   A write to a whole column (`clear_column_scores`, `delete_assessment`) waits for the column's earlier writes and holds back the later ones.
   An unsent cell write is replaced by a newer write to the same cell, so a cell changed three times offline sends once.
-- **One tab sends.** Every tab shares the outbox. The tab holding the Web Lock `fv-sync-queue-v1` sends (a lease with a heartbeat where Web Locks are missing); the others queue and ask it to send over a BroadcastChannel.
+- **One tab sends.** Every tab shares the outbox. The tab holding the Web Lock `fv-outbox-v2` (`fv-sync-queue-v1` on localStorage, as in a tab of an older build) sends (a lease with a heartbeat where Web Locks are missing); the others queue and ask it to send over a BroadcastChannel.
 - **Rejected writes.** A validation, permission or not-found error moves the entry to the failed list (`fv-sync-dead-letter-v1`) at once, without holding up the rest.
   On the next page load each is sent once more;
   rejected again, it is dropped and reported to Sentry.

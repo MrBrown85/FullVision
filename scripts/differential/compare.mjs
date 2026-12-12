@@ -13,9 +13,56 @@
  * same would be listed; docs/differential-run.md lists the same.
  */
 
-/* Values left out of the comparison: [kind, test, why]. Empty: nothing has
-   needed it. */
-export const NORMALISE = [];
+/* Values left out of the comparison: [kind, test, why]. */
+export const NORMALISE = [
+  [
+    'the outbox',
+    'localStorage fv-sync-queue-v1 and fv-sync-dead-letter-v1, and IndexedDB fv-outbox (outboxApart)',
+    'A build before the outbox moved to IndexedDB (docs/plans/outbox-indexeddb-plan.md, slice 2) keeps it in ' +
+      'localStorage, and one after in IndexedDB, with a version and a place counter of its own. Wherever each ' +
+      'keeps it, the outbox is compared as one value: its entries in order, its failed entries in order and ' +
+      'last_flush_at, each as the exact text, so a change to any entry still counts.',
+  ],
+];
+
+const OUTBOX = { q: 'fv-sync-queue-v1', dead: 'fv-sync-dead-letter-v1', db: 'fv-outbox/' };
+
+/* The outbox taken out of a build's saved copy (NORMALISE): `storage` is { key: text } and `records` the IndexedDB
+   records as compareNow flattens them ('db/store key': text). Answers both without the outbox, and the outbox as
+   one text. */
+export function outboxApart(storage, records) {
+  const parse = t => {
+    try {
+      return JSON.parse(t);
+    } catch {
+      return null;
+    }
+  };
+  const rest = { ...storage };
+  const recs = { ...records };
+  const q = parse(rest[OUTBOX.q]);
+  const dead = parse(rest[OUTBOX.dead]);
+  delete rest[OUTBOX.q];
+  delete rest[OUTBOX.dead];
+  const out = {
+    entries: (q && Array.isArray(q.entries) ? q.entries : []).slice(),
+    dead: (Array.isArray(dead) ? dead : []).slice(),
+    last_flush_at: (q && q.last_flush_at) || null,
+  };
+  const qRows = [];
+  const deadRows = [];
+  for (const key of Object.keys(recs)) {
+    if (!key.startsWith(OUTBOX.db)) continue;
+    const v = parse(recs[key]);
+    delete recs[key];
+    if (key.startsWith(OUTBOX.db + 'q ')) qRows.push(v);
+    else if (key.startsWith(OUTBOX.db + 'dead ')) deadRows.push(v);
+    else if (key === OUTBOX.db + 'meta "last_flush_at"' && v) out.last_flush_at = v;
+  }
+  out.entries.push(...qRows.sort((x, y) => x.seq - y.seq).map(r => r.entry));
+  out.dead.push(...deadRows.sort((x, y) => x.at - y.at).map(r => r.entry));
+  return { storage: rest, records: recs, outbox: JSON.stringify(out) };
+}
 
 const MAX_SHOWN = 12;
 

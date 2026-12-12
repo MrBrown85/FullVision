@@ -353,7 +353,7 @@ export const OutboxStore = (function () {
    * @returns {OutboxBackend}
    */
   function open() {
-    const idb = typeof indexedDB !== 'undefined' && !!indexedDB;
+    const idb = !!globalThis.indexedDB;
     if (idb && BuildFlags.on('outboxIdb')) return idbStore(() => localStore());
     return localStore(idb ? done => OutboxOld.moveBack(() => done()) : undefined);
   }

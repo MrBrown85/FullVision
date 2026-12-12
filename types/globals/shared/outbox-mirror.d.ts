@@ -17,6 +17,8 @@ interface OutboxMirror {
   kind(): 'local' | 'idb';
   ready(cb: () => void): void;
   adopt(cb?: (taken: boolean) => void): void;
+  /** cb once the copy has every write another tab had begun: at once on localStorage, which is read every time. */
+  catchUp(cb: () => void): void;
   /** A save the store could not keep (a full device) waits in this tab. */
   storageFull(): boolean;
 }
