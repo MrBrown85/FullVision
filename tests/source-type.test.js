@@ -28,13 +28,13 @@ describe('sourceTypeOf', () => {
   it('reads the classic app files as classic scripts and the pilot files (slice 2) as modules', () => {
     const files = [
       'shared/constants.js',
-      'shared/calc.js',
+      'shared/data.js',
       'teacher/router.js',
       's/student.js',
       'teacher-mobile/shell.js',
     ];
     for (const f of files) expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('script');
-    for (const f of ['shared/html.js', 'teacher/dash-bulletins-strip.js'])
+    for (const f of ['shared/html.js', 'teacher/dash-bulletins-strip.js', 'shared/calc.js'])
       expect(sourceTypeOf(readFileSync(f, 'utf-8')), f).toBe('module');
   });
 });
