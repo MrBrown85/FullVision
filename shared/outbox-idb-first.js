@@ -26,7 +26,10 @@ import { OutboxNotes } from './outbox-notes.js';
  */
 function readFirst(store, db) {
   store.started = true;
-  const t = (store.reading = db.transaction(['q', 'dead', 'meta'], 'readwrite'));
+  // With no earlier page's note to put back (this tab's own go with its writes), it writes nothing: a readonly read
+  // does not wait behind other tabs' writes.
+  const notes = OutboxNotes.all().filter(e => !store.mine.has(String(e.id)));
+  const t = (store.reading = db.transaction(['q', 'dead', 'meta'], notes.length ? 'readwrite' : 'readonly'));
   /** @type {OutboxContents} */
   let all = {};
   /** @type {QueueEntry[]} */
@@ -38,7 +41,7 @@ function readFirst(store, db) {
     OutboxIdb.readAll(t, got => {
       all = got;
       const stored = new Set((got.entries || []).map(e => String(e.id)));
-      OutboxNotes.all().forEach(e => {
+      notes.forEach(e => {
         if (stored.has(String(e.id)) || store.mine.has(String(e.id))) return;
         stored.add(String(e.id));
         back.push(e);

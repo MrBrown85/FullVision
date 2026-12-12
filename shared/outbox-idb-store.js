@@ -356,10 +356,12 @@ class IdbStore {
   /** @param {(taken: boolean) => void} [cb] */
   adopt(cb) {
     const done = cb || function () {};
-    if (this.fell || !this.db) return done(false);
+    const none = (/** @type {ReturnType<typeof OutboxOld.readOld>} */ o) => o.text.q === null && o.text.dead === null;
+    // No old outbox (nearly always): no need to ask which locks are held.
+    if (this.fell || !this.db || none(OutboxOld.readOld())) return done(false);
     OutboxOld.lockFree(OutboxOld.OLD, free => {
       const old = free && this.db ? OutboxOld.readOld() : null;
-      if (!old || (old.text.q === null && old.text.dead === null)) return done(false);
+      if (!old || none(old)) return done(false);
       OutboxOld.takeOld(this, /** @type {IDBDatabase} */ (this.db), old, done);
     });
   }
