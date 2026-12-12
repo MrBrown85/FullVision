@@ -262,7 +262,7 @@ describe('the outbox on IndexedDB', () => {
       const tab = await openTab();
       expect(stored()).toEqual([]); // an old tab's to send
       expect(JSON.parse(localStorage.getItem(OLD_Q)).entries).toHaveLength(2);
-      expect(tab.stats().queued).toBe(0);
+      expect(tab.stats().queued).toBe(2); // they wait, though this tab will not send them
       held.clear(); // the old tab closed: the next time this tab becomes the sender, it takes them
       tab.release();
       tab.claim();
@@ -270,6 +270,40 @@ describe('the outbox on IndexedDB', () => {
       expect(stored()).toEqual([CELL(1), CELL(2)]);
       expect(localStorage.getItem(OLD_Q)).toBe(null);
       expect(tab.stats().queued).toBe(2);
+    });
+
+    // The release evening (the review of slice 2): a tab of the build before still open beside a new one. The new tab
+    // must see the old tab's saves as waiting, or it forgets a create's record (shared/data.js _prunePendingCreates)
+    // and the saves behind that create never get its server id.
+    it('while an old tab holds them: they count as waiting, read only, so a create there keeps its record', async () => {
+      held.add('fv-sync-queue-v1');
+      const create = {
+        id: 'o3',
+        created_at: '2026-12-10T10:02:00Z',
+        key: 'module:cL',
+        endpoint: 'upsert_module',
+        payload: { p_course_id: 'c1', p_name: 'Unit 1' },
+      };
+      localStorage.setItem(OLD_Q, JSON.stringify({ entries: [...OLD, create], last_flush_at: null }));
+      const rec = { entryId: 'o3', cid: 'c1', kind: 'module', localId: 'cL', endpoint: 'upsert_module', queued: true };
+      localStorage.setItem('fv-idmap-v1', JSON.stringify({ c1: { 'module:cL': { ...rec, at: Date.now() } } }));
+      const tab = await openTab();
+      expect(tab.has('o3')).toBe(true);
+      expect(tab.queued('upsert_module').map(e => e.id)).toEqual(['o3']);
+      expect(tab.stats().queued).toBe(3);
+      globalThis._prunePendingCreates(tab);
+      expect(JSON.parse(localStorage.getItem('fv-idmap-v1')).c1['module:cL']).toMatchObject(rec);
+      expect(globalThis._createQueued('module', 'cL')).toBe(true); // a save of the unit goes behind its create
+      answerAll();
+      setOnline(true);
+      await tab.flush();
+      await fake.settle();
+      expect(calls).toEqual([]); // the old tab's to send
+      expect(stored()).toEqual([]);
+      expect(JSON.parse(localStorage.getItem(OLD_Q)).entries).toHaveLength(3); // never changed from here
+      localStorage.setItem(OLD_Q, JSON.stringify({ entries: [], last_flush_at: null })); // the old tab sent them
+      expect(tab.has('o3')).toBe(false);
+      expect(tab.stats().queued).toBe(0);
     });
 
     it('at start, with no old tab, before the outbox is ready; a later entry with a taken id is left out', async () => {
@@ -352,6 +386,72 @@ describe('the outbox on IndexedDB', () => {
     setOnline(true);
     await tab.flush();
     expect(calls).toEqual([CELL(1)]);
+  });
+
+  // The review of slice 2: a first read that failed started the tab as if the outbox were empty.
+  it('a first read that cannot put a note back (a full device) still loads what is stored, and keeps the note', async () => {
+    const first = await openTab();
+    first.enqueue('upsert_score', CELL(1));
+    await fake.settle();
+    closeTab(first);
+    // A mark whose transaction never committed: only its note has it.
+    const lost = { id: 'n2', created_at: new Date().toISOString(), key: 'cell:e2:a1', endpoint: 'upsert_score' };
+    localStorage.setItem('fv-oq-j:n2', JSON.stringify({ ...lost, payload: CELL(2), attempts: 0 }));
+    fake.failNextCommit('QuotaExceededError'); // putting it back grows the store
+    const next = await openTab();
+    expect(next.stats().queued).toBe(2);
+    await fake.settle();
+    expect(stored()).toEqual([CELL(1), CELL(2)]); // asked again once ready, and kept
+    expect(notes()).toEqual([]);
+    answerAll();
+    setOnline(true);
+    await next.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1), CELL(2)]);
+  });
+
+  // The review of slice 2: an IndexedDB that never answers held the app's start for good.
+  it.each([
+    ['opening', () => fake.hangOpen()],
+    ['reading', () => fake.pause()],
+  ])('an IndexedDB that never answers %s: the page opens on localStorage, and leaves it alone', async (_, hang) => {
+    const first = await openTab();
+    first.enqueue('upsert_score', CELL(1));
+    await fake.settle();
+    closeTab(first);
+    const id = fake.dump('fv-outbox', 'q')[0].id;
+    const rec = { entryId: id, cid: 'c1', kind: 'module', localId: 'cL', endpoint: 'upsert_module', queued: true };
+    localStorage.setItem('fv-idmap-v1', JSON.stringify({ c1: { 'module:cL': { ...rec, at: Date.now() } } }));
+    const { OutboxIdb } = await globalThis.loadModule('shared/outbox-idb.js');
+    const limit = OutboxIdb.LIMIT_MS;
+    OutboxIdb.LIMIT_MS = 30;
+    hang();
+    let slow;
+    try {
+      slow = await openTab(); // ready() resolves
+    } finally {
+      OutboxIdb.LIMIT_MS = limit;
+    }
+    expect(slow.stats()).toMatchObject({ loaded: true, unread: true, queued: 0 });
+    slow.enqueue('upsert_score', CELL(2));
+    expect(JSON.parse(localStorage.getItem(OLD_Q)).entries.map(e => e.payload)).toEqual([CELL(2)]);
+    globalThis._prunePendingCreates(slow);
+    expect(JSON.parse(localStorage.getItem('fv-idmap-v1')).c1['module:cL']).toMatchObject(rec); // it may be there
+    answerAll();
+    setOnline(true);
+    await slow.flush();
+    expect(calls).toEqual([CELL(2)]);
+    fake.hangOpen(false);
+    fake.resume();
+    await fake.settle();
+    expect(stored()).toEqual([CELL(1)]); // nothing read or written from that page
+    slow.release();
+    calls.length = 0;
+    const next = await openTab();
+    await next.flush();
+    await fake.settle();
+    expect(calls).toEqual([CELL(1)]); // the next page sends it, once
+    expect(stored()).toEqual([]);
   });
 
   it('a mark made before the store has loaded waits for it, keeps what was stored first, and is sent after', async () => {

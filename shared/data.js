@@ -3004,10 +3004,11 @@ function _prunePendingCreates(q) {
   var map = _idmap();
   var now = Date.now();
   var changed = false;
+  var unread = !!q.stats && q.stats().unread; // IndexedDB did not answer: an entry gone from here may be there
   Object.keys(map).forEach(function (cid) {
     Object.keys(map[cid]).forEach(function (key) {
       var rec = map[cid][key];
-      var stale = rec.queued ? !q.has(rec.entryId) : now - (rec.at || 0) > 5 * 60 * 1000;
+      var stale = rec.queued ? !unread && !q.has(rec.entryId) : now - (rec.at || 0) > 5 * 60 * 1000;
       if (!stale || _readBackOwed(q, rec)) return; // a criterion whose id the page before this one had not read back
       delete map[cid][key];
       changed = true;
@@ -4781,8 +4782,8 @@ function _outbox() {
     if (typeof _outboxUnsubscribe === 'function') _outboxUnsubscribe();
     _outboxUnsubscribe = typeof q.subscribe === 'function' ? q.subscribe(_onOutboxEvent) : null;
     // Not before the outbox has loaded (IndexedDB answers late): an entry not yet read would look gone.
-    const loaded = !q.stats || q.stats().loaded !== false;
-    if (typeof q.has === 'function') loaded ? _prunePendingCreates(q) : q.ready().then(() => _prunePendingCreates(q));
+    if (typeof q.has === 'function')
+      q.whenLoaded ? q.whenLoaded(() => _prunePendingCreates(q)) : _prunePendingCreates(q);
   }
   return q;
 }

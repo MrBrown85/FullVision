@@ -6,7 +6,9 @@
  * store the mirror (shared/outbox-mirror.js) works through:
  *
  *   load(cb)       once: everything, with each note whose entry is not stored
- *                  put back (oldest first) in the same transaction.
+ *                  put back (oldest first) in the same transaction. The read
+ *                  starts as soon as the database opens, before anyone asks:
+ *                  a page opens its store early (shared/outbox-store.js).
  *   apply(w, cb)   one readwrite transaction; cb after it commits, with what
  *                  was lost, and what it changed (effect) or, if another tab
  *                  wrote since this one last looked, everything (snapshot).
@@ -17,9 +19,16 @@
  *                  lock; at start, and when this tab becomes the sender.
  *   clear()        everything, and every note.
  *
- * Calls wait for the database to open. If it will not (a private window),
- * the store becomes the localStorage one: what waited is done there, in
- * order, after reading it, and `sync` turns true. Sign Out deletes the
+ * Calls wait for the database to open, and writes for the first load. If it
+ * will not open (a private window), the store becomes the localStorage one:
+ * what waited is done there, in order, after reading it, and `sync` turns
+ * true. So it does when the open and the first load take longer than
+ * OutboxIdb.LIMIT_MS (an IndexedDB that never answers, as Safari's has done):
+ * then `unread` is true, for IndexedDB may hold saves this page cannot read.
+ * The page leaves them there for the next page, writing nothing to the
+ * database. A first read whose put-back fails (a full device) is read again
+ * without it, and the notes it could not put back come with what it read
+ * (`unstored`) for this tab to keep and ask again. Sign Out deletes the
  * database (shared/supabase.js): the connection closes when asked, and calls
  * after that answer with an error.
  */
@@ -55,14 +64,28 @@ class IdbStore {
     this.channel = null;
     this.syncing = false;
     this.again = false;
+    this.unread = false;
+    /** @type {Array<() => void>} writes asked before the first load, in order */
+    this.held = [];
+    /** @type {((part: OutboxContents) => void) | null} the first load's caller, while it reads */
+    this.loading = null;
+    /** @type {IDBTransaction | null} the first read or the old outbox's take-in, until ready */
+    this.reading = null;
+    this.started = false; // the first read
+    /** @type {OutboxContents | null} the first read, read before load() asked for it */
+    this.first = null;
+    this.missed = false; // a change told before this tab's copy listened
+    this.localStore = localStore;
+    this.limit = setTimeout(() => this.fallBack(new Error('no answer in time'), true), OutboxIdb.LIMIT_MS);
     OutboxIdb.open().then(
       d => this.opened(d),
-      e => this.fallBack(localStore, e),
+      e => this.fallBack(e),
     );
   }
 
   /** @param {IDBDatabase} d */
   opened(d) {
+    if (this.fell) return d.close(); // too late: this page is on localStorage
     this.db = d;
     d.onversionchange = () => {
       d.close(); // Sign Out deletes the database; nothing here holds it open
@@ -71,19 +94,35 @@ class IdbStore {
     };
     this.openChannel();
     this.runWaiting();
+    if (!this.started) this.readFirst(d); // before anyone asks: load() takes what it read
   }
 
   /**
-   * @param {() => OutboxBackend} localStore
+   * IndexedDB would not open, or did not answer in time (`unread`): this page keeps the outbox in localStorage.
    * @param {unknown} e
+   * @param {boolean} [unread]
    */
-  fallBack(localStore, e) {
-    console.warn('[v2Queue] IndexedDB would not open; the outbox stays in localStorage:', e);
-    const fell = (this.fell = localStore());
+  fallBack(e, unread) {
+    if (this.fell || this.ready) return;
+    console.warn('[v2Queue] IndexedDB would not open or read; the outbox stays in localStorage:', e);
+    const fell = (this.fell = this.localStore());
     fell.load(() => {}); // what it holds, so the writes that waited are compared with it
     this.kind = 'local';
     this.sync = true;
+    this.unread = !!unread;
+    try {
+      if (this.reading) this.reading.abort(); // the first read, or the old outbox's take-in, still running
+    } catch (_) {
+      /* it has committed */
+    }
+    if (this.db) this.db.close(); // what IndexedDB holds is the next page's
+    if (this.channel) this.channel.close();
+    this.db = this.channel = null;
+    const cb = this.loading;
+    this.loading = null;
     this.runWaiting();
+    if (cb) this.load(cb);
+    this.setReady(); // a first read already handed over, its old outbox still being taken in
   }
 
   runWaiting() {
@@ -105,6 +144,7 @@ class IdbStore {
 
   /** @param {OutboxChange} change */
   emit(change) {
+    if (!this.changeFns.length) this.missed = true; // read before anyone listened: load() reads it all again
     this.changeFns.forEach(fn => fn(change));
   }
 
@@ -115,7 +155,12 @@ class IdbStore {
   }
 
   setReady() {
+    clearTimeout(this.limit);
     this.ready = true;
+    this.reading = null;
+    const held = this.held;
+    this.held = [];
+    held.forEach(fn => fn()); // first, in order: a write asked now goes after them
     const fns = this.readyFns;
     this.readyFns = [];
     fns.forEach(fn => fn());
@@ -199,18 +244,25 @@ class IdbStore {
         return this.setReady();
       }
       if (!this.db) return cb(EMPTY());
-      this.readFirst(this.db, cb);
+      const first = this.first;
+      this.first = null;
+      if (!first) return void (this.loading = cb); // its read is running (opened)
+      cb(first);
+      if (!this.missed) return;
+      this.missed = false;
+      this.lastSeen = -1; // a change came before this tab's copy listened: read it all again
+      this.resync();
     });
   }
 
   /**
    * The first read, with every note whose entry is not stored put back, oldest first, in the same transaction; then
-   * the old outbox, if it may be taken; then ready.
+   * the old outbox, if it may be taken; then ready. If it fails (putting back grew a full device), readAgain.
    * @param {IDBDatabase} db
-   * @param {(part: OutboxContents) => void} cb
    */
-  readFirst(db, cb) {
-    const t = db.transaction(['q', 'dead', 'meta'], 'readwrite');
+  readFirst(db) {
+    this.started = true;
+    const t = (this.reading = db.transaction(['q', 'dead', 'meta'], 'readwrite'));
     /** @type {OutboxContents} */
     let all = {};
     /** @type {QueueEntry[]} */
@@ -232,23 +284,57 @@ class IdbStore {
       });
     };
     const read = () => {
-      this.lastSeen = back.length ? vb + 1 : vb;
-      const entries = (all.entries || []).concat(back);
-      entries.forEach(e => this.mine.has(String(e.id)) || OutboxNotes.drop(String(e.id)));
-      all.entries = entries;
+      all.entries = (all.entries || []).concat(back);
       if (back.length)
         this.tell(
           vb,
           back.map(e => ({ store: 'q', op: 'add', entry: e })),
         );
-      cb(all);
-      this.adopt(() => this.setReady());
+      this.loaded(all, back.length ? vb + 1 : vb);
     };
     OutboxIdb.ended(t, read, error => {
-      console.warn('[v2Queue] the outbox could not be read:', error);
-      cb(EMPTY());
-      this.setReady();
+      console.warn('[v2Queue] the outbox could not be read with its notes put back; reading it without:', error);
+      if (this.db === db) this.readAgain(db);
     });
+  }
+
+  /**
+   * The first read again, without writing: each note whose entry is not stored comes as `unstored`, and stays a note
+   * until this tab's copy has it stored. If this fails too, the page keeps the outbox in localStorage (unread).
+   * @param {IDBDatabase} db
+   */
+  readAgain(db) {
+    const t = (this.reading = db.transaction(['q', 'dead', 'meta'], 'readonly'));
+    /** @type {OutboxContents} */
+    let all = {};
+    let v = 0;
+    const getV = t.objectStore('meta').get('v');
+    getV.onsuccess = () => {
+      v = getV.result || 0;
+      OutboxIdb.readAll(t, got => (all = got));
+    };
+    const read = () => {
+      const stored = new Set((all.entries || []).map(e => String(e.id)));
+      all.unstored = OutboxNotes.all().filter(e => !stored.has(String(e.id)) && !this.mine.has(String(e.id)));
+      this.loaded(all, v);
+    };
+    OutboxIdb.ended(t, read, error => this.db === db && this.fallBack(error, true));
+  }
+
+  /**
+   * The first read is in: the notes of what it holds are removed, the caller has it, and the old outbox is taken in.
+   * @param {OutboxContents} all
+   * @param {number} v the store's version it read
+   */
+  loaded(all, v) {
+    if (this.fell) return; // too late: this page is on localStorage, and IndexedDB is the next page's
+    const cb = this.loading;
+    this.loading = null;
+    this.lastSeen = v;
+    (all.entries || []).forEach(e => this.mine.has(String(e.id)) || OutboxNotes.drop(String(e.id)));
+    if (cb) cb(all);
+    else this.first = all; // for load()
+    this.adopt(() => this.setReady());
   }
 
   /**
@@ -274,11 +360,14 @@ class IdbStore {
    */
   apply(writes, cb) {
     if (!this.fell && !this.closed) this.notesBefore(writes); // closed: Sign Out deleted the database
-    this.whenOpen(() => {
+    const go = () => {
       if (this.fell) return this.fell.apply(writes, cb);
       if (!this.db) return cb({ lost: [], error: new Error('The outbox store is closed') });
       this.run(this.db, writes, cb);
-    });
+    };
+    // After the first load: a write sent to a database whose read never ends would be stuck behind it.
+    if (this.ready || this.fell || this.closed) go();
+    else this.held.push(go);
   }
 
   /**

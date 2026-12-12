@@ -746,6 +746,7 @@
       adopt: cb => cb && cb(false),
       catchUp: cb => cb(),
       storageFull: () => false,
+      unread: () => false,
     };
   }
 
@@ -771,6 +772,22 @@
     if (answer.error) throw answer.error;
     _unsaved = {}; // q came from _readQueue, which applied them
     return answer.lost;
+  }
+
+  /* The queue as readers see it: on IndexedDB with the old localStorage outbox's entries after it while that is not this
+     tab's to take in (a tab of an older build, or one on localStorage, holds its lock: docs/plans/outbox-indexeddb-plan.md,
+     "Old tabs beside new ones"). So a create there keeps its re-key and a save there is not drawn over or counted as
+     saved. Read only: never sent or changed from here. */
+  function _waiting() {
+    const q = _readQueue();
+    /** @type {QueueFile | null} */
+    let old = null;
+    try {
+      old = _mirror.kind() === 'idb' ? JSON.parse(localStorage.getItem('fv-sync-queue-v1') || 'null') : null;
+    } catch (e) {}
+    const ids = new Set(q.entries.map(e => e.id));
+    if (old && Array.isArray(old.entries)) q.entries.push(...old.entries.filter(e => e && !ids.has(e.id)));
+    return q;
   }
 
   function _readDead() {
@@ -1699,7 +1716,7 @@
    */
   function stats() {
     var owner = currentOwner();
-    var q = _readQueue();
+    var q = _waiting();
     var d = _readDead();
     q.entries = q.entries.filter(function (e) {
       return !_isForeign(e, owner);
@@ -1721,6 +1738,7 @@
       owner: _owner,
       loaded: _loaded,
       storageFull: _mirror.storageFull(),
+      unread: _mirror.unread(), // IndexedDB did not answer in time, and may hold saves this page cannot read
     };
   }
 
@@ -1731,7 +1749,7 @@
    */
   function has(id) {
     if (_inFlight[id]) return true;
-    return _readQueue().entries.some(function (e) {
+    return _waiting().entries.some(function (e) {
       return e.id === id;
     });
   }
@@ -1746,7 +1764,7 @@
    */
   function queued(endpoint) {
     var owner = currentOwner();
-    return _readQueue()
+    return _waiting()
       .entries.filter(function (e) {
         return e.endpoint === endpoint && !_isForeign(e, owner);
       })
@@ -1770,7 +1788,7 @@
     endpoints.forEach(function (endpoint) {
       out[endpoint] = [];
     });
-    _readQueue().entries.forEach(function (e) {
+    _waiting().entries.forEach(function (e) {
       if (!Object.prototype.hasOwnProperty.call(out, e.endpoint) || _isForeign(e, owner)) return;
       out[e.endpoint].push({
         id: e.id,
@@ -2145,6 +2163,8 @@
     ready: function () {
       return _ready;
     },
+    // fn now if the outbox has loaded, else once it has: for a reader that need not hold the page up meanwhile.
+    whenLoaded: (/** @type {() => void} */ fn) => (_loaded ? fn() : void _ready.then(fn)),
     // On IndexedDB, once this copy has every save another tab had begun (it told this one of it, say); else null.
     caughtUp: function () {
       return _mirror.kind() === 'idb' ? _ready.then(() => new Promise(r => _mirror.catchUp(() => r(undefined)))) : null;

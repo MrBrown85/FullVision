@@ -236,6 +236,8 @@ export function _purgeUnlistedCourseData(courses) {
 export function _releaseDiscardsByClassList(rows) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.deadLetter !== 'function' || typeof q.releaseDiscarded !== 'function') return;
+  // Its failed list is read once the outbox has loaded (IndexedDB answers late).
+  if (q.whenLoaded && q.stats().loaded === false) return void q.whenLoaded(() => _releaseDiscardsByClassList(rows));
   try {
     var listed = {};
     (rows || []).forEach(function (r) {
@@ -427,8 +429,6 @@ export async function initAllCourses(opts) {
     await _loadSeedScript();
   }
 
-  // The outbox loads beside the session check (IndexedDB answers a few ms late), and is read only once it has.
-  const outboxLoaded = window.v2Queue && window.v2Queue.ready ? window.v2Queue.ready() : null;
   // Who this device says is signed in: getSession reads the saved session,
   // with no request unless its token has run out.
   /** @type {string | null | undefined} */
@@ -452,7 +452,6 @@ export async function initAllCourses(opts) {
   // makes a new teacher's rows, and nothing is written before it.
   var savedList = uid && check ? _savedClassListFor(uid) : null;
   if (check && !savedList) await check;
-  await outboxLoaded;
   // Run one-time LS format migrations before any read of cached data.
   _migrateAssignmentStatusFormat();
   // A student delete the old client held for its Undo toast can't be sent.

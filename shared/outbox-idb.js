@@ -214,5 +214,7 @@ export const OutboxIdb = (function () {
     same: same,
     DB: DB,
     CHANNEL: CHANNEL,
+    // The open and the first load, at most: then the page keeps its outbox in localStorage (shared/outbox-idb-store.js).
+    LIMIT_MS: 4000,
   };
 })();

@@ -353,10 +353,18 @@ export const OutboxStore = (function () {
    * @returns {OutboxBackend}
    */
   function open() {
+    const store = early;
+    early = null;
+    if (store) return store;
     const idb = !!globalThis.indexedDB;
     if (idb && BuildFlags.on('outboxIdb')) return idbStore(() => localStore());
     return localStore(idb ? done => OutboxOld.moveBack(() => done()) : undefined);
   }
+
+  // A page with the outbox opens its IndexedDB store as this file loads, and shared/offline-queue.js, which loads near
+  // the end, takes it: the database opens and reads beside the page's other files, not after them.
+  /** @type {OutboxBackend | null} */
+  let early = globalThis.indexedDB && BuildFlags.on('outboxIdb') ? idbStore(() => localStore()) : null;
 
   return {
     open: open,

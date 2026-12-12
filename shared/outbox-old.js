@@ -189,13 +189,14 @@ export const OutboxOld = (function () {
 
   /**
    * The old outbox's entries into this store, each one whose id it does not hold, after those it has, in their order.
-   * @param {{ lastSeen: number, tell: (vb: number, w: null) => void, emit: (c: OutboxChange) => void }} store
+   * @param {{ lastSeen: number, tell: (vb: number, w: null) => void, emit: (c: OutboxChange) => void, reading: IDBTransaction | null, ready: boolean }} store
    * @param {IDBDatabase} db
    * @param {ReturnType<typeof readOld>} old
    * @param {(taken: boolean) => void} done
    */
   function takeOld(store, db, old, done) {
     const t = db.transaction(['q', 'dead', 'meta'], 'readwrite');
+    if (!store.ready) store.reading = t; // a page that gives up on IndexedDB first ends it unwritten
     let vb = 0;
     /** @type {OutboxContents | null} */
     let snap = null;

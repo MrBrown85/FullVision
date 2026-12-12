@@ -21,4 +21,6 @@ interface OutboxMirror {
   catchUp(cb: () => void): void;
   /** A save the store could not keep (a full device) waits in this tab. */
   storageFull(): boolean;
+  /** IndexedDB did not answer in time: it may hold saves this page cannot read. */
+  unread(): boolean;
 }

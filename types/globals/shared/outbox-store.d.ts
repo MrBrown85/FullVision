@@ -41,6 +41,8 @@ interface OutboxContents {
   last_flush_at?: string | null;
   dead?: QueueEntry[];
   text?: { q?: string | null; dead?: string | null };
+  /** IndexedDB's first load when it could not put its notes back: those notes' entries, for the tab to keep. */
+  unstored?: QueueEntry[];
 }
 
 /** What another tab changed, as onChange tells it: its writes as applied, or everything the store holds. */
@@ -63,4 +65,6 @@ interface OutboxBackend {
   adopt(cb?: (taken: boolean) => void): void;
   /** Reads the store again, after every write another tab had begun (IndexedDB only). */
   catchUp?(cb: () => void): void;
+  /** IndexedDB did not answer in time: it may hold saves this page cannot read. */
+  unread?: boolean;
 }

@@ -147,6 +147,7 @@ export const OutboxMirror = (function () {
       adopt: cb => store.adopt(cb),
       catchUp: cb => (store.catchUp && !store.sync ? store.catchUp(cb) : cb()),
       storageFull: () => !!late && !store.sync && late.storageFull(),
+      unread: () => !!store.unread,
     };
   }
 

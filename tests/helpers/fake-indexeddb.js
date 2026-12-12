@@ -13,6 +13,8 @@
  *   closeTab(conn)       the page holding `conn` is gone: its transactions that have not committed never will
  *   failNextCommit(name) the next readwrite commit aborts with that error (QuotaExceededError: the device is full)
  *   failOpen(name)       every open() fails (a private window)
+ *   hangOpen(on)         every open() from now on never answers (Safari's IndexedDB has done so); false ends it
+ * A transaction can be ended with abort(), as in a browser, until it commits.
  *   settle()             resolves once nothing is queued, running or waiting to be told
  *   dump(db, store)      the values stored
  */
@@ -32,6 +34,7 @@ export function createFakeIndexedDB() {
   let paused = false;
   let failCommit = null;
   let failOpenWith = null;
+  let hang = false;
   let busy = 0; // callbacks scheduled and not yet run
 
   function later(fn) {
@@ -192,6 +195,12 @@ export function createFakeIndexedDB() {
         if (conn.closed) throw domError('InvalidStateError');
         const tx = { conn, dbName: name, names: [].concat(names), mode, requests: [], over: false, error: null };
         tx.objectStore = n => objectStore(tx, n);
+        tx.abort = () => {
+          if (tx.over) throw domError('InvalidStateError');
+          const i = queue.indexOf(tx);
+          if (i >= 0) queue.splice(i, 1);
+          abort(tx, domError('AbortError'), true);
+        };
         tx.oncomplete = tx.onerror = tx.onabort = null;
         queue.push(tx);
         later(run);
@@ -208,6 +217,7 @@ export function createFakeIndexedDB() {
   const indexedDB = {
     open(name, version = 1) {
       const req = makeRequest();
+      if (hang) return req;
       later(() => {
         if (failOpenWith) {
           req.error = domError(failOpenWith);
@@ -265,6 +275,9 @@ export function createFakeIndexedDB() {
     },
     failOpen(name) {
       failOpenWith = name;
+    },
+    hangOpen(on = true) {
+      hang = on;
     },
     async settle() {
       for (let quiet = 0; quiet < 3;) {

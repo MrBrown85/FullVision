@@ -81,6 +81,8 @@ type QueueStats = {
   loaded: boolean;
   /** On IndexedDB: a save the device had no room for waits in this tab (shared/outbox-mirror-idb.js). */
   storageFull: boolean;
+  /** IndexedDB did not answer in time: this page is on localStorage, and IndexedDB may hold saves it cannot read. */
+  unread: boolean;
 };
 
 /** What flush() gives. */
