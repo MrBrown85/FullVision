@@ -107,7 +107,7 @@
     if (k && k.student === student) return Promise.resolve(k.blob);
     if (!S || S.demo) return Promise.resolve(null);
     var body = { enrollment_id: student, assessment_id: piece, resource_id: rid };
-    return StudentPage.whileCurrent(answerOf(body, 'handout-file')).then(function (/** @type {any} */ res) {
+    return StudentPage.whileCurrent(answerOf(body, 'handout-file')).then(function (res) {
       if (!res || res.ok !== true || !/^https:\/\//.test(String(res.url || ''))) return null;
       return picture(res.url).then(function (blob) {
         if (!blob || !S || !S.page || S.page.student.id !== student) return null;
@@ -132,12 +132,12 @@
     var view = /** @type {StudentPageFull} */ (StudentPage).viewOf(S);
     var p =
       view &&
-      (view.work || []).filter(function (/** @type {any} */ x) {
+      (view.work || []).filter(function (x) {
         return x && x.id === piece;
       })[0];
     var r =
       p &&
-      (p.resources || []).filter(function (/** @type {any} */ x) {
+      (p.resources || []).filter(function (x) {
         return x && x.kind === 'file' && x.id === rid;
       })[0];
     if (!r) return;
@@ -195,7 +195,7 @@
      carousels can be seen fetching their pages only as they come near the
      screen: five more pieces Missing after the Quick Check, then one due
      today with the Proposal Planner. isoDay: app.js's day `n` from today. */
-  /** @type {StudentPageFull} */ (StudentPage).demoFeed = function (/** @type {any} */ isoDay) {
+  /** @type {StudentPageFull} */ (StudentPage).demoFeed = function (isoDay) {
     var names = [
       'Body Systems Vocabulary',
       'Digestion Diagram',
@@ -306,7 +306,7 @@
     if (!again && k.links && Date.now() - k.linksAt < LINK_FRESH) return Promise.resolve(k.links);
     if (k.asking) return k.asking;
     var body = { enrollment_id: k.student, assessment_id: k.piece, resource_id: id };
-    k.asking = StudentPage.whileCurrent(answerOf(body)).then(function (/** @type {any} */ res) {
+    k.asking = StudentPage.whileCurrent(answerOf(body)).then(function (res) {
       k.asking = null;
       if (kept[id] !== k) return null;
       var list =
@@ -336,7 +336,7 @@
       for (var n = k.pages.length; n < k.count; n++) k.pages.push({ url: '' });
       return k.links;
     });
-    return /** @type {any} */ (k.asking);
+    return k.asking;
   }
 
   // Page i kept as this device's own copy, or marked as one that did not come.
@@ -454,7 +454,7 @@
     }
     var o = (k.original = { state: 'asking', url: '', at: 0, blob: null, getting: null });
     var body = { enrollment_id: k.student, assessment_id: k.piece, resource_id: id };
-    StudentPage.whileCurrent(answerOf(body, 'handout-original')).then(function (/** @type {any} */ res) {
+    StudentPage.whileCurrent(answerOf(body, 'handout-original')).then(function (res) {
       if (kept[id] !== k || k.original !== o) return;
       if (isLink(res)) {
         o.state = 'have';
@@ -483,17 +483,17 @@
         ? Promise.resolve(o.url)
         : StudentPage.whileCurrent(
             answerOf({ enrollment_id: k.student, assessment_id: k.piece, resource_id: id }, 'handout-original'),
-          ).then(function (/** @type {any} */ res) {
+          ).then(function (res) {
             if (!isLink(res)) return '';
             o.url = res.url;
             o.at = Date.now();
             return res.url;
           });
     var mine = link
-      .then(function (/** @type {any} */ u) {
+      .then(function (u) {
         return u ? picture(u) : null;
       })
-      .then(function (/** @type {any} */ blob) {
+      .then(function (blob) {
         if (o.getting === mine) o.getting = null;
         if (blob && kept[id] === k && k.original === o) o.blob = new Blob([blob], { type: 'application/pdf' });
         return o.blob || null;
@@ -609,9 +609,9 @@
     if (!view) return;
     var student = S.page.student.id;
     var n = 0;
-    view.work.forEach(function (/** @type {any} */ p) {
+    view.work.forEach(function (p) {
       if (p.kind !== 'revise') return;
-      (p.resources || []).forEach(function (/** @type {any} */ r) {
+      (p.resources || []).forEach(function (r) {
         if (r.kind !== 'handout' || n >= WARM_MAX || kept[r.id]) return;
         n += 1;
         fetchHandout(r.id, p.id, student, false);
