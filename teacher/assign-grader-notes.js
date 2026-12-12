@@ -370,15 +370,17 @@ export const AssignGraderNotes = (function () {
     if (!String(input.value || '').trim() && CommentBank.bestPieceSkillOf) {
       // The grader is the teacher's own screen: all work, whatever the questionnaire's set (S2-F2).
       var f = ReportScores.withReportScores('grader', function () {
-        return CommentBank.facts(cid, st);
+        return /** @type {any} */ (CommentBank).facts(cid, st);
       });
       var w = /** @type {{ id: string }[]} */ (f.work || []).find(function (x) {
         return x.id === /** @type {FvAssessment} */ (a).id;
       });
-      skill = (w && (CommentBank.bestPieceSkillOf(f, w) || {}).skill) || '';
+      skill = (w && (CommentBank.bestPieceSkillOf(f, /** @type {any} */ (w)) || {}).skill) || '';
     }
     var sentence = CommentBank.bestPieceSentence(
-      Object.assign({ title: a.title, note: input.value, skill: skill }, CommentBank.studentRef(st)),
+      /** @type {any} */ (
+        Object.assign({ title: a.title, note: input.value, skill: skill }, CommentBank.studentRef(st))
+      ),
     )
       .replace(/\u201C/g, '\u2018')
       .replace(/\u201D/g, '\u2019');

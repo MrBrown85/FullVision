@@ -202,7 +202,7 @@ export const ReportWcHost = (function () {
       else if (kind === 'closing') text = ctx.closingLine;
       else if (kind === 'late') text = ctx.lateLine;
       else if (kind === 'lang')
-        text = ctx.languageGoalLine ? CommentBank.fill({ text: ctx.languageGoalLine }, ctx) : '';
+        text = ctx.languageGoalLine ? CommentBank.fill(/** @type {any} */ ({ text: ctx.languageGoalLine }), ctx) : '';
       return text && step ? rq.classRow(step, text) : null;
     };
   }
