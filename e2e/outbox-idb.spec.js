@@ -14,7 +14,7 @@ import { outboxHeld } from './outbox-read.js';
 
    Signed in (helpers.js mockAuth). The server can be made unreachable with window.__e2eFailWrites (writes answer as a
    504), so a mark waits in the outbox; navigator.onLine stays true (see e2e/offline-unit-rename-after-reload.spec.js
-   for why the network switch is the test's own). Tests only. */
+   for why the network switch is the test's own). FV_SLOW=4 slows the CPU four times (Chromium). Tests only. */
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -61,6 +61,11 @@ async function seedClass(page) {
 /* A tab on the class, the server unreachable until the test says. */
 async function openTab(context, { down = true } = {}) {
   const page = await context.newPage();
+  // FV_SLOW=4 runs these with the CPU slowed four times (Chromium), as docs/testing.md asks of timing tests.
+  if (process.env.FV_SLOW && context.browser().browserType().name() === 'chromium') {
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setCPUThrottlingRate', { rate: Number(process.env.FV_SLOW) });
+  }
   page.errors = [];
   page.on('pageerror', e => page.errors.push(e.message));
   await mockAuth(page);
