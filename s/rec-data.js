@@ -19,6 +19,7 @@
    and `revise` ({ sendBy, fix, returnedAt } while it is returned for revision),
    and RecData.demo returns the piece's id. */
 (function () {
+  'use strict';
   var M = /** @type {any} */ (window).RecordingModel;
   var SAMPLE = '/assets/sample-audio/part-';
   var F = /** @type {any} */ (window).RecDataFiles;
