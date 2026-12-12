@@ -34,7 +34,7 @@ load('shared/offline-queue.js');
 load('shared/handout-files.js');
 load('shared/handout-viewer.js');
 load('vendor/fflate/fflate.min.js');
-const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 const file = (name, body, type = '') => new File([body], name, { type });

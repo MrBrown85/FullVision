@@ -49,7 +49,7 @@
  *
  * Everything here is a window.PhotoShrink.* public surface; no other globals.
  */
-window.PhotoShrink = (function () {
+export const PhotoShrink = (function () {
   'use strict';
 
   var LONG_SIDE = 2000; // px, the long side of a page
@@ -1059,3 +1059,5 @@ window.PhotoShrink = (function () {
     BLURRY_BELOW: BLURRY_BELOW,
   };
 })();
+
+window.PhotoShrink = PhotoShrink; // bridge until the classic files that read it import it

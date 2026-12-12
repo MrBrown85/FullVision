@@ -26,7 +26,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { U, clearClass, seedClass, settle, signIn } from './helpers/pin-save-paths.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const queueSource = appSource(resolve(root, 'shared/photo-queue.js'));
+const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
 const outboxSource = appSource(resolve(root, 'shared/offline-queue.js'));
 runInThisContext(outboxSource, { filename: 'shared/offline-queue.js' });
 

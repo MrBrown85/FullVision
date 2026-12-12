@@ -70,7 +70,7 @@ function memoryQueue() {
     remove: async () => {},
     clear: async () => {},
   };
-  runInThisContext(appSource('shared/photo-queue.js'), { filename: 'shared/photo-queue.js' });
+  runInThisContext('{' + appSource('shared/photo-queue.js') + '\n}', { filename: 'shared/photo-queue.js' });
   window.PhotoQueue.configure({ store, isDemo: () => true, upload: async () => ({ error: null }) });
   return kept;
 }

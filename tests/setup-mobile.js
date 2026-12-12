@@ -120,10 +120,10 @@ function _mobileStubElement(id) {
 
 // Load mobile modules in dependency order
 // Photos: shrinking and the queue that keeps them (Add Work).
-load('shared/photo-shrink.js');
-load('shared/photo-queue.js');
+await loadModule('shared/photo-shrink.js');
+await loadModule('shared/photo-queue.js');
 // The PDF reader (pdf.js is fetched only when a PDF is opened).
-load('shared/photo-readers.js');
+await loadModule('shared/photo-readers.js');
 await loadModule('teacher-mobile/components.js');
 await loadModule('teacher-mobile/card-stack.js');
 await loadModule('teacher-mobile/student-card.js');
