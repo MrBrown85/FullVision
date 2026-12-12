@@ -8,7 +8,7 @@
  */
 import './setup.js';
 import { readFileSync } from 'node:fs';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
 import { assignFiles } from './helpers/assign-sources.js';
 import { dataFiles } from './helpers/data-files.js';
@@ -334,7 +334,11 @@ describe('Demo Mode sends nothing for Draft and Returned', () => {
         }
         expect(pressed).toBe(1);
         expect(printed).toEqual([1, 1, 2]);
-        expect(JSON.parse(localStorage.getItem('gb-student-cards-' + CID)).every(c => !c.locked_at)).toBe(true);
+        // Unlock and Unlock All finish after their screens' own steps: waited for, not timed (a 20 ms tick was too
+        // short once on a busy CI runner, main's run of #2681).
+        await vi.waitFor(() =>
+          expect(JSON.parse(localStorage.getItem('gb-student-cards-' + CID)).every(c => !c.locked_at)).toBe(true),
+        );
         await tick();
         expect(calls).toEqual([]);
         expect(fetched).toEqual([]);
