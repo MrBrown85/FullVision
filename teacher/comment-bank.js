@@ -14,7 +14,18 @@
    parts() decide what the Comment Bank column shows. draft() returns each
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
-window.CommentBank = (function () {
+import { CommentBankHabits } from './comment-bank-habits.js';
+import {
+  getAssessmentGroupPercentage,
+  getAssessmentOverallScore,
+  nextLetterBand,
+  percentageToLetter,
+  reportName,
+  startAndNow,
+  tagMarksByAssessment,
+} from '../shared/calc.js';
+
+export const CommentBank = (function () {
   'use strict';
 
   /* What this file holds while its page is open: every variable that is
@@ -8836,3 +8847,5 @@ window.CommentBank = (function () {
     list: list,
   };
 })();
+
+window.CommentBank = CommentBank; // bridge until the classic files that read it import it
