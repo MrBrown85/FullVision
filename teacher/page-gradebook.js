@@ -1443,7 +1443,10 @@ export const PageGradebook = (function () {
     var sortedStudents = GradebookChrome.sortRows(cid, students, state.sortCol);
 
     // 4-quadrant grid layout
-    var html = '<div' + _headStyle('--gb-head-h', GradebookChrome.headerHeight([])) + ' class="gb-grid gb-grid-comp">';
+    var html =
+      '<div' +
+      _headStyle('--gb-head-h', /** @type {any} */ (GradebookChrome.headerHeight([]))) +
+      ' class="gb-grid gb-grid-comp">';
 
     // Q1: Corner (Student + Overall labels)
     html +=
@@ -1954,13 +1957,15 @@ export const PageGradebook = (function () {
       return _titleMeta(cid, a);
     });
     var headH = GradebookChrome.headerHeight(
-      sortedAssess.map(function (a, i) {
-        return { name: a.title, meta: metas[i].text };
-      }),
+      /** @type {any} */ (
+        sortedAssess.map(function (a, i) {
+          return { name: a.title, meta: metas[i].text };
+        })
+      ),
     );
 
     // 4-quadrant grid: corner | col-headers / row-headers | data
-    html += '<div' + _headStyle('--gb-head-h', headH) + ' class="gb-grid">';
+    html += '<div' + _headStyle('--gb-head-h', /** @type {any} */ (headH)) + ' class="gb-grid">';
 
     // Q1: Corner (top-left, fixed)
     html +=
@@ -1995,7 +2000,7 @@ export const PageGradebook = (function () {
       var stripeBottom = isScoreOnly ? 'var(--border)' : stripeColor;
       html +=
         '<div' +
-        _headStyle('height', headH) +
+        _headStyle('height', /** @type {any} */ (headH)) +
         ' class="gb-grid-colhead' +
         typeClass +
         (isScoreOnly ? ' gb-colhead-score-only' : '') +
@@ -2489,7 +2494,7 @@ export const PageGradebook = (function () {
     );
     var trs = data.querySelectorAll('tr');
     if (!a || trs.length !== d.sids.length + 1 || heads.children.length !== d.sids.length + 1) return null;
-    var show = GradebookToolbar.showHtml(_showState());
+    var show = GradebookToolbar.showHtml(/** @type {any} */ (_showState()));
     var button = _returnDraftsButton(cid, a);
     GradebookChrome.recountPiece(state._drafts, state._work, cid, a, d.ids);
     /** @type {GradebookDetailT} */ (d.t).scores = getScores(cid);
@@ -2527,13 +2532,13 @@ export const PageGradebook = (function () {
     var statsHead = _statsHead(cid, d.view);
     if (statsHead !== d.statsHead) _put(/** @type {HTMLElement} */ (heads.lastElementChild), (d.statsHead = statsHead));
     // The counts on Show follow in place; an option that comes or goes redraws the bar's Show.
-    if (GradebookToolbar.showHtml(_showState()) !== show) {
-      if (!GradebookToolbar.syncShow(_showState())) {
+    if (GradebookToolbar.showHtml(/** @type {any} */ (_showState())) !== show) {
+      if (!GradebookToolbar.syncShow(/** @type {any} */ (_showState()))) {
         var bar = document.querySelector('#main > .gb-toolbar');
         if (bar)
           GradebookChrome.swapHtml(
             bar.querySelector('.atb-show'),
-            GradebookToolbar.showHtml(_showState()),
+            GradebookToolbar.showHtml(/** @type {any} */ (_showState())),
             bar.querySelector('.atb-chips, .atb-end'),
           );
       }
@@ -3761,7 +3766,7 @@ export const PageGradebook = (function () {
   function _redraw() {
     clearProfCache();
     var b = _build();
-    if (GradebookChrome.patch(state._drawn, b) < 0) return _paint(b);
+    if (GradebookChrome.patch(/** @type {any} */ (state._drawn), /** @type {any} */ (b)) < 0) return _paint(b);
     state._drawn = b;
     if (window.ClassResults && ClassResults.isOpen()) ClassResults.refresh();
   }
@@ -4533,12 +4538,13 @@ export const PageGradebook = (function () {
       var hit = _slantedColAt(e.clientX, e.clientY);
       // A click on a title is that title's column.
       var onLabel = /** @type {HTMLElement | null} */ (e.target.closest('.gb-grid-colhead-label'));
-      if (onLabel) hit = { el: /** @type {HTMLElement} */ (onLabel.closest('.gb-grid-colhead')) };
+      if (onLabel) hit = /** @type {any} */ ({ el: /** @type {HTMLElement} */ (onLabel.closest('.gb-grid-colhead')) });
       clearTimeout(state._headClickTimer);
       if (hit && e.detail <= 1) {
         var at = { clientX: e.clientX, clientY: e.clientY };
         state._headClickTimer = setTimeout(function () {
-          if (hit.el.isConnected && !_graderOpen()) showHeaderContextMenu(at, hit.el);
+          if (/** @type {any} */ (hit).el.isConnected && !_graderOpen())
+            showHeaderContextMenu(at, /** @type {any} */ (hit).el);
         }, 260);
       }
       return;

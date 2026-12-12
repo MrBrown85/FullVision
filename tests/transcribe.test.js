@@ -12,6 +12,7 @@ import { join, resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 import { edgeDeclarations, edgeFunctionRuns } from '../scripts/edge-function-paths.mjs';
+import { appSource } from './helpers/app-source.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = f => readFileSync(resolve(root, f), 'utf-8');
@@ -115,7 +116,7 @@ beforeEach(() => {
   window.isSecureContext = true;
   fakeAudio();
   fakeFetch();
-  runInThisContext(read('shared/transcribe.js'), { filename: 'shared/transcribe.js' });
+  runInThisContext(appSource(resolve(root, 'shared/transcribe.js')), { filename: 'shared/transcribe.js' });
 });
 afterEach(() => {
   window.Transcriber.cancel();

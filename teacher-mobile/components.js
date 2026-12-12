@@ -1,7 +1,7 @@
 // @ts-check
 /* m-components.js — Shared iOS-style mobile UI components */
 
-window.MComponents = (function () {
+export const MComponents = (function () {
   'use strict';
 
   /* ── SVG Icons (SF Symbols style) ──────────────────────────── */
@@ -689,3 +689,5 @@ window.MComponents = (function () {
     setupOfflineDetection: setupOfflineDetection,
   };
 })();
+
+window.MComponents = MComponents; // bridge until the classic files that read it import it

@@ -265,6 +265,9 @@
     };
   }
 
-  window.PrintBox.closeMenu = closeMenu;
-  window.PrintBox.bind = bind;
+  /** @type {any} */ (window.PrintBox).closeMenu = closeMenu;
+  /** @type {any} */ (window.PrintBox).bind = bind;
 })();
+
+// A module that offers nothing: what it sets on window it sets from inside, as before (rules.mjs, OFFERS_NOTHING).
+export {};

@@ -32,8 +32,17 @@
 /* The page's own state: `ui` is the student page's whole state (s/page-view.js owns its shape) and
    `quiz` the quiz open on the device (s/quiz-view.js and s/quiz-model.js own theirs). */
 /** @typedef {{ cid: string, sid: string, device: string, trigger: Element | null, returnTo: string | null, ui: SvUi, learning: boolean, bltPictures?: Record<string, string[]>, car?: Record<string, string | Promise<string>>, carReleases?: (() => void)[], releases?: (() => void)[], quiz?: PreviewQuiz | null }} PreviewStudentOpen */
+import { StudentQuizModel } from '../s/quiz-model.js';
+import { StudentQuizPassage } from '../s/quiz-passage.js';
+import { _quizCopies } from '../shared/data-quiz-copy.js';
+import { lateWorkWindow } from '../shared/data-work-until.js';
+import { quizLaterHold, quizLaterItem } from '../shared/data-quiz-later.js';
+import { quizPassageOf } from '../shared/data-quiz-passages.js';
+import { quizStudentBody } from '../shared/quiz-number.js';
+import { quizTryChoices } from '../shared/quiz-try-rules.js';
+
 /** @typedef {{ aid: string, m: ReturnType<typeof StudentQuizModel.fromReply> | null, back?: ReturnType<typeof StudentQuizModel.resultFrom>, answers: Record<string, unknown>, mode: string, message: string }} PreviewQuiz */
-window.PreviewStudent = (function () {
+export const PreviewStudent = (function () {
   'use strict';
 
   var OVERLAY_ID = 'preview-student';
@@ -993,8 +1002,12 @@ window.PreviewStudent = (function () {
       StudentPageCarousel.attach(screen, _carSource, { scrollRoot: screen });
     }
     if (typeof StudentBulletinsView !== 'undefined') {
-      StudentBulletinsView.attach(screen, _bltSource, { scrollRoot: screen });
-      StudentBulletinsView.fitViewer(screen, { scrollRoot: screen });
+      StudentBulletinsView.attach(/** @type {HTMLElement} */ (screen), _bltSource, {
+        scrollRoot: /** @type {HTMLElement} */ (screen),
+      });
+      StudentBulletinsView.fitViewer(/** @type {HTMLElement} */ (screen), {
+        scrollRoot: /** @type {HTMLElement} */ (screen),
+      });
       StudentBulletinsView.fitTabs(screen);
       // A bulletin's page open full size: drawn again once its picture is here.
       var ui = _open.ui || {};
@@ -1077,3 +1090,5 @@ window.PreviewStudent = (function () {
     drawPage: drawPage,
   };
 })();
+
+window.PreviewStudent = PreviewStudent; // bridge until the classic files that read it import it

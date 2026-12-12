@@ -2220,7 +2220,7 @@ window.CommentBank = (function () {
     /** @type {CbTok[]} */ var out = [];
     (keys || []).forEach(function (k, i) {
       if (i) out.push(i < keys.length - 1 ? ', ' : keys.length > 2 || form === 'help' ? ', and ' : ' and ');
-      out.push.apply(out, R.tokens(habitSay(k, form, family)));
+      out.push.apply(out, /** @type {any} */ (R.tokens(habitSay(k, form, family))));
     });
     return out;
   }
@@ -2557,7 +2557,7 @@ window.CommentBank = (function () {
     var dateOf = _dateOf;
 
     var sections = /** @type {FvSection[]} */ (ReportBlocks.reportSections(cid));
-    var comps = compsOf(cid, student);
+    var comps = /** @type {any} */ (compsOf)(cid, student);
 
     // The assessed work in the year to date, one level per assessment.
     var work = assessments
@@ -2686,7 +2686,7 @@ window.CommentBank = (function () {
     // IE's deadline; the student's marks against the class's marked work,
     // for the teacher's IE choice; the designations that offer language or
     // IEP goals.
-    var marked = markedCounts(cid, sid, assessments.filter(inYtd));
+    var marked = /** @type {any} */ (markedCounts)(cid, sid, assessments.filter(inYtd));
     var des = student.designations || [];
     // When the student joined the class (enrollment.enrolled_at), and the
     // class's first enrolment, for the new-to-the-class story (angle()).
@@ -3353,7 +3353,7 @@ window.CommentBank = (function () {
     /** @type {string[]} */ var order = [];
     var total = 0;
     ((opts && opts.students) || []).forEach(function (st) {
-      var f = facts(cid, st, opts.termId);
+      var f = /** @type {any} */ (facts)(cid, st, opts.termId);
       total++;
       var ls = levelStepOf(f);
       var ns = ls ? null : nextSkillOf(f);
@@ -6272,7 +6272,7 @@ window.CommentBank = (function () {
         out.push(lfilled);
         var lsent = /** @type {CbRaw} */ ({ id: lid, part: step.part, step: key, text: lfilled, classLine: true });
         if (step.template) {
-          lsent.toks = sentenceTokens(ls, ctx);
+          lsent.toks = /** @type {any} */ (sentenceTokens(ls, ctx));
           lsent.who = whoOf(ctx);
         }
         sentences.push(lsent);
@@ -6475,7 +6475,7 @@ window.CommentBank = (function () {
         part: pick.s.part,
         step: key,
         text: pick.t,
-        toks: sentenceTokens(pick.s, ctx),
+        toks: /** @type {any} */ (sentenceTokens(pick.s, ctx)),
         who: whoOf(ctx),
       });
       prov.push(provenance(pick.s, ctx));
@@ -6966,7 +6966,7 @@ window.CommentBank = (function () {
       opts.students || (typeof getStudents === 'function' ? getStudents(cid) : []) || []
     );
     var kids = roster.map(function (/** @type {FvStudent} */ st) {
-      var f = facts(cid, st, termId);
+      var f = /** @type {any} */ (facts)(cid, st, termId);
       var rating = (typeof getStudentTermRating === 'function' && getStudentTermRating(cid, st.id, termId)) || {};
       var picks = { habits: rating.habits || {}, focus: rating.focusSectionId || f.focusId };
       return {

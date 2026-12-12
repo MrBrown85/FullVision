@@ -20,7 +20,17 @@
    width and the columns are filled by those heights (packColumns); a
    card never splits, except a rubric taller than a whole column, which
    splits between its criterion rows (splitRows). */
-window.GradeReport = (function () {
+import {
+  _assessmentDate,
+  formatLevelAs,
+  formatPointsPercent,
+  getAssessmentGroupPercentage,
+  levelFigure,
+  pieceTotal,
+  tagMarksByAssessment,
+} from '../shared/calc.js';
+
+export const GradeReport = (function () {
   'use strict';
 
   /* These parts are drawn in the set of scores Progress Reports use
@@ -33,7 +43,7 @@ window.GradeReport = (function () {
    * @returns {F}
    */
   var _inReportScores = function (fn) {
-    return ReportScores.scoped('progress', fn);
+    return /** @type {any} */ (ReportScores).scoped('progress', fn);
   };
   var rows = _inReportScores(rowsBare);
   var categorySummary = _inReportScores(categorySummaryBare);
@@ -1959,3 +1969,5 @@ window.GradeReport = (function () {
     sideHtml: _sideHtml,
   };
 })();
+
+window.GradeReport = GradeReport; // bridge until the classic files that read it import it

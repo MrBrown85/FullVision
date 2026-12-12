@@ -5,7 +5,9 @@
    ObsCard.context(cid, opts) gathers what a card needs from the whole class
    (which observations a report quotes, which were one capture for several
    students). Build it once per list and pass it to ObsCard.html(ob, ctx). */
-window.ObsCard = (function () {
+import { ObsCapture } from './obs-capture.js';
+
+export const ObsCard = (function () {
   'use strict';
 
   var TRASH_SVG =
@@ -566,3 +568,5 @@ window.ObsCard = (function () {
     withLabel: withLabel,
   };
 })();
+
+window.ObsCard = ObsCard; // bridge until the classic files that read it import it

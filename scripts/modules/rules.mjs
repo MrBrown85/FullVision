@@ -108,12 +108,22 @@
 // that reads X as a global, but not the defining module's own calls, which a plain set does reach: a test that needs
 // those spies by setting X (`X = vi.fn()`), not with spyOn. No test in the suite relies on that (Dec 11 2026).
 //
+// Rule ON_DEMAND_MARKED (code ON_DEMAND, grade math): a file another app file fetches on demand. A
+// classic `<script>` added for a module fails on its first `export`, so a loader that fetches it must fetch it as a
+// module. Only a loader that can is taken, by name in MODULE_LOADERS: the student page's grade files (s/app.js
+// GRADE_FILES, whose third field `true` makes whenGradesAreIn fetch the file as a module and preload it as one,
+// #2626). The converter adds `true` to the file's entry there, and nothing else in the loader changes. Safe only when
+// every string in an app file that names the file is the path of an entry in such a list: any other mention (a
+// router's list, a `fetch`) may load it some other way, and stays a refusal. The proof checks the same, and that the
+// loader's text is the old text but for the added `true`.
+//
 // The rules live in convert.mjs (closureExports, declarationMoves, importPlan) and prove.mjs; this file holds rule
-// 1's shape, rule 3's test of a page's order, GUARDED_BRIDGE's guard, OFFERS_NOTHING's line, and SHARED_VARIABLES's
-// and TEST_SEAMS's conditions and text.
+// 1's shape, rule 3's test of a page's order, GUARDED_BRIDGE's guard, OFFERS_NOTHING's line, SHARED_VARIABLES's
+// and TEST_SEAMS's conditions and text, and ON_DEMAND_MARKED's loader lists.
+import path from 'node:path';
 import * as walk from 'acorn-walk';
 import { sameNode } from '../split/plain.mjs';
-import { windowName } from './repo.mjs';
+import { readAppFile, windowName } from './repo.mjs';
 
 /** The closure a top-level statement runs once, `(function () { … })();` or `(() => { … })();`, else null. */
 export function closureOf(st) {
@@ -375,4 +385,75 @@ export function sharedText(names, functions = [], seams = []) {
     "// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).\n" +
     `Object.defineProperties(window, {\n${lines.join('\n')}\n});`
   );
+}
+
+/* ── Rule ON_DEMAND_MARKED ───────────────────────────────── */
+
+/** The on-demand loaders that can fetch a module: file → the top-level list whose entries are [path, test, isModule]. */
+export const MODULE_LOADERS = { 's/app.js': 'GRADE_FILES' };
+
+/**
+ * ON_DEMAND_MARKED: the pages a file reaches through a module loader, as pages that load it after all their own tags
+ * (the loader fetches it once the page is running). `pages` are readPages's; `files` the app files' texts by path.
+ * An import is planned and proved against these as against any page (LATE_READS_STAY_GLOBAL): a module such a page
+ * does not load is not imported, since an import would fetch and run it there; its names stay global reads.
+ */
+export function loaderPages(pages, read, rel) {
+  const out = [];
+  for (const loader of Object.keys(MODULE_LOADERS)) {
+    const src = read(loader);
+    if (!src || !loaderEntries(loader, readAppFile(loader, src).ast, rel).entries.length) continue;
+    for (const p of pages.filter(pg => pg.tags.some(t => t.path === loader)))
+      out.push({ rel: `${p.rel} (${loader} on demand)`, tags: [...p.tags, { path: rel, attrs: {} }] });
+  }
+  return out;
+}
+
+/** Whether `spec`, a path written in `loader`, names the app file `rel`. */
+const names = (loader, spec, rel) =>
+  typeof spec === 'string' && path.posix.normalize(path.posix.join(path.posix.dirname(loader), spec)) === rel;
+
+/**
+ * ON_DEMAND_MARKED for one loader and one file: `entries`, the entries for `rel` in the loader's one list of that name (declared
+ * anywhere in it, once), each { node, marked }; and
+ * `stray`, how many other strings in the loader name it (or -1 when the file is no module loader); `named`, all of
+ * them, import paths aside. `ast` is the
+ * loader's parsed text; `rel` the file fetched.
+ */
+export function loaderEntries(loader, ast, rel) {
+  const list = MODULE_LOADERS[loader];
+  /* An import's path is not a fetch: a module that imports the file loads it as a module already. */
+  const sources = new Set(ast.body.filter(st => st.source).map(st => st.source));
+  let named = 0;
+  walk.full(ast, n => {
+    if (n.type !== 'Literal' || typeof n.value !== 'string' || sources.has(n)) return;
+    if (names(loader, n.value, rel) || n.value === rel) named++;
+  });
+  if (!list) return { entries: [], stray: named ? -1 : 0, named };
+  const entries = [];
+  const lists = [];
+  walk.full(ast, n => {
+    if (n.type === 'VariableDeclarator' && n.id.name === list && n.init && n.init.type === 'ArrayExpression')
+      lists.push(n.init);
+  });
+  for (const arr of lists.length === 1 ? lists : []) {
+    for (const e of arr.elements) {
+      const first = e && e.type === 'ArrayExpression' ? e.elements[0] : null;
+      if (!first || first.type !== 'Literal' || !names(loader, first.value, rel)) continue;
+      const third = e.elements[2];
+      const marked = e.elements.length === 3 && third.type === 'Literal' && third.value === true;
+      if (e.elements.length === 2 || marked) entries.push({ node: e, marked });
+    }
+  }
+  return { entries, stray: named - entries.length, named };
+}
+
+/** The text edit that marks one entry as a module: `, true` after its last field. */
+export const markEdit = entry => ({ at: entry.node.elements[1].end, text: ', true' });
+
+/** For prove.mjs: the loader's new AST with the marks taken out, to compare with the old one. */
+export function withoutMarks(ast, loader, rel) {
+  const copy = structuredClone(ast);
+  for (const { node } of loaderEntries(loader, copy, rel).entries.filter(e => e.marked)) node.elements.pop();
+  return copy;
 }

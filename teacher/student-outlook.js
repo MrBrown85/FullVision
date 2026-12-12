@@ -12,7 +12,16 @@
    a % (Missing lowers nothing else) and only when at least a third of the
    work is assessed: a guess from two scores misleads. Text goes into HTML
    through esc. */
-/** @type {any} */ (window).StudentOutlook = (function () {
+import {
+  _scopedAssessments,
+  countsTowardGrades,
+  courseShowsLetterGrades,
+  gradeOverYear,
+  monthAgoDate,
+  studentGradeBadges,
+} from '../shared/calc.js';
+
+export const StudentOutlook = (function () {
   'use strict';
 
   var THIN = 1 / 3;
@@ -327,3 +336,5 @@
 
   return { model: model, cardHtml: cardHtml };
 })();
+
+window.StudentOutlook = StudentOutlook; // bridge until the classic files that read it import it

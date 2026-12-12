@@ -1,5 +1,3 @@
-// What teacher/cm-pts-model.js sets for other files to use, as the type check sees it.
-interface Window {
-  CmPtsModel: unknown;
-}
-declare var CmPtsModel: any;
+// What teacher/cm-pts-model.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var CmPtsModel: typeof import('../../../teacher/cm-pts-model.js').CmPtsModel;

@@ -306,8 +306,8 @@ export const AssignLevels = (function () {
     // Each filled row shows its new level at once, drawn from the saved
     // scores, so a student with a status (skipped) keeps what it had.
     document.querySelectorAll(selector).forEach(function (row) {
-      var st = rowScoreState(row);
-      updateRubricRowUI(row, st.mixed ? 0 : st.level);
+      var st = rowScoreState(/** @type {any} */ (row));
+      updateRubricRowUI(/** @type {HTMLElement} */ (row), st.mixed ? 0 : st.level);
     });
     syncModRows('.rsg-criterion-row[data-assess="' + aid + '"]');
     students.forEach(function (st) {

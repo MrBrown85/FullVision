@@ -8,7 +8,7 @@ window.Router = (function () {
     '/dashboard': window.PageDashboard,
     '/assignments': window.PageAssignments,
     '/bulletins': window.PageBulletins,
-    '/student': window.PageStudent,
+    '/student': /** @type {any} */ (window.PageStudent),
     '/gradebook': window.PageGradebook,
     '/observations': window.PageObservations,
     '/observations/starters': window.PageStarters,

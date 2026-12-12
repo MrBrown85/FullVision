@@ -10,7 +10,7 @@
    after the report. Nothing is shrunk, clipped or hidden per student. The
    same HTML is on screen and on paper.
    docs/DECISIONS.md "Report forms"; docs/report-forms-plan.md Phase 8. */
-window.ReportSheets = (function () {
+export const ReportSheets = (function () {
   'use strict';
 
   var PX_PER_IN = 96;
@@ -1553,3 +1553,5 @@ window.ReportSheets = (function () {
     },
   };
 })();
+
+window.ReportSheets = ReportSheets; // bridge until the classic files that read it import it

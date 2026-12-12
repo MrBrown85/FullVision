@@ -17,6 +17,7 @@
  */
 import './setup.js';
 import { readFileSync } from 'node:fs';
+import { appSource } from './helpers/app-source.js';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
@@ -138,7 +139,7 @@ function studentSide() {
   if (side) return side;
   const page = openStudentPage();
   ['shared/constants.js', 'shared/calc.js', 'shared/student-view.js', 's/page-view.js'].forEach(f =>
-    vm.runInContext(read(f), page.ctx, { filename: f }),
+    vm.runInContext(appSource(resolve(ROOT, f)), page.ctx, { filename: f }),
   );
   side = page;
   return side;

@@ -1108,7 +1108,7 @@ export const MSplitScan = (function () {
   function _toCheck(s) {
     if (s.phase !== 'split' || !s.m.canMatch() || _busy(s)) return;
     var built = MSplitScanModel.stageFor(s.cid, s.aid, s.m, s.list, s.choices);
-    s.stage = built.stage;
+    s.stage = /** @type {any} */ (built.stage);
     s.firsts = built.firsts;
     s.run = null;
     s.added = 0;
@@ -1193,7 +1193,7 @@ export const MSplitScan = (function () {
           if (line) line.textContent = /** @type {string} */ (/** @type {SscRun} */ (s.run).line);
         },
       },
-    ).then(function (out) {
+    ).then(function (/** @type {any} */ out) {
       if (Object.keys(sent).length) _filed(cid, aid);
       if (_s !== s || !s.m) return;
       s.added += out.added;

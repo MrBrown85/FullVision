@@ -12,7 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { seedClass, clearClass } from './helpers/pin-save-paths.js';
 
 globalThis.StudentQuestionKinds = globalThis.StudentQuestionKinds || {};
-runInThisContext(appSource('s/quiz-model.js') + '\nglobalThis.StudentQuizModel = StudentQuizModel;');
+// The module teacher/preview-student.js imports, not a second copy run as text: a stub set on it reaches the preview.
+await import('../s/quiz-model.js');
 runInThisContext(appSource('s/quiz-view.js') + '\nglobalThis.StudentQuizView = StudentQuizView;');
 
 const CID = 'pq-class';

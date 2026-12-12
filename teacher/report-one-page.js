@@ -4,7 +4,9 @@
    prints, choose the assessments, reword the questions. Everything it
    adds to a page is no-print; a printed copy is the layout's own HTML
    (report-one.js). docs/plans/one-report-build-plan.md. */
-window.ReportOnePage = (function () {
+import { ReportOne } from './report-one.js';
+
+export const ReportOnePage = (function () {
   'use strict';
 
   var _api = /** @type {(() => ROApi) | null} */ (null); // () => api, set at mount
@@ -28,8 +30,8 @@ window.ReportOnePage = (function () {
       preview.addEventListener('keydown', _onKey);
       preview.addEventListener('pointerdown', _onPointerDown);
     }
-    if (_comment()) _comment().mount(preview, apiFn);
-    if (_words()) _words().mount(preview, apiFn);
+    if (_comment()) /** @type {any} */ (_comment()).mount(preview, apiFn);
+    if (_words()) /** @type {any} */ (_words()).mount(preview, apiFn);
   }
 
   /* The Teacher Comment's editor is its own file (report-one-comment.js). */
@@ -100,7 +102,7 @@ window.ReportOnePage = (function () {
   function decorate(preview, api) {
     if (preview) _decorateMine(preview, api);
     if (_dlg) _refreshDialog(api);
-    if (_comment()) _comment().decorate(preview, api);
+    if (_comment()) /** @type {any} */ (_comment()).decorate(preview, api);
   }
   /* This file's controls only: in One Student view, none in Everyone. */
   /** @param {HTMLElement} preview @param {ROApi} api */
@@ -113,7 +115,7 @@ window.ReportOnePage = (function () {
       _parts(preview, api, m, student);
       _addStrip(preview, api, m);
     }
-    if (_words()) _words().decorate(preview, api);
+    if (_words()) /** @type {any} */ (_words()).decorate(preview, api);
     if (_then) {
       var fn = _then;
       _then = null;
@@ -488,7 +490,7 @@ window.ReportOnePage = (function () {
       var c = /** @type {HTMLElement | null | undefined} */ (next && _cellsOf(p, next)[0]);
       _focus(c);
     };
-    api.set(ReportOne.setOn(api.model(), key, false, api.scope()), 'Hid ' + _label(api, key));
+    api.set(ReportOne.setOn(api.model(), key, false, /** @type {string} */ (api.scope())), 'Hid ' + _label(api, key));
     api.announce('Hid ' + _label(api, key) + '.');
   }
 
@@ -522,7 +524,7 @@ window.ReportOnePage = (function () {
     };
     var scope = api.scope();
     api.set(
-      ReportOne.setRemoved(api.model(), key, rowKey, true, scope),
+      ReportOne.setRemoved(api.model(), key, rowKey, true, /** @type {string} */ (scope)),
       'Removed ' + name + (scope ? ' for ' + _first(api.student()) : ' for everyone'),
     );
   }
@@ -538,7 +540,7 @@ window.ReportOnePage = (function () {
       _focus(c);
     };
     api.set(
-      ReportOne.setRemovedAll(m, key, [], forSid),
+      ReportOne.setRemovedAll(m, key, [], /** @type {string} */ (forSid)),
       'Put back ' +
         n +
         (n === 1 ? ' row' : ' rows') +
@@ -569,7 +571,7 @@ window.ReportOnePage = (function () {
         });
       }, 1200);
     };
-    api.set(ReportOne.setOn(api.model(), key, true, api.scope()), 'Added ' + label);
+    api.set(ReportOne.setOn(api.model(), key, true, /** @type {string} */ (api.scope())), 'Added ' + label);
   }
 
   /** @param {string} action @param {HTMLElement} el @param {ROApi} api @param {Event} [e] */
@@ -596,11 +598,13 @@ window.ReportOnePage = (function () {
       case 'oneWording':
         if (WORDED.indexOf(/** @type {string} */ (el.getAttribute('data-part'))) < 0) return false;
         // On the page; the dialog only when there is no student to show it for.
-        if (!(_words() && _words().open(api, el.getAttribute('data-part'))))
+        if (!(
+          _words() && /** @type {any} */ (_words()).open(api, /** @type {string} */ (el.getAttribute('data-part')))
+        ))
           _openDialog(api, 'wording', /** @type {string} */ (el.getAttribute('data-part')), el);
         return true;
     }
-    return !!(_comment() && _comment().handle(action, el, api, e));
+    return !!(_comment() && /** @type {any} */ (_comment()).handle(action, el, api, e));
   }
 
   function change() {
@@ -748,13 +752,13 @@ window.ReportOnePage = (function () {
     if (!student) return [];
     var m = api.model();
     var lists = _offLists(m, 'assessments', student.id);
-    return /** @type {ROPickRow[]} */ (ReportOne.rowsOf(m, 'assessments', api.cid, student, api.ctx())).map(
-      function (r) {
-        r.classOff = lists.cls.indexOf(r.key) >= 0;
-        r.ownOff = lists.own.indexOf(r.key) >= 0;
-        return r;
-      },
-    );
+    return /** @type {ROPickRow[]} */ (
+      /** @type {any} */ (ReportOne).rowsOf(m, 'assessments', api.cid, student, api.ctx())
+    ).map(function (r) {
+      r.classOff = lists.cls.indexOf(r.key) >= 0;
+      r.ownOff = lists.own.indexOf(r.key) >= 0;
+      return r;
+    });
   }
 
   /** @param {ROApi} api @param {boolean} whole */
@@ -844,7 +848,7 @@ window.ReportOnePage = (function () {
       if (!r) return;
       var turnOn = r.removed;
       api.set(
-        ReportOne.setRemoved(m, K, r.key, !turnOn, scope),
+        ReportOne.setRemoved(m, K, r.key, !turnOn, /** @type {string} */ (scope)),
         (turnOn ? 'Listed ' : 'Left off ') + r.label + (scope ? ' for ' + first : ' for everyone'),
       );
       _drawChoose(api, false);
@@ -872,7 +876,7 @@ window.ReportOnePage = (function () {
       if (scope) take(rows);
       else
         api.students().forEach(function (st) {
-          take(ReportOne.rowsOf(m, K, api.cid, st, api.ctx()));
+          take(/** @type {any} */ (ReportOne).rowsOf(m, K, api.cid, st, api.ctx()));
         });
       n = keys.length;
       next = (scope ? lists.own : lists.cls).concat(keys);
@@ -882,7 +886,7 @@ window.ReportOnePage = (function () {
       return;
     }
     api.set(
-      ReportOne.setRemovedAll(m, K, next, scope),
+      ReportOne.setRemovedAll(m, K, next, /** @type {string} */ (scope)),
       'Changed ' +
         n +
         (n === 1 ? ' assessment' : ' assessments') +
@@ -1192,10 +1196,12 @@ window.ReportOnePage = (function () {
   /** @param {ROApi} api */
   function beforePrint(api) {
     _flushWording();
-    if (_words()) _words().beforePrint();
+    if (_words()) /** @type {any} */ (_words()).beforePrint();
     if (_renaming) _endRename(true);
-    return _comment() ? _comment().beforePrint(api) : true;
+    return _comment() ? /** @type {any} */ (_comment()).beforePrint(api) : true;
   }
 
   return { mount: mount, decorate: decorate, handle: handle, change: change, beforePrint: beforePrint };
 })();
+
+window.ReportOnePage = ReportOnePage; // bridge until the classic files that read it import it

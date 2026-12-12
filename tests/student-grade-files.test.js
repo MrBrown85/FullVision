@@ -2,7 +2,7 @@
  * The files the student page fetches when a screen that shows a grade opens (s/app.js, GRADE_FILES and
  * whenGradesAreIn): shared/calc.js among them. Each is fetched by a <script> the page adds, in order. A file that
  * has become a module (docs/plans/es-modules-plan.md) is marked so, and is fetched as one, in the same order, and
- * preloaded as one; until calc.js is a module, nothing is marked and every file is fetched as before.
+ * preloaded as one. shared/calc.js is the first so marked (ES modules slice 5); the rest are fetched as before.
  */
 import { describe, expect, it } from 'vitest';
 import { openStudentPage } from './helpers/student-page-context.js';
@@ -20,12 +20,12 @@ const links = page =>
 const mark = (page, list) => page.T.gradeFiles.splice(0, page.T.gradeFiles.length, ...list);
 
 describe('the grade files the student page fetches on demand', () => {
-  it('today none is a module: shared/calc.js and the rest are classic scripts', () => {
+  it('shared/calc.js is a module, fetched as one; the rest are classic scripts', () => {
     const page = openStudentPage();
     expect(page.T.gradeFiles.map(f => [f[0], f[2] === true])).toEqual([
       ['student-data.js', false],
       ['../shared/constants.js', false],
-      ['../shared/calc.js', false],
+      ['../shared/calc.js', true],
       ['../shared/student-view.js', false],
       ['page-view.js', false],
     ]);

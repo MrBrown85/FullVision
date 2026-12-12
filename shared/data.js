@@ -4602,7 +4602,7 @@ function _queueLongFormSessionRetry(name, params, options, sourceError) {
   }
   window.UI.queueSessionExpiredRetry({
     key: _buildLongFormRetryKey(name, options),
-    getDraftText: ctx.getDraftText,
+    getDraftText: /** @type {any} */ (ctx.getDraftText),
     retry: function () {
       var q = window.v2Queue;
       if (options && options.viaOutbox && q && typeof q.resume === 'function') {

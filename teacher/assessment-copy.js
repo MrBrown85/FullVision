@@ -10,7 +10,10 @@
  * matched by name in the other class; what can't be matched is shown to the
  * teacher before anything is saved.
  */
-window.AssessmentCopy = (function () {
+import { FocusBack } from './focus-back.js';
+import { withEachStudentRows } from '../shared/data-group-rows-set.js';
+
+export const AssessmentCopy = (function () {
   'use strict';
 
   /* ── Small helpers ─────────────────────────────────────────── */
@@ -1528,3 +1531,5 @@ window.AssessmentCopy = (function () {
     _courseKey: _courseKey,
   };
 })();
+
+window.AssessmentCopy = AssessmentCopy; // bridge until the classic files that read it import it

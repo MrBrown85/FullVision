@@ -1,6 +1,6 @@
 // @ts-check
 /* assign-collab.js — Collaboration panel (extracted from page-assignments.js) */
-window.AssignCollab = (function () {
+export const AssignCollab = (function () {
   'use strict';
 
   /* ── State ──────────────────────────────────────────────── */
@@ -633,3 +633,5 @@ window.AssignCollab = (function () {
     },
   };
 })();
+
+window.AssignCollab = AssignCollab; // bridge until the classic files that read it import it

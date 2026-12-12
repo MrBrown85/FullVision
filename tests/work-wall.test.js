@@ -637,7 +637,10 @@ describe("work on the teacher's other screens", () => {
 
 describe("the Work tab on the teacher's student page", () => {
   function openStudent(sid) {
-    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(
+      '{' + appSource('teacher/page-student.js') + '\n}' /* a block: the module's const can be declared again */,
+      { filename: 'teacher/page-student.js' },
+    );
     PageStudent.init({ id: sid, course: CID, tab: 'work' });
     return doc.getElementById('main');
   }
@@ -811,7 +814,10 @@ describe("the Work tab on the teacher's student page", () => {
 
 describe('the rubric card: how a piece was scored, by its card', () => {
   function openStudent(sid) {
-    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(
+      '{' + appSource('teacher/page-student.js') + '\n}' /* a block: the module's const can be declared again */,
+      { filename: 'teacher/page-student.js' },
+    );
     PageStudent.init({ id: sid, course: CID, tab: 'work' });
     return doc.getElementById('main');
   }

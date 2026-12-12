@@ -28,7 +28,7 @@
 
    PageGradebook passes the state it keeps (see State) to html(), and calls
    click(), keydown(), keep() and afterDraw() around its own handling. */
-/** @type {any} */ (window).GradebookToolbar = (function () {
+export const GradebookToolbar = (function () {
   'use strict';
 
   var G = /** @type {any} */ (window);
@@ -684,3 +684,5 @@
     afterDraw: afterDraw,
   };
 })();
+
+window.GradebookToolbar = GradebookToolbar; // bridge until the classic files that read it import it
