@@ -9,9 +9,9 @@ import { makeStudent } from '../helpers/fixtures.js';
  * path is window.ReportIssues (teacher/report-issues.js): issue(opts) →
  * v2.createReportIssue → create_report_issue (straight to the server, not
  * the outbox, because a class's HTML can pass the outbox's size cap), and
- * remove(cid, id) → v2.deleteReportIssue → delete_report_issue. The script
+ * remove(cid, id) → v2.deleteReportIssue → delete_report_issue. The module
  * loads on demand when Reports opens, so the tests load it the same way
- * (a script tag). The teacher reads the rows back through list_report_issues
+ * (import()). The teacher reads the rows back through list_report_issues
  * and get_report_issue, the same as sync and load do.
  *
  * Server rules these tests read back (migrations/20261020_report_issue.sql):
@@ -35,10 +35,16 @@ test.describe('Issued reports — persistence across sign-out', () => {
     await cleanupTestCourses(page);
   });
 
-  /** The reports script, loaded as the Reports page loads it. Needed again after each sign-in. */
+  /**
+   * The reports module, loaded as the Reports page loads it (the router's
+   * import()). It is an ES module, so a classic script tag cannot load it.
+   * Needed again after each sign-in.
+   */
   async function loadScript(page) {
-    const there = await page.evaluate(() => typeof window.ReportIssues === 'object');
-    if (!there) await page.addScriptTag({ url: '/teacher/report-issues.js' });
+    await page.evaluate(async () => {
+      if (typeof window.ReportIssues !== 'object') await import('/teacher/report-issues.js');
+    });
+    await page.waitForFunction(() => typeof window.ReportIssues === 'object');
   }
 
   /** A class with `n` students, all with server ids. */
