@@ -44,6 +44,12 @@ describe('LOAD_TIME_OWN_READ', () => {
     expect(proof(src)).toBe('converted');
   });
 
+  it("converts one that reads an old copy of its own name inside that name's own closure", () => {
+    const src =
+      '// @ts-check\nwindow.First = (function () {\n  if (window.First) window.First.stop();\n  return { a: 1, stop: function () {} };\n})();\n';
+    expect(proof(src)).toBe('converted');
+  });
+
   it('proves a hand-kept window set in place (the fix), as convert would leave it', () => {
     const src =
       '// @ts-check\nwindow.First = (function () {\n  return { a: 1 };\n})();\n\n' +
