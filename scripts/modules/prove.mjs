@@ -134,8 +134,11 @@ function isBridge(st) {
 /* Rule LOAD_TIME_OWN_READ: a name the file set on window in place (`window.X = …`) and now sets only in the bridge at
    its end is not on window until the whole file has run. A read of window.X that runs while the file loads, after
    where the old set was (in a top-level statement, or a closure called at once), found it set before and finds
-   nothing now. teacher/preview-send.js's PreviewSend read window.StudentPage that way (Dec 12 2026). Reads inside a
-   function called later are fine: the bridge has run by then. So is a read inside the name's own statement. */
+   nothing now. teacher/preview-send.js's PreviewSend read window.StudentPage that way (Dec 12 2026). A read inside
+   the name's own statement is fine. Every other function body is taken as called later, so the rule does NOT see a
+   read at load through a helper called in the closure (`function g(){ return window.X } … g()`), a synchronous
+   callback (`[1].map(function(){ return window.X })`), an alias (`var w = window; w.X`) or a computed key
+   (`window['X']`). No converted file had one (review, Dec 12); check those shapes by eye when converting. */
 const WINDOWS = new Set(['window', 'self', 'globalThis']);
 function loadTimeWindowReads(ast, names) {
   const found = [];

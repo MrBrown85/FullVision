@@ -1069,27 +1069,25 @@ import { esc } from '../shared/html.js';
     S.message = '';
     paint();
     var body = { questionnaire_id: form.id, answers: answers };
-    return /** @type {StudentPageFull} */ (StudentPage)
-      .askClass('answer', body, form.student)
-      .then(function (/** @type {any} */ res) {
-        if (S !== state || S.cardForm !== form || S.screen !== 'part') return;
-        S.sending = false;
-        if ((res && res.ok === true) || (res && res.error === 'already_sent')) {
-          clearDraft();
-          S.screen = 'sent';
-          S.message = '';
-          paint();
-          /** @type {StudentPageFull} */ (StudentPage).formSent(form, res);
-          return;
-        }
-        if (/** @type {StudentPageFull} */ (StudentPage).formSessionOver('answer', res))
-          return /** @type {StudentPageFull} */ (StudentPage).sessionRefused(res);
-        S.message = /** @type {StudentPageFull} */ (StudentPage).formMessage(
-          'answer',
-          res && res.ok === false ? res : { ok: false, error: 'network' },
-        );
+    return /** @type {StudentPageFull} */ (StudentPage).askClass('answer', body, form.student).then(function (res) {
+      if (S !== state || S.cardForm !== form || S.screen !== 'part') return;
+      S.sending = false;
+      if ((res && res.ok === true) || (res && res.error === 'already_sent')) {
+        clearDraft();
+        S.screen = 'sent';
+        S.message = '';
         paint();
-      });
+        /** @type {StudentPageFull} */ (StudentPage).formSent(form, res);
+        return;
+      }
+      if (/** @type {StudentPageFull} */ (StudentPage).formSessionOver('answer', res))
+        return /** @type {StudentPageFull} */ (StudentPage).sessionRefused(res);
+      S.message = /** @type {StudentPageFull} */ (StudentPage).formMessage(
+        'answer',
+        res && res.ok === false ? res : { ok: false, error: 'network' },
+      );
+      paint();
+    });
   }
 
   /** @param {string} id */
