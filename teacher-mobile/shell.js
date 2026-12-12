@@ -486,7 +486,7 @@
     for (var i = 1; i < screens.length; i++) {
       var raw = screens[i].getAttribute('data-restore');
       if (!raw) continue;
-      state.pushed.push({ desc: JSON.parse(raw), keep: MScreenKeep.capture(screens[i]) });
+      state.pushed.push({ desc: JSON.parse(raw), keep: /** @type {any} */ (MScreenKeep.capture(screens[i])) });
     }
     return state;
   }
@@ -497,7 +497,7 @@
     var root = stack.querySelector('.m-screen');
     if (!root) return;
     if (state.cardIndex && MStudents.goToCard) MStudents.goToCard(state.cardIndex);
-    MScreenKeep.restore(root, state.keep);
+    MScreenKeep.restore(root, /** @type {any} */ (state.keep));
     state.pushed.forEach(_restorePushed);
     _gradeReturnSid = state.gradeReturnSid;
   }
@@ -508,9 +508,9 @@
     var html;
     if (desc.kind === 'detail') html = MStudents.renderDetail(_cid, desc.sid);
     else if (desc.kind === 'swiper')
-      html = MGrade.renderSwiper(_cid, desc.aid, {
+      html = MGrade.renderSwiper(_cid, /** @type {string} */ (desc.aid), {
         only: desc.only,
-        pinned: p.keep && p.keep.grade ? p.keep.grade.ids : null, // the students it had (screen-keep.js)
+        pinned: /** @type {any} */ (p.keep && p.keep.grade ? p.keep.grade.ids : null), // the students it had (screen-keep.js)
         ids: desc.ids,
         student: desc.student,
         aids: desc.aids,
@@ -531,8 +531,8 @@
     _navStacks[_activeTab].push('detail');
     var navBar = screen.querySelector('.m-nav-bar');
     if (navBar) MC.setupScrollTitle(screen, navBar.id);
-    if (desc.kind === 'swiper') MGrade.setupSwiper(_cid, desc.aid);
-    MScreenKeep.restore(screen, p.keep);
+    if (desc.kind === 'swiper') MGrade.setupSwiper(_cid, /** @type {string} */ (desc.aid));
+    MScreenKeep.restore(screen, /** @type {any} */ (p.keep));
   }
 
   /* ── Demo Mode pill ─────────────────────────────────────────
@@ -596,6 +596,7 @@
     stack.innerHTML = '';
     _navStacks[tab] = [];
 
+    /** @type {any} */ // as it was while the tabs' files were globals; set by the tab below
     var html;
     if (tab === 'students') {
       html = MStudents.renderList(_cid);
@@ -610,7 +611,7 @@
     _navStacks[tab].push(tab);
 
     // The saved filters (renderPicker draws every cell; filterAssessments hides those that don't match).
-    if (tab === 'grade') MGrade.filterAssessments(_cid);
+    if (tab === 'grade') /** @type {any} */ (MGrade).filterAssessments(_cid);
 
     // Setup scroll → large title collapse
     var screen = stack.querySelector('.m-screen');
@@ -618,7 +619,7 @@
       var navBarId = screen.querySelector('.m-nav-bar')
         ? /** @type {HTMLElement} */ (screen.querySelector('.m-nav-bar')).id
         : null;
-      if (navBarId) MC.setupScrollTitle(screen, navBarId);
+      if (navBarId) MC.setupScrollTitle(/** @type {HTMLElement} */ (screen), navBarId);
     }
 
     // Initialize card stack for students tab
@@ -958,7 +959,7 @@
     _switchTab('grade');
     if (!newest) return;
     _gradeReturnSid = gradeSid;
-    var html = MGrade.renderSwiper(_cid, newest.id, oneStudent ? { student: gradeSid } : null);
+    var html = MGrade.renderSwiper(_cid, newest.id, /** @type {any} */ (oneStudent ? { student: gradeSid } : null));
     var work = oneStudent && MGrade.studentWork ? MGrade.studentWork() : null;
     _pushScreen(
       html,
@@ -1005,7 +1006,7 @@
       }
       // A tab on the grader on one student's work: that piece, in place.
       if (action === 'm-grade-student-piece') {
-        MGrade.showStudentPiece(_cid, target.getAttribute('data-aid'));
+        MGrade.showStudentPiece(_cid, /** @type {string} */ (target.getAttribute('data-aid')));
         return;
       }
 
@@ -1014,9 +1015,14 @@
       if (action === 'm-add-work') {
         // From the row menu: its sheet goes first.
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
-        MAddWork.open(_cid, target.getAttribute('data-aid'), target.getAttribute('data-sid'), {
-          then: target.getAttribute('data-then') === 'grade' ? 'grade' : 'next',
-        });
+        MAddWork.open(
+          _cid,
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          {
+            then: target.getAttribute('data-then') === 'grade' ? 'grade' : 'next',
+          },
+        );
         return;
       }
 
@@ -1223,14 +1229,14 @@
 
       if (action === 'm-obs-quick-menu') {
         var qmSid = target.getAttribute('data-sid');
-        MObserve.presentQuickMenu(_cid, qmSid);
+        MObserve.presentQuickMenu(_cid, /** @type {string} */ (qmSid));
         return;
       }
 
       if (action === 'm-obs-quick-post') {
         var qpSid = target.getAttribute('data-sid');
         var tmplKey = target.getAttribute('data-template');
-        MObserve.quickPost(_cid, qpSid, tmplKey);
+        MObserve.quickPost(_cid, /** @type {string} */ (qpSid), /** @type {string} */ (tmplKey));
         return;
       }
 
@@ -1266,7 +1272,7 @@
 
       if (action === 'm-obs-filter') {
         var filter = target.getAttribute('data-filter');
-        MObserve.applyFilter(_cid, filter);
+        MObserve.applyFilter(_cid, /** @type {string} */ (filter));
         return;
       }
 
@@ -1277,29 +1283,29 @@
 
       if (action === 'm-obs-select-student') {
         var stuId = target.getAttribute('data-sid');
-        MObserve.selectStudent(stuId);
+        MObserve.selectStudent(/** @type {string} */ (stuId));
         return;
       }
 
       if (action === 'm-obs-remove-student') {
         e.stopPropagation();
         var rmId = target.getAttribute('data-sid');
-        MObserve.selectStudent(rmId); // toggle off
+        MObserve.selectStudent(/** @type {string} */ (rmId)); // toggle off
         return;
       }
 
       if (action === 'm-obs-sentiment') {
-        MObserve.setSentiment(target.getAttribute('data-val'));
+        MObserve.setSentiment(/** @type {string} */ (target.getAttribute('data-val')));
         return;
       }
 
       if (action === 'm-obs-context') {
-        MObserve.setContext(target.getAttribute('data-val'));
+        MObserve.setContext(/** @type {string} */ (target.getAttribute('data-val')));
         return;
       }
 
       if (action === 'm-obs-dim') {
-        MObserve.toggleDim(target.getAttribute('data-val'));
+        MObserve.toggleDim(/** @type {string} */ (target.getAttribute('data-val')));
         return;
       }
 
@@ -1309,7 +1315,7 @@
       }
 
       if (action === 'm-obs-picker') {
-        MObserve.openPicker(target.getAttribute('data-kind'));
+        MObserve.openPicker(/** @type {string} */ (target.getAttribute('data-kind')));
         return;
       }
 
@@ -1319,12 +1325,16 @@
       }
 
       if (action === 'm-obs-pick') {
-        MObserve.pick(target.getAttribute('data-kind'), target.getAttribute('data-val'), target);
+        MObserve.pick(
+          /** @type {string} */ (target.getAttribute('data-kind')),
+          /** @type {string} */ (target.getAttribute('data-val')),
+          target,
+        );
         return;
       }
 
       if (action === 'm-obs-flag') {
-        MObserve.flagFromSheet(_cid, target.getAttribute('data-sid'), target);
+        MObserve.flagFromSheet(_cid, /** @type {string} */ (target.getAttribute('data-sid')), target);
         return;
       }
 
@@ -1356,19 +1366,25 @@
 
       if (action === 'm-grade-filter-toggle') {
         var tBtn = /** @type {HTMLElement} */ (target.closest('[data-kind]'));
-        MGrade.onFilterTogglePill(tBtn.getAttribute('data-kind'), tBtn.getAttribute('data-val'));
+        MGrade.onFilterTogglePill(
+          /** @type {any} */ (tBtn.getAttribute('data-kind')),
+          /** @type {string} */ (tBtn.getAttribute('data-val')),
+        );
         return;
       }
 
       if (action === 'm-grade-filter-seg') {
         var sBtn = /** @type {HTMLElement} */ (target.closest('[data-kind]'));
-        MGrade.onFilterSegChange(sBtn.getAttribute('data-kind'), sBtn.getAttribute('data-val'));
+        MGrade.onFilterSegChange(
+          /** @type {any} */ (sBtn.getAttribute('data-kind')),
+          /** @type {string} */ (sBtn.getAttribute('data-val')),
+        );
         return;
       }
 
       // Student work (S7): the row menu, the live filter's Done, the pages.
       if (action === 'm-grade-row-menu') {
-        MGrade.openRowMenu(_cid, target.getAttribute('data-aid'), target);
+        MGrade.openRowMenu(_cid, /** @type {string} */ (target.getAttribute('data-aid')), target);
         return;
       }
       // The row menu's Work Wall (S14): shared/work-wall.js over the Grade
@@ -1388,19 +1404,28 @@
         return;
       }
       if (action === 'm-work-unsubmit') {
-        MGradePhotos.askUnsubmit(_cid, target.getAttribute('data-aid'), target.getAttribute('data-sid'), target);
+        MGradePhotos.askUnsubmit(
+          _cid,
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          target,
+        );
         return;
       }
       // Grade From Paper on a not-in card: Set Logan To, then a level.
       if (action === 'm-work-setto-menu') {
-        MGrade.openSetTo(_cid, target.getAttribute('data-aid'), target.getAttribute('data-sid'));
+        MGrade.openSetTo(
+          _cid,
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+        );
         return;
       }
       if (action === 'm-work-setto') {
         MGrade.setToFromPaper(
           _cid,
-          target.getAttribute('data-aid'),
-          target.getAttribute('data-sid'),
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
           parseInt(/** @type {string} */ (target.getAttribute('data-level')), 10),
         );
         return;
@@ -1436,7 +1461,7 @@
         if (!waitingOnly && target.classList.contains('m-tg-row') && MGrade.segment && MGrade.segment() === 'tograde')
           waitingOnly = 'tograde';
         if (target.closest('#m-sheet-container')) MC.dismissSheet();
-        var swiperHTML = MGrade.renderSwiper(_cid, aid, { only: waitingOnly });
+        var swiperHTML = MGrade.renderSwiper(_cid, aid, { only: /** @type {any} */ (waitingOnly) });
         _pushScreen(
           swiperHTML,
           waitingOnly ? { kind: 'swiper', aid: aid, only: waitingOnly } : { kind: 'swiper', aid: aid },
@@ -1457,31 +1482,40 @@
       }
       // Revisions (S11-F1): For Revision, its sheet's Return for Revision, Take Back.
       if (action === 'm-grade-revision') {
-        MGrade.openRevisionSheet(_cid, target.getAttribute('data-aid'), target.getAttribute('data-sid'));
+        MGrade.openRevisionSheet(
+          _cid,
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+        );
         return;
       }
       if (action === 'm-grade-revision-send') {
-        MGrade.sendRevision(_cid, target.getAttribute('data-aid'), target.getAttribute('data-sid'), target);
+        MGrade.sendRevision(
+          _cid,
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          /** @type {any} */ (target),
+        );
         return;
       }
       if (action === 'm-grade-revision-takeback') {
         MGrade.takeBackRevision(
           _cid,
-          target.getAttribute('data-aid'),
-          target.getAttribute('data-sid'),
-          target.getAttribute('data-id'),
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          /** @type {string} */ (target.getAttribute('data-id')),
         );
         return;
       }
       if (action === 'm-grade-return-all') {
-        MGrade.askReturnAll(_cid, target.getAttribute('data-aid'), target);
+        MGrade.askReturnAll(_cid, /** @type {string} */ (target.getAttribute('data-aid')), target);
         return;
       }
       if (action === 'm-card-return') {
         MGrade.returnFromCard(
           _cid,
-          target.getAttribute('data-aid'),
-          target.getAttribute('data-sid'),
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
           target,
           function () {
             MStudents.refreshCards();
@@ -1499,32 +1533,42 @@
         var sSid = scoreBtn.getAttribute('data-sid');
         var sAid = scoreBtn.getAttribute('data-aid');
         var sTid = scoreBtn.getAttribute('data-tid');
-        MGrade.setScore(_cid, sSid, sAid, sTid, score);
+        MGrade.setScore(
+          _cid,
+          /** @type {string} */ (sSid),
+          /** @type {string} */ (sAid),
+          /** @type {string} */ (sTid),
+          score,
+        );
         return;
       }
 
       if (action === 'm-grade-crit') {
         MGrade.setCriterionScore(
           _cid,
-          target.getAttribute('data-sid'),
-          target.getAttribute('data-aid'),
-          target.getAttribute('data-critid'),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-critid')),
           parseInt(/** @type {string} */ (target.getAttribute('data-score')), 10),
         );
         return;
       }
 
       if (action === 'm-grade-view') {
-        MGrade.setGradeView(_cid, target.getAttribute('data-aid'), target.getAttribute('data-view'));
+        MGrade.setGradeView(
+          _cid,
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-view')),
+        );
         return;
       }
 
       if (action === 'm-grade-checks') {
         MGrade.toggleChecklist(
           _cid,
-          target.getAttribute('data-sid'),
-          target.getAttribute('data-aid'),
-          target.getAttribute('data-critid'),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-critid')),
         );
         return;
       }
@@ -1533,8 +1577,8 @@
       if (action === 'm-paper-crit') {
         MGrade.openPaperCriterion(
           _cid,
-          target.getAttribute('data-sid'),
-          target.getAttribute('data-aid'),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          /** @type {string} */ (target.getAttribute('data-aid')),
           parseInt(/** @type {string} */ (target.getAttribute('data-idx')), 10),
         );
         return;
@@ -1553,10 +1597,10 @@
       if (action === 'm-grade-tick') {
         MGrade.tickCheck(
           _cid,
-          target.getAttribute('data-sid'),
-          target.getAttribute('data-aid'),
-          target.getAttribute('data-critid'),
-          target.getAttribute('data-checkid'),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-critid')),
+          /** @type {string} */ (target.getAttribute('data-checkid')),
           target.checked,
         );
         return;
@@ -1567,9 +1611,9 @@
         if (modBox.getAttribute('data-critid')) {
           MGrade.setCriterionMod(
             _cid,
-            modBox.getAttribute('data-sid'),
-            modBox.getAttribute('data-aid'),
-            modBox.getAttribute('data-critid'),
+            /** @type {string} */ (modBox.getAttribute('data-sid')),
+            /** @type {string} */ (modBox.getAttribute('data-aid')),
+            /** @type {string} */ (modBox.getAttribute('data-critid')),
             parseInt(
               /** @type {string} */ (
                 /** @type {HTMLElement} */ (target.closest('[data-mod]')).getAttribute('data-mod')
@@ -1581,9 +1625,9 @@
         }
         MGrade.setScoreMod(
           _cid,
-          modBox.getAttribute('data-sid'),
-          modBox.getAttribute('data-aid'),
-          modBox.getAttribute('data-tid'),
+          /** @type {string} */ (modBox.getAttribute('data-sid')),
+          /** @type {string} */ (modBox.getAttribute('data-aid')),
+          /** @type {string} */ (modBox.getAttribute('data-tid')),
           parseInt(
             /** @type {string} */ (/** @type {HTMLElement} */ (target.closest('[data-mod]')).getAttribute('data-mod')),
             10,
@@ -1596,8 +1640,8 @@
         var cmpGroup = /** @type {HTMLElement} */ (target.closest('.m-cmp-group'));
         MGrade.setCompletion(
           _cid,
-          cmpGroup.getAttribute('data-sid'),
-          cmpGroup.getAttribute('data-aid'),
+          /** @type {string} */ (cmpGroup.getAttribute('data-sid')),
+          /** @type {string} */ (cmpGroup.getAttribute('data-aid')),
           /** @type {HTMLElement} */ (target.closest('[data-mark]')).getAttribute('data-mark'),
         );
         return;
@@ -1608,8 +1652,8 @@
         var delta = action === 'm-grade-points-inc' ? 1 : -1;
         MGrade.adjustPointsScore(
           _cid,
-          pBtn.getAttribute('data-sid'),
-          pBtn.getAttribute('data-aid'),
+          /** @type {string} */ (pBtn.getAttribute('data-sid')),
+          /** @type {string} */ (pBtn.getAttribute('data-aid')),
           delta,
           parseFloat(/** @type {string} */ (pBtn.getAttribute('data-max'))) || 100,
         );
@@ -1620,9 +1664,9 @@
         var stBtn = /** @type {HTMLElement} */ (target.closest('[data-val]'));
         MGrade.setStatus(
           _cid,
-          stBtn.getAttribute('data-sid'),
-          stBtn.getAttribute('data-aid'),
-          stBtn.getAttribute('data-val'),
+          /** @type {string} */ (stBtn.getAttribute('data-sid')),
+          /** @type {string} */ (stBtn.getAttribute('data-aid')),
+          /** @type {string} */ (stBtn.getAttribute('data-val')),
         );
         return;
       }
@@ -1633,7 +1677,11 @@
           'm-grade-rejoin': MGrade.confirmBackToGroup,
           'm-grade-rejoin-yes': MGrade.backToGroup,
         }[action];
-        gFn(_cid, target.getAttribute('data-aid'), target.getAttribute('data-sid'));
+        gFn(
+          _cid,
+          /** @type {string} */ (target.getAttribute('data-aid')),
+          /** @type {string} */ (target.getAttribute('data-sid')),
+        );
         return;
       }
 
