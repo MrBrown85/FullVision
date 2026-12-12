@@ -216,24 +216,26 @@ export const PageDashboard = (function () {
     /* -- Overview Panel -- */
     // Photos in a class about to go a year unopened (shared/photo-expiry.js): rarely anything.
     var html = PhotoExpiry.mount('dash');
-    html += Overview.renderOverviewPanel({
-      cid: cid,
-      sections: sections,
-      allStudents: allStudents,
-      assessments: assessments,
-      classAvg: classAvg,
-      classR: classR,
-      // The Competencies tile's open page, per class on this device.
-      compPage: DashCompetencies.pageOf(_readPref(DashCompetencies.PREF_KEY + cid)),
-      // What the tile counts over (this term or the year), per class on this device.
-      compSpan: DashCompetencies.spanOf(_readPref(DashCompetencies.SPAN_KEY + cid)),
-      classChange: classGradeChange(
-        cid,
-        /** @type {FvStudent[]} */ (allStudents).map(function (s) {
-          return s.id;
-        }),
-      ),
-    });
+    html += Overview.renderOverviewPanel(
+      /** @type {any} */ ({
+        cid: cid,
+        sections: sections,
+        allStudents: allStudents,
+        assessments: assessments,
+        classAvg: classAvg,
+        classR: classR,
+        // The Competencies tile's open page, per class on this device.
+        compPage: DashCompetencies.pageOf(_readPref(DashCompetencies.PREF_KEY + cid)),
+        // What the tile counts over (this term or the year), per class on this device.
+        compSpan: DashCompetencies.spanOf(_readPref(DashCompetencies.SPAN_KEY + cid)),
+        classChange: classGradeChange(
+          cid,
+          /** @type {FvStudent[]} */ (allStudents).map(function (s) {
+            return s.id;
+          }),
+        ),
+      }),
+    );
 
     // Questions From Students (S10-F4): in the Inbox as lines (DashInboxQuestions, Nov 27); this card only where the class has no Inbox.
     if (!(window.GraderWork && GraderWork.workOnInClass(cid))) html += Overview.questionsCardHtml(cid);

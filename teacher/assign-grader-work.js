@@ -309,11 +309,11 @@ export const AssignGraderWork = (function () {
     return (
       '<div class="seg seg-sm grader-work-versions" role="group" aria-label="Version">' +
       '<button type="button" class="seg-btn"' +
-      segAttr(!first) +
+      /** @type {any} */ (segAttr)(!first) +
       ' data-grader="work-version" data-version="new">' +
       esc('New' + (newDay ? ' · ' + newDay : '')) +
       '</button><button type="button" class="seg-btn"' +
-      segAttr(first) +
+      /** @type {any} */ (segAttr)(first) +
       ' data-grader="work-version" data-version="first">' +
       esc('First' + (firstDay ? ' · ' + firstDay : '')) +
       '</button></div>'

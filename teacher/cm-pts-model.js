@@ -11,7 +11,11 @@
 
    A grade is worked out only by calc.js. gradeEffects runs its functions under
    a scale that is not saved (withGradingScale) and reads what they say. */
-window.CmPtsModel = (function () {
+import { CmGradingBars } from './cm-grading-bars.js';
+import { countsAsStepPercents, formatCoursePercent } from '../shared/calc.js';
+import { withGradingScale } from './calc-scale.js';
+
+export const CmPtsModel = (function () {
   'use strict';
 
   // Markers closer than this (in % of the ruler) go on two rows: a pill's
@@ -351,3 +355,5 @@ window.CmPtsModel = (function () {
     gradeEffects: gradeEffects,
   };
 })();
+
+window.CmPtsModel = CmPtsModel; // bridge until the classic files that read it import it

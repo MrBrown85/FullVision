@@ -1,8 +1,17 @@
 // @ts-check
 /* ── page-observations.js — Observations page module ──────── */
 /** @typedef {{ text: string, sentiment: string | null, context: string | null, dims: string[] }} PageObservationsDraft */
+import { DashObservations } from './dash-observations.js';
+import { ObsCapture } from '../shared/obs-capture.js';
+import { ObsFollowUps } from '../shared/obs-follow-ups.js';
+import { ObsRoster } from './obs-roster.js';
+import { ObsToolbar } from './obs-toolbar.js';
+import { SidebarKeep } from './sidebar-keep.js';
+import { initSidebarToggle } from './ui.js';
+import { isOpenConcern, updateQuickOb } from '../shared/data-observations.js';
+
 /** @typedef {{ cid: string, of: object, n: number, obs: FvObservation[], ctx: unknown, hay: Record<string, string> }} PageObservationsFeed */
-window.PageObservations = (function () {
+export const PageObservations = (function () {
   'use strict';
 
   /* ── Listener tracking for cleanup ──────────────────────── */
@@ -503,7 +512,7 @@ window.PageObservations = (function () {
               : Card.dateFormat({ weekday: 'long', month: 'short', day: 'numeric' }).format(new Date(ds + 'T12:00:00'));
         out += '<div class="obs-feed-date-group">' + Card.dayHeaderHtml(lbl, groups[ds].length);
         shown[ds].forEach(function (ob) {
-          out += Card.html(ob, ctx, { followUps: true, filters: true });
+          out += Card.html(ob, /** @type {any} */ (ctx), { followUps: true, filters: true });
         });
         out += '</div>';
       });
@@ -779,7 +788,7 @@ window.PageObservations = (function () {
       '</span>' +
       (p.withText ? '<span class="obs-focus-with">' + esc(p.withText) + '</span>' : '') +
       '</div>' +
-      _quotedNotice(p.quoted) +
+      _quotedNotice(/** @type {string} */ (p.quoted)) +
       '<textarea class="obs-note-box obs-focus-textarea" id="focus-textarea" aria-label="Observation text" data-action-input="focusText">' +
       esc(_focusDraft.text) +
       '</textarea>' +
@@ -1266,3 +1275,5 @@ window.PageObservations = (function () {
     },
   };
 })();
+
+window.PageObservations = PageObservations; // bridge until the classic files that read it import it

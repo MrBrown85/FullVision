@@ -1,6 +1,31 @@
 // @ts-check
 /* ── page-student.js — Student Dashboard page module ───────── */
 /** @typedef {{ type: string, handler: EventListener, options?: boolean | AddEventListenerOptions }} PageStudentListener */
+import { CompetencyEvidence } from './competency-evidence.js';
+import { LearnerProfile } from './learner-profile.js';
+import { SidebarKeep } from './sidebar-keep.js';
+import { StudentEvidence } from './student-evidence.js';
+import { StudentOutlook } from './student-outlook.js';
+import { StudentOverrides } from './student-overrides.js';
+import { ViewAsStudent } from './view-as-student.js';
+import {
+  averageLevels,
+  classAssessmentGroupGrade,
+  countsTowardGrades,
+  folderAverageNote,
+  formatPointsPercent,
+  getAssessmentWeight,
+  gradeOverYear,
+  levelBarPercent,
+  levelCode,
+  nearestScoreLevel,
+  pieceTotal,
+  startAndNow,
+} from '../shared/calc.js';
+import { coreSelfTerm } from '../shared/core-self.js';
+import { initSidebarToggle, renderBreadcrumb, renderStudentHeader } from './ui.js';
+import { resolveObservationId } from '../shared/data-observations.js';
+
 /** @typedef {{
  *   _listeners: PageStudentListener[],
  *   studentId: string,
@@ -20,7 +45,7 @@
  *   _bankAsked: boolean,
  *   _drawnFor: string,
  * }} PageStudentState */
-window.PageStudent = (function () {
+export const PageStudent = (function () {
   'use strict';
 
   /** @typedef {{ badge?: string, tone?: string, stat?: string }} PageStudentTabSum */
@@ -3320,3 +3345,5 @@ window.PageStudent = (function () {
     openEditStudent: openEditStudent,
   };
 })();
+
+window.PageStudent = PageStudent; // bridge until the classic files that read it import it

@@ -128,9 +128,14 @@ describe('edit-student-keys', () => {
         active = this;
       };
       doc.defaultView.HTMLInputElement.prototype.checkValidity = () => true;
-      runInThisContext(appSource(resolve(root, 'teacher/page-student.js')), {
-        filename: 'teacher/page-student.js',
-      });
+      runInThisContext(
+        '{' +
+          appSource(resolve(root, 'teacher/page-student.js')) +
+          '\n}' /* a block: the module's const can be declared again */,
+        {
+          filename: 'teacher/page-student.js',
+        },
+      );
       DashClassManager.resetState();
       saveStudents(CID, [{ id: 'st-a', firstName: 'Ava', lastName: 'Lee', designations: [] }]);
       toasts = [];
@@ -227,9 +232,14 @@ describe('edit-student-parent-emails', () => {
       globalThis.document = doc;
       // linkedom has no form validation; every email here is well formed.
       doc.defaultView.HTMLInputElement.prototype.checkValidity = () => true;
-      runInThisContext(appSource(resolve(root, 'teacher/page-student.js')), {
-        filename: 'teacher/page-student.js',
-      });
+      runInThisContext(
+        '{' +
+          appSource(resolve(root, 'teacher/page-student.js')) +
+          '\n}' /* a block: the module's const can be declared again */,
+        {
+          filename: 'teacher/page-student.js',
+        },
+      );
       DashClassManager.resetState();
       saveStudents(CID, [
         { id: 'st-a', firstName: 'Ava', lastName: 'Lee', designations: [] },

@@ -1008,7 +1008,7 @@ export var StudentPageStudents = (function () {
         return true;
       case 'spStudentPreview':
         if (data.student && typeof PreviewStudent !== 'undefined') {
-          PreviewStudent.open(cid, data.student, el, 'sps-preview');
+          /** @type {any} */ (PreviewStudent).open(cid, data.student, el, 'sps-preview');
         }
         return true;
       case 'spStudentGrade':

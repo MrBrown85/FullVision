@@ -1,3 +1,3 @@
-// What teacher/gradebook-chrome.js sets for other files to use, as the type check sees it.
-// Set on window by teacher/gradebook-chrome.js; read by name in files not type-checked yet.
-declare var GradebookChrome: any;
+// What teacher/gradebook-chrome.js sets for other files to use through its bridge, as the type check sees it: the module's own
+// types (docs/plans/es-modules-plan.md, "The Bridge", rule 3). Deleted with the bridge.
+declare var GradebookChrome: typeof import('../../../teacher/gradebook-chrome.js').GradebookChrome;
