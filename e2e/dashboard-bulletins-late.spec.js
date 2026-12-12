@@ -75,6 +75,19 @@ async function signedIn(page, { hold = true } = {}) {
   );
 }
 
+// The page's own late draws are over: the class's opening refresh (data.js
+// _runCourseRefresh) has finished, and with it the Dashboard's redraw. That
+// refresh waits for two quiet seconds first, so on a slow runner it can land
+// well after a fixed pause and draw the row again over what the test set up
+// (CI, Dec 12: a cover laid over the Inbox was wiped and the tile drawn; CPU
+// x4 does it every time).
+async function settled(page) {
+  await expect
+    .poll(() => page.evaluate(() => Object.values(_refreshState).some(st => st.running)), { timeout: 15000 })
+    .toBe(false);
+  await page.waitForTimeout(300);
+}
+
 const height = (page, sel) =>
   page
     .locator(sel)
@@ -104,7 +117,7 @@ test('the answer comes late: no slot at first, then the row is drawn once, and n
   await expect(page.locator('.dash-bulletins-tile')).toHaveCount(0);
 
   // The page settles (its own late draws are over), then the Not Tagged line is opened on the row and the server answers.
-  await page.waitForTimeout(1500);
+  await settled(page);
   await page.locator('#dash-comp-tab-core').click();
   const open = page.locator('#dash-comp-page-core .dash-comp-quiet');
   await open.click();
@@ -150,7 +163,7 @@ test('the answer comes late while files are held over the Inbox: the cover stays
   await signedIn(page);
   await page.goto('/dashboard');
   await page.locator('.dash-row').waitFor();
-  await page.waitForTimeout(1500);
+  await settled(page);
   // The Inbox's drop cover, as dash-inbox-drop.js leaves it during a drag (shown by clearing `hidden`).
   await page.evaluate(() => {
     const cover = document.createElement('div');
