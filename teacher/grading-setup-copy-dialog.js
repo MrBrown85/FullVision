@@ -29,7 +29,7 @@ export const GradingSetupCopyDialog = (function () {
   // A picture of a class's markers: the four bands, a tick for every step.
   function miniHtml(scale) {
     var at = M.starts(scale);
-    var cuts = [0, at[2], at[3], at[4], 100];
+    var cuts = [0, /** @type {any} */ (at)[2], /** @type {any} */ (at)[3], /** @type {any} */ (at)[4], 100];
     var bands = [1, 2, 3, 4]
       .map(function (l) {
         return '<span class="gsc-mini-band lv-' + l + '" style="width:' + (cuts[l] - cuts[l - 1]) + '%"></span>';

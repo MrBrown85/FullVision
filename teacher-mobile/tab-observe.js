@@ -79,7 +79,7 @@ export const MObserve = (function () {
   // html-safe: every text value goes through MC.esc; ids, OBS_SENTIMENTS labels and obsTagColor's constant colours are ours; obsPrivateLabelHtml and linkPillsHtml escape their own text.
   function cardHtml(cid, ob, ctx, opts) {
     opts = opts || {};
-    var p = ObsCard.parts(ob, ctx);
+    var p = ObsCard.parts(ob, /** @type {any} */ (ctx));
     var st = ctx.studentsById[/** @type {string} */ (ob.studentId)];
     var editable = opts.editable !== false;
     var when = opts.when === 'date' ? ObsCard.cardWhen(ob) : '';

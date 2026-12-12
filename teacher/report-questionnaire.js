@@ -6904,7 +6904,7 @@ export const ReportQuestionnaire = (function () {
 
   /* What a row is searched by: its text, tags, linked work, context and type. */
   function _obsHay(/** @type {FvObservation} */ ob, /** @type {unknown} */ ctx) {
-    var p = ObsCard.parts(ob, ctx);
+    var p = ObsCard.parts(ob, /** @type {any} */ (ctx));
     var type =
       ob.sentiment && /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[ob.sentiment]
         ? /** @type {Record<string, { label: string }>} */ (OBS_SENTIMENTS)[ob.sentiment].label

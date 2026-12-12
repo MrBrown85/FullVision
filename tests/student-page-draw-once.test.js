@@ -88,7 +88,10 @@ describe('the student page draws each figure once', () => {
     globalThis.requestAnimationFrame = fn => fn();
     real = [[globalThis, 'isDemoMode', globalThis.isDemoMode]];
     globalThis.isDemoMode = () => true; // the student's answers are read on the device, at once
-    runInThisContext(appSource('teacher/page-student.js'), { filename: 'teacher/page-student.js' });
+    runInThisContext(
+      '{' + appSource('teacher/page-student.js') + '\n}' /* a block: the module's const can be declared again */,
+      { filename: 'teacher/page-student.js' },
+    );
     seed();
     count = {};
     spy(globalThis, 'getCourseLetterData');
