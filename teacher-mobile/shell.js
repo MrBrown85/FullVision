@@ -11,7 +11,7 @@ import { MStudents } from './tab-students.js';
 import { MSweep } from './sweep.js';
 import { MTabBar } from './tab-bar.js';
 import { MTabSlide } from './tab-slide.js';
-import { courseLoadFailed, retryActiveCourseLoad } from '../shared/data.js';
+import { courseLoadFailed } from '../shared/data.js';
 import {
   isEmailNotConfirmed,
   promptRestoreAccount,
