@@ -108,7 +108,7 @@ ROWS = [
     ("9. Inline code headers", "Comment", "teacher-mobile/card-widgets.js", "~500 lines", "Developer", "Widget registry + renderers for the mobile student card", ""),
     ("9. Inline code headers", "Comment", "teacher-mobile/card-stack.js", "~400 lines", "Developer", "Swipeable student card stack component", ""),
     ("9. Inline code headers", "JSDoc", "netlify/edge-functions/inject-env.js", "49 lines", "Developer", "Edge function: env var injection, per-request CSP nonce, script/style tag rewriting", ""),
-    ("9. Inline code headers", "Comment", "login-auth.js", "210 lines", "Developer", "Portal routing comment block (teacher/student/parent metadata), demo URL redirect (?demo=1), device-based mobile redirect", ""),
+    ("9. Inline code headers", "Comment", "shared/login-auth.js", "210 lines", "Developer", "Portal routing comment block (teacher/student/parent metadata), demo URL redirect (?demo=1), device-based mobile redirect", ""),
     ("9. Inline code headers", "Comment", "login.html", "88 lines", "End user", "Sign in / sign up tabs, error/success messages, demo mode button", ""),
     ("9. Inline code headers", "Comment", "sw.js", "~150 lines", "Developer", "Service worker: IMPORTANT CACHE_NAME comment, network-first strategy, offline fallback, PWA install", "Currently v34 on main; v35 pending"),
 

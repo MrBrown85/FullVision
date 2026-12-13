@@ -3,7 +3,7 @@
  * scripts/audit-innerhtml.mjs
  *
  * Finds every innerHTML/outerHTML assignment and every insertAdjacentHTML call
- * across teacher/, teacher-mobile/, shared/, and login-auth.js. Classifies the
+ * across teacher/, teacher-mobile/, shared/ and s/. Classifies the
  * HTML-producing expression.
  *
  * v2 does two passes:
@@ -48,7 +48,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const REPO = path.resolve(__dirname, '..');
 
-const ROOTS = ['teacher', 'teacher-mobile', 'shared', 's', 'login-auth.js'];
+const ROOTS = ['teacher', 'teacher-mobile', 'shared', 's'];
 const BASELINE_PATH = path.join(REPO, 'docs', 'xss-baseline.json');
 const MODE = process.argv.includes('--update-baseline')
   ? 'update-baseline'

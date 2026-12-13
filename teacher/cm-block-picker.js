@@ -113,7 +113,7 @@ export var CmBlockPicker = (function () {
   }
 
   /* Demo Mode runs on this device only. Entering it from the login page
-     clears this device's FullVision data (login-auth.js), so say what happens
+     clears this device's FullVision data (shared/login-auth.js), so say what happens
      first, including any change not yet sent to the account. */
   function cmOpenDemoMode() {
     var unsent = 0;

@@ -1,3 +1,4 @@
+// @ts-check
 /* ── Portal routing ─────────────────────────────────────────────────────────
  * After a successful sign-in, route the user to their interface based on the
  * 'portal' field stored in user_metadata when the account was created.
@@ -13,6 +14,7 @@
  * ─────────────────────────────────────────────────────────────────────────── */
 /* getPortal, startDemoMode, promptRestoreAccount and resetPasswordRedirect
  * live in shared/sign-in.js, which the phone sign-in screen uses too. */
+/** @param {unknown} user */
 function portalRedirect(user) {
   var portal = getPortal(user);
 
@@ -27,6 +29,7 @@ function portalRedirect(user) {
   }
 }
 
+/** @param {unknown} user */
 function maybePromptRestoreAccount(user) {
   return promptRestoreAccount(user, showSuccess);
 }
@@ -52,13 +55,13 @@ function linkError() {
 }
 
 function showResetForm() {
-  document.querySelector('.auth-tabs').hidden = true;
-  document.querySelector('.auth-google').hidden = true;
-  document.getElementById('form-signin').hidden = true;
-  document.getElementById('form-signup').hidden = true;
-  document.querySelector('.auth-demo').hidden = true;
-  document.getElementById('form-reset').hidden = false;
-  document.getElementById('rs-password').focus();
+  /** @type {HTMLElement} */ (document.querySelector('.auth-tabs')).hidden = true;
+  /** @type {HTMLElement} */ (document.querySelector('.auth-google')).hidden = true;
+  /** @type {HTMLElement} */ (document.getElementById('form-signin')).hidden = true;
+  /** @type {HTMLElement} */ (document.getElementById('form-signup')).hidden = true;
+  /** @type {HTMLElement} */ (document.querySelector('.auth-demo')).hidden = true;
+  /** @type {HTMLElement} */ (document.getElementById('form-reset')).hidden = false;
+  /** @type {HTMLElement} */ (document.getElementById('rs-password')).focus();
 }
 
 /* A link that can't be used: back to Sign In, saying why. The address is
@@ -69,6 +72,7 @@ function resetLinkFailed() {
   showError(RESET_EXPIRED);
 }
 
+/** @param {FvSupabase} sb */
 async function startPasswordReset(sb) {
   if (linkError()) return resetLinkFailed();
   var result = await sb.auth.getSession();
@@ -78,19 +82,20 @@ async function startPasswordReset(sb) {
   showResetForm();
 }
 
+/** @param {Event} e */
 async function handleResetSubmit(e) {
   e.preventDefault();
   hideMessages();
-  var password = document.getElementById('rs-password').value;
-  if (password !== document.getElementById('rs-confirm').value) {
+  var password = /** @type {HTMLInputElement} */ (document.getElementById('rs-password')).value;
+  if (password !== /** @type {HTMLInputElement} */ (document.getElementById('rs-confirm')).value) {
     showError('Passwords do not match.');
     return;
   }
-  var btn = document.getElementById('rs-submit');
+  var btn = /** @type {HTMLButtonElement} */ (document.getElementById('rs-submit'));
   btn.disabled = true;
   btn.textContent = 'Saving...';
   try {
-    var sb = getSupabase();
+    var sb = /** @type {FvSupabase} */ (getSupabase());
     var result = await sb.auth.updateUser({ password: password });
     if (result.error) throw result.error;
     showSuccess('Your password is changed. Opening FullVision…');
@@ -98,7 +103,7 @@ async function handleResetSubmit(e) {
       portalRedirect(result.data.user);
     }, 1200);
   } catch (err) {
-    showError(err.message || 'Could not save the new password. Please try again.');
+    showError(/** @type {Error} */ (err).message || 'Could not save the new password. Please try again.');
     btn.disabled = false;
     btn.textContent = 'Save New Password';
   }
@@ -126,24 +131,26 @@ function isGoogleReturn() {
   return new URLSearchParams(location.search).get('signin') === 'google';
 }
 
+/** @param {boolean} hidden */
 function setFormsHidden(hidden) {
-  document.querySelector('.auth-tabs').hidden = hidden;
-  document.querySelector('.auth-google').hidden = hidden;
-  document.querySelector('.auth-demo').hidden = hidden;
+  /** @type {HTMLElement} */ (document.querySelector('.auth-tabs')).hidden = hidden;
+  /** @type {HTMLElement} */ (document.querySelector('.auth-google')).hidden = hidden;
+  /** @type {HTMLElement} */ (document.querySelector('.auth-demo')).hidden = hidden;
   if (hidden) {
-    document.getElementById('form-signin').hidden = true;
-    document.getElementById('form-signup').hidden = true;
+    /** @type {HTMLElement} */ (document.getElementById('form-signin')).hidden = true;
+    /** @type {HTMLElement} */ (document.getElementById('form-signup')).hidden = true;
   }
 }
 
 function showOpening() {
   setFormsHidden(true);
-  document.getElementById('auth-opening').hidden = false;
+  /** @type {HTMLElement} */ (document.getElementById('auth-opening')).hidden = false;
 }
 
+/** @param {string} [message] */
 function confirmLinkFailed(message) {
   history.replaceState(null, '', location.pathname);
-  document.getElementById('auth-opening').hidden = true;
+  /** @type {HTMLElement} */ (document.getElementById('auth-opening')).hidden = true;
   setFormsHidden(false);
   switchTab('signin');
   showError(message || CONFIRM_EXPIRED);
@@ -151,13 +158,18 @@ function confirmLinkFailed(message) {
 
 /* Check Your Inbox, after Create Account or a sign-in the server refused
    because the address isn't confirmed yet. */
+/** @type {null | (() => void)} */
 var stopInbox = null;
 var inboxEmail = '';
 
+/**
+ * @param {string} email
+ * @param {boolean} justSent
+ */
 function showInbox(email, justSent) {
   inboxEmail = email;
   setFormsHidden(true);
-  var panel = document.getElementById('panel-inbox');
+  var panel = /** @type {HTMLElement} */ (document.getElementById('panel-inbox'));
   panel.hidden = false;
   if (stopInbox) stopInbox();
   stopInbox = startCheckInbox({
@@ -170,20 +182,22 @@ function showInbox(email, justSent) {
     clearMessages: hideMessages,
     onSignedIn: goIn,
   });
-  var title = document.getElementById('inbox-title');
+  var title = /** @type {HTMLElement} */ (document.getElementById('inbox-title'));
   title.tabIndex = -1;
   title.focus();
 }
 
+/** @param {string} tab */
 function leaveInbox(tab) {
   if (stopInbox) stopInbox();
   stopInbox = null;
-  document.getElementById('panel-inbox').hidden = true;
+  /** @type {HTMLElement} */ (document.getElementById('panel-inbox')).hidden = true;
   setFormsHidden(false);
   switchTab(tab);
 }
 
 /* Into the app, after the Restore Account question if the account is set to be deleted. */
+/** @param {unknown} user */
 async function goIn(user) {
   if (await maybePromptRestoreAccount(user)) portalRedirect(user);
 }
@@ -235,7 +249,13 @@ async function goIn(user) {
           shouldRedirect = await maybePromptRestoreAccount(user);
         } catch (err) {
           // Signed in, but the account wouldn't open: say so on Sign In.
-          return confirmLinkFailed((err && err.code === 'account_open_failed' && err.message) || ACCOUNT_OPEN_FAILED);
+          return confirmLinkFailed(
+            /** @type {string} */ (
+              err &&
+                /** @type {{ code?: string }} */ (err).code === 'account_open_failed' &&
+                /** @type {Error} */ (err).message
+            ) || ACCOUNT_OPEN_FAILED,
+          );
         }
         if (shouldRedirect) {
           portalRedirect(user);
@@ -243,7 +263,7 @@ async function goIn(user) {
         }
         if (confirming) {
           history.replaceState(null, '', location.pathname);
-          document.getElementById('auth-opening').hidden = true;
+          /** @type {HTMLElement} */ (document.getElementById('auth-opening')).hidden = true;
           setFormsHidden(false);
           switchTab('signin');
         }
@@ -257,46 +277,56 @@ async function goIn(user) {
 })();
 
 /* ── Tab switching ─────────────────────────────────────────── */
+/** @param {string | undefined} tab */
 function switchTab(tab) {
   var isSignIn = tab === 'signin';
-  document.getElementById('tab-signin').classList.toggle('active', isSignIn);
-  document.getElementById('tab-signup').classList.toggle('active', !isSignIn);
-  document.getElementById('tab-signin').setAttribute('aria-selected', isSignIn);
-  document.getElementById('tab-signup').setAttribute('aria-selected', !isSignIn);
-  document.getElementById('form-signin').hidden = !isSignIn;
-  document.getElementById('form-signup').hidden = isSignIn;
+  /** @type {HTMLElement} */ (document.getElementById('tab-signin')).classList.toggle('active', isSignIn);
+  /** @type {HTMLElement} */ (document.getElementById('tab-signup')).classList.toggle('active', !isSignIn);
+  /** @type {HTMLElement} */ (document.getElementById('tab-signin')).setAttribute(
+    'aria-selected',
+    /** @type {string} */ (/** @type {unknown} */ (isSignIn)),
+  );
+  /** @type {HTMLElement} */ (document.getElementById('tab-signup')).setAttribute(
+    'aria-selected',
+    /** @type {string} */ (/** @type {unknown} */ (!isSignIn)),
+  );
+  /** @type {HTMLElement} */ (document.getElementById('form-signin')).hidden = !isSignIn;
+  /** @type {HTMLElement} */ (document.getElementById('form-signup')).hidden = isSignIn;
   hideMessages();
 }
 
 function hideMessages() {
-  document.getElementById('auth-error').classList.remove('visible');
-  document.getElementById('auth-success').classList.remove('visible');
+  /** @type {HTMLElement} */ (document.getElementById('auth-error')).classList.remove('visible');
+  /** @type {HTMLElement} */ (document.getElementById('auth-success')).classList.remove('visible');
 }
 
+/** @param {string} msg */
 function showError(msg) {
-  var el = document.getElementById('auth-error');
+  var el = /** @type {HTMLElement} */ (document.getElementById('auth-error'));
   el.textContent = msg;
   el.classList.add('visible');
-  document.getElementById('auth-success').classList.remove('visible');
+  /** @type {HTMLElement} */ (document.getElementById('auth-success')).classList.remove('visible');
 }
 
+/** @param {string} msg */
 function showSuccess(msg) {
-  var el = document.getElementById('auth-success');
+  var el = /** @type {HTMLElement} */ (document.getElementById('auth-success'));
   el.textContent = msg;
   el.classList.add('visible');
-  document.getElementById('auth-error').classList.remove('visible');
+  /** @type {HTMLElement} */ (document.getElementById('auth-error')).classList.remove('visible');
 }
 
 /* ── Sign In ───────────────────────────────────────────────── */
+/** @param {Event} e */
 async function handleSignIn(e) {
   e.preventDefault();
   hideMessages();
-  var btn = document.getElementById('si-submit');
+  var btn = /** @type {HTMLButtonElement} */ (document.getElementById('si-submit'));
   btn.disabled = true;
   btn.textContent = 'Signing in...';
-  var email = document.getElementById('si-email').value.trim();
+  var email = /** @type {HTMLInputElement} */ (document.getElementById('si-email')).value.trim();
   try {
-    var password = document.getElementById('si-password').value;
+    var password = /** @type {HTMLInputElement} */ (document.getElementById('si-password')).value;
     var result = await signIn(email, password);
     var shouldRedirect = await maybePromptRestoreAccount(result.user);
     if (!shouldRedirect) {
@@ -313,26 +343,27 @@ async function handleSignIn(e) {
       showError("Your email isn't confirmed yet. Open the link we sent, or send a new one.");
       return;
     }
-    showError(err.message || 'Sign in failed. Please try again.');
+    showError(/** @type {Error} */ (err).message || 'Sign in failed. Please try again.');
   }
 }
 
 /* ── Sign Up ───────────────────────────────────────────────── */
+/** @param {Event} e */
 async function handleSignUp(e) {
   e.preventDefault();
   hideMessages();
-  var password = document.getElementById('su-password').value;
-  var confirm = document.getElementById('su-confirm').value;
+  var password = /** @type {HTMLInputElement} */ (document.getElementById('su-password')).value;
+  var confirm = /** @type {HTMLInputElement} */ (document.getElementById('su-confirm')).value;
   if (password !== confirm) {
     showError('Passwords do not match.');
     return;
   }
-  var btn = document.getElementById('su-submit');
+  var btn = /** @type {HTMLButtonElement} */ (document.getElementById('su-submit'));
   btn.disabled = true;
   btn.textContent = 'Creating account...';
   try {
-    var name = document.getElementById('su-name').value.trim();
-    var email = document.getElementById('su-email').value.trim();
+    var name = /** @type {HTMLInputElement} */ (document.getElementById('su-name')).value.trim();
+    var email = /** @type {HTMLInputElement} */ (document.getElementById('su-email')).value.trim();
     var data = await signUp(email, password, name);
     var outcome = signUpOutcome(data);
     btn.disabled = false;
@@ -343,16 +374,16 @@ async function handleSignUp(e) {
     }
     if (outcome === 'exists') {
       switchTab('signin');
-      document.getElementById('si-email').value = email;
-      document.getElementById('si-password').focus();
+      /** @type {HTMLInputElement} */ (document.getElementById('si-email')).value = email;
+      /** @type {HTMLElement} */ (document.getElementById('si-password')).focus();
       showError('You already have an account with this email. Sign in below.');
       return;
     }
-    document.getElementById('su-password').value = '';
-    document.getElementById('su-confirm').value = '';
+    /** @type {HTMLInputElement} */ (document.getElementById('su-password')).value = '';
+    /** @type {HTMLInputElement} */ (document.getElementById('su-confirm')).value = '';
     showInbox(email, true);
   } catch (err) {
-    showError(err.message || 'Sign up failed. Please try again.');
+    showError(/** @type {Error} */ (err).message || 'Sign up failed. Please try again.');
     btn.disabled = false;
     btn.textContent = 'Create Account';
   }
@@ -360,9 +391,10 @@ async function handleSignUp(e) {
 
 /* ── Continue with Google ──────────────────────────────────── */
 /* The page leaves for Google; the teacher comes back to ?signin=google. */
+/** @param {HTMLButtonElement} btn */
 async function handleGoogle(btn) {
   hideMessages();
-  var label = btn.querySelector('span');
+  var label = /** @type {HTMLElement} */ (btn.querySelector('span'));
   btn.disabled = true;
   label.textContent = 'Opening Google…';
   try {
@@ -370,13 +402,16 @@ async function handleGoogle(btn) {
   } catch (err) {
     btn.disabled = false;
     label.textContent = 'Continue with Google';
-    showError((err && err.message) || "Couldn't open Google sign-in. Please try again.");
+    showError(
+      /** @type {string} */ (err && /** @type {Error} */ (err).message) ||
+        "Couldn't open Google sign-in. Please try again.",
+    );
   }
 }
 
 /* ── Delegated click handler ───────────────────────────────── */
 document.addEventListener('click', function (e) {
-  var btn = e.target.closest('[data-action]');
+  var btn = /** @type {HTMLElement | null} */ (/** @type {Element} */ (e.target).closest('[data-action]'));
   if (!btn) return;
   switch (btn.dataset.action) {
     case 'switch-tab':
@@ -387,16 +422,16 @@ document.addEventListener('click', function (e) {
       handleForgot();
       break;
     case 'google-sign-in':
-      handleGoogle(btn);
+      handleGoogle(/** @type {HTMLButtonElement} */ (btn));
       break;
     case 'inbox-change-email':
       leaveInbox('signup');
-      document.getElementById('su-email').select();
+      /** @type {HTMLInputElement} */ (document.getElementById('su-email')).select();
       break;
     case 'inbox-signin':
       leaveInbox('signin');
-      document.getElementById('si-email').value = inboxEmail;
-      document.getElementById('si-password').focus();
+      /** @type {HTMLInputElement} */ (document.getElementById('si-email')).value = inboxEmail;
+      /** @type {HTMLElement} */ (document.getElementById('si-password')).focus();
       break;
     case 'enter-demo-mode':
       e.preventDefault();
@@ -415,13 +450,13 @@ function enterDemoMode() {
 /* ── Forgot password ───────────────────────────────────────── */
 async function handleForgot() {
   hideMessages();
-  var email = document.getElementById('si-email').value.trim();
+  var email = /** @type {HTMLInputElement} */ (document.getElementById('si-email')).value.trim();
   if (!email) {
     showError('Enter your email address first, then click "Forgot password?"');
     return;
   }
   try {
-    var sb = getSupabase();
+    var sb = /** @type {FvSupabase} */ (getSupabase());
     // The link comes back to this page, which shows Choose a New Password.
     var result = await sb.auth.resetPasswordForEmail(email, {
       redirectTo: resetPasswordRedirect(),
@@ -429,14 +464,14 @@ async function handleForgot() {
     if (result.error) throw result.error;
     showSuccess('Password reset email sent. Check your inbox.');
   } catch (err) {
-    showError(err.message || 'Could not send reset email.');
+    showError(/** @type {Error} */ (err).message || 'Could not send reset email.');
   }
 }
 
 /* ── Form submit listeners ── */
-document.getElementById('form-signin').addEventListener('submit', handleSignIn);
-document.getElementById('form-signup').addEventListener('submit', handleSignUp);
-document.getElementById('form-reset').addEventListener('submit', handleResetSubmit);
+/** @type {HTMLElement} */ (document.getElementById('form-signin')).addEventListener('submit', handleSignIn);
+/** @type {HTMLElement} */ (document.getElementById('form-signup')).addEventListener('submit', handleSignUp);
+/** @type {HTMLElement} */ (document.getElementById('form-reset')).addEventListener('submit', handleResetSubmit);
 
 // The splash page's Create an Account link opens the Sign Up tab.
 if (window.location.hash === '#signup') switchTab('signup');

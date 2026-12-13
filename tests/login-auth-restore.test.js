@@ -122,8 +122,8 @@ describe('login restore-account prompt', () => {
     runInThisContext(appSource(resolve(root, 'shared/sign-in.js')), {
       filename: 'shared/sign-in.js',
     });
-    runInThisContext(readFileSync(resolve(root, 'login-auth.js'), 'utf-8'), {
-      filename: 'login-auth.js',
+    runInThisContext(readFileSync(resolve(root, 'shared/login-auth.js'), 'utf-8'), {
+      filename: 'shared/login-auth.js',
     });
   });
 

@@ -16,7 +16,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(resolve(root, 'login.html'), 'utf-8');
 const device = appSource(resolve(root, 'shared/device.js'));
 const shared = appSource(resolve(root, 'shared/sign-in.js'));
-const script = readFileSync(resolve(root, 'login-auth.js'), 'utf-8');
+const script = readFileSync(resolve(root, 'shared/login-auth.js'), 'utf-8');
 const USER = { email: 'teacher@example.com', user_metadata: { portal: 'teacher' } };
 
 const saved = {};
@@ -69,7 +69,7 @@ function load({ search = '', hash = '', session = USER, updateError = null } = {
   });
   runInThisContext(device, { filename: 'shared/device.js' });
   runInThisContext(shared, { filename: 'shared/sign-in.js' });
-  runInThisContext(script, { filename: 'login-auth.js' });
+  runInThisContext(script, { filename: 'shared/login-auth.js' });
   return { document, location, calls };
 }
 

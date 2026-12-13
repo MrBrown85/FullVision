@@ -354,7 +354,6 @@ describe('every caller of saveCourseConfig and update_course', () => {
         .filter(f => f.endsWith('.js'))
         .forEach(f => out.push(dir + '/' + f)),
     );
-    out.push('login-auth.js');
     return out;
   };
 
