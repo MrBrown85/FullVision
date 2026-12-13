@@ -17,7 +17,7 @@
  * (migrations/local-test/bulletins-contract.md), reloading the app (the
  * outbox, the photo queue and the data layer's memory) between the steps.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup.js';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -27,7 +27,7 @@ import { U, clearClass, seedClass, settle, signIn } from './helpers/pin-save-pat
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const queueSource = '{' + appSource(resolve(root, 'shared/photo-queue.js')) + '\n}';
-const outboxSource = appSource(resolve(root, 'shared/offline-queue.js'));
+const outboxSource = appScript(resolve(root, 'shared/offline-queue.js'));
 runInThisContext(outboxSource, { filename: 'shared/offline-queue.js' });
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;

@@ -25,12 +25,13 @@ import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
+import { appScript } from './helpers/app-source.js';
 import { settle } from './helpers/fake-supabase.js';
 import { CID, TEACHER, classSettingsServer } from './helpers/class-settings-server.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = file => readFileSync(resolve(root, file), 'utf-8');
-const QUEUE_SOURCE = read('shared/offline-queue.js');
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 const AUTH_SOURCE = read('shared/supabase.js');
 const SOMEONE_ELSE = 'f0000000-0000-4000-8000-00000000000b';
 const SESSION_KEY = 'sb-example-auth-token';
