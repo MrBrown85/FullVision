@@ -25,6 +25,9 @@ async function openDemo(page, route = '/assignments') {
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
   await appBooted(page);
   if (route !== '/dashboard') await page.evaluate(r => window.Router.navigate(r), route);
+  // Moving from a drawn Dashboard glides the dock's lit pill over; the move used to land before boot drew the dock,
+  // so there was no glide. Let it land, so a test reads the lit tab as it rests.
+  await expect(page.locator('.tb-seg .seg-glide')).toHaveCount(0);
   await page.locator('#gb-sidebar').waitFor();
   // The toolbar too: its views' control is fitted as it is drawn (assign-views.js).
   if (route === '/assignments') await page.locator('.assess-toolbar :is(.atb-views, .atb-view-btn)').waitFor();
