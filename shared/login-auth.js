@@ -14,8 +14,20 @@
  * ─────────────────────────────────────────────────────────────────────────── */
 /* getPortal, startDemoMode, promptRestoreAccount and resetPasswordRedirect
  * live in shared/sign-in.js, which the phone sign-in screen uses too. */
+import {
+  ACCOUNT_OPEN_FAILED,
+  ensureDisplayName,
+  getPortal,
+  isEmailNotConfirmed,
+  promptRestoreAccount,
+  resetPasswordRedirect,
+  signUpOutcome,
+  startCheckInbox,
+  startDemoMode,
+} from './sign-in.js';
+
 /** @param {unknown} user */
-function portalRedirect(user) {
+export function portalRedirect(user) {
   var portal = getPortal(user);
 
   switch (portal) {
@@ -30,7 +42,7 @@ function portalRedirect(user) {
 }
 
 /** @param {unknown} user */
-function maybePromptRestoreAccount(user) {
+export function maybePromptRestoreAccount(user) {
   return promptRestoreAccount(user, showSuccess);
 }
 
@@ -40,21 +52,21 @@ function maybePromptRestoreAccount(user) {
    page shows Choose a New Password instead of going on to the gradebook.
    Supabase puts the link's tokens, or an error for a used or expired link,
    in the address; the client reads them as the page loads. */
-var RESET_EXPIRED =
+export var RESET_EXPIRED =
   'This reset link has expired or was already used. Enter your email and choose Forgot password? to get a new one.';
 
-function isResetLink() {
+export function isResetLink() {
   return new URLSearchParams(location.search).get('reset') === '1' || /(^|[#&])type=recovery(&|$)/.test(location.hash);
 }
 
 /* The error Supabase puts in the address for a used or expired link. */
-function linkError() {
+export function linkError() {
   var hash = new URLSearchParams(location.hash.replace(/^#/, ''));
   var query = new URLSearchParams(location.search);
   return hash.get('error') || hash.get('error_code') || query.get('error') || query.get('error_code') || null;
 }
 
-function showResetForm() {
+export function showResetForm() {
   /** @type {HTMLElement} */ (document.querySelector('.auth-tabs')).hidden = true;
   /** @type {HTMLElement} */ (document.querySelector('.auth-google')).hidden = true;
   /** @type {HTMLElement} */ (document.getElementById('form-signin')).hidden = true;
@@ -66,14 +78,14 @@ function showResetForm() {
 
 /* A link that can't be used: back to Sign In, saying why. The address is
    cleaned so a reload doesn't try the link again. */
-function resetLinkFailed() {
+export function resetLinkFailed() {
   history.replaceState(null, '', location.pathname);
   switchTab('signin');
   showError(RESET_EXPIRED);
 }
 
 /** @param {FvSupabase} sb */
-async function startPasswordReset(sb) {
+export async function startPasswordReset(sb) {
   if (linkError()) return resetLinkFailed();
   var result = await sb.auth.getSession();
   if (!result.data.session) return resetLinkFailed();
@@ -83,7 +95,7 @@ async function startPasswordReset(sb) {
 }
 
 /** @param {Event} e */
-async function handleResetSubmit(e) {
+export async function handleResetSubmit(e) {
   e.preventDefault();
   hideMessages();
   var password = /** @type {HTMLInputElement} */ (document.getElementById('rs-password')).value;
@@ -114,10 +126,10 @@ async function handleResetSubmit(e) {
    login.html?confirmed=1 (or the front page, which sends it here). The
    page says Opening your gradebook… while the client reads the link's
    tokens, then goes on into the app like any signed-in visit. */
-var CONFIRM_EXPIRED =
+export var CONFIRM_EXPIRED =
   "This link has expired or was already used. Sign in below; if your email isn't confirmed yet, we'll offer to send a new link.";
 
-function isConfirmLink() {
+export function isConfirmLink() {
   return (
     new URLSearchParams(location.search).get('confirmed') === '1' || /(^|[#&])type=signup(&|$)/.test(location.hash)
   );
@@ -125,14 +137,14 @@ function isConfirmLink() {
 
 /* Continue with Google comes back to login.html?signin=google: with tokens
    when the teacher went ahead, with an error when they cancelled. */
-var GOOGLE_FAILED = "Google sign-in didn't finish. Try again, or use your email and password below.";
+export var GOOGLE_FAILED = "Google sign-in didn't finish. Try again, or use your email and password below.";
 
-function isGoogleReturn() {
+export function isGoogleReturn() {
   return new URLSearchParams(location.search).get('signin') === 'google';
 }
 
 /** @param {boolean} hidden */
-function setFormsHidden(hidden) {
+export function setFormsHidden(hidden) {
   /** @type {HTMLElement} */ (document.querySelector('.auth-tabs')).hidden = hidden;
   /** @type {HTMLElement} */ (document.querySelector('.auth-google')).hidden = hidden;
   /** @type {HTMLElement} */ (document.querySelector('.auth-demo')).hidden = hidden;
@@ -142,13 +154,13 @@ function setFormsHidden(hidden) {
   }
 }
 
-function showOpening() {
+export function showOpening() {
   setFormsHidden(true);
   /** @type {HTMLElement} */ (document.getElementById('auth-opening')).hidden = false;
 }
 
 /** @param {string} [message] */
-function confirmLinkFailed(message) {
+export function confirmLinkFailed(message) {
   history.replaceState(null, '', location.pathname);
   /** @type {HTMLElement} */ (document.getElementById('auth-opening')).hidden = true;
   setFormsHidden(false);
@@ -159,14 +171,14 @@ function confirmLinkFailed(message) {
 /* Check Your Inbox, after Create Account or a sign-in the server refused
    because the address isn't confirmed yet. */
 /** @type {null | (() => void)} */
-var stopInbox = null;
-var inboxEmail = '';
+export var stopInbox = null;
+export var inboxEmail = '';
 
 /**
  * @param {string} email
  * @param {boolean} justSent
  */
-function showInbox(email, justSent) {
+export function showInbox(email, justSent) {
   inboxEmail = email;
   setFormsHidden(true);
   var panel = /** @type {HTMLElement} */ (document.getElementById('panel-inbox'));
@@ -188,7 +200,7 @@ function showInbox(email, justSent) {
 }
 
 /** @param {string} tab */
-function leaveInbox(tab) {
+export function leaveInbox(tab) {
   if (stopInbox) stopInbox();
   stopInbox = null;
   /** @type {HTMLElement} */ (document.getElementById('panel-inbox')).hidden = true;
@@ -198,7 +210,7 @@ function leaveInbox(tab) {
 
 /* Into the app, after the Restore Account question if the account is set to be deleted. */
 /** @param {unknown} user */
-async function goIn(user) {
+export async function goIn(user) {
   if (await maybePromptRestoreAccount(user)) portalRedirect(user);
 }
 
@@ -278,7 +290,7 @@ async function goIn(user) {
 
 /* ── Tab switching ─────────────────────────────────────────── */
 /** @param {string | undefined} tab */
-function switchTab(tab) {
+export function switchTab(tab) {
   var isSignIn = tab === 'signin';
   /** @type {HTMLElement} */ (document.getElementById('tab-signin')).classList.toggle('active', isSignIn);
   /** @type {HTMLElement} */ (document.getElementById('tab-signup')).classList.toggle('active', !isSignIn);
@@ -295,13 +307,13 @@ function switchTab(tab) {
   hideMessages();
 }
 
-function hideMessages() {
+export function hideMessages() {
   /** @type {HTMLElement} */ (document.getElementById('auth-error')).classList.remove('visible');
   /** @type {HTMLElement} */ (document.getElementById('auth-success')).classList.remove('visible');
 }
 
 /** @param {string} msg */
-function showError(msg) {
+export function showError(msg) {
   var el = /** @type {HTMLElement} */ (document.getElementById('auth-error'));
   el.textContent = msg;
   el.classList.add('visible');
@@ -309,7 +321,7 @@ function showError(msg) {
 }
 
 /** @param {string} msg */
-function showSuccess(msg) {
+export function showSuccess(msg) {
   var el = /** @type {HTMLElement} */ (document.getElementById('auth-success'));
   el.textContent = msg;
   el.classList.add('visible');
@@ -318,7 +330,7 @@ function showSuccess(msg) {
 
 /* ── Sign In ───────────────────────────────────────────────── */
 /** @param {Event} e */
-async function handleSignIn(e) {
+export async function handleSignIn(e) {
   e.preventDefault();
   hideMessages();
   var btn = /** @type {HTMLButtonElement} */ (document.getElementById('si-submit'));
@@ -349,7 +361,7 @@ async function handleSignIn(e) {
 
 /* ── Sign Up ───────────────────────────────────────────────── */
 /** @param {Event} e */
-async function handleSignUp(e) {
+export async function handleSignUp(e) {
   e.preventDefault();
   hideMessages();
   var password = /** @type {HTMLInputElement} */ (document.getElementById('su-password')).value;
@@ -392,7 +404,7 @@ async function handleSignUp(e) {
 /* ── Continue with Google ──────────────────────────────────── */
 /* The page leaves for Google; the teacher comes back to ?signin=google. */
 /** @param {HTMLButtonElement} btn */
-async function handleGoogle(btn) {
+export async function handleGoogle(btn) {
   hideMessages();
   var label = /** @type {HTMLElement} */ (btn.querySelector('span'));
   btn.disabled = true;
@@ -441,14 +453,14 @@ document.addEventListener('click', function (e) {
 });
 
 /* ── Demo mode — bypass Supabase auth, run local-only with seeded data ── */
-function enterDemoMode() {
+export function enterDemoMode() {
   if (!startDemoMode({ confirm: true })) return;
   // A phone opens the phone app; anything bigger, the desktop app.
   window.location.href = teacherAppPath();
 }
 
 /* ── Forgot password ───────────────────────────────────────── */
-async function handleForgot() {
+export async function handleForgot() {
   hideMessages();
   var email = /** @type {HTMLInputElement} */ (document.getElementById('si-email')).value.trim();
   if (!email) {
@@ -467,6 +479,48 @@ async function handleForgot() {
     showError(/** @type {Error} */ (err).message || 'Could not send reset email.');
   }
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  portalRedirect,
+  RESET_EXPIRED,
+  isResetLink,
+  linkError,
+  showResetForm,
+  resetLinkFailed,
+  startPasswordReset,
+  handleResetSubmit,
+  CONFIRM_EXPIRED,
+  isConfirmLink,
+  GOOGLE_FAILED,
+  isGoogleReturn,
+  setFormsHidden,
+  showOpening,
+  confirmLinkFailed,
+  showInbox,
+  leaveInbox,
+  goIn,
+  switchTab,
+  hideMessages,
+  showError,
+  showSuccess,
+  handleSignIn,
+  handleSignUp,
+  handleGoogle,
+  enterDemoMode,
+  handleForgot,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  maybePromptRestoreAccount: {
+    get: () => maybePromptRestoreAccount,
+    // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+    set: value => (maybePromptRestoreAccount = value),
+    configurable: true,
+  },
+});
 
 /* ── Form submit listeners ── */
 /** @type {HTMLElement} */ (document.getElementById('form-signin')).addEventListener('submit', handleSignIn);

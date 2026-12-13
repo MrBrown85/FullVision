@@ -16,7 +16,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(resolve(root, 'login.html'), 'utf-8');
 const device = appSource(resolve(root, 'shared/device.js'));
 const shared = appSource(resolve(root, 'shared/sign-in.js'));
-const script = readFileSync(resolve(root, 'shared/login-auth.js'), 'utf-8');
+const script = appSource(resolve(root, 'shared/login-auth.js'));
 const USER = { email: 'teacher@example.com', user_metadata: { portal: 'teacher' } };
 
 const saved = {};
