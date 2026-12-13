@@ -662,6 +662,50 @@ describe('the outbox on IndexedDB', () => {
       expect(fake.dump('fv-outbox', 'dead').map(r => r.entry.payload)).toEqual([CELL(1)]);
     });
 
+    // The fourth review: dropBlockedOn (an assessment's create failed, so the scores waiting on it fail too) wrote the
+    // queue before the failed list, so the notes went before `moving` knew of the move. With every commit refused the
+    // scores were on no page and nothing said so.
+    it('scores failed with their create while the device refuses every commit are not lost', async () => {
+      const tab = await openTab();
+      fake.failCommits('QuotaExceededError');
+      tab.enqueue('upsert_score', CELL(1), { blockedOn: ['cLOCAL'] });
+      expect(tab.dropBlockedOn('cLOCAL', { deadLetter: true })).toBe(1);
+      await fake.settle();
+      expect(notes()).toHaveLength(1);
+      closeTab(tab);
+      fake.failCommits(null);
+      const next = await openTab();
+      const st = next.stats();
+      expect(st.queued + st.deadLettered).toBe(1);
+    });
+
+    // The fourth review: a tab whose first read runs after another tab's failed-list write and queue delete commit,
+    // but before that tab drops the note, found the entry in neither place it looked and put it back in the queue.
+    it('a first read does not put back a note whose entry is in the failed list', async () => {
+      const tab = await openTab();
+      tab.enqueue('upsert_score', CELL(1));
+      await fake.settle();
+      const entry = fake.dump('fv-outbox', 'q')[0].entry;
+      // As another tab leaves it in that moment: the entry failed and committed there, its note not yet dropped.
+      await tab.flush();
+      closeTab(tab);
+      const db = await new Promise(r => {
+        const o = indexedDB.open('fv-outbox');
+        o.onsuccess = () => r(o.result);
+      });
+      await new Promise(r => {
+        const t = db.transaction(['q', 'dead'], 'readwrite');
+        t.objectStore('q').clear();
+        t.objectStore('dead').put({ id: String(entry.id), entry: entry });
+        t.oncomplete = r;
+      });
+      db.close();
+      localStorage.setItem('fv-oq-j:' + entry.id, JSON.stringify(entry));
+      const next = await openTab();
+      await fake.settle();
+      expect(next.stats()).toMatchObject({ queued: 0, deadLettered: 1 });
+    });
+
     it('a page whose switch is off and moved every save back reads them all', async () => {
       const first = await openTab();
       first.enqueue('upsert_score', CELL(1));

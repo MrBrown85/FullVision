@@ -149,7 +149,7 @@ export const OutboxOld = (function () {
           OutboxIdb.readAll(t, function (all) {
             t.objectStore('meta').delete('took');
             const notes = OutboxNotes.all();
-            const ids = new Set((all.entries || []).map(e => String(e.id)));
+            const ids = new Set((all.entries || []).concat(all.dead || []).map(e => String(e.id)));
             all.entries = (all.entries || []).concat(notes.filter(e => !ids.has(String(e.id))));
             moved = all.entries.length + (all.dead || []).length;
             if (!moved) return;

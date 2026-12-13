@@ -40,7 +40,9 @@ function readFirst(store, db) {
     vb = getV.result || 0;
     OutboxIdb.readAll(t, got => {
       all = got;
-      const stored = new Set((got.entries || []).map(e => String(e.id)));
+      // In the queue or the failed list: a note whose entry moved to the failed list is not put back (a tab opening as
+      // another fails a mark would otherwise send it again).
+      const stored = new Set((got.entries || []).concat(got.dead || []).map(e => String(e.id)));
       notes.forEach(e => {
         if (stored.has(String(e.id)) || store.mine.has(String(e.id))) return;
         stored.add(String(e.id));

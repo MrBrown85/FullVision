@@ -1861,7 +1861,6 @@
       return !hit;
     });
     if (!dropped.length) return 0;
-    _writeQueue(q);
     if (opts.deadLetter) {
       var dead = _readDead();
       dropped.forEach(function (e) {
@@ -1871,6 +1870,7 @@
       _writeDead(dead);
       _counts.deadLettered += dropped.length;
     }
+    _writeQueue(q); // after the failed list, as the flush: a note stays till that write commits (outbox-notes rule 3)
     dropped.forEach(function (e) {
       var res = { data: null, error: { message: 'cancelled', cancelled: true } };
       _resolveWaiters(e.id, res);

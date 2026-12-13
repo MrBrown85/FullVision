@@ -1392,8 +1392,8 @@ async function _initClassData(cid) {
   }
 }
 
-/* Writes made this session that haven't finished, or entries left in the
-   outbox by an earlier session. Writes the server rejected don't count:
+/* Writes made this session that haven't finished, or entries an earlier session left that this page read (not ones it
+   cannot read: stats().unread is on the sync dot only). Writes the server rejected don't count:
    nothing would ever clear them, so every refresh would wait for good. The
    outbox tries each of them once more on the next page load and then drops
    it with a Sentry report; until then the sync dot shows the failure. */
