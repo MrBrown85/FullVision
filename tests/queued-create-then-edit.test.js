@@ -22,7 +22,7 @@
  * nothing in the failed list. The model replays an idempotency key it has
  * seen, as fv_idem_check does, and refuses an id that is not a uuid.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
@@ -31,7 +31,7 @@ import { runInThisContext } from 'vm';
 import { settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 // The read-back of a rubric's new rows keeps the reads in flight in its module's own memory: a reload starts it anew.
 const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.js')) + '\n})();';
 

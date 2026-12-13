@@ -1,6 +1,10 @@
 // @ts-check
 /* ── gb-router.js — SPA router on real paths (/dashboard, /gradebook?course=…) ── */
-window.Router = (function () {
+import { RouterHeldPress } from './router-held-press.js';
+import { SidebarKeep } from './sidebar-keep.js';
+import { recordLoadTiming } from '../shared/data-courses-terms.js';
+
+export var Router = (function () {
   'use strict';
 
   /** @type {Record<string, RouterPage>} */
@@ -93,7 +97,7 @@ window.Router = (function () {
   /** @type {RouterPage | null} */ var _currentPage = null;
   /** @type {string | null} */ var _currentUrl = null;
   var _routeSeq = 0;
-  var _booted = false;
+  let _booted = false;
 
   /** @param {string} path */
   function _isRoute(path) {
@@ -599,6 +603,12 @@ window.Router = (function () {
     },
   };
 })();
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  Router: { get: () => Router, set: value => (Router = value), configurable: true },
+});
 
 /* ── Auto-boot ─────────────────────────────────────────────── */
 Router.boot();

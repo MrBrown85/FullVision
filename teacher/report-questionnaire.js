@@ -2902,7 +2902,7 @@ export const ReportQuestionnaire = (function () {
   }
   // A retired sentence a saved comment may still hold, found by id, never offered.
   function _retiredSentence(/** @type {string} */ id) {
-    return (COMMENT_BANK.retired || []).find(function (/** @type {QnSentence} */ s) {
+    return /** @type {QnSentence[]} */ (COMMENT_BANK.retired || []).find(function (/** @type {QnSentence} */ s) {
       return s.id === id && Array.isArray(s.claims);
     });
   }

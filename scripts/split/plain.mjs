@@ -1590,21 +1590,43 @@ export function dryProof(cwd, mainFile, pieceFile, before, made) {
 }
 
 /** Does a file name `file` where it would load or list it: a string in
-    JavaScript, a script tag in HTML, a line that is not a comment elsewhere? */
+    JavaScript, a script tag in HTML, a line that is not a comment elsewhere?
+    An import's specifier (`import … from '…'`, `export … from '…'`, `import '…'`
+    and `import('…')` with one string) always resolves against the file that
+    holds it, so it names `file` only when it resolves to it: `../shared/quiz-order.js`
+    in `teacher/` is not `s/quiz-order.js`. Every other string may be a script
+    element's src, read against a page we cannot see, so it is matched by name.
+    So is every string in a browser spec: its `import()` may run inside
+    `page.evaluate`, where the page, not the spec, resolves it. */
 export function listsFile(name, text, file) {
+  const pageSide = /^e2e[^/]*\//.test(name);
   const base = file.split('/').pop();
   const hit = s => s.includes(file) || s.endsWith('/' + base) || s === base;
   if (/\.html?$/.test(name)) return scriptTags(text).some(t => srcPath(name, t.attrs.src) === file);
   if (/\.(?:m|c)?js$/.test(name)) {
     try {
-      for (const t of acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true }))
-        if ((t.type.label === 'string' || t.type.label === 'template') && hit(String(t.value))) return true;
-      return false;
+      const toks = [...acorn.tokenizer(text, { ecmaVersion: 'latest', sourceType: 'module', allowHashBang: true })];
+      return toks.some((t, i) => {
+        if (t.type.label !== 'string' && t.type.label !== 'template') return false;
+        const s = String(t.value);
+        if (t.type.label === 'string' && !pageSide && specifierAt(toks, i)) return srcPath(name, s) === file;
+        return hit(s);
+      });
     } catch {
       return text.includes(file);
     }
   }
   return text.split('\n').some(l => !/^\s*(#|\/\/)/.test(l) && l.replace(/\s#.*$/, '').includes(file));
+}
+
+/** Is the string token at i an import's specifier: after `from` or `import`, or alone in `import( … )`? */
+function specifierAt(toks, i) {
+  const prev = toks[i - 1];
+  const label = t => (t ? t.type.label : '');
+  if (!prev) return false;
+  if (label(prev) === 'name' && prev.value === 'from') return true;
+  if (label(prev) === 'import') return true;
+  return label(prev) === '(' && label(toks[i - 2]) === 'import' && /^[),]$/.test(label(toks[i + 1]));
 }
 
 /** One line per problem, numbered by rule. */

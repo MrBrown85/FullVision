@@ -80,15 +80,19 @@ const allStatusButtons = () => document.querySelectorAll('[data-action="toggleSt
 // What each event leads to: status checks, and draft counts over the whole class (a card's chips).
 let checks;
 let cardCounts;
+let realCan;
 beforeEach(() => {
   window.isDemoMode = () => true;
   checks = [];
   cardCounts = [];
-  const can = globalThis.canSetAssignmentStatus;
-  vi.spyOn(globalThis, 'canSetAssignmentStatus').mockImplementation(function (cid, sid, aid) {
+  // Set, not spied on: data-scoring.js is a module, and a spy on its getter misses the module's own calls
+  // (setAssignmentStatus and applyAssignmentStatus ask it); the setter changes the binding they call.
+  realCan = globalThis.canSetAssignmentStatus;
+  const can = realCan;
+  globalThis.canSetAssignmentStatus = function (cid, sid, aid) {
     checks.push(aid + ':' + sid);
     return can.apply(this, arguments);
-  });
+  };
   const draftsIn = GraderWork.draftsIn;
   vi.spyOn(GraderWork, 'draftsIn').mockImplementation(function (cid, aid, ids) {
     if (Array.isArray(ids) && ids.length === EVERYONE.length) cardCounts.push(aid);
@@ -101,6 +105,7 @@ afterEach(async () => {
   closePages();
   clearClass(CID);
   localStorage.clear();
+  globalThis.canSetAssignmentStatus = realCan;
   vi.restoreAllMocks();
 });
 

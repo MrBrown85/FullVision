@@ -2,6 +2,25 @@
 /* page-mobile.js — Mobile companion app shell
    Manages tab bar, navigation stacks, and event delegation */
 
+import { MGradeLook } from './grade-look.js';
+import { MMarkUp } from './markup.js';
+import { MObserve } from './tab-observe.js';
+import { MPullRefresh } from './pull-refresh.js';
+import { MScreenKeep } from './screen-keep.js';
+import { MStudents } from './tab-students.js';
+import { MSweep } from './sweep.js';
+import { MTabBar } from './tab-bar.js';
+import { MTabSlide } from './tab-slide.js';
+import { courseLoadFailed } from '../shared/data.js';
+import {
+  isEmailNotConfirmed,
+  promptRestoreAccount,
+  resetPasswordRedirect,
+  signUpOutcome,
+  startCheckInbox,
+  startDemoMode,
+} from '../shared/sign-in.js';
+
 (function () {
   'use strict';
 
@@ -1037,7 +1056,7 @@
       if (action === 'm-settings') {
         // getLastSyncedAt() is an ISO string (data.js). Calling .toISOString()
         // on it threw, so the gear did nothing after the first sync.
-        var lastSyncedAt = window.GB ? window.GB.getLastSyncedAt() : null;
+        var lastSyncedAt = /** @type {string | Date | null} */ (window.GB ? window.GB.getLastSyncedAt() : null);
         if (lastSyncedAt instanceof Date) lastSyncedAt = lastSyncedAt.toISOString();
         MC.presentSheet(
           MSettingsSheet.html({ name: _userName, email: _userEmail, syncedAt: lastSyncedAt, version: APP_VERSION }),

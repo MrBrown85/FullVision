@@ -137,7 +137,7 @@ const WHAT_TO_DO =
   '(structuredClone) instead.';
 
 function guard(files) {
-  const { found, isLive, called, programs } = findScoreMutations(ROOT, files);
+  const { found, isLive, called, programs, classIdMisuse } = findScoreMutations(ROOT, files);
   const fns = [];
   programs.forEach(({ ast }) => each(ast, n => /Function/.test(n.type) && fns.push(n)));
 
@@ -238,13 +238,13 @@ function guard(files) {
     }
     return 'unknown how: ' + how;
   }
-  return { sites, fails };
+  return { sites, fails, classIdMisuse };
 }
 
 /* What is wrong with `files` against `allowed`: places not listed, listed
    places gone, and listed places that fail their check. */
 function problems(files, allowed) {
-  const { sites, fails } = guard(files);
+  const { sites, fails, classIdMisuse } = guard(files);
   const extra = Object.keys(sites)
     .filter(key => !allowed[key])
     .map(key => 'not listed: ' + key + ' (line ' + sites[key].changes.map(c => c.line + ' ' + c.what).join(', ') + ')');
@@ -260,11 +260,11 @@ function problems(files, allowed) {
       return wrong ? key + ' (' + how + '): ' + wrong : null;
     })
     .filter(Boolean);
-  return { sites, extra, stale, bad };
+  return { sites, extra, stale, bad, classIdMisuse };
 }
 
 describe('every change to the scores in memory saves the list or raises _scoresApart', () => {
-  const { sites, extra, stale, bad } = problems(FILES, ALLOWED);
+  const { sites, extra, stale, bad, classIdMisuse } = problems(FILES, ALLOWED);
 
   it('finds the places it is meant to find', () => {
     // If these go, the finder has stopped seeing.
@@ -285,6 +285,14 @@ describe('every change to the scores in memory saves the list or raises _scoresA
 
   it('every listed place has a reason and is saved, or raises _scoresApart, as it says', () => {
     expect(bad, WHAT_TO_DO).toEqual([]);
+  });
+
+  it('a cid is only ever a class id string, so the finder may leave it unfollowed', () => {
+    expect(
+      classIdMisuse,
+      'The finder never follows a value named cid (tests/helpers/scores-mutations.js): it is the class id, a ' +
+        'string. Name the object something else.',
+    ).toEqual([]);
   });
 });
 
@@ -340,6 +348,56 @@ describe('the finder and the checks, on small sources', () => {
       function h(cid) { g(getScores(cid)); var s = g({}); s.x = 1; }
       `),
     ).toEqual([]);
+  });
+
+  /* The shape that made the guard report some 600 places when shared/data-recordings.js became a module
+     (window.RecordingData = RecordingData): a live value reached a function's cid only because two
+     functions share a name, and a call through a module object the finder can now resolve carried that
+     cid on to a function that changes what it is given. */
+  const files = (...sources) =>
+    findScoreMutations(
+      ROOT,
+      sources.map((source, i) => ({ file: 'f' + i + '.js', source })),
+    ).found.map(f => f.file + ' ' + f.fn + ' ' + f.what);
+  const REC =
+    'export const Rec = (function () {\n' +
+    '  function sync(cid, opts) { remember(cid, opts); }\n' +
+    '  function remember(key, opts) { key.at = 1; }\n' +
+    '  return { sync: sync };\n' +
+    '})();\n' +
+    'window.Rec = Rec;\n';
+
+  it('a class id passed through a module object is not taken for the scores', () => {
+    expect(
+      files(
+        'function cell(cid, sid) { var b = getScores(cid)[sid]; return usesFor(b, cid); }\n' +
+          'function usesFor(b, cid) { return b.length; }\n',
+        'function usesFor(cid, sid) { return Rec.sync(cid, {}); }\n',
+        REC,
+      ),
+    ).toEqual([]);
+  });
+
+  it('the scores passed through a module object are still followed, beside a cid', () => {
+    expect(
+      files(
+        'function poke(cid) { Rec.put(cid, getScores(cid)); Rec.sync(cid, {}); }\n',
+        REC.replace(
+          'return { sync: sync };',
+          'function put(cid, s) { s.x = 1; s[cid] = []; }\n  return { sync: sync, put: put };',
+        ),
+      ),
+    ).toEqual(['f1.js put assignment', 'f1.js put assignment']);
+  });
+
+  it('names a cid used as anything but a string', () => {
+    const misuse = source => findScoreMutations(ROOT, [{ file: 'x.js', source }]).classIdMisuse;
+    expect(misuse('function a(cid) { return cid.length + cid.slice(1) + String(cid).trim(); }')).toEqual([]);
+    expect(
+      misuse(
+        'function b(cid) { cid.x = 1; }\nfunction c(cid, k) { delete cid[k]; }\nfunction d(cid) { Object.assign(cid, {}); }',
+      ),
+    ).toEqual(['x.js:1 cid.x', 'x.js:2 cid[…]', 'x.js:3 Object.assign(cid, …)']);
   });
 
   const SAVE = 'function saveScores(cid, s) { _saveCourseField("scores", cid, s); }\n';

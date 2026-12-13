@@ -14,7 +14,7 @@
  *    the outbox no longer shares localStorage's 5 MB with the saved class copies: with localStorage full, the mark is
  *    still stored and sent.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { createFakeIndexedDB } from './helpers/fake-indexeddb.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
@@ -23,7 +23,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 const QUEUE_KEY = 'fv-sync-queue-v1';
 const CELL = n => ({ p_enrollment_id: 'e' + n, p_assessment_id: 'a1', p_value: n });
 

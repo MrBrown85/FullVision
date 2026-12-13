@@ -17,6 +17,7 @@
      says whether to ask again.
    Stands alone, so the phone (teacher-mobile) can show the same lines. */
 import { esc } from './html.js';
+import { moduleScript } from './module-script.js';
 
 export const CompetencyWording = (function () {
   'use strict';
@@ -60,8 +61,7 @@ export const CompetencyWording = (function () {
   function _script(src, ready) {
     return new Promise(function (resolve) {
       if (ready()) return resolve(true);
-      var s = document.createElement('script');
-      s.src = src;
+      var s = moduleScript(src); // the bank files are modules
       s.onload = function () {
         resolve(ready());
       };

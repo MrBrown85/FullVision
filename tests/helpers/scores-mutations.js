@@ -26,6 +26,17 @@
    name. A name is looked up through the functions around it, so the finder
    may see more than is there, never less, for the shapes it follows.
 
+   A class id is never live. `cid` is the app's name for a class id, a
+   string, in every file: a value named cid is not followed, and no
+   parameter named cid is marked live by a call. Without this, a name the
+   finder resolves too widely (two functions called _usesFor, say) hands a
+   live value to some function's cid, and from there every function that
+   takes a cid: a class's id passes through almost every function in the
+   app. The finder answers `classIdMisuse`, each place a cid is used as
+   something other than a string (a property that strings do not have,
+   cid[k], Object.assign onto it), and the guard holds that list empty, so
+   the rule stays true: nothing can be changed in place through a cid.
+
    A change in place is: an assignment into a live object (x[k] = …,
    x.k = …, x.k += …, x.k++) or into _cache.scores, delete x[k], a live
    list's push, pop, shift, unshift, splice, sort, reverse, fill or
@@ -56,6 +67,9 @@ const EACH = {
   reduceRight: 1,
 };
 const CHANGES_LIST = new Set(['push', 'pop', 'shift', 'unshift', 'splice', 'sort', 'reverse', 'fill', 'copyWithin']);
+// The app's name for a class id, a string; never live (see above).
+const CLASS_ID = 'cid';
+const STRING_PROPS = new Set(Object.getOwnPropertyNames(String.prototype));
 
 function children(node, visit) {
   for (const key of Object.keys(node)) {
@@ -173,6 +187,7 @@ export function findScoreMutations(root, files) {
   const table = (map, s) => map.get(s) || (map.set(s, new Map()), map.get(s));
 
   const levelOfName = (name, at) => {
+    if (name === CLASS_ID) return 0;
     for (let s = scopeOf(at); s; s = scopeOf(s)) {
       const v = table(taint, s).get(name);
       if (v) return v;
@@ -268,7 +283,7 @@ export function findScoreMutations(root, files) {
   }
 
   const markLevel = (scope, name, lv) => {
-    if (!scope || !lv) return false;
+    if (!scope || !lv || name === CLASS_ID) return false;
     const m = table(taint, scope);
     if ((m.get(name) || 0) >= lv) return false;
     m.set(name, lv);
@@ -388,7 +403,24 @@ export function findScoreMutations(root, files) {
         add(n, 'Object.' + name);
     });
   });
-  return { found, isLive: e => level(e) > 0, called, programs };
+
+  // Where a cid is used as something other than a string: the rule above would hide a change there.
+  const classIdMisuse = [];
+  const isClassId = e => !!e && e.type === 'Identifier' && e.name === CLASS_ID;
+  programs.forEach(({ file, ast }) =>
+    each(ast, n => {
+      const at = file + ':' + n.loc.start.line;
+      if (n.type === 'MemberExpression' && isClassId(n.object) && (n.computed || !STRING_PROPS.has(n.property.name)))
+        classIdMisuse.push(at + ' cid' + (n.computed ? '[…]' : '.' + n.property.name));
+      if (
+        n.type === 'CallExpression' &&
+        (isObjectCall(n.callee, 'assign') || isObjectCall(n.callee, 'defineProperty')) &&
+        isClassId(n.arguments[0])
+      )
+        classIdMisuse.push(at + ' Object.' + propName(n.callee) + '(cid, …)');
+    }),
+  );
+  return { found, isLive: e => level(e) > 0, called, programs, classIdMisuse };
 }
 
 export { isFn, nameOf, calleeName, each };

@@ -237,44 +237,46 @@ await loadModule('shared/line-icons-more.js');
 // Only those two are taken from it here, run inside a function so nothing
 // else of the file becomes global: seeding stays the stub above, and a test
 // that wants the sample class runs seed-data.js and seedIfNeeded itself.
+// The file is a module: its bridge (Object.assign(window, …)) writes to a
+// window of the function's own, which reads through to the real one.
 Object.assign(
   globalThis,
   runInThisContext(
-    '(function () {\n' +
+    '(function (window) {\n' +
       appSource(resolve(root, 'shared/seed-data.js')) +
-      '\nreturn { DEFAULT_COURSES: DEFAULT_COURSES, LEARNING_MAP: LEARNING_MAP };\n})()',
+      '\nreturn { DEFAULT_COURSES: DEFAULT_COURSES, LEARNING_MAP: LEARNING_MAP };\n})(Object.create(globalThis))',
     { filename: 'shared/seed-data.js' },
   ),
 );
 await loadModule('shared/reporting-term-presets.js');
-load('shared/data-utilities.js');
+await loadModule('shared/data-utilities.js');
 await loadModule('shared/data-report-notes.js');
-load('shared/data-scoring.js');
+await loadModule('shared/data-scoring.js');
 await loadModule('shared/score-own-total.js');
 await loadModule('shared/data-shape-upgrades.js');
 await loadModule('shared/data-draft-returned.js');
 await loadModule('shared/data-server-rows.js');
 await loadModule('shared/data-quiz-copy.js');
 await loadModule('shared/data-resources.js');
-load('shared/data-map-helpers.js');
-load('shared/data-list-saves.js');
+await loadModule('shared/data-map-helpers.js');
+await loadModule('shared/data-list-saves.js');
 await loadModule('shared/rubric-rows-as-sent.js');
 await loadModule('shared/data-dibels.js');
 await loadModule('shared/data-write-scores.js');
 await loadModule('shared/data-landing.js');
 await loadModule('shared/data-class-bundle.js');
-load('shared/data.js');
+await loadModule('shared/data.js');
 await loadModule('shared/data-rpc-wrappers.js');
-load('shared/data-learning-map.js');
-load('shared/data-categories.js');
-load('shared/data-rubrics.js');
+await loadModule('shared/data-learning-map.js');
+await loadModule('shared/data-categories.js');
+await loadModule('shared/data-rubrics.js');
 await loadModule('shared/data-assessments.js');
 await loadModule('shared/data-group-rows.js');
 await loadModule('shared/data-group-rows-set.js');
 await loadModule('shared/data-config-settings.js');
 await loadModule('shared/data-observations.js');
 await loadModule('shared/data-term-ratings.js');
-load('shared/data-student-records.js');
+await loadModule('shared/data-student-records.js');
 await loadModule('shared/data-student-cards.js');
 await loadModule('shared/data-work-until.js');
 await loadModule('shared/data-work-kinds.js');
@@ -283,7 +285,7 @@ await loadModule('shared/data-assessment-dates.js');
 await loadModule('shared/late-work.js');
 // Recordings: the model's arithmetic and the teacher's Demo Mode store (the audio slices).
 await loadModule('shared/recording-model.js');
-load('shared/data-recordings.js');
+await loadModule('shared/data-recordings.js');
 await loadModule('shared/data-recordings-shape.js');
 await loadModule('shared/recording-over.js');
 await loadModule('shared/data-teacher-writing.js');
@@ -309,7 +311,7 @@ await loadModule('shared/data-bulletins-demo.js');
 await loadModule('shared/data-bulletin-files.js');
 await loadModule('shared/data-bulletins-queue.js');
 await loadModule('shared/data-revisions.js');
-load('shared/data-roster.js');
+await loadModule('shared/data-roster.js');
 await loadModule('shared/data-withdrawn.js');
 await loadModule('shared/data-overrides.js');
 await loadModule('shared/data-profile-summaries.js');
@@ -379,11 +381,11 @@ await loadModule('teacher/report-legend.js');
 await loadModule('teacher/report-student-page.js');
 await loadModule('teacher/report-sheets.js');
 await loadModule('teacher/report-issues.js');
-load('shared/comment-bank.js');
+await loadModule('shared/comment-bank.js');
 await loadModule('teacher/comment-realiser.js');
 await loadModule('teacher/comment-lint.js');
-load('shared/bank-comment.js');
-load('shared/bank-sets.js');
+await loadModule('shared/bank-comment.js');
+await loadModule('shared/bank-sets.js');
 await loadModule('teacher/comment-bank-habits.js');
 await loadModule('teacher/comment-bank.js');
 await loadModule('teacher/comment-personal.js');
@@ -425,7 +427,7 @@ await loadModule('s/quiz-blanks.js');
 await loadModule('shared/quiz-match.js');
 await loadModule('s/quiz-match.js');
 await loadModule('shared/quiz-order.js');
-load('s/quiz-order.js');
+await loadModule('s/quiz-order.js');
 await loadModule('shared/quiz-number.js');
 await loadModule('s/quiz-number.js');
 await loadModule('s/quiz-picture.js');
@@ -712,7 +714,7 @@ await loadModule('teacher/gradebook-toolbar.js');
 await loadModule('teacher/top-bar.js');
 await loadModule('teacher/router-held-press.js');
 await loadModule('teacher/router-imports.js');
-load('teacher/router.js');
+await loadModule('teacher/router.js');
 
 // Restore real setTimeout after loading (tests may need it)
 globalThis.setTimeout = _realSetTimeout;

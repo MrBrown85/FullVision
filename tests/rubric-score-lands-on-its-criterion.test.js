@@ -19,7 +19,7 @@
  * Each test saves offline, scores, reloads (new module state, the same storage) where the steps say so, saves
  * again, reconnects, and reads what a small model of the server holds.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript, appSource } from './helpers/app-source.js';
 import './setup-mobile.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
@@ -28,7 +28,7 @@ import { runInThisContext } from 'vm';
 import { settle } from './helpers/fake-supabase.js';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 // The read-back keeps the reads it has begun, and the ones it owes, in its module's own memory: a reload starts anew.
 const READ_BACK_SOURCE = '(function () {' + appSource(resolve(root, 'shared/rubric-rows-as-sent.js')) + '\n})();';
 

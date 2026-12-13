@@ -2,22 +2,29 @@
 /* Categories: an assessment's category and its badge, getCategories and saveCategories, the save to the server (_persistCategoriesToCanonical),
    the category write guard and Class Settings' category draft. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 
-function _getAssessmentCategoryId(assessment) {
+import { _isOffline, _unsentWritesGone } from './data-draft-returned.js';
+import { _isUuid, _plainObject } from './data-utilities.js';
+import { _listSaveHandedOver, _listSaveSettled, _runListSave } from './data-list-saves.js';
+import { _saveCategoriesParams } from './data-rpc-wrappers.js';
+import { _savedId } from './data-map-helpers.js';
+import { isDibelsScored } from './constants.js';
+
+export function _getAssessmentCategoryId(assessment) {
   return (assessment && (assessment.categoryId || assessment.category_id)) || null;
 }
 
-function getAssessmentCategoryId(assessment) {
+export function getAssessmentCategoryId(assessment) {
   return _getAssessmentCategoryId(assessment);
 }
 
 /* Whether an assessment's category badge shows: always when it has a
    category, and "No Category" only in a class that has categories, where
    it is something to fix. A class with none shows no badge at all. */
-function showsCategoryBadge(cid, assessment) {
+export function showsCategoryBadge(cid, assessment) {
   return !!_getAssessmentCategoryId(assessment) || (getCategories(cid) || []).length > 0;
 }
 
-function getAssessmentCategoryName(cid, assessment) {
+export function getAssessmentCategoryName(cid, assessment) {
   var categoryId = _getAssessmentCategoryId(assessment);
   if (!categoryId) return 'No Category';
   var category = getCategoryById(cid, categoryId);
@@ -27,20 +34,20 @@ function getAssessmentCategoryName(cid, assessment) {
 /* A class with categories needs one on every scored assessment, as Teams
    does once categories are on (docs/DECISIONS.md, "A category on every
    assessment"). DIBELS work counts toward no grade, so it may have none. */
-function categoryRequired(cid, assessment) {
+export function categoryRequired(cid, assessment) {
   return (getCategories(cid) || []).length > 0 && !isDibelsScored(assessment);
 }
 
 // Work that should have a category and has none, or one that's gone.
-function assessmentNeedsCategory(cid, assessment) {
+export function assessmentNeedsCategory(cid, assessment) {
   return (
     !!assessment && categoryRequired(cid, assessment) && !getCategoryById(cid, _getAssessmentCategoryId(assessment))
   );
 }
 
-var _categorySaveQueue = {};
+export var _categorySaveQueue = {};
 
-function _categoryChanged(a, b, idx) {
+export function _categoryChanged(a, b, idx) {
   return (
     !a ||
     (a.name || '') !== (b.name || '') ||
@@ -52,7 +59,7 @@ function _categoryChanged(a, b, idx) {
 
 /* Categories go up as one list (save_categories): weights must total 100,
    which a row-at-a-time save can't keep while weights change. */
-function _persistCategoriesToCanonical(cid, prev, arr, copy) {
+export function _persistCategoriesToCanonical(cid, prev, arr, copy) {
   if (!window.v2 || !window.v2.saveCategories) return;
   // The list is in the outbox before this returns (shared/data-list-saves.js).
   var next = _runListSave(_categorySaveQueue, cid, function () {
@@ -121,7 +128,7 @@ function _persistCategoriesToCanonical(cid, prev, arr, copy) {
   return _categorySaveQueue[cid];
 }
 
-function getCategories(cid) {
+export function getCategories(cid) {
   if (_cache.categories[cid] !== undefined) return _cache.categories[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-categories-' + cid))) || [];
@@ -134,7 +141,7 @@ function getCategories(cid) {
    copied from the class named `from` (`rest`: other groups were copied
    too). If the save has to wait and is then not sent, the class says so
    when next opened (noteCategoriesNotCopied). */
-function saveCategories(cid, arr, options) {
+export function saveCategories(cid, arr, options) {
   var prev = _loadPersistedCourseFieldSnapshot('categories', cid, (_cache.categories && _cache.categories[cid]) || []);
   var next = arr || [];
   _saveCourseField('categories', cid, next);
@@ -149,11 +156,11 @@ function saveCategories(cid, arr, options) {
    assessment's percent, 'points' (the default, and anything unset) pools
    points earned and possible. Takes a cache row (calcMode) or a server or
    Class Settings row (calc_mode). */
-function categoryCalcMode(category) {
+export function categoryCalcMode(category) {
   var mode = category && (category.calcMode || category.calc_mode);
   return mode === 'percent' ? 'percent' : 'points';
 }
-function adoptCategoriesFromServer(cid, rows) {
+export function adoptCategoriesFromServer(cid, rows) {
   _persistLoadedField(cid, 'categories', rows || []);
   if (typeof clearProfCache === 'function') clearProfCache();
 }
@@ -162,7 +169,7 @@ function adoptCategoriesFromServer(cid, rows) {
    tie there, by id, so the order does not hang on how the server breaks a
    tie). Takes cache rows (displayOrder, calcMode) or server and Class
    Settings rows (display_order, calc_mode). */
-function _categoryRowsInOrder(rows) {
+export function _categoryRowsInOrder(rows) {
   var list = (rows || []).filter(Boolean).map(function (r, i) {
     var order = r.displayOrder != null ? r.displayOrder : r.display_order;
     return {
@@ -183,7 +190,7 @@ function _categoryRowsInOrder(rows) {
 }
 /* Is the server's list the one wanted? A wanted row with no server id yet
    (a new row in a list this device sent) matches whatever id it was given. */
-function _categoryListsMatch(serverRows, wanted) {
+export function _categoryListsMatch(serverRows, wanted) {
   var a = _categoryRowsInOrder(serverRows);
   var b = _categoryRowsInOrder(wanted);
   if (a.length !== b.length) return false;
@@ -194,7 +201,7 @@ function _categoryListsMatch(serverRows, wanted) {
   });
 }
 // A list as kept with a queued save: the least that _categoryListsMatch reads.
-function _categoryListKept(rows) {
+export function _categoryListKept(rows) {
   return (rows || []).filter(Boolean).map(function (r, i) {
     var order = r.displayOrder != null ? r.displayOrder : r.display_order;
     return {
@@ -208,7 +215,7 @@ function _categoryListKept(rows) {
 }
 /* The class's categories as the server holds them now, in cache shape and
    read order; null when they could not be read. Never throws. */
-async function _readServerCategories(cid) {
+export async function _readServerCategories(cid) {
   try {
     var res = await window.v2.listCategories(cid);
     if (!res || res.error || !Array.isArray(res.data)) return null;
@@ -253,7 +260,7 @@ async function _readServerCategories(cid) {
      { ok: false, why: 'offline' }         it could not be read: do not save
    On 'changed' the cache takes the server's list, so grades follow it at
    once. Never throws. */
-function categoriesStillCurrent(cid, opened) {
+export function categoriesStillCurrent(cid, opened) {
   if (!cid || !_writesEnabled() || !_isUuid(cid)) return Promise.resolve({ ok: true, local: true });
   var check = (async function () {
     try {
@@ -275,9 +282,9 @@ function categoriesStillCurrent(cid, opened) {
   return _trackPendingSync(check);
 }
 
-var CATEGORY_WRITE_WAIT_MS = 8000; // how long a category save waits for this device's other writes to go first
-var CATEGORY_WRITE_ASK_MS = 15000; // how long it waits for the server's answer
-var CATEGORY_SAME_MOMENT_MS = 10000; // a queued list sent within this of being made is sent as made
+export var CATEGORY_WRITE_WAIT_MS = 8000; // how long a category save waits for this device's other writes to go first
+export var CATEGORY_WRITE_ASK_MS = 15000; // how long it waits for the server's answer
+export var CATEGORY_SAME_MOMENT_MS = 10000; // a queued list sent within this of being made is sent as made
 
 /* Class Settings' Save Categories and its drag to reorder: the server's
    list is read, compared with the list the form was opened with, and the
@@ -308,7 +315,7 @@ var CATEGORY_SAME_MOMENT_MS = 10000; // a queued list sent within this of being 
      { ok: false, why: 'refused', error }  the server said no
    A class no server holds (Demo Mode, one not created yet) saves as it
    always did. Never throws. */
-function saveCategoriesNow(cid, rows, opened, tried) {
+export function saveCategoriesNow(cid, rows, opened, tried) {
   if (!cid || !_writesEnabled() || !_isUuid(cid)) {
     return Promise.resolve(window.v2.saveCategories(cid, rows)).then(function (res) {
       if (res && res.error) return { ok: false, why: 'refused', error: res.error };
@@ -317,7 +324,7 @@ function saveCategoriesNow(cid, rows, opened, tried) {
   }
   return _categoryWriteNow(cid, 'save_categories', _saveCategoriesParams(cid, rows), opened, tried);
 }
-function reorderCategoriesNow(cid, ids, opened) {
+export function reorderCategoriesNow(cid, ids, opened) {
   if (!cid || !_writesEnabled() || !_isUuid(cid)) {
     return Promise.resolve(window.v2.reorderCategories(ids)).then(function (res) {
       if (res && res.error) return { ok: false, why: 'refused', error: res.error };
@@ -328,7 +335,7 @@ function reorderCategoriesNow(cid, ids, opened) {
 }
 /* Why this device's other writes did not go in time. Signed out comes
    first: no tab sends while the sign-in has expired. */
-function _waitingForOtherWrites() {
+export function _waitingForOtherWrites() {
   var res = { ok: false, why: 'waiting' };
   var q = window.v2Queue;
   try {
@@ -342,7 +349,7 @@ function _waitingForOtherWrites() {
   }
   return res;
 }
-async function _categoryWriteNow(cid, name, params, opened, tried) {
+export async function _categoryWriteNow(cid, name, params, opened, tried) {
   var noAnswer = { ok: false, why: 'offline' };
   try {
     if (_isOffline()) return noAnswer;
@@ -390,7 +397,7 @@ async function _categoryWriteNow(cid, name, params, opened, tried) {
 }
 // No answer, or none that says what the server did: a dropped connection, a
 // timeout, a server error, a session that ran out.
-function _noAnswerFromServer(res) {
+export function _noAnswerFromServer(res) {
   if (!res || !res.error) return !res;
   var err = res.error;
   var status = Number(res.status || err.status || err.statusCode || 0);
@@ -401,8 +408,8 @@ function _noAnswerFromServer(res) {
   );
 }
 
-var OLD_CATEGORY_SAVE_NOT_SENT = 'An older category save that could not be checked was not sent';
-var WAITED_CATEGORY_SAVE_NOT_SENT = 'A category save that waited was not sent: the list had changed';
+export var OLD_CATEGORY_SAVE_NOT_SENT = 'An older category save that could not be checked was not sent';
+export var WAITED_CATEGORY_SAVE_NOT_SENT = 'A category save that waited was not sent: the list had changed';
 /* A save_categories the outbox is about to send. Null to send it as it is;
    else a promise of { answer }: what the outbox hears instead.
 
@@ -416,7 +423,7 @@ var WAITED_CATEGORY_SAVE_NOT_SENT = 'A category save that waited was not sent: t
    - anything else: never sent (_discardWrite). That is also every save an
      older build left waiting: it kept no word of what its device had
      loaded, so it goes only when the server already holds its list. */
-function _guardCategorySave(params, options) {
+export function _guardCategorySave(params, options) {
   if (!options.viaOutbox || !params || !_isUuid(params.p_course_id)) return null;
   var guard = options.guard;
   var made = Number(options.categoriesMadeAt) || 0;
@@ -466,11 +473,11 @@ function _guardCategorySave(params, options) {
      note           { why, from, rest }: Copy Grading Setup left this
                     class's categories alone, and why
    Not class data: never sent, not in a backup, gone with the class. */
-function getCategoryDraft(cid) {
+export function getCategoryDraft(cid) {
   var draft = cid ? _safeParseLS('gb-category-draft-' + cid, null) : null;
   return _plainObject(draft) ? draft : null;
 }
-function saveCategoryDraft(cid, draft) {
+export function saveCategoryDraft(cid, draft) {
   if (!cid) return;
   var keep = {};
   if (_plainObject(draft)) {
@@ -490,13 +497,13 @@ function saveCategoryDraft(cid, draft) {
    class is next opened in Class Settings. */
 /* A list of categories reached the server for this class: the note above
    says nothing true any more. */
-function _clearCategoriesNotCopied(cid) {
+export function _clearCategoriesNotCopied(cid) {
   var draft = getCategoryDraft(cid);
   if (!draft || !draft.note) return;
   delete draft.note;
   saveCategoryDraft(cid, draft);
 }
-function noteCategoriesNotCopied(cid, note) {
+export function noteCategoriesNotCopied(cid, note) {
   var draft = getCategoryDraft(cid) || {};
   draft.note = {
     why: note && note.why === 'changed' ? 'changed' : 'offline',
@@ -505,7 +512,7 @@ function noteCategoriesNotCopied(cid, note) {
   };
   saveCategoryDraft(cid, draft);
 }
-function getCategoryById(cid, categoryId) {
+export function getCategoryById(cid, categoryId) {
   if (!categoryId) return null;
   return (
     getCategories(cid).find(function (c) {
@@ -513,3 +520,54 @@ function getCategoryById(cid, categoryId) {
     }) || null
   );
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  _getAssessmentCategoryId,
+  getAssessmentCategoryId,
+  showsCategoryBadge,
+  getAssessmentCategoryName,
+  categoryRequired,
+  assessmentNeedsCategory,
+  _categoryChanged,
+  _persistCategoriesToCanonical,
+  saveCategories,
+  adoptCategoriesFromServer,
+  _categoryRowsInOrder,
+  _categoryListsMatch,
+  _categoryListKept,
+  _readServerCategories,
+  categoriesStillCurrent,
+  CATEGORY_WRITE_ASK_MS,
+  CATEGORY_SAME_MOMENT_MS,
+  saveCategoriesNow,
+  reorderCategoriesNow,
+  _waitingForOtherWrites,
+  _categoryWriteNow,
+  _noAnswerFromServer,
+  OLD_CATEGORY_SAVE_NOT_SENT,
+  WAITED_CATEGORY_SAVE_NOT_SENT,
+  _guardCategorySave,
+  saveCategoryDraft,
+  _clearCategoriesNotCopied,
+  noteCategoriesNotCopied,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  _categorySaveQueue: { get: () => _categorySaveQueue, set: value => (_categorySaveQueue = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCategories: { get: () => getCategories, set: value => (getCategories = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  categoryCalcMode: { get: () => categoryCalcMode, set: value => (categoryCalcMode = value), configurable: true },
+  CATEGORY_WRITE_WAIT_MS: {
+    get: () => CATEGORY_WRITE_WAIT_MS,
+    set: value => (CATEGORY_WRITE_WAIT_MS = value),
+    configurable: true,
+  },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCategoryDraft: { get: () => getCategoryDraft, set: value => (getCategoryDraft = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCategoryById: { get: () => getCategoryById, set: value => (getCategoryById = value), configurable: true },
+});

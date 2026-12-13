@@ -7,6 +7,8 @@
 interface RouterPage {
   init?: (params: Record<string, string>) => void;
   destroy?: Function;
+  /** Draws the page again; the data layer calls it after a change (shared/data.js). */
+  render?: () => void;
 }
 
 /** One entry of the router's on-demand table: a page's scripts, or a feature's. */

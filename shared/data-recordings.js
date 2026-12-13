@@ -21,7 +21,7 @@
    every 30 seconds unless forced, the screens drawn again when what came back changed;
    nothing with the recordings flag off, nothing in Demo Mode, and a failure only on the
    sync dot. */
-(function () {
+export const RecordingData = (function () {
   var KEY = 'gb-student-recordings-';
   var SAMPLE = '/assets/sample-audio/part-';
   /** @type {Record<string, any>} */
@@ -300,5 +300,7 @@
     },
   };
 
-  /** @type {any} */ (window).RecordingData = api;
+  return api;
 })();
+
+window.RecordingData = RecordingData; // bridge until the classic files that read it import it

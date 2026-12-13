@@ -3,7 +3,11 @@
    reflections and notes; and the class's modules. Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
 
 /* ── Modules (formerly Units) ───────────────────────────────── */
-function getModules(cid) {
+import { _createQueued, _createRecFor } from './data-map-helpers.js';
+import { _isUuid } from './data-utilities.js';
+import { _runListSave } from './data-list-saves.js';
+
+export function getModules(cid) {
   if (_cache.modules[cid] !== undefined) return _cache.modules[cid];
   // Pre-init fallback
   try {
@@ -21,7 +25,7 @@ function getModules(cid) {
     return [];
   }
 }
-function saveModules(cid, arr) {
+export function saveModules(cid, arr) {
   var prev = _loadPersistedCourseFieldSnapshot('modules', cid, (_cache.modules && _cache.modules[cid]) || []);
   _saveCourseField('modules', cid, arr);
   if (!_writesEnabled() || !_isUuid(cid)) return;
@@ -31,9 +35,9 @@ function saveModules(cid, arr) {
 }
 
 /* Per-course save lock — same pattern as students / assessments. */
-var _moduleSaveQueue = {};
+export var _moduleSaveQueue = {};
 
-function _moduleChanged(before, after, beforeIdx, afterOrder) {
+export function _moduleChanged(before, after, beforeIdx, afterOrder) {
   var beforeOrder = before.sortOrder != null ? Number(before.sortOrder) : beforeIdx;
   return (
     (before.name || '') !== (after.name || '') ||
@@ -54,7 +58,7 @@ function _moduleChanged(before, after, beforeIdx, afterOrder) {
  * @param {Record<string, unknown>} arrById
  * @returns {Promise<void>[]}
  */
-function _deleteRemovedModules(cid, prev, arrById) {
+export function _deleteRemovedModules(cid, prev, arrById) {
   /** @type {Promise<void>[]} */
   const ops = [];
   prev.forEach(function (m) {
@@ -70,7 +74,7 @@ function _deleteRemovedModules(cid, prev, arrById) {
   return ops;
 }
 
-function _persistModulesToCanonical(cid, prev, arr) {
+export function _persistModulesToCanonical(cid, prev, arr) {
   var sb = getSupabase();
   if (!sb || !window.v2 || !window.v2.upsertModule) return;
   // Every write is in the outbox before this returns (shared/data-list-saves.js).
@@ -129,11 +133,11 @@ function _persistModulesToCanonical(cid, prev, arr) {
   return _moduleSaveQueue[cid];
 }
 
-function getModuleById(cid, moduleId) {
+export function getModuleById(cid, moduleId) {
   return getModules(cid).find(u => u.id === moduleId);
 }
 
-function getNotes(cid) {
+export function getNotes(cid) {
   if (_cache.notes[cid] !== undefined) return _cache.notes[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-notes-' + cid))) || {};
@@ -147,10 +151,10 @@ function getNotes(cid) {
    "edit" = delete + insert). Ids come from get_student_profile at load time
    and from upsert_note responses, so editing a note loaded in an earlier
    session replaces its rows instead of adding another. */
-var _noteIds = {};
-var _noteSaveQueue = {};
+export var _noteIds = {};
+export var _noteSaveQueue = {};
 
-function saveNotes(cid, obj) {
+export function saveNotes(cid, obj) {
   var prev = _loadPersistedCourseFieldSnapshot('notes', cid, (_cache.notes && _cache.notes[cid]) || {});
   _saveCourseField('notes', cid, obj);
   if (!_writesEnabled() || !_isUuid(cid)) return;
@@ -158,7 +162,7 @@ function saveNotes(cid, obj) {
   _persistNotesToCanonical(cid, prev, obj);
 }
 
-function _persistNotesToCanonical(cid, prev, obj) {
+export function _persistNotesToCanonical(cid, prev, obj) {
   var sb = getSupabase();
   if (!sb || !window.v2 || !window.v2.addNote) return;
   var tail = _noteSaveQueue[cid] || Promise.resolve();
@@ -218,7 +222,7 @@ function _persistNotesToCanonical(cid, prev, obj) {
 }
 
 /* ── Flags ──────────────────────────────────────────────────── */
-function getFlags(cid) {
+export function getFlags(cid) {
   if (_cache.flags[cid] !== undefined) return _cache.flags[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-flags-' + cid))) || {};
@@ -227,13 +231,13 @@ function getFlags(cid) {
     return {};
   }
 }
-function saveFlags(cid, obj) {
+export function saveFlags(cid, obj) {
   _saveCourseField('flags', cid, obj);
 }
-function isStudentFlagged(cid, sid) {
+export function isStudentFlagged(cid, sid) {
   return !!getFlags(cid)[sid];
 }
-function toggleFlag(cid, sid) {
+export function toggleFlag(cid, sid) {
   const flags = getFlags(cid);
   var nextFlagged = !flags[sid];
   if (nextFlagged) flags[sid] = true;
@@ -256,7 +260,7 @@ function toggleFlag(cid, sid) {
 }
 
 /* ── Goals & Reflections Storage ───────────────────────────── */
-function getGoals(cid) {
+export function getGoals(cid) {
   if (_cache.goals[cid] !== undefined) return _cache.goals[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-goals-' + cid))) || {};
@@ -265,18 +269,18 @@ function getGoals(cid) {
     return {};
   }
 }
-function saveGoals(cid, obj) {
+export function saveGoals(cid, obj) {
   _saveCourseField('goals', cid, obj);
 }
 
 /* When each goal was set (last saved): { sid: { sectionId: ISO date } }.
    Signed in, the server's dates fill it as the class loads; a goal saved here
    dates itself at once, and in Demo Mode that is the only source. */
-function getGoalDates(cid) {
+export function getGoalDates(cid) {
   if (_cache.goalDates[cid] !== undefined) return _cache.goalDates[cid];
   return _safeParseLS('gb-goal-dates-' + cid, {}) || {};
 }
-function setGoalDate(cid, sid, sectionId, date) {
+export function setGoalDate(cid, sid, sectionId, date) {
   var all = Object.assign({}, getGoalDates(cid));
   var mine = Object.assign({}, all[sid] || {});
   if (date) mine[sectionId] = date;
@@ -285,7 +289,7 @@ function setGoalDate(cid, sid, sectionId, date) {
   _cache.goalDates[cid] = all;
   _safeLSSet('gb-goal-dates-' + cid, JSON.stringify(all));
 }
-async function _loadGoalDates(cid) {
+export async function _loadGoalDates(cid) {
   if (!_useSupabase || !window.v2 || !window.v2.listCourseGoalDates) return;
   try {
     var res = await window.v2.listCourseGoalDates(cid);
@@ -303,12 +307,12 @@ async function _loadGoalDates(cid) {
    { sid: { termKey: { coreId: { level 1–4, text, goal, date } } } }.
    termKey is 'T' + the term's ordinal, or '' for a class without terms. The
    student's own words, entered by the teacher; never a teacher's grade. */
-function getCoreSelf(cid) {
+export function getCoreSelf(cid) {
   if (_cache.coreSelf[cid] !== undefined) return _cache.coreSelf[cid];
   return _safeParseLS('gb-core-self-' + cid, {}) || {};
 }
 /* Saves one self-assessment (entry null, or with nothing in it, removes it). */
-function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
+export function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
   var level = entry && entry.level >= 1 && entry.level <= 4 ? Number(entry.level) : null;
   var text = entry && entry.text ? String(entry.text).trim() : '';
   var goal = entry && entry.goal ? String(entry.goal).trim() : '';
@@ -325,7 +329,7 @@ function saveCoreSelfAssessment(cid, sid, termKey, coreId, entry) {
     window.v2.saveCoreSelfAssessment(sid, coreId, termKey || '', level, text, goal);
   }
 }
-async function _loadCoreSelf(cid) {
+export async function _loadCoreSelf(cid) {
   if (!_useSupabase || !window.v2 || !window.v2.listCourseCoreSelfAssessments) return;
   try {
     var res = await window.v2.listCourseCoreSelfAssessments(cid);
@@ -339,7 +343,7 @@ async function _loadCoreSelf(cid) {
   }
 }
 
-function getReflections(cid) {
+export function getReflections(cid) {
   if (_cache.reflections[cid] !== undefined) return _cache.reflections[cid];
   try {
     return JSON.parse(/** @type {string} */ (localStorage.getItem('gb-reflections-' + cid))) || {};
@@ -348,6 +352,48 @@ function getReflections(cid) {
     return {};
   }
 }
-function saveReflections(cid, obj) {
+export function saveReflections(cid, obj) {
   _saveCourseField('reflections', cid, obj);
 }
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, {
+  saveModules,
+  _moduleChanged,
+  _deleteRemovedModules,
+  _persistModulesToCanonical,
+  saveNotes,
+  _persistNotesToCanonical,
+  saveFlags,
+  getGoals,
+  saveGoals,
+  getGoalDates,
+  setGoalDate,
+  _loadGoalDates,
+  saveCoreSelfAssessment,
+  _loadCoreSelf,
+  getReflections,
+  saveReflections,
+});
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getModules: { get: () => getModules, set: value => (getModules = value), configurable: true },
+  _moduleSaveQueue: { get: () => _moduleSaveQueue, set: value => (_moduleSaveQueue = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getModuleById: { get: () => getModuleById, set: value => (getModuleById = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getNotes: { get: () => getNotes, set: value => (getNotes = value), configurable: true },
+  _noteIds: { get: () => _noteIds, set: value => (_noteIds = value), configurable: true },
+  _noteSaveQueue: { get: () => _noteSaveQueue, set: value => (_noteSaveQueue = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getFlags: { get: () => getFlags, set: value => (getFlags = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  isStudentFlagged: { get: () => isStudentFlagged, set: value => (isStudentFlagged = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  toggleFlag: { get: () => toggleFlag, set: value => (toggleFlag = value), configurable: true },
+  // @ts-expect-error: a test sets this function (rules.mjs, TEST_SEAMS)
+  getCoreSelf: { get: () => getCoreSelf, set: value => (getCoreSelf = value), configurable: true },
+});
