@@ -7,7 +7,6 @@ import { AssignViews } from './assign-views.js';
 import { CritComment } from './crit-comment.js';
 import { FactorField } from './factor-field.js';
 import { esc } from '../shared/html.js';
-import { moduleScript } from '../shared/module-script.js';
 
 export const AssignFormTips = (function () {
   'use strict';
@@ -426,14 +425,10 @@ export const AssignFormTips = (function () {
   function _afLoadCore() {
     if (window.BANK_CORE_COMPETENCIES || pageState._afCoreLoading || typeof document === 'undefined')
       return pageState._afCoreLoading;
-    pageState._afCoreLoading = new Promise(
-      /** @param {(value?: any) => void} resolve */ function (resolve) {
-        var s = moduleScript('/shared/bank-core-competencies.js');
-        s.onload = s.onerror = function () {
-          resolve();
-        };
-        document.head.appendChild(s);
-      },
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    pageState._afCoreLoading = import('../shared/bank-core-competencies.js').then(
+      function () {},
+      function () {},
     );
     return pageState._afCoreLoading;
   }

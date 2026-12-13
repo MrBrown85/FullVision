@@ -101,8 +101,8 @@ const PRECACHE_URLS = [
   '/shared/comment-bank.js',
   // Demo Mode's sample class (DEFAULT_COURSES) is read from this file on
   // every start, never from the saved classes, so an offline start needs
-  // it. The address is exactly the one shared/data-demo.js _loadSeedScript asks.
-  '/shared/seed-data.js?v=48',
+  // it. The address is exactly the one shared/data-demo.js _loadSeedScript imports.
+  '/shared/seed-data.js',
   '/shared/bank-core-competencies.js',
   // Loaded on demand, never by a page's tags, and needed offline: without
   // them an offline teacher gets other words, not an error. Generate drafts

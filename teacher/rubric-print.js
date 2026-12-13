@@ -33,7 +33,6 @@
 import { PrintBox } from './print-box.js';
 import { RubricPrintControls } from './rubric-print-controls.js';
 import { formatPointsPercent, pieceTotal } from '../shared/calc.js';
-import { moduleScript } from '../shared/module-script.js';
 
 export const RubricPrint = (function () {
   'use strict';
@@ -293,17 +292,16 @@ export const RubricPrint = (function () {
     if (_bankLoading) return _bankLoading;
     // No page to load into (a test, a worker): the other wording stays.
     if (typeof document === 'undefined' || !document.head) return Promise.resolve(false);
-    _bankLoading = new Promise(function (resolve) {
-      var s = moduleScript('/shared/bank-proficiency.js');
-      s.onload = function () {
-        resolve(!!window.BANK_PROFICIENCY);
-      };
-      s.onerror = function () {
+    // A module, by its own import(): a literal path, so a build that follows imports finds it.
+    _bankLoading = import('../shared/bank-proficiency.js').then(
+      function () {
+        return !!window.BANK_PROFICIENCY;
+      },
+      function () {
         _bankLoading = null;
-        resolve(false);
-      };
-      document.head.appendChild(s);
-    });
+        return false;
+      },
+    );
     return _bankLoading;
   }
 
