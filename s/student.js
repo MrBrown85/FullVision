@@ -689,6 +689,11 @@ export var StudentPage = (function () {
   function loadDemoTemplates(done) {
     if (typeof QUESTIONNAIRE_TEMPLATES !== 'undefined') return done();
     var s = document.createElement('script');
+    const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
+    pre.rel = 'modulepreload';
+    pre.href = '../shared/questionnaire-templates.js';
+    document.head.appendChild(pre);
+    s.type = 'module'; // shared/questionnaire-templates.js is a module (docs/plans/es-modules-plan.md)
     s.src = '../shared/questionnaire-templates.js';
     s.onload = done;
     s.onerror = done;

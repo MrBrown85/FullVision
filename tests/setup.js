@@ -415,7 +415,7 @@ await loadModule('teacher/grade-report.js');
 await loadModule('teacher/report-one.js');
 await loadModule('teacher/report-preview.js');
 load('vendor/qrcode.js');
-load('shared/questionnaire-templates.js');
+await loadModule('shared/questionnaire-templates.js');
 await loadModule('shared/questionnaires.js');
 await loadModule('teacher/qr-slips.js');
 await loadModule('teacher/question-cards.js');
