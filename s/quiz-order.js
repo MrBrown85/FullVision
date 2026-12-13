@@ -6,7 +6,11 @@
    neighbour where it stands, glides both (FLIP; a fade under Reduce Motion), keeps the focus on the button pressed
    and says the new place to a screen reader. s/quiz-model.js reads the reply and the answer through kept, s/question-
    kinds.js draws through body, s/quiz.js moves through pressed and place. Text reaches the HTML only through esc. */
-window.StudentQuizOrder = (function () {
+import { ICON16_GRIP, icon16 } from '../shared/html.js';
+import { quizOrderForm, quizOrderText, quizOrderWords } from '../shared/quiz-order.js';
+import { quizTryChoices } from '../shared/quiz-try-rules.js';
+
+export const StudentQuizOrder = (function () {
   'use strict';
 
   const GLIDE_MS = 220;
@@ -147,3 +151,5 @@ window.StudentQuizOrder = (function () {
 
   return { SAMPLE: SAMPLE, kept: kept, describe: describe, body: body, pressed: pressed, place: place, press: press };
 })();
+
+window.StudentQuizOrder = StudentQuizOrder; // bridge until the classic files that read it import it

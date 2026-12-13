@@ -97,6 +97,15 @@ describe('readers.mjs testSets: the names a test sets on the global object', () 
     });
     expect([...testSets(repo).keys()]).toEqual(['pageStub']);
   });
+
+  it('reads a set through a name given the global object, as a page script that writes `const w = window`', () => {
+    const src =
+      'await page.evaluate(() => {\n  const w = /** @type {any} */ (window);\n  const real = w.reload;\n' +
+      '  w.reload = () => real();\n  let g;\n  g = globalThis;\n  g.other = 1;\n});\n';
+    expect([...testSets(memRepo({ 'e2e/a.spec.js': src })).keys()].sort()).toEqual(['other', 'reload']);
+    // A name given anything else is not the global object.
+    expect(sets('const w = makeStub();\nw.reload = () => 1;\n')).toEqual([]);
+  });
 });
 
 describe('rule TEST_SEAMS: a function a test stubs', () => {
