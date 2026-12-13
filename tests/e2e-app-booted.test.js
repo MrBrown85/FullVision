@@ -23,10 +23,6 @@ const ON_PURPOSE = new Map([
   ['demo-mode-pill.spec.js:102', 'leaves for the sign-in page at once'],
   ['signup-confirmation.spec.js:91', 'leaves for the sign-in page at once'],
   ['mobile-bulletins.spec.js:20', 'only writes localStorage, then reloads'],
-  [
-    'reduce-motion-identity.spec.js:139',
-    'its saved fingerprint (e2e/fixtures/reduce-motion-off.json) was taken from a page moved during boot; re-record it with FV_WRITE_FP=1 and add appBooted together',
-  ],
 ]);
 
 const ACTS = /Router\.navigate|page\.goto\(|page\.reload\(|page\.evaluate\(/;
