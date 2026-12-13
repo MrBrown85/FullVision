@@ -1,6 +1,7 @@
 // @ts-check
 /* Demo Mode's data code: the sample class's script, the student features switch, Reset Demo Data and Leave Demo Mode.
    Moved from shared/data.js on 2026-11-12 (S19 split, move only). */
+import { moduleScript } from './module-script.js';
 
 /* seed-data.js, fetched once, in Demo Mode only. It holds the demo class
    (DEFAULT_COURSES), read when the classes are, and seedIfNeeded. Resolves
@@ -11,8 +12,7 @@ export function _loadSeedScript() {
   if (typeof DEFAULT_COURSES !== 'undefined') return Promise.resolve();
   if (!_seedScript) {
     _seedScript = new Promise(function (/** @type {() => void} */ resolve) {
-      var s = document.createElement('script');
-      s.src = '/shared/seed-data.js?v=48';
+      var s = moduleScript('/shared/seed-data.js?v=48');
       s.onload = resolve;
       s.onerror = function () {
         _seedScript = null;

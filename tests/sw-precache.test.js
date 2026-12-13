@@ -59,7 +59,7 @@ describe('service worker precache list', () => {
      and Reports threw. The cached address must be the one data.js asks. */
   it('covers the Demo Mode class file at the address shared/data.js loads it from', () => {
     const data = appSource(resolve(root, 'shared/data-demo.js'));
-    const m = data.match(/function _loadSeedScript\(\)[\s\S]*?\.src = '([^']+)'/);
+    const m = data.match(/function _loadSeedScript\(\)[\s\S]*?(?:\.src = |moduleScript\()'([^']+)'/);
     expect(m).not.toBeNull();
     expect(m[1]).toMatch(/^\/shared\/seed-data\.js/);
     expect(urls).toContain(m[1]);

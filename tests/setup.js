@@ -237,12 +237,14 @@ await loadModule('shared/line-icons-more.js');
 // Only those two are taken from it here, run inside a function so nothing
 // else of the file becomes global: seeding stays the stub above, and a test
 // that wants the sample class runs seed-data.js and seedIfNeeded itself.
+// The file is a module: its bridge (Object.assign(window, …)) writes to a
+// window of the function's own, which reads through to the real one.
 Object.assign(
   globalThis,
   runInThisContext(
-    '(function () {\n' +
+    '(function (window) {\n' +
       appSource(resolve(root, 'shared/seed-data.js')) +
-      '\nreturn { DEFAULT_COURSES: DEFAULT_COURSES, LEARNING_MAP: LEARNING_MAP };\n})()',
+      '\nreturn { DEFAULT_COURSES: DEFAULT_COURSES, LEARNING_MAP: LEARNING_MAP };\n})(Object.create(globalThis))',
     { filename: 'shared/seed-data.js' },
   ),
 );
@@ -379,11 +381,11 @@ await loadModule('teacher/report-legend.js');
 await loadModule('teacher/report-student-page.js');
 await loadModule('teacher/report-sheets.js');
 await loadModule('teacher/report-issues.js');
-load('shared/comment-bank.js');
+await loadModule('shared/comment-bank.js');
 await loadModule('teacher/comment-realiser.js');
 await loadModule('teacher/comment-lint.js');
-load('shared/bank-comment.js');
-load('shared/bank-sets.js');
+await loadModule('shared/bank-comment.js');
+await loadModule('shared/bank-sets.js');
 await loadModule('teacher/comment-bank-habits.js');
 await loadModule('teacher/comment-bank.js');
 await loadModule('teacher/comment-personal.js');
