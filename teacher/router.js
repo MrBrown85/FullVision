@@ -1,6 +1,6 @@
 // @ts-check
 /* ── gb-router.js — SPA router on real paths (/dashboard, /gradebook?course=…) ── */
-window.Router = (function () {
+var Router = (function () {
   'use strict';
 
   /** @type {Record<string, RouterPage>} */
@@ -93,7 +93,7 @@ window.Router = (function () {
   /** @type {RouterPage | null} */ var _currentPage = null;
   /** @type {string | null} */ var _currentUrl = null;
   var _routeSeq = 0;
-  var _booted = false;
+  let _booted = false;
 
   /** @param {string} path */
   function _isRoute(path) {
