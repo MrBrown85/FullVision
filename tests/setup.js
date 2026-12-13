@@ -714,7 +714,7 @@ await loadModule('teacher/gradebook-toolbar.js');
 await loadModule('teacher/top-bar.js');
 await loadModule('teacher/router-held-press.js');
 await loadModule('teacher/router-imports.js');
-load('teacher/router.js');
+await loadModule('teacher/router.js');
 
 // Restore real setTimeout after loading (tests may need it)
 globalThis.setTimeout = _realSetTimeout;
