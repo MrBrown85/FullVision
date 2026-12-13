@@ -10,6 +10,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 const LAB = 'sci8a1'; // Cell Microscope Lab: an Advanced rubric, with sample work
 const MAX = 72;
@@ -17,6 +18,7 @@ const MAX = 72;
 async function openGrader(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a1'));
   const sid = await page.evaluate(() => {
     const cid = getActiveCourse();

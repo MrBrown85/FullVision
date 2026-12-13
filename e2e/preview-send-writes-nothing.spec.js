@@ -5,6 +5,7 @@
  * stored work, and leave the teacher's data as it was. The roster's selected student is the one shown.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -19,6 +20,7 @@ test('Hand In My Work in the preview: Check and Send, a photo, a note and Send w
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a21');
@@ -97,6 +99,7 @@ test('View as Student opens the student selected in the roster', async ({ page }
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');

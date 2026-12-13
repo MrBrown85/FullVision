@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Nov 3 sweep (step 4 group 3 #23): cards showed the category, rubric and
    dates, but not how the work is scored or its Factor; Lab 1's 2x showed
@@ -8,6 +9,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 test('a card names its scoring and a Factor other than 1×', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const ids = await page.evaluate(() => {
     const list = getAssessments('sci8');

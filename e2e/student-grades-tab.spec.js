@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Grades tab (redesign R4, R5): Assessments and Grade Breakdown in one
    tab, for every class. Demo Mode, Mei Wong (st23) in Science 8. */
@@ -6,6 +7,7 @@ import { test, expect } from '@playwright/test';
 async function open(page, on) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   if (on) await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await page.evaluate(() => window.Router.navigate('/student?id=st23&course=sci8&tab=comps'));

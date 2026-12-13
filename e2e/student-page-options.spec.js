@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { outboxNeverWritten } from './outbox-read.js';
+import { appBooted } from './app-booted.js';
 
 // Per-student options on the Student Page (docs/plans/per-student-options-plan.md,
 // Layout A), in Demo Mode: Class Settings › Student Page, a student's name
@@ -10,6 +11,7 @@ import { outboxNeverWritten } from './outbox-read.js';
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () => {
       var cid = typeof getActiveCourse === 'function' && getActiveCourse();

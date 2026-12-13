@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { PHONE, CHROMEBOOK, fits, named, contrast } from './student-card-fake.js';
+import { appBooted } from './app-booted.js';
 
 /* Your Feedback (S4-F3; the Student Feedback Screen board, Dec 2026), in Demo Mode, against the
    built site with the live site's CSP: opened from My Learning's Your
@@ -169,6 +170,7 @@ test.describe('inside Preview as Student', () => {
     page.on('pageerror', e => errors.push(String(e)));
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(
       () => {
         var cid = typeof getActiveCourse === 'function' && getActiveCourse();

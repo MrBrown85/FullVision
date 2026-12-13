@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Preview as Student shows a quiz and sends nothing (docs/plans/quizzes-plan.md Q3b), in Demo Mode with
    the quizzes switch on: the sample quiz, assigned, opened in the preview's device. */
@@ -19,6 +20,7 @@ test('the preview shows the quiz, keeps the answers in the device, and sends and
   });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   const opened = await page.evaluate(() => {
     setStudentPageSwitch('sci8', true);

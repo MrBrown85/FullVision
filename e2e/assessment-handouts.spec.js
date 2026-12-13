@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { pagesPdf } from '../tests/fixtures/pdf-fixtures.mjs';
+import { appBooted } from './app-booted.js';
 
 /* Handouts and Links (boards 3a and 3b of the Assessment Form canvas), in
    Demo Mode: on the assessment form, under the Description, a teacher adds
@@ -16,6 +17,7 @@ const SHOTS = process.env.NIGHT_SHOTS || '';
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(cid => getAssessments(cid).length > 0 && getStudents(cid).length > 0, CID);
 }
 

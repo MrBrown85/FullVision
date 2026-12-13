@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { gotoApp, clickAction, getText } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* Pins what the gradebook's sorting and filters do today, in Demo Mode on
    Science 8 (sci8), before any split of teacher/page-gradebook.js: the
@@ -13,6 +14,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }

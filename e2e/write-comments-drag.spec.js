@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { sampleQuizzesUnreturned } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* Write Comments: the handle on a sentence drags it, and what it does is
    seen (docs/plans/write-comments-plan.md). The sentence lifts and follows
@@ -18,6 +19,7 @@ async function open(page) {
   await sampleQuizzesUnreturned(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(r => window.Router.navigate(r), '/reports');
   await page.locator('#tq-narrative').waitFor({ state: 'attached' });

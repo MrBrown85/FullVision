@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { quizCardOn } from './demo-quizzes.js';
 import { quizCardOff } from './quiz-card-off.js';
+import { appBooted } from './app-booted.js';
 
 /* Results by Question on the Class Results panel (Quiz Answers Board, slice G9), in Demo Mode with the sample
    quiz (Plant Growth Quick Check, seeded answers): one row a question in quiz order with its counts, share
@@ -15,6 +16,7 @@ async function openPanel(page, aid, card = false) {
   await (card ? quizCardOn(page) : quizCardOff(page));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     setStudentPageSwitch('sci8', true);

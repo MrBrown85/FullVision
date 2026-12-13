@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* The Print Reports box asks which paper (teacher/report-print-paper.js,
    page-reports.js _issuePaper). A teacher's class had been left on Legal
@@ -23,6 +24,7 @@ async function openReports(page, paper) {
   await page.clock.setFixedTime(new Date('2026-11-12T12:00:00'));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   // The class's paper as the teacher's preferences hold it (page-reports.js _loadPaper).
   if (paper) await page.evaluate(p => saveViewPref('gb-report-paper-sci8', p), paper);

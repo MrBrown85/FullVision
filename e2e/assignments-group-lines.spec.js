@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Assignments page's grading list on group work whose rows split (teacher/assign-group-lines.js;
    docs/plans/graded-for-plan.md). Found Dec 2 in Demo Mode on Light Refraction Lab, Aiden and Olivia's pair piece:
@@ -22,6 +23,7 @@ async function setUp(page, { checklists = 'hide', apart = true } = {}) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const ok = await page.evaluate(
     ({ aid, olivia, inquiry, data, apart, checklists }) => {

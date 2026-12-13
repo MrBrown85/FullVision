@@ -7,6 +7,7 @@
  *   FV_TRANSCRIBE_MODEL=1 FV_WEBKIT=1 PORT=8420 npx playwright test e2e/grader-transcript-real.spec.js --project=webkit-teacher
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.skip(!process.env.FV_TRANSCRIBE_MODEL, 'needs the real model: FV_TRANSCRIBE_MODEL=1');
 test.use({ serviceWorkers: 'block', viewport: { width: 1440, height: 900 } });
@@ -25,6 +26,7 @@ test('the real model writes out the Demo recording on this computer, under the l
   await page.addInitScript(() => localStorage.setItem('fv-build-recordings', '1'));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () =>
       typeof RecordingData !== 'undefined' &&

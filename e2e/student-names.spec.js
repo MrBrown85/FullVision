@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* One name on screen for a student: the preferred name, then the last
    name. Demo Mode's Jasper Gill goes by Jas, so every view says "Jas Gill",
@@ -8,6 +9,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }
 

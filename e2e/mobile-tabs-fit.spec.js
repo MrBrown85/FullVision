@@ -6,6 +6,7 @@
  * long class name, so the bar has its Demo pill, its name and ⋯ to fit.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 import { FONTS, useFont } from './wide-font.js';
 
 test.use({ viewport: { width: 375, height: 667 }, isMobile: true, hasTouch: true });
@@ -14,6 +15,7 @@ async function open(page, tab) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/teacher-mobile\//);
+  await appBooted(page);
   await page.evaluate(() => {
     COURSES[getActiveCourse()].name = 'Science 8 Block A Extended Name';
   });

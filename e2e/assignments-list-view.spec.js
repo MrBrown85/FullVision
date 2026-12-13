@@ -7,6 +7,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { openView, chosenView } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 test.beforeEach(({ page }) => demoStudentPageOff(page));
 
@@ -30,6 +31,7 @@ test('List: change many rows at once, sort and keep the order, drag a row, open 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     var cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).length > 0;

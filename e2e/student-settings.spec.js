@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { CECE, fakeStudentSubmit, id, sampleCard, samplePage } from '../tests/helpers/fake-student-submit.js';
 import { TODAY, KEY, CHROMEBOOK, serve, stored, fits, named, contrast, signIn } from './student-card-fake.js';
+import { appBooted } from './app-booted.js';
 
 /* Settings on the student page (Colin, 2026-11-17: "let's replace the log
    out button and the class picker button at the top with a gear icon.
@@ -444,6 +445,7 @@ test.describe('Preview as Student: Settings on the Chromebook', () => {
     });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => {
       const cid = typeof getActiveCourse === 'function' && getActiveCourse();
       return !!cid && getStudents(cid).length > 0;

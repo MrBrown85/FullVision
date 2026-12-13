@@ -5,6 +5,7 @@
  * the class's terms dated from its own today. The Quiz card's row keeps three answers.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // A wide face as a Chromebook, Windows or CI's Linux draws it, forced on every element.
 const WIDE =
@@ -32,6 +33,7 @@ test.beforeEach(async ({ page }) => {
 async function demo(page, quizzes) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   return page.evaluate(on => {
     const cid = 'sci8';

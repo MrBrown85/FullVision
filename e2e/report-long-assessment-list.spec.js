@@ -15,6 +15,7 @@
  * layouts and on its own under the letterhead.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 // 27 students' reports with 100 rows each take a while on a CI runner.
 test.describe.configure({ mode: 'parallel', timeout: 120_000 });
@@ -53,6 +54,7 @@ async function previewRows(page) {
 async function openWith(page, total, setup = 'conference-pack') {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const n = await page.evaluate(total => {
     const cid = 'sci8';

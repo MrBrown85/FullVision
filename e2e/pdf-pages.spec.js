@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { pagesPdf, lockedPdf, damagedPdf } from '../tests/fixtures/pdf-fixtures.mjs';
+import { appBooted } from './app-booted.js';
 
 /* A PDF becomes pages in the browser (S5 PDF): shared/photo-readers.js gives
    PhotoShrink its openPdf, backed by pdf.js in vendor/pdfjs/. Run against the
@@ -189,6 +190,7 @@ test('offline: on a device that has loaded the app, a PDF chosen offline still b
 }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.evaluate(() => navigator.serviceWorker.ready);
   // The worker controls the page after a reload; then the network goes.
   await page.reload();

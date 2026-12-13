@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The dashboard's next steps (Nov 2 mockup): a level's students on a
    competency come with the band's shared next step. In the Competencies
@@ -19,6 +20,7 @@ async function open(page) {
   await page.addInitScript(() => localStorage.setItem('fv-dash-comp-span:sci8', 'year'));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const step = await page.evaluate(() => {

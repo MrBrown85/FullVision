@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Quick Report's columns in a Proficiency class (DECISIONS, "The Quick
    Report's columns", 2026-11-12), as One Report prints them: a class with
@@ -28,6 +29,7 @@ const WIDE_FONT = `.report-sheet, .report-sheet * {
 async function openDemo(page, wide) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   if (wide) await page.addStyleTag({ content: WIDE_FONT });
 }

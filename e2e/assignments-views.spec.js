@@ -18,6 +18,7 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
 import { openView } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 // No script error anywhere in this file: each page's errors are kept and checked when its test ends.
 const ERRORS = new WeakMap();
@@ -55,6 +56,7 @@ async function openDemo(page, before, arg) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).length > 0;

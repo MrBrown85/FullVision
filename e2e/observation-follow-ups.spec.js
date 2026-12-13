@@ -7,6 +7,7 @@
  * follow-ups (Ethan Dubois, "Needed a few reminders...").
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const SEEDED = 'qo_seed_st6_0';
 
@@ -14,6 +15,7 @@ async function enterDemo(page, phone) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(phone ? /teacher-mobile\// : /\/dashboard/);
+  await appBooted(page);
 }
 
 const openConcerns = page => page.evaluate(() => getOpenConcerns(getActiveCourse()).length);
