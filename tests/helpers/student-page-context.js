@@ -69,6 +69,13 @@ import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+/* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
+   so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
+function asScript(file) {
+  const text = appSource(file);
+  return sourceTypeOf(readFileSync(file, 'utf8')) === 'module' ? '{' + text + '\n}' : text;
+}
+
 /** The scripts s/index.html loads, as paths from the repo root. */
 export function studentPageScripts() {
   const html = readFileSync(resolve(ROOT, 's/index.html'), 'utf8');
@@ -255,12 +262,15 @@ export function openStudentPage(opts = {}) {
     setTimeout(() => {
       pending -= 1;
       if (net.fail(src)) return el.onerror && el.onerror();
-      vm.runInContext(appSource(resolve(ROOT, 's', src)), ctx, { filename: src }); // a module's text as a script
+      // A module's text in a block (asScript): a file index.html ran already may be fetched again (an older copy).
+      vm.runInContext(asScript(resolve(ROOT, 's', src)), ctx, { filename: src });
       return el.onload && el.onload();
     }, 0);
     return append(el);
   };
-  studentPageScripts().forEach(f => vm.runInContext(appSource(resolve(ROOT, f)), ctx, { filename: f }));
+  // A module in a block (asScript): what it offers reaches the page through its bridge (window.X = X), which a test
+  // can take away again.
+  studentPageScripts().forEach(f => vm.runInContext(asScript(resolve(ROOT, f)), ctx, { filename: f }));
 
   const app = document.createElement('div');
   app.id = 'app';

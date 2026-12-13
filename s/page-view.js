@@ -44,7 +44,11 @@
    it comes back (docs/decisions/2026-12-04-handed-in-stays.md); My Learning is their report card, the grade and every piece
    handed in or returned, each opening its feedback; Reflect is the
    questionnaires, each called a reflection. */
-window.StudentPageView = (function () {
+import { FbRubric } from './fb-rubric.js';
+import { StudentPageReflections } from './page-reflections.js';
+import { StudentPageWork } from './page-work.js';
+
+export const StudentPageView = (function () {
   'use strict';
   /* In page-reflections.js (moved 2026-12-04). */
   var questionnairesBody = StudentPageReflections.questionnairesBody;
@@ -2714,3 +2718,5 @@ window.StudentPageView = (function () {
     bandHtml: bandHtml,
   };
 })();
+
+window.StudentPageView = StudentPageView; // bridge until the classic files that read it import it

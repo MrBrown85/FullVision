@@ -32,7 +32,7 @@
    throw into a draw and never every score.
 
    Pure: no DOM, no network, no storage, no clock. Nothing uses it yet. */
-window.StudentView = (function () {
+export const StudentView = (function () {
   'use strict';
 
   var NOT_READY = 'RETURNED_NOT_LOADED';
@@ -1989,3 +1989,5 @@ window.StudentView = (function () {
     learningOn: learningOn,
   };
 })();
+
+window.StudentView = StudentView; // bridge until the classic files that read it import it

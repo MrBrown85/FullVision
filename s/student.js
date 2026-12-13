@@ -29,6 +29,8 @@
 
    The render functions are pure (state in, HTML out) and exposed as
    StudentPage._test for tests. */
+import { StudentGrowBox } from './grow-box.js';
+
 /**
  * @typedef {Object} StudentPageState
  * @property {string} screen
@@ -94,7 +96,7 @@
  * @property {any} [demoParts]
  * @property {any} [demoContext]
  */
-var StudentPage = (function () {
+export var StudentPage = (function () {
   'use strict';
 
   // A slip's code is six characters, a card's eight (Colin, Nov 10), from
@@ -1302,3 +1304,9 @@ var StudentPage = (function () {
   };
   return api;
 })();
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  StudentPage: { get: () => StudentPage, set: value => (StudentPage = value) },
+});

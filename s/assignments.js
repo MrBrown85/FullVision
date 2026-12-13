@@ -84,7 +84,7 @@
         typeof (/** @type {StudentPageFull} */ (StudentPage).groupOf) === 'function'
           ? /** @type {StudentPageFull} */ (StudentPage).groupOf(state)
           : null;
-      let view = StudentView.fromPage(reply, state.page, work, feedback, groups);
+      let view = StudentView.fromPage(reply, state.page, work, /** @type {any} */ (feedback), groups);
       // Bulletins (s/bulletins.js): only with the build switch on and the server's answer in; else no tab.
       let bulletins =
         typeof (/** @type {StudentPageFull} */ (StudentPage).bulletinsOf) === 'function'
@@ -158,7 +158,7 @@
     };
     let page =
       typeof StudentPageView !== 'undefined'
-        ? StudentPageView.html(view, ui)
+        ? StudentPageView.html(/** @type {any} */ (view), /** @type {any} */ (ui))
         : '<p class="sp-lead sp-msg-calm sp-empty" role="status">Opening your page…</p>';
     return (
       page +
@@ -266,7 +266,7 @@
       viewOf: viewOf,
       /** @param {SvPiece} p */
       rowView: function (p) {
-        return StudentPageView.rowView(p);
+        return /** @type {any} */ (StudentPageView).rowView(p);
       },
       /** @param {SvView} v */
       counts: function (v) {

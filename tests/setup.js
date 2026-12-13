@@ -231,7 +231,7 @@ await loadModule('shared/html.js');
 await loadModule('shared/build-flags.js');
 // "Open this website in a new tab?" (a handout's link and a bulletin's ask it).
 await loadModule('shared/website-ask.js');
-load('shared/constants.js');
+await loadModule('shared/constants.js');
 await loadModule('shared/line-icons-more.js');
 // Demo Mode's class (DEFAULT_COURSES, LEARNING_MAP) lives in seed-data.js.
 // Only those two are taken from it here, run inside a function so nothing
@@ -335,7 +335,7 @@ await loadModule('shared/rubric-checks.js');
 await loadModule('shared/rubric-comments.js');
 await loadModule('shared/rubric-scale.js');
 await loadModule('shared/core-self.js');
-load('shared/student-view.js');
+await loadModule('shared/student-view.js');
 // Photos: shrinking and the queue that keeps them (Add Work in the grader).
 load('shared/photo-shrink.js');
 await loadModule('shared/quiz-picture-shrink.js');
@@ -356,7 +356,7 @@ await loadModule('s/page-work.js');
 await loadModule('s/fb-rubric-grid.js');
 await loadModule('s/fb-rubric.js');
 await loadModule('s/page-reflections.js');
-load('s/page-view.js');
+await loadModule('s/page-view.js');
 // A handout's pages on a card still to do, to swipe through.
 await loadModule('s/page-carousel.js');
 // Bulletins on the student's page, as teacher/app.html loads it for Preview as Student (B1d).

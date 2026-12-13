@@ -25,7 +25,7 @@
    calc.js and constants.js are fetched later, when the Assignments list is
    about to open (app.js): the score entries calc.js reads are built from
    the page's grades the first time calc.js asks. */
-var StudentData = (function () {
+export var StudentData = (function () {
   'use strict';
 
   // The page the edge function sends, as fromServer reshapes it. Fields typed `any` hold lists and maps whose
@@ -1049,3 +1049,6 @@ var StudentData = (function () {
     },
   };
 })();
+
+// The bridge: the classic files read these as globals until each imports them.
+Object.assign(window, { StudentData });

@@ -139,7 +139,8 @@ function studentSide() {
   if (side) return side;
   const page = openStudentPage();
   ['shared/constants.js', 'shared/calc.js', 'shared/student-view.js', 's/page-view.js'].forEach(f =>
-    vm.runInContext(appSource(resolve(ROOT, f)), page.ctx, { filename: f }),
+    // In a block: the page may have run these already, and a module's const cannot be declared twice.
+    vm.runInContext('{' + appSource(resolve(ROOT, f)) + '\n}', page.ctx, { filename: f }),
   );
   side = page;
   return side;
