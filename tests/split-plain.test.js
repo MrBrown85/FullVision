@@ -13,6 +13,7 @@ import {
   commentEnd,
   cutPlain,
   explain,
+  listsFile,
   proofReport,
   proveFromGit,
   provePlain,
@@ -935,5 +936,30 @@ describe('a second cut: an earlier declaration-only piece does not block the gap
     });
     expect(explain(r.common.concat(r.side ? r.sides[r.side] : r.sides.before))).toEqual([]);
     expect(r.ok).toBe(true);
+  });
+});
+
+describe('listsFile: a file named where it may be loaded', () => {
+  const PICK = 's/pick-list.js';
+  it('reads an import specifier against the file that holds it, so a same-named file elsewhere is not this one', () => {
+    expect(listsFile('teacher/q.js', "import { a } from '../shared/pick-list.js';\n", PICK)).toBe(false);
+    expect(listsFile('shared/q.js', "import { a } from './pick-list.js';\n", PICK)).toBe(false);
+    expect(listsFile('shared/q.js', "export * from './pick-list.js';\n", PICK)).toBe(false);
+    expect(listsFile('teacher/q.js', "import '../shared/pick-list.js';\n", PICK)).toBe(false);
+    expect(listsFile('teacher/q.js', "const m = import('../shared/pick-list.js');\n", PICK)).toBe(false);
+  });
+  it('still names it when the specifier resolves to it', () => {
+    expect(listsFile('shared/q.js', "import { a } from './pick-list.js';\n", 'shared/pick-list.js')).toBe(true);
+    expect(listsFile('teacher/q.js', "import { a } from '../s/pick-list.js';\n", PICK)).toBe(true);
+    expect(listsFile('tests/q.test.js', "import '../s/pick-list.js';\n", PICK)).toBe(true);
+  });
+  it('still catches a real on-demand fetch: import() of the file, or a script element naming it', () => {
+    expect(listsFile('teacher/q.js', "const m = () => import('../s/pick-list.js');\n", PICK)).toBe(true);
+    const tag = src => `const el = document.createElement('script');\nel.src = '${src}';\ndocument.head.append(el);\n`;
+    expect(listsFile('teacher/q.js', tag('/s/pick-list.js'), PICK)).toBe(true);
+    expect(listsFile('s/q.js', tag('pick-list.js'), PICK)).toBe(true);
+    /* A string that is not an import's is read against a page it cannot see, so it still matches by name. */
+    expect(listsFile('shared/q.js', tag('../shared/pick-list.js'), PICK)).toBe(true);
+    expect(listsFile('teacher/q.js', "const m = import('../s/' + 'pick-list.js');\n", PICK)).toBe(true);
   });
 });
