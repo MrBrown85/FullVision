@@ -119,4 +119,4 @@ export function _configFromTeacher(teacher, noted) {
 }
 
 // The bridge: the classic files read these as globals until each imports them.
-Object.assign(window, { _configFromTeacher });
+Object.assign(window, { _configFromTeacher, _notePrefSaves });
