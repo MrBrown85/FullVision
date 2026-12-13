@@ -189,16 +189,24 @@ describe('with the student page and Send Work on', () => {
 
   it('says how many days late, by the class’s day', () => {
     const a = { id: 'x', dueDate: '2026-01-10' };
-    const spy = vi.spyOn(globalThis, 'courseToday');
-    spy.mockReturnValue('2026-01-10');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('');
-    spy.mockReturnValue('2026-01-07');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('');
-    spy.mockReturnValue('2026-01-11');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('1 Day Late');
-    spy.mockReturnValue('2026-01-17');
-    expect(MGradePhotos.lateChip(CID, a)).toBe('7 Days Late');
-    expect(MGradePhotos.lateChip(CID, { id: 'y' })).toBe('');
+    // Set, not spyOn: courseToday is a getter and setter on window (shared/data.js's module bridge), and only the
+    // setter reaches the module's own calls too (rules.mjs, TEST_SEAMS).
+    const real = courseToday;
+    const spy = vi.fn();
+    globalThis.courseToday = spy;
+    try {
+      spy.mockReturnValue('2026-01-10');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('');
+      spy.mockReturnValue('2026-01-07');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('');
+      spy.mockReturnValue('2026-01-11');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('1 Day Late');
+      spy.mockReturnValue('2026-01-17');
+      expect(MGradePhotos.lateChip(CID, a)).toBe('7 Days Late');
+      expect(MGradePhotos.lateChip(CID, { id: 'y' })).toBe('');
+    } finally {
+      globalThis.courseToday = real;
+    }
   });
 
   it('the red count goes when nothing waits', () => {

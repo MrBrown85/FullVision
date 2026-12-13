@@ -1,5 +1,5 @@
 {
-  "lines": 705,
+  "lines": 708,
   "functions": {
     "window.requireAuth": 114,
     "window.signOut": 54

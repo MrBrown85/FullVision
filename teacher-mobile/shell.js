@@ -1037,7 +1037,7 @@
       if (action === 'm-settings') {
         // getLastSyncedAt() is an ISO string (data.js). Calling .toISOString()
         // on it threw, so the gear did nothing after the first sync.
-        var lastSyncedAt = window.GB ? window.GB.getLastSyncedAt() : null;
+        var lastSyncedAt = /** @type {string | Date | null} */ (window.GB ? window.GB.getLastSyncedAt() : null);
         if (lastSyncedAt instanceof Date) lastSyncedAt = lastSyncedAt.toISOString();
         MC.presentSheet(
           MSettingsSheet.html({ name: _userName, email: _userEmail, syncedAt: lastSyncedAt, version: APP_VERSION }),
