@@ -12,7 +12,10 @@
 // fails, so an approval is spent the moment the count moves on.
 //
 // Moving code between files changes no count (a split stays green), so every
-// count is a total over the app, never per file.
+// count is a total over the app, never per file. A file moved into the app
+// folders from outside them (the sign-in page script to shared/, Dec 13
+// 2026) is counted at REF too, at its new path (movedIn), so the move adds
+// nothing; what it held was there before, only uncounted.
 //
 //   node scripts/debt-counts.mjs                  print today's counts
 //   node scripts/debt-counts.mjs --compare REF    fail if any count is higher than at REF
@@ -266,20 +269,46 @@ export function countAll(root) {
   return counts;
 }
 
-// The files a count reads, copied out of git at `ref` into a temporary folder.
-function checkout(ref) {
+const isApp = f => f.endsWith('.js') && DIRS.some(d => f.startsWith(d + '/')) && !EXEMPT.some(re => re.test(f));
+
+// The app files that git sees as moved since `ref` from a path outside the app
+// folders: [{ from, to }]. Compared with the files in `root` as they are now.
+export function movedIn(ref, root = ROOT) {
+  const out = execFileSync('git', ['diff', '-M', '--name-status', '-z', '--diff-filter=R', ref], {
+    cwd: root,
+    encoding: 'utf8',
+    maxBuffer: 1 << 28,
+  }).split('\0');
+  const moved = [];
+  for (let i = 0; i + 2 < out.length; i += 3) {
+    const [from, to] = [out[i + 1], out[i + 2]];
+    if (/^R/.test(out[i]) && isApp(to) && !isApp(from)) moved.push({ from, to });
+  }
+  return moved;
+}
+
+// The files a count reads, copied out of git at `ref` into a temporary folder,
+// with each file moved in since then (movedIn) at its new path.
+export function checkout(ref, root = ROOT) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'debt-counts-'));
   const want = [...DIRS, 'types', 'tsconfig.json'];
-  const tracked = execFileSync('git', ['ls-tree', '--name-only', ref], { cwd: ROOT, encoding: 'utf8' }).split('\n');
-  const css = execFileSync('git', ['ls-tree', '-r', '--name-only', ref], { cwd: ROOT, encoding: 'utf8' })
+  const tracked = execFileSync('git', ['ls-tree', '--name-only', ref], { cwd: root, encoding: 'utf8' }).split('\n');
+  const css = execFileSync('git', ['ls-tree', '-r', '--name-only', ref], { cwd: root, encoding: 'utf8' })
     .split('\n')
     .filter(f => f.endsWith('.css'));
   const paths = [...new Set([...want.filter(p => tracked.includes(p)), ...css])];
   const tar = execFileSync('git', ['archive', '--format=tar', ref, '--', ...paths], {
-    cwd: ROOT,
+    cwd: root,
     maxBuffer: 1 << 30,
   });
   execFileSync('tar', ['-x', '-C', dir], { input: tar });
+  for (const { from, to } of movedIn(ref, root)) {
+    fs.mkdirSync(path.dirname(path.join(dir, to)), { recursive: true });
+    fs.writeFileSync(
+      path.join(dir, to),
+      execFileSync('git', ['show', `${ref}:${from}`], { cwd: root, maxBuffer: 1 << 28 }),
+    );
+  }
   return dir;
 }
 
