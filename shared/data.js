@@ -526,7 +526,7 @@ export function retryFromSyncDot() {
     return;
   }
   var cid = getActiveCourse();
-  if (cid && courseLoadFailed(cid)) retryActiveCourseLoad();
+  if (cid && courseLoadFailed(cid)) window.retryActiveCourseLoad(); // through window, as before: a spec replaces it there
 }
 window.retryFromSyncDot = retryFromSyncDot;
 
