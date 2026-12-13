@@ -686,18 +686,11 @@ export var StudentPage = (function () {
     };
   }
 
-  function loadDemoTemplates(done) {
+  /* For Demo Mode only, by import() with its literal path (so a build that follows imports finds it). done() runs
+     once it is in or has failed, as its tag's onload and onerror did; its bridge sets QUESTIONNAIRE_TEMPLATES. */
+  function loadDemoTemplates(/** @type {() => void} */ done) {
     if (typeof QUESTIONNAIRE_TEMPLATES !== 'undefined') return done();
-    var s = document.createElement('script');
-    const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
-    pre.rel = 'modulepreload';
-    pre.href = '../shared/questionnaire-templates.js';
-    document.head.appendChild(pre);
-    s.type = 'module'; // shared/questionnaire-templates.js is a module (docs/plans/es-modules-plan.md)
-    s.src = '../shared/questionnaire-templates.js';
-    s.onload = done;
-    s.onerror = done;
-    document.head.appendChild(s);
+    import('../shared/questionnaire-templates.js').then(done, done);
   }
 
   /* ── Flow ──────────────────────────────────────────────────── */
@@ -1211,25 +1204,31 @@ export var StudentPage = (function () {
   /* The screen files load after this file, so the page starts once its
      scripts are read. A copy of index.html from before the split names only
      this file, and one from before student cards leaves out app.js and
-     assignments.js: a screen file that hasn't joined is fetched here. */
-  function whenScreensAreIn(done) {
+     assignments.js: a screen file that hasn't joined is fetched here, by
+     import() with its literal path (each is a module: a classic tag for it
+     fails on its first import line), one after the other in the page's
+     order. One that fails is let go, as its tag's onerror was. */
+  /** @type {Array<[string, () => Promise<unknown>]>} */
+  var SCREEN_FILES = [
+    ['questionnaire', () => import('./questionnaire.js')],
+    ['app', () => import('./app.js')],
+    ['assignments', () => import('./assignments.js')],
+  ];
+  function whenScreensAreIn(/** @type {() => void} */ done) {
     function fetchMissing() {
-      var missing = ['questionnaire', 'app', 'assignments'].filter(function (name) {
-        return !files.some(function (f) {
-          return f.file === name;
+      var missing = SCREEN_FILES.filter(function (f) {
+        return !files.some(function (g) {
+          return g.file === f[0];
         });
       });
-      var left = missing.length;
-      if (!left) return done();
-      missing.forEach(function (name) {
-        var s = document.createElement('script');
-        s.src = name + '.js';
-        s.onload = s.onerror = function () {
-          left -= 1;
-          if (!left) done();
-        };
-        document.head.appendChild(s);
-      });
+      if (!missing.length) return done();
+      missing
+        .reduce(function (/** @type {Promise<unknown>} */ before, f) {
+          return before.then(function () {
+            return f[1]().catch(function () {});
+          });
+        }, Promise.resolve())
+        .then(done);
     }
     if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', fetchMissing);
     else fetchMissing();

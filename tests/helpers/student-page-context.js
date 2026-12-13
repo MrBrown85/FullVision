@@ -5,13 +5,19 @@
  * so shared/calc.js runs here on s/student-data.js alone, as it does on a
  * student's phone.
  *
- * A script the page adds later (a <script src> appended to <head>) is
- * fetched as a browser would: its name goes on `fetched`, and it runs in
- * the context a moment later, in the order added. `net.fail(src)` returning
+ * A module the page imports later (an import() in its files, docs/plans/
+ * es-modules-plan.md slice 9) is fetched as a browser would: its path from
+ * s/ goes on `fetched` (its address with any ?retry=N on `fetchedAs`), and
+ * it runs in the context a moment later; a second import of the same address
+ * gets the same run, and one that failed is fetched again, as today's
+ * Chromium and WebKit do. A file s/index.html names by a tag is run again
+ * when imported: a test takes its global away to stand for an older copy of
+ * index.html that lacked the tag. A script the page adds (a <script src>
+ * appended to <head>) is fetched the same way. `net.fail(src)` returning
  * true makes that fetch fail instead.
  *
  * openStudentPage() returns { ctx, T, root(), calls, replies, probes, fetched,
- * net, store, start, click, type, choose, submit, tick, settle, run,
+ * fetchedAs, net, store, start, click, type, choose, submit, tick, settle, run,
  * watchGlobals, showAll }.
  * fetch is a stand-in for the student-submit function. It records every
  * call and answers from `replies`, with one exception. Since S0-W1 the page
@@ -58,7 +64,7 @@
  * the page's code reads it.
  */
 import { readFileSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import { parse } from 'acorn';
@@ -69,11 +75,26 @@ import { parseHTML } from 'linkedom';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
+/* A file's dynamic import()s, each made a call of the page's own __pageImport(from, address): the context has no
+   module loader, so the page's imports are fetched by openStudentPage, as its script tags were. `rel` is the file's
+   path from the repo root, which its import paths are relative to. Positions and lines hold. */
+function withImports(text, rel, module) {
+  if (!/\bimport\s*\(/.test(text)) return text;
+  const ast = parse(text, { ecmaVersion: 'latest', sourceType: module ? 'module' : 'script' });
+  const calls = [];
+  simple(ast, { ImportExpression: node => calls.push(node) });
+  let out = text;
+  for (const node of calls.sort((a, b) => b.start - a.start))
+    out = out.slice(0, node.start) + `__pageImport(${JSON.stringify(rel)}, ` + out.slice(node.source.start);
+  return out;
+}
+
 /* A file's text to run in the page's context: a classic script as it is, a module's text (appSource) in a block,
    so its own names stay its own, as in a browser, and what it offers reaches the page through its bridge. */
 function asScript(file) {
-  const text = appSource(file);
-  return sourceTypeOf(readFileSync(file, 'utf8')) === 'module' ? '{' + text + '\n}' : text;
+  const module = sourceTypeOf(readFileSync(file, 'utf8')) === 'module';
+  const text = withImports(appSource(file), relative(ROOT, file), module);
+  return module ? '{' + text + '\n}' : text;
 }
 
 /** The scripts s/index.html loads, as paths from the repo root. */
@@ -109,6 +130,7 @@ export function openStudentPage(opts = {}) {
   const probes = [];
   const storageCalls = [];
   const fetched = [];
+  const fetchedAs = [];
   const net = { fail: () => false };
   const out = { server: null };
   let pending = 0;
@@ -252,21 +274,44 @@ export function openStudentPage(opts = {}) {
   sandbox.window = sandbox;
   const ctx = vm.createContext(sandbox);
   pageNow = () => vm.runInContext('Date.now()', ctx);
+  // Fetch the file at `src` (a path from s/), then run it in the page; → whether it ran.
+  const fetchAndRun = (src, address) =>
+    new Promise(done => {
+      fetched.push(src);
+      fetchedAs.push(address);
+      pending += 1;
+      setTimeout(() => {
+        pending -= 1;
+        if (net.fail(src)) return done(false);
+        // A module's text in a block (asScript): a file index.html ran already may be fetched again (an older copy).
+        vm.runInContext(asScript(resolve(ROOT, 's', src)), ctx, { filename: src });
+        return done(true);
+      }, 0);
+    });
   const append = document.head.appendChild.bind(document.head);
   document.head.appendChild = el => {
-    // A retry's address (?retry=1, s/app.js) is the same file.
-    const src = el && el.tagName === 'SCRIPT' ? (el.getAttribute('src') || '').replace(/\?.*$/, '') || null : null;
-    if (!src) return append(el);
-    fetched.push(src);
-    pending += 1;
-    setTimeout(() => {
-      pending -= 1;
-      if (net.fail(src)) return el.onerror && el.onerror();
-      // A module's text in a block (asScript): a file index.html ran already may be fetched again (an older copy).
-      vm.runInContext(asScript(resolve(ROOT, 's', src)), ctx, { filename: src });
-      return el.onload && el.onload();
-    }, 0);
+    const address = el && el.tagName === 'SCRIPT' ? el.getAttribute('src') || '' : '';
+    if (!address) return append(el);
+    fetchAndRun(address.replace(/\?.*$/, ''), address).then(ran =>
+      ran ? el.onload && el.onload() : el.onerror && el.onerror(),
+    );
     return append(el);
+  };
+  /* import(address) in the file at `from`: one run per address, kept once it ran (a module runs once); a failed
+     fetch is not kept, so the next import fetches it again. A retry's address (?retry=1, s/app.js) is the same file
+     on `fetched`, and a module of its own. */
+  const modules = new Map();
+  sandbox.__pageImport = (from, address) => {
+    const src = relative(resolve(ROOT, 's'), resolve(ROOT, dirname(from), address.replace(/\?.*$/, '')));
+    const key = src + (address.match(/\?.*$/) || [''])[0];
+    if (modules.has(key)) return modules.get(key);
+    const got = fetchAndRun(src, key).then(ran => {
+      if (ran) return {};
+      modules.delete(key);
+      throw new TypeError('Failed to fetch dynamically imported module: ' + key);
+    });
+    modules.set(key, got);
+    return got;
   };
   // A module in a block (asScript): what it offers reaches the page through its bridge (window.X = X), which a test
   // can take away again.
@@ -302,6 +347,7 @@ export function openStudentPage(opts = {}) {
     probes,
     storageCalls,
     fetched,
+    fetchedAs,
     net,
     store,
     addresses,

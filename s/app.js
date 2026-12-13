@@ -2109,31 +2109,32 @@ import { esc } from '../shared/html.js';
      fetched again; one that failed is tried again on the next call.
      whenGradesAreIn(true), on a card's Is This You?, only preloads them:
      they come down while the student types, and nothing runs them until
-     the student is in (the <script> added then finds them here).
+     the student is in (the import() made then finds them here).
      student-data.js comes with the page; it is fetched here only for a copy
-     of index.html from before student cards. A third field, true, marks a module (docs/plans/es-modules-plan.md). */
-  /** @type {Array<[string, () => boolean, boolean?]>} */
+     of index.html from before student cards. Each is a module, fetched by its own import() with a literal path
+     (es-modules-plan, slice 9); the first field is that path, for the preload and a retry's address. */
+  /** @type {Array<[string, () => boolean, () => Promise<unknown>]>} */
   var GRADE_FILES = [
     [
-      'student-data.js',
+      './student-data.js',
       function () {
         return typeof StudentData !== 'undefined';
       },
-      true,
+      () => import('./student-data.js'),
     ],
     [
       '../shared/constants.js',
       function () {
         return typeof PROF_LABELS !== 'undefined';
       },
-      true,
+      () => import('../shared/constants.js'),
     ],
     [
       '../shared/calc.js',
       function () {
         return typeof assessmentCellValue === 'function';
       },
-      true,
+      () => import('../shared/calc.js'),
     ],
     // What the page draws from (S4-F1); index.html names it, so it is fetched only for an older copy.
     [
@@ -2141,18 +2142,20 @@ import { esc } from '../shared/html.js';
       function () {
         return typeof StudentView !== 'undefined';
       },
-      true,
+      () => import('../shared/student-view.js'),
     ],
     [
-      'page-view.js',
+      './page-view.js',
       function () {
         return typeof StudentPageView !== 'undefined';
       },
-      true,
+      () => import('./page-view.js'),
     ],
   ];
   pageState.fetching = null;
-  // Each try after the first asks for a new address (?retry=1): WebKit reuses a failed load of the same one.
+  /* Each try after the first asks for a new address (?retry=1), a module of its own: a browser that keeps a failed
+     module fetch (the HTML standard's old rule; Playwright's Chromium and WebKit fetch again, Dec 13 2026) would
+     refuse the same address until the page reloads. */
   pageState.gradeTries = 0;
 
   /**
@@ -2166,29 +2169,25 @@ import { esc } from '../shared/html.js';
     if (!need.length || typeof document === 'undefined') return Promise.resolve();
     if (warm) return Promise.resolve(need.forEach(preload));
     var tries = pageState.gradeTries++;
-    pageState.fetching = new Promise(function (done) {
-      var left = need.length;
-      need.forEach(function (f) {
-        var s = document.createElement('script');
-        s.src = f[0] + (tries ? '?retry=' + tries : '');
-        s.async = false; // run in this order
-        if (f[2]) s.type = 'module'; // a module runs as one, in the same order
-        s.onload = s.onerror = function () {
-          left -= 1;
-          if (left) return;
-          pageState.fetching = null;
-          done();
-        };
-        document.head.appendChild(s);
+    // All fetched at once (the preload), then run one after the other, in this order, as their tags did.
+    if (!tries) need.forEach(preload);
+    pageState.fetching = need
+      .reduce(function (/** @type {Promise<unknown>} */ before, f) {
+        return before.then(function () {
+          var got = tries ? import(f[0] + '?retry=' + tries) : f[2]();
+          return got.catch(function () {});
+        });
+      }, Promise.resolve())
+      .then(function () {
+        pageState.fetching = null;
       });
-    });
     return pageState.fetching;
   }
 
-  function preload(/** @type {[string, () => boolean, boolean?]} */ f) {
-    if (document.querySelector('link[rel$="preload"][href="' + f[0] + '"]')) return;
+  function preload(/** @type {[string, () => boolean, () => Promise<unknown>]} */ f) {
+    if (document.querySelector('link[rel="modulepreload"][href="' + f[0] + '"]')) return;
     var link = document.createElement('link');
-    link.setAttribute('rel', f[2] ? 'modulepreload' : 'preload');
+    link.setAttribute('rel', 'modulepreload');
     link.setAttribute('as', 'script');
     link.setAttribute('href', f[0]);
     document.head.appendChild(link);

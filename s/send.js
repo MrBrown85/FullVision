@@ -416,21 +416,13 @@ import { esc } from '../shared/html.js';
      them. photo-readers.js fetches pdf.js (vendor/pdfjs/) itself, and only
      when a PDF is chosen. → Promise. */
   pageState.fetching = null;
-  function load(/** @type {string} */ src) {
-    return new Promise(
-      /** @param {(value?: void) => void} done */ function (done) {
-        const pre = document.createElement('link'); // a module tag has its preload link, as every page's do (modules-pilot)
-        pre.rel = 'modulepreload';
-        pre.href = src;
-        document.head.appendChild(pre);
-        var el = document.createElement('script');
-        el.type = 'module'; // the photo files it fetches are modules (docs/plans/es-modules-plan.md)
-        el.src = src;
-        el.onload = el.onerror = function () {
-          done();
-        };
-        document.head.appendChild(el);
-      },
+  /* Each file (and shared/photo-queue.js, below) by import() with its literal path, so a build that follows imports finds it
+     (docs/plans/es-modules-plan.md, slice 9). A file that fails is let go, as its tag's onerror was: the caller
+     reads the globals its bridge sets, and the next send tries again. → Promise, never rejected. */
+  function load(/** @type {Promise<unknown>} */ fetched) {
+    return fetched.then(
+      function () {},
+      function () {},
     );
   }
   function whenShrinkIsIn() {
@@ -439,8 +431,8 @@ import { esc } from '../shared/html.js';
     if ((shrink && readers) || typeof document === 'undefined') return Promise.resolve();
     if (pageState.fetching) return pageState.fetching;
     pageState.fetching = Promise.all([
-      shrink ? null : load('../shared/photo-shrink.js'),
-      readers ? null : load('../shared/photo-readers.js'),
+      shrink ? null : load(import('../shared/photo-shrink.js')),
+      readers ? null : load(import('../shared/photo-readers.js')),
     ]).then(function () {
       pageState.fetching = null;
     });
@@ -935,7 +927,9 @@ import { esc } from '../shared/html.js';
     if (pageState.storeFn) return Promise.resolve(pageState.storeFn);
     if (pageState.device) return pageState.device;
     var have = typeof PhotoQueue !== 'undefined' && PhotoQueue && PhotoQueue.indexedDbStore;
-    pageState.device = (have || typeof document === 'undefined' ? Promise.resolve() : load('../shared/photo-queue.js'))
+    pageState.device = (
+      have || typeof document === 'undefined' ? Promise.resolve() : load(import('../shared/photo-queue.js'))
+    )
       .then(function () {
         if (typeof PhotoQueue === 'undefined' || !PhotoQueue || !PhotoQueue.indexedDbStore) return null;
         // Only the queue's store is used here: its own sending is the teacher apps'.
