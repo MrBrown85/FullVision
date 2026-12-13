@@ -39,9 +39,11 @@ describe('CommentBank.loadBank', () => {
     // Not loaded yet: the first call asks for the script, which here arrives as a fresh, empty bank.
     const fresh = { sentences: [] };
     window.COMMENT_BANK = undefined;
-    // The test page has no <head>: this one hands the script over at once.
+    // The test page has no <head>: this one hands the script over at once. The script's preload link
+    // (a module's, as every page's module tags have) comes first and loads nothing here.
     document.head = {
       appendChild: el => {
+        if (el.rel === 'modulepreload') return el;
         window.COMMENT_BANK = fresh;
         el.onload();
         return el;

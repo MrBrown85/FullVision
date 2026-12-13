@@ -7,6 +7,7 @@ import { AssignViews } from './assign-views.js';
 import { CritComment } from './crit-comment.js';
 import { FactorField } from './factor-field.js';
 import { esc } from '../shared/html.js';
+import { moduleScript } from '../shared/module-script.js';
 
 export const AssignFormTips = (function () {
   'use strict';
@@ -427,8 +428,7 @@ export const AssignFormTips = (function () {
       return pageState._afCoreLoading;
     pageState._afCoreLoading = new Promise(
       /** @param {(value?: any) => void} resolve */ function (resolve) {
-        var s = document.createElement('script');
-        s.src = '/shared/bank-core-competencies.js';
+        var s = moduleScript('/shared/bank-core-competencies.js');
         s.onload = s.onerror = function () {
           resolve();
         };

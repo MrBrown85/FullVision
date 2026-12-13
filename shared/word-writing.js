@@ -28,6 +28,8 @@
  *   {ok: false, reason: 'pages' | 'old_doc' | 'macros' | 'locked' | 'too_long' | 'no_words' | 'too_big'
  *                       | 'not_word' | 'unreadable' | 'no_reader', chars?, pictures?}
  */
+import { moduleScript } from './module-script.js';
+
 export const WordWriting = (function () {
   'use strict';
 
@@ -96,7 +98,7 @@ export const WordWriting = (function () {
   function script(src) {
     if (fetching[src]) return fetching[src];
     fetching[src] = new Promise(function (done, fail) {
-      var el = document.createElement('script');
+      var el = src === EQUATIONS ? moduleScript(src) : document.createElement('script'); // the readers are not modules
       el.src = src;
       el.onload = function () {
         done();

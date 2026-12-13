@@ -192,7 +192,7 @@
      1242-1243, 1254, 1256, 1266-1267, 1275: Promises and filler ('I'm excited to see how she responds', 'push to the next level').
      1282-1312 (most): Closers by student type: superlatives, 'a joy to have in class', 'Stay tuned'. Three neutral ones kept (w07-w09).
 */
-var COMMENT_BANK = {
+export var COMMENT_BANK = {
   parts: [
     { id: 'habits', title: 'Work Habits' },
     { id: 'now', title: 'Where They Are Now' },
@@ -21174,4 +21174,10 @@ var COMMENT_BANK = {
     },
   ],
 };
+
+// The bridge for names another file or a test sets, or reads while this file sets them again: a getter and setter on
+// window, so every file reads and writes this module's one variable (rules.mjs, SHARED_VARIABLES and TEST_SEAMS).
+Object.defineProperties(window, {
+  COMMENT_BANK: { get: () => COMMENT_BANK, set: value => (COMMENT_BANK = value), configurable: true },
+});
 if (typeof window !== 'undefined') window.COMMENT_BANK = COMMENT_BANK;

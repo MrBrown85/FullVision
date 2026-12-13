@@ -25,13 +25,14 @@
  *              adst8, career10, french10
  *   --no-demo  leave out Demo Mode's class
  *   --out      a folder outside the FullVision folder for simulate.json */
-import { mkdirSync, readFileSync, writeFileSync } from 'fs';
+import { mkdirSync, writeFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { pathToFileURL } from 'url';
 import { runInThisContext } from 'vm';
 import { assertOutsideRepo, loadApp, loadClass, ROOT } from './app.mjs';
 import { draftStudents } from './generate.mjs';
 import { KINDS, syntheticClass } from './synthetic.mjs';
+import { appSource } from '../../tests/helpers/app-source.js';
 
 const DEMO_CID = 'sci8';
 const DEMO_REPORTS = [1, 2];
@@ -49,7 +50,8 @@ export function loadDemo() {
     // data.js keeps these as script-level let/var, which only another
     // script can reach.
     runInThisContext('_useSupabase = false; COURSES = {}; _cache.courses = COURSES;', { filename: 'eval-demo' });
-    runInThisContext(readFileSync(resolve(ROOT, 'shared/seed-data.js'), 'utf-8'), { filename: 'shared/seed-data.js' });
+    // A module: its text without import and export words (appSource); its bridge sets its globals.
+    runInThisContext(appSource(resolve(ROOT, 'shared/seed-data.js')), { filename: 'shared/seed-data.js' });
     g.seedIfNeeded();
   } finally {
     g.isDemoMode = was;

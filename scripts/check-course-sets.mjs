@@ -38,7 +38,7 @@ ctx.self = ctx.window;
 vm.createContext(ctx);
 vm.runInContext(appSource(REPO + '/teacher/comment-realiser.js'), ctx); // modules: without import and export words
 vm.runInContext(appSource(REPO + '/teacher/comment-lint.js'), ctx);
-vm.runInContext(fs.readFileSync(REPO + '/shared/comment-bank.js', 'utf8') + ';this.CB=COMMENT_BANK;', ctx);
+vm.runInContext(appSource(REPO + '/shared/comment-bank.js') + ';this.CB=COMMENT_BANK;', ctx);
 const lint = ctx.window.CommentLint;
 
 const fill = t =>
