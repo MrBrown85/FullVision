@@ -23,10 +23,13 @@
  * The student page (/s/) has no such screen; asking there fails at once with a
  * message, rather than waiting out the timeout or passing without waiting.
  *
+ * The wait is 15 s here and 45 s on CI, whose machines playwright.config.js
+ * already gives three times as long.
+ *
  * @param {import('@playwright/test').Page} page
  * @param {{ timeout?: number }} [opts]
  */
-export async function appBooted(page, { timeout = 15_000 } = {}) {
+export async function appBooted(page, { timeout = process.env.CI ? 45_000 : 15_000 } = {}) {
   let state;
   try {
     const handle = await page.waitForFunction(
@@ -47,10 +50,16 @@ export async function appBooted(page, { timeout = 15_000 } = {}) {
     );
     state = await handle.jsonValue();
   } catch (e) {
-    const where = await page.evaluate(() => location.pathname).catch(() => '?');
+    const where = await page.evaluate(() => location.pathname).catch(() => null);
+    const why =
+      where === null
+        ? 'the page closed while it waited'
+        : where.startsWith('/login')
+          ? 'the page left the app for the sign-in page'
+          : 'its loading screen is still up';
     throw new Error(
-      `appBooted: the teacher app did not finish booting on ${where} within ${timeout} ms ` +
-        '(its loading screen is still up). ' +
+      `appBooted: the teacher app did not finish booting on ${where ?? '?'} within ${timeout} ms ` +
+        `(${why}). ` +
         String(/** @type {Error} */ (e).message || e),
     );
   }
