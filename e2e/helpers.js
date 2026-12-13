@@ -695,8 +695,15 @@ export async function mockAuth(page) {
       // The server keeps dashboard_prefs across reloads, even though the seed
       // scripts rewrite gb-config on every page load. It merges a patch into
       // what it holds, two levels deep, as patch_teacher_preferences does
-      // (migrations/2026112404_teacher_preferences_patch.sql).
-      if (name === 'patch_teacher_preferences' && params && params.p_patch && 'dashboard_prefs' in params.p_patch) {
+      // (migrations/2026112404_teacher_preferences_patch.sql). A save refused
+      // (window.__e2eFailWrites) is not kept.
+      if (
+        name === 'patch_teacher_preferences' &&
+        !window.__e2eFailWrites &&
+        params &&
+        params.p_patch &&
+        'dashboard_prefs' in params.p_patch
+      ) {
         try {
           const change = params.p_patch.dashboard_prefs;
           let held = null;

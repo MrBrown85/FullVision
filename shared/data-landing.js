@@ -2,6 +2,7 @@
 /* data-landing.js — Landing: the first load, the saved class list, and degraded mode. Moved from shared/data.js
    on 2026-12-04 with scripts/split/cut.mjs, as text, unchanged. A plain script: it
    loads right before data.js on every page that loads that. */
+import { _configFromTeacher, _notePrefSaves } from './data-teacher-prefs.js';
 
 /* Run one bootstrap_teacher + list_teacher_courses cycle.
    Throws on any error so the caller can decide whether to retry or degrade.
@@ -274,41 +275,22 @@ export function _removeLocalKeys(test) {
   }
 }
 
-/* The teacher's own settings, as bootstrap_teacher(email, display_name)
-   answers them: { id, email, display_name, created_at, deleted_at,
-   preferences: { active_course_id, view_mode, mobile_view_mode,
-   mobile_sort_mode, card_widget_config, dashboard_prefs } }. It makes the
-   teacher and teacher_preference rows on a first sign-in and only reads
-   them after that. */
-export function _configFromTeacher(teacher) {
-  var prefs = teacher.preferences || {};
-  return {
-    activeCourse: prefs.active_course_id || null,
-    viewMode: prefs.view_mode || null,
-    mobileViewMode: prefs.mobile_view_mode || null,
-    mobileSortMode: prefs.mobile_sort_mode || null,
-    cardWidgetConfig: prefs.card_widget_config || null,
-    dashboardPrefs: prefs.dashboard_prefs || null,
-    displayName: teacher.display_name || null,
-    email: teacher.email || null,
-    // deleted_at non-null ⇒ pending soft-delete; Pass C §5 prompts restore.
-    accountDeletedAt: teacher.deleted_at || null,
-  };
-}
+// _configFromTeacher, the teacher's settings from bootstrap_teacher's answer, is in shared/data-teacher-prefs.js.
 
 /* Take the server's class list (list_teacher_courses) and the teacher's
    settings, and save both on this device so an offline reload, a transient
    Supabase failure or the next start-up opens from them. `kept`, after a
    start-up that drew the saved list first: the class on screen, which stays
    the open one while the server still lists it, and this device's settings
-   when one was changed since the draw (its save is newer than the answer). */
+   when one was changed since the draw (its save is newer than the answer),
+   and the preference saves start-up noted as it asked (_notePrefSaves). */
 export function _takeBootstrap(data, kept) {
   const teacher = data.teacher || {};
   _teacherId = teacher.id || _teacherId;
   const prevCourses = _coursesBeforeBoot();
   saveCourses(_canonicalCoursesToBlob(data.courseRows || [], prevCourses));
   _sendUpCurriculumTags(data.courseRows, prevCourses);
-  _cache.config = (kept && kept.config) || _configFromTeacher(teacher);
+  _cache.config = (kept && kept.config) || _configFromTeacher(teacher, kept && kept.saves);
   var open = kept && kept.open;
   if (open && getActiveCourse() !== open && COURSES[open] && !isCourseArchived(open))
     /** @type {Record<string, any>} */ (_cache.config).activeCourse = open; // set just above
@@ -377,12 +359,17 @@ export function _holdForSignIn(check) {
 /* The saved class list is on screen. The server's was asked for at the
    same moment as the re-check; it is taken only once the re-check has
    passed, and the page is drawn again (`redraw`) only if what the server
-   holds differs from what is showing. */
+   holds differs from what is showing. The settings count as changed since
+   the draw by what they hold, not by which copy holds them: a page that
+   saves the class already open (the Gradebook's setActiveCourse) changed
+   nothing, and the answer's settings are taken over it. */
 export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) {
+  const drawn = JSON.stringify(drawnConfig);
+  const saves = _notePrefSaves(); // the answer may not hold these: they are laid back over it
   /** @type {Promise<{ data?: any, error?: any }>} */
-  var asked = _bootstrapWithRetry(sb).then(
-    function (data) {
-      return { data: data };
+  var asked = Promise.all([_bootstrapWithRetry(sb), saves.loaded]).then(
+    function (both) {
+      return { data: both[0] };
     },
     function (e) {
       return { error: e };
@@ -400,7 +387,11 @@ export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) 
   };
   var before = showing();
   var open = getActiveCourse();
-  _takeBootstrap(got.data, { open: open, config: _cache.config !== drawnConfig ? _cache.config : null });
+  _takeBootstrap(got.data, {
+    open: open,
+    config: JSON.stringify(_cache.config) !== drawn ? _cache.config : null,
+    saves: saves.saves(),
+  });
   if (showing() === before) return;
   // The class that was open is gone from the server's list: the one that
   // opens in its place is loaded before the page is drawn on it.
@@ -525,7 +516,6 @@ Object.assign(window, {
   _purgeUnlistedCourseData,
   _releaseDiscardsByClassList,
   _removeLocalKeys,
-  _configFromTeacher,
   _takeBootstrap,
   _savedClassListFor,
   _holdForSignIn,

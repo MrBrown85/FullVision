@@ -12,7 +12,6 @@ declare var _scopeLocalDataToTeacher: typeof import('../../../shared/data-landin
 declare var _purgeUnlistedCourseData: typeof import('../../../shared/data-landing.js')._purgeUnlistedCourseData;
 declare var _releaseDiscardsByClassList: typeof import('../../../shared/data-landing.js')._releaseDiscardsByClassList;
 declare var _removeLocalKeys: typeof import('../../../shared/data-landing.js')._removeLocalKeys;
-declare var _configFromTeacher: typeof import('../../../shared/data-landing.js')._configFromTeacher;
 declare var _takeBootstrap: typeof import('../../../shared/data-landing.js')._takeBootstrap;
 declare var _signInWait: typeof import('../../../shared/data-landing.js')._signInWait;
 declare var _savedClassListFor: typeof import('../../../shared/data-landing.js')._savedClassListFor;

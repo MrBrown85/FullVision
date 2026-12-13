@@ -7,7 +7,7 @@
  * 2. An entry is sent only once the store has its sent mark: a claim the store refuses sends nothing, a second entry
  *    with the same id included.
  */
-import { appSource } from './helpers/app-source.js';
+import { appScript } from './helpers/app-source.js';
 import './setup.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { resolve, dirname } from 'path';
@@ -15,7 +15,7 @@ import { fileURLToPath } from 'url';
 import { runInThisContext } from 'vm';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const QUEUE_SOURCE = appSource(resolve(root, 'shared/offline-queue.js'));
+const QUEUE_SOURCE = appScript(resolve(root, 'shared/offline-queue.js'));
 const KEYS = { q: 'fv-sync-queue-v1', dead: 'fv-sync-dead-letter-v1' };
 
 function setOnline(v) {
