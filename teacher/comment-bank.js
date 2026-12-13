@@ -15,6 +15,7 @@
    sentence's provenance with the comment; verify() re-checks a draft's
    claims against the facts. */
 import { CommentBankHabits } from './comment-bank-habits.js';
+import { moduleScript } from '../shared/module-script.js';
 import {
   getAssessmentGroupPercentage,
   getAssessmentOverallScore,
@@ -1207,7 +1208,7 @@ export const CommentBank = (function () {
   function bankEntry(/** @type {string} */ bankId) {
     var b = typeof window !== 'undefined' ? window.BANK_COMMENT : null;
     var i = b && b.ids ? b.ids[bankId] : null;
-    var row = i != null && b.clusters ? b.clusters[i] : null;
+    var row = i != null && b && b.clusters ? b.clusters[i] : null;
     if (!row) return null;
     return {
       key: row[1] || 'bank.' + i,
@@ -1228,7 +1229,7 @@ export const CommentBank = (function () {
   function setEntry(bankId) {
     var b = typeof window !== 'undefined' ? window.BANK_SETS : null;
     var i = b && b.ids && bankId ? b.ids[bankId] : null;
-    var r = i != null && b.rows ? b.rows[i] : null;
+    var r = i != null && b && b.rows ? b.rows[i] : null;
     if (!r) return null;
     return {
       key: r[0],
@@ -1251,8 +1252,7 @@ export const CommentBank = (function () {
     if (state._setsLoading || typeof window === 'undefined' || window.BANK_SETS) return;
     if (typeof document === 'undefined' || !document.head || !document.createElement) return;
     state._setsLoading = true;
-    var el = document.createElement('script');
-    el.src = '/shared/bank-sets.js';
+    var el = moduleScript('/shared/bank-sets.js');
     el.async = true;
     el.onerror = function () {
       state._setsLoading = false;
@@ -8063,7 +8063,7 @@ export const CommentBank = (function () {
    */
   function _withoutSets(fn) {
     var saved = window.BANK_SETS;
-    window.BANK_SETS = null;
+    window.BANK_SETS = /** @type {any} */ (null); // as if shared/bank-sets.js had not loaded
     try {
       return fn();
     } finally {
@@ -8681,8 +8681,7 @@ export const CommentBank = (function () {
     if (typeof COMMENT_BANK !== 'undefined') return Promise.resolve(true);
     if (state._bankLoading) return state._bankLoading;
     state._bankLoading = new Promise(function (resolve) {
-      var s = document.createElement('script');
-      s.src = '/shared/comment-bank.js';
+      var s = moduleScript('/shared/comment-bank.js');
       s.onload = function () {
         if (window.PersonalBank && typeof PersonalBank.install === 'function') PersonalBank.install();
         resolve(typeof COMMENT_BANK !== 'undefined');

@@ -193,31 +193,48 @@ function buildSets() {
   return { ids, rows };
 }
 
+/* A bank file is a module (docs/plans/es-modules-plan.md): the data as one exported const, typed for the type
+   check (each row's fields as teacher/comment-bank.js and shared/competency-wording.js read them), then the bridge
+   that keeps window.NAME for the files that read it until they import it. */
+function bankModule(source, name, type, data) {
+  return (
+    `/* Built by scripts/build-curriculum-bank.mjs from ${source}; do not edit. */\n` +
+    `/** @type {${type}} */\n` +
+    `export const ${name} = ${JSON.stringify(data)};\n` +
+    '\n' +
+    `window.${name} = ${name}; // bridge until the classic files that read it import it\n`
+  );
+}
+
 function main() {
   const check = process.argv.includes('--check');
   const { bank, missing } = buildBank();
   const json = JSON.stringify(bank, null, 2) + '\n';
   const js = 'window._CURRICULUM_DATA = ' + JSON.stringify(bank) + ';\n';
-  const commentJs =
-    '/* Built by scripts/build-curriculum-bank.mjs from data/bc-curriculum-comment.json; do not edit. */\n' +
-    'window.BANK_COMMENT = ' +
-    JSON.stringify(buildComment()) +
-    ';\n';
-  const profJs =
-    '/* Built by scripts/build-curriculum-bank.mjs from data/bc-curriculum-proficiency.json; do not edit. */\n' +
-    'window.BANK_PROFICIENCY = ' +
-    JSON.stringify(buildProficiency()) +
-    ';\n';
-  const setsJs =
-    '/* Built by scripts/build-curriculum-bank.mjs from data/bc-curriculum-sets.json; do not edit. */\n' +
-    'window.BANK_SETS = ' +
-    JSON.stringify(buildSets()) +
-    ';\n';
-  const coreJs =
-    '/* Built by scripts/build-curriculum-bank.mjs from data/bc-core-competencies.json; do not edit. */\n' +
-    'window.BANK_CORE_COMPETENCIES = ' +
-    JSON.stringify(buildCore()) +
-    ';\n';
+  const commentJs = bankModule(
+    'data/bc-curriculum-comment.json',
+    'BANK_COMMENT',
+    '{ ids: Record<string, number>, clusters: [string, string | null, string, string, string][] }',
+    buildComment(),
+  );
+  const profJs = bankModule(
+    'data/bc-curriculum-proficiency.json',
+    'BANK_PROFICIENCY',
+    '{ ids: Record<string, number>, levels: [string, string, string, string][] }',
+    buildProficiency(),
+  );
+  const setsJs = bankModule(
+    'data/bc-curriculum-sets.json',
+    'BANK_SETS',
+    '{ ids: Record<string, number>, rows: [' + 'string, '.repeat(12) + 'number][] }',
+    buildSets(),
+  );
+  const coreJs = bankModule(
+    'data/bc-core-competencies.json',
+    'BANK_CORE_COMPETENCIES',
+    'Record<string, { name: string, group: string, description: string }>',
+    buildCore(),
+  );
   if (check) {
     const sameJson = readFileSync(resolve(root, 'curriculum_by_course.json'), 'utf-8') === json;
     const sameJs = readFileSync(resolve(root, 'curriculum_data.js'), 'utf-8') === js;
