@@ -13,6 +13,7 @@
  * Demo Mode, Science 8's Cell Microscope Lab, which has sample work.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const LAB = 'sci8a1';
 const IPAD_UA =
@@ -21,6 +22,7 @@ const IPAD_UA =
 async function demo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a1'));
   return page.evaluate(() => {
     const cid = getActiveCourse();

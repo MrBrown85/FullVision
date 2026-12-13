@@ -5,12 +5,14 @@
  * which piece it is).
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test('an opened card keeps its title and header the same', async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 900 });
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.goto('/assignments');
   await page.waitForSelector('.assess-card');
   const card = page.locator('.assess-card:not(.open)').first();

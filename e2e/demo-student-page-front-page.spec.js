@@ -3,6 +3,7 @@
  * is entered: the front page's Try Demo Mode link or the sign-in address.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -10,6 +11,7 @@ test('Try Demo Mode on the front page shows the Student Page tab with Send Work 
   await page.goto('/index.html');
   await page.getByRole('link', { name: 'Try Demo Mode' }).first().click();
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.goto('/dashboard?manage=student-page');
   await expect(page.locator('#sp-send-switch')).toBeChecked({ timeout: 15000 });
   await expect(page.locator('#sp-build-switch')).toBeChecked();
@@ -23,6 +25,7 @@ test('Try Demo Mode on the front page shows the Student Page tab with Send Work 
 test('Demo Mode from the sign-in address alone has the student features on too', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.goto('/dashboard?manage=student-page');
   await page.locator('.tb-demo-pill').waitFor();
   await expect(page.locator('#sp-build-switch')).toBeChecked({ timeout: 15000 });

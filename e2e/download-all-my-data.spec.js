@@ -5,10 +5,12 @@
 // ExcelJS build the button loaded, so the test needs no package of its own.
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
+import { appBooted } from './app-booted.js';
 
 async function openDemo(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
 }

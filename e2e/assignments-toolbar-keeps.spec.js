@@ -7,6 +7,7 @@
  * its text and the keyboard. Demo Mode, Science 8 with its Student Page on.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test.use({ viewport: { width: 1440, height: 900 } });
 
@@ -14,6 +15,7 @@ async function openDemo(page) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => {
     const cid = typeof getActiveCourse === 'function' && getActiveCourse();
     return !!cid && getAssessments(cid).some(a => a.id === 'sci8a1');
@@ -121,6 +123,7 @@ test('the Observations toolbar keeps its parts for All and Open Concerns', async
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0 && getOpenConcerns('sci8').length > 0);
   await page.goto('/observations?course=sci8');
   await expect(page.locator('.obs-toolbar .atb-show')).toBeVisible();

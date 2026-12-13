@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* Students and families read proficiencies, not scores out of 4 (DECISIONS,
    "Student-facing levels are proficiencies", 2026-11-12). Demo Mode's
@@ -43,6 +44,7 @@ async function demo(page) {
   });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getSections('sci8').length > 0);
   // The class is graded by Proficiency; the first student has a competency set by hand, a level above
   // what the scores give, with the student page and My Learning on.

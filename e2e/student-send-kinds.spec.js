@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { PHONE, CHROMEBOOK, fits } from './student-card-fake.js';
 import { WORK } from '../tests/helpers/fake-student-submit.js';
 import { openFair, screens, PHOTO, LETTER, PDF, EMPTY } from './send-screens.js';
+import { appBooted } from './app-booted.js';
 
 /* The ways in on Check and Send follow the teacher's five ticks (docs/plans/student-work-card-plan.md, slice
    P1; s/send-ways.js, s/send-ways-held.js): a real card against the student-submit function's own handler,
@@ -448,6 +449,7 @@ test.describe('Preview as Student, Demo Mode', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => {
       const cid = typeof getActiveCourse === 'function' && getActiveCourse();
       return !!cid && getAssessments(cid).some(a => a.id === 'sci8a21');

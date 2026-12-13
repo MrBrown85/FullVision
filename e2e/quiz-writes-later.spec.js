@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* Writes Later in a quiz's card (Quiz Answers Board, slice H2), in Demo Mode with the quizCard and quizBlocks
    switches on: on Plant Growth Quick Check (closed to the class), Ethan Dubois, who sent nothing, writes it the day
@@ -16,6 +17,7 @@ const PLANT = 'sci8-quiz-plant-growth';
 async function demo(page, blocks) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(on => {
     localStorage.setItem('fv-build-quizCard', '1');

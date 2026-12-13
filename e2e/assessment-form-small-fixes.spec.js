@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Small form fixes (audit, 2026-11-02): Date Assigned moves Due Date only
    while it's still the week-later default; Start From a Past Assessment
@@ -11,6 +12,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function openNew(page) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   await page
@@ -113,6 +115,7 @@ test('Core Competency chips say whether they are on', async ({ page }) => {
 test('a due date before the date assigned is said under the field', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
   await page

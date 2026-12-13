@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The Observations box and its drawer, and the page's layout (docs/plans/write-comments-plan.md,
    decisions 2 and 11), in Demo Mode on Science 8's Report 2, Cece. */
@@ -11,6 +12,7 @@ const LONG =
 async function open(page, { extra = 0 } = {}) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   // One long observation, and `extra` short ones a month apart, so the
   // list is long enough to scroll.

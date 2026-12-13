@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* One Report (teacher/report-one.js; DECISIONS, "One Report", 2026-11-12):
    Progress Reports as one list of parts, the screen for every class. Demo
@@ -28,6 +29,7 @@ async function openOne(page, setup, wide) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   if (wide) await page.addStyleTag({ content: WIDE_FONT });
   await page.evaluate(r => window.Router.navigate(r), '/reports');
@@ -166,6 +168,7 @@ test('a class opens straight on One Report, with no mode switch on the screen', 
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0);
   await page.evaluate(r => window.Router.navigate(r), '/reports?course=sci8&tab=progress');
   await expect(page.locator('#studio.studio-one')).toBeVisible();

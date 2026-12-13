@@ -6,12 +6,14 @@
  * picker. Runs in Demo Mode.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 test('the roster names the report’s end on the Reports page and nothing elsewhere', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
 
   await page.goto('/reports?course=sci8&tab=questionnaire');
   await expect(page.locator('#sb-term-note')).toBeVisible();

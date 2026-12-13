@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Comments pinned to passages of a student's writing, in the grader (Write Your Work, W6; teacher/writing-comments.js,
    the artboard "Pinned Comments on Student Writing"), in Demo Mode with the build flag studentWriting on: Fatima's
@@ -22,6 +23,7 @@ async function demo(page) {
   await page.addInitScript(() => localStorage.setItem('fv-build-studentWriting', '1'));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments(getActiveCourse()).some(a => a.id === 'sci8a4'));
   const cid = await page.evaluate(() => {
     const cid = getActiveCourse();

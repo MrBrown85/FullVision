@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 // Print Rubrics: each name in the Pick Students list carries a note
 // ("changed since Nov 2", "printed Nov 2"). The list is two columns, and a
@@ -11,6 +12,7 @@ for (const [width, height] of [[1024, 768]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => getAssessments('sci8').length > 0);
     // Every third student printed with a rubric that has since changed, the
     // rest printed as they are now.

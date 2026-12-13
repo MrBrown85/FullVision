@@ -6,6 +6,7 @@
  */
 import { test, expect } from '@playwright/test';
 import { dropSampleQuizzes } from './demo-quizzes.js';
+import { appBooted } from './app-booted.js';
 
 const SOLO = 'sci8a22';
 const GROUP = 'sci8a23';
@@ -71,6 +72,7 @@ test.describe('desktop, flag on', () => {
   test('the group of eight: eleven parts, 18:20, and one member with no part', async ({ page }) => {
     await open(page, true);
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => !!window.RecordingData && RecordingData._has('sci8'));
     const got = await page.evaluate(() => {
       const rec = RecordingData.of('sci8', 'sci8a23', 'st9');

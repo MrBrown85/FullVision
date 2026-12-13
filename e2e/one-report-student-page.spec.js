@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'fs';
+import { appBooted } from './app-booted.js';
 
 /* The Student Page on a printed report (teacher/report-student-page.js;
    DECISIONS, "The Student Page on a printed report", 2026-11-27): the
@@ -30,6 +31,7 @@ async function openCard(page, wide) {
   page.on('pageerror', e => errors.push(String(e)));
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getStudents('sci8').length > 0 && getAssessments('sci8').length > 0);
   if (wide) await page.addStyleTag({ content: WIDE_FONT });
   for (const first of [true, false]) {

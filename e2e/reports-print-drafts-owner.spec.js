@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* S2-F1, the review's findings, held in the browser:
    - the question belongs to the dialog it is asked over: leaving the page
@@ -23,6 +24,7 @@ const HELD = { student_page_enabled: true, return_grades: 'on_return' };
 async function demo(page, config) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(
     () => typeof getAssessments === 'function' && getAssessments('sci8').length > 0 && getStudents('sci8').length > 0,
     null,

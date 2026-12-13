@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, gotoApp } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 /* A teacher's first run of Class Settings: the zero-class screen, the New
    Class wizard's Next button, a required Class Name, and landing on Students
@@ -9,6 +10,7 @@ async function enterDemo(page) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
 }
 

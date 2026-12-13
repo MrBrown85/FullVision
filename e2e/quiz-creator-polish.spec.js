@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* The Quiz Creator's finish, every question type, in Demo Mode (the quiz design polish pass): the Add Question bar's
    buttons each hold their kind's name; the open question's foot is one height with its labels in line; a long
@@ -20,6 +21,7 @@ async function teacherDemo(page) {
   );
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await page.goto('/assignments?course=sci8');

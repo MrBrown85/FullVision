@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* The gradebook on Pair and Group work (Group grading): the column says
    Group after its date, a member graded separately gets an S after their
@@ -9,6 +10,7 @@ async function setUp(page, separate) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(/\/dashboard/);
+  await appBooted(page);
   // The demo class seeds after the curriculum bank loads.
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const info = await page.evaluate(separate => {

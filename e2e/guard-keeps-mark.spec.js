@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { mockAuth, TEST_LEARNING_MAP } from './helpers.js';
 import { cardMenuItem } from './card-menu.js';
+import { appBooted } from './app-booted.js';
 
 /* The save guard and a failed write during Delete Assessment (S19-B3).
    saveScores (shared/data.js) refuses a save that drops most of a class's
@@ -218,6 +219,7 @@ for (const mode of ['Demo Mode', 'signed in'])
       await page.goto('/login.html');
       await page.locator('#demo-mode-btn').click();
       await page.waitForURL(/\/dashboard/);
+      await appBooted(page);
       await page.waitForFunction(() => getAssessments('sci8').length > 0);
       await page.reload();
     }

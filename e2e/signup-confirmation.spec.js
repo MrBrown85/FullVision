@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { mockPersistentAuthFlow } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 // After Create Account the sign-up form gives way to Check Your Inbox. The
 // link in the email opens login.html?confirmed=1 signed in, which goes on
@@ -92,6 +93,7 @@ test.describe('Sign-up confirmation', () => {
     // The link's session is in place; the page goes straight on into the app.
     await page.goto('/login.html?confirmed=1');
     await page.waitForURL(/\/dashboard/);
+    await appBooted(page);
   });
 
   test('an expired confirmation link says so on Sign In', async ({ page }) => {

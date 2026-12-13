@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* Group work graded two ways, G2 (docs/plans/graded-for-plan.md; board "Group Work Graded Two Ways", Form,
    FormChosen, FormWide, FormIndividual): the Grade Individually tick under each row on the assessment form. Demo
@@ -16,6 +17,7 @@ async function setUp(page, { width = 1440, height = 1000 } = {}) {
   await page.setViewportSize({ width, height });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   return page.evaluate(() => {
     const list = getAssessments('sci8');

@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
+import { appBooted } from './app-booted.js';
 
 /* The Learner Profile's competency goal and reflection editors (Nov 3
    sweep, step 4), in Demo Mode on Liam in Science 8, who has no goals or
@@ -12,6 +13,7 @@ test.use({ viewport: { width: 1440, height: 900 } });
 async function openStudent(page, first) {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => getAssessments('sci8').length > 0);
   const sid = await page.evaluate(n => getStudents('sci8').find(s => s.firstName === n).id, first);
   await page.evaluate(r => window.Router.navigate(r), '/student?id=' + sid + '&course=sci8&tab=profile');

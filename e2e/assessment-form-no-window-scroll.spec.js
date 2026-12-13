@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 /* Nov 13: the new-assessment form left a grey band under the page. The
    form's hidden Rubric label (.af-visually-hidden) sat ~1000px down the
@@ -11,6 +12,7 @@ for (const height of [650, 900]) {
     await page.setViewportSize({ width: 1000, height });
     await page.goto('/login.html?demo=1');
     await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+    await appBooted(page);
     await page.waitForFunction(() => getAssessments('sci8').length > 0);
     await page.evaluate(() => window.Router.navigate('/assignments?course=sci8'));
     await expect(page.locator('.assess-card').first()).toBeVisible();

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { quizCardOn } from './demo-quizzes.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* A quiz graded in its own card: By Competency, Confirm with Undo, Update and Return, "· N Changed", Use It, the Undo
    after a group points change, and Record an Observation for These N (Quiz Answers Board, slice G5), in Demo Mode with
@@ -14,6 +15,7 @@ async function openCard(page, view) {
   await quizCardOn(page);
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => {
     setStudentPageSwitch('sci8', true);

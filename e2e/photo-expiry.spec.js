@@ -6,6 +6,7 @@
  * show its one line with Open Class; opening the class clears it.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const SHOTS = process.env.FV_SHOTS || '';
 
@@ -13,6 +14,7 @@ async function enterDemo(page, phone) {
   await page.goto('/login.html');
   await page.locator('#demo-mode-btn').click();
   await page.waitForURL(phone ? /teacher-mobile\// : /\/dashboard/);
+  await appBooted(page);
 }
 
 // A second class, last opened 350 days ago with photos: due in 15 days.

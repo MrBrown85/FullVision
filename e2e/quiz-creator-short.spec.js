@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { demoStudentPageOff } from './demo-student-page-off.js';
 import { FONTS, useFont } from './wide-font.js';
+import { appBooted } from './app-booted.js';
 
 /* The Quiz Creator's Short Answer (Quiz Answers Board, Stage 4, slice T1), behind the quizTypes build switch, in
    Demo Mode's sample quiz: accepted answers, Spelling, Other Answers and Test an Answer, and that it fits at 1280
@@ -14,6 +15,7 @@ async function teacherDemo(page) {
   );
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await page.waitForFunction(() => typeof getAssessments === 'function' && getAssessments('sci8').length > 0);
   await page.evaluate(() => setStudentPageSwitch('sci8', true));
   await page.goto('/assignments?course=sci8');

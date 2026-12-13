@@ -5,6 +5,7 @@ import {
   SMOKE_WELCOME_STUDENTS,
   SMOKE_WELCOME_ASSESSMENT,
 } from './helpers.js';
+import { appBooted } from './app-booted.js';
 
 test.describe('Regression smoke (P1.2)', () => {
   test.beforeEach(async ({ page }) => {
@@ -41,6 +42,7 @@ test.describe('Regression smoke (P1.2)', () => {
     await page.locator('#form-signin button[type="submit"]').click();
 
     await page.waitForURL(/\/dashboard/);
+    await appBooted(page);
     await page.evaluate(courseId => {
       window.Router.navigate('/gradebook?course=' + courseId);
     }, SMOKE_WELCOME_COURSE.id);
@@ -69,6 +71,7 @@ test.describe('Regression smoke (P1.2)', () => {
     await page.locator('#form-signin button[type="submit"]').click();
 
     await page.waitForURL(/\/dashboard/);
+    await appBooted(page);
     await page.evaluate(courseId => {
       window.Router.navigate('/gradebook?course=' + courseId);
     }, SMOKE_WELCOME_COURSE.id);

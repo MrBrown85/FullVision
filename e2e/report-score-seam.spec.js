@@ -18,6 +18,7 @@
  * no report file asks for.
  */
 import { test, expect } from '@playwright/test';
+import { appBooted } from './app-booted.js';
 
 const STUDENTS = 27;
 
@@ -120,6 +121,7 @@ test('every grade the Reports page draws, from a click, a timer or a promise, is
   });
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await watch(page);
 
   // The Term Questionnaire: the screen, Generate, another student, another report.
@@ -213,6 +215,7 @@ test('every grade the Reports page draws, from a click, a timer or a promise, is
 test('the watch sees a read a report file makes outside the seam', async ({ page }) => {
   await page.goto('/login.html?demo=1');
   await page.waitForURL(/\/dashboard/, { timeout: 15000 });
+  await appBooted(page);
   await watch(page);
   // A rubric handout, asked for as Print Rubrics asks, is not a report surface.
   await page.evaluate(() => {
