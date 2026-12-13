@@ -367,9 +367,9 @@ export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) 
   const drawn = JSON.stringify(drawnConfig);
   const saves = _notePrefSaves(); // the answer may not hold these: they are laid back over it
   /** @type {Promise<{ data?: any, error?: any }>} */
-  var asked = _bootstrapWithRetry(sb).then(
-    function (data) {
-      return { data: data };
+  var asked = Promise.all([_bootstrapWithRetry(sb), saves.loaded]).then(
+    function (both) {
+      return { data: both[0] };
     },
     function (e) {
       return { error: e };
@@ -382,7 +382,6 @@ export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) 
     _enterDegradedMode(got.error);
     return;
   }
-  const noted = await saves();
   var showing = function () {
     return JSON.stringify([_cache.courses, Object.assign({}, _cache.config, { activeCourse: getActiveCourse() })]);
   };
@@ -391,7 +390,7 @@ export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) 
   _takeBootstrap(got.data, {
     open: open,
     config: JSON.stringify(_cache.config) !== drawn ? _cache.config : null,
-    saves: noted,
+    saves: saves.saves(),
   });
   if (showing() === before) return;
   // The class that was open is gone from the server's list: the one that

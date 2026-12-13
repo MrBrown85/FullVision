@@ -27,11 +27,11 @@ function _queuedPrefSaves() {
   }
 }
 
-/* Notes the saves waiting as bootstrap_teacher is asked, and returns a function that gives, once the outbox has
-   loaded, those with any still waiting then: the saves the answer may not hold. A save noted here may be sent
-   and answered before the answer comes, and the server may have read the preferences before it took the save,
-   so it is laid over the answer all the same. Before the outbox has loaded (IndexedDB answers late, later still
-   on a slow computer) it shows no saves and sends none: they are noted as it loads, before the first is sent. */
+/* Notes the saves waiting as bootstrap_teacher is asked. `loaded` resolves once the outbox has loaded (IndexedDB
+   answers late, later still on a slow computer), before which it shows no saves and sends none: they are noted as
+   it loads, before the first is sent. `saves()` then gives those with any still waiting: the saves the answer may
+   not hold. A save noted here may be sent and answered before the answer comes, and the server may have read the
+   preferences before it took the save, so it is laid over the answer all the same. */
 export function _notePrefSaves() {
   /** @type {Record<string, true>} */
   const seen = {};
@@ -44,11 +44,9 @@ export function _notePrefSaves() {
       saves.push(save);
     });
   const q = typeof window !== 'undefined' ? window.v2Queue : null;
-  const loaded = q && typeof q.ready === 'function' ? q.ready().then(note) : Promise.resolve(note());
-  return async function () {
-    await loaded;
-    note();
-    return saves.slice();
+  return {
+    loaded: q && typeof q.ready === 'function' ? q.ready().then(note) : Promise.resolve(note()),
+    saves: () => (note(), saves.slice()),
   };
 }
 
