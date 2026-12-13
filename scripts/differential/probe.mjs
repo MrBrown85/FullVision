@@ -104,8 +104,54 @@ export function takeLeftCalls(page, openLoads) {
    (page-init.js counts its loads, fetches and IndexedDB work) and it is not
    leaving for another page. The app's own timers wait for the run's clock
    (session.mjs advance), so they do not count here. Answers false if it
-   never settled, or the page went while it waited. */
-export function settle(page, polls = 3, everyMs = 8, maxMs = 3000) {
+   never settled, or the page went while it waited.
+   A module the app fetches with import() (the banks, Demo Mode's sample
+   class, the Word converter, Reports' files) is neither a tag nor a fetch,
+   so the page cannot count it: the run counts every script request itself
+   (watchScripts), and when one is still on its way after the page looked
+   settled, it waits for it to land and settles again. */
+export async function settle(page, polls = 3, everyMs = 8, maxMs = 3000) {
+  const end = Date.now() + maxMs;
+  let ok = await settleInPage(page, polls, everyMs, maxMs);
+  while (ok && scriptsOnTheWay(page) && Date.now() < end) {
+    await scriptsLanded(page, end);
+    ok = await settleInPage(page, polls, everyMs, Math.max(everyMs, end - Date.now()));
+  }
+  return ok;
+}
+
+/* The script requests of each page still on their way (watchScripts). */
+const scriptRequests = new WeakMap();
+
+/* Count `page`'s script requests from when each is sent until it finishes or fails. Answers the page. */
+export function watchScripts(page) {
+  const out = new Set();
+  scriptRequests.set(page, out);
+  page.on('request', req => {
+    if (req.resourceType() === 'script') out.add(req);
+  });
+  page.on('requestfinished', req => out.delete(req));
+  page.on('requestfailed', req => out.delete(req));
+  return page;
+}
+
+/* How many of `page`'s script requests are still on their way (0 for a page not watched). */
+export function scriptsOnTheWay(page) {
+  const out = scriptRequests.get(page);
+  return out ? out.size : 0;
+}
+
+/* Until `page`'s script requests have landed, or `end` (a Date.now() time). */
+function scriptsLanded(page, end) {
+  return new Promise(resolve => {
+    (function look() {
+      if (!scriptsOnTheWay(page) || Date.now() >= end) return resolve(undefined);
+      setTimeout(look, 4);
+    })();
+  });
+}
+
+function settleInPage(page, polls, everyMs, maxMs) {
   return page
     .evaluate(
       ({ polls, everyMs, maxMs }) =>
