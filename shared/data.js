@@ -108,8 +108,7 @@ import {
   _resAssessmentRekeyed,
   _resumeHandoutUploads,
 } from './data-resources.js';
-// rubric-rows-as-sent.js's _readBackOwed and _resolveRubricCriteria are read as globals, not imported: a test starts a
-// new page by running that file's text again, and only the globals reach its fresh memory.
+// _readBackOwed, _resolveRubricCriteria (rubric-rows-as-sent.js): globals, not imports; a test reruns it as a new page.
 import { _scoreEntryKey, _scoreEntryRemoteChanged } from './data-report-notes.js';
 import { _withOwnTotal } from './score-own-total.js';
 import { migrateStudent } from './data-shape-upgrades.js';
