@@ -504,6 +504,65 @@ describe('a repeat visit, with this teacher’s class list saved on the device',
     expect(localStorage.getItem('gb-students-' + CID)).toBeNull();
   });
 
+  /* Dec 13 2026: a header height dragged to just before a reload came back at the old height. The reload asks
+     bootstrap_teacher before the save waiting in the outbox goes (it goes once the re-check has passed), so the
+     answer holds the old value; it is laid back over the answer (shared/data-teacher-prefs.js). */
+  it('keeps the teacher’s choices still waiting in the outbox over the server’s older settings', async () => {
+    await firstVisit();
+    setOnline(false);
+    server.reachable = false;
+    saveViewPref('gb_headerHeight', 160);
+    saveConfig(Object.assign({}, getConfig(), { viewMode: 'compact' }));
+    await settle();
+    expect(window.v2Queue.queued('patch_teacher_preferences')).toHaveLength(2);
+    server.reachable = true;
+    setOnline(true);
+
+    loadPage();
+    const page = boot();
+    await page.done;
+    expect(getViewPref('gb_headerHeight')).toBe('160');
+    // The saves go and are answered before bootstrap_teacher's answer, read before they came, is taken.
+    gates.getUser.open();
+    gates.list_teacher_courses.open();
+    gates.get_class_bundle.open();
+    await settle();
+    await quiet();
+    expect(writesAsked().filter(name => name === 'patch_teacher_preferences')).toHaveLength(2);
+    gates.bootstrap_teacher.open();
+    await quiet();
+    expect(getViewPref('gb_headerHeight')).toBe('160');
+    expect(getConfig().viewMode).toBe('compact');
+    expect(JSON.parse(localStorage.getItem('gb-config')).dashboardPrefs.view.gb_headerHeight).toBe('160');
+    expect(page.redraws).toBe(0);
+  });
+
+  /* A page that saves the class already open while it draws (the Gradebook calls setActiveCourse) changed
+     nothing: the server's settings, here a header height dragged to on another computer, are still taken. */
+  it('takes the server’s settings when the page saved only what it drew before they came', async () => {
+    let view = {};
+    server.fake.on('bootstrap_teacher', () => ({
+      data: {
+        id: TEACHER,
+        email: 'teacher@example.test',
+        preferences: { active_course_id: CID, dashboard_prefs: { view } },
+      },
+      error: null,
+    }));
+    await firstVisit();
+    expect(getViewPref('gb_headerHeight')).toBe(null);
+
+    view = { gb_headerHeight: '170' };
+    loadPage();
+    const page = boot();
+    await page.done;
+    setActiveCourse(getActiveCourse());
+    GATED.forEach(name => gates[name].open());
+    await quiet();
+    expect(getViewPref('gb_headerHeight')).toBe('170');
+    expect(page.redraws).toBe(1);
+  });
+
   it('leaves the page as it is when the server’s list is the saved one', async () => {
     await firstVisit();
     loadPage([]);
