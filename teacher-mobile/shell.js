@@ -2,6 +2,25 @@
 /* page-mobile.js — Mobile companion app shell
    Manages tab bar, navigation stacks, and event delegation */
 
+import { MGradeLook } from './grade-look.js';
+import { MMarkUp } from './markup.js';
+import { MObserve } from './tab-observe.js';
+import { MPullRefresh } from './pull-refresh.js';
+import { MScreenKeep } from './screen-keep.js';
+import { MStudents } from './tab-students.js';
+import { MSweep } from './sweep.js';
+import { MTabBar } from './tab-bar.js';
+import { MTabSlide } from './tab-slide.js';
+import { courseLoadFailed, retryActiveCourseLoad } from '../shared/data.js';
+import {
+  isEmailNotConfirmed,
+  promptRestoreAccount,
+  resetPasswordRedirect,
+  signUpOutcome,
+  startCheckInbox,
+  startDemoMode,
+} from '../shared/sign-in.js';
+
 (function () {
   'use strict';
 
