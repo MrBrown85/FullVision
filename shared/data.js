@@ -4621,6 +4621,7 @@ export function isCourseArchived(cid) {
    the rows that changed. */
 /** @type {V2Api} */
 export const v2 = window.v2 || {};
+window.v2 = v2; // bridged here, not below: the lines that follow add to it through window.v2 as this file loads
 
 /** @param {any} [err] */
 export function _isSessionExpiredRpcError(err) {
@@ -5401,7 +5402,6 @@ Object.assign(window, {
   _RES_ENDPOINTS,
   getReturnedScores,
   getReturnedRubricCheckIds,
-  v2,
   GB,
   submitSupportReport,
 });
