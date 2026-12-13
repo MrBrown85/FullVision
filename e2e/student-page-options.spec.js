@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { outboxNeverWritten } from './outbox-read.js';
 
 // Per-student options on the Student Page (docs/plans/per-student-options-plan.md,
 // Layout A), in Demo Mode: Class Settings › Student Page, a student's name
@@ -104,6 +105,6 @@ test('Students: hide one student’s overall grade, see the exception, Undo, and
       at,
     ),
   ).toBe(true);
-  expect(await page.evaluate(() => localStorage.getItem('fv-sync-queue-v1'))).toBe(null);
+  expect(await outboxNeverWritten(page)).toBe(true);
   expect(errors).toEqual([]);
 });

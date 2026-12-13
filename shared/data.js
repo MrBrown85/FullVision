@@ -135,16 +135,15 @@ let _useSupabase = false;
 let _teacherId = null;
 /** @type {(Promise<void> & { _cid?: string }) | null} */
 let _initPromise = null; // dedup concurrent initData calls
-/* A save this device couldn't keep: localStorage keys that failed for lack
-   of room, and whether the outbox has refused a write since its last
-   accepted one. Shown only on the sync dot (getSaveProblem), never as a
-   message. */
+/* A save this device couldn't keep: localStorage keys that failed for lack of room, whether the outbox has refused a
+   write since its last accepted one, and a save the outbox's store had no room for (stats().storageFull). Shown only
+   on the sync dot (getSaveProblem), never as a message. */
 const _storageFullKeys = new Set();
 let _outboxRefused = false;
 
 /* The sync dot's explanation while a save problem lasts, or null. */
 function getSaveProblem() {
-  if (!_storageFullKeys.size && !_outboxRefused) return null;
+  if (!_storageFullKeys.size && !_outboxRefused && !window.v2Queue?.stats?.()?.storageFull) return null;
   return "This device's storage is full, so recent changes may not be saved";
 }
 window.getSaveProblem = getSaveProblem;
@@ -393,6 +392,8 @@ function getSyncDotState() {
       return { status: 'error', title: 'Signed out — changes are waiting until you sign in' };
     if (!online && queued > 0) return { status: 'error', title: 'Offline — changes are saved on this device' };
     if (queued > 0) return { status: 'syncing', title: 'Syncing...' };
+    // The outbox's store may hold saves this page cannot read (stats().unread): told here only, never as unsent writes.
+    if (stats.unread) return { status: 'error', title: 'Some changes may be waiting on this device' };
     if (photos) return photos;
     return { status: 'idle', title: 'All changes saved' };
   }
@@ -745,6 +746,7 @@ async function _runCourseRefresh(cid, st) {
       // everything sent so far.
       _echoNeedsReload = false;
       var versionBefore = _classVersion[cid];
+      const switchesBefore = _classSwitches(cid);
       try {
         if (kind === 'student-records' && !_classBundleEnabled()) {
           // Observations bump the same timestamp, so reload them too.
@@ -756,8 +758,10 @@ async function _runCourseRefresh(cid, st) {
         st.snapshot = null;
       }
       // A check that found nothing new leaves the page as it is: re-rendering
-      // would reset scroll position and open menus for no reason.
-      var changed = !_classBundleEnabled() || _classVersion[cid] !== versionBefore || st.skipped;
+      // would reset scroll position and open menus for no reason. A load can bring
+      // the class's two switches with no new version: those redraw too.
+      const switched = switchesBefore !== '' && _classSwitches(cid) !== switchesBefore;
+      var changed = !_classBundleEnabled() || _classVersion[cid] !== versionBefore || st.skipped || switched;
       if (changed) _invalidateAndRerender();
       if (st.skipped && !st.kind) st.kind = kind;
     }
@@ -766,10 +770,21 @@ async function _runCourseRefresh(cid, st) {
   }
 }
 
+/** Class Settings' two switches, to compare before and after a refresh. @param {string} cid */
+function _classSwitches(cid) {
+  try {
+    return JSON.stringify(getCourseFeedbackOptions(cid));
+  } catch (e) {
+    return '';
+  }
+}
+
 /* Resolves once nothing is waiting to be sent and the course has had no
    local edit for _REFRESH_QUIET_MS. */
 /** @param {string} cid */
 async function _waitForQuietCourse(cid) {
+  // On IndexedDB, the outbox has another tab's newest save, which may be what set this refresh going.
+  if (window.v2Queue && window.v2Queue.caughtUp) await window.v2Queue.caughtUp();
   while (true) {
     if (_hasUnsentWrites()) {
       await new Promise(function (resolve) {
@@ -1310,6 +1325,7 @@ function preloadClasses() {
 /** @param {any} [cid] */
 async function initData(cid) {
   if (!cid) return;
+  if (window.v2Queue && window.v2Queue.ready) await window.v2Queue.ready(); // the load reads the outbox
   try {
     return await _initClassData(cid);
   } finally {
@@ -1376,8 +1392,8 @@ async function _initClassData(cid) {
   }
 }
 
-/* Writes made this session that haven't finished, or entries left in the
-   outbox by an earlier session. Writes the server rejected don't count:
+/* Writes made this session that haven't finished, or entries an earlier session left that this page read (not ones it
+   cannot read: stats().unread is on the sync dot only). Writes the server rejected don't count:
    nothing would ever clear them, so every refresh would wait for good. The
    outbox tries each of them once more on the next page load and then drops
    it with a Sentry report; until then the sync dot shows the failure. */
@@ -2987,10 +3003,11 @@ function _prunePendingCreates(q) {
   var map = _idmap();
   var now = Date.now();
   var changed = false;
+  var unread = !!q.stats && q.stats().unread; // the outbox's store may hold saves this page cannot read, this among them
   Object.keys(map).forEach(function (cid) {
     Object.keys(map[cid]).forEach(function (key) {
       var rec = map[cid][key];
-      var stale = rec.queued ? !q.has(rec.entryId) : now - (rec.at || 0) > 5 * 60 * 1000;
+      var stale = rec.queued ? !unread && !q.has(rec.entryId) : now - (rec.at || 0) > 5 * 60 * 1000;
       if (!stale || _readBackOwed(q, rec)) return; // a criterion whose id the page before this one had not read back
       delete map[cid][key];
       changed = true;
@@ -4763,7 +4780,9 @@ function _outbox() {
     // lands after a reload (no .then waiting for it) still re-keys.
     if (typeof _outboxUnsubscribe === 'function') _outboxUnsubscribe();
     _outboxUnsubscribe = typeof q.subscribe === 'function' ? q.subscribe(_onOutboxEvent) : null;
-    if (typeof q.has === 'function') _prunePendingCreates(q);
+    // Not before the outbox has loaded (IndexedDB answers late): an entry not yet read would look gone.
+    if (typeof q.has === 'function')
+      q.whenLoaded ? q.whenLoaded(() => _prunePendingCreates(q)) : _prunePendingCreates(q);
   }
   return q;
 }

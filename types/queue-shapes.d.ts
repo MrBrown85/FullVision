@@ -60,7 +60,7 @@ interface QueueEntry {
   held?: string;
 }
 
-/** What fv-sync-queue-v1 holds. */
+/** What fv-sync-queue-v1 holds, and what the outbox's copy reads from any store. */
 interface QueueFile {
   entries: QueueEntry[];
   last_flush_at: string | null;
@@ -77,6 +77,16 @@ type QueueStats = {
   online: boolean;
   flushing: boolean;
   owner: boolean;
+  /** The store has loaded (ready() has resolved). */
+  loaded: boolean;
+  /** On IndexedDB: a save the device had no room for waits in this tab (shared/outbox-mirror-idb.js). */
+  storageFull: boolean;
+  /**
+   * IndexedDB may hold saves this page cannot read, so saves may wait (only the sync dot and Sign Out's count say so;
+   * nothing clears it while the page lives): it did not answer in time, the switch is off and what it holds could not
+   * be moved back, or the page was cached before the store's files.
+   */
+  unread: boolean;
 };
 
 /** What flush() gives. */

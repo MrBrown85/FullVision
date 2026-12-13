@@ -323,7 +323,8 @@ export function forgetStudentServerState(cid, sid) {
 export function dropHeldStudentDeletes() {
   var q = window.v2Queue;
   if (!q || typeof q.dropBlockedOn !== 'function') return;
-  q.dropBlockedOn('undo-window');
+  const drop = () => q.dropBlockedOn('undo-window');
+  q.whenLoaded ? q.whenLoaded(drop) : drop(); // once the outbox has loaded (IndexedDB answers late)
 }
 
 // The bridge: the classic files read these as globals until each imports them.

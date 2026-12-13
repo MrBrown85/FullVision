@@ -170,6 +170,8 @@
     <script type="module" src="../shared/html.js"></script>
     <script type="module" src="../shared/seg-glide.js"></script>
     <script type="module" src="../shared/build-flags.js"></script>
+    <!-- The outbox opens IndexedDB as early as it can (shared/outbox-store.js): offline-queue.js loads late. -->
+    <script type="module" src="../shared/outbox-store.js"></script>
   </head>
   <body class="mobile-mode">
     <!-- The edge iOS reads its top colour from (styles.css, #m-top-edge). -->
@@ -492,7 +494,6 @@
     <script type="module" src="../shared/photo-expiry.js"></script>
     <script type="module" src="../shared/data-demo.js"></script>
     <script type="module" src="../shared/data-curriculum-index.js"></script>
-    <script type="module" src="../shared/outbox-store.js"></script>
     <script type="module" src="../shared/outbox-mirror.js"></script>
     <script defer src="../shared/offline-queue.js"></script>
     <script type="module" src="../shared/overwrite-count.js"></script>

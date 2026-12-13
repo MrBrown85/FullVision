@@ -236,6 +236,8 @@ export function _purgeUnlistedCourseData(courses) {
 export function _releaseDiscardsByClassList(rows) {
   var q = typeof window !== 'undefined' ? window.v2Queue : null;
   if (!q || typeof q.deadLetter !== 'function' || typeof q.releaseDiscarded !== 'function') return;
+  // Its failed list is read once the outbox has loaded (IndexedDB answers late).
+  if (q.whenLoaded && q.stats().loaded === false) return void q.whenLoaded(() => _releaseDiscardsByClassList(rows));
   try {
     var listed = {};
     (rows || []).forEach(function (r) {
