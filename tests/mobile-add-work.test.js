@@ -176,11 +176,15 @@ describe('with the student page and Send Work on', () => {
   });
 
   it('an Excused piece has no Add Work', () => {
+    // Set, not spied on: data-scoring.js is a module, and a spy on its getter misses the module's own calls
+    // (isScoreLocked, isGroupWithheld); the setter changes the binding they call.
     const real = getAssignmentStatus;
-    vi.spyOn(globalThis, 'getAssignmentStatus').mockImplementation((c, sid, aid) =>
-      sid === 'st11' && aid === LAB ? 'EXC' : real(c, sid, aid),
-    );
-    expect(grading().querySelector('.m-swiper-card[data-sid="st11"] [data-action="m-add-work"]')).toBeNull();
+    globalThis.getAssignmentStatus = (c, sid, aid) => (sid === 'st11' && aid === LAB ? 'EXC' : real(c, sid, aid));
+    try {
+      expect(grading().querySelector('.m-swiper-card[data-sid="st11"] [data-action="m-add-work"]')).toBeNull();
+    } finally {
+      globalThis.getAssignmentStatus = real;
+    }
   });
 
   it('says how many days late, by the class’s day', () => {
