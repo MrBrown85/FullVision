@@ -382,6 +382,7 @@ export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) 
     _enterDegradedMode(got.error);
     return;
   }
+  const noted = await saves();
   var showing = function () {
     return JSON.stringify([_cache.courses, Object.assign({}, _cache.config, { activeCourse: getActiveCourse() })]);
   };
@@ -390,7 +391,7 @@ export async function _serverClassListAfterDraw(sb, check, drawnConfig, redraw) 
   _takeBootstrap(got.data, {
     open: open,
     config: JSON.stringify(_cache.config) !== drawn ? _cache.config : null,
-    saves: saves(),
+    saves: noted,
   });
   if (showing() === before) return;
   // The class that was open is gone from the server's list: the one that
