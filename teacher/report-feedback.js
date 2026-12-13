@@ -36,7 +36,18 @@
    term, oldest first, without the assignment comments (they print on their
    assessment's card). termComment(cid, student, termId): the Term
    Questionnaire's comment as plain text. */
-window.ReportFeedback = (function () {
+import { RubricChecks } from '../shared/rubric-checks.js';
+import { RubricPrint } from './rubric-print.js';
+import { _assessmentDate, studentPointsReading } from '../shared/calc.js';
+import {
+  isCompletionScored,
+  isDibelsScored,
+  isPointsScored,
+  isPrivateObservation,
+  levelOrderFor,
+} from '../shared/constants.js';
+
+export const ReportFeedback = (function () {
   'use strict';
 
   /* The Feedback Pages are drawn in the set of scores Progress Reports use
@@ -330,3 +341,5 @@ window.ReportFeedback = (function () {
     termComment: termComment,
   };
 })();
+
+window.ReportFeedback = ReportFeedback; // bridge until the classic files that read it import it

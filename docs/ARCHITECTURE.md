@@ -175,7 +175,7 @@ Shared runtime modules load before desktop or mobile page modules, in this order
 - `shared/seg-glide.js` (every slider's lit pill glides to its new place; the phone loads it too)
 - `shared/open-glide.js` (a dialog grows out of what was pressed to open it: the grader)
 - `shared/build-flags.js` (`BuildFlags.on`: unfinished work stays behind a flag, off until a test or reviewer sets its localStorage key; the phone and the student page load it too)
-- `shared/outbox-store.js` (where the outbox keeps its entries, behind one interface: IndexedDB `fv-outbox` through the modules it imports, `outbox-idb.js`, `outbox-idb-store.js`, `outbox-notes.js` and `outbox-old.js`; the two localStorage values with the `outboxIdb` switch off or no IndexedDB; docs/plans/outbox-indexeddb-plan.md). It loads this early because it opens the store as it loads, so IndexedDB opens and reads beside the page's other files; `offline-queue.js` takes it)
+- `shared/outbox-store.js` (where the outbox keeps its entries, behind one interface: IndexedDB `fv-outbox` through the modules it imports, `outbox-idb.js`, `outbox-idb-store.js`, `outbox-idb-first.js`, `outbox-notes.js` and `outbox-old.js`; the two localStorage values with the `outboxIdb` switch off or no IndexedDB; docs/plans/outbox-indexeddb-plan.md; it loads this early because it opens the store as it loads, so IndexedDB opens and reads beside the page's other files, and `offline-queue.js` takes it)
 - `shared/link-nav.js`
 - `shared/loading-screen.js` (the loading screen, right after its empty `#app-loading`; the phone and the student page load it too)
 - Supabase SDK (`vendor/supabase.min.js`)

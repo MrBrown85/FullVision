@@ -487,7 +487,7 @@ await loadModule('teacher/student-cards.js');
 await loadModule('teacher/student-page-students.js');
 // Your Competencies on the Overview, and the ranking the Competencies tab's line shares.
 await loadModule('teacher/student-comps.js');
-load('teacher/preview-send.js');
+await loadModule('teacher/preview-send.js');
 await loadModule('teacher/preview-student.js');
 await loadModule('teacher/view-as-student.js');
 await loadModule('teacher/cm-student-page.js');
@@ -588,7 +588,7 @@ await loadModule('teacher/add-work-class.js');
 await loadModule('teacher/add-work-tray.js');
 await loadModule('teacher/add-work-two-classes.js');
 await loadModule('shared/competency-wording.js');
-load('teacher/report-feedback.js');
+await loadModule('teacher/report-feedback.js');
 await loadModule('teacher/report-feedback-cards.js');
 await loadModule('teacher/report-feedback-recording.js');
 await loadModule('teacher/grades-print.js');

@@ -23,7 +23,8 @@ import {
   checkTeamState,
 } from './helpers/rec-contract.js';
 
-const load = file => runInThisContext(appSource(file), { filename: file });
+// In a block: a module's const can be declared again when a test loads its file a second time.
+const load = file => runInThisContext('{' + appSource(file) + '\n}', { filename: file });
 load('s/rec-data-files.js');
 load('s/rec-data-split.js');
 load('s/rec-data.js');
